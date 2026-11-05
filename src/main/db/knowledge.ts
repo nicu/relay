@@ -1,9 +1,8 @@
-import { conceptKey } from '../../shared/knowledge/concepts';
 import { itemHash, logHash } from '../../shared/knowledge/project';
 import type {
-  Correction,
   ItemKind,
   KnowledgeSet,
+  Passage,
   ProjectionInputs,
   SourceItem,
 } from '../../shared/knowledge/types';
@@ -27,9 +26,9 @@ export interface KnowledgeRun extends ProjectionInputs {
 }
 
 /**
- * Product knowledge's storage (docs/plans/product-knowledge.md §7): the
- * append-only log of source items, the user's corrections, and the
- * projection an index run writes whole.
+ * Product knowledge's storage (docs/plans/product-knowledge.md §3): the
+ * append-only log of source items (the app's database), and the index an
+ * index run writes whole (its own file): passages for search.
  */
 export interface KnowledgeRepository {
   /**
@@ -39,54 +38,52 @@ export interface KnowledgeRepository {
   appendItems(items: readonly SourceItem[], ingestedAt: number): number;
   /** The latest version of every item. */
   latestItems(): SourceItem[];
+  /**
+   * The latest items the passage extractors read: issues, comments,
+   * commits and the docs at HEAD.
+   */
+  projectedItems(): SourceItem[];
   /** The log's hash (`logHash`), from stored hashes: no item is read. */
   logHash(): string;
   /** Every version of one item, oldest first. */
   itemVersions(id: string): ItemVersion[];
   /** The latest version of every item of these kinds, by id. */
   latestItemsOfKind(kinds: readonly ItemKind[]): SourceItem[];
-  /** The ids and times of every item of a kind, without their content (files are large). */
-  itemStamps(kind: ItemKind): { id: string; occurredAt: number }[];
   /**
    * Passages matching an FTS5 expression (`searchExpression`), best first by
    * BM25, ties by id.
    */
-  searchPassages(match: string, limit: number): string[];
-  addCorrection(correction: Correction): void;
-  /** Takes a correction back (its undo). */
-  removeCorrection(id: string): void;
-  corrections(): Correction[];
-  /** Replaces the projection with `set`, and records the run. */
+  searchPassages(
+    match: string,
+    limit: number,
+    kinds?: readonly string[],
+  ): string[];
+  /** Replaces the index with `set`, and records the run. */
   writeProjection(
     set: KnowledgeSet,
     run: Omit<KnowledgeRun, 'id' | 'counts'>,
   ): KnowledgeRun;
   lastRun(): KnowledgeRun | undefined;
-  /** The projection as stored, in the same order `project` gives it. */
+  /** The index as stored, in the order `project` gives it. */
   readProjection(): KnowledgeSet;
+  /** Passages by id, in the order asked; ids not found are left out. */
+  passagesByIds(ids: readonly string[]): Passage[];
 }
 
 interface RunRow {
   id: number;
   log_hash: string;
   extractors_hash: string;
-  corrections_hash: string;
   knowledge_hash: string;
   started_at: number;
   finished_at: number;
   counts: string;
 }
 
-const PROJECTION_TABLES = [
-  'knowledge_concepts',
-  'knowledge_concept_terms',
+/** The index's tables a run replaces (`knowledge_runs` it appends to). */
+export const PROJECTION_TABLES = [
   'knowledge_passages',
   'knowledge_passage_search',
-  'knowledge_mentions',
-  'knowledge_statements',
-  'knowledge_statement_concepts',
-  'knowledge_code',
-  'knowledge_code_concepts',
 ];
 
 export { itemHash };
@@ -106,7 +103,60 @@ export function searchExpression(terms: readonly string[]): string | null {
   return quoted.length ? quoted.join(' OR ') : null;
 }
 
-export function createKnowledgeRepository(db: Database): KnowledgeRepository {
+/** The index's reads and writes, on the index's own connection. */
+function indexStatements(index: Database) {
+  const prepare = (sql: string) => index.prepare(sql);
+  return {
+    index,
+    selectSearch: prepare(
+      `SELECT passage_id FROM knowledge_passage_search
+       WHERE knowledge_passage_search MATCH ?
+       ORDER BY bm25(knowledge_passage_search), passage_id
+       LIMIT ?`,
+    ),
+    selectSearchOfKinds: prepare(
+      `SELECT s.passage_id FROM knowledge_passage_search s
+       JOIN knowledge_passages p ON p.id = s.passage_id
+       WHERE knowledge_passage_search MATCH ?
+         AND p.kind IN (SELECT value FROM json_each(?))
+       ORDER BY bm25(knowledge_passage_search), s.passage_id
+       LIMIT ?`,
+    ),
+    insertPassage: prepare(
+      `INSERT INTO knowledge_passages (id, item_id, kind, written_at, passage) VALUES (?, ?, ?, ?, ?)`,
+    ),
+    insertSearch: prepare(
+      `INSERT INTO knowledge_passage_search (passage_id, text, heading) VALUES (?, ?, ?)`,
+    ),
+    insertRun: prepare(
+      `INSERT INTO knowledge_runs
+         (log_hash, extractors_hash, knowledge_hash, started_at, finished_at, counts)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ),
+    selectLastRun: prepare(
+      `SELECT * FROM knowledge_runs ORDER BY id DESC LIMIT 1`,
+    ),
+    selectAllPassages: prepare(
+      `SELECT passage FROM knowledge_passages ORDER BY rowid`,
+    ),
+    selectPassages: prepare(
+      `SELECT id, passage FROM knowledge_passages
+       WHERE id IN (SELECT value FROM json_each(?))`,
+    ),
+  };
+}
+
+type IndexStatements = ReturnType<typeof indexStatements>;
+
+/**
+ * The repository over the log (`db`, the app's database) and, where it's
+ * open, the index (`index`, its own file): main appends to the log; the
+ * utility processes read it and own the index.
+ */
+export function createKnowledgeRepository(
+  db: Database,
+  index?: Database,
+): KnowledgeRepository {
   const selectLatestHashes = db.prepare(
     `SELECT id, hash FROM knowledge_items AS one
      WHERE version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)`,
@@ -123,82 +173,41 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
      WHERE version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
      ORDER BY id`,
   );
-  const selectStamps = db.prepare(
-    `SELECT id, occurred_at FROM knowledge_items AS one
-     WHERE kind = ? AND version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
+  // What the passage extractors read: issues, comments, commits and the
+  // files at HEAD (docs); never trees, changelogs or old file versions.
+  const selectProjected = db.prepare(
+    `SELECT item FROM knowledge_items AS one
+     WHERE kind IN ('jira.issue', 'jira.comment', 'git.commit', 'git.file')
+       AND (kind != 'git.file' OR one.id GLOB 'git:*#HEAD/*')
+       AND version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
      ORDER BY id`,
-  );
-  const selectSearch = db.prepare(
-    `SELECT passage_id FROM knowledge_passage_search
-     WHERE knowledge_passage_search MATCH ?
-     ORDER BY bm25(knowledge_passage_search), passage_id
-     LIMIT ?`,
   );
   const selectVersions = db.prepare(
     `SELECT item, version, ingested_at, hash FROM knowledge_items WHERE id = ? ORDER BY version`,
   );
-  const insertCorrection = db.prepare(
-    `INSERT INTO knowledge_corrections (id, at, by, body) VALUES (?, ?, ?, ?)`,
-  );
-  const deleteCorrection = db.prepare(
-    `DELETE FROM knowledge_corrections WHERE id = ?`,
-  );
-  const selectCorrections = db.prepare(
-    `SELECT id, at, by, body FROM knowledge_corrections ORDER BY at, id`,
-  );
-  const insertConcept = db.prepare(
-    `INSERT INTO knowledge_concepts (id, name, state, concept) VALUES (?, ?, ?, ?)`,
-  );
-  const insertTerm = db.prepare(
-    `INSERT OR IGNORE INTO knowledge_concept_terms (term, concept_id) VALUES (?, ?)`,
-  );
-  const insertPassage = db.prepare(
-    `INSERT INTO knowledge_passages (id, item_id, kind, written_at, passage) VALUES (?, ?, ?, ?, ?)`,
-  );
-  const insertSearch = db.prepare(
-    `INSERT INTO knowledge_passage_search (passage_id, text, heading) VALUES (?, ?, ?)`,
-  );
-  const insertMention = db.prepare(
-    `INSERT INTO knowledge_mentions (passage_id, concept_id, start, end) VALUES (?, ?, ?, ?)`,
-  );
-  const insertStatement = db.prepare(
-    `INSERT INTO knowledge_statements (id, passage_id, statement) VALUES (?, ?, ?)`,
-  );
-  const insertStatementConcept = db.prepare(
-    `INSERT OR IGNORE INTO knowledge_statement_concepts (statement_id, concept_id, role) VALUES (?, ?, ?)`,
-  );
-  const insertCode = db.prepare(
-    `INSERT INTO knowledge_code (id, item_id, repo, rev, path, kind, evidence) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  );
-  const insertCodeConcept = db.prepare(
-    `INSERT INTO knowledge_code_concepts (code_id, concept_id) VALUES (?, ?)`,
-  );
-  const insertRun = db.prepare(
-    `INSERT INTO knowledge_runs
-       (log_hash, extractors_hash, corrections_hash, knowledge_hash, started_at, finished_at, counts)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  );
-  const selectLastRun = db.prepare(
-    `SELECT * FROM knowledge_runs ORDER BY id DESC LIMIT 1`,
-  );
+  // The index's statements, prepared on first use: only product knowledge's
+  // utility processes open the index (`openKnowledgeIndex`).
+  let prepared: IndexStatements | null = null;
+  const onIndex = () => {
+    if (!index) throw new Error('The knowledge index isn’t open here.');
+    prepared ??= indexStatements(index);
+    return prepared;
+  };
 
   const toRun = (row: RunRow): KnowledgeRun => ({
     id: row.id,
     logHash: row.log_hash,
     extractorsHash: row.extractors_hash,
-    correctionsHash: row.corrections_hash,
     knowledgeHash: row.knowledge_hash,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
     counts: JSON.parse(row.counts) as KnowledgeRun['counts'],
   });
 
-  // Rows are written in the projection's order, and read back by rowid, so
-  // a stored set reads back exactly as it was made.
-  const readJson = <T>(table: string, column: string) =>
-    rowsOf<Record<string, string>>(
-      db.prepare(`SELECT ${column} FROM ${table} ORDER BY rowid`).all(),
-    ).map((row) => JSON.parse(row[column]) as T);
+  const parseItems = (rows: unknown[]) =>
+    rowsOf<{ item: string }>(rows as never).map(
+      (row) => JSON.parse(row.item) as SourceItem,
+    );
 
   return {
     appendItems(items, ingestedAt) {
@@ -226,11 +235,9 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
       });
     },
 
-    latestItems() {
-      return rowsOf<{ item: string }>(selectLatest.all()).map(
-        (row) => JSON.parse(row.item) as SourceItem,
-      );
-    },
+    latestItems: () => parseItems(selectLatest.all()),
+
+    projectedItems: () => parseItems(selectProjected.all()),
 
     logHash() {
       return logHash(
@@ -241,7 +248,7 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
     latestItemsOfKind(kinds) {
       if (!kinds.length) return [];
       const marks = kinds.map(() => '?').join(', ');
-      return rowsOf<{ item: string }>(
+      return parseItems(
         db
           .prepare(
             `SELECT item FROM knowledge_items AS one
@@ -250,19 +257,16 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
              ORDER BY id`,
           )
           .all(...kinds),
-      ).map((row) => JSON.parse(row.item) as SourceItem);
-    },
-
-    itemStamps(kind) {
-      return rowsOf<{ id: string; occurred_at: number }>(
-        selectStamps.all(kind),
-      ).map((row) => ({ id: row.id, occurredAt: row.occurred_at }));
-    },
-
-    searchPassages(match, limit) {
-      return rowsOf<{ passage_id: string }>(selectSearch.all(match, limit)).map(
-        (row) => row.passage_id,
       );
+    },
+
+    searchPassages(match, limit, kinds) {
+      const s = onIndex();
+      return rowsOf<{ passage_id: string }>(
+        kinds
+          ? s.selectSearchOfKinds.all(match, JSON.stringify(kinds), limit)
+          : s.selectSearch.all(match, limit),
+      ).map((row) => row.passage_id);
     },
 
     itemVersions(id) {
@@ -279,104 +283,29 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
       }));
     },
 
-    addCorrection(correction) {
-      insertCorrection.run(
-        correction.id,
-        correction.at,
-        correction.by,
-        JSON.stringify(correction.body),
-      );
-    },
-
-    removeCorrection(id) {
-      deleteCorrection.run(id);
-    },
-
-    corrections() {
-      return rowsOf<{ id: string; at: number; by: string; body: string }>(
-        selectCorrections.all(),
-      ).map((row) => ({
-        id: row.id,
-        at: row.at,
-        by: row.by,
-        body: JSON.parse(row.body) as Correction['body'],
-      }));
-    },
-
     writeProjection(set, run) {
-      return transaction(db, () => {
-        for (const table of PROJECTION_TABLES) db.exec(`DELETE FROM ${table}`);
-        for (const concept of set.concepts) {
-          insertConcept.run(
-            concept.id,
-            concept.name,
-            concept.state,
-            JSON.stringify(concept),
-          );
-          for (const term of [concept.name, ...concept.aliases]) {
-            insertTerm.run(conceptKey(term), concept.id);
-          }
-        }
+      const s = onIndex();
+      return transaction(s.index, () => {
+        for (const table of PROJECTION_TABLES)
+          s.index.exec(`DELETE FROM ${table}`);
         for (const passage of set.passages) {
-          insertPassage.run(
+          s.insertPassage.run(
             passage.id,
             passage.itemId,
             passage.kind,
             passage.writtenAt,
             JSON.stringify(passage),
           );
-          insertSearch.run(
+          s.insertSearch.run(
             passage.id,
             passage.text,
             passage.headingPath.join(' › '),
           );
         }
-        for (const mention of set.mentions) {
-          insertMention.run(
-            mention.passageId,
-            mention.conceptId,
-            mention.start,
-            mention.end,
-          );
-        }
-        for (const statement of set.statements) {
-          insertStatement.run(
-            statement.id,
-            statement.passageId,
-            JSON.stringify(statement),
-          );
-          for (const concept of statement.concepts) {
-            insertStatementConcept.run(
-              statement.id,
-              concept.conceptId,
-              concept.role,
-            );
-          }
-        }
-        for (const code of set.code) {
-          insertCode.run(
-            code.id,
-            code.itemId,
-            code.repo,
-            code.rev,
-            code.path,
-            code.kind,
-            JSON.stringify(code),
-          );
-          for (const conceptId of code.conceptIds)
-            insertCodeConcept.run(code.id, conceptId);
-        }
-        const counts = {
-          concepts: set.concepts.length,
-          passages: set.passages.length,
-          mentions: set.mentions.length,
-          statements: set.statements.length,
-          code: set.code.length,
-        };
-        const { lastInsertRowid } = insertRun.run(
+        const counts = { passages: set.passages.length };
+        const { lastInsertRowid } = s.insertRun.run(
           run.logHash,
           run.extractorsHash,
-          run.correctionsHash,
           run.knowledgeHash,
           run.startedAt,
           run.finishedAt,
@@ -387,35 +316,26 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
     },
 
     lastRun() {
-      const row = selectLastRun.get() as RunRow | undefined;
+      const row = onIndex().selectLastRun.get() as RunRow | undefined;
       return row && toRun(row);
     },
 
     readProjection() {
-      const mentions = rowsOf<{
-        passage_id: string;
-        concept_id: string;
-        start: number;
-        end: number;
-      }>(
-        db
-          .prepare(
-            `SELECT passage_id, concept_id, start, end FROM knowledge_mentions ORDER BY rowid`,
-          )
-          .all(),
-      ).map((row) => ({
-        passageId: row.passage_id,
-        conceptId: row.concept_id,
-        start: row.start,
-        end: row.end,
-      }));
       return {
-        concepts: readJson('knowledge_concepts', 'concept'),
-        passages: readJson('knowledge_passages', 'passage'),
-        mentions,
-        statements: readJson('knowledge_statements', 'statement'),
-        code: readJson('knowledge_code', 'evidence'),
+        passages: rowsOf<{ passage: string }>(
+          onIndex().selectAllPassages.all(),
+        ).map((row) => JSON.parse(row.passage) as Passage),
       };
+    },
+
+    passagesByIds(ids) {
+      if (!ids.length) return [];
+      const byId = new Map(
+        rowsOf<{ id: string; passage: string }>(
+          onIndex().selectPassages.all(JSON.stringify(ids)),
+        ).map((row) => [row.id, JSON.parse(row.passage) as Passage]),
+      );
+      return ids.flatMap((id) => byId.get(id) ?? []);
     },
   };
 }

@@ -28,14 +28,12 @@ import type { IssueFieldAssistant } from '../field-suggestions';
 import type { Recipe } from '../recipes';
 import type { WorkedOn } from '../worked-on';
 import type {
-  Answer,
-  Cited,
-  ConceptHistory,
-  ConceptPage,
-  ConceptSummary,
-  ConflictView,
-  EvidenceDetail,
-  QuestionReading,
+  CodeIssues,
+  IssueCode,
+  SearchHit,
+  SearchResult,
+  Topic as KnowledgeTopic,
+  TopicPage,
 } from '../knowledge/api';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
@@ -181,30 +179,21 @@ export interface QueryMap {
    */
   issueFieldAssistant: Spec<{ key: string }, IssueFieldAssistant>;
   /**
-   * Product knowledge's concepts (docs/plans/product-knowledge.md §8):
-   * accepted and proposed, by name; `filter` matches names and aliases.
-   * `all` adds rejected ones (the Glossary).
+   * An issue's code (docs/plans/product-knowledge.md): the commits naming
+   * its key, the files they changed, the releases holding them and the
+   * issues related by evidence; null for an issue knowledge hasn't read.
    */
-  knowledgeConcepts: Spec<{ filter?: string; all?: boolean }, ConceptSummary[]>;
-  /** One concept's page (its Now tab); null when there's no such concept. */
-  knowledgeConcept: Spec<{ id: string }, ConceptPage | null>;
-  /** A concept's History: by release, else by month. */
-  knowledgeHistory: Spec<{ id: string }, ConceptHistory>;
-  /** A concept's Discussed tab: comments and other talk, newest first. */
-  knowledgeDiscussed: Spec<{ id: string }, Cited[]>;
-  /** What changed in one release, across concepts. */
-  knowledgeRelease: Spec<{ project: string; name: string }, ConceptHistory>;
-  /** A statement or code evidence, whole, for the side panel; null when gone. */
-  knowledgeEvidence: Spec<{ id: string }, EvidenceDetail | null>;
-  /**
-   * A question answered from evidence (plan §5). `reading`, when given,
-   * replaces how the question would be read (the edited chips).
-   */
-  knowledgeAsk: Spec<{ question: string; reading?: QuestionReading }, Answer>;
-  /** Conflicts, a concept's or all of them; dismissed ones only with `all`. */
-  knowledgeConflicts: Spec<
-    { conceptId?: string; all?: boolean },
-    ConflictView[]
+  knowledgeIssueCode: Spec<{ key: string }, IssueCode | null>;
+  /** What changed a file, or a folder (`path` ending in `/`), and the issues it names. */
+  knowledgeCodeIssues: Spec<{ repo?: string; path: string }, CodeIssues>;
+  /** Topics: epics, components and labels, most linked code first; `filter` matches names. */
+  knowledgeTopics: Spec<{ filter?: string }, KnowledgeTopic[]>;
+  /** One topic: its issues, code, releases and timeline; null when gone. */
+  knowledgeTopic: Spec<{ id: string }, TopicPage | null>;
+  /** Passages that match words (of these kinds only, when given), and files whose path does. */
+  knowledgeSearch: Spec<
+    { text: string; kinds?: SearchHit['kind'][] },
+    SearchResult
   >;
 }
 
@@ -242,14 +231,11 @@ export const QUERY_TOPICS: {
   richTextFields: () => topics.settings(),
   person: () => topics.search(),
   issueFieldAssistant: () => topics.conversations(),
-  knowledgeConcepts: () => topics.knowledge(),
-  knowledgeConcept: () => topics.knowledge(),
-  knowledgeHistory: () => topics.knowledge(),
-  knowledgeDiscussed: () => topics.knowledge(),
-  knowledgeRelease: () => topics.knowledge(),
-  knowledgeEvidence: () => topics.knowledge(),
-  knowledgeAsk: () => topics.knowledge(),
-  knowledgeConflicts: () => topics.knowledge(),
+  knowledgeIssueCode: () => topics.knowledge(),
+  knowledgeCodeIssues: () => topics.knowledge(),
+  knowledgeTopics: () => topics.knowledge(),
+  knowledgeTopic: () => topics.knowledge(),
+  knowledgeSearch: () => topics.knowledge(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

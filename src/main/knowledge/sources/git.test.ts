@@ -179,8 +179,8 @@ describe('git ingest', () => {
 
     r.tag('release-1.1.0');
     const result = await source.sync({ repos: [r.repo] });
-    // The tag, two commits it now holds, and its changed file.
-    expect(result.appended).toBe(4);
+    // The tag and the two commits it now holds.
+    expect(result.appended).toBe(3);
     expect(commitOf(two)!.content.firstTag).toBe('release-1.1.0');
     expect(commitOf(three)!.content.firstTag).toBe('release-1.1.0');
     expect(commitOf(one)!.content.firstTag).toBe('v1.0.0');
@@ -191,7 +191,7 @@ describe('git ingest', () => {
     ]);
   });
 
-  it('reads files at HEAD, only those that changed, and marks those gone', async () => {
+  it('reads the docs at HEAD, only those that changed, marks those gone, and lists every path', async () => {
     const r = tempRepo();
     r.commit('Start', {
       'src/a.ts': 'export const a = 1;\n',
@@ -199,59 +199,35 @@ describe('git ingest', () => {
     });
     const { source, item, log } = setup();
     await source.sync({ repos: [r.repo] });
-    const a = item<'git.file'>('git:relay-web#HEAD/src/a.ts')!;
-    expect(a.content).toMatchObject({
+    const guide = item<'git.file'>('git:relay-web#HEAD/docs/guide.md')!;
+    expect(guide.content).toMatchObject({
       repo: 'relay-web',
       rev: 'HEAD',
-      path: 'src/a.ts',
-      text: 'export const a = 1;\n',
+      path: 'docs/guide.md',
+      text: '# Guide\n',
     });
-    expect(a.content.blob).toMatch(/^[0-9a-f]{40}$/);
-    expect(a.content.deleted).toBeUndefined();
-    expect(a.occurredAt).toBe(START + DAY);
+    expect(guide.content.blob).toMatch(/^[0-9a-f]{40}$/);
+    expect(guide.occurredAt).toBe(START + DAY);
+    // Code isn't read: the tree says it's there.
+    expect(item('git:relay-web#HEAD/src/a.ts')).toBeUndefined();
+    expect(item<'git.tree'>('git:relay-web#tree')!.content).toEqual({
+      repo: 'relay-web',
+      paths: ['docs/guide.md', 'src/a.ts'],
+    });
 
     r.commit('Change a, drop the guide', {
       'src/a.ts': 'export const a = 2;\n',
       'docs/guide.md': null,
     });
-    // The new commit, a's new text, the guide's deletion.
+    // The new commit, the new tree, the guide's deletion.
     expect((await source.sync({ repos: [r.repo] })).appended).toBe(3);
-    expect(item<'git.file'>('git:relay-web#HEAD/src/a.ts')!.occurredAt).toBe(
-      START + 2 * DAY,
-    );
-    const guide = item<'git.file'>('git:relay-web#HEAD/docs/guide.md')!;
-    expect(guide.content).toMatchObject({ text: '', blob: '', deleted: true });
-    expect(guide.occurredAt).toBe(START + 2 * DAY);
-    expect(log.itemVersions(guide.id)).toHaveLength(2);
-  });
-
-  it("reads each release's files that changed since the release before", async () => {
-    const r = tempRepo();
-    r.commit('One', { 'src/a.ts': 'a1', 'src/b.ts': 'b1' });
-    r.tag('v1.0.0');
-    r.commit('Two', { 'src/a.ts': 'a2', 'src/c.ts': 'c2' });
-    r.tag('v1.1.0');
-    r.commit('Three', { 'src/b.ts': 'b3' });
-
-    const { source, items, item } = setup();
-    await source.sync({ repos: [r.repo] });
-    const atTag = (tag: string) =>
-      items()
-        .filter((one) => one.id.startsWith(`git:relay-web#${tag}/`))
-        .map((one) => one.id.slice(`git:relay-web#${tag}/`.length));
-    expect(atTag('v1.0.0')).toEqual(['src/a.ts', 'src/b.ts']);
-    expect(atTag('v1.1.0')).toEqual(['src/a.ts', 'src/c.ts']);
-    expect(
-      item<'git.file'>('git:relay-web#v1.1.0/src/a.ts')!.content,
-    ).toMatchObject({
-      rev: 'v1.1.0',
-      text: 'a2',
-    });
-    expect(atTag('HEAD')).toEqual(['src/a.ts', 'src/b.ts', 'src/c.ts']);
-
-    r.tag('v1.2.0');
-    await source.sync({ repos: [r.repo] });
-    expect(atTag('v1.2.0')).toEqual(['src/b.ts']);
+    const gone = item<'git.file'>('git:relay-web#HEAD/docs/guide.md')!;
+    expect(gone.content).toMatchObject({ text: '', blob: '', deleted: true });
+    expect(gone.occurredAt).toBe(START + 2 * DAY);
+    expect(log.itemVersions(gone.id)).toHaveLength(2);
+    expect(item<'git.tree'>('git:relay-web#tree')!.content.paths).toEqual([
+      'src/a.ts',
+    ]);
   });
 
   it('adds nothing when nothing changed, and gives the same items from scratch', async () => {
@@ -272,7 +248,7 @@ describe('git ingest', () => {
     expect(again.items()).toEqual(first.items());
   });
 
-  it('reads code, config, docs and templates, never dependencies, builds, lockfiles or binaries', async () => {
+  it('reads Markdown, and lists every path but dependencies and build output', async () => {
     const r = tempRepo();
     const big = `${'x'.repeat(256 * 1024)}y`;
     r.commit('Everything', {
@@ -302,24 +278,23 @@ describe('git ingest', () => {
       'src/huge.ts': big,
       'notes.txt': 'x',
     });
-    const { source, items } = setup();
+    const { source, items, item } = setup();
     await source.sync({ repos: [r.repo] });
     expect(
       items()
         .filter((one) => one.id.startsWith('git:relay-web#HEAD/'))
         .map((one) => one.id.slice('git:relay-web#HEAD/'.length)),
-    ).toEqual([
-      '.env',
-      '.env.production',
-      'Cargo.toml',
-      'appsettings.Production.json',
-      'config/payments.yaml',
-      'docs/a.mdx',
-      'src/Email/Policy.cshtml',
-      'src/Service.cs',
-      'src/page.tsx',
-      'templates/receipt.hbs',
-    ]);
+    ).toEqual(['docs/a.mdx']);
+    const paths = item<'git.tree'>('git:relay-web#tree')!.content.paths;
+    expect(paths).toContain('src/page.tsx');
+    expect(paths).toContain('package-lock.json');
+    expect(
+      paths.filter((one) =>
+        /^(?:node_modules|dist|vendor)\/|\/(?:bin|obj|__generated__)\//.test(
+          one,
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('reports a missing folder or one that is no repository, and still reads the rest', async () => {
@@ -344,7 +319,7 @@ describe('git ingest', () => {
   it('reports progress and stops when told to', async () => {
     const r = tempRepo();
     r.commit('One', { 'src/a.ts': 'a' });
-    r.commit('Two', { 'src/a.ts': 'b' });
+    r.commit('Two', { 'src/a.ts': 'b', 'README.md': '# r' });
     const { source } = setup();
     const labels: string[] = [];
     await source.sync({

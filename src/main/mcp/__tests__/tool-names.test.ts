@@ -79,13 +79,11 @@ const TOOLS = [
   'chats_list',
   'chats_get',
   'chats_delete',
-  'knowledge_ask',
-  'knowledge_concepts',
-  'knowledge_concept',
-  'knowledge_history',
-  'knowledge_evidence',
-  'knowledge_conflicts',
-  'knowledge_record_answer',
+  'knowledge_issue_code',
+  'knowledge_code_issues',
+  'knowledge_topics',
+  'knowledge_topic',
+  'knowledge_search',
 ];
 
 describe('the toolset', () => {
@@ -119,8 +117,7 @@ describe('the toolset', () => {
       edit_comment: 'write',
       delete_worklog: 'write',
       rules_save: 'write',
-      knowledge_ask: 'read',
-      knowledge_record_answer: 'write',
+      knowledge_issue_code: 'read',
     });
   });
 });

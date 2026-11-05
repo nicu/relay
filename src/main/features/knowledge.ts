@@ -1,9 +1,10 @@
 // Product knowledge (docs/plans/product-knowledge.md): keeps the log and
 // its projection current. `knowledge.sync` reads the followed projects from
 // Jira and the linked repositories from git into the log, then indexes;
-// `knowledge.reindex` only indexes (after a correction). Indexing runs in
-// its own utility process (.vite/build/knowledge-worker.cjs) and only when
-// the log, the extractors or the corrections changed. `knowledge.status`
+// `knowledge.reindex` only indexes (after a correction). Indexing and
+// answering run in utility processes (.vite/build/knowledge-worker.cjs)
+// that own the index, in its own file: indexing only when the log, the
+// extractors or the corrections changed, its queries answered there. `knowledge.status`
 // says where it stands, for the title bar's sync popover and the Product
 // page. It syncs a little after start, then every few hours.
 
@@ -15,10 +16,15 @@ import {
   type KnowledgeStatus,
 } from '../../shared/knowledge/api';
 import type { AppContext } from '../core/context';
-import { createKnowledgeRepository } from '../db/knowledge';
-import { createBackgroundIndexer } from '../knowledge/indexer';
+import { workerKnowledgeQueries } from '../data/knowledge-queries';
+import { createKnowledgeRepository, type KnowledgeRun } from '../db/knowledge';
+import { knowledgeIndexFile } from '../db/knowledge-index';
 import {
-  createWorkerProjector,
+  createBackgroundIndexer,
+  type IndexResult,
+} from '../knowledge/indexer';
+import {
+  createKnowledgeWorker,
   type WorkerProcess,
 } from '../knowledge/projector';
 import { createGitKnowledgeSource } from '../knowledge/sources/git';
@@ -39,42 +45,59 @@ const FRESH_FOR_MS = 10 * 60 * 1000;
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
+/** How long the process answering queries stays after its last one. */
+const READER_IDLE_MS = 15 * 60 * 1000;
+/** Heap the knowledge processes may grow to (MB). */
+const WORKER_HEAP_MB = 8192;
+
+const countsOf = (run: KnowledgeRun) => ({ passages: run.counts.passages });
+
 export function registerKnowledge(
   { commands, stores, db }: AppContext,
   jira: JiraService,
   data: IssueData,
+  dbFile: string,
 ) {
+  // Main appends to the log; the index is the utility processes' own.
   const repository = createKnowledgeRepository(db);
-  const last = repository.lastRun();
-  stores.define('knowledge.status', {
-    ...KNOWLEDGE_IDLE,
-    lastRunAt: last?.finishedAt ?? null,
-    counts: last
-      ? {
-          concepts: last.counts.concepts,
-          passages: last.counts.passages,
-          statements: last.counts.statements,
-          code: last.counts.code,
-        }
-      : null,
-  });
+  const files = { log: dbFile, index: knowledgeIndexFile(dbFile) };
+  stores.define('knowledge.status', KNOWLEDGE_IDLE);
   const status = (change: Partial<KnowledgeStatus>) =>
     stores.set('knowledge.status', {
       ...stores.get('knowledge.status'),
       ...change,
     });
 
-  const projector = createWorkerProjector(
+  // Two processes: one rebuilds the index, one answers from it, so a
+  // rebuild's minutes never hold an answer up. The reader stays a while: it
+  // holds the related index, which takes seconds to make again.
+  // A large log's projection holds gigabytes at once: room for it, as the
+  // default heap of a utility process is smaller than its peak.
+  const fork = (serviceName: string) => () =>
+    utilityProcess.fork(path.join(__dirname, 'knowledge-worker.cjs'), [], {
+      serviceName,
+      execArgv: [`--max-old-space-size=${WORKER_HEAP_MB}`],
+    }) as unknown as WorkerProcess;
+  const builder = createKnowledgeWorker(fork('Relay Knowledge Index'));
+  const reader = createKnowledgeWorker(fork('Relay Knowledge'), READER_IDLE_MS);
+  const indexer = createBackgroundIndexer(
     () =>
-      utilityProcess.fork(path.join(__dirname, 'knowledge-worker.cjs'), [], {
-        serviceName: 'Relay Knowledge',
-      }) as unknown as WorkerProcess,
+      builder.call(files, { kind: 'index' }, ({ label, done, total }) =>
+        // A rebuild of a large log takes minutes: say how far it is.
+        status({ phase: 'indexing', label, done, total }),
+      ) as Promise<IndexResult>,
   );
-  const indexer = createBackgroundIndexer({
-    repository,
-    projector,
-    now: () => Date.now(),
-  });
+  const queries = workerKnowledgeQueries((query, params) =>
+    reader.call(files, { kind: 'query', query, params }),
+  );
+  // What the last run made, for the title bar until the next one.
+  void (reader.call(files, { kind: 'lastRun' }) as Promise<KnowledgeRun | null>)
+    .then((last) => {
+      if (last && stores.get('knowledge.status').lastRunAt === null) {
+        status({ lastRunAt: last.finishedAt, counts: countsOf(last) });
+      }
+    })
+    .catch(() => {});
   const jiraSource = createJiraKnowledgeSource({
     client: () => jira.client(),
     online: () => net.isOnline(),
@@ -97,15 +120,14 @@ export function registerKnowledge(
         phase: notes.length > 0 ? 'error' : 'idle',
         label: null,
         lastRunAt: run.finishedAt,
-        counts: {
-          concepts: run.counts.concepts,
-          passages: run.counts.passages,
-          statements: run.counts.statements,
-          code: run.counts.code,
-        },
+        counts: countsOf(run),
         error: notes.length > 0 ? notes.join(' ') : null,
       });
-      if (rebuilt) data.sync.changed([topics.knowledge()]);
+      if (rebuilt) {
+        data.sync.changed([topics.knowledge()]);
+        // Index the links now, before the window asks.
+        void queries.knowledgeTopics({}).catch(() => {});
+      }
     } catch (error) {
       status({ phase: 'error', label: null, error: messageOf(error) });
       throw error;
@@ -178,5 +200,10 @@ export function registerKnowledge(
   setTimeout(() => void sync(false).catch(() => {}), FIRST_SYNC_MS);
   setInterval(() => void sync(false).catch(() => {}), SYNC_EVERY_MS);
 
-  return { stop: () => projector.stop() };
+  const stop = async () => {
+    await Promise.all([builder.stop(), reader.stop()]);
+  };
+  commands.handle('knowledge.stop', stop);
+
+  return { queries, stop };
 }

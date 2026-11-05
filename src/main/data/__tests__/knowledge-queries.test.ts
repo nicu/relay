@@ -1,164 +1,137 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { testDatabase } from '../../../test/db';
-import {
-  FIXTURE_EXTRACTORS,
-  FIXTURE_ITEMS,
-} from '../../../test/knowledge/fixture';
-import {
-  createKnowledgeRepository,
-  searchExpression,
-} from '../../db/knowledge';
+import { testDatabase, testKnowledgeIndex } from '../../../test/db';
+import { FIXTURE_EXTRACTORS } from '../../../test/knowledge/fixture';
+import { adf, day, logBuilder, PEOPLE } from '../../../test/knowledge/log';
+import { createKnowledgeRepository } from '../../db/knowledge';
 import { createKnowledgeIndexer } from '../../knowledge/indexer';
 import { createKnowledgeQueries } from '../knowledge-queries';
 
 const NOW = Date.parse('2026-11-04T10:00:00Z');
 
-/** The fixture's items through the indexer, on the real schema. */
-function setup(index = true) {
-  const db = testDatabase();
-  const repository = createKnowledgeRepository(db);
+/** Refunds: an epic, two stories, their commits and a comment, indexed on the real schema. */
+function setup() {
+  const k = logBuilder();
+  k.issue({ key: 'PAY-1', summary: 'Refunds', issueType: 'Epic' });
+  k.issue({
+    key: 'PAY-7',
+    summary: 'Refund within 14 days',
+    epicKey: 'PAY-1',
+    components: ['Payments'],
+    description: adf('Refunds are paid back to the original card.'),
+  });
+  k.issue({ key: 'PAY-9', summary: 'Longer window', epicKey: 'PAY-1' });
+  k.comment('PAY-9', '1', 'Follows PAY-7.', PEOPLE.LIAM, day('2026-09-02'));
+  const commit = (sha: string, subject: string, path: string) =>
+    k.commit(
+      {
+        repo: 'web',
+        sha,
+        subject,
+        files: [{ path, change: 'M' }],
+      },
+      day('2026-09-01'),
+    );
+  commit('a1', 'PAY-7: refund window', 'src/refunds/window.ts');
+  commit('a2', 'PAY-9 longer refund window', 'src/refunds/window.ts');
+  k.tree('web', ['src/refunds/window.ts']);
+  const repository = createKnowledgeRepository(
+    testDatabase(),
+    testKnowledgeIndex(),
+  );
   const indexer = createKnowledgeIndexer({
     repository,
     extractors: FIXTURE_EXTRACTORS,
     now: () => NOW,
   });
-  repository.appendItems(FIXTURE_ITEMS, NOW);
-  if (index) indexer.run();
-  const queries = createKnowledgeQueries({ repository, now: () => NOW });
-  return { db, repository, indexer, queries };
+  repository.appendItems(k.build(), NOW);
+  indexer.run();
+  return {
+    repository,
+    indexer,
+    queries: createKnowledgeQueries({ repository }),
+  };
 }
 
 describe('product knowledge’s queries', () => {
-  it('list the concepts the index found, with counts', () => {
+  it('give an issue’s commits, files and related issues, as of the last index run', () => {
     const { queries } = setup();
-    const { data, syncedAt } = queries.knowledgeConcepts({});
-    expect(data.map((one) => [one.id, one.state])).toEqual([
-      ['concept:3ds', 'proposed'],
-      ['concept:travel-protection', 'proposed'],
+    const { data, syncedAt } = queries.knowledgeIssueCode({ key: 'PAY-7' });
+    expect(data?.commits.map((one) => one.sha)).toEqual(['a1']);
+    expect(data?.files.map((one) => [one.path, one.current])).toEqual([
+      ['src/refunds/window.ts', true],
     ]);
-    expect(data[1].counts).toMatchObject({ shipped: 1, code: 1 });
+    expect(
+      data?.related.map((one) => [one.issue.key, one.why, one.files]),
+    ).toEqual([['PAY-9', ['named-by', 'files'], 1]]);
     expect(syncedAt).toBe(NOW);
+    expect(queries.knowledgeIssueCode({ key: 'NOPE-1' }).data).toBeNull();
   });
 
-  it('answer a question from the stored projection, with BM25 hits, the same every time', () => {
+  it('give what changed a file or folder, and the issues it names', () => {
     const { queries } = setup();
-    const question = 'How much does travel protection cost?';
-    const first = queries.knowledgeAsk({ question }).data;
-    expect(first.result).toBe('answered');
-    expect(first.lead[0].text).toBe(
-      '“Travel protection must cost 4% of the booking.” (TRV-52, Done, in 2.2.0).',
-    );
-    expect(first.searched).toEqual({
-      projects: ['PAY', 'TRV'],
-      issues: 4,
-      repos: [{ name: 'relay-web', rev: 'HEAD' }],
-      passages: expect.any(Number),
+    const { data } = queries.knowledgeCodeIssues({
+      repo: 'web',
+      path: 'src/refunds/',
     });
-    const again = queries.knowledgeAsk({ question }).data;
-    expect(again).toEqual(first);
-    expect(again.id).toBe(first.id);
+    expect(data.issues.map((one) => one.issue.key)).toEqual(['PAY-7', 'PAY-9']);
   });
 
-  it('find passages by BM25 for the words, kept to those on the concepts', () => {
+  it('give topics and one topic whole', () => {
     const { queries } = setup();
-    const answer = queries.knowledgeAsk({
-      question: 'Does travel protection send a policy email?',
-    }).data;
-    const quotes = answer.groups.flatMap((group) =>
-      group.items.map((one) => one.quote),
-    );
-    expect(quotes).toContain('Send the travel protection policy email');
-    // About a policy email, but not about travel protection by any name it uses.
-    expect(quotes).not.toContain(
-      'The insurer requires a policy email. Follow-up in TRV-61.',
-    );
-  });
-
-  it('take any text as a question: FTS syntax in it is only words', () => {
-    const { queries } = setup();
-    for (const question of [
-      '"NEAR(email* OR',
-      'travel AND protection NOT -',
-      '"',
-      '***',
-    ]) {
-      expect(() => queries.knowledgeAsk({ question })).not.toThrow();
-    }
-    expect(searchExpression(['say "hi"', '  ', '*'])).toBe('"say ""hi"""');
-    expect(searchExpression([])).toBeNull();
-  });
-
-  it('serve the concept page, history, evidence, discussion and conflicts', () => {
-    const { queries } = setup();
-    const page = queries.knowledgeConcept({
-      id: 'concept:travel-protection',
-    }).data!;
-    expect(page.now[0].statements.map((one) => one.sentence)).toEqual([
-      'Travel protection must cost 4% of the booking.',
-    ]);
-    expect(page.code.map((one) => one.text)).toEqual([
-      'calls sendPaymentReceipt()',
-    ]);
-    const evidence = queries.knowledgeEvidence({
-      id: page.now[0].statements[0].id,
-    }).data!;
-    expect(evidence.passage?.headingPath).toEqual(['Acceptance criteria']);
     expect(
-      queries
-        .knowledgeHistory({ id: 'concept:travel-protection' })
-        .data.groups.map((one) => one.label),
-    ).toEqual(['2.2.0', '2026-06']);
+      queries.knowledgeTopics({}).data.map((one) => [one.id, one.issues]),
+    ).toEqual([
+      ['epic:PAY-1', 2],
+      ['component:PAY/Payments', 1],
+    ]);
+    const page = queries.knowledgeTopic({ id: 'epic:PAY-1' }).data;
+    expect(page?.issues.map((one) => one.issue.key)).toEqual([
+      'PAY-7',
+      'PAY-9',
+    ]);
+    expect(queries.knowledgeTopic({ id: 'epic:NOPE' }).data).toBeNull();
+  });
+
+  it('search passages, each with its source and issue, and file paths', () => {
+    const { queries } = setup();
+    const { data } = queries.knowledgeSearch({ text: 'original card' });
+    expect(data.hits.map((one) => [one.source.label, one.issue?.key])).toEqual([
+      ['PAY-7 · Description', 'PAY-7'],
+    ]);
+    expect(data.hits[0].highlight.length).toBeGreaterThan(0);
+    // Only commits and docs (⌘K's): the description is left out by kind.
     expect(
-      queries.knowledgeDiscussed({ id: 'concept:travel-protection' }).data,
+      queries.knowledgeSearch({
+        text: 'original card',
+        kinds: ['commit', 'doc'],
+      }).data.hits,
     ).toEqual([]);
     expect(
       queries
-        .knowledgeRelease({ project: 'TRV', name: '2.2.0' })
-        .data.groups.map((one) => one.label),
-    ).toEqual(['2.2.0']);
-    expect(queries.knowledgeConflicts({}).data).toEqual([]);
+        .knowledgeSearch({ text: 'window.ts' })
+        .data.files.map((one) => one.path),
+    ).toEqual(['src/refunds/window.ts']);
+    expect(queries.knowledgeSearch({ text: '  ' }).data.hits).toEqual([]);
   });
 
-  it('read the new projection after the next index run, and the same one until then', () => {
-    const { queries, repository, indexer } = setup();
-    let reads = 0;
-    const readProjection = repository.readProjection.bind(repository);
-    repository.readProjection = () => {
-      reads++;
-      return readProjection();
-    };
-    queries.knowledgeConcepts({});
-    queries.knowledgeAsk({ question: 'Which brands use 3DS?' });
-    expect(reads).toBe(1);
-    repository.addCorrection({
-      id: 'c1',
-      at: 1,
-      by: 'acc-sofia',
-      body: {
-        kind: 'concept.rename',
-        concept: 'concept:3ds',
-        name: '3-D Secure',
-      },
-    });
-    expect(queries.knowledgeConcepts({}).data.map((one) => one.name)).toEqual([
-      '3DS',
-      'Travel protection',
-    ]);
-    indexer.run();
-    expect(queries.knowledgeConcepts({}).data.map((one) => one.name)).toEqual([
-      '3-D Secure',
-      'Travel protection',
-    ]);
-    expect(reads).toBe(2);
-  });
-
-  it('answer with nothing before the first index run', () => {
-    const { queries } = setup(false);
-    expect(queries.knowledgeConcepts({}).data).toEqual([]);
-    expect(queries.knowledgeConcept({ id: 'concept:3ds' }).data).toBeNull();
+  it('read the log again once a new index run is made', () => {
+    const { repository, indexer, queries } = setup();
     expect(
-      queries.knowledgeAsk({ question: 'Which brands use 3DS?' }).data.result,
-    ).toBe('no-evidence');
+      queries.knowledgeIssueCode({ key: 'PAY-9' }).data?.commits,
+    ).toHaveLength(1);
+    const k = logBuilder();
+    k.commit(
+      { repo: 'web', sha: 'a3', subject: 'PAY-9 tidy' },
+      day('2026-09-05'),
+    );
+    repository.appendItems(k.build(), NOW + 1);
+    expect(
+      queries.knowledgeIssueCode({ key: 'PAY-9' }).data?.commits,
+    ).toHaveLength(1);
+    indexer.run();
+    expect(
+      queries.knowledgeIssueCode({ key: 'PAY-9' }).data?.commits,
+    ).toHaveLength(2);
   });
 });

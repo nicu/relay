@@ -66,7 +66,7 @@ export function commitMessage(subject: string, body: string): string {
 
 export const commitText: ItemExtractor = {
   id: 'knowledge.commit-text',
-  version: 1,
+  version: 3,
   kinds: ['git.commit'],
   extract(item) {
     if (item.kind !== 'git.commit') return {};

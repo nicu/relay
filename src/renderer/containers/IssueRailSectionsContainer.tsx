@@ -14,11 +14,12 @@ import {
   type LinkView,
 } from '../presenters/IssueRailPresenter';
 import { InlineInput } from '../primitives';
+import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { RailListContainer } from './RailListContainer';
 
 /**
- * The sections: what leads (an epic's Releases), Details, Development,
+ * The sections: what leads (an epic's Releases), Details, Development, Code,
  * Links, and Related when asked for.
  */
 export function IssueRailSectionsContainer({
@@ -58,6 +59,7 @@ export function IssueRailSectionsContainer({
         hint={dev.hint}
         onOpenAll={dev.onOpenPullRequest}
       />
+      <IssueCodeContainer issueKey={issueKey} />
       <IssueLinksPresenter
         count={links.views.length}
         list={

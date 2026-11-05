@@ -218,7 +218,7 @@ export function rememberRecent(ids: string[], id: string) {
 /** What ranking needs of a row. */
 export interface RankedRow {
   id: string;
-  /** Section id: `selection`, `issues`, `operators` or a `PaletteSection`. */
+  /** Section id: `selection`, `issues`, `found`, `operators` or a `PaletteSection`. */
   section: string;
   /** Text matched besides the label (the section title). */
   context: string;
@@ -250,6 +250,7 @@ export interface PaletteRanking {
 const ORDER = [
   'selection',
   'issues',
+  'found',
   'recent',
   ...(Object.keys(PALETTE_SECTIONS) as PaletteSection[]),
   'operators',
@@ -263,6 +264,8 @@ function kindScore(
 ): Scored | null {
   if (row.first) return { score: -1 };
   if (row.section === 'operators') return { score: 3 };
+  // Found by full-text search already, ranked by it: after the issues.
+  if (row.section === 'found') return { score: 6 };
   if (row.section === 'issues') {
     return (words && scoreOf(row.label, row.context, words)) || { score: 5 };
   }
@@ -294,6 +297,7 @@ export function paletteGroups<Row extends RankedRow>(
   const titles: Record<string, string> = {
     selection: selectionTitle,
     issues: 'Issues',
+    found: 'Commits, docs and files',
     recent: 'Recent',
     operators: 'Search operators',
     ...PALETTE_SECTIONS,

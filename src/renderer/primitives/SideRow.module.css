@@ -6,7 +6,6 @@
   height: 100%;
   margin: 0 var(--sp-8);
   padding: 0 var(--sp-8);
-  padding-left: calc(var(--sp-8) + var(--side-depth, 0) * var(--side-indent));
   border-radius: var(--radius-md);
   color: var(--text);
   font-size: var(--text-base);

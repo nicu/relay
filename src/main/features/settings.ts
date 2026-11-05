@@ -256,6 +256,8 @@ export function registerSettings(
         await commands.run('jira.disconnect', undefined);
         // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeAllClients();
+        // Its processes hold the knowledge index's file open.
+        await commands.run('knowledge.stop', undefined);
         context.db.close();
         context.accounts.removeCurrent();
         context.outbound.relaunch();

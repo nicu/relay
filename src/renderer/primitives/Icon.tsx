@@ -612,17 +612,6 @@ const GLYPHS = {
       </>
     ),
   },
-  // Product knowledge: an open book.
-  book: {
-    viewBox: '0 0 24 24',
-    stroke: 1.8,
-    body: (
-      <>
-        <path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2Z" />
-        <path d="M12 6.5v13" />
-      </>
-    ),
-  },
   // Move to sidebar: a window with its right panel drawn.
   dock: {
     viewBox: '0 0 24 24',
@@ -832,6 +821,18 @@ const GLYPHS = {
     viewBox: '0 0 24 24',
     stroke: 2.2,
     body: <path d="M7 17 17 7M9 7h8v8" />,
+  },
+  // Points in: something names this issue (Related by code).
+  'arrow-down-left': {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: <path d="M17 7 7 17M15 17H7V9" />,
+  },
+  // Both ways: two issues name each other.
+  'arrow-left-right': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="m8 3-4 4 4 4M4 7h16M16 21l4-4-4-4M20 17H4" />,
   },
   paperclip: {
     viewBox: '0 0 24 24',

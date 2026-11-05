@@ -1,4 +1,4 @@
-// Git ingest for Product knowledge (docs/plans/product-knowledge.md §7,
+// Git ingest for Product knowledge (docs/plans/product-knowledge.md §3,
 // stream B): each linked repository's default branch, read into the
 // knowledge log as `git.commit`, `git.tag` and `git.file` items. Runs
 // without Electron; integration wires it to a sync and the indexer.
@@ -21,11 +21,11 @@
 //   it; the first sync reads the whole history, later ones what's new, and
 //   commits whose `firstTag` a new or moved tag changes, which get a new version;
 // - release tags (`releaseName`), as `git:<repo>#tag/<name>`;
-// - files knowledge reads (`git-files.ts`) at the branch's tip
+// - every path at the branch's tip, as one `git:<repo>#tree` item, so a
+//   file a commit changed is known to be there still or not;
+// - the docs knowledge reads (`git-files.ts`) at the tip
 //   (`git:<repo>#HEAD/<path>`), only those whose blob changed; one gone gets
-//   a version with `deleted: true`;
-// - files at each release tag that changed since the release before
-//   (`git:<repo>#<tag>/<path>`; every file read at the first), once.
+//   a version with `deleted: true`.
 
 import { redactSecrets } from '../../../shared/knowledge/redact';
 import { existsSync } from 'node:fs';
@@ -43,7 +43,7 @@ import type { Repository } from '../../../shared/assistant';
 import { git, NO_DRIVERS } from '../../assistant/tools/run';
 import type { KnowledgeRepository } from '../../db/knowledge';
 import { mapLimit } from '../../jira/worklogs';
-import { isBinary, MAX_FILE_BYTES, readsFile } from './git-files';
+import { isBinary, isExcluded, MAX_FILE_BYTES, readsFile } from './git-files';
 import { gitLines, gitRecords, readBlobs } from './git-stream';
 
 /** Where each repository's cursor lives: a `SyncStateRepository` fits. */
@@ -89,8 +89,6 @@ interface RepoState {
   head: string | null;
   /** Release tags as last read, by date. */
   tags: Tag[];
-  /** Tags whose files were emitted. */
-  tagFiles: string[];
   /** Files at HEAD as last emitted: path → blob (`!blob`: binary, not emitted). */
   files: Record<string, string>;
 }
@@ -116,7 +114,6 @@ interface TreeEntry {
 const EMPTY_STATE: RepoState = {
   head: null,
   tags: [],
-  tagFiles: [],
   files: {},
 };
 
@@ -314,27 +311,34 @@ function parseCommit(record: string) {
   };
 }
 
-/** Every file at `rev` that knowledge reads, within the size cap. */
+/**
+ * The files at `rev`: every tracked path outside dependencies and build
+ * output (`paths`), and those whose text knowledge reads, within the size
+ * cap (`read`).
+ */
 async function filesAt(
   repo: string,
   rev: string,
   signal?: AbortSignal,
-): Promise<TreeEntry[]> {
+): Promise<{ paths: string[]; read: TreeEntry[] }> {
   const lines = await gitLines(repo, ['ls-tree', '-r', '-l', '-z', rev], {
     signal,
     separator: '\0',
   });
-  const entries: TreeEntry[] = [];
+  const paths: string[] = [];
+  const read: TreeEntry[] = [];
   for (const line of lines) {
     // `<mode> <type> <blob> <size>\t<path>`
     const tab = line.indexOf('\t');
     const [mode, type, blob, size] = line.slice(0, tab).split(/ +/);
     const path = line.slice(tab + 1);
-    if (type !== 'blob' || (mode !== '100644' && mode !== '100755')) continue;
+    if (type !== 'blob' || isExcluded(path)) continue;
+    paths.push(path);
+    if (mode !== '100644' && mode !== '100755') continue;
     if (Number(size) > MAX_FILE_BYTES || !readsFile(path)) continue;
-    entries.push({ path, blob, size: Number(size) });
+    read.push({ path, blob, size: Number(size) });
   }
-  return entries;
+  return { paths: paths.sort(), read };
 }
 
 /** Reads entries' blobs in batches of bounded size; `null` text: binary. */
@@ -455,16 +459,15 @@ async function syncRepo(
 
   // Release tags.
   const tags = await releaseTags(path, signal);
-  append(
-    tags.map((tag): ItemOf<'git.tag'> => ({
-      id: `git:${name}#tag/${tag.name}`,
-      source: 'git',
-      kind: 'git.tag',
-      occurredAt: tag.at,
-      author: tag.tagger,
-      content: { repo: name, name: tag.name, sha: tag.sha },
-    })),
-  );
+  const tagItems = tags.map((tag): ItemOf<'git.tag'> => ({
+    id: `git:${name}#tag/${tag.name}`,
+    source: 'git',
+    kind: 'git.tag',
+    occurredAt: tag.at,
+    author: tag.tagger,
+    content: { repo: name, name: tag.name, sha: tag.sha },
+  }));
+  append(tagItems);
 
   // Commits: new since the last tip, and any whose first tag may have
   // changed (not in a tag both reads agree on).
@@ -554,7 +557,18 @@ async function syncRepo(
       (await gitOut(path, ['log', '-1', '--format=%ct', head], signal)).trim(),
     ) * 1000;
   const changedAt = (file: string) => touched.get(file) ?? tipDate;
-  const atHead = await filesAt(path, head, signal);
+  const { paths, read: atHead } = await filesAt(path, head, signal);
+  // Every path at HEAD: whether a file a commit changed is still there.
+  append([
+    {
+      id: `git:${name}#tree`,
+      source: 'git',
+      kind: 'git.tree',
+      occurredAt: tipDate,
+      author: null,
+      content: { repo: name, paths },
+    },
+  ]);
   const files: Record<string, string> = {};
   const changed: TreeEntry[] = [];
   for (const entry of atHead) {
@@ -596,7 +610,12 @@ async function syncRepo(
   append(
     Object.keys(before.files)
       .filter(
-        (file) => !present.has(file) && !before.files[file].startsWith('!'),
+        // A file an earlier build read but this one doesn't (code) isn't
+        // gone: it's no longer followed.
+        (file) =>
+          readsFile(file) &&
+          !present.has(file) &&
+          !before.files[file].startsWith('!'),
       )
       .sort()
       .map((file) =>
@@ -604,64 +623,9 @@ async function syncRepo(
       ),
   );
 
-  // Files at each release tag not read yet: what changed since the release before.
-  const emitted = new Set(before.tagFiles);
-  const pending = tags.filter((tag) => !emitted.has(tag.name));
-  for (const [done, tag] of pending.entries()) {
-    signal?.throwIfAborted();
-    progress('releases', done, pending.length);
-    const previous = tags[tags.indexOf(tag) - 1];
-    const changedSince = previous
-      ? new Set(
-          await gitLines(
-            path,
-            [
-              'diff',
-              '--name-only',
-              '-z',
-              '--no-renames',
-              '--diff-filter=ACMRT',
-              ...NO_DRIVERS,
-              previous.sha,
-              tag.sha,
-            ],
-            { signal, separator: '\0' },
-          ),
-        )
-      : null;
-    const entries = (await filesAt(path, tag.sha, signal)).filter(
-      (entry) => !changedSince || changedSince.has(entry.path),
-    );
-    await eachText(
-      path,
-      entries,
-      (texts) =>
-        append(
-          texts.flatMap(({ entry, text }) =>
-            text == null
-              ? []
-              : [
-                  fileItem(
-                    name,
-                    tag.name,
-                    entry.path,
-                    tag.at,
-                    entry.blob,
-                    text,
-                  ),
-                ],
-          ),
-        ),
-      signal,
-    );
-    emitted.add(tag.name);
-  }
-  if (pending.length > 0) progress('releases', pending.length, pending.length);
-
   const after: RepoState = {
     head,
     tags: tags.map((tag) => ({ name: tag.name, sha: tag.sha })),
-    tagFiles: tags.filter((tag) => emitted.has(tag.name)).map((t) => t.name),
     files,
   };
   store.setCursor(gitStateTopic(name), JSON.stringify(after));

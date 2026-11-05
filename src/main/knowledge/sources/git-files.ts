@@ -1,42 +1,17 @@
 // Which files of a repository Product knowledge reads
-// (docs/plans/product-knowledge.md §4.4): code, config, docs and email
-// templates, never dependencies, build output, lockfiles or binaries.
+// (docs/plans/product-knowledge.md §3): its Markdown docs, for search.
+// Code itself isn't read: what an issue changed comes from its commits'
+// files, and whether a file is still there from HEAD's tree (`git.tree`).
 //
-// - `readsFile(path)`: whether knowledge reads the file at `path`.
+// - `readsFile(path)`: whether knowledge reads the text of the file at `path`.
 // - `isBinary(bytes)`: whether a blob is binary (a NUL early on, as git decides).
 // - `MAX_FILE_BYTES`: the size cap; a larger file isn't read.
 
 export const MAX_FILE_BYTES = 256 * 1024;
 
-const EXTENSIONS = new Set([
-  'ts',
-  'tsx',
-  'js',
-  'jsx',
-  'mjs',
-  'cjs',
-  'cs',
-  'json',
-  'yaml',
-  'yml',
-  'toml',
-  'md',
-  'mdx',
-]);
+const EXTENSIONS = new Set(['md', 'mdx', 'markdown']);
 
-/** Read only under a path that names templates or mail. */
-const TEMPLATE_EXTENSIONS = new Set([
-  'hbs',
-  'handlebars',
-  'mjml',
-  'liquid',
-  'cshtml',
-  'razor',
-  'html',
-]);
-const TEMPLATE_PATH = /template|mail/;
-
-/** Folders of dependencies, build output, caches and generated code. */
+/** Folders of dependencies, build output, caches and generated files. */
 const EXCLUDED_FOLDERS = new Set([
   'node_modules',
   'dist',
@@ -57,35 +32,20 @@ const EXCLUDED_FOLDERS = new Set([
   '.cache',
 ]);
 
-const LOCKFILES = new Set([
-  'package-lock.json',
-  'npm-shrinkwrap.json',
-  'yarn.lock',
-  'pnpm-lock.yaml',
-  'bun.lock',
-  'packages.lock.json',
-  'composer.lock',
-  'cargo.lock',
-  'gemfile.lock',
-  'poetry.lock',
-]);
+/** Whether a path is in a folder of dependencies or build output. */
+export const isExcluded = (path: string) =>
+  path
+    .toLowerCase()
+    .split('/')
+    .slice(0, -1)
+    .some((folder) => EXCLUDED_FOLDERS.has(folder));
 
-/** Minified and generated files, by name. */
-const GENERATED_NAME = /\.min\.|\.generated\.|\.g\.cs$|\.designer\.cs$/;
-
+/** Whether knowledge reads the text of the file at `path`: a doc outside dependencies. */
 export function readsFile(path: string): boolean {
-  const lower = path.toLowerCase();
-  const parts = lower.split('/');
-  const name = parts[parts.length - 1];
-  if (parts.slice(0, -1).some((folder) => EXCLUDED_FOLDERS.has(folder)))
-    return false;
-  if (LOCKFILES.has(name) || GENERATED_NAME.test(name)) return false;
-  if (name === '.env' || name.startsWith('.env.')) return true;
+  if (isExcluded(path)) return false;
+  const name = path.toLowerCase().split('/').pop() ?? '';
   const dot = name.lastIndexOf('.');
-  if (dot <= 0) return false;
-  const extension = name.slice(dot + 1);
-  if (EXTENSIONS.has(extension)) return true;
-  return TEMPLATE_EXTENSIONS.has(extension) && TEMPLATE_PATH.test(lower);
+  return dot > 0 && EXTENSIONS.has(name.slice(dot + 1));
 }
 
 /** Git's own test: a NUL in the first 8000 bytes. */

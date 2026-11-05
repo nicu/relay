@@ -1,9 +1,4 @@
-import {
-  productView,
-  triageEmpty,
-  untaken,
-  type PageView,
-} from '../../shared/pages';
+import { triageEmpty, untaken, type PageView } from '../../shared/pages';
 import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
@@ -13,7 +8,6 @@ import { AssistantPageContainer } from './AssistantPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
-import { ProductPageContainer } from './ProductPageContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
 import { RecipesPageContainer } from './RecipesPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
@@ -79,8 +73,6 @@ export function WindowMainContainer({
   if (id === 'rules') return <RulesPageContainer />;
   if (id === 'assistant') return <AssistantPageContainer />;
   if (id === 'recipes') return <RecipesPageContainer />;
-  const product = productView(id);
-  if (product) return <ProductPageContainer view={product} />;
   if (pageIssue) return <IssuePageContainer issueKey={pageIssue} />;
   return (
     <IssuesViewLayout

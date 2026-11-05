@@ -4,6 +4,16 @@ import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import { Text } from './Text';
 import styles from './Rail.module.css';
 
+/** Why a rail item is listed: its icon and words (`Mentions this`). */
+export interface RailReason {
+  id: string;
+  icon: IconName;
+  label: string;
+}
+
+/** How reasons show: icon and words, icon only, or words only. */
+export type ReasonStyle = 'icons-text' | 'icons' | 'text';
+
 /** A heading button of a rail section ("Open all", "+"). */
 export interface RailAction {
   label: string;
@@ -143,6 +153,8 @@ export function RailItem({
   meta,
   metaMono,
   pill,
+  reasons,
+  reasonStyle = 'icons-text',
   title,
   interactive,
   focused,
@@ -158,6 +170,10 @@ export function RailItem({
   meta?: string;
   metaMono?: boolean;
   pill?: ReactNode;
+  /** Why it's listed, before `meta` (Related by code's `Mentions this`). */
+  reasons?: RailReason[];
+  /** Each reason as its icon and words, its icon alone (words as its tooltip), or its words. */
+  reasonStyle?: ReasonStyle;
   /** Tooltip (the URL). */
   title?: string;
   /** It opens something: hover shows it. */
@@ -194,6 +210,26 @@ export function RailItem({
         {label}
       </span>
       {pill}
+      {reasons && reasons.length > 0 && (
+        <span
+          {...testAttrs(testPart(target, 'reasons'))}
+          className={styles.reasons}
+        >
+          {reasons.map((reason) => (
+            <span
+              key={reason.id}
+              {...testAttrs(testPart(target, 'reason'))}
+              data-reason={reason.id}
+              className={styles.reason}
+              title={reasonStyle === 'icons' ? reason.label : undefined}
+              aria-label={reasonStyle === 'icons' ? reason.label : undefined}
+            >
+              {reasonStyle !== 'text' && <Icon name={reason.icon} size="sm" />}
+              {reasonStyle !== 'icons' && reason.label}
+            </span>
+          ))}
+        </span>
+      )}
       {meta && (
         <span
           {...testAttrs(testPart(target, 'meta'))}

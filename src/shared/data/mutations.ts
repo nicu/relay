@@ -7,7 +7,6 @@ import type { Face, Person } from './models';
 // decided in main (docs/data-layer.md › Undo).
 
 import type { RepoChoice } from '../assistant';
-import type { CorrectionBody } from '../knowledge/types';
 import type { ContextPart } from '../conversations';
 import type { Recipe } from '../recipes';
 import type { RichFieldId } from '../rich-fields';
@@ -333,12 +332,6 @@ export interface MutationMap {
   messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
   /** Dismisses an answer's rule card, or brings a dismissed one back. */
   messageRuleState: Spec<{ id: string; state: 'proposed' | 'dismissed' }>;
-  /**
-   * Records a correction to product knowledge (a concept accepted, renamed,
-   * merged; a conflict confirmed or dismissed; an answer recorded) and
-   * re-indexes. Undo removes it (docs/plans/product-knowledge.md §4.6).
-   */
-  knowledgeCorrect: Spec<{ body: CorrectionBody }>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -428,7 +421,6 @@ export const MUTATION_TOPICS: {
   messageDraftEdit: [topics.conversations()],
   messageDraftState: [topics.conversations()],
   messageRuleState: [topics.conversations()],
-  knowledgeCorrect: [topics.knowledge()],
   messageDelete: [topics.conversations()],
 };
 

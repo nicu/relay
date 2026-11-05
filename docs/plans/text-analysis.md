@@ -124,7 +124,7 @@ interface Span {
 
 ## As built
 
-On main, for product knowledge (docs/plans/product-knowledge.md §10), only the pure core is here: `src/shared/analysis/**` from `feature/mail-analysis`'s tip. What reads mail or SQLite stays on the branch until mail joins: the `text_analyses` cache and its migration, the main-side service and vocabulary, tier 3 (`findSimilar`), the rules fields, the Mail UI and Develop › Analyzer (`src/shared/analyzer.ts` with it). `MailFacts` and `toFacts` came along: plain types, nothing mail-only.
+On main, for product knowledge (docs/plans/product-knowledge.md), only the pure core is here: `src/shared/analysis/**` from `feature/mail-analysis`'s tip. What reads mail or SQLite stays on the branch until mail joins: the `text_analyses` cache and its migration, the main-side service and vocabulary, tier 3 (`findSimilar`), the rules fields, the Mail UI and Develop › Analyzer (`src/shared/analyzer.ts` with it). `MailFacts` and `toFacts` came along: plain types, nothing mail-only.
 
 - **Fixtures run** in `src/shared/analysis/fixtures.test.ts` (Vitest, Node environment): every `<name>.txt` against its `<name>.expected.json` with `fixtures/vocabulary.json`, and each read twice to the same result. All 32 pass unchanged.
 - **Acronyms that start with a digit** are keywords (`3DS`, `2FA`): a digit then two to four capitals, but not a time (`3PM`). Before, any word starting with a digit was a number. `ANALYZER_VERSION` is 5.

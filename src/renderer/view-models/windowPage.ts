@@ -41,13 +41,10 @@ export function sidebarPages(
     assistantOn,
     unread,
     open,
-    concepts,
   }: {
     assistantOn: boolean;
     unread: number;
     open: readonly Issue[];
-    /** Product knowledge's concepts, once indexed. */
-    concepts?: number;
   },
 ): NavListItem[] {
   return items
@@ -59,9 +56,6 @@ export function sidebarPages(
       if (item.id === 'needs-me') return { ...item, badge: unread };
       if (item.id === 'my-work') {
         return { ...item, trailing: String(open.length) };
-      }
-      if (item.id === 'product' && concepts) {
-        return { ...item, trailing: String(concepts) };
       }
       return item;
     });

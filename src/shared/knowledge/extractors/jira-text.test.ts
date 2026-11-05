@@ -142,27 +142,6 @@ describe('jira-text', () => {
     });
   });
 
-  it('proposes components, labels and an epic’s name as concepts', () => {
-    expect(
-      jiraText.extract(
-        issue({
-          key: 'PAY-1',
-          summary: 'New checkout',
-          issueType: 'Epic',
-          components: ['Checkout'],
-          labels: ['3DS'],
-        }),
-      ).candidates,
-    ).toEqual([
-      { name: 'Checkout', origin: 'component' },
-      { name: '3DS', origin: 'label' },
-      { name: 'New checkout', origin: 'epic' },
-    ]);
-    expect(
-      jiraText.extract(issue({ key: 'PAY-2', summary: 'A story' })).candidates,
-    ).toEqual([]);
-  });
-
   it('gives an empty description nothing but the summary', () => {
     expect(passages(issue({ key: 'PAY-3', summary: 'Empty' }))).toEqual([
       'summary [] Empty',

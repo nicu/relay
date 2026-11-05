@@ -24,6 +24,8 @@ import {
   type LinkBrand,
   type PropDot,
   type RailAction,
+  type RailReason,
+  type ReasonStyle,
   type SyncMarkView,
 } from '../primitives';
 import {
@@ -268,6 +270,48 @@ export function IssueDevelopmentPresenter({
   );
 }
 
+/**
+ * Code: from the linked repositories' git history, the commits naming the
+ * issue and the issues related by code, as a (virtual) list of
+ * `RelatedGroupPresenter`s, `DevRowPresenter`s and `RelatedRowPresenter`s;
+ * then where the commits were looked for. Drawn only with commits.
+ */
+export function IssueCodePresenter({
+  count,
+  list,
+  hint,
+  panel,
+}: {
+  /** Commits found. */
+  count: number;
+  list: ReactNode;
+  hint: string;
+  /** Under the description in the issue panel, as Related is there, without the hint. */
+  panel?: boolean;
+}) {
+  if (panel) {
+    return (
+      <section data-testid="issue-code" className={styles.related}>
+        <span className={styles.relatedHeading}>
+          <Text testId="issue-code-title" variant="heading">
+            Code
+          </Text>
+          <Text testId="issue-code-count" variant="count">
+            {count}
+          </Text>
+        </span>
+        {list}
+      </section>
+    );
+  }
+  return (
+    <RailSection testId="issue-code" title="Code" count={count}>
+      {list}
+      <RailHint testId="issue-code-hint">{hint}</RailHint>
+    </RailSection>
+  );
+}
+
 /** A branch, PR, the commits, the checks or files read. */
 export function DevRowPresenter({
   row,
@@ -391,6 +435,8 @@ export interface RelatedView {
   type?: IssueTypeView;
   /** How it relates, after the summary; none where its group says so. */
   relation?: string;
+  /** Why it's related, each with its icon (Related by code), before `relation`. */
+  reasons?: RailReason[];
   /** A link not in Jira yet, or refused (and why). */
   sync?: SyncMarkView;
 }
@@ -483,9 +529,12 @@ export function RelatedGroupPresenter({
 export function RelatedRowPresenter({
   item,
   focused,
+  reasonStyle,
 }: {
   item: RelatedView;
   focused?: boolean;
+  /** How its reasons show (Settings › Appearance). */
+  reasonStyle?: ReasonStyle;
 }) {
   return (
     <RailItem
@@ -516,6 +565,8 @@ export function RelatedRowPresenter({
           />
         )
       }
+      reasons={item.reasons}
+      reasonStyle={reasonStyle}
       meta={item.relation || undefined}
       interactive
       focused={focused}

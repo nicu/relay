@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { z, type ZodRawShape } from 'zod';
 import type { MutationName } from '../../../shared/data/mutations';
 import type { Mutations } from '../../data/mutations';
-import { runQuery, type Queries } from '../../data/queries';
+import { runQuery, type Queries, type QueryAnswer } from '../../data/queries';
 import { performMcpCall } from '../../data/mcp-mutations';
 import type { McpRequestRepository, McpWriteCall } from '../../db/mcp-requests';
 import type { CommandBus } from '../../core/commands';
@@ -16,7 +16,6 @@ import {
   QUERY_TOPICS,
   type QueryName,
   type QueryParams,
-  type QueryResult,
 } from '../../../shared/data/queries';
 import { topics } from '../../../shared/data/topics';
 import type { Rule } from '../../../shared/rules/model';
@@ -98,7 +97,7 @@ export function read<Q extends QueryName>(
   deps: McpToolDeps,
   query: Q,
   params: QueryParams<Q>,
-): { data: QueryResult<Q>; syncedAt: number | null } {
+): QueryAnswer<Q> {
   void deps.sync.read(QUERY_TOPICS[query](params)).catch(() => undefined);
   return runQuery(deps.queries, query, params);
 }

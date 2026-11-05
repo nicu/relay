@@ -1,4 +1,4 @@
-// Product knowledge's Jira source (docs/plans/product-knowledge.md §7, stream
+// Product knowledge's Jira source (docs/plans/product-knowledge.md §3, stream
 // A): reads the followed projects into the append-only log. Per project:
 // every version and component, then every issue (the first run from the
 // start, later runs from a cursor, a day early) with every comment and its

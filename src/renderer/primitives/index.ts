@@ -105,7 +105,6 @@ export {
   ProseUnderline,
   proseMentionClass,
 } from './Prose';
-export { CiteMark, QuoteText } from './Quote';
 export {
   PropChip,
   PropDotMark,
@@ -159,6 +158,8 @@ export {
   StatePill,
   type LinkBrand,
   type RailAction,
+  type RailReason,
+  type ReasonStyle,
 } from './Rail';
 export { SideRow, type SideRowAction, type SideRowDrag } from './SideRow';
 export { Dialog } from './Dialog';

@@ -154,13 +154,11 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   {
     title: 'Product knowledge',
     tools: [
-      'knowledge_ask',
-      'knowledge_concepts',
-      'knowledge_concept',
-      'knowledge_history',
-      'knowledge_evidence',
-      'knowledge_conflicts',
-      'knowledge_record_answer',
+      'knowledge_issue_code',
+      'knowledge_code_issues',
+      'knowledge_topics',
+      'knowledge_topic',
+      'knowledge_search',
     ],
   },
   {

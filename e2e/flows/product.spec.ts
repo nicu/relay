@@ -1,93 +1,76 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { press, ready, toast, undo } from '../helpers';
+import { issueRow, openIssue, palette, press, ready, show } from '../helpers';
 
 // Product knowledge on the demo (src/main/demo/knowledge.ts): Northwind's
-// specs in the log and code in the demo repository, synced and indexed in
-// the utility process, then asked about from the Product page.
+// issues in the log and commits in the demo repository, synced and indexed
+// in the utility process, then followed from issue to code and back.
 
-/** Syncs and indexes, as the Product page's Sync does, and waits for it. */
-async function synced(page: Page) {
-  await press(page, 'Mod+9');
-  await expect(page.getByTestId('product-header')).toBeVisible();
-  await page.getByTestId('product-sync').click();
-  // Indexed: the status line counts what it found.
-  await expect(page.getByTestId('product-status').first()).toContainText(
-    /concepts/,
+/** NW-118's Code section, once Sync (⌥⌘K) has indexed the demo. */
+async function syncedCode(page: Page) {
+  await ready(page);
+  await press(page, 'Mod+Alt+K');
+  await openIssue(page, 'NW-118');
+  const code = page.getByTestId('issue-code');
+  await expect(code).toContainText(
+    'NW-118 Show the row number of each import error',
     { timeout: 60_000 },
   );
+  return code;
 }
 
-async function ask(page: Page, question: string) {
-  const box = page.getByTestId('ask-question');
-  await box.fill(question);
-  await box.press('Enter');
-  await expect(page.getByTestId('answer-card')).toBeVisible();
-}
-
-const lead = (page: Page) => page.getByTestId('answer-sentence');
-const result = (page: Page) => page.getByTestId('answer-result');
-
-test('ask what the product does, and get it from the spec and the code', async ({
+test('an issue’s code: its commits and the issues sharing them', async ({
   page,
 }) => {
-  await ready(page);
-  await synced(page);
-
-  await ask(page, 'Which file formats does the price list import accept?');
-
-  await expect(result(page)).toContainText(/answered/i);
-  await expect(lead(page).first()).toContainText('CSV and XLSX.');
-  await expect(lead(page).nth(1)).toContainText('NW-112, Done, in 4.1.0');
-  // Its evidence, quoted: the acceptance criterion and the code.
+  const code = await syncedCode(page);
+  // Commits and related issues; no files.
   await expect(
-    page.getByTestId('cited-row-quote').filter({
-      hasText: 'The price list import accepts CSV and XLSX files.',
-    }),
+    code.locator('[data-testid="dev-row"][data-kind="file"]'),
+  ).toHaveCount(0);
+  // NW-112 wrote the import NW-118 changed: related by a file they share.
+  await expect(code).toContainText('NW-112');
+  await expect(code).toContainText('1 shared file');
+});
+
+test('⌘K finds commit messages and file paths, and what changed a file', async ({
+  page,
+}) => {
+  await syncedCode(page);
+
+  await palette(page, 'row number');
+  await expect(
+    page
+      .locator('[data-testid="palette-item"][data-item-id^="palette:found:"]')
+      .first(),
+  ).toContainText(/row number/i);
+
+  // A file opens what changed it: both issues, and its commits.
+  await page.getByTestId('command-palette-input').fill('PriceListImport');
+  await page
+    .locator(
+      '[data-testid="palette-item"][data-item-id$="|src/suppliers/PriceListImport.ts"]',
+    )
+    .click();
+  await expect(page.getByTestId('file-history-summary')).toContainText(
+    'PriceListImport.ts (src/suppliers/PriceListImport.ts) in northwind was changed by 2 commits, naming 2 issues.',
+  );
+  await expect(
+    page.getByText('Issues that changed it · 2', { exact: true }),
+  ).toBeVisible();
+  // The rail lists NW-112 too; the menu, in the top layer, is drawn last.
+  await expect(
+    page.getByText('Supplier price list import', { exact: true }).last(),
   ).toBeVisible();
   await expect(
-    page.getByTestId('cited-row-quote').filter({ hasText: 'ACCEPTED_FORMATS' }),
+    page.getByText('Commits, newest first · 2', { exact: true }),
   ).toBeVisible();
 });
 
-test('a rollout Jira calls done is still behind a flag in the code', async ({
-  page,
-}) => {
-  await ready(page);
-  await synced(page);
-
-  await ask(
-    page,
-    'Is the warehouse status rolled out to all customers, or still behind a flag?',
-  );
-
-  await expect(result(page)).toContainText(/conflicting/i);
-  await expect(page.getByTestId('answer-conflict-reason').first()).toHaveText(
-    /rolled out according to Jira; still behind a flag in the code/i,
-  );
-});
-
-test('nothing written down says so, says what it searched, and takes an answer', async ({
-  page,
-}) => {
-  await ready(page);
-  await synced(page);
-
-  await ask(page, 'Do we support gift cards at checkout?');
-
-  await expect(result(page)).toContainText(/no evidence/i);
-  await expect(page.getByTestId('answer-searched')).toContainText('northwind');
-
-  await page.getByTestId('answer-record').click();
-  const form = page.getByTestId('record-answer');
-  await form
-    .getByTestId('record-answer-text')
-    .fill('Not yet: gift cards are planned for 5.0.');
-  await form
-    .getByTestId('record-answer-source')
-    .fill('Priya confirmed in Teams');
-  await form.getByTestId('record-answer-save').click();
-
-  await expect(toast(page)).toHaveText('Recorded answer');
-  await undo(page, 'Record answer');
+test('My work’s panel shows an issue’s code too', async ({ page }) => {
+  await syncedCode(page);
+  await show(page, 'myWork');
+  await issueRow(page, 'NW-118').click();
+  await expect(
+    page.getByTestId('issue-panel').getByTestId('issue-code'),
+  ).toContainText('NW-118 Show the row number of each import error');
 });

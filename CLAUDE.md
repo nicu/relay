@@ -58,7 +58,7 @@ Write tests for what you change. Read [docs/testing.md](docs/testing.md) before 
 
 ## Data: main process owns it
 
-- SQLite lives in the main process only. It is the single source of truth for every window, view, and the menu bar.
+- SQLite lives in the main process only. It is the single source of truth for every window, view, and the menu bar. The one exception is product knowledge's rebuildable index (`knowledge.db`), which its utility processes own.
 - The renderer never talks to Jira and never holds credentials. It reads and mutates through the preload bridge.
 - Reads return local data immediately; Jira refreshes happen in the background and arrive as change broadcasts.
 - Writes apply locally first, queue in the outbox, and push to Jira when online.

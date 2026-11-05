@@ -1,11 +1,10 @@
-// Releases for product knowledge (docs/plans/product-knowledge.md §6): Jira's
+// Releases for product knowledge (docs/plans/product-knowledge.md §2): Jira's
 // fix versions per project and the repositories' release tags, matched by
-// name, and the time a passage took effect. Pure: the same items give the
-// same index.
+// name. Pure: the same items give the same index.
 
 import { byCodeUnits } from './hash';
 import { releaseName as normalRelease } from './releases-names';
-import type { Passage, Release, ReleaseIndex, SourceItem } from './types';
+import type { Release, ReleaseIndex, SourceItem } from './types';
 
 /**
  * A release's name as versions and tags share it: `v2.3.0`, `2.3.0`,
@@ -150,57 +149,4 @@ export function buildReleaseIndex(
     },
     timeOf,
   };
-}
-
-/** How a passage's effective time was decided (plan §6), for the UI to say. */
-export type TimeBasis = 'release' | 'merge' | 'written';
-
-export interface EffectiveTime {
-  at: number;
-  basis: TimeBasis;
-  release: Release | null;
-}
-
-/**
- * The release a passage belongs to: its issue's fix version (a released
- * one first, then the earliest dated), or the first release containing
- * its commit.
- */
-export function releaseOf(
-  passage: Pick<Passage, 'context'>,
-  releases: KnowledgeReleases,
-): Release | null {
-  const { issue, commit } = passage.context;
-  if (issue) {
-    const found = issue.fixVersions
-      .map((name) => releases.version(issue.project, name))
-      .filter((release) => release !== undefined)
-      .sort(
-        (a, b) =>
-          Number(b.released) - Number(a.released) ||
-          (releases.timeOf(a) ?? Infinity) - (releases.timeOf(b) ?? Infinity) ||
-          byCodeUnits(a.id, b.id),
-      );
-    return found[0] ?? null;
-  }
-  if (commit) return releases.ofCommit(commit.repo, commit.sha) ?? null;
-  return null;
-}
-
-/**
- * When a passage took effect (plan §6): its release's date, else when its
- * commit was merged (the commit's time, for mainline commits), else when it
- * was written.
- */
-export function effectiveTime(
-  passage: Pick<Passage, 'context' | 'writtenAt'>,
-  releases: KnowledgeReleases,
-): EffectiveTime {
-  const release = releaseOf(passage, releases);
-  const at = release && releases.timeOf(release);
-  if (release && at !== null) return { at, basis: 'release', release };
-  if (passage.context.commit?.mainline) {
-    return { at: passage.writtenAt, basis: 'merge', release };
-  }
-  return { at: passage.writtenAt, basis: 'written', release };
 }

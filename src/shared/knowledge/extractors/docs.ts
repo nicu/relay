@@ -8,6 +8,7 @@
 // would carry it.
 
 import type { ItemExtractor, PassageDraft } from '../types';
+import { tableRow } from './table';
 
 const MARKDOWN = /\.mdx?$/i;
 
@@ -131,13 +132,13 @@ export function markdownPassages(
     const names = header ? tableCells(table[0]) : null;
     table.forEach((line, row) => {
       if (header && row < 2) return;
-      const text = tableCells(line)
-        .map((cell, column) =>
-          names?.[column] && cell ? `${names[column]}: ${cell}` : cell,
-        )
-        .filter(Boolean)
-        .join(' · ');
-      add(`${at}/row${header ? row - 1 : row}`, text);
+      add(
+        `${at}/row${header ? row - 1 : row}`,
+        tableRow(
+          names?.map(inlineText) ?? null,
+          tableCells(line).map(inlineText),
+        ),
+      );
     });
     table = [];
   };
@@ -281,7 +282,7 @@ export function markdownPassages(
 /** Markdown files at HEAD as `doc` passages. */
 export const docs: ItemExtractor = {
   id: 'knowledge.docs',
-  version: 1,
+  version: 4,
   kinds: ['git.file'],
   extract(item) {
     if (item.kind !== 'git.file') return {};

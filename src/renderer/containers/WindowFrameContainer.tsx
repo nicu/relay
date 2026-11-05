@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { pageView } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
-import { useKnowledgeStatus } from '../hooks/useKnowledgeStatus';
 import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
 import { useWindowChatPlace } from '../hooks/useWindowChatPlace';
@@ -67,12 +66,10 @@ export function WindowFrameContainer() {
     () => (assigned.data ?? []).filter((i) => i.status.category !== 'done'),
     [assigned.data],
   );
-  const knowledge = useKnowledgeStatus();
   const navItems = sidebarPages(navigation.items, {
     assistantOn,
     unread: inboxUnread,
     open,
-    concepts: knowledge.counts?.concepts,
   });
   const projectEpics = useIssueList('epics');
   const projectList = useStore('jira.projectList');

@@ -1,23 +1,18 @@
 // A small source log and stand-in extractors for product knowledge's
-// golden tests (docs/plans/product-knowledge.md §11, step 0). The
-// extractors are deliberately naive: they exist to exercise the projection
-// and its contract, and are replaced by the real ones (splitting and
-// statements, concepts and code evidence), which bring their own fixtures.
+// tests (docs/plans/product-knowledge.md). The extractors are deliberately
+// naive: they exist to exercise the index and its contract; the real ones
+// (extractors/) bring their own fixtures.
 
 import { adfText } from '../../shared/adf';
-import { conceptKey } from '../../shared/knowledge/concepts';
 import type {
-  CodeLinker,
   Extractors,
   IdentityRef,
   ItemExtractor,
   ItemOf,
   PassageDraft,
-  PassageExtractor,
   Release,
   ReleaseIndex,
   SourceItem,
-  StatementDraft,
 } from '../../shared/knowledge/types';
 
 // ── ADF builders ────────────────────────────────────────────────────
@@ -298,16 +293,6 @@ const jiraText: ItemExtractor = {
           'description',
         ),
       ],
-      candidates: [
-        ...item.content.components.map((name) => ({
-          name,
-          origin: 'component' as const,
-        })),
-        ...item.content.labels.map((name) => ({
-          name,
-          origin: 'label' as const,
-        })),
-      ],
     };
   },
 };
@@ -335,122 +320,7 @@ const commits: ItemExtractor = {
   },
 };
 
-/** `TravelProtectionService` → `Travel Protection`. */
-const words = (identifier: string) =>
-  identifier
-    .replace(/(Service|Controller|Handler)$/, '')
-    .replace(/([a-z])([A-Z])/g, '$1 $2');
-
-const code: ItemExtractor = {
-  id: 'fixture.code',
-  version: 1,
-  kinds: ['git.file'],
-  extract(item) {
-    if (item.kind !== 'git.file') return {};
-    const { repo, rev, path, text: source } = item.content;
-    const className = /export class (\w+)/.exec(source)?.[1];
-    const lines = source.split('\n');
-    return {
-      candidates: className
-        ? [
-            {
-              name: words(className),
-              origin: 'identifier' as const,
-              path: `${repo}:${path}`,
-            },
-          ]
-        : [],
-      code: lines.flatMap((line, index) => {
-        const call = /\.(send\w+)\(/.exec(line);
-        return call
-          ? [
-              {
-                repo,
-                rev,
-                path,
-                line: index + 1,
-                symbol: className ? `${className}.complete` : null,
-                kind: 'call' as const,
-                detail: call[1],
-              },
-            ]
-          : [];
-      }),
-    };
-  },
-};
-
-const MODALS: [RegExp, StatementDraft['modality']][] = [
-  [/\bmust\b/i, 'must'],
-  [/\bshould\b/i, 'should'],
-  [/\bwill\b/i, 'will'],
-  [/\breceives?\b/i, 'does'],
-];
-
-const terms: PassageExtractor = {
-  id: 'fixture.terms',
-  version: 1,
-  extract(passage, glossary) {
-    const folded = passage.text.toLowerCase();
-    const mentions = glossary.concepts.flatMap((concept) =>
-      [concept.name, ...concept.aliases].flatMap((term) => {
-        const at = folded.indexOf(term.toLowerCase());
-        return at < 0
-          ? []
-          : [{ conceptId: concept.id, start: at, end: at + term.length }];
-      }),
-    );
-    const statements: StatementDraft[] = [];
-    const sentence = /[^.;]+[.;]?/g;
-    for (
-      let match = sentence.exec(passage.text);
-      match;
-      match = sentence.exec(passage.text)
-    ) {
-      const said = match[0].trim();
-      const modality = MODALS.find(([pattern]) => pattern.test(said))?.[1];
-      if (!said || !modality) continue;
-      const start = passage.text.indexOf(said, match.index);
-      statements.push({
-        sentence: said,
-        start,
-        end: start + said.length,
-        kind: 'behaviour',
-        modality,
-        positive: !/\bno\b|\bnot\b|\bnever\b/i.test(said),
-        behaviour: [],
-        quantities: [...said.matchAll(/(\d+)\s?(%)/g)].map((q) => ({
-          value: Number(q[1]),
-          unit: q[2],
-          text: q[0],
-        })),
-        concepts: mentions
-          .filter((one) => one.start >= start && one.end <= start + said.length)
-          .map((one) => ({
-            conceptId: one.conceptId,
-            role: 'subject' as const,
-          })),
-      });
-    }
-    return { mentions, statements };
-  },
-};
-
-const bySymbol: CodeLinker = {
-  id: 'fixture.by-symbol',
-  version: 1,
-  concepts(evidence, glossary) {
-    const owner = evidence.symbol?.split('.')[0];
-    const concept = owner && glossary.byTerm(conceptKey(words(owner)));
-    return concept ? [concept.id] : [];
-  },
-};
-
-export const FIXTURE_EXTRACTORS: Extractors = {
-  items: [jiraText, commits, code],
-  passages: [terms],
-  code: [bySymbol],
-};
+export const FIXTURE_EXTRACTORS: Extractors = { items: [jiraText, commits] };
 
 /** Releases from the fixture's versions; relay-web ships in releases. */
 export function fixtureReleases(

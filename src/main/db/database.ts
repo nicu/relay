@@ -34,6 +34,8 @@ import agentHandoffs from './migrations/0033_agent_handoffs.sql?raw';
 import draftRuns from './migrations/0032_draft_runs.sql?raw';
 import chatTags from './migrations/0034_chat_tags.sql?raw';
 import knowledge from './migrations/0034_knowledge.sql?raw';
+import knowledgeIndexFile from './migrations/0035_knowledge_index_file.sql?raw';
+import knowledgeDocsOnly from './migrations/0036_knowledge_docs_only.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -121,6 +123,8 @@ export const MIGRATIONS: Migration[] = [
   },
   { name: '0034_chat_tags', step: chatTags },
   { name: '0034_knowledge', step: knowledge },
+  { name: '0035_knowledge_index_file', step: knowledgeIndexFile },
+  { name: '0036_knowledge_docs_only', step: knowledgeDocsOnly },
 ];
 
 export type Database = DatabaseSync;
@@ -174,7 +178,7 @@ export function openDatabase(file: string): Database {
 }
 
 /** The database and its WAL files readable and writable by this user only. */
-function makePrivate(file: string) {
+export function makePrivate(file: string) {
   if (process.platform === 'win32' || file === ':memory:') return;
   for (const suffix of ['', '-wal', '-shm']) {
     try {

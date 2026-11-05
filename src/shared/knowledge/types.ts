@@ -1,8 +1,7 @@
 // Product knowledge's contract (docs/plans/product-knowledge.md): what
-// sources put in the log, what extractors make of it, what the user
-// corrects, and what a projection holds. Everything past the log is
-// rebuilt from it, so the same log, extractors and corrections always
-// give the same knowledge.
+// sources put in the log, and what an index run makes of it (passages for
+// search). Everything past the log is rebuilt from it, so the same log and
+// extractors always give the same index; links are read from the log.
 
 /** Where an item came from. Mail, Teams and Google Docs join later. */
 export type SourceKind = 'jira' | 'git' | 'gdocs' | 'mail' | 'teams';
@@ -115,6 +114,12 @@ export interface GitFileContent {
   deleted?: boolean;
 }
 
+/** Every path at a repository's default branch tip: whether a file is still there. */
+export interface GitTreeContent {
+  repo: string;
+  paths: string[];
+}
+
 /** What each kind of item holds. */
 export interface ItemContentMap {
   'jira.issue': JiraIssueContent;
@@ -125,6 +130,7 @@ export interface ItemContentMap {
   'git.commit': GitCommitContent;
   'git.tag': GitTagContent;
   'git.file': GitFileContent;
+  'git.tree': GitTreeContent;
 }
 
 export type ItemKind = keyof ItemContentMap;
@@ -179,7 +185,7 @@ export interface PassageDraft {
   commit?: { repo: string; sha: string };
 }
 
-/** The state a passage's status is decided from (`passageStatus`). */
+/** The issue or commit a passage belongs to, and their state. */
 export interface PassageContext {
   issue?: {
     key: string;
@@ -196,15 +202,6 @@ export interface Passage extends Omit<PassageDraft, 'issueKey' | 'commit'> {
   itemId: string;
   context: PassageContext;
 }
-
-/** What a passage says about the product, from where it lives (plan §4.2). */
-export type PassageStatus =
-  | 'shipped'
-  | 'pending'
-  | 'planned'
-  | 'rejected'
-  | 'discussed'
-  | 'does';
 
 // ── Releases ─────────────────────────────────────────────────────────
 
@@ -228,118 +225,11 @@ export interface ReleaseIndex {
   releases(repo: string): boolean;
 }
 
-// ── Concepts ─────────────────────────────────────────────────────────
-
-/** Where a concept was seen. */
-export type ConceptOrigin =
-  | 'component'
-  | 'label'
-  | 'epic'
-  | 'phrase'
-  | 'identifier'
-  | 'folder'
-  | 'user';
-
-/** A name an extractor saw that may be a concept. */
-export interface ConceptCandidate {
-  name: string;
-  origin: ConceptOrigin;
-  /** A code path it owns, for `folder` and `identifier`: `relay-web:src/checkout/threeds/**`. */
-  path?: string;
-}
-
-export type ConceptState = 'proposed' | 'accepted' | 'rejected';
-
-export interface Concept {
-  /** `concept:` and its first name's key; kept through renames. */
-  id: string;
-  name: string;
-  aliases: string[];
-  parents: string[];
-  paths: string[];
-  state: ConceptState;
-  /** Every origin it was seen with, sorted. */
-  origins: ConceptOrigin[];
-  /** Items that proposed it, sorted, at most a few. */
-  seenIn: string[];
-}
-
-/** What passage extractors match text against. */
-export interface Glossary {
-  concepts: readonly Concept[];
-  /** The concept a name or alias means, by `conceptKey`. */
-  byTerm(term: string): Concept | undefined;
-}
-
-// ── Statements and code evidence ─────────────────────────────────────
-
-export type Modality = 'must' | 'should' | 'will' | 'does' | 'may';
-
-export interface Quantity {
-  value: number;
-  /** As written, normalised: `day`, `%`, `s`, `ms`. Empty for a bare number. */
-  unit: string;
-  text: string;
-}
-
-export interface Mention {
-  passageId: string;
-  conceptId: string;
-  start: number;
-  end: number;
-}
-
-/** A statement as an extractor yields it. */
-export interface StatementDraft {
-  /** The sentence verbatim, and where it is in the passage. */
-  sentence: string;
-  start: number;
-  end: number;
-  kind: 'behaviour' | 'decision' | 'scenario';
-  modality: Modality;
-  /** False when negated (`no`, `never`, `not`, an _Out of scope_ heading). */
-  positive: boolean;
-  /** Behaviour words, lemmatised: `send`, `charge`, `redirect`. */
-  behaviour: string[];
-  quantities: Quantity[];
-  concepts: { conceptId: string; role: 'subject' | 'object' }[];
-}
-
-export interface Statement extends StatementDraft {
-  id: string;
-  passageId: string;
-}
-
-export type CodeEvidenceKind = 'call' | 'value' | 'guard' | 'template';
-
-export interface CodeEvidenceDraft {
-  repo: string;
-  /** `HEAD` or a tag. */
-  rev: string;
-  path: string;
-  line: number;
-  /** The enclosing symbol: `TravelProtectionService.complete`. */
-  symbol: string | null;
-  kind: CodeEvidenceKind;
-  /** What it shows: the callee, the value, the flag's name, the template's name. */
-  detail: string;
-  /** For `value`: the literal, as JSON. */
-  value?: string;
-  conceptIds: string[];
-}
-
-export interface CodeEvidence extends CodeEvidenceDraft {
-  id: string;
-  itemId: string;
-}
-
 // ── Extractors ───────────────────────────────────────────────────────
 
-/** What an item extractor may yield. */
+/** What an item extractor yields: the item's passages, for search. */
 export interface ItemOutput {
   passages?: PassageDraft[];
-  candidates?: ConceptCandidate[];
-  code?: Omit<CodeEvidenceDraft, 'conceptIds'>[];
 }
 
 /**
@@ -354,105 +244,19 @@ export interface ItemExtractor {
   extract(item: SourceItem): ItemOutput;
 }
 
-export interface PassageOutput {
-  mentions?: Omit<Mention, 'passageId'>[];
-  statements?: StatementDraft[];
-}
-
-/** Reads one passage against the glossary. Pure, as an item extractor. */
-export interface PassageExtractor {
-  id: string;
-  version: number;
-  extract(passage: Passage, glossary: Glossary): PassageOutput;
-}
-
-/** Ties code evidence to concepts, once the glossary is known. Pure. */
-export interface CodeLinker {
-  id: string;
-  version: number;
-  concepts(
-    code: Omit<CodeEvidenceDraft, 'conceptIds'>,
-    glossary: Glossary,
-  ): string[];
-}
-
 export interface Extractors {
   items: readonly ItemExtractor[];
-  passages: readonly PassageExtractor[];
-  code: readonly CodeLinker[];
 }
 
-// ── Corrections ──────────────────────────────────────────────────────
+// ── The index ────────────────────────────────────────────────────────
 
-/** Where a statement or code line is, independent of generated ids. */
-export interface EvidenceLocator {
-  itemId: string;
-  locator: string;
-  /** A statement's sentence, or a code line's detail: what it says. */
-  text: string;
-}
-
-/**
- * What the user changed. Keyed by concept ids (`concept:3ds`, made from a
- * name, kept through renames) and evidence locators, never by hashed ids,
- * so a correction outlives an extractor upgrade.
- */
-export type CorrectionBody =
-  | { kind: 'concept.add'; name: string }
-  | { kind: 'concept.accept'; concept: string }
-  | { kind: 'concept.reject'; concept: string }
-  | { kind: 'concept.rename'; concept: string; name: string }
-  | { kind: 'concept.alias'; concept: string; alias: string; remove?: boolean }
-  | {
-      kind: 'concept.parent';
-      concept: string;
-      parent: string;
-      remove?: boolean;
-    }
-  | { kind: 'concept.path'; concept: string; path: string; remove?: boolean }
-  | { kind: 'concept.merge'; from: string; into: string }
-  | {
-      kind: 'conflict';
-      a: EvidenceLocator;
-      b: EvidenceLocator;
-      decision: 'confirmed' | 'dismissed';
-      /** When resolved: which side is right. */
-      right?: 'a' | 'b';
-    }
-  | {
-      kind: 'answer';
-      question: string;
-      /** The answer as the user put it. */
-      text: string;
-      concepts: string[];
-      /** Who or what it rests on: "Sofia confirmed in Teams". */
-      source: string;
-      status: 'shipped' | 'planned' | 'rejected';
-    };
-
-export interface Correction {
-  id: string;
-  /** Epoch ms; corrections apply in this order. */
-  at: number;
-  /** Who made it: an IdentityRef's value, or `relay` for confirmations Relay asked for. */
-  by: string;
-  body: CorrectionBody;
-}
-
-// ── The projection ───────────────────────────────────────────────────
-
-/** Everything the log, extractors and corrections give. Sorted by id. */
+/** What an index run makes from the log: its passages, sorted by id. */
 export interface KnowledgeSet {
-  concepts: Concept[];
   passages: Passage[];
-  mentions: Mention[];
-  statements: Statement[];
-  code: CodeEvidence[];
 }
 
-/** What a projection was made from, to tell whether it's current. */
+/** What an index was made from, to tell whether it's current. */
 export interface ProjectionInputs {
   logHash: string;
   extractorsHash: string;
-  correctionsHash: string;
 }

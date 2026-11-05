@@ -6,12 +6,8 @@
 // panel). Code blocks are skipped.
 
 import { adfText } from '../../adf';
-import type {
-  ConceptCandidate,
-  ItemExtractor,
-  PassageDraft,
-  PassageKind,
-} from '../types';
+import { tableRow } from './table';
+import type { ItemExtractor, PassageDraft, PassageKind } from '../types';
 
 interface AdfNode {
   type?: string;
@@ -115,14 +111,7 @@ export function adfPassages(
         : null;
     rows.forEach((row, index) => {
       if (header && index === 0) return;
-      const values = cells(row).map(oneLine);
-      const text = values
-        .map((cell, at) =>
-          header?.[at] && cell ? `${header[at]}: ${cell}` : cell,
-        )
-        .filter(Boolean)
-        .join(' · ');
-      add(`${locator}/row${index}`, text);
+      add(`${locator}/row${index}`, tableRow(header, cells(row).map(oneLine)));
     });
   };
 
@@ -160,16 +149,13 @@ export function adfPassages(
   return out;
 }
 
-const issueType = (name: string) => name.trim().toLowerCase();
-
 /**
- * An issue's summary and its description's passages, with its components,
- * labels and (for an epic) its name as concept candidates; a comment's
+ * An issue's summary and its description's passages; a comment's
  * passages, with its author and time.
  */
 export const jiraText: ItemExtractor = {
   id: 'knowledge.jira-text',
-  version: 1,
+  version: 7,
   kinds: ['jira.issue', 'jira.comment'],
   extract(item) {
     if (item.kind === 'jira.comment') {
@@ -187,7 +173,7 @@ export const jiraText: ItemExtractor = {
       };
     }
     if (item.kind !== 'jira.issue') return {};
-    const { key, summary, description, components, labels } = item.content;
+    const { key, summary, description } = item.content;
     const base = (kind: PassageKind): Base => ({
       kind,
       author: item.author,
@@ -204,13 +190,6 @@ export const jiraText: ItemExtractor = {
       });
     }
     passages.push(...adfPassages(description, base('spec'), 'description'));
-    const candidates: ConceptCandidate[] = [
-      ...components.map((name) => ({ name, origin: 'component' as const })),
-      ...labels.map((name) => ({ name, origin: 'label' as const })),
-    ];
-    if (issueType(item.content.issueType) === 'epic' && summary.trim()) {
-      candidates.push({ name: summary.trim(), origin: 'epic' });
-    }
-    return { passages, candidates };
+    return { passages };
   },
 };

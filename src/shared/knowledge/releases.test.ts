@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { day, knowledgeBuilder } from '../../test/knowledge/answers';
-import { buildReleaseIndex, effectiveTime, releaseName } from './releases';
+import { day, logBuilder } from '../../test/knowledge/log';
+import { buildReleaseIndex, releaseName } from './releases';
 
 function index() {
-  const k = knowledgeBuilder();
+  const k = logBuilder();
   k.version('PAY', '2.3.0', '2026-08-04', true);
   k.version('PAY', 'v2.4.0', null, false);
   k.version('TRV', '2.3.0', '2026-08-10', true);
@@ -40,7 +40,7 @@ function index() {
     },
     day('2026-06-30'),
   );
-  return buildReleaseIndex(k.build().items);
+  return buildReleaseIndex(k.build());
 }
 
 describe('release names', () => {
@@ -103,65 +103,5 @@ describe('the release index', () => {
       'release:TRV/2.3.0',
       'release:PAY/2.4.0',
     ]);
-  });
-});
-
-describe('a passage’s effective time', () => {
-  const releases = index();
-  const written = day('2026-07-20');
-
-  it('is its release’s date when it has one', () => {
-    const time = effectiveTime(
-      {
-        writtenAt: written,
-        context: {
-          issue: {
-            key: 'PAY-1',
-            category: 'done',
-            resolution: 'Done',
-            fixVersions: ['2.3.0'],
-            project: 'PAY',
-          },
-        },
-      },
-      releases,
-    );
-    expect(time).toMatchObject({
-      at: Date.parse('2026-08-04T00:00:00Z'),
-      basis: 'release',
-    });
-  });
-
-  it('is the merge for a mainline commit in no release, else when it was written', () => {
-    expect(
-      effectiveTime(
-        {
-          writtenAt: written,
-          context: { commit: { repo: 'relay-web', sha: 'c2', mainline: true } },
-        },
-        releases,
-      ),
-    ).toEqual({ at: written, basis: 'merge', release: null });
-    expect(
-      effectiveTime(
-        {
-          writtenAt: written,
-          context: {
-            issue: {
-              key: 'PAY-2',
-              category: 'new',
-              resolution: null,
-              fixVersions: ['2.4.0'],
-              project: 'PAY',
-            },
-          },
-        },
-        releases,
-      ),
-    ).toMatchObject({
-      at: written,
-      basis: 'written',
-      release: { name: '2.4.0' },
-    });
   });
 });

@@ -63,8 +63,16 @@ import {
 } from './derive/issue-fields';
 
 export type Queries = {
-  [Q in QueryName]: (params: QueryParams<Q>) => Snapshot<QueryResult<Q>>;
+  [Q in QueryName]: (params: QueryParams<Q>) => QueryAnswer<Q>;
 };
+
+/**
+ * A query's answer: now, from SQLite; product knowledge's later, from its
+ * utility process (features/knowledge.ts), which holds what it relates.
+ */
+export type QueryAnswer<Q extends QueryName> = Q extends KnowledgeQueryName
+  ? Promise<Snapshot<QueryResult<Q>>>
+  : Snapshot<QueryResult<Q>>;
 
 /**
  * The Assistant's queries, implemented in their own files
@@ -502,8 +510,6 @@ export function runQuery<Q extends QueryName>(
   queries: Queries,
   query: Q,
   params: QueryParams<Q>,
-): Snapshot<QueryResult<Q>> {
-  return (queries[query] as (p: QueryParams<Q>) => Snapshot<QueryResult<Q>>)(
-    params,
-  );
+): QueryAnswer<Q> {
+  return (queries[query] as (p: QueryParams<Q>) => QueryAnswer<Q>)(params);
 }

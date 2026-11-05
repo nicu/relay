@@ -9,6 +9,8 @@ import {
   type CommandSpec,
 } from '../../shared/commands';
 import type { IssueSearchResult } from '../../shared/data/models';
+import { counted } from '../../shared/format';
+import type { SearchResult } from '../../shared/knowledge/api';
 import {
   appliesToSelection,
   isCompletingOperator,
@@ -29,8 +31,8 @@ import { recipeIcon } from './conversationEntries';
 import { commandIcon } from './commandIcons';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
+import { searchHitView } from './knowledge';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
-import { looksLikeQuestion } from './knowledge';
 
 /** What picking a row does. */
 export type PaletteAction =
@@ -67,6 +69,8 @@ export interface CommandPaletteInput {
   /** The stored issues matching the query; `done` once they're in. */
   issues: readonly IssueSearchResult[];
   done: boolean;
+  /** Commits, docs and files product knowledge found for the query, once in. */
+  found?: SearchResult;
   lookup: PaletteLookup | null;
   offline: boolean;
   keysFor: (id: CommandId) => string[];
@@ -261,31 +265,55 @@ function searchRows({
 }
 
 /**
- * Text shaped like a question (`which brands use 3DS?`): Ask it, first of
- * all (docs/plans/product-knowledge.md §8).
+ * What product knowledge found for the words typed (docs/plans/
+ * product-knowledge.md), after the issues: files whose path holds them
+ * (each opens what changed it), then commit messages and docs, quoted with
+ * what matched (a commit opens on its remote, a doc what changed it).
  */
-function askRows({
-  query,
-  read,
-  canRun,
-}: CommandPaletteInput): CommandPaletteRow[] {
-  const question = query.trim();
-  if (read.commandsOnly || read.operators || !looksLikeQuestion(question)) {
-    return [];
-  }
-  if (!canRun('knowledge.ask')) return [];
+const FOUND_FILES = 5;
+const FOUND_HITS = 8;
+
+function foundRows({ found }: CommandPaletteInput): CommandPaletteRow[] {
+  if (!found) return [];
+  const base = {
+    section: 'found',
+    context: '',
+    keys: [],
+    global: false,
+  };
   return [
-    {
-      id: 'palette:ask',
-      section: 'app',
-      context: '',
-      icon: commandIcon('knowledge.ask'),
-      label: `Ask “${question}”`,
-      keys: [],
-      global: false,
-      first: true,
-      action: run('knowledge.ask', { question }),
-    },
+    ...found.files.slice(0, FOUND_FILES).map((file): CommandPaletteRow => ({
+      ...base,
+      id: `palette:file:${file.repo}|${file.path}`,
+      icon: 'file',
+      label: file.path,
+      meta: `${file.repo} · ${counted(file.issues, 'issue')}`,
+      action: run('knowledge.openFile', { repo: file.repo, path: file.path }),
+    })),
+    ...found.hits.slice(0, FOUND_HITS).map((hit): CommandPaletteRow => {
+      const view = searchHitView(hit);
+      const { source } = hit;
+      return {
+        ...base,
+        id: `palette:found:${hit.id}`,
+        icon: view.sourceIcon,
+        label: source.label,
+        excerpt: {
+          label: hit.kind === 'commit' ? 'Commit message' : 'Doc',
+          runs: view.runs,
+        },
+        meta: view.meta,
+        action:
+          source.repo && source.sha
+            ? run('activity.openCommit', { repo: source.repo, sha: source.sha })
+            : source.repo && source.path
+              ? run('knowledge.openFile', {
+                  repo: source.repo,
+                  path: source.path,
+                })
+              : { kind: 'none' },
+      };
+    }),
   ];
 }
 
@@ -295,10 +323,10 @@ export function commandPaletteRows(
 ): CommandPaletteRow[] {
   const { query, read } = input;
   return [
-    ...askRows(input),
     // Operators make the query an issue search only.
     ...(read.operators ? [] : [...catalogRows(input), ...recipeRows(input)]),
     ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),
+    ...foundRows(input),
   ];
 }
 

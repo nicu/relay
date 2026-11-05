@@ -142,6 +142,27 @@
   white-space: nowrap;
 }
 
+/* Why it's listed (Related by code): quiet like the meta; an icon alone
+   stays whole, words give way. */
+.reasons {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.reason {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-small);

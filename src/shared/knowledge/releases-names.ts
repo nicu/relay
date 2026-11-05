@@ -1,6 +1,6 @@
 // Release names, as git tags and Jira versions write them: `v2.3.0`,
 // `2.3.0`, `release-2.3.0` and Jira's `Release 2.3.0` are all release
-// `2.3.0` (docs/plans/product-knowledge.md §6). Git ingest names a commit's
+// `2.3.0` (docs/plans/product-knowledge.md §2). Git ingest names a commit's
 // first release tag with it; answering maps Jira versions to tags with it.
 //
 // - `releaseName(name)`: the version a tag or version name stands for, or

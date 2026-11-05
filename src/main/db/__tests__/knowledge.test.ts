@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { knowledgeHash, project } from '../../../shared/knowledge/project';
-import type { Extractors } from '../../../shared/knowledge/types';
-import { testDatabase } from '../../../test/db';
+import type { Extractors, SourceItem } from '../../../shared/knowledge/types';
+import { testDatabase, testKnowledgeIndex } from '../../../test/db';
 import {
   FIXTURE_EXTRACTORS,
   FIXTURE_ITEMS,
@@ -13,14 +13,15 @@ import { createKnowledgeRepository } from '../knowledge';
 
 function setup(extractors: Extractors = FIXTURE_EXTRACTORS) {
   const db = testDatabase();
-  const repository = createKnowledgeRepository(db);
+  const index = testKnowledgeIndex();
+  const repository = createKnowledgeRepository(db, index);
   let clock = 1000;
   const indexer = createKnowledgeIndexer({
     repository,
     extractors,
     now: () => clock++,
   });
-  return { db, repository, indexer };
+  return { index, repository, indexer };
 }
 
 describe('the knowledge log', () => {
@@ -46,54 +47,66 @@ describe('the knowledge log', () => {
   });
 });
 
+describe('what an index run reads', () => {
+  it('reads issues, comments, commits and docs at HEAD; never trees or files read elsewhere', () => {
+    const { repository } = setup();
+    const file = (rev: string, path: string): SourceItem => ({
+      id: `git:web#${rev}/${path}`,
+      source: 'git',
+      kind: 'git.file',
+      occurredAt: 1,
+      author: null,
+      content: { repo: 'web', rev, path, blob: path, text: '# Doc' },
+    });
+    repository.appendItems(
+      [
+        ...FIXTURE_ITEMS,
+        file('HEAD', 'docs/a.md'),
+        file('v1.0.0', 'docs/a.md'),
+        {
+          id: 'git:web#tree',
+          source: 'git',
+          kind: 'git.tree',
+          occurredAt: 1,
+          author: null,
+          content: { repo: 'web', paths: ['docs/a.md'] },
+        },
+      ],
+      1,
+    );
+    const read = repository.projectedItems().map((one) => one.id);
+    expect(read).toContain('git:web#HEAD/docs/a.md');
+    expect(read).not.toContain('git:web#v1.0.0/docs/a.md');
+    expect(read).not.toContain('git:web#tree');
+    expect(
+      repository.latestItemsOfKind(['git.tree']).map((one) => one.id),
+    ).toEqual(['git:web#tree']);
+  });
+});
+
 describe('an index run', () => {
   it('stores exactly what the projection made, and reads it back the same', () => {
     const { repository, indexer } = setup();
     repository.appendItems(FIXTURE_ITEMS, 1);
     const { run, rebuilt } = indexer.run();
 
-    const expected = project(repository.latestItems(), FIXTURE_EXTRACTORS, []);
+    const expected = project(repository.projectedItems(), FIXTURE_EXTRACTORS);
     expect(rebuilt).toBe(true);
     expect(run.knowledgeHash).toBe(knowledgeHash(expected));
     expect(repository.readProjection()).toEqual(expected);
-    expect(run.counts).toEqual({
-      concepts: expected.concepts.length,
-      passages: expected.passages.length,
-      mentions: expected.mentions.length,
-      statements: expected.statements.length,
-      code: expected.code.length,
-    });
+    expect(run.counts).toEqual({ passages: expected.passages.length });
   });
 
-  it('does nothing when the log, extractors and corrections are unchanged', () => {
+  it('does nothing when the log and extractors are unchanged, and rebuilds when either changes', () => {
     const { repository, indexer } = setup();
     repository.appendItems(FIXTURE_ITEMS, 1);
     const first = indexer.run();
     repository.appendItems(FIXTURE_ITEMS, 2);
-    const second = indexer.run();
-    expect(second).toEqual({ run: first.run, rebuilt: false });
-  });
-
-  it('rebuilds on a correction, and the correction outlives an extractor upgrade', () => {
-    const { db, repository, indexer } = setup();
-    repository.appendItems(FIXTURE_ITEMS, 1);
-    indexer.run();
-    repository.addCorrection({
-      id: 'rename',
-      at: 5,
-      by: 'acc-sofia',
-      body: {
-        kind: 'concept.rename',
-        concept: 'concept:travel-protection',
-        name: 'Travel insurance',
-      },
-    });
-    expect(indexer.run().rebuilt).toBe(true);
+    expect(indexer.run()).toEqual({ run: first.run, rebuilt: false });
 
     const upgraded = createKnowledgeIndexer({
       repository,
       extractors: {
-        ...FIXTURE_EXTRACTORS,
         items: FIXTURE_EXTRACTORS.items.map((one) => ({
           ...one,
           version: one.version + 1,
@@ -102,36 +115,20 @@ describe('an index run', () => {
       now: () => 9000,
     });
     expect(upgraded.run().rebuilt).toBe(true);
-    expect(
-      db
-        .prepare(
-          `SELECT name FROM knowledge_concepts WHERE id = 'concept:travel-protection'`,
-        )
-        .get(),
-    ).toEqual({ name: 'Travel insurance' });
+    repository.appendItems([issue({ key: 'TRV-48', summary: 'Changed' })], 3);
+    expect(upgraded.run().rebuilt).toBe(true);
   });
 
-  it('makes passages searchable, and concepts findable by any of their names', () => {
-    const { db, repository, indexer } = setup();
+  it('makes passages searchable, best match first, and reads them back by id', () => {
+    const { repository, indexer } = setup();
     repository.appendItems(FIXTURE_ITEMS, 1);
     indexer.run();
-    const hits = db
-      .prepare(
-        `SELECT DISTINCT p.item_id FROM knowledge_passage_search s
-         JOIN knowledge_passages p ON p.id = s.passage_id
-         WHERE knowledge_passage_search MATCH 'policy email' ORDER BY p.item_id`,
-      )
-      .all();
-    expect(hits).toEqual([
-      { item_id: 'jira:TRV-52#comment/10012' },
-      { item_id: 'jira:TRV-61' },
-    ]);
-    expect(
-      db
-        .prepare(
-          `SELECT concept_id FROM knowledge_concept_terms WHERE term = '3ds'`,
-        )
-        .all(),
-    ).toEqual([{ concept_id: 'concept:3ds' }]);
+    const ids = repository.searchPassages('"policy" AND "email"', 10);
+    const passages = repository.passagesByIds(ids);
+    expect(passages.map((one) => one.id)).toEqual(ids);
+    expect(new Set(passages.map((one) => one.itemId))).toEqual(
+      new Set(['jira:TRV-52#comment/10012', 'jira:TRV-61']),
+    );
+    expect(repository.passagesByIds(['passage:gone'])).toEqual([]);
   });
 });

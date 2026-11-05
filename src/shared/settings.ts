@@ -105,6 +105,8 @@ export interface Preferences {
   clay: boolean;
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
+  /** Why issues relate (Related by code): icon and words, icon only, or words only. */
+  reasonStyle: 'icons-text' | 'icons' | 'text';
   sidebarEpics: boolean;
   sidebarCounts: boolean;
   projectPrefix: boolean;
@@ -248,6 +250,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   clay: false,
   density: 'compact',
   fontSize: 13,
+  reasonStyle: 'icons-text',
   sidebarEpics: true,
   sidebarCounts: true,
   projectPrefix: true,
@@ -502,6 +505,11 @@ export function normalizePreferences(value: unknown): Preferences {
     clay: bool(v.clay, d.clay),
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
+    reasonStyle: oneOf(
+      v.reasonStyle,
+      ['icons-text', 'icons', 'text'],
+      d.reasonStyle,
+    ),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
     sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
     tabsGroupByEpic: bool(v.tabsGroupByEpic, d.tabsGroupByEpic),
@@ -1025,6 +1033,22 @@ export const SETTINGS: SettingsSection[] = [
                 label: String(n),
                 value: n,
               })),
+            },
+          },
+          {
+            id: 'appearance.reasonStyle',
+            label: 'Why issues relate',
+            paletteLabel: 'Related by code reasons',
+            description:
+              'In Code’s Related by code: mentioned here, mentions this, mention each other, shared files.',
+            control: {
+              type: 'segmented',
+              pref: 'reasonStyle',
+              options: [
+                { label: 'Icons and text', value: 'icons-text' },
+                { label: 'Icons', value: 'icons' },
+                { label: 'Text', value: 'text' },
+              ],
             },
           },
           {

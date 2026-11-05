@@ -21,6 +21,7 @@ import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
 import { IssueComposerContainer } from './IssueComposerContainer';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
 import { IssueLabelsContainer } from './IssueLabelsContainer';
+import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { IssueThreadContainer } from './IssueThreadContainer';
 import { IssueThreadTabsContainer } from './IssueThreadTabsContainer';
@@ -158,6 +159,7 @@ function IssueWithDetails({
           />
         )
       }
+      code={!page && <IssueCodeContainer issueKey={issueKey} panel />}
       attachments={
         panel.attachments.length > 0 && (
           <IssueAttachmentsContainer

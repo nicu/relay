@@ -1008,50 +1008,23 @@ export interface CommandMap {
   'nav.assistant': Spec;
   /** The Recipes page (Assistant › Recipes). */
   'nav.recipes': Spec;
-  /** The Product page: Ask and the concepts (docs/plans/product-knowledge.md). */
-  'nav.product': Spec;
   /**
    * Reads the followed projects from Jira and the linked repositories into
    * product knowledge's log, then indexes; unless `force`, only what changed.
    */
   'knowledge.sync': Spec<{ force?: boolean } | undefined>;
-  /** Rebuilds product knowledge from its log, extractors and corrections. */
+  /** Rebuilds product knowledge's index from its log. */
   'knowledge.reindex': Spec;
-  /** The Product page's Ask, with a question to run when given. */
-  'knowledge.ask': Spec<{ question?: string } | undefined>;
-  /** A concept's page. */
-  'knowledge.openConcept': Spec<{ id: string }>;
-  /** A statement or code evidence in the side panel. */
-  'knowledge.openEvidence': Spec<{ id: string }>;
-  /** The Glossary: concepts, aliases, parents, proposals to accept. */
-  'knowledge.openGlossary': Spec;
-  /** Conflicts across concepts, reviewed with the keyboard. */
-  'knowledge.reviewConflicts': Spec;
-  /** What changed in one release, across concepts. */
-  'knowledge.openRelease': Spec<{ project: string; name: string }>;
-  /** The Product page's concepts, as a tree by parents. */
-  'knowledge.openConcepts': Spec;
-  /** Ask's "Read as" chips: the first one's menu, to read the question another way. */
-  'knowledge.editReading': Spec;
   /**
-   * Opens where the evidence shown came from: an issue (or its comment) in
-   * the app, a commit on its remote's site.
+   * Ends product knowledge's utility processes, once they have exited, so
+   * the index's file can be removed (`settings.removeAllData`).
    */
-  'knowledge.openSource': Spec;
-  /** On an answer with no answer: records one, for the next person who asks. */
-  'knowledge.recordAnswer': Spec;
-  /** The answer shown, as Markdown on the clipboard. */
-  'knowledge.copyAnswer': Spec;
-  /** The focused proposed concept accepted, or the focused conflict confirmed. */
-  'knowledge.accept': Spec;
-  /** The focused concept rejected, or the focused conflict dismissed. */
-  'knowledge.reject': Spec;
-  /** The focused conflict resolved: its first side (A) is right. */
-  'knowledge.chooseA': Spec;
-  /** The focused conflict resolved: its second side (B) is right. */
-  'knowledge.chooseB': Spec;
-  /** The evidence shown in the side panel isn't about this concept. */
-  'knowledge.notAboutConcept': Spec;
+  'knowledge.stop': Spec;
+  /**
+   * What changed a file, or a folder (`path` ending in `/`), as a menu: the
+   * issues its commits name, and the commits.
+   */
+  'knowledge.openFile': Spec<{ repo: string; path: string }>;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
    * window shows, its page's or its open panel's.
@@ -2602,14 +2575,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Recipes',
     palette: { section: 'go', keywords: 'assistant prompts' },
   },
-  'nav.product': {
-    host: 'window',
-    title: 'Product',
-    palette: {
-      section: 'go',
-      keywords: 'knowledge concepts specs behaviour glossary',
-    },
-  },
   'knowledge.sync': {
     host: 'main',
     title: 'Sync Product Knowledge',
@@ -2623,108 +2588,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Rebuild Product Knowledge',
     palette: { section: 'app', keywords: 'index knowledge product' },
   },
-  'knowledge.ask': {
-    host: 'window',
-    title: 'Ask About the Product…',
-    palette: {
-      section: 'app',
-      keywords: 'question answer knowledge product how does',
-    },
-  },
-  'knowledge.openConcept': { host: 'window', title: 'Open Concept' },
-  'knowledge.openEvidence': { host: 'window', title: 'Show Evidence' },
-  'knowledge.openGlossary': {
-    host: 'window',
-    title: 'Glossary',
-    palette: {
-      section: 'go',
-      keywords: 'concepts aliases product knowledge terms',
-    },
-  },
-  'knowledge.reviewConflicts': {
-    host: 'window',
-    title: 'Review Conflicts',
-    palette: {
-      section: 'go',
-      keywords: 'product knowledge contradictions disagree',
-    },
-  },
-  'knowledge.openRelease': { host: 'window', title: 'Open Release' },
-  'knowledge.openConcepts': {
-    host: 'window',
-    title: 'Concepts',
-    palette: {
-      section: 'go',
-      keywords: 'product knowledge topics tree features',
-    },
-  },
-  'knowledge.editReading': {
-    host: 'window',
-    title: 'Edit Reading',
-    palette: { section: 'app', keywords: 'ask question read as chips' },
-  },
-  'knowledge.openSource': {
-    host: 'window',
-    title: 'Open Source',
-    palette: {
-      section: 'app',
-      keywords: 'evidence citation issue commit product knowledge',
-    },
-  },
-  'knowledge.recordAnswer': {
-    host: 'window',
-    title: 'Record an Answer…',
-    palette: { section: 'app', keywords: 'ask product knowledge no evidence' },
-  },
-  'knowledge.copyAnswer': {
-    host: 'window',
-    title: 'Copy Answer as Markdown',
-    palette: { section: 'app', keywords: 'ask product knowledge clipboard' },
-  },
-  'knowledge.accept': {
-    host: 'window',
-    title: 'Accept',
-    palette: {
-      section: 'app',
-      title: 'Accept Concept or Confirm Conflict',
-      keywords: 'glossary conflicts yes product knowledge',
-    },
-  },
-  'knowledge.reject': {
-    host: 'window',
-    title: 'Reject',
-    palette: {
-      section: 'app',
-      title: 'Reject Concept or Dismiss Conflict',
-      keywords: 'glossary conflicts no product knowledge',
-    },
-  },
-  'knowledge.chooseA': {
-    host: 'window',
-    title: 'A Is Right',
-    palette: {
-      section: 'app',
-      title: 'Resolve Conflict: A Is Right',
-      keywords: 'conflicts side product knowledge',
-    },
-  },
-  'knowledge.chooseB': {
-    host: 'window',
-    title: 'B Is Right',
-    palette: {
-      section: 'app',
-      title: 'Resolve Conflict: B Is Right',
-      keywords: 'conflicts side product knowledge',
-    },
-  },
-  'knowledge.notAboutConcept': {
-    host: 'window',
-    title: 'Not About This Concept',
-    palette: {
-      section: 'app',
-      keywords: 'evidence wrong concept product knowledge',
-    },
-  },
+  'knowledge.stop': { host: 'main', title: 'Stop Product Knowledge' },
+  'knowledge.openFile': { host: 'window', title: 'What Changed This File' },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },
   'nav.rememberSelection': { host: 'main', title: 'Remember Selection' },

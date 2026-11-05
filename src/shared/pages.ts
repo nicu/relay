@@ -57,58 +57,6 @@ export function pageView(
   };
 }
 
-/**
- * The Product page (docs/plans/product-knowledge.md §8): Ask, the concepts
- * (one concept's page in them), the Glossary, Conflicts and one release.
- * Ids: `product`, `product:concepts`, `product:concept:concept:3ds`,
- * `product:glossary`, `product:conflicts`, `product:release:PAY:2.3.0`.
- */
-export const PRODUCT_PAGE = 'product';
-
-export type ProductSection = 'ask' | 'concepts' | 'glossary' | 'conflicts';
-
-export interface ProductView {
-  section: ProductSection;
-  /** The concept shown under Concepts. */
-  conceptId?: string;
-  /** The release shown, across concepts (under Concepts). */
-  release?: { project: string; name: string };
-}
-
-export const productPage = (section: ProductSection = 'ask') =>
-  section === 'ask' ? PRODUCT_PAGE : `${PRODUCT_PAGE}:${section}`;
-export const conceptPage = (id: string) => `${PRODUCT_PAGE}:concept:${id}`;
-export const releasePage = (project: string, name: string) =>
-  `${PRODUCT_PAGE}:release:${project}:${name}`;
-
-/** What a Product page id shows; null for any other page. */
-export function productView(id: string): ProductView | null {
-  if (id === PRODUCT_PAGE) return { section: 'ask' };
-  if (!id.startsWith(`${PRODUCT_PAGE}:`)) return null;
-  const rest = id.slice(PRODUCT_PAGE.length + 1);
-  const concept = keyAfter('concept:', rest);
-  if (concept) return { section: 'concepts', conceptId: concept };
-  const release = keyAfter('release:', rest);
-  if (release) {
-    const at = release.indexOf(':');
-    return at > 0
-      ? {
-          section: 'concepts',
-          release: {
-            project: release.slice(0, at),
-            name: release.slice(at + 1),
-          },
-        }
-      : null;
-  }
-  return rest === 'concepts' || rest === 'glossary' || rest === 'conflicts'
-    ? { section: rest }
-    : null;
-}
-
-/** The sidebar row a page belongs to: every Product page is Product's. */
-export const navRowOf = (id: string) => (productView(id) ? PRODUCT_PAGE : id);
-
 /** Pages whose panel shows edge to edge; only placeholders sit in the inset frame. */
 const DETAIL_PAGES = new Set([
   'needs-me',
@@ -124,10 +72,7 @@ const DETAIL_PAGES = new Set([
  * Timesheet's issue, the Rules page's rule editor) shows it as My work's.
  */
 export function panelVariant(page: PageView): 'detail' | 'panel' {
-  return DETAIL_PAGES.has(page.id) ||
-    page.issuesPage ||
-    page.pageIssue ||
-    productView(page.id)
+  return DETAIL_PAGES.has(page.id) || page.issuesPage || page.pageIssue
     ? 'detail'
     : 'panel';
 }

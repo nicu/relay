@@ -1,25 +1,37 @@
 // Messages between main (projector.ts) and product knowledge's utility
-// process (worker.ts). Main sends `project` with the log's latest items and
-// the corrections; the worker loads the extractors once, runs the pure
-// projection and answers `done` with the set, or `failed` in words.
+// processes (worker.ts). Each request names the files to open, the app's
+// database (the log and corrections) and the index, and one call: `index`
+// rebuilds the index if it's stale, `lastRun` says what the last run made,
+// `query` answers a knowledge query. Answers are `done` with the call's
+// value, `progress` while indexing, or `failed` in words.
 
-import type {
-  Correction,
-  KnowledgeSet,
-  SourceItem,
-} from '../../shared/knowledge/types';
+import type { KnowledgeQueryName } from '../data/knowledge-queries';
 
-export type ToKnowledgeWorker =
-  /** The extractors' ids and versions, hashed: whether a projection is current. */
-  | { type: 'versions'; id: number }
-  | {
-      type: 'project';
-      id: number;
-      items: SourceItem[];
-      corrections: Correction[];
-    };
+/** The files a worker opens: the app's database and the index beside it. */
+export interface KnowledgeFiles {
+  log: string;
+  index: string;
+}
+
+export type KnowledgeCall =
+  | { kind: 'index' }
+  | { kind: 'lastRun' }
+  | { kind: 'query'; query: KnowledgeQueryName; params: unknown };
+
+export interface ToKnowledgeWorker {
+  id: number;
+  files: KnowledgeFiles;
+  call: KnowledgeCall;
+}
 
 export type FromKnowledgeWorker =
-  | { type: 'versions'; id: number; extractorsHash: string }
-  | { type: 'done'; id: number; set: KnowledgeSet }
+  | { type: 'done'; id: number; value: unknown }
+  /** How far an index run is: what it's doing, and how much of it is done. */
+  | {
+      type: 'progress';
+      id: number;
+      label: string;
+      done: number;
+      total: number;
+    }
   | { type: 'failed'; id: number; message: string };

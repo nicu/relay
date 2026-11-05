@@ -14,6 +14,8 @@ import path from 'node:path';
 
 const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
+/** Product knowledge's index, beside the database (db/knowledge-index.ts). */
+export const KNOWLEDGE_FILE = 'knowledge.db';
 
 /**
  * Creates a data folder readable by this user only (issues, comments and
@@ -136,6 +138,10 @@ export function openAccounts(userData: string): Accounts {
         DB_FILE,
         `${DB_FILE}-wal`,
         `${DB_FILE}-shm`,
+        // Product knowledge's index (db/knowledge-index.ts): Jira text and code.
+        KNOWLEDGE_FILE,
+        `${KNOWLEDGE_FILE}-wal`,
+        `${KNOWLEDGE_FILE}-shm`,
         'attachments',
       ]) {
         rmSync(path.join(dataDir, name), { recursive: true, force: true });

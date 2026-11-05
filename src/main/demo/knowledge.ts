@@ -1,15 +1,12 @@
-// Product knowledge for the demo (docs/plans/product-knowledge.md §2):
-// Northwind's specs as the Jira source would log them, and code in the demo
-// repository that agrees with some and not with others, so every kind of
-// answer shows offline:
-// - answered: "Which file formats does the price list import accept?"
-//   (NW-112's criteria and ACCEPTED_FORMATS agree);
-// - conflicting: "Do we show the delay banner after 12 hours?" (a later
-//   decision says 12 hours; DELAY_BANNER_HOURS is still 24), and "Is the
-//   warehouse status rolled out to everyone?" (NW-232 is Done; the order
-//   header still checks a flag);
-// - planned and rejected work (NW-240 in 4.3.0; NW-236 Won't Do);
-// - plans that moved (NW-118 slipped from 4.1.0 to 4.2.0).
+// Product knowledge for the demo (docs/plans/product-knowledge.md):
+// Northwind's issues as the Jira source would log them, and a repository
+// whose commits name them, so every link shows offline:
+// - an issue's code: NW-112's commit and files, shipped in tag v4.1.0;
+//   NW-118's later commit, not released yet;
+// - related issues: NW-118 changed the price list import NW-112 wrote (the
+//   same file); NW-245 names NW-112;
+// - topics: the Suppliers and Orders components, the price-list label;
+// - a timeline: NW-118 moved from 4.1.0 to 4.2.0.
 // Jira items go straight into the log (the demo can't reach Jira); the
 // repository is read by the real git source on the first sync.
 
@@ -67,6 +64,7 @@ function issue(
     description: unknown;
     author?: IdentityRef;
     at: number;
+    issueType?: string;
   },
 ): ItemOf<'jira.issue'> {
   return {
@@ -79,7 +77,7 @@ function issue(
       key,
       project: 'NW',
       summary,
-      issueType: 'Story',
+      issueType: fields.issueType ?? 'Story',
       status: STATUS[fields.status],
       resolution:
         fields.resolution !== undefined
@@ -167,6 +165,22 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
         ),
         h('Out of scope'),
         ul('The import does not accept PDF price lists.'),
+      ),
+    }),
+    // A bug against NW-112's criterion: how it behaves, not a second rule.
+    issue('NW-245', 'No email when a price list import fails', {
+      issueType: 'Bug',
+      status: 'progress',
+      components: ['Suppliers'],
+      labels: ['price-list'],
+      at: ago(3),
+      author: TOM,
+      description: doc(
+        p('Found after NW-112 shipped.'),
+        h('Actual result'),
+        p('Suppliers receive no email when a price list import fails.'),
+        h('Expected result'),
+        p('Suppliers receive an email when a price list import fails.'),
       ),
     }),
     issue('NW-118', 'Price list error states', {
@@ -367,13 +381,19 @@ export function seedKnowledgeRepository(dir: string, now: number): boolean {
     released,
   );
   git(['tag', '-a', 'v4.1.0', '-m', 'Northwind 4.1.0'], released);
-  // After the release: the import report's row numbers (NW-118), pending.
+  // After the release: the import report's row numbers (NW-118), pending,
+  // in the import NW-112 wrote too.
   writeFileSync(
     path.join(dir, 'src/suppliers/ImportReport.ts'),
     `/** One line per row the import skipped, with its row number. */
 export function reportLine(row: number, reason: string) {
   return \`Row \${row}: \${reason}\`;
 }
+`,
+  );
+  writeFileSync(
+    path.join(dir, 'src/suppliers/PriceListImport.ts'),
+    `${FILES['src/suppliers/PriceListImport.ts']}export { reportLine } from './ImportReport';
 `,
   );
   git(['add', '.']);

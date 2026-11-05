@@ -10,6 +10,7 @@ import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
 import type { McpStatus } from './mcp';
+import type { PluginInfo } from './plugins/manifest';
 import type { Place } from './place';
 import type { OutboxStatus } from './data/outbox';
 import type { Preferences } from './settings';
@@ -48,6 +49,8 @@ export interface StoreMap {
   'app.preferences': Preferences;
   /** The MCP server: listening, port, clients (docs/mcp-server.md). */
   'mcp.status': McpStatus;
+  /** Every plugin: its manifest, what it may do, its last failure (docs/plugins.md). */
+  'plugins.list': PluginInfo[];
   /** The calendar feed's out-of-office days and how its last read went. */
   'calendar.feed': CalendarFeed;
   'jira.connection': JiraConnection;

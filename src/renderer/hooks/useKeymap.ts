@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { CommandId } from '../../shared/commands';
+import type { CommandId, CommandParams } from '../../shared/commands';
 import {
   commandsForKeyPress,
   isPageKeyPress,
@@ -82,10 +82,7 @@ export function useKeymap(platform: Platform) {
       // A list key outside its list: the issue the window shows.
       if (SHOWN_ISSUE_KEYS.includes(ids[0])) {
         void runCommand('issue.runOnShown', {
-          id: ids[0] as
-            | 'issue.openInBrowser'
-            | 'issue.copyLink'
-            | 'issue.addRelation',
+          id: ids[0] as CommandParams<'issue.runOnShown'>['id'],
         });
         return;
       }

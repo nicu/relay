@@ -28,7 +28,12 @@ export function isParams(value: unknown): value is object | undefined {
  * chat picked: its repository question's answer), so a page can never point the
  * Assistant's code tools at a folder of its choosing.
  */
-const MAIN_ONLY_PREFERENCES = new Set<string>(['repositories', 'projectRepos']);
+const MAIN_ONLY_PREFERENCES = new Set<string>([
+  'repositories',
+  'projectRepos',
+  // Through `plugins.setAccess`, which keeps it within what a plugin asks for.
+  'pluginAccess',
+]);
 
 /**
  * Why a window may not run this command with these params, or null when it

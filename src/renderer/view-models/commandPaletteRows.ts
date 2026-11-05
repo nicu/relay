@@ -28,6 +28,7 @@ import { issueRecipes, type Recipe } from '../../shared/recipes';
 import type { UndoState } from '../../shared/undo';
 import type { PaletteRowView } from '../presenters/CommandPalettePresenter';
 import { recipeIcon } from './conversationEntries';
+import type { PluginPaletteEntry } from './plugins';
 import { commandIcon } from './commandIcons';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
@@ -65,6 +66,8 @@ export interface CommandPaletteInput {
   selection: PaletteSelection | null;
   undo: UndoState;
   recipes: readonly Recipe[];
+  /** Plugin commands a shown slot offers (`pluginPaletteEntries`). */
+  plugins?: readonly PluginPaletteEntry[];
   hasRepositories: boolean;
   /** The stored issues matching the query; `done` once they're in. */
   issues: readonly IssueSearchResult[];
@@ -170,6 +173,27 @@ function recipeRows({
       global: false,
       action: run('issue.runRecipe', { key, recipeId: recipe.id }),
     }));
+}
+
+/** Plugins' commands, while a slot they fill is shown: run with its context. */
+function pluginRows({
+  plugins = [],
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  if (!canRun('plugins.run')) return [];
+  return plugins.map((entry) => ({
+    id: `palette:plugin:${entry.command}`,
+    section: entry.section,
+    context: `${PALETTE_SECTIONS[entry.section]} plugin`,
+    icon: entry.icon,
+    label: entry.title,
+    keys: [],
+    global: true,
+    action: run('plugins.run', {
+      command: entry.command,
+      context: entry.context,
+    }),
+  }));
 }
 
 /** Offers to look what was typed up in Jira, as a key, and says how it went. */
@@ -324,7 +348,9 @@ export function commandPaletteRows(
   const { query, read } = input;
   return [
     // Operators make the query an issue search only.
-    ...(read.operators ? [] : [...catalogRows(input), ...recipeRows(input)]),
+    ...(read.operators
+      ? []
+      : [...catalogRows(input), ...recipeRows(input), ...pluginRows(input)]),
     ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),
     ...foundRows(input),
   ];

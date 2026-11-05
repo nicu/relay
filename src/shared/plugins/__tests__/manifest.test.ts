@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import worklogsCsv from '../../../plugins/worklogs-csv/plugin.json';
+import {
+  grantedAccess,
+  parseManifest,
+  pluginCommandId,
+  splitPluginCommandId,
+} from '../manifest';
+
+const base = {
+  id: 'my-plugin',
+  name: 'Mine',
+  version: '1.0.0',
+  description: 'Does a thing.',
+  access: 'read',
+  commands: [{ name: 'go', title: 'Go' }],
+};
+
+describe('parseManifest', () => {
+  it('reads the built-in Export CSV plugin', () => {
+    const manifest = parseManifest(worklogsCsv);
+    expect(manifest).toMatchObject({
+      id: 'worklogs-csv',
+      access: 'read',
+      files: ['open', 'save'],
+      contributions: [
+        {
+          slot: 'timesheet.header',
+          command: 'export',
+          icon: 'file-down',
+          priority: 'low',
+        },
+      ],
+    });
+  });
+
+  it('defaults files and contributions to none and priority to normal', () => {
+    const manifest = parseManifest({
+      ...base,
+      contributions: [
+        { slot: 'timesheet.header', command: 'go', title: 'Go', icon: 'play' },
+      ],
+    });
+    expect(manifest.files).toEqual([]);
+    expect(manifest.contributions[0].priority).toBe('normal');
+  });
+
+  it.each([
+    [{ ...base, id: 'My Plugin' }, /id must be/],
+    [{ ...base, access: 'everything' }, /access must be/],
+    [{ ...base, files: ['delete'] }, /files may hold/],
+    [{ ...base, commands: [{ name: 'go-now', title: 'Go' }] }, /camelCase/],
+    [
+      { ...base, commands: [base.commands[0], base.commands[0]] },
+      /Two commands/,
+    ],
+    [
+      { ...base, commands: [{ name: 'go', title: 'Go', palette: 'nowhere' }] },
+      /no ⌘K section/,
+    ],
+    [
+      {
+        ...base,
+        contributions: [
+          { slot: 'sidebar.top', command: 'go', title: 'Go', icon: 'play' },
+        ],
+      },
+      /no slot of the app/,
+    ],
+    [
+      {
+        ...base,
+        contributions: [
+          { slot: 'timesheet.header', command: 'stop', title: 'S', icon: 'x' },
+        ],
+      },
+      /names no command/,
+    ],
+    [
+      {
+        ...base,
+        contributions: [
+          {
+            slot: 'timesheet.header',
+            command: 'go',
+            title: 'Go',
+            icon: '<svg>',
+          },
+        ],
+      },
+      /no icon name/,
+    ],
+  ])('refuses a wrong manifest (%#)', (raw, message) => {
+    expect(() => parseManifest(raw)).toThrow(message);
+  });
+});
+
+describe('access', () => {
+  it('never grants more than the manifest asks for', () => {
+    expect(grantedAccess({ access: 'read' }, 'read-write')).toBe('read');
+    expect(grantedAccess({ access: 'read-write' }, 'read-write')).toBe(
+      'read-write',
+    );
+    expect(grantedAccess({ access: 'read-write' }, undefined)).toBe('off');
+  });
+
+  it('names commands by plugin, and reads the names back', () => {
+    const id = pluginCommandId('worklogs-csv', 'export');
+    expect(id).toBe('worklogs-csv.export');
+    expect(splitPluginCommandId(id)).toEqual({
+      plugin: 'worklogs-csv',
+      name: 'export',
+    });
+    expect(splitPluginCommandId('export')).toBeNull();
+  });
+});

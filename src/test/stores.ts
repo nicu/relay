@@ -12,6 +12,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'app.place': null,
   'app.preferences': DEFAULT_PREFERENCES,
   'calendar.feed': NO_CALENDAR_FEED,
+  'plugins.list': [],
   'jira.connection': {
     status: 'connected',
     account: { id: 'me', name: 'Alex Morgan' },

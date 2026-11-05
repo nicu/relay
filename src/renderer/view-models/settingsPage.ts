@@ -356,6 +356,7 @@ const SECTION_ICONS: Record<SettingsSectionId, IconName> = {
   assistant: 'sparkle',
   model: 'sparkle',
   integrations: 'plug',
+  plugins: 'lucide:puzzle',
   data: 'database',
   about: 'info',
   licenses: 'info',

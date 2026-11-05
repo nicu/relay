@@ -1,0 +1,24 @@
+{
+  "id": "worklogs-csv",
+  "name": "Export CSV",
+  "version": "1.0.0",
+  "description": "Exports the whole month of the day, week or month the Timesheet shows as a CSV: the time on each issue, then the total.",
+  "access": "read",
+  "files": ["open", "save"],
+  "commands": [
+    {
+      "name": "export",
+      "title": "Export Timesheet Month as CSV",
+      "palette": "calendar"
+    }
+  ],
+  "contributions": [
+    {
+      "slot": "timesheet.header",
+      "command": "export",
+      "title": "Export Month as CSV",
+      "icon": "file-down",
+      "priority": "low"
+    }
+  ]
+}

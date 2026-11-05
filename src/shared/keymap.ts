@@ -208,13 +208,14 @@ export const THREAD_KEYS: readonly CommandId[] = ['comment.reply'];
 
 /**
  * Keys that work window-wide on the issue the window shows (its page, or
- * the open panel's): list keys, and Link to issue. ⌘C stays the list's:
- * elsewhere it copies text.
+ * the open panel's): list keys, Link to issue and Open in the default AI
+ * app. ⌘C stays the list's: elsewhere it copies text.
  */
 export const SHOWN_ISSUE_KEYS: readonly CommandId[] = [
   'issue.openInBrowser',
   'issue.copyLink',
   'issue.addRelation',
+  'issue.openInAgent',
 ];
 
 /**

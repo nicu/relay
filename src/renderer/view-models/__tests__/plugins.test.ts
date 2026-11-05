@@ -7,8 +7,14 @@ import {
 } from '../../../shared/plugins/manifest';
 import { pluginActions, pluginPaletteEntries, pluginRowView } from '../plugins';
 
-const exportCsv = (access: PluginAccess, error: string | null = null) =>
-  [{ manifest: parseManifest(worklogsCsv), access, error }] as PluginInfo[];
+const exportCsv = (
+  access: PluginAccess,
+  error: string | null = null,
+  stopped: string | null = null,
+) =>
+  [
+    { manifest: parseManifest(worklogsCsv), access, error, stopped },
+  ] as PluginInfo[];
 
 const week = {
   range: 'week' as const,
@@ -21,11 +27,27 @@ describe('plugin slots', () => {
     expect(pluginActions(exportCsv('read'), 'timesheet.header')).toEqual([
       {
         command: 'worklogs-csv.export',
-        title: 'Export CSV',
+        title: 'Export Month as CSV',
         icon: 'lucide:file-down',
         priority: -10,
+        disabled: false,
       },
     ]);
+  });
+
+  it('keeps a stopped plugin’s button, disabled, and leaves it out of ⌘K until restarted', () => {
+    const stopped = exportCsv('read', null, 'worklogs-csv stopped (exit 1)');
+    expect(pluginActions(stopped, 'timesheet.header')).toMatchObject([
+      { command: 'worklogs-csv.export', disabled: true },
+    ]);
+    expect(pluginPaletteEntries(stopped, { 'timesheet.header': week })).toEqual(
+      [],
+    );
+    const view = pluginRowView(stopped[0]);
+    expect(view.stopped).toBe(true);
+    expect(view.description).toContain(
+      'Stopped: worklogs-csv stopped (exit 1). Restart it to run it again.',
+    );
   });
 
   it('draws nothing of a plugin that’s off', () => {
@@ -42,7 +64,7 @@ describe('plugin slots', () => {
     ).toEqual([
       {
         command: 'worklogs-csv.export',
-        title: 'Export Timesheet as CSV',
+        title: 'Export Timesheet Month as CSV',
         icon: 'lucide:file-down',
         section: 'calendar',
         context: week,
@@ -57,5 +79,6 @@ describe('plugin slots', () => {
       'Asks to read, and to open and save files.',
     );
     expect(view.description).toContain('Last run failed: No app opens .csv');
+    expect(view.stopped).toBe(false);
   });
 });

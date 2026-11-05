@@ -182,4 +182,9 @@ export interface PluginInfo {
   access: PluginAccess;
   /** Its last failure (it threw, or its process stopped), until it runs again. */
   error: string | null;
+  /**
+   * Why its process stopped when it crashed or hung, until the user restarts
+   * it (`plugins.restart`): its buttons stay drawn, disabled.
+   */
+  stopped: string | null;
 }

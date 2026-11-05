@@ -5,6 +5,8 @@ import {
   duration,
   fileName,
   mondaysOf,
+  monthDays,
+  monthTitle,
   totalsByIssue,
   type CsvWorklog,
 } from '../csv';
@@ -83,13 +85,14 @@ describe('Export CSV', () => {
     expect(cell('a\nb')).toBe('"a\nb"');
   });
 
-  it('names the file after what it holds', () => {
-    expect(fileName('day', ['2026-11-05'])).toBe('worklogs-2026-11-05.csv');
-    expect(fileName('week', ['2026-11-02', '2026-11-06'])).toBe(
-      'worklogs-2026-11-02_2026-11-06.csv',
-    );
-    expect(fileName('month', ['2026-11-01', '2026-11-30'])).toBe(
-      'worklogs-2026-11.csv',
-    );
+  it('exports the whole month of any day in it, named after the month', () => {
+    const november = monthDays('2026-11-17');
+    expect(november).toHaveLength(30);
+    expect(november[0]).toBe('2026-11-01');
+    expect(november.at(-1)).toBe('2026-11-30');
+    expect(monthDays('2028-02-03')).toHaveLength(29);
+    expect(monthTitle('2026-11-17')).toBe('November 2026');
+    expect(fileName('2026-11-17')).toBe('worklogs-2026-11.csv');
+    expect(() => monthDays('soon')).toThrow(/needs a date/);
   });
 });

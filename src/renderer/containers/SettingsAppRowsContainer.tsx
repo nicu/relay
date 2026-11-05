@@ -171,6 +171,9 @@ export function SettingsPluginsRowContainer({
             onAccessChange={(access) =>
               void runCommand('plugins.setAccess', { plugin: view.id, access })
             }
+            onRestart={() =>
+              void runCommand('plugins.restart', { plugin: view.id })
+            }
           />
         );
       })}

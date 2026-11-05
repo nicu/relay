@@ -47,6 +47,8 @@ export function registerPlugins(
     }
   }
   const errors = new Map<string, string>();
+  /** Plugins whose process crashed or hung, and why, until restarted. */
+  const stopped = new Map<string, string>();
   const accessOf = (manifest: PluginManifest) =>
     grantedAccess(
       manifest,
@@ -57,6 +59,7 @@ export function registerPlugins(
       manifest,
       access: accessOf(manifest),
       error: errors.get(manifest.id) ?? null,
+      stopped: stopped.get(manifest.id) ?? null,
     }));
   stores.define('plugins.list', list());
   const publish = () => stores.set('plugins.list', list());
@@ -109,6 +112,10 @@ export function registerPlugins(
           'utf8',
         ),
       bridge,
+      onStopped: (reason) => {
+        stopped.set(manifest.id, reason);
+        publish();
+      },
     });
     hosts.set(manifest.id, host);
     return host;
@@ -122,6 +129,10 @@ export function registerPlugins(
     if (accessOf(manifest) === 'off')
       throw new Error(
         `${manifest.name} is off: turn it on in Settings › Plugins.`,
+      );
+    if (stopped.has(manifest.id))
+      throw new Error(
+        `${manifest.name} stopped: restart it in Settings › Plugins.`,
       );
     try {
       const result = await hostOf(manifest).run(named.name, {
@@ -146,11 +157,24 @@ export function registerPlugins(
     if (!manifest) throw new Error(`No plugin ${plugin}.`);
     const granted = grantedAccess(manifest, access);
     const current = stores.get('app.preferences').pluginAccess;
-    if (granted === 'off') hosts.get(plugin)?.stop();
+    if (granted === 'off') {
+      hosts.get(plugin)?.stop();
+      // Turned off and on again is a fresh start.
+      if (stopped.delete(plugin)) publish();
+    }
     await commands.run('settings.set', {
       key: 'pluginAccess',
       value: { ...current, [plugin]: granted },
     });
+  });
+
+  commands.handle('plugins.restart', ({ plugin }) => {
+    if (!manifests.some((m) => m.id === plugin))
+      throw new Error(`No plugin ${plugin}.`);
+    // Its process is already gone; the next command starts a new one.
+    hosts.get(plugin)?.stop();
+    if (stopped.delete(plugin)) publish();
+    if (errors.delete(plugin)) publish();
   });
 
   stores.subscribe((id) => {

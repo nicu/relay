@@ -99,22 +99,27 @@ describe('the plugin host', () => {
     });
   });
 
-  it('fails what’s waiting when the process exits, and starts again after', async () => {
+  it('fails what’s waiting when the process exits, says so, and starts again after', async () => {
     const first = fakeProcess();
     const second = fakeProcess();
     const fork = vi
       .fn<() => PluginProcess>()
       .mockReturnValueOnce(first.process)
       .mockReturnValueOnce(second.process);
+    const onStopped = vi.fn();
     const host = createPluginHost({
       plugin: 'worklogs-csv',
       fork,
       code: () => '',
       bridge: vi.fn(),
+      onStopped,
     });
     const crashed = host.run('export', input);
     first.exit(1);
     await expect(crashed).rejects.toThrow(/stopped unexpectedly \(exit 1\)/);
+    expect(onStopped).toHaveBeenCalledWith(
+      'worklogs-csv stopped unexpectedly (exit 1)',
+    );
     void host.run('export', input);
     expect(fork).toHaveBeenCalledTimes(2);
   });
@@ -122,17 +127,36 @@ describe('the plugin host', () => {
   it('cuts off a command that never answers, and its process', async () => {
     vi.useFakeTimers();
     const fake = fakeProcess();
+    const onStopped = vi.fn();
     const host = createPluginHost({
       plugin: 'worklogs-csv',
       fork: () => fake.process,
       code: () => '',
       bridge: vi.fn(),
       commandMs: 1000,
+      onStopped,
     });
     const hung = host.run('export', input);
     const failed = expect(hung).rejects.toThrow(/worklogs-csv stopped/);
     vi.advanceTimersByTime(1000);
     await failed;
     expect(fake.process.killed).toBe(true);
+    expect(onStopped).toHaveBeenCalledWith('worklogs-csv took longer than 1s');
+  });
+
+  it('stopping it on purpose, or idle, is no crash', () => {
+    const fake = fakeProcess();
+    const onStopped = vi.fn();
+    const host = createPluginHost({
+      plugin: 'worklogs-csv',
+      fork: () => fake.process,
+      code: () => '',
+      bridge: vi.fn(),
+      onStopped,
+    });
+    void host.run('export', input).catch(() => {});
+    host.stop();
+    fake.exit(0);
+    expect(onStopped).not.toHaveBeenCalled();
   });
 });

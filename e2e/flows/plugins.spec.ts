@@ -47,7 +47,7 @@ async function lastCsv(app: ElectronApplication, count: number) {
   return { path, lines: readFileSync(path, 'utf8').trimEnd().split('\n') };
 }
 
-test('Export CSV: a plugin’s button on the Timesheet exports the view', async ({
+test('Export CSV: a plugin’s button on the Timesheet exports the month it shows', async ({
   app,
   page,
 }) => {
@@ -64,28 +64,33 @@ test('Export CSV: a plugin’s button on the Timesheet exports the view', async 
   await page.getByTestId('week-header-previous').click();
   await expect(page.getByTestId('worklog-block').first()).toBeVisible();
   await exportButton(page).click();
-  await expect(toast(page)).toContainText(/Exported \d+ issues? · \d+h/);
+  await expect(toast(page)).toContainText(
+    /Exported [A-Z][a-z]+ \d{4} · \d+ issues? · \d+h/,
+  );
   const week = await lastCsv(app, 1);
-  expect(week.path).toMatch(/worklogs-\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d\.csv$/);
+  expect(week.path).toMatch(/worklogs-\d{4}-\d\d\.csv$/);
   expect(week.lines[0]).toBe('Issue,Duration');
   expect(week.lines[1]).toMatch(/^"?\[[A-Z]+-\d+\]: .+,\d+(h|m)/);
   expect(week.lines.at(-1)).toMatch(/^,\d+h( \d+m)?$/);
 
+  // The day and the month of the same date export the same month.
+  await page.getByTestId('week-header-range-day').click();
+  await exportButton(page).click();
+  const day = await lastCsv(app, 2);
   await page.getByTestId('week-header-range-month').click();
   await exportButton(page).click();
-  const month = await lastCsv(app, 2);
-  expect(month.path).toMatch(/worklogs-\d{4}-\d\d\.csv$/);
-  // A month holds at least the week before.
-  expect(month.lines.length).toBeGreaterThanOrEqual(week.lines.length);
+  const month = await lastCsv(app, 3);
+  expect(day).toEqual(week);
+  expect(month).toEqual(week);
 
   // ⌘K offers it while the Timesheet shows.
-  await palette(page, 'Export Timesheet as CSV');
+  await palette(page, 'Export Timesheet Month as CSV');
   await page
     .getByTestId('palette-item')
-    .filter({ hasText: 'Export Timesheet as CSV' })
+    .filter({ hasText: 'Export Timesheet Month as CSV' })
     .first()
     .click();
-  await lastCsv(app, 3);
+  await lastCsv(app, 4);
 });
 
 test('Export CSV folds into ⋯ first, and goes when turned off', async ({
@@ -117,7 +122,7 @@ test('Export CSV folds into ⋯ first, and goes when turned off', async ({
   // The ⋯ takes room as it comes, so Drafts may go with it; View stays.
   await expect(stashed.getByTestId('week-header-view')).toHaveCount(0);
   await more.click();
-  await pick(page, 'export-csv');
+  await pick(page, 'export-month-as-csv');
   await lastCsv(app, 1);
 
   await setAccess(page, 'off');

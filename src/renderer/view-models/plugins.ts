@@ -23,6 +23,8 @@ export interface PluginActionView {
   icon: IconName;
   /** `HeaderItem`'s: lower folds into ⋯ first. */
   priority: number;
+  /** Its process crashed or hung: drawn, but not clickable until restarted. */
+  disabled: boolean;
 }
 
 /** The contributions to this slot of every plugin that's on, in plugin order. */
@@ -32,7 +34,7 @@ export function pluginActions(
 ): PluginActionView[] {
   return plugins
     .filter((plugin) => plugin.access !== 'off')
-    .flatMap(({ manifest }) =>
+    .flatMap(({ manifest, stopped }) =>
       manifest.contributions
         .filter((contribution) => contribution.slot === slot)
         .map((contribution) => ({
@@ -40,6 +42,7 @@ export function pluginActions(
           title: contribution.title,
           icon: `lucide:${contribution.icon}` as const,
           priority: HEADER_PRIORITY[contribution.priority],
+          disabled: stopped !== null,
         })),
     );
 }
@@ -67,7 +70,7 @@ export function pluginPaletteEntries(
   shown: ShownSlots,
 ): PluginPaletteEntry[] {
   return plugins
-    .filter((plugin) => plugin.access !== 'off')
+    .filter((plugin) => plugin.access !== 'off' && plugin.stopped === null)
     .flatMap(({ manifest }) =>
       manifest.commands.flatMap((command) => {
         if (!command.palette) return [];
@@ -100,7 +103,12 @@ const FILE_WORDS: Record<PluginFileGrant, string> = {
 };
 
 /** Settings › Plugins' row: the access it may get, and what it says of itself. */
-export function pluginRowView({ manifest, access, error }: PluginInfo) {
+export function pluginRowView({
+  manifest,
+  access,
+  error,
+  stopped,
+}: PluginInfo) {
   const levels: PluginAccess[] =
     manifest.access === 'read-write'
       ? ['off', 'read', 'read-write']
@@ -116,11 +124,14 @@ export function pluginRowView({ manifest, access, error }: PluginInfo) {
     description: [
       manifest.description,
       `Asks to ${asks.join(', and to ')}. Version ${manifest.version}.`,
-      error && `Last run failed: ${error}`,
+      stopped
+        ? `Stopped: ${stopped}. Restart it to run it again.`
+        : error && `Last run failed: ${error}`,
     ]
       .filter(Boolean)
       .join(' '),
     options: levels.map((value) => ({ value, label: ACCESS_LABELS[value] })),
     access,
+    stopped: stopped !== null,
   };
 }

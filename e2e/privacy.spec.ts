@@ -186,6 +186,76 @@ online(
   },
 );
 
+// A plugin's code (src/main/plugins/sandbox.ts): everything it can touch
+// was made in its context, so no handle leads back to Node.
+const PLUGIN_PROBE = `module.exports = { commands: { probe: async (input) => {
+  const ways = {
+    console: () => console.log.constructor,
+    timer: () => setTimeout.constructor,
+    module: () => module.constructor.constructor,
+    global: () => globalThis.constructor.constructor,
+    input: () => input.constructor.constructor,
+  };
+  const found = {};
+  for (const [name, way] of Object.entries(ways)) {
+    try { found[name] = typeof way()('return process')(); }
+    catch (error) { found[name] = error.name; }
+  }
+  let dynamic;
+  try { await import('node:net'); dynamic = 'imported'; } catch (error) { dynamic = error.name; }
+  return {
+    found,
+    dynamic,
+    globals: ['require', 'process', 'fetch', 'WebSocket', 'Buffer']
+      .filter((name) => typeof globalThis[name] !== 'undefined'),
+  };
+} } };`;
+
+test('a plugin’s code reaches nothing outside its context', async ({
+  app,
+  page,
+}) => {
+  await ready(page);
+  const result = await app.evaluate(
+    ({ app: electronApp, utilityProcess }, code) =>
+      new Promise((resolve) => {
+        // The built plugin process, as features/plugins.ts forks it.
+        const child = utilityProcess.fork(
+          `${electronApp.getAppPath()}/plugin-host.cjs`,
+        );
+        child.on('message', (message: { type: string }) => {
+          if (message.type !== 'done') return;
+          child.kill();
+          resolve(message);
+        });
+        child.postMessage({ type: 'load', plugin: 'probe', code });
+        child.postMessage({
+          type: 'run',
+          id: 1,
+          command: 'probe',
+          input: { params: null, origin: 'automation' },
+        });
+      }),
+    PLUGIN_PROBE,
+  );
+  expect(result).toEqual({
+    type: 'done',
+    id: 1,
+    ok: true,
+    value: {
+      found: {
+        console: 'EvalError',
+        timer: 'EvalError',
+        module: 'EvalError',
+        global: 'EvalError',
+        input: 'EvalError',
+      },
+      dynamic: expect.not.stringMatching(/^imported$/),
+      globals: [],
+    },
+  });
+});
+
 // What demo mode didn't hand the system (src/main/outbound/): links, AI
 // apps, files shown, the login item, the shortcut, notifications.
 type Outbound = { kind: string; target: string };

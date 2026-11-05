@@ -79,6 +79,7 @@ export function WeekHeaderPresenter({
                 testId={{ id: 'plugin-action', 'data-command': action.command }}
                 icon={action.icon}
                 label={action.title}
+                disabled={action.disabled}
                 onClick={() => onPluginAction?.(action.command)}
               />
             </HeaderItem>

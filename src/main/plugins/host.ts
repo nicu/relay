@@ -38,6 +38,8 @@ export function createPluginHost(options: {
   bridge: PluginBridge;
   idleMs?: number;
   commandMs?: number;
+  /** Its process crashed, or a command hung and was cut off with it. */
+  onStopped?: (reason: string) => void;
 }): PluginHost {
   const { plugin, fork, code, bridge } = options;
   const idleMs = options.idleMs ?? IDLE_MS;
@@ -107,7 +109,9 @@ export function createPluginHost(options: {
     forked.on('exit', (code) => {
       if (child !== forked) return;
       child = null;
-      failAll(`${plugin} stopped unexpectedly (exit ${code})`);
+      const reason = `${plugin} stopped unexpectedly (exit ${code})`;
+      failAll(reason);
+      options.onStopped?.(reason);
     });
     forked.postMessage({ type: 'load', plugin, code: code() });
     child = forked;
@@ -124,6 +128,9 @@ export function createPluginHost(options: {
         const late = setTimeout(() => {
           if (!waiting.has(id)) return;
           stop();
+          options.onStopped?.(
+            `${plugin} took longer than ${Math.round(commandMs / 1000)}s`,
+          );
         }, commandMs);
         waiting.set(id, {
           resolve: (value) => {

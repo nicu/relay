@@ -1313,6 +1313,8 @@ export interface CommandMap {
   >;
   /** What a plugin may do (Settings › Plugins): never more than it asks for. */
   'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
+  /** Lets a plugin whose process crashed or hung run again. */
+  'plugins.restart': Spec<{ plugin: string }>;
 }
 
 /** One rule of an import file, against the current list. */
@@ -2910,6 +2912,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
   'plugins.run': { host: 'main', title: 'Run Plugin Command' },
   'plugins.setAccess': { host: 'main', title: 'Set Plugin Access' },
+  'plugins.restart': { host: 'main', title: 'Restart Plugin' },
 
   'rules.run': { host: 'main', title: 'Dry Run Rules' },
   'rules.saveImpact': { host: 'main', title: 'What Saving Changes' },

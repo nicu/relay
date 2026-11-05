@@ -87,14 +87,41 @@ export function buildCsv(totals: readonly IssueTotal[]) {
   return `${lines.join('\n')}\n`;
 }
 
-/** `worklogs-2026-11-05.csv`, `worklogs-2026-11-02_2026-11-06.csv`, `worklogs-2026-11.csv`. */
-export function fileName(
-  range: 'day' | 'week' | 'month',
-  days: readonly string[],
-) {
-  const first = days[0] ?? 'empty';
-  const last = days[days.length - 1] ?? first;
-  if (range === 'month') return `worklogs-${first.slice(0, 7)}.csv`;
-  if (range === 'day' || first === last) return `worklogs-${first}.csv`;
-  return `worklogs-${first}_${last}.csv`;
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** Every day (YYYY-MM-DD) of the month this date is in. */
+export function monthDays(date: string) {
+  const [year, month] = date.split('-').map(Number);
+  if (!year || !month || month > 12)
+    throw new Error(`Export CSV needs a date, not “${date}”.`);
+  const length = new Date(year, month, 0).getDate();
+  const prefix = date.slice(0, 7);
+  return Array.from(
+    { length },
+    (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}`,
+  );
+}
+
+/** `November 2026` for any day in it. */
+export function monthTitle(date: string) {
+  const [year, month] = date.split('-').map(Number);
+  return `${MONTHS[month - 1]} ${year}`;
+}
+
+/** `worklogs-2026-11.csv` for any day in November 2026. */
+export function fileName(date: string) {
+  return `worklogs-${date.slice(0, 7)}.csv`;
 }

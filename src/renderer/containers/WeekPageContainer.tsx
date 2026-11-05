@@ -4,6 +4,7 @@ import { useWorklogDrafts, useWorklogsInView } from '../data/useWorklogs';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
+import { usePluginSlot } from '../hooks/usePluginSlot';
 import { useWeekCursor } from '../hooks/useWeekCursor';
 import { useWeekDisplayMenu } from '../hooks/useWeekDisplayMenu';
 import { useWeekDrafts } from '../hooks/useWeekDrafts';
@@ -47,6 +48,11 @@ export function WeekPageContainer() {
   const openDay = (day: string) =>
     void runCommand('week.showDay', { date: day });
   const openDayFromWeek = range === 'week' ? openDay : undefined;
+  const plugins = usePluginSlot('timesheet.header', {
+    range,
+    date,
+    days: dates,
+  });
 
   const body =
     worklogs.status === 'error' && !worklogs.data ? (
@@ -104,6 +110,8 @@ export function WeekPageContainer() {
           }
           draftsOpen={draftsMenu.open}
           draftsButtonRef={draftsMenu.buttonRef}
+          pluginActions={plugins.actions}
+          onPluginAction={plugins.run}
         />
       }
       body={body}

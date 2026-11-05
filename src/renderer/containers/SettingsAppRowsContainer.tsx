@@ -6,7 +6,9 @@ import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
+import { PluginRowPresenter } from '../presenters/PluginRowPresenter';
 import { SettingsBlock } from '../primitives';
+import { pluginRowView } from '../view-models/plugins';
 import {
   accountView,
   detailText,
@@ -148,6 +150,30 @@ export function SettingsProjectsRowContainer({
   return (
     <SettingsBlock rowId={row.id} flash={flash}>
       <SettingsProjectsContainer />
+    </SettingsBlock>
+  );
+}
+
+/** Every plugin, and what it may do. */
+export function SettingsPluginsRowContainer({
+  row,
+  flash,
+}: SettingsRowOf<'plugins'>) {
+  const plugins = useStore('plugins.list');
+  return (
+    <SettingsBlock rowId={row.id} flash={flash}>
+      {plugins.map((plugin) => {
+        const view = pluginRowView(plugin);
+        return (
+          <PluginRowPresenter
+            key={view.id}
+            {...view}
+            onAccessChange={(access) =>
+              void runCommand('plugins.setAccess', { plugin: view.id, access })
+            }
+          />
+        );
+      })}
     </SettingsBlock>
   );
 }

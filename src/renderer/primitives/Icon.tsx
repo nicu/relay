@@ -1,4 +1,11 @@
-import type { ReactNode } from 'react';
+import { createElement, useEffect, useState, type ReactNode } from 'react';
+import {
+  isLucideName,
+  loadLucide,
+  lucideNow,
+  type LucideIconName,
+  type LucideNode,
+} from './lucide';
 
 interface Glyph {
   viewBox: string;
@@ -886,7 +893,8 @@ const GLYPHS = {
   },
 } satisfies Record<string, Glyph>;
 
-export type IconName = keyof typeof GLYPHS;
+/** One of the app's own glyphs, or one of Lucide's (`lucide:file-down`). */
+export type IconName = keyof typeof GLYPHS | LucideIconName;
 export type IconSize =
   | 'xs'
   | 'sm'
@@ -902,8 +910,40 @@ interface IconProps {
   size?: IconSize;
 }
 
+/** A Lucide icon's elements, once loaded; nothing until then or if unknown. */
+function useLucide(name: LucideIconName | null) {
+  const [node, setNode] = useState<LucideNode | null | undefined>(() =>
+    name ? lucideNow(name) : null,
+  );
+  useEffect(() => {
+    if (!name) return;
+    let live = true;
+    setNode(lucideNow(name));
+    void loadLucide(name).then((loaded) => {
+      if (live) setNode(loaded);
+    });
+    return () => {
+      live = false;
+    };
+  }, [name]);
+  return node;
+}
+
+/** Lucide's icons draw as the app's glyphs do: 24px grid, a 2px stroke. */
+const lucideGlyph = (node: LucideNode | null | undefined): Glyph => ({
+  viewBox: '0 0 24 24',
+  stroke: 2,
+  body: node?.map(([tag, attributes], index) =>
+    createElement(tag, { ...attributes, key: index }),
+  ),
+});
+
 export function Icon({ name, size = 'md' }: IconProps) {
-  const glyph: Glyph = GLYPHS[name];
+  const lucide = isLucideName(name) ? name : null;
+  const node = useLucide(lucide);
+  const glyph: Glyph = lucide
+    ? lucideGlyph(node)
+    : GLYPHS[name as keyof typeof GLYPHS];
   const dimension = `var(--icon-${size})`;
   return (
     <svg

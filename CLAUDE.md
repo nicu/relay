@@ -87,6 +87,12 @@ Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its tra
 
 Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the suggestion card, and [docs/open-in-apps.md](docs/open-in-apps.md) before touching Open in…, its links or the composer's Send menu.
 
+## Plugins: Relay's own UI, a plugin's commands
+
+- A plugin (`src/plugins/<id>/`, a manifest and `definePlugin`) adds commands and fills slots the app draws (`shared/plugins/slots.ts`), never UI of its own. It runs in its own utility process, and reaches the app only through `relay`, checked against what the user granted (`off` / `read` / `read-write`, files `open` / `save`), like MCP.
+
+Read [docs/plugins.md](docs/plugins.md) before touching plugins, a slot, the plugin API, or Lucide icons.
+
 ## Security: nothing leaves unchecked
 
 - Everything main hands the system or another app (links, AI apps, files shown, login item, global shortcut, notifications, relaunch) goes through `context.outbound` (`src/main/outbound/`); links only through `checkLink`'s allow-list. Demo mode records them instead.

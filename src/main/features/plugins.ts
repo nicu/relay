@@ -1,0 +1,166 @@
+// Plugins (docs/plugins.md): the built-in ones' manifests, what each may do
+// (preference `pluginAccess`, store `plugins.list`), and running their
+// commands, each plugin in its own utility process (plugins/host.ts) behind
+// the bridge that checks its every call (plugins/bridge.ts).
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { app, BrowserWindow, dialog, utilityProcess } from 'electron';
+import {
+  grantedAccess,
+  parseManifest,
+  splitPluginCommandId,
+  type PluginInfo,
+  type PluginManifest,
+} from '../../shared/plugins/manifest';
+import type { PluginFile } from '../../shared/plugins/api';
+import { isEqual } from '../../shared/equal';
+import worklogsCsv from '../../plugins/worklogs-csv/plugin.json';
+import type { AppContext } from '../core/context';
+import type { Write } from '../data/mutations';
+import { runQuery, type Queries } from '../data/queries';
+import { createPluginBridge } from '../plugins/bridge';
+import {
+  createPluginHost,
+  type PluginHost,
+  type PluginProcess,
+} from '../plugins/host';
+
+/** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
+const BUILT_IN: unknown[] = [worklogsCsv];
+
+const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+export function registerPlugins(
+  { commands, stores, outbound }: AppContext,
+  deps: { queries: Queries; write: Write },
+) {
+  const manifests: PluginManifest[] = [];
+  for (const raw of BUILT_IN) {
+    try {
+      manifests.push(parseManifest(raw));
+    } catch (error) {
+      console.warn(
+        `A built-in plugin's manifest is wrong: ${messageOf(error)}`,
+      );
+    }
+  }
+  const errors = new Map<string, string>();
+  const accessOf = (manifest: PluginManifest) =>
+    grantedAccess(
+      manifest,
+      stores.get('app.preferences').pluginAccess[manifest.id],
+    );
+  const list = (): PluginInfo[] =>
+    manifests.map((manifest) => ({
+      manifest,
+      access: accessOf(manifest),
+      error: errors.get(manifest.id) ?? null,
+    }));
+  stores.define('plugins.list', list());
+  const publish = () => stores.set('plugins.list', list());
+
+  const exportsDir = (plugin: string) =>
+    path.join(app.getPath('userData'), 'exports', plugin);
+  const saveFile = async (file: PluginFile) => {
+    const window = BrowserWindow.getFocusedWindow();
+    const options = { defaultPath: file.name };
+    const { canceled, filePath } = window
+      ? await dialog.showSaveDialog(window, options)
+      : await dialog.showSaveDialog(options);
+    if (canceled || !filePath) return null;
+    writeFileSync(filePath, file.contents, 'utf8');
+    return filePath;
+  };
+
+  const hosts = new Map<string, PluginHost>();
+  const hostOf = (manifest: PluginManifest) => {
+    const known = hosts.get(manifest.id);
+    if (known) return known;
+    const bridge = createPluginBridge({
+      manifest,
+      access: () => accessOf(manifest),
+      query: (name, params) =>
+        Promise.resolve(runQuery(deps.queries, name, params)),
+      // Never an undo step: the user didn't make it, as with MCP.
+      mutate: (name, params) => deps.write(name, params, { record: false }),
+      toast: (message) => void commands.run('app.toast', { message }),
+      openFile: async (file) => {
+        const dir = exportsDir(manifest.id);
+        mkdirSync(dir, { recursive: true });
+        const target = path.join(dir, file.name);
+        writeFileSync(target, file.contents, 'utf8');
+        return outbound.openPath(target);
+      },
+      saveFile,
+    });
+    const host = createPluginHost({
+      plugin: manifest.id,
+      fork: () =>
+        utilityProcess.fork(path.join(__dirname, 'plugin-host.cjs'), [], {
+          serviceName: `Relay Plugin: ${manifest.name}`,
+        }) as unknown as PluginProcess,
+      code: () =>
+        readFileSync(
+          path.join(__dirname, 'plugins', `${manifest.id}.cjs`),
+          'utf8',
+        ),
+      bridge,
+    });
+    hosts.set(manifest.id, host);
+    return host;
+  };
+
+  commands.handle('plugins.run', async ({ command, params, context }, from) => {
+    const named = splitPluginCommandId(command);
+    const manifest = manifests.find((m) => m.id === named?.plugin);
+    if (!named || !manifest?.commands.some((c) => c.name === named.name))
+      throw new Error(`No plugin command ${command}.`);
+    if (accessOf(manifest) === 'off')
+      throw new Error(
+        `${manifest.name} is off: turn it on in Settings › Plugins.`,
+      );
+    try {
+      const result = await hostOf(manifest).run(named.name, {
+        params: params ?? null,
+        ...(context === undefined ? {} : { context: context as never }),
+        origin: from.window ? 'window' : 'automation',
+      });
+      if (errors.delete(manifest.id)) publish();
+      return result;
+    } catch (error) {
+      errors.set(manifest.id, messageOf(error));
+      publish();
+      void commands.run('app.toast', {
+        message: `${manifest.name}: ${messageOf(error)}`,
+      });
+      throw error;
+    }
+  });
+
+  commands.handle('plugins.setAccess', async ({ plugin, access }) => {
+    const manifest = manifests.find((m) => m.id === plugin);
+    if (!manifest) throw new Error(`No plugin ${plugin}.`);
+    const granted = grantedAccess(manifest, access);
+    const current = stores.get('app.preferences').pluginAccess;
+    if (granted === 'off') hosts.get(plugin)?.stop();
+    await commands.run('settings.set', {
+      key: 'pluginAccess',
+      value: { ...current, [plugin]: granted },
+    });
+  });
+
+  stores.subscribe((id) => {
+    if (id !== 'app.preferences') return;
+    const next = list();
+    if (!isEqual(next, stores.get('plugins.list')))
+      stores.set('plugins.list', next);
+  });
+
+  return {
+    stop: () => {
+      for (const host of hosts.values()) host.stop();
+    },
+  };
+}

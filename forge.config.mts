@@ -215,6 +215,20 @@ const config: ForgeConfig = {
           config: 'vite.knowledge-worker.config.mts',
           target: 'main',
         },
+        {
+          // A plugin's utility process, forked once per plugin by the main
+          // process (src/main/features/plugins.ts) as .vite/build/plugin-host.cjs.
+          entry: 'src/main/plugins/worker.ts',
+          config: 'vite.plugin-host.config.mts',
+          target: 'main',
+        },
+        {
+          // The built-in plugins (src/plugins/), each .vite/build/plugins/<id>.cjs,
+          // read by features/plugins.ts and run in their own process.
+          entry: { 'worklogs-csv': 'src/plugins/worklogs-csv/index.ts' },
+          config: 'vite.plugins.config.mts',
+          target: 'main',
+        },
       ],
       renderer: [
         {

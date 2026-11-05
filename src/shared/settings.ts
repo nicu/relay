@@ -28,6 +28,7 @@ import {
   type DayOff,
 } from './calendar';
 import type { CommandId, PlainCommandId } from './commands';
+import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './recipes';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
@@ -163,6 +164,12 @@ export interface Preferences {
    * name: listed off, so a tool added later starts on. The Assistant ignores it.
    */
   mcpDisabledTools: string[];
+  // Plugins (docs/plugins.md)
+  /**
+   * What each plugin may do, by id; one not named is off. Set through
+   * `plugins.setAccess`, which keeps it within what the plugin asks for.
+   */
+  pluginAccess: Record<string, PluginAccess>;
   // Open in… (docs/open-in-apps.md)
   /** The outside app Open in… uses by default (its shortcut, the header button). */
   agentDefault: AgentTarget;
@@ -278,6 +285,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpAskBeforeWrite: true,
   mcpAllowJql: false,
   mcpDisabledTools: [],
+  pluginAccess: {},
   agentDefault: 'claude-code',
   claudeCodeIn: 'desktop',
   composerSendTo: 'assistant',
@@ -307,6 +315,18 @@ const WEIGHT_OPTIONS: SettingOption[] = WEIGHTS.map((w) => ({
 
 const bool = (value: unknown, fallback: boolean) =>
   typeof value === 'boolean' ? value : fallback;
+
+/** Each plugin's access by id, dropping what isn't one. */
+function pluginAccessOf(value: unknown): Record<string, PluginAccess> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, PluginAccess] =>
+        entry[1] === 'off' || entry[1] === 'read' || entry[1] === 'read-write',
+    ),
+  );
+}
 
 function range(value: unknown, fallback: TimeRange): TimeRange {
   const v = (value ?? {}) as Partial<TimeRange>;
@@ -580,6 +600,7 @@ export function normalizePreferences(value: unknown): Preferences {
           ),
         ]
       : d.mcpDisabledTools,
+    pluginAccess: pluginAccessOf(v.pluginAccess),
     agentDefault: isAgentTarget(v.agentDefault)
       ? v.agentDefault
       : d.agentDefault,
@@ -632,6 +653,7 @@ export type SettingsSectionId =
   | 'assistant'
   | 'model'
   | 'integrations'
+  | 'plugins'
   | 'data'
   | 'about'
   /** Opened from About › Licenses; not in the nav. */
@@ -681,6 +703,8 @@ export type SettingControl =
    * off, grouped by mode (store `mcp.status`'s `tools`).
    */
   | { type: 'mcp-tools' }
+  /** Every plugin (store `plugins.list`): what it does and asks for, Off / Read / Read & write. */
+  | { type: 'plugins' }
   /** A whole number (e.g. a port). */
   | { type: 'number'; pref: PreferenceKey; min: number; max: number }
   /** The testing instructions field picker (site fields). */
@@ -781,7 +805,10 @@ export const SETTINGS_NAV: {
     name: 'Jira',
     sections: ['jira', 'projects', 'flow', 'timesheet', 'repositories'],
   },
-  { name: 'Assistant', sections: ['assistant', 'model', 'integrations'] },
+  {
+    name: 'Assistant',
+    sections: ['assistant', 'model', 'integrations', 'plugins'],
+  },
   { name: 'Data', sections: ['data', 'about'] },
 ];
 
@@ -1745,6 +1772,26 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Terminal', value: 'terminal' },
               ],
             },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'plugins',
+    title: 'Plugins',
+    description:
+      'Add buttons and commands to Relay. A plugin uses Relay’s own buttons and menus, and only does what you let it.',
+    groups: [
+      {
+        title: 'Plugins',
+        rows: [
+          {
+            id: 'plugins.list',
+            label: 'Plugins',
+            description:
+              'Off: it draws nothing and never runs. Read: it reads what Relay has stored. Read & write: it may also change issues.',
+            control: { type: 'plugins' },
           },
         ],
       },

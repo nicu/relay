@@ -1,8 +1,10 @@
 import type { Ref } from 'react';
 import type { CalendarRange } from '../../shared/calendar';
+import type { PluginActionView } from '../view-models/plugins';
 import {
   GhostButton,
   HeaderBar,
+  HeaderItem,
   Segmented,
   Text,
   ToolButton,
@@ -35,6 +37,9 @@ interface WeekHeaderPresenterProps {
   onToggleDrafts?: () => void;
   draftsOpen?: boolean;
   draftsButtonRef?: Ref<HTMLButtonElement>;
+  /** What plugins add here (slot `timesheet.header`): tool buttons, folding first. */
+  pluginActions?: PluginActionView[];
+  onPluginAction?: (command: string) => void;
 }
 
 /**
@@ -59,6 +64,8 @@ export function WeekHeaderPresenter({
   onToggleDrafts,
   draftsOpen,
   draftsButtonRef,
+  pluginActions = [],
+  onPluginAction,
 }: WeekHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -66,6 +73,16 @@ export function WeekHeaderPresenter({
       controls
       actions={
         <>
+          {pluginActions.map((action) => (
+            <HeaderItem key={action.command} priority={action.priority}>
+              <ToolButton
+                testId={{ id: 'plugin-action', 'data-command': action.command }}
+                icon={action.icon}
+                label={action.title}
+                onClick={() => onPluginAction?.(action.command)}
+              />
+            </HeaderItem>
+          ))}
           {onToggleDrafts && (
             <GhostButton
               testId="week-header-drafts"

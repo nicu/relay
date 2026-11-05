@@ -17,6 +17,7 @@ import {
   type PaletteAction,
 } from '../view-models/commandPaletteRows';
 import { SEARCH_NOTE } from '../view-models/issueSearchMatch';
+import { pluginPaletteEntries } from '../view-models/plugins';
 import { runPaletteCalls } from './paletteCalls';
 import { canRunCommand, useCommandHandler } from './useCommands';
 import { useDebouncedValue } from './useDebouncedValue';
@@ -27,6 +28,7 @@ import {
   type PaletteSelection,
 } from './usePaletteContext';
 import { usePaletteLookup } from './usePaletteLookup';
+import { useShownSlots } from './usePluginSlot';
 import { usePaletteRows, usePaletteSheet } from './usePaletteSheet';
 import { usePersistentState } from './usePersistentState';
 import { usePlatform } from './usePlatform';
@@ -73,6 +75,8 @@ export function useCommandPalette() {
   const recipes = useRecipes().data;
   const offline = useSyncStatus().state === 'offline';
   const undo = useStore('app.undo');
+  const plugins = useStore('plugins.list');
+  const slots = useShownSlots();
   const { lookup, runLookup, clearLookup } = usePaletteLookup(close);
 
   const show = (typed = '') => {
@@ -92,6 +96,7 @@ export function useCommandPalette() {
         selection,
         undo,
         recipes: recipes ?? [],
+        plugins: pluginPaletteEntries(plugins, slots),
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,
         issues: search.data ?? [],
         found: foundText && foundText === query.trim() ? found.data : undefined,

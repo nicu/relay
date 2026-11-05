@@ -31,6 +31,7 @@ import { createWrite } from './main/data/mutations';
 import { registerWriteCommands } from './main/features/write-commands';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
+import { registerPlugins } from './main/features/plugins';
 import { registerOffline } from './main/features/offline';
 import { registerOutbox } from './main/features/outbox';
 import { createPendingFiles } from './main/sync/pending-files';
@@ -277,6 +278,7 @@ function startApp() {
       (touched) => data.sync.changed(touched),
       outbox,
     );
+    registerPlugins(context, { queries, write });
     const mcpTools = createMcpToolset({
       queries,
       mutations: inbox.mutations,

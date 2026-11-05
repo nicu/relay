@@ -41,6 +41,7 @@ import type { Issue, Worklog, WorklogDraft } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
+import type { PluginAccess } from './plugins/manifest';
 import type {
   RuleCheck,
   RuleDraftResult,
@@ -1299,6 +1300,19 @@ export interface CommandMap {
   /** A new token; the old one stops working. */
   'mcp.regenerateToken': Spec<{ id: string }>;
   'mcp.removeClient': Spec<{ id: string }>;
+
+  // Plugins (docs/plugins.md)
+  /**
+   * Runs a plugin's command (`<plugin>.<name>`, `pluginCommandId`) with a
+   * slot's `context` when a contribution ran it, else its `params`; its
+   * result. Refused while the plugin is off.
+   */
+  'plugins.run': Spec<
+    { command: string; params?: unknown; context?: unknown },
+    unknown
+  >;
+  /** What a plugin may do (Settings › Plugins): never more than it asks for. */
+  'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
 }
 
 /** One rule of an import file, against the current list. */
@@ -2894,6 +2908,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.revealToken': { host: 'main', title: 'Copy MCP Token' },
   'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP Token' },
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
+  'plugins.run': { host: 'main', title: 'Run Plugin Command' },
+  'plugins.setAccess': { host: 'main', title: 'Set Plugin Access' },
 
   'rules.run': { host: 'main', title: 'Dry Run Rules' },
   'rules.saveImpact': { host: 'main', title: 'What Saving Changes' },

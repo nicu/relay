@@ -85,6 +85,7 @@
     "electron-squirrel-startup": "^1.0.1",
     "ical.js": "2.2.1",
     "jira.js": "^6.3.0",
+    "lucide": "1.57.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "tree-sitter-wasms": "^0.1.13",

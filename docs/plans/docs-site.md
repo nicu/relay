@@ -13,7 +13,7 @@ The docs in `docs/` are written for whoever changes the code (and for agents): e
   - Concepts: headless first (everything runs without a window), commands by name, queries and mutations with undo and the outbox, stores, topics and change broadcasts, offline first, rules and the engine's dry run.
   - How-tos, each a working example plugin run in the demo: a rule, a page, a view of issues, a command with a palette entry and shortcut, reading data, reacting to changes.
   - The reference (generated, below) and the plugin manifest and permissions.
-    It's written alongside the plugin system (docs/plans/, to come), since its API is that system's API.
+    It's written alongside the plugin system (docs/plans/plugins.md), since its API is that system's API.
 - **Reference pages are generated, never typed** (`website/scripts/reference.ts`, run before every build, written to `website/guide/reference/` and committed, so a change in the app shows as a change in its docs):
   - Guide: keyboard shortcuts (`KEYMAP`, `keymap.ts`, per platform), the command palette's commands (`COMMANDS`: title, palette entry, shortcut), every setting (`SETTINGS`, `SETTINGS_NAV`: section, label, help), rule conditions and actions (`src/shared/rules/`), MCP tools and their modes (`src/main/mcp/tools/`).
   - Plugin guide: what a plugin may use, marked so in the code (a `@plugin` doc tag or the plugin API's own exports): commands (id, host main/window, params and result types, doc comment), queries and mutations (params, result, `dependsOn` topics), stores, topics. Read with ts-morph from the declarations and their doc comments, so a type change shows in the docs the same day, and an internal one never does.

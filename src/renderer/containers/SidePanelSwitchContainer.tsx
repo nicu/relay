@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
+import { useChatTabPane } from '../hooks/useChatTabPane';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useSwitchedPane } from '../hooks/useSwitchedPane';
-import { SidePanelSwitchPresenter } from '../presenters/SidePanelSwitchPresenter';
+import {
+  ASSISTANT_PANE,
+  SidePanelSwitchPresenter,
+} from '../presenters/SidePanelSwitchPresenter';
 import type { SegmentedOption } from '../primitives';
+import { AssistantDockContainer } from './AssistantDockContainer';
 
 /** The first side of an issue's panel: one pane. */
 const DETAILS = 'details';
@@ -11,8 +16,10 @@ const DETAILS = 'details';
  * A right panel with one switch (docs/ui-structure.md › Switched side
  * panels): an epic page's `Epic · PAY-776`, a project page's `Project ·
  * PAY-776` (their `panes`); one pane (an issue's page, Inbox's item, My
- * work's issue, the Rules page's editor) has no switch. The Assistant is
- * no side: the window's chat docks under the panel (`WindowChatContainer`).
+ * work's issue, the Rules page's editor) has no switch. While the chat is
+ * the side panel's tab, the switch ends with `✦ Assistant` (one pane too),
+ * and that pane is the window's chat with the switch over its head;
+ * docked, the chat sits under the panel instead (`WindowFrameLayout`).
  *
  * Which pane shows lasts until `reset` changes, then `preferred` (as
  * `useSwitchedPane`). Handles `panel.showPage` / `panel.showIssue` (⌥⌘1,
@@ -25,7 +32,7 @@ export function SidePanelSwitchContainer({
   reset = null,
   details,
 }: {
-  firstLabel?: 'Details' | 'Issue' | 'Rule';
+  firstLabel?: 'Details' | 'Issue' | 'Rule' | 'Recipe';
   /** The panes; none: one pane, `firstLabel`. */
   panes?: readonly SegmentedOption<string>[];
   preferred?: string;
@@ -38,26 +45,39 @@ export function SidePanelSwitchContainer({
     panes.map((p) => p.value),
     { preferred, reset },
   );
+  const chatTab = useChatTabPane();
   const paged = ['page', 'issue'].every((id) =>
     panes.some((p) => p.value === id),
   );
+  // A pane of the panel's own: the chat gives way to it.
+  const showPane = (next: string) => {
+    if (chatTab.shown) chatTab.hide();
+    setPane(next);
+  };
   // Only while there's a choice, so ⌘K doesn't offer a no-op.
-  useCommandHandler('panel.showPage', () => setPane('page'), paged);
-  useCommandHandler('panel.showIssue', () => setPane('issue'), paged);
+  useCommandHandler('panel.showPage', () => showPane('page'), paged);
+  useCommandHandler('panel.showIssue', () => showPane('issue'), paged);
 
-  // One pane: nothing to switch between.
+  // One pane and no Assistant: nothing to switch between.
   const sideSwitch =
-    panes.length > 1 ? (
+    panes.length > 1 || chatTab.offered ? (
       <SidePanelSwitchPresenter
         panes={panes}
-        shown={pane}
+        assistant={chatTab.offered}
+        shown={chatTab.shown ? ASSISTANT_PANE : pane}
         onShow={(next) => {
-          if (!paged) setPane(next);
-          else if (next === 'page') {
-            void runCommand('panel.showPage', undefined);
-          } else void runCommand('panel.showIssue', undefined);
+          if (next === ASSISTANT_PANE) chatTab.show();
+          else if (paged) {
+            void runCommand(
+              next === 'page' ? 'panel.showPage' : 'panel.showIssue',
+              undefined,
+            );
+          } else showPane(next);
         }}
       />
     ) : null;
+  if (chatTab.shown) {
+    return <AssistantDockContainer place="tab" sideSwitch={sideSwitch} />;
+  }
   return details(sideSwitch, pane);
 }

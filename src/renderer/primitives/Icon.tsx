@@ -646,6 +646,17 @@ const GLYPHS = {
       </>
     ),
   },
+  // The chat as the side panel's tab: a window with a tab strip.
+  'chat-tab': {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+        <path d="M3.5 9.5h17M10.5 4.5v5" />
+      </>
+    ),
+  },
   'chat-float': {
     viewBox: '0 0 24 24',
     stroke: 1.8,

@@ -1,3 +1,4 @@
+import { ChatPanelKey } from '../../hooks/useChatPanelKey';
 import { act, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -172,7 +173,9 @@ describe('the window’s chat', () => {
       showInspector: () => undefined,
     });
     return shown === 'dock' ? (
-      <AssistantDockContainer panelKey="A-1" place="dock" />
+      <ChatPanelKey.Provider value="A-1">
+        <AssistantDockContainer place="dock" />
+      </ChatPanelKey.Provider>
     ) : null;
   }
   const open = (state: Partial<AssistantChatState> = {}) =>

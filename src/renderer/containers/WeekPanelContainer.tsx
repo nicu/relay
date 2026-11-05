@@ -4,7 +4,9 @@ import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
 import { Icon } from '../primitives';
 import { useSelectedDraft } from '../hooks/useSelectedDraft';
 import type { InspectorFocus } from './IssueInspectorContainer';
+import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { PagePanelContainer } from './PagePanelContainer';
+import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { TimesheetDraftContainer } from './TimesheetDraftContainer';
 import { WeekSummaryContainer } from './WeekSummaryContainer';
 
@@ -37,17 +39,26 @@ export function WeekPanelContainer() {
     },
     !!draft,
   );
+  const page = {
+    label: 'Timesheet',
+    lead: <Icon name="calendar" size="sm" />,
+    body: <WeekSummaryContainer />,
+    padded: true,
+  };
   return (
-    <PagePanelContainer
-      page={{
-        label: 'Timesheet',
-        lead: <Icon name="calendar" size="sm" />,
-        body: <WeekSummaryContainer />,
-        padded: true,
-      }}
-      selected={selected}
-      selectedReason={draft && <TimesheetDraftContainer draft={draft} />}
-      selectedFocus={focus && focus.draft === draft?.id ? focus : null}
+    <SidePanelSwitchContainer
+      panes={pagePanes(page, selected)}
+      preferred="issue"
+      reset={selected}
+      details={(sideSwitch, pane) => (
+        <PagePanelContainer
+          switched={{ sideSwitch, shown: pane as PagePane }}
+          page={page}
+          selected={selected}
+          selectedReason={draft && <TimesheetDraftContainer draft={draft} />}
+          selectedFocus={focus && focus.draft === draft?.id ? focus : null}
+        />
+      )}
     />
   );
 }

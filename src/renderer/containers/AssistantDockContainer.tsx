@@ -1,10 +1,11 @@
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { chatState } from '../../shared/assistant';
 import type { ConversationSummary } from '../../shared/conversations';
 import { useChatCommands } from '../hooks/useChatCommands';
 import { useAnswerStatus } from '../hooks/useAnswerStatus';
 import { boxHadFocus, useChatPrefill } from '../hooks/useAssistantChat';
 import { useChatEscape } from '../hooks/useChatEscape';
+import { useChatPanelKey } from '../hooks/useChatPanelKey';
 import { useChatFocus } from '../hooks/useChatFocus';
 import { useChatPlaceMenu } from '../hooks/useChatPlaceMenu';
 import { useChatStarters } from '../hooks/useChatStarters';
@@ -14,6 +15,7 @@ import { useWindowChat } from '../hooks/useWindowChat';
 import { AssistantChatLayout } from '../layouts/AssistantChatLayout';
 import { AssistantChatMarkPresenter } from '../presenters/AssistantChatMarkPresenter';
 import { AssistantChatHeadPresenter } from '../presenters/AssistantChatHeadPresenter';
+import { SideSwitchHeaderPresenter } from '../presenters/SideSwitchHeaderPresenter';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
 import { ConversationContainer } from './ConversationContainer';
 
@@ -31,16 +33,18 @@ import { ConversationContainer } from './ConversationContainer';
  * `useChatStarters`.
  */
 export function AssistantDockContainer({
-  panelKey,
   place,
+  sideSwitch,
   onDragStart,
 }: {
-  /** What the side panel shows (`pageScope`'s key): Chats' About group. */
-  panelKey: string | null;
-  place: 'dock' | 'float';
+  place: 'dock' | 'tab' | 'float';
+  /** As the side panel's tab: the panel's switch, over the chat's head. */
+  sideSwitch?: ReactNode;
   /** Floating: a press on its head starts a drag. */
   onDragStart?: (event: PointerEvent<HTMLDivElement>) => void;
 }) {
+  // What the side panel shows: Chats lists the chats about it first.
+  const panelKey = useChatPanelKey();
   const chat = useWindowChat();
   const { place: where } = chat;
   const starters = useChatStarters(chat);
@@ -67,6 +71,7 @@ export function AssistantDockContainer({
       label={`Assistant, ${level?.hint ?? level?.label ?? 'general'}`}
       status={status}
       panelRef={panelRef}
+      top={sideSwitch && <SideSwitchHeaderPresenter sideSwitch={sideSwitch} />}
       head={
         <AssistantChatHeadPresenter
           title={chat.title}
@@ -77,6 +82,15 @@ export function AssistantDockContainer({
           historyOpen={history.open}
           onHistory={() => void runCommand('assistant.history', undefined)}
           onNew={() => void runCommand('assistant.newSidebarChat', undefined)}
+          splitTab={
+            place === 'float'
+              ? undefined
+              : {
+                  tab: place === 'tab',
+                  onToggle: () =>
+                    void runCommand('assistant.toggleTab', undefined),
+                }
+          }
           onMinimise={
             place === 'float'
               ? () => void runCommand('assistant.minimise', undefined)

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { pageView } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
+import { ChatPanelKey } from '../hooks/useChatPanelKey';
 import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
 import { useWindowChatPlace } from '../hooks/useWindowChatPlace';
@@ -86,7 +87,7 @@ export function WindowFrameContainer() {
   );
 
   return (
-    <>
+    <ChatPanelKey.Provider value={panelKey}>
       <WindowFrameLayout
         sidebarMode={sidebarMode}
         inspectorOpen={inspectorOpen}
@@ -121,9 +122,7 @@ export function WindowFrameContainer() {
         sidebarResizer={
           <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
         }
-        overlay={
-          chat === 'float' && <WindowChatOverlayContainer panelKey={panelKey} />
-        }
+        overlay={chat === 'float' && <WindowChatOverlayContainer />}
         toast={<ToastContainer />}
         // Stay above the bulk bar, and above the Assistant page's ask box.
         toastRaised={selection.inboxPicking || page.id === 'assistant'}
@@ -140,9 +139,7 @@ export function WindowFrameContainer() {
           />
         }
         inspectorChat={
-          chat === 'dock' && (
-            <AssistantDockContainer panelKey={panelKey} place="dock" />
-          )
+          chat === 'dock' && <AssistantDockContainer place="dock" />
         }
         inspectorChatRef={dockHeight.ref}
         inspectorChatHeight={dockHeight.size ?? undefined}
@@ -156,6 +153,6 @@ export function WindowFrameContainer() {
         }
       />
       <WindowDialogsContainer dialogs={dialogs} />
-    </>
+    </ChatPanelKey.Provider>
   );
 }

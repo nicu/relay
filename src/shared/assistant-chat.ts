@@ -12,10 +12,12 @@ import type {
   ConversationScope,
   NewChatAbout,
 } from './conversations';
+import { adfMarkdown } from './adf';
 import { issueKeyProject } from './issue-key';
+import { editorToAdf, type RichNode } from './rich-text';
 
 /** Where the chat is drawn while open (the Assistant page is its third place). */
-export type ChatPlace = 'dock' | 'float';
+export type ChatPlace = 'dock' | 'float' | 'tab';
 
 /** One window's chat. */
 export interface AssistantChatState {
@@ -72,32 +74,57 @@ export const chatStarted = (
   prefilled: null,
 });
 
-/** What ✦ puts in the box: `#key`, in place of the tag `replace` it put before. */
+/**
+ * What ✦ puts in the box: `#key`, in place of the tag `replace` it put
+ * before; `key` null: the box emptied (its words kept in Chats).
+ */
 export interface ChatPrefill {
-  key: string;
+  key: string | null;
   replace: string | null;
 }
 
 /**
- * ✦ (`assistant.chatAbout`) on `key`. An issue's or an epic's key: a new
- * chat (the one shown while nothing is asked in it, else a new one) with
- * `#KEY` in its box, replacing the tag ✦ put there before. A project's or a
- * rule's key, or none: a new chat with that scope, unless the chat shown is
- * one already.
+ * ✦ (`assistant.chatAbout`) on `key`: always a chat of its own, never more
+ * words in the one shown. The chat shown is reused only while nothing is
+ * in it: no question asked, nothing written in its box but the tag ✦ put
+ * there (`kept` false); else a new chat starts (the one shown stays in
+ * Chats: asked, or kept with its words by the caller). An issue's or an
+ * epic's key: `#KEY` in the box, in place of ✦'s last tag. A project's or
+ * a rule's key, or none: a chat with that scope.
  */
 export function chatAbout(
   state: AssistantChatState,
   key: string | null,
+  kept = false,
 ): { state: AssistantChatState; prefill: ChatPrefill | null } {
-  const isNew = state.conversationId === null;
+  const empty = state.conversationId === null && !kept;
   if (key !== null && !keyScope(key)) {
     return {
-      state: { ...(isNew ? state : newChat(state)), prefilled: key },
-      prefill: { key, replace: state.prefilled },
+      state: { ...(empty ? state : newChat(state)), prefilled: key },
+      // A tag ✦ left in the new chat's box goes; kept words took theirs.
+      prefill: { key, replace: kept ? null : state.prefilled },
     };
   }
-  if (isNew && state.newScope === key) return { state, prefill: null };
-  return { state: newChat(state, key), prefill: null };
+  if (empty && state.newScope === key) return { state, prefill: null };
+  return {
+    state: { ...newChat(state, key), prefilled: null },
+    // Its words went to Chats: an empty box for the new chat.
+    prefill: kept ? { key: null, replace: null } : null,
+  };
+}
+
+/**
+ * The words written in a new chat's box, as Markdown, less the tag ✦ put
+ * there (`autoTag`); empty: nothing of the user's.
+ */
+export function draftWords(doc: RichNode, autoTag: string | null): string {
+  const words = adfMarkdown(editorToAdf(doc)).trim();
+  if (!autoTag) return words;
+  const tag = `#${autoTag}`;
+  const at = words.indexOf(tag);
+  return at < 0
+    ? words
+    : (words.slice(0, at) + words.slice(at + tag.length)).trim();
 }
 
 // ── Scope ────────────────────────────────────────────────────────────────
@@ -131,7 +158,7 @@ export function keyScope(key: string | null): ConversationScope | undefined {
 }
 
 /** Where the chat shows now; none while closed, unset up, or on its page. */
-export type ChatShown = 'dock' | 'float' | 'pill' | null;
+export type ChatShown = 'dock' | 'float' | 'tab' | 'pill' | null;
 
 /**
  * Where the chat shows: floating (its pill while minimised), or docked
@@ -143,7 +170,8 @@ export function chatShownAt(
 ): ChatShown {
   if (hidden || !state.open) return null;
   if (state.place === 'float') return state.minimised ? 'pill' : 'float';
-  return inspectorOpen ? 'dock' : 'pill';
+  if (!inspectorOpen) return 'pill';
+  return state.place;
 }
 
 /**

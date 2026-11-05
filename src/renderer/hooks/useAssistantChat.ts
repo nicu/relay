@@ -16,7 +16,8 @@ const PLACE_KEY = 'relay.assistant.place';
 
 function storedPlace(): ChatPlace {
   try {
-    return localStorage.getItem(PLACE_KEY) === 'float' ? 'float' : 'dock';
+    const stored = localStorage.getItem(PLACE_KEY);
+    return stored === 'float' || stored === 'tab' ? stored : 'dock';
   } catch {
     return 'dock';
   }

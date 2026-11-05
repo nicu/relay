@@ -263,8 +263,8 @@ test('opening anything outside the app only records it', async ({
       target: 'https://northwind-demo.atlassian.net/browse/NW-118',
     });
 
-  // An AI app: it "opens" (no app is needed here), with the issue in it.
-  await page.getByTestId('issue-page-header-open-in-agent').click();
+  // An AI app (⇧⌘J): it "opens" (no app is needed here), with the issue in it.
+  await press(page, 'Mod+Shift+J');
   await expect
     .poll(async () =>
       (await outbound(app)).some(

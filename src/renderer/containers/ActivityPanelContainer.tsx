@@ -4,7 +4,9 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { Icon } from '../primitives';
 import { ActivityBucketContainer } from './ActivityBucketContainer';
 import type { InspectorFocus } from './IssueInspectorContainer';
+import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { PagePanelContainer } from './PagePanelContainer';
+import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 /**
  * The Activity page's right panel: what the picked dot holds, else the
@@ -28,15 +30,25 @@ export function ActivityPanelContainer() {
     void runCommand('panel.showIssue', undefined);
   });
   const focus = shown?.day === cursor.day ? shown : null;
+  const page = {
+    label: 'Activity',
+    lead: <Icon name="history" size="sm" />,
+    body: <ActivityBucketContainer />,
+  };
+  const selected = focus?.key ?? null;
   return (
-    <PagePanelContainer
-      page={{
-        label: 'Activity',
-        lead: <Icon name="history" size="sm" />,
-        body: <ActivityBucketContainer />,
-      }}
-      selected={focus?.key ?? null}
-      selectedFocus={focus}
+    <SidePanelSwitchContainer
+      panes={pagePanes(page, selected)}
+      preferred="issue"
+      reset={selected}
+      details={(sideSwitch, pane) => (
+        <PagePanelContainer
+          switched={{ sideSwitch, shown: pane as PagePane }}
+          page={page}
+          selected={selected}
+          selectedFocus={focus}
+        />
+      )}
     />
   );
 }

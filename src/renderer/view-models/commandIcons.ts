@@ -151,6 +151,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'assistant.toggleSidebar': 'sparkle',
   'assistant.toggleFloat': 'chat-float',
   'assistant.dock': 'chat-dock',
+  'assistant.showAsTab': 'chat-tab',
+  'assistant.toggleTab': 'chat-tab',
   'assistant.minimise': 'minus',
   'assistant.close': 'close',
   'assistant.openInMain': 'arrow-up-right',

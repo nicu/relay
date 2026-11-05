@@ -248,8 +248,31 @@ test('the chat stays as pages change, about what ✦ tags in it', async ({
   // Docked: the details stay whole, a visible edge between them.
   await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
 
-  // ✦ in the side panel's toolbar: the issue's tag in the new chat's box,
-  // focused; another issue's replaces it, keeping what was typed.
+  // As DevTools: split ↔ the side panel's own tab, the last pane of its
+  // one switch (Epic · NW-112 · ✦ Assistant), never a second row.
+  const split = page.getByTestId('assistant-chat-split-tab');
+  const sideSwitch = page.getByTestId('side-panel-switch');
+  await split.click();
+  await expect(sideSwitch).toHaveCount(1);
+  await expect(sideSwitch.getByRole('radio')).toHaveText([
+    'Epic',
+    'NW-112',
+    'Assistant',
+  ]);
+  await expect(chat).toBeVisible();
+  await expect(page.getByTestId('assistant-chat-resize')).toHaveCount(0);
+  await sideSwitch.getByRole('radio', { name: 'NW-112' }).click();
+  await expect(chat).toHaveCount(0);
+  await sideSwitch.getByRole('radio', { name: 'Assistant' }).click();
+  await expect(chat).toBeVisible();
+  await split.click();
+  await expect(sideSwitch.getByRole('radio')).toHaveText(['Epic', 'NW-112']);
+  await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
+
+  // ✦ in the side panel's toolbar (pressed while the chat shows): the
+  // issue's tag in the new chat's box, focused; another issue's replaces it
+  // in the still-empty chat, then, once something is written, starts its
+  // own chat, the written one kept in Chats with its words.
   const box = page.getByTestId('assistant-chat-composer').getByRole('textbox');
   const tags = chat.getByTestId('issue-tag');
   const openChat = async (key: string) => {
@@ -262,10 +285,20 @@ test('the chat stays as pages change, about what ✦ tags in it', async ({
   await openChat('NW-112');
   await expect(tags).toHaveText(['#NW-112']);
   await expect(box).toBeFocused();
+  await expect(
+    page.getByTestId('window-frame-inspector').getByTestId('panel-assistant'),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await openChat('NW-127');
+  await expect(tags).toHaveText(['#NW-127']);
   await page.keyboard.type('what is left?');
   await openChat('NW-118');
   await expect(tags).toHaveText(['#NW-118']);
-  await expect(box).toContainText('what is left?');
+  await expect(box).not.toContainText('what is left?');
+  await page.getByTestId('assistant-chat-history').click();
+  await expect(
+    page.getByRole('menuitem', { name: /what is left\?/ }),
+  ).toBeVisible();
+  await press(page, 'Escape');
 
   // Another row, another page: the chat is still there, as it was.
   await issueRow(page, 'NW-112').click();

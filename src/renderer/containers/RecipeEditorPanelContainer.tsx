@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   needsCodeEdit,
   scopeEdit,
@@ -25,9 +26,12 @@ import {
 export function RecipeEditorPanelContainer({
   recipe,
   focusEditor,
+  sideSwitch,
 }: {
   recipe: Recipe;
   focusEditor: number;
+  /** The side panel's switch, for the header. */
+  sideSwitch: ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
   const editor = useRecipeEditor(recipe, focusEditor);
@@ -43,6 +47,7 @@ export function RecipeEditorPanelContainer({
           icon="sparkle"
           title="Recipe"
           saved={editor.saved}
+          sideSwitch={sideSwitch}
           assistant={assistant}
         />
       }

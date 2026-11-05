@@ -1,5 +1,5 @@
 import { app, net } from 'electron';
-import { rmSync, statSync } from 'node:fs';
+import { existsSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerBusIpc } from './main/core/bus-ipc';
@@ -120,10 +120,13 @@ function startApp() {
   registerImageSchemes([APP_SCHEME_PRIVILEGES]);
 
   // Packaged builds get their icon from the bundle (forge.config.mts); in dev the
-  // Electron binary's own icon would show, so point it at ours.
-  const devIcon = app.isPackaged
-    ? undefined
-    : path.join(app.getAppPath(), 'assets/icons/icon.png');
+  // Electron binary's own icon would show, so point it at ours. A build run on
+  // its own (e2e starts `.vite/build/main.cjs`) has no assets: keep Electron's.
+  const devIcons = path.join(app.getAppPath(), 'assets/icons');
+  const devIcon =
+    !app.isPackaged && existsSync(path.join(devIcons, 'icon.png'))
+      ? path.join(devIcons, 'icon.png')
+      : undefined;
 
   app.whenReady().then(() => {
     // Every window and view, kept on the app's pages; the links they try to
@@ -134,11 +137,8 @@ function startApp() {
     );
     serveAppBundle();
     // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
-    if (devIcon) {
-      app.dock?.setIcon(
-        path.join(app.getAppPath(), 'assets/icons/icon-macos.png'),
-      );
-    }
+    const dockIcon = path.join(devIcons, 'icon-macos.png');
+    if (devIcon && existsSync(dockIcon)) app.dock?.setIcon(dockIcon);
 
     // The open account's folder (src/main/accounts.ts): its database and
     // images. Data stored before accounts existed belongs to whoever its

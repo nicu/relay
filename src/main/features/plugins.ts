@@ -81,8 +81,10 @@ export function registerPlugins(
     const bridge = createPluginBridge({
       manifest,
       access: () => accessOf(manifest),
-      query: (name, params) =>
-        Promise.resolve(runQuery(deps.queries, name, params)),
+      // The rows alone: a query answers a snapshot (`{ data, syncedAt }`),
+      // product knowledge's as a promise.
+      query: async (name, params) =>
+        (await runQuery(deps.queries, name, params)).data,
       // Never an undo step: the user didn't make it, as with MCP.
       mutate: (name, params) => deps.write(name, params, { record: false }),
       toast: (message) => void commands.run('app.toast', { message }),

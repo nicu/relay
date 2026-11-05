@@ -97,15 +97,26 @@ test('Export CSV folds into ⋯ first, and goes when turned off', async ({
   await show(page, 'timesheet');
   await expect(exportButton(page)).toBeVisible();
 
-  // Narrow: the plugin's button folds before Drafts and View do.
-  await app.evaluate(({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
-    window?.setSize(820, 700);
-  });
-  await expect(exportButton(page)).not.toBeInViewport();
-  await expect(page.getByTestId('week-header-more')).toBeVisible();
-  await expect(page.getByTestId('week-header-view')).toBeInViewport();
-  await page.getByTestId('week-header-more').click();
+  // Narrowed until something first folds: the plugin's button, before Drafts
+  // and View. Folded items wait out of sight in the header's stash.
+  const header = page.getByTestId('week-header');
+  const stashed = header.locator('[aria-hidden="true"]');
+  const more = page.getByTestId('week-header-more');
+  for (let width = 1400; width >= 700; width -= 20) {
+    await app.evaluate(({ BrowserWindow }, size) => {
+      const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
+      window?.setSize(size, 800);
+    }, width);
+    await page.waitForTimeout(50);
+    if (await more.isVisible()) break;
+  }
+  await expect(more).toBeVisible();
+  await expect(
+    stashed.locator('[data-command="worklogs-csv.export"]'),
+  ).toHaveCount(1);
+  // The ⋯ takes room as it comes, so Drafts may go with it; View stays.
+  await expect(stashed.getByTestId('week-header-view')).toHaveCount(0);
+  await more.click();
   await pick(page, 'export-csv');
   await lastCsv(app, 1);
 
@@ -114,7 +125,8 @@ test('Export CSV folds into ⋯ first, and goes when turned off', async ({
   await expect(exportButton(page)).toHaveCount(0);
   await press(page, 'Mod+K');
   await page.getByTestId('command-palette-input').fill('Export Timesheet');
+  // Only its own row: the Jira lookup row echoes what was typed.
   await expect(
-    page.getByTestId('palette-item').filter({ hasText: 'Export Timesheet' }),
+    page.locator('[data-item-id="palette:plugin:worklogs-csv.export"]'),
   ).toHaveCount(0);
 });

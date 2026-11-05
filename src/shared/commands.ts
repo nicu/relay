@@ -1045,11 +1045,15 @@ export interface CommandMap {
    */
   'knowledge.openFile': Spec<{ repo: string; path: string }>;
   /**
-   * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
-   * window shows, its page's or its open panel's.
+   * A list key pressed outside a list (⌘↵, ⇧⌘C), ⌘L or ⇧⌘J: runs it on the
+   * issue the window shows, its page's or its open panel's.
    */
   'issue.runOnShown': Spec<{
-    id: 'issue.openInBrowser' | 'issue.copyLink' | 'issue.addRelation';
+    id:
+      | 'issue.openInBrowser'
+      | 'issue.copyLink'
+      | 'issue.addRelation'
+      | 'issue.openInAgent';
   }>;
   /**
    * The main window tells main which page it shows (store `app.page`): undo

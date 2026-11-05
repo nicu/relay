@@ -156,8 +156,9 @@ online(
       }
     });
     await expect(page.getByText('My work').first()).toBeVisible();
-    // Online: it read the site from the fake.
-    await jira.request({ method: 'GET', path: '/rest/api/3/project/search' });
+    // Online: it read the site from the fake (its fields, read on every
+    // start; the seed's project list is fresh, so that waits a week).
+    await jira.request({ method: 'GET', path: '/rest/api/3/field' });
     for (const name of [
       'inbox',
       'myWork',

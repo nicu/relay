@@ -357,6 +357,15 @@ export const issueTagNodes = (key: string): RichNode[] => [
   { type: 'text', text: ' ' },
 ];
 
+/** Someone mentioned as the editor inserts it: `@Name`, then a space. */
+export const mentionNodes = (person: {
+  id: string;
+  name: string;
+}): RichNode[] => [
+  { type: 'mention', attrs: { id: person.id, label: person.name } },
+  { type: 'text', text: ' ' },
+];
+
 const isTagOf = (node: RichNode, key: string) =>
   node.type === ISSUE_TAG && node.attrs?.key === key;
 

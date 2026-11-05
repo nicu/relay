@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode } from 'react';
 import { testAttrs, type TestId } from './testId';
 import styles from './Prose.module.css';
 
@@ -123,6 +123,12 @@ export function ProseUnderline({ children }: { children: ReactNode }) {
 export function ProseEm({ children }: { children: ReactNode }) {
   return <em>{children}</em>;
 }
+
+/**
+ * The names of everyone Relay knows, for where an `@Name` written in text
+ * ends (`mentionName`); provided once per window.
+ */
+export const MentionNamesContext = createContext<readonly string[]>([]);
 
 /** A person `@`-mentioned: their name on a tint, as in the editor. */
 export function ProseMention({

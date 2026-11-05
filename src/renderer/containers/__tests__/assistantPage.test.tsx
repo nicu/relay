@@ -24,6 +24,7 @@ import { useWindowChatPlace } from '../../hooks/useWindowChatPlace';
 import { AssistantPageContainer } from '../AssistantPageContainer';
 import { AssistantPanelContainer } from '../AssistantPanelContainer';
 import { AssistantDockContainer } from '../AssistantDockContainer';
+import { SidePanelSwitchContainer } from '../SidePanelSwitchContainer';
 
 const assistant: Preferences['assistant'] = {
   ...DEFAULT_PREFERENCES.assistant,
@@ -250,5 +251,49 @@ describe('the window’s chat', () => {
       'nothing is saved',
     );
     expect(tags()).toEqual([]);
+  });
+});
+
+describe('the chat as the side panel’s tab', () => {
+  function Panel() {
+    useWindowChatPlace({
+      page: pageView('my-work', () => undefined),
+      inboxItem: undefined,
+      assistantOn: true,
+      inspectorOpen: true,
+      showInspector: () => undefined,
+    });
+    return (
+      <ChatPanelKey.Provider value="A-1">
+        <SidePanelSwitchContainer
+          details={(sideSwitch) => (
+            <>
+              {sideSwitch}
+              <p>Details pane</p>
+            </>
+          )}
+        />
+      </ChatPanelKey.Provider>
+    );
+  }
+  const panes = () =>
+    screen.queryAllByRole('radio').map((pane) => pane.textContent);
+
+  it('goes behind Details with its tab kept; × takes the tab away', async () => {
+    answerChats([]);
+    act(() => updateAssistantChat({ ...CHAT_START, open: true, place: 'tab' }));
+    const { user } = renderApp(<Panel />);
+    expect(screen.getByTestId('assistant-chat')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Details' }));
+    expect(screen.queryByTestId('assistant-chat')).toBeNull();
+    expect(panes()).toEqual(['Details', 'Assistant']);
+
+    await user.click(screen.getByRole('radio', { name: 'Assistant' }));
+    await user.click(screen.getByTestId('assistant-chat-close'));
+    expect(screen.queryByTestId('assistant-chat')).toBeNull();
+    expect(screen.getByText('Details pane')).toBeInTheDocument();
+    // The switch stays, `Details` alone: the pane doesn't move up.
+    expect(panes()).toEqual(['Details']);
   });
 });

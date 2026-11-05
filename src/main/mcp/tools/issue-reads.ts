@@ -3,11 +3,14 @@
 // carries `syncedAt`.
 
 import { z } from 'zod';
+import type { EpicChild } from '../../../shared/data/issue-models';
+import type { FoundComment } from '../../../shared/data/models';
 import type { QueryResult } from '../../../shared/data/queries';
 import { filterIssues } from '../../../shared/issue-filters';
 import { WORKED_ON_WINDOWS } from '../../../shared/worked-on';
 import { topics } from '../../../shared/data/topics';
-import { searchOperatorsText } from '../../../shared/issue-search';
+import { epicList } from '../../../shared/data/queries';
+import { jqlAsSearch, searchOperatorsText } from '../../../shared/issue-search';
 import { runQuery } from '../../data/queries';
 import type { McpToolDef } from '../types';
 import { now, online } from './issue-helpers';
@@ -15,6 +18,7 @@ import {
   fail,
   issueKey,
   notStored,
+  dateTime,
   ok,
   read,
   tool,
@@ -26,6 +30,9 @@ const FIRST_FETCH_WAIT = 8_000;
 /** get_comments: how many it returns, unless asked, and at most. */
 const COMMENTS_DEFAULT = 5;
 const COMMENTS_MAX = 50;
+/** list_comments: how many it returns, unless asked, and at most. */
+const LIST_COMMENTS_DEFAULT = 100;
+const LIST_COMMENTS_MAX = 500;
 
 const offlineJql =
   "Jira can't be reached right now, so JQL can't run. Use search_issues to search the issues stored locally by key, words or operators (from:, is:open, ...).";
@@ -45,6 +52,46 @@ async function freshDetails(deps: McpToolDeps, key: string) {
   }
   return snapshot;
 }
+
+/** The epic's issues, waiting briefly for a first fetch of them. */
+async function freshEpic(deps: McpToolDeps, key: string) {
+  let snapshot = read(deps, 'epicPage', { key });
+  if (snapshot.data.children.length === 0 && online(deps)) {
+    await Promise.race([
+      deps.sync.refresh(topics.list(epicList(key))).catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, FIRST_FETCH_WAIT)),
+    ]);
+    snapshot = read(deps, 'epicPage', { key });
+  }
+  return snapshot;
+}
+
+/** An epic's issue as list_epic_issues gives it: what a row of it says. */
+const epicIssue = (issue: EpicChild) => ({
+  key: issue.key,
+  summary: issue.summary,
+  status: issue.status.name,
+  type: issue.type,
+  ...(issue.assignee ? { assignee: issue.assignee.name } : {}),
+  ...(issue.priority ? { priority: issue.priority } : {}),
+  ...(issue.points !== undefined ? { points: issue.points } : {}),
+  ...(issue.fixVersions.length ? { fixVersions: issue.fixVersions } : {}),
+  ...(issue.dueDate ? { dueDate: issue.dueDate } : {}),
+  updatedAt: new Date(issue.updatedAt).toISOString(),
+});
+
+/** Who wrote a comment → whom it mentions: how an answer leads with it. */
+const byline = ({ author, mentions }: FoundComment) =>
+  [author?.name ?? 'Someone', mentions.map((p) => p.name).join(', ')]
+    .filter(Boolean)
+    .join(' → ');
+
+/** What's left of JQL in a search: comparisons, AND/OR, ORDER BY. */
+const looksLikeJql = (text: string) =>
+  /\s(?:=|!=|~|<=?|>=?)\s|\b(?:AND|OR)\b|\bORDER\s+BY\b/.test(text);
+
+const notJql =
+  'search_issues takes words and operators, not JQL: `epic:PAY-7 status:"In progress" is:open updated:>7d`. list_epic_issues lists an epic’s issues in full.';
 
 /** Why the description and comments are missing, while they are. */
 const notFetched = (deps: McpToolDeps, tool: string) =>
@@ -147,9 +194,62 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
           .describe('At most this many (default 8).'),
       },
       run: ({ text, limit }) => {
-        const { data, syncedAt } = read(deps, 'searchIssues', { text, limit });
+        // Written as JQL (`parent = PAY-7`): read as its operators, and say
+        // so, so the next search is written that way.
+        const asOperators = jqlAsSearch(text);
+        const query = asOperators ?? text;
+        const { data, syncedAt } = read(deps, 'searchIssues', {
+          text: query,
+          limit,
+        });
         const issues = data.map(searchHit);
-        return ok({ count: issues.length, issues, syncedAt });
+        return ok({
+          count: issues.length,
+          issues,
+          ...(asOperators ? { readAs: asOperators } : {}),
+          ...(issues.length === 0 && looksLikeJql(query)
+            ? { note: notJql }
+            : {}),
+          syncedAt,
+        });
+      },
+    }),
+
+    tool({
+      name: 'list_epic_issues',
+      mode: 'read',
+      description:
+        "Every issue in an epic, in Jira's order, each with its status, type, assignee, priority, story points, fix versions and due date, and the epic's progress (counts by status category). Works offline from what the app stores; the first time, it waits briefly for Jira. Use it for questions about an epic's issues: search_issues returns at most 50.",
+      input: { key: issueKey.describe("The epic's key, e.g. PAY-776.") },
+      run: async ({ key }) => {
+        const upper = key.trim().toUpperCase();
+        const snapshot = await freshEpic(deps, upper);
+        const { children, progress } = snapshot.data;
+        if (children.length === 0) {
+          const epic = runQuery(deps.queries, 'issueDetails', {
+            key: upper,
+          }).data;
+          if (!epic) return fail(notStored(upper));
+          return ok({
+            key: upper,
+            count: 0,
+            issues: [],
+            note:
+              epic.issue.type.toLowerCase() === 'epic'
+                ? online(deps)
+                  ? 'No issues stored for this epic yet; its issues are being fetched, call list_epic_issues again shortly.'
+                  : "No issues stored for this epic, and Jira can't be reached right now."
+                : `${upper} is a ${epic.issue.type}, not an epic; get_issue lists its subtasks and links.`,
+            syncedAt: snapshot.syncedAt,
+          });
+        }
+        return ok({
+          key: upper,
+          count: children.length,
+          progress,
+          issues: children.map(epicIssue),
+          syncedAt: snapshot.syncedAt,
+        });
       },
     }),
 
@@ -237,6 +337,77 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
             ? { note: notFetched(deps, 'get_comments') }
             : {}),
           syncedAt: snapshot.syncedAt,
+        });
+      },
+    }),
+
+    tool({
+      name: 'list_comments',
+      mode: 'read',
+      description:
+        "Stored comments across issues, newest first, each whole: the issue, who wrote it (`author`), who it @-mentions (`mentions`, never its writer), when, and its Markdown body. `author` and `mentions` are different questions: comments someone wrote are `author`; comments asking or naming them are `mentions`. Say which in the answer, and start each comment listed with its `byline` (who wrote it → whom it mentions, e.g. `Timotei Hasas → Trudy Turner`) before the issue and the text, so a comment opening with someone's @-mention isn't read as theirs. Narrow by epic (its issues and the epic itself), project and date; give at least one. `more` says when there were more than `limit`. Works offline, over the comments the app has stored (the user's lists and anything opened or fetched).",
+      input: {
+        author: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Who wrote it: a name or any word of it, or me.'),
+        mentions: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Who it @-mentions: a name or any word of it, or me.'),
+        epic: z
+          .string()
+          .min(1)
+          .optional()
+          .describe("An epic's key: comments on it and on its issues."),
+        project: z.string().min(1).optional().describe('A project key.'),
+        since: z
+          .string()
+          .optional()
+          .describe('Written at or after this ISO 8601 date or date-time.'),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(LIST_COMMENTS_MAX)
+          .optional()
+          .describe(`At most this many (default ${LIST_COMMENTS_DEFAULT}).`),
+      },
+      run: ({ author, mentions, epic, project, since, limit }) => {
+        if (!author && !mentions && !epic && !project && !since) {
+          return fail(
+            'Give at least one of author, mentions, epic, project or since.',
+          );
+        }
+        let from: number | undefined;
+        try {
+          from = since ? dateTime(since) : undefined;
+        } catch (error) {
+          return fail(error instanceof Error ? error.message : String(error));
+        }
+        const { data, syncedAt } = read(deps, 'comments', {
+          author,
+          mentions,
+          epic,
+          project,
+          since: from,
+          limit: limit ?? LIST_COMMENTS_DEFAULT,
+        });
+        return ok({
+          count: data.comments.length,
+          more: data.more,
+          comments: data.comments.map((comment) => ({
+            issue: comment.issueKey,
+            summary: comment.issueSummary,
+            ...(comment.author ? { author: comment.author.name } : {}),
+            mentions: comment.mentions.map((person) => person.name),
+            byline: byline(comment),
+            createdAt: new Date(comment.createdAt).toISOString(),
+            body: comment.body,
+          })),
+          syncedAt,
         });
       },
     }),

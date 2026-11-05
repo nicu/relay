@@ -464,8 +464,16 @@ export interface CommandMap {
   'assistant.toggleTab': Spec;
   /** Folds the floating chat to its pill. */
   'assistant.minimise': Spec;
-  /** Closes the chat (Esc in it, ×); ⌘J brings it back as it was. */
+  /**
+   * Closes the chat (Esc in it, ×; as the side panel's tab, its tab goes
+   * too); ⌘J brings it back as it was.
+   */
   'assistant.close': Spec;
+  /**
+   * As the side panel's tab: the panel's own pane in front again (Esc in
+   * the chat, another pane picked), the chat's tab kept.
+   */
+  'assistant.hideTab': Spec;
   /** The chat moves to the Assistant page (the main area). */
   'assistant.openInMain': Spec;
   /** The Assistant page's open chat goes back to the window's chat, docked. */
@@ -490,11 +498,14 @@ export interface CommandMap {
    * from anywhere on the page.
    */
   'assistant.deleteSidebarChat': Spec;
+  /** The shown chat's recipes as a menu; the pick runs in the chat. */
+  'assistant.recipes': Spec;
   /**
-   * The shown chat's recipes as a menu (`/` in its composer, `atComposer`,
-   * opens it there); the pick runs in the chat.
+   * The ask box's `/` menu: Recipes, People and Issues, each its own
+   * submenu; a person or an issue goes in at the caret. `atCaret` (`/`
+   * typed) opens it there, else under the box's `/` button.
    */
-  'assistant.recipes': Spec<{ atComposer?: boolean } | undefined>;
+  'assistant.addToQuestion': Spec<{ atCaret?: boolean } | undefined>;
   /**
    * Puts a question's words back in the shown chat's composer to change and
    * ask again (its Edit); without an id, the newest question.
@@ -1961,6 +1972,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat minimize pill fold',
     },
   },
+  'assistant.hideTab': { host: 'window', title: 'Back to the Side Panel' },
   'assistant.close': {
     host: 'window',
     title: 'Close Assistant',
@@ -2038,6 +2050,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         title: `Open This Chat in ${info.label}`,
         params: { target: info.target },
       })),
+    },
+  },
+  'assistant.addToQuestion': {
+    host: 'window',
+    title: 'Add to Question…',
+    palette: {
+      section: 'assistant',
+      title: 'Add a Recipe, Person or Issue to My Question…',
+      keywords: 'assistant ai ask slash mention tag recipe person issue',
     },
   },
   'assistant.editQuestion': {

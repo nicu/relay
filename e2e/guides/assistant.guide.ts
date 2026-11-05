@@ -74,8 +74,10 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   await expect(page.getByTestId('turn-calls-summary')).toBeVisible();
   await shot('assistant/issue-answer');
 
-  // A recipe from the box: / lists them, Release notes drafts a comment.
+  // A recipe from the box: / opens Recipes, People and Issues; Release
+  // notes drafts a comment.
   await ask(page, '/');
+  await page.getByTestId('menu-item-recipes').hover();
   await expect(page.getByTestId('menu-item-release-notes')).toBeVisible();
   await shot('assistant/slash-recipes');
   model.answer(

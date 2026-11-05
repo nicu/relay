@@ -85,6 +85,8 @@ export interface IssueData {
   richTextFields(): RichTextField[];
   /** Someone the app has seen, by account id: their name and avatar. */
   person(id: string): PersonRow | null;
+  /** Everyone the app has seen, the most often seen first. */
+  people(): PersonRow[];
   /** The site's priorities, as last looked up (kept for offline). */
   priorities(): PriorityRef[];
   /** The site's issue link types, as last looked up (kept for offline). */
@@ -256,6 +258,7 @@ export function createIssueData({
     customFields: site.customFields,
     richTextFields: site.richTextFields,
     person: (id) => people.byId(id),
+    people: () => people.all(),
     priorities: site.priorities,
     linkTypes: site.linkTypes,
     sprints: site.sprints,

@@ -12,6 +12,8 @@ import type {
   ProjectPage,
 } from './issue-models';
 import type {
+  CommentFilter,
+  FoundComments,
   Issue,
   IssueSearchResult,
   Person,
@@ -111,6 +113,12 @@ export interface QueryMap {
    * typed first, then the newest: a menu's field (`#`), fast as you type.
    */
   findIssues: Spec<{ text: string; limit?: number }, Issue[]>;
+  /**
+   * Stored comments, newest first, by who wrote them (`author`) and who
+   * they @-mention (`mentions`), kept apart; in an epic or project, since a
+   * time.
+   */
+  comments: Spec<CommentFilter, FoundComments>;
   /** Every rule in list order, with match counts (Keep history for), and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
   /** The newest applied runs one rule matched in, newest first (a rule chat's context). */
@@ -172,6 +180,8 @@ export interface QueryMap {
    * null when it hasn't: what an MCP approval calls them.
    */
   person: Spec<{ id: string }, Person | null>;
+  /** Everyone the app has seen in Jira, the most often seen first. */
+  people: Spec<Record<string, never>, Person[]>;
   /**
    * The Assistant's work on an issue's text fields: the suggestion waiting
    * in each tab, the Activity entries, each field's origin line
@@ -213,6 +223,7 @@ export const QUERY_TOPICS: {
   worklogDraftsStatus: () => topics.drafts(),
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
+  comments: () => topics.search(),
   rules: () => topics.rules(),
   ruleRuns: () => topics.rules(),
   projectStatuses: () => topics.statuses(),
@@ -230,6 +241,7 @@ export const QUERY_TOPICS: {
   issueRichFields: ({ key }) => topics.issue(key),
   richTextFields: () => topics.settings(),
   person: () => topics.search(),
+  people: () => topics.search(),
   issueFieldAssistant: () => topics.conversations(),
   knowledgeIssueCode: () => topics.knowledge(),
   knowledgeCodeIssues: () => topics.knowledge(),

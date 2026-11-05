@@ -16,7 +16,9 @@ const DETAILS = 'details';
  * A right panel with one switch (docs/ui-structure.md › Switched side
  * panels): an epic page's `Epic · PAY-776`, a project page's `Project ·
  * PAY-776` (their `panes`); one pane (an issue's page, Inbox's item, My
- * work's issue, the Rules page's editor) has no switch. While the chat is
+ * work's issue, the Rules page's editor) still draws its switch (`Details`),
+ * so the panel's content never moves as the chat's tab comes and goes.
+ * While the chat is
  * the side panel's tab, the switch ends with `✦ Assistant` (one pane too),
  * and that pane is the window's chat with the switch over its head;
  * docked, the chat sits under the panel instead (`WindowFrameLayout`).
@@ -58,24 +60,24 @@ export function SidePanelSwitchContainer({
   useCommandHandler('panel.showPage', () => showPane('page'), paged);
   useCommandHandler('panel.showIssue', () => showPane('issue'), paged);
 
-  // One pane and no Assistant: nothing to switch between.
-  const sideSwitch =
-    panes.length > 1 || chatTab.offered ? (
-      <SidePanelSwitchPresenter
-        panes={panes}
-        assistant={chatTab.offered}
-        shown={chatTab.shown ? ASSISTANT_PANE : pane}
-        onShow={(next) => {
-          if (next === ASSISTANT_PANE) chatTab.show();
-          else if (paged) {
-            void runCommand(
-              next === 'page' ? 'panel.showPage' : 'panel.showIssue',
-              undefined,
-            );
-          } else showPane(next);
-        }}
-      />
-    ) : null;
+  // Drawn even with one pane, so nothing moves as the chat's tab comes and
+  // goes.
+  const sideSwitch = (
+    <SidePanelSwitchPresenter
+      panes={panes}
+      assistant={chatTab.offered}
+      shown={chatTab.shown ? ASSISTANT_PANE : pane}
+      onShow={(next) => {
+        if (next === ASSISTANT_PANE) chatTab.show();
+        else if (paged) {
+          void runCommand(
+            next === 'page' ? 'panel.showPage' : 'panel.showIssue',
+            undefined,
+          );
+        } else showPane(next);
+      }}
+    />
+  );
   if (chatTab.shown) {
     return <AssistantDockContainer place="tab" sideSwitch={sideSwitch} />;
   }

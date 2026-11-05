@@ -97,6 +97,7 @@ export {
   ProseLink,
   ProseList,
   ProseMention,
+  MentionNamesContext,
   ProseParagraph,
   ProseQuote,
   ProseRule,

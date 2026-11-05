@@ -163,6 +163,43 @@ export interface IssueSearchResult extends Issue {
   };
 }
 
+/**
+ * Which stored comments to find (`comments`): who wrote them, who they
+ * @-mention (a name, any word of it from its start, or `me`), where, since
+ * when. All given must hold.
+ */
+export interface CommentFilter {
+  author?: string;
+  mentions?: string;
+  /** An epic's key: comments on it and on its issues. */
+  epic?: string;
+  project?: string;
+  /** Written at or after (epoch ms). */
+  since?: number;
+  limit?: number;
+}
+
+/** A stored comment found by `CommentFilter`, newest first. */
+export interface FoundComment {
+  issueKey: string;
+  issueSummary: string;
+  id: string;
+  /** Who wrote it. */
+  author?: { id: string; name: string };
+  /** Who it @-mentions, in order, each once; not who wrote it. */
+  mentions: { id: string; name: string }[];
+  body: string;
+  /** Epoch milliseconds. */
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FoundComments {
+  comments: FoundComment[];
+  /** More matched than `limit`. */
+  more: boolean;
+}
+
 /** A comment on an issue; body as Markdown. */
 export interface IssueComment extends SyncMarkers {
   id: string;

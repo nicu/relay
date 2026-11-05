@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { ISSUE_KEY_SOURCE, ISSUE_KEY_START } from '../../shared/issue-key';
+import { mentionName } from '../../shared/mention-names';
 import {
   IssueLink,
+  MentionNamesContext,
   ProseMention,
   PullRequestLink,
   type IssueLinkActions,
@@ -10,8 +12,9 @@ import { IssueKeyPresenter, type IssueRefView } from './IssueKeyPresenter';
 
 /**
  * Jira keys (`ONE-2318`), pull-request references (`PR #1490`) and
- * `@Full Name` mentions (up to three capitalised words, as Jira writes a
- * mention in text: `Ana`, not `BE`; not an e-mail address).
+ * `@Full Name` mentions (capitalised words, as Jira writes a mention in
+ * text: `Ana`, not `BE`; not an e-mail address), ending where the name of
+ * someone Relay knows ends (`mentionName`): `@Trudy Turner Hi` is Trudy.
  */
 const NAME = String.raw`\p{Lu}\p{Ll}[\p{L}'’-]*`;
 const REFERENCE = new RegExp(
@@ -66,6 +69,7 @@ export function LinkedTextPresenter({
   mentions,
   issueRef,
 }: LinkedTextProps) {
+  const names = useContext(MentionNamesContext);
   const parts: ReactNode[] = [];
   let last = 0;
   for (const match of text.matchAll(REFERENCE)) {
@@ -113,16 +117,16 @@ export function LinkedTextPresenter({
           focusable={focusable}
         />,
       );
-    } else if (person) {
+    } else if (person && mentions) {
+      const name = `@${mentionName(person.slice(1), names)}`;
       parts.push(
-        mentions ? (
-          <ProseMention testId="linked-text-mention" key={index}>
-            {person}
-          </ProseMention>
-        ) : (
-          person
-        ),
+        <ProseMention testId="linked-text-mention" key={index}>
+          {name}
+        </ProseMention>,
+        person.slice(name.length),
       );
+    } else if (person) {
+      parts.push(person);
     }
     last = index + whole.length;
   }

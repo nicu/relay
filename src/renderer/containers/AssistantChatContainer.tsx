@@ -197,6 +197,7 @@ export function AssistantChatContainer({
   const box = (
     <ConversationComposerContainer
       {...place}
+      recipes={recipes.menu}
       onStarted={onStarted}
       // Just started here, or its box had focus as the chat was made.
       autoFocus={focusBox || boxHadFocus()}

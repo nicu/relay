@@ -46,6 +46,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: [
       'list_issues',
       'search_issues',
+      'list_epic_issues',
       'jql_search',
       'get_issue',
       'find_people',
@@ -67,7 +68,13 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   },
   {
     title: 'Comments',
-    tools: ['get_comments', 'add_comment', 'edit_comment', 'delete_comment'],
+    tools: [
+      'get_comments',
+      'list_comments',
+      'add_comment',
+      'edit_comment',
+      'delete_comment',
+    ],
   },
   {
     title: 'Inbox',

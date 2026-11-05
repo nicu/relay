@@ -3,10 +3,6 @@
 import { AGENT_TARGETS, type AgentTarget } from '../../shared/agents';
 import type { MenuEntry } from '../hooks/useContextMenu';
 
-/** What the box's keys do, under what's written. */
-export const COMPOSER_HINT =
-  '↵ send · ⇧↵ new line · / recipes · @ people · # issues';
-
 /** Ask, naming the outside app it goes to. */
 export const askLabel = (app: string | undefined) =>
   app ? `Ask ${app}` : 'Ask';
@@ -41,4 +37,31 @@ export function composerIssueEntries({
   rows: MenuEntry[];
 }): MenuEntry[] {
   return [{ header: label }, ...rows];
+}
+
+/**
+ * `/`'s menu: what can go in a question, each its own submenu (Recipes
+ * only when the chat has any). Its field finds rows in all of them.
+ */
+export function composerAddEntries({
+  recipes,
+  people,
+  findPeople,
+  issues,
+  findIssues,
+}: {
+  recipes: MenuEntry[];
+  people: () => Promise<MenuEntry[]>;
+  findPeople: (query: string) => Promise<MenuEntry[]>;
+  issues: () => MenuEntry[];
+  findIssues: (query: string) => Promise<MenuEntry[]>;
+}): MenuEntry[] {
+  const nothing = () => {};
+  return [
+    ...(recipes.length > 0
+      ? [{ label: 'Recipes', submenu: () => recipes, run: nothing }]
+      : []),
+    { label: 'People', submenu: people, find: findPeople, run: nothing },
+    { label: 'Issues', submenu: issues, find: findIssues, run: nothing },
+  ];
 }

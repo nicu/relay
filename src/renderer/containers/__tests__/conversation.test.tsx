@@ -203,9 +203,22 @@ describe('the ask box', () => {
     expect(bridge.calls).toContainEqual(
       expect.objectContaining({ name: 'assistant.warmUp' }),
     );
-    expect(screen.getByTestId('conversation-composer-hint')).toHaveTextContent(
-      '/ recipes',
+    expect(screen.queryByTestId('conversation-composer-hint')).toBeNull();
+  });
+
+  it('offers recipes, people and issues from its `/`', async () => {
+    const { user } = renderApp(
+      <>
+        <ConversationComposerContainer
+          {...issueChat(asked)}
+          recipes={[{ label: 'Release notes', run: () => undefined }]}
+        />
+        <MenuHostContainer />
+      </>,
     );
+    await user.click(screen.getByTestId('composer-add'));
+    for (const name of ['Recipes', 'People', 'Issues'])
+      expect(await screen.findByText(name)).toBeInTheDocument();
   });
 
   it('turns Ask into Stop while its chat’s turn runs', () => {

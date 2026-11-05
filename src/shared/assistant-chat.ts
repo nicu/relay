@@ -23,6 +23,11 @@ export type ChatPlace = 'dock' | 'float' | 'tab';
 export interface AssistantChatState {
   /** Shown (docked or floating); closed only by Esc or ×. */
   open: boolean;
+  /**
+   * As the side panel's tab: open, its tab kept in the panel's switch, but
+   * the panel's own pane in front (another pane picked, Esc). × closes it.
+   */
+  behind: boolean;
   /** Where it shows while open, the last place used. */
   place: ChatPlace;
   /** Floating, folded to the pill. */
@@ -40,6 +45,7 @@ export interface AssistantChatState {
 
 export const CHAT_START: AssistantChatState = {
   open: false,
+  behind: false,
   place: 'dock',
   minimised: false,
   conversationId: null,
@@ -165,10 +171,12 @@ export type ChatShown = 'dock' | 'float' | 'tab' | 'pill' | null;
  * while the side panel shows, else waiting as its pill.
  */
 export function chatShownAt(
-  state: Pick<AssistantChatState, 'open' | 'place' | 'minimised'>,
+  state: Pick<AssistantChatState, 'open' | 'place' | 'minimised'> &
+    Partial<Pick<AssistantChatState, 'behind'>>,
   { hidden, inspectorOpen }: { hidden: boolean; inspectorOpen: boolean },
 ): ChatShown {
   if (hidden || !state.open) return null;
+  if (state.place === 'tab' && state.behind) return null;
   if (state.place === 'float') return state.minimised ? 'pill' : 'float';
   if (!inspectorOpen) return 'pill';
   return state.place;

@@ -48,6 +48,23 @@ export function adfMentions(node: unknown): string[] {
   return ids;
 }
 
+/** The people mentioned in the document, by id and name, each once. */
+export function adfMentionedPeople(
+  node: unknown,
+): { id: string; name: string }[] {
+  const people = new Map<string, string>();
+  const walk = (value: unknown) => {
+    if (!value || typeof value !== 'object') return;
+    const n = value as AdfNode;
+    if (n.type === 'mention' && n.attrs?.id && !people.has(n.attrs.id)) {
+      people.set(n.attrs.id, (n.attrs.text ?? n.attrs.id).replace(/^@/, ''));
+    }
+    for (const child of n.content ?? []) walk(child);
+  };
+  walk(node);
+  return [...people].map(([id, name]) => ({ id, name }));
+}
+
 /** True when a field value (ADF, string or null) has no text. */
 export function isEmptyField(value: unknown) {
   if (value === null || value === undefined) return true;

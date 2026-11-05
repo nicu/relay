@@ -10,7 +10,6 @@ import {
   type RichNode,
 } from '../../shared/rich-text';
 import type { RichTextEditorHandle } from '../primitives';
-import { canRunCommand, runCommand } from './useCommands';
 import { useComposerDraft } from './useComposerDraft';
 
 /**
@@ -23,11 +22,14 @@ export function useComposerEditor({
   owner,
   editor,
   onHash,
+  onSlash,
 }: {
   owner: string;
   editor: RefObject<RichTextEditorHandle | null>;
   /** `#` typed: the issues' menu. */
   onHash: () => void;
+  /** `/` typed: the menu of what to add (recipes, people, issues). */
+  onSlash: () => void;
 }) {
   const [draft, setDraft] = useComposerDraft(owner);
   const adf = draft ? editorToAdf(draft) : null;
@@ -60,17 +62,13 @@ export function useComposerEditor({
     const nextAdf = editorToAdf(doc);
     const next = isEmptyAdf(nextAdf) ? '' : adfMarkdown(nextAdf);
     setDraft(doc);
-    // `/` typed into an empty box: the recipes, run on pick.
-    if (!text && next.trim() === '/' && canRunCommand('assistant.recipes')) {
-      clear();
-      void runCommand('assistant.recipes', { atComposer: true });
-      return;
-    }
-    // `#` just typed, at the start of a line or after a space.
+    // `#` or `/` just typed, at the start of a line or after a space.
     const before = editor.current?.textBeforeCaret() ?? '';
-    if (/(^|\s)#$/.test(before) && next.length > text.length) {
+    const key = /(^|\s)([#/])$/.exec(before)?.[2];
+    if (key && next.length > text.length) {
       editor.current?.deleteBeforeCaret(1);
-      onHash();
+      if (key === '#') onHash();
+      else onSlash();
     }
   };
 

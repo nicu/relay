@@ -120,6 +120,8 @@ export function createQueries(deps: {
   sprintField: () => string | null;
   /** Someone the app has seen, by account id. */
   person: (id: string) => Person | null;
+  /** Everyone the app has seen. */
+  people: () => Person[];
   /** The site's priorities (kept for offline). */
   priorities: () => { id: string; name: string }[];
   /** The site's issue link types (kept for offline). */
@@ -372,7 +374,13 @@ export function createQueries(deps: {
       data: deps.search.find(text, Math.min(limit ?? 8, 50)),
       syncedAt: null,
     }),
+    comments: (filter) => ({
+      data: deps.search.comments(filter),
+      syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
+        .lastSyncedAt,
+    }),
     person: ({ id }) => ({ data: deps.person(id), syncedAt: null }),
+    people: () => ({ data: deps.people(), syncedAt: null }),
     worklogs: (params) => ({
       data: withWorklogMarkers(worklogs.week(params.week)),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,

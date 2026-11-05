@@ -14,7 +14,7 @@ import type { WindowChat } from './useWindowChat';
 
 /**
  * What the chat's empty state starts with. Recipes: its starter cards,
- * and `/` for every one; each runs in the chat shown (a new chat starts with
+ * and the box's `/` for every one (`recipes`); each runs in the chat shown (a new chat starts with
  * it). A project's first chat starts scoped to the project, a general new
  * chat to what `#` picked; a rule's and a project's starters are their
  * questions, asked as written.
@@ -89,7 +89,9 @@ export function useChatStarters(chat: WindowChat) {
 
   const ownQuestions =
     !!asked && (!conversation || conversation.scope?.kind === asked.kind);
-  return ownQuestions
+  const starters = ownQuestions
     ? { starters: [...questions], onStarter: askQuestion }
     : { starters: recipes.starters, onStarter: recipes.run };
+  // `/` in the box offers every recipe either way.
+  return { ...starters, recipes: recipes.menu };
 }

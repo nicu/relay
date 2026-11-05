@@ -7,9 +7,11 @@ import { toolHarness } from './harness';
 const TOOLS = [
   'list_issues',
   'search_issues',
+  'list_epic_issues',
   'jql_search',
   'get_issue',
   'get_comments',
+  'list_comments',
   'get_inbox',
   'get_worklogs',
   'get_notifications',

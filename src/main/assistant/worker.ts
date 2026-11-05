@@ -526,6 +526,19 @@ function describeCall(tool: string, input: unknown) {
       const text = arg('text');
       return text ? `Searching issues for ${text}` : 'Searching issues';
     }
+    case 'list_comments': {
+      const by = arg('author');
+      const named = arg('mentions');
+      return by
+        ? `Reading comments by ${by}`
+        : named
+          ? `Reading comments mentioning ${named}`
+          : 'Reading comments';
+    }
+    case 'list_epic_issues': {
+      const key = arg('key');
+      return key ? `Listing the issues in ${key}` : 'Listing an epic’s issues';
+    }
     case 'jql_search':
       return 'Running a JQL search';
     case 'list_issues':

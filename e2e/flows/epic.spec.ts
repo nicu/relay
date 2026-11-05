@@ -265,6 +265,12 @@ test('the chat stays as pages change, about what ✦ tags in it', async ({
   await expect(chat).toHaveCount(0);
   await sideSwitch.getByRole('radio', { name: 'Assistant' }).click();
   await expect(chat).toBeVisible();
+  // × closes it as docked does: its tab goes too, ⌘J brings both back.
+  await page.getByTestId('assistant-chat-close').click();
+  await expect(chat).toHaveCount(0);
+  await expect(sideSwitch.getByRole('radio')).toHaveText(['Epic', 'NW-112']);
+  await press(page, 'Mod+J');
+  await expect(chat).toBeVisible();
   await split.click();
   await expect(sideSwitch.getByRole('radio')).toHaveText(['Epic', 'NW-112']);
   await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();

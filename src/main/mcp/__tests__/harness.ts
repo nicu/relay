@@ -135,6 +135,7 @@ export function toolHarness(options: Options = {}) {
       customFields: () => [],
       sprintField: none,
       person: none,
+      people: () => [],
       priorities: () => PRIORITIES,
       linkTypes: () => [],
       pointsField: none,

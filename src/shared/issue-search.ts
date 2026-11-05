@@ -411,6 +411,61 @@ export function parseSearch(text: string): ParsedSearch {
   return { terms, typing };
 }
 
+// JQL fields a search operator stands for (lower case), so a query written
+// as JQL (`parent = PAY-7 AND status = "In progress"`) still finds.
+const JQL_FIELDS: Record<string, SearchOperatorName> = {
+  parent: 'parent',
+  epic: 'epic',
+  'epic link': 'epic',
+  project: 'project',
+  status: 'status',
+  assignee: 'assignee',
+  reporter: 'reporter',
+  type: 'type',
+  issuetype: 'type',
+  priority: 'priority',
+  labels: 'label',
+  label: 'label',
+  component: 'component',
+  fixversion: 'version',
+  summary: 'summary',
+  description: 'description',
+  comment: 'comment',
+};
+
+// field = value, field ~ value, field != value; the field may be quoted
+// ("Epic Link"), the value quoted or a JQL function (currentUser()).
+const JQL_CLAUSE =
+  /(?:"([^"]+)"|([A-Za-z]+))\s*(!=|=|~)\s*("[^"]*"|'[^']*'|[A-Za-z]+\(\)|[^\s"'()]+)/g;
+
+/**
+ * A query written as JQL, read as operators: `parent = PAY-7 AND status =
+ * "In progress"` is `parent:PAY-7 status:"In progress"`; `!=` negates,
+ * `currentUser()` is `me`, `AND` and `ORDER BY …` go. Null when it holds
+ * no clause with a field an operator stands for.
+ */
+export function jqlAsSearch(text: string): string | null {
+  let read = false;
+  const rewritten = text
+    .replace(/\s+ORDER\s+BY\s+.*$/i, '')
+    .replace(JQL_CLAUSE, (clause, quotedField, field, op, raw) => {
+      const name = JQL_FIELDS[(quotedField ?? field).toLowerCase()];
+      if (!name) return clause;
+      read = true;
+      const value = /^currentUser\(\)$/i.test(raw)
+        ? 'me'
+        : raw.startsWith("'")
+          ? `"${raw.slice(1, -1)}"`
+          : raw;
+      return `${op === '!=' ? '-' : ''}${name}:${value}`;
+    });
+  if (!read) return null;
+  return rewritten
+    .replace(/\s+AND\s+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Whether the query uses any operator (so it isn't a key or plain words). */
 export function hasSearchOperators(text: string): boolean {
   return parseSearch(text).terms.some((term) => term.kind === 'operator');

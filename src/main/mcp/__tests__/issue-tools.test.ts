@@ -635,3 +635,163 @@ describe('find_people', () => {
     });
   });
 });
+
+describe("an epic's issues", () => {
+  /** NW-1, an epic, with NW-2 and NW-3 in it, as its page stores them. */
+  function epicWithIssues() {
+    const harness = toolHarness();
+    harness.addIssue('NW-1', { issue_type: 'Epic' });
+    for (const key of ['NW-2', 'NW-3']) {
+      harness.addIssue(key, { epic_key: 'NW-1', epic_summary: 'NW-1 summary' });
+      harness.issues.joinList('epic:NW-1', key);
+    }
+    return harness;
+  }
+
+  it('lists every one with list_epic_issues', async () => {
+    const { call } = epicWithIssues();
+    const answer = data(await call('list_epic_issues', { key: 'nw-1' }));
+    expect(answer.count).toBe(2);
+    expect(
+      (answer.issues as { key: string; status: string }[]).map(
+        ({ key, status }) => [key, status],
+      ),
+    ).toEqual([
+      ['NW-2', 'To Do'],
+      ['NW-3', 'To Do'],
+    ]);
+  });
+
+  it('says when the key is no epic', async () => {
+    const { call } = epicWithIssues();
+    const answer = data(await call('list_epic_issues', { key: 'NW-2' }));
+    expect(answer.count).toBe(0);
+    expect(answer.note).toMatch(/not an epic/);
+  });
+
+  it('finds them with search_issues written as JQL, saying how it read it', async () => {
+    const { call } = epicWithIssues();
+    const answer = data(
+      await call('search_issues', { text: 'parent = NW-1' }, READER),
+    );
+    expect(answer.readAs).toBe('parent:NW-1');
+    expect(answer.count).toBe(2);
+  });
+});
+
+describe('list_comments', () => {
+  const MISI = { id: 'misi', name: 'Misi Reman' };
+  const TIMOTEI = { id: 'timotei', name: 'Timotei Hasas' };
+  /** A comment by `by`, @-mentioning `named` first, as Jira stores it. */
+  const said = (
+    id: string,
+    key: string,
+    by: { id: string; name: string },
+    named: { id: string; name: string } | null,
+    text: string,
+    at: number,
+  ) => ({
+    id,
+    issue_key: key,
+    author_id: by.id,
+    author_name: by.name,
+    author_avatar: null,
+    body_md: named ? `@${named.name} ${text}` : text,
+    body_adf: JSON.stringify({
+      type: 'doc',
+      version: 1,
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            ...(named
+              ? [
+                  {
+                    type: 'mention',
+                    attrs: { id: named.id, text: `@${named.name}` },
+                  },
+                ]
+              : []),
+            { type: 'text', text: ` ${text}` },
+          ],
+        },
+      ],
+    }),
+    created_at: at,
+    updated_at: at,
+  });
+
+  /** NW-2 in epic NW-1, with a reply each way; NW-3 outside it. */
+  const thread = () => {
+    const harness = toolHarness();
+    harness.addIssue('NW-1', { issue_type: 'Epic' });
+    harness.addIssue(
+      'NW-2',
+      { epic_key: 'NW-1' },
+      {
+        comments: [
+          said('c1', 'NW-2', MISI, TIMOTEI, 'please check', 1),
+          said('c2', 'NW-2', TIMOTEI, MISI, 'discussed it', 2),
+        ],
+      },
+    );
+    harness.addIssue(
+      'NW-3',
+      {},
+      { comments: [said('c3', 'NW-3', TIMOTEI, null, 'Done.', 3)] },
+    );
+    return harness;
+  };
+  type Listed = {
+    issue: string;
+    author: string;
+    mentions: string[];
+    byline: string;
+  }[];
+  const listed = async (
+    call: ReturnType<typeof toolHarness>['call'],
+    args: Record<string, unknown>,
+  ) => data(await call('list_comments', args, READER)).comments as Listed;
+
+  it('lists what someone wrote, newest first, apart from who it names', async () => {
+    const { call } = thread();
+    expect(await listed(call, { author: 'Timotei' })).toMatchObject([
+      {
+        issue: 'NW-3',
+        author: 'Timotei Hasas',
+        mentions: [],
+        byline: 'Timotei Hasas',
+      },
+      {
+        issue: 'NW-2',
+        author: 'Timotei Hasas',
+        mentions: ['Misi Reman'],
+        byline: 'Timotei Hasas → Misi Reman',
+      },
+    ]);
+  });
+
+  it('lists what mentions someone, written by others', async () => {
+    const { call } = thread();
+    expect(await listed(call, { mentions: 'Timotei Hasas' })).toMatchObject([
+      { issue: 'NW-2', author: 'Misi Reman', mentions: ['Timotei Hasas'] },
+    ]);
+  });
+
+  it('keeps to an epic, and says when there are more', async () => {
+    const { call } = thread();
+    expect(
+      await listed(call, { author: 'Timotei', epic: 'nw-1' }),
+    ).toMatchObject([{ issue: 'NW-2' }]);
+    const first = data(
+      await call('list_comments', { author: 'Timotei', limit: 1 }, READER),
+    );
+    expect([first.count, first.more]).toEqual([1, true]);
+  });
+
+  it('asks for something to narrow it by', async () => {
+    const { call } = thread();
+    const result = await call('list_comments', {}, READER);
+    expect(!result.ok && result.error).toMatch(/at least one/);
+  });
+});

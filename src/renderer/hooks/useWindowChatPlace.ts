@@ -12,6 +12,7 @@ import {
   chatHasFocus,
   closeChat,
   minimiseChat,
+  putChatBehind,
   openChat,
   readAssistantChat,
   requestChatFocus,
@@ -71,9 +72,11 @@ export function useWindowChatPlace({
         void runCommand('assistant.moveToSidebar', undefined);
         return;
       }
-      // Shown: focus it, or close it once focus is already in it.
+      // Shown: focus it, or close it once focus is already in it (as a
+      // tab: behind the panel's pane, its tab kept, as Esc).
       if (shown !== null && shown !== 'pill' && chatHasFocus()) {
-        closeChat();
+        if (shown === 'tab') putChatBehind();
+        else closeChat();
       } else {
         show();
       }
@@ -122,7 +125,13 @@ export function useWindowChatPlace({
     assistantOn && !onPage,
   );
   useCommandHandler('assistant.minimise', minimiseChat, shown === 'float');
-  useCommandHandler('assistant.close', closeChat, shown !== null);
+  // Also behind the panel's pane, where × isn't drawn: ⌘K takes its tab away.
+  useCommandHandler(
+    'assistant.close',
+    closeChat,
+    assistantOn && state.open && !onPage,
+  );
+  useCommandHandler('assistant.hideTab', putChatBehind, shown === 'tab');
 
   // ✦ in a side panel: a new chat about what it shows (`chatAbout`), where
   // the chat was (not on its page), its box focused.
@@ -171,9 +180,14 @@ export function useWindowChatPlace({
   useEffect(() => {
     // Shown, not focused: the cursor stays in the Inbox.
     if (!review || !assistantOn) return;
-    // As a tab it would cover the item: it waits there, unopened.
+    // As a tab it would cover the item: it waits there, behind the item.
     if (readAssistantChat().place === 'tab') {
-      updateAssistantChat({ conversationId: review.conversationId });
+      const { open, behind } = readAssistantChat();
+      updateAssistantChat({
+        conversationId: review.conversationId,
+        open: true,
+        behind: !open || behind,
+      });
       return;
     }
     if (readAssistantChat().place === 'dock') showInspector();

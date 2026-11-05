@@ -1,31 +1,30 @@
-import { ScopeChip, Text } from '../primitives';
+import type { Ref } from 'react';
+import { ScopeChip } from '../primitives';
 
 /**
- * The ask box's row of chips. A new chat's: that it may read code. The
- * window's chat: `+ Context`, which tags an issue as `#` does.
+ * The ask box's row of chips: `/`, the menu of what to add (recipes,
+ * people, issues), as typing `/` opens it.
  */
 export function ConversationScopeChipsPresenter({
-  hasRepos,
-  onContext,
+  add,
 }: {
-  hasRepos: boolean;
-  onContext?: () => void;
+  add: {
+    onClick: () => void;
+    buttonRef: Ref<HTMLButtonElement>;
+    open: boolean;
+  };
 }) {
   return (
-    <>
-      {onContext && (
-        <ScopeChip
-          testId="composer-context"
-          icon="plus"
-          title="Tag an issue (#)"
-          onClick={onContext}
-        >
-          Context
-        </ScopeChip>
-      )}
-      {hasRepos && (
-        <Text variant="age">Uses linked repositories when needed</Text>
-      )}
-    </>
+    <ScopeChip
+      testId="composer-add"
+      mono
+      popup="menu"
+      pressed={add.open}
+      buttonRef={add.buttonRef}
+      title="Add a recipe, person or issue (/)"
+      onClick={add.onClick}
+    >
+      /
+    </ScopeChip>
   );
 }

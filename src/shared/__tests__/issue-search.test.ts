@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   hasPills,
+  jqlAsSearch,
   NO_PILLS,
   parseSearch,
   pillQuery,
@@ -70,5 +71,25 @@ describe('search pills', () => {
     const empty = withoutLast(withoutLast(twice));
     expect(hasPills(empty)).toBe(false);
     expect(hasPills(twice)).toBe(true);
+  });
+});
+
+describe('jqlAsSearch', () => {
+  it('reads JQL clauses as the operators they stand for', () => {
+    expect(jqlAsSearch('parent = PAY-7')).toBe('parent:PAY-7');
+    expect(
+      jqlAsSearch(
+        '"Epic Link" = PAY-7 AND status != "In progress" ORDER BY updated DESC',
+      ),
+    ).toBe('epic:PAY-7 -status:"In progress"');
+    expect(jqlAsSearch("assignee = currentUser() AND labels = 'ui'")).toBe(
+      'assignee:me label:"ui"',
+    );
+    expect(jqlAsSearch('summary ~ refund')).toBe('summary:refund');
+  });
+
+  it('leaves what holds no JQL field alone', () => {
+    expect(jqlAsSearch('epic:PAY-7 refund')).toBeNull();
+    expect(jqlAsSearch('a = b')).toBeNull();
   });
 });

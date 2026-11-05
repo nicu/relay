@@ -69,6 +69,8 @@
 .detail {
   padding: 0;
   overflow: hidden;
+  /* Its panes scroll themselves: no strip kept for a bar it never has. */
+  scrollbar-gutter: auto;
 }
 
 .chatResizer {

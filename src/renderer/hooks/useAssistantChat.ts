@@ -60,6 +60,7 @@ export function openChat(place?: ChatPlace) {
   updateAssistantChat((current) => ({
     ...current,
     open: true,
+    behind: false,
     minimised: false,
     place: place ?? current.place,
   }));
@@ -78,6 +79,7 @@ export function showChat(
       ? showConversation(current, chat.conversationId)
       : newChat(current)),
     open: true,
+    behind: false,
     minimised: false,
     place: place ?? current.place,
   }));
@@ -166,7 +168,17 @@ function giveFocusBack(hadFocus: boolean, fallback: string) {
 /** Closes the chat; focus in it goes back where it was before. */
 export function closeChat() {
   const hadFocus = chatHasFocus();
-  updateAssistantChat({ open: false });
+  updateAssistantChat({ open: false, behind: false });
+  giveFocusBack(hadFocus, 'window-frame-main');
+}
+
+/**
+ * As the side panel's tab: the panel's own pane in front, the chat's tab
+ * kept; focus in it goes back where it was before.
+ */
+export function putChatBehind() {
+  const hadFocus = chatHasFocus();
+  updateAssistantChat({ behind: true });
   giveFocusBack(hadFocus, 'window-frame-main');
 }
 

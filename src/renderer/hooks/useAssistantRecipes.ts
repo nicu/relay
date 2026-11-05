@@ -1,7 +1,6 @@
 import { quickActionsFor, starterDetail } from '../../shared/recipes';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { useRecipes } from '../data/useRecipes';
-import { caretAnchor } from '../primitives';
 import type { StarterView } from '../presenters/ConversationStartPresenter';
 import { useChatRecipes } from './useChatRecipes';
 import { useCommandHandler } from './useCommands';
@@ -15,8 +14,8 @@ const STARTERS_MAX = 4;
  * The shown chat's recipes, wherever it sits (the side panel, the
  * Assistant page): `useChatRecipes` (the menu, running one in the chat),
  * the empty chat's starter cards (the place's first quick actions, each
- * with its line), and `assistant.recipes`: at the box's caret for `/`
- * (`atComposer`), else at the focused element (⌘K).
+ * with its line), and `assistant.recipes` at the focused element (⌘K);
+ * the box's `/` menu has them as its Recipes (`menu`).
  */
 export function useAssistantRecipes(
   options: Parameters<typeof useChatRecipes>[0],
@@ -26,19 +25,11 @@ export function useAssistantRecipes(
   const stored = useRecipes().data ?? [];
   const openMenu = useContextMenu();
 
-  useCommandHandler('assistant.recipes', (params) => {
-    const options = { label: 'Recipes' };
-    if (params?.atComposer) {
-      // A point (a press in the box closes it).
-      void openMenu(recipes.menu, caretAnchor(), options);
-    } else {
-      const at = document.activeElement;
-      void openMenu(
-        recipes.menu,
-        at instanceof HTMLElement ? at : undefined,
-        options,
-      );
-    }
+  useCommandHandler('assistant.recipes', () => {
+    const at = document.activeElement;
+    void openMenu(recipes.menu, at instanceof HTMLElement ? at : undefined, {
+      label: 'Recipes',
+    });
   });
 
   const starters: StarterView[] = quickActionsFor(

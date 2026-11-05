@@ -1,5 +1,6 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
+import { usePeople } from '../data/usePeople';
 import { closeMenu, requestMenu } from '../hooks/menuHost';
 import { useKeymap } from '../hooks/useKeymap';
 import { useMouseNavigation } from '../hooks/useMouseNavigation';
@@ -7,7 +8,7 @@ import { useOnlineSignal } from '../hooks/useOnlineSignal';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTheme } from '../hooks/useTheme';
-import { HeaderMenuContext } from '../primitives';
+import { HeaderMenuContext, MentionNamesContext } from '../primitives';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { MenuHostContainer } from './MenuHostContainer';
 import { SpotlightContainer } from './SpotlightContainer';
@@ -23,7 +24,8 @@ const headerMenu = {
 
 /**
  * Root of every window: theme, density and font size, keyboard shortcuts
- * and mouse back / forward, scrollbars shown as on macOS,
+ * and mouse back / forward, scrollbars shown as on macOS, the names an
+ * `@Name` in text may end at (`MentionNamesContext`),
  * then the window's screen.
  */
 export function AppContainer() {
@@ -32,6 +34,12 @@ export function AppContainer() {
   useKeymap(platform);
   useMouseNavigation();
   useOnlineSignal();
+  // Where an `@Name` in text ends: at the name of someone Relay knows.
+  const people = usePeople().data;
+  const mentionNames = useMemo(
+    () => (people ?? []).map((person) => person.name),
+    [people],
+  );
 
   // tokens.css scales text and rows from these attributes (docs/settings.md).
   // Can be undefined while the window's first store read is refused.
@@ -61,9 +69,11 @@ export function AppContainer() {
     );
   return (
     <HeaderMenuContext.Provider value={headerMenu}>
-      <WindowFrameContainer />
-      <CommandPaletteContainer />
-      <MenuHostContainer />
+      <MentionNamesContext.Provider value={mentionNames}>
+        <WindowFrameContainer />
+        <CommandPaletteContainer />
+        <MenuHostContainer />
+      </MentionNamesContext.Provider>
     </HeaderMenuContext.Provider>
   );
 }

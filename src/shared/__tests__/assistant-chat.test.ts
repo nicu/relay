@@ -103,6 +103,13 @@ describe('chatShownAt', () => {
       chatShownAt(tab, { hidden: false, inspectorOpen });
     expect(where(true)).toBe('tab');
     expect(where(false)).toBe('pill');
+    // Behind the panel's own pane: its tab kept, nothing of it drawn.
+    expect(
+      chatShownAt(
+        { ...tab, behind: true },
+        { hidden: false, inspectorOpen: true },
+      ),
+    ).toBeNull();
   });
 
   it('shows nothing closed or hidden', () => {

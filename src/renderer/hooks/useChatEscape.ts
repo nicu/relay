@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { noteFocusFrom } from './useAssistantChat';
-import { runCommand } from './useCommands';
+import { canRunCommand, runCommand } from './useCommands';
 
 /**
- * Esc inside the chat closes it (`assistant.close`), unless something in
+ * Esc inside the chat closes it (`assistant.close`; as the side panel's
+ * tab, puts it behind the panel's pane, `assistant.hideTab`), unless something in
  * it took the press first (a menu closing). The ask box handles its own
  * (ProseMirror claims every Esc): it stops a turn, else leaves the box for
  * the chat (`leaveBox`), so a second Esc closes it.
@@ -20,7 +21,9 @@ export function useChatEscape() {
         return;
       }
       event.preventDefault();
-      void runCommand('assistant.close', undefined);
+      if (canRunCommand('assistant.hideTab'))
+        void runCommand('assistant.hideTab', undefined);
+      else void runCommand('assistant.close', undefined);
     };
     // Where focus came from, to go back to when the chat closes.
     const onFocusIn = (event: FocusEvent) => noteFocusFrom(event.relatedTarget);

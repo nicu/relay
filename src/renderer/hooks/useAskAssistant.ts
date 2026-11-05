@@ -20,6 +20,8 @@ export function useAskAssistant(key: string | null): AskAssistant | undefined {
   return {
     onClick: () => void runCommand('assistant.chatAbout', { key }),
     shortcut: shortcutFor('assistant.chatAbout'),
-    pressed: chat.open && (chat.place === 'dock' || chat.place === 'tab'),
+    pressed:
+      chat.open &&
+      (chat.place === 'dock' || (chat.place === 'tab' && !chat.behind)),
   };
 }

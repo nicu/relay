@@ -47,7 +47,7 @@ export function AssistantDockContainer({
   const panelKey = useChatPanelKey();
   const chat = useWindowChat();
   const { place: where } = chat;
-  const starters = useChatStarters(chat);
+  const { recipes, ...starters } = useChatStarters(chat);
   const { ref: panelRef, leaveBox } = useChatEscape();
   useChatFocus(panelRef);
   const status = useAnswerStatus(chat.conversation?.id);
@@ -112,7 +112,7 @@ export function AssistantDockContainer({
       composer={
         <ConversationComposerContainer
           {...where}
-          contextChip
+          recipes={recipes}
           // A chat started under the box draws it again: focus stays.
           autoFocus={boxHadFocus()}
           prefill={prefill}

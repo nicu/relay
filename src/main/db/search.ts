@@ -1,5 +1,8 @@
+import { adfMentionedPeople } from '../../shared/adf';
 import type {
+  CommentFilter,
   ExcerptRun,
+  FoundComments,
   Issue,
   IssueSearchResult,
 } from '../../shared/data/models';
@@ -130,7 +133,40 @@ export interface SearchRepository {
    * where `search` takes a third of a second on a short prefix.
    */
   find(text: string, limit: number): Issue[];
+  /**
+   * Stored comments, newest first, by who wrote them and who they
+   * @-mention, kept apart: `author` is the writer only (as `by:`),
+   * `mentions` someone named in the text (as `mentions:`), never its writer.
+   */
+  comments(filter: CommentFilter): FoundComments;
 }
+
+/** `comments`: how many when not asked, and at most. */
+const COMMENTS_DEFAULT = 100;
+const COMMENTS_MAX = 500;
+
+type FoundCommentRow = {
+  issue_key: string;
+  summary: string;
+  id: string;
+  author_id: string | null;
+  author_name: string | null;
+  body_md: string;
+  body_adf: string | null;
+  created_at: number;
+  updated_at: number;
+};
+
+const likeEscaped = (value: string) => value.replace(/[\\%_]/g, '\\$&');
+
+const parsedAdf = (json: string | null) => {
+  if (!json) return undefined;
+  try {
+    return JSON.parse(json) as unknown;
+  } catch {
+    return undefined;
+  }
+};
 
 type SearchRow = IssueFactRow & {
   key_hit?: string;
@@ -399,6 +435,81 @@ export function createSearchRepository(
       return rowsOf<IssueFactRow>(finder(words.length).all(params)).map(
         toIssue,
       );
+    },
+    comments(filter) {
+      const me = context.me();
+      const where: string[] = [];
+      const params: Record<string, string | number> = {};
+      // Who wrote it: a name from its start or any word's, or `me` (as `by:`).
+      const author = filter.author?.trim();
+      if (author?.toLowerCase() === 'me') {
+        params.authorId = me?.id ?? '';
+        where.push(me ? 'c.author_id = :authorId' : '0');
+      } else if (author) {
+        params.authorStart = `${likeEscaped(author)}%`;
+        params.authorWord = `% ${likeEscaped(author)}%`;
+        where.push(`(c.author_name LIKE :authorStart ESCAPE '\\'
+                     OR c.author_name LIKE :authorWord ESCAPE '\\')`);
+      }
+      // Who it names: `@Name` in its text, or `me` by id too (as `mentions:`).
+      const mentioned = filter.mentions?.trim();
+      if (mentioned) {
+        const mine = mentioned.toLowerCase() === 'me';
+        if (mine && !me) where.push('0');
+        else {
+          params.mentioned = `%@${likeEscaped(mine && me ? me.name : mentioned)}%`;
+          if (mine && me) params.mentionedId = `"id":"${me.id}"`;
+          where.push(
+            `(c.body_md LIKE :mentioned ESCAPE '\\'${mine && me ? ' OR instr(c.body_adf, :mentionedId) > 0' : ''})`,
+          );
+        }
+      }
+      if (filter.epic) {
+        params.epic = filter.epic.trim().toUpperCase();
+        where.push('(i.epic_key = :epic OR i.key = :epic)');
+      }
+      if (filter.project) {
+        params.project = filter.project.trim().toUpperCase();
+        where.push('i.project_key = :project');
+      }
+      if (filter.since !== undefined) {
+        params.since = filter.since;
+        where.push('c.created_at >= :since');
+      }
+      const limit = Math.min(filter.limit ?? COMMENTS_DEFAULT, COMMENTS_MAX);
+      params.limit = limit + 1;
+      const rows = rowsOf<FoundCommentRow>(
+        db
+          .prepare(
+            `SELECT c.issue_key, i.summary, c.id, c.author_id, c.author_name,
+                    c.body_md, c.body_adf, c.created_at, c.updated_at
+               FROM issue_comments c JOIN issues i ON i.key = c.issue_key
+              ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+              ORDER BY c.created_at DESC
+              LIMIT :limit`,
+          )
+          .all(params),
+      );
+      return {
+        more: rows.length > limit,
+        comments: rows.slice(0, limit).map((row) => ({
+          issueKey: row.issue_key,
+          issueSummary: row.summary,
+          id: row.id,
+          ...(row.author_id
+            ? {
+                author: {
+                  id: row.author_id,
+                  name: row.author_name ?? row.author_id,
+                },
+              }
+            : {}),
+          mentions: adfMentionedPeople(parsedAdf(row.body_adf)),
+          body: row.body_md,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        })),
+      };
     },
   };
 }

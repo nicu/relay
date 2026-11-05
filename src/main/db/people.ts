@@ -12,6 +12,8 @@ export interface PeopleRepository {
   search(query: string, limit: number): PersonRow[];
   /** Someone by account id, as last seen: their name before Jira answers. */
   byId(id: string): PersonRow | null;
+  /** Everyone, the most often seen first: where a mention's name ends. */
+  all(): PersonRow[];
 }
 
 // Everyone the app has seen, one row per sighting.
@@ -53,7 +55,16 @@ export function createPeopleRepository(db: Database): PeopleRepository {
      WHERE id = :id AND name IS NOT NULL AND name <> id
      GROUP BY id`,
   );
+  const all = db.prepare(
+    `SELECT id, MAX(name) AS name, MAX(avatar) AS avatar FROM (${SEEN}
+     )
+     WHERE id IS NOT NULL AND name IS NOT NULL AND name <> id
+     GROUP BY id ORDER BY COUNT(*) DESC`,
+  );
   return {
+    all() {
+      return (all.all() as Found[]).map(person);
+    },
     search(query, limit) {
       return (search.all({ query: query.trim(), limit }) as Found[]).map(
         person,

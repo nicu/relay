@@ -20,7 +20,12 @@ import {
   chatHistoryEntries,
   recentChats,
 } from '../assistantChat';
-import { askLabel, composerIssueEntries, sendToEntries } from '../composer';
+import {
+  askLabel,
+  composerAddEntries,
+  composerIssueEntries,
+  sendToEntries,
+} from '../composer';
 
 const NOW = Date.UTC(2026, 9, 5, 12);
 const details = (issue: ReturnType<typeof MockIssue>) =>
@@ -290,5 +295,18 @@ describe('the ask box', () => {
       rows: [row],
     });
     expect(entries).toEqual([{ header: 'Tag an issue' }, row]);
+  });
+
+  it('lists what `/` adds, Recipes only when the chat has some', () => {
+    const add = (recipes: (typeof row)[]) =>
+      composerAddEntries({
+        recipes,
+        people: async () => [],
+        findPeople: async () => [],
+        issues: () => [row],
+        findIssues: async () => [],
+      }).map((entry) => 'label' in entry && entry.label);
+    expect(add([row])).toEqual(['Recipes', 'People', 'Issues']);
+    expect(add([])).toEqual(['People', 'Issues']);
   });
 });

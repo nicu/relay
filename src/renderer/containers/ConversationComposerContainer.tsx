@@ -12,7 +12,7 @@ import { bindingLabel } from '../../shared/keymap';
 import { adfToEditor } from '../../shared/rich-text';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useComposerEditor } from '../hooks/useComposerEditor';
-import { useComposerIssues } from '../hooks/useComposerIssues';
+import { useComposerMenus } from '../hooks/useComposerMenus';
 import { useComposerSend } from '../hooks/useComposerSend';
 import { useMentions } from '../hooks/useMentions';
 import { usePlatform } from '../hooks/usePlatform';
@@ -20,19 +20,20 @@ import { useStore } from '../hooks/useStore';
 import { ConversationComposerPresenter } from '../presenters/ConversationComposerPresenter';
 import { ConversationScopeChipsPresenter } from '../presenters/ConversationScopeChipsPresenter';
 import { RichTextEditor, type RichTextEditorHandle } from '../primitives';
-import { askLabel, COMPOSER_HINT } from '../view-models/composer';
+import type { MenuEntry } from '../hooks/useContextMenu';
+import { askLabel } from '../view-models/composer';
 
 /**
  * The Assistant's ask box, the same wherever the chat sits (the side
  * panel, the Assistant page's chat and its new chat). Asking sends a
  * follow-up (`assistant.send`); a new chat's first question starts it
  * with its scope (`assistant.startConversation`, `startNewChat`), then `onStarted` has
- * its id. `/` alone opens the chat's recipes (`assistant.recipes`, handled
- * by `useAssistantRecipes` where the chat is); `@` mentions someone (the
+ * its id. `/` (typed, or its button: `assistant.addToQuestion`) opens
+ * Recipes, People and Issues as submenus, the recipes `recipes` from where
+ * the chat is; `@` mentions someone (the
  * editor's own list, as in a comment); `#` tags an issue (recent and My
  * work's, or any stored one by search): `#KEY` written in the question, and
- * the chat is about what it tags (a new chat's row says `Uses linked
- * repositories when needed`). While a turn is in progress
+ * the chat is about what it tags. While a turn is in progress
  * its Ask is `Stop · Esc` (`assistant.stop`). Ask's ⌄ sends to an outside
  * AI app instead (preference `composerSendTo`): what's written and the
  * chat's subject go there through `agents.open`, and nothing is added to
@@ -43,7 +44,7 @@ import { askLabel, COMPOSER_HINT } from '../view-models/composer';
 export function ConversationComposerContainer({
   onStarted,
   autoFocus,
-  contextChip,
+  recipes,
   onEscape,
   prefill,
   onPrefilled,
@@ -52,8 +53,8 @@ export function ConversationComposerContainer({
   onStarted?: (conversationId: string) => void;
   /** Focus the box when it mounts (a chat just started from it). */
   autoFocus?: boolean;
-  /** The window's chat: `+ Context`, which mentions an issue as `#` does. */
-  contextChip?: boolean;
+  /** The chat's recipes as a menu (`useChatRecipes`'s `menu`), for `/`. */
+  recipes?: MenuEntry[];
   /** Esc in the box while no turn runs (the window's chat: close it). */
   onEscape?: () => void;
   /** An issue to tag in the box (✦, `assistant.chatAbout`); `onPrefilled` once it is. */
@@ -62,7 +63,6 @@ export function ConversationComposerContainer({
 }) {
   const { platform } = usePlatform();
   const turns = useStore('assistant.turns');
-  const hasRepos = (useStore('app.preferences')?.repositories.length ?? 0) > 0;
   // A chat in view: have the model loaded before the question comes.
   useEffect(() => {
     void runCommand('assistant.warmUp', undefined);
@@ -80,8 +80,17 @@ export function ConversationComposerContainer({
     sentNew.current = false;
   }
   const editor = useRef<RichTextEditorHandle>(null);
-  const issues = useComposerIssues(editor);
-  const box = useComposerEditor({ owner, editor, onHash: issues.open });
+  const menus = useComposerMenus(editor, recipes);
+  const box = useComposerEditor({
+    owner,
+    editor,
+    onHash: menus.openIssues,
+    onSlash: () =>
+      void runCommand('assistant.addToQuestion', { atCaret: true }),
+  });
+  useCommandHandler('assistant.addToQuestion', (params) =>
+    menus.openAdd(params?.atCaret),
+  );
   const { send, stop, sendToApp, menuOpen, pickSendTo } = useComposerSend(
     place,
     onStarted,
@@ -121,14 +130,15 @@ export function ConversationComposerContainer({
     <ConversationComposerPresenter
       shortcut={bindingLabel('Enter', platform)}
       empty={box.empty}
-      hint={COMPOSER_HINT}
       chips={
-        (newChat || contextChip) && (
-          <ConversationScopeChipsPresenter
-            hasRepos={newChat && hasRepos}
-            onContext={contextChip ? issues.open : undefined}
-          />
-        )
+        <ConversationScopeChipsPresenter
+          add={{
+            onClick: () =>
+              void runCommand('assistant.addToQuestion', undefined),
+            buttonRef: menus.addButton.ref,
+            open: menus.addButton.open,
+          }}
+        />
       }
       onAsk={ask}
       sendTo={{

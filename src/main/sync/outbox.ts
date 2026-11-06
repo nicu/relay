@@ -202,6 +202,7 @@ export class Outbox {
 
   private cancelOp(op: OutboxOp) {
     this.deps.outbox.remove(op.id);
+    this.deps.finished?.(op, 'discarded');
     this.kinds[op.kind].revert(op);
     this.worker.forget(op.id);
     const other = relationOther(op);

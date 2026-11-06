@@ -128,6 +128,8 @@ export interface StoreMap {
   'assistant.turns': Record<string, AssistantTurn>;
   /** Product knowledge's indexing, for the sync indicator and the Product page. */
   'knowledge.status': KnowledgeStatus;
+  /** Errors recorded since the Errors page last showed (docs/data-layer.md › Error log). */
+  'errors.unseen': number;
 }
 
 export type StoreId = keyof StoreMap;

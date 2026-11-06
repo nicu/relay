@@ -7,6 +7,7 @@ import { isoDate, startOfWeek } from '../../../shared/calendar';
 import { MCP_REQUEST_TTL } from '../../../shared/mcp';
 import type { PreferenceKey } from '../../../shared/settings';
 import type { McpToolDef } from '../types';
+import { ERRORS_PAGE, ERROR_SOURCES } from '../../../shared/errors';
 import { now, online } from './issue-helpers';
 import {
   fail,
@@ -108,6 +109,46 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
           topics: deps.sync.status(),
           syncedAt: now(deps),
         }),
+    }),
+
+    tool({
+      name: 'get_errors',
+      mode: 'read',
+      description:
+        "The app's error log, as its Errors page shows it, newest first: changes Jira refused (`outbox`, with the change, its HTTP status and attempts), sync failures (`sync`, by topic), plugin failures and crashes, Assistant turns that failed, MCP tool calls that failed, and links refused (`outbound`). Each has `message` as Jira or the app said it, the issue `key` or `command` it was about, how many times it happened, and `resolution`: `succeeded` (tried again and it worked), `discarded`, `restarted`, `dismissed`, or null (still failing). Secrets are never stored. Use it to explain what went wrong. Pages with `before` (the last id shown) while `more` is true.",
+      input: {
+        source: z
+          .enum(ERROR_SOURCES)
+          .optional()
+          .describe('Only errors from this source.'),
+        key: z
+          .string()
+          .optional()
+          .describe('Only errors about this issue key, e.g. PAY-12.'),
+        since: z
+          .number()
+          .optional()
+          .describe('Only errors that last happened at or after this (epoch ms).'),
+        before: z
+          .number()
+          .int()
+          .optional()
+          .describe('The next page: the `id` of the last error already read.'),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(ERRORS_PAGE)
+          .optional()
+          .describe(`At most this many (default and most: ${ERRORS_PAGE}).`),
+      },
+      run: ({ key, ...rest }) => {
+        const { data } = read(deps, 'errors', {
+          ...rest,
+          ...(key ? { key: key.trim().toUpperCase() } : {}),
+        });
+        return ok({ ...data, syncedAt: now(deps) });
+      },
     }),
 
     tool({

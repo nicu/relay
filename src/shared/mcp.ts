@@ -170,7 +170,13 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   },
   {
     title: 'App',
-    tools: ['get_sync_status', 'refresh', 'settings_get', 'get_request'],
+    tools: [
+      'get_sync_status',
+      'get_errors',
+      'refresh',
+      'settings_get',
+      'get_request',
+    ],
   },
 ];
 

@@ -55,6 +55,16 @@ export interface OutboxDeps {
     message: string,
     reason: TransitionRefused['reason'],
   ) => void;
+  /**
+   * Jira refused a change for good (it waits in the list of changes): the
+   * error log records it (docs/data-layer.md › Error log).
+   */
+  refused?: (
+    op: OutboxOp,
+    info: { label: string; message: string; status?: number },
+  ) => void;
+  /** A change is done with: Jira has it, or it was dropped. */
+  finished?: (op: OutboxOp, how: 'succeeded' | 'discarded') => void;
   /** What a custom field is called in the list of changes ("Points"). */
   fieldName?: (id: string) => string | null;
   now?: () => number;

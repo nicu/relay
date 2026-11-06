@@ -4,7 +4,8 @@ import { openIssue, palette, pick, press, ready, undo } from '../helpers';
 
 // Backlinks (docs/plans/notion-obsidian.md § 1) on the demo, offline: NW-221's
 // description names NW-112 and NW-209's names NW-204, neither linked. The
-// rail's Connections lists them, folded until opened.
+// rail's Connections (what Relay finds) lists them, folded until opened;
+// linked, they're Linked work's (what Jira holds).
 
 const connections = (page: Page) =>
   page.getByTestId('issue-rail').getByTestId('issue-connections');
@@ -12,6 +13,11 @@ const connected = (page: Page, key: string) =>
   connections(page).locator(
     `[data-testid="related-row"][data-issue-key="${key}"]`,
   );
+const linkedWork = (page: Page, key: string) =>
+  page
+    .getByTestId('issue-rail')
+    .getByTestId('issue-related')
+    .locator(`[data-testid="related-row"][data-issue-key="${key}"]`);
 
 /** Opens Connections, folded the first time. */
 async function openConnections(page: Page) {
@@ -51,13 +57,13 @@ test('an issue lists the ones that name it; Link links one, and undo takes it ba
   await expect(place.locator('strong')).toHaveText('NW-112');
 
   await row.getByTestId('related-row-link').click();
-  // A Jira link like any other: NW-221 relates to NW-112 now.
-  await expect(row.getByTestId('related-row-meta')).toHaveText('Relates to');
-  await expect(row.getByTestId('related-row-link')).toHaveCount(0);
+  // A Jira link like any other: NW-221 relates to NW-112 now, Linked work's.
+  await expect(row).toHaveCount(0);
+  await expect(linkedWork(page, 'NW-221')).toBeVisible();
 
   await undo(page, 'Link NW-112: Relates to NW-221');
   await expect(row.getByTestId('related-row-link')).toBeVisible();
-  await expect(row.getByTestId('related-row-meta')).toHaveCount(0);
+  await expect(linkedWork(page, 'NW-221')).toHaveCount(0);
 });
 
 test('Link as picks another link type, and a place opens its issue', async ({
@@ -67,12 +73,17 @@ test('Link as picks another link type, and a place opens its issue', async ({
   await openIssue(page, 'NW-204');
   await openConnections(page);
   const row = connected(page, 'NW-209');
+  await row.getByTestId('related-row-fold').click();
+  const place = connections(page).getByTestId('mention-row');
+  await expect(place).toBeVisible();
+
   await row.getByTestId('related-row-link-as').click();
   await pick(page, 'blocks-nw-209');
-  await expect(row.getByTestId('related-row-link')).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  await expect(linkedWork(page, 'NW-209')).toBeVisible();
 
-  await row.getByTestId('related-row-fold').click();
-  await connections(page).getByTestId('mention-row').click();
+  await undo(page, /NW-209/);
+  await place.click();
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-209');
 });
 
@@ -101,10 +112,9 @@ test('⌘K links an issue that mentions the one shown', async ({ page }) => {
   await page
     .locator('[data-testid="menu-item-issue"][data-issue-key="NW-221"]')
     .click();
+  await expect(linkedWork(page, 'NW-221')).toBeVisible();
   await openConnections(page);
-  await expect(
-    connected(page, 'NW-221').getByTestId('related-row-link'),
-  ).toHaveCount(0);
+  await expect(connected(page, 'NW-221')).toHaveCount(0);
 });
 
 test('mentioned: finds the issues that name a key', async ({ page }) => {

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LINK_TYPES } from '../../../shared/issue-relations';
+import type { IssueWebLink } from '../../../shared/data/models';
 import type { IssueCode } from '../../../shared/knowledge/api';
 import type { IssueMention } from '../../../shared/mentions';
 import { renderApp } from '../../../test/render';
@@ -41,19 +42,26 @@ const place = (
   linked,
 });
 
-/** NW-1's code: a commit naming NW-1 and NW-4, NW-5 changing its files. */
+/**
+ * NW-1's code: a commit naming NW-1 and NW-6, which also changes 2 of its
+ * files; NW-5 shares files too, but is linked.
+ */
 const CODE: IssueCode = {
   ...ISSUE_CODE,
   issue: issueRef({ key: 'NW-1' }),
   commits: [
     commit({
       sha: 'abc1234def',
-      subject: 'NW-1 NW-4 parse',
-      keys: ['NW-1', 'NW-4'],
+      subject: 'NW-1 NW-6 parse',
+      keys: ['NW-1', 'NW-6'],
     }),
   ],
   related: [
-    { issue: issueRef({ key: 'NW-4' }), why: ['named-by'], files: 0 },
+    {
+      issue: issueRef({ key: 'NW-6', summary: 'Parser' }),
+      why: ['names', 'files'],
+      files: 2,
+    },
     {
       issue: issueRef({ key: 'NW-5', summary: 'Rounding' }),
       why: ['files'],
@@ -61,6 +69,31 @@ const CODE: IssueCode = {
     },
   ],
 };
+
+/** NW-1's web links: Jira's (Linked work's), one in its text, one added here. */
+const WEB_LINKS: IssueWebLink[] = [
+  {
+    id: 'jira:1',
+    url: 'https://figma.com/file/a',
+    title: 'Design',
+    host: 'figma.com',
+    source: 'jira',
+  },
+  {
+    id: 'text:https://docs.example.com/spec',
+    url: 'https://docs.example.com/spec',
+    title: 'Spec',
+    host: 'docs.example.com',
+    source: 'text',
+  },
+  {
+    id: 'local:1',
+    url: 'https://slack.com/archives/C1',
+    title: 'Thread',
+    host: 'slack.com',
+    source: 'local',
+  },
+];
 
 /** What a window mounts: the issue write commands, menus, and opening. */
 function Window({ children }: { children?: React.ReactNode }) {
@@ -111,7 +144,7 @@ async function section() {
     <Window>
       <IssueConnectionsContainer
         issueKey="NW-1"
-        links={[
+        related={[
           {
             key: 'NW-5',
             summary: 'Rounding',
@@ -119,12 +152,13 @@ async function section() {
             relation: 'Blocks',
           },
         ]}
+        webLinks={WEB_LINKS}
       />
     </Window>,
   );
   const found = await screen.findByTestId('issue-connections');
   await waitFor(() =>
-    expect(within(found).getAllByTestId('related-row')).toHaveLength(3),
+    expect(within(found).getAllByTestId('related-row')).toHaveLength(2),
   );
   return found;
 }
@@ -140,49 +174,65 @@ const order = (root: HTMLElement) =>
     .map((row) => row.getAttribute('data-issue-key'));
 
 describe('an issue’s Connections', () => {
-  it('lists linked issues first, by text or code, then the ones only named', async () => {
+  it('lists what Jira doesn’t hold: issues named or sharing code, then links', async () => {
     const root = await section();
     expect(
       within(root).getByTestId('issue-connections-count'),
-    ).toHaveTextContent('3');
-    // NW-4 named it and is linked; NW-5 is linked and shares files; NW-3
-    // only names it. Newest first among the linked.
-    expect(order(root)).toEqual(['NW-4', 'NW-5', 'NW-3']);
-    expect(issueRow(root, 'NW-5')).toHaveTextContent('Blocks');
-    expect(issueRow(root, 'NW-5')).toHaveTextContent('2 shared files');
+    ).toHaveTextContent('4');
+    // NW-4 (a mention says it's linked) and NW-5 (Linked work's) are left
+    // out; newest first.
+    expect(order(root)).toEqual(['NW-6', 'NW-3']);
+    expect(issueRow(root, 'NW-6')).toHaveTextContent('2 shared files');
     expect(issueRow(root, 'NW-3')).toHaveTextContent('Mentions this');
+    // Then the links found in its text or added here, not Jira's.
+    expect(
+      within(root)
+        .getAllByTestId('link-row')
+        .map((row) => row.getAttribute('data-link-id')),
+    ).toEqual(['text:https://docs.example.com/spec', 'local:1']);
     // Where is folded under each issue.
     expect(within(root).queryByTestId('mention-row')).toBeNull();
-    // NW-5 has nothing under it to show.
-    expect(
-      within(issueRow(root, 'NW-5')).queryByTestId('related-row-fold'),
-    ).toBeNull();
   });
 
   it('shows where under an issue: the words around the key, the commits naming both', async () => {
     const root = await section();
     fireEvent.click(
-      within(issueRow(root, 'NW-4')).getByTestId('related-row-fold'),
+      within(issueRow(root, 'NW-6')).getByTestId('related-row-fold'),
     );
-    const place = await within(root).findByTestId('mention-row');
+    expect(await within(root).findByTestId('dev-row')).toHaveTextContent(
+      'NW-1 NW-6 parse',
+    );
+    fireEvent.click(
+      within(issueRow(root, 'NW-3')).getByTestId('related-row-fold'),
+    );
+    const [place] = await within(root).findAllByTestId('mention-row');
     expect(place).toHaveTextContent('Prices from the NW-1 import');
     expect(place.querySelector('strong')).toHaveTextContent('NW-1');
-    expect(within(root).getByTestId('dev-row')).toHaveTextContent(
-      'NW-1 NW-4 parse',
-    );
     // The commit naming only this issue is the Code section's.
     expect(root).not.toHaveTextContent('Parse columns');
     expect(opened).not.toHaveBeenCalled();
 
     fireEvent.mouseDown(place);
-    expect(opened).toHaveBeenCalledWith('NW-4');
+    expect(opened).toHaveBeenCalledWith('NW-3');
+  });
+
+  it('opens a link in the browser, and adds one', async () => {
+    const root = await section();
+    fireEvent.mouseDown(within(root).getAllByTestId('link-row')[0]);
+    await waitFor(() =>
+      expect(globalThis.fakeBridge.calls).toContainEqual(
+        expect.objectContaining({
+          name: 'app.openExternal',
+          params: { url: 'https://docs.example.com/spec' },
+        }),
+      ),
+    );
+    fireEvent.click(within(root).getByTestId('issue-connections-add-link'));
+    expect(screen.getByLabelText('Link to add')).toBeVisible();
   });
 
   it('links one not linked yet, without opening it', async () => {
     const root = await section();
-    expect(
-      within(issueRow(root, 'NW-4')).queryByTestId('related-row-link'),
-    ).toBeNull();
     const link = within(issueRow(root, 'NW-3')).getByTestId('related-row-link');
     fireEvent.mouseDown(link);
     fireEvent.click(link);
@@ -241,7 +291,11 @@ describe('an issue’s Connections', () => {
       renderApp(
         <Window>
           <Folding>
-            <IssueConnectionsContainer issueKey="NW-1" links={[]} />
+            <IssueConnectionsContainer
+              issueKey="NW-1"
+              related={[]}
+              webLinks={[]}
+            />
           </Folding>
         </Window>,
       );

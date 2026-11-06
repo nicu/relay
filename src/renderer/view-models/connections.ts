@@ -1,21 +1,26 @@
 // An issue's Connections (docs/plans/notion-obsidian.md § 1), shaped for a
-// rail tree: each issue tied to this one by its text or its code, then,
-// under it, where: a description, comment or field naming this issue (from
-// `issueMentions`), a commit naming both. Shared files are a reason on the
-// issue's row.
-// Linked issues lead, as the ones used again; then the ones a mention only
-// suggests, each with Link. Newest first within each.
+// rail tree: what Relay finds that Jira doesn't hold. Each issue tied to
+// this one by its text or its code and not linked to it (Linked work has
+// those), newest first, each with Link and, under it, where: a description,
+// comment or field naming this issue (from `issueMentions`), a commit
+// naming both; shared files are a reason on its row. Then the web links
+// found in its text or added here.
 
-import type { RelatedIssue as JiraRelated } from '../../shared/data/models';
+import type {
+  IssueWebLink,
+  RelatedIssue as JiraRelated,
+} from '../../shared/data/models';
 import type { CommitRef, IssueCode } from '../../shared/knowledge/api';
 import type { IssueMention, MentionSource } from '../../shared/mentions';
 import type { TreeNode } from '../../shared/tree';
 import type { IconName } from '../primitives';
 import type {
   DevRowView,
+  LinkView,
   MentionPlaceView,
   RelatedView,
 } from '../presenters/IssueRailPresenter';
+import { linkView } from './issueRail';
 import { relatedView } from './issueRow';
 import { commitView, issueRefView, relatedReasons } from './knowledge';
 
@@ -25,13 +30,27 @@ export type ConnectionRow =
       kind: 'issue';
       key: string;
       issueKey: string;
-      linked: boolean;
       view: RelatedView;
     }
   | { kind: 'place'; key: string; issueKey: string; view: MentionPlaceView }
-  | { kind: 'commit'; key: string; commit: CommitRef; view: DevRowView };
+  | { kind: 'commit'; key: string; commit: CommitRef; view: DevRowView }
+  | { kind: 'link'; key: string; view: LinkView };
 
-/** What an issue's row can do while it isn't linked. */
+/** A row's words, for type-to-find. */
+export function connectionLabel(row: ConnectionRow): string {
+  switch (row.kind) {
+    case 'issue':
+      return `${row.view.key} ${row.view.summary}`;
+    case 'place':
+      return row.view.text;
+    case 'commit':
+      return row.view.label;
+    case 'link':
+      return row.view.title;
+  }
+}
+
+/** What an issue's row can do: it isn't linked yet. */
 export interface ConnectionLinkActions {
   /** Links it (Relates to). */
   link: (issueKey: string) => void;
@@ -71,19 +90,22 @@ interface Gathered {
 type RelatedIssueWhy = IssueCode['related'][number]['why'][number];
 
 /**
- * Connections' tree: one root per connected issue, its evidence under it.
- * `links` are the issue's own (Jira's links, parent, subtasks): an issue
- * among them is linked and says how.
+ * Connections' tree: one root per issue connected and not linked, its
+ * evidence under it; then the web links Jira doesn't hold. `related` is
+ * the issue's Linked work (Jira's links, parent, subtasks): those are left
+ * out, as is an issue a mention says is linked.
  */
 export function connectionTree(
   {
     mentions,
     code,
-    links,
+    related,
+    webLinks,
   }: {
     mentions: readonly IssueMention[];
     code: IssueCode | undefined;
-    links: readonly Pick<JiraRelated, 'key' | 'relation'>[];
+    related: readonly Pick<JiraRelated, 'key'>[];
+    webLinks: readonly IssueWebLink[];
   },
   actions: ConnectionLinkActions,
 ): TreeNode<ConnectionRow>[] {
@@ -129,19 +151,13 @@ export function connectionTree(
     }
   }
 
-  const relationOf = new Map(links.map((link) => [link.key, link.relation]));
-  const gathered = [...byKey.values()].map((found) => ({
-    ...found,
-    linked: found.linked || relationOf.has(found.key),
-  }));
-  gathered.sort(
-    (a, b) =>
-      Number(b.linked) - Number(a.linked) ||
-      b.at - a.at ||
-      a.key.localeCompare(b.key),
+  const linked = new Set(related.map((one) => one.key));
+  const gathered = [...byKey.values()].filter(
+    (found) => !found.linked && !linked.has(found.key),
   );
+  gathered.sort((a, b) => b.at - a.at || a.key.localeCompare(b.key));
 
-  return gathered.map((found) => {
+  const issues = gathered.map((found): TreeNode<ConnectionRow> => {
     const root = `issue:${found.key}`;
     const children: TreeNode<ConnectionRow>[] = [
       ...found.places.map((mention) => {
@@ -168,25 +184,27 @@ export function connectionTree(
         kind: 'issue',
         key: root,
         issueKey: found.key,
-        linked: found.linked,
         view: {
           ...found.view,
           reasons,
-          relation: found.linked
-            ? (relationOf.get(found.key) ?? 'Linked')
-            : undefined,
-          action: found.linked
-            ? undefined
-            : {
-                label: 'Link',
-                title: `Link ${found.key} to this issue: Relates to`,
-                onClick: () => actions.link(found.key),
-                onMenu: () => actions.linkAs(found.key),
-                menuLabel: 'Link as',
-              },
+          action: {
+            label: 'Link',
+            title: `Link ${found.key} to this issue: Relates to`,
+            onClick: () => actions.link(found.key),
+            onMenu: () => actions.linkAs(found.key),
+            menuLabel: 'Link as',
+          },
         },
       },
       children,
     };
   });
+  const links = webLinks
+    .filter((link) => link.source !== 'jira')
+    .map((link): TreeNode<ConnectionRow> => {
+      const view = linkView(link);
+      const key = `link:${view.id}`;
+      return { key, item: { kind: 'link', key, view } };
+    });
+  return [...issues, ...links];
 }

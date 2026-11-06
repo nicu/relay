@@ -60,7 +60,16 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
     outerScroll,
   } = props;
   const list = useVirtualList(props);
-  const { scrollRef, listId, virtual, navigation, mouseDown, stateOf } = list;
+  const {
+    scrollRef,
+    listId,
+    virtual,
+    navigation,
+    mouseDown,
+    pointerMove,
+    pointerLeave,
+    stateOf,
+  } = list;
   const { focusedKey } = navigation;
 
   const rows: VirtualRowSlot[] = virtual.items.map(
@@ -75,6 +84,7 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
         measureRef: measure ? virtual.measureRef : undefined,
         aria: { ...aria, selected: selection.has(key) },
         onMouseDown: mouseDown(index),
+        onMouseMove: () => pointerMove(index),
         onDoubleClick: () => navigation.onDoubleClick(index),
         onContextMenu: onItemContextMenu
           ? (event: MouseEvent) => {
@@ -116,6 +126,7 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
       onKeyDown={list.handleKeyDown}
       onFocus={list.handleFocus}
       onBlur={list.handleBlur}
+      onMouseLeave={pointerLeave}
       autoFocus={autoFocus}
     />
   );

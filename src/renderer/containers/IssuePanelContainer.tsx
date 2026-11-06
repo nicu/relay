@@ -155,6 +155,7 @@ function IssueWithDetails({
           <IssueRelatedContainer
             issueKey={issueKey}
             related={data.related}
+            webLinks={data.links}
             panel
           />
         )

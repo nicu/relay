@@ -12,15 +12,15 @@ const MAX_OPEN = 12;
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
 
-/** The rail's Links: opening them, a link's menu, and adding one (`issue.addLink`). */
-export function useRailLinks(issueKey: string, links: IssueWebLink[]) {
+/**
+ * Web links as rail rows: opening one, Open all, and a link's menu (Open in
+ * browser, Copy link; Remove for one added here). Linked work draws Jira's,
+ * Connections the ones found in the text or added here.
+ */
+export function useWebLinks(issueKey: string, links: readonly IssueWebLink[]) {
   const openMenu = useContextMenu();
-  const addLink = useMutation('issueLinkAdd');
   const removeLink = useMutation('issueLinkRemove');
-  const [adding, setAdding] = useState<string | null>(null);
-  useCommandHandler('issue.addLink', () => setAdding(''));
   const views = links.map(linkView);
-
   return {
     views,
     open: (view: LinkView) => openUrl(view.url),
@@ -51,6 +51,15 @@ export function useRailLinks(issueKey: string, links: IssueWebLink[]) {
         at,
       );
     },
+  };
+}
+
+/** Adding a link here (`issue.addLink`): the field, while it's open. */
+export function useAddLink(issueKey: string) {
+  const addLink = useMutation('issueLinkAdd');
+  const [adding, setAdding] = useState<string | null>(null);
+  useCommandHandler('issue.addLink', () => setAdding(''));
+  return {
     /** What's typed in the add-a-link field, while it's open. */
     adding,
     setAdding,

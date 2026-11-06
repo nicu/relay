@@ -68,6 +68,7 @@ export function RailTreeContainer<T>({
         getLabel={getLabel}
         label={label}
         renderItem={renderItem}
+        pointerMovesCursor
       />
     </BoundedListLayout>
   );

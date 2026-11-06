@@ -104,7 +104,8 @@
   cursor: default;
 }
 
-.interactive:hover,
+/* Its list's cursor, which the pointer moves (`pointerMovesCursor`), so no
+   hover of its own: one highlight, never two. */
 .focused {
   background: var(--hover);
 }

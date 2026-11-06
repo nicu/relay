@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { RelatedIssue } from '../../shared/data/models';
+import type { IssueWebLink, RelatedIssue } from '../../shared/data/models';
 import { useIssueMentions } from '../data/useIssueMentions';
 import { useKnowledgeIssueCode } from '../data/useKnowledge';
 import { menuOrigin } from '../hooks/menuHost';
@@ -9,31 +9,42 @@ import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useMentionLinks } from '../hooks/useMentionLinks';
 import { useStore } from '../hooks/useStore';
+import { useAddLink, useWebLinks } from '../hooks/useWebLinks';
 import {
   DevRowPresenter,
   IssueConnectionsPresenter,
+  LinkRowPresenter,
   MentionRowPresenter,
   RelatedRowPresenter,
 } from '../presenters/IssueRailPresenter';
-import { connectionTree, type ConnectionRow } from '../view-models/connections';
+import {
+  connectionLabel,
+  connectionTree,
+  type ConnectionRow,
+} from '../view-models/connections';
+import { InlineInput } from '../primitives';
 import { RailTreeContainer } from './RailTreeContainer';
 
 /**
  * An issue's Connections (docs/plans/notion-obsidian.md § 1), in the rail:
- * each issue tied to it by text (`issueMentions`) or code (product
- * knowledge), linked ones first; → or the chevron shows where (the words
- * around the key, the commits naming both). One not linked has Link
- * (Relates to; ⌄ for the other types), through the outbox and undo. An
- * issue or place opens its issue, a commit its remote; an issue's menu is
- * the issue's own, plus Link while it isn't linked.
+ * what Relay finds that Jira doesn't hold. Each issue tied to it by text
+ * (`issueMentions`) or code (product knowledge) and not linked; → or the
+ * chevron shows where (the words around the key, the commits naming both);
+ * Link (Relates to; ⌄ for the other types) links it, through the outbox
+ * and undo, and it moves to Linked work. Then the links found in its text
+ * or added here (+). An issue or place opens its issue, a commit its
+ * remote, a link the browser; an issue's menu is the issue's own plus Link.
  */
 export function IssueConnectionsContainer({
   issueKey,
-  links,
+  related,
+  webLinks,
 }: {
   issueKey: string;
-  /** The issue's own links, parent and subtasks: those are linked. */
-  links: readonly RelatedIssue[];
+  /** Linked work: its issues are left out here. */
+  related: readonly RelatedIssue[];
+  /** The issue's web links; Jira's are Linked work's. */
+  webLinks: readonly IssueWebLink[];
 }) {
   const mentions = useIssueMentions(issueKey);
   const code = useKnowledgeIssueCode(issueKey);
@@ -43,6 +54,9 @@ export function IssueConnectionsContainer({
   const { fieldEntries } = useIssueFieldMenus();
   const { reasonStyle } = useStore('app.preferences');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const found = webLinks.filter((link) => link.source !== 'jira');
+  const links = useWebLinks(issueKey, found);
+  const adder = useAddLink(issueKey);
 
   const linkAs = (otherKey: string) =>
     void linking
@@ -55,29 +69,47 @@ export function IssueConnectionsContainer({
   const roots = useMemo(
     () =>
       connectionTree(
-        { mentions: mentions.data ?? [], code: code.data ?? undefined, links },
+        {
+          mentions: mentions.data ?? [],
+          code: code.data ?? undefined,
+          related,
+          webLinks,
+        },
         { link, linkAs },
       ),
     // The actions only run commands; the data decides the tree.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mentions.data, code.data, links, issueKey],
+    [mentions.data, code.data, related, webLinks, issueKey],
   );
 
   return (
     <IssueConnectionsPresenter
       count={roots.length}
+      links={links.views.length}
+      onOpenAll={links.openAll}
+      onAdd={() => adder.setAdding('')}
+      adder={
+        adder.adding !== null && (
+          <InlineInput
+            label="Link to add"
+            placeholder="Paste a link, then press Enter"
+            value={adder.adding}
+            onChange={adder.setAdding}
+            autoFocus
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') adder.submit();
+              if (event.key === 'Escape') adder.stopAdding();
+            }}
+            onBlur={adder.stopAdding}
+          />
+        )
+      }
       tree={
         <RailTreeContainer<ConnectionRow>
           roots={roots}
           expanded={expanded}
           onExpandedChange={setExpanded}
-          getLabel={(row) =>
-            row.kind === 'issue'
-              ? `${row.view.key} ${row.view.summary}`
-              : row.kind === 'place'
-                ? row.view.text
-                : row.view.label
-          }
+          getLabel={connectionLabel}
           label="Connections"
           renderItem={(row, state) => {
             switch (row.kind) {
@@ -113,6 +145,14 @@ export function IssueConnectionsContainer({
                     nested
                   />
                 );
+              case 'link':
+                return (
+                  <LinkRowPresenter
+                    link={row.view}
+                    focused={state.focused}
+                    nested
+                  />
+                );
             }
           }}
           onOpen={(row) => {
@@ -121,21 +161,23 @@ export function IssueConnectionsContainer({
                 repo: row.commit.repo,
                 sha: row.commit.sha,
               });
+            else if (row.kind === 'link') links.open(row.view);
             else void runCommand('issue.open', { key: row.issueKey });
           }}
           onMenu={(row, at) => {
             if (row.kind === 'commit') return;
+            if (row.kind === 'link') return links.menu(row.view, at);
             const key = row.issueKey;
-            const unlinked = row.kind === 'issue' && !row.linked;
             void openMenu(
               issueMenu(key, entriesFor(key, { localKeys: false }), {
                 fields: fieldEntries(key),
-                actions: unlinked
-                  ? [
-                      { label: `Link to ${issueKey}`, run: () => link(key) },
-                      { label: 'Link as…', run: () => linkAs(key) },
-                    ]
-                  : [],
+                actions:
+                  row.kind === 'issue'
+                    ? [
+                        { label: `Link to ${issueKey}`, run: () => link(key) },
+                        { label: 'Link as…', run: () => linkAs(key) },
+                      ]
+                    : [],
               }),
               at,
             );

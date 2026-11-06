@@ -71,6 +71,7 @@ export function RailSection({
   count,
   actions = [],
   foldedByDefault = false,
+  footer,
   children,
 }: {
   testId?: TestId;
@@ -80,6 +81,8 @@ export function RailSection({
   actions?: RailAction[];
   /** Folded until someone opens it (Connections). */
   foldedByDefault?: boolean;
+  /** Under the items, shown even while folded (an add-a-link field). */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const target = testId ?? deriveTestId('rail-section', title ?? label);
@@ -150,6 +153,7 @@ export function RailSection({
         </div>
       )}
       {!folded && children}
+      {footer}
     </section>
   );
 }
@@ -276,6 +280,9 @@ export function RailItem({
           type="button"
           // Marked so the row's list folds it instead of opening the row.
           data-fold=""
+          // The list keeps focus: → and ← fold from the keyboard.
+          tabIndex={-1}
+          onMouseDown={(event) => event.preventDefault()}
           className={styles.itemFold}
           aria-label={fold.expanded ? 'Hide where' : 'Show where'}
           aria-expanded={fold.expanded}

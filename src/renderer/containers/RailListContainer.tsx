@@ -14,7 +14,8 @@ export const RAIL_ROWS = 8;
 /**
  * A rail section's items (Releases, Development, Links, Related) as a
  * virtual list of at most `RAIL_ROWS` rows: a click or Enter opens one, a
- * right-click, ⇧F10 or the Menu key its menu; a cursor, no selection.
+ * right-click, ⇧F10 or the Menu key its menu; a cursor, no selection,
+ * which the pointer moves as in a menu (one highlight, never two).
  */
 export function RailListContainer<T>({
   items,
@@ -74,6 +75,7 @@ export function RailListContainer<T>({
         getLabel={getLabel}
         label={label}
         renderItem={renderItem}
+        pointerMovesCursor
       />
     </BoundedListLayout>
   );

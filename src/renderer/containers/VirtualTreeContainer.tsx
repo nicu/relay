@@ -51,6 +51,8 @@ export interface VirtualTreeProps<T> {
   stickyRoots?: boolean;
   /** Scroll with the page around it (`VirtualListContainer`'s `outerScroll`). */
   outerScroll?: boolean;
+  /** The pointer moves the cursor, as in a menu (`useVirtualList`). */
+  pointerMovesCursor?: boolean;
   handleRef?: Ref<VirtualListHandle>;
 }
 
@@ -83,6 +85,7 @@ export function VirtualTreeContainer<T>({
   empty,
   stickyRoots,
   outerScroll,
+  pointerMovesCursor,
   handleRef,
 }: VirtualTreeProps<T>) {
   const {
@@ -145,6 +148,7 @@ export function VirtualTreeContainer<T>({
       getSticky={getSticky}
       stickyInset={stickyInset}
       outerScroll={outerScroll}
+      pointerMovesCursor={pointerMovesCursor}
       handleRef={handleRef}
     />
   );

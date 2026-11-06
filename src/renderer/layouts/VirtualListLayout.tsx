@@ -22,6 +22,7 @@ export interface VirtualRowSlot {
     expanded?: boolean;
   };
   onMouseDown: (event: MouseEvent) => void;
+  onMouseMove: () => void;
   onDoubleClick: () => void;
   onContextMenu?: (event: MouseEvent) => void;
   content: ReactNode;
@@ -51,6 +52,7 @@ interface VirtualListLayoutProps {
   onKeyDown: KeyboardEventHandler;
   onFocus: FocusEventHandler;
   onBlur: FocusEventHandler;
+  onMouseLeave: () => void;
   /** Takes focus when the float it's in opens (`Floating`, a picker's list). */
   autoFocus?: boolean;
 }
@@ -75,6 +77,7 @@ export function VirtualListLayout({
   onKeyDown,
   onFocus,
   onBlur,
+  onMouseLeave,
 }: VirtualListLayoutProps) {
   return (
     <div
@@ -93,6 +96,7 @@ export function VirtualListLayout({
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}
+      onMouseLeave={onMouseLeave}
     >
       {sticky && (
         <div className={styles.stickyTrack} aria-hidden="true">
@@ -139,6 +143,7 @@ export function VirtualListLayout({
               aria-level={row.aria.level}
               aria-expanded={row.aria.expanded}
               onMouseDown={row.onMouseDown}
+              onMouseMove={row.onMouseMove}
               onDoubleClick={row.onDoubleClick}
               onContextMenu={row.onContextMenu}
             >

@@ -220,7 +220,7 @@ test.describe('an issue', () => {
     );
   });
 
-  test('a connected issue is Related’s row, a place the rail’s item', async ({
+  test('a connected issue is Linked work’s row, a place the rail’s item', async ({
     page,
   }) => {
     await ready(page);
@@ -230,17 +230,17 @@ test.describe('an issue', () => {
     const connected = connections.locator(
       '[data-testid="related-row"][data-issue-key="NW-221"]',
     );
-    await connected.getByTestId('related-row-link').click();
-    await expect(connected.getByTestId('related-row-meta')).toHaveText(
-      'Relates to',
-    );
-    const related = page
-      .getByTestId('issue-related')
-      .locator('[data-testid="related-row"][data-issue-key="NW-221"]');
-    expect(await look(connected)).toEqual(await look(related));
     // A place is one of the rail's items, as a branch or a commit is.
     await connected.getByTestId('related-row-fold').click();
     const place = await look(connections.getByTestId('mention-row'));
+    const before = await look(connected);
+    // Linked, it's Linked work's row: the same one.
+    await connected.getByTestId('related-row-link').click();
+    const related = page
+      .getByTestId('issue-related')
+      .locator('[data-testid="related-row"][data-issue-key="NW-221"]');
+    await expect(related).toBeVisible();
+    expect(await look(related)).toEqual(before);
     const dev = await look(page.getByTestId('dev-row').first());
     expect(place.component).toBe(dev.component);
     expect(place.height).toBe(dev.height);

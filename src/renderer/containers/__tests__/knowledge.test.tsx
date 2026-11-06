@@ -82,7 +82,11 @@ describe('an issue’s Code section', () => {
   it('Connections shows why issues relate as Settings say: icons and text, icons, or text', async () => {
     const { bridge } = renderApp(
       <Window>
-        <IssueConnectionsContainer issueKey="PAY-4" links={[]} />
+        <IssueConnectionsContainer
+          issueKey="PAY-4"
+          related={[]}
+          webLinks={[]}
+        />
       </Window>,
     );
     const reason = await screen.findByTestId('related-row-reason');

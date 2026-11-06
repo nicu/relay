@@ -13,7 +13,7 @@ import { VirtualListContainer } from './VirtualListContainer';
 /** The Errors page's list, or what stands in for it while it can't show. */
 export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
   const { errors, all, openId } = page;
-  const rowHeight = useTokenPx('--row-h');
+  const rowHeight = useTokenPx('--list-row-h');
   const now = useNow();
   const phase = useLoaderVisible(errors.status === 'loading');
   if (phase !== 'content') {

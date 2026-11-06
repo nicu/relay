@@ -95,7 +95,8 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
   await expect(errorsNav).toContainText('3');
   await showErrors(page);
   await expect(errorsNav).not.toContainText('3');
-  await expect(page.getByTestId('error-row')).toHaveCount(3);
+  // Three new, under the demo's three from earlier days.
+  await expect(page.getByTestId('error-row')).toHaveCount(6);
   await expect(
     errorRow(page, 'Please select valid parent issue.'),
   ).toHaveAttribute('data-issue-key', /^NEW-/);
@@ -124,7 +125,7 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
   try {
     const next = await mainWindow(again);
     next.setDefaultTimeout(10_000);
-    await ready(next);
+    // It opens where it was left: on Errors.
     await showErrors(next);
     const create = errorRow(next, 'Please select valid parent issue.');
     await expect(create).toHaveAttribute('data-resolved', 'false');
@@ -150,7 +151,6 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     expect(created.body).toMatchObject({
       fields: { summary: 'Empty price list copy' },
     });
-    await expect(create).toHaveCount(0);
     const resolved = errorRow(next, 'Please select valid parent issue.');
     await expect(resolved).toHaveAttribute('data-resolved', 'true');
     // It follows the issue to Jira's key.

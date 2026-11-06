@@ -65,22 +65,15 @@
   --sp-2: 2px;
   --sp-3: 3px;
   --sp-4: 4px;
-  --sp-5: 5px;
-  --sp-6: 6px;
-  --sp-7: 7px;
   --sp-8: 8px;
-  --sp-9: 9px;
-  --sp-10: 10px;
   --sp-12: 12px;
-  --sp-14: 14px;
   --sp-16: 16px;
-  --sp-18: 18px;
   --sp-20: 20px;
   --sp-24: 24px;
   --sp-32: 32px;
 
-  /* Sizes: controls 26 · rows 32–38 */
-  --control-h: 26px;
+  /* Sizes: controls 24 · rows 32–36 */
+  --control-h: 24px;
   --control-h-md: 28px;
   /*
    * Density (preference density, data-density on <html>): 0 compact (the
@@ -92,7 +85,7 @@
      you pick from (menus, pickers, the @ list, ⌘K, ⌘P). */
   --row-h: round(calc(32px * var(--font-scale) + 4px * var(--density)), 1px);
   /* Vertical padding of rows that size to their content (rule rows). */
-  --row-pad-y: calc(6px + 4px * var(--density));
+  --row-pad-y: calc(4px + 4px * var(--density));
   /* Inbox and notification entries (ListRow variant entry). */
   --entry-pad-y: calc(8px + 4px * var(--density));
   /* Activity events in the inbox detail. */
@@ -100,33 +93,33 @@
   /* First guess at an event or comment row before it is measured (virtual threads). */
   --event-intrinsic-h: 72px;
   /* Board cards. */
-  --tile-pad-y: calc(9px + 3px * var(--density));
-  --tool-w: 30px;
+  --tile-pad-y: calc(8px + 3px * var(--density));
+  --tool-w: 28px;
   --tool-h: 28px;
   --field-h: 28px;
-  --badge-h: 18px;
+  --badge-h: 16px;
   /* A count pill's sides, in its mono digits: one digit makes it round,
      more grow it, and the last digit always ends this far in. */
   --badge-pad: calc((var(--badge-h) - 1ch) / 2);
-  --badge-h-compact: 14px;
+  --badge-h-compact: 12px;
   --badge-pad-compact: 3px;
-  --dot: 6px;
-  --skeleton-h: 10px;
-  --app-mark: 18px;
+  --dot: 4px;
+  --skeleton-h: 8px;
+  --app-mark: 16px;
   --app-icon: 64px;
   --avatar: 44px;
-  --pill-h: 26px;
+  --pill-h: 24px;
   --spinner: 32px;
   --spinner-ring: 3px;
   /* Quiet: inside a field or a row (a menu's search on its way). */
   --spinner-sm: 12px;
   --spinner-sm-ring: 1.5px;
-  --icon-xs: 10px;
+  --icon-xs: 8px;
   --icon-sm: 12px;
-  --icon-search: 13px;
-  --icon-md: 15px;
+  --icon-search: 12px;
+  --icon-md: 16px;
   --icon-lg: 16px;
-  --icon-header: 14px;
+  --icon-header: 12px;
   /* Icons beside row text (a row's lead, an issue's type): follow the font
      size, 14px at the default 13. */
   --icon-row: round(calc(14px * var(--font-scale)), 0.5px);
@@ -147,11 +140,11 @@
   --rail-w: 56px;
   /* A sidebar section's heading row: the gap above it, then its title. */
   --side-heading-h: 40px;
-  --side-heading-h-rail: 17px;
+  --side-heading-h-rail: 16px;
   --side-heading-box-h: 24px;
   /* A group title in a nav column (NavHeading): the epics list, Settings. */
-  --nav-heading-h: 18px;
-  --nav-heading-h-md: 22px;
+  --nav-heading-h: 16px;
+  --nav-heading-h-md: 20px;
   /* Where a dragged tab would land between two rows. */
   --drop-line: 2px;
   --inspector-w: 300px;
@@ -213,31 +206,31 @@
      (the epic page's tabs). Its pinned group header sticks under it, and the
      list's window starts below it. */
   --virtual-sticky-top: 0px;
-  --column-header-h: 38px;
+  --column-header-h: 36px;
   --column-min-w: 200px;
-  --key-w: 70px;
+  --key-w: 68px;
   /* Advance of one Geist Mono character at --text-small, to size key columns. */
   --key-char-w: round(calc(7px * var(--font-scale)), 0.5px);
-  --age-w: 34px;
+  --age-w: 32px;
   --label-h: 20px;
-  --segment-w: 26px;
-  --status-icon: 14px;
+  --segment-w: 24px;
+  --status-icon: 12px;
   --epic-swatch: 8px;
   --radius-tile: 7px;
   --radius-popover: var(--radius-menu);
   --ghost-h: 24px;
-  --chip-h: 22px;
-  --switch-w: 26px;
+  --chip-h: 20px;
+  --switch-w: 24px;
   --switch-h: 16px;
   --switch-knob: 12px;
-  --segment-label-h: 26px;
+  --segment-label-h: 24px;
   --popover-w: 300px;
   /* Menus (in-app, in the top layer), sized like native ones: as wide as
      their rows within bounds, short rows, a thin inset, small radii; the
      search field over a long one. */
   --menu-min-w: 160px;
   --menu-max-w: 320px;
-  --menu-pad: var(--sp-6);
+  --menu-pad: var(--sp-4);
   /* A menu row's lead slot: as wide as the widest lead (a face), so a type
      icon, a status, an icon or a dot sit centred in it and labels line up. */
   --menu-lead-w: var(--avatar-sm);
@@ -258,12 +251,12 @@
   /* A popover as wide as its content (the @ list), within these. */
   --popover-fit-min-w: 160px;
   --popover-fit-max-w: 280px;
-  --mention-row-h: 30px;
+  --mention-row-h: 28px;
   /* Changes not in Jira: the title bar's status and its list. */
   --status-button-h: 24px;
   --count-pill-h: 16px;
   --outbox-w: 360px;
-  --change-row-h: 34px;
+  --change-row-h: 32px;
 
   /* Week calendar */
   --hour-h: 84px;
@@ -272,14 +265,14 @@
   --day-min-w: 132px;
   --block-inset: 4px;
   --block-gap: 2px;
-  --block-min-h: 18px;
+  --block-min-h: 16px;
   /* Shorter blocks show one line: key, title and duration side by side. */
   --block-compact-h: 40px;
   --radius-block: 6px;
   --now-h: 2px;
   --now-dot: 8px;
-  --bar-h: 6px;
-  --summary-target-gap: 6px;
+  --bar-h: 4px;
+  --summary-target-gap: 4px;
 
   /* Inbox */
   --inbox-row-h: round(
@@ -287,12 +280,12 @@
     1px
   );
   /* The row's lead slot (unread dot / checkbox) and its type icon. */
-  --inbox-lead: 14px;
+  --inbox-lead: 12px;
   /* Age and +N in a row's right column. */
   --inbox-meta-lh: 18px;
   /* The bulk bar floats this far above the list's bottom edge. */
   --mini-button-w: 20px;
-  --mini-button-h: 18px;
+  --mini-button-h: 16px;
   --inspector-w-wide: 380px;
   --avatar-sm: 20px;
   --text-avatar-sm: round(calc(9.5px * var(--font-scale)), 0.5px);
@@ -301,9 +294,9 @@
   --face-overlap: 3px;
   --face-ring-chip: 1.5px;
   /* The epic's filter bar over its issues, and its filter chip. */
-  --filter-bar-h: 38px;
+  --filter-bar-h: 36px;
   --filter-chip-h: 24px;
-  --keys-h: 30px;
+  --keys-h: 28px;
   /* How far a key strip's hidden side fades out while it scrolls. */
   --strip-fade: 24px;
   /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
@@ -314,36 +307,36 @@
   --toast-in: 140ms;
   --menu-w: 264px;
   --empty-log-w: 400px;
-  --quote-pad: 7px 9px;
+  --quote-pad: 8px 8px;
   /* Rendered Markdown (descriptions, comments). */
-  --prose-gap: 6px;
-  --prose-indent: 18px;
-  --prose-code-pad: 8px 10px;
+  --prose-gap: 4px;
+  --prose-indent: 16px;
+  --prose-code-pad: 8px 8px;
   --prose-cell-pad: 4px 8px;
   --prose-quote-rule: 2px;
   /* Detail header actions: 28×26 icon buttons, hairline separators. */
   --header-button-w: 28px;
-  --header-button-h: 26px;
+  --header-button-h: 24px;
   --separator-h: 16px;
 
   /* Issue panel (reference/issue-detail): label chips, sticky tabs, and the
      composer docked under the scroll. */
-  --prop-chip-h: 22px;
+  --prop-chip-h: 20px;
   --prop-chip-pad: 0 8px;
-  --prop-dot: 7px;
-  --avatar-xs: 14px;
+  --prop-dot: 8px;
+  --avatar-xs: 12px;
   --text-avatar-xs: round(calc(7px * var(--font-scale)), 0.5px);
   --panel-tabs-h: 40px;
-  --panel-tab-h: 26px;
-  --panel-tab-pad: 0 10px;
+  --panel-tab-h: 24px;
+  --panel-tab-pad: 0 8px;
   /* The issue page's underlined switch (reference/separator). */
   --panel-tabs-line-h: 42px;
   --panel-tabs-line-gap: 20px;
   --panel-tab-underline: 2px;
-  --panel-pad-top: var(--sp-14);
+  --panel-pad-top: var(--sp-12);
   --panel-pad-x: var(--sp-16);
-  --composer-pad: 8px 8px 8px 10px;
-  --composer-dock-pad: 10px 12px 12px;
+  --composer-pad: 8px 8px 8px 8px;
+  --composer-dock-pad: 8px 12px 12px;
   --composer-input-h: 36px;
   --composer-button-h: 24px;
   /* Issue type identity (same in both themes, like epic colours). */
@@ -381,27 +374,27 @@
   --viewer-nav: 40px;
   --viewer-pad: 24px;
   /* An "open" dialog (Clear data): no header bar, a larger title. */
-  --dialog-open-head-pad: 16px 12px 6px 20px;
+  --dialog-open-head-pad: 16px 12px 4px 20px;
   --dialog-open-body-pad: 0 20px 16px;
-  --dialog-open-foot-pad: 0 14px 0 20px;
+  --dialog-open-foot-pad: 0 12px 0 20px;
   --dialog-open-foot-h: 56px;
   /* Clear data (reference/clear-data): grouped checklists with sizes. */
-  --check-group-head-h: 38px;
-  --check-row-min-h: 46px;
-  --check-row-pad: 7px 14px;
-  --check-pad-x: 14px;
-  --check-tag-h: 18px;
-  --preset-h: 22px;
+  --check-group-head-h: 36px;
+  --check-row-min-h: 44px;
+  --check-row-pad: 8px 12px;
+  --check-pad-x: 12px;
+  --check-tag-h: 16px;
+  --preset-h: 20px;
   --on-bad: #ffffff;
   /* The empty right panel (reference/empty-state). */
-  --empty-art-w: 82px;
+  --empty-art-w: 80px;
   --empty-panel-w: 300px;
 
   /* Month calendar */
   --month-weekday-h: 28px;
   --month-cell-header-h: 28px;
   --month-row-min-h: 104px;
-  --month-chip-h: 22px;
+  --month-chip-h: 20px;
   --month-chip-gap: 2px;
   /* A month chip sized by its time is never shorter (a few minutes). */
   --month-chip-min-h: 4px;
@@ -413,16 +406,16 @@
   --heat-peak-ring: 1.5px;
   /* A dot grows with the room its heatmap has, between these. */
   --heat-dot-min: 8px;
-  --heat-dot-max: 14px;
+  --heat-dot-max: 12px;
   --heat-gap: 4px;
   /* A source's weeks grid, side by side with the others until narrower. */
   --heat-source-min-w: 200px;
   --radius-heat-square: 4px;
-  --heat-lane-name-w: 150px;
+  --heat-lane-name-w: 148px;
   --heat-lane-count-w: 64px;
   --heat-row-label-w: 44px;
   /* A draft's one merged row (reference/why-draft): small, fixed dots. */
-  --heat-strip-dot: 6px;
+  --heat-strip-dot: 4px;
   --heat-strip-gap: 3px;
   /* A draft's summary over its signals: the source names' column. */
   --draft-lane-name-w: 76px;
@@ -430,8 +423,8 @@
   --menu-wide-w: 380px;
   /* A draft's strength (reference/why-draft): three rising bars. */
   --strength-bar-w: 3px;
-  --strength-bar-1: 6px;
-  --strength-bar-2: 9px;
+  --strength-bar-1: 4px;
+  --strength-bar-2: 8px;
   --strength-bar-3: 12px;
   --strength-bar-gap: 2px;
   --radius-strength-bar: 1px;
@@ -454,17 +447,25 @@
   --palette-input-h: 52px;
   --palette-item-h: var(--row-h);
   --palette-list-max-h: 404px;
-  --palette-footer-h: 34px;
+  --palette-footer-h: 32px;
   --palette-chip-max-w: 340px;
   /* An issue row's epic gives way to its title past this. */
   --palette-aside-max-w: 200px;
   --palette-blur: blur(28px) saturate(170%);
   --radius-palette: 12px;
   --text-palette-input: round(calc(16px * var(--font-scale)), 0.5px);
-  --key-cap: 18px;
+  --key-cap: 16px;
 
   /* Issue tabs in the sidebar: a row's close button. */
-  --side-close: 18px;
+  --side-close: 16px;
+  /* The sidebar's glyphs, a step above the lists' (they follow the font size):
+     a page's or project's icon, an issue's status and type, an epic's swatch. */
+  --side-icon: round(calc(18px * var(--font-scale)), 0.5px);
+  --side-glyph: round(calc(16px * var(--font-scale)), 0.5px);
+  --side-swatch: round(calc(10px * var(--font-scale)), 0.5px);
+  /* A row's chevron slot, as wide as the chevron: one step of the tree's indent
+     with the row's gap. */
+  --side-fold: 12px;
   /* A tab group's editor: name field and colour swatches. */
   --group-editor-w: 248px;
   --group-color: 16px;
@@ -478,13 +479,13 @@
   --issue-side-label-w: 88px;
   /* A breadcrumb name at its narrowest: a letter and "…". */
   --crumb-name-min: 2.4em;
-  --issue-side-row-h: 27px;
-  --link-icon: 18px;
-  --rail-item-h: 30px;
+  --issue-side-row-h: 28px;
+  --link-icon: 16px;
+  --rail-item-h: 28px;
 
   /* The epic page (reference/epic): its type icon on a tinted tile, the
      description's first lines, and how wide the progress bar grows. */
-  --epic-tile: 30px;
+  --epic-tile: 28px;
   --epic-tile-tint: 18%;
   --epic-title-lines: 2;
   --epic-summary-lines: 3;
@@ -503,15 +504,15 @@
      (their period); hover's dots on the lines and a tip's colour keys. */
   --chart-area: 0.12;
   --chart-band: 0.1;
-  --chart-hatch: 6px;
+  --chart-hatch: 4px;
   --chart-hatch-faded: 0.35;
-  --chart-hover-dot: 7px;
+  --chart-hover-dot: 8px;
   --chart-key: 8px;
   /* A legend's line sample: as long as a dash and a gap and a dash. */
   --chart-legend-key-w: 16px;
   --chart-legend-key-h: 4px;
   /* A colour's swatch (Settings › Appearance › Colour). */
-  --seed-swatch: 22px;
+  --seed-swatch: 20px;
   /* A histogram (Settings › Model's answer times): its bars' height, the
      room over them for marker labels, the gap between bars and their
      strength (the dotted bin at full). */
@@ -529,7 +530,7 @@
   --timeline-track-basis: 240px;
   --timeline-label-gap: 52px;
   --timeline-bar-h: 16px;
-  --timeline-bar-pad: 6px;
+  --timeline-bar-pad: 4px;
   --timeline-today-w: 2px;
   /* The Roadmap's epic capsules: the rest beyond done faded, the stripes of
      a hatched fill, the pace's dotted line and end dot, the target's tick. */
@@ -537,7 +538,7 @@
   --timeline-hatch-stripe: 2px;
   --timeline-pace-w: 2px;
   --timeline-pace-dot: 8px;
-  --timeline-tick-h: 22px;
+  --timeline-tick-h: 20px;
   /* An epic's progress beside its title on the Roadmap. */
   --timeline-progress-w: 44px;
   /* Link tiles: the services' own colours, the same in both themes. */
@@ -557,18 +558,18 @@
   /* A sentence keeps this much room; the tags wrap under it first. */
   --rule-sentence-min-w: 200px;
   --rule-tok-h: 20px;
-  --rule-tag-h: 18px;
-  --rule-frag-h: 30px;
+  --rule-tag-h: 16px;
+  --rule-frag-h: 28px;
   --rule-frag-remove-w: 28px;
-  --rule-action-icon: 18px;
-  --rule-check: 14px;
+  --rule-action-icon: 16px;
+  --rule-check: 12px;
   --rule-check-ring: 1.5px;
   --rule-off-opacity: 0.45;
   --rule-drop-line: 2px;
   --rule-editor-w: 340px;
-  --rule-name-h: 26px;
+  --rule-name-h: 24px;
   /* An issue page's title, edited in place. */
-  --page-title-h: 34px;
+  --page-title-h: 32px;
   /* The description's editor, before it grows with its text. */
   --editor-min-h: 140px;
   /* The composer's editor before it scrolls. */
@@ -577,8 +578,8 @@
   --composer-input-resize-max-h: 560px;
   /* An image in rich text being edited. */
   --rich-image-max-h: 320px;
-  --rule-input-h: 26px;
-  --rule-day-w: 30px;
+  --rule-input-h: 24px;
+  --rule-day-w: 28px;
   --rule-picker-max-h: 280px;
   /* A heading row in a picker list, the space above its options included. */
   --picker-heading-h: 28px;
@@ -617,7 +618,7 @@
   --tile-lift-on: 0 0 0 transparent;
   /* Scrollbars outside macOS (base.css): the strip they keep, and the
      thumb's inset inside it, so the thumb reads as a slim pill. */
-  --scrollbar-size: 10px;
+  --scrollbar-size: 8px;
   --scrollbar-inset: 2px;
   /* The bar on a row's leading edge that marks it selected or focused. */
   --sel-bar: 2px;
@@ -650,19 +651,19 @@
    * panel sizes; three pulsing dots inline. Shown after a delay so fast
    * loads never flash, then held a minimum (useLoaderVisible reads both).
    */
-  --loader-dot-page: 9px;
-  --loader-gap-page: 9px;
-  --loader-bar-page: 7px;
+  --loader-dot-page: 8px;
+  --loader-gap-page: 8px;
+  --loader-bar-page: 8px;
   --loader-bar-1-page: 84px;
   --loader-bar-2-page: 60px;
   --loader-bar-3-page: 72px;
   --loader-dot-panel: 8px;
-  --loader-gap-panel: 6px;
-  --loader-bar-panel: 6px;
+  --loader-gap-panel: 4px;
+  --loader-bar-panel: 4px;
   --loader-bar-1-panel: 64px;
-  --loader-bar-2-panel: 46px;
+  --loader-bar-2-panel: 44px;
   --loader-bar-3-panel: 56px;
-  --loader-dot-inline: 5px;
+  --loader-dot-inline: 4px;
   --loader-gap-inline: 4px;
   --loader-loop: 1.8s;
   --loader-step-2: 180ms;
@@ -681,8 +682,8 @@
   /* Side panel chat (sidebar). */
   /* Under each turn; with the thread row's own padding, 18px between turns. */
   --chat-turn-gap: 12px;
-  --chat-pad: 14px;
-  --chat-bubble-pad: 7px 11px;
+  --chat-pad: 12px;
+  --chat-bubble-pad: 8px 12px;
   --chat-bubble-radius: 12px;
   --chat-bubble-tail: 4px;
   --chat-bubble-max-w: 85%;
@@ -690,12 +691,12 @@
   /* A user message's `time · Edit · Copy` buttons. */
   --chat-meta-button-h: 24px;
   /* An answer card: its padding, its footer's, and the footer's icon tools. */
-  --chat-card-pad: 10px 12px;
-  --chat-card-foot-pad: 5px 6px 5px 10px;
+  --chat-card-pad: 8px 12px;
+  --chat-card-foot-pad: 4px 4px 4px 8px;
   --chat-tool-w: 28px;
   /* The side panel's toolbar row (--panel-toolbar-h tall), the recipes
      strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
-  --panel-toolbar-pad: 0 8px 0 6px;
+  --panel-toolbar-pad: 0 8px 0 4px;
   /* The window's chat (reference/assistant-sticky): its head (title and
      tools), the floating window and its inset from the main area's
      corner, the pill, and the smallest the docked chat or the details
@@ -707,7 +708,7 @@
   --chat-float-inset: 20px;
   /* The pill sits in the title bar. */
   --chat-pill-h: 28px;
-  --chat-pill-pad: 0 10px;
+  --chat-pill-pad: 0 8px;
   --chat-pill-max-w: 200px;
   --chat-dock-min-h: 200px;
   /* Assistant page: history and context columns, the chat's measure (page). */
@@ -718,7 +719,7 @@
   /* The new chat's ✦ tile over its ask box. */
   --starter-mark: 40px;
   /* Field suggestions (fields). */
-  --suggestion-pad: 8px 12px 10px;
+  --suggestion-pad: 8px 12px 8px;
   --suggestion-bar: 2px;
   /* The block reaches a little past the body's text, as a quote does. */
   --suggestion-bleed: -2px -4px 0;
@@ -775,13 +776,13 @@
   --settings-page-pad: 12px 36px 48px;
   --settings-page-gap: 28px;
   --settings-row-min-h: 52px;
-  --settings-row-pad: 10px 16px;
+  --settings-row-pad: 8px 16px;
   --settings-control-h: 28px;
   --settings-input-w: 240px;
   --settings-number-w: 88px;
   --settings-name-h: 24px;
   --settings-theme-h: 84px;
-  --settings-radio: 14px;
+  --settings-radio: 12px;
   --settings-radio-ring: 1.5px;
   --settings-radio-on: 4px;
   --settings-off-opacity: 0.5;
@@ -845,8 +846,8 @@
 /* Settings → Keyboard shortcuts: a row's keys as 22px caps, clickable to
    record a new binding. Colours follow the theme's own tokens. */
 :root {
-  --shortcut-cap: 22px;
-  --shortcut-cap-pad: 0 6px;
+  --shortcut-cap: 20px;
+  --shortcut-cap-pad: 0 4px;
   --shortcut-ring: 2px;
   --shortcut-cap-bg: var(--inset);
   --shortcut-cap-edge: inset 0 -1px 0 var(--wline);

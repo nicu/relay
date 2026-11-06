@@ -132,24 +132,38 @@ export interface RowMeasures {
 }
 
 /**
- * The root to pin at the top while its children scroll, and how far the next
- * root has pushed it up as it arrives.
+ * The rows to pin at the top while their children scroll, outermost first:
+ * the row at the top's ancestors down to `maxLevel`, as VS Code's sticky
+ * scroll stacks them, each `top` from the stack's top. The row after one's
+ * children pushes it up as it arrives, and nothing deeper is pinned then.
  */
-export function pinnedRoot(
+export function pinnedRows(
   levels: readonly { level: number }[],
   { scrollTop, indexAt, offsetOf, sizeOf }: RowMeasures,
-) {
-  if (levels.length === 0) return null;
-  const top = indexAt(scrollTop);
-  if (top < 0) return null;
-  let root = top;
-  while (root > 0 && levels[root].level > 1) root--;
-  if (scrollTop <= offsetOf(root)) return null;
-  let next = root + 1;
-  while (next < levels.length && levels[next].level > 1) next++;
-  const offset =
-    next < levels.length
-      ? Math.min(0, offsetOf(next) - scrollTop - sizeOf(root))
-      : 0;
-  return { index: root, offset };
+  maxLevel = Infinity,
+): { index: number; top: number }[] {
+  const pinned: { index: number; top: number }[] = [];
+  let height = 0;
+  for (let level = 1; level <= maxLevel; level++) {
+    const below = scrollTop + height;
+    let row = indexAt(below);
+    if (row < 0 || row >= levels.length) break;
+    // Its ancestor at this level (or itself), if it has one.
+    while (row > 0 && levels[row].level > level) row--;
+    if (levels[row].level !== level) break;
+    if (below <= offsetOf(row)) break;
+    const hasChildren =
+      row + 1 < levels.length && levels[row + 1].level > level;
+    if (!hasChildren) break;
+    let next = row + 1;
+    while (next < levels.length && levels[next].level > level) next++;
+    const push =
+      next < levels.length
+        ? Math.min(0, offsetOf(next) - below - sizeOf(row))
+        : 0;
+    pinned.push({ index: row, top: height + push });
+    if (push < 0) break;
+    height += sizeOf(row);
+  }
+  return pinned;
 }

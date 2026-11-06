@@ -3,6 +3,7 @@ import { setCommentEditing } from './useCommentEditing';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { type FieldMenu, useIssueFieldMenus } from './useIssueFieldMenus';
+import { useMentionLinks } from './useMentionLinks';
 import { useRelationMenus } from './useRelationMenus';
 
 /**
@@ -91,6 +92,12 @@ export function useIssueWriteCommands() {
   });
   useCommandHandler('issue.addBlocker', ({ key }) => {
     void relations.blocker(key).then(show);
+  });
+
+  // Backlinks: ⌘K's issues that mention one with no link to it.
+  const mentionLinks = useMentionLinks();
+  useCommandHandler('issue.linkMentions', ({ key }) => {
+    void mentionLinks.unlinked(key).then(show);
   });
 
   useCommandHandler('comment.edit', ({ id }) => setCommentEditing(id));

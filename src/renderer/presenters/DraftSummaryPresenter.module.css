@@ -1,8 +1,8 @@
 .head {
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
-  padding: var(--sp-8) var(--sp-10) 0;
+  gap: var(--sp-4);
+  padding: var(--sp-8) var(--sp-8) 0;
 }
 
 .grow {
@@ -13,8 +13,8 @@
 .lanes {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-6);
-  padding: var(--sp-8) var(--sp-10) var(--sp-10);
+  gap: var(--sp-4);
+  padding: var(--sp-8) var(--sp-8) var(--sp-8);
 }
 
 .grid {
@@ -22,7 +22,7 @@
   grid-template-columns: var(--draft-lane-name-w) auto;
   justify-content: start;
   align-items: center;
-  gap: var(--sp-6) var(--sp-8);
+  gap: var(--sp-4) var(--sp-8);
 }
 
 /* Each row's two cells sit in the grid's columns. */
@@ -33,6 +33,6 @@
 .name {
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   min-width: 0;
 }

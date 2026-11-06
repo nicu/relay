@@ -1,7 +1,6 @@
-import { on } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { app, autoUpdater, net, type IncomingMessage } from 'electron';
+import { app, autoUpdater, net } from 'electron';
 import {
   NEW_ISSUE_URL,
   RELEASE_PUBLIC_KEYS,
@@ -12,12 +11,8 @@ import {
   type UpdateStatus,
 } from '../../shared/updates';
 import type { AppContext } from '../core/context';
-import {
-  downloadAsset,
-  fetchSmall,
-  type Fetched,
-  type Fetcher,
-} from '../updates/download';
+import { downloadAsset, fetchSmall, type Fetcher } from '../updates/download';
+import { netGet, RedirectRefused } from '../outbound/system';
 import {
   isPlainName,
   manifestName,
@@ -44,36 +39,19 @@ interface ReleaseAsset {
   browser_download_url: string;
 }
 
-/** A response's body as chunks (Electron's message is a stream at run time). */
-async function* bodyOf(response: IncomingMessage): AsyncIterable<Uint8Array> {
-  for await (const [chunk] of on(response, 'data', { close: ['end'] }))
-    yield chunk;
-}
-
 /**
- * GET through Chromium's network stack (proxies as the system has them),
- * each redirect asked first: an asset may only move between GitHub's hosts.
+ * A GET through `netGet` (outbound/system.ts), each redirect asked first:
+ * an asset may only move between GitHub's hosts.
  */
 const fetcher: Fetcher = (url, allowRedirect) =>
-  new Promise<Fetched>((resolve, reject) => {
-    const request = net.request({
-      url,
-      redirect: 'manual',
-      credentials: 'omit',
-    });
-    request.on('redirect', (_status, _method, to) => {
-      if (allowRedirect(to)) {
-        request.followRedirect();
-        return;
-      }
-      request.abort();
-      reject(new UpdateRefused('The update was redirected away from GitHub.'));
-    });
-    request.on('response', (response) =>
-      resolve({ status: response.statusCode, body: bodyOf(response) }),
-    );
-    request.on('error', reject);
-    request.end();
+  netGet(url, {
+    from: 0,
+    allowRedirect,
+    signal: new AbortController().signal,
+  }).catch((error: unknown) => {
+    throw error instanceof RedirectRefused
+      ? new UpdateRefused('The update was redirected away from GitHub.')
+      : error;
   });
 
 /** The release asset this platform downloads: the macOS zip for its CPU. */

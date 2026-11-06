@@ -31,7 +31,7 @@
 .action {
   display: flex;
   flex: none;
-  padding-top: var(--sp-6);
+  padding-top: var(--sp-4);
   opacity: 0;
 }
 

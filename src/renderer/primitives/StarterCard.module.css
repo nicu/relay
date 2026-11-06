@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: var(--sp-4);
   min-width: 0;
-  padding: var(--sp-12) var(--sp-14);
+  padding: var(--sp-12) var(--sp-12);
   border: 0;
   border-radius: var(--radius-card);
   background: var(--side);
@@ -25,7 +25,7 @@
 .title {
   display: flex;
   align-items: center;
-  gap: var(--sp-7);
+  gap: var(--sp-8);
   font-weight: var(--weight-strong);
 }
 

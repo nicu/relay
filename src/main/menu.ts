@@ -378,6 +378,7 @@ export function installAppMenu(
           ...(isMac ? [] : [updateItem, { type: 'separator' } as const]),
           item('updates.openReleaseNotes', undefined),
           item('app.reportIssue', undefined),
+          item('nav.errors', undefined, { label: 'Show Errors' }),
         ],
       },
     ];

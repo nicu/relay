@@ -97,6 +97,25 @@ export function registerMcp(
 
   const prefs = () => stores.get('app.preferences');
 
+  // A call that fails goes in the error log, so the user (and `get_errors`)
+  // can read later what an outside app tried and why it didn't work.
+  const loggedTools = toolset.tools().map((tool) => ({
+    ...tool,
+    async run(...call: Parameters<typeof tool.run>) {
+      const result = await tool.run(...call);
+      if (!result.ok) {
+        context.errors.record({
+          source: 'mcp',
+          command: tool.name,
+          message: result.error,
+          details: { extra: { client: call[1].client.label } },
+        });
+      }
+      return result;
+    },
+  }));
+  const logged: McpToolset = { tools: () => loggedTools };
+
   const tools: McpToolInfo[] = toolset.tools().map((tool) => ({
     name: tool.name,
     mode: tool.mode,
@@ -155,7 +174,7 @@ export function registerMcp(
         port,
         mode,
         proofKey: key,
-        toolset,
+        toolset: logged,
         disabledTools: () => new Set(prefs().mcpDisabledTools),
         version: app.getVersion(),
         authenticate: (token) => clients.authenticate(token),

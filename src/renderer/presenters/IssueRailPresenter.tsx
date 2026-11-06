@@ -23,8 +23,11 @@ import {
   testPart,
   type LinkBrand,
   type PropDot,
+  type IconName,
   type RailAction,
+  type RailItemAction,
   type RailReason,
+  type RailRun,
   type ReasonStyle,
   type SyncMarkView,
 } from '../primitives';
@@ -272,9 +275,8 @@ export function IssueDevelopmentPresenter({
 
 /**
  * Code: from the linked repositories' git history, the commits naming the
- * issue and the issues related by code, as a (virtual) list of
- * `RelatedGroupPresenter`s, `DevRowPresenter`s and `RelatedRowPresenter`s;
- * then where the commits were looked for. Drawn only with commits.
+ * issue, as a (virtual) list of `DevRowPresenter`s; then where the commits
+ * were looked for. Drawn only with commits.
  */
 export function IssueCodePresenter({
   count,
@@ -316,9 +318,12 @@ export function IssueCodePresenter({
 export function DevRowPresenter({
   row,
   focused,
+  nested,
 }: {
   row: DevRowView;
   focused?: boolean;
+  /** Under its issue in a tree (Connections' commits). */
+  nested?: boolean;
 }) {
   return (
     <RailItem
@@ -343,6 +348,7 @@ export function DevRowPresenter({
       }
       interactive={!!row.onOpen}
       focused={focused}
+      nested={nested}
     />
   );
 }
@@ -356,67 +362,21 @@ export interface LinkView {
   letter: string;
 }
 
-/**
- * Links: docs, designs and threads about the issue, as a (virtual) list of
- * `LinkRowPresenter`s; "Open all" and add.
- */
-export function IssueLinksPresenter({
-  count,
-  list,
-  adder,
-  onOpenAll,
-  onAdd,
-}: {
-  count: number;
-  list: ReactNode;
-  /** The add-a-link field, while open. */
-  adder?: ReactNode;
-  onOpenAll: () => void;
-  onAdd: () => void;
-}) {
-  const actions: RailAction[] = [
-    ...(count > 0
-      ? [
-          {
-            label: 'Open all',
-            title: 'Open all in your browser',
-            onClick: onOpenAll,
-          },
-        ]
-      : []),
-    { label: 'Add link', icon: 'plus', onClick: onAdd },
-  ];
-  return (
-    <RailSection
-      testId="issue-links"
-      title="Links"
-      count={count}
-      actions={actions}
-    >
-      {list}
-      {adder && <div className={styles.adder}>{adder}</div>}
-      {count === 0 && !adder && (
-        <RailHint testId="issue-links-hint">
-          <Text variant="meta">
-            Keep the docs, designs and threads for this issue here.
-          </Text>
-        </RailHint>
-      )}
-    </RailSection>
-  );
-}
-
 /** One link: its brand's tile, title and host; the URL as its tooltip. */
 export function LinkRowPresenter({
   link,
   focused,
+  nested,
 }: {
   link: LinkView;
   focused?: boolean;
+  /** In a tree beside rows that fold: the chevron's slot, so it lines up. */
+  nested?: boolean;
 }) {
   return (
     <RailItem
       testId={{ id: 'link-row', 'data-link-id': link.id }}
+      nested={nested}
       lead={<LinkTile brand={link.brand} letter={link.letter} />}
       label={link.title}
       meta={link.host}
@@ -435,10 +395,12 @@ export interface RelatedView {
   type?: IssueTypeView;
   /** How it relates, after the summary; none where its group says so. */
   relation?: string;
-  /** Why it's related, each with its icon (Related by code), before `relation`. */
+  /** Why it's related, each with its icon (Connections), before `relation`. */
   reasons?: RailReason[];
   /** A link not in Jira yet, or refused (and why). */
   sync?: SyncMarkView;
+  /** Its own button at the end (a mention's Link). */
+  action?: RailItemAction;
 }
 
 /**
@@ -465,7 +427,7 @@ export function IssueRelatedPresenter({
       <section data-testid="issue-related" className={styles.related}>
         <span className={styles.relatedHeading}>
           <Text testId="issue-related-title" variant="heading">
-            Related
+            Linked work
           </Text>
           <Text testId="issue-related-count" variant="count">
             {count}
@@ -490,7 +452,7 @@ export function IssueRelatedPresenter({
   return (
     <RailSection
       testId="issue-related"
-      title="Related"
+      title="Linked work"
       count={count}
       actions={
         onAdd ? [{ label: 'Link to issue', icon: 'plus', onClick: onAdd }] : []
@@ -530,11 +492,16 @@ export function RelatedRowPresenter({
   item,
   focused,
   reasonStyle,
+  fold,
+  nested,
 }: {
   item: RelatedView;
   focused?: boolean;
   /** How its reasons show (Settings › Appearance). */
   reasonStyle?: ReasonStyle;
+  /** In a tree: its chevron, or (`nested`) the slot where one goes. */
+  fold?: { expanded: boolean; onToggle: () => void };
+  nested?: boolean;
 }) {
   return (
     <RailItem
@@ -568,6 +535,105 @@ export function RelatedRowPresenter({
       reasons={item.reasons}
       reasonStyle={reasonStyle}
       meta={item.relation || undefined}
+      action={item.action}
+      fold={fold}
+      nested={nested}
+      interactive
+      focused={focused}
+    />
+  );
+}
+
+/** One place naming the issue: where (`Comment by Ana Pop`), and its words. */
+export interface MentionPlaceView {
+  id: string;
+  icon: IconName;
+  /** The excerpt as text (its tooltip, type-to-find). */
+  text: string;
+  /** The excerpt, the key marked. */
+  runs: RailRun[];
+  /** Where it is: `Description`, `Comment by Ana Pop`, a field's name. */
+  where: string;
+}
+
+/**
+ * Connections: what Relay finds that Jira doesn't hold, as a (virtual) tree:
+ * the issues tied to this one by their text or its code and not linked
+ * (`RelatedRowPresenter`s, each over where: `MentionRowPresenter`s and
+ * `DevRowPresenter`s), then the web links found in its text or added here
+ * (`LinkRowPresenter`s); Open all and + add one. Folded until opened.
+ */
+export function IssueConnectionsPresenter({
+  count,
+  links,
+  tree,
+  adder,
+  onOpenAll,
+  onAdd,
+}: {
+  /** Issues and links. */
+  count: number;
+  /** Of which links, for Open all. */
+  links: number;
+  tree: ReactNode;
+  /** The add-a-link field, while open. */
+  adder?: ReactNode;
+  onOpenAll: () => void;
+  onAdd: () => void;
+}) {
+  const actions: RailAction[] = [
+    ...(links > 0
+      ? [
+          {
+            label: 'Open all',
+            title: 'Open all links in your browser',
+            onClick: onOpenAll,
+          },
+        ]
+      : []),
+    { label: 'Add link', icon: 'plus', onClick: onAdd },
+  ];
+  return (
+    <RailSection
+      testId="issue-connections"
+      title="Connections"
+      count={count}
+      actions={actions}
+      foldedByDefault
+      footer={adder && <div className={styles.adder}>{adder}</div>}
+    >
+      {tree}
+      {count === 0 && !adder && (
+        <RailHint testId="issue-connections-hint">
+          <Text variant="meta">
+            Issues that name this one or share its code, and links for it: the
+            docs, designs and threads.
+          </Text>
+        </RailHint>
+      )}
+    </RailSection>
+  );
+}
+
+/** A place naming the issue: its kind's glyph, the words around the key, where. */
+export function MentionRowPresenter({
+  place,
+  focused,
+  nested,
+}: {
+  place: MentionPlaceView;
+  focused?: boolean;
+  /** Under its issue in a tree. */
+  nested?: boolean;
+}) {
+  return (
+    <RailItem
+      testId={{ id: 'mention-row', 'data-place': place.id }}
+      nested={nested}
+      lead={<Icon name={place.icon} size="sm" />}
+      label={place.text}
+      runs={place.runs}
+      meta={place.where}
       interactive
       focused={focused}
     />

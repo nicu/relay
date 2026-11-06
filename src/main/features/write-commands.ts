@@ -21,6 +21,8 @@ import type {
 import { topics, type Topic } from '../../shared/data/topics';
 import { addDays } from '../../shared/calendar';
 import { anyUnread } from '../../shared/inbox-items';
+import { otherSide } from '../../shared/issue-relations';
+import { defaultMentionLink } from '../../shared/mentions';
 import { moveMissing } from '../../shared/move';
 import { ruleFieldValue } from '../../shared/rules/actions';
 import type { Action } from '../../shared/rules/model';
@@ -140,6 +142,23 @@ export function registerWriteCommands(
 
   commands.handle('issue.removeRelation', (params, origin) =>
     write('issueRelationRemove', params, { record: !!origin.window }),
+  );
+  // Backlinks: a mentioning issue linked to the one it names (Relates to
+  // unless asked), kept with a draft when the mentioning one is a draft.
+  commands.handle(
+    'issue.linkMention',
+    ({ key, otherKey, type, side }, origin) => {
+      const types = runQuery(queries, 'issueFields', { key }).data?.linkTypes;
+      const fallback = defaultMentionLink(types ?? []);
+      const how = {
+        type: type ?? fallback.type.name,
+        side: side ?? fallback.side,
+      };
+      const params = isDraftIssueKey(otherKey)
+        ? { key: otherKey, otherKey: key, ...how, side: otherSide(how.side) }
+        : { key, otherKey, ...how };
+      return write('issueRelationAdd', params, { record: !!origin.window });
+    },
   );
   commands.handle('issue.removeAttachment', (params, origin) =>
     write('issueAttachmentRemove', params, { record: !!origin.window }),

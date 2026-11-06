@@ -263,3 +263,35 @@ describe('rules', () => {
     ]);
   });
 });
+
+describe('reading the error log', () => {
+  it('lists errors newest first, by source or issue, for any reader', async () => {
+    const { call, errors } = toolHarness();
+    errors.record({
+      source: 'sync',
+      command: 'inbox',
+      message: 'Jira is down',
+    });
+    errors.record({
+      source: 'outbox',
+      key: 'NW-3',
+      message: 'Please select valid parent issue',
+      ref: 'outbox:1',
+    });
+    errors.resolve('outbox:1', 'succeeded');
+    expect(data(await call('get_errors', {}, READER))).toMatchObject({
+      total: 2,
+      more: false,
+      entries: [
+        { source: 'outbox', key: 'NW-3', resolution: 'succeeded' },
+        { source: 'sync', message: 'Jira is down', resolution: null },
+      ],
+    });
+    expect(
+      data(await call('get_errors', { key: 'nw-3' })).entries,
+    ).toHaveLength(1);
+    expect(
+      data(await call('get_errors', { source: 'sync' })).entries,
+    ).toHaveLength(1);
+  });
+});

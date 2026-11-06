@@ -104,8 +104,11 @@ export interface VirtualListOptions<T> {
     event: MouseEvent,
     navigation: ListNavigation,
   ) => boolean;
-  /** Height kept clear at the top when scrolling the cursor into view. */
-  stickyInset?: number;
+  /**
+   * Height kept clear at the top when scrolling the cursor into view: one
+   * for every row, or each row's own (a tree row's pinned parents).
+   */
+  stickyInset?: number | ((index: number) => number);
   /** Takes focus when the float it's in opens (a picker's list). */
   autoFocus?: boolean;
   /**
@@ -118,6 +121,12 @@ export interface VirtualListOptions<T> {
    * grow keep the newest in view; scrolled up to read, it stays put.
    */
   followEnd?: boolean;
+  /**
+   * A cursor-only list (a rail section's): the pointer moves the cursor, as
+   * in a menu, and it shows while the pointer is over the list too. So the
+   * row under the pointer and the cursor are one highlight, never two.
+   */
+  pointerMovesCursor?: boolean;
   handleRef?: Ref<VirtualListHandle>;
 }
 
@@ -149,11 +158,13 @@ export function useVirtualList<T>({
   autoFocus,
   outerScroll,
   followEnd,
+  pointerMovesCursor,
   handleRef,
 }: VirtualListOptions<T>) {
   const { platform } = usePlatform();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
+  const [pointerIn, setPointerIn] = useState(false);
   const listId = useId();
 
   const keys = items.map(getKey);
@@ -186,6 +197,9 @@ export function useVirtualList<T>({
     },
   });
 
+  const insetOf = (index: number) =>
+    typeof stickyInset === 'number' ? stickyInset : stickyInset(index);
+
   // Keep the cursor visible whenever it moves (`reveal` has scrolled already).
   const { focusedKey, focusedIndex } = navigation;
   const revealing = useRef(false);
@@ -194,7 +208,8 @@ export function useVirtualList<T>({
       revealing.current = false;
       return;
     }
-    if (focusedIndex >= 0) virtual.scrollIntoView(focusedIndex, stickyInset);
+    if (focusedIndex >= 0)
+      virtual.scrollIntoView(focusedIndex, insetOf(focusedIndex));
     // Only on cursor moves, not when data refreshes shift the rows.
   }, [focusedKey]);
 
@@ -217,11 +232,11 @@ export function useVirtualList<T>({
       reveal: (index) => {
         revealing.current = keys[index] !== navigation.focusedKey;
         navigation.moveTo(index, 'move');
-        virtual.scrollIntoView(index, stickyInset, 'start');
+        virtual.scrollIntoView(index, insetOf(index), 'start');
       },
       scrollToEnd: () => virtual.scrollToEnd(),
     }),
-    [navigation, virtual, keys, stickyInset],
+    [navigation, virtual, keys, insetOf],
   );
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -272,6 +287,18 @@ export function useVirtualList<T>({
     if (index !== null) navigation.moveTo(index, 'move');
   }, [navigation, keys, selection]);
 
+  // The pointer moves the cursor (`pointerMovesCursor`), without scrolling:
+  // the row is already in view.
+  const pointerMove = (index: number) => {
+    if (!pointerMovesCursor) return;
+    setPointerIn(true);
+    if (index === navigation.focusedIndex) return;
+    if (isSelectable && !isSelectable(items[index])) return;
+    revealing.current = true;
+    navigation.moveTo(index, 'move');
+  };
+  const pointerLeave = () => setPointerIn(false);
+
   const mouseDown = (index: number) => (event: MouseEvent) => {
     if (onItemMouseDown?.(items[index], index, event, navigation)) return;
     navigation.onPointerDown(index, event);
@@ -283,7 +310,7 @@ export function useVirtualList<T>({
   const stateOf = (index: number): VirtualListItemState => ({
     index,
     selected: selection.has(keys[index]),
-    focused: active && selectionHere && index === focusedIndex,
+    focused: (active || pointerIn) && selectionHere && index === focusedIndex,
     active,
   });
 
@@ -296,6 +323,8 @@ export function useVirtualList<T>({
     handleFocus,
     handleBlur: () => setActive(false),
     mouseDown,
+    pointerMove,
+    pointerLeave,
     stateOf,
   };
 }

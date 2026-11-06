@@ -8,6 +8,8 @@ import { isRefused } from '../../shared/data/outbox';
 import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
+import { errorRefs } from '../errors/log';
+import { payloadSummary } from '../../shared/errors';
 import {
   fetchMoveAsks,
   fetchTransitions,
@@ -85,42 +87,75 @@ export function registerOutbox(
     siteUrl: () => settings.get('jira.site')?.url ?? null,
     fieldName: data.fieldName,
     files,
-    // Undone already: say so, with Jira's reason, until it's closed. A move
-    // Jira turned down offers to log work and make it again (its screen's
-    // fields are asked for too); one the workflow has no path for, the
+    // Undone already. A move Jira turned down opens the dialog to log work
+    // and make it again (its screen's fields are asked for too), Jira's
+    // reason on top; with no window showing, a toast until it's closed
+    // offers it. One the workflow has no path for: the toast, offering the
     // moves it allows.
     moveRefused: (op, message, reason) => {
       const payload = op.payload as { id?: string; name?: string } | null;
       const to = payload?.name ?? 'that status';
       const back = (op.base as { name?: string } | null)?.name;
+      const said = `Jira didn’t move ${op.issueKey} to ${to}${back ? `; it’s back in ${back}` : ''}. ${message}`;
+      const again =
+        reason === 'refused' && payload?.id
+          ? {
+              key: op.issueKey,
+              statusId: payload.id,
+              logWork: true as const,
+              refusal: said,
+            }
+          : null;
+      const main = context.windows.get('main');
+      if (again && main?.isVisible()) {
+        void commands.run('issue.moveWithFields', again, main);
+        return;
+      }
       stores.set('app.toast', {
         id: Date.now(),
-        message: `Jira didn’t move ${op.issueKey} to ${to}${back ? `; it’s back in ${back}` : ''}. ${message}`,
+        message: said,
         sticky: true,
-        action:
-          reason === 'refused' && payload?.id
-            ? {
-                label: 'Log work and move…',
-                command: 'issue.moveWithFields',
-                params: {
-                  key: op.issueKey,
-                  statusId: payload.id,
-                  logWork: true,
-                },
-              }
-            : {
-                label: 'Change status…',
-                command: 'issue.changeStatus',
-                params: { key: op.issueKey },
-              },
+        action: again
+          ? {
+              label: 'Log work and move…',
+              command: 'issue.moveWithFields',
+              params: again,
+            }
+          : {
+              label: 'Change status…',
+              command: 'issue.changeStatus',
+              params: { key: op.issueKey },
+            },
       });
     },
+    // The error log keeps each refusal, and what became of it.
+    refused: (op, { label, message, status }) => {
+      context.errors.record({
+        source: 'outbox',
+        key: op.issueKey,
+        command: op.kind,
+        message,
+        ref: errorRefs.outbox(op.id),
+        details: {
+          opId: op.id,
+          kind: op.kind,
+          label,
+          payload: payloadSummary(op.payload),
+          attempts: op.attempts,
+          ...(status === undefined ? {} : { status }),
+          extra: { origin: op.origin },
+        },
+      });
+    },
+    finished: (op, how) => context.errors.resolve(errorRefs.outbox(op.id), how),
     discarded: (keys) => {
       void commands.run('tabs.forget', { keys });
       for (const key of keys) announce(key, null);
     },
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });
+      if (context.errors.repository.renameKey(from, to) > 0)
+        context.errors.changed();
       announce(from, to);
     },
   });

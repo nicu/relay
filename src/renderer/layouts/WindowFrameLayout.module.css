@@ -18,7 +18,7 @@
   flex-direction: column;
   min-height: 0;
   /* The tree scrolls itself; its rows keep the 8px side inset. */
-  padding: var(--sp-10) 0;
+  padding: var(--sp-8) 0;
   overflow: hidden;
 }
 
@@ -60,7 +60,7 @@
 .inspectorBody {
   flex: 2;
   min-height: var(--chat-dock-min-h);
-  padding: var(--sp-14);
+  padding: var(--sp-12);
   overflow-y: auto;
   /* A bar appearing never moves the content (base.css). */
   scrollbar-gutter: stable;

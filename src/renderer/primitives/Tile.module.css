@@ -1,8 +1,8 @@
 .tile {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-6);
-  padding: var(--tile-pad-y) var(--sp-10);
+  gap: var(--sp-4);
+  padding: var(--tile-pad-y) var(--sp-8);
   border-radius: var(--radius-tile);
   background: var(--card);
   box-shadow: var(--tile-shadow);

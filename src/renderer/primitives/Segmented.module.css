@@ -11,9 +11,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--segment-label-h);
-  padding: 0 var(--sp-10);
+  padding: 0 var(--sp-8);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -49,7 +49,7 @@
 .fill .segment {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-4);
 }
 
 .label {

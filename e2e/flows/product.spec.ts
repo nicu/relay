@@ -19,17 +19,24 @@ async function syncedCode(page: Page) {
   return code;
 }
 
-test('an issue’s code: its commits and the issues sharing them', async ({
+test('an issue’s code: its commits, and in Connections the issues sharing them', async ({
   page,
 }) => {
   const code = await syncedCode(page);
-  // Commits and related issues; no files.
+  // Commits only; no files, no issues.
   await expect(
     code.locator('[data-testid="dev-row"][data-kind="file"]'),
   ).toHaveCount(0);
-  // NW-112 wrote the import NW-118 changed: related by a file they share.
-  await expect(code).toContainText('NW-112');
-  await expect(code).toContainText('1 shared file');
+  await expect(code.getByTestId('related-row')).toHaveCount(0);
+  // NW-112 wrote the import NW-118 changed: connected by a file they share.
+  const connections = page
+    .getByTestId('issue-rail')
+    .getByTestId('issue-connections');
+  await connections.getByTestId('issue-connections-fold').click();
+  const nw112 = connections.locator(
+    '[data-testid="related-row"][data-issue-key="NW-112"]',
+  );
+  await expect(nw112).toContainText('1 shared file');
 });
 
 test('⌘K finds commit messages and file paths, and what changed a file', async ({

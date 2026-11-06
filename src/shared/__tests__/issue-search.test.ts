@@ -93,3 +93,12 @@ describe('jqlAsSearch', () => {
     expect(jqlAsSearch('a = b')).toBeNull();
   });
 });
+
+describe('mentioned:', () => {
+  it('is an operator with a key', () => {
+    expect(parseSearch('mentioned:NW-1 -mentioned:PAY-2').terms).toEqual([
+      { kind: 'operator', name: 'mentioned', value: 'NW-1', negated: false },
+      { kind: 'operator', name: 'mentioned', value: 'PAY-2', negated: true },
+    ]);
+  });
+});

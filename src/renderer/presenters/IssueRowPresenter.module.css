@@ -13,7 +13,7 @@
   display: flex;
   flex: 0 1 auto;
   align-items: baseline;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   min-width: 0;
 }
 

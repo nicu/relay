@@ -9,7 +9,7 @@
   height: var(--panel-tabs-h);
   margin: 0 calc(-1 * var(--panel-pad-x));
   /* The first tab's label lines up with the column's text. */
-  padding: 0 calc(var(--panel-pad-x) - var(--sp-6));
+  padding: 0 calc(var(--panel-pad-x) - var(--sp-4));
   border-bottom: var(--hairline) solid var(--line);
   background: var(--side);
 }
@@ -52,7 +52,7 @@
 .tab {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--panel-tab-h);
   padding: var(--panel-tab-pad);
   border: 0;
@@ -105,8 +105,8 @@
 /* The ring hugs the label, not the bar-high tab: the strip's overflow and
    fades would clip that. The strip lends the ring room at its ends. */
 .line .tabs {
-  margin-inline: calc(-1 * var(--sp-6));
-  padding-inline: var(--sp-6);
+  margin-inline: calc(-1 * var(--sp-4));
+  padding-inline: var(--sp-4);
 }
 
 .line .tab:focus-visible {
@@ -116,7 +116,7 @@
 .line .tab:focus-visible::before {
   content: '';
   position: absolute;
-  inset: var(--sp-8) calc(-1 * var(--sp-6));
+  inset: var(--sp-8) calc(-1 * var(--sp-4));
   border-radius: var(--radius-md);
   box-shadow: inset 0 0 0 var(--focus-ring) var(--sel);
 }

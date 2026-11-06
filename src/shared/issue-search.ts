@@ -42,6 +42,7 @@ export type SearchOperatorName =
   | 'version'
   | 'epic'
   | 'parent'
+  | 'mentioned'
   | 'updated'
   | 'created'
   | 'due'
@@ -265,6 +266,15 @@ export const SEARCH_OPERATORS: readonly SearchOperatorSpec[] = [
     syntax: 'parent:KEY',
     detail: 'A subtask of that issue, or in that epic.',
     examples: ['parent:PAY-12'],
+  },
+  {
+    name: 'mentioned',
+    group: 'fields',
+    hint: 'Its text names an issue, by key',
+    syntax: 'mentioned:KEY',
+    detail:
+      'Its description, a comment or a rich-text field names that issue’s key (its backlinks, as its rail’s Connections lists them).',
+    examples: ['mentioned:PAY-12', 'mentioned:PAY-12 -has:link'],
   },
   {
     name: 'is',

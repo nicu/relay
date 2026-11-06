@@ -23,7 +23,7 @@
 .ran {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   background: var(--sel-soft);
   box-shadow: none;
   color: var(--sel-ink);
@@ -68,7 +68,7 @@
   align-items: center;
   gap: var(--sp-4);
   height: var(--chat-meta-button-h);
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-4);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;

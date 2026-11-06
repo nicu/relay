@@ -17,14 +17,14 @@
 .main {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   padding: var(--chat-card-pad);
 }
 
 .head {
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   min-width: 0;
   color: var(--faint);
   font-size: var(--text-small);
@@ -69,7 +69,7 @@
 .sources {
   display: flex;
   min-width: 0;
-  padding: var(--sp-7) var(--sp-12);
+  padding: var(--sp-8) var(--sp-12);
   border-top: var(--hairline) solid var(--line);
 }
 
@@ -88,7 +88,7 @@
 .footBar {
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   min-height: var(--ghost-h);
   padding: var(--chat-card-foot-pad);
   border-top: var(--hairline) solid var(--line);
@@ -115,7 +115,7 @@
 
 .divider {
   width: var(--hairline);
-  height: var(--sp-14);
+  height: var(--sp-12);
   margin: 0 var(--sp-3);
   background: var(--line);
 }

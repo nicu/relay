@@ -61,7 +61,7 @@
 
 .task {
   display: flex;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   list-style: none;
   margin-left: calc(var(--prose-indent) * -1);
 }
@@ -93,7 +93,7 @@
   flex-direction: column;
   gap: var(--prose-gap);
   margin: 0;
-  padding-left: var(--sp-10);
+  padding-left: var(--sp-8);
   box-shadow: inset var(--prose-quote-rule) 0 0 var(--line);
   color: var(--muted);
 }

@@ -5,6 +5,7 @@ import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresent
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ActivityPageContainer } from './ActivityPageContainer';
 import { AssistantPageContainer } from './AssistantPageContainer';
+import { ErrorsPageContainer } from './ErrorsPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
@@ -70,6 +71,7 @@ export function WindowMainContainer({
   }
   if (id === 'week') return <WeekPageContainer />;
   if (id === 'activity') return <ActivityPageContainer />;
+  if (id === 'errors') return <ErrorsPageContainer />;
   if (id === 'rules') return <RulesPageContainer />;
   if (id === 'assistant') return <AssistantPageContainer />;
   if (id === 'recipes') return <RecipesPageContainer />;

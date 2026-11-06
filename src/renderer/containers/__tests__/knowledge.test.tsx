@@ -11,6 +11,7 @@ import { runCommand, useCommandHandler } from '../../hooks/useCommands';
 import { useKnowledgeCommands } from '../../hooks/useKnowledgeCommands';
 import { CommandPaletteContainer } from '../CommandPaletteContainer';
 import { IssueCodeContainer } from '../IssueCodeContainer';
+import { IssueConnectionsContainer } from '../IssueConnectionsContainer';
 import { MenuHostContainer } from '../MenuHostContainer';
 import {
   INDEXED,
@@ -47,6 +48,7 @@ beforeEach(() => {
   const bridge = globalThis.fakeBridge;
   bridge.setStore('knowledge.status', INDEXED);
   bridge.answer('knowledgeIssueCode', ISSUE_CODE);
+  bridge.answer('issueMentions', []);
   bridge.answer('knowledgeCodeIssues', REDIRECT_HISTORY);
   bridge.answer('knowledgeSearch', ((params: {
     text: string;
@@ -61,7 +63,7 @@ beforeEach(() => {
 });
 
 describe('an issue’s Code section', () => {
-  it('lists its commits and the issues related by code', async () => {
+  it('lists its commits; the issues they tie are Connections’', async () => {
     renderApp(
       <Window>
         <IssueCodeContainer issueKey="PAY-4" />
@@ -74,14 +76,17 @@ describe('an issue’s Code section', () => {
     expect(within(section).getByTestId('issue-code-hint')).toHaveTextContent(
       'Commits whose message names PAY-4, in web.',
     );
-    expect(section).toHaveTextContent('Retry the bank page');
-    expect(section).toHaveTextContent('1 shared file');
+    expect(within(section).queryByTestId('related-row')).toBeNull();
   });
 
-  it('shows why issues relate as Settings say: icons and text, icons, or text', async () => {
+  it('Connections shows why issues relate as Settings say: icons and text, icons, or text', async () => {
     const { bridge } = renderApp(
       <Window>
-        <IssueCodeContainer issueKey="PAY-4" />
+        <IssueConnectionsContainer
+          issueKey="PAY-4"
+          related={[]}
+          webLinks={[]}
+        />
       </Window>,
     );
     const reason = await screen.findByTestId('related-row-reason');

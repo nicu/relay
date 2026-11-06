@@ -9,7 +9,7 @@ import {
   expandedAfter,
   flattenTree,
   isUnder,
-  pinnedRoot,
+  pinnedRows,
   treeKeyStep,
   type FlatNode,
   type TreeNode,
@@ -29,6 +29,7 @@ export function useVirtualTree<T>({
   onKeyDown: onKeyDownBefore,
   onItemMouseDown: onItemMouseDownBefore,
   stickyRoots,
+  stickyParents,
 }: {
   roots: readonly TreeNode<T>[];
   expanded: ReadonlySet<string>;
@@ -37,6 +38,8 @@ export function useVirtualTree<T>({
   onKeyDown?: (event: KeyboardEvent, focused: T | undefined) => boolean;
   onItemMouseDown?: (item: T, event: MouseEvent) => boolean;
   stickyRoots?: boolean;
+  /** Every row with children pins while they scroll, its parents above it. */
+  stickyParents?: boolean;
 }) {
   const flat = useMemo(() => flattenTree(roots, expanded), [roots, expanded]);
   const indexByKey = useMemo(
@@ -101,10 +104,27 @@ export function useVirtualTree<T>({
     return true;
   };
 
+  const stickyLevels = stickyParents ? Infinity : stickyRoots ? 1 : 0;
   const getSticky = useCallback(
     (virtual: VirtualWindow) =>
-      stickyRoots ? pinnedRoot(flat, virtual) : null,
-    [stickyRoots, flat],
+      stickyLevels > 0 ? pinnedRows(flat, virtual, stickyLevels) : [],
+    [stickyLevels, flat],
+  );
+
+  // What's pinned over a row when it's scrolled to: its parents that pin.
+  const stickyHeightOf = useCallback(
+    (index: number, sizeOf: (index: number) => number) => {
+      let height = 0;
+      for (
+        let parent = indexByKey.get(flat[index]?.parentKey ?? '');
+        parent !== undefined;
+        parent = indexByKey.get(flat[parent].parentKey ?? '')
+      ) {
+        if (flat[parent].level <= stickyLevels) height += sizeOf(parent);
+      }
+      return height;
+    },
+    [flat, indexByKey, stickyLevels],
   );
 
   return {
@@ -114,5 +134,6 @@ export function useVirtualTree<T>({
     onKeyDown,
     onItemMouseDown,
     getSticky,
+    stickyHeightOf,
   };
 }

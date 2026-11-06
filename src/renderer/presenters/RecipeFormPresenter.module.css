@@ -12,5 +12,5 @@
 .reads {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-6) var(--sp-16);
+  gap: var(--sp-4) var(--sp-16);
 }

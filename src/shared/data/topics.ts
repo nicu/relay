@@ -62,7 +62,8 @@ export type Topic =
   | 'conversations'
   | 'activity'
   | 'drafts'
-  | 'knowledge';
+  | 'knowledge'
+  | 'errors';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -97,6 +98,8 @@ export const topics = {
    * statements, answers. Changes with each index run and correction.
    */
   knowledge: (): Topic => 'knowledge',
+  /** The error log (local only): written by `context.errors`. */
+  errors: (): Topic => 'errors',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

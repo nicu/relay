@@ -1,6 +1,7 @@
 import { app, clipboard, dialog, type MessageBoxOptions } from 'electron';
 import type { AppContext } from '../core/context';
 import { checkLink, type LinkConcern } from '../outbound/links';
+import { redactUrl } from '../../shared/errors';
 import type { Settings } from '../db/settings';
 import type { Preferences } from '../../shared/settings';
 import { normalizeHistory, normalizePlace } from '../../shared/place';
@@ -14,6 +15,7 @@ export function registerAppFeature({
   windows,
   settings,
   outbound,
+  errors,
 }: AppContext) {
   stores.define('app.theme', migrateTheme(settings));
 
@@ -61,7 +63,15 @@ export function registerAppFeature({
   // local network, and international host names ask first.
   commands.handle('app.openExternal', async (params, { window }) => {
     const link = checkLink(params?.url);
-    if (!link) return;
+    if (!link) {
+      errors.record({
+        source: 'outbound',
+        command: 'app.openExternal',
+        message: 'A link was refused: Relay opens only web and mail links.',
+        details: { url: redactUrl(params?.url) },
+      });
+      return;
+    }
     if (link.concern) {
       const options: MessageBoxOptions = {
         type: 'warning',

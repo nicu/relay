@@ -315,6 +315,38 @@ describe('when Jira refuses', () => {
     expect(h.ops()).toEqual([]);
   });
 
+  it('tells the error log of a refusal, then of the retry that worked', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.jira.issues.assignIssue.mockRejectedValueOnce(refused(400, 'No.'));
+    const failed = h.write('assign', 'NW-1', 'assignee', ANA, null) as number;
+    const later = h.write('field', 'NW-1', 'duedate', '2026-11-01', null);
+    h.world.online = true;
+    h.outbox.kick();
+    await h.flush();
+    expect(h.errorLog).toEqual([
+      `refused ${failed} ${h.outbox.status().entries[0].label}: No. (400, 1)`,
+    ]);
+    h.outbox.retry(failed);
+    await h.flush();
+    expect(h.errorLog.slice(1)).toEqual([
+      `succeeded ${failed}`,
+      `succeeded ${later}`,
+    ]);
+  });
+
+  it('tells the error log a refused change was discarded', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.jira.issues.assignIssue.mockRejectedValueOnce(refused(400, 'No.'));
+    const failed = h.write('assign', 'NW-1', 'assignee', ANA, null) as number;
+    h.world.online = true;
+    h.outbox.kick();
+    await h.flush();
+    h.outbox.discard(failed);
+    expect(h.errorLog.at(-1)).toBe(`discarded ${failed}`);
+  });
+
   it('discard puts the value back, reads the issue, frees what waited', async () => {
     const h = offline();
     h.seed('NW-1', { assignee_id: ME.id, jira: { assignee: null } });

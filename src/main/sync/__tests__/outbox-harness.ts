@@ -222,6 +222,8 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
   const renames: [string, string][] = [];
   const discarded: string[][] = [];
   const refusals: { key: string; message: string; reason: string }[] = [];
+  /** What the error log heard: refusals, then what became of them. */
+  const errorLog: string[] = [];
 
   before?.(repo);
   const outbox = new Outbox({
@@ -243,6 +245,11 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
     discarded: (keys) => void discarded.push(keys),
     moveRefused: (op, message, reason) =>
       void refusals.push({ key: op.issueKey, message, reason }),
+    refused: (op, { label, message, status }) =>
+      void errorLog.push(
+        `refused ${op.id} ${label}: ${message} (${status ?? '-'}, ${op.attempts})`,
+      ),
+    finished: (op, how) => void errorLog.push(`${how} ${op.id}`),
     fieldName: (id) => world.fieldNames[id] ?? null,
     now: () => world.time,
   });
@@ -304,6 +311,7 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
     renames,
     discarded,
     refusals,
+    errorLog,
     outbox,
     flush,
     write,

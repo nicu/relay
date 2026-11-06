@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   max-width: var(--setup-column);
   margin: auto;
   text-align: center;

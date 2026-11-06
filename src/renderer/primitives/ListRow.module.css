@@ -12,12 +12,12 @@
 }
 
 .item {
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
 }
 
 .head {
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
   background: var(--area);
   color: var(--faint);
@@ -54,7 +54,7 @@
 
 .entry {
   align-items: flex-start;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   padding: var(--entry-pad-y) var(--sp-16) var(--entry-pad-y) var(--sp-12);
 }
 
@@ -92,7 +92,7 @@
 .dot {
   width: var(--dot);
   height: var(--dot);
-  margin-top: var(--sp-7);
+  margin-top: var(--sp-8);
   border-radius: var(--radius-round);
 }
 

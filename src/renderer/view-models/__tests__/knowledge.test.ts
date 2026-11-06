@@ -3,7 +3,6 @@ import {
   commit,
   INDEXED,
   ISSUE_CODE,
-  issueRef,
   TIMEOUT_SEARCH,
 } from '../../containers/__tests__/knowledgeViews';
 import { paletteGroups, readPaletteQuery } from '../../../shared/palette';
@@ -20,19 +19,16 @@ import {
 import type { RelatedIssue } from '../../../shared/knowledge/api';
 
 describe('an issue’s Code section', () => {
-  it('groups its commits and the issues related by code, nothing else', () => {
+  it('lists its commits only: the issues they tie are Connections’', () => {
     const rows = issueCodeRows(ISSUE_CODE);
-    expect(
-      rows.map((row) => (row.kind === 'group' ? row.title : row.kind)),
-    ).toEqual(['Commits', 'commit', 'Related by code', 'related']);
+    expect(rows.map((row) => row.key)).toEqual(
+      ISSUE_CODE.commits.map((one) => `commit:${one.repo}@${one.sha}`),
+    );
   });
 
   it('says why an issue is related, each reason with its icon', () => {
     const reasons = (why: RelatedIssue['why'], files = 0) =>
-      relatedReasons({ issue: issueRef(), why, files }).map((one) => [
-        one.icon,
-        one.label,
-      ]);
+      relatedReasons({ why, files }).map((one) => [one.icon, one.label]);
     expect(reasons(['names'])).toEqual([['arrow-up-right', 'Mentioned here']]);
     expect(reasons(['named-by', 'files'], 2)).toEqual([
       ['arrow-down-left', 'Mentions this'],

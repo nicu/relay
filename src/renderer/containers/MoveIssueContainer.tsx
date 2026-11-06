@@ -185,6 +185,7 @@ export function MoveIssueContainer({
     <MoveIssuePresenter
       title={`Move ${key} to ${target.name}`}
       issueTitle={details.data?.issue.summary}
+      refusal={request.refusal}
       fields={fieldViews}
       unfillable={unfillable}
       worklog={

@@ -663,3 +663,48 @@ describe('changing several issues at once', () => {
     });
   });
 });
+
+describe('linking an issue that mentions another (backlinks)', () => {
+  it('links it as Relates to unless a type is asked for, an undo step from a window', async () => {
+    const { run, writes } = setup();
+    await run('issue.linkMention', { key: 'A-1', otherKey: 'A-7' });
+    await run(
+      'issue.linkMention',
+      { key: 'A-1', otherKey: 'A-8', type: 'Blocks', side: 'inward' },
+      headless,
+    );
+    expect(writes).toEqual([
+      {
+        name: 'issueRelationAdd',
+        params: {
+          key: 'A-1',
+          otherKey: 'A-7',
+          type: 'Relates',
+          side: 'outward',
+        },
+        record: true,
+      },
+      {
+        name: 'issueRelationAdd',
+        params: { key: 'A-1', otherKey: 'A-8', type: 'Blocks', side: 'inward' },
+        record: false,
+      },
+    ]);
+  });
+
+  it('keeps the link with a draft that mentions it, seen from its side', async () => {
+    const { run, writes } = setup();
+    await run('issue.linkMention', {
+      key: 'A-1',
+      otherKey: 'D-2',
+      type: 'Blocks',
+      side: 'inward',
+    });
+    expect(writes[0].params).toEqual({
+      key: 'D-2',
+      otherKey: 'A-1',
+      type: 'Blocks',
+      side: 'outward',
+    });
+  });
+});

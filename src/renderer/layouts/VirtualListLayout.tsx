@@ -22,6 +22,7 @@ export interface VirtualRowSlot {
     expanded?: boolean;
   };
   onMouseDown: (event: MouseEvent) => void;
+  onMouseMove: () => void;
   onDoubleClick: () => void;
   onContextMenu?: (event: MouseEvent) => void;
   content: ReactNode;
@@ -35,13 +36,17 @@ interface VirtualListLayoutProps {
   activeDescendant?: string;
   totalSize: number;
   rows: VirtualRowSlot[];
-  /** A row pinned to the top (the current group's header), pushed by `offset`. */
-  sticky?: {
+  /**
+   * Rows pinned to the top (the current group's header, a tree row's
+   * parents), outermost first, each at its `top` in the stack.
+   */
+  sticky?: readonly {
+    key: string;
     content: ReactNode;
-    offset: number;
+    top: number;
     height: number;
     onMouseDown: (event: MouseEvent) => void;
-  } | null;
+  }[];
   /** `cards`: rows sit inside a side margin, as in board columns. */
   inset?: 'none' | 'cards';
   /** No scroll of its own: as tall as its rows, in an outer scroller. */
@@ -51,6 +56,7 @@ interface VirtualListLayoutProps {
   onKeyDown: KeyboardEventHandler;
   onFocus: FocusEventHandler;
   onBlur: FocusEventHandler;
+  onMouseLeave: () => void;
   /** Takes focus when the float it's in opens (`Floating`, a picker's list). */
   autoFocus?: boolean;
 }
@@ -75,6 +81,7 @@ export function VirtualListLayout({
   onKeyDown,
   onFocus,
   onBlur,
+  onMouseLeave,
 }: VirtualListLayoutProps) {
   return (
     <div
@@ -93,20 +100,26 @@ export function VirtualListLayout({
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}
+      onMouseLeave={onMouseLeave}
     >
-      {sticky && (
+      {sticky && sticky.length > 0 && (
         <div className={styles.stickyTrack} aria-hidden="true">
-          <div
-            className={styles.sticky}
-            data-virtual-sticky
-            style={{
-              transform: `translateY(${sticky.offset}px)`,
-              height: sticky.height,
-            }}
-            onMouseDown={sticky.onMouseDown}
-          >
-            {sticky.content}
-          </div>
+          {sticky.map((row, index) => (
+            <div
+              key={row.key}
+              className={styles.sticky}
+              data-virtual-sticky
+              style={{
+                transform: `translateY(${row.top}px)`,
+                height: row.height,
+                // Outer rows over inner ones as they're pushed up.
+                zIndex: sticky.length - index,
+              }}
+              onMouseDown={row.onMouseDown}
+            >
+              {row.content}
+            </div>
+          ))}
         </div>
       )}
       {rows.length === 0 && empty ? (
@@ -139,6 +152,7 @@ export function VirtualListLayout({
               aria-level={row.aria.level}
               aria-expanded={row.aria.expanded}
               onMouseDown={row.onMouseDown}
+              onMouseMove={row.onMouseMove}
               onDoubleClick={row.onDoubleClick}
               onContextMenu={row.onContextMenu}
             >

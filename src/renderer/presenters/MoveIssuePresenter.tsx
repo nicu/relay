@@ -30,6 +30,7 @@ export interface MoveFieldView {
 export function MoveIssuePresenter({
   title,
   issueTitle,
+  refusal,
   fields,
   unfillable,
   worklog,
@@ -43,6 +44,8 @@ export function MoveIssuePresenter({
   /** "Move PAY-12 to Code Review". */
   title: string;
   issueTitle?: string;
+  /** Why Jira turned the move down before, when it did. */
+  refusal?: string;
   fields: MoveFieldView[];
   /** The names of required fields only Jira can fill (a person, a cascade). */
   unfillable: string[];
@@ -90,6 +93,11 @@ export function MoveIssuePresenter({
       }
     >
       <div className={styles.form} onKeyDown={onKeyDown}>
+        {refusal && (
+          <Notice testId="move-issue-refusal" tone="warning">
+            {refusal}
+          </Notice>
+        )}
         {blocked && (
           <Notice
             testId="move-issue-unfillable"

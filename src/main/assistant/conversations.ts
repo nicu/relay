@@ -16,6 +16,7 @@ import type { Mutations, RecordUndo } from '../data/mutations';
 import type { Queries } from '../data/queries';
 import type { McpToolset } from '../mcp/types';
 import { createConversationEngine } from './conversation-engine';
+import { readyModelFile } from './builtin-models';
 import { assistantRuleTools } from './rule-tools';
 import { apiKeySecret } from './settings';
 
@@ -47,6 +48,7 @@ export function registerConversations(
     },
     prefs: () => stores.get('app.preferences'),
     apiKey: (provider) => secrets.get(apiKeySecret(provider)) ?? undefined,
+    builtinFile: (id) => readyModelFile(context, id),
     fork: () =>
       utilityProcess.fork(path.join(__dirname, 'assistant-worker.cjs'), [], {
         serviceName: 'Relay Assistant',

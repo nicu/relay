@@ -4,7 +4,7 @@
   max-height: var(--palette-list-max-h);
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding: var(--sp-6);
+  padding: var(--sp-4);
 }
 
 .flushTop {
@@ -12,5 +12,5 @@
 }
 
 .empty {
-  padding: var(--sp-14) var(--sp-10);
+  padding: var(--sp-12) var(--sp-8);
 }

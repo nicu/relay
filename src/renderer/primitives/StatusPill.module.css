@@ -4,7 +4,7 @@
   align-items: center;
   gap: var(--sp-8);
   height: var(--pill-h);
-  padding: 0 var(--sp-10);
+  padding: 0 var(--sp-8);
   border-radius: var(--radius-round);
   font-size: var(--text-control);
   font-weight: var(--weight-medium);

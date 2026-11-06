@@ -63,6 +63,7 @@ Write tests for what you change. Read [docs/testing.md](docs/testing.md) before 
 - Reads return local data immediately; Jira refreshes happen in the background and arrive as change broadcasts.
 - Writes apply locally first, queue in the outbox, and push to Jira when online.
 - React reads data only through dedicated data hooks in `src/renderer/data/` (`useIssueDetails`, `useIssueField`, ...), called from containers and hooks.
+- Every error goes through `context.errors.record(...)` (redacted, kept for the Errors page and `get_errors`): see docs/data-layer.md › Error log.
 
 Read [docs/data-layer.md](docs/data-layer.md) before touching SQLite, Jira calls, sync, IPC data channels, or data hooks, and [docs/auth-broker.md](docs/auth-broker.md) before touching OAuth sign-in or `server/auth-broker/`.
 

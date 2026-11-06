@@ -5,6 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import { open, rename, rm } from 'node:fs/promises';
+import type { Fetched } from '../outbound/outbound';
 import { UpdateRefused } from './verify';
 
 /** Where a release asset may come from: its page, then GitHub's file hosts. */
@@ -17,11 +18,7 @@ const ASSET_HOSTS = new Set([
 /** Small files (a manifest, its signature, RELEASES) are never bigger. */
 const SMALL_MAX_BYTES = 256 * 1024;
 
-/** A response: its status and its body, chunk by chunk. */
-export interface Fetched {
-  status: number;
-  body: AsyncIterable<Uint8Array>;
-}
+export type { Fetched };
 
 /**
  * A GET of `url` that asks `allowRedirect` before following each redirect

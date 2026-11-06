@@ -58,7 +58,12 @@ export interface TurnAsk {
 /** The turn running now, with its worker. */
 interface Running {
   job: Job;
+  conversation: Conversation;
   child: TurnWorker;
+  /** The worker said how the turn ended, so it's free for another. */
+  finished: boolean;
+  /** A Built-in model's file: the worker that holds it can be kept. */
+  builtinFile?: string;
   timer: NodeJS.Timeout;
   /** The model, for the answer's basis. */
   model: string;
@@ -110,7 +115,11 @@ export function createTurnRunner(deps: {
   const endTurn: EndTurn = (job, change) => {
     if (running?.job.turnId === job.turnId) {
       clearTimeout(running.timer);
-      stopWorker(running.child);
+      if (running.finished && running.builtinFile) {
+        park(running.child, running.builtinFile);
+      } else {
+        stopWorker(running.child);
+      }
       running = null;
       setImmediate(pump);
     }
@@ -120,6 +129,43 @@ export function createTurnRunner(deps: {
   };
 
   const endings = deps.endings(endTurn);
+
+  /**
+   * A worker that holds a Built-in model, kept between its turns
+   * (preference `builtinKeepLoadedMinutes`) so the next doesn't load the
+   * model again; stopped once it's idle that long.
+   */
+  let parked: {
+    child: TurnWorker;
+    file: string;
+    timer: NodeJS.Timeout;
+  } | null = null;
+  const unpark = () => {
+    if (!parked) return;
+    clearTimeout(parked.timer);
+    stopWorker(parked.child);
+    parked = null;
+  };
+  const park = (child: TurnWorker, file: string) => {
+    unpark();
+    const minutes = deps.prefs().builtinKeepLoadedMinutes;
+    if (!minutes) {
+      stopWorker(child);
+      return;
+    }
+    parked = { child, file, timer: setTimeout(unpark, minutes * 60_000) };
+  };
+  /** The parked worker holding `file`, taken off the shelf; else none, and any other is stopped. */
+  const takeParked = (file: string | undefined) => {
+    if (parked && file && parked.file === file) {
+      const { child, timer } = parked;
+      clearTimeout(timer);
+      parked = null;
+      return child;
+    }
+    unpark();
+    return null;
+  };
 
   /** Queues a turn; it runs when the ones before it end. */
   const enqueue = ({
@@ -189,6 +235,22 @@ export function createTurnRunner(deps: {
   // isn't the new run's.
   const mine = (child: TurnWorker) => running?.child === child;
 
+  /** A new worker's listeners, once: they go to whichever turn it runs now. */
+  const attach = (child: TurnWorker) => {
+    child.on('message', (reply) => {
+      if (running && mine(child))
+        onReply(running.job, running.conversation, child, reply);
+    });
+    child.on('exit', () => {
+      if (parked?.child === child) {
+        clearTimeout(parked.timer);
+        parked = null;
+      }
+      if (running && mine(child))
+        endings.fail(running.job, 'The Assistant stopped unexpectedly.');
+    });
+  };
+
   /** One message from the worker, while its turn is the one running. */
   const onReply = (
     job: Job,
@@ -223,15 +285,21 @@ export function createTurnRunner(deps: {
         });
         break;
       case 'done':
-        if (running) endings.answer(job, reply, running);
+        if (running) {
+          running.finished = true;
+          endings.answer(job, reply, running);
+        }
         break;
       case 'failed':
+        if (running) running.finished = true;
         endings.fail(job, reply.error);
         break;
       case 'unsure':
+        if (running) running.finished = true;
         endings.unsure(job, conversation);
         break;
       case 'notFound':
+        if (running) running.finished = true;
         endings.notFound(job, reply.searched);
         break;
     }
@@ -269,13 +337,17 @@ export function createTurnRunner(deps: {
     const prepared = prepareOrEnd(job, conversation);
     if (!prepared) return;
     const { message, tools, read } = prepared;
-    let child: TurnWorker;
-    try {
-      child = deps.fork();
-    } catch {
-      endings.fail(job, "The Assistant couldn't start.");
-      setImmediate(pump);
-      return;
+    const builtinFile = message.endpoint.builtin?.file;
+    let child = takeParked(builtinFile);
+    if (!child) {
+      try {
+        child = deps.fork();
+      } catch {
+        endings.fail(job, "The Assistant couldn't start.");
+        setImmediate(pump);
+        return;
+      }
+      attach(child);
     }
     const timer = setTimeout(
       () => endings.fail(job, 'The Assistant took too long.'),
@@ -283,18 +355,15 @@ export function createTurnRunner(deps: {
     );
     running = {
       job,
+      conversation,
       child,
+      finished: false,
+      ...(builtinFile ? { builtinFile } : {}),
       timer,
       model: message.endpoint.model,
       dataTools: new Map(tools.map((tool) => [tool.name, tool])),
       read,
     };
-    child.on('message', (reply) => {
-      if (mine(child)) onReply(job, conversation, child, reply);
-    });
-    child.on('exit', () => {
-      if (mine(child)) endings.fail(job, 'The Assistant stopped unexpectedly.');
-    });
     try {
       child.postMessage(message);
     } catch {

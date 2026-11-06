@@ -105,6 +105,7 @@ export function SidebarContainer({
     <SidebarLayout
       tree={
         <VirtualTreeContainer<SidebarRow>
+          stickyParents={!compact}
           roots={roots}
           expanded={folds.expanded}
           onExpandedChange={folds.onExpandedChange}

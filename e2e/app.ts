@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 /** The main window: the spotlight's is made first, hidden. */
-async function mainWindow(app: ElectronApplication) {
+export async function mainWindow(app: ElectronApplication) {
   for (let tries = 0; tries < 100; tries++) {
     for (const page of app.windows()) {
       const kind = await page
@@ -49,7 +49,8 @@ export const test = base.extend<{
       env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
     });
     await use(app);
-    await app.close();
+    // A test that restarts the app has closed this one already.
+    await app.close().catch(() => undefined);
   },
   page: async ({ app }, use) => {
     const page = await mainWindow(app);

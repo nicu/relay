@@ -3,7 +3,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   border: 0;
   border-radius: var(--radius-md);
   white-space: nowrap;
@@ -11,17 +11,17 @@
 
 .xs {
   height: var(--composer-button-h);
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-4);
   font-size: var(--text-meta);
 }
 
 .xs.primary {
-  padding: 0 var(--sp-10);
+  padding: 0 var(--sp-8);
 }
 
 .sm {
   height: var(--control-h);
-  padding: 0 var(--sp-10);
+  padding: 0 var(--sp-8);
   font-size: var(--text-control);
 }
 
@@ -99,7 +99,7 @@
 
 .control.pick {
   gap: var(--sp-8);
-  padding: 0 var(--sp-10);
+  padding: 0 var(--sp-8);
 }
 
 .button:disabled {

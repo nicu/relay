@@ -1,7 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  padding: var(--sp-10) var(--sp-16) var(--sp-12);
+  padding: var(--sp-8) var(--sp-16) var(--sp-12);
   border-bottom: var(--hairline) solid var(--line);
 }
 
@@ -12,7 +12,7 @@
 .heading {
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--sp-24);
   margin-bottom: var(--sp-4);
 }
@@ -65,7 +65,7 @@
 .fieldValue {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   min-width: 0;
   overflow: hidden;
   color: var(--text);
@@ -75,8 +75,8 @@
 
 /* A value that opens its menu: the same text, a hover around it. */
 .fieldButton {
-  margin: 0 calc(-1 * var(--sp-6));
-  padding: var(--sp-2) var(--sp-6);
+  margin: 0 calc(-1 * var(--sp-4));
+  padding: var(--sp-2) var(--sp-4);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -96,7 +96,7 @@
   gap: var(--sp-8);
   min-width: 0;
   height: 100%;
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-4);
   border-radius: var(--radius-lg);
   color: var(--text);
   font-size: var(--text-control);
@@ -104,7 +104,8 @@
   cursor: default;
 }
 
-.interactive:hover,
+/* Its list's cursor, which the pointer moves (`pointerMovesCursor`), so no
+   hover of its own: one highlight, never two. */
 .focused {
   background: var(--hover);
 }
@@ -142,7 +143,7 @@
   white-space: nowrap;
 }
 
-/* Why it's listed (Related by code): quiet like the meta; an icon alone
+/* Why it's listed (Connections): quiet like the meta; an icon alone
    stays whole, words give way. */
 .reasons {
   display: inline-flex;
@@ -168,6 +169,40 @@
   font-size: var(--text-small);
 }
 
+/* A label's marked piece (a mention's key). */
+.hit {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+/* An item's own buttons at its end (a mention's Link): quiet until hovered. */
+.itemActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.itemAction {
+  display: inline-flex;
+  align-items: center;
+  height: var(--sp-20);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.itemAction:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.itemActionMenu {
+  padding: 0 var(--sp-2);
+}
+
 /* A key as the label (`PAY-295`) is never cut. */
 .label.mono {
   flex: 1 0 auto;
@@ -178,16 +213,16 @@
 .group {
   display: flex;
   align-items: flex-end;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: 100%;
-  padding: 0 var(--sp-6) var(--sp-4);
+  padding: 0 var(--sp-4) var(--sp-4);
   color: var(--faint);
   font-size: var(--text-micro);
 }
 
 .hint {
   margin: 0;
-  padding-top: var(--sp-6);
+  padding-top: var(--sp-4);
   color: var(--faint);
   font-size: var(--text-small);
   line-height: var(--leading);
@@ -199,7 +234,7 @@
   align-items: center;
   gap: var(--sp-4);
   height: var(--badge-h);
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-4);
   border-radius: var(--radius-round);
   font-size: var(--text-kbd);
   font-weight: var(--weight-medium);
@@ -278,4 +313,44 @@
 
 .released {
   color: var(--ok);
+}
+
+/* A foldable section's title, count and chevron: one quiet button. */
+.foldButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.fold {
+  display: inline-flex;
+  color: var(--faint);
+  opacity: 0;
+}
+
+.heading:hover .fold,
+.foldButton:focus-visible .fold,
+.folded .fold {
+  opacity: 1;
+}
+
+.folded .heading {
+  margin-bottom: 0;
+}
+
+/* A tree row's chevron, or the empty slot where it would be. */
+.itemFold {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--icon-md);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
 }

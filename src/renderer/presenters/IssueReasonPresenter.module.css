@@ -1,7 +1,7 @@
 .reason {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
 }
 
 .ask {
@@ -13,5 +13,5 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
 }

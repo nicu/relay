@@ -4,7 +4,7 @@
   gap: var(--sp-1);
   width: var(--empty-log-w);
   max-width: 100%;
-  margin: var(--sp-10) 0 var(--sp-8);
+  margin: var(--sp-8) 0 var(--sp-8);
   text-align: left;
 }
 

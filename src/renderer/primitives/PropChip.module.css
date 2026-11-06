@@ -1,7 +1,7 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
   min-width: 0;
   max-width: 100%;
   height: var(--prop-chip-h);
@@ -35,7 +35,7 @@
 .part {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
   min-width: 0;
   height: 100%;
   padding: var(--prop-chip-pad);
@@ -57,7 +57,7 @@
   flex: none;
   align-items: center;
   height: 100%;
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-4);
   border: 0;
   background: transparent;
   color: var(--faint);

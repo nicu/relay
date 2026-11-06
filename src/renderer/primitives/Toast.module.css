@@ -20,14 +20,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   /* Without an action the pill keeps its right padding even. */
-  padding: var(--sp-6) var(--sp-8) var(--sp-6) 0;
+  padding: var(--sp-4) var(--sp-8) var(--sp-4) 0;
 }
 
 .action {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--control-h);
   padding: 0 var(--sp-8);
   border: 0;
@@ -82,7 +82,7 @@
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(var(--sp-6));
+    transform: translateY(var(--sp-4));
   }
 }
 

@@ -41,7 +41,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   max-width: var(--palette-chip-max-w);
   height: var(--chip-h);
   padding: 0 var(--sp-8);
@@ -86,7 +86,7 @@
 
 .heading {
   flex: none;
-  padding: var(--sp-10) var(--sp-10) var(--sp-4);
+  padding: var(--sp-8) var(--sp-8) var(--sp-4);
   color: var(--faint);
   font-size: var(--text-micro);
   font-weight: var(--weight-strong);
@@ -157,7 +157,7 @@
 /* A menu's row: as tall as a picker's; one gap between its lead, key and
    label. */
 .item.menuItem {
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--row-h);
 }
 
@@ -169,7 +169,7 @@
 }
 
 .menuItem .keyGroup {
-  gap: var(--sp-6);
+  gap: var(--sp-4);
 }
 
 .submenu {
@@ -223,7 +223,7 @@
 .item.tall {
   height: auto;
   min-height: var(--palette-item-h);
-  padding-block: var(--sp-6);
+  padding-block: var(--sp-4);
 }
 
 .body {
@@ -237,7 +237,7 @@
 .line {
   display: flex;
   align-items: center;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   min-width: 0;
 }
 
@@ -344,7 +344,7 @@
 .hint {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
 }
 
 .note {

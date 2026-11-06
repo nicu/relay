@@ -17,6 +17,7 @@ import type { PluginFile } from '../../shared/plugins/api';
 import { isEqual } from '../../shared/equal';
 import worklogsCsv from '../../plugins/worklogs-csv/plugin.json';
 import type { AppContext } from '../core/context';
+import { errorRefs } from '../errors/log';
 import type { Write } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import { createPluginBridge } from '../plugins/bridge';
@@ -33,7 +34,7 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 export function registerPlugins(
-  { commands, stores, outbound }: AppContext,
+  { commands, stores, outbound, errors: errorLog }: AppContext,
   deps: { queries: Queries; write: Write },
 ) {
   const manifests: PluginManifest[] = [];
@@ -113,6 +114,13 @@ export function registerPlugins(
         ),
       bridge,
       onStopped: (reason) => {
+        errorLog.record({
+          source: 'plugin',
+          command: manifest.name,
+          message: reason,
+          ref: errorRefs.plugin(manifest.id),
+          details: { plugin: manifest.id, crashed: true },
+        });
         stopped.set(manifest.id, reason);
         publish();
       },
@@ -143,6 +151,13 @@ export function registerPlugins(
       if (errors.delete(manifest.id)) publish();
       return result;
     } catch (error) {
+      errorLog.record({
+        source: 'plugin',
+        command,
+        message: messageOf(error),
+        ref: errorRefs.plugin(manifest.id),
+        details: { plugin: manifest.id },
+      });
       errors.set(manifest.id, messageOf(error));
       publish();
       void commands.run('app.toast', {
@@ -173,6 +188,7 @@ export function registerPlugins(
       throw new Error(`No plugin ${plugin}.`);
     // Its process is already gone; the next command starts a new one.
     hosts.get(plugin)?.stop();
+    errorLog.resolve(errorRefs.plugin(plugin), 'restarted');
     if (stopped.delete(plugin)) publish();
     if (errors.delete(plugin)) publish();
   });

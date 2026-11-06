@@ -15,7 +15,7 @@
 .lead {
   display: flex;
   align-items: center;
-  padding-left: var(--sp-14);
+  padding-left: var(--sp-12);
 }
 
 .title {

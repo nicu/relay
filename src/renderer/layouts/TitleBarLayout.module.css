@@ -12,7 +12,7 @@
 
 .macos {
   height: var(--titlebar-h-macos);
-  padding-right: var(--sp-10);
+  padding-right: var(--sp-8);
 }
 
 .windows {
@@ -33,12 +33,12 @@
   gap: var(--sp-8);
   /* Right: the sidebar toggle's icon ends where the sidebar's counts do
      (sidebar 8 + row 8 = 9 + the button's (30 - 16) / 2 around its icon). */
-  padding: 0 var(--sp-9) 0 var(--sp-14);
+  padding: 0 var(--sp-8) 0 var(--sp-12);
 }
 
 .windows .lead,
 .linux .lead {
-  padding-left: var(--sp-10);
+  padding-left: var(--sp-8);
 }
 
 .leadRail {

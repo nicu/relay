@@ -46,7 +46,7 @@ interface SideRowProps {
   issueKey?: string;
   /** Drawn right before `issueKey` (the issue type's icon). */
   keyLead?: ReactNode;
-  /** Under a group: indented one step. */
+  /** Under a group or project: indented one step past its chevron. */
   nested?: boolean;
   /** The page shown. */
   active?: boolean;
@@ -185,9 +185,14 @@ export function SideRow({
       data-tab-group={anchor}
       {...drag}
     >
-      {kind === 'group' && !compact && (
-        // Marked so a row that opens a page can still fold from here.
-        <span className={styles.fold} data-fold="">
+      {(kind === 'group' || kind === 'issue' || nested) && !compact && (
+        // The chevron's slot, kept empty on a leaf so siblings line up and a
+        // node's children sit a full step in. Marked so a row that opens a
+        // page can still fold from here.
+        <span
+          className={styles.fold}
+          data-fold={kind === 'group' ? '' : undefined}
+        >
           {expanded !== undefined && <Disclosure expanded={expanded} />}
         </span>
       )}

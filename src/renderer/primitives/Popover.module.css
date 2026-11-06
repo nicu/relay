@@ -42,7 +42,7 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
-  padding: var(--sp-14) var(--sp-14) var(--sp-16);
+  padding: var(--sp-12) var(--sp-12) var(--sp-16);
 }
 
 .footer {
@@ -50,7 +50,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-8);
-  padding: var(--sp-8) var(--sp-10);
+  padding: var(--sp-8) var(--sp-8);
   border-top: var(--hairline) solid var(--line);
   /* A tint over the glass, not a fill. */
   background: color-mix(in srgb, var(--pop-foot) 55%, transparent);

@@ -30,6 +30,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issues.clearFilters': 'filter',
   'issue.addBlocker': 'ban',
   'issue.removeRelation': 'link',
+  'issue.linkMention': 'link',
+  'issue.linkMentions': 'link',
   'issue.attachFile': 'paperclip',
   'comment.attachFile': 'paperclip',
   'issue.removeAttachment': 'trash',

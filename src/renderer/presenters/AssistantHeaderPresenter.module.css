@@ -1,7 +1,7 @@
 .search {
   display: flex;
   flex: none;
-  padding: var(--sp-10) var(--sp-12) var(--sp-6);
+  padding: var(--sp-8) var(--sp-12) var(--sp-4);
 }
 
 .search > * {

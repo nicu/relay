@@ -68,11 +68,15 @@ export type Queries = {
 
 /**
  * A query's answer: now, from SQLite; product knowledge's later, from its
- * utility process (features/knowledge.ts), which holds what it relates.
+ * utility process (features/knowledge.ts), which holds what it relates,
+ * and so are those that read it too (`issueMentions`' commits).
  */
-export type QueryAnswer<Q extends QueryName> = Q extends KnowledgeQueryName
+export type QueryAnswer<Q extends QueryName> = Q extends LaterQueryName
   ? Promise<Snapshot<QueryResult<Q>>>
   : Snapshot<QueryResult<Q>>;
+
+/** The queries answered later: knowledge's, and those reading it. */
+export type LaterQueryName = KnowledgeQueryName | 'issueMentions';
 
 /**
  * The Assistant's queries, implemented in their own files
@@ -96,7 +100,8 @@ export type CoreQueries = Omit<
   | 'workedOn'
   | 'worklogDrafts'
   | 'worklogDraftsStatus'
-  | KnowledgeQueryName
+  | 'errors'
+  | LaterQueryName
 >;
 
 export function createQueries(deps: {

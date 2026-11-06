@@ -1,7 +1,7 @@
 .crumbs {
   display: flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   min-width: 0;
 }
 
@@ -9,7 +9,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
 }
 
 /* Names give way, down to a letter and "…" (never a sliver of one); keys,

@@ -13,6 +13,7 @@ import type {
   Repository,
   TurnOrigin,
 } from './assistant';
+import type { ModelDownload } from './builtin-models';
 import type { FieldTarget } from './field-suggestions';
 import { AGENT_TARGETS, type AgentTarget } from './agents';
 import type {
@@ -32,7 +33,7 @@ import type {
 import type { MoveInput } from './move';
 import type { BatchMoveOutcome, BatchOutcome } from './batch';
 import type { FieldEdit } from './data/mutations';
-import type { Face } from './data/models';
+import type { Face, LinkSide } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
@@ -222,6 +223,17 @@ export interface CommandMap {
    * while a turn runs. A chat coming into view runs it.
    */
   'assistant.warmUp': Spec;
+  /**
+   * Downloads a Built-in model (`id`, else the one chosen in Settings ›
+   * Model), resuming a paused one; progress in store `assistant.models`.
+   * Resolves with where it ended: ready, paused, failed, or (demo mode)
+   * absent and recorded.
+   */
+  'assistant.downloadModel': Spec<{ id?: string } | undefined, ModelDownload>;
+  /** Pauses a Built-in model's download; its partial file stays to resume. */
+  'assistant.pauseModelDownload': Spec<{ id?: string } | undefined>;
+  /** Removes a Built-in model's file (or partial file) from this computer. */
+  'assistant.removeModel': Spec<{ id?: string } | undefined>;
 
   // Calendar feed (docs/settings.md › Days off): out-of-office days.
   /** Stores (or with null, clears) the feed's URL in the keychain, then reads it. */
@@ -549,6 +561,8 @@ export interface CommandMap {
     key: string;
     statusId: string;
     logWork?: boolean;
+    /** Jira's words for turning the move down, shown above the form. */
+    refusal?: string;
     /** What the move asks for, as just read (`issues.moveAsks`); else read now. */
     prepared?: { to: IssueStatus; asks: MoveAsks };
     /** The rule's ask this move approves. */
@@ -749,6 +763,21 @@ export interface CommandMap {
   'issue.removeAttachment': Spec<{ key: string; id: string }>;
   /** Removes an issue link (`id` as Related lists it), in Jira too; undoable. */
   'issue.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
+  // Backlinks (docs/plans/notion-obsidian.md § 1): an issue whose text
+  // names `key` and has no link to it (its rail's Connections).
+  /**
+   * Links `otherKey`, an issue that mentions `key`, to it: `type` and the
+   * side `key` is on as `issueRelationAdd` takes them, else Relates to
+   * (`defaultMentionLink`). Through the outbox; undoable from a window.
+   */
+  'issue.linkMention': Spec<{
+    key: string;
+    otherKey: string;
+    type?: string;
+    side?: LinkSide;
+  }>;
+  /** The issues that mention `key` with no link to it, as a menu: a pick links it (Relates to). */
+  'issue.linkMentions': Spec<{ key: string }>;
   /**
    * Log time on an issue: a dialog for how long, when, and a comment.
    * Without a key: the issue the window shows (its page, or a panel's).
@@ -1333,6 +1362,26 @@ export interface CommandMap {
   'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': Spec<{ plugin: string }>;
+
+  // Error log (docs/data-layer.md › Error log)
+  /** The Errors page: every error kept, newest first. */
+  'nav.errors': Spec;
+  /** Copies one error's details as text, for a bug report. */
+  'errors.copy': Spec<{ id: number }>;
+  /** Empties the error log. */
+  'errors.clear': Spec;
+  /** Every error has been seen: the sidebar's count goes (the page's visit). */
+  'errors.markSeen': Spec;
+  /** The selected error's issue, in its tab. */
+  'errors.openIssue': Spec;
+  /** Tries the selected error's change again (`outbox.retry`). */
+  'errors.retry': Spec;
+  /** Discards the selected error's change (`outbox.discard`). */
+  'errors.discard': Spec;
+  /** Restarts the selected error's plugin (`plugins.restart`). */
+  'errors.restartPlugin': Spec;
+  /** Copies the selected error's details (`errors.copy`). */
+  'errors.copySelected': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -1371,7 +1420,7 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe';
+export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe' | 'error';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -1683,6 +1732,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
   'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
   'assistant.warmUp': { host: 'main', title: 'Load the Model' },
+  'assistant.downloadModel': {
+    host: 'main',
+    title: 'Download Built-in Model',
+    palette: {
+      section: 'assistant',
+      keywords: 'gemma local offline llm resume',
+    },
+  },
+  'assistant.pauseModelDownload': {
+    host: 'main',
+    title: 'Pause Built-in Model Download',
+    palette: { section: 'assistant', keywords: 'gemma local offline llm' },
+  },
+  'assistant.removeModel': {
+    host: 'main',
+    title: 'Remove Built-in Model',
+    palette: {
+      section: 'assistant',
+      keywords: 'gemma local offline llm delete disk space',
+    },
+  },
   'calendar.setFeedUrl': { host: 'main', title: 'Set Calendar Feed' },
   'calendar.refreshFeed': {
     host: 'main',
@@ -2292,6 +2362,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issue.removeRelation': { host: 'main', title: 'Remove Link' },
+  'issue.linkMention': { host: 'main', title: 'Link Mentioning Issue' },
+  'issue.linkMentions': {
+    host: 'window',
+    title: 'Link an Issue That Mentions It…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Link an issue that mentions {key}…',
+      keywords: 'backlinks mentioned unlinked mentions relates',
+    },
+  },
   'comment.attachFile': {
     host: 'window',
     title: 'Add File to Comment…',
@@ -3041,6 +3122,48 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Export This Rule…',
     palette: { appliesTo: 'rule' },
   },
+
+  // Error log (docs/data-layer.md › Error log)
+  'nav.errors': {
+    host: 'window',
+    title: 'Errors',
+    palette: {
+      section: 'go',
+      keywords: 'error log failed refused problems history',
+    },
+  },
+  'errors.copy': { host: 'main', title: 'Copy Error Details' },
+  'errors.clear': {
+    host: 'main',
+    title: 'Clear Error Log',
+    palette: { section: 'app', keywords: 'errors empty delete' },
+  },
+  'errors.markSeen': { host: 'main', title: 'Mark Errors Seen' },
+  'errors.openIssue': {
+    host: 'window',
+    title: 'Open Issue',
+    palette: { appliesTo: 'error', single: true },
+  },
+  'errors.retry': {
+    host: 'window',
+    title: 'Retry Change',
+    palette: { appliesTo: 'error', single: true, keywords: 'again send' },
+  },
+  'errors.discard': {
+    host: 'window',
+    title: 'Discard Change',
+    palette: { appliesTo: 'error', single: true, keywords: 'drop' },
+  },
+  'errors.restartPlugin': {
+    host: 'window',
+    title: 'Restart Plugin',
+    palette: { appliesTo: 'error', single: true },
+  },
+  'errors.copySelected': {
+    host: 'window',
+    title: 'Copy Error Details',
+    palette: { appliesTo: 'error', single: true, keywords: 'report bug' },
+  },
 };
 
 export function isCommandId(value: unknown): value is CommandId {
@@ -3062,6 +3185,9 @@ const ASSISTANT_SETUP = new Set<CommandId>([
   'assistant.toggleSidebar',
   'assistant.testConnection',
   'assistant.setApiKey',
+  'assistant.downloadModel',
+  'assistant.pauseModelDownload',
+  'assistant.removeModel',
   'assistant.pickRepositoryFolder',
   'assistant.addRepository',
   'assistant.removeRepository',

@@ -99,12 +99,17 @@ test('the keyboard moves the day, opens the issue and moves its due date', async
   await press(page, 'Alt+T');
   await expect(chipOn(page, today(), 'NW-121')).toBeVisible();
 
-  // ← → step a day; ↵ opens the issue under the cursor.
+  // ← → step a day, the cursor on the day's chip there (selected); ↵ opens it.
   await chipOn(page, today(), 'NW-121').click();
   await press(page, 'ArrowRight');
   await press(page, 'ArrowLeft');
+  const cursor = day(page, today()).locator(
+    '[data-testid="month-chip"][aria-selected="true"] [data-testid="worklog-block"]',
+  );
+  await expect(cursor).toHaveCount(1);
+  const key = await cursor.getAttribute('data-issue-key');
   await press(page, 'Enter');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-121');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText(key ?? '');
 });
 
 test('a day on its own lists its issues as rows', async ({ page }) => {

@@ -119,11 +119,14 @@ test.describe('an issue', () => {
     const icons = [
       await look(page.getByTestId('inbox-detail-status-icon').first()),
     ];
+    // The sidebar draws its glyphs a step larger (--side-icon): the same
+    // component, its own size.
+    let sidebar: Awaited<ReturnType<typeof look>> | undefined;
     await show(page, 'myWork');
     icons.push(await look(page.getByTestId('issue-row-status').first()));
     await openIssue(page, 'NW-118');
-    icons.push(
-      await look(page.getByTestId('sidebar-issue').getByTestId('status-icon')),
+    sidebar = await look(
+      page.getByTestId('sidebar-issue').getByTestId('status-icon'),
     );
     await openEpic(page, 'NW-100');
     await page.getByTestId('view-mode-switch-board').click();
@@ -140,6 +143,10 @@ test.describe('an issue', () => {
       height,
     }));
     for (const icon of parts) expect(icon).toEqual(parts[0]);
+    expect({ tag: sidebar.tag, component: sidebar.component }).toEqual({
+      tag: parts[0].tag,
+      component: parts[0].component,
+    });
   });
 
   test('its key is one component on rows, cards and search', async ({
@@ -379,8 +386,10 @@ test.describe('a menu', () => {
       await expect(page.getByTestId('menu-item-open-in-tab')).toBeVisible();
       await press(page, 'Escape');
     }
+    // The Timesheet's month sizes a chip by its time; an issue's is one line.
+    const { height: _height, ...chip } = timesheet.chip;
     for (const one of seen) {
-      expect(one.chip).toEqual(timesheet.chip);
+      expect(one.chip).toEqual({ ...chip, height: expect.any(Number) });
       expect(one.key).toEqual(timesheet.key);
       // The same parts, less the time a worklog has.
       expect(one.parts).toEqual(

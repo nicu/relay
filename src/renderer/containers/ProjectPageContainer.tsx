@@ -79,12 +79,13 @@ export function ProjectPageContainer({
       defaultMode="timeline"
       newIssue={newIssue}
       status={syncing}
-      timeline={(list) => (
+      timeline={(list, shown) => (
         <ProjectRoadmapContainer
           projectKey={projectKey}
           name={name}
           linkFor={linkFor}
           list={list}
+          shown={shown}
         />
       )}
     />

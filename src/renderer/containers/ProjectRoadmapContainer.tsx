@@ -4,6 +4,7 @@ import { epicProgress } from '../../shared/epic';
 import { paceOf } from '../../shared/epic-page';
 import { epicTimeline } from '../../shared/epic-timeline';
 import { formatDayMonth } from '../../shared/format';
+import { filterIssues } from '../../shared/issue-filters';
 import { roadmapGroups, roadmapTip } from '../../shared/project-roadmap';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
@@ -20,17 +21,21 @@ import type { IssueLinkActions } from '../primitives';
 import { epicBurnupView, epicProgressView } from '../view-models/epicPage';
 import { toViewItem } from '../view-models/issueRow';
 import { IssueListContainer } from './IssueListContainer';
+import type { TimelineFilters } from './IssuesPageContainer';
 
 /**
  * A project's Roadmap: its burn-up (created against resolved) over a row
  * per epic on the epic Timeline's weeks, grouped by how each is doing. The
- * rows are the list's, so selection, keys and menus are the page's.
+ * rows are the list's, so selection, keys and menus are the page's. Both
+ * show what the page's filters let through: the burn-up their issues, the
+ * rows the epics holding any, each from those (`filterRoadmapEpics`).
  */
 export function ProjectRoadmapContainer({
   projectKey,
   name,
   linkFor,
   list,
+  shown,
 }: {
   projectKey: string;
   /** The project's name, for its empty note. */
@@ -41,17 +46,30 @@ export function ProjectRoadmapContainer({
     ComponentProps<typeof IssueListContainer>,
     'groups' | 'renderIssue'
   >;
+  /** What the filter bar lets through. */
+  shown: TimelineFilters;
 }) {
-  const { page, roadmap, now } = useProjectRoadmap(projectKey);
+  const { filters, workedOn, people } = shown;
+  const {
+    page,
+    epics: kept,
+    roadmap,
+    now,
+  } = useProjectRoadmap(projectKey, { filters, workedOn });
   const { weekStartsOn } = useCalendarPrefs();
   const data = page.data;
   const burnup = useMemo(
-    () => data && epicTimeline(data.issues, { now, weekStartsOn }),
-    [data, now, weekStartsOn],
+    () =>
+      data &&
+      epicTimeline(filterIssues(data.issues, filters, now, workedOn), {
+        now,
+        weekStartsOn,
+      }),
+    [data, filters, now, workedOn, weekStartsOn],
   );
   const epics = useMemo(
-    () => new Map((data?.epics ?? []).map((entry) => [entry.epic.key, entry])),
-    [data],
+    () => new Map((kept ?? []).map((entry) => [entry.epic.key, entry])),
+    [kept],
   );
   const groups = useMemo(
     () =>
@@ -71,6 +89,16 @@ export function ProjectRoadmapContainer({
   useTimelineViewport(gantt, roadmap?.weeks.length ?? 0, roadmap?.today);
 
   if (!roadmap || !burnup) return null;
+  if (epics.size === 0 && (data?.epics.length ?? 0) > 0) {
+    return (
+      <MessagePresenter
+        testId="roadmap-filtered"
+        title="No epics match these filters"
+        detail="The Roadmap shows the epics holding issues the filters let through. Change a filter, or clear them."
+        tone="quiet"
+      />
+    );
+  }
   if (epics.size === 0) {
     return (
       <MessagePresenter
@@ -93,7 +121,7 @@ export function ProjectRoadmapContainer({
         burnup.scopeNow > 0 && (
           <EpicBurnupPresenter
             {...epicBurnupView(burnup, {
-              whose: paceOf([], null),
+              whose: paceOf(people.chosen, people.me),
               now,
               words: { scope: 'Created', done: 'Resolved' },
             })}

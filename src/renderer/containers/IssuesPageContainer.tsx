@@ -1,5 +1,6 @@
 import { usePlatform } from '../hooks/usePlatform';
-import { filterIssues } from '../../shared/issue-filters';
+import { filterIssues, type IssueFilters } from '../../shared/issue-filters';
+import type { WorkedOn } from '../../shared/worked-on';
 import { useIssueFilters } from '../hooks/useIssueFilters';
 import { usePeopleFilter } from '../hooks/usePeopleFilter';
 import { epicPeople } from '../../shared/epic-people';
@@ -74,10 +75,11 @@ interface IssuesPageContainerProps {
    */
   head?: { head: ReactNode; progress?: ReactNode };
   /**
-   * Its Timeline, drawn from the list's props (a project's Roadmap): the
-   * layout switch offers it, as an epic's page does.
+   * Its Timeline, drawn from the list's props (a project's Roadmap) and
+   * what the filter bar lets through: the layout switch offers it, as an
+   * epic's page does.
    */
-  timeline?: (list: TimelineListProps) => ReactNode;
+  timeline?: (list: TimelineListProps, shown: TimelineFilters) => ReactNode;
   /**
    * Issues pinned over the list's groups in one of their own (a project's
    * Unclaimed): those `holds` takes leave their groups; on the board they
@@ -100,6 +102,15 @@ export type TimelineListProps = Omit<
   ComponentProps<typeof IssueListContainer>,
   'groups' | 'renderIssue'
 >;
+
+/** What a Timeline narrows its own rows by: the filter bar's choices. */
+export interface TimelineFilters {
+  filters: IssueFilters;
+  /** What Worked on reads. */
+  workedOn: WorkedOn;
+  /** Whom the people filter chose, for whose pace it reads. */
+  people: { chosen: readonly string[]; me: string | null };
+}
 
 /** An issue list (My work, Triage), as a grouped list or a board. */
 export function IssuesPageContainer({
@@ -316,17 +327,24 @@ export function IssuesPageContainer({
       />
     );
   } else if (shownMode === 'timeline' && timeline) {
-    // Its own rows (a project's epics), whatever the filters let through.
-    issuesView = timeline({
-      selection,
-      onSelectionChange,
-      collapsed,
-      onCollapsedChange: setCollapsed,
-      onActivate,
-      onIssueMenu: listKeys.onIssueMenu,
-      onKeyDown: listKeys.onKeyDown,
-      outerScroll: !!head,
-    });
+    // Its own rows (a project's epics), narrowed by the same filters.
+    issuesView = timeline(
+      {
+        selection,
+        onSelectionChange,
+        collapsed,
+        onCollapsedChange: setCollapsed,
+        onActivate,
+        onIssueMenu: listKeys.onIssueMenu,
+        onKeyDown: listKeys.onKeyDown,
+        outerScroll: !!head,
+      },
+      {
+        filters: filters.filters,
+        workedOn,
+        people: { chosen: people.chosen, me: people.me },
+      },
+    );
     body = (
       <KeyedListLayout
         list={issuesView}

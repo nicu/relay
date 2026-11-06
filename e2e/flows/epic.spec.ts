@@ -389,3 +389,32 @@ test('Worked on shows what you logged, moved, commented, edited or were given', 
   await page.getByTestId('menu-item-worked-on').hover();
   await expect(page.getByTestId('menu-item-last-month')).toBeVisible();
 });
+
+test('a project’s Roadmap shows the epics holding the issues its filters let through', async ({
+  page,
+}) => {
+  await ready(page);
+  // A project opens on its Roadmap: both epics hold issues.
+  await page.getByTestId('sidebar-project').click();
+  await page.getByTestId('view-mode-switch-timeline').click();
+  const rows = page.getByTestId('timeline-row');
+  await expect(rows).toHaveCount(2);
+
+  // Sam has one issue, in Supplier portal: its row alone, counting it.
+  await press(page, 'Mod+F');
+  await pick(page, 'sam-okafor');
+  await expect(rows).toHaveCount(1);
+  const portal = page.locator(
+    '[data-testid="timeline-row"][data-issue-key="NW-100"]',
+  );
+  await expect(portal).toBeVisible();
+  await expect(portal.getByTestId('timeline-row-count')).toHaveText('0/1');
+
+  // Nobody's issues in an epic: none left, and why.
+  await page.getByTestId('issue-filter-bar-clear').click();
+  await press(page, 'Mod+F');
+  await pick(page, 'unassigned');
+  await expect(page.getByTestId('roadmap-filtered')).toBeVisible();
+  await page.getByTestId('issue-filter-bar-clear').click();
+  await expect(rows).toHaveCount(2);
+});

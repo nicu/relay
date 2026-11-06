@@ -7,6 +7,8 @@ import { DAY_MS, addDays, dayStart, isoDate, startOfWeekOn } from './calendar';
 import type { EpicChild, ProjectEpic } from './data/queries';
 import { countedEpicIssues } from './epic';
 import { formatDayMonth, formatDayTitle } from './format';
+import { filterIssues, type IssueFilters } from './issue-filters';
+import type { WorkedOn } from './worked-on';
 import {
   epicTimeline,
   ganttSpan,
@@ -186,6 +188,30 @@ export function projectRoadmap(
       .filter((entry) => !entry.synced)
       .map((entry) => entry.epic.key),
   };
+}
+
+/**
+ * The epics as the page's filters leave them, for the Roadmap: an epic
+ * stays when any of its issues passes (`Assignee: You` is the epics with
+ * issues of yours, whoever leads the epic), with only those issues, so its
+ * bar, `done/total`, pace and group are theirs; the epic's own fields
+ * (assignee, status) don't decide, as on its page. Epics whose issues are
+ * still coming stay, as Syncing. No filter: the epics as they are.
+ */
+export function filterRoadmapEpics(
+  epics: readonly ProjectEpic[],
+  filters: IssueFilters,
+  now: number,
+  workedOn?: WorkedOn,
+): readonly ProjectEpic[] {
+  if (!Object.values(filters).some((values) => values?.length)) return epics;
+  return epics.flatMap((entry) => {
+    if (!entry.synced) return [entry];
+    const children = filterIssues(entry.children, filters, now, workedOn);
+    return countedEpicIssues(children).length > 0
+      ? [{ ...entry, children }]
+      : [];
+  });
 }
 
 /**

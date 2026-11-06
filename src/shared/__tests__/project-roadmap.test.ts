@@ -5,6 +5,7 @@ import { MockEpicChild } from '../../test/mocks/issue-models.mock';
 import { MockIssueStatus } from '../../test/mocks/models.mock';
 import {
   epicsAtRisk,
+  filterRoadmapEpics,
   projectRoadmap,
   roadmapGroups,
   roadmapTip,
@@ -160,5 +161,37 @@ describe('roadmapTip', () => {
     expect(roadmapTip(map.rows['G-1'], NOW)).toContain(
       'Too little done in the last 4 weeks to project a date',
     );
+  });
+});
+
+describe('filterRoadmapEpics', () => {
+  const mine = (key: string, over: Partial<EpicChild> = {}) =>
+    issue(key, { assigneeId: 'me', ...over });
+
+  it('keeps the epics holding issues the filters let through, with only those', () => {
+    const epics = [
+      // Unassigned epic, one issue of mine: kept, counting that one.
+      epic('A-1', [mine('A-2'), issue('A-3'), issue('A-4')]),
+      // My epic, nobody's issues: its own assignee doesn't decide.
+      epic('B-1', [issue('B-2')], { assigneeId: 'me' }),
+      epic('C-1', [issue('C-2', { assigneeId: 'someone' })]),
+    ];
+    const kept = filterRoadmapEpics(epics, { assignee: ['me'] }, NOW);
+    expect(kept.map((entry) => entry.epic.key)).toEqual(['A-1']);
+    expect(kept[0].children.map((child) => child.key)).toEqual(['A-2']);
+    expect(roadmap([...kept]).rows['A-1']).toMatchObject({
+      done: 0,
+      total: 1,
+    });
+  });
+
+  it('keeps epics still syncing, and every epic with no filter on', () => {
+    const syncing = epic('S-1', [], {}, false);
+    const other = epic('C-1', [issue('C-2')]);
+    expect(
+      filterRoadmapEpics([syncing, other], { assignee: ['me'] }, NOW),
+    ).toEqual([syncing]);
+    const all = [syncing, other];
+    expect(filterRoadmapEpics(all, { status: [] }, NOW)).toBe(all);
   });
 });

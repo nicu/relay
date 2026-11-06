@@ -11,6 +11,8 @@ interface MonthCellProps {
   off?: boolean;
   /** A day not worked (a weekend): barely shaded. */
   rest?: boolean;
+  /** The keyboard's day (an issue calendar's cursor), while its grid has focus: ringed. */
+  cursor?: boolean;
   children?: ReactNode;
 }
 
@@ -21,6 +23,7 @@ export function MonthCell({
   outside,
   off,
   rest,
+  cursor,
   children,
 }: MonthCellProps) {
   const className = [
@@ -29,6 +32,7 @@ export function MonthCell({
     off && styles.off,
     today && styles.today,
     outside && styles.outside,
+    cursor && styles.cursor,
   ]
     .filter(Boolean)
     .join(' ');

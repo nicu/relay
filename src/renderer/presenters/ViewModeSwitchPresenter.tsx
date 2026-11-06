@@ -1,11 +1,12 @@
 import { Segmented, type SegmentedOption } from '../primitives';
 
-export type IssuesViewMode = 'list' | 'board' | 'timeline';
+export type IssuesViewMode = 'list' | 'board' | 'timeline' | 'calendar';
 
 const MODES: SegmentedOption<IssuesViewMode>[] = [
   { value: 'list', icon: 'list', label: 'List' },
   { value: 'board', icon: 'board', label: 'Board' },
   { value: 'timeline', icon: 'timeline', label: 'Timeline' },
+  { value: 'calendar', icon: 'calendar', label: 'Calendar' },
 ];
 
 /**
@@ -16,19 +17,24 @@ const MODES: SegmentedOption<IssuesViewMode>[] = [
 export function ViewModeSwitchPresenter({
   mode,
   timeline,
+  calendar,
   onChange,
 }: {
   mode: IssuesViewMode;
   /** Offer the timeline too (an epic's page). */
   timeline?: boolean;
+  /** Offer the calendar too (My work, a project's page). */
+  calendar?: boolean;
   onChange: (mode: IssuesViewMode) => void;
 }) {
   return (
     <Segmented
       testId="view-mode-switch"
-      options={
-        timeline ? MODES : MODES.filter((option) => option.value !== 'timeline')
-      }
+      options={MODES.filter(
+        (option) =>
+          (option.value !== 'timeline' || timeline) &&
+          (option.value !== 'calendar' || calendar),
+      )}
       value={mode}
       label="Layout"
       onChange={onChange}

@@ -336,17 +336,26 @@ export function createQueries(deps: {
             assignee: assigneeOf(rawFields(raw).assignee, me),
           }))
         : issues.list(params.view);
+      const keys = list.map((issue) => issue.key);
       // Each one's pull request, for the Has PR filter.
-      const developments = deps.issueDetails.developments(
-        list.map((issue) => issue.key),
-      );
+      const developments = deps.issueDetails.developments(keys);
+      // Its start date where the site has one, for the Calendar's spans.
+      const startField = deps.startDateField();
+      const starts = startField
+        ? issues.textField(keys, startField)
+        : new Map<string, string>();
       return {
         data: withPending(
           list.map((issue) => {
             const pullRequest = pullRequestOf(
               developments.get(issue.key) ?? null,
             );
-            return pullRequest ? { ...issue, pullRequest } : issue;
+            const startDate = dayOf(starts.get(issue.key));
+            return {
+              ...issue,
+              ...(pullRequest ? { pullRequest } : {}),
+              ...(startDate ? { startDate } : {}),
+            };
           }),
         ),
         syncedAt: syncState.get(QUERY_TOPICS.issueList(params)).lastSyncedAt,

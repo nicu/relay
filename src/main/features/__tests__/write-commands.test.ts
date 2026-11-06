@@ -114,6 +114,7 @@ function setup(
               labels: key === 'A-2' ? ['ui'] : [],
               priorityChoices: [],
               fixVersions: ['1.0'],
+              dueDate: key === 'A-1' ? '2026-11-30' : undefined,
             },
         syncedAt: 1,
       }),
@@ -165,6 +166,39 @@ function setup(
     undos,
   };
 }
+
+describe('an issue calendar’s ⌥← ⌥→', () => {
+  it('moves the due date a day, an undo step from a window only', async () => {
+    const { run, writes } = setup();
+    expect(await run('issue.dueDateLater', { key: 'A-1' })).toBe('2026-12-01');
+    expect(await run('issue.dueDateEarlier', { key: 'A-1' }, headless)).toBe(
+      '2026-11-29',
+    );
+    expect(writes).toEqual([
+      {
+        name: 'issueSetField',
+        params: { key: 'A-1', field: 'duedate', value: '2026-12-01' },
+        record: true,
+      },
+      {
+        name: 'issueSetField',
+        params: { key: 'A-1', field: 'duedate', value: '2026-11-29' },
+        record: false,
+      },
+    ]);
+  });
+
+  it('refuses an issue with no due date, or not stored', async () => {
+    const { run, writes } = setup();
+    await expect(run('issue.dueDateLater', { key: 'A-2' })).rejects.toThrow(
+      'A-2 has no due date.',
+    );
+    await expect(run('issue.dueDateLater', { key: 'GONE-1' })).rejects.toThrow(
+      'isn’t stored',
+    );
+    expect(writes).toEqual([]);
+  });
+});
 
 describe('publishing a draft', () => {
   it('publishes it and answers with what it came to', async () => {

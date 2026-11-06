@@ -22,3 +22,8 @@
 .outside {
   opacity: var(--dim-opacity);
 }
+
+.cursor {
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset-inset);
+}

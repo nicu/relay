@@ -250,6 +250,11 @@ export interface IssueRepository {
   /** Which of these keys are stored. */
   storedKeys(keys: string[]): Set<string>;
   /**
+   * A text field of these issues' payloads (a site's start date), by key:
+   * those with a value only, read by SQLite so no payload is parsed.
+   */
+  textField(keys: string[], field: string): Map<string, string>;
+  /**
    * One issue with its raw Jira payload and when the user last opened it in
    * the app (`issue_seen`, local only).
    */
@@ -375,6 +380,11 @@ export function createIssueRepository(db: Database): IssueRepository {
     `SELECT f.value AS field FROM issues i, json_each(?) f
       WHERE i.key = ? AND json_type(i.raw, '$.fields."' || f.value || '"') IS NOT NULL
       ORDER BY f.key LIMIT 1`,
+  );
+  const selectTextField = db.prepare(
+    `SELECT key, json_extract(raw, '$.fields."' || ? || '"') AS value FROM issues
+      WHERE key IN (SELECT value FROM json_each(?)) AND json_valid(raw)
+        AND json_type(raw, '$.fields."' || ? || '"') = 'text'`,
   );
   const selectStoredKeys = db.prepare(
     'SELECT key FROM issues WHERE key IN (SELECT value FROM json_each(?))',
@@ -761,6 +771,14 @@ export function createIssueRepository(db: Database): IssueRepository {
         rowsOf<{ key: string }>(selectStoredKeys.all(JSON.stringify(keys))).map(
           (row) => row.key,
         ),
+      );
+    },
+    textField(keys, field) {
+      if (keys.length === 0) return new Map();
+      return new Map(
+        rowsOf<{ key: string; value: string }>(
+          selectTextField.all(field, JSON.stringify(keys), field),
+        ).map((row) => [row.key, row.value]),
       );
     },
     withRaw(key) {

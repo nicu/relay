@@ -316,6 +316,65 @@ test.describe('a menu', () => {
     expect(await menuRows(page)).toEqual(expect.arrayContaining(rows));
   });
 
+  test('an issue on a calendar is one chip on the Timesheet and an issue calendar', async ({
+    page,
+  }) => {
+    await ready(page);
+    await show(page, 'timesheet');
+    await page.getByTestId('week-header-range-month').click();
+    const logged = page
+      .getByTestId('month-calendar')
+      .getByTestId('worklog-block')
+      .first();
+    await expect(logged).toBeVisible();
+    const timesheet = {
+      chip: await look(logged),
+      key: await look(logged.getByTestId('worklog-block-key')),
+      parts: await structure(logged),
+    };
+
+    const seen = [];
+    for (const place of ['myWork', 'project'] as const) {
+      if (place === 'myWork') await show(page, 'myWork');
+      else await page.getByTestId('sidebar-project').click();
+      await page.getByTestId('view-mode-switch-calendar').click();
+      const chip = page
+        .getByTestId('issue-calendar')
+        .locator('[data-testid="worklog-block"][data-issue-key="NW-118"]');
+      await expect(chip).toBeVisible();
+      seen.push({
+        chip: await look(chip),
+        key: await look(chip.getByTestId('worklog-block-key')),
+        parts: await structure(chip),
+      });
+      // Its menu is an issue's, as a calendar block's is.
+      await chip.click({ button: 'right' });
+      await expect(page.getByTestId('menu-item-open-in-tab')).toBeVisible();
+      await press(page, 'Escape');
+    }
+    for (const one of seen) {
+      expect(one.chip).toEqual(timesheet.chip);
+      expect(one.key).toEqual(timesheet.key);
+      // The same parts, less the time a worklog has.
+      expect(one.parts).toEqual(
+        timesheet.parts.filter((part) => part !== 'worklog-block-duration'),
+      );
+    }
+  });
+
+  test('a calendar’s stepper and range are one control on every calendar', async ({
+    page,
+  }) => {
+    await ready(page);
+    await show(page, 'timesheet');
+    const stepper = await look(page.getByTestId('week-header-today'));
+    const range = await look(page.getByTestId('week-header-range'));
+    await show(page, 'myWork');
+    await page.getByTestId('view-mode-switch-calendar').click();
+    expect(await look(page.getByTestId('week-header-today'))).toEqual(stepper);
+    expect(await look(page.getByTestId('week-header-range'))).toEqual(range);
+  });
+
   test('View is the same button on every list', async ({ page }) => {
     await ready(page);
     const inbox = await look(page.getByTestId('inbox-header-view'));

@@ -19,6 +19,7 @@ import type {
   MoveOutcome,
 } from '../../shared/data/models';
 import { topics, type Topic } from '../../shared/data/topics';
+import { addDays } from '../../shared/calendar';
 import { anyUnread } from '../../shared/inbox-items';
 import { moveMissing } from '../../shared/move';
 import { ruleFieldValue } from '../../shared/rules/actions';
@@ -294,6 +295,22 @@ export function registerWriteCommands(
       origin,
     );
   });
+
+  // An issue calendar's ⌥← ⌥→: the due date a day back or on, an undo step.
+  const shiftDueDate = (key: string, days: number, record: boolean) => {
+    const fields = runQuery(queries, 'issueFields', { key }).data;
+    if (!fields) throw new Error(notStored(key).error);
+    if (!fields.dueDate) throw new Error(`${key} has no due date.`);
+    const value = addDays(fields.dueDate, days);
+    write('issueSetField', { key, field: 'duedate', value }, { record });
+    return value;
+  };
+  commands.handle('issue.dueDateEarlier', async ({ key }, origin) =>
+    shiftDueDate(key, -1, !!origin.window),
+  );
+  commands.handle('issue.dueDateLater', async ({ key }, origin) =>
+    shiftDueDate(key, 1, !!origin.window),
+  );
 
   // Each issue keeps what it has, less what's taken off, plus what's added.
   // Fix versions go by name: each issue takes its own project's.

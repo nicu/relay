@@ -139,6 +139,11 @@ export interface Issue extends IssueSummary {
   reporter?: Person;
   /** The due date (YYYY-MM-DD). */
   dueDate?: string;
+  /**
+   * Jira's "Start date" (YYYY-MM-DD), where the site has the field and a
+   * list reads it (`issueList`): a calendar draws it to the due date.
+   */
+  startDate?: string;
   /** Its open (else first) pull request (`#1493`), once its development was read. */
   pullRequest?: string;
 }

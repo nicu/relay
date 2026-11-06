@@ -15,7 +15,8 @@ interface WorklogBlockPresenterProps {
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
   title: string;
-  duration: string;
+  /** Logged or drafted time; none on an issue calendar's chip. */
+  duration?: string;
   epicTone?: EpicTone;
   /** One line for short blocks. */
   compact: boolean;
@@ -30,8 +31,9 @@ interface WorklogBlockPresenterProps {
 }
 
 /**
- * A worklog (or a timesheet draft) on the calendar: its key, issue title
- * and duration; a narrow one keeps the key.
+ * An issue on a calendar: a worklog or a timesheet draft on the Timesheet
+ * (its key, issue title and duration), or an issue on its due date on an
+ * issue calendar; a narrow one keeps the key.
  */
 export function WorklogBlockPresenter({
   issueKey,
@@ -90,9 +92,11 @@ export function WorklogBlockPresenter({
           </span>
           <span className={styles.end}>
             {syncMark}
-            <Text testId="worklog-block-duration" variant="blockMeta">
-              {duration}
-            </Text>
+            {duration !== undefined && (
+              <Text testId="worklog-block-duration" variant="blockMeta">
+                {duration}
+              </Text>
+            )}
           </span>
         </span>
       ) : (
@@ -112,9 +116,11 @@ export function WorklogBlockPresenter({
               {title}
             </Text>
           </span>
-          <Text testId="worklog-block-duration" variant="blockMeta">
-            {duration}
-          </Text>
+          {duration !== undefined && (
+            <Text testId="worklog-block-duration" variant="blockMeta">
+              {duration}
+            </Text>
+          )}
         </>
       )}
     </WorklogBlock>

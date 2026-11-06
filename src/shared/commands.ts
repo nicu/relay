@@ -680,8 +680,17 @@ export interface CommandMap {
   'issue.changePoints': Spec<{ key: string }>;
   /** Opens an issue's labels menu (its labels to take off, one typed to add). */
   'issue.changeLabels': Spec<SelectionField>;
-  /** Opens an issue's due date menu (near days, or one typed). */
-  'issue.changeDueDate': Spec<{ key: string }>;
+  /**
+   * Opens an issue's due date menu (near days, or one typed); with `day`,
+   * sets it to that day (null: none) without asking (a calendar's drop).
+   */
+  'issue.changeDueDate': Spec<{ key: string; day?: string | null }>;
+  /**
+   * The issue's due date a day earlier or later (an issue calendar's ⌥←
+   * ⌥→), an undo step; back with the new day. Refused without a due date.
+   */
+  'issue.dueDateEarlier': Spec<{ key: string }, string>;
+  'issue.dueDateLater': Spec<{ key: string }, string>;
   /** Opens an issue's start date menu, where the site has the field. */
   'issue.changeStartDate': Spec<{ key: string }>;
   /**
@@ -1117,6 +1126,11 @@ export interface CommandMap {
   'issues.showBoard': Spec;
   /** An epic page's issues on a timeline: burn-up and Gantt. */
   'issues.showTimeline': Spec;
+  // The Calendar layout (docs/plans/notion-obsidian.md § 7).
+  /** An issue view as a calendar: each issue on its due date. */
+  'issues.showCalendar': Spec;
+  /** Shows or hides the calendar feed's events on the issue calendar. */
+  'issues.toggleCalendarEvents': Spec;
   /** Opens the epic page's people list, to filter its issues by assignee. */
   'epic.choosePeople': Spec;
   /** Filters the epic page to your issues, or back to everyone's. */
@@ -2359,6 +2373,26 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'deadline target day',
     },
   },
+  'issue.dueDateEarlier': {
+    host: 'main',
+    title: 'Due a Day Earlier',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Move due date of {key} a day earlier',
+      keywords: 'deadline calendar back',
+    },
+  },
+  'issue.dueDateLater': {
+    host: 'main',
+    title: 'Due a Day Later',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Move due date of {key} a day later',
+      keywords: 'deadline calendar postpone',
+    },
+  },
   'issue.changeStartDate': {
     host: 'window',
     title: 'Change Start Date…',
@@ -2749,6 +2783,25 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'As Timeline',
     palette: { section: 'view', title: 'Show as Timeline' },
+  },
+  // The Calendar layout.
+  'issues.showCalendar': {
+    host: 'window',
+    title: 'As Calendar',
+    palette: {
+      section: 'view',
+      title: 'Show as Calendar',
+      keywords: 'month week due date',
+    },
+  },
+  'issues.toggleCalendarEvents': {
+    host: 'window',
+    title: 'Calendar Events',
+    palette: {
+      section: 'view',
+      title: 'Show / Hide Calendar Events',
+      keywords: 'feed out of office day off',
+    },
   },
   'epic.choosePeople': {
     host: 'window',

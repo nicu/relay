@@ -27,9 +27,22 @@ describe('SHORTCUT_GROUPS', () => {
     const inGroup = (title: string) =>
       SHORTCUT_GROUPS.find((group) => group.title === title)?.ids ?? [];
     expect(inGroup('Lists and Inbox')).toContain('issue.peek');
-    expect(inGroup('Timesheet')).toContain('week.next');
+    expect(inGroup('Calendars')).toContain('week.next');
+    expect(inGroup('Calendars')).toContain('issue.dueDateLater');
+    expect(inGroup('Everywhere')).toContain('issues.showCalendar');
     expect(inGroup('Rules')).toContain('rules.new');
     expect(inGroup('Everywhere')).toContain('view.focusSearch');
+  });
+});
+
+describe('bindingClash', () => {
+  it('lets ⌥← ⌥→ step the Timesheet and move an issue calendar’s due date', () => {
+    expect(bindingClash(keymap, 'issue.dueDateLater', 'Alt+ArrowRight')).toBe(
+      undefined,
+    );
+    expect(bindingClash(keymap, 'issue.dueDateLater', 'Alt+T')).toBe(
+      'week.today',
+    );
   });
 });
 

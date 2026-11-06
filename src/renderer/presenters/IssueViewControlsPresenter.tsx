@@ -1,5 +1,11 @@
 import type { Ref } from 'react';
-import { GhostButton } from '../primitives';
+import type { CalendarRange } from '../../shared/calendar';
+import { GhostButton, Text } from '../primitives';
+import {
+  CalendarRangePresenter,
+  CalendarStepperPresenter,
+  type CalendarStepperProps,
+} from './CalendarStepperPresenter';
 import {
   ViewModeSwitchPresenter,
   type IssuesViewMode,
@@ -23,6 +29,15 @@ export interface IssueViewControls {
     onChange: (mode: IssuesViewMode) => void;
     /** Offers Timeline (an epic's issues). */
     timeline?: boolean;
+    /** Offers Calendar (My work, a project's issues). */
+    calendar?: boolean;
+  };
+  /** The Calendar's stepper, period and range, while it shows. */
+  calendar?: CalendarStepperProps & {
+    /** `November 2026`, `Week of 2 Nov`. */
+    title: string;
+    range: CalendarRange;
+    onRangeChange: (range: CalendarRange) => void;
   };
   /** The Timeline's zoom, while it shows: `−  Fit  +  Today`. */
   zoom?: {
@@ -44,6 +59,7 @@ export function IssueViewControlsPresenter({
   display,
   layout,
   zoom,
+  calendar,
 }: IssueViewControls) {
   return (
     <>
@@ -94,6 +110,12 @@ export function IssueViewControlsPresenter({
           onClick={zoom.onToday}
         />,
       ]}
+      {calendar && [
+        <CalendarStepperPresenter key="calendar-stepper" {...calendar} />,
+        <Text key="calendar-title" testId="issue-calendar-title" variant="meta">
+          {calendar.title}
+        </Text>,
+      ]}
       {display && (
         <GhostButton
           testId="issue-view-controls-display"
@@ -106,11 +128,19 @@ export function IssueViewControlsPresenter({
           onClick={display.onToggle}
         />
       )}
+      {calendar && (
+        <CalendarRangePresenter
+          key="calendar-range"
+          range={calendar.range}
+          onChange={calendar.onRangeChange}
+        />
+      )}
       {layout && (
         <ViewModeSwitchPresenter
           key="layout"
           mode={layout.mode}
           timeline={layout.timeline}
+          calendar={layout.calendar}
           onChange={layout.onChange}
         />
       )}

@@ -2,6 +2,7 @@
 // board's status columns. Held in main (store `issues.display`), changed only by `issues.*Display`
 // commands. Each view (`needs-me`, `epic:ONE-12`) may override the default.
 
+import type { CalendarRange } from './calendar';
 import type { Issue } from './data/models';
 import { compareStatus, type StatusOrder } from './workflow';
 
@@ -39,6 +40,13 @@ export interface IssueDisplay {
    * (View › Status Columns); a column with issues shows anyway.
    */
   hiddenStatuses: string[];
+  /**
+   * What the Calendar layout shows: a month or a week grid, or one day's
+   * issues as a list (a day's "+N").
+   */
+  calendarRange: CalendarRange;
+  /** The calendar feed's events (days out of office) on the Calendar's days. */
+  calendarEvents: boolean;
 }
 
 export interface IssueDisplayState {
@@ -69,6 +77,8 @@ export const BUILT_IN_DISPLAY: IssueDisplay = {
   direction: 'desc',
   emptyColumns: true,
   hiddenStatuses: [],
+  calendarRange: 'month',
+  calendarEvents: true,
 };
 
 export function displayFor(state: IssueDisplayState, view: string) {
@@ -105,6 +115,16 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
           ),
         ]
       : BUILT_IN_DISPLAY.hiddenStatuses,
+    calendarRange:
+      input.calendarRange === 'day' ||
+      input.calendarRange === 'week' ||
+      input.calendarRange === 'month'
+        ? input.calendarRange
+        : BUILT_IN_DISPLAY.calendarRange,
+    calendarEvents:
+      typeof input.calendarEvents === 'boolean'
+        ? input.calendarEvents
+        : BUILT_IN_DISPLAY.calendarEvents,
   };
 }
 

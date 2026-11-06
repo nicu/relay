@@ -1,6 +1,6 @@
 ---
 title: Lists, boards and filters
-description: My work, Triage and project pages as a list or a board, grouped and sorted your way, narrowed with the filter bar, and run from the keyboard.
+description: My work, Triage and project pages as a list, a board or a calendar, grouped and sorted your way, narrowed with the filter bar, and run from the keyboard.
 ---
 
 **My work**, **Triage** and a **project's page** are the same page over different issues, so they work the same way: a list or a board, the View menu, the filter bar, the keys and the right panel. An [epic's page](epics.mdx) shares all of it too.
@@ -40,6 +40,17 @@ The board shows the same issues as columns, one per status.
 - When there's no way there from the issue's status, a message says so and nothing changes.
 
 While you drag, the columns the issue can't move to are dimmed. A move is saved on your computer first and sent to Jira, like any change, and ⌘Z undoes it. Cards drag only while the board is grouped by status or status group.
+
+## The calendar
+
+The calendar shows the same issues on their due dates, a month or a week at a time. An issue with a start date covers every day from its start to its due date; an issue with no due date isn't shown.
+
+**Switch to it** with the Calendar button in the same switch, **⌥⌘C**, or **Show as Calendar** in ⌘K. **Today**, **‹** and **›** step through the months or weeks, and **Day | Week | Month** picks the range. Each view remembers its range.
+
+- **Drag a chip** to another day to move the issue's due date there. ⌘Z undoes it.
+- **← → ↑ ↓** move between days (↑ ↓ go through a day's issues first), **↵** opens the issue, and **⌥←** / **⌥→** move its due date a day earlier or later.
+- When a day has more issues than fit, **+N more** shows that day on its own, as a list. Clicking a day's number does the same.
+- With a calendar feed connected (Settings › General › Days off), your days out of office show on their days. **View › Calendar Events** hides or shows them.
 
 ## The View menu
 

@@ -219,6 +219,8 @@ export function useIssueDisplay(
 
   return {
     display,
+    /** Changes the view's options (the Calendar's range and events). */
+    setDisplay,
     sort,
     /** A board's empty status columns, for `statusColumns`. */
     emptyStatuses,

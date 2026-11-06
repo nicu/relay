@@ -127,8 +127,6 @@ export interface EpicChild extends Issue {
   fixVersions: string[];
   /** When Jira resolved it (epoch ms), for the Timeline's burn-up. */
   resolvedAt?: number;
-  /** Jira's "Start date" (YYYY-MM-DD), for the Gantt (with `dueDate`). */
-  startDate?: string;
   /** Its open sprint's start and end days, as far as Jira set them. */
   sprint?: { start?: string; end?: string };
 }

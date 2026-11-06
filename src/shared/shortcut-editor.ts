@@ -14,6 +14,7 @@ import {
   KEYMAP,
   mayShareKey,
   sameBinding,
+  CALENDAR_KEYS,
   WEEK_KEYS,
   type KeyPress,
   type Keymap,
@@ -34,6 +35,10 @@ function bindable(id: CommandId) {
   return !!palette && !palette.entries && palette.appliesTo !== 'issue';
 }
 
+/** A calendar's view key: the Timesheet's, an issue calendar's. */
+const onCalendar = (id: CommandId) =>
+  WEEK_KEYS.includes(id) || CALENDAR_KEYS.includes(id);
+
 /** Every bindable command, grouped by id prefix, in catalog order. */
 function groups(): ShortcutGroup[] {
   const everywhere: CommandId[] = [];
@@ -43,7 +48,7 @@ function groups(): ShortcutGroup[] {
   const tabs: CommandId[] = [];
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
-    if (id.startsWith('week.') || WEEK_KEYS.includes(id)) calendar.push(id);
+    if (id.startsWith('week.') || onCalendar(id)) calendar.push(id);
     else if (id.startsWith('rules.')) rules.push(id);
     else if (id.startsWith('inbox.') || isViewKey(id)) lists.push(id);
     else if (id.startsWith('tabs.') || id.startsWith('issue.')) tabs.push(id);
@@ -63,8 +68,8 @@ function groups(): ShortcutGroup[] {
     },
     { title: 'Rules', note: 'On the Rules page.', ids: rules },
     {
-      title: 'Timesheet',
-      note: 'While the Timesheet’s calendar has focus.',
+      title: 'Calendars',
+      note: 'While a calendar has focus: the Timesheet’s, or an issue list shown as a calendar, where ⌥← ⌥→ move the due date of the issue under the cursor.',
       ids: calendar,
     },
   ];
@@ -80,6 +85,8 @@ const LABELS: Partial<Record<CommandId, string>> = {
   'week.previous': 'Previous Week or Month',
   'week.next': 'Next Week or Month',
   'week.toggleDisplayOptions': 'View Options',
+  'issue.dueDateEarlier': 'Due Date a Day Earlier',
+  'issue.dueDateLater': 'Due Date a Day Later',
 };
 
 export const shortcutLabel = (id: CommandId) =>
@@ -150,7 +157,7 @@ export function bindingProblem(
 
 /** Where a key acts: window-wide, in a list, or in the Timesheet. */
 const keyScope = (id: CommandId) =>
-  WEEK_KEYS.includes(id) ? 'week' : isViewKey(id) ? 'list' : 'window';
+  onCalendar(id) ? 'week' : isViewKey(id) ? 'list' : 'window';
 
 /**
  * The command that already has these keys. Keys clash within one scope

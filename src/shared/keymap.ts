@@ -70,6 +70,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issues.showList': 'Mod+Alt+L',
   'issues.showBoard': 'Mod+Alt+B',
   'issues.showTimeline': 'Mod+Alt+T',
+  'issues.showCalendar': 'Mod+Alt+C',
   // The Timeline's Gantt: ⌘= / ⌘− zoom the window, so ⌥ zooms the chart.
   'timeline.zoomIn': 'Mod+Alt+=',
   'timeline.zoomOut': 'Mod+Alt+-',
@@ -125,6 +126,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'timesheet.acceptDrafts': 'Alt+A',
   'timesheet.acceptAllDrafts': 'Alt+Shift+A',
   'timesheet.discardAllDrafts': 'Shift+Backspace',
+  // View keys of an issue calendar: the issue under its cursor.
+  'issue.dueDateEarlier': 'Alt+ArrowLeft',
+  'issue.dueDateLater': 'Alt+ArrowRight',
   // The Rules page: handled by the rules page while it is open.
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
@@ -166,6 +170,9 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['rules.duplicate', 'recipes.duplicate'],
   ['rules.delete', 'recipes.delete', 'assistant.deleteConversation'],
   ['assistant.openInMain', 'assistant.moveToSidebar'],
+  // The Timesheet steps its range; an issue calendar moves a due date.
+  ['week.previous', 'issue.dueDateEarlier'],
+  ['week.next', 'issue.dueDateLater'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */
@@ -250,6 +257,15 @@ export const WEEK_KEYS: readonly CommandId[] = [
   'timesheet.acceptDrafts',
   'timesheet.acceptAllDrafts',
   'timesheet.discardAllDrafts',
+];
+
+/**
+ * An issue calendar's view keys, while it has focus: ⌥← ⌥→ move the due
+ * date of the issue under the cursor.
+ */
+export const CALENDAR_KEYS: readonly CommandId[] = [
+  'issue.dueDateEarlier',
+  'issue.dueDateLater',
 ];
 
 /** Overrides on top of KEYMAP: a binding, or null to unbind. */
@@ -410,7 +426,8 @@ export function isViewKey(id: CommandId) {
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
     BOARD_KEYS.includes(id) ||
     THREAD_KEYS.includes(id) ||
-    WEEK_KEYS.includes(id)
+    WEEK_KEYS.includes(id) ||
+    CALENDAR_KEYS.includes(id)
   );
 }
 

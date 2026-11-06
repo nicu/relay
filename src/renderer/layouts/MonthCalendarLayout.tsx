@@ -37,6 +37,8 @@ export interface MonthDaySlot {
   off?: boolean;
   /** A day not worked (a weekend). */
   rest?: boolean;
+  /** The keyboard's day (an issue calendar's), ringed. */
+  cursor?: boolean;
   chips: MonthChipSlot[];
   /** `+N more` when not every worklog fits. */
   more?: ReactNode;
@@ -49,6 +51,8 @@ interface MonthCalendarLayoutProps {
   /** The rows area, measured to decide how many chips fit in a day. */
   rowsRef: Ref<HTMLDivElement>;
   label: string;
+  /** What `data-testid` the grid has (`month-calendar`; an issue calendar's). */
+  testId?: string;
   weekdays: string[];
   /** Days in rows of seven, Monday first. */
   weeks: MonthDaySlot[][];
@@ -64,6 +68,7 @@ export function MonthCalendarLayout({
   scrollRef,
   rowsRef,
   label,
+  testId = 'month-calendar',
   weekdays,
   weeks,
   activeDescendant,
@@ -74,7 +79,7 @@ export function MonthCalendarLayout({
 }: MonthCalendarLayoutProps) {
   return (
     <div
-      data-testid="month-calendar"
+      data-testid={testId}
       ref={scrollRef}
       className={styles.viewport}
       role="listbox"
@@ -116,6 +121,7 @@ export function MonthCalendarLayout({
             outside={day.outside}
             off={day.off}
             rest={day.rest}
+            cursor={day.cursor}
           >
             <div className={styles.header} data-calendar-day={day.id}>
               {day.header}

@@ -5,18 +5,13 @@ import {
   GhostButton,
   HeaderBar,
   HeaderItem,
-  Segmented,
   Text,
   ToolButton,
-  type SegmentedOption,
 } from '../primitives';
-import styles from './WeekHeaderPresenter.module.css';
-
-const RANGES: SegmentedOption<CalendarRange>[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-];
+import {
+  CalendarRangePresenter,
+  CalendarStepperPresenter,
+} from './CalendarStepperPresenter';
 
 interface WeekHeaderPresenterProps {
   title: string;
@@ -107,36 +102,18 @@ export function WeekHeaderPresenter({
             />
           )}
           {range && onRangeChange && (
-            <Segmented
-              testId="week-header-range"
-              label="Range"
-              options={RANGES}
-              value={range}
-              onChange={onRangeChange}
-            />
+            <CalendarRangePresenter range={range} onChange={onRangeChange} />
           )}
         </>
       }
     >
-      <span className={styles.stepper}>
-        <GhostButton
-          testId="week-header-today"
-          label="Today"
-          onClick={onToday}
-        />
-        <ToolButton
-          testId="week-header-previous"
-          icon="back"
-          label={previousLabel}
-          onClick={onPrevious}
-        />
-        <ToolButton
-          testId="week-header-next"
-          icon="forward"
-          label={nextLabel}
-          onClick={onNext}
-        />
-      </span>
+      <CalendarStepperPresenter
+        previousLabel={previousLabel}
+        nextLabel={nextLabel}
+        onPrevious={onPrevious}
+        onToday={onToday}
+        onNext={onNext}
+      />
       <Text testId="week-title" variant="viewTitle" as="h1">
         {title}
       </Text>

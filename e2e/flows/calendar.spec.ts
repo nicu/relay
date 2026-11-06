@@ -1,0 +1,120 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from '../app';
+import { issueRow, press, ready, show, undo } from '../helpers';
+
+// My work and a project as a calendar (docs/plans/notion-obsidian.md § 7).
+// The seed makes NW-118 and NW-121 due today and NW-204 in three days, so
+// today's cell always holds the first two, whatever the day.
+
+const iso = (date: Date) => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+const today = () => iso(new Date());
+const dayFrom = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return iso(date);
+};
+
+const day = (page: Page, date: string) =>
+  page.locator(`[data-testid="month-day"][data-day="${date}"]`);
+const chipOn = (page: Page, date: string, key: string) =>
+  day(page, date).locator(
+    `[data-testid="worklog-block"][data-issue-key="${key}"]`,
+  );
+
+async function showCalendar(page: Page) {
+  await page.getByTestId('view-mode-switch-calendar').click();
+  await expect(page.getByTestId('issue-calendar')).toBeVisible();
+}
+
+test('My work and a project show their issues on their due dates', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await showCalendar(page);
+  await expect(chipOn(page, today(), 'NW-118')).toBeVisible();
+  await expect(chipOn(page, today(), 'NW-121')).toBeVisible();
+
+  // The week is one row of the same grid; the range is kept with the view.
+  await page.getByTestId('week-header-range-week').click();
+  await expect(page.getByTestId('month-day')).toHaveCount(7);
+  await show(page, 'inbox');
+  await show(page, 'myWork');
+  await expect(page.getByTestId('issue-calendar')).toBeVisible();
+  await expect(page.getByTestId('month-day')).toHaveCount(7);
+  await page.getByTestId('week-header-range-month').click();
+
+  // A project's issues are anyone's: its calendar shows them too.
+  await page.getByTestId('sidebar-project').click();
+  await showCalendar(page);
+  await expect(chipOn(page, today(), 'NW-118')).toBeVisible();
+});
+
+test('a chip dragged to another day changes its due date, and undo puts it back', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await showCalendar(page);
+  const home = today();
+  const chip = chipOn(page, home, 'NW-118');
+  await expect(chip).toBeVisible();
+
+  // Tomorrow, unless today is the grid's last day.
+  const target =
+    (await day(page, dayFrom(1)).count()) > 0 ? dayFrom(1) : dayFrom(-1);
+  const from = await chip.boundingBox();
+  const to = await day(page, target).boundingBox();
+  if (!from || !to) throw new Error('The calendar isn’t drawn.');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await expect(chipOn(page, target, 'NW-118')).toBeVisible();
+  await expect(chip).toHaveCount(0);
+
+  await undo(page, 'due date of NW-118');
+  await expect(chip).toBeVisible();
+  await expect(chipOn(page, target, 'NW-118')).toHaveCount(0);
+});
+
+test('the keyboard moves the day, opens the issue and moves its due date', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await showCalendar(page);
+  await chipOn(page, today(), 'NW-121').click();
+
+  // ⌥→: due tomorrow, the cursor going with it; undo brings it back.
+  await press(page, 'Alt+ArrowRight');
+  await expect(chipOn(page, dayFrom(1), 'NW-121')).toBeVisible();
+  await expect(chipOn(page, today(), 'NW-121')).toHaveCount(0);
+  await undo(page, 'due date of NW-121');
+  await press(page, 'Alt+T');
+  await expect(chipOn(page, today(), 'NW-121')).toBeVisible();
+
+  // ← → step a day; ↵ opens the issue under the cursor.
+  await chipOn(page, today(), 'NW-121').click();
+  await press(page, 'ArrowRight');
+  await press(page, 'ArrowLeft');
+  await press(page, 'Enter');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-121');
+});
+
+test('a day on its own lists its issues as rows', async ({ page }) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await showCalendar(page);
+  await day(page, today()).getByTestId('day-header').click();
+  await expect(issueRow(page, 'NW-118')).toBeVisible();
+  await expect(issueRow(page, 'NW-121')).toBeVisible();
+  await expect(issueRow(page, 'NW-204')).toHaveCount(0);
+  await page.getByTestId('week-header-range-month').click();
+  await expect(page.getByTestId('issue-calendar')).toBeVisible();
+});

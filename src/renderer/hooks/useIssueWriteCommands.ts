@@ -1,6 +1,6 @@
 import { menuOrigin } from './menuHost';
 import { setCommentEditing } from './useCommentEditing';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { type FieldMenu, useIssueFieldMenus } from './useIssueFieldMenus';
 import { useRelationMenus } from './useRelationMenus';
@@ -62,7 +62,16 @@ export function useIssueWriteCommands() {
     const all = several(keys);
     void (all ? menus.many.labels(all) : menus.labels(key)).then(show);
   });
-  useCommandHandler('issue.changeDueDate', ({ key }) => {
+  // With a day (a calendar's drop), no menu: main sets it, an undo step.
+  useCommandHandler('issue.changeDueDate', ({ key, day }) => {
+    if (day !== undefined) {
+      void runCommand('issue.setFieldMany', {
+        keys: [key],
+        field: 'duedate',
+        value: day,
+      });
+      return;
+    }
     void menus.date(key, 'duedate').then(show);
   });
   useCommandHandler('issue.changeStartDate', ({ key }) => {

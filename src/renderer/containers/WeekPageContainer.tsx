@@ -1,5 +1,5 @@
 import { addDays, isoDate, rangeDaysOn } from '../../shared/calendar';
-import { gridKey, STEP_LABELS, weekTitle } from '../../shared/week-view';
+import { gridKey, weekTitle } from '../../shared/week-view';
 import { useWorklogDrafts, useWorklogsInView } from '../data/useWorklogs';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
@@ -96,8 +96,6 @@ export function WeekPageContainer() {
         <WeekHeaderPresenter
           title={title}
           range={range}
-          previousLabel={STEP_LABELS[range][0]}
-          nextLabel={STEP_LABELS[range][1]}
           {...stepper}
           showDisplay
           displayOpen={displayMenu.open}

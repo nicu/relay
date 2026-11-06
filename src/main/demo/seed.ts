@@ -92,6 +92,8 @@ interface DemoIssue {
   description: string;
   /** Days ago it was created. */
   created: number;
+  /** Days from now it's due (the Calendar's chips); none when not given. */
+  due?: number;
   comments?: [Person, number, string][];
 }
 
@@ -119,6 +121,7 @@ const ISSUES: DemoIssue[] = [
     status: 'progress',
     assignee: ME,
     created: 30,
+    due: 0,
     description:
       'Unknown product codes, bad currencies and missing columns show next to the row they are on, with what to fix. No rejected uploads by email.',
     comments: [
@@ -138,6 +141,7 @@ const ISSUES: DemoIssue[] = [
     status: 'todo',
     assignee: ME,
     created: 21,
+    due: 0,
     description:
       'Suppliers set a lead time per product; the slowest come first. Discontinued products show greyed with Restore.',
   },
@@ -182,6 +186,7 @@ const ISSUES: DemoIssue[] = [
     status: 'progress',
     assignee: ME,
     created: 26,
+    due: 3,
     description:
       'Each order shows its carrier’s estimated arrival, read every hour; when the carrier doesn’t answer it keeps the last one and retries with backoff.',
     comments: [
@@ -457,6 +462,9 @@ function rawIssue(issue: DemoIssue, index: number, now: number) {
       labels: issue.type === 'Bug' ? ['customer-reported'] : [],
       created: new Date(now - issue.created * DAY).toISOString(),
       updated: new Date(now - index * 3_600_000).toISOString(),
+      ...(issue.due === undefined
+        ? {}
+        : { duedate: isoDate(new Date(now + issue.due * DAY)) }),
       ...(issue.status === 'done'
         ? { resolutiondate: new Date(now - 2 * DAY).toISOString() }
         : {}),

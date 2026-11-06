@@ -9,9 +9,9 @@ import { runCommand } from './useCommands';
 import { useStore } from './useStore';
 
 /** px the pointer travels before a press becomes a drag (a click stays a click). */
-const THRESHOLD = 4;
+export const DRAG_THRESHOLD = 4;
 /** How long a dropped block waits for its new times to arrive before it lets go. */
-const SETTLE_MS = 3000;
+export const DROP_SETTLE_MS = 3000;
 
 type Entry = EntryTimes & { id: string };
 
@@ -23,7 +23,7 @@ interface Drag {
 }
 
 /** The day column under a point: `data-calendar-day` on the layout's column. */
-function dayAt(x: number, y: number) {
+export function dayAt(x: number, y: number) {
   for (const element of document.elementsFromPoint(x, y)) {
     const day = element
       .closest('[data-calendar-day]')
@@ -66,7 +66,7 @@ export function useBlockDrag({
       setDrag(null);
       return;
     }
-    const timer = setTimeout(() => setDrag(null), SETTLE_MS);
+    const timer = setTimeout(() => setDrag(null), DROP_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [entries, drag]);
 
@@ -95,7 +95,7 @@ export function useBlockDrag({
     const onMove = (move: globalThis.PointerEvent) => {
       const dx = move.clientX - from.x;
       const dy = move.clientY - from.y;
-      if (!live && Math.hypot(dx, dy) < THRESHOLD) return;
+      if (!live && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       live = true;
       const hours = hourPx && !dayOnly ? dy / hourPx : 0;
       times =

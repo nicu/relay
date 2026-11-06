@@ -192,6 +192,27 @@ describe("an issue's payload fields", () => {
   });
 });
 
+describe('a text field of several issues', () => {
+  it('reads the values that are text, by key', () => {
+    const issues = createIssueRepository(testDatabase());
+    issues.replaceList('assigned', [
+      row('NW-1', {
+        raw: JSON.stringify({ fields: { customfield_1: '2026-11-03' } }),
+      }),
+      row('NW-2', { raw: JSON.stringify({ fields: { customfield_1: null } }) }),
+      row('NW-3', { raw: JSON.stringify({ fields: { customfield_1: 4 } }) }),
+      row('NW-4', { raw: 'not json' }),
+    ]);
+    expect(
+      issues.textField(
+        ['NW-1', 'NW-2', 'NW-3', 'NW-4', 'NW-9'],
+        'customfield_1',
+      ),
+    ).toEqual(new Map([['NW-1', '2026-11-03']]));
+    expect(issues.textField([], 'customfield_1')).toEqual(new Map());
+  });
+});
+
 describe("a list's entries and size", () => {
   it('reads the entries of the keys asked, and counts the list', () => {
     const issues = createIssueRepository(testDatabase());

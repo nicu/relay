@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { runCommand, useCommandHandler } from './useCommands';
+import { useMenuButton } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 
 /** Zoomed in at most this far: a week this many pixels wide. */
@@ -130,21 +131,34 @@ export function useTimelineViewport(
 }
 
 /**
- * A Timeline's zoom buttons (`−  Fit  +  Today`, `IssueViewControls`'s
- * `zoom`): each runs its command, so its keys and ⌘K do the same.
+ * The Timeline's Zoom button, while it shows: its menu zooms in or out,
+ * fits the width or scrolls to today (`timeline.*`, each with its keys).
  */
 export function useTimelineZoomControls() {
-  const { shortcutFor } = usePlatform();
+  const { acceleratorFor } = usePlatform();
+  const menu = useMenuButton();
+  const row = (
+    label: string,
+    id:
+      | 'timeline.zoomIn'
+      | 'timeline.zoomOut'
+      | 'timeline.zoomFit'
+      | 'timeline.today',
+  ) => ({
+    label,
+    accelerator: acceleratorFor(id),
+    run: () => void runCommand(id, undefined),
+  });
   return {
-    onZoomOut: () => void runCommand('timeline.zoomOut', undefined),
-    onFit: () => void runCommand('timeline.zoomFit', undefined),
-    onZoomIn: () => void runCommand('timeline.zoomIn', undefined),
-    onToday: () => void runCommand('timeline.today', undefined),
-    shortcuts: {
-      out: shortcutFor('timeline.zoomOut'),
-      fit: shortcutFor('timeline.zoomFit'),
-      in: shortcutFor('timeline.zoomIn'),
-      today: shortcutFor('timeline.today'),
-    },
+    open: menu.open,
+    buttonRef: menu.buttonRef,
+    onToggle: () =>
+      void menu.show([
+        row('Zoom In', 'timeline.zoomIn'),
+        row('Zoom Out', 'timeline.zoomOut'),
+        row('Fit to Width', 'timeline.zoomFit'),
+        { separator: true },
+        row('Today', 'timeline.today'),
+      ]),
   };
 }

@@ -40,3 +40,10 @@ export function calendarDayGroups(
     },
   ];
 }
+
+/** What the calendar says when none of its issues has a due date. */
+export const UNDATED_CALENDAR = {
+  title: 'No due dates here',
+  detail:
+    'The calendar places each issue on its due date, and none of these has one. Give one a due date from its Due date field, or ⌘K › Change due date.',
+};

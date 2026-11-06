@@ -24,6 +24,12 @@ const chipOn = (page: Page, date: string, key: string) =>
     `[data-testid="worklog-block"][data-issue-key="${key}"]`,
   );
 
+/** A row of the calendar's period menu (Today, Next month, Week, …). */
+async function fromCalendarMenu(page: Page, row: string) {
+  await page.getByTestId('issue-view-controls-calendar').click();
+  await page.getByTestId(`menu-item-${row}`).click();
+}
+
 async function showCalendar(page: Page) {
   await page.getByTestId('view-mode-switch-calendar').click();
   await expect(page.getByTestId('issue-calendar')).toBeVisible();
@@ -39,13 +45,13 @@ test('My work and a project show their issues on their due dates', async ({
   await expect(chipOn(page, today(), 'NW-121')).toBeVisible();
 
   // The week is one row of the same grid; the range is kept with the view.
-  await page.getByTestId('week-header-range-week').click();
+  await fromCalendarMenu(page, 'week');
   await expect(page.getByTestId('month-day')).toHaveCount(7);
   await show(page, 'inbox');
   await show(page, 'myWork');
   await expect(page.getByTestId('issue-calendar')).toBeVisible();
   await expect(page.getByTestId('month-day')).toHaveCount(7);
-  await page.getByTestId('week-header-range-month').click();
+  await fromCalendarMenu(page, 'month');
 
   // A project's issues are anyone's: its calendar shows them too.
   await page.getByTestId('sidebar-project').click();
@@ -120,7 +126,7 @@ test('a day on its own lists its issues as rows', async ({ page }) => {
   await expect(issueRow(page, 'NW-118')).toBeVisible();
   await expect(issueRow(page, 'NW-121')).toBeVisible();
   await expect(issueRow(page, 'NW-204')).toHaveCount(0);
-  await page.getByTestId('week-header-range-month').click();
+  await fromCalendarMenu(page, 'month');
   await expect(page.getByTestId('issue-calendar')).toBeVisible();
 });
 
@@ -145,7 +151,7 @@ test('an epic’s page shows its issues and its target on the calendar', async (
     step < 2 && (await day(page, target).count()) === 0;
     step++
   )
-    await page.getByTestId('week-header-next').click();
+    await fromCalendarMenu(page, 'next-month');
   await expect(day(page, target).getByTestId('day-header-note')).toHaveText(
     'Epic target',
   );

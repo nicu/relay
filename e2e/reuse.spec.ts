@@ -400,19 +400,6 @@ test.describe('a menu', () => {
     }
   });
 
-  test('a calendar’s stepper and range are one control on every calendar', async ({
-    page,
-  }) => {
-    await ready(page);
-    await show(page, 'timesheet');
-    const stepper = await look(page.getByTestId('week-header-today'));
-    const range = await look(page.getByTestId('week-header-range'));
-    await show(page, 'myWork');
-    await page.getByTestId('view-mode-switch-calendar').click();
-    expect(await look(page.getByTestId('week-header-today'))).toEqual(stepper);
-    expect(await look(page.getByTestId('week-header-range'))).toEqual(range);
-  });
-
   test('View is the same button on every list', async ({ page }) => {
     await ready(page);
     const inbox = await look(page.getByTestId('inbox-header-view'));

@@ -6,7 +6,9 @@ import { weekTitle } from '../../shared/week-view';
 import type { IssueViewGroup } from '../view-models/issueRow';
 import { calendarDayGroups, itemsByKey } from '../view-models/issueCalendar';
 import { useCalendarPrefs } from './useCalendarPrefs';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
+import { useMenuButton } from './useContextMenu';
+import { usePlatform } from './usePlatform';
 import { useListHints, type KeyHint } from './useListHints';
 import { useCalendarNavigation } from './useWeekNavigation';
 import type { WeekCursor } from './useWeekCursor';
@@ -40,6 +42,8 @@ export function useIssueCalendar({
   const [date, setDate] = useState(() => isoDate(new Date()));
   const { weekStartsOn } = useCalendarPrefs();
   const { hint } = useListHints();
+  const { acceleratorFor } = usePlatform();
+  const menu = useMenuButton();
   const range = display.calendarRange;
   const cursor: WeekCursor = { range, date };
   const stepper = useCalendarNavigation(
@@ -70,6 +74,8 @@ export function useIssueCalendar({
     events: display.calendarEvents,
     /** It shows as a grid (a week or a month), not one day's rows. */
     grid: enabled && range !== 'day',
+    /** None of its issues has a due date: nothing to place, so it says so. */
+    undated: !issues.some((issue) => issue.dueDate),
     /** Each issue's row, by key: what its chip draws. */
     items,
     /** A day on its own: its issues, as rows of the shared list. */
@@ -81,11 +87,44 @@ export function useIssueCalendar({
       ...hint('issue.dueDateEarlier', 'Due earlier'),
       ...hint('issue.dueDateLater', 'Due later'),
     ],
-    /** The header's stepper, period and range. */
+    /**
+     * The header's period button (`November 2026`): its menu steps it and
+     * picks the range, each row a `week.*` command with its keys.
+     */
     controls: {
-      ...stepper,
       title: weekTitle(range, date, weekStartsOn),
-      range,
+      open: menu.open,
+      buttonRef: menu.buttonRef,
+      onToggle: () => {
+        // Previous and Next show no keys: here ⌥← ⌥→ move a due date.
+        const step = (
+          label: string,
+          id: 'week.today' | 'week.previous' | 'week.next',
+        ) => ({
+          label,
+          accelerator: id === 'week.today' ? acceleratorFor(id) : undefined,
+          run: () => void runCommand(id, undefined),
+        });
+        const show = (
+          label: string,
+          value: typeof range,
+          id: 'week.showDay' | 'week.showWeek' | 'week.showMonth',
+        ) => ({
+          label,
+          checked: range === value,
+          accelerator: acceleratorFor(id),
+          run: () => stepper.onRangeChange(value),
+        });
+        void menu.show([
+          step('Today', 'week.today'),
+          step(stepper.previousLabel, 'week.previous'),
+          step(stepper.nextLabel, 'week.next'),
+          { separator: true },
+          show('Day', 'day', 'week.showDay'),
+          show('Week', 'week', 'week.showWeek'),
+          show('Month', 'month', 'week.showMonth'),
+        ]);
+      },
     },
   };
 }

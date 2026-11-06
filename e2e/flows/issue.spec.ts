@@ -172,9 +172,11 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
 
   // Today zooms to weeks around today; Fit gives the whole span back.
   const gantt = page.getByTestId('epic-timeline-gantt');
-  await page.getByTestId('issue-view-controls-today').click();
+  await page.getByTestId('issue-view-controls-zoom').click();
+  await page.getByTestId('menu-item-today').click();
   await expect(gantt).toHaveAttribute('style', /--timeline-lane-w/);
-  await page.getByTestId('issue-view-controls-zoom-fit').click();
+  await page.getByTestId('issue-view-controls-zoom').click();
+  await page.getByTestId('menu-item-fit-to-width').click();
   await expect(gantt).not.toHaveAttribute('style', /--timeline-lane-w/);
 
   // A click shows it in the panel and marks its row in the sidebar; Enter

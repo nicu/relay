@@ -8,6 +8,8 @@ import { isRefused } from '../../shared/data/outbox';
 import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
+import { errorRefs } from '../errors/log';
+import { payloadSummary } from '../../shared/errors';
 import {
   fetchMoveAsks,
   fetchTransitions,
@@ -115,12 +117,34 @@ export function registerOutbox(
               },
       });
     },
+    // The error log keeps each refusal, and what became of it.
+    refused: (op, { label, message, status }) => {
+      context.errors.record({
+        source: 'outbox',
+        key: op.issueKey,
+        command: op.kind,
+        message,
+        ref: errorRefs.outbox(op.id),
+        details: {
+          opId: op.id,
+          kind: op.kind,
+          label,
+          payload: payloadSummary(op.payload),
+          attempts: op.attempts,
+          ...(status === undefined ? {} : { status }),
+          extra: { origin: op.origin },
+        },
+      });
+    },
+    finished: (op, how) => context.errors.resolve(errorRefs.outbox(op.id), how),
     discarded: (keys) => {
       void commands.run('tabs.forget', { keys });
       for (const key of keys) announce(key, null);
     },
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });
+      if (context.errors.repository.renameKey(from, to) > 0)
+        context.errors.changed();
       announce(from, to);
     },
   });

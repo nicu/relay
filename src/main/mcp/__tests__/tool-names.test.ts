@@ -16,6 +16,7 @@ const TOOLS = [
   'get_worklogs',
   'get_notifications',
   'get_sync_status',
+  'get_errors',
   'refresh',
   'settings_get',
   'get_request',

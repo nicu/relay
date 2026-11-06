@@ -248,6 +248,25 @@ A move with fields or time is never merged: what it carries belongs to that move
 | sprint choices      | `GET /rest/agile/1.0/board?projectKeyOrId={project}&type=scrum`, `GET /rest/agile/1.0/board/{id}/sprint?state=active,future`; refused: `POST /search/jql`               |
 | `issue.create`      | `POST /issue`; the form's types: `GET /issue/createmeta/{project}/issuetypes`                                                                                           |
 
+### Error log (`src/main/errors/`, `src/main/db/error-log.ts`, `src/shared/errors.ts`)
+
+Every error the app meets is kept, so it can be read again after the toast, the list of changes or the next sync has moved on: the **Errors** page (`nav.errors`, ⌘K › Go to, Help › Show Errors, the sidebar's last row), MCP's `get_errors` and a bug report (Copy Details).
+
+- **One table, one way in.** `error_log` (when it first and last happened, a `count`, `source`, the issue `key`, the `command` / tool / topic / plugin, the `message` as Jira or the app said it, `details` JSON, `resolution`, `seen`) is written only through `context.errors.record(error)` (`AppContext.errors`, `createErrorLog`). It never throws: a failure to log is a console warning.
+- **No secrets.** `record` runs `redactError` (`shared/errors.ts`) before anything is stored: URLs keep scheme, host and path (query strings, fragments, user and password go), `Bearer` / `Basic` values, `token=` / `"apiKey":` style pairs, Atlassian API tokens, JWTs, `sk-` keys and long opaque runs (not a hex sha) become `[redacted]`, any key named like a secret (`authorization`, `cookie`, `password`, …) is emptied, and every text is cut at 2,000 characters. `e2e/privacy.spec.ts` checks the table.
+- **The same error again counts once more.** A `ref` names what it's about (`errorRefs`: `outbox:<op id>`, `sync:<topic>`, `plugin:<id>`); the newest unresolved row with the same ref and message gets `count + 1` and a new `lastAt` instead of a new row. `resolve(ref, resolution)` closes every unresolved row about it.
+- **Who records**, and what closes it:
+  - the outbox worker's `failed` (a refusal for good: `OutboxDeps.refused`, with the op's label, kind, redacted payload summary, HTTP status, attempts, origin); `finished` resolves it `succeeded` when the op is pushed (a Retry from Errors) or `discarded` when it's dropped (`cancelOp`). A new issue's rows follow it to Jira's key (`renameKey`).
+  - sync (`features/issues.ts`'s host): a topic's `error` status, by topic, closed `succeeded` by its next idle status, `dismissed` by `sync.dismiss`.
+  - the plugin host (`features/plugins.ts`): a command that failed and a process that crashed or hung (`crashed`), closed `restarted` by `plugins.restart`.
+  - the Assistant: a turn whose state became `failed`, read from the `assistant.turns` store (`features/errors.ts`), so its worker has no hook.
+  - MCP (`features/mcp.ts`): a tool call that returned an error, with the client's name.
+  - `app.openExternal`: a link `checkLink` refused (`outbound`).
+- **Reading.** Query `errors` (the spec's `errors.list`; query names have no dots) `{ id?, source?, since?, key?, before?, limit? }`: newest first by `lastAt`, at most 200 a page, `more` and `before` (the last id read) for the next, `total` for all. Topic `errors`, announced on every change.
+- **Store `errors.unseen`**: rows recorded or counted again since the page last showed (`errors.markSeen`, run while it shows); the sidebar's Errors row shows it as a quiet count.
+- **Commands**: `errors.copy { id }` (the report text, `errorReport`), `errors.clear`, `errors.markSeen` (main); on the page's selection, ⌘K and the row menu: `errors.openIssue`, `errors.retry` / `errors.discard` (`outbox.retry` / `outbox.discard`, while the change still waits), `errors.restartPlugin` (`plugins.restart`), `errors.copySelected`. Which apply is `errorActions` (`shared/errors.ts`).
+- **Kept** for Settings › Data › Keep history for (`keepDays`): pruned at start and hourly. The demo seeds three (`seedErrors`), seen.
+
 ### Attachments (`src/main/features/attachments.ts`)
 
 - **Metadata** comes with an issue's details (the `attachment` field in the same `issue:KEY` fetch) into `issue_attachments`: id, file name, type, size, author, created. File contents are never stored in SQLite.

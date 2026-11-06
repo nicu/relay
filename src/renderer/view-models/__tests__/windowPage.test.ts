@@ -42,3 +42,15 @@ describe('sidebarPages', () => {
     expect(shown.map((item) => item.id)).toEqual(['needs-me', 'my-work']);
   });
 });
+
+describe('the Errors row', () => {
+  const items: NavListItem[] = [
+    { id: 'errors', label: 'Errors', icon: 'warning' },
+  ];
+  const facts = { assistantOn: true, unread: 0, open: [] };
+
+  it('counts quietly what came since the page showed, and nothing at none', () => {
+    expect(sidebarPages(items, { ...facts, errors: 3 })[0].trailing).toBe('3');
+    expect(sidebarPages(items, { ...facts, errors: 0 })[0]).toEqual(items[0]);
+  });
+});

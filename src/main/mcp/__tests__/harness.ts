@@ -24,6 +24,8 @@ import { createSyncStateRepository } from '../../db/sync-state';
 import { createWorklogRepository } from '../../db/worklogs';
 import { Outbox } from '../../sync/outbox';
 import { createMcpToolset } from '../tools';
+import { createErrorQueries } from '../../data/error-queries';
+import { createErrorLog } from '../../errors/log';
 import type { McpCaller } from '../types';
 
 export const ME = { id: 'me-1', name: 'Ana Pop' };
@@ -111,7 +113,9 @@ export function toolHarness(options: Options = {}) {
     resort: () => undefined,
     resetBuiltIn: (rule: unknown) => rule,
   } as never;
+  const errors = createErrorLog(db, { now: () => NOW });
   const queries = {
+    ...createErrorQueries({ errors: errors.repository }),
     ...createQueries({
       issues,
       search: createSearchRepository(db, { me: () => ME.id } as never),
@@ -302,6 +306,7 @@ export function toolHarness(options: Options = {}) {
     mutations,
     rules,
     ran,
+    errors,
   };
 }
 

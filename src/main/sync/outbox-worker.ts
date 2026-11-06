@@ -144,6 +144,7 @@ export class OutboxWorker {
         if (!adopted) await kind.push(client, op);
         this.uncertain.delete(op.id);
         pushed = true;
+        this.deps.finished?.(op, 'succeeded');
         this.deps.changed([key], touched);
       } catch (error) {
         this.failed(op, error);
@@ -189,6 +190,14 @@ export class OutboxWorker {
       if (error.status >= 500) return later(true);
     }
     this.deps.outbox.setState(op.id, 'failed', { error: jiraMessage(error) });
+    this.deps.refused?.(
+      { ...op, attempts: op.attempts + 1 },
+      {
+        label: this.engine.kinds[op.kind].label(op),
+        message: jiraMessage(error),
+        ...(isApiError(error) ? { status: error.status } : {}),
+      },
+    );
     // A move the workflow won't make can't succeed later: it's undone, and
     // said why, instead of waiting in Not saved for a retry that can't work.
     if (op.kind === 'transition' && error instanceof TransitionRefused) {

@@ -96,6 +96,7 @@ export type CoreQueries = Omit<
   | 'workedOn'
   | 'worklogDrafts'
   | 'worklogDraftsStatus'
+  | 'errors'
   | KnowledgeQueryName
 >;
 

@@ -1,0 +1,201 @@
+import { useEffect, useMemo, type KeyboardEvent } from 'react';
+import { errorActions, type ErrorEntry } from '../../shared/errors';
+import { useErrors } from '../data/useErrors';
+import {
+  errorsFilterSource,
+  type ErrorsFilter,
+} from '../view-models/errorsPage';
+import { useCommandEntry } from './useCommandEntry';
+import { runCommand, useCommandHandler } from './useCommands';
+import {
+  useContextMenu,
+  useMenuButton,
+  type MenuEntry,
+} from './useContextMenu';
+import { selectError, useErrorsCursor } from './useErrorsCursor';
+import { useListPageCursor } from './useListPageCursor';
+import { usePaletteContext } from './usePaletteContext';
+import { usePersistentState } from './usePersistentState';
+import { usePlatform } from './usePlatform';
+import { useStore } from './useStore';
+
+const idOf = (entry: ErrorEntry) => String(entry.id);
+
+/** What each action on an error runs: always a command, by name. */
+export const errorCommands = {
+  openIssue: (entry: ErrorEntry) => {
+    const { issue } = errorActions(entry);
+    if (issue) void runCommand('issue.open', { key: issue });
+  },
+  retry: (entry: ErrorEntry) => {
+    const { opId } = errorActions(entry);
+    if (opId !== null) void runCommand('outbox.retry', { id: opId });
+  },
+  discard: (entry: ErrorEntry) => {
+    const { opId } = errorActions(entry);
+    if (opId !== null) void runCommand('outbox.discard', { id: opId });
+  },
+  restartPlugin: (entry: ErrorEntry) => {
+    const { plugin } = errorActions(entry);
+    if (plugin) void runCommand('plugins.restart', { plugin });
+  },
+  copy: (entry: ErrorEntry) => void runCommand('errors.copy', { id: entry.id }),
+};
+
+/**
+ * The Errors page's state and handlers: the filtered list, the cursor shown
+ * in the panel, the selection's commands (⌘K › the error), the row and
+ * header menus. Showing the page marks every error seen.
+ */
+export function useErrorsPage() {
+  const { acceleratorFor } = usePlatform();
+  const entry = useCommandEntry();
+  const [filter, setFilter] = usePersistentState<ErrorsFilter>(
+    'relay.errors.filter',
+    'all',
+  );
+  const errors = useErrors(errorsFilterSource(filter));
+  const cursor = useErrorsCursor();
+  const unseen = useStore('errors.unseen');
+  const openMenu = useContextMenu();
+  const errorsMenu = useMenuButton();
+
+  const all = useMemo(() => errors.data?.entries ?? [], [errors.data]);
+  const current = all.find((e) => idOf(e) === cursor.current) ?? null;
+  const actions = current ? errorActions(current) : null;
+
+  const { listRef } = useListPageCursor({
+    all,
+    shown: all,
+    idOf,
+    rowIndex: (id) => all.findIndex((e) => idOf(e) === id),
+    current: cursor.current,
+    status: errors.status,
+    select: selectError,
+  });
+
+  // Shown: whatever arrives while it shows is seen.
+  useEffect(() => {
+    if (unseen > 0) void runCommand('errors.markSeen', undefined);
+  }, [unseen]);
+
+  usePaletteContext(
+    current
+      ? {
+          kinds: ['error'],
+          count: 1,
+          title: current.message,
+          issueKeys: [],
+        }
+      : null,
+  );
+
+  const on = (run: (e: ErrorEntry) => void) => () => {
+    if (current) run(current);
+  };
+  useCommandHandler(
+    'errors.openIssue',
+    on(errorCommands.openIssue),
+    !!actions?.issue,
+  );
+  useCommandHandler(
+    'errors.retry',
+    on(errorCommands.retry),
+    actions?.opId != null,
+  );
+  useCommandHandler(
+    'errors.discard',
+    on(errorCommands.discard),
+    actions?.opId != null,
+  );
+  useCommandHandler(
+    'errors.restartPlugin',
+    on(errorCommands.restartPlugin),
+    !!actions?.plugin,
+  );
+  useCommandHandler('errors.copySelected', on(errorCommands.copy), !!current);
+
+  /** What can be done about an error, as menu entries. */
+  const entriesFor = (target: ErrorEntry): MenuEntry[] => {
+    const can = errorActions(target);
+    return [
+      ...(can.issue
+        ? [
+            {
+              label: `Open ${can.issue}`,
+              run: () => errorCommands.openIssue(target),
+            },
+          ]
+        : []),
+      ...(can.opId !== null
+        ? [
+            { label: 'Retry Change', run: () => errorCommands.retry(target) },
+            {
+              label: 'Discard Change',
+              run: () => errorCommands.discard(target),
+            },
+          ]
+        : []),
+      ...(can.plugin
+        ? [
+            {
+              label: 'Restart Plugin',
+              run: () => errorCommands.restartPlugin(target),
+            },
+          ]
+        : []),
+      {
+        label: 'Copy Details',
+        accelerator: acceleratorFor('errors.copySelected'),
+        run: () => errorCommands.copy(target),
+      },
+    ];
+  };
+
+  const rowMenu = (target: ErrorEntry, at?: { x: number; y: number }) => {
+    selectError(idOf(target));
+    void openMenu([{ header: target.message }, ...entriesFor(target)], at);
+  };
+
+  // The header's menu: what acts on all of them.
+  const openErrorsMenu = () => void errorsMenu.show([entry('errors.clear')]);
+
+  /** ↵ opens the issue, ⌘C copies the details; true when it took the key. */
+  const rowKey = (event: KeyboardEvent, focusedIndex: number) => {
+    const target = all[focusedIndex];
+    if (!target) return false;
+    const mod = event.metaKey || event.ctrlKey;
+    if (event.key === 'Enter' && !mod && !event.altKey) {
+      event.preventDefault();
+      errorCommands.openIssue(target);
+      return true;
+    }
+    if (
+      mod &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 'c'
+    ) {
+      event.preventDefault();
+      errorCommands.copy(target);
+      return true;
+    }
+    return false;
+  };
+
+  return {
+    errors,
+    all,
+    current,
+    filter,
+    setFilter,
+    openId: cursor.current,
+    listRef,
+    errorsMenu,
+    openErrorsMenu,
+    rowMenu,
+    rowKey,
+  };
+}
+
+export type ErrorsPage = ReturnType<typeof useErrorsPage>;

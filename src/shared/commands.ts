@@ -1331,6 +1331,26 @@ export interface CommandMap {
   'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': Spec<{ plugin: string }>;
+
+  // Error log (docs/data-layer.md › Error log)
+  /** The Errors page: every error kept, newest first. */
+  'nav.errors': Spec;
+  /** Copies one error's details as text, for a bug report. */
+  'errors.copy': Spec<{ id: number }>;
+  /** Empties the error log. */
+  'errors.clear': Spec;
+  /** Every error has been seen: the sidebar's count goes (the page's visit). */
+  'errors.markSeen': Spec;
+  /** The selected error's issue, in its tab. */
+  'errors.openIssue': Spec;
+  /** Tries the selected error's change again (`outbox.retry`). */
+  'errors.retry': Spec;
+  /** Discards the selected error's change (`outbox.discard`). */
+  'errors.discard': Spec;
+  /** Restarts the selected error's plugin (`plugins.restart`). */
+  'errors.restartPlugin': Spec;
+  /** Copies the selected error's details (`errors.copy`). */
+  'errors.copySelected': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -1369,7 +1389,7 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe';
+export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe' | 'error';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -3020,6 +3040,48 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Export This Rule…',
     palette: { appliesTo: 'rule' },
+  },
+
+  // Error log (docs/data-layer.md › Error log)
+  'nav.errors': {
+    host: 'window',
+    title: 'Errors',
+    palette: {
+      section: 'go',
+      keywords: 'error log failed refused problems history',
+    },
+  },
+  'errors.copy': { host: 'main', title: 'Copy Error Details' },
+  'errors.clear': {
+    host: 'main',
+    title: 'Clear Error Log',
+    palette: { section: 'app', keywords: 'errors empty delete' },
+  },
+  'errors.markSeen': { host: 'main', title: 'Mark Errors Seen' },
+  'errors.openIssue': {
+    host: 'window',
+    title: 'Open Issue',
+    palette: { appliesTo: 'error', single: true },
+  },
+  'errors.retry': {
+    host: 'window',
+    title: 'Retry Change',
+    palette: { appliesTo: 'error', single: true, keywords: 'again send' },
+  },
+  'errors.discard': {
+    host: 'window',
+    title: 'Discard Change',
+    palette: { appliesTo: 'error', single: true, keywords: 'drop' },
+  },
+  'errors.restartPlugin': {
+    host: 'window',
+    title: 'Restart Plugin',
+    palette: { appliesTo: 'error', single: true },
+  },
+  'errors.copySelected': {
+    host: 'window',
+    title: 'Copy Error Details',
+    palette: { appliesTo: 'error', single: true, keywords: 'report bug' },
   },
 };
 

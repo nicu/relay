@@ -36,6 +36,7 @@ import chatTags from './migrations/0034_chat_tags.sql?raw';
 import knowledge from './migrations/0034_knowledge.sql?raw';
 import knowledgeIndexFile from './migrations/0035_knowledge_index_file.sql?raw';
 import knowledgeDocsOnly from './migrations/0036_knowledge_docs_only.sql?raw';
+import errorLog from './migrations/0037_error_log.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -125,6 +126,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0034_knowledge', step: knowledge },
   { name: '0035_knowledge_index_file', step: knowledgeIndexFile },
   { name: '0036_knowledge_docs_only', step: knowledgeDocsOnly },
+  { name: '0037_error_log', step: errorLog },
 ];
 
 export type Database = DatabaseSync;

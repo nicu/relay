@@ -12,6 +12,7 @@ const NAV_ITEMS: NavListItem[] = [
   { id: 'recipes', label: 'Recipes', icon: 'recipe' },
   { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
   { id: 'triage', label: 'Triage', icon: 'triage' },
+  { id: 'errors', label: 'Errors', icon: 'warning' },
 ];
 
 interface History {

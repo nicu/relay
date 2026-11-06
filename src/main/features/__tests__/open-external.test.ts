@@ -5,6 +5,8 @@ import type { AppContext } from '../../core/context';
 import { StoreHub } from '../../core/stores';
 import { createOutbound, type OutboundSystem } from '../../outbound/outbound';
 import { registerAppFeature } from '../app';
+import { testDatabase } from '../../../test/db';
+import { createErrorLog } from '../../errors/log';
 
 const answer = vi.hoisted(() => ({ response: 0 }));
 const showMessageBox = vi.hoisted(() =>
@@ -24,6 +26,7 @@ function setUp() {
   const commands = new CommandBus();
   const outbound = createOutbound({} as OutboundSystem, true);
   const stored = new Map<string, unknown>();
+  const errors = createErrorLog(testDatabase());
   registerAppFeature({
     commands,
     stores: new StoreHub(),
@@ -33,10 +36,11 @@ function setUp() {
       set: (key: string, value: unknown) => stored.set(key, value),
     },
     outbound,
+    errors,
   } as unknown as AppContext);
   const open = (url: string) => commands.run('app.openExternal', { url }, null);
   const opened = () => outbound.records().map((entry) => entry.target);
-  return { open, opened };
+  return { open, opened, errors };
 }
 
 describe('Open in Browser', () => {
@@ -52,8 +56,8 @@ describe('Open in Browser', () => {
     expect(showMessageBox).not.toHaveBeenCalled();
   });
 
-  it('drops what isn’t a web or mail link, without asking', async () => {
-    const { open, opened } = setUp();
+  it('drops what isn’t a web or mail link, without asking, into the error log', async () => {
+    const { open, opened, errors } = setUp();
     for (const url of [
       'javascript:void(0)',
       'file:///C:/Temp/notes.txt',
@@ -65,6 +69,11 @@ describe('Open in Browser', () => {
       await open(url);
     expect(opened()).toEqual([]);
     expect(showMessageBox).not.toHaveBeenCalled();
+    const logged = errors.repository.list({ source: 'outbound' }).entries;
+    expect(logged).toHaveLength(6);
+    // Without the user and password it carried.
+    expect(JSON.stringify(logged)).not.toContain('pass');
+    expect(logged.map((e) => e.details.url)).toContain('https://example.com/');
   });
 
   it('asks before a look-alike host, and opens only on Open', async () => {

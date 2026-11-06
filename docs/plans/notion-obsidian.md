@@ -116,6 +116,8 @@ A day picker moves between days, and every section is the existing presenter for
 
 **Done when.** My work and a project show the calendar, drag and the keyboard move a due date with undo, and `reuse.spec` covers the chips.
 
+**Hidden** (2026-11-06): built, then judged not useful enough yet, so nothing in the app offers it (`CALENDAR_LAYOUT_SHOWN` is false); the code and tests stay to bring it back.
+
 **Built** (APP-50, branch `claude/calendar-view-b2aa7c`; docs/ui-structure.md › Calendar). As planned, with these choices: the calendar's range and events are view options in `issues.display`; it steps with the Timesheet's `week.*` commands and stepper; ⌥← ⌥→ are main commands (`issue.dueDateEarlier`, `issue.dueDateLater`), and a drop runs `issue.changeDueDate { key, day }`. Calendar-feed events are the feed's days out of office, the only events it reads; showing every event would need the feed to keep them. An epic's page has it too (APP-61), and Calendar By places issues by their start date, or when they were created or updated (Notion's "Show calendar by"). Not yet: multi-day bars drawn as one bar across days (a span is a chip on each day), and dragging a span's start date with it.
 
 ## 8. Plugins: more UI, plugin views, and a plugin browser

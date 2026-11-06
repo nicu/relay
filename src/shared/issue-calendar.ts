@@ -12,6 +12,14 @@ import {
 } from './calendar';
 
 /**
+ * Whether the app offers the Calendar layout. Hidden (2026-11-06: not useful
+ * enough yet): no layout switch, menu, ⌘K row or key reaches it, and a view
+ * left on it shows its list. The code, its commands and tests stay; turning
+ * this on brings it all back (docs/ui-structure.md › Calendar).
+ */
+export const CALENDAR_LAYOUT_SHOWN = false;
+
+/**
  * Which of an issue's dates places it on the calendar (a view option,
  * `IssueDisplay.calendarBy`): its due date (from its start date, when it has
  * one), its start date, or when it was created or last updated.

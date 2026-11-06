@@ -4,7 +4,11 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
-import { CALENDAR_BY, type CalendarBy } from './issue-calendar';
+import {
+  CALENDAR_BY,
+  CALENDAR_LAYOUT_SHOWN,
+  type CalendarBy,
+} from './issue-calendar';
 import type { PlaceHistory } from './place';
 import type { FilterField } from './issue-filters';
 import type { FetchPhase } from './stores';
@@ -2463,22 +2467,28 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issue.dueDateEarlier': {
     host: 'main',
     title: 'Due a Day Earlier',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Move due date of {key} a day earlier',
-      keywords: 'deadline calendar back',
-    },
+    // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
+    palette: CALENDAR_LAYOUT_SHOWN
+      ? {
+          appliesTo: 'issue',
+          single: true,
+          title: 'Move due date of {key} a day earlier',
+          keywords: 'deadline calendar back',
+        }
+      : undefined,
   },
   'issue.dueDateLater': {
     host: 'main',
     title: 'Due a Day Later',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Move due date of {key} a day later',
-      keywords: 'deadline calendar postpone',
-    },
+    // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
+    palette: CALENDAR_LAYOUT_SHOWN
+      ? {
+          appliesTo: 'issue',
+          single: true,
+          title: 'Move due date of {key} a day later',
+          keywords: 'deadline calendar postpone',
+        }
+      : undefined,
   },
   'issue.changeStartDate': {
     host: 'window',
@@ -2875,31 +2885,40 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.showCalendar': {
     host: 'window',
     title: 'As Calendar',
-    palette: {
-      section: 'view',
-      title: 'Show as Calendar',
-      keywords: 'month week due date',
-    },
+    // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
+    palette: CALENDAR_LAYOUT_SHOWN
+      ? {
+          section: 'view',
+          title: 'Show as Calendar',
+          keywords: 'month week due date',
+        }
+      : undefined,
   },
   'issues.calendarBy': {
     host: 'window',
     title: 'Calendar By',
-    palette: {
-      section: 'view',
-      entries: CALENDAR_BY.map(({ value, label }) => ({
-        title: `Calendar by ${label}`,
-        params: { by: value },
-      })),
-    },
+    // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
+    palette: CALENDAR_LAYOUT_SHOWN
+      ? {
+          section: 'view',
+          entries: CALENDAR_BY.map(({ value, label }) => ({
+            title: `Calendar by ${label}`,
+            params: { by: value },
+          })),
+        }
+      : undefined,
   },
   'issues.toggleCalendarEvents': {
     host: 'window',
     title: 'Calendar Events',
-    palette: {
-      section: 'view',
-      title: 'Show / Hide Calendar Events',
-      keywords: 'feed out of office day off',
-    },
+    // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
+    palette: CALENDAR_LAYOUT_SHOWN
+      ? {
+          section: 'view',
+          title: 'Show / Hide Calendar Events',
+          keywords: 'feed out of office day off',
+        }
+      : undefined,
   },
   'epic.choosePeople': {
     host: 'window',

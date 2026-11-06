@@ -1,3 +1,4 @@
+import { CALENDAR_LAYOUT_SHOWN } from '../../shared/issue-calendar';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { useCommandHandler } from './useCommands';
 import { usePersistentState } from './usePersistentState';
@@ -11,6 +12,11 @@ export function useEpicViewMode() {
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
   useCommandHandler('issues.showTimeline', () => setMode('timeline'));
-  useCommandHandler('issues.showCalendar', () => setMode('calendar'));
-  return mode;
+  useCommandHandler(
+    'issues.showCalendar',
+    () => setMode('calendar'),
+    CALENDAR_LAYOUT_SHOWN,
+  );
+  // A Calendar kept from before it was hidden shows the list.
+  return mode === 'calendar' && !CALENDAR_LAYOUT_SHOWN ? 'list' : mode;
 }

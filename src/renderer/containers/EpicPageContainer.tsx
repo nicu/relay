@@ -9,6 +9,7 @@ import { useEpicIssues } from '../hooks/useEpicIssues';
 import { useEpicSelection } from '../hooks/useEpicSelection';
 import { useEpicViewMode } from '../hooks/useEpicViewMode';
 import { useIssueCalendar } from '../hooks/useIssueCalendar';
+import { CALENDAR_LAYOUT_SHOWN } from '../../shared/issue-calendar';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
@@ -158,7 +159,7 @@ export function EpicPageContainer({
             layout: {
               mode,
               timeline: true,
-              calendar: true,
+              calendar: CALENDAR_LAYOUT_SHOWN,
               onChange: (next) =>
                 void runCommand(VIEW_MODE_COMMANDS[next], undefined),
             },

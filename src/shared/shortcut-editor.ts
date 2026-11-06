@@ -19,6 +19,7 @@ import {
   type KeyPress,
   type Keymap,
 } from './keymap';
+import { CALENDAR_LAYOUT_SHOWN } from './issue-calendar';
 import { matchIn } from './text-match';
 import type { Platform } from './window-frame';
 
@@ -68,8 +69,10 @@ function groups(): ShortcutGroup[] {
     },
     { title: 'Rules', note: 'On the Rules page.', ids: rules },
     {
-      title: 'Calendars',
-      note: 'While a calendar has focus: the Timesheet’s, or an issue list shown as a calendar, where ⌥← ⌥→ move the due date of the issue under the cursor.',
+      title: CALENDAR_LAYOUT_SHOWN ? 'Calendars' : 'Timesheet',
+      note: CALENDAR_LAYOUT_SHOWN
+        ? 'While a calendar has focus: the Timesheet’s, or an issue list shown as a calendar, where ⌥← ⌥→ move the due date of the issue under the cursor.'
+        : 'While the Timesheet’s calendar has focus.',
       ids: calendar,
     },
   ];

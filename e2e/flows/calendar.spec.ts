@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { CALENDAR_LAYOUT_SHOWN } from '../../src/shared/issue-calendar';
 import { expect, test } from '../app';
 import {
   issueRow,
@@ -13,6 +14,10 @@ import {
 // My work and a project as a calendar (docs/plans/notion-obsidian.md § 7).
 // The seed makes NW-118 and NW-121 due today and NW-204 in three days, so
 // today's cell always holds the first two, whatever the day.
+
+// The layout is hidden for now (CALENDAR_LAYOUT_SHOWN): nothing offers it, so
+// these wait until it's back.
+test.skip(!CALENDAR_LAYOUT_SHOWN, 'The Calendar layout is hidden.');
 
 const iso = (date: Date) => {
   const pad = (n: number) => String(n).padStart(2, '0');

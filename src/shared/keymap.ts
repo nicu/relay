@@ -13,6 +13,7 @@
 // their modifiers: ⌘C copies the rows' keys only in a list.
 
 import type { CommandId } from './commands';
+import { CALENDAR_LAYOUT_SHOWN } from './issue-calendar';
 import type { Platform } from './window-frame';
 
 export const KEYMAP: Partial<Record<CommandId, string>> = {
@@ -70,7 +71,6 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issues.showList': 'Mod+Alt+L',
   'issues.showBoard': 'Mod+Alt+B',
   'issues.showTimeline': 'Mod+Alt+T',
-  'issues.showCalendar': 'Mod+Alt+C',
   // The Timeline's Gantt: ⌘= / ⌘− zoom the window, so ⌥ zooms the chart.
   'timeline.zoomIn': 'Mod+Alt+=',
   'timeline.zoomOut': 'Mod+Alt+-',
@@ -126,9 +126,6 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'timesheet.acceptDrafts': 'Alt+A',
   'timesheet.acceptAllDrafts': 'Alt+Shift+A',
   'timesheet.discardAllDrafts': 'Shift+Backspace',
-  // View keys of an issue calendar: the issue under its cursor.
-  'issue.dueDateEarlier': 'Alt+ArrowLeft',
-  'issue.dueDateLater': 'Alt+ArrowRight',
   // The Rules page: handled by the rules page while it is open.
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
@@ -157,6 +154,15 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // side handling its own.
   'assistant.openInMain': 'Mod+Shift+A',
   'assistant.moveToSidebar': 'Mod+Shift+A',
+  // The Calendar layout's, while it's offered (CALENDAR_LAYOUT_SHOWN): ⌥⌘C,
+  // and ⌥← ⌥→ on the issue under its cursor.
+  ...(CALENDAR_LAYOUT_SHOWN
+    ? {
+        'issues.showCalendar': 'Mod+Alt+C',
+        'issue.dueDateEarlier': 'Alt+ArrowLeft',
+        'issue.dueDateLater': 'Alt+ArrowRight',
+      }
+    : {}),
 };
 
 /**

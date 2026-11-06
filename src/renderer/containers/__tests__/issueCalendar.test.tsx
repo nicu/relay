@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MockIssue } from '../../../test/mocks/models.mock';
 import { renderApp } from '../../../test/render';
 import { expectEveryControlHasTestId } from '../../../test/testIds';
+import { CALENDAR_LAYOUT_SHOWN } from '../../../shared/issue-calendar';
 import { IssueCalendarContainer } from '../IssueCalendarContainer';
 
 // A week (Monday 2 November 2026 on), each issue on its due date.
@@ -72,14 +73,27 @@ describe('an issue calendar', () => {
     expect(props.onOpenDay).toHaveBeenCalledWith('2026-11-04');
   });
 
-  it('moves the due date with ⌥→, opens the issue with ↵, and steps days with ← →', async () => {
-    const { props, bridge } = calendar();
-    bridge.onCommand('issue.dueDateLater', () => '2026-11-05');
+  it('opens the issue with ↵, and steps days with ← →', () => {
+    const { props } = calendar();
     const grid = screen.getByTestId('issue-calendar');
     fireEvent.focus(grid);
     fireEvent.mouseDown(within(day('2026-11-04')!).getByTestId('month-chip'));
     expect(props.onSelectionChange).toHaveBeenCalledWith(new Set(['NW-1']));
 
+    fireEvent.keyDown(grid, { key: 'Enter' });
+    expect(props.onActivate).toHaveBeenCalledWith(['NW-1']);
+
+    fireEvent.keyDown(grid, { key: 'ArrowLeft' });
+    expect(props.onDateChange).toHaveBeenLastCalledWith('2026-11-03');
+  });
+
+  // ⌥→ is bound only while the layout is offered (CALENDAR_LAYOUT_SHOWN).
+  it.runIf(CALENDAR_LAYOUT_SHOWN)('moves the due date with ⌥→', async () => {
+    const { props, bridge } = calendar();
+    bridge.onCommand('issue.dueDateLater', () => '2026-11-05');
+    const grid = screen.getByTestId('issue-calendar');
+    fireEvent.focus(grid);
+    fireEvent.mouseDown(within(day('2026-11-04')!).getByTestId('month-chip'));
     fireEvent.keyDown(grid, { key: 'ArrowRight', altKey: true });
     await waitFor(() =>
       expect(bridge.calls).toContainEqual({
@@ -91,12 +105,6 @@ describe('an issue calendar', () => {
     await waitFor(() =>
       expect(props.onDateChange).toHaveBeenLastCalledWith('2026-11-05'),
     );
-
-    fireEvent.keyDown(grid, { key: 'Enter' });
-    expect(props.onActivate).toHaveBeenCalledWith(['NW-1']);
-
-    fireEvent.keyDown(grid, { key: 'ArrowLeft' });
-    expect(props.onDateChange).toHaveBeenLastCalledWith('2026-11-03');
   });
 
   it('shows the calendar feed’s days off only with its events on', () => {

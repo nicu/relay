@@ -22,6 +22,7 @@ import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
 import { useTimelineZoomControls } from '../hooks/useTimelineViewport';
 import { useIssueCalendar } from '../hooks/useIssueCalendar';
+import { CALENDAR_LAYOUT_SHOWN } from '../../shared/issue-calendar';
 import { IssueCalendarContainer } from './IssueCalendarContainer';
 import { isoDate } from '../../shared/calendar';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
@@ -176,14 +177,23 @@ export function IssuesPageContainer({
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
-  useCommandHandler('issues.showCalendar', () => setMode('calendar'));
+  useCommandHandler(
+    'issues.showCalendar',
+    () => setMode('calendar'),
+    CALENDAR_LAYOUT_SHOWN,
+  );
   useCommandHandler(
     'issues.showTimeline',
     () => setMode('timeline'),
     !!timeline,
   );
   // A Timeline kept from a page that had one, on one that hasn't.
-  const shownMode = mode === 'timeline' && !timeline ? 'list' : mode;
+  // A Calendar kept from before it was hidden (CALENDAR_LAYOUT_SHOWN) too.
+  const shownMode =
+    (mode === 'timeline' && !timeline) ||
+    (mode === 'calendar' && !CALENDAR_LAYOUT_SHOWN)
+      ? 'list'
+      : mode;
 
   const { sort } = view;
   const draftIssues = useMemo(
@@ -446,7 +456,7 @@ export function IssuesPageContainer({
         layout: {
           mode: shownMode,
           timeline: !!timeline,
-          calendar: true,
+          calendar: CALENDAR_LAYOUT_SHOWN,
           onChange: (next) =>
             void runCommand(VIEW_MODE_COMMANDS[next], undefined),
         },

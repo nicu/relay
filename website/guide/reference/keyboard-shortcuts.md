@@ -53,7 +53,6 @@ This page is made from Relay itself, so it always matches the version it documen
 | Show as List | `⌥⌘L` | `Ctrl Alt L` |
 | Show as Board | `⌥⌘B` | `Ctrl Alt B` |
 | Show as Timeline | `⌥⌘T` | `Ctrl Alt T` |
-| Show as Calendar | `⌥⌘C` | `Ctrl Alt C` |
 | Filter Epic by Person | `⌘F` | `Ctrl F` |
 | Show Only My Issues in Epic | `⌥M` | `Alt M` |
 | Filter Issues | `⇧⌘F` | `Ctrl Shift F` |
@@ -121,14 +120,12 @@ On the Rules page.
 | Delete Rule | `⌘⌫` | `Ctrl Backspace` |
 | Save Rule | `⌘S` | `Ctrl S` |
 
-## Calendars
+## Timesheet
 
-While a calendar has focus: the Timesheet’s, or an issue list shown as a calendar, where ⌥← ⌥→ move the due date of the issue under the cursor.
+While the Timesheet’s calendar has focus.
 
 | Command | macOS | Windows and Linux |
 | --- | --- | --- |
-| Due Date a Day Earlier | `⌥←` | `Alt ←` |
-| Due Date a Day Later | `⌥→` | `Alt →` |
 | Accept Drafts | `⌥A` | `Alt A` |
 | Accept All Drafts in View | `⌥⇧A` | `Alt Shift A` |
 | Discard All Drafts in View | `⇧⌫` | `Shift Backspace` |

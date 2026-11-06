@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { CONTROLS, controlsWithoutTestId } from '../src/test/controls';
+import { CALENDAR_LAYOUT_SHOWN } from '../src/shared/issue-calendar';
 import { expect, test } from './app';
 import {
   assistantOn,
@@ -353,6 +354,7 @@ test.describe('a menu', () => {
   test('an issue on a calendar is one chip on the Timesheet and an issue calendar', async ({
     page,
   }) => {
+    test.skip(!CALENDAR_LAYOUT_SHOWN, 'The Calendar layout is hidden.');
     await ready(page);
     await show(page, 'timesheet');
     await page.getByTestId('week-header-range-month').click();

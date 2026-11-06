@@ -62,6 +62,7 @@ const DETAIL_PAGES = new Set([
   'needs-me',
   'week',
   'activity',
+  'errors',
   'rules',
   'assistant',
   'recipes',
@@ -108,6 +109,7 @@ const FIXED_PAGES = new Set([
   'recipes',
   'assistant',
   'triage',
+  'errors',
 ]);
 
 // The Notifications page is gone: a window left there opens Inbox. Flow is

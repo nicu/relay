@@ -3,24 +3,28 @@
 // Shared by main (runs it) and the renderer (starts it, shows the draft).
 
 import type { ConversationMessage } from './conversations';
+import { DEFAULT_BUILTIN_MODEL } from './builtin-models';
 import { commonFolder, formatSeconds, listed, plural } from './format';
 
 /**
  * Where the model runs. `openai-compatible`: any server with that API, local
  * or remote. `anthropic`: Claude with an API key. `openai`: OpenAI (GPT,
- * Codex models) with an API key.
+ * Codex models) with an API key. `builtin`: a small model Relay downloads
+ * and runs itself (shared/builtin-models.ts; an experiment).
  */
 export type AssistantProvider =
   | 'off'
   | 'openai-compatible'
   | 'anthropic'
-  | 'openai';
+  | 'openai'
+  | 'builtin';
 
 export const ASSISTANT_PROVIDERS: AssistantProvider[] = [
   'off',
   'anthropic',
   'openai',
   'openai-compatible',
+  'builtin',
 ];
 
 /** The model settings (preference `assistant`); an API key, if any, is in the keychain. */
@@ -46,18 +50,20 @@ export const providerBaseUrl = (settings: AssistantSettings) =>
 export const fixedEndpoint = (provider: AssistantProvider) =>
   PROVIDER_URLS[provider] !== undefined;
 
-/** Who runs the model, in a sentence: "Anthropic", "OpenAI", "the endpoint". */
+const COMPANIES: Partial<Record<AssistantProvider, string>> = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+  builtin: 'Relay',
+};
+
+/** Who runs the model, in a sentence: "Anthropic", "OpenAI", "Relay", "the endpoint". */
 export const providerCompany = (provider: AssistantProvider) =>
-  provider === 'anthropic'
-    ? 'Anthropic'
-    : provider === 'openai'
-      ? 'OpenAI'
-      : 'the endpoint';
+  COMPANIES[provider] ?? 'the endpoint';
 
 /** The model a provider starts with when it's picked. */
 export const DEFAULT_PROVIDER_MODEL: Partial<
   Record<AssistantProvider, string>
-> = { anthropic: 'claude-opus-5-5' };
+> = { anthropic: 'claude-opus-5-5', builtin: DEFAULT_BUILTIN_MODEL };
 
 export const DEFAULT_ASSISTANT: AssistantSettings = {
   provider: 'off',

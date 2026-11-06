@@ -33,6 +33,16 @@ export async function show(page: Page, name: keyof typeof PAGES) {
   await expect(page.getByTestId(shown).first()).toBeVisible();
 }
 
+/** The Errors page (no shortcut of its own), from the sidebar. */
+export async function showErrors(page: Page) {
+  await page
+    .locator('[data-testid="sidebar-nav"][data-nav-id="errors"]')
+    .click();
+  await expect(page.getByTestId('list-page-header-heading')).toHaveText(
+    'Errors',
+  );
+}
+
 /** The app has opened on its first page. */
 export const ready = (page: Page) =>
   expect(page.getByTestId('inbox-item').first()).toBeVisible();
@@ -122,6 +132,16 @@ function database(folder: string) {
   const db = new DatabaseSync(path.join(folder, file));
   db.exec('PRAGMA busy_timeout = 5000');
   return db;
+}
+
+/** Every row of the error log, as stored (the Errors page's source). */
+export function storedErrors(folder: string) {
+  const db = database(folder);
+  try {
+    return db.prepare('SELECT * FROM error_log').all();
+  } finally {
+    db.close();
+  }
 }
 
 type JiraAction =

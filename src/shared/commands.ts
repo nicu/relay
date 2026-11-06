@@ -13,6 +13,7 @@ import type {
   Repository,
   TurnOrigin,
 } from './assistant';
+import type { ModelDownload } from './builtin-models';
 import type { FieldTarget } from './field-suggestions';
 import { AGENT_TARGETS, type AgentTarget } from './agents';
 import type {
@@ -222,6 +223,17 @@ export interface CommandMap {
    * while a turn runs. A chat coming into view runs it.
    */
   'assistant.warmUp': Spec;
+  /**
+   * Downloads a Built-in model (`id`, else the one chosen in Settings ›
+   * Model), resuming a paused one; progress in store `assistant.models`.
+   * Resolves with where it ended: ready, paused, failed, or (demo mode)
+   * absent and recorded.
+   */
+  'assistant.downloadModel': Spec<{ id?: string } | undefined, ModelDownload>;
+  /** Pauses a Built-in model's download; its partial file stays to resume. */
+  'assistant.pauseModelDownload': Spec<{ id?: string } | undefined>;
+  /** Removes a Built-in model's file (or partial file) from this computer. */
+  'assistant.removeModel': Spec<{ id?: string } | undefined>;
 
   // Calendar feed (docs/settings.md › Days off): out-of-office days.
   /** Stores (or with null, clears) the feed's URL in the keychain, then reads it. */
@@ -1334,6 +1346,26 @@ export interface CommandMap {
   'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': Spec<{ plugin: string }>;
+
+  // Error log (docs/data-layer.md › Error log)
+  /** The Errors page: every error kept, newest first. */
+  'nav.errors': Spec;
+  /** Copies one error's details as text, for a bug report. */
+  'errors.copy': Spec<{ id: number }>;
+  /** Empties the error log. */
+  'errors.clear': Spec;
+  /** Every error has been seen: the sidebar's count goes (the page's visit). */
+  'errors.markSeen': Spec;
+  /** The selected error's issue, in its tab. */
+  'errors.openIssue': Spec;
+  /** Tries the selected error's change again (`outbox.retry`). */
+  'errors.retry': Spec;
+  /** Discards the selected error's change (`outbox.discard`). */
+  'errors.discard': Spec;
+  /** Restarts the selected error's plugin (`plugins.restart`). */
+  'errors.restartPlugin': Spec;
+  /** Copies the selected error's details (`errors.copy`). */
+  'errors.copySelected': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -1372,7 +1404,7 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe';
+export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe' | 'error';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -1684,6 +1716,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
   'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
   'assistant.warmUp': { host: 'main', title: 'Load the Model' },
+  'assistant.downloadModel': {
+    host: 'main',
+    title: 'Download Built-in Model',
+    palette: {
+      section: 'assistant',
+      keywords: 'gemma local offline llm resume',
+    },
+  },
+  'assistant.pauseModelDownload': {
+    host: 'main',
+    title: 'Pause Built-in Model Download',
+    palette: { section: 'assistant', keywords: 'gemma local offline llm' },
+  },
+  'assistant.removeModel': {
+    host: 'main',
+    title: 'Remove Built-in Model',
+    palette: {
+      section: 'assistant',
+      keywords: 'gemma local offline llm delete disk space',
+    },
+  },
   'calendar.setFeedUrl': { host: 'main', title: 'Set Calendar Feed' },
   'calendar.refreshFeed': {
     host: 'main',
@@ -3014,6 +3067,48 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Export This Rule…',
     palette: { appliesTo: 'rule' },
   },
+
+  // Error log (docs/data-layer.md › Error log)
+  'nav.errors': {
+    host: 'window',
+    title: 'Errors',
+    palette: {
+      section: 'go',
+      keywords: 'error log failed refused problems history',
+    },
+  },
+  'errors.copy': { host: 'main', title: 'Copy Error Details' },
+  'errors.clear': {
+    host: 'main',
+    title: 'Clear Error Log',
+    palette: { section: 'app', keywords: 'errors empty delete' },
+  },
+  'errors.markSeen': { host: 'main', title: 'Mark Errors Seen' },
+  'errors.openIssue': {
+    host: 'window',
+    title: 'Open Issue',
+    palette: { appliesTo: 'error', single: true },
+  },
+  'errors.retry': {
+    host: 'window',
+    title: 'Retry Change',
+    palette: { appliesTo: 'error', single: true, keywords: 'again send' },
+  },
+  'errors.discard': {
+    host: 'window',
+    title: 'Discard Change',
+    palette: { appliesTo: 'error', single: true, keywords: 'drop' },
+  },
+  'errors.restartPlugin': {
+    host: 'window',
+    title: 'Restart Plugin',
+    palette: { appliesTo: 'error', single: true },
+  },
+  'errors.copySelected': {
+    host: 'window',
+    title: 'Copy Error Details',
+    palette: { appliesTo: 'error', single: true, keywords: 'report bug' },
+  },
 };
 
 export function isCommandId(value: unknown): value is CommandId {
@@ -3035,6 +3130,9 @@ const ASSISTANT_SETUP = new Set<CommandId>([
   'assistant.toggleSidebar',
   'assistant.testConnection',
   'assistant.setApiKey',
+  'assistant.downloadModel',
+  'assistant.pauseModelDownload',
+  'assistant.removeModel',
   'assistant.pickRepositoryFolder',
   'assistant.addRepository',
   'assistant.removeRepository',

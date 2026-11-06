@@ -1,6 +1,7 @@
 import type { PageView } from '../../shared/pages';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
+import { ErrorsPanelContainer } from './ErrorsPanelContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
 import { EpicPanelContainer } from './EpicPanelContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
@@ -71,6 +72,7 @@ export function WindowInspectorContainer({
   }
   if (id === 'week') return <WeekPanelContainer />;
   if (id === 'activity') return <ActivityPanelContainer />;
+  if (id === 'errors') return <ErrorsPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'recipes') return <RecipeEditorContainer />;

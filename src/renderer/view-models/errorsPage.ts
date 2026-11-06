@@ -1,0 +1,68 @@
+// The Errors page's rows and filter (docs/data-layer.md › Error log): what
+// each source looks like. What an error says and what can be done about it
+// are `shared/errors.ts`'s.
+
+import { formatAge, formatDay } from '../../shared/format';
+import {
+  ERROR_SOURCE_LABELS,
+  errorFacts,
+  type ErrorEntry,
+  type ErrorSource,
+} from '../../shared/errors';
+import type { IconName, IconTone, SegmentedOption } from '../primitives';
+
+export type ErrorsFilter = 'all' | ErrorSource;
+
+/** The sources the filter offers: those that record today. */
+export const ERROR_FILTERS: readonly SegmentedOption<ErrorsFilter>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'outbox', label: 'Jira' },
+  { value: 'sync', label: 'Sync' },
+  { value: 'plugin', label: 'Plugins' },
+  { value: 'assistant', label: 'Assistant' },
+  { value: 'mcp', label: 'MCP' },
+  { value: 'outbound', label: 'Links' },
+];
+
+const ICONS: Record<ErrorSource, IconName> = {
+  outbox: 'refused',
+  sync: 'sync',
+  plugin: 'plug',
+  assistant: 'sparkle',
+  mcp: 'database',
+  outbound: 'link',
+  rules: 'flow',
+  auth: 'lock',
+};
+
+/** One row: the source's icon, red while failing, the issue, what was said, when. */
+export function errorRowView(entry: ErrorEntry, now: number) {
+  return {
+    id: entry.id,
+    icon: ICONS[entry.source],
+    tone: (entry.resolution ? 'faint' : 'bad') as IconTone,
+    issueKey: entry.key,
+    message: entry.message,
+    source:
+      entry.count > 1
+        ? `${ERROR_SOURCE_LABELS[entry.source]} ×${entry.count}`
+        : ERROR_SOURCE_LABELS[entry.source],
+    age: formatAge(entry.lastAt, now),
+    when: new Date(entry.lastAt).toLocaleString(),
+    resolved: entry.resolution !== null,
+  };
+}
+
+/** The detail pane's facts, the first one when it happened. */
+export function errorDetailFacts(entry: ErrorEntry) {
+  return [
+    {
+      label: 'When',
+      value: `${formatDay(entry.at)}, ${new Date(entry.at).toLocaleTimeString()}`,
+    },
+    ...errorFacts(entry).map(([label, value]) => ({ label, value })),
+  ];
+}
+
+export const errorsFilterSource = (filter: ErrorsFilter) =>
+  filter === 'all' ? null : filter;

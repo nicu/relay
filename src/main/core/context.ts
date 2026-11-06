@@ -1,5 +1,6 @@
 import type { Accounts } from '../accounts';
 import type { Database } from '../db/database';
+import type { ErrorLog } from '../errors/log';
 import type { Outbound } from '../outbound/outbound';
 import type { Settings } from '../db/settings';
 import type { Secrets } from '../secrets';
@@ -23,6 +24,11 @@ export interface AppContext {
    * item, shortcuts, notifications); recorded instead in demo mode.
    */
   outbound: Outbound;
+  /**
+   * The error log (docs/data-layer.md › Error log): every source records
+   * what failed here, redacted, for the Errors page and `get_errors`.
+   */
+  errors: ErrorLog;
   /** How an MCP client runs the stdio bridge: the app binary and its args. */
   mcpBridge(): {
     command: string;

@@ -45,8 +45,9 @@ export class FakeWorker implements TurnWorker {
     this.killed = true;
   }
 
+  /** The turn it runs now: a kept worker runs several, one after another. */
   get turn() {
-    return this.sent.find((m): m is StartTurn => m.type === 'turn')!;
+    return this.sent.findLast((m): m is StartTurn => m.type === 'turn')!;
   }
   get stopped() {
     return this.sent.some((m) => m.type === 'stop');
@@ -145,7 +146,14 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
     propose: (proposal: MessageRule) => void;
     forkFails: boolean;
     linked: { id: string } | null;
-  } = { propose: () => undefined, forkFails: false, linked: null };
+    /** Built-in models downloaded, by id: their files. */
+    builtinFiles: Record<string, string>;
+  } = {
+    propose: () => undefined,
+    forkFails: false,
+    linked: null,
+    builtinFiles: {},
+  };
 
   const issue = (key: string, type = 'Task') =>
     issues.set(
@@ -206,6 +214,7 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
     },
     prefs: () => prefs,
     apiKey: () => undefined,
+    builtinFile: (id) => box.builtinFiles[id],
     fork: () => {
       if (box.forkFails) throw new Error('no process');
       const worker = new FakeWorker();

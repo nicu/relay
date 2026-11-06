@@ -32,8 +32,9 @@ export function pagePanes(
 
 /**
  * The sidebar's pages: Inbox counts what's new for you (its `unread`, as
- * main counts it), My work everything open on your plate; Recipes and the
- * Assistant only once a model is set up.
+ * main counts it), My work everything open on your plate, Errors quietly
+ * those since it last showed; Recipes and the Assistant only once a model
+ * is set up.
  */
 export function sidebarPages(
   items: NavListItem[],
@@ -41,10 +42,13 @@ export function sidebarPages(
     assistantOn,
     unread,
     open,
+    errors = 0,
   }: {
     assistantOn: boolean;
     unread: number;
     open: readonly Issue[];
+    /** Errors since the Errors page last showed (`errors.unseen`). */
+    errors?: number;
   },
 ): NavListItem[] {
   return items
@@ -56,6 +60,9 @@ export function sidebarPages(
       if (item.id === 'needs-me') return { ...item, badge: unread };
       if (item.id === 'my-work') {
         return { ...item, trailing: String(open.length) };
+      }
+      if (item.id === 'errors' && errors > 0) {
+        return { ...item, trailing: String(errors) };
       }
       return item;
     });

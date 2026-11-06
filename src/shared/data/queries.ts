@@ -42,6 +42,7 @@ import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
+import type { ErrorsPage, ErrorsQuery } from '../errors';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -214,6 +215,11 @@ export interface QueryMap {
    * one. Topic `search`, as any issue's text may name it.
    */
   issueMentions: Spec<{ key: string }, IssueMention[]>;
+  /**
+   * The error log (docs/data-layer.md › Error log), newest first by when each
+   * last happened, a page at a time: by source, since a time, about an issue.
+   */
+  errors: Spec<ErrorsQuery, ErrorsPage>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -258,6 +264,7 @@ export const QUERY_TOPICS: {
   knowledgeTopic: () => topics.knowledge(),
   knowledgeSearch: () => topics.knowledge(),
   issueMentions: () => topics.search(),
+  errors: () => topics.errors(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

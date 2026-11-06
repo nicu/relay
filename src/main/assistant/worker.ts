@@ -19,6 +19,8 @@ import {
   streamText,
   type ToolSet,
 } from 'ai';
+import { BUILTIN_TOOLS } from '../../shared/builtin-models';
+import { asksForTheIssue } from './builtin/prompt';
 import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
 import type {
@@ -52,6 +54,56 @@ const SHOWN_OUTPUT = 4000;
 /** How often the answer's new words go to main (store updates reach every window). */
 const DELTA_MS = 100;
 
+/** Said to a Built-in model that asked for the issue it was given. */
+const givenIssueNote = (key: string | null) =>
+  `The issue${key ? ` (${key})` : ''} is in this message, above. Answer about it now; don't ask for it.`;
+
+/** Told to a Built-in model that answers without tools. */
+const SINGLE_SHOT =
+  'You have no tools in this answer: answer now, only from what is above. Never write a tool call.';
+
+/**
+ * The Built-in model this process holds (builtin/model.ts): loaded on a
+ * turn's first call, then kept for the next turns while main keeps this
+ * worker, so they start at once (and reuse the evaluated start they share).
+ */
+let held: {
+  file: string;
+  contextSize: number;
+  model: Awaited<ReturnType<typeof loadBuiltin>>;
+} | null = null;
+
+const loadBuiltin = async (
+  builtin: NonNullable<ModelEndpoint['builtin']>,
+  modelId: string,
+) => {
+  const { createBuiltinModel } = await import('./builtin/model');
+  return createBuiltinModel({
+    file: builtin.file,
+    modelId,
+    contextSize: builtin.contextSize,
+    onLoaded: ({ gpu }) =>
+      send({
+        type: 'step',
+        text: `Asking ${builtin.label}${gpu ? ` on ${gpu}` : ''}…`,
+      }),
+  });
+};
+
+async function builtinModel(
+  builtin: NonNullable<ModelEndpoint['builtin']>,
+  modelId: string,
+) {
+  if (held?.file === builtin.file && held.contextSize === builtin.contextSize) {
+    send({ type: 'step', text: `Asking ${builtin.label}…` });
+    return held.model;
+  }
+  await held?.model.dispose();
+  const model = await loadBuiltin(builtin, modelId);
+  held = { file: builtin.file, contextSize: builtin.contextSize, model };
+  return model;
+}
+
 const port = process.parentPort;
 const send = (message: FromWorker) => port.postMessage(message);
 
@@ -59,7 +111,10 @@ const send = (message: FromWorker) => port.postMessage(message);
 const waiting = new Map<string, (text: string) => void>();
 let calls = 0;
 
-let started = false;
+// One turn at a time. A worker that holds a Built-in model is kept for
+// later turns (main parks it, turn-runner.ts), so it takes another once
+// the last has ended.
+let busy = false;
 port.on('message', (event) => {
   const message = event.data as ToWorker;
   if (message.type === 'stop') {
@@ -70,9 +125,11 @@ port.on('message', (event) => {
     waiting.get(message.callId)?.(message.text);
     waiting.delete(message.callId);
   }
-  if (message.type === 'turn' && !started) {
-    started = true;
-    void runTurn(message);
+  if (message.type === 'turn' && !busy) {
+    busy = true;
+    void runTurn(message).finally(() => {
+      busy = false;
+    });
   }
 });
 
@@ -156,13 +213,14 @@ async function runTurn(turn: StartTurn) {
 
     const files: string[] = [];
     const tools: ToolSet = {};
+    // The tools that read the linked repositories, and asking for one.
+    const codeToolNames = new Set<string>(['ask_for_repository']);
     if (resolved && resolved.repos.length > 0) {
-      Object.assign(
-        tools,
-        createCodeTools(resolved.repos, (file) => {
-          if (!files.includes(file)) files.push(file);
-        }),
-      );
+      const codeTools = createCodeTools(resolved.repos, (file) => {
+        if (!files.includes(file)) files.push(file);
+      });
+      for (const name of Object.keys(codeTools)) codeToolNames.add(name);
+      Object.assign(tools, codeTools);
     }
     if (codeOnDemand) {
       tools.ask_for_repository = dynamicTool({
@@ -184,18 +242,39 @@ async function runTurn(turn: StartTurn) {
       });
     }
 
-    const request =
+    // A Built-in model that calls tools badly answers in one go, from what
+    // the turn gives it (the issue, its comments, the code found).
+    const singleShot = endpoint.builtin?.tools === false;
+    // One that calls them gets a few of Relay's tools (BUILTIN_TOOLS), and
+    // the code tools when the turn reads repositories.
+    if (endpoint.builtin)
+      for (const name of Object.keys(tools))
+        if (
+          singleShot ||
+          !(BUILTIN_TOOLS.includes(name) || codeToolNames.has(name))
+        )
+          delete tools[name];
+
+    const question =
       resolved && resolved.repos.length > 0
         ? `${turn.request}\n\n${codeSection(issueKey, found, resolved.note)}`
         : codeOnDemand && turn.code
           ? `${turn.request}\n\n${codeOnDemandNote(searchedNames(turn.code))}`
           : turn.request;
-    send({ type: 'step', text: `Asking ${endpoint.model}…` });
+    let request = singleShot ? `${question}\n\n${SINGLE_SHOT}` : question;
+    const modelName = endpoint.builtin?.label ?? endpoint.model;
+    send({
+      type: 'step',
+      text:
+        endpoint.builtin && held?.file !== endpoint.builtin.file
+          ? `Loading ${modelName}…`
+          : `Asking ${modelName}…`,
+    });
     const hasTools = Object.keys(tools).length > 0;
-    const asked = Date.now();
+    const askedAt = Date.now();
     let firstMs: number | undefined;
     const first = () => {
-      firstMs ??= Date.now() - asked;
+      firstMs ??= Date.now() - askedAt;
     };
     let toolMs = 0;
     const callMs = new Map<string, number>();
@@ -247,6 +326,20 @@ async function runTurn(turn: StartTurn) {
       });
     };
 
+    /** Runs the data tools main asked for first, shown as calls; their results as the request's start. */
+    async function prefetch(fetches: NonNullable<StartTurn['prefetch']>) {
+      const parts: string[] = [];
+      for (const [index, fetch] of fetches.entries()) {
+        const id = `prefetch-${index}`;
+        callStarted(id, fetch.name, fetch.input);
+        const started = Date.now();
+        const output = await askMain(fetch.name, fetch.input);
+        callEnded(id, Date.now() - started, output, output.startsWith('Error'));
+        parts.push(`# ${fetch.label}\n${output}`);
+      }
+      return parts.join('\n\n');
+    }
+
     let answer: {
       text: string;
       toolCalls: TurnToolCall[];
@@ -281,7 +374,24 @@ async function runTurn(turn: StartTurn) {
         modelCalls: asked.modelCalls,
       };
     } else {
+      // A Built-in turn's data, read before the model is asked.
+      const read = await prefetch(turn.prefetch ?? []);
+      if (read) request = `${read}\n\n---\n\n${request}`;
       answer = await askCompatible();
+      // A small model sometimes asks for the issue it was given: once,
+      // tell it where it is and ask again.
+      if (
+        answer &&
+        endpoint.builtin &&
+        !turnAbort.signal.aborted &&
+        asksForTheIssue(answer.text, issueKey ?? turn.prefetch?.[0]?.input.key)
+      ) {
+        const first = answer.modelCalls;
+        newCall(2);
+        request = `${request}\n\n${givenIssueNote(issueKey)}`;
+        const again = await askCompatible();
+        answer = again && { ...again, modelCalls: again.modelCalls + first };
+      }
     }
     // The model asked for code (main asks which repository), or the turn
     // was stopped.
@@ -317,15 +427,20 @@ async function runTurn(turn: StartTurn) {
       modelCalls: answer.modelCalls,
     });
 
-    /** The OpenAI-compatible path: the AI SDK's tool loop. */
+    /**
+     * The OpenAI-compatible path: the AI SDK's tool loop. A Built-in model
+     * runs here too, as a language model of its own (builtin/model.ts).
+     */
     async function askCompatible() {
-      const provider = createOpenAICompatible({
-        name: 'assistant',
-        baseURL: endpoint.baseUrl,
-        apiKey: endpoint.apiKey || undefined,
-      });
+      const model = endpoint.builtin
+        ? await builtinModel(endpoint.builtin, endpoint.model)
+        : createOpenAICompatible({
+            name: 'assistant',
+            baseURL: endpoint.baseUrl,
+            apiKey: endpoint.apiKey || undefined,
+          })(endpoint.model);
       const result = streamText({
-        model: provider(endpoint.model),
+        model,
         instructions: turn.instructions,
         messages: [
           ...historyMessages(turn.history),
@@ -599,6 +714,12 @@ const UNREACHABLE = new Set([
 
 /** An error in words for the user. */
 function userError(error: unknown, endpoint: ModelEndpoint) {
+  if (endpoint.builtin) {
+    const message = error instanceof Error ? error.message : String(error);
+    return /context/i.test(message) && /too long|exceed|overflow/i.test(message)
+      ? `This chat is too long for ${endpoint.builtin.label}. Start a new chat, or choose a bigger model in Settings › Model.`
+      : `${endpoint.builtin.label} couldn't answer: ${shorten(message)}`;
+  }
   if (endpoint.api === 'anthropic') {
     const said = claudeError(error, endpoint.model);
     if (said) return said;

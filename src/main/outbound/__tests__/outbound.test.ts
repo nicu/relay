@@ -19,6 +19,16 @@ const fakeSystem = (): OutboundSystem => ({
   unregisterShortcuts: vi.fn(),
   notify: vi.fn(),
   relaunch: vi.fn(),
+  download: vi.fn(async () => ({
+    status: 200,
+    body: (async function* () {})(),
+  })),
+});
+
+const request = () => ({
+  from: 0,
+  allowRedirect: () => true,
+  signal: new AbortController().signal,
 });
 
 const link = (url: string) =>
@@ -34,6 +44,11 @@ describe('what main hands the system', () => {
     expect(system.appFor).toHaveBeenCalledWith('claude://code/new?q=x');
     expect(outbound.registerShortcut('Alt+Space', () => undefined)).toBe(false);
     expect(outbound.openAtLogin()).toBe(true);
+    await outbound.download('https://huggingface.co/model.gguf', request());
+    expect(system.download).toHaveBeenCalledWith(
+      'https://huggingface.co/model.gguf',
+      expect.objectContaining({ from: 0 }),
+    );
     expect(outbound.records()).toEqual([]);
   });
 });
@@ -56,6 +71,7 @@ describe('demo mode', () => {
       silent: true,
       onClick: () => undefined,
     });
+    await outbound.download('https://huggingface.co/model.gguf', request());
     for (const call of Object.values(system))
       expect(call).not.toHaveBeenCalled();
   });
@@ -78,6 +94,10 @@ describe('demo mode', () => {
       onClick: () => undefined,
     });
     outbound.relaunch();
+    // Nothing fetched: the caller is told it was recorded.
+    expect(
+      await outbound.download('https://huggingface.co/model.gguf', request()),
+    ).toBeNull();
     expect(outbound.records()).toEqual([
       { kind: 'open', target: 'https://example.com/' },
       { kind: 'openPath', target: '/logs' },
@@ -86,6 +106,7 @@ describe('demo mode', () => {
       { kind: 'shortcut', target: 'Alt+Space' },
       { kind: 'notification', target: 'ONE-1 moved' },
       { kind: 'relaunch', target: '' },
+      { kind: 'download', target: 'https://huggingface.co/model.gguf' },
     ]);
   });
 });

@@ -56,6 +56,7 @@ export function useWindowPage() {
   useCommandHandler('nav.triage', () => navigation.go('triage'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.activity', () => navigation.go('activity'));
+  useCommandHandler('nav.errors', () => navigation.go('errors'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.recipes', () => navigation.go('recipes'));

@@ -1,8 +1,9 @@
 import { app, net, powerMonitor, webContents } from 'electron';
 import { DATA_IPC } from '../../shared/data/sync';
-import type { Topic } from '../../shared/data/topics';
+import { parseTopic, type Topic } from '../../shared/data/topics';
 import { issueUrl } from '../../shared/jira-connection';
 import type { AppContext } from '../core/context';
+import { errorRefs, type ErrorLog } from '../errors/log';
 import { createIssueData, type IssueData } from '../data/issue-data';
 import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
@@ -17,13 +18,30 @@ const sendToWindows = (channel: string, payload: unknown) => {
   }
 };
 
-/** Sync as the app runs it: Electron's network state, every window told. */
-const windowsHost: SyncHost = {
+/**
+ * Sync as the app runs it: Electron's network state, every window told, and
+ * each failure in the error log until the topic syncs again.
+ */
+const windowsHost = (errors: ErrorLog): SyncHost => ({
   online: () => net.isOnline(),
   announceChanged: (changed: Topic[]) =>
     sendToWindows(DATA_IPC.changed, changed),
-  announceStatus: (status) => sendToWindows(DATA_IPC.syncStatus, status),
-};
+  announceStatus: (status) => {
+    sendToWindows(DATA_IPC.syncStatus, status);
+    const ref = errorRefs.sync(status.topic);
+    if (status.state === 'error') {
+      const issue = parseTopic(status.topic);
+      errors.record({
+        source: 'sync',
+        key: issue.kind === 'issue' ? issue.key : null,
+        command: status.topic,
+        message: status.error ?? 'Sync with Jira failed.',
+        ref,
+        details: { topic: status.topic },
+      });
+    } else if (status.state === 'idle') errors.resolve(ref, 'succeeded');
+  },
+});
 
 /**
  * Issues and worklogs in the app: the data (data/issue-data.ts) with the
@@ -41,7 +59,7 @@ export function registerIssues(
     settings,
     stores,
     client: () => jira.client(),
-    host: windowsHost,
+    host: windowsHost(context.errors),
   });
   const { sync } = data;
 
@@ -84,7 +102,10 @@ export function registerIssues(
       sync.failed().map((topic) => sync.refresh(topic, { force: true })),
     );
   });
-  commands.handle('sync.dismiss', ({ topic }) => sync.dismiss(topic));
+  commands.handle('sync.dismiss', ({ topic }) => {
+    context.errors.resolve(errorRefs.sync(topic), 'dismissed');
+    sync.dismiss(topic);
+  });
 
   registerIssueDisplay(context);
 

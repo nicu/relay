@@ -25,6 +25,7 @@ import { createFieldQueries } from './main/data/field-queries';
 import { createMentionQueries } from './main/data/mention-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
+import { createErrorQueries } from './main/data/error-queries';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
@@ -54,6 +55,8 @@ import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
+import { createErrorLog } from './main/errors/log';
+import { registerErrors } from './main/features/errors';
 import {
   DEMO_DIR,
   DEMO_FRAME,
@@ -173,6 +176,7 @@ function startApp() {
       secrets: DEMO_DIR ? demoSecrets() : createSecrets(),
       accounts,
       outbound: systemOutbound(DEMO_DIR !== null),
+      errors: createErrorLog(db),
       // Dev: the bridge script under the plain Electron binary (its RunAsNode
       // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
       mcpBridge: () =>
@@ -194,6 +198,9 @@ function startApp() {
     const preferences = registerSettings(context, { dbFile });
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
+    registerErrors(context, {
+      changed: (changed) => data.sync.changed(changed),
+    });
     // Files added in the app, on disk until Jira has them.
     const pendingFiles = createPendingFiles(
       path.join(accounts.dataDir, 'attachments'),
@@ -261,6 +268,7 @@ function startApp() {
         richTextFields: data.richTextFields,
         issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
       }),
+      ...createErrorQueries({ errors: context.errors.repository }),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,

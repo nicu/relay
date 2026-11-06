@@ -100,6 +100,7 @@ export type CoreQueries = Omit<
   | 'workedOn'
   | 'worklogDrafts'
   | 'worklogDraftsStatus'
+  | 'errors'
   | LaterQueryName
 >;
 

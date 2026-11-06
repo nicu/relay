@@ -13,6 +13,12 @@ import {
   type RepoChoice,
   type TurnOrigin,
 } from '../../shared/assistant';
+import { isoDate } from '../../shared/calendar';
+import {
+  builtinModel,
+  builtinPrefetch,
+  builtinTurnTools,
+} from '../../shared/builtin-models';
 import {
   recipeReadsCode,
   stepLimit,
@@ -39,7 +45,13 @@ import {
   withDraftHome,
   type DraftHome,
 } from './data-tools';
-import { chatInstructions, fieldRequest, recipeRequest } from './prompts';
+import {
+  builtinInstructions,
+  builtinRequest,
+  chatInstructions,
+  fieldRequest,
+  recipeRequest,
+} from './prompts';
 import type { ModelEndpoint, StartTurn } from './protocol';
 import { repoCandidates } from './repo-candidates';
 import { turnHistory } from './turn-history';
@@ -134,9 +146,33 @@ export const findRecipe = (
 export function modelEndpoint(
   settings: AssistantSettings,
   apiKeyOf: (provider: AssistantProvider) => string | undefined,
+  /** A Built-in model's checked file, once it's downloaded. */
+  builtinFile: (id: string) => string | undefined = () => undefined,
 ): ModelEndpoint {
   if (!assistantSetUp(settings)) {
     throw new TurnError('Choose a model in Settings › Model.', 'no-model');
+  }
+  if (settings.provider === 'builtin') {
+    const model = builtinModel(settings.model);
+    if (!model)
+      throw new TurnError('Choose a model in Settings › Model.', 'no-model');
+    const file = builtinFile(model.id);
+    if (!file)
+      throw new TurnError(
+        `Download ${model.label} in Settings › Model first.`,
+        'no-model',
+      );
+    return {
+      api: 'builtin',
+      baseUrl: '',
+      model: model.id,
+      builtin: {
+        file,
+        label: model.label,
+        contextSize: model.contextSize,
+        tools: model.tools,
+      },
+    };
   }
   const apiKey = apiKeyOf(settings.provider);
   if (fixedEndpoint(settings.provider) && !apiKey) {
@@ -174,6 +210,8 @@ export function createTurnPreparer(deps: {
   turns: TurnStore;
   prefs: () => Preferences;
   apiKey: (provider: AssistantProvider) => string | undefined;
+  /** A Built-in model's checked file, once it's downloaded. */
+  builtinFile?: (id: string) => string | undefined;
 }) {
   const { repo, queries } = deps;
 
@@ -272,7 +310,11 @@ export function createTurnPreparer(deps: {
     queued: readonly string[],
   ): PreparedTurn => {
     const origin = deps.turns.get(job.turnId)?.origin ?? { kind: 'app' };
-    const endpoint = modelEndpoint(deps.prefs().assistant, deps.apiKey);
+    const endpoint = modelEndpoint(
+      deps.prefs().assistant,
+      deps.apiKey,
+      deps.builtinFile,
+    );
     const { recipe } = job;
     const parts = turnParts(conversation, recipe);
     const key = job.issueKey ?? null;
@@ -301,27 +343,54 @@ export function createTurnPreparer(deps: {
         part !== 'code',
     );
 
+    const asked =
+      !recipe && job.target
+        ? fieldRequest(request.text, job.target, key)
+        : requestText(request, key);
+    // A Built-in model: a short prompt, the issues just before what is
+    // asked, and what it needs read first (docs/plans/builtin-model.md).
+    const builtin = endpoint.builtin && {
+      ...endpoint.builtin,
+      tools: builtinTurnTools(endpoint.builtin, { recipe: !!recipe }),
+    };
     const message: StartTurn = {
       type: 'turn',
-      endpoint,
-      // Code tools only with repositories to read.
-      instructions: `${chatInstructions({
-        scope,
-        tags,
-        withCode: code !== null,
-        writes: deps.prefs().assistantAccess === 'read-write',
-        rule,
-      })}\n\n${draftHomeText(home)}`,
+      endpoint: builtin ? { ...endpoint, builtin } : endpoint,
+      instructions: builtin
+        ? builtinInstructions({
+            scope,
+            rule,
+            tools: builtin.tools,
+            withCode: code !== null,
+          })
+        : // Code tools only with repositories to read.
+          `${chatInstructions({
+            scope,
+            tags,
+            withCode: code !== null,
+            writes: deps.prefs().assistantAccess === 'read-write',
+            rule,
+          })}\n\n${draftHomeText(home)}`,
       history: turnHistory(
         repo.messages(job.conversationId),
         job,
         queued,
         (m) => requestText(m, key),
       ),
-      request:
-        !recipe && job.target
-          ? fieldRequest(request.text, job.target, key)
-          : requestText(request, key),
+      // The first few not held are read first (prefetch), not named.
+      request: builtin
+        ? builtinRequest({ ...tags, missing: tags.missing.slice(3) }, asked)
+        : asked,
+      ...(builtin
+        ? {
+            prefetch: builtinPrefetch({
+              missing: tags.missing,
+              recipe: recipe ?? null,
+              issue: !!key,
+              today: isoDate(new Date()),
+            }),
+          }
+        : {}),
       issueKey: key,
       code,
       // Only the user can be asked, and only about one issue's code: a chat

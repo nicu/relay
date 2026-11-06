@@ -72,6 +72,12 @@ export interface Preferences {
    */
   worklogStepMinutes: 1 | 5 | 10 | 15 | 30;
   /**
+   * A Built-in model stays loaded in the Assistant's process this many
+   * minutes after an answer, so the next one starts at once; 0 unloads it
+   * after each answer.
+   */
+  builtinKeepLoadedMinutes: 0 | 2 | 5 | 10 | 30 | 60;
+  /**
    * Timesheet drafts (Settings › Timesheet): how much each kind of signal
    * weighs when a day's time is shared out (shared/timesheet.ts).
    */
@@ -240,6 +246,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   workingHours: { start: '09:00', end: '18:00' },
   breakMinutes: 60,
   worklogStepMinutes: 15,
+  builtinKeepLoadedMinutes: 10,
   weightCommit: SIGNAL_WEIGHTS.commit,
   weightComment: SIGNAL_WEIGHTS.comment,
   weightStatus: SIGNAL_WEIGHTS.status,
@@ -497,6 +504,11 @@ export function normalizePreferences(value: unknown): Preferences {
       v.worklogStepMinutes,
       [1, 5, 10, 15, 30] as const,
       d.worklogStepMinutes,
+    ),
+    builtinKeepLoadedMinutes: oneOf(
+      v.builtinKeepLoadedMinutes,
+      [0, 2, 5, 10, 30, 60] as const,
+      d.builtinKeepLoadedMinutes,
     ),
     weightCommit: oneOf(v.weightCommit, WEIGHTS, d.weightCommit),
     weightComment: oneOf(v.weightComment, WEIGHTS, d.weightComment),
@@ -1615,6 +1627,25 @@ export const SETTINGS: SettingsSection[] = [
       {
         title: 'Speed',
         rows: [
+          {
+            id: 'model.builtinKeepLoaded',
+            label: 'Keep Built-in loaded',
+            paletteLabel: 'Keep Built-in model loaded',
+            description:
+              'After an answer, a Built-in model stays in memory this long so the next answer starts at once; it unloads when it’s idle longer. About 5 GB while loaded.',
+            control: {
+              type: 'select',
+              pref: 'builtinKeepLoadedMinutes',
+              options: [
+                { label: 'Unload after each answer', value: 0 },
+                { label: '2 min', value: 2 },
+                { label: '5 min', value: 5 },
+                { label: '10 min', value: 10 },
+                { label: '30 min', value: 30 },
+                { label: '1 hour', value: 60 },
+              ],
+            },
+          },
           {
             id: 'model.timings',
             label: 'Answer times',

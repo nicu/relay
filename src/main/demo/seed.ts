@@ -33,6 +33,11 @@ import { seedKnowledgeLog, seedKnowledgeRepository } from './knowledge';
 import { createWorklogRepository, type WorklogRow } from '../db/worklogs';
 import { detailsFromIssue, toCommentRow } from '../jira/issue-details';
 import { toIssueRow } from '../jira/issues';
+import {
+  redactError,
+  type ErrorResolution,
+  type NewError,
+} from '../../shared/errors';
 
 const SITE = {
   name: 'Northwind',
@@ -868,4 +873,61 @@ export function seedDemo(
         : [],
     }),
   );
+  seedErrors(context, now);
+}
+
+const HOUR_MS = 60 * 60_000;
+
+/** A few errors from the last days: the Errors page's, the last still open. */
+function seedErrors({ errors }: AppContext, now: number) {
+  const { repository } = errors;
+  const past = (hours: number) => now - hours * HOUR_MS;
+  const seeded: [NewError, number, ErrorResolution | null][] = [
+    [
+      {
+        source: 'outbox',
+        key: 'NW-118',
+        command: 'field',
+        message: 'Priority is locked while the release is frozen.',
+        ref: 'demo:outbox',
+        details: {
+          kind: 'field',
+          label: 'Priority of NW-118',
+          status: 400,
+          attempts: 1,
+        },
+      },
+      past(50),
+      'discarded',
+    ],
+    [
+      {
+        source: 'sync',
+        command: 'list:involved',
+        message: 'Jira took too long to answer.',
+        ref: 'demo:sync',
+        details: { topic: 'list:involved' },
+      },
+      past(26),
+      'succeeded',
+    ],
+    [
+      {
+        source: 'mcp',
+        command: 'get_issue',
+        message:
+          'NW-999 isn’t stored locally. Use search_issues, or jql_search with `key = NW-999` to fetch it from Jira, then try again.',
+        details: { extra: { client: 'Claude Code' } },
+      },
+      past(3),
+      null,
+    ],
+  ];
+  for (const [error, at, resolution] of seeded) {
+    repository.add(redactError(error), at);
+    if (resolution && error.ref)
+      repository.resolve(error.ref, resolution, at + HOUR_MS);
+  }
+  // Seen already: the sidebar counts only what happens from here.
+  repository.markSeen();
 }

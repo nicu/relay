@@ -6,7 +6,11 @@
 import { parseIsoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { formatDay } from '../../shared/format';
-import { issuesByDay } from '../../shared/issue-calendar';
+import {
+  CALENDAR_BY,
+  issuesByDay,
+  type CalendarBy,
+} from '../../shared/issue-calendar';
 import {
   toViewItem,
   type IssueViewGroup,
@@ -29,8 +33,9 @@ export function calendarDayGroups(
   issues: readonly Issue[],
   date: string,
   now: number,
+  by: CalendarBy = 'due',
 ): IssueViewGroup[] {
-  const due = issuesByDay(issues, [date]).get(date) ?? [];
+  const due = issuesByDay(issues, [date], by).get(date) ?? [];
   return [
     {
       id: `day:${date}`,
@@ -41,9 +46,15 @@ export function calendarDayGroups(
   ];
 }
 
-/** What the calendar says when none of its issues has a due date. */
-export const UNDATED_CALENDAR = {
-  title: 'No due dates here',
-  detail:
-    'The calendar places each issue on its due date, and none of these has one. Give one a due date from its Due date field, or ⌘K › Change due date.',
-};
+/**
+ * What the calendar says when none of its issues has the date that places
+ * them (a due or start date; every issue was created and updated).
+ */
+export function undatedCalendar(by: CalendarBy, period: string) {
+  const noun = by === 'start' ? 'start date' : 'due date';
+  const field = CALENDAR_BY.find((one) => one.value === by)?.label ?? noun;
+  return {
+    title: `No ${noun}s here`,
+    detail: `The calendar places each issue on its ${noun}, and none of these has one. Place them by another date under ${period} › Calendar By, or give one a ${noun} from its ${field} field.`,
+  };
+}

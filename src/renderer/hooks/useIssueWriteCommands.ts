@@ -75,7 +75,15 @@ export function useIssueWriteCommands() {
     }
     void menus.date(key, 'duedate').then(show);
   });
-  useCommandHandler('issue.changeStartDate', ({ key }) => {
+  useCommandHandler('issue.changeStartDate', ({ key, day }) => {
+    if (day !== undefined) {
+      void runCommand('issue.setFieldMany', {
+        keys: [key],
+        field: 'startDate',
+        value: day,
+      });
+      return;
+    }
     void menus.date(key, 'startDate').then(show);
   });
   useCommandHandler('issue.showFields', ({ key }) => {

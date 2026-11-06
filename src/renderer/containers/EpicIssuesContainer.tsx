@@ -11,7 +11,6 @@ import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import type { IssueLinkActions } from '../primitives';
 import { EpicTimelineContainer } from './EpicTimelineContainer';
 import { IssueCalendarContainer } from './IssueCalendarContainer';
-import { UNDATED_CALENDAR } from '../view-models/issueCalendar';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 
@@ -69,7 +68,7 @@ export function EpicIssuesContainer({
     );
   }
   if (calendar.grid && calendar.undated) {
-    return <MessagePresenter {...UNDATED_CALENDAR} tone="quiet" />;
+    return <MessagePresenter {...calendar.undatedMessage} tone="quiet" />;
   }
   if (calendar.grid) {
     // The epic's own target on its day, as the timeline marks it.
@@ -78,6 +77,7 @@ export function EpicIssuesContainer({
         issues={issues.theirs}
         items={calendar.items}
         range={calendar.range === 'week' ? 'week' : 'month'}
+        by={calendar.by}
         date={calendar.date}
         onDateChange={calendar.setDate}
         events={calendar.events}

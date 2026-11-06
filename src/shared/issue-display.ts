@@ -3,6 +3,7 @@
 // commands. Each view (`needs-me`, `epic:ONE-12`) may override the default.
 
 import type { CalendarRange } from './calendar';
+import { CALENDAR_BY, type CalendarBy } from './issue-calendar';
 import type { Issue } from './data/models';
 import { compareStatus, type StatusOrder } from './workflow';
 
@@ -47,6 +48,8 @@ export interface IssueDisplay {
   calendarRange: CalendarRange;
   /** The calendar feed's events (days out of office) on the Calendar's days. */
   calendarEvents: boolean;
+  /** Which of an issue's dates places it on the Calendar. */
+  calendarBy: CalendarBy;
 }
 
 export interface IssueDisplayState {
@@ -79,6 +82,7 @@ export const BUILT_IN_DISPLAY: IssueDisplay = {
   hiddenStatuses: [],
   calendarRange: 'month',
   calendarEvents: true,
+  calendarBy: 'due',
 };
 
 export function displayFor(state: IssueDisplayState, view: string) {
@@ -125,6 +129,9 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
       typeof input.calendarEvents === 'boolean'
         ? input.calendarEvents
         : BUILT_IN_DISPLAY.calendarEvents,
+    calendarBy: CALENDAR_BY.some((one) => one.value === input.calendarBy)
+      ? (input.calendarBy as CalendarBy)
+      : BUILT_IN_DISPLAY.calendarBy,
   };
 }
 

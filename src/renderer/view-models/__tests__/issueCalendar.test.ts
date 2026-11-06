@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue } from '../../../test/mocks/models.mock';
-import { calendarDayGroups, itemsByKey } from '../issueCalendar';
+import {
+  calendarDayGroups,
+  itemsByKey,
+  undatedCalendar,
+} from '../issueCalendar';
 import { toViewItem } from '../issueRow';
 
 const now = new Date(2026, 10, 4, 12).getTime();
@@ -45,5 +49,16 @@ describe('calendarDayGroups', () => {
     );
     expect(group.id).toBe('day:2026-11-04');
     expect(group.issues.map((item) => item.issueKey)).toEqual(['NW-1', 'NW-2']);
+  });
+});
+
+describe('undatedCalendar', () => {
+  it('names the date missing and where to pick another', () => {
+    const message = undatedCalendar('start', 'November 2026');
+    expect(message.title).toBe('No start dates here');
+    expect(message.detail).toContain('November 2026 › Calendar By');
+    expect(undatedCalendar('due', 'November 2026').title).toBe(
+      'No due dates here',
+    );
   });
 });

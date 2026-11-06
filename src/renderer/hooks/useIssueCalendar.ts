@@ -4,7 +4,12 @@ import type { Issue } from '../../shared/data/models';
 import type { IssueDisplay } from '../../shared/issue-display';
 import { weekTitle } from '../../shared/week-view';
 import type { IssueViewGroup } from '../view-models/issueRow';
-import { calendarDayGroups, itemsByKey } from '../view-models/issueCalendar';
+import {
+  calendarDayGroups,
+  itemsByKey,
+  undatedCalendar,
+} from '../view-models/issueCalendar';
+import { CALENDAR_BY, issueSpan } from '../../shared/issue-calendar';
 import { useCalendarPrefs } from './useCalendarPrefs';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
@@ -31,7 +36,10 @@ export function useIssueCalendar({
   now,
 }: {
   enabled: boolean;
-  display: Pick<IssueDisplay, 'calendarRange' | 'calendarEvents'>;
+  display: Pick<
+    IssueDisplay,
+    'calendarRange' | 'calendarEvents' | 'calendarBy'
+  >;
   setDisplay: (change: Partial<IssueDisplay>) => void;
   issues: readonly Issue[];
   groups: readonly IssueViewGroup[];
@@ -45,6 +53,7 @@ export function useIssueCalendar({
   const { acceleratorFor } = usePlatform();
   const menu = useMenuButton();
   const range = display.calendarRange;
+  const by = display.calendarBy;
   const cursor: WeekCursor = { range, date };
   const stepper = useCalendarNavigation(
     cursor,
@@ -60,11 +69,16 @@ export function useIssueCalendar({
     () => setDisplay({ calendarEvents: !display.calendarEvents }),
     enabled,
   );
+  useCommandHandler(
+    'issues.calendarBy',
+    (params) => setDisplay({ calendarBy: params.by }),
+    enabled,
+  );
   const items = useMemo(() => itemsByKey(groups), [groups]);
   const day = enabled && range === 'day';
   const dayGroups = useMemo(
-    () => (day ? calendarDayGroups(issues, date, now) : []),
-    [day, issues, date, now],
+    () => (day ? calendarDayGroups(issues, date, now, by) : []),
+    [day, issues, date, now, by],
   );
   return {
     date,
@@ -72,10 +86,12 @@ export function useIssueCalendar({
     setDate,
     range,
     events: display.calendarEvents,
+    /** Which of their dates places the issues. */
+    by,
     /** It shows as a grid (a week or a month), not one day's rows. */
     grid: enabled && range !== 'day',
     /** None of its issues has a due date: nothing to place, so it says so. */
-    undated: !issues.some((issue) => issue.dueDate),
+    undated: !issues.some((issue) => issueSpan(issue, by)),
     /** Each issue's row, by key: what its chip draws. */
     items,
     /** A day on its own: its issues, as rows of the shared list. */
@@ -84,9 +100,15 @@ export function useIssueCalendar({
     hints: [
       { keys: ['←', '→', '↑', '↓'], label: 'Day' },
       ...listHints.filter((one) => one.label !== 'Move'),
-      ...hint('issue.dueDateEarlier', 'Due earlier'),
-      ...hint('issue.dueDateLater', 'Due later'),
+      ...(by === 'due'
+        ? [
+            ...hint('issue.dueDateEarlier', 'Due earlier'),
+            ...hint('issue.dueDateLater', 'Due later'),
+          ]
+        : []),
     ],
+    /** What it says in the grid's place when no issue has its date. */
+    undatedMessage: undatedCalendar(by, weekTitle(range, date, weekStartsOn)),
     /**
      * The header's period button (`November 2026`): its menu steps it and
      * picks the range, each row a `week.*` command with its keys.
@@ -123,6 +145,24 @@ export function useIssueCalendar({
           show('Day', 'day', 'week.showDay'),
           show('Week', 'week', 'week.showWeek'),
           show('Month', 'month', 'week.showMonth'),
+          { separator: true },
+          {
+            label: 'Calendar By',
+            meta: CALENDAR_BY.find((one) => one.value === by)?.label,
+            submenu: () =>
+              CALENDAR_BY.map(({ value, label }) => ({
+                label,
+                checked: by === value,
+                run: () => void runCommand('issues.calendarBy', { by: value }),
+              })),
+            run: () => {},
+          },
+          {
+            label: 'Calendar Events',
+            checked: display.calendarEvents,
+            run: () =>
+              void runCommand('issues.toggleCalendarEvents', undefined),
+          },
         ]);
       },
     },

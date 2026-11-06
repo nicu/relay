@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { issueRow, openEpic, press, ready, show, undo } from '../helpers';
+import {
+  issueRow,
+  openEpic,
+  palette,
+  press,
+  ready,
+  show,
+  undo,
+} from '../helpers';
 
 // My work and a project as a calendar (docs/plans/notion-obsidian.md § 7).
 // The seed makes NW-118 and NW-121 due today and NW-204 in three days, so
@@ -155,4 +163,28 @@ test('an epic’s page shows its issues and its target on the calendar', async (
   await expect(day(page, target).getByTestId('day-header-note')).toHaveText(
     'Epic target',
   );
+});
+
+test('the calendar places issues by another of their dates', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await showCalendar(page);
+  // NW-221 has no due date, so it shows only once placed by when it came.
+  const fresh = page
+    .getByTestId('issue-calendar')
+    .locator('[data-testid="worklog-block"][data-issue-key="NW-221"]');
+  await expect(fresh).toHaveCount(0);
+  await palette(page, 'Calendar by Created');
+  await press(page, 'Enter');
+  await expect(chipOn(page, today(), 'NW-221')).toBeVisible();
+  // Kept with the view, and back by due date from the period's menu.
+  await show(page, 'inbox');
+  await show(page, 'myWork');
+  await expect(chipOn(page, today(), 'NW-221')).toBeVisible();
+  await page.getByTestId('issue-view-controls-calendar').click();
+  await page.getByTestId('menu-item-calendar-by').click();
+  await page.getByTestId('menu-item-due-date').click();
+  await expect(fresh).toHaveCount(0);
 });

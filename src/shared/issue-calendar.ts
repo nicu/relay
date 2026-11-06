@@ -1,14 +1,29 @@
 // An issue list as a calendar (the fourth layout beside List, Board and
 // Timeline): each issue on its due date, or on every day from its start date
-// to its due date. Pure: the renderer's grid, its keyboard and its drag all
+// to its due date; or by another of its dates (`CalendarBy`). Pure: the renderer's grid, its keyboard and its drag all
 // decide with these. The days themselves are calendar.ts's.
 
 import {
   addDays,
+  isoDate,
   parseIsoDate,
   rangeDaysOn,
   type CalendarRange,
 } from './calendar';
+
+/**
+ * Which of an issue's dates places it on the calendar (a view option,
+ * `IssueDisplay.calendarBy`): its due date (from its start date, when it has
+ * one), its start date, or when it was created or last updated.
+ */
+export type CalendarBy = 'due' | 'start' | 'created' | 'updated';
+
+export const CALENDAR_BY: { value: CalendarBy; label: string }[] = [
+  { value: 'due', label: 'Due Date' },
+  { value: 'start', label: 'Start Date' },
+  { value: 'created', label: 'Created' },
+  { value: 'updated', label: 'Updated' },
+];
 
 /** What the calendar reads of an issue. */
 export interface DatedIssue {
@@ -16,15 +31,42 @@ export interface DatedIssue {
   /** YYYY-MM-DD. */
   dueDate?: string;
   startDate?: string;
+  /** Epoch milliseconds. */
+  createdAt?: number;
+  updatedAt?: number;
 }
 
 /**
- * The days an issue covers: from its start date to its due date; its due
- * date alone without a start, or with one after it. None without a due date.
+ * The field a drag or ⌥← ⌥→ changes, by what places issues: none for when
+ * it was created or updated, which Jira sets.
+ */
+export function movedField(by: CalendarBy): 'duedate' | 'startDate' | null {
+  if (by === 'due') return 'duedate';
+  if (by === 'start') return 'startDate';
+  return null;
+}
+
+/** The day of the field `by` moves (where a drag counts days from). */
+export function placedDate(issue: DatedIssue, by: CalendarBy) {
+  return by === 'start' ? issue.startDate : issue.dueDate;
+}
+
+/**
+ * The days an issue covers, by `by`: by due date, from its start date to its
+ * due date (its due date alone without a start, or with one after it); else
+ * the one day of that date. None without that date.
  */
 export function issueSpan(
   issue: DatedIssue,
+  by: CalendarBy = 'due',
 ): { start: string; end: string } | null {
+  const one = (day: string | undefined) =>
+    day ? { start: day, end: day } : null;
+  const time = (at: number | undefined) =>
+    one(at === undefined ? undefined : isoDate(new Date(at)));
+  if (by === 'start') return one(issue.startDate);
+  if (by === 'created') return time(issue.createdAt);
+  if (by === 'updated') return time(issue.updatedAt);
   const end = issue.dueDate;
   if (!end) return null;
   const start =
@@ -46,6 +88,7 @@ function daysFrom(start: string, end: string) {
 export function issuesByDay<T extends DatedIssue>(
   issues: readonly T[],
   days: readonly string[],
+  by: CalendarBy = 'due',
 ): Map<string, T[]> {
   const shown = new Set(days);
   const first = days[0];
@@ -53,7 +96,7 @@ export function issuesByDay<T extends DatedIssue>(
   const byDay = new Map<string, T[]>();
   if (!first) return byDay;
   for (const issue of issues) {
-    const span = issueSpan(issue);
+    const span = issueSpan(issue, by);
     if (!span || span.end < first || span.start > last) continue;
     const from = span.start < first ? first : span.start;
     const to = span.end > last ? last : span.end;
@@ -85,15 +128,15 @@ export function calendarGridDays(
 }
 
 /**
- * The due date a drag gives an issue: moved as far as the day it was dropped
- * on is from the day it was picked up on (a span picked up on its start
- * moves its due date the same days).
+ * The date a drag gives an issue (its due or start date): moved as far as
+ * the day it was dropped on is from the day it was picked up on (a span
+ * picked up on its start moves its due date the same days).
  */
-export function draggedDueDate(dueDate: string, from: string, to: string) {
+export function draggedDate(date: string, from: string, to: string) {
   const days = Math.round(
     (parseIsoDate(to).getTime() - parseIsoDate(from).getTime()) / 86_400_000,
   );
-  return addDays(dueDate, days);
+  return addDays(date, days);
 }
 
 /** Where the calendar's keyboard cursor is: a day, and a chip on it. */

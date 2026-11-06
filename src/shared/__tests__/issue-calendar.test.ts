@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarGridDays,
-  draggedDueDate,
+  draggedDate,
   foldDay,
   issueSpan,
   issuesByDay,
+  movedField,
+  placedDate,
   moveCalendarCursor,
 } from '../issue-calendar';
 import { normalizeDisplay } from '../issue-display';
@@ -66,19 +68,19 @@ describe('foldDay', () => {
   });
 });
 
-describe('draggedDueDate', () => {
+describe('draggedDate', () => {
   it('moves the due date as far as the drop is from the pick-up', () => {
-    expect(draggedDueDate('2026-11-05', '2026-11-05', '2026-11-09')).toBe(
+    expect(draggedDate('2026-11-05', '2026-11-05', '2026-11-09')).toBe(
       '2026-11-09',
     );
     // A span picked up on its start.
-    expect(draggedDueDate('2026-11-05', '2026-11-03', '2026-11-01')).toBe(
+    expect(draggedDate('2026-11-05', '2026-11-03', '2026-11-01')).toBe(
       '2026-11-03',
     );
   });
 
   it('counts days across a change of clocks', () => {
-    expect(draggedDueDate('2026-10-24', '2026-10-24', '2026-10-27')).toBe(
+    expect(draggedDate('2026-10-24', '2026-10-24', '2026-10-27')).toBe(
       '2026-10-27',
     );
   });
@@ -120,5 +122,49 @@ describe('the calendar’s display options', () => {
     expect(
       normalizeDisplay({ calendarRange: 'year', calendarEvents: 'yes' }),
     ).toMatchObject({ calendarRange: 'month', calendarEvents: true });
+  });
+});
+
+describe('placing issues by another date', () => {
+  const issue = {
+    key: 'A-1',
+    startDate: '2026-11-02',
+    dueDate: '2026-11-05',
+    createdAt: new Date(2026, 9, 30, 15).getTime(),
+    updatedAt: new Date(2026, 10, 4, 9).getTime(),
+  };
+
+  it('puts it on that one day', () => {
+    expect(issueSpan(issue, 'start')).toEqual({
+      start: '2026-11-02',
+      end: '2026-11-02',
+    });
+    expect(issueSpan(issue, 'created')).toEqual({
+      start: '2026-10-30',
+      end: '2026-10-30',
+    });
+    expect(issueSpan(issue, 'updated')?.start).toBe('2026-11-04');
+    expect(issueSpan({ key: 'A-2' }, 'start')).toBeNull();
+    expect(
+      issuesByDay([issue], week, 'updated')
+        .get('2026-11-04')
+        ?.map((i) => i.key),
+    ).toEqual(['A-1']);
+  });
+
+  it('moves the date that places it, and never one Jira sets', () => {
+    expect(movedField('due')).toBe('duedate');
+    expect(movedField('start')).toBe('startDate');
+    expect(movedField('created')).toBeNull();
+    expect(movedField('updated')).toBeNull();
+    expect(placedDate(issue, 'start')).toBe('2026-11-02');
+    expect(placedDate(issue, 'due')).toBe('2026-11-05');
+  });
+
+  it('keeps a valid choice and defaults the rest', () => {
+    expect(normalizeDisplay({ calendarBy: 'updated' }).calendarBy).toBe(
+      'updated',
+    );
+    expect(normalizeDisplay({ calendarBy: 'resolved' }).calendarBy).toBe('due');
   });
 });

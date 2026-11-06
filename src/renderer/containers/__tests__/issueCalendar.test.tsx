@@ -22,6 +22,7 @@ function calendar(overrides: Record<string, unknown> = {}) {
     issues,
     items: new Map(),
     range: 'week' as const,
+    by: 'due' as const,
     date: '2026-11-04',
     onDateChange: vi.fn(),
     events: true,
@@ -125,5 +126,20 @@ describe('an issue calendar', () => {
     expect(
       within(day('2026-11-05')!).queryByTestId('day-header-note'),
     ).toBeNull();
+  });
+
+  it('places issues by when they were created, and they don’t drag', () => {
+    calendar({
+      by: 'created',
+      issues: [
+        MockIssue({
+          key: 'NW-7',
+          dueDate: '2026-11-06',
+          createdAt: new Date(2026, 10, 3, 10).getTime(),
+        }),
+      ],
+    });
+    expect(chips('2026-11-03')).toEqual(['NW-7']);
+    expect(chips('2026-11-06')).toEqual([]);
   });
 });

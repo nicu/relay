@@ -22,7 +22,6 @@ import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
 import { useTimelineZoomControls } from '../hooks/useTimelineViewport';
 import { useIssueCalendar } from '../hooks/useIssueCalendar';
-import { UNDATED_CALENDAR } from '../view-models/issueCalendar';
 import { IssueCalendarContainer } from './IssueCalendarContainer';
 import { isoDate } from '../../shared/calendar';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
@@ -168,17 +167,6 @@ export function IssuesPageContainer({
         ],
         run: () => {},
       },
-      // The Calendar's: the feed's days out of office on its days.
-      ...(shownMode === 'calendar'
-        ? [
-            {
-              label: COMMANDS['issues.toggleCalendarEvents'].title,
-              checked: display.calendarEvents,
-              run: () =>
-                void runCommand('issues.toggleCalendarEvents', undefined),
-            },
-          ]
-        : []),
     ],
     undefined,
     () => yours,
@@ -355,13 +343,14 @@ export function IssuesPageContainer({
       />
     );
   } else if (isGrid && calendar.undated) {
-    body = <MessagePresenter {...UNDATED_CALENDAR} tone="quiet" />;
+    body = <MessagePresenter {...calendar.undatedMessage} tone="quiet" />;
   } else if (isGrid) {
     issuesView = (
       <IssueCalendarContainer
         issues={calendarIssues}
         items={calendar.items}
         range={calendar.range === 'week' ? 'week' : 'month'}
+        by={calendar.by}
         date={calendar.date}
         onDateChange={calendar.setDate}
         events={calendar.events}

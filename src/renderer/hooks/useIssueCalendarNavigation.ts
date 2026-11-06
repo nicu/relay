@@ -46,6 +46,7 @@ export function useIssueCalendarNavigation({
   onActivate,
   onIssueMenu,
   onViewKeyDown,
+  moveKeys = true,
 }: {
   date: string;
   onDateChange: (date: string) => void;
@@ -58,6 +59,8 @@ export function useIssueCalendarNavigation({
     event: KeyboardEvent,
     focused: string | undefined,
   ) => boolean;
+  /** ⌥← ⌥→ move the due date (off while another date places the issues). */
+  moveKeys?: boolean;
 }) {
   const { platform, keymap } = usePlatform();
   const gridId = useId();
@@ -110,7 +113,9 @@ export function useIssueCalendarNavigation({
     }
     if (onViewKeyDown?.(event, focused)) return;
     // ⌥← ⌥→: its due date a day on or back, the cursor going with it.
-    const move = viewCommandForKeyPress(event, platform, CALENDAR_KEYS, keymap);
+    const move =
+      moveKeys &&
+      viewCommandForKeyPress(event, platform, CALENDAR_KEYS, keymap);
     if (move) {
       event.preventDefault();
       event.stopPropagation();

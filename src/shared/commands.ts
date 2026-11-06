@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import { CALENDAR_BY, type CalendarBy } from './issue-calendar';
 import type { PlaceHistory } from './place';
 import type { FilterField } from './issue-filters';
 import type { FetchPhase } from './stores';
@@ -705,8 +706,11 @@ export interface CommandMap {
    */
   'issue.dueDateEarlier': Spec<{ key: string }, string>;
   'issue.dueDateLater': Spec<{ key: string }, string>;
-  /** Opens an issue's start date menu, where the site has the field. */
-  'issue.changeStartDate': Spec<{ key: string }>;
+  /**
+   * Opens an issue's start date menu, where the site has the field; with
+   * `day`, sets it to that day (null: none) without asking (a calendar's drop).
+   */
+  'issue.changeStartDate': Spec<{ key: string; day?: string | null }>;
   /**
    * Opens the menu of an issue's fields its labels leave out (reporter,
    * type, sprint, fix versions, points, labels, dates), each with its value.
@@ -1160,6 +1164,8 @@ export interface CommandMap {
   'issues.showCalendar': Spec;
   /** Shows or hides the calendar feed's events on the issue calendar. */
   'issues.toggleCalendarEvents': Spec;
+  /** Which of their dates places issues on the calendar. */
+  'issues.calendarBy': Spec<{ by: CalendarBy }>;
   /** Opens the epic page's people list, to filter its issues by assignee. */
   'epic.choosePeople': Spec;
   /** Filters the epic page to your issues, or back to everyone's. */
@@ -2873,6 +2879,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       section: 'view',
       title: 'Show as Calendar',
       keywords: 'month week due date',
+    },
+  },
+  'issues.calendarBy': {
+    host: 'window',
+    title: 'Calendar By',
+    palette: {
+      section: 'view',
+      entries: CALENDAR_BY.map(({ value, label }) => ({
+        title: `Calendar by ${label}`,
+        params: { by: value },
+      })),
     },
   },
   'issues.toggleCalendarEvents': {

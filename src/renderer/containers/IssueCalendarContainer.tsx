@@ -7,9 +7,13 @@ import {
   startOfWeekOn,
 } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
-import { foldDay, issuesByDay } from '../../shared/issue-calendar';
+import {
+  foldDay,
+  issuesByDay,
+  type CalendarBy,
+} from '../../shared/issue-calendar';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
-import { useDueDateDrag } from '../hooks/useDueDateDrag';
+import { useCalendarDrag } from '../hooks/useCalendarDrag';
 import { useElementHeight } from '../hooks/useElementHeight';
 import { useIssueCalendarNavigation } from '../hooks/useIssueCalendarNavigation';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -34,6 +38,8 @@ interface IssueCalendarContainerProps {
   /** Each issue as its row draws it, by key: its type, title and epic. */
   items: ReadonlyMap<string, IssueViewItem>;
   range: 'week' | 'month';
+  /** Which of their dates places the issues (`IssueDisplay.calendarBy`). */
+  by: CalendarBy;
   /** The keyboard's day; its week or month shows. */
   date: string;
   onDateChange: (date: string) => void;
@@ -67,6 +73,7 @@ export function IssueCalendarContainer({
   issues,
   items,
   range,
+  by,
   date,
   onDateChange,
   events,
@@ -104,11 +111,11 @@ export function IssueCalendarContainer({
   );
   const capacity = Number.isFinite(fit) ? Math.max(1, fit) : 1;
 
-  const drag = useDueDateDrag(issues);
+  const drag = useCalendarDrag(issues, by);
   const { datesOf } = drag;
   const byDay = useMemo(
-    () => issuesByDay(issues.map(datesOf), days),
-    [issues, datesOf, days.join()],
+    () => issuesByDay(issues.map(datesOf), days, by),
+    [issues, datesOf, days.join(), by],
   );
   const shownOn = (day: string) =>
     foldDay(byDay.get(day) ?? [], capacity).shown;
@@ -122,6 +129,8 @@ export function IssueCalendarContainer({
     onActivate,
     onIssueMenu,
     onViewKeyDown,
+    // ⌥← ⌥→ move a due date: only while due dates place the issues.
+    moveKeys: by === 'due',
   });
   const { active, focused, elementId } = nav;
 
@@ -158,10 +167,12 @@ export function IssueCalendarContainer({
         return {
           key: `${issue.key}@${day}`,
           id: elementId(issue.key, day),
-          label: `${issue.key} ${title}, due ${issue.dueDate}`,
+          label: `${issue.key} ${title}`,
           selected: selection.has(issue.key),
           dragging: drag.dragging === issue.key,
-          onPointerDown: (event) => drag.onDragStart(issue, event),
+          onPointerDown: drag.movable
+            ? (event) => drag.onDragStart(issue, event)
+            : undefined,
           onMouseDown: (event) => nav.onChipMouseDown(issue.key, day, event),
           onDoubleClick: () => onActivate([issue.key]),
           onContextMenu: (event) => {

@@ -1,13 +1,8 @@
 import type { ReactNode } from 'react';
-import { useChatTabPane } from '../hooks/useChatTabPane';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useSwitchedPane } from '../hooks/useSwitchedPane';
-import {
-  ASSISTANT_PANE,
-  SidePanelSwitchPresenter,
-} from '../presenters/SidePanelSwitchPresenter';
+import { SidePanelSwitchPresenter } from '../presenters/SidePanelSwitchPresenter';
 import type { SegmentedOption } from '../primitives';
-import { AssistantDockContainer } from './AssistantDockContainer';
 
 /** The first side of an issue's panel: one pane. */
 const DETAILS = 'details';
@@ -17,11 +12,7 @@ const DETAILS = 'details';
  * panels): an epic page's `Epic · PAY-776`, a project page's `Project ·
  * PAY-776` (their `panes`); one pane (an issue's page, Inbox's item, My
  * work's issue, the Rules page's editor) still draws its switch (`Details`),
- * so the panel's content never moves as the chat's tab comes and goes.
- * While the chat is
- * the side panel's tab, the switch ends with `✦ Assistant` (one pane too),
- * and that pane is the window's chat with the switch over its head;
- * docked, the chat sits under the panel instead (`WindowFrameLayout`).
+ * so every side panel's header has the same shape.
  *
  * Which pane shows lasts until `reset` changes, then `preferred` (as
  * `useSwitchedPane`). Handles `panel.showPage` / `panel.showIssue` (⌥⌘1,
@@ -47,29 +38,21 @@ export function SidePanelSwitchContainer({
     panes.map((p) => p.value),
     { preferred, reset },
   );
-  const chatTab = useChatTabPane();
   const paged = ['page', 'issue'].every((id) =>
     panes.some((p) => p.value === id),
   );
-  // A pane of the panel's own: the chat gives way to it.
-  const showPane = (next: string) => {
-    if (chatTab.shown) chatTab.hide();
-    setPane(next);
-  };
+  const showPane = (next: string) => setPane(next);
   // Only while there's a choice, so ⌘K doesn't offer a no-op.
   useCommandHandler('panel.showPage', () => showPane('page'), paged);
   useCommandHandler('panel.showIssue', () => showPane('issue'), paged);
 
-  // Drawn even with one pane, so nothing moves as the chat's tab comes and
-  // goes.
+  // Drawn even with one pane, so every panel's header has one shape.
   const sideSwitch = (
     <SidePanelSwitchPresenter
       panes={panes}
-      assistant={chatTab.offered}
-      shown={chatTab.shown ? ASSISTANT_PANE : pane}
+      shown={pane}
       onShow={(next) => {
-        if (next === ASSISTANT_PANE) chatTab.show();
-        else if (paged) {
+        if (paged) {
           void runCommand(
             next === 'page' ? 'panel.showPage' : 'panel.showIssue',
             undefined,
@@ -78,8 +61,5 @@ export function SidePanelSwitchContainer({
       }}
     />
   );
-  if (chatTab.shown) {
-    return <AssistantDockContainer place="tab" sideSwitch={sideSwitch} />;
-  }
   return details(sideSwitch, pane);
 }

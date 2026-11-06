@@ -5,7 +5,6 @@ import type { InboxList } from '../hooks/useInboxList';
 import type { useInboxListKeys } from '../hooks/useInboxListKeys';
 import type { InboxPicks } from '../hooks/useInboxPicks';
 import type { InboxRowActions } from '../hooks/useInboxRowActions';
-import { useListHints } from '../hooks/useListHints';
 import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
@@ -17,7 +16,6 @@ import { Swatch, ToneIcon } from '../primitives';
 import { inboxRowView, type InboxRow } from '../view-models/inboxTree';
 import { untilText } from '../../shared/inbox-text';
 import { itemRow } from '../view-models/inboxItem';
-import { KeyHintsContainer } from './KeyHintsContainer';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
 /** Inbox's rows, their key strip and the bulk bar over them. */
@@ -45,7 +43,6 @@ export function InboxListContainer({
   bulkBar: ReactNode;
 }) {
   const prefs = useStore('app.preferences');
-  const { hint, hints } = useListHints();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
   const { roots, expanded, onExpandedChange, grouping } = list;
@@ -122,18 +119,6 @@ export function InboxListContainer({
               />
             );
           }}
-        />
-      }
-      keys={
-        // What this list's keys do, in the user's bindings: every list's,
-        // then Inbox's own.
-        <KeyHintsContainer
-          hints={hints([
-            ...hint('inbox.toggleRead', 'Unread'),
-            ...hint('inbox.done', 'Done'),
-            ...hint('inbox.snooze', 'Snooze'),
-            ...hint('inbox.markAllRead', 'All read'),
-          ])}
         />
       }
       bulkBar={bulkBar}

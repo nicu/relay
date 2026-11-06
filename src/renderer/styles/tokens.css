@@ -301,7 +301,7 @@
   --strip-fade: 24px;
   /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
      above the bar (its height plus a gap) while the bar shows. */
-  --toast-bottom: calc(var(--keys-h) + var(--sp-12));
+  --toast-bottom: var(--sp-12);
   --toast-raise: calc(var(--control-h) + 2 * var(--sp-4) + var(--sp-8));
   --toast-max-w: 480px;
   --toast-in: 140ms;
@@ -672,6 +672,10 @@
   --loader-step-2-inline: 150ms;
   --loader-step-3-inline: 300ms;
   --loader-loop-reduced: 2.4s;
+  /* The ring: a chat's state in a tab or a row. */
+  --loader-ring: 10px;
+  --loader-ring-stroke: 1.5px;
+  --loader-ring-loop: 0.8s;
   --loader-delay: 150ms;
   --loader-min: 400ms;
 
@@ -691,26 +695,38 @@
   /* A user message's `time · Edit · Copy` buttons. */
   --chat-meta-button-h: 24px;
   /* An answer card: its padding, its footer's, and the footer's icon tools. */
-  --chat-card-pad: 8px 12px;
-  --chat-card-foot-pad: 4px 4px 4px 8px;
+  /* An answer is plain on the chat (as Linear's): its text on the
+     chat's own edge. */
+  --chat-card-pad: 4px 0;
+  --chat-card-foot-pad: 0;
   --chat-tool-w: 28px;
   /* The side panel's toolbar row (--panel-toolbar-h tall), the recipes
      strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
   --panel-toolbar-pad: 0 8px 0 4px;
-  /* The window's chat (reference/assistant-sticky): its head (title and
-     tools), the floating window and its inset from the main area's
-     corner, the pill, and the smallest the docked chat or the details
-     above it get. */
+  /* The window's chat: its head (title and tools), the floating window,
+     its inset from the page's top and sides, and its gap over the status
+     bar. */
   --chat-head-h: 40px;
   --chat-head-pad: 0 8px;
-  --chat-float-w: 400px;
-  --chat-float-h: 520px;
+  --chat-float-w: 420px;
+  --chat-float-h: 620px;
   --chat-float-inset: 20px;
-  /* The pill sits in the title bar. */
-  --chat-pill-h: 28px;
-  --chat-pill-pad: 0 8px;
-  --chat-pill-max-w: 200px;
-  --chat-dock-min-h: 200px;
+  --chat-float-bottom: 8px;
+  /* The floating chat sits highest, as the palette does: its ring and
+     depth, and a contact shadow close under its edge. */
+  --chat-float-shadow: var(--palette-shadow), var(--chat-float-contact);
+  /* The ask and comment box (Clay: a sunken well), and a band under a
+     control (a new chat's context; Clay: none, the well sets it apart). */
+  --composer-bg: var(--region);
+  --composer-edge: 0 0 0 var(--hairline) var(--line);
+  --band-bg: var(--inset);
+  --band-edge: none;
+  --band-pad: 0;
+  /* The status bar under the page and side panel: its height, its chat
+     tabs' widest, and its side padding. */
+  --status-bar-h: 36px;
+  --status-bar-pad: 0 8px;
+  --status-tab-max-w: 180px;
   /* Assistant page: history and context columns, the chat's measure (page). */
   --assistant-history-w: 300px;
   --assistant-context-w: 330px;
@@ -964,6 +980,7 @@
     0 24px 64px rgba(0, 0, 0, 0.18);
   --float-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.16);
+  --chat-float-contact: 0 2px 6px rgba(0, 0, 0, 0.08);
   --palette-line: rgba(0, 0, 0, 0.07);
   --glass-separator: rgba(0, 0, 0, 0.1);
   --row-active: var(--sel);
@@ -974,8 +991,13 @@
   --key-cap-bg: rgba(0, 0, 0, 0.06);
   --rule-tok: var(--inset);
   --frag-line: inset 0 0 0 1px var(--wline);
+  /* The Assistant's chat, as Linear's: the panel on the page's own tone,
+     ringed; answers plain on it; the ask box and the bubble lighter; a new
+     chat's context band darker. */
+  --chat-panel-bg: var(--area);
   --chat-bubble-bg: var(--inset);
-  --chat-answer-bg: var(--region);
+  --chat-answer-bg: transparent;
+  --chat-answer-ring: transparent;
   /* Tinted identity colours: Paper's tone. */
   --identity-l: 0.62;
   --identity-c: 0.15;
@@ -1055,6 +1077,7 @@
      highlight (on a small panel the two read as a double line). */
   --float-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --chat-float-contact: 0 2px 8px rgba(0, 0, 0, 0.4);
   --palette-line: rgba(255, 255, 255, 0.07);
   /* A separator on the glass: translucent, so it lightens with whatever
      shows through, as a native menu's does (a solid line darkens over a
@@ -1071,9 +1094,13 @@
   --key-cap-bg: rgba(255, 255, 255, 0.07);
   --rule-tok: var(--widget);
   --frag-line: inset 0 0 0 0.5px var(--wline);
-  /* The Assistant's chat: the user's bubble and an answer's card. */
+  /* The Assistant's chat, as Linear's: the panel on the page's own tone,
+     ringed; answers plain on it; the ask box and the bubble lighter; a new
+     chat's context band darker. */
+  --chat-panel-bg: var(--area);
   --chat-bubble-bg: var(--widget-hi);
-  --chat-answer-bg: var(--area);
+  --chat-answer-bg: transparent;
+  --chat-answer-ring: transparent;
   /* Tinted identity colours: Graphite's tone. */
   --identity-l: 0.74;
   --identity-c: 0.14;
@@ -1254,10 +1281,24 @@
   --float-shadow:
     -4px -4px 12px rgba(255, 255, 255, 0.55),
     6px 10px 28px oklch(from var(--clay-shade) l c h / 0.22);
+  /* Its highlight is lost on a light page: a shaded ring keeps its left
+     and top edges, and the panel a step lighter than the page. */
+  --chat-float-contact:
+    0 0 0 1px oklch(from var(--clay-shade) l c h / 0.12),
+    2px 3px 6px oklch(from var(--clay-shade) l c h / 0.14);
+  --chat-panel-bg: var(--card);
   --frag-line: var(--raised);
   --settings-shadow: var(--palette-shadow);
   --settings-control-shadow: var(--raised);
   --settings-input-bg: var(--area);
+  /* The ask and comment box a sunken well; a new chat's context a raised
+     plate the box is set into; the question's bubble raised and lighter. */
+  --composer-bg: var(--inset);
+  --composer-edge: var(--sunken);
+  --band-bg: var(--card);
+  --band-edge: var(--raised-sm);
+  --band-pad: 6px;
+  --chat-bubble-bg: var(--widget-hi);
 }
 
 :root[data-theme='dark'][data-clay='on'] {
@@ -1329,8 +1370,16 @@
   --float-shadow:
     0 0 0 1px oklch(from var(--clay-light) l c h / 0.07),
     6px 10px 28px rgba(0, 0, 0, 0.5);
+  --chat-float-contact: 2px 3px 8px rgba(0, 0, 0, 0.4);
+  --chat-panel-bg: var(--card);
   --frag-line: var(--raised);
   --settings-shadow: var(--palette-shadow);
   --settings-control-shadow: var(--raised);
   --settings-input-bg: var(--area);
+  --composer-bg: var(--inset);
+  --composer-edge: var(--sunken);
+  --band-bg: var(--card);
+  --band-edge: var(--raised-sm);
+  --band-pad: 6px;
+  --chat-bubble-bg: var(--widget-hi);
 }

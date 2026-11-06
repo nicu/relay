@@ -23,6 +23,15 @@
 .inset {
   background: var(--inset);
 }
+/* Under a control, set apart from it (a new chat's context over its box). */
+.band {
+  background: var(--band-bg);
+  box-shadow: var(--band-edge);
+}
+
+.rounded {
+  border-radius: var(--radius-card);
+}
 
 .top {
   border-top: var(--hairline) solid var(--sep);

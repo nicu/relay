@@ -7,7 +7,6 @@ import {
 } from '../../../test/mocks/models.mock';
 import {
   browseSections,
-  quickOpenHints,
   quickOpenNote,
   quickOpenPlaceholder,
   searchSections,
@@ -214,28 +213,6 @@ describe('searchSections', () => {
     );
     const rows = section(sections, 'where') as unknown as { pill: string }[];
     expect(rows.every((row) => !row.pill.startsWith('scope:'))).toBe(true);
-  });
-});
-
-describe('quickOpenHints', () => {
-  it('shows the pills’ keys while in them', () => {
-    const hints = quickOpenHints(true, {}, 'macos');
-    expect(hints.map((hint) => hint.label)).toEqual([
-      'Move',
-      'Toggle',
-      'Remove',
-      'Results',
-    ]);
-  });
-
-  it('shows only the bindings the user still has', () => {
-    const hints = quickOpenHints(false, { pin: 'Mod+Alt+P' }, 'macos');
-    expect(hints.map((hint) => hint.label)).toEqual([
-      'Move',
-      'Open',
-      'Filters',
-      'Pin',
-    ]);
   });
 });
 

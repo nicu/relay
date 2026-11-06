@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import { ruleDeleteText } from '../../shared/rules/list';
 import { runCommand } from '../hooks/useCommands';
-import { useListHints } from '../hooks/useListHints';
 import { usePlatform } from '../hooks/usePlatform';
 import { useRulesPage } from '../hooks/useRulesPage';
 import { RulesPageLayout } from '../layouts/RulesPageLayout';
@@ -10,7 +9,6 @@ import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
 import { RULE_FILTERS, ruleImportRows } from '../view-models/rulesPage';
-import { KeyHintsContainer } from './KeyHintsContainer';
 import { RulesListContainer } from './RulesListContainer';
 import { RulesListQuestionContainer } from './RulesListQuestionContainer';
 
@@ -21,7 +19,6 @@ import { RulesListQuestionContainer } from './RulesListQuestionContainer';
  */
 export function RulesPageContainer() {
   const { shortcutFor } = usePlatform();
-  const { hint, hints } = useListHints();
   const pageRef = useRef<HTMLDivElement>(null);
   const page = useRulesPage();
   const { importing, confirmDelete } = page;
@@ -48,18 +45,6 @@ export function RulesPageContainer() {
       list={<RulesListContainer page={page} />}
       footer={
         <RulesFooterPresenter question={<RulesListQuestionContainer />} />
-      }
-      keys={
-        <KeyHintsContainer
-          hints={hints(
-            [
-              { keys: ['Space'], label: 'On / off' },
-              ...hint('rules.duplicate', 'Duplicate'),
-              ...hint('rules.delete', 'Delete'),
-            ],
-            { issues: false },
-          )}
-        />
       }
       overlay={
         <>

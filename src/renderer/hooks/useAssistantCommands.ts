@@ -108,7 +108,7 @@ export function useAssistantCommands(
       selectConversation(id);
       return;
     }
-    showChat({ key: null, conversationId: id });
+    showChat({ conversationId: id });
     requestChatFocus();
   });
   useCommandHandler('issue.askAssistant', ({ key }) => {

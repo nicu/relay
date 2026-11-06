@@ -16,15 +16,17 @@
   gap: var(--sp-4);
   padding: var(--composer-pad);
   border-radius: var(--radius-xl);
-  background: var(--region);
-  box-shadow: 0 0 0 var(--hairline) var(--line);
+  background: var(--composer-bg);
+  box-shadow: var(--composer-edge);
   cursor: text;
 }
 
 /* Typing in it: the box shows it has focus (WCAG 2.4.7). */
 .box:has(:focus-visible),
 .box:has([contenteditable]:focus) {
-  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+  box-shadow:
+    var(--composer-edge),
+    0 0 0 var(--focus-ring) var(--sel);
 }
 
 .input {

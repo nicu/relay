@@ -1,10 +1,10 @@
 // The window's Assistant chat (docs/assistant.md › Where it shows): one
-// chat that sits docked under the side panel's details, floats over the
-// page, or minimises to a pill, and never closes when the page changes.
-// It shows one conversation, which stays put as the page changes: a chat
-// is about what is `#`tagged in it, and only Chats, New chat and ✦
-// (`assistant.chatAbout`) change it. Decided here, pure, so every place
-// draws the same chat the same way.
+// panel floating over the page, above the status bar, or the Assistant
+// page. The status bar holds its chats as tabs; a tab shows its chat in
+// the panel, and the panel folds back into its tab. A new chat (nothing
+// asked yet) is about its context: what ✦ pinned, else what the page
+// shows, until its first question tags it. Decided here, pure, so every
+// place draws the same chat the same way.
 
 import type { IssueRef } from './data/models';
 import type {
@@ -12,126 +12,139 @@ import type {
   ConversationScope,
   NewChatAbout,
 } from './conversations';
-import { adfMarkdown } from './adf';
 import { issueKeyProject } from './issue-key';
-import { editorToAdf, type RichNode } from './rich-text';
-
-/** Where the chat is drawn while open (the Assistant page is its third place). */
-export type ChatPlace = 'dock' | 'float' | 'tab';
 
 /** One window's chat. */
 export interface AssistantChatState {
-  /** Shown (docked or floating); closed only by Esc or ×. */
+  /** The floating panel shows; else only the status bar's tabs do. */
   open: boolean;
-  /**
-   * As the side panel's tab: open, its tab kept in the panel's switch, but
-   * the panel's own pane in front (another pane picked, Esc). × closes it.
-   */
-  behind: boolean;
-  /** Where it shows while open, the last place used. */
-  place: ChatPlace;
-  /** Floating, folded to the pill. */
-  minimised: boolean;
   /** The conversation shown; null: a new chat, nothing asked yet. */
   conversationId: string | null;
   /**
-   * A new chat's scope key (`project:PAY`, `rule:id`), what its first
-   * question starts; null: none (My work, and what's tagged).
+   * What a new chat is about, pinned (✦, Open chat): an issue's or an
+   * epic's key, `project:PAY`, `rule:id`; null: what the page shows.
    */
   newScope: string | null;
-  /** The issue key ✦ last put in a new chat's box, which the next replaces. */
-  prefilled: string | null;
+  /**
+   * The context × took off the new chat: none shows while the page still
+   * shows it; another selection, or ✦, brings one back.
+   */
+  dismissed: string | null;
+  /** The chats in the status bar, oldest first. */
+  tabs: string[];
 }
 
 export const CHAT_START: AssistantChatState = {
   open: false,
-  behind: false,
-  place: 'dock',
-  minimised: false,
   conversationId: null,
   newScope: null,
-  prefilled: null,
+  dismissed: null,
+  tabs: [],
 };
 
-/** Shows a stored conversation (a Chats pick, the page's chat coming back). */
+/** At most this many tabs; the oldest goes first. */
+export const MAX_CHAT_TABS = 12;
+
+const withTab = (tabs: readonly string[], id: string): string[] =>
+  tabs.includes(id) ? [...tabs] : [...tabs, id].slice(-MAX_CHAT_TABS);
+
+/**
+ * Shows a stored conversation (a tab, a Chats pick, the page's chat coming
+ * back), its tab added.
+ */
 export const showConversation = (
   state: AssistantChatState,
   conversationId: string,
-): AssistantChatState => ({ ...state, conversationId, newScope: null });
+): AssistantChatState => ({
+  ...state,
+  conversationId,
+  newScope: null,
+  tabs: withTab(state.tabs, conversationId),
+});
 
-/**
- * New chat: nothing asked yet, about `newScope` (none: what's tagged). Its
- * box keeps what was written in it, ✦'s tag too.
- */
+/** New chat: nothing asked yet, about `newScope` (none: the page's). */
 export const newChat = (
   state: AssistantChatState,
   newScope: string | null = null,
-): AssistantChatState => ({ ...state, conversationId: null, newScope });
-
-/**
- * Asked in: the conversation its first question made shows from now on;
- * the box it was asked from is empty again.
- */
-export const chatStarted = (
-  state: AssistantChatState,
-  conversationId: string,
 ): AssistantChatState => ({
-  ...showConversation(state, conversationId),
-  prefilled: null,
+  ...state,
+  conversationId: null,
+  newScope,
+  dismissed: null,
 });
 
-/**
- * What ✦ puts in the box: `#key`, in place of the tag `replace` it put
- * before; `key` null: the box emptied (its words kept in Chats).
- */
-export interface ChatPrefill {
-  key: string | null;
-  replace: string | null;
-}
+/** Asked in: the conversation its first question made shows, as a tab. */
+export const chatStarted = showConversation;
 
 /**
- * ✦ (`assistant.chatAbout`) on `key`: always a chat of its own, never more
- * words in the one shown. The chat shown is reused only while nothing is
- * in it: no question asked, nothing written in its box but the tag ✦ put
- * there (`kept` false); else a new chat starts (the one shown stays in
- * Chats: asked, or kept with its words by the caller). An issue's or an
- * epic's key: `#KEY` in the box, in place of ✦'s last tag. A project's or
- * a rule's key, or none: a chat with that scope.
+ * ✦ (`assistant.chatAbout`) on `key`: a new chat about it, its words kept
+ * in its box; the chat shown before stays in its tab.
  */
-export function chatAbout(
+export const chatAbout = (
   state: AssistantChatState,
   key: string | null,
-  kept = false,
-): { state: AssistantChatState; prefill: ChatPrefill | null } {
-  const empty = state.conversationId === null && !kept;
-  if (key !== null && !keyScope(key)) {
-    return {
-      state: { ...(empty ? state : newChat(state)), prefilled: key },
-      // A tag ✦ left in the new chat's box goes; kept words took theirs.
-      prefill: { key, replace: kept ? null : state.prefilled },
-    };
+): AssistantChatState => ({ ...newChat(state, key), open: true });
+
+/**
+ * A tab pressed: its chat in the panel; pressed while it shows, the panel
+ * folds back into it.
+ */
+export function pressTab(
+  state: AssistantChatState,
+  conversationId: string,
+): AssistantChatState {
+  if (state.open && state.conversationId === conversationId) {
+    return { ...state, open: false };
   }
-  if (empty && state.newScope === key) return { state, prefill: null };
-  return {
-    state: { ...newChat(state, key), prefilled: null },
-    // Its words went to Chats: an empty box for the new chat.
-    prefill: kept ? { key: null, replace: null } : null,
-  };
+  return { ...showConversation(state, conversationId), open: true };
 }
 
 /**
- * The words written in a new chat's box, as Markdown, less the tag ✦ put
- * there (`autoTag`); empty: nothing of the user's.
+ * ✦ in the status bar: the new chat in the panel; pressed while it shows,
+ * the panel folds away.
  */
-export function draftWords(doc: RichNode, autoTag: string | null): string {
-  const words = adfMarkdown(editorToAdf(doc)).trim();
-  if (!autoTag) return words;
-  const tag = `#${autoTag}`;
-  const at = words.indexOf(tag);
-  return at < 0
-    ? words
-    : (words.slice(0, at) + words.slice(at + tag.length)).trim();
+export function pressNew(state: AssistantChatState): AssistantChatState {
+  if (state.open && state.conversationId === null) {
+    return { ...state, open: false };
+  }
+  return { ...newChat(state), open: true };
 }
+
+/**
+ * A tab closed: it leaves the status bar (the chat stays in Chats). Shown
+ * in the panel, the panel closes and the next ✦ is a new chat.
+ */
+export function closeTab(
+  state: AssistantChatState,
+  conversationId: string,
+): AssistantChatState {
+  const tabs = state.tabs.filter((id) => id !== conversationId);
+  if (state.conversationId !== conversationId) return { ...state, tabs };
+  return { ...newChat(state), tabs, open: false };
+}
+
+/**
+ * What a new chat is about: what ✦ pinned, else what the page shows
+ * (`pageKey`: an issue's or an epic's key, `project:PAY`, `rule:id`).
+ */
+export function chatContext(
+  state: Pick<AssistantChatState, 'conversationId' | 'newScope' | 'dismissed'>,
+  pageKey: string | null,
+): string | null {
+  if (state.conversationId !== null) return null;
+  const key = state.newScope ?? pageKey;
+  return key === state.dismissed ? null : key;
+}
+
+/**
+ * × on a new chat's context (pinned or the page's): it asks about nothing
+ * in particular, until the page shows something else than `pageKey` or ✦
+ * pins a key.
+ */
+export const dropContext = (
+  state: AssistantChatState,
+  pageKey: string | null,
+): AssistantChatState => ({ ...state, newScope: null, dismissed: pageKey });
 
 // ── Scope ────────────────────────────────────────────────────────────────
 
@@ -161,25 +174,6 @@ export function keyScope(key: string | null): ConversationScope | undefined {
     return { kind: 'project', key: key.slice(8) };
   if (key?.startsWith('rule:')) return { kind: 'rule', id: key.slice(5) };
   return undefined;
-}
-
-/** Where the chat shows now; none while closed, unset up, or on its page. */
-export type ChatShown = 'dock' | 'float' | 'tab' | 'pill' | null;
-
-/**
- * Where the chat shows: floating (its pill while minimised), or docked
- * while the side panel shows, else waiting as its pill.
- */
-export function chatShownAt(
-  state: Pick<AssistantChatState, 'open' | 'place' | 'minimised'> &
-    Partial<Pick<AssistantChatState, 'behind'>>,
-  { hidden, inspectorOpen }: { hidden: boolean; inspectorOpen: boolean },
-): ChatShown {
-  if (hidden || !state.open) return null;
-  if (state.place === 'tab' && state.behind) return null;
-  if (state.place === 'float') return state.minimised ? 'pill' : 'float';
-  if (!inspectorOpen) return 'pill';
-  return state.place;
 }
 
 /**

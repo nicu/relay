@@ -31,12 +31,21 @@ export function sendToEntries(
 /** `#`'s menu: the issues to tag. */
 export function composerIssueEntries({
   label,
+  page = [],
   rows,
 }: {
   label: string;
+  /** What the page selects or shows, first: This page. */
+  page?: MenuEntry[];
   rows: MenuEntry[];
 }): MenuEntry[] {
-  return [{ header: label }, ...rows];
+  const shown = new Set(page.map((row) => 'issueKey' in row && row.issueKey));
+  const rest = rows.filter(
+    (row) => !('issueKey' in row) || !shown.has(row.issueKey),
+  );
+  return page.length > 0
+    ? [{ header: 'This page' }, ...page, { header: label }, ...rest]
+    : [{ header: label }, ...rest];
 }
 
 /**

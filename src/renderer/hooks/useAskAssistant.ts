@@ -9,8 +9,8 @@ import { useStore } from './useStore';
 /**
  * A side panel's ✦: runs `assistant.chatAbout` with what the panel shows
  * (an issue's or an epic's key, `project:PAY`, `rule:id`; null: nothing in
- * particular). Pressed while the chat shows in the side panel (docked or
- * as its tab). None until a model is set up, as every Assistant entry.
+ * particular). Pressed while the floating chat shows a new chat about it.
+ * None until a model is set up, as every Assistant entry.
  */
 export function useAskAssistant(key: string | null): AskAssistant | undefined {
   const { shortcutFor } = usePlatform();
@@ -20,8 +20,6 @@ export function useAskAssistant(key: string | null): AskAssistant | undefined {
   return {
     onClick: () => void runCommand('assistant.chatAbout', { key }),
     shortcut: shortcutFor('assistant.chatAbout'),
-    pressed:
-      chat.open &&
-      (chat.place === 'dock' || (chat.place === 'tab' && !chat.behind)),
+    pressed: chat.open && chat.conversationId === null && chat.newScope === key,
   };
 }

@@ -2,14 +2,15 @@ import { useId } from 'react';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Loader.module.css';
 
-export type LoaderSize = 'page' | 'panel' | 'inline';
+export type LoaderSize = 'page' | 'panel' | 'inline' | 'ring';
 
 /**
  * The app's one loading mark (reference/loader): three rows that grow in
  * turn, the middle dot in accent, over a short label (`page`: the main area,
  * `panel`: the right panel; both fill their region and sit in its middle);
  * or three dots pulsing in turn in the text's colour beside a label
- * (`inline`: a tab, a row, a button). `detail` is a quieter second line, for
+ * (`inline`: a tab, a row, a button); or, smallest, an accent arc running
+ * round a faint ring (`ring`: a chat's state in a tab or a row). `detail` is a quieter second line, for
  * slow first-time fetches only. Show it through `useLoaderVisible`. A shown
  * label names the progressbar (read once); without one it is "Loading".
  */
@@ -26,6 +27,16 @@ export function Loader({
 }) {
   const labelId = useId();
   const target = testId ?? 'loader';
+  if (size === 'ring') {
+    return (
+      <span
+        {...testAttrs(target)}
+        className={styles.ring}
+        role="progressbar"
+        aria-label={label ?? 'Loading'}
+      />
+    );
+  }
   const rows = (
     <span
       className={`${styles.rows} ${styles[size]}`}

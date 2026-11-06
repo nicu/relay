@@ -1,31 +1,32 @@
 import {
   CHAT_START,
+  closeTab,
   newChat,
   showConversation,
   type AssistantChatState,
-  type ChatPlace,
-  type ChatPrefill,
 } from '../../shared/assistant-chat';
 import { createLocalStore, useLocalStore } from './localStore';
 
 export type { AssistantScope } from '../../shared/pages';
 export { ruleScope, scopeIssueOf } from '../../shared/pages';
 
-/** Where the chat was last used, kept across launches (`⌘J` reopens it there). */
-const PLACE_KEY = 'relay.assistant.place';
+/** The status bar's chat tabs, kept across launches. */
+const TABS_KEY = 'relay.assistant.tabs';
 
-function storedPlace(): ChatPlace {
+function storedTabs(): string[] {
   try {
-    const stored = localStorage.getItem(PLACE_KEY);
-    return stored === 'float' || stored === 'tab' ? stored : 'dock';
+    const stored: unknown = JSON.parse(localStorage.getItem(TABS_KEY) ?? '[]');
+    return Array.isArray(stored)
+      ? stored.filter((id): id is string => typeof id === 'string')
+      : [];
   } catch {
-    return 'dock';
+    return [];
   }
 }
 
 const state = createLocalStore<AssistantChatState>({
   ...CHAT_START,
-  place: storedPlace(),
+  tabs: storedTabs(),
 });
 
 /** This window's chat (docs/ui-structure.md › The Assistant). */
@@ -45,61 +46,32 @@ export function updateAssistantChat(
   const current = state.get();
   const value =
     typeof next === 'function' ? next(current) : { ...current, ...next };
-  if (value.place !== current.place) {
+  if (value.tabs !== current.tabs) {
     try {
-      localStorage.setItem(PLACE_KEY, value.place);
+      localStorage.setItem(TABS_KEY, JSON.stringify(value.tabs));
     } catch {
-      // Storage unavailable: the place lasts this session.
+      // Storage unavailable: the tabs last this session.
     }
   }
   state.set(value);
 }
 
-/** Shows the chat (in its place, unfolded), optionally moved to `place`. */
-export function openChat(place?: ChatPlace) {
-  updateAssistantChat((current) => ({
-    ...current,
-    open: true,
-    behind: false,
-    minimised: false,
-    place: place ?? current.place,
-  }));
+/** Shows the floating chat as it was. */
+export function openChat() {
+  updateAssistantChat({ open: true });
 }
 
 /**
- * Shows a conversation in the chat (a Chats pick, Move to sidebar,
- * `issue.openConversation`), opening it; null: a new chat.
+ * Shows a conversation in the floating chat (a tab, a Chats pick, the
+ * page's chat coming back, `issue.openConversation`); null: a new chat.
  */
-export function showChat(
-  chat: { conversationId: string | null; key?: string | null },
-  place?: ChatPlace,
-) {
+export function showChat(chat: { conversationId: string | null }) {
   updateAssistantChat((current) => ({
     ...(chat.conversationId
       ? showConversation(current, chat.conversationId)
       : newChat(current)),
     open: true,
-    behind: false,
-    minimised: false,
-    place: place ?? current.place,
   }));
-}
-
-// ── ✦: a tag put in the box ─────────────────────────────────────────────
-
-/** What ✦ asked the box to take, until the box takes it. */
-const prefillRequest = createLocalStore<ChatPrefill | null>(null);
-
-/** The box takes `#key` (now, or once the chat shows). */
-export const requestChatPrefill = (prefill: ChatPrefill) =>
-  prefillRequest.set(prefill);
-
-/** The box's prefill waiting, and a way to say it was taken. */
-export function useChatPrefill() {
-  return [
-    useLocalStore(prefillRequest),
-    () => prefillRequest.set(null),
-  ] as const;
 }
 
 // ── Focus: ⌘J into the chat, and back where it was on close ─────────────
@@ -165,33 +137,32 @@ function giveFocusBack(hadFocus: boolean, fallback: string) {
   });
 }
 
-/** Closes the chat; focus in it goes back where it was before. */
+/**
+ * Closes the floating chat (×, Esc) and its tab (the chat stays in Chats);
+ * focus in it goes back where it was before.
+ */
 export function closeChat() {
   const hadFocus = chatHasFocus();
-  updateAssistantChat({ open: false, behind: false });
+  updateAssistantChat((now) =>
+    now.conversationId
+      ? closeTab(now, now.conversationId)
+      : { ...now, open: false },
+  );
   giveFocusBack(hadFocus, 'window-frame-main');
 }
 
 /**
- * As the side panel's tab: the panel's own pane in front, the chat's tab
- * kept; focus in it goes back where it was before.
+ * Folds the floating chat into its status bar tab (Minimise); focus in it
+ * goes back where it was before.
  */
-export function putChatBehind() {
+export function hideChat() {
   const hadFocus = chatHasFocus();
-  updateAssistantChat({ behind: true });
+  updateAssistantChat({ open: false });
   giveFocusBack(hadFocus, 'window-frame-main');
 }
 
-/** Folds the floating chat to its pill; focus in it goes to the pill. */
-export function minimiseChat() {
-  const hadFocus = chatHasFocus();
-  updateAssistantChat({ place: 'float', minimised: true });
-  returnTo = null;
-  giveFocusBack(hadFocus, 'assistant-pill');
-}
-
 /**
- * Whether an Assistant ask box (docked, floating or the page's) had focus
+ * Whether an Assistant ask box (floating or the page's) had focus
  * last: a box drawn again (a chat just started under it) takes it back.
  * Focus lost with the box itself (no next element) doesn't count as moved.
  */

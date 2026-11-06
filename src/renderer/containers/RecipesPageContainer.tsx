@@ -1,6 +1,5 @@
 import { recipeDeleteText } from '../../shared/recipe-edit';
 import { runCommand } from '../hooks/useCommands';
-import { useListHints } from '../hooks/useListHints';
 import { usePlatform } from '../hooks/usePlatform';
 import { useRecipesPage } from '../hooks/useRecipesPage';
 import { RulesPageLayout } from '../layouts/RulesPageLayout';
@@ -9,7 +8,6 @@ import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { startCleanText } from '../../shared/recipes';
 import { RECIPE_FILTERS, recipeImportRows } from '../view-models/recipesPage';
-import { KeyHintsContainer } from './KeyHintsContainer';
 import { RecipesListContainer } from './RecipesListContainer';
 
 /**
@@ -20,7 +18,6 @@ import { RecipesListContainer } from './RecipesListContainer';
  */
 export function RecipesPageContainer() {
   const { shortcutFor } = usePlatform();
-  const { hint, hints } = useListHints();
   const page = useRecipesPage();
   const { importing, confirm } = page;
   return (
@@ -44,17 +41,6 @@ export function RecipesPageContainer() {
       }
       list={<RecipesListContainer page={page} />}
       footer={null}
-      keys={
-        <KeyHintsContainer
-          hints={hints(
-            [
-              ...hint('recipes.duplicate', 'Duplicate'),
-              ...hint('recipes.delete', 'Delete'),
-            ],
-            { issues: false },
-          )}
-        />
-      }
       overlay={
         <>
           {importing.state && (

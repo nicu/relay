@@ -43,7 +43,6 @@ export function useEpicSelection(
       }),
   );
   return {
-    hints: listKeys.hints,
     /** On the region the list or board sits in: its empty space deselects. */
     onRegionMouseDown: listKeys.onRegionMouseDown,
     /** What the list and the board both take. */

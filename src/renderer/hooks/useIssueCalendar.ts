@@ -14,7 +14,6 @@ import { useCalendarPrefs } from './useCalendarPrefs';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
 import { usePlatform } from './usePlatform';
-import { useListHints, type KeyHint } from './useListHints';
 import { useCalendarNavigation } from './useWeekNavigation';
 import type { WeekCursor } from './useWeekCursor';
 
@@ -32,7 +31,6 @@ export function useIssueCalendar({
   setDisplay,
   issues,
   groups,
-  listHints,
   now,
 }: {
   enabled: boolean;
@@ -43,13 +41,10 @@ export function useIssueCalendar({
   setDisplay: (change: Partial<IssueDisplay>) => void;
   issues: readonly Issue[];
   groups: readonly IssueViewGroup[];
-  /** The list's key strip (`useIssueListKeys`), which the grid's extends. */
-  listHints: KeyHint[];
   now: number;
 }) {
   const [date, setDate] = useState(() => isoDate(new Date()));
   const { weekStartsOn } = useCalendarPrefs();
-  const { hint } = useListHints();
   const { acceleratorFor } = usePlatform();
   const menu = useMenuButton();
   const range = display.calendarRange;
@@ -96,17 +91,6 @@ export function useIssueCalendar({
     items,
     /** A day on its own: its issues, as rows of the shared list. */
     dayGroups,
-    /** The grid's key strip: the list's, the day keys for its move. */
-    hints: [
-      { keys: ['←', '→', '↑', '↓'], label: 'Day' },
-      ...listHints.filter((one) => one.label !== 'Move'),
-      ...(by === 'due'
-        ? [
-            ...hint('issue.dueDateEarlier', 'Due earlier'),
-            ...hint('issue.dueDateLater', 'Due later'),
-          ]
-        : []),
-    ],
     /** What it says in the grid's place when no issue has its date. */
     undatedMessage: undatedCalendar(by, weekTitle(range, date, weekStartsOn)),
     /**

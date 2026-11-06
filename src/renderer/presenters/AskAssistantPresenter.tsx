@@ -5,7 +5,7 @@ export interface AskAssistant {
   onClick: () => void;
   /** Shown in its tooltip. */
   shortcut?: string;
-  /** The chat shows in the side panel (docked or as its tab). */
+  /** The floating chat shows a new chat about this. */
   pressed?: boolean;
 }
 

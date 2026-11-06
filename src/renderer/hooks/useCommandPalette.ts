@@ -22,7 +22,6 @@ import { runPaletteCalls } from './paletteCalls';
 import { canRunCommand, useCommandHandler } from './useCommands';
 import { useDebouncedValue } from './useDebouncedValue';
 import { hasWaitingSuggestion } from './useFieldTabRequest';
-import { useKeyHintsShown } from './useKeyHintsShown';
 import {
   currentPaletteSelection,
   type PaletteSelection,
@@ -39,12 +38,6 @@ const FOUND_PAUSE = 150;
 /** What ⌘K finds beyond issues: their text is the Issues section's already. */
 const FOUND_KINDS: SearchHit['kind'][] = ['commit', 'doc'];
 
-const HINTS = [
-  { keys: ['↑', '↓'], label: 'Navigate' },
-  { keys: ['↵'], label: 'Run' },
-  { keys: ['Esc'], label: 'Close' },
-];
-
 /**
  * ⌘K's state, rows and keys. The rows come from the catalog and the page's
  * selection (`commandPaletteRows`), a query ranks them (`paletteGroups`), and
@@ -52,7 +45,6 @@ const HINTS = [
  */
 export function useCommandPalette() {
   const prefs = useStore('app.preferences');
-  const keyHintsShown = useKeyHintsShown();
   const { keysFor } = usePlatform();
   const sheet = usePaletteSheet();
   const { open, close, setActiveId } = sheet;
@@ -151,7 +143,6 @@ export function useCommandPalette() {
     query,
     sections,
     activeId: active?.id,
-    hints: keyHintsShown ? HINTS : undefined,
     note: read.needle && !read.commandsOnly ? SEARCH_NOTE : undefined,
     onQueryChange: (next: string) => {
       setQuery(next);

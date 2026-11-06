@@ -14,7 +14,6 @@ import { useIssueList } from '../data/useIssueList';
 import { useIssueSearch } from '../data/useIssueSearch';
 import {
   browseSections,
-  quickOpenHints,
   quickOpenNote,
   quickOpenPlaceholder,
   searchSections,
@@ -23,7 +22,6 @@ import {
 import { runPaletteCalls } from './paletteCalls';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useJiraTextSearch } from './useJiraTextSearch';
-import { useKeyHintsShown } from './useKeyHintsShown';
 import { useNow } from './useNow';
 import { usePaletteRows, usePaletteSheet } from './usePaletteSheet';
 import { useEffectiveKeymap, usePlatform } from './usePlatform';
@@ -36,7 +34,6 @@ import { useTabs } from './useTabs';
  * issue shows in the main window.
  */
 export function useQuickOpen(standalone: boolean) {
-  const keyHintsShown = useKeyHintsShown();
   const { platform } = usePlatform();
   const keymap = useEffectiveKeymap();
   const now = useNow();
@@ -184,12 +181,6 @@ export function useQuickOpen(standalone: boolean) {
     },
   });
 
-  const hints = quickOpenHints(
-    !!pills.cursor,
-    { tab: tabBinding, pin: pinBinding, browser: browserBinding },
-    platform,
-  );
-
   const material =
     platform === 'linux' ? ('solid' as const) : ('glass' as const);
 
@@ -200,7 +191,6 @@ export function useQuickOpen(standalone: boolean) {
     pillCursor: pills.cursor,
     sections: visible,
     activeId: pills.cursor ? undefined : active?.id,
-    hints: keyHintsShown ? hints : undefined,
     note: quickOpenNote(needle, project),
     placeholder: quickOpenPlaceholder(groupId, view.groups),
     onQueryChange: (next: string) => {

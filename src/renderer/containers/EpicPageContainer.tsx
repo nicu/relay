@@ -26,7 +26,6 @@ import { epicProgressView, VIEW_MODE_COMMANDS } from '../view-models/epicPage';
 import { issueLabelsView } from '../view-models/issuePanel';
 import { EpicIssuesContainer } from './EpicIssuesContainer';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
-import { KeyHintsContainer } from './KeyHintsContainer';
 
 /**
  * An epic's own page, in its tab: the breadcrumb, title, summary, labels and
@@ -69,7 +68,6 @@ export function EpicPageContainer({
     setDisplay: view.setDisplay,
     issues: issues.theirs,
     groups: issues.groups,
-    listHints: selection.hints,
     now,
   });
 
@@ -177,13 +175,6 @@ export function EpicPageContainer({
           now={now}
           linkFor={linkFor}
         />
-      }
-      keys={
-        all.length > 0 && (
-          <KeyHintsContainer
-            hints={calendar.grid ? calendar.hints : selection.hints}
-          />
-        )
       }
       fit={mode === 'board' || calendar.grid ? 'fill' : 'flow'}
       onBodyMouseDown={selection.onRegionMouseDown}

@@ -1,5 +1,4 @@
-import { useEffect, useRef } from 'react';
-import type { ChatPrefill } from '../../shared/assistant-chat';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   askPlaceholder,
   composerOwner,
@@ -46,8 +45,7 @@ export function ConversationComposerContainer({
   autoFocus,
   recipes,
   onEscape,
-  prefill,
-  onPrefilled,
+  contextChip,
   ...place
 }: ConversationPlace & {
   onStarted?: (conversationId: string) => void;
@@ -57,9 +55,8 @@ export function ConversationComposerContainer({
   recipes?: MenuEntry[];
   /** Esc in the box while no turn runs (the window's chat: close it). */
   onEscape?: () => void;
-  /** An issue to tag in the box (✦, `assistant.chatAbout`); `onPrefilled` once it is. */
-  prefill?: ChatPrefill | null;
-  onPrefilled?: () => void;
+  /** Over the box: a new chat's context (the floating chat's). */
+  contextChip?: ReactNode;
 }) {
   const { platform } = usePlatform();
   const turns = useStore('assistant.turns');
@@ -84,7 +81,7 @@ export function ConversationComposerContainer({
   const box = useComposerEditor({
     owner,
     editor,
-    onHash: menus.openIssues,
+    onHash: () => void menus.openIssues(),
     onSlash: () =>
       void runCommand('assistant.addToQuestion', { atCaret: true }),
   });
@@ -105,16 +102,6 @@ export function ConversationComposerContainer({
     send(text);
   };
 
-  // ✦: the issue tagged, once, as the box shows.
-  useEffect(() => {
-    if (!prefill) return;
-    if (prefill.key === null) box.clear();
-    else box.tag(prefill.key, prefill.replace);
-    onPrefilled?.();
-    // Once per request, with the box as it is then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefill]);
-
   // Edit on a question: its words back here, to change and ask again.
   const messages = place.detail?.messages ?? [];
   useCommandHandler(
@@ -130,6 +117,7 @@ export function ConversationComposerContainer({
     <ConversationComposerPresenter
       shortcut={bindingLabel('Enter', platform)}
       empty={box.empty}
+      context={contextChip}
       chips={
         <ConversationScopeChipsPresenter
           add={{

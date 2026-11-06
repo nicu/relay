@@ -150,3 +150,31 @@
   border-radius: var(--radius-round);
   background: var(--sel);
 }
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The status bar's: on the bar's own background, no sticking, no line;
+   each tab at most `--status-tab-max-w`, its title cut short. */
+.status {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.status .tab {
+  max-width: var(--status-tab-max-w);
+}
+
+/* Its tabs sit at the bar's end; too many, they scroll from there. */
+.status .tabs > :first-child {
+  margin-left: auto;
+}

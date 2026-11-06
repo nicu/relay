@@ -1,0 +1,14 @@
+/* The context's band: its row on top, the box filling its bottom. */
+.withContext {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Clay: the box set into the plate, clear of its edges. */
+  padding: var(--band-pad);
+}
+
+.context {
+  display: flex;
+  min-width: 0;
+  padding: var(--sp-8) var(--sp-12);
+}

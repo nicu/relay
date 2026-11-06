@@ -583,60 +583,6 @@ test.describe('the frame of a page', () => {
     expectSameLook(looks);
   });
 
-  test('key hints are one strip on every list', async ({ page }) => {
-    await ready(page);
-    const read = async () => {
-      const strip = page.getByTestId('key-hints');
-      await expect(strip).toBeVisible();
-      return {
-        strip: await look(strip),
-        hint: await look(strip.getByTestId('key-hint').first()),
-      };
-    };
-    const inbox = await read();
-    await show(page, 'myWork');
-    const myWork = await read();
-    await openEpic(page, 'NW-100');
-    const epic = await read();
-    await page.getByTestId('view-mode-switch-board').click();
-    const board = await read();
-    expect(myWork).toEqual(inbox);
-    expect(epic).toEqual(inbox);
-    expect(board).toEqual(inbox);
-  });
-
-  test('every list of rows shows its key hints', async ({ app, page }) => {
-    await ready(page);
-    await show(page, 'rules');
-    const rules = await look(page.getByTestId('key-hints'));
-    await assistantOn(page, app);
-    await expect(
-      page.locator('[data-testid="sidebar-nav"][data-nav-id="recipes"]'),
-    ).toBeVisible();
-    await show(page, 'recipes');
-    await expect(page.getByTestId('list-page-header-heading')).toHaveText(
-      'Recipes',
-    );
-    const strip = page.getByTestId('key-hints');
-    const recipes = await look(strip);
-    expect(recipes).toEqual(rules);
-    await showErrors(page);
-    expect(await look(page.getByTestId('key-hints'))).toEqual(rules);
-    await show(page, 'recipes');
-    // Only the keys Recipes runs: no ticking rows, no browser page, no Space.
-    const hints = await strip
-      .getByTestId('key-hint')
-      .evaluateAll((all) => all.map((hint) => hint.getAttribute('data-hint')));
-    expect(hints).toEqual([
-      'Move',
-      'Open',
-      'Duplicate',
-      'Delete',
-      'Commands',
-      'Menu',
-    ]);
-  });
-
   test('a switch is one component in every header', async ({ page }) => {
     await ready(page);
     const inbox = await look(page.getByTestId('inbox-header-filter'));

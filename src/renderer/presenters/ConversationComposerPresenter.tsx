@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Button, Composer, type MenuPoint } from '../primitives';
+import { Button, Composer, Surface, type MenuPoint } from '../primitives';
+import styles from './ConversationComposerPresenter.module.css';
 
 interface ConversationComposerPresenterProps {
   /** The editor (a `RichTextEditor`, composer variant). */
@@ -13,6 +14,8 @@ interface ConversationComposerPresenterProps {
   onStop?: () => void;
   /** Chips at the start of the row (`/`, a new chat's scope). */
   chips?: ReactNode;
+  /** Over the box, on a darker band it sits in: a new chat's context. */
+  context?: ReactNode;
   /**
    * Where Ask sends: its `label` (`Ask`, `Ask Claude Code`), `outside` when
    * that's an outside AI app; its ⌄ picks another.
@@ -39,9 +42,10 @@ export function ConversationComposerPresenter({
   onAsk,
   onStop,
   chips,
+  context,
   sendTo,
 }: ConversationComposerPresenterProps) {
-  return (
+  const box = (
     <Composer
       testId="conversation-composer"
       editor={editor}
@@ -80,5 +84,17 @@ export function ConversationComposerPresenter({
         )
       }
     />
+  );
+  if (!context) return box;
+  return (
+    <Surface
+      testId="conversation-composer-context"
+      tone="band"
+      rounded
+      className={styles.withContext}
+    >
+      <div className={styles.context}>{context}</div>
+      {box}
+    </Surface>
   );
 }

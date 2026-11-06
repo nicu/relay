@@ -464,37 +464,29 @@ export interface CommandMap {
   /** Assistant page: shows or hides its list of chats (the history column). */
   'assistant.toggleHistory': Spec;
 
-  // The window's chat (docs/assistant.md › Where it shows): one chat,
-  // docked under the side panel's details, floating, or on the Assistant
-  // page; the page changing never closes it.
-  /** Shows or hides the chat (⌘J), where it was last used, as it was. */
+  // The window's chat (docs/assistant.md › Where it shows): one panel
+  // floating over the page above the status bar, whose tabs are its chats,
+  // or the Assistant page; the page changing never closes it.
+  /** Shows the floating chat (⌘J) as it was, or folds it into its tab. */
   'assistant.toggleSidebar': Spec;
-  /** Floats the chat over the page, or docks it back under the details. */
-  'assistant.toggleFloat': Spec;
-  /** Docks the chat under the side panel's details. */
-  'assistant.dock': Spec;
-  /** The chat as the side panel's own tab, beside its details. */
-  'assistant.showAsTab': Spec;
-  /**
-   * The chat's split ↔ tab switch: docked under the details becomes the
-   * side panel's tab, and back.
-   */
-  'assistant.toggleTab': Spec;
-  /** Folds the floating chat to its pill. */
+  /** Folds the floating chat into its status bar tab (Esc in it, –). */
   'assistant.minimise': Spec;
   /**
-   * Closes the chat (Esc in it, ×; as the side panel's tab, its tab goes
-   * too); ⌘J brings it back as it was.
+   * Closes the floating chat and its tab (×); the chat stays in Chats.
    */
   'assistant.close': Spec;
   /**
-   * As the side panel's tab: the panel's own pane in front again (Esc in
-   * the chat, another pane picked), the chat's tab kept.
+   * A status bar tab pressed: its chat in the floating panel; pressed
+   * while it shows, the panel folds back into it.
    */
-  'assistant.hideTab': Spec;
+  'assistant.showTab': Spec<{ conversationId: string }>;
+  /** × on a new chat's context: the chat starts about nothing in particular. */
+  'assistant.dropContext': Spec;
+  /** A status bar tab closed; the chat stays in Chats. */
+  'assistant.closeTab': Spec<{ conversationId: string }>;
   /** The chat moves to the Assistant page (the main area). */
   'assistant.openInMain': Spec;
-  /** The Assistant page's open chat goes back to the window's chat, docked. */
+  /** The Assistant page's open chat goes back to the floating chat. */
   'assistant.moveToSidebar': Spec;
   /**
    * The chats as a menu (Chats): All chats, the ones about what the side
@@ -504,9 +496,9 @@ export interface CommandMap {
   /**
    * ✦ in a side panel's toolbar: the window's chat about what the panel
    * shows (`key`: an issue's or an epic's key, `project:PAY`, `rule:id`;
-   * null: nothing in particular). An open chat with nothing asked yet takes
-   * it (its box prefilled with `#KEY`, replacing a tag prefilled before);
-   * else a new chat starts with it. Opens the chat, its box focused.
+   * null: nothing in particular): a new chat about it (its context), its
+   * box keeping its words; the chat shown before stays in its tab. Opens
+   * the floating chat, its box focused.
    */
   'assistant.chatAbout': Spec<{ key: string | null }>;
   /** The window's chat starts over: a new chat, nothing tagged yet. */
@@ -1054,8 +1046,6 @@ export interface CommandMap {
   /** Unfolds the sidebar row `key` and every row under it; no key, all. */
   'sidebar.expandAll': Spec<{ key?: string } | undefined>;
   'view.toggleInspector': Spec;
-  /** Shows or hides the key hints under lists (preference `keyHints`). */
-  'view.toggleKeyHints': Spec;
   /** Opens ⌘K (closes it if open); with `query`, open with that typed. */
   'view.focusSearch': Spec<{ query?: string } | undefined>;
   'nav.back': Spec;
@@ -2038,43 +2028,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'view',
       title: 'Show or Hide the Assistant',
-      keywords: 'assistant ai chat sidebar inspector toggle dock set up model',
-    },
-  },
-  'assistant.toggleFloat': {
-    host: 'window',
-    title: 'Float Assistant',
-    palette: {
-      section: 'view',
-      title: 'Float or Dock the Assistant',
-      keywords: 'assistant ai chat floating window detach pop',
-    },
-  },
-  'assistant.dock': {
-    host: 'window',
-    title: 'Dock Assistant',
-    palette: {
-      section: 'view',
-      title: 'Dock the Assistant in the Side Panel',
-      keywords: 'assistant ai chat dock sidebar panel',
-    },
-  },
-  'assistant.showAsTab': {
-    host: 'window',
-    title: 'Assistant as a Tab',
-    palette: {
-      section: 'view',
-      title: 'Show the Assistant as a Side Panel Tab',
-      keywords: 'assistant ai chat tab sidebar panel separate',
-    },
-  },
-  'assistant.toggleTab': {
-    host: 'window',
-    title: 'Split or Tab',
-    palette: {
-      section: 'view',
-      title: 'Switch the Assistant Between Split and Tab',
-      keywords: 'assistant ai chat tab split dock sidebar panel separate',
+      keywords: 'assistant ai chat floating panel toggle set up model',
     },
   },
   'assistant.minimise': {
@@ -2083,10 +2037,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'view',
       title: 'Minimise the Assistant',
-      keywords: 'assistant ai chat minimize pill fold',
+      keywords: 'assistant ai chat minimize fold tab status bar',
     },
   },
-  'assistant.hideTab': { host: 'window', title: 'Back to the Side Panel' },
   'assistant.close': {
     host: 'window',
     title: 'Close Assistant',
@@ -2100,6 +2053,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Ask the Assistant',
   },
+  'assistant.showTab': { host: 'window', title: 'Show Chat' },
+  'assistant.closeTab': { host: 'window', title: 'Close Chat Tab' },
+  'assistant.dropContext': {
+    host: 'window',
+    title: 'Remove Context',
+    palette: {
+      section: 'assistant',
+      title: 'Remove the New Chat’s Context',
+      keywords: 'assistant ai chat context issue clear remove x',
+    },
+  },
   'assistant.openInMain': {
     host: 'window',
     title: 'Open in Main Area',
@@ -2111,11 +2075,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.moveToSidebar': {
     host: 'window',
-    title: 'Move to Sidebar',
+    title: 'Float Chat',
     palette: {
       section: 'assistant',
-      title: 'Move the Assistant Chat to the Side Panel',
-      keywords: 'assistant ai chat dock sidebar',
+      title: 'Float the Assistant Chat over the Page',
+      keywords: 'assistant ai chat float floating panel minimise sidebar',
     },
   },
   'assistant.history': {
@@ -2711,11 +2675,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Toggle Right Panel',
     palette: { section: 'view' },
-  },
-  'view.toggleKeyHints': {
-    host: 'main',
-    title: 'Show Key Hints',
-    palette: { section: 'view', title: 'Key Hints: On / Off' },
   },
   'view.focusSearch': { host: 'window', title: 'Search or Run Command' },
   'nav.back': {

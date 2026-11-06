@@ -36,7 +36,7 @@ export function useWindowPanels(page: PageView) {
   // The right panel: dragged from its left edge, one width per kind.
   const panelDefault = useTokenPx('--inspector-w');
   const defaults = {
-    // An issue's page: room for its details and the chat docked under them.
+    // An issue's page: room for its details.
     issue: useTokenPx('--inspector-w-wide'),
     panel: panelDefault,
     detail: useTokenPx('--inspector-w-wide'),

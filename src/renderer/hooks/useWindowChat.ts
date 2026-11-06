@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import {
+  chatContext,
   chatScopeKey,
   chatStarted,
   keyScope,
   newChat,
 } from '../../shared/assistant-chat';
-import { chatPlace } from '../../shared/conversation-place';
+import { chatPlace, contextOfKey } from '../../shared/conversation-place';
 import type { ConversationDetail } from '../../shared/conversations';
 import { scopeOfKey, type AssistantScope } from '../../shared/pages';
 import { useConversation } from '../data/useConversations';
@@ -15,13 +16,15 @@ import {
   updateAssistantChat,
   useAssistantChat,
 } from './useAssistantChat';
+import { useChatPanelKey } from './useChatPanelKey';
 import { useChatTrail } from './useChatTrail';
 
 /**
  * The window's chat (docs/assistant.md › Where it shows): the conversation
- * it shows, which stays put as the page changes, or a new chat (about its
- * `newScope`, a project's or a rule's, or about nothing yet). A chat that
- * was deleted gives way to a new one.
+ * it shows, which stays put as the page changes, or a new chat about its
+ * context (what ✦ pinned, else what the page shows: `chatContext`), which
+ * its first question or recipe starts it with. A chat that was deleted
+ * gives way to a new one.
  */
 export function useWindowChat() {
   const state = useAssistantChat();
@@ -39,8 +42,10 @@ export function useWindowChat() {
   const conversation = detail?.conversation;
   const loading = !fresh && read.status === 'loading';
 
-  // What it's about: its stored scope, else the new chat's.
-  const key = conversation ? chatScopeKey(conversation) : state.newScope;
+  // What it's about: its stored scope, else the new chat's context.
+  const pageKey = useChatPanelKey();
+  const context = fresh ? chatContext(state, pageKey) : null;
+  const key = conversation ? chatScopeKey(conversation) : context;
   const { trail, issue, isEpic, rule, keyRule } = useChatTrail(key);
   const level = trail.find((l) => l.current);
   const scope: AssistantScope | null = key ? scopeOfKey(key, isEpic) : null;
@@ -56,14 +61,18 @@ export function useWindowChat() {
       ? `“${rule.name}”`
       : (namedLevel ??
         (level?.kind === 'general' ? 'your Jira work' : undefined));
+  // A new chat's box belongs to the new chat whatever its context, so its
+  // words stay as the page changes; the context goes with its first ask.
+  const contextOf = contextOfKey(context);
   const place = {
     ...chatPlace({
       detail,
-      key,
+      key: fresh ? null : key,
       conversationId: id ?? undefined,
       fresh,
       subject,
     }),
+    ...(contextOf ? { context: contextOf } : {}),
   };
 
   // Asked in: the chat it made shows from now on, its box still focused
@@ -83,6 +92,10 @@ export function useWindowChat() {
     key,
     scope,
     issueKey: key && !keyScope(key) ? key : undefined,
+    /** A new chat's context key (`PAY-12`, `project:PAY`); none once asked. */
+    context,
+    /** The context's issue (summary, type, status), when it is one. */
+    contextIssue: context && !keyScope(context) ? issue : undefined,
     rule,
     conversation,
     detail,

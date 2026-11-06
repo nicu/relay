@@ -20,11 +20,11 @@ import { pageView } from '../../../shared/pages';
 import { updateAssistantChat } from '../../hooks/useAssistantChat';
 import { runCommand } from '../../hooks/useCommands';
 import { selectConversation } from '../../hooks/useConversationCursor';
-import { useWindowChatPlace } from '../../hooks/useWindowChatPlace';
+import { useWindowChatControl } from '../../hooks/useWindowChatControl';
 import { AssistantPageContainer } from '../AssistantPageContainer';
 import { AssistantPanelContainer } from '../AssistantPanelContainer';
-import { AssistantDockContainer } from '../AssistantDockContainer';
-import { SidePanelSwitchContainer } from '../SidePanelSwitchContainer';
+import { AssistantFloatContainer } from '../AssistantFloatContainer';
+import { StatusBarContainer } from '../StatusBarContainer';
 
 const assistant: Preferences['assistant'] = {
   ...DEFAULT_PREFERENCES.assistant,
@@ -164,44 +164,83 @@ describe('the context column', () => {
 });
 
 describe('the window’s chat', () => {
-  // The window's chat where the window draws it, with its commands.
-  function Window() {
-    const shown = useWindowChatPlace({
+  // The window's floating chat and status bar, with their commands, on a
+  // page showing `pageKey`.
+  function Window({ pageKey = 'A-1' }: { pageKey?: string | null }) {
+    const shown = useWindowChatControl({
       page: pageView('my-work', () => undefined),
       inboxItem: undefined,
       assistantOn: true,
-      inspectorOpen: true,
-      showInspector: () => undefined,
     });
-    return shown === 'dock' ? (
-      <ChatPanelKey.Provider value="A-1">
-        <AssistantDockContainer place="dock" />
+    return (
+      <ChatPanelKey.Provider value={pageKey}>
+        {shown && <AssistantFloatContainer />}
+        <StatusBarContainer assistantOn chatShown={shown} />
       </ChatPanelKey.Provider>
-    ) : null;
+    );
   }
   const open = (state: Partial<AssistantChatState> = {}) =>
     act(() => updateAssistantChat({ ...CHAT_START, open: true, ...state }));
   const title = () => screen.getByTestId('assistant-chat-title');
-  const tags = () =>
-    screen.queryAllByTestId('issue-tag').map((tag) => tag.textContent);
+  const context = () => screen.queryByTestId('chat-context');
+  const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
   const chatAbout = (key: string | null) =>
     act(async () => {
       await runCommand('assistant.chatAbout', { key });
     });
 
-  it('starts as a new chat, its head saying so', () => {
+  it('starts as a new chat about what the page shows', async () => {
     answerChats([]);
     open();
     renderApp(<Window />);
     expect(title()).toHaveTextContent('New chat');
-    expect(screen.queryByTestId('assistant-chat-tab')).toBeNull();
     expect(screen.getByTestId('conversation-start-title')).toHaveTextContent(
       'What would you like to know?',
     );
-    expect(tags()).toEqual([]);
+    // Its context over the box: the page's issue, not a tag in the box.
+    await waitFor(() =>
+      expect(context()).toHaveAttribute('data-context', 'A-1'),
+    );
+    expect(screen.queryAllByTestId('issue-tag')).toEqual([]);
   });
 
-  it('shows the conversation it holds, titled in its head', async () => {
+  it('takes its context off with ×', async () => {
+    answerChats([]);
+    open();
+    const { user } = renderApp(<Window />);
+    await user.click(await screen.findByTestId('chat-context-remove'));
+    expect(context()).toBeNull();
+    expect(screen.getByTestId('editor-ask-the-assistant')).toHaveFocus();
+  });
+
+  it('has no context on a page that shows nothing', () => {
+    answerChats([]);
+    open();
+    renderApp(<Window pageKey={null} />);
+    expect(context()).toBeNull();
+  });
+
+  it('asks its first question about its context', async () => {
+    answerChats([]);
+    open();
+    const { user } = renderApp(<Window />);
+    // A new chat's box takes focus (no click: jsdom has no layout).
+    await waitFor(() =>
+      expect(screen.getByTestId('editor-ask-the-assistant')).toHaveFocus(),
+    );
+    await user.keyboard('why late?{Enter}');
+    await waitFor(() =>
+      expect(
+        globalThis.fakeBridge.calls
+          .filter((call) => call.name === 'assistant.startConversation')
+          .map((call) => call.params),
+      ).toEqual([
+        expect.objectContaining({ tags: ['A-1'], text: 'why late?' }),
+      ]),
+    );
+  });
+
+  it('shows the conversation it holds, titled in its head and its tab', async () => {
     const detail = MockDetail([MockMessage()], {
       id: 'c1',
       tags: ['A-1'],
@@ -211,34 +250,70 @@ describe('the window’s chat', () => {
       [MockChatSummary({ conversation: detail.conversation })],
       detail,
     );
-    open({ conversationId: 'c1' });
+    open({ conversationId: 'c1', tabs: ['c1'] });
     renderApp(<Window />);
     expect(await screen.findByTestId('chat-answer')).toBeInTheDocument();
     await waitFor(() => expect(title()).toHaveTextContent('Its chat'));
+    expect(context()).toBeNull();
+    await waitFor(() => expect(tabs()).toEqual(['Its chat']));
+    expect(screen.getByRole('tab', { name: 'Its chat' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
-  it('tags what ✦ is about in a new chat’s box, replacing its last tag', async () => {
-    answerChats([]);
+  it('folds into its tab and back from the status bar', async () => {
+    const detail = MockDetail([MockMessage()], { id: 'c1', title: 'Its chat' });
+    answerChats(
+      [MockChatSummary({ conversation: detail.conversation })],
+      detail,
+    );
+    open({ conversationId: 'c1', tabs: ['c1'] });
+    const { user } = renderApp(<Window />);
+    await user.click(screen.getByTestId('assistant-chat-minimise'));
+    expect(screen.queryByTestId('assistant-chat')).toBeNull();
+    const tab = await screen.findByRole('tab', { name: 'Its chat' });
+    expect(tab).toHaveAttribute('aria-selected', 'false');
+    await user.click(tab);
+    await waitFor(() => expect(title()).toHaveTextContent('Its chat'));
+    // ✦ in the status bar: a new chat, the chat's tab kept.
+    await user.click(screen.getByTestId('status-bar-assistant'));
+    await waitFor(() => expect(title()).toHaveTextContent('New chat'));
+    expect(tabs()).toEqual(['Its chat']);
+    // × closes the chat shown; a chat's × takes its tab away.
+    await user.click(screen.getByRole('tab', { name: 'Its chat' }));
+    await user.click(screen.getByTestId('assistant-chat-close'));
+    expect(screen.queryByTestId('assistant-chat')).toBeNull();
+    expect(tabs()).toEqual([]);
+  });
+
+  it('marks a tab while it answers', async () => {
+    const detail = MockDetail([MockMessage()], { id: 'c2', title: 'Busy' });
+    answerChats([MockChatSummary({ conversation: detail.conversation })]);
+    globalThis.fakeBridge.setStore('assistant.turns', {
+      t1: { id: 't1', conversationId: 'c2', state: 'running' } as never,
+    });
+    act(() => updateAssistantChat({ ...CHAT_START, tabs: ['c2'] }));
     renderApp(<Window />);
-    await chatAbout('A-1');
-    await waitFor(() => expect(tags()).toEqual(['#A-1']));
-    const box = screen.getByTestId('editor-ask-the-assistant');
-    expect(box).toHaveFocus();
-    await chatAbout('A-2');
-    await waitFor(() => expect(tags()).toEqual(['#A-2']));
-    expect(title()).toHaveTextContent('New chat');
+    const tab = await screen.findByRole('tab', { name: 'Busy' });
+    expect(tab.querySelector('[data-testid="chat-state"]')).toHaveAttribute(
+      'data-state',
+      'answering',
+    );
   });
 
-  it('starts a new chat for ✦ once something was asked', async () => {
+  it('pins what ✦ is about as the new chat’s context', async () => {
     const detail = MockDetail([MockMessage()], { id: 'c1', title: 'Asked' });
     answerChats([], detail);
-    open({ conversationId: 'c1' });
+    open({ conversationId: 'c1', tabs: ['c1'] });
     renderApp(<Window />);
     await waitFor(() => expect(title()).toHaveTextContent('Asked'));
-    await chatAbout('A-1');
+    await chatAbout('A-2');
     await waitFor(() => expect(title()).toHaveTextContent('New chat'));
-    // The new chat's box keeps what was written in it before.
-    await waitFor(() => expect(tags()).toContain('#A-1'));
+    await waitFor(() =>
+      expect(context()).toHaveAttribute('data-context', 'A-2'),
+    );
+    expect(screen.getByTestId('editor-ask-the-assistant')).toHaveFocus();
   });
 
   it('asks a rule’s questions as its starters', async () => {
@@ -250,50 +325,5 @@ describe('the window’s chat', () => {
     expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
       'nothing is saved',
     );
-    expect(tags()).toEqual([]);
-  });
-});
-
-describe('the chat as the side panel’s tab', () => {
-  function Panel() {
-    useWindowChatPlace({
-      page: pageView('my-work', () => undefined),
-      inboxItem: undefined,
-      assistantOn: true,
-      inspectorOpen: true,
-      showInspector: () => undefined,
-    });
-    return (
-      <ChatPanelKey.Provider value="A-1">
-        <SidePanelSwitchContainer
-          details={(sideSwitch) => (
-            <>
-              {sideSwitch}
-              <p>Details pane</p>
-            </>
-          )}
-        />
-      </ChatPanelKey.Provider>
-    );
-  }
-  const panes = () =>
-    screen.queryAllByRole('radio').map((pane) => pane.textContent);
-
-  it('goes behind Details with its tab kept; × takes the tab away', async () => {
-    answerChats([]);
-    act(() => updateAssistantChat({ ...CHAT_START, open: true, place: 'tab' }));
-    const { user } = renderApp(<Panel />);
-    expect(screen.getByTestId('assistant-chat')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('radio', { name: 'Details' }));
-    expect(screen.queryByTestId('assistant-chat')).toBeNull();
-    expect(panes()).toEqual(['Details', 'Assistant']);
-
-    await user.click(screen.getByRole('radio', { name: 'Assistant' }));
-    await user.click(screen.getByTestId('assistant-chat-close'));
-    expect(screen.queryByTestId('assistant-chat')).toBeNull();
-    expect(screen.getByText('Details pane')).toBeInTheDocument();
-    // The switch stays, `Details` alone: the pane doesn't move up.
-    expect(panes()).toEqual(['Details']);
   });
 });

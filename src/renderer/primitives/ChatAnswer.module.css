@@ -4,7 +4,7 @@
   flex-direction: column;
   border-radius: var(--radius-card);
   background: var(--chat-answer-bg);
-  box-shadow: 0 0 0 var(--hairline) var(--line);
+  box-shadow: 0 0 0 var(--hairline) var(--chat-answer-ring);
   color: var(--text);
   font-size: var(--text-control);
   line-height: var(--chat-line);
@@ -69,8 +69,7 @@
 .sources {
   display: flex;
   min-width: 0;
-  padding: var(--sp-8) var(--sp-12);
-  border-top: var(--hairline) solid var(--line);
+  padding: var(--chat-card-pad);
 }
 
 /*
@@ -91,14 +90,13 @@
   gap: var(--sp-4);
   min-height: var(--ghost-h);
   padding: var(--chat-card-foot-pad);
-  border-top: var(--hairline) solid var(--line);
   border-radius: inherit;
-  background: var(--region);
+  background: var(--chat-answer-bg);
 }
 
 @container scroll-state(stuck: bottom) {
   .footBar {
-    border-top-color: transparent;
+    padding: var(--sp-4);
     border-radius: var(--radius-card);
     background: var(--pop);
     box-shadow: var(--pop-shadow);

@@ -121,8 +121,6 @@ export interface Preferences {
   tabsGroupByEpic: boolean;
   /** Opening an issue previews it in one slot, no tab, until "Open in tab". */
   issuePreview: boolean;
-  /** The bar of key hints under lists and boards. */
-  keyHints: boolean;
   /** Comments and Activity run oldest first (newest first by default, as Jira). */
   threadOldestFirst: boolean;
   /** An issue's Worklogs tab lists only the user's own (its total still counts everyone's). */
@@ -270,7 +268,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   projectPrefix: true,
   tabsGroupByEpic: true,
   issuePreview: false,
-  keyHints: true,
   threadOldestFirst: false,
   worklogsMineOnly: true,
   notifyFor: 'inbox',
@@ -546,7 +543,6 @@ export function normalizePreferences(value: unknown): Preferences {
     sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
     tabsGroupByEpic: bool(v.tabsGroupByEpic, d.tabsGroupByEpic),
     issuePreview: bool(v.issuePreview, d.issuePreview),
-    keyHints: bool(v.keyHints, d.keyHints),
     threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
     worklogsMineOnly: bool(v.worklogsMineOnly, d.worklogsMineOnly),
     projectPrefix: bool(v.projectPrefix, d.projectPrefix),
@@ -1199,12 +1195,6 @@ export const SETTINGS: SettingsSection[] = [
       {
         title: '',
         rows: [
-          {
-            id: 'keyboard.keyHints',
-            label: 'Show key hints',
-            description: 'The bar of keys under lists and boards.',
-            control: { type: 'toggle', pref: 'keyHints' },
-          },
           {
             id: 'keyboard.shortcuts',
             paletteLabel: 'Keyboard shortcuts',

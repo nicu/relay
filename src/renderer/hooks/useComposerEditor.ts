@@ -6,7 +6,6 @@ import {
   adfToEditor,
   editorToAdf,
   isEmptyAdf,
-  tagIssue,
   type RichNode,
 } from '../../shared/rich-text';
 import type { RichTextEditorHandle } from '../primitives';
@@ -43,16 +42,6 @@ export function useComposerEditor({
     setDraft(doc);
     editor.current?.focus();
   };
-  /**
-   * Tags an issue (✦'s `#KEY`), in place of `replace`'s tag, keeping what's
-   * written; focused, the caret at the end.
-   */
-  const tag = (key: string, replace: string | null) => {
-    const doc = tagIssue(draft ?? adfToEditor(null), key, replace);
-    editor.current?.setContent(doc);
-    setDraft(doc);
-    editor.current?.focus();
-  };
   const clear = () => {
     setDraft(null);
     editor.current?.setContent(adfToEditor(null));
@@ -72,5 +61,5 @@ export function useComposerEditor({
     }
   };
 
-  return { draft, empty, text, write, tag, clear, onChange };
+  return { draft, empty, text, write, clear, onChange };
 }

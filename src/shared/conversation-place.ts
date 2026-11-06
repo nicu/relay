@@ -28,6 +28,36 @@ export interface ConversationPlace {
   fresh?: boolean;
   /** What the start state and the box name instead (`“Summary”`). */
   subject?: string;
+  /**
+   * A new chat's context (the floating chat's: what ✦ pinned or the page
+   * shows): what its first question or recipe starts it about, besides
+   * what it tags. The box's words stay the new chat's whatever it is.
+   */
+  context?: ChatContext;
+}
+
+/** What a new chat starts about: an issue's or an epic's key, or a scope. */
+export interface ChatContext {
+  tags?: string[];
+  scope?: ConversationScope;
+}
+
+/** A key as a new chat's context: a project's or a rule's scope, else a tag. */
+export function contextOfKey(key: string | null): ChatContext | undefined {
+  if (!key) return undefined;
+  const scope = keyScope(key);
+  return scope ? { scope } : { tags: [key] };
+}
+
+/**
+ * What a chat not made yet starts with: its scope (a rule's beside it, or
+ * its context's) and its context's tags; none once it exists.
+ */
+export function startingContext(place: ConversationPlace): ChatContext {
+  if (place.detail) return {};
+  const scope = place.scope ?? place.context?.scope;
+  const tags = place.context?.tags;
+  return { ...(scope ? { scope } : {}), ...(tags?.length ? { tags } : {}) };
 }
 
 /**
@@ -80,7 +110,8 @@ export function startTitle(place: ConversationPlace) {
 
 /** What the Assistant reads here, and that nothing is written unasked. */
 export function startDetail(place: ConversationPlace) {
-  const scope = place.detail?.conversation.scope ?? pendingScope(place);
+  const scope =
+    place.detail?.conversation.scope ?? startingContext(place).scope;
   if (scope?.kind === 'project') {
     return 'The Assistant reads this project’s epics and issues. Nothing reaches Jira until you post or save it.';
   }

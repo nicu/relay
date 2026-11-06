@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { agentLabel, type AgentTarget } from '../../shared/agents';
 import {
   isNewChat,
-  pendingScope,
   placeSubject,
+  startingContext,
   type ConversationPlace,
 } from '../../shared/conversation-place';
 import type { MenuPoint } from '../primitives';
@@ -33,8 +33,16 @@ export function useComposerSend(
   const started = (made: string | undefined) => {
     if (made) onStarted?.(made);
   };
+  // A new chat with a context: what it starts about; else the page's new
+  // chat scope (My work).
+  const starting = startingContext(place);
+  const hasStart = !!starting.scope || !!starting.tags;
   const subject = () =>
-    isNewChat(place) ? newChatSubject() : placeSubject(place);
+    hasStart
+      ? starting
+      : isNewChat(place)
+        ? newChatSubject()
+        : placeSubject(place);
 
   useCommandHandler('assistant.openChatInAgent', ({ target }) => {
     void openInAgent(
@@ -60,12 +68,12 @@ export function useComposerSend(
       );
       return;
     }
-    const scope = pendingScope(place);
     if (id) void runCommand('assistant.send', { conversationId: id, text });
-    else if (scope) {
-      void runCommand('assistant.startConversation', { scope, text }).then(
-        (made) => started(made?.conversationId),
-      );
+    else if (hasStart) {
+      void runCommand('assistant.startConversation', {
+        ...starting,
+        text,
+      }).then((made) => started(made?.conversationId));
     } else void startNewChat({ text }).then(started);
   };
 

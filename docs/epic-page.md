@@ -19,7 +19,7 @@ An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Tim
 - **Rail**: Releases (each fix version of its issues, done / total), Details (Lead = the epic's assignee, Labels, Start = "Start date", Target = "Due date"), the epic's own Development, Code (the commits naming the epic or any of its issues, and the issues related by code: docs/plans/product-knowledge.md) and Links.
 - **New issue** in the header creates an issue in the epic (docs/data-layer.md › New issues).
 - **Details** in the rail are edited in place (Lead, Start, Target, Labels), as an issue's.
-- It follows [CLAUDE.md › Reuse first](../CLAUDE.md): the same list, board, rows, rail sections, keys, commands and undo as My work. Its Issues and Board take every list's keys and key strip (`useIssueListKeys`); Space peeks in its own right panel. The panel is My work's detail width.
+- It follows [CLAUDE.md › Reuse first](../CLAUDE.md): the same list, board, rows, rail sections, keys, commands and undo as My work. Its Issues and Board take every list's keys (`useIssueListKeys`); Space peeks in its own right panel. The panel is My work's detail width.
 
 ## Out of scope
 

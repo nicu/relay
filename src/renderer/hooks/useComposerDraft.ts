@@ -17,13 +17,3 @@ export function useComposerDraft(owner: string) {
   };
   return [draft, setDraft] as const;
 }
-
-/** A chat's unsent words now, outside React; none: nothing written. */
-export const readComposerDraft = (owner: string): RichNode | undefined =>
-  drafts.get()[owner];
-
-/** Hands `from`'s unsent words to `to` (a new chat kept in Chats). */
-export function moveComposerDraft(from: string, to: string) {
-  const { [from]: doc, ...rest } = drafts.get();
-  if (doc) drafts.set({ ...rest, [to]: doc });
-}

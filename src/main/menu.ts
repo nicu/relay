@@ -230,10 +230,6 @@ export function installAppMenu(
           item('assistant.toggleHistory', undefined, {
             enabled: stores.get('app.page') === 'assistant',
           }),
-          item('view.toggleKeyHints', undefined, {
-            type: 'checkbox',
-            checked: stores.get('app.preferences').keyHints,
-          }),
           item('view.focusSearch', undefined),
           { type: 'separator' },
           item('issues.showList', undefined),

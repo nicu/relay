@@ -13,8 +13,6 @@ interface EpicPageLayoutProps {
   toolbar?: ReactNode;
   /** The issues, as a list or a board (switched from the header). */
   body: ReactNode;
-  /** The list's or board's key strip, under the scroll. */
-  keys?: ReactNode;
   /**
    * `flow`: the body is part of the page's scroll (a list with `outerScroll`);
    * `fill`: the
@@ -37,7 +35,6 @@ export function EpicPageLayout({
   progress,
   toolbar,
   body,
-  keys,
   fit,
   onBodyMouseDown,
 }: EpicPageLayoutProps) {
@@ -70,7 +67,6 @@ export function EpicPageLayout({
           </div>
         </section>
       </div>
-      {keys}
     </div>
   );
 }

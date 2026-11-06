@@ -1,0 +1,25 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-8);
+  height: var(--status-bar-h);
+  padding: var(--status-bar-pad);
+}
+
+.start {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Takes the room the start leaves; its tabs scroll inside it. */
+.end {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  min-width: 0;
+}

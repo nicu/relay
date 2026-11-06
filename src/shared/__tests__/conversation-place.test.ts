@@ -13,6 +13,8 @@ import {
   placeSubject,
   questionToEdit,
   chatPlace,
+  contextOfKey,
+  startingContext,
   shownInChat,
   startDetail,
   startTitle,
@@ -218,5 +220,29 @@ describe('the window’s chat', () => {
   it('is a new chat for an issue’s key, or none: the key is a tag', () => {
     expect(place()).toMatchObject({ detail: null, fresh: true });
     expect(place({ key: null })).toMatchObject({ detail: null, fresh: true });
+  });
+});
+
+describe('a new chat’s context', () => {
+  it('is an issue’s tag, or a project’s or a rule’s scope', () => {
+    expect(contextOfKey('PAY-12')).toEqual({ tags: ['PAY-12'] });
+    expect(contextOfKey('project:PAY')).toEqual({
+      scope: { kind: 'project', key: 'PAY' },
+    });
+    expect(contextOfKey(null)).toBeUndefined();
+  });
+
+  it('is what the chat starts with, until it exists', () => {
+    const place: ConversationPlace = {
+      detail: null,
+      context: { tags: ['PAY-12'] },
+    };
+    expect(startingContext(place)).toEqual({ tags: ['PAY-12'] });
+    // Its box is still the new chat's.
+    expect(composerOwner(place)).toBe('');
+    expect(startingContext({ ...place, detail: MockDetail([]) })).toEqual({});
+    expect(
+      startDetail({ detail: null, context: { scope: ruleScope } }),
+    ).toContain('nothing is saved');
   });
 });

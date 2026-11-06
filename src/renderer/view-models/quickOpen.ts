@@ -3,7 +3,6 @@
 import type { Issue, IssueSearchResult } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
 import { splitWords, type SearchPills } from '../../shared/issue-search';
-import { bindingKeys } from '../../shared/keymap';
 import { isCompletingOperator } from '../../shared/palette';
 import {
   browseIssues,
@@ -13,7 +12,6 @@ import {
 import type { IssueTab, TabGroup, TabsView } from '../../shared/tabs';
 import { matchIn } from '../../shared/text-match';
 import { epicView } from '../../shared/workflow';
-import type { Platform } from '../../shared/window-frame';
 import type {
   QuickOpenRowView,
   QuickOpenSectionView,
@@ -187,32 +185,6 @@ export function searchSections(
     },
     ...(completing ? [] : [operatorSection]),
     { id: 'where', title: 'Look for', rows: lookForRows(query, input.pills) },
-  ];
-}
-
-/** The key bar: the pills' keys while in them, else the rows'. */
-export function quickOpenHints(
-  inPills: boolean,
-  bindings: { tab?: string; pin?: string; browser?: string },
-  platform: Platform,
-) {
-  if (inPills) {
-    return [
-      { keys: ['←', '→'], label: 'Move' },
-      { keys: ['↵'], label: 'Toggle' },
-      { keys: ['⌫'], label: 'Remove' },
-      { keys: ['↓'], label: 'Results' },
-    ];
-  }
-  const hint = (binding: string | undefined, label: string) =>
-    binding ? [{ keys: bindingKeys(binding, platform), label }] : [];
-  return [
-    { keys: ['↑', '↓'], label: 'Move' },
-    { keys: ['↵'], label: 'Open' },
-    { keys: ['⇥'], label: 'Filters' },
-    ...hint(bindings.tab, 'Background tab'),
-    ...hint(bindings.pin, 'Pin'),
-    ...hint(bindings.browser, 'Open in browser'),
   ];
 }
 

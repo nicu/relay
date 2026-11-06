@@ -5,8 +5,8 @@ import { renderApp } from '../../../test/render';
 import { useChatEscape } from '../../hooks/useChatEscape';
 import { useCommandHandler } from '../../hooks/useCommands';
 
-function Harness({ onClose }: { onClose: () => void }) {
-  useCommandHandler('assistant.close', onClose);
+function Harness({ onFold }: { onFold: () => void }) {
+  useCommandHandler('assistant.minimise', onFold);
   const { ref } = useChatEscape();
   return (
     <section ref={ref}>
@@ -17,7 +17,7 @@ function Harness({ onClose }: { onClose: () => void }) {
 }
 
 describe('Esc in the chat', () => {
-  it('closes it', () => {
+  it('folds it into its tab', () => {
     globalThis.fakeBridge.setPreferences({
       assistant: {
         ...DEFAULT_PREFERENCES.assistant,
@@ -25,12 +25,12 @@ describe('Esc in the chat', () => {
         model: 'claude-test',
       },
     });
-    const onClose = vi.fn();
-    renderApp(<Harness onClose={onClose} />);
+    const onFold = vi.fn();
+    renderApp(<Harness onFold={onFold} />);
     fireEvent.keyDown(screen.getByTestId('field'), { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onFold).toHaveBeenCalledTimes(1);
     // The ask box handles its own Esc (it leaves the box first).
     fireEvent.keyDown(screen.getByTestId('editor'), { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onFold).toHaveBeenCalledTimes(1);
   });
 });

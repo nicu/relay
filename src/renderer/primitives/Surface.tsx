@@ -10,7 +10,8 @@ export type SurfaceTone =
   | 'area'
   | 'region'
   | 'card'
-  | 'inset';
+  | 'inset'
+  | 'band';
 export type SurfaceEdge = 'top' | 'right' | 'bottom' | 'left';
 
 interface SurfaceProps {
@@ -21,6 +22,8 @@ interface SurfaceProps {
   /** `sep` between window regions (default), `line` between columns. */
   edgeTone?: 'sep' | 'line';
   as?: 'div' | 'header' | 'nav' | 'main' | 'aside' | 'section' | 'footer';
+  /** Its corners rounded (`--radius-card`): a band in a panel. */
+  rounded?: boolean;
   /** Arrangement class supplied by a Layout. */
   className?: string;
   label?: string;
@@ -40,6 +43,7 @@ export function Surface({
   edge,
   edgeTone = 'sep',
   as: Tag = 'div',
+  rounded,
   className,
   label,
   drop,
@@ -52,6 +56,7 @@ export function Surface({
     styles[tone],
     edge && styles[edge],
     edge && edgeTone === 'line' && styles.lineEdge,
+    rounded && styles.rounded,
     dropHint && styles.dropHint,
     dropOff && styles.dropOff,
     className,

@@ -28,7 +28,6 @@ import { isoDate } from '../../shared/calendar';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
-import { KeyHintsContainer } from './KeyHintsContainer';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -293,7 +292,6 @@ export function IssuesPageContainer({
     setDisplay: view.setDisplay,
     issues: calendarIssues,
     groups,
-    listHints: listKeys.hints,
     now,
   });
   const isGrid = calendar.grid;
@@ -332,7 +330,6 @@ export function IssuesPageContainer({
     body = (
       <KeyedListLayout
         list={issuesView}
-        keys={<KeyHintsContainer hints={listKeys.hints} />}
         onListMouseDown={listKeys.onRegionMouseDown}
       />
     );
@@ -376,7 +373,6 @@ export function IssuesPageContainer({
     body = (
       <KeyedListLayout
         list={issuesView}
-        keys={<KeyHintsContainer hints={calendar.hints} />}
         onListMouseDown={listKeys.onRegionMouseDown}
       />
     );
@@ -411,7 +407,6 @@ export function IssuesPageContainer({
     body = (
       <KeyedListLayout
         list={issuesView}
-        keys={<KeyHintsContainer hints={listKeys.hints} />}
         onListMouseDown={listKeys.onRegionMouseDown}
       />
     );
@@ -477,13 +472,6 @@ export function IssuesPageContainer({
         progress={head.progress}
         toolbar={toolbar}
         body={issuesView ?? body}
-        keys={
-          issuesView && (
-            <KeyHintsContainer
-              hints={isGrid ? calendar.hints : listKeys.hints}
-            />
-          )
-        }
         fit={issuesView && (shownMode === 'board' || isGrid) ? 'fill' : 'flow'}
         onBodyMouseDown={listKeys.onRegionMouseDown}
       />

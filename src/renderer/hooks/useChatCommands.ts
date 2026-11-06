@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { keyScope, newChat } from '../../shared/assistant-chat';
+import { closeTab, keyScope, newChat } from '../../shared/assistant-chat';
 import type {
   ConversationFilter,
   ConversationSummary,
@@ -35,10 +35,10 @@ function aboutFilter(key: string | null): ConversationFilter {
 }
 
 /**
- * The shown chat's commands: Chats (`assistant.history`: All chats, the
+ * The window's chat commands: Chats (`assistant.history`: All chats, the
  * chats about what the side panel shows, Recent, New chat; a pick shows in
- * the chat), New chat, Delete and Open in main area. Returns Chats' menu
- * button.
+ * the floating chat, as a tab), New chat, Delete and Open in main area.
+ * Returns Chats' menu button (the status bar's).
  */
 export function useChatCommands(
   chat: WindowChat,
@@ -85,18 +85,22 @@ export function useChatCommands(
   });
 
   useCommandHandler('assistant.newSidebarChat', () => {
-    updateAssistantChat((state) => newChat(state));
+    updateAssistantChat((state) => ({ ...newChat(state), open: true }));
     requestChatFocus();
   });
 
-  // Delete: the chat shown goes (an undo step); a new chat takes its place.
+  // Delete: the chat shown goes (an undo step), its tab too; a new chat
+  // takes its place.
   const remove = useMutation('conversationDelete');
   useCommandHandler(
     'assistant.deleteSidebarChat',
     () => {
       if (!conversation) return;
       void remove.run({ ids: [conversation.id] });
-      updateAssistantChat((state) => newChat(state));
+      updateAssistantChat((state) => ({
+        ...closeTab(state, conversation.id),
+        open: state.open,
+      }));
     },
     !!conversation,
   );

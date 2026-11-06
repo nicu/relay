@@ -1,0 +1,12 @@
+.label {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.context {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}

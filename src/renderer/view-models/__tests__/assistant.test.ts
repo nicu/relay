@@ -297,6 +297,19 @@ describe('the ask box', () => {
     expect(entries).toEqual([{ header: 'Tag an issue' }, row]);
   });
 
+  it('leads `#` with what the page shows, once', () => {
+    const shown = { label: 'Shown', issueKey: 'A-1', run: () => undefined };
+    const other = { label: 'Other', issueKey: 'A-2', run: () => undefined };
+    const entries = composerIssueEntries({
+      label: 'Tag an issue',
+      page: [shown],
+      rows: [{ ...shown }, other],
+    });
+    expect(
+      entries.map((e) => ('header' in e ? e.header : 'label' in e && e.label)),
+    ).toEqual(['This page', 'Shown', 'Tag an issue', 'Other']);
+  });
+
   it('lists what `/` adds, Recipes only when the chat has some', () => {
     const add = (recipes: (typeof row)[]) =>
       composerAddEntries({

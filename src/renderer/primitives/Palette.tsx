@@ -409,35 +409,20 @@ export function PaletteItem({
   );
 }
 
-/** The palette's key legend: `↑ ↓ Navigate · ↵ Run · Esc Close`; scrolls sideways when narrow. */
+/** The palette's tip ("Type 2318 to jump to ONE-2318"), under its rows. */
 export function PaletteFooter({
   testId,
-  hints,
   note,
 }: {
   testId?: TestId;
-  hints: { keys: string[]; label: string }[];
-  /** A tip at the far right ("Type 2318 to jump to ONE-2318"). */
-  note?: string;
+  note: string;
 }) {
   const target = testId ?? 'palette-footer';
   return (
     <KeyStrip testId={target} variant="palette">
-      {hints.map((hint) => (
-        <span key={hint.label} className={styles.hint}>
-          {hint.keys.map((key) => (
-            <Kbd key={key} variant="cap">
-              {key}
-            </Kbd>
-          ))}
-          {hint.label}
-        </span>
-      ))}
-      {note && (
-        <span {...testAttrs(testPart(target, 'note'))} className={styles.note}>
-          {note}
-        </span>
-      )}
+      <span {...testAttrs(testPart(target, 'note'))} className={styles.note}>
+        {note}
+      </span>
     </KeyStrip>
   );
 }

@@ -7,10 +7,6 @@
   padding: var(--chat-head-pad);
 }
 
-.drag {
-  cursor: grab;
-}
-
 .title {
   display: flex;
   flex: 1;

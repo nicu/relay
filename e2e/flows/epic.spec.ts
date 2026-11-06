@@ -201,9 +201,8 @@ test('deselecting leaves the window’s chat as it was', async ({
   await press(page, 'Mod+J');
   const chat = page.getByTestId('assistant-chat');
   await expect(chat).toBeVisible();
-  // One chat, no tabs: it doesn't follow the selection.
+  // A new chat: its title doesn't follow the selection.
   await expect(chatTitle(page)).toHaveText('New chat');
-  await expect(page.getByTestId('assistant-chat-tab')).toHaveCount(0);
 
   // Esc in the list: nothing selected, the chat as it was.
   await issueRow(page, 'NW-112').click();
@@ -219,7 +218,7 @@ test('deselecting leaves the window’s chat as it was', async ({
   await expect(selected).toHaveCount(0);
 
   // On the board, under a column's cards; Esc in the board keeps the chat
-  // open (only Esc in the chat closes it).
+  // open (only Esc in the chat folds it).
   await page.getByTestId('view-mode-switch-board').click();
   await issueCard(page, 'NW-112').click();
   const column = page
@@ -232,7 +231,7 @@ test('deselecting leaves the window’s chat as it was', async ({
   await expect(chat).toBeVisible();
 });
 
-test('the chat stays as pages change, about what ✦ tags in it', async ({
+test('the floating chat stays as pages change, its chats as status bar tabs', async ({
   page,
   app,
 }) => {
@@ -242,104 +241,101 @@ test('the chat stays as pages change, about what ✦ tags in it', async ({
   await issueRow(page, 'NW-112').click();
   await press(page, 'Mod+J');
   const chat = page.getByTestId('assistant-chat');
-  await expect(chat).toBeVisible();
-  // No place switch in sight: Dock, Float and Page are in ⋯.
-  await expect(chat.getByRole('radiogroup')).toHaveCount(0);
-  // Docked: the details stay whole, a visible edge between them.
-  await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
-
-  // As DevTools: split ↔ the side panel's own tab, the last pane of its
-  // one switch (Epic · NW-112 · ✦ Assistant), never a second row.
-  const split = page.getByTestId('assistant-chat-split-tab');
-  const sideSwitch = page.getByTestId('side-panel-switch');
-  await split.click();
-  await expect(sideSwitch).toHaveCount(1);
-  await expect(sideSwitch.getByRole('radio')).toHaveText([
-    'Epic',
-    'NW-112',
-    'Assistant',
-  ]);
-  await expect(chat).toBeVisible();
-  await expect(page.getByTestId('assistant-chat-resize')).toHaveCount(0);
-  await sideSwitch.getByRole('radio', { name: 'NW-112' }).click();
-  await expect(chat).toHaveCount(0);
-  await sideSwitch.getByRole('radio', { name: 'Assistant' }).click();
-  await expect(chat).toBeVisible();
-  // × closes it as docked does: its tab goes too, ⌘J brings both back.
-  await page.getByTestId('assistant-chat-close').click();
-  await expect(chat).toHaveCount(0);
-  await expect(sideSwitch.getByRole('radio')).toHaveText(['Epic', 'NW-112']);
-  await press(page, 'Mod+J');
-  await expect(chat).toBeVisible();
-  await split.click();
-  await expect(sideSwitch.getByRole('radio')).toHaveText(['Epic', 'NW-112']);
-  await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
-
-  // ✦ in the side panel's toolbar (pressed while the chat shows): the
-  // issue's tag in the new chat's box, focused; another issue's replaces it
-  // in the still-empty chat, then, once something is written, starts its
-  // own chat, the written one kept in Chats with its words.
+  await expect(page.getByTestId('assistant-float')).toBeVisible();
+  await expect(page.getByTestId('status-bar')).toBeVisible();
   const box = page.getByTestId('assistant-chat-composer').getByRole('textbox');
-  const tags = chat.getByTestId('issue-tag');
-  const openChat = async (key: string) => {
-    await issueRow(page, key).click();
-    await page
-      .getByTestId('window-frame-inspector')
-      .getByTestId('panel-assistant')
-      .click();
-  };
-  await openChat('NW-112');
-  await expect(tags).toHaveText(['#NW-112']);
+  await expect(box).toBeFocused();
+
+  // A new chat is about what the page shows: its context over the box,
+  // never a tag in it, following the selection until ✦ pins one.
+  const context = chat.getByTestId('chat-context');
+  await expect(context).toHaveAttribute('data-context', 'NW-112');
+  await expect(chat.getByTestId('issue-tag')).toHaveCount(0);
+  await issueRow(page, 'NW-127').click();
+  await expect(context).toHaveAttribute('data-context', 'NW-127');
+  await page
+    .getByTestId('window-frame-inspector')
+    .getByTestId('panel-assistant')
+    .click();
   await expect(box).toBeFocused();
   await expect(
     page.getByTestId('window-frame-inspector').getByTestId('panel-assistant'),
   ).toHaveAttribute('aria-pressed', 'true');
-  await openChat('NW-127');
-  await expect(tags).toHaveText(['#NW-127']);
-  await page.keyboard.type('what is left?');
-  await openChat('NW-118');
-  await expect(tags).toHaveText(['#NW-118']);
-  await expect(box).not.toContainText('what is left?');
-  await page.getByTestId('assistant-chat-history').click();
-  await expect(
-    page.getByRole('menuitemcheckbox', { name: /what is left\?/ }),
-  ).toBeVisible();
+  await issueRow(page, 'NW-112').click();
+  await expect(context).toHaveAttribute('data-context', 'NW-127');
+
+  // × takes the context off; ✦ pins it again.
+  await chat.getByTestId('chat-context-remove').click();
+  await expect(context).toHaveCount(0);
+  await page
+    .getByTestId('window-frame-inspector')
+    .getByTestId('panel-assistant')
+    .click();
+  await expect(context).toHaveAttribute('data-context', 'NW-112');
+
+  // `#` leads with what the page shows.
+  await box.click();
+  await page.keyboard.type('#');
+  await expect(page.getByText('This page', { exact: true })).toBeVisible();
   await press(page, 'Escape');
 
-  // Another row, another page: the chat is still there, as it was.
-  await issueRow(page, 'NW-112').click();
-  await expect(tags).toHaveText(['#NW-118']);
+  // Asked: the chat is a tab in the status bar, on while it shows.
+  await box.click();
+  await page.keyboard.type('what is left?');
+  await press(page, 'Enter');
+  const tabs = page.getByTestId('chat-tabs');
+  const tab = tabs.getByRole('tab', { name: /what is left/ });
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(context).toHaveCount(0);
+
+  // Minimise folds it into its tab; the tab brings it back.
+  await page.getByTestId('assistant-chat-minimise').click();
+  await expect(chat).toHaveCount(0);
+  await expect(tab).toHaveAttribute('aria-selected', 'false');
+  await tab.click();
+  await expect(chat).toBeVisible();
+
+  // Another page: the chat is still there, as it was.
   await press(page, 'Mod+2');
   await expect(chat).toBeVisible();
-  await expect(tags).toHaveText(['#NW-118']);
+  await expect(chatTitle(page)).toContainText('what is left');
 
-  // Chats: All chats, then New chat.
-  await page.getByTestId('assistant-chat-history').click();
+  // ✦ in the status bar: a new chat, the asked one keeping its tab.
+  await page.getByTestId('status-bar-assistant').click();
+  await expect(chatTitle(page)).toHaveText('New chat');
+  await expect(tab).toHaveAttribute('aria-selected', 'false');
+
+  // Chats, from the status bar: All chats, then New chat.
+  await page.getByTestId('status-bar-history').click();
   await expect(page.getByTestId('menu-item-all-chats')).toBeVisible();
   await expect(page.getByTestId('menu-item-new-chat')).toBeVisible();
   await press(page, 'Escape');
 
-  // Floating from ⋯, minimised to its pill, and back.
-  await page.getByTestId('assistant-chat-more').click();
-  await pick(page, 'float-over-the-page');
+  // Expanded, it's the Assistant page; Float brings it back over the page.
+  await tab.click();
+  await page.getByTestId('assistant-chat-expand').click();
+  await expect(page.getByTestId('assistant-float')).toHaveCount(0);
+  await page.getByTestId('conversation-header-float').click();
   await expect(page.getByTestId('assistant-float')).toBeVisible();
-  await page.getByTestId('assistant-chat-minimise').click();
-  await expect(page.getByTestId('assistant-pill')).toBeVisible();
-  await page.getByTestId('assistant-pill').click();
-  await expect(page.getByTestId('assistant-float')).toBeVisible();
+  await expect(chatTitle(page)).toContainText('what is left');
 
-  // Esc in the box leaves it, a second closes the chat; ⌘J brings it back
-  // with its box focused, and closes it from there.
+  // Esc in the box leaves it, a second folds the chat; ⌘J brings it back
+  // with its box focused, and folds it from there.
   await box.click();
   await press(page, 'Escape');
   await expect(chat).toBeVisible();
   await press(page, 'Escape');
   await expect(chat).toHaveCount(0);
   await press(page, 'Mod+J');
-  await expect(tags).toHaveText(['#NW-118']);
   await expect(box).toBeFocused();
   await press(page, 'Mod+J');
   await expect(chat).toHaveCount(0);
+
+  // × closes the chat and its tab; it stays in Chats.
+  await tab.click();
+  await page.getByTestId('assistant-chat-close').click();
+  await expect(chat).toHaveCount(0);
+  await expect(tab).toHaveCount(0);
 });
 
 test('Deselect All on any issue list, from ⌘K', async ({ page }) => {

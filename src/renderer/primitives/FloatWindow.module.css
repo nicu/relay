@@ -4,7 +4,7 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-card);
-  background: var(--pop);
-  box-shadow: var(--pop-shadow);
+  background: var(--chat-panel-bg);
+  box-shadow: var(--chat-float-shadow);
   color: var(--text);
 }

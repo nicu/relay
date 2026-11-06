@@ -22,7 +22,6 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'app.redo': 'Mod+Shift+Z',
   'view.toggleSidebar': 'Mod+\\',
   'view.toggleInspector': 'Mod+Alt+\\',
-  'view.toggleKeyHints': 'Mod+/',
   'view.focusSearch': 'Mod+K',
   'settings.open': 'Mod+,',
   'nav.back': 'Mod+[',
@@ -145,13 +144,12 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'assistant.discardShownDraft': 'Mod+Shift+Backspace',
   'assistant.regenerateShown': 'Mod+Alt+R',
   'assistant.stopShown': 'Mod+.',
-  // The window's chat: shown or hidden, floating or docked. ⇧⌘J is Open in
-  // AI app.
+  // The window's floating chat: shown or folded into its tab. ⇧⌘J is Open
+  // in AI app.
   'assistant.toggleSidebar': 'Mod+J',
-  'assistant.toggleFloat': 'Mod+Alt+J',
   'issue.openInAgent': 'Mod+Shift+J',
-  // The chat between the side panel and the Assistant page: one key, each
-  // side handling its own.
+  // The chat between floating and the Assistant page: one key, each side
+  // handling its own.
   'assistant.openInMain': 'Mod+Shift+A',
   'assistant.moveToSidebar': 'Mod+Shift+A',
   // The Calendar layout's, while it's offered (CALENDAR_LAYOUT_SHOWN): ⌥⌘C,

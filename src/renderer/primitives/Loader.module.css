@@ -165,7 +165,29 @@
 }
 
 /* No growth: only a slow pulse. */
+/* Ring: a faint circle, an accent quarter running round it. */
+.ring {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--loader-ring);
+  height: var(--loader-ring);
+  border: var(--loader-ring-stroke) solid var(--line);
+  border-top-color: var(--sel);
+  border-radius: var(--radius-round);
+  animation: spin var(--loader-ring-loop) linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation-duration: var(--loader-loop-reduced);
+  }
   .bar {
     animation-name: dot;
   }

@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode, Ref } from 'react';
-import { Divider, Surface } from '../primitives';
+import type { CSSProperties, ReactNode } from 'react';
+import { Surface } from '../primitives';
 import styles from './WindowFrameLayout.module.css';
 
 export type SidebarMode = 'full' | 'rail';
@@ -24,17 +24,9 @@ interface WindowFrameLayoutProps {
   inspectorWidth?: number;
   /** The drag edge on the inspector's left side. */
   inspectorResizer?: ReactNode;
-  /**
-   * The chat docked under the side panel's content (reference/
-   * assistant-sticky), sharing the panel with it, split by its drag edge.
-   */
-  inspectorChat?: ReactNode;
-  inspectorChatResizer?: ReactNode;
-  /** The docked chat's region, measured when a drag starts. */
-  inspectorChatRef?: Ref<HTMLDivElement>;
-  /** The docked chat's dragged height in px; it shares the panel evenly when absent. */
-  inspectorChatHeight?: number;
-  /** Over the whole window under the title bar: the floating chat, or its pill. */
+  /** Under the page and the side panel: the status bar. */
+  statusBar?: ReactNode;
+  /** Over the page and the side panel, above the status bar: the floating chat. */
   overlay?: ReactNode;
   /** A transient message floating at the bottom centre of the main area. */
   toast?: ReactNode;
@@ -45,7 +37,8 @@ interface WindowFrameLayoutProps {
 /**
  * Every screen:   ┌──────────── title bar ────────────┐
  *                 │ nav │       main       │ inspector │
- *                 └─────┴──────────────────┴───────────┘
+ *                 │     ├──────── status bar ──────────┤
+ *                 └─────┴──────────────────────────────┘
  */
 export function WindowFrameLayout({
   sidebarMode,
@@ -59,10 +52,7 @@ export function WindowFrameLayout({
   sidebarResizer,
   inspectorWidth,
   inspectorResizer,
-  inspectorChat,
-  inspectorChatResizer,
-  inspectorChatRef,
-  inspectorChatHeight,
+  statusBar,
   overlay,
   toast,
   toastRaised = false,
@@ -72,9 +62,6 @@ export function WindowFrameLayout({
   if (sidebarWidth !== undefined) sizes['--sidebar-size'] = `${sidebarWidth}px`;
   if (inspectorWidth !== undefined) {
     sizes['--inspector-size'] = `${inspectorWidth}px`;
-  }
-  if (inspectorChatHeight !== undefined) {
-    sizes['--inspector-chat-size'] = `${inspectorChatHeight}px`;
   }
   return (
     <div
@@ -101,65 +88,55 @@ export function WindowFrameLayout({
         {sidebarMode === 'full' && sidebarResizer && (
           <div className={styles.resizer}>{sidebarResizer}</div>
         )}
-        <Surface
-          testId="window-frame-main"
-          as="main"
-          tone="area"
-          className={styles.main}
-        >
-          {main}
-          {toast && (
-            <div
-              className={
-                toastRaised ? `${styles.toast} ${styles.raised}` : styles.toast
-              }
+        <div className={styles.work}>
+          <div className={styles.panes}>
+            <Surface
+              testId="window-frame-main"
+              as="main"
+              tone="area"
+              className={styles.main}
             >
-              {toast}
-            </div>
-          )}
-        </Surface>
-        {inspectorOpen && inspectorResizer && (
-          <div className={styles.resizer}>{inspectorResizer}</div>
-        )}
-        {inspectorOpen && (
-          <Surface
-            testId="window-frame-inspector"
-            as="aside"
-            tone="side"
-            edge="left"
-            label="Inspector"
-            className={styles.inspector}
-          >
-            <div
-              className={[
-                styles.inspectorBody,
-                inspectorVariant === 'detail' && styles.detail,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {inspector}
-            </div>
-            {inspectorChat && (
-              <>
-                <div className={styles.chatResizer}>{inspectorChatResizer}</div>
-                <Divider />
+              {main}
+              {toast && (
                 <div
-                  ref={inspectorChatRef}
-                  data-testid="window-frame-chat"
                   className={
-                    inspectorChatHeight === undefined
-                      ? styles.chat
-                      : `${styles.chat} ${styles.sized}`
+                    toastRaised
+                      ? `${styles.toast} ${styles.raised}`
+                      : styles.toast
                   }
                 >
-                  {inspectorChat}
+                  {toast}
                 </div>
-              </>
+              )}
+            </Surface>
+            {inspectorOpen && inspectorResizer && (
+              <div className={styles.resizer}>{inspectorResizer}</div>
             )}
-          </Surface>
-        )}
-        {overlay}
+            {inspectorOpen && (
+              <Surface
+                testId="window-frame-inspector"
+                as="aside"
+                tone="side"
+                edge="left"
+                label="Inspector"
+                className={styles.inspector}
+              >
+                <div
+                  className={[
+                    styles.inspectorBody,
+                    inspectorVariant === 'detail' && styles.detail,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {inspector}
+                </div>
+              </Surface>
+            )}
+            {overlay}
+          </div>
+          {statusBar}
+        </div>
       </div>
     </div>
   );

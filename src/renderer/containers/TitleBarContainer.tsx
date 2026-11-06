@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { overallSync } from '../../shared/data/sync';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -31,8 +31,6 @@ interface TitleBarContainerProps {
   inspectorOpen: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
-  /** The minimised chat: its pill, before the right panel's toggle. */
-  chatPill?: ReactNode;
 }
 
 export function TitleBarContainer({
@@ -40,7 +38,6 @@ export function TitleBarContainer({
   inspectorOpen,
   canGoBack,
   canGoForward,
-  chatPill,
 }: TitleBarContainerProps) {
   const { platform, shortcutFor } = usePlatform();
   const controls = useWindowControls();
@@ -211,7 +208,6 @@ export function TitleBarContainer({
                 : undefined
             }
           />
-          {chatPill}
           <PanelTogglePresenter
             side="right"
             label="Toggle right panel"

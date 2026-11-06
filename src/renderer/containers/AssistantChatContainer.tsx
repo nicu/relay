@@ -1,8 +1,4 @@
-import {
-  chatScopeKey,
-  newChatScopeKey,
-  type ChatPlace,
-} from '../../shared/assistant-chat';
+import { chatScopeKey, newChatScopeKey } from '../../shared/assistant-chat';
 import {
   type ConversationPlace,
   conversationStarted,
@@ -13,7 +9,6 @@ import {
 } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
 import { useChatFollowsPage } from '../hooks/useChatFollowsPage';
-import { useChatPlaceMenu } from '../hooks/useChatPlaceMenu';
 import { useChatTrail } from '../hooks/useChatTrail';
 import { useScopeQuestions } from '../hooks/useScopeQuestions';
 import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
@@ -104,26 +99,20 @@ export function AssistantChatContainer({
     id,
     summary ? chatScopeKey(summary.conversation) : null,
   );
-  // Back to the window's chat, docked unless told otherwise, and to the
-  // page it came from (a rule's chat: beside its rule), showing this chat;
-  // a new one comes back as the window's new chat.
-  const moveToSidebar = (to: ChatPlace = 'dock') => {
+  // Back to the floating chat, showing this chat (as its tab), and to the
+  // page it came from (a rule's chat: beside its rule); a new one comes
+  // back as the floating chat's new chat.
+  const moveToSidebar = () => {
     pageChat.handedBack();
-    if (id && id === chatShownLast()) openChat(to);
-    else if (id) showChat({ key: scopeKey, conversationId: id }, to);
-    else openChat(to);
+    if (id && id === chatShownLast()) openChat();
+    else showChat({ conversationId: id ?? null });
     requestChatFocus();
-    if (to === 'dock') void runCommand('view.showInspector', undefined);
     // Back to the page it came from; a rule's chat beside its rule.
     if (ruleId) void runCommand('rules.edit', { id: ruleId });
     else void runCommand('nav.back', undefined);
   };
 
-  useCommandHandler('assistant.moveToSidebar', () => moveToSidebar());
-  const more = useChatPlaceMenu('page', {
-    dock: () => moveToSidebar('dock'),
-    float: () => moveToSidebar('float'),
-  });
+  useCommandHandler('assistant.moveToSidebar', moveToSidebar);
 
   // Recipes: `/`, ⌘K and the starter cards run one in this chat, or start
   // the new chat with it.
@@ -164,9 +153,8 @@ export function AssistantChatContainer({
         void runCommand('assistant.toggleHistory', undefined)
       }
       historyShortcut={shortcutFor('assistant.toggleHistory')}
-      moreRef={more.buttonRef}
-      moreOpen={more.open}
-      onMore={more.show}
+      onFloat={moveToSidebar}
+      floatShortcut={shortcutFor('assistant.moveToSidebar')}
     />
   );
 

@@ -1,4 +1,4 @@
-import { pendingScope } from '../../shared/conversation-place';
+import { startingContext } from '../../shared/conversation-place';
 import {
   PROJECT_QUESTIONS,
   RULE_QUESTIONS,
@@ -21,7 +21,11 @@ import type { WindowChat } from './useWindowChat';
  */
 export function useChatStarters(chat: WindowChat) {
   const { scope, issueKey, conversation, keepShown, place } = chat;
-  const scoped = conversation ? undefined : pendingScope(place);
+  // What a new chat starts about: its scope, or the issue its context tags.
+  const starting = conversation ? {} : startingContext(place);
+  const scoped = starting.scope;
+  const tags = scoped ? undefined : starting.tags;
+  const startWith = scoped ? { scope: scoped } : tags ? { tags } : undefined;
   // A rule's or a project's chat starts from its own questions.
   const asked: ConversationScope | undefined =
     scope?.kind === 'rule'
@@ -36,12 +40,13 @@ export function useChatStarters(chat: WindowChat) {
     issueKey,
     conversation,
     onStarted: keepShown,
-    // A project's or a rule's first chat starts with the recipe, scoped to
-    // it; a new general chat with what `#` picked.
-    start: scoped
+    // A new chat starts with the recipe about its context (scoped to a
+    // project or a rule, or tagging its issue); a general one with what
+    // `#` picked.
+    start: startWith
       ? (recipeId) =>
           void runCommand('assistant.startConversation', {
-            scope: scoped,
+            ...startWith,
             recipeId,
           }).then((made) => made && keepShown(made.conversationId))
       : general
@@ -50,11 +55,7 @@ export function useChatStarters(chat: WindowChat) {
               (made) => made && keepShown(made),
             )
         : undefined,
-    subject: scoped
-      ? () => ({ scope: scoped })
-      : general
-        ? newChatSubject
-        : undefined,
+    subject: startWith ? () => startWith : general ? newChatSubject : undefined,
   });
   const sendTo = useStore('app.preferences')?.composerSendTo ?? 'assistant';
   const openInAgent = useOpenInAgent();

@@ -12,7 +12,6 @@ import {
   useIssueEntries,
   useIssueLinks,
 } from './useIssueLinks';
-import { useListHints } from './useListHints';
 import { usePlatform } from './usePlatform';
 
 /** S, A, P, E, B, L: the row's status, assignee, priority, epic menu; its links. */
@@ -67,7 +66,6 @@ export function useIssueListKeys({
   const entriesFor = useIssueEntries();
   const { fieldEntries, fieldEntriesMany } = useIssueFieldMenus();
   const openMenu = useContextMenu();
-  const { hint, hints } = useListHints();
 
   const toggle = (key: string) => {
     const next = new Set(selection);
@@ -172,9 +170,5 @@ export function useIssueListKeys({
     onKeyDown,
     onIssueMenu,
     onRegionMouseDown,
-    hints: hints([
-      ...hint('issue.peek', 'Peek'),
-      ...hint('issue.copyKey', 'Copy key'),
-    ]),
   };
 }

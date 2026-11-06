@@ -45,8 +45,9 @@ export class FakeWorker implements TurnWorker {
     this.killed = true;
   }
 
+  /** The turn it runs now: a kept worker runs several, one after another. */
   get turn() {
-    return this.sent.find((m): m is StartTurn => m.type === 'turn')!;
+    return this.sent.findLast((m): m is StartTurn => m.type === 'turn')!;
   }
   get stopped() {
     return this.sent.some((m) => m.type === 'stop');

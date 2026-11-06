@@ -234,3 +234,18 @@ export function toFunctions(
     ]),
   );
 }
+
+/**
+ * An answer that asks which issue instead of answering about the one it
+ * was given ("Please provide the Jira issue key"); short, so a real answer
+ * that mentions a key never counts.
+ */
+export function asksForTheIssue(
+  text: string,
+  given: string | null | undefined,
+) {
+  if (!given || text.length > 400) return false;
+  return /\b(provide|share|give|tell|specify|which)\b[^.?!]{0,60}\b(issue|ticket|key)\b/i.test(
+    text,
+  );
+}

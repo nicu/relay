@@ -110,6 +110,52 @@ export function chatInstructions({
   ].join('\n\n');
 }
 
+/**
+ * A Built-in model's system prompt: the role, a few plain rules and the
+ * scope, no more. A small model loses the request in Relay's whole prompt
+ * (rules, timesheets, issue drafts, rule steps), and copies its example
+ * names into answers; the issues and what Relay read go in the request,
+ * just before what is asked (`builtinRequest`).
+ */
+export function builtinInstructions({
+  scope,
+  rule,
+  tools,
+}: {
+  scope: ConversationScope | undefined;
+  rule?: RuleContext | null;
+  /** The turn may call Relay's read tools. */
+  tools: boolean;
+}) {
+  return [
+    `You are the Assistant in Relay, a Jira app. You help the user with their Jira work.`,
+    `Rules:
+- Use only what the message gives you${tools ? ' and what the tools return' : ''}. Never invent issues, people, statuses, files or numbers; when something isn't there, say so.
+- The issues the message shows are the ones asked about: answer about them, never ask which issue.
+- Answer in Markdown. When asked for a text to post or save, write only that text, with no preamble.
+- Write issue keys plain.`,
+    ...(tools
+      ? [
+          `Tools: get_issue reads an issue the message doesn't show; search_issues and list_issues find issues; list_comments and list_epic_issues read more of one; get_activity and get_worklogs say what the user did. create_issue_draft makes an issue as a draft, once per issue with its fields (it goes in the epic or project the chat is about unless the user says otherwise); drafts stay in Relay until the user publishes them. Call a tool only when the answer needs it.`,
+        ]
+      : []),
+    `# Scope\n${scopeText(scope)}`,
+    ...(scope?.kind === 'rule' && rule ? [ruleSection(rule)] : []),
+    `Today is ${new Date().toISOString().slice(0, 10)}.`,
+  ].join('\n\n');
+}
+
+/**
+ * A Built-in turn's request: the tagged issues first, then what is asked,
+ * last, where a small model weighs it most.
+ */
+export function builtinRequest(tags: ChatTags, request: string) {
+  const sections = tagSections(tags);
+  return sections.length
+    ? `${sections.join('\n\n')}\n\n---\n\n${request}`
+    : request;
+}
+
 /** The tags' sections: each issue, then what to read instead. */
 function tagSections({ issues, missing, leftOut, target }: ChatTags) {
   const sections = issues.map((issue) =>

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
+  asksForTheIssue,
   toChatHistory,
   toFunctions,
   toGbnfSchema,
@@ -143,5 +144,29 @@ describe('a tool’s schema as a grammar can enforce it', () => {
     expect(
       withoutNulls({ text: 'blocked', limit: null, filter: { by: null } }),
     ).toEqual({ text: 'blocked', filter: {} });
+  });
+});
+
+describe('an answer that asks for the issue it was given', () => {
+  it.each([
+    'Please provide me with the Jira issue key you would like me to summarize.',
+    'Please provide the Jira issue key you would like me to write steps to reproduce for.',
+    'What is the issue you would like me to summarize? Please provide the issue key or a search query.',
+    'Which issue do you mean?',
+  ])('%s', (text) => {
+    expect(asksForTheIssue(text, 'NW-118')).toBe(true);
+  });
+
+  it('is not an answer, a long one, or one with no issue given', () => {
+    expect(
+      asksForTheIssue(
+        'NW-118 is about price list errors; Priya asked Alex to check the copy.',
+        'NW-118',
+      ),
+    ).toBe(false);
+    expect(asksForTheIssue(`Which issue ${'x'.repeat(400)}`, 'NW-118')).toBe(
+      false,
+    );
+    expect(asksForTheIssue('Please provide the issue key.', null)).toBe(false);
   });
 });

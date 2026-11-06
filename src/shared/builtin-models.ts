@@ -10,7 +10,11 @@ import { formatStorageSize } from './format';
 export type BuiltinModelId =
   | 'gemma-3-1b-it'
   | 'gemma-3-4b-it'
-  | 'gemma-4-e2b-it';
+  | 'gemma-4-e2b-it'
+  | 'gemma-4-e4b-it'
+  | 'qwen3-4b-instruct'
+  | 'qwen3.5-4b'
+  | 'gpt-oss-20b';
 
 export interface BuiltinModel {
   id: BuiltinModelId;
@@ -30,6 +34,8 @@ export interface BuiltinModel {
    * still answers an issue's recipe single-shot (`builtinTurnTools`).
    */
   tools: boolean;
+  /** The memory it needs to run well, said in its menu entry when it's a lot. */
+  needsMemoryGb?: number;
 }
 
 const HF = 'https://huggingface.co/ggml-org';
@@ -67,11 +73,57 @@ export const BUILTIN_MODELS: readonly BuiltinModel[] = [
     contextSize: 16_384,
     tools: true,
   },
+  {
+    // Gemma 4's bigger small model: more careful, about 8 GB while answering.
+    id: 'gemma-4-e4b-it',
+    label: 'Gemma 4 E4B',
+    file: 'gemma-4-E4B-it-Q4_0.gguf',
+    url: `${HF}/gemma-4-E4B-it-GGUF/resolve/a69f018d7678a2b9f5e705f8903d6fb29b9b25dc/gemma-4-E4B-it-Q4_0.gguf`,
+    size: 4_590_807_392,
+    sha256: 'a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2',
+    contextSize: 16_384,
+    tools: true,
+  },
+  {
+    // Alibaba's Qwen 3, the July 2025 Instruct (no thinking), Apache 2.0.
+    id: 'qwen3-4b-instruct',
+    label: 'Qwen 3 4B',
+    file: 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf',
+    url: 'https://huggingface.co/lmstudio-community/Qwen3-4B-Instruct-2507-GGUF/resolve/4edb920b6f14e3b9284d4502a6485103d72cde05/Qwen3-4B-Instruct-2507-Q4_K_M.gguf',
+    size: 2_497_280_448,
+    sha256: '8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc',
+    contextSize: 16_384,
+    tools: true,
+  },
+  {
+    // Qwen 3.5 (2026), Apache 2.0; runs with thinking discouraged.
+    id: 'qwen3.5-4b',
+    label: 'Qwen 3.5 4B',
+    file: 'Qwen3.5-4B-Q4_K_M.gguf',
+    url: 'https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf',
+    size: 2_740_937_888,
+    sha256: '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4',
+    contextSize: 16_384,
+    tools: true,
+  },
+  {
+    // OpenAI's open-weight model, Apache 2.0: a mixture of experts (3.6B
+    // active of 21B), so it answers about as fast as a 4B, in far more memory.
+    id: 'gpt-oss-20b',
+    label: 'gpt-oss 20B',
+    file: 'gpt-oss-20b-MXFP4.gguf',
+    url: `${HF}/gpt-oss-20b-GGUF/resolve/15dcfc7e7c608c6161507211ed43c5b590801b4b/gpt-oss-20b-MXFP4.gguf`,
+    size: 12_109_566_624,
+    sha256: '27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901',
+    contextSize: 16_384,
+    tools: true,
+    needsMemoryGb: 16,
+  },
 ];
 
 /**
  * The tools a Built-in model that calls tools is offered: Relay's few read
- * tools that answer most questions. All of them (about 30, 24 KB of
+ * tools that answer most questions, and making issue drafts. All of them (about 30, 24 KB of
  * schemas) take a small model a long while to read on every step, and
  * crowd out what it should answer from.
  */
@@ -83,19 +135,85 @@ export const BUILTIN_TOOLS: readonly string[] = [
   'list_comments',
   'get_activity',
   'get_worklogs',
+  // Drafts stay in Relay until the user publishes them, so any chat may make them.
+  'create_issue_draft',
 ];
 
 /**
- * Whether a Built-in turn is offered tools. An issue's recipe already has
- * what it needs (main gathers the issue, its comments, fields and epic, the
- * worker its code), and a small model offered tools there tends to ask for
- * the issue instead of reading it; a question, or a recipe about no one
- * issue (Standup notes), needs them to look things up.
+ * Whether a Built-in turn is offered tools. A recipe never is: an issue's
+ * has what it needs (main gathers the issue, its comments, fields and
+ * epic, the worker its code), a general one gets its data read first
+ * (`builtinPrefetch`), and a small model offered tools there tends to ask
+ * for the issue instead of reading it. A question on a model that calls
+ * tools well gets them, to look things up.
  */
 export const builtinTurnTools = (
   model: Pick<BuiltinModel, 'tools'>,
-  turn: { recipe: boolean; issue: boolean },
-) => model.tools && !(turn.recipe && turn.issue);
+  turn: { recipe: boolean },
+) => model.tools && !turn.recipe;
+
+/** A data tool main runs before a Built-in turn, its result put in the request. */
+export interface Prefetch {
+  name: string;
+  input: Record<string, string>;
+  /** What it is, as the request heads it. */
+  label: string;
+}
+
+/** The weekday before `date` (YYYY-MM-DD): Friday on a Monday. */
+export function lastWorkday(date: string) {
+  const day = new Date(`${date}T12:00:00Z`);
+  do day.setUTCDate(day.getUTCDate() - 1);
+  while (day.getUTCDay() === 0 || day.getUTCDay() === 6);
+  return day.toISOString().slice(0, 10);
+}
+
+const addDay = (date: string, days: number) => {
+  const day = new Date(`${date}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+};
+
+/**
+ * What to read for a Built-in turn before asking the model, so it answers
+ * from data rather than calling tools for it: each tagged issue Relay
+ * doesn't hold (the first 3), and for a recipe about no one issue (Standup
+ * notes, What's blocked?) the user's activity since the last workday (the
+ * week for Weekly summary) and the issues assigned to them.
+ */
+export function builtinPrefetch(turn: {
+  /** Tagged, but Relay doesn't hold them. */
+  missing: readonly string[];
+  recipe: { builtIn?: string; scope: string } | null;
+  issue: boolean;
+  /** YYYY-MM-DD. */
+  today: string;
+}): Prefetch[] {
+  const fetches: Prefetch[] = turn.missing.slice(0, 3).map((key) => ({
+    name: 'get_issue',
+    input: { key },
+    label: `Issue ${key}`,
+  }));
+  if (turn.recipe && !turn.issue && turn.recipe.scope === 'general') {
+    const from =
+      turn.recipe.builtIn === 'weekly-summary'
+        ? addDay(turn.today, -7)
+        : lastWorkday(turn.today);
+    fetches.push(
+      {
+        name: 'get_activity',
+        input: { from, to: addDay(turn.today, 1) },
+        label: `What the user did, ${from} to ${turn.today}`,
+      },
+      {
+        name: 'list_issues',
+        input: { view: 'assigned' },
+        label: 'The issues assigned to the user',
+      },
+    );
+  }
+  return fetches;
+}
 
 /** The model a Built-in provider starts with. */
 export const DEFAULT_BUILTIN_MODEL: BuiltinModelId = 'gemma-4-e2b-it';
@@ -141,7 +259,7 @@ export const absentDownload = (model: BuiltinModel): ModelDownload => ({
 export const builtinModelOptions = () =>
   BUILTIN_MODELS.map((model) => ({
     value: model.id,
-    label: `${model.label} · ${formatStorageSize(model.size)}`,
+    label: `${model.label} · ${formatStorageSize(model.size)}${model.needsMemoryGb ? ` · needs ${model.needsMemoryGb} GB of memory` : ''}`,
   }));
 
 /** A download's line in words: "Not downloaded · 2.5 GB", "Downloading 42%…". */

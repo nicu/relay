@@ -5,6 +5,8 @@ import {
   absentDownload,
   BUILTIN_MODELS,
   builtinModel,
+  builtinPrefetch,
+  lastWorkday,
   modelDownloadActions,
   modelDownloadLine,
 } from '../../../shared/builtin-models';
@@ -46,9 +48,35 @@ describe('the Built-in provider’s turns', () => {
         tools: false,
       },
     });
-    // The rest of the turn is what any provider gets.
-    expect(turn.request).toContain('Write testing instructions.');
-    expect(turn.instructions).toContain('NW-1');
+    // A short prompt; the issue just before what is asked, which is last.
+    expect(turn.instructions).not.toContain('rules_draft');
+    expect(turn.instructions.length).toBeLessThan(1500);
+    expect(turn.request).toMatch(
+      /^# Issue NW-1[\s\S]*---\n\nWrite testing instructions\./,
+    );
+    expect(turn.prefetch).toEqual([]);
+  });
+
+  it('reads first what a general recipe needs, and an issue Relay doesn’t hold', async () => {
+    const h = chatHarness(BUILTIN);
+    h.box.builtinFiles['gemma-3-4b-it'] = '/models/gemma-3-4b.gguf';
+    h.recipes.push(
+      MockRecipe({ id: 'standup', scope: 'general', reads: ['issue'] }),
+    );
+    h.asks.runRecipe({ recipeId: 'standup' });
+    await flush();
+    expect(h.worker().turn.prefetch?.map((fetch) => fetch.name)).toEqual([
+      'get_activity',
+      'list_issues',
+    ]);
+    h.worker().answer('Notes.');
+    await flush();
+
+    h.asks.start({ tags: ['NW-9'], text: 'Where is #NW-9?' });
+    await flush();
+    expect(h.worker().turn.prefetch).toEqual([
+      { name: 'get_issue', input: { key: 'NW-9' }, label: 'Issue NW-9' },
+    ]);
   });
 
   it('offers tools to a model that calls them for questions, not for an issue’s recipe', async () => {
@@ -84,6 +112,97 @@ describe('the Built-in provider’s turns', () => {
   });
 });
 
+describe('keeping a Built-in model loaded between turns', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const loaded = (minutes: 0 | 2 | 5 | 10 | 30 | 60 = 10) => {
+    const h = chatHarness({ ...BUILTIN, builtinKeepLoadedMinutes: minutes });
+    h.box.builtinFiles['gemma-3-4b-it'] = '/models/gemma-3-4b.gguf';
+    return h;
+  };
+  const turns = (worker: { sent: { type: string }[] }) =>
+    worker.sent.filter((message) => message.type === 'turn').length;
+
+  it('runs the next turn in the same worker, and stops it once idle that long', async () => {
+    const h = loaded();
+    const { conversationId } = h.asks.start({ text: 'First' });
+    await flush();
+    h.worker().answer('One.');
+    await flush();
+    expect(h.worker().stopped).toBe(false);
+
+    h.asks.send({ conversationId, text: 'Second' });
+    await flush();
+    expect(h.workers).toHaveLength(1);
+    expect(turns(h.worker())).toBe(2);
+    h.worker().answer('Two.');
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(9 * 60_000);
+    expect(h.worker().stopped).toBe(false);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(h.worker().stopped).toBe(true);
+  });
+
+  it('unloads after each answer when set to', async () => {
+    const h = loaded(0);
+    h.asks.start({ text: 'First' });
+    await flush();
+    h.worker().answer('One.');
+    await flush();
+    expect(h.worker().stopped).toBe(true);
+  });
+
+  it('never keeps a worker whose turn was stopped', async () => {
+    const h = loaded();
+    const { conversationId } = h.asks.start({ text: 'First' });
+    await flush();
+    h.runner.stopConversation(conversationId);
+    await flush();
+    expect(h.workers[0].stopped).toBe(true);
+    h.asks.send({ conversationId, text: 'Again' });
+    await flush();
+    expect(h.workers).toHaveLength(2);
+  });
+
+  it('stops the kept worker when another provider’s turn starts', async () => {
+    const h = loaded();
+    h.asks.start({ text: 'First' });
+    await flush();
+    h.worker().answer('One.');
+    await flush();
+    h.setPrefs({
+      assistant: {
+        provider: 'openai-compatible',
+        baseUrl: 'http://localhost:1234/v1',
+        model: 'local-model',
+      },
+    });
+    h.asks.start({ text: 'Elsewhere' });
+    await flush();
+    expect(h.workers[0].stopped).toBe(true);
+    expect(h.workers).toHaveLength(2);
+  });
+
+  it('forgets a kept worker that exits on its own', async () => {
+    const h = loaded();
+    const { conversationId } = h.asks.start({ text: 'First' });
+    await flush();
+    h.worker().answer('One.');
+    await flush();
+    h.worker().exit();
+    h.asks.send({ conversationId, text: 'Second' });
+    await flush();
+    expect(h.workers).toHaveLength(2);
+    expect(h.worker().turn.request).toBe('Second');
+  });
+});
+
 describe('choosing Built-in in Settings › Model', () => {
   it('starts on the default model, which sets the Assistant up', () => {
     const picked = withProvider(
@@ -97,6 +216,19 @@ describe('choosing Built-in in Settings › Model', () => {
     });
     expect(assistantSetUp(picked)).toBe(true);
     expect(privacyNote(picked)).toMatch(/^Nothing: Relay runs the model/);
+  });
+
+  it('reads Standup’s day from the last workday', () => {
+    expect(lastWorkday('2026-11-09')).toBe('2026-11-06'); // Monday → Friday
+    expect(lastWorkday('2026-11-06')).toBe('2026-11-05');
+    expect(
+      builtinPrefetch({
+        missing: [],
+        recipe: { builtIn: 'weekly-summary', scope: 'general' },
+        issue: false,
+        today: '2026-11-06',
+      })[0].input,
+    ).toEqual({ from: '2026-10-30', to: '2026-11-07' });
   });
 
   it('pins every model to a commit, a size and a checksum', () => {

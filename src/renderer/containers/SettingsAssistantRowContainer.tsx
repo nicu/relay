@@ -96,7 +96,7 @@ function ModelRow(props: Row) {
     return (
       <SettingsRowPresenter
         {...props}
-        description="Google's Gemma, instruction-tuned and quantised: Gemma 4 under Apache 2.0, Gemma 3 under the Gemma terms of use. Gemma 4 E2B writes best and looks things up with Relay's tools; Gemma 3 answers only from the issue."
+        description="Small open models Relay runs itself. Gemma 4 E2B is quick and reliable; Gemma 4 E4B and Qwen 3 4B are more careful and slower; gpt-oss 20B is the biggest (untested here) and needs a lot of memory; Gemma 3 answers only from the issue. Gemma 3 under the Gemma terms of use, the others Apache 2.0."
       >
         <SettingsSelectContainer
           label={row.label}

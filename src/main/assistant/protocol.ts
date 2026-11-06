@@ -2,9 +2,10 @@
 // process (worker.ts). Main sends one `turn`; the worker answers with steps,
 // asks main to run Relay's data tools (`tool` → `toolResult`), then sends
 // one `done`, `failed`, `unsure` or `notFound`. Main then sends `stop`, and the worker
-// exits.
+// exits; or, for a Built-in model, keeps it for its next `turn` a while.
 
 import type { RepoResolution } from '../../shared/assistant';
+import type { Prefetch } from '../../shared/builtin-models';
 import type { RepoCandidates } from './repo-candidates';
 
 /** A comment on the issue, as the prompt shows it. */
@@ -78,6 +79,11 @@ export type ToWorker =
       instructions: string;
       /** The conversation so far, oldest first. */
       history: HistoryMessage[];
+      /**
+       * A Built-in turn: data tools to run before asking the model, their
+       * results put at the start of the request (builtinPrefetch).
+       */
+      prefetch?: Prefetch[];
       /** What is asked now: the user's words, or the recipe's prompt. */
       request: string;
       /** The conversation's issue; Auto looks for it in branches and commits. */

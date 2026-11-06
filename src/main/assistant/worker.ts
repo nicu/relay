@@ -20,6 +20,7 @@ import {
   type ToolSet,
 } from 'ai';
 import { BUILTIN_TOOLS } from '../../shared/builtin-models';
+import { asksForTheIssue } from './builtin/prompt';
 import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
 import type {
@@ -53,22 +54,54 @@ const SHOWN_OUTPUT = 4000;
 /** How often the answer's new words go to main (store updates reach every window). */
 const DELTA_MS = 100;
 
+/** Said to a Built-in model that asked for the issue it was given. */
+const givenIssueNote = (key: string | null) =>
+  `The issue${key ? ` (${key})` : ''} is in this message, above. Answer about it now; don't ask for it.`;
+
 /** Told to a Built-in model that answers without tools. */
 const SINGLE_SHOT =
   'You have no tools in this answer: answer now, only from what is above. Never write a tool call.';
 
-/** A Built-in model, loaded in this process on its first call (builtin/model.ts). */
-async function builtinModel(
+/**
+ * The Built-in model this process holds (builtin/model.ts): loaded on a
+ * turn's first call, then kept for the next turns while main keeps this
+ * worker, so they start at once (and reuse the evaluated start they share).
+ */
+let held: {
+  file: string;
+  contextSize: number;
+  model: Awaited<ReturnType<typeof loadBuiltin>>;
+} | null = null;
+
+const loadBuiltin = async (
   builtin: NonNullable<ModelEndpoint['builtin']>,
   modelId: string,
-) {
+) => {
   const { createBuiltinModel } = await import('./builtin/model');
   return createBuiltinModel({
     file: builtin.file,
     modelId,
     contextSize: builtin.contextSize,
-    onLoaded: () => send({ type: 'step', text: `Asking ${builtin.label}…` }),
+    onLoaded: ({ gpu }) =>
+      send({
+        type: 'step',
+        text: `Asking ${builtin.label}${gpu ? ` on ${gpu}` : ''}…`,
+      }),
   });
+};
+
+async function builtinModel(
+  builtin: NonNullable<ModelEndpoint['builtin']>,
+  modelId: string,
+) {
+  if (held?.file === builtin.file && held.contextSize === builtin.contextSize) {
+    send({ type: 'step', text: `Asking ${builtin.label}…` });
+    return held.model;
+  }
+  await held?.model.dispose();
+  const model = await loadBuiltin(builtin, modelId);
+  held = { file: builtin.file, contextSize: builtin.contextSize, model };
+  return model;
 }
 
 const port = process.parentPort;
@@ -78,7 +111,10 @@ const send = (message: FromWorker) => port.postMessage(message);
 const waiting = new Map<string, (text: string) => void>();
 let calls = 0;
 
-let started = false;
+// One turn at a time. A worker that holds a Built-in model is kept for
+// later turns (main parks it, turn-runner.ts), so it takes another once
+// the last has ended.
+let busy = false;
 port.on('message', (event) => {
   const message = event.data as ToWorker;
   if (message.type === 'stop') {
@@ -89,9 +125,11 @@ port.on('message', (event) => {
     waiting.get(message.callId)?.(message.text);
     waiting.delete(message.callId);
   }
-  if (message.type === 'turn' && !started) {
-    started = true;
-    void runTurn(message);
+  if (message.type === 'turn' && !busy) {
+    busy = true;
+    void runTurn(message).finally(() => {
+      busy = false;
+    });
   }
 });
 
@@ -217,11 +255,14 @@ async function runTurn(turn: StartTurn) {
         : codeOnDemand && turn.code
           ? `${turn.request}\n\n${codeOnDemandNote(searchedNames(turn.code))}`
           : turn.request;
-    const request = singleShot ? `${question}\n\n${SINGLE_SHOT}` : question;
+    let request = singleShot ? `${question}\n\n${SINGLE_SHOT}` : question;
     const modelName = endpoint.builtin?.label ?? endpoint.model;
     send({
       type: 'step',
-      text: endpoint.builtin ? `Loading ${modelName}…` : `Asking ${modelName}…`,
+      text:
+        endpoint.builtin && held?.file !== endpoint.builtin.file
+          ? `Loading ${modelName}…`
+          : `Asking ${modelName}…`,
     });
     const hasTools = Object.keys(tools).length > 0;
     const askedAt = Date.now();
@@ -279,6 +320,20 @@ async function runTurn(turn: StartTurn) {
       });
     };
 
+    /** Runs the data tools main asked for first, shown as calls; their results as the request's start. */
+    async function prefetch(fetches: NonNullable<StartTurn['prefetch']>) {
+      const parts: string[] = [];
+      for (const [index, fetch] of fetches.entries()) {
+        const id = `prefetch-${index}`;
+        callStarted(id, fetch.name, fetch.input);
+        const started = Date.now();
+        const output = await askMain(fetch.name, fetch.input);
+        callEnded(id, Date.now() - started, output, output.startsWith('Error'));
+        parts.push(`# ${fetch.label}\n${output}`);
+      }
+      return parts.join('\n\n');
+    }
+
     let answer: {
       text: string;
       toolCalls: TurnToolCall[];
@@ -313,7 +368,24 @@ async function runTurn(turn: StartTurn) {
         modelCalls: asked.modelCalls,
       };
     } else {
+      // A Built-in turn's data, read before the model is asked.
+      const read = await prefetch(turn.prefetch ?? []);
+      if (read) request = `${read}\n\n---\n\n${request}`;
       answer = await askCompatible();
+      // A small model sometimes asks for the issue it was given: once,
+      // tell it where it is and ask again.
+      if (
+        answer &&
+        endpoint.builtin &&
+        !turnAbort.signal.aborted &&
+        asksForTheIssue(answer.text, issueKey ?? turn.prefetch?.[0]?.input.key)
+      ) {
+        const first = answer.modelCalls;
+        newCall(2);
+        request = `${request}\n\n${givenIssueNote(issueKey)}`;
+        const again = await askCompatible();
+        answer = again && { ...again, modelCalls: again.modelCalls + first };
+      }
     }
     // The model asked for code (main asks which repository), or the turn
     // was stopped.

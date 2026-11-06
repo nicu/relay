@@ -28,8 +28,8 @@ export interface BuiltinModelOptions {
   /** The catalog's id, for the step lines and timings. */
   modelId: string;
   contextSize: number;
-  /** How long loading took, once it has (for the turn's timing). */
-  onLoaded?: (ms: number) => void;
+  /** Once loaded: how long it took, and the GPU it runs on (`Metal`; none: the CPU). */
+  onLoaded?: (loaded: { ms: number; gpu: string | null }) => void;
 }
 
 /** The answer's limit when the AI SDK sets none: a recipe's answer is short. */
@@ -55,11 +55,17 @@ interface Loaded {
 
 type Runtime = typeof import('node-llama-cpp');
 
+/** The GPU the runtime uses, as a person names it; null on the CPU. */
+const gpuName = (llama: Llama) =>
+  llama.gpu === false
+    ? null
+    : ({ metal: 'Metal', cuda: 'CUDA', vulkan: 'Vulkan' } as const)[llama.gpu];
+
 /**
  * The chat format, where the one node-llama-cpp reads from the file isn't
  * the best: Gemma 3 calls tools as it was trained to (`gemma3ToolCode`);
- * Gemma 4 answers without thinking first, which costs a small model more
- * than it gains on a recipe.
+ * Gemma 4 and Qwen answer without thinking first, which costs a small
+ * model more than it gains on a recipe.
  */
 function chatWrapperFor(model: LlamaModel, runtime: Runtime) {
   const architecture = String(model.fileInfo.metadata.general.architecture);
@@ -67,6 +73,16 @@ function chatWrapperFor(model: LlamaModel, runtime: Runtime) {
     return { chatWrapper: gemma3ToolCode(runtime) };
   if (architecture.startsWith('gemma4'))
     return { chatWrapper: new runtime.Gemma4ChatWrapper({ reasoning: false }) };
+  // Qwen 3.5 thinks first unless told not to, and can spend its whole
+  // answer on it; Qwen 3's Instruct models don't, and stay as they are.
+  const resolved = runtime.resolveChatWrapper(model);
+  if (resolved instanceof runtime.QwenChatWrapper)
+    return {
+      chatWrapper: new runtime.QwenChatWrapper({
+        variation: resolved.variation,
+        thoughts: 'discourage',
+      }),
+    };
   return {};
 }
 
@@ -135,14 +151,32 @@ export function createBuiltinModel(
       // binaries ship with the app (forge.config.mts).
       const llama = await getLlama({ build: 'never', progressLogs: false });
       const model = await llama.loadModel({ modelPath: options.file });
+      // On a GPU: flash attention, and the attention cache in 8 bits,
+      // which about halves its memory at a 16k context.
+      const onGpu =
+        llama.gpu !== false && (await llama.getGpuDeviceNames()).length > 0;
       const context = await model.createContext({
         contextSize: { max: options.contextSize },
+        // llama.cpp takes every math core by default, and its threads wait
+        // spinning: on a GPU, which does the work, 2 feed it; on the CPU,
+        // half the cores keep the computer usable while it answers.
+        threads: onGpu ? 2 : Math.max(2, Math.floor(llama.cpuMathCores / 2)),
+        ...(onGpu
+          ? {
+              flashAttention: true,
+              experimentalKvCacheKeyType: 'Q8_0',
+              experimentalKvCacheValueType: 'Q8_0',
+            }
+          : {}),
       });
       const chat = new LlamaChat({
         contextSequence: context.getSequence(),
         ...chatWrapperFor(model, runtime),
       });
-      options.onLoaded?.(Date.now() - started);
+      options.onLoaded?.({
+        ms: Date.now() - started,
+        gpu: onGpu ? gpuName(llama) : null,
+      });
       return { llama, model, context, chat };
     })());
 

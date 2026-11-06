@@ -8,6 +8,7 @@ import { runCommand } from '../hooks/useCommands';
 import { useEpicIssues } from '../hooks/useEpicIssues';
 import { useEpicSelection } from '../hooks/useEpicSelection';
 import { useEpicViewMode } from '../hooks/useEpicViewMode';
+import { useIssueCalendar } from '../hooks/useIssueCalendar';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
@@ -29,7 +30,7 @@ import { KeyHintsContainer } from './KeyHintsContainer';
 /**
  * An epic's own page, in its tab: the breadcrumb, title, summary, labels and
  * progress over its issues (all of them, from Jira) as a grouped list, a
- * board or a timeline (burn-up and Gantt), switched, ordered and displayed from the header as My work's are
+ * board, a timeline (burn-up and Gantt) or a calendar, switched, ordered and displayed from the header as My work's are
  * (display options of the view `epic`, shared by every epic). Its Releases,
  * Details, Development and Links are the right panel (`IssueRailContainer`).
  */
@@ -60,6 +61,16 @@ export function EpicPageContainer({
   const selection = useEpicSelection(issue, issueKey, issues.children);
   const { all, view, filters, people } = issues;
   const progress = epic.data?.progress;
+  // Its Calendar: the issues the filters let through, by due date.
+  const calendar = useIssueCalendar({
+    enabled: mode === 'calendar',
+    display: view.display,
+    setDisplay: view.setDisplay,
+    issues: issues.theirs,
+    groups: issues.groups,
+    listHints: selection.hints,
+    now,
+  });
 
   // Its issues never fetched: the issue page's loader carries on while they
   // come (one loader, `issue:KEY`); else why they aren't here, in its place.
@@ -138,6 +149,7 @@ export function EpicPageContainer({
           shown={issues.theirs.length}
           controls={{
             zoom: mode === 'timeline' ? zoom : undefined,
+            calendar: mode === 'calendar' ? calendar.controls : undefined,
             display: {
               open: view.menuOpen,
               buttonRef: view.menuButtonRef,
@@ -146,6 +158,7 @@ export function EpicPageContainer({
             layout: {
               mode,
               timeline: true,
+              calendar: true,
               onChange: (next) =>
                 void runCommand(VIEW_MODE_COMMANDS[next], undefined),
             },
@@ -157,6 +170,7 @@ export function EpicPageContainer({
           issues={issues}
           selection={selection}
           mode={mode}
+          calendar={calendar}
           details={details}
           progress={progress}
           error={epic.error}
@@ -164,8 +178,14 @@ export function EpicPageContainer({
           linkFor={linkFor}
         />
       }
-      keys={all.length > 0 && <KeyHintsContainer hints={selection.hints} />}
-      fit={mode === 'board' ? 'fill' : 'flow'}
+      keys={
+        all.length > 0 && (
+          <KeyHintsContainer
+            hints={calendar.grid ? calendar.hints : selection.hints}
+          />
+        )
+      }
+      fit={mode === 'board' || calendar.grid ? 'fill' : 'flow'}
       onBodyMouseDown={selection.onRegionMouseDown}
     />
   );

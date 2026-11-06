@@ -7,6 +7,8 @@ interface DayHeaderPresenterProps {
   today: boolean;
   /** A day off's name (its calendar event's title, else "Day off"). */
   off?: string | null;
+  /** What else falls on the day (an epic's target, on its calendar). */
+  note?: string;
   /** Opens this day on its own; absent when already showing one day. */
   onOpen?: () => void;
 }
@@ -17,6 +19,7 @@ export function DayHeaderPresenter({
   total,
   today,
   off,
+  note,
   onOpen,
 }: DayHeaderPresenterProps) {
   const content = (
@@ -30,6 +33,11 @@ export function DayHeaderPresenter({
       {off && (
         <Text testId="day-header-off" variant="detailFaint" truncate>
           {off}
+        </Text>
+      )}
+      {note && (
+        <Text testId="day-header-note" variant="detailFaint" truncate>
+          {note}
         </Text>
       )}
       <span className={styles.total}>

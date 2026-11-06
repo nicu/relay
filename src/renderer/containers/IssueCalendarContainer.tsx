@@ -51,6 +51,8 @@ interface IssueCalendarContainerProps {
   onKeyDown?: (event: KeyboardEvent, focused: string | undefined) => boolean;
   /** A day on its own, as a list (its header, its "+N"). */
   onOpenDay: (date: string) => void;
+  /** What else falls on a day, in its header, by day (an epic's target). */
+  dayNotes?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -75,6 +77,7 @@ export function IssueCalendarContainer({
   onIssueMenu,
   onKeyDown: onViewKeyDown,
   onOpenDay,
+  dayNotes,
 }: IssueCalendarContainerProps) {
   const chipPx = useTokenPx('--month-chip-h');
   const gapPx = useTokenPx('--month-chip-gap');
@@ -144,6 +147,7 @@ export function IssueCalendarContainer({
           total=""
           today={day === today}
           off={off}
+          note={dayNotes?.[day]}
           onOpen={() => onOpenDay(day)}
         />
       ),

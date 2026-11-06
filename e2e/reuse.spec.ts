@@ -368,9 +368,11 @@ test.describe('a menu', () => {
     };
 
     const seen = [];
-    for (const place of ['myWork', 'project'] as const) {
+    for (const place of ['myWork', 'project', 'epic'] as const) {
       if (place === 'myWork') await show(page, 'myWork');
-      else await page.getByTestId('sidebar-project').click();
+      else if (place === 'project')
+        await page.getByTestId('sidebar-project').click();
+      else await openEpic(page, 'NW-100');
       await page.getByTestId('view-mode-switch-calendar').click();
       const chip = page
         .getByTestId('issue-calendar')

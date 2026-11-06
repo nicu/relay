@@ -22,11 +22,8 @@ import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
 import { useTimelineZoomControls } from '../hooks/useTimelineViewport';
 import { useIssueCalendar } from '../hooks/useIssueCalendar';
-import { useListHints } from '../hooks/useListHints';
 import { IssueCalendarContainer } from './IssueCalendarContainer';
-import { isoDate, parseIsoDate } from '../../shared/calendar';
-import { issuesByDay } from '../../shared/issue-calendar';
-import { formatDay } from '../../shared/format';
+import { isoDate } from '../../shared/calendar';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
@@ -198,12 +195,6 @@ export function IssuesPageContainer({
   );
   // A Timeline kept from a page that had one, on one that hasn't.
   const shownMode = mode === 'timeline' && !timeline ? 'list' : mode;
-  // The Calendar's day in view, range and events (the view's options).
-  const calendar = useIssueCalendar({
-    enabled: shownMode === 'calendar',
-    display,
-    setDisplay: view.setDisplay,
-  });
 
   const { sort } = view;
   const draftIssues = useMemo(
@@ -291,46 +282,25 @@ export function IssuesPageContainer({
     shownMode,
   ]);
 
-  // Enter / double-click: each issue's page, in a tab.
-  const onActivate = (keys: string[]) => openIssues(keys);
-
   // The Calendar: drafts and what the filters let through, each drawn as
-  // its row; a day on its own (its "+N") as a list of those rows.
+  // its row; its day in view, range and events (the view's options).
   const calendarIssues = useMemo(
     () => [...draftIssues, ...rest],
     [draftIssues, rest],
   );
-  const calendarItems = useMemo(
-    () =>
-      new Map(
-        groups.flatMap((group) =>
-          group.issues.map((item) => [item.issueKey, item] as const),
-        ),
-      ),
-    [groups],
-  );
-  const dayGroups = useMemo<IssueViewGroup[]>(() => {
-    if (shownMode !== 'calendar' || calendar.range !== 'day') return [];
-    const due = issuesByDay(calendarIssues, [calendar.date]).get(calendar.date);
-    return [
-      {
-        id: `day:${calendar.date}`,
-        title: formatDay(parseIsoDate(calendar.date)),
-        marker: { kind: 'dot', tone: 'muted' },
-        issues: (due ?? []).map((issue) => toViewItem(issue, now)),
-      },
-    ];
-  }, [shownMode, calendar.range, calendar.date, calendarIssues, now]);
+  const calendar = useIssueCalendar({
+    enabled: shownMode === 'calendar',
+    display,
+    setDisplay: view.setDisplay,
+    issues: calendarIssues,
+    groups,
+    listHints: listKeys.hints,
+    now,
+  });
+  const isGrid = calendar.grid;
 
-  // The grid's keys: the list's, with the calendar's own.
-  const { hint } = useListHints();
-  const calendarHints = [
-    { keys: ['←', '→', '↑', '↓'], label: 'Day' },
-    ...listKeys.hints.filter((one) => one.label !== 'Move'),
-    ...hint('issue.dueDateEarlier', 'Due earlier'),
-    ...hint('issue.dueDateLater', 'Due later'),
-  ];
-  const isGrid = shownMode === 'calendar' && calendar.range !== 'day';
+  // Enter / double-click: each issue's page, in a tab.
+  const onActivate = (keys: string[]) => openIssues(keys);
 
   const phase = useLoaderVisible(list.status === 'loading');
   let body;
@@ -383,12 +353,12 @@ export function IssuesPageContainer({
         tone={list.error ? 'error' : 'quiet'}
       />
     );
-  } else if (shownMode === 'calendar' && calendar.range !== 'day') {
+  } else if (isGrid) {
     issuesView = (
       <IssueCalendarContainer
         issues={calendarIssues}
-        items={calendarItems}
-        range={calendar.range}
+        items={calendar.items}
+        range={calendar.range === 'week' ? 'week' : 'month'}
         date={calendar.date}
         onDateChange={calendar.setDate}
         events={calendar.events}
@@ -404,7 +374,7 @@ export function IssuesPageContainer({
     body = (
       <KeyedListLayout
         list={issuesView}
-        keys={<KeyHintsContainer hints={calendarHints} />}
+        keys={<KeyHintsContainer hints={calendar.hints} />}
         onListMouseDown={listKeys.onRegionMouseDown}
       />
     );
@@ -423,7 +393,7 @@ export function IssuesPageContainer({
       ) : (
         <IssueListContainer
           // A calendar's day on its own: its issues, as rows.
-          groups={shownMode === 'calendar' ? dayGroups : groups}
+          groups={shownMode === 'calendar' ? calendar.dayGroups : groups}
           selection={selection}
           onSelectionChange={onSelectionChange}
           collapsed={collapsed}
@@ -508,7 +478,7 @@ export function IssuesPageContainer({
         keys={
           issuesView && (
             <KeyHintsContainer
-              hints={isGrid ? calendarHints : listKeys.hints}
+              hints={isGrid ? calendar.hints : listKeys.hints}
             />
           )
         }

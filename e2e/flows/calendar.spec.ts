@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { issueRow, press, ready, show, undo } from '../helpers';
+import { issueRow, openEpic, press, ready, show, undo } from '../helpers';
 
 // My work and a project as a calendar (docs/plans/notion-obsidian.md § 7).
 // The seed makes NW-118 and NW-121 due today and NW-204 in three days, so
@@ -122,4 +122,31 @@ test('a day on its own lists its issues as rows', async ({ page }) => {
   await expect(issueRow(page, 'NW-204')).toHaveCount(0);
   await page.getByTestId('week-header-range-month').click();
   await expect(page.getByTestId('issue-calendar')).toBeVisible();
+});
+
+test('an epic’s page shows its issues and its target on the calendar', async ({
+  page,
+}) => {
+  await ready(page);
+  await openEpic(page, 'NW-100');
+  await showCalendar(page);
+  await expect(chipOn(page, today(), 'NW-118')).toBeVisible();
+  // NW-204 is the other epic's: not here.
+  await expect(
+    page
+      .getByTestId('issue-calendar')
+      .locator('[data-testid="worklog-block"][data-issue-key="NW-204"]'),
+  ).toHaveCount(0);
+
+  // The seed's target is 24 days on: a month or two ahead.
+  const target = dayFrom(24);
+  for (
+    let step = 0;
+    step < 2 && (await day(page, target).count()) === 0;
+    step++
+  )
+    await page.getByTestId('week-header-next').click();
+  await expect(day(page, target).getByTestId('day-header-note')).toHaveText(
+    'Epic target',
+  );
 });

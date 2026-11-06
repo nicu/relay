@@ -116,4 +116,14 @@ describe('an issue calendar', () => {
       within(day('2026-11-05')!).queryByTestId('day-header-off'),
     ).toBeNull();
   });
+
+  it('notes what else falls on a day in its header (an epic’s target)', () => {
+    calendar({ dayNotes: { '2026-11-06': 'Epic target' } });
+    expect(
+      within(day('2026-11-06')!).getByTestId('day-header-note'),
+    ).toHaveTextContent('Epic target');
+    expect(
+      within(day('2026-11-05')!).queryByTestId('day-header-note'),
+    ).toBeNull();
+  });
 });

@@ -45,7 +45,17 @@ const csp = (dev: boolean): Plugin => ({
   ],
 });
 
+/**
+ * Folders in the project that aren't the renderer's source: the dev server
+ * watches the whole root, and walking these (worktrees under .claude above
+ * all, tens of thousands of files) held `npm start`'s window up for a minute.
+ */
+const NOT_WATCHED = ['.claude', '.demo', 'website', 'reference', 'out'].map(
+  (folder) => `**/${folder}/**`,
+);
+
 // https://vitejs.dev/config
 export default defineConfig(({ command }) => ({
   plugins: [react(), csp(command === 'serve'), licenses()],
+  server: { watch: { ignored: NOT_WATCHED } },
 }));

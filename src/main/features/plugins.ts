@@ -9,11 +9,19 @@ import { app, BrowserWindow, dialog, utilityProcess } from 'electron';
 import {
   grantedAccess,
   parseManifest,
+  pluginCommandId,
   splitPluginCommandId,
   type PluginInfo,
   type PluginManifest,
 } from '../../shared/plugins/manifest';
-import type { PluginFile } from '../../shared/plugins/api';
+import type { PluginFile, PluginToast } from '../../shared/plugins/api';
+import { pluginAsksOf, type PluginAnswers } from '../../shared/plugins/forms';
+import {
+  pluginViewKeys,
+  pluginViewOf,
+  type PluginViewData,
+} from '../../shared/plugins/views';
+import type { Issue } from '../../shared/data/models';
 import {
   checkPluginSetting,
   pluginSettingValues,
@@ -38,6 +46,18 @@ const BUILT_IN: unknown[] = [worklogsCsv, issueTools];
 
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
+
+/** Answers from outside typed code: text or true/false, by key. */
+function answersOf(raw: unknown): PluginAnswers | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+    return undefined;
+  const answers: PluginAnswers = {};
+  for (const [key, value] of Object.entries(raw).slice(0, 50)) {
+    if (typeof value === 'boolean') answers[key] = value;
+    else if (typeof value === 'string') answers[key] = value.slice(0, 10_000);
+  }
+  return answers;
+}
 
 /** What a write a plugin asks to make says in Ask before writing's dialog. */
 function writeSummary(name: MutationName, params: unknown) {
@@ -175,6 +195,33 @@ export function registerPlugins(
     }
   };
 
+  /** A plugin's toast: an action runs one of its own commands. */
+  const showToast = (manifest: PluginManifest, toast: PluginToast) =>
+    commands.run('app.toast', {
+      message: toast.message,
+      ...(toast.action
+        ? {
+            action: {
+              label: toast.action.title,
+              command: 'plugins.run' as const,
+              params: {
+                command: pluginCommandId(manifest.id, toast.action.command),
+                ...(toast.action.params ? { params: toast.action.params } : {}),
+              },
+            },
+          }
+        : {}),
+    });
+  /** The progress toast each plugin shows, by its id, until its runs end. */
+  const progressShown = new Map<string, number>();
+  const endProgress = (plugin: string) => {
+    const id = progressShown.get(plugin);
+    progressShown.delete(plugin);
+    // Only its own: a toast shown since (the command's result) stays.
+    if (id !== undefined && stores.get('app.toast')?.id === id)
+      void commands.run('app.dismissToast', undefined);
+  };
+
   const hosts = new Map<string, PluginHost>();
   const hostOf = (manifest: PluginManifest) => {
     const known = hosts.get(manifest.id);
@@ -188,7 +235,17 @@ export function registerPlugins(
         (await runQuery(deps.queries, name, params)).data,
       // Never an undo step: the user didn't make it, as with MCP.
       mutate: (name, params) => deps.write(name, params, { record: false }),
-      toast: (message) => void commands.run('app.toast', { message }),
+      toast: (toast) => void showToast(manifest, toast),
+      progress: (progress) =>
+        void (async () => {
+          await commands.run('app.toast', {
+            message: progress.message,
+            sticky: true,
+            progress: { done: progress.done, total: progress.total },
+          });
+          const shown = stores.get('app.toast');
+          if (shown) progressShown.set(manifest.id, shown.id);
+        })(),
       openFile: async (file) => {
         const dir = exportsDir(manifest.id);
         mkdirSync(dir, { recursive: true });
@@ -241,25 +298,88 @@ export function registerPlugins(
     return field;
   };
 
-  commands.handle('plugins.run', async ({ command, params, context }, from) => {
+  /** A plugin's command, by its app-wide id; throws when there's none. */
+  const commandOf = (command: string) => {
     const named = splitPluginCommandId(command);
     const manifest = manifests.find((m) => m.id === named?.plugin);
     if (!named || !manifest?.commands.some((c) => c.name === named.name))
       throw new Error(`No plugin command ${command}.`);
+    return { manifest, name: named.name };
+  };
+
+  /** Runs it, counting the plugin's runs (Ask before writing's, progress's). */
+  const counted = async <T>(
+    manifest: PluginManifest,
+    run: () => Promise<T>,
+  ) => {
     running.set(manifest.id, (running.get(manifest.id) ?? 0) + 1);
     try {
-      return await runPlugin(manifest, named.name, { params, context }, from);
+      return await run();
     } finally {
       const left = (running.get(manifest.id) ?? 1) - 1;
       running.set(manifest.id, left);
-      if (left === 0) allowedRun.delete(manifest.id);
+      if (left === 0) {
+        allowedRun.delete(manifest.id);
+        endProgress(manifest.id);
+      }
     }
+  };
+
+  commands.handle(
+    'plugins.run',
+    async ({ command, params, context, answers }, from) => {
+      const { manifest, name } = commandOf(command);
+      const given = answersOf(answers);
+      const result = await counted(manifest, () =>
+        runPlugin(manifest, name, { params, context, answers: given }, from),
+      );
+      // A form (`{ asks }`): a window shows it, anyone else answers it.
+      const asks = pluginAsksOf(result);
+      if (!asks) return result;
+      if (from.window)
+        void commands.run('plugins.ask', {
+          command,
+          ...(params === undefined ? {} : { params }),
+          ...(context === undefined ? {} : { context }),
+          asks,
+          ...(given ? { answers: given } : {}),
+        });
+      return { asks };
+    },
+  );
+
+  commands.handle('plugins.view', async ({ view, filter }, from) => {
+    const named = splitPluginCommandId(view);
+    const manifest = manifests.find((m) => m.id === named?.plugin);
+    const spec = manifest?.views.find((v) => v.name === named?.name);
+    if (!manifest || !spec) throw new Error(`No plugin view ${view}.`);
+    const raw = await counted(manifest, () =>
+      runPlugin(
+        manifest,
+        spec.command,
+        { context: filter === undefined ? {} : { filter } },
+        from,
+      ),
+    );
+    const shaped = pluginViewOf(raw, filter);
+    // Its issues as the app holds them, so they draw as My work's rows.
+    const issues: Record<string, Issue> = {};
+    for (const key of pluginViewKeys(shaped)) {
+      const fields = (await runQuery(deps.queries, 'issueFields', { key }))
+        .data;
+      if (fields) issues[key] = fields.issue;
+    }
+    return { ...shaped, issues } satisfies PluginViewData;
   });
 
   const runPlugin = async (
     manifest: PluginManifest,
     name: string,
-    { params, context }: { params?: unknown; context?: unknown },
+    {
+      params,
+      context,
+      answers,
+    }: { params?: unknown; context?: unknown; answers?: PluginAnswers },
     from: { window: unknown },
   ) => {
     if (accessOf(manifest) === 'off')
@@ -274,6 +394,7 @@ export function registerPlugins(
       const result = await hostOf(manifest).run(name, {
         params: params ?? null,
         ...(context === undefined ? {} : { context: context as never }),
+        ...(answers ? { answers } : {}),
         origin: from.window ? 'window' : 'automation',
       });
       if (errors.delete(manifest.id)) publish();

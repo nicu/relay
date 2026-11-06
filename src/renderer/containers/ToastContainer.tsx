@@ -14,6 +14,7 @@ export function ToastContainer() {
       // A new toast replays its entrance even when the text repeats.
       key={toast.id}
       message={toast.message}
+      progress={toast.progress}
       actionLabel={action?.label}
       shortcut={
         action && !('params' in action)
@@ -29,6 +30,8 @@ export function ToastContainer() {
           if (action.command === 'issue.changeStatus')
             void runCommand(action.command, action.params);
           else if (action.command === 'issue.moveWithFields')
+            void runCommand(action.command, action.params);
+          else if (action.command === 'plugins.run')
             void runCommand(action.command, action.params);
           else if (action.command === 'updates.download')
             void runCommand(action.command, undefined);

@@ -1,0 +1,5 @@
+.search {
+  display: flex;
+  flex: 0 1 var(--popover-w);
+  min-width: 0;
+}

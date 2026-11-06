@@ -42,6 +42,8 @@ import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
 import type { PluginAccess } from './plugins/manifest';
+import type { PluginAnswers, PluginAsks } from './plugins/forms';
+import type { PluginViewData } from './plugins/views';
 import type {
   RuleCheck,
   RuleDraftResult,
@@ -127,6 +129,7 @@ export interface CommandMap {
     message: string;
     action?: Toast['action'];
     sticky?: boolean;
+    progress?: Toast['progress'];
   }>;
   /** Closes the toast shown (a sticky one's ×). */
   'app.dismissToast': Spec<undefined>;
@@ -1312,9 +1315,34 @@ export interface CommandMap {
    * result. Refused while the plugin is off.
    */
   'plugins.run': Spec<
-    { command: string; params?: unknown; context?: unknown },
+    {
+      command: string;
+      params?: unknown;
+      context?: unknown;
+      /** The answers to the form it asked for (`{ asks }`), by field key. */
+      answers?: PluginAnswers;
+    },
     unknown
   >;
+  /**
+   * A plugin command's form (docs/plugins.md › Forms): what it asked for,
+   * in Relay's dialog; submitting runs it again with the answers. Main runs
+   * it when a command run from a window returns `{ asks }`.
+   */
+  'plugins.ask': Spec<{
+    command: string;
+    params?: unknown;
+    context?: unknown;
+    asks: PluginAsks;
+    /** What was typed before, kept when the plugin refused it. */
+    answers?: PluginAnswers;
+  }>;
+  /**
+   * A plugin's view (`<plugin>.<name>`, docs/plugins.md › Views): its rows,
+   * kept to their shape, with the stored issues they name. `filter`: the
+   * view's filter's choice.
+   */
+  'plugins.view': Spec<{ view: string; filter?: string }, PluginViewData>;
   /** What a plugin may do (Settings › Plugins): never more than it asks for. */
   'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
   /** Lets a plugin whose process crashed or hung run again. */
@@ -2930,6 +2958,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP Token' },
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
   'plugins.run': { host: 'main', title: 'Run Plugin Command' },
+  'plugins.ask': { host: 'window', title: 'Plugin Form' },
+  'plugins.view': { host: 'main', title: 'Read Plugin View' },
   'plugins.setAccess': { host: 'main', title: 'Set Plugin Access' },
   'plugins.restart': { host: 'main', title: 'Restart Plugin' },
   'plugins.setSetting': { host: 'main', title: 'Set Plugin Setting' },

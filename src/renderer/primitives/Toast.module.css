@@ -15,6 +15,11 @@
   animation: enter var(--toast-in) ease-out;
 }
 
+.progress {
+  flex: none;
+  width: var(--toast-progress-w);
+}
+
 .message {
   min-width: 0;
   overflow: hidden;

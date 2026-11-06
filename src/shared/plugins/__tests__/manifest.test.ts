@@ -123,6 +123,7 @@ describe('a manifest’s settings', () => {
     expect(manifest.contributions.map((c) => c.slot).sort()).toEqual([
       'copy.transform',
       'issue.menu',
+      'issue.menu',
       'issue.rail',
       'list.rowBadge',
       'selection.menu',
@@ -170,5 +171,35 @@ describe('a manifest’s settings', () => {
         { key: 'x', label: 'Y', type: 'text' },
       ]),
     ).toThrow(/Two settings are named x/);
+  });
+});
+
+describe('views', () => {
+  it('reads Issue Tools’ view', () => {
+    expect(parseManifest(issueTools).views).toEqual([
+      {
+        name: 'followUps',
+        title: 'Follow-ups',
+        icon: 'list-todo',
+        command: 'board',
+      },
+    ]);
+  });
+
+  it('defaults to none', () => {
+    expect(parseManifest(base).views).toEqual([]);
+  });
+
+  it('says what’s wrong with one', () => {
+    const view = { name: 'list', title: 'List', icon: 'list', command: 'go' };
+    expect(() =>
+      parseManifest({ ...base, views: [{ ...view, command: 'nope' }] }),
+    ).toThrow(/views\[0\].command names no command/);
+    expect(() =>
+      parseManifest({ ...base, views: [{ ...view, name: 'Bad Name' }] }),
+    ).toThrow(/views\[0\].name must be a camelCase word/);
+    expect(() => parseManifest({ ...base, views: [view, view] })).toThrow(
+      /Two views are named list/,
+    );
   });
 });

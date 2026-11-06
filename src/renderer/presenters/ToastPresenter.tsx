@@ -7,8 +7,11 @@ export function ToastPresenter({
   shortcut,
   onAction,
   onDismiss,
+  progress,
 }: {
   message: string;
+  /** A plugin's long command: how far it's got. */
+  progress?: { done?: number; total?: number };
   actionLabel?: string;
   shortcut?: string;
   onAction?: () => void;
@@ -22,6 +25,7 @@ export function ToastPresenter({
       shortcut={shortcut}
       onAction={onAction}
       onDismiss={onDismiss}
+      progress={progress}
     />
   );
 }

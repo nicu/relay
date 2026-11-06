@@ -2,19 +2,49 @@
   "id": "issue-tools",
   "name": "Issue Tools",
   "version": "1.0.0",
-  "description": "Marks stale issues, labels issues to follow up, says how old an issue is, copies issues as a Markdown list, and counts what’s assigned to you.",
+  "description": "Marks stale issues, labels issues to follow up (or asks what's needed first), lists your follow-ups, says how old an issue is, copies issues as a Markdown list, and counts what’s assigned to you.",
   "access": "read-write",
   "files": [],
   "commands": [
-    { "name": "followUp", "title": "Add Follow-up Label", "palette": "app" },
-    { "name": "age", "title": "Issue Age" },
-    { "name": "badges", "title": "Badge Follow-ups and Stale Issues" },
-    { "name": "openCount", "title": "Count My Open Issues", "palette": "app" },
-    { "name": "today", "title": "Stale Issues for Today" },
+    {
+      "name": "followUp",
+      "title": "Add Follow-up Label",
+      "palette": "app"
+    },
+    {
+      "name": "followUpWith",
+      "title": "Follow Up…",
+      "palette": "app"
+    },
+    {
+      "name": "unfollow",
+      "title": "Remove Follow-up Label"
+    },
+    {
+      "name": "age",
+      "title": "Issue Age"
+    },
+    {
+      "name": "badges",
+      "title": "Badge Follow-ups and Stale Issues"
+    },
+    {
+      "name": "openCount",
+      "title": "Count My Open Issues",
+      "palette": "app"
+    },
+    {
+      "name": "today",
+      "title": "Stale Issues for Today"
+    },
     {
       "name": "copyMarkdown",
       "title": "Copy as Markdown List",
       "palette": "app"
+    },
+    {
+      "name": "board",
+      "title": "Follow-ups"
     }
   ],
   "contributions": [
@@ -23,6 +53,12 @@
       "command": "followUp",
       "title": "Add follow-up label",
       "icon": "flag"
+    },
+    {
+      "slot": "issue.menu",
+      "command": "followUpWith",
+      "title": "Follow up…",
+      "icon": "message-circle-question-mark"
     },
     {
       "slot": "selection.menu",
@@ -74,9 +110,18 @@
       "label": "Stale after",
       "type": "choice",
       "options": [
-        { "value": "7", "label": "A week" },
-        { "value": "14", "label": "Two weeks" },
-        { "value": "30", "label": "A month" }
+        {
+          "value": "7",
+          "label": "A week"
+        },
+        {
+          "value": "14",
+          "label": "Two weeks"
+        },
+        {
+          "value": "30",
+          "label": "A month"
+        }
       ],
       "default": "14"
     },
@@ -86,6 +131,18 @@
       "type": "toggle",
       "default": true
     },
-    { "key": "token", "label": "Example secret", "type": "secret" }
+    {
+      "key": "token",
+      "label": "Example secret",
+      "type": "secret"
+    }
+  ],
+  "views": [
+    {
+      "name": "followUps",
+      "title": "Follow-ups",
+      "icon": "list-todo",
+      "command": "board"
+    }
   ]
 }

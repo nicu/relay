@@ -29,7 +29,18 @@ export interface Toast {
         params: { key: string; statusId: string; logWork: true };
       }
     /** An update was found (features/updates.ts): Download. */
-    | { label: string; command: 'updates.download'; params: undefined };
+    | { label: string; command: 'updates.download'; params: undefined }
+    /** A plugin's toast (docs/plugins.md › Toasts): one of its own commands. */
+    | {
+        label: string;
+        command: 'plugins.run';
+        params: { command: string; params?: Record<string, unknown> };
+      };
+  /**
+   * How far a plugin's long command has got (`relay.progress`): `done` of
+   * `total` draws a bar, neither a spinner. Sticky while it runs.
+   */
+  progress?: { done?: number; total?: number };
 }
 
 /** How long a toast stays up. */

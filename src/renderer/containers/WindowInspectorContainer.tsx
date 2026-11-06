@@ -1,4 +1,5 @@
 import type { PageView } from '../../shared/pages';
+import { viewOfPage } from '../../shared/plugins/views';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
@@ -6,6 +7,7 @@ import { EpicPanelContainer } from './EpicPanelContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
+import { PluginViewPanelContainer } from './PluginViewPanelContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
 import { RecipeEditorContainer } from './RecipeEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
@@ -69,6 +71,9 @@ export function WindowInspectorContainer({
       />
     );
   }
+  const pluginView = viewOfPage(id);
+  if (pluginView)
+    return <PluginViewPanelContainer key={pluginView} view={pluginView} />;
   if (id === 'week') return <WeekPanelContainer />;
   if (id === 'activity') return <ActivityPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;

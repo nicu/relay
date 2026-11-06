@@ -4,6 +4,7 @@
 
 import type { MutationName, MutationParams } from '../data/mutations';
 import type { QueryName, QueryParams, QueryResult } from '../data/queries';
+import type { PluginAnswers } from './forms';
 import type {
   PluginSettingValue,
   PluginSlotContexts,
@@ -23,6 +24,27 @@ export type PluginFileOutcome =
   | { saved: string }
   | { cancelled: true };
 
+/**
+ * A toast with something to do about it: the action runs one of the
+ * plugin's own commands, with these params, when clicked.
+ */
+export interface PluginToast {
+  message: string;
+  action?: {
+    title: string;
+    /** A command of the same plugin, by `name`. */
+    command: string;
+    params?: Record<string, unknown>;
+  };
+}
+
+/** How far a long command has got: `done` of `total`, or just that it's going. */
+export interface PluginProgress {
+  message: string;
+  done?: number;
+  total?: number;
+}
+
 export interface RelayApi {
   /** A named read of local data, as the app's own views read it. Needs `read`. */
   query<Q extends QueryName>(
@@ -38,8 +60,13 @@ export interface RelayApi {
     name: M,
     params: MutationParams<M>,
   ): Promise<void>;
-  /** The app's toast, at the foot of the window. */
-  toast(message: string): Promise<void>;
+  /** The app's toast, at the foot of the window; with an action, a button on it. */
+  toast(message: string | PluginToast): Promise<void>;
+  /**
+   * A toast that stays while the command runs, saying how far it's got
+   * (a bar when `total` is known); it goes when the command ends.
+   */
+  progress(progress: PluginProgress): Promise<void>;
   files: {
     /**
      * Writes it to the app's exports folder and opens it in the system's
@@ -69,6 +96,11 @@ export interface PluginCommandInput<S extends PluginSlotId = PluginSlotId> {
   /** The slot's context, when a contribution in one ran it. */
   context?: PluginSlotContexts[S];
   origin: PluginOrigin;
+  /**
+   * The answers to the form it asked for (`{ asks }`), by field key: it ran
+   * again from Relay's dialog, or a caller answered it.
+   */
+  answers?: PluginAnswers;
 }
 
 export type PluginCommandHandler = (

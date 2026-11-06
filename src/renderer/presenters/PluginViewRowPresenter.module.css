@@ -1,0 +1,12 @@
+.title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.pill {
+  display: inline-flex;
+  flex: none;
+}

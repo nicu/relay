@@ -21,7 +21,7 @@ import type { PluginActionView } from '../view-models/plugins';
 import { queryClient } from './client';
 
 /** What a plugin's results depend on besides the issue: its grant and settings. */
-function stampOf(plugins: readonly PluginInfo[], command: string) {
+export function stampOf(plugins: readonly PluginInfo[], command: string) {
   const plugin = plugins.find(
     (info) => info.manifest.id === splitPluginCommandId(command)?.plugin,
   );

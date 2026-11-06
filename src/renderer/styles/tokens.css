@@ -311,6 +311,8 @@
   --toast-bottom: calc(var(--keys-h) + var(--sp-12));
   --toast-raise: calc(var(--control-h) + 2 * var(--sp-4) + var(--sp-8));
   --toast-max-w: 480px;
+  /* A plugin's progress bar in its toast. */
+  --toast-progress-w: 64px;
   --toast-in: 140ms;
   --menu-w: 264px;
   --empty-log-w: 400px;

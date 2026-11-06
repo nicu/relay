@@ -3,6 +3,7 @@ import { GroupEditorContainer } from './GroupEditorContainer';
 import { LogTimeContainer } from './LogTimeContainer';
 import { MoveIssueContainer } from './MoveIssueContainer';
 import { NewIssueContainer } from './NewIssueContainer';
+import { PluginFormContainer } from './PluginFormContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
 import { RecheckInboxContainer } from './RecheckInboxContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
@@ -15,7 +16,7 @@ export function WindowDialogsContainer({
   dialogs: WindowDialogs;
 }) {
   const { newIssue, logTime, move, recheck, ruleDraft } = dialogs;
-  const { editingGroup, settings } = dialogs;
+  const { editingGroup, settings, pluginForm } = dialogs;
   return (
     <>
       {newIssue && (
@@ -35,6 +36,13 @@ export function WindowDialogsContainer({
           key={`${move.key}:${move.statusId}`}
           request={move}
           onClose={() => dialogs.setMove(null)}
+        />
+      )}
+      {pluginForm && (
+        <PluginFormContainer
+          key={pluginForm.id}
+          request={pluginForm}
+          onClose={() => dialogs.setPluginForm(null)}
         />
       )}
       {recheck && (

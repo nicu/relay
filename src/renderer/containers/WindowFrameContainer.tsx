@@ -15,6 +15,7 @@ import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
 import { ResizeHandle } from '../primitives';
 import { sidebarPages } from '../view-models/windowPage';
 import { projectNavItems } from '../view-models/sidebar';
+import { pluginViewItems } from '../view-models/plugins';
 import { SidebarContainer } from './SidebarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { AssistantDockContainer } from './AssistantDockContainer';
@@ -67,11 +68,20 @@ export function WindowFrameContainer() {
     () => (assigned.data ?? []).filter((i) => i.status.category !== 'done'),
     [assigned.data],
   );
-  const navItems = sidebarPages(navigation.items, {
-    assistantOn,
-    unread: inboxUnread,
-    open,
-  });
+  // The app's pages, then each plugin's views (docs/plugins.md › Views).
+  const plugins = useStore('plugins.list');
+  const navItems = [
+    ...sidebarPages(navigation.items, {
+      assistantOn,
+      unread: inboxUnread,
+      open,
+    }),
+    ...pluginViewItems(plugins).map(({ id, label, icon }) => ({
+      id,
+      label,
+      icon,
+    })),
+  ];
   const projectEpics = useIssueList('epics');
   const projectList = useStore('jira.projectList');
   const followed = useStore('projects.followed');
@@ -115,7 +125,10 @@ export function WindowFrameContainer() {
         main={
           <WindowMainContainer
             page={page}
-            label={navigation.active?.label ?? ''}
+            label={
+              navItems.find((item) => item.id === navigation.activeId)?.label ??
+              ''
+            }
           />
         }
         sidebarWidth={sidebarMode === 'full' ? sidebarWidth.size : undefined}

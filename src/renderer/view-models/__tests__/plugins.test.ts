@@ -12,6 +12,7 @@ import {
   pluginRowView,
   pluginSectionView,
   pluginSettingViews,
+  pluginViewItems,
   selectionSlots,
 } from '../plugins';
 
@@ -128,7 +129,10 @@ describe('plugin slots', () => {
       'copy.transform',
     ] as const;
     for (const slot of slots) {
-      expect(pluginActions(on, slot)).toHaveLength(1);
+      // The issue's menu has Follow up… too.
+      expect(pluginActions(on, slot)).toHaveLength(
+        slot === 'issue.menu' ? 2 : 1,
+      );
       expect(pluginActions([issueTools('off')], slot)).toEqual([]);
     }
     expect(pluginSettingViews(issueTools('off'))).toEqual([]);
@@ -142,10 +146,13 @@ describe('plugin slots', () => {
     );
     expect(one.map((entry) => [entry.title, entry.call.id])).toEqual([
       ['Add Follow-up Label', 'plugins.run'],
+      ['Follow Up…', 'plugins.run'],
       ['Copy as Markdown List', 'plugins.copyAs'],
+      // Its view, wherever ⌘K opens.
+      ['Follow-ups', 'nav.open'],
     ]);
     expect(one[0]?.plugin).toEqual({ id: 'issue-tools', name: 'Issue Tools' });
-    expect(one[1]?.call.params).toEqual({
+    expect(one[2]?.call.params).toEqual({
       command: 'issue-tools.copyMarkdown',
       keys: ['ONE-1'],
     });
@@ -215,5 +222,28 @@ describe('plugin slots', () => {
     expect(pluginSectionView(undefined, 'error', 'It threw').hint).toBe(
       'Couldn’t read it: It threw',
     );
+  });
+});
+
+describe('plugin views', () => {
+  it('lists each view of a plugin that’s on, for the sidebar and ⌘K', () => {
+    expect(pluginViewItems([issueTools('read')])).toEqual([
+      {
+        id: 'plugin:issue-tools.followUps',
+        view: 'issue-tools.followUps',
+        label: 'Follow-ups',
+        icon: 'lucide:list-todo',
+        plugin: { id: 'issue-tools', name: 'Issue Tools' },
+      },
+    ]);
+    expect(pluginViewItems([issueTools('off')])).toEqual([]);
+    const [go] = pluginPaletteEntries([issueTools('read')], {}).filter(
+      (entry) => entry.call.id === 'nav.open',
+    );
+    expect(go).toMatchObject({
+      title: 'Follow-ups',
+      section: 'go',
+      call: { params: { page: 'plugin:issue-tools.followUps' } },
+    });
   });
 });

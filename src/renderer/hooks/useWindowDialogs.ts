@@ -7,6 +7,7 @@ import type { NewIssueRequest } from '../containers/NewIssueContainer';
 import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
 import type { SettingsRequest } from '../containers/SettingsContainer';
 import { pickFiles } from './pickFiles';
+import type { PluginFormRequest } from './usePluginForm';
 import { useCommandHandler } from './useCommands';
 
 /**
@@ -29,6 +30,15 @@ export function useWindowDialogs({
   const [move, setMove] = useState<MoveRequest | null>(null);
   const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
+  // A plugin's form; `id` changes with each ask, so asking again (the
+  // plugin refused an answer) opens it anew with its errors.
+  const [pluginForm, setPluginForm] = useState<
+    (PluginFormRequest & { id: number }) | null
+  >(null);
+
+  useCommandHandler('plugins.ask', (params) =>
+    setPluginForm((was) => ({ ...params, id: (was?.id ?? 0) + 1 })),
+  );
 
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('timesheet.editDraft', ({ draft }) =>
@@ -78,6 +88,7 @@ export function useWindowDialogs({
     move,
     newIssue,
     editingGroup,
+    pluginForm,
     setSettings,
     setRuleDraft,
     setRecheck,
@@ -85,6 +96,7 @@ export function useWindowDialogs({
     setMove,
     setNewIssue,
     setEditingGroup,
+    setPluginForm,
   };
 }
 

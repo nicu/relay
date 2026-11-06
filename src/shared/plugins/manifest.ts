@@ -9,6 +9,7 @@ import {
   type PluginSettingValue,
   type PluginSlotId,
 } from './slots';
+import type { PluginViewSpec } from './views';
 
 /**
  * What a plugin may change, as MCP's modes: `read` reads local data, `read-write`
@@ -53,6 +54,8 @@ export interface PluginManifest {
   contributions: PluginContribution[];
   /** Its settings (`settings.page`): fields Settings › Plugins draws under it. */
   settings: PluginSettingField[];
+  /** Pages it fills (`plugin:<id>.<name>`): the sidebar, ⌘K and `nav.open` show them. */
+  views: PluginViewSpec[];
 }
 
 const ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -123,6 +126,27 @@ function contributionOf(
     icon,
     priority: priority as PluginPriority,
   };
+}
+
+function viewOf(
+  raw: unknown,
+  index: number,
+  commands: PluginCommandSpec[],
+): PluginViewSpec {
+  const where = `views[${index}]`;
+  if (!isRecord(raw)) throw new Error(`${where} must be an object.`);
+  const name = text(raw.name, `${where}.name`);
+  if (!NAME.test(name))
+    throw new Error(`${where}.name must be a camelCase word: ${name}`);
+  const command = text(raw.command, `${where}.command`);
+  if (!commands.some((spec) => spec.name === command))
+    throw new Error(
+      `${where}.command names no command of this plugin: ${command}`,
+    );
+  const icon = text(raw.icon, `${where}.icon`);
+  if (!ICON.test(icon))
+    throw new Error(`${where}.icon is no icon name: ${icon}`);
+  return { name, title: text(raw.title, `${where}.title`), icon, command };
 }
 
 const SETTING_TYPES = ['text', 'toggle', 'choice', 'secret'] as const;
@@ -230,7 +254,20 @@ export function parseManifest(raw: unknown): PluginManifest {
       (contribution, index) => contributionOf(contribution, index, commands),
     ),
     settings: settingsOf(raw.settings),
+    views: viewsOf(raw.views, commands),
   };
+}
+
+function viewsOf(raw: unknown, commands: PluginCommandSpec[]) {
+  const views = listOf(raw, 'views').map((view, index) =>
+    viewOf(view, index, commands),
+  );
+  const names = new Set<string>();
+  for (const { name } of views) {
+    if (names.has(name)) throw new Error(`Two views are named ${name}.`);
+    names.add(name);
+  }
+  return views;
 }
 
 function settingsOf(raw: unknown): PluginSettingField[] {

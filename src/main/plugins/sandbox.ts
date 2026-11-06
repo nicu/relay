@@ -64,6 +64,7 @@ const BOOTSTRAP = `(function (host) {
     query: (name, params) => call('query', [name, params]),
     mutate: (name, params) => call('mutate', [name, params]),
     toast: (message) => call('toast', [message]),
+    progress: (progress) => call('progress', [progress]),
     files: freeze({
       open: (file) => call('files.open', [file]),
       save: (file) => call('files.save', [file]),

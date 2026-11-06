@@ -6,6 +6,7 @@ import type { InboxItem } from './data/inbox';
 import type { Issue } from './data/models';
 import { issueKeyProject } from './issue-key';
 import { isNewIssueKey } from './new-issue';
+import { viewOfPage } from './plugins/views';
 import { issueOfPage } from './tabs';
 import { issueTypeKind } from './workflow';
 
@@ -72,7 +73,10 @@ const DETAIL_PAGES = new Set([
  * Timesheet's issue, the Rules page's rule editor) shows it as My work's.
  */
 export function panelVariant(page: PageView): 'detail' | 'panel' {
-  return DETAIL_PAGES.has(page.id) || page.issuesPage || page.pageIssue
+  return DETAIL_PAGES.has(page.id) ||
+    page.issuesPage ||
+    page.pageIssue ||
+    viewOfPage(page.id) !== null
     ? 'detail'
     : 'panel';
 }
@@ -112,7 +116,8 @@ const FIXED_PAGES = new Set([
 
 // The Notifications page is gone: a window left there opens Inbox. Flow is
 // now Rules. Any other page no window draws (the Product page's
-// `product:…`) opens Inbox too.
+// `product:…`) opens Inbox too. A plugin's view (`plugin:…`) is drawn,
+// saying so when its plugin is off or gone.
 export function currentPage(page: string): string {
   const moved = page
     .replace(/^notifications$/, 'needs-me')
@@ -121,7 +126,8 @@ export function currentPage(page: string): string {
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||
     keyAfter(EPIC_PAGE, moved) !== null ||
-    keyAfter(PROJECT_PAGE, moved) !== null;
+    keyAfter(PROJECT_PAGE, moved) !== null ||
+    viewOfPage(moved) !== null;
   return drawn ? moved : 'needs-me';
 }
 

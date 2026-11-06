@@ -7,11 +7,17 @@
 import { definePlugin, type RelayApi } from '../../shared/plugins/api';
 import {
   ageFields,
+  boardView,
+  dayOf,
   daysText,
+  followUpAsks,
+  followUpComment,
+  followUpErrors,
   isStale,
   markdownList,
   rowBadges,
   withLabel,
+  withoutLabel,
   type IssueLike,
 } from './tools';
 
@@ -20,6 +26,12 @@ const keysOf = (context: unknown): string[] => {
   return Array.isArray(keys)
     ? keys.filter((key): key is string => typeof key === 'string')
     : [];
+};
+
+/** The keys a command was given: its params' (an action's), else its context's. */
+const targetsOf = (context: unknown, params: unknown) => {
+  const given = keysOf(params);
+  return given.length ? given : keysOf(context);
 };
 
 const plural = (count: number, word: string) =>
@@ -51,12 +63,21 @@ const like = (issue: IssueLike): IssueLike => ({
 export default definePlugin({
   commands: {
     // issue.menu, selection.menu: { keys }; from ⌘K, the selection's.
+    // A view's row action: { view, row, keys }, or a project's { keys }.
     async followUp({ context, params }, relay) {
-      const keys = keysOf(context ?? params);
+      const keys = targetsOf(context, params);
       if (keys.length === 0) throw new Error('Pick an issue to follow up.');
       const label = await followUpLabel(relay);
-      let added = 0;
-      for (const fields of await issuesOf(relay, keys)) {
+      const issues = await issuesOf(relay, keys);
+      const added: string[] = [];
+      for (const [index, fields] of issues.entries()) {
+        // Several: how far it's got, in a toast that stays while it runs.
+        if (issues.length > 1)
+          await relay.progress({
+            message: `Adding ${label}…`,
+            done: index,
+            total: issues.length,
+          });
         const labels = withLabel(fields.labels, label);
         if (!labels) continue;
         await relay.mutate('issueSetField', {
@@ -64,14 +85,107 @@ export default definePlugin({
           field: 'labels',
           value: labels,
         });
-        added += 1;
+        added.push(fields.issue.key);
       }
       await relay.toast(
-        added === 0
+        added.length === 0
           ? `Every one already has ${label}`
-          : `Added ${label} to ${plural(added, 'issue')}`,
+          : {
+              message: `Added ${label} to ${plural(added.length, 'issue')}`,
+              action: {
+                title: 'Remove',
+                command: 'unfollow',
+                params: { keys: added },
+              },
+            },
       );
-      return { added };
+      return { added: added.length };
+    },
+
+    // The toast's Remove: { keys } in params.
+    async unfollow({ context, params }, relay) {
+      const label = await followUpLabel(relay);
+      let removed = 0;
+      for (const fields of await issuesOf(relay, targetsOf(context, params))) {
+        const labels = withoutLabel(fields.labels, label);
+        if (!labels) continue;
+        await relay.mutate('issueSetField', {
+          key: fields.issue.key,
+          field: 'labels',
+          value: labels,
+        });
+        removed += 1;
+      }
+      await relay.toast(`Removed ${label} from ${plural(removed, 'issue')}`);
+      return { removed };
+    },
+
+    // A form: asks what's needed, then comments, sets the due date, hands
+    // it over and labels it, as answered.
+    async followUpWith({ context, params, answers }, relay) {
+      const [key] = targetsOf(context, params);
+      if (!key) throw new Error('Pick an issue to follow up.');
+      const label = await followUpLabel(relay);
+      if (!answers) return followUpAsks(key, label);
+      const errors = followUpErrors(answers, dayOf(Date.now()));
+      if (Object.keys(errors).length) return followUpAsks(key, label, errors);
+      await relay.mutate('issueCommentAdd', {
+        key,
+        body: followUpComment(answers),
+      });
+      if (typeof answers.due === 'string' && answers.due)
+        await relay.mutate('issueSetField', {
+          key,
+          field: 'duedate',
+          value: answers.due,
+        });
+      if (typeof answers.handTo === 'string' && answers.handTo)
+        await relay.mutate('issueAssign', {
+          key,
+          accountId: answers.handTo,
+        });
+      if (answers.label === true) {
+        const [fields] = await issuesOf(relay, [key]);
+        const labels = fields && withLabel(fields.labels, label);
+        if (labels)
+          await relay.mutate('issueSetField', {
+            key,
+            field: 'labels',
+            value: labels,
+          });
+      }
+      await relay.toast(`Following up on ${key}`);
+      return { key };
+    },
+
+    // The Follow-ups view: { filter } → sections of rows.
+    async board({ context }, relay) {
+      const filter =
+        (context as { filter?: unknown } | undefined)?.filter === 'involved'
+          ? 'involved'
+          : 'assigned';
+      const listed = await relay.query('issueList', { view: filter });
+      const open = listed
+        .filter((issue) => issue.status.category !== 'done')
+        .slice(0, 100);
+      const details = await issuesOf(
+        relay,
+        open.map((issue) => issue.key),
+      );
+      return boardView(
+        details.map((fields) => ({
+          ...like(fields.issue),
+          projectKey: fields.issue.projectKey,
+          status: fields.issue.status.name,
+          labels: fields.labels,
+        })),
+        {
+          label: await followUpLabel(relay),
+          now: Date.now(),
+          staleDays: await staleDays(relay),
+          filter,
+        },
+      );
     },
 
     // issue.rail: { key } → fields.

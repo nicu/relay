@@ -1,26 +1,15 @@
-import type { KeyboardEvent, ReactNode } from 'react';
 import type { WorklogFormValues } from '../../shared/worklog-form';
+import { Button, Dialog, Notice, Text } from '../primitives';
 import {
-  Button,
-  Dialog,
-  FormField,
-  Notice,
-  Text,
-  TextField,
-} from '../primitives';
+  FormFieldsPresenter,
+  submitOnEnter,
+  type FormFieldView,
+} from './FormFieldsPresenter';
 import styles from './MoveIssuePresenter.module.css';
 import { WorklogFieldsPresenter } from './WorklogFieldsPresenter';
 
 /** One field the move asks for, as the dialog shows it. */
-export interface MoveFieldView {
-  id: string;
-  name: string;
-  /** A typed field: how; a picked one gives `pick`. */
-  input?: 'text' | 'paragraph' | 'number' | 'date';
-  value?: string;
-  /** An option field's picker (a button dropping its options). */
-  pick?: ReactNode;
-}
+export type MoveFieldView = FormFieldView;
 
 /**
  * Moving an issue to a status whose screen wants something: the fields Jira
@@ -56,16 +45,7 @@ export function MoveIssuePresenter({
   onOpenInJira: () => void;
 }) {
   // Enter in a line saves, as the primary button would; a paragraph keeps it.
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-    if (
-      event.target instanceof HTMLTextAreaElement &&
-      !(event.metaKey || event.ctrlKey)
-    )
-      return;
-    event.preventDefault();
-    onSubmit();
-  };
+  const onKeyDown = submitOnEnter(onSubmit);
   const blocked = unfillable.length > 0;
   return (
     <Dialog
@@ -107,29 +87,11 @@ export function MoveIssuePresenter({
             {`Jira also wants ${unfillable.join(', ')}, which Relay can’t fill: move it in Jira.`}
           </Notice>
         )}
-        {fields.map((field, index) =>
-          field.pick ? (
-            <FormField
-              testId={{ id: 'move-issue-field', 'data-field-id': field.id }}
-              key={field.id}
-              label={field.name}
-            >
-              {field.pick}
-            </FormField>
-          ) : (
-            <TextField
-              testId={{ id: 'move-issue-field', 'data-field-id': field.id }}
-              key={field.id}
-              label={field.name}
-              type={field.input === 'date' ? 'date' : 'text'}
-              multiline={field.input === 'paragraph'}
-              rows={3}
-              value={field.value ?? ''}
-              autoFocus={index === 0}
-              onChange={(value) => onField(field.id, value)}
-            />
-          ),
-        )}
+        <FormFieldsPresenter
+          testId="move-issue-field"
+          fields={fields}
+          onField={onField}
+        />
         {worklog && (
           <section className={styles.worklog}>
             <Text testId="move-issue-worklog-heading" variant="heading">

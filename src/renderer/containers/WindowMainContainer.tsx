@@ -1,4 +1,5 @@
 import { triageEmpty, untaken, type PageView } from '../../shared/pages';
+import { viewOfPage } from '../../shared/plugins/views';
 import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
@@ -8,6 +9,7 @@ import { AssistantPageContainer } from './AssistantPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import { PluginViewPageContainer } from './PluginViewPageContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
 import { RecipesPageContainer } from './RecipesPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
@@ -68,6 +70,9 @@ export function WindowMainContainer({
       <ProjectPageContainer key={id} pageId={id} projectKey={projectKey} />
     );
   }
+  const pluginView = viewOfPage(id);
+  if (pluginView)
+    return <PluginViewPageContainer key={pluginView} view={pluginView} />;
   if (id === 'week') return <WeekPageContainer />;
   if (id === 'activity') return <ActivityPageContainer />;
   if (id === 'rules') return <RulesPageContainer />;

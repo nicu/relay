@@ -18,6 +18,7 @@ import {
   type PluginTone,
 } from '../../shared/plugins/slots';
 import type { IconName } from '../primitives';
+import { pluginViewPage } from '../../shared/plugins/views';
 
 /** A contribution as a slot draws it. */
 export interface PluginActionView {
@@ -68,7 +69,9 @@ export interface PluginPaletteEntry {
   /** What picking it runs: the command with the slot's context, or Copy as. */
   call:
     | { id: 'plugins.run'; params: { command: string; context: unknown } }
-    | { id: 'plugins.copyAs'; params: { command: string; keys: string[] } };
+    | { id: 'plugins.copyAs'; params: { command: string; keys: string[] } }
+    /** A view of the plugin's: its page. */
+    | { id: 'nav.open'; params: { page: string } };
 }
 
 /**
@@ -90,6 +93,57 @@ export function selectionSlots(issueKeys: readonly string[]): ShownSlots {
  * plugin's rows under a section of its own.
  */
 export function pluginPaletteEntries(
+  plugins: readonly PluginInfo[],
+  shown: ShownSlots,
+): PluginPaletteEntry[] {
+  return [...commandEntries(plugins, shown), ...viewEntries(plugins)];
+}
+
+/** ⌘K's Go to rows for each view of a plugin that's on, under its section. */
+function viewEntries(plugins: readonly PluginInfo[]): PluginPaletteEntry[] {
+  return pluginViewItems(plugins).map((item) => ({
+    // Its page: never a command's id.
+    command: item.id,
+    title: item.label,
+    icon: item.icon,
+    plugin: item.plugin,
+    section: 'go' as const,
+    call: { id: 'nav.open' as const, params: { page: item.id } },
+  }));
+}
+
+/** A plugin's view as the sidebar lists it: its page, title and icon. */
+export interface PluginViewItem {
+  /** The page: `plugin:issue-tools.stale`. */
+  id: string;
+  /** The view: `issue-tools.stale`. */
+  view: string;
+  label: string;
+  icon: IconName;
+  plugin: { id: string; name: string };
+}
+
+/** The views of every plugin that's on, in plugin order: the sidebar's pages after the app's. */
+export function pluginViewItems(
+  plugins: readonly PluginInfo[],
+): PluginViewItem[] {
+  return plugins
+    .filter((plugin) => plugin.access !== 'off')
+    .flatMap(({ manifest }) =>
+      manifest.views.map((spec) => {
+        const view = pluginCommandId(manifest.id, spec.name);
+        return {
+          id: pluginViewPage(view),
+          view,
+          label: spec.title,
+          icon: `lucide:${spec.icon}` as const,
+          plugin: { id: manifest.id, name: manifest.name },
+        };
+      }),
+    );
+}
+
+function commandEntries(
   plugins: readonly PluginInfo[],
   shown: ShownSlots,
 ): PluginPaletteEntry[] {

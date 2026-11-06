@@ -1,4 +1,6 @@
 import { Icon } from './Icon';
+import { ProportionBar } from './ProportionBar';
+import { Spinner } from './Spinner';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Toast.module.css';
 
@@ -15,9 +17,15 @@ export function Toast({
   shortcut,
   onAction,
   onDismiss,
+  progress,
 }: {
   testId?: TestId;
   message: string;
+  /**
+   * Work going on (a plugin's long command): `done` of `total` as a bar,
+   * else a spinner, before the message.
+   */
+  progress?: { done?: number; total?: number };
   actionLabel?: string;
   /** Hint after the action (`⌘Z`). */
   shortcut?: string;
@@ -32,6 +40,28 @@ export function Toast({
       role="status"
       aria-live="polite"
     >
+      {progress &&
+        (progress.total ? (
+          <span className={styles.progress}>
+            <ProportionBar
+              testId={testPart(target, 'progress')}
+              label={`${progress.done ?? 0} of ${progress.total}`}
+              segments={[
+                {
+                  key: 'done',
+                  tone: 'sel',
+                  fraction: (progress.done ?? 0) / progress.total,
+                },
+              ]}
+            />
+          </span>
+        ) : (
+          <Spinner
+            testId={testPart(target, 'progress')}
+            label={message}
+            quiet
+          />
+        ))}
       <span
         {...testAttrs(testPart(target, 'message'))}
         className={styles.message}

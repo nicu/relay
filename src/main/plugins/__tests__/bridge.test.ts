@@ -23,6 +23,7 @@ const manifest = (over: Partial<PluginManifest> = {}): PluginManifest => ({
     { key: 'label', label: 'Label', type: 'text', default: 'follow-up' },
     { key: 'token', label: 'Token', type: 'secret' },
   ],
+  views: [],
   ...over,
 });
 
@@ -38,6 +39,7 @@ function bridgeWith(
     query: vi.fn(async () => [{ id: 'w1' }]),
     mutate: vi.fn(),
     toast: vi.fn(),
+    progress: vi.fn(),
     openFile: vi.fn(async () => opened),
     saveFile: vi.fn(async () => '/Users/me/worklogs.csv'),
   };
@@ -163,5 +165,51 @@ describe('cleanFileName', () => {
     expect(cleanFileName('..hidden')).toBe('hidden');
     expect(cleanFileName('a:b*c?.csv')).toBe('a-b-c-.csv');
     expect(cleanFileName('')).toBe('export.txt');
+  });
+});
+
+describe('toasts and progress', () => {
+  it('passes text, and an action naming one of its own commands', async () => {
+    const { bridge, toast } = bridgeWith('read');
+    await bridge('toast', ['Done']);
+    expect(toast).toHaveBeenLastCalledWith({ message: 'Done' });
+    await bridge('toast', [
+      {
+        message: 'Exported',
+        action: { title: 'Again', command: 'export', params: { month: 11 } },
+      },
+    ]);
+    expect(toast).toHaveBeenLastCalledWith({
+      message: 'Exported',
+      action: { title: 'Again', command: 'export', params: { month: 11 } },
+    });
+  });
+
+  it('refuses an action that runs anything but its own commands', async () => {
+    const { bridge, toast } = bridgeWith('read');
+    await expect(
+      bridge('toast', [
+        { message: 'x', action: { title: 'Go', command: 'app.quit' } },
+      ]),
+    ).rejects.toThrow(/no command app.quit/);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('keeps progress to whole counts, done at most total', async () => {
+    const { bridge, progress } = bridgeWith('read');
+    await bridge('progress', [{ message: 'Labelling', done: 7.5, total: 5 }]);
+    expect(progress).toHaveBeenLastCalledWith({
+      message: 'Labelling',
+      done: 5,
+      total: 5,
+    });
+    await bridge('progress', ['Working']);
+    expect(progress).toHaveBeenLastCalledWith({ message: 'Working' });
+  });
+
+  it('shows nothing while off', async () => {
+    const { bridge, progress } = bridgeWith('off');
+    await expect(bridge('progress', ['x'])).rejects.toThrow(/off/);
+    expect(progress).not.toHaveBeenCalled();
   });
 });

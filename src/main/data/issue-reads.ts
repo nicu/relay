@@ -1,9 +1,11 @@
-import type { Issue } from '../../shared/data/models';
+import type { Issue, JqlSearchResult } from '../../shared/data/models';
+import { parseJql, type JqlQuery } from '../../shared/jql';
 import { topics } from '../../shared/data/topics';
 import { draftKey, draftNumber, isLocalIssueKey } from '../../shared/new-issue';
 import { keepWindow } from '../../shared/settings';
 import type { IssueRepository } from '../db/issues';
 import type { PeopleRepository } from '../db/people';
+import type { SearchRepository } from '../db/search';
 import type { Settings } from '../db/settings';
 import {
   isOfflineError,
@@ -22,13 +24,50 @@ const SEARCHED_CAP = 200;
 /** `issues.jqlSearch`: results per search by default, and at most. */
 const JQL_LIMIT = 50;
 const JQL_MAX = 200;
+/** `issues.jqlSearch` within a view's issues: at most this many. */
+const JQL_WITHIN_MAX = 1000;
 /** The `jql` list keeps this many results across searches, newest first. */
 const JQL_KEEP = 500;
-const JQL_OFFLINE = 'Jira is offline; use search_issues for the local cache.';
 /** `issues.textSearch`: results per search by default, and at most. */
 const TEXT_LIMIT = 8;
 const TEXT_MAX = 50;
 const TEXT_OFFLINE = 'Jira is offline; only stored issues can be searched.';
+
+const JQL_OFFLINE = 'Jira is offline; only the stored issues can be searched.';
+
+/** Jira refused the query itself. */
+class JiraRefused extends Error {}
+/** Jira couldn't be reached. */
+class JiraOffline extends Error {}
+
+/** A query Relay can't read, said with where. */
+function localError(
+  jql: string,
+  error: { message: string; start: number; end: number },
+) {
+  const at = jql.slice(error.start, error.end);
+  return `Relay couldn't read that JQL: ${error.message}${at ? ` (at “${at}”, character ${error.start + 1})` : ''}`;
+}
+
+/**
+ * The query kept to some keys, for Jira: `(where) AND key in (...) ORDER
+ * BY ...`. Drafts and new issues aren't Jira's; null when no key is left.
+ */
+export function jqlWithin(
+  jql: string,
+  query: JqlQuery | null,
+  keys: readonly string[],
+): string | null {
+  const jiras = keys.filter((key) => !isLocalIssueKey(key));
+  if (jiras.length === 0) return null;
+  const end = query?.whereEnd ?? jql.length;
+  const where = jql.slice(0, end).trim();
+  const order = jql.slice(end).trim();
+  const inKeys = `key in (${jiras.join(', ')})`;
+  return [where ? `(${where}) AND ${inKeys}` : inKeys, order]
+    .filter(Boolean)
+    .join(' ');
+}
 
 /** At least 1, at most `max`, and `fallback` for what isn't a number. */
 export const clampLimit = (
@@ -41,6 +80,7 @@ interface IssueReadsDeps {
   client: ClientSource;
   online: () => boolean;
   issues: IssueRepository;
+  search: Pick<SearchRepository, 'jql'>;
   people: PeopleRepository;
   settings: Settings;
   stores: Stores;
@@ -62,7 +102,17 @@ export type IssueReads = ReturnType<typeof createIssueReads>;
  * mutations and every other read then see.
  */
 export function createIssueReads(deps: IssueReadsDeps) {
-  const { client, online, issues, people, settings, stores, sync, site } = deps;
+  const {
+    client,
+    online,
+    issues,
+    search,
+    people,
+    settings,
+    stores,
+    sync,
+    site,
+  } = deps;
 
   const expireSearched = (now: number) =>
     issues.expire(
@@ -71,38 +121,105 @@ export function createIssueReads(deps: IssueReadsDeps) {
       SEARCHED_CAP,
     );
 
+  /** JQL on Jira itself, its results kept as the `jql` list; null for none. */
+  const askJira = async (jql: string | null, max: number) => {
+    if (jql === null) return null;
+    const jira = client();
+    if (!jira) throw new Error('Not connected to Jira.');
+    if (!online()) throw new JiraOffline(JQL_OFFLINE);
+    await site.loadFields(jira);
+    let rows;
+    try {
+      rows = await searchJql(jira, jql, max, site.extraIssueFields());
+    } catch (error) {
+      if (isOfflineError(error)) throw new JiraOffline(JQL_OFFLINE);
+      const syntax = jqlSyntaxError(error);
+      if (syntax) {
+        throw new JiraRefused(
+          `Jira didn't run that JQL: ${syntax} Check the query's syntax and field names.`,
+        );
+      }
+      throw error;
+    }
+    issues.prependToList('jql', rows, JQL_KEEP);
+    sync.changed([topics.list('jql')]);
+    const found = issues.byKeys(rows.map((row) => row.key));
+    return { issues: rows.flatMap((row) => found.get(row.key) ?? []) };
+  };
+
   return {
     /** Looked-up issues: the keep window after each was last opened, at most 200. */
     expireSearched,
 
     /**
-     * JQL straight against Jira: online only. The results are stored as the
-     * `jql` list (newest searches first, up to JQL_KEEP, so get_issue can
-     * still answer for earlier results) and answered from SQLite.
+     * JQL, answered locally when the stored copy can (docs/data-layer.md ›
+     * JQL), else by Jira. `source`: `auto` (the default) asks Jira only when
+     * a clause is Jira's (`partial`), the stored copy has nothing (an issue
+     * it doesn't hold yet), or the query is one Relay can't read, and only
+     * online; `local` never asks; `jira` always does (online only). `within`
+     * keeps to those keys (a view's issues). Jira's results are stored as
+     * the `jql` list (newest searches first, up to JQL_KEEP, so get_issue
+     * can still answer for earlier results) and answered from SQLite.
      */
-    async jqlSearch(jql: string, limit?: number): Promise<Issue[]> {
-      const jira = client();
-      if (!jira) throw new Error('Not connected to Jira.');
-      if (!online()) throw new Error(JQL_OFFLINE);
-      const max = clampLimit(limit, JQL_LIMIT, JQL_MAX);
-      await site.loadFields(jira);
+    async jqlSearch(
+      jql: string,
+      options: {
+        limit?: number;
+        within?: readonly string[];
+        source?: 'auto' | 'local' | 'jira';
+      } = {},
+    ): Promise<JqlSearchResult> {
+      const { within, source = 'auto' } = options;
+      // A view's issues may be more than a search's.
+      const max = clampLimit(
+        options.limit,
+        JQL_LIMIT,
+        within
+          ? Math.min(JQL_WITHIN_MAX, Math.max(JQL_MAX, within.length))
+          : JQL_MAX,
+      );
+      const local = search.jql(jql, { limit: max, within });
+      const reachable = !!client() && online();
+      const ask =
+        source === 'jira' ||
+        (source === 'auto' &&
+          reachable &&
+          (local.partial || local.error !== null || local.issues.length === 0));
+      if (!ask) {
+        if (local.error) throw new Error(localError(jql, local.error));
+        return local;
+      }
+      const parsed = parseJql(jql);
       let rows;
       try {
-        rows = await searchJql(jira, jql, max, site.extraIssueFields());
+        rows = await askJira(
+          within
+            ? jqlWithin(jql, parsed.ok ? parsed.query : null, within)
+            : jql,
+          max,
+        );
       } catch (error) {
-        if (isOfflineError(error)) throw new Error(JQL_OFFLINE);
-        const syntax = jqlSyntaxError(error);
-        if (syntax) {
-          throw new Error(
-            `Jira didn't run that JQL: ${syntax} Check the query's syntax and field names.`,
-          );
+        // Offline after all: what the stored copy has.
+        if (source === 'auto' && !local.error && error instanceof JiraOffline)
+          return local;
+        if (local.error && !(error instanceof JiraRefused)) {
+          throw new Error(localError(jql, local.error));
         }
-        throw error;
+        throw error instanceof JiraRefused && local.error
+          ? new Error(`${error.message} ${localError(jql, local.error)}`)
+          : error;
       }
-      issues.prependToList('jql', rows, JQL_KEEP);
-      sync.changed([topics.list('jql')]);
-      const found = issues.byKeys(rows.map((row) => row.key));
-      return rows.flatMap((row) => found.get(row.key) ?? []);
+      // Only drafts and new issues to keep to: the stored copy is all there is.
+      if (rows === null) return local;
+      return {
+        issues: rows.issues,
+        more: rows.issues.length >= max,
+        partial: false,
+        // Why Jira was asked, when it was for these.
+        unsupported: local.unsupported,
+        error: null,
+        source: 'jira',
+      };
     },
 
     /**

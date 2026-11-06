@@ -1,7 +1,15 @@
-import { createElement } from 'react';
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import type { Issue } from '../../shared/data/models';
 import { UNASSIGNED, type EpicPerson } from '../../shared/epic-people';
 import { plural } from '../../shared/format';
+import { parseJql } from '../../shared/jql';
+import { jqlNote } from '../view-models/jqlNote';
 import {
   chosenLabels,
   FILTER_FIELDS,
@@ -16,6 +24,7 @@ import { icon, nothing } from '../hooks/fieldMenus/fieldMenu';
 import { menuOrigin } from '../hooks/menuHost';
 import { useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
+import type { JqlFilterState } from '../hooks/useJqlFilter';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -40,7 +49,11 @@ const ICONS: Record<FilterField, IconName> = {
   worked: 'history',
   due: 'calendar',
   pr: 'pull-request',
+  jql: 'search',
 };
+
+/** What the JQL field shows while empty. */
+const JQL_PLACEHOLDER = 'project = NW AND status != Done ORDER BY updated DESC';
 
 /** One value's row in a field's menu: its mark, its count, checked when chosen. */
 interface ValueRow {
@@ -60,6 +73,11 @@ interface ValueRow {
  * pull request replaces), Any clears the field. F opens the people alone,
  * ⌥M only mine. Choices come from `issues`, the view's issues before
  * filtering, so a value doesn't vanish once picked.
+ *
+ * JQL (⌥⌘F, the menu's JQL…, or its pill) takes the pills' place while
+ * it's written, its syntax checked as it's typed; Enter runs it, Esc
+ * leaves it as it was. Under the bar, what's wrong with it, or what only
+ * Jira answers (docs/data-layer.md › JQL).
  */
 export function IssueFilterBarContainer({
   issues,
@@ -71,6 +89,8 @@ export function IssueFilterBarContainer({
   total,
   shown,
   controls,
+  jql,
+  onSetJql,
 }: {
   issues: readonly Issue[];
   filters: IssueFilters;
@@ -89,14 +109,49 @@ export function IssueFilterBarContainer({
   total: number;
   shown: number;
   controls?: IssueViewControls;
+  /** The view's JQL filter (`useJqlFilter`), and how to change it. */
+  jql: JqlFilterState;
+  onSetJql: (jql: string) => void;
 }) {
-  const { shortcutFor } = usePlatform();
+  const { shortcutFor, acceleratorFor } = usePlatform();
   const now = useNow();
   const openMenu = useContextMenu();
   // Projects by name, where Jira gave them.
   const projects = useStore('jira.projectList') ?? [];
   // Worked on's windows, read in main.
   const workedOn = useWorkedOn();
+  // JQL being written, or null.
+  const [draft, setDraft] = useState<string | null>(null);
+  const jqlInput = useRef<HTMLInputElement>(null);
+  const editing = draft !== null;
+  useEffect(() => {
+    if (editing) jqlInput.current?.focus();
+  }, [editing]);
+  const editJql = () => setDraft(jql.jql ?? '');
+  const typedError = draft?.trim() ? parseJql(draft) : null;
+  const runJql = () => {
+    if (draft === null) return;
+    if (typedError && !typedError.ok) {
+      // Point at it: the caret on what can't be read.
+      jqlInput.current?.setSelectionRange(
+        typedError.error.start,
+        typedError.error.end,
+      );
+      return;
+    }
+    onSetJql(draft.trim());
+    setDraft(null);
+  };
+  const onJqlKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      runJql();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setDraft(null);
+    }
+  };
 
   const personName = (person: EpicPerson) =>
     person.isMe ? 'You' : person.name;
@@ -195,6 +250,13 @@ export function IssueFilterBarContainer({
       submenu: () => fieldRows(field),
       run: nothing,
     })),
+    {
+      label: 'JQL…',
+      lead: icon('search'),
+      meta: jql.jql ? 'On' : undefined,
+      accelerator: acceleratorFor('issues.editJql'),
+      run: editJql,
+    },
     { separator: true },
     { label: 'Clear filters', enabled: filtering, run: onClearAll },
   ];
@@ -216,6 +278,7 @@ export function IssueFilterBarContainer({
       : showMenu(),
   );
   useCommandHandler('issues.clearFilters', onClearAll);
+  useCommandHandler('issues.editJql', editJql);
 
   const pills: FilterPillView[] = [
     ...(people
@@ -257,14 +320,30 @@ export function IssueFilterBarContainer({
           ]
         : [];
     }),
+    ...(jql.jql
+      ? [
+          {
+            id: 'jql',
+            text: `JQL: ${jql.jql}`,
+            title: shortcutFor('issues.editJql')
+              ? `Change the JQL (${shortcutFor('issues.editJql')})`
+              : 'Change the JQL',
+            icon: ICONS.jql,
+            onRemove: () => onSetJql(''),
+            removeLabel: 'Remove the JQL filter',
+          },
+        ]
+      : []),
   ];
   const filtering =
-    picked.length > 0 || FILTER_FIELDS.some(({ field }) => !!summaryOf(field));
+    picked.length > 0 ||
+    !!jql.jql ||
+    FILTER_FIELDS.some(({ field }) => !!summaryOf(field));
 
   return (
     <IssueFilterBarPresenter
       pills={pills}
-      onOpen={showMenu}
+      onOpen={(id) => (id === 'jql' ? editJql() : showMenu())}
       addShortcut={shortcutFor('issues.addFilter')}
       filtering={filtering}
       onClear={onClearAll}
@@ -274,6 +353,20 @@ export function IssueFilterBarContainer({
           : plural(total, 'issue')
       }
       controls={controls}
+      jqlField={
+        editing
+          ? {
+              value: draft,
+              onChange: setDraft,
+              onKeyDown: onJqlKey,
+              inputRef: jqlInput,
+              placeholder: JQL_PLACEHOLDER,
+              onRun: runJql,
+              onCancel: () => setDraft(null),
+            }
+          : undefined
+      }
+      note={jqlNote(jql, editing ? draft : null)}
     />
   );
 }

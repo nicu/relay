@@ -25,7 +25,12 @@ export type FilterField =
   | 'created'
   | 'worked'
   | 'due'
-  | 'pr';
+  | 'pr'
+  /**
+   * A JQL query (its one value), answered in main (`searchJql`): the keys
+   * it lets through come to `filterIssues` as `jqlKeys`.
+   */
+  | 'jql';
 
 /** Names spelled out in a pill; the rest are `+N`. */
 const MAX_NAMES = 2;
@@ -191,6 +196,9 @@ function matchesField(
       return values.some((value) =>
         value === 'yes' ? !!issue.pullRequest : !issue.pullRequest,
       );
+    case 'jql':
+      // Matched in main: `filterIssues`'s `jqlKeys`.
+      return true;
   }
 }
 
@@ -203,23 +211,37 @@ export function filterIssues<T extends Issue>(
   filters: IssueFilters,
   now: number,
   workedOn?: WorkedOn,
+  /**
+   * The keys the `jql` filter lets through (`useJqlFilter`); without them
+   * (not answered yet), it lets every issue through.
+   */
+  jqlKeys?: ReadonlySet<string> | null,
 ): T[] {
   const active = Object.entries(filters).filter(
     (entry): entry is [FilterField, string[]] => !!entry[1]?.length,
   );
   if (active.length === 0) return [...issues];
-  return issues.filter((issue) =>
-    active.every(([field, values]) =>
-      matchesField(issue, field, values, now, workedOn),
-    ),
+  const jql = filters.jql?.length && jqlKeys ? jqlKeys : null;
+  return issues.filter(
+    (issue) =>
+      (!jql || jql.has(issue.key)) &&
+      active.every(([field, values]) =>
+        matchesField(issue, field, values, now, workedOn),
+      ),
   );
 }
+
+/** The view's JQL filter, if it has one. */
+export const jqlFilter = (filters: IssueFilters): string | undefined =>
+  filters.jql?.[0]?.trim() || undefined;
 
 /** A field's name, as menus and undo say it ("Status", "Assignee"). */
 export const fieldLabel = (field: FilterField) =>
   field === 'assignee'
     ? 'Assignee'
-    : (FILTER_FIELDS.find((info) => info.field === field)?.label ?? field);
+    : field === 'jql'
+      ? 'JQL'
+      : (FILTER_FIELDS.find((info) => info.field === field)?.label ?? field);
 
 /** Every view's filters (store `issues.filters`), by view id (`epic:ONE-12`, `my-work`). */
 export type FiltersByView = Record<string, IssueFilters>;
@@ -230,6 +252,7 @@ export function normalizeFilters(value: unknown): IssueFilters {
   const fields: FilterField[] = [
     'assignee',
     ...FILTER_FIELDS.map((info) => info.field),
+    'jql',
   ];
   const filters: IssueFilters = {};
   for (const field of fields) {

@@ -156,6 +156,15 @@ export function createIssueData({
     me: () => settings.get('jira.account') ?? null,
     richTextFields: () => site.richTextFields(),
     now: () => Date.now(),
+    // JQL's custom fields, priorities and weeks.
+    site: () => ({
+      sprint: site.sprintField(),
+      points: site.storyPointFields(),
+      startDate: site.startDateField(),
+      custom: site.customFields(),
+      priorities: site.priorities().map((priority) => priority.name),
+      weekStartsOn: stores.get('app.preferences').weekStartsOn,
+    }),
   });
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
@@ -218,6 +227,7 @@ export function createIssueData({
     client,
     online: () => host.online(),
     issues,
+    search,
     people,
     settings,
     stores,

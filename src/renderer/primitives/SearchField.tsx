@@ -8,6 +8,8 @@ type SearchFieldProps = {
   label: string;
   placeholder: string;
   trailing?: ReactNode;
+  /** What's typed is code (JQL): in the mono face. */
+  mono?: boolean;
 } & (
   | {
       ref?: Ref<HTMLInputElement>;
@@ -44,6 +46,7 @@ export function SearchField({
   recording,
   onActivate,
   trailing,
+  mono,
 }: SearchFieldProps) {
   if (onActivate) {
     return (
@@ -68,7 +71,7 @@ export function SearchField({
         {...testAttrs(testId, 'input', label)}
         ref={ref}
         type="text"
-        className={styles.input}
+        className={`${styles.input}${mono ? ` ${styles.mono}` : ''}`}
         aria-label={label}
         placeholder={placeholder}
         value={value}

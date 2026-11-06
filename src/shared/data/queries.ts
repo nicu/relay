@@ -16,6 +16,7 @@ import type {
   FoundComments,
   Issue,
   IssueSearchResult,
+  JqlSearchResult,
   Person,
   Worklog,
   WorklogDraft,
@@ -108,6 +109,17 @@ export interface QueryMap {
    * first, with an excerpt when the match is in the description or comments.
    */
   searchIssues: Spec<{ text: string; limit?: number }, IssueSearchResult[]>;
+  /**
+   * JQL against the stored issues (docs/data-layer.md › JQL), in its order:
+   * at most `limit` (default 50), only those keyed in `within` (a view's
+   * issues). `partial` with the clauses only Jira answers, or an `error`
+   * saying where the query can't be read. Never asks Jira:
+   * `issues.jqlSearch` does.
+   */
+  searchJql: Spec<
+    { jql: string; limit?: number; within?: string[] },
+    JqlSearchResult
+  >;
   /**
    * Stored issues whose key and summary hold every word of `text`, the key
    * typed first, then the newest: a menu's field (`#`), fast as you type.
@@ -222,6 +234,7 @@ export const QUERY_TOPICS: {
   worklogDrafts: () => topics.drafts(),
   worklogDraftsStatus: () => topics.drafts(),
   searchIssues: () => topics.search(),
+  searchJql: () => topics.search(),
   findIssues: () => topics.search(),
   comments: () => topics.search(),
   rules: () => topics.rules(),

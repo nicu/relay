@@ -114,25 +114,70 @@ function searchHit({ match, ...issue }: QueryResult<'searchIssues'>[number]) {
   };
 }
 
-async function jqlSearch(deps: McpToolDeps, jql: string, limit?: number) {
-  if (!online(deps)) return fail(offlineJql);
+/**
+ * JQL, from the stored copy when it can answer (fast, offline), else from
+ * Jira (`issues.jqlSearch`); Jira only when the user allows MCP to reach it.
+ */
+async function jqlSearch(
+  deps: McpToolDeps,
+  jql: string,
+  limit?: number,
+  fromJira?: boolean,
+) {
+  const allowed = deps.stores.get('app.preferences').mcpAllowJql;
+  if (fromJira && !allowed) return fail(jiraOff);
+  if (fromJira && !online(deps)) return fail(offlineJql);
   try {
-    const issues = await deps.commands.run(
+    const result = await deps.commands.run(
       'issues.jqlSearch',
-      { jql, limit },
+      { jql, limit, source: fromJira ? 'jira' : allowed ? 'auto' : 'local' },
       null,
     );
+    if (!result) return fail('The JQL search didn’t answer.');
+    const unsupported = result.unsupported.map(({ clause, reason }) => ({
+      clause,
+      reason,
+    }));
     return ok({
-      count: issues?.length ?? 0,
-      issues: issues ?? [],
+      count: result.issues.length,
+      issues: result.issues,
+      ...(result.more ? { more: true } : {}),
+      source: result.source,
+      ...(result.partial ? { partial: true } : {}),
+      ...(unsupported.length ? { unsupported } : {}),
+      note: jqlNote(result, allowed, online(deps)),
       syncedAt: now(deps),
     });
   } catch (error) {
-    if (!online(deps)) return fail(offlineJql);
     // The command words each failure itself: not connected, offline,
-    // or Jira's own complaint about the query.
+    // Relay's or Jira's own complaint about the query.
     return fail(error instanceof Error ? error.message : String(error));
   }
+}
+
+const jiraOff =
+  'Jira searches are off in Relay, so jql_search answers from the issues stored locally only. The user can allow them in Settings › MCP & integrations (Allow Jira searches).';
+
+/** What a JQL answer covers, for the model reading it. */
+function jqlNote(
+  result: { source: 'local' | 'jira'; partial: boolean },
+  allowed: boolean,
+  online: boolean,
+): string {
+  if (result.source === 'jira') {
+    return 'Answered by Jira; the issues are stored, so get_issue works on them.';
+  }
+  if (result.partial) {
+    const why = !allowed
+      ? 'Jira searches are off in Relay'
+      : online
+        ? 'Jira was asked'
+        : "Jira can't be reached right now";
+    return `Partial: Relay's stored copy can't answer the clauses in \`unsupported\` (${why}), so these are the stored issues that may match.`;
+  }
+  return allowed
+    ? "Answered from the issues Relay stores (the user's lists and what was opened or found before). Pass fromJira: true for every issue in Jira."
+    : "Answered from the issues Relay stores (the user's lists and what was opened or found before); Jira searches are off in Relay.";
 }
 
 export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
@@ -256,13 +301,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'jql_search',
       mode: 'read',
-      // It reaches past what the app stores, so the user opts in.
-      available: {
-        now: () => deps.stores.get('app.preferences').mcpAllowJql,
-        off: 'Jira searches are off in Relay. The user can allow them in Settings › MCP & integrations (Allow Jira searches); meanwhile search_issues searches the issues stored locally.',
-      },
-      description:
-        'Runs a JQL query on Jira and returns the matching issues (they are also stored locally, so get_issue works on them afterwards). Needs a connection; offline it fails, and search_issues is the local alternative.',
+      description: `Runs a JQL query and returns the matching issues in its order. Relay answers it from the issues it stores (fast, and offline too): fields, AND / OR / NOT, ORDER BY, currentUser(), now(), startOfDay(), startOfWeek(), openSprints()... When a clause is one only Jira knows (WAS, CHANGED, a field Relay doesn't keep, membersOf()), or nothing stored matches, it asks Jira, when the user allows Jira searches and it's online; offline the answer is \`partial\`, the stored issues that may match, with each clause it couldn't answer and why in \`unsupported\`. \`source\` says who answered; issues Jira returns are stored, so get_issue works on them.`,
       input: {
         jql: z
           .string()
@@ -277,8 +316,14 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
           .max(100)
           .optional()
           .describe('At most this many (default 50).'),
+        fromJira: z
+          .boolean()
+          .optional()
+          .describe(
+            "Ask Jira even when the stored copy can answer: for issues Relay doesn't store (another team's, older ones). Needs Jira searches allowed and a connection.",
+          ),
       },
-      run: ({ jql, limit }) => jqlSearch(deps, jql, limit),
+      run: ({ jql, limit, fromJira }) => jqlSearch(deps, jql, limit, fromJira),
     }),
 
     tool({

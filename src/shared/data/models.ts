@@ -4,6 +4,7 @@
 import type { SyncMarkers } from './outbox';
 import type { DraftEvidence } from '../timesheet';
 import type { Topic } from './topics';
+import type { JqlError, JqlUnsupported } from '../jql';
 
 /** Someone in Jira: an assignee, a reporter, an author, an actor. */
 export interface Person {
@@ -161,6 +162,27 @@ export interface IssueSearchResult extends Issue {
     /** A few words around the match, "…" where text was cut. */
     excerpt: ExcerptRun[];
   };
+}
+
+/**
+ * A JQL search's answer (`searchJql`, `issues.jqlSearch`): the issues in
+ * the query's order, from the local copy or from Jira, and what the local
+ * copy couldn't answer.
+ */
+export interface JqlSearchResult {
+  issues: Issue[];
+  /** More issues match than were returned. */
+  more: boolean;
+  /**
+   * Some clause is Jira's to answer (`unsupported` says which and why):
+   * locally, `issues` is everything that may match.
+   */
+  partial: boolean;
+  unsupported: JqlUnsupported[];
+  /** What's wrong with the query, and where; no issues then. */
+  error: JqlError | null;
+  /** Who answered: the local copy, or Jira. */
+  source: 'local' | 'jira';
 }
 
 /**

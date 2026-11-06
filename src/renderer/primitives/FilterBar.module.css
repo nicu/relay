@@ -30,3 +30,53 @@
   margin: 0 var(--sp-4);
   background: var(--line);
 }
+
+/* Under the bar, in its gutters, on its colour: it sticks with it. */
+.note {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  padding: var(--sp-6) var(--list-pad-r) var(--sp-6) var(--list-pad-l);
+  border-bottom: var(--hairline) solid var(--line);
+  background: var(--area);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.noteIcon {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+}
+
+.error .noteIcon {
+  color: var(--bad);
+}
+
+.info .noteIcon {
+  color: var(--info);
+}
+
+.noteText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.error .noteText {
+  color: var(--text);
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.mark {
+  background: none;
+  color: var(--bad);
+  text-decoration: underline wavy var(--bad);
+  text-underline-offset: 3px;
+}

@@ -1,6 +1,7 @@
 import { usePlatform } from '../hooks/usePlatform';
-import { filterIssues } from '../../shared/issue-filters';
+import { filterIssues, jqlFilter } from '../../shared/issue-filters';
 import { useIssueFilters } from '../hooks/useIssueFilters';
+import { useJqlFilter } from '../hooks/useJqlFilter';
 import { usePeopleFilter } from '../hooks/usePeopleFilter';
 import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
@@ -222,9 +223,11 @@ export function IssuesPageContainer({
     const drafted = new Set(draftIssues.map((issue) => issue.key));
     return issues.filter((issue) => !drafted.has(issue.key));
   }, [issues, draftIssues]);
+  // Its JQL, answered in main: offline from the stored copy.
+  const jql = useJqlFilter(jqlFilter(filters.filters), yours);
   const rest = useMemo(
-    () => filterIssues(yours, filters.filters, now, workedOn),
-    [yours, filters.filters, now, workedOn],
+    () => filterIssues(yours, filters.filters, now, workedOn, jql.keys),
+    [yours, filters.filters, now, workedOn, jql.keys],
   );
   // Whose issues show, where they're anyone's (a project's page).
   const people = usePeopleFilter(viewId, withPeople);
@@ -376,6 +379,8 @@ export function IssuesPageContainer({
       }
       total={issues.length}
       shown={draftIssues.length + rest.length}
+      jql={jql}
+      onSetJql={(text) => filters.set('jql', text ? [text] : [])}
     />
   );
 

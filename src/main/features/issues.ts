@@ -45,8 +45,8 @@ export function registerIssues(
   });
   const { sync } = data;
 
-  commands.handle('issues.jqlSearch', ({ jql, limit }) =>
-    reads.jqlSearch(jql, limit),
+  commands.handle('issues.jqlSearch', ({ jql, ...options }) =>
+    reads.jqlSearch(jql, options),
   );
   commands.handle('issues.textSearch', ({ text, limit }) =>
     reads.textSearch(text, limit),

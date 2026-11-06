@@ -195,7 +195,13 @@ export {
 export { ShortcutKeys } from './ShortcutKeys';
 export { ModalSheet } from './Sheet';
 export { ChipFaces, FilterChip } from './FilterChip';
-export { FilterBar, FilterCount, FilterSeparator } from './FilterBar';
+export {
+  FilterBar,
+  FilterBarCode,
+  FilterBarNote,
+  FilterCount,
+  FilterSeparator,
+} from './FilterBar';
 export {
   Floating,
   floatingLayerOf,

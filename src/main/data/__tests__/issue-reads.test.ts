@@ -6,7 +6,8 @@ import {
   issueHarness,
   refused,
 } from '../../sync/__tests__/issue-data-harness';
-import { clampLimit } from '../issue-reads';
+import { toIssueRow } from '../../jira/issues';
+import { clampLimit, jqlWithin } from '../issue-reads';
 
 vi.mock('electron', () => {
   throw new Error('The data layer must not import electron.');
@@ -63,16 +64,90 @@ describe('issue lookup', () => {
 });
 
 describe('JQL search', () => {
-  it('stores the results as the jql list and answers from SQLite', async () => {
-    const { reads, jira, keys, announced } = issueHarness();
-    jira.answers.search = () => [issueDto('NW-1')];
-    const found = await reads.jqlSearch('project = NW');
-    expect(found.map((issue) => issue.key)).toEqual(['NW-1']);
-    expect(keys('jql')).toEqual(['NW-1']);
+  /** A harness with these issues stored, as a sync left them. */
+  const stored = (...dtos: ReturnType<typeof issueDto>[]) => {
+    const harness = issueHarness();
+    harness.data.issues.upsertRows(
+      dtos.flatMap((dto) => toIssueRow(dto) ?? []),
+    );
+    return harness;
+  };
+  const keysOf = (result: { issues: { key: string }[] }) =>
+    result.issues.map((issue) => issue.key);
+
+  it('answers from the stored copy when it can, asking Jira nothing', async () => {
+    const { reads, jira } = stored(issueDto('NW-1'), issueDto('NW-2'));
+    const found = await reads.jqlSearch('project = NW ORDER BY key DESC');
+    expect(keysOf(found)).toEqual(['NW-2', 'NW-1']);
+    expect(found).toMatchObject({ source: 'local', partial: false });
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+  });
+
+  it('asks Jira for a clause only it answers, and keeps its results as the jql list', async () => {
+    const { reads, jira, keys, announced } = stored(issueDto('NW-1'));
+    jira.answers.search = () => [issueDto('NW-2')];
+    const found = await reads.jqlSearch('project = NW AND status WAS Done');
+    expect(keysOf(found)).toEqual(['NW-2']);
+    expect(found.source).toBe('jira');
+    // Why Jira was asked.
+    expect(found.unsupported.map((item) => item.clause)).toEqual([
+      'status WAS Done',
+    ]);
+    expect(keys('jql')).toEqual(['NW-2']);
     expect(announced.flat()).toContain(topics.list('jql'));
   });
 
-  it('words a syntax error for the caller', async () => {
+  it('offline, says a partial answer is what may match', async () => {
+    const { reads, jira, net } = stored(issueDto('NW-1'));
+    net.online = false;
+    const found = await reads.jqlSearch('project = NW AND status WAS Done');
+    expect(found).toMatchObject({ source: 'local', partial: true });
+    expect(keysOf(found)).toEqual(['NW-1']);
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+  });
+
+  it('asks Jira for an issue it doesn’t store yet', async () => {
+    const { reads, jira } = stored(issueDto('NW-1'));
+    jira.answers.search = (jql) => {
+      expect(jql).toBe('key = NW-9');
+      return [issueDto('NW-9')];
+    };
+    expect(keysOf(await reads.jqlSearch('key = NW-9'))).toEqual(['NW-9']);
+  });
+
+  it('keeps Jira to a view’s keys, its drafts left out', async () => {
+    const { reads, jira } = stored(issueDto('NW-1'));
+    jira.answers.search = () => [];
+    await reads.jqlSearch('type = Task AND status was Done ORDER BY key', {
+      within: ['NW-1', 'D-1'],
+    });
+    expect(jira.searchIssues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jql: '(type = Task AND status was Done) AND key in (NW-1) ORDER BY key',
+      }),
+    );
+  });
+
+  it('never asks Jira for local, always for jira', async () => {
+    const { reads, jira } = stored();
+    expect(
+      (await reads.jqlSearch('key = NW-9', { source: 'local' })).issues,
+    ).toEqual([]);
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+    jira.answers.search = () => [issueDto('NW-3')];
+    const found = await reads.jqlSearch('project = NW', { source: 'jira' });
+    expect(found.source).toBe('jira');
+  });
+
+  it('words a query it can’t read, offline with where', async () => {
+    const { reads, net } = stored();
+    net.online = false;
+    await expect(reads.jqlSearch('status =')).rejects.toThrow(
+      "Relay couldn't read that JQL: Expected a value after =.",
+    );
+  });
+
+  it('words a syntax error Jira refuses too', async () => {
     const { reads, jira } = issueHarness();
     jira.answers.search = () => {
       throw refused(400, 'Bad clause.');
@@ -80,6 +155,20 @@ describe('JQL search', () => {
     await expect(reads.jqlSearch('nope =')).rejects.toThrow(
       "Jira didn't run that JQL: Bad clause.",
     );
+  });
+});
+
+describe('jqlWithin', () => {
+  it('keeps a query to some keys, before its order', () => {
+    expect(jqlWithin('status = Done', null, ['NW-1', 'NW-2'])).toBe(
+      '(status = Done) AND key in (NW-1, NW-2)',
+    );
+    expect(
+      jqlWithin('ORDER BY key', { where: null, orderBy: [], whereEnd: 0 }, [
+        'NW-1',
+      ]),
+    ).toBe('key in (NW-1) ORDER BY key');
+    expect(jqlWithin('status = Done', null, ['D-1'])).toBeNull();
   });
 });
 

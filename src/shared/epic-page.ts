@@ -34,8 +34,10 @@ export function shownEpicIssues<T extends Issue>(
   filters: IssueFilters,
   now: number,
   workedOn?: WorkedOn,
+  /** The keys the view's JQL lets through (`filterIssues`). */
+  jqlKeys?: ReadonlySet<string> | null,
 ): T[] {
-  const chosen = filterIssues(all, filters, now, workedOn);
+  const chosen = filterIssues(all, filters, now, workedOn, jqlKeys);
   const shown = new Set(chosen.map((child) => child.key));
   return [
     ...chosen,

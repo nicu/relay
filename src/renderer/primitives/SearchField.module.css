@@ -24,6 +24,11 @@
   user-select: text;
 }
 
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
 .input::placeholder {
   color: var(--muted);
 }

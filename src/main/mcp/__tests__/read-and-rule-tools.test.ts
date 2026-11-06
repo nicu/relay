@@ -54,28 +54,85 @@ describe('reading issues', () => {
 });
 
 describe('jql_search', () => {
-  it('stays off until the user allows it', async () => {
-    const { call } = toolHarness();
-    const result = await call('jql_search', { jql: 'project = NW' });
-    expect(!result.ok && result.error).toMatch(/Jira searches are off/);
+  const answer = (fields: Record<string, unknown> = {}) => ({
+    issues: [{ key: 'NW-1' }],
+    more: false,
+    partial: false,
+    unsupported: [],
+    error: null,
+    source: 'local',
+    ...fields,
   });
 
-  it('points at search_issues offline', async () => {
-    const { call } = toolHarness({ allowJql: true, online: false });
-    const result = await call('jql_search', { jql: 'project = NW' });
-    expect(!result.ok && result.error).toMatch(/Use search_issues/);
-  });
-
-  it('answers from the command online', async () => {
-    const { call } = toolHarness({
+  it('answers from the stored copy, and says so', async () => {
+    const { call, ran } = toolHarness({
       allowJql: true,
-      commands: { 'issues.jqlSearch': [{ key: 'NW-1' }] },
+      commands: { 'issues.jqlSearch': answer() },
     });
-    expect(data(await call('jql_search', { jql: 'project = NW' }))).toEqual({
+    const result = data(await call('jql_search', { jql: 'project = NW' }));
+    expect(result).toMatchObject({
       count: 1,
       issues: [{ key: 'NW-1' }],
+      source: 'local',
       syncedAt: NOW,
     });
+    expect(result.note).toMatch(/fromJira: true/);
+    expect(ran.at(-1)).toMatchObject({
+      id: 'issues.jqlSearch',
+      params: { jql: 'project = NW', source: 'auto' },
+    });
+  });
+
+  it('says a partial answer is what may match, and why', async () => {
+    const { call } = toolHarness({
+      allowJql: true,
+      online: false,
+      commands: {
+        'issues.jqlSearch': answer({
+          partial: true,
+          unsupported: [
+            {
+              clause: 'status WAS Done',
+              reason: 'Relay keeps no history',
+              start: 17,
+              end: 32,
+            },
+          ],
+        }),
+      },
+    });
+    const result = data(
+      await call('jql_search', { jql: 'project = NW AND status WAS Done' }),
+    );
+    expect(result).toMatchObject({
+      partial: true,
+      unsupported: [
+        { clause: 'status WAS Done', reason: 'Relay keeps no history' },
+      ],
+    });
+    expect(result.note).toMatch(/can't be reached/);
+  });
+
+  it('keeps to the stored copy until the user allows Jira searches', async () => {
+    const { call, ran } = toolHarness({
+      commands: { 'issues.jqlSearch': answer() },
+    });
+    await call('jql_search', { jql: 'project = NW' });
+    expect(ran.at(-1)).toMatchObject({ params: { source: 'local' } });
+    const refused = await call('jql_search', {
+      jql: 'project = NW',
+      fromJira: true,
+    });
+    expect(!refused.ok && refused.error).toMatch(/Jira searches are off/);
+  });
+
+  it('asks Jira when told to, online only', async () => {
+    const { call } = toolHarness({ allowJql: true, online: false });
+    const result = await call('jql_search', {
+      jql: 'project = NW',
+      fromJira: true,
+    });
+    expect(!result.ok && result.error).toMatch(/Use search_issues/);
   });
 });
 

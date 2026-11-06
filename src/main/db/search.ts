@@ -5,12 +5,15 @@ import type {
   FoundComments,
   Issue,
   IssueSearchResult,
+  JqlSearchResult,
 } from '../../shared/data/models';
 import { formatDuration } from '../../shared/calendar';
 import { parseSearch } from '../../shared/issue-search';
 import { rowsOf, transaction, type Database } from './database';
 import { issueSelect, toIssue, type IssueFactRow } from './issues';
-import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
+import { parseJql } from '../../shared/jql';
+import { planJql, type JqlContext } from './jql-plan';
+import { planSearch, type SearchPlan } from './search-plan';
 
 // Around each matched word in highlights and excerpts; never in Jira text.
 const OPEN = '\u0002';
@@ -139,6 +142,17 @@ export interface SearchRepository {
    * `mentions` someone named in the text (as `mentions:`), never its writer.
    */
   comments(filter: CommentFilter): FoundComments;
+  /**
+   * Stored issues matching JQL, in its order (the newest first without
+   * ORDER BY), at most `limit`; only those keyed in `within` when given (a
+   * view's issues). A clause it can't answer holds wherever that keeps an
+   * issue in (`partial`, and why in `unsupported`); a query it can't read
+   * is an `error` saying where.
+   */
+  jql(
+    text: string,
+    options: { limit: number; within?: readonly string[] },
+  ): JqlSearchResult;
 }
 
 /** `comments`: how many when not asked, and at most. */
@@ -187,7 +201,7 @@ type SearchRow = IssueFactRow & {
  */
 export function createSearchRepository(
   db: Database,
-  context: SearchContext,
+  context: JqlContext,
 ): SearchRepository {
   const dropDirty = db.prepare(
     `DELETE FROM issue_search WHERE rowid IN (
@@ -435,6 +449,47 @@ export function createSearchRepository(
       return rowsOf<IssueFactRow>(finder(words.length).all(params)).map(
         toIssue,
       );
+    },
+    jql(text, { limit, within }) {
+      const answer = (fields: Partial<JqlSearchResult>): JqlSearchResult => ({
+        issues: [],
+        more: false,
+        partial: false,
+        unsupported: [],
+        error: null,
+        source: 'local',
+        ...fields,
+      });
+      const parsed = parseJql(text);
+      if (!parsed.ok) return answer({ error: parsed.error });
+      const plan = planJql(text, parsed.query, context);
+      if (!plan.ok) return answer({ error: plan.error });
+      if (plan.fts) catchUp();
+      const where = [
+        plan.where,
+        // A view's issues, its drafts too; else Jira's (drafts aren't).
+        within
+          ? 'i.key IN (SELECT value FROM json_each(:within))'
+          : `i.key NOT GLOB 'D-[1-9]*' AND i.key NOT GLOB 'DRAFT-*'`,
+      ].join(' AND ');
+      const rows = rowsOf<IssueFactRow>(
+        statement(
+          `SELECT ${issueSelect('i')} FROM issues i
+            WHERE ${where}
+            ORDER BY ${plan.orderBy}
+            LIMIT :limit`,
+        ).all({
+          ...plan.params,
+          ...(within ? { within: JSON.stringify(within) } : {}),
+          limit: limit + 1,
+        }),
+      );
+      return answer({
+        issues: rows.slice(0, limit).map(toIssue),
+        more: rows.length > limit,
+        partial: plan.unsupported.length > 0,
+        unsupported: plan.unsupported,
+      });
     },
     comments(filter) {
       const me = context.me();

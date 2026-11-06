@@ -57,6 +57,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'assistant.find': 'Mod+F',
   'epic.onlyMine': 'Alt+M',
   'issues.addFilter': 'Mod+Shift+F',
+  'issues.editJql': 'Mod+Alt+F',
   // The issue the window shows (its page, or the open panel's).
   'worklog.log': 'Mod+Shift+L',
   'issue.attachFile': 'Mod+Shift+U',

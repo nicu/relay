@@ -91,6 +91,8 @@ A day picker moves between days, and every section is the existing presenter for
 
 **Done when.** A tested corpus of JQL strings gives the same keys locally as Jira returns on the demo seed. Partial queries say why. The filter bar accepts JQL offline.
 
+**Shipped** (APP-40, branch `claude/offline-jql-081a9b`): as above, in docs/data-layer.md › JQL. `membersOf()` isn't stubbed: like `was` and `issueHistory()`, it's a clause Jira answers. The corpus (`main/db/__tests__/jql.test.ts`) is checked against what Jira would answer on the demo seed, not against Jira itself: the fake Jira (`e2e/fake-jira/jql.ts`) only knows the JQL the app sends.
+
 ## 6. Rollups and formula columns (Notion)
 
 **What.** Computed values shown as columns in lists and as numbers on the epic page. Built in: _% done_ (by count or by points), _points left_, _time logged vs estimate_, _days to due_, _children open_. User formulas over an issue's fields and its children, for example `sum(children.points where status != Done)`.

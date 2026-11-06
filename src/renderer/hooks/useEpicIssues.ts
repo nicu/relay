@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { EpicChild } from '../../shared/data/queries';
 import { shownEpicIssues, splitDrafts } from '../../shared/epic-page';
+import { jqlFilter } from '../../shared/issue-filters';
 import { epicPeople } from '../../shared/epic-people';
 import { statusColumns } from '../../shared/workflow';
 import { useWorkedOn } from '../data/useWorkedOn';
@@ -9,10 +10,11 @@ import { epicGroups } from '../view-models/epicPage';
 import { usePeopleFilter } from './usePeopleFilter';
 import { useIssueDisplay } from './useIssueDisplay';
 import { useIssueFilters } from './useIssueFilters';
+import { useJqlFilter } from './useJqlFilter';
 
 /**
  * An epic's issues: all of them (the counts), those the filter bar lets
- * through (its people, then its fields) in the view's order, and their
+ * through (its people, then its fields and JQL) in the view's order, and their
  * groups. Display options are those of the view `epic`, shared by every
  * epic.
  */
@@ -44,9 +46,10 @@ export function useEpicIssues({
   const filters = useIssueFilters(`epic:${issueKey}`);
   const everyone = useMemo(() => epicPeople(all), [all]);
   const workedOn = useWorkedOn();
+  const jql = useJqlFilter(jqlFilter(filters.filters), all);
   const theirs = useMemo(
-    () => shownEpicIssues(all, filters.filters, now, workedOn),
-    [all, filters.filters, now, workedOn],
+    () => shownEpicIssues(all, filters.filters, now, workedOn, jql.keys),
+    [all, filters.filters, now, workedOn, jql.keys],
   );
   const children = useMemo(() => sort(theirs), [theirs, sort]);
   const { rest } = useMemo(() => splitDrafts(children), [children]);
@@ -76,6 +79,8 @@ export function useEpicIssues({
     view,
     people,
     filters,
+    /** Its JQL filter, answered in main. */
+    jql,
     everyone,
   };
 }

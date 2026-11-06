@@ -45,6 +45,9 @@ import { mergeLinks, textLinks } from './links';
 import type { Outbox } from '../sync/outbox';
 import type { EditableField } from '../../shared/data/mutations';
 import type { SyncMarkers } from '../../shared/data/outbox';
+
+/** `searchJql`: at most this many (a view's issues, filtered by JQL). */
+const JQL_LOCAL_MAX = 2000;
 import { DEFAULT_LINK_TYPES } from '../../shared/issue-relations';
 import {
   rawFields,
@@ -367,6 +370,14 @@ export function createQueries(deps: {
     },
     searchIssues: ({ text, limit }) => ({
       data: deps.search.search(text, Math.min(limit ?? 8, 50)),
+      syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
+        .lastSyncedAt,
+    }),
+    searchJql: ({ jql, limit, within }) => ({
+      data: deps.search.jql(jql, {
+        limit: Math.min(Math.max(1, limit ?? 50), JQL_LOCAL_MAX),
+        within,
+      }),
       syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
         .lastSyncedAt,
     }),

@@ -25,6 +25,7 @@ import type { RichFieldId } from './rich-fields';
 import type {
   DraftPublishOutcome,
   IssueStatus,
+  JqlSearchResult,
   MoveAsks,
   MoveOutcome,
   MoveWorklog,
@@ -878,8 +879,23 @@ export interface CommandMap {
   'activity.openCommit': Spec<{ repo: string; sha: string }>;
   /** A branch on its remote's site; its name copied without one. */
   'activity.openBranch': Spec<{ repo: string; branch: string }>;
-  /** Online only: runs JQL on Jira, stores the results, returns them. */
-  'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
+  /**
+   * JQL, answered by the stored copy when it can (`source: 'local'` in the
+   * result), else by Jira, whose results it stores as the `jql` list
+   * (docs/data-layer.md › JQL). `source`: `auto` asks Jira when a clause is
+   * Jira's, nothing is stored, or Relay can't read the query (online only);
+   * `local` never asks; `jira` always does. `within`: only these keys (a
+   * view's issues). A query neither reads is an error.
+   */
+  'issues.jqlSearch': Spec<
+    {
+      jql: string;
+      limit?: number;
+      within?: string[];
+      source?: 'auto' | 'local' | 'jira';
+    },
+    JqlSearchResult
+  >;
   /**
    * Online only: looks up one issue by key in Jira (⌘K's "Look up … in
    * Jira") and keeps it a while; `found: false` when Jira has no
@@ -1130,6 +1146,11 @@ export interface CommandMap {
   'issues.addFilter': Spec<{ field?: FilterField } | undefined>;
   /** Clears every filter of the shown issue view, people included. */
   'issues.clearFilters': Spec;
+  /**
+   * Opens the shown issue view's JQL field (docs/data-layer.md › JQL): the
+   * query filters its issues, offline too; Enter runs it.
+   */
+  'issues.editJql': Spec;
   /** Sets one field's filter values of a view (none: lets all through); undoable. */
   'issues.setFilter': Spec<{
     view: string;
@@ -2783,6 +2804,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Clear Filters',
     palette: { section: 'view', keywords: 'filter reset show all' },
+  },
+  'issues.editJql': {
+    host: 'window',
+    title: 'Filter with JQL…',
+    palette: {
+      section: 'view',
+      keywords: 'jql query search filter and or not order advanced',
+    },
   },
   'epic.clearPeople': {
     host: 'window',

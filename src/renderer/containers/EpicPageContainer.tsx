@@ -136,6 +136,8 @@ export function EpicPageContainer({
           }}
           total={all.length}
           shown={issues.theirs.length}
+          jql={issues.jql}
+          onSetJql={(text) => filters.set('jql', text ? [text] : [])}
           controls={{
             zoom: mode === 'timeline' ? zoom : undefined,
             display: {

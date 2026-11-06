@@ -20,6 +20,8 @@
 // - Only what is stored is searched: descriptions, comments and fields of
 //   issues opened in the app or fetched with Fetch Everything.
 
+import { jqlField } from './jql/fields';
+
 /** An operator's canonical name. */
 export type SearchOperatorName =
   | 'summary'
@@ -411,26 +413,12 @@ export function parseSearch(text: string): ParsedSearch {
   return { terms, typing };
 }
 
-// JQL fields a search operator stands for (lower case), so a query written
-// as JQL (`parent = PAY-7 AND status = "In progress"`) still finds.
-const JQL_FIELDS: Record<string, SearchOperatorName> = {
-  parent: 'parent',
-  epic: 'epic',
-  'epic link': 'epic',
-  project: 'project',
-  status: 'status',
-  assignee: 'assignee',
-  reporter: 'reporter',
-  type: 'type',
-  issuetype: 'type',
-  priority: 'priority',
-  labels: 'label',
-  label: 'label',
-  component: 'component',
-  fixversion: 'version',
-  summary: 'summary',
-  description: 'description',
-  comment: 'comment',
+// The search operator a JQL field stands for (shared/jql/fields.ts), so a
+// query written as JQL (`parent = PAY-7 AND status = "In progress"`) still
+// finds; `text` and `statusCategory` read no further than words.
+const operatorOfJql = (field: string): SearchOperatorName | undefined => {
+  const spec = jqlField(field);
+  return spec?.operator === 'is' ? undefined : spec?.operator;
 };
 
 // field = value, field ~ value, field != value; the field may be quoted
@@ -449,7 +437,7 @@ export function jqlAsSearch(text: string): string | null {
   const rewritten = text
     .replace(/\s+ORDER\s+BY\s+.*$/i, '')
     .replace(JQL_CLAUSE, (clause, quotedField, field, op, raw) => {
-      const name = JQL_FIELDS[(quotedField ?? field).toLowerCase()];
+      const name = operatorOfJql(quotedField ?? field);
       if (!name) return clause;
       read = true;
       const value = /^currentUser\(\)$/i.test(raw)

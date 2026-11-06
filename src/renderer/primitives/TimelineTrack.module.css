@@ -66,8 +66,11 @@
 }
 
 /* An epic's capsule: its done share in full colour over the rest faded,
-   the label over both. */
+   the label over both. On the row's colour, so the weeks' hairlines stay
+   under it instead of showing through the faded rest, the hatch's gaps and
+   an outline's inside, across its label. */
 .capsule {
+  background: var(--area);
   color: var(--on-status);
 }
 

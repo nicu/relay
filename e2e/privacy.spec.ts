@@ -1,3 +1,5 @@
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test } from './app';
 import { test as online } from './fake-jira';
@@ -493,12 +495,10 @@ test('a Built-in model’s download is only recorded', async ({ app, page }) => 
       /^https:\/\/huggingface\.co\/ggml-org\/gemma-3-1b-it-GGUF\/resolve\/[0-9a-f]{40}\/gemma-3-1b-it-Q4_K_M\.gguf$/,
     ),
   });
-  const onDisk = await app.evaluate(async ({ app: electronApp }) => {
-    const { readdir } = await import('node:fs/promises');
-    const { join } = await import('node:path');
-    return readdir(join(electronApp.getPath('userData'), 'models')).catch(
-      () => [],
-    );
-  });
+  // The app can't import in evaluate: it says where, the test looks.
+  const userData = await app.evaluate(({ app: electronApp }) =>
+    electronApp.getPath('userData'),
+  );
+  const onDisk = await readdir(path.join(userData, 'models')).catch(() => []);
   expect(onDisk).toEqual([]);
 });

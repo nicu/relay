@@ -1,6 +1,6 @@
 # Built-in Assistant model (experiment)
 
-APP-54. A fourth Assistant provider, **Built-in**: a small model Relay downloads on demand and runs itself, so ticket help works offline, with no setup and nothing leaving the computer. It lives only on the experiment branch (`worktree-builtin-model`); main is untouched until we decide.
+APP-54. A fourth Assistant provider, **Built-in**: a small model Relay downloads on demand and runs itself, so ticket help works offline, with no setup and nothing leaving the computer. Built on the experiment branch `worktree-builtin-model` and merged into main after hands-on testing; off by default (Settings › Model › Provider).
 
 ## What was built
 

@@ -1,6 +1,5 @@
 import { useMemo, useState, type ComponentProps } from 'react';
 import type { EpicChild } from '../../shared/data/queries';
-import type { EpicProgress } from '../../shared/epic';
 import { paceOf } from '../../shared/epic-page';
 import { epicTimeline } from '../../shared/epic-timeline';
 import { dayStart } from '../../shared/calendar';
@@ -24,7 +23,6 @@ import { IssueListContainer } from './IssueListContainer';
 export function EpicTimelineContainer({
   issues,
   dueDate,
-  progress,
   people,
   now,
   linkFor,
@@ -32,7 +30,6 @@ export function EpicTimelineContainer({
 }: {
   issues: readonly EpicChild[];
   dueDate?: string;
-  progress: EpicProgress | undefined;
   /** Whom the people filter chose, for whose pace it reads. */
   people: { chosen: readonly string[]; me: string | null };
   now: number;
@@ -55,9 +52,6 @@ export function EpicTimelineContainer({
         <EpicBurnupPresenter
           {...epicBurnupView(timeline, {
             whose: paceOf(people.chosen, people.me),
-            inProgress:
-              progress?.buckets.find((part) => part.bucket === 'inProgress')
-                ?.amount ?? 0,
             now,
           })}
         />

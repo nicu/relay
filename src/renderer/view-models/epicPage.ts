@@ -83,18 +83,17 @@ function stopTitle(timeline: EpicTimeline, index: number, whose: PaceOf) {
 
 /**
  * The burn-up: done against scope by week, the pace ahead, today and the
- * target, and each week's figures. `inProgress`: the epic's own, in `unit`.
+ * target, and each week's figures. Every figure is the timeline's issues'
+ * (the filtered ones), in its unit.
  */
 export function epicBurnupView(
   timeline: EpicTimeline,
   {
     whose,
-    inProgress,
     now,
     words = { scope: 'Scope', done: 'Done' },
   }: {
     whose: PaceOf;
-    inProgress: number;
     now: number;
     /** What its lines are called: a project's are Created and Resolved. */
     words?: { scope: string; done: string };
@@ -109,7 +108,8 @@ export function epicBurnupView(
     summary: [
       `${unit(timeline.scopeNow)} ${words.scope.toLowerCase()}`,
       `${formatPoints(timeline.doneNow)} ${words.done.toLowerCase()}`,
-      inProgress > 0 && `${formatPoints(inProgress)} in progress`,
+      timeline.inProgressNow > 0 &&
+        `${formatPoints(timeline.inProgressNow)} in progress`,
     ]
       .filter(Boolean)
       .join(' · '),

@@ -104,17 +104,17 @@ describe('epicBurnupView', () => {
     pace: { kind: 'done' },
     scopeNow: 10,
     doneNow: 4,
+    inProgressNow: 0,
     bars: {},
   };
-  const view = (over: Partial<EpicTimeline> = {}, inProgress = 0) =>
-    epicBurnupView(
-      { ...timeline, ...over },
-      { whose: 'your', inProgress, now },
-    );
+  const view = (over: Partial<EpicTimeline> = {}) =>
+    epicBurnupView({ ...timeline, ...over }, { whose: 'your', now });
 
   it('sums it up in its unit', () => {
     expect(view().summary).toBe('10 pts scope · 4 done');
-    expect(view({}, 3).summary).toBe('10 pts scope · 4 done · 3 in progress');
+    expect(view({ inProgressNow: 3 }).summary).toBe(
+      '10 pts scope · 4 done · 3 in progress',
+    );
     expect(view({ unit: 'issues', scopeNow: 1 }).summary).toBe(
       '1 issue scope · 4 done',
     );

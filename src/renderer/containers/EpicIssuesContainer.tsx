@@ -1,4 +1,3 @@
-import type { EpicProgress } from '../../shared/epic';
 import type { IssueDetails } from '../../shared/data/queries';
 import { isoDate } from '../../shared/calendar';
 import type { EpicIssues } from '../hooks/useEpicIssues';
@@ -21,7 +20,6 @@ export function EpicIssuesContainer({
   mode,
   calendar,
   details,
-  progress,
   error,
   now,
   linkFor,
@@ -31,7 +29,6 @@ export function EpicIssuesContainer({
   mode: IssuesViewMode;
   calendar: ReturnType<typeof useIssueCalendar>;
   details: Pick<IssueDetails, 'dueDate'>;
-  progress: EpicProgress | undefined;
   error?: string;
   now: number;
   linkFor: (key: string) => IssueLinkActions & { href: string };
@@ -102,7 +99,6 @@ export function EpicIssuesContainer({
       <EpicTimelineContainer
         issues={issues.theirs}
         dueDate={details.dueDate}
-        progress={progress}
         people={issues.people}
         now={now}
         linkFor={linkFor}

@@ -94,7 +94,6 @@ export function ProjectRoadmapContainer({
           <EpicBurnupPresenter
             {...epicBurnupView(burnup, {
               whose: paceOf([], null),
-              inProgress: 0,
               now,
               words: { scope: 'Created', done: 'Resolved' },
             })}

@@ -173,7 +173,6 @@ export function EpicPageContainer({
           mode={mode}
           calendar={calendar}
           details={details}
-          progress={progress}
           error={epic.error}
           now={now}
           linkFor={linkFor}

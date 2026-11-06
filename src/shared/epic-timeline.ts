@@ -93,6 +93,8 @@ export interface EpicTimeline {
   pace: TimelinePace | null;
   scopeNow: number;
   doneNow: number;
+  /** In progress now (the progress bar's In progress), in the unit. */
+  inProgressNow: number;
   /** By issue key. */
   bars: Record<string, GanttBar>;
 }
@@ -122,9 +124,19 @@ export function ganttSpan(child: EpicChild, today: string) {
   return { start, end: end < start ? start : end };
 }
 
-/** Resolved, and still done (a reopened issue keeps its old date). */
+/**
+ * When it was done, while it's still done (a reopened issue keeps its old
+ * date): Jira's resolution date, else, for a status closed without a
+ * resolution, its last update, the nearest the stored issue knows.
+ */
 const resolvedAt = (child: EpicChild) =>
-  child.status.category === 'done' ? child.resolvedAt : undefined;
+  child.status.category === 'done'
+    ? (child.resolvedAt ?? child.updatedAt)
+    : undefined;
+
+/** Its status group's id on the progress bar (`in-progress`). */
+const columnId = (child: EpicChild) =>
+  columnOf(child.status, EPIC_COLUMNS)?.id ?? 'todo';
 
 /**
  * The Timeline of an epic's issues at `now`, in weeks starting on
@@ -158,6 +170,11 @@ export function epicTimeline(
   const doneAt = (at: number) => amountAt(at, resolvedAt);
   const scopeNow = scopeAt(now);
   const doneNow = doneAt(now);
+  const inProgressNow = counted.reduce(
+    (sum, child) =>
+      columnId(child) === 'in-progress' ? sum + epicAmount(child, unit) : sum,
+    0,
+  );
 
   // Where done meets scope at the last four weeks' pace.
   const paceSpan = PACE_WEEKS * 7 * DAY_MS;
@@ -298,6 +315,7 @@ export function epicTimeline(
     pace,
     scopeNow,
     doneNow,
+    inProgressNow,
     bars,
   };
 }

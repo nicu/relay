@@ -106,7 +106,7 @@ export interface Preferences {
   clay: boolean;
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
-  /** Why issues relate (Related by code): icon and words, icon only, or words only. */
+  /** Why issues relate (the rail's Connections): icon and words, icon only, or words only. */
   reasonStyle: 'icons-text' | 'icons' | 'text';
   sidebarEpics: boolean;
   sidebarCounts: boolean;
@@ -1065,9 +1065,9 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'appearance.reasonStyle',
             label: 'Why issues relate',
-            paletteLabel: 'Related by code reasons',
+            paletteLabel: 'Connections reasons',
             description:
-              'In Code’s Related by code: mentioned here, mentions this, mention each other, shared files.',
+              'In the rail’s Connections: mentioned here, mentions this, mention each other, shared files.',
             control: {
               type: 'segmented',
               pref: 'reasonStyle',

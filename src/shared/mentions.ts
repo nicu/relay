@@ -3,7 +3,7 @@
 // inferred: a place counts only when its text holds the key as written.
 // Main finds them at ingest (`issue_mentions`, db/mentions.ts); the
 // `issueMentions` query, MCP's `get_mentions`, the `mentioned:` search
-// operator and the issue rail's Mentioned in read them.
+// operator and the issue rail's Connections read them.
 
 import type { ExcerptRun, IssueLinkType, IssueSummary } from './data/models';
 import { excerptOf } from './excerpt';

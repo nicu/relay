@@ -275,9 +275,8 @@ export function IssueDevelopmentPresenter({
 
 /**
  * Code: from the linked repositories' git history, the commits naming the
- * issue and the issues related by code, as a (virtual) list of
- * `RelatedGroupPresenter`s, `DevRowPresenter`s and `RelatedRowPresenter`s;
- * then where the commits were looked for. Drawn only with commits.
+ * issue, as a (virtual) list of `DevRowPresenter`s; then where the commits
+ * were looked for. Drawn only with commits.
  */
 export function IssueCodePresenter({
   count,
@@ -319,9 +318,12 @@ export function IssueCodePresenter({
 export function DevRowPresenter({
   row,
   focused,
+  nested,
 }: {
   row: DevRowView;
   focused?: boolean;
+  /** Under its issue in a tree (Connections' commits). */
+  nested?: boolean;
 }) {
   return (
     <RailItem
@@ -346,6 +348,7 @@ export function DevRowPresenter({
       }
       interactive={!!row.onOpen}
       focused={focused}
+      nested={nested}
     />
   );
 }
@@ -438,7 +441,7 @@ export interface RelatedView {
   type?: IssueTypeView;
   /** How it relates, after the summary; none where its group says so. */
   relation?: string;
-  /** Why it's related, each with its icon (Related by code), before `relation`. */
+  /** Why it's related, each with its icon (Connections), before `relation`. */
   reasons?: RailReason[];
   /** A link not in Jira yet, or refused (and why). */
   sync?: SyncMarkView;
@@ -535,11 +538,16 @@ export function RelatedRowPresenter({
   item,
   focused,
   reasonStyle,
+  fold,
+  nested,
 }: {
   item: RelatedView;
   focused?: boolean;
   /** How its reasons show (Settings › Appearance). */
   reasonStyle?: ReasonStyle;
+  /** In a tree: its chevron, or (`nested`) the slot where one goes. */
+  fold?: { expanded: boolean; onToggle: () => void };
+  nested?: boolean;
 }) {
   return (
     <RailItem
@@ -574,6 +582,8 @@ export function RelatedRowPresenter({
       reasonStyle={reasonStyle}
       meta={item.relation || undefined}
       action={item.action}
+      fold={fold}
+      nested={nested}
       interactive
       focused={focused}
     />
@@ -593,35 +603,28 @@ export interface MentionPlaceView {
 }
 
 /**
- * Mentioned in: the issues whose text names this one, each followed by the
- * places in it (a virtual list of `RelatedRowPresenter`s and
- * `MentionRowPresenter`s); one with no link to it says Not linked and
- * offers Link. Drawn only with mentions.
+ * Connections: the issues tied to this one by their text or its code, as a
+ * (virtual) tree of `RelatedRowPresenter`s, each over where (its
+ * `MentionRowPresenter`s and `DevRowPresenter`s). Folded until opened;
+ * drawn only with connections.
  */
-export function IssueMentionsPresenter({
+export function IssueConnectionsPresenter({
   count,
-  unlinked,
-  list,
+  tree,
 }: {
-  /** Issues naming it. */
+  /** Issues connected. */
   count: number;
-  /** Of which not linked to it. */
-  unlinked: number;
-  list: ReactNode;
+  tree: ReactNode;
 }) {
   if (count === 0) return null;
   return (
-    <RailSection testId="issue-mentions" title="Mentioned in" count={count}>
-      {list}
-      {unlinked > 0 && (
-        <RailHint testId="issue-mentions-hint">
-          <Text variant="meta">
-            {unlinked === 1
-              ? 'One names it without a link. Link adds Relates to.'
-              : `${unlinked} name it without a link. Link adds Relates to.`}
-          </Text>
-        </RailHint>
-      )}
+    <RailSection
+      testId="issue-connections"
+      title="Connections"
+      count={count}
+      foldedByDefault
+    >
+      {tree}
     </RailSection>
   );
 }
@@ -630,13 +633,17 @@ export function IssueMentionsPresenter({
 export function MentionRowPresenter({
   place,
   focused,
+  nested,
 }: {
   place: MentionPlaceView;
   focused?: boolean;
+  /** Under its issue in a tree. */
+  nested?: boolean;
 }) {
   return (
     <RailItem
       testId={{ id: 'mention-row', 'data-place': place.id }}
+      nested={nested}
       lead={<Icon name={place.icon} size="sm" />}
       label={place.text}
       runs={place.runs}

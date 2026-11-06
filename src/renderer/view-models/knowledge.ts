@@ -40,11 +40,12 @@ export function sourceIcon(source: SourceRef): IconName {
 
 // ── An issue's Code section ─────────────────────────────────────────
 
-/** A row of the Code section: a group's title, or one of its items. */
-export type IssueCodeRow =
-  | { kind: 'group'; key: string; title: string; count: number }
-  | { kind: 'commit'; key: string; commit: CommitRef; view: DevRowView }
-  | { kind: 'related'; key: string; related: RelatedIssue; view: RelatedView };
+/** A row of the Code section: a commit naming the issue. */
+export interface IssueCodeRow {
+  key: string;
+  commit: CommitRef;
+  view: DevRowView;
+}
 
 /** `a1b2c3d`. */
 export const shortSha = (sha: string) => sha.slice(0, 7);
@@ -106,7 +107,9 @@ export const issueRefView = (issue: IssueRef): RelatedView =>
  * (`Mentioned here`, ↗), it mentions this one (`Mentions this`, ↙), both
  * (`Mention each other`, ⇄), and the files their commits share.
  */
-export function relatedReasons(related: RelatedIssue): RailReason[] {
+export function relatedReasons(
+  related: Pick<RelatedIssue, 'why' | 'files'>,
+): RailReason[] {
   const out: RailReason[] = [];
   const names = related.why.includes('names');
   const namedBy = related.why.includes('named-by');
@@ -134,37 +137,15 @@ export function relatedReasons(related: RelatedIssue): RailReason[] {
 }
 
 /**
- * The Code section's rows: its Commits (each with its release), then the
- * issues Related by code, each a group with its items.
+ * The Code section's rows: its commits, each with its release. The issues
+ * its code ties to this one are Connections' (`connectionTree`).
  */
 export function issueCodeRows(code: IssueCode): IssueCodeRow[] {
-  const rows: IssueCodeRow[] = [];
-  const group = (title: string, count: number) =>
-    rows.push({ kind: 'group', key: `group:${title}`, title, count });
-  if (code.commits.length) {
-    group('Commits', code.commits.length);
-    for (const commit of code.commits)
-      rows.push({
-        kind: 'commit',
-        key: `commit:${commit.repo}@${commit.sha}`,
-        commit,
-        view: commitView(commit),
-      });
-  }
-  if (code.related.length) {
-    group('Related by code', code.related.length);
-    for (const related of code.related)
-      rows.push({
-        kind: 'related',
-        key: `related:${related.issue.key}`,
-        related,
-        view: {
-          ...issueRefView(related.issue),
-          reasons: relatedReasons(related),
-        },
-      });
-  }
-  return rows;
+  return code.commits.map((commit) => ({
+    key: `commit:${commit.repo}@${commit.sha}`,
+    commit,
+    view: commitView(commit),
+  }));
 }
 
 /** What the Code section says under its rows: where commits were looked for. */

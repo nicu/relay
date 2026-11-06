@@ -1,7 +1,7 @@
 // Backlinks (query `issueMentions`, docs/plans/notion-obsidian.md § 1): the
 // stored places naming an issue's key (db/mentions.ts), each with an
 // excerpt and whether its issue is linked, then the commits product
-// knowledge links to it. The issue rail's Mentioned in and MCP's
+// knowledge links to it. The issue rail's Connections and MCP's
 // `get_mentions` read it.
 
 import type { Snapshot } from '../../shared/data/models';

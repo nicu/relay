@@ -273,7 +273,7 @@ export const SEARCH_OPERATORS: readonly SearchOperatorSpec[] = [
     hint: 'Its text names an issue, by key',
     syntax: 'mentioned:KEY',
     detail:
-      'Its description, a comment or a rich-text field names that issue’s key (its backlinks, as its Mentioned in lists them).',
+      'Its description, a comment or a rich-text field names that issue’s key (its backlinks, as its rail’s Connections lists them).',
     examples: ['mentioned:PAY-12', 'mentioned:PAY-12 -has:link'],
   },
   {

@@ -841,7 +841,7 @@ const GLYPHS = {
     stroke: 2.2,
     body: <path d="M7 17 17 7M9 7h8v8" />,
   },
-  // Points in: something names this issue (Related by code).
+  // Points in: something names this issue (Connections).
   'arrow-down-left': {
     viewBox: '0 0 24 24',
     stroke: 2.2,

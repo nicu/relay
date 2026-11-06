@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import { Disclosure } from './Disclosure';
 import { Icon, type IconName } from './Icon';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import { Text } from './Text';
@@ -46,9 +47,22 @@ export interface RailRun {
 }
 
 /**
+ * Which rail sections are folded, by id: given by the rail's container
+ * (`useRailFolds`), so each choice outlasts the page. Without it (the
+ * Assistant context's card) no section folds.
+ */
+export interface RailFolds {
+  /** Whether section `id` is folded; `byDefault` until someone chose. */
+  folded: (id: string, byDefault: boolean) => boolean;
+  toggle: (id: string, byDefault: boolean) => void;
+}
+
+export const RailFoldsContext = createContext<RailFolds | null>(null);
+
+/**
  * One section of the issue page's right panel: Details, Development, …
  * Without a `title`, no heading row (the Assistant context's issue card);
- * `label` names it then.
+ * `label` names it then. Under a `RailFoldsContext` its heading folds it.
  */
 export function RailSection({
   testId,
@@ -56,6 +70,7 @@ export function RailSection({
   label,
   count,
   actions = [],
+  foldedByDefault = false,
   children,
 }: {
   testId?: TestId;
@@ -63,27 +78,55 @@ export function RailSection({
   label?: string;
   count?: number;
   actions?: RailAction[];
+  /** Folded until someone opens it (Connections). */
+  foldedByDefault?: boolean;
   children: ReactNode;
 }) {
   const target = testId ?? deriveTestId('rail-section', title ?? label);
+  const folds = useContext(RailFoldsContext);
+  const foldId = typeof target === 'string' ? target : target.id;
+  const foldable = !!folds && title !== undefined;
+  const folded = foldable && folds.folded(foldId, foldedByDefault);
+  const heading = (
+    <>
+      <Text testId={testPart(target, 'title')} variant="sideHeading">
+        {title}
+      </Text>
+      {count !== undefined && (
+        <span
+          {...testAttrs(testPart(target, 'count'))}
+          className={styles.count}
+        >
+          {count}
+        </span>
+      )}
+    </>
+  );
   return (
     <section
       {...testAttrs(target)}
-      className={styles.section}
+      data-folded={folded || undefined}
+      className={folded ? `${styles.section} ${styles.folded}` : styles.section}
       aria-label={title ?? label}
     >
       {title !== undefined && (
         <div className={styles.heading}>
-          <Text testId={testPart(target, 'title')} variant="sideHeading">
-            {title}
-          </Text>
-          {count !== undefined && (
-            <span
-              {...testAttrs(testPart(target, 'count'))}
-              className={styles.count}
+          {foldable ? (
+            <button
+              {...testAttrs(testPart(target, 'fold'))}
+              type="button"
+              className={styles.foldButton}
+              aria-expanded={!folded}
+              title={folded ? `Show ${title}` : `Hide ${title}`}
+              onClick={() => folds.toggle(foldId, foldedByDefault)}
             >
-              {count}
-            </span>
+              {heading}
+              <span className={styles.fold}>
+                <Disclosure expanded={!folded} />
+              </span>
+            </button>
+          ) : (
+            heading
           )}
           <span className={styles.actions}>
             {actions.map((action) => (
@@ -106,7 +149,7 @@ export function RailSection({
           </span>
         </div>
       )}
-      {children}
+      {!folded && children}
     </section>
   );
 }
@@ -181,6 +224,8 @@ export function RailItem({
   focused,
   runs,
   action,
+  fold,
+  nested,
 }: {
   testId?: TestId;
   lead?: ReactNode;
@@ -193,7 +238,7 @@ export function RailItem({
   meta?: string;
   metaMono?: boolean;
   pill?: ReactNode;
-  /** Why it's listed, before `meta` (Related by code's `Mentions this`). */
+  /** Why it's listed, before `meta` (Connections' `Mentions this`). */
   reasons?: RailReason[];
   /** Each reason as its icon and words, its icon alone (words as its tooltip), or its words. */
   reasonStyle?: ReasonStyle;
@@ -207,6 +252,13 @@ export function RailItem({
   runs?: readonly RailRun[];
   /** Its own button at the end. */
   action?: RailItemAction;
+  /** A tree's row with rows under it: its chevron, which folds them. */
+  fold?: { expanded: boolean; onToggle: () => void };
+  /**
+   * A tree's row with nothing to fold (a leaf, or a row under another): an
+   * empty slot where the chevron goes, so its glyph lines up.
+   */
+  nested?: boolean;
 }) {
   const target = testId ?? 'rail-item';
   const className = [
@@ -218,6 +270,21 @@ export function RailItem({
     .join(' ');
   return (
     <div {...testAttrs(target)} className={className} title={title}>
+      {fold && (
+        <button
+          {...testAttrs(testPart(target, 'fold'))}
+          type="button"
+          // Marked so the row's list folds it instead of opening the row.
+          data-fold=""
+          className={styles.itemFold}
+          aria-label={fold.expanded ? 'Hide where' : 'Show where'}
+          aria-expanded={fold.expanded}
+          onClick={fold.onToggle}
+        >
+          <Disclosure expanded={fold.expanded} />
+        </button>
+      )}
+      {nested && <span className={styles.itemFold} aria-hidden="true" />}
       {lead && <span className={styles.lead}>{lead}</span>}
       {prefix && (
         <span className={styles.prefix}>

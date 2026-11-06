@@ -1,12 +1,9 @@
 import { useMemo } from 'react';
 import { useKnowledgeIssueCode } from '../data/useKnowledge';
 import { runCommand } from '../hooks/useCommands';
-import { useStore } from '../hooks/useStore';
 import {
   DevRowPresenter,
   IssueCodePresenter,
-  RelatedGroupPresenter,
-  RelatedRowPresenter,
 } from '../presenters/IssueRailPresenter';
 import {
   issueCodeHint,
@@ -17,9 +14,9 @@ import { RailListContainer } from './RailListContainer';
 
 /**
  * An issue's Code (docs/plans/product-knowledge.md), in the rail: the
- * commits whose message names it (each with its release) and the issues
- * related by code, from git and Jira; nothing while no commit names it. A
- * commit opens on its remote, an issue its page.
+ * commits whose message names it, each with its release; nothing while no
+ * commit names it. A commit opens on its remote. The issues its code ties
+ * to this one are in Connections.
  */
 export function IssueCodeContainer({
   issueKey,
@@ -30,7 +27,6 @@ export function IssueCodeContainer({
   panel?: boolean;
 }) {
   const code = useKnowledgeIssueCode(issueKey);
-  const { reasonStyle } = useStore('app.preferences');
   const data = code.data;
   const rows = useMemo(() => (data ? issueCodeRows(data) : []), [data]);
   // No commits yet, or none: no section (a local read, so no loader either).
@@ -45,47 +41,17 @@ export function IssueCodeContainer({
         <RailListContainer<IssueCodeRow>
           items={rows}
           getKey={(row) => row.key}
-          getLabel={(row) => {
-            switch (row.kind) {
-              case 'group':
-                return row.title;
-              case 'commit':
-                return row.view.label;
-              case 'related':
-                return `${row.view.key} ${row.view.summary}`;
-            }
-          }}
+          getLabel={(row) => row.view.label}
           label="Code"
-          isSelectable={(row) => row.kind !== 'group'}
-          renderItem={(row, state) => {
-            switch (row.kind) {
-              case 'group':
-                return (
-                  <RelatedGroupPresenter title={row.title} count={row.count} />
-                );
-              case 'commit':
-                return (
-                  <DevRowPresenter row={row.view} focused={state.focused} />
-                );
-              case 'related':
-                return (
-                  <RelatedRowPresenter
-                    item={row.view}
-                    focused={state.focused}
-                    reasonStyle={reasonStyle}
-                  />
-                );
-            }
-          }}
-          onOpen={(row) => {
-            if (row.kind === 'commit')
-              void runCommand('activity.openCommit', {
-                repo: row.commit.repo,
-                sha: row.commit.sha,
-              });
-            if (row.kind === 'related')
-              void runCommand('issue.open', { key: row.related.issue.key });
-          }}
+          renderItem={(row, state) => (
+            <DevRowPresenter row={row.view} focused={state.focused} />
+          )}
+          onOpen={(row) =>
+            void runCommand('activity.openCommit', {
+              repo: row.commit.repo,
+              sha: row.commit.sha,
+            })
+          }
         />
       }
     />

@@ -741,7 +741,7 @@ export interface CommandMap {
   /** Removes an issue link (`id` as Related lists it), in Jira too; undoable. */
   'issue.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
   // Backlinks (docs/plans/notion-obsidian.md § 1): an issue whose text
-  // names `key` and has no link to it (its rail's Mentioned in).
+  // names `key` and has no link to it (its rail's Connections).
   /**
    * Links `otherKey`, an issue that mentions `key`, to it: `type` and the
    * side `key` is on as `issueRelationAdd` takes them, else Relates to

@@ -9,7 +9,7 @@ import {
 } from './VirtualListContainer';
 
 /** Rows a rail section shows before its list scrolls. */
-const RAIL_ROWS = 8;
+export const RAIL_ROWS = 8;
 
 /**
  * A rail section's items (Releases, Development, Links, Related) as a

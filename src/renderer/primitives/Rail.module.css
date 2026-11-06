@@ -142,7 +142,7 @@
   white-space: nowrap;
 }
 
-/* Why it's listed (Related by code): quiet like the meta; an icon alone
+/* Why it's listed (Connections): quiet like the meta; an icon alone
    stays whole, words give way. */
 .reasons {
   display: inline-flex;
@@ -312,4 +312,44 @@
 
 .released {
   color: var(--ok);
+}
+
+/* A foldable section's title, count and chevron: one quiet button. */
+.foldButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.fold {
+  display: inline-flex;
+  color: var(--faint);
+  opacity: 0;
+}
+
+.heading:hover .fold,
+.foldButton:focus-visible .fold,
+.folded .fold {
+  opacity: 1;
+}
+
+.folded .heading {
+  margin-bottom: 0;
+}
+
+/* A tree row's chevron, or the empty slot where it would be. */
+.itemFold {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--icon-md);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
 }

@@ -4,6 +4,7 @@ import { epicsAtRisk } from '../../shared/project-roadmap';
 import { statusKind } from '../../shared/workflow';
 import { openIssues } from '../hooks/openIssues';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
+import { useRailFolds } from '../hooks/useRailFolds';
 import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
@@ -16,6 +17,7 @@ import {
   ReleaseRowPresenter,
   type ReleaseView,
 } from '../presenters/IssueRailPresenter';
+import { RailFoldsContext } from '../primitives';
 import { releaseView } from '../view-models/issueRail';
 import { issueTypeView } from '../view-models/issueRow';
 import { RailListContainer } from './RailListContainer';
@@ -51,57 +53,62 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
   const followed = useStore('projects.followed')?.includes(projectKey);
   const releases = (page?.releases ?? []).map(releaseView);
   const count = page && epicCount(page.epics);
+  const folds = useRailFolds();
   return (
-    <IssueRailLayout>
-      <EpicsAtRiskPresenter
-        count={atRisk.length}
-        list={
-          <RailListContainer<RelatedView>
-            items={atRisk}
-            getKey={(item) => item.key}
-            getLabel={(item) => item.summary}
-            label="Epics at risk"
-            renderItem={(item, state) => (
-              <RelatedRowPresenter item={item} focused={state.focused} />
-            )}
-            onOpen={(item) => openIssues([item.key])}
-          />
-        }
-      />
-      <IssueReleasesPresenter
-        count={releases.length}
-        list={
-          <RailListContainer<ReleaseView>
-            items={releases}
-            getKey={(release) => release.name}
-            getLabel={(release) => release.name}
-            label="Releases"
-            renderItem={(release) => <ReleaseRowPresenter release={release} />}
-          />
-        }
-      />
-      <IssueFieldsPresenter
-        fields={[
-          { label: 'Key', value: projectKey },
-          ...(count
-            ? [
-                {
-                  label: 'Epics',
-                  value: `${plural(count.total, 'epic')}${count.done > 0 ? ` · ${count.done} done` : ''}`,
-                },
-              ]
-            : []),
-          {
-            label: 'Followed',
-            value: followed ? 'Following' : 'Not followed',
-            onChange: () =>
-              void runCommand(
-                followed ? 'projects.unfollow' : 'projects.follow',
-                { key: projectKey },
-              ),
-          },
-        ]}
-      />
-    </IssueRailLayout>
+    <RailFoldsContext.Provider value={folds}>
+      <IssueRailLayout>
+        <EpicsAtRiskPresenter
+          count={atRisk.length}
+          list={
+            <RailListContainer<RelatedView>
+              items={atRisk}
+              getKey={(item) => item.key}
+              getLabel={(item) => item.summary}
+              label="Epics at risk"
+              renderItem={(item, state) => (
+                <RelatedRowPresenter item={item} focused={state.focused} />
+              )}
+              onOpen={(item) => openIssues([item.key])}
+            />
+          }
+        />
+        <IssueReleasesPresenter
+          count={releases.length}
+          list={
+            <RailListContainer<ReleaseView>
+              items={releases}
+              getKey={(release) => release.name}
+              getLabel={(release) => release.name}
+              label="Releases"
+              renderItem={(release) => (
+                <ReleaseRowPresenter release={release} />
+              )}
+            />
+          }
+        />
+        <IssueFieldsPresenter
+          fields={[
+            { label: 'Key', value: projectKey },
+            ...(count
+              ? [
+                  {
+                    label: 'Epics',
+                    value: `${plural(count.total, 'epic')}${count.done > 0 ? ` · ${count.done} done` : ''}`,
+                  },
+                ]
+              : []),
+            {
+              label: 'Followed',
+              value: followed ? 'Following' : 'Not followed',
+              onChange: () =>
+                void runCommand(
+                  followed ? 'projects.unfollow' : 'projects.follow',
+                  { key: projectKey },
+                ),
+            },
+          ]}
+        />
+      </IssueRailLayout>
+    </RailFoldsContext.Provider>
   );
 }

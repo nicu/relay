@@ -18,13 +18,13 @@ import { issueMenuEntry } from './useIssueCandidates';
  */
 export function useMentionLinks() {
   /** Links `other` to `key`: Relates to, unless a type is picked. */
-  const link = (key: string, other: IssueSummary) =>
+  const link = (key: string, other: Pick<IssueSummary, 'key'>) =>
     void runCommand('issue.linkMention', { key, otherKey: other.key });
 
   /** Link as ▸ each relation, read from `key`'s side: `Blocked by NW-221`. */
   const linkAs = async (
     key: string,
-    other: IssueSummary,
+    other: Pick<IssueSummary, 'key'>,
   ): Promise<FieldMenu | null> => {
     const fields = await readIssueFields(key);
     if (!fields) return null;

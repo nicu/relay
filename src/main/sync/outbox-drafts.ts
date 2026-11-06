@@ -12,6 +12,7 @@ import { transaction } from '../db/database';
 import type { NewOutboxOp, OutboxOp } from '../db/outbox';
 import type { FieldValue } from '../jira/issue-edits';
 import type { IssueCreatePayload } from './ops/create';
+import { draftEpic } from './ops/epics';
 import { relationOther, renameRelated } from './ops/relations';
 import type { AssignPayload } from './ops/status';
 import type { OpContext, OutboxDeps } from './ops/types';
@@ -63,11 +64,35 @@ function foldEdits(
 }
 
 /**
+ * The drafts publishing `keys` publishes: each draft, after the draft epic
+ * it goes in (and that epic's, and so on), since Jira can't put an issue in
+ * an epic it doesn't have. Epics first; anything not a draft left out.
+ */
+export function draftsToPublish(
+  { outbox }: Pick<DraftContext, 'outbox'>,
+  keys: readonly string[],
+): string[] {
+  const order: string[] = [];
+  const visit = (key: string, seen: Set<string>) => {
+    if (!isDraftIssueKey(key) || order.includes(key) || seen.has(key)) return;
+    const ops = outbox.byIssues([key]);
+    if (!ops.some((op) => op.kind === 'issue.create')) return;
+    seen.add(key);
+    const epic = draftEpic(ops);
+    if (epic) visit(epic, seen);
+    order.push(key);
+  };
+  for (const key of keys) visit(key, new Set());
+  return order;
+}
+
+/**
  * Publishes drafts: each goes to Jira as a new issue (renamed to its
  * `NEW-` key, so tabs and pages follow it), its field and assignee edits
  * folded into the create, so Jira gets them on creation (its required
  * fields too, and one "created" for watchers instead of edits after);
- * rich text, comments, files and status moves go after, in order.
+ * rich text, comments, files and status moves go after, in order. A draft
+ * epic they go in is published with them (`draftsToPublish`).
  * Returns each draft published with its new key.
  */
 export function publishDrafts(
@@ -77,8 +102,7 @@ export function publishDrafts(
   const { db, issues, outbox } = ctx;
   const published: [string, string][] = [];
   transaction(db, () => {
-    for (const key of keys) {
-      if (!isDraftIssueKey(key)) continue;
+    for (const key of draftsToPublish(ctx, keys)) {
       const ops = outbox.byIssues([key]);
       const create = ops.find((op) => op.kind === 'issue.create');
       if (!create) continue;

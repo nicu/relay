@@ -135,6 +135,11 @@ function setup(
     (topics) => changed.push(topics),
     {
       discard: (id) => void discarded.push(id),
+      // D-3 goes in draft epic D-9.
+      draftsToPublish: (keys) =>
+        keys
+          .filter((key) => /^D-\d+$/.test(key))
+          .flatMap((key) => (key === 'D-3' ? ['D-9', key] : [key])),
       newIssueAt: (id) => (id === 1 ? 'NEW-0000000A' : null),
       whenPublished: async (key) => ({ state: 'published', key: `NW-${key}` }),
       whenPushed: async (changes) =>
@@ -170,6 +175,17 @@ describe('publishing a draft', () => {
     });
     expect(writes).toEqual([
       { name: 'issueDraftPublish', params: { keys: ['D-1'] }, record: true },
+    ]);
+  });
+
+  it('publishes the draft epic it goes in with it, and answers for the draft', async () => {
+    const { run, writes } = setup();
+    expect(await run('issue.publishDraft', { key: 'D-3' })).toEqual({
+      state: 'published',
+      key: 'NW-D-3',
+    });
+    expect(writes).toEqual([
+      { name: 'issueDraftPublish', params: { keys: ['D-3'] }, record: true },
     ]);
   });
 
@@ -358,6 +374,22 @@ describe('several drafts at once (a selection’s menu)', () => {
       {
         name: 'issueDraftPublish',
         params: { keys: ['D-1', 'D-2'] },
+        record: true,
+      },
+    ]);
+  });
+
+  it('publishes the draft epics they go in first, and answers for those too', async () => {
+    const { run, writes } = setup();
+    expect(await run('issue.publishDrafts', { keys: ['D-3', 'D-1'] })).toEqual([
+      { state: 'published', key: 'NW-D-9' },
+      { state: 'published', key: 'NW-D-3' },
+      { state: 'published', key: 'NW-D-1' },
+    ]);
+    expect(writes).toEqual([
+      {
+        name: 'issueDraftPublish',
+        params: { keys: ['D-9', 'D-3', 'D-1'] },
         record: true,
       },
     ]);

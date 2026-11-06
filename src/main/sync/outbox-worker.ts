@@ -9,6 +9,7 @@ import type { JiraClient } from '../jira/client';
 import { jiraMessage } from '../jira/errors';
 import { TransitionRefused } from '../jira/transitions';
 import { mapLimit } from '../jira/worklogs';
+import { waitsForEpic } from './ops/epics';
 import { FieldConflict } from './ops/fields';
 import type { OpTable, OutboxDeps } from './ops/types';
 
@@ -106,10 +107,16 @@ export class OutboxWorker {
       if (isDraftIssueKey(op.issueKey)) continue;
       byIssue.set(op.issueKey, [...(byIssue.get(op.issueKey) ?? []), op]);
     }
-    // An issue's ops go in order: one that failed holds the rest back.
+    // An issue's ops go in order: one that failed holds the rest back. A
+    // new issue in an epic Jira doesn't have yet waits for the epic's
+    // create, which names the epic's key in it and kicks again.
     const due = [...byIssue].filter(([, ops]) => {
       const first = ops[0];
-      return first.state === 'queued' && (urgent || first.nextAt <= now);
+      return (
+        first.state === 'queued' &&
+        !waitsForEpic(first) &&
+        (urgent || first.nextAt <= now)
+      );
     });
     await mapLimit(due, CONCURRENCY, ([key]) =>
       this.pushIssue(client, key, urgent),

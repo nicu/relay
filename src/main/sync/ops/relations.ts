@@ -18,6 +18,7 @@ import {
   findIssueLink,
   type LinkRequest,
 } from '../../jira/issue-links';
+import { renameEpics } from './epics';
 import { patchRow } from './shared';
 import type { KindImpl, OpContext } from './types';
 
@@ -86,14 +87,15 @@ export function hostRelation<T extends Pick<OutboxOp, 'issueKey' | 'payload'>>(
 
 /**
  * An issue got a new key (published, or created in Jira): links to it
- * from other issues' waiting ops name the new one.
+ * from other issues' waiting ops name the new one, and so do the creates
+ * and `parent` edits of issues waiting to go in it as their epic.
  */
 export function renameRelated(
   { outbox, reapply }: Pick<OpContext, 'outbox' | 'reapply'>,
   from: string,
   to: string,
 ) {
-  const touched: string[] = [];
+  const touched = renameEpics(outbox, from, to);
   for (const op of outbox.all()) {
     if (relationOther(op) !== from) continue;
     const p = op.payload as RelationPayload;

@@ -27,6 +27,7 @@ import {
 } from './outbox-coalesce';
 import {
   discardDrafts,
+  draftsToPublish,
   publishDrafts,
   restoreDrafts,
   unpublishDraft,
@@ -378,6 +379,11 @@ export class Outbox {
     return (
       kinds ? this.deps.outbox.byKinds(kinds) : this.deps.outbox.all()
     ).filter((op) => !isDraftIssueKey(op.issueKey));
+  }
+
+  /** The drafts publishing these publishes: each, after its draft epic. */
+  draftsToPublish(keys: readonly string[]): string[] {
+    return draftsToPublish(this.drafts, keys);
   }
 
   /** Publishes drafts (outbox-drafts.ts); returns the new keys. */

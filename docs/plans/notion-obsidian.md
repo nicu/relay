@@ -17,21 +17,23 @@ Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebi
 
 **What.** An issue's rail gets a **Mentioned in** section: every stored place that names the issue's key, grouped by source (another issue's description, a comment, a rich-text field, a commit from product knowledge). Each row shows an excerpt with the key in bold and opens its source.
 
-**Unlinked mentions.** A mention from an issue that has no Jira link to this one is marked *not linked*, with **Link** next to it. Link runs `issue.addLink` ("Relates to" by default, with a menu for the other link types), so it gets undo and the outbox.
+**Unlinked mentions.** A mention from an issue that has no Jira link to this one is marked _not linked_, with **Link** next to it. Link runs `issue.addLink` ("Relates to" by default, with a menu for the other link types), so it gets undo and the outbox.
 
 **How.**
+
 - A `mentions` table maps (key, source kind, source id, offset) and is filled at ingest from the same text the search index reads. It is rebuilt whenever an issue's text changes.
 - Query `issue.mentions { key }` returns rows with `linked: boolean`. MCP tool `get_mentions`.
 - A search operator `mentioned:KEY` in `issue-search.ts`, so ⌘K, MCP and offline JQL (§5) get it for free.
 - Commits come from product knowledge's existing links (no new git reading).
 
-**Done when.** The rail shows mentions offline. Link turns a row into *linked*, and undo reverses it. There is an e2e flow on demo data, and `reuse.spec` covers the new rows.
+**Done when.** The rail shows mentions offline. Link turns a row into _linked_, and undo reverses it. There is an e2e flow on demo data, and `reuse.spec` covers the new rows.
 
 ## 2. Macros (Notion buttons)
 
-**What.** A macro is a named list of steps, where each step is a command id plus its arguments. Example: *Start work* runs `issue.assignToMe` → `issue.changeStatus { status: "In Progress" }` → `issue.openInClaudeCode`.
+**What.** A macro is a named list of steps, where each step is a command id plus its arguments. Example: _Start work_ runs `issue.assignToMe` → `issue.changeStatus { status: "In Progress" }` → `issue.openInClaudeCode`.
 
 **How.**
+
 - Model `src/shared/macros.ts`: name, icon, scope (`issue` / `selection` / `general`) and steps. Arguments may use `{{issue.key}}`, `{{selection}}` and `{{today}}`; anything else is literal.
 - Stored in SQLite like recipes, with export and import as JSON, and a Settings › Macros list that copies the Recipes page.
 - `macros.run { id, targets }` is a `main` command. It runs the steps in order through `context.commands.run` and stops at the first failure, reporting which step failed. The whole run is **one undo entry**.
@@ -43,20 +45,22 @@ Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebi
 
 ## 3. Issue templates (Notion templates / Templater)
 
-**What.** *New bug from template* creates a draft with the type, labels, components, priority, epic and a Markdown description outline already set.
+**What.** _New bug from template_ creates a draft with the type, labels, components, priority, epic and a Markdown description outline already set.
 
 **How.**
+
 - Model `src/shared/issue-templates.ts`, stored in SQLite and exported as JSON like recipes. A template belongs to a project or to any project.
 - `issue.createFromTemplate { template, project?, epic? }` builds the draft through the existing draft path (`issues.newDraftKey`, then `issue.publishDraft`), so a template never writes to Jira directly.
 - The description supports the same placeholders as macros (`{{today}}`, `{{me}}`, `{{epic}}`).
 - **Save as template** turns an existing issue's fields into a template.
-- It appears in the New issue menu, ⌘K (*New <template name>*) and MCP (`create_issue_draft { template }`).
+- It appears in the New issue menu, ⌘K (_New <template name>_) and MCP (`create_issue_draft { template }`).
 
 **Done when.** A template creates a draft with every field filled, and the draft publishes. Save as template round-trips.
 
 ## 4. Today page (Obsidian daily notes)
 
 **What.** A page (`nav.today`) for one day, with these sections:
+
 - today's calendar events (calendar feed)
 - the day's worklogs and drafts (Timesheet)
 - what changed on my issues since yesterday (Activity)
@@ -67,6 +71,7 @@ Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebi
 A day picker moves between days, and every section is the existing presenter for that data.
 
 **How.**
+
 - Query `today.get { date }` composes existing queries. It has no storage of its own except `day_notes(date, markdown)`.
 - **Standup** is a built-in recipe (`general` scope, `note` target) that reads `today.get` for yesterday and today.
 - A plugin slot `today.section` (§8) lets a plugin add a section.
@@ -78,6 +83,7 @@ A day picker moves between days, and every section is the existing presenter for
 **What.** JQL runs against local SQLite, so `project = APP AND status != Done ORDER BY updated DESC` answers instantly and works offline. Builds on APP-27 (Add JQL search) and APP-16 (AND / OR filters).
 
 **How.**
+
 - A parser in `src/shared/jql/` turns JQL into an AST: fields, `= != ~ IN NOT IN IS EMPTY > <`, `AND OR NOT`, parentheses, `ORDER BY`, and functions `currentUser()`, `now()`, `startOfDay()`, `openSprints()`, `membersOf()` (stubbed).
 - A planner in `main/db/` turns the AST into the same SQL `planSearch` uses, so the operator search and JQL share one engine. Each `issue-search.ts` operator maps to a JQL field.
 - Clauses the local copy cannot answer (an unknown custom field, `issueHistory()`, `was`) return `partial: true` and the clause names. `issues.jqlSearch` then asks Jira when online, and the local results show first.
@@ -87,9 +93,10 @@ A day picker moves between days, and every section is the existing presenter for
 
 ## 6. Rollups and formula columns (Notion)
 
-**What.** Computed values shown as columns in lists and as numbers on the epic page. Built in: *% done* (by count or by points), *points left*, *time logged vs estimate*, *days to due*, *children open*. User formulas over an issue's fields and its children, for example `sum(children.points where status != Done)`.
+**What.** Computed values shown as columns in lists and as numbers on the epic page. Built in: _% done_ (by count or by points), _points left_, _time logged vs estimate_, _days to due_, _children open_. User formulas over an issue's fields and its children, for example `sum(children.points where status != Done)`.
 
 **How.**
+
 - A small expression language in `src/shared/formulas/`: a parser and an evaluator, pure, with no I/O. It takes field references, `children.*` and `links.<type>.*` aggregates (`sum count min max avg`), `where`, arithmetic, comparisons, `if`, and date math. Errors carry their position.
 - Formulas are stored per project (or globally) in SQLite and exported as JSON.
 - A list display option adds a formula column, sortable and filterable. The epic page's progress uses the same built-ins (`epic.ts`), so there is one source of numbers.
@@ -102,6 +109,7 @@ A day picker moves between days, and every section is the existing presenter for
 **What.** A fourth display next to List, Board and Timeline: a month or week grid placing issues on their due date (or their start-to-due span). Calendar-feed events can be shown on top. Dragging an issue to another day changes its due date through `issue.changeDueDate`, with undo.
 
 **How.**
+
 - `issues.showCalendar` and display state persist like the other views.
 - The grid reuses the Timesheet's calendar primitives (`calendar.ts`, `week-view.ts`) and the shared issue chip. A day with too many issues folds into "+N" and opens a day list using the shared virtual rows.
 - Keyboard: arrows move the selected day, ⏎ opens the issue, ⌥←/→ moves its due date.
@@ -113,6 +121,7 @@ A day picker moves between days, and every section is the existing presenter for
 Plugins keep their rule: **Relay draws every pixel**. A plugin describes UI as data (rows, sections, form fields), and Relay renders it with its own components, so a plugin gets more places and richer, declarative UI, never its own React or HTML. This extends phases 2–4 of [plugins.md](plugins.md).
 
 **8a. More slots** (phase 2):
+
 - `issue.menu` and `selection.menu`: context is the issue keys.
 - `issue.rail`: a section on the issue rail. The plugin returns rows or key/value pairs and Relay draws them.
 - `list.rowBadge`: a short badge on issue rows (text plus tone, from a query that is cached and batched for the visible rows).
@@ -120,14 +129,16 @@ Plugins keep their rule: **Relay draws every pixel**. A plugin describes UI as d
 - `today.section`: see §4.
 - `settings.page`: a plugin's settings described as fields (text, toggle, choice, secret through the system keychain), stored per plugin.
 - `copy.transform`: offered when copying issues (Markdown, a CSV row, custom formats).
-- `read-write` access with *Ask before writing*.
+- `read-write` access with _Ask before writing_.
 
 **8b. Declarative UI** (phases 2–3):
+
 - **Forms.** A command may return `asks: { fields }`. Relay shows its own dialog and calls the command again with the answers, the same way `issue.move` asks.
 - **Plugin views.** A page or panel filled from a plugin query: lists of issues or plain rows, groups, key hints and actions, using the shared virtual list (Raycast's `List`), plus a detail pane made of Markdown and key/value pairs.
 - **Toasts with actions** and progress for long commands.
 
 **8c. Installing and the plugin browser** (phase 4):
+
 - Install from a folder or a `.relay-plugin` zip. The hash is pinned per version and the manifest shows what access it asks for before anything runs.
 - **Plugin browser** (Settings › Plugins › Browse): a catalog read from a public index repository (like `nicu/relay-releases`, fetched by main through `context.outbound`). It shows each plugin's name, description, author, access asked, version and changelog. Install, update and remove are commands. Updates are checked like the app's own.
 - Each plugin has a page with its README, granted access, its commands with their shortcuts, and its error log.
@@ -139,6 +150,7 @@ Plugins keep their rule: **Relay draws every pixel**. A plugin describes UI as d
 **What.** Every unchecked `- [ ]` (ADF task item) in my issues' descriptions, collected in one list grouped by issue. Ticking one edits the description through the outbox.
 
 **Open questions:**
+
 - Descriptions only, or comments too?
 - Do checked items stay visible?
 - How should a conflict be handled when the description changed in Jira meanwhile? The outbox's keep-mine flow is one answer.

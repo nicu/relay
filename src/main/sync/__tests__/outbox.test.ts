@@ -1691,6 +1691,110 @@ describe('drafts', () => {
     expect(h.fieldsOf('NW-1').issuelinks).toHaveLength(1);
   });
 
+  describe('in a draft epic', () => {
+    const story = (h: Harness, key: string, epic: string) =>
+      h.write('issue.create', key, key, {
+        projectKey: 'NW',
+        type: { id: '2', name: 'Story' },
+        status: TODO,
+        summary: `Story ${key}`,
+        description: null,
+        assignee: null,
+        reporter: ME,
+        epic: { key: epic, summary: 'Epic' },
+      });
+    const created = (h: Harness) => {
+      let next = 100;
+      h.jira.issues.createIssue.mockImplementation(async () => {
+        const n = next++;
+        return { id: `1${n}`, key: `NW-${n}` };
+      });
+    };
+    const sent = (h: Harness) =>
+      h.jira.issues.createIssue.mock.calls.map(
+        ([request]) =>
+          (request as { fields: { summary: string; parent?: { key: string } } })
+            .fields,
+      );
+
+    it('publishes the epic with its stories, and the stories go in the key Jira gave it', async () => {
+      const h = offline();
+      created(h);
+      draft(h, 'D-1');
+      story(h, 'D-2', 'D-1');
+      story(h, 'D-3', 'D-1');
+
+      // Only the stories are picked: the epic goes first, with them.
+      const keys = h.outbox.publishDrafts(['D-2', 'D-3']);
+      expect(keys).toHaveLength(3);
+      expect(h.renames.map(([from]) => from)).toEqual(['D-1', 'D-2', 'D-3']);
+      const epic = h.renames[0][1];
+      expect(h.ops().map((op) => op.payload)).toEqual([
+        expect.objectContaining({ epic: null }),
+        expect.objectContaining({ epic: { key: epic, summary: 'Epic' } }),
+        expect.objectContaining({ epic: { key: epic, summary: 'Epic' } }),
+      ]);
+
+      h.world.online = true;
+      h.outbox.kick();
+      await h.flush();
+
+      expect(sent(h)).toEqual([
+        expect.not.objectContaining({ parent: expect.anything() }),
+        expect.objectContaining({
+          summary: 'Story D-2',
+          parent: { key: 'NW-100' },
+        }),
+        expect.objectContaining({
+          summary: 'Story D-3',
+          parent: { key: 'NW-100' },
+        }),
+      ]);
+      expect(h.ops()).toEqual([]);
+    });
+
+    it('a story waits while its epic is a draft, and goes once the epic is in Jira', async () => {
+      const h = outboxHarness();
+      created(h);
+      draft(h, 'D-1');
+      story(h, 'NEW-0000000B', 'D-1');
+      h.outbox.kick({ now: true });
+      await h.flush();
+      expect(h.jira.issues.createIssue).not.toHaveBeenCalled();
+
+      h.outbox.publishDrafts(['D-1']);
+      await h.flush();
+
+      expect(sent(h)).toEqual([
+        expect.objectContaining({ summary: 'Draft' }),
+        expect.objectContaining({ parent: { key: 'NW-100' } }),
+      ]);
+      expect(h.ops()).toEqual([]);
+    });
+
+    it('an epic Jira refuses is a draft again, and its stories name it again', async () => {
+      const h = outboxHarness();
+      draft(h, 'D-1');
+      story(h, 'D-2', 'D-1');
+      h.jira.issues.createIssue.mockRejectedValueOnce(
+        refused(400, 'Summary is too long.'),
+      );
+      const [, story2] = h.outbox.publishDrafts(['D-2']);
+
+      expect(await h.outbox.whenPublished('D-1')).toMatchObject({
+        state: 'failed',
+        key: 'D-1',
+      });
+      expect(h.jira.issues.createIssue).toHaveBeenCalledTimes(1);
+      expect(
+        h.op(h.ops().find((op) => op.issueKey === story2)!.id),
+      ).toMatchObject({
+        state: 'queued',
+        payload: { epic: { key: 'D-1' } },
+      });
+    });
+  });
+
   it('a link from an issue to a draft is kept under the draft, from its side', () => {
     const h = offline();
     h.seed('NW-1');

@@ -42,7 +42,11 @@ export function registerWriteCommands(
   changed: (topics: Topic[]) => void,
   outbox: Pick<
     Outbox,
-    'discard' | 'newIssueAt' | 'whenPublished' | 'whenPushed'
+    | 'discard'
+    | 'draftsToPublish'
+    | 'newIssueAt'
+    | 'whenPublished'
+    | 'whenPushed'
   >,
 ) {
   const { commands, stores } = context;
@@ -164,7 +168,14 @@ export function registerWriteCommands(
           error: error instanceof Error ? error.message : String(error),
         };
       }
-      return outbox.whenPublished(key);
+      // Its draft epic went with it: watched too, so a refused one is a
+      // draft again.
+      const epics = outbox.draftsToPublish([key]).filter((k) => k !== key);
+      const [outcome] = await Promise.all([
+        outbox.whenPublished(key),
+        ...epics.map((epic) => outbox.whenPublished(epic)),
+      ]);
+      return outcome;
     },
   );
   commands.handle('issue.discardDraft', ({ key }, origin) => {
@@ -173,7 +184,8 @@ export function registerWriteCommands(
     }
   });
   commands.handle('issue.publishDrafts', async ({ keys }, origin) => {
-    const drafts = [...new Set(keys)].filter(isDraftIssueKey);
+    // With the draft epics they go in, epics first.
+    const drafts = outbox.draftsToPublish([...new Set(keys)]);
     if (drafts.length === 0) return [];
     try {
       write('issueDraftPublish', { keys: drafts }, { record: !!origin.window });

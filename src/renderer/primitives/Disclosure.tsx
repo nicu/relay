@@ -10,7 +10,7 @@ export function Disclosure({ expanded }: { expanded: boolean }) {
       }
       aria-hidden="true"
     >
-      <Icon name="chevron" size="xs" />
+      <Icon name="chevron" size="disclosure" />
     </span>
   );
 }

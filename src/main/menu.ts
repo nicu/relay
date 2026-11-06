@@ -286,10 +286,6 @@ export function installAppMenu(
           // Packaged builds offer no devtools (windows/manager.ts closes them).
           ...(options.develop ? [{ role: 'toggleDevTools' as const }] : []),
           { type: 'separator' },
-          { role: 'resetZoom' },
-          { role: 'zoomIn' },
-          { role: 'zoomOut' },
-          { type: 'separator' },
           { role: 'togglefullscreen' },
         ],
       },

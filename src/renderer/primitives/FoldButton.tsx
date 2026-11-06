@@ -36,7 +36,7 @@ export function FoldButton({
     >
       {icon ? (
         <span className={styles.icon}>
-          <Icon name={icon} size="xs" />
+          <Icon name={icon} size="disclosure" />
         </span>
       ) : (
         <Disclosure expanded={!!expanded} />

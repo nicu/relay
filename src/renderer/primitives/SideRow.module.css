@@ -10,6 +10,8 @@
   color: var(--text);
   font-size: var(--text-base);
   cursor: default;
+  /* Its chevron (Disclosure) a step up, as the sidebar's other glyphs. */
+  --icon-disclosure: var(--side-disclosure);
 }
 
 .row:not(.heading):hover:not(.active) {

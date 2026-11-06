@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useAskAssistant } from '../hooks/useAskAssistant';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueTools } from '../hooks/useIssueTools';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
@@ -20,11 +19,6 @@ export interface PagePaneSpec {
    * not on its own (a rail).
    */
   padded?: boolean;
-  /**
-   * What ✦ asks the Assistant about on this pane (an epic's key,
-   * `project:PAY`); none: nothing in particular (the Timesheet).
-   */
-  about?: string;
 }
 
 /**
@@ -66,9 +60,6 @@ export function PagePanelContainer({
   // The header's actions are the shown pane's issue's.
   const toolsFor = shown === 'issue' && selected ? selected : toolsKey;
   const tools = useIssueTools(toolsFor ?? '');
-  const assistant = useAskAssistant(
-    shown === 'issue' && selected ? selected : (page.about ?? null),
-  );
 
   return (
     <DetailPanelLayout
@@ -76,7 +67,6 @@ export function PagePanelContainer({
       header={
         <SwitchedPanelHeaderPresenter
           sideSwitch={switched.sideSwitch}
-          assistant={assistant}
           label="Side panel"
           panes={panes}
           shown={shown}

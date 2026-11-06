@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
 import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
-import { useAskAssistant } from '../hooks/useAskAssistant';
 import { runCommand } from '../hooks/useCommands';
 import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
@@ -27,7 +26,6 @@ export function RuleEditorPanelContainer({
 }) {
   const { shortcutFor } = usePlatform();
   const editor = useRuleEditor(entry, all);
-  const assistant = useAskAssistant(`rule:${entry.rule.id}`);
   const { draft, impact } = editor;
   return (
     <DetailPanelLayout
@@ -39,7 +37,6 @@ export function RuleEditorPanelContainer({
           title="Rule"
           saved={editor.saved}
           sideSwitch={sideSwitch}
-          assistant={assistant}
         />
       }
       body={

@@ -247,31 +247,16 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   await expect(box).toBeFocused();
 
   // A new chat is about what the page shows: its context over the box,
-  // never a tag in it, following the selection until ✦ pins one.
+  // never a tag in it, following the selection.
   const context = chat.getByTestId('chat-context');
   await expect(context).toHaveAttribute('data-context', 'NW-112');
   await expect(chat.getByTestId('issue-tag')).toHaveCount(0);
   await issueRow(page, 'NW-127').click();
   await expect(context).toHaveAttribute('data-context', 'NW-127');
-  await page
-    .getByTestId('window-frame-inspector')
-    .getByTestId('panel-assistant')
-    .click();
-  await expect(box).toBeFocused();
-  await expect(
-    page.getByTestId('window-frame-inspector').getByTestId('panel-assistant'),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await issueRow(page, 'NW-112').click();
-  await expect(context).toHaveAttribute('data-context', 'NW-127');
 
-  // × takes the context off; ✦ pins it again.
+  // × takes the context off.
   await chat.getByTestId('chat-context-remove').click();
   await expect(context).toHaveCount(0);
-  await page
-    .getByTestId('window-frame-inspector')
-    .getByTestId('panel-assistant')
-    .click();
-  await expect(context).toHaveAttribute('data-context', 'NW-112');
 
   // `#` leads with what the page shows.
   await box.click();

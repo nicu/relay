@@ -28,7 +28,6 @@ export function ProjectPanelContainer({
     label: 'Project',
     lead: <ToneIcon name="board" tone="sel" size="sm" />,
     body: <ProjectRailContainer projectKey={projectKey} />,
-    about: `project:${projectKey}`,
   };
   const selectedLead = issue && <StatusIcon kind={statusKind(issue.status)} />;
   return (

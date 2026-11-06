@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
-import { useAskAssistant } from '../hooks/useAskAssistant';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { Loader } from '../primitives';
@@ -73,7 +72,6 @@ function IssueInspector({
   const details = useIssueDetails(issueKey);
   const linkFor = useIssueLinks();
   const tools = useIssueTools(issueKey);
-  const assistant = useAskAssistant(issueKey);
   const issue = details.data?.issue;
 
   const phase = useLoaderVisible(details.status === 'loading');
@@ -107,7 +105,6 @@ function IssueInspector({
         !bare && (
           <InboxDetailHeaderPresenter
             sideSwitch={sideSwitch}
-            assistant={assistant}
             issueKey={issueKey}
             status={issue ? statusView(issue.status) : undefined}
             type={issueTypeView(issue?.type)}

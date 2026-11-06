@@ -123,6 +123,9 @@
   /* Icons beside row text (a row's lead, an issue's type): follow the font
      size, 14px at the default 13. */
   --icon-row: round(calc(14px * var(--font-scale)), 0.5px);
+  /* A tree's or a fold's chevron (`Disclosure`): follows the font size,
+     12px at the default 13, so it reads beside the row's text. */
+  --icon-disclosure: round(calc(12px * var(--font-scale)), 0.5px);
   --icon-hero: 40px;
 
   /* Setup dialog */
@@ -463,9 +466,12 @@
   --side-icon: round(calc(18px * var(--font-scale)), 0.5px);
   --side-glyph: round(calc(16px * var(--font-scale)), 0.5px);
   --side-swatch: round(calc(10px * var(--font-scale)), 0.5px);
+  /* A tree's chevron in the sidebar, a step above the lists' (--icon-disclosure)
+     as its other glyphs are. */
+  --side-disclosure: round(calc(14px * var(--font-scale)), 0.5px);
   /* A row's chevron slot, as wide as the chevron: one step of the tree's indent
      with the row's gap. */
-  --side-fold: 8px;
+  --side-fold: var(--side-disclosure);
   /* A tab group's editor: name field and colour swatches. */
   --group-editor-w: 248px;
   --group-color: 16px;

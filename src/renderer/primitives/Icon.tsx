@@ -324,6 +324,7 @@ export type IconSize =
   | 'search'
   | 'header'
   | 'row'
+  | 'disclosure'
   | 'md'
   | 'lg'
   | 'hero';

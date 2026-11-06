@@ -2,12 +2,10 @@ import type { ReactNode } from 'react';
 import { issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
-import { useAskAssistant } from '../hooks/useAskAssistant';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
-import { PanelToolbarPresenter } from '../presenters/PanelToolbarPresenter';
 import { HeaderBar, Loader } from '../primitives';
 import { issueFieldViews } from '../view-models/issueRail';
 import { EpicRail } from './EpicRailContainer';
@@ -19,8 +17,7 @@ export { EpicRailContainer } from './EpicRailContainer';
  * The issue page's right panel: Details, Development (from Jira's dev tool
  * integration), Links (Jira's, yours, and those in the text) and Related.
  * An epic's: Releases (its issues' fix versions), Details, Development and
- * Links. `sideSwitch` (the side panel's switch) heads it, then its toolbar
- * row with ✦ Ask the Assistant while a model is set up.
+ * Links. `sideSwitch` (the side panel's switch) heads it.
  * An epic's page shows its rail in `EpicPanelContainer` instead.
  */
 export function IssueRailContainer({
@@ -46,21 +43,15 @@ function IssueRail({
   const details = useIssueDetails(issueKey);
   const data = details.data;
   const editor = useRailFieldEditor(issueKey);
-  const assistant = useAskAssistant(issueKey);
   const phase = useLoaderVisible(
     !data && (details.status === 'loading' || details.refreshing),
   );
-  // Under the switch's header and ✦'s toolbar row, when it has them.
+  // Under the switch's header, when it has one.
   const framed = (body: ReactNode) =>
-    sideSwitch || assistant ? (
+    sideSwitch ? (
       <DetailPanelLayout
         bare
-        header={
-          <>
-            {sideSwitch && <HeaderBar dense tabs={sideSwitch} />}
-            {assistant && <PanelToolbarPresenter assistant={assistant} />}
-          </>
-        }
+        header={<HeaderBar dense tabs={sideSwitch} />}
         body={body}
       />
     ) : (

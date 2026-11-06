@@ -14,10 +14,6 @@ import {
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
 import {
-  AskAssistantPresenter,
-  type AskAssistant,
-} from './AskAssistantPresenter';
-import {
   DraftActionsPresenter,
   type DraftActions,
 } from './DraftActionsPresenter';
@@ -78,8 +74,6 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
    * issue and its buttons on the toolbar row under it, as the Assistant's.
    */
   sideSwitch?: ReactNode;
-  /** ✦ Ask the Assistant, leftmost; none while no model is set up. */
-  assistant?: AskAssistant;
   issueKey: string;
   status?: { kind: StatusKind; name: string };
   /** The issue's type, drawn as an icon before the key. */
@@ -98,15 +92,14 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
 }
 
 /**
- * `✦ ● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⌁ 🔗 | ↗ ⧉` atop a side
- * panel: ✦ Ask the Assistant, the issue, then a draft's `🗑 [Publish] |`, the item's triage (Inbox), the
+ * `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⌁ 🔗 | ↗ ⧉` atop a side
+ * panel: the issue, then a draft's `🗑 [Publish] |`, the item's triage (Inbox), the
  * issue’s tools, then the way out.
  * What doesn't fit folds into the bar's ⋯. With the side panel's switch,
  * that row is the toolbar under a header holding only the switch.
  */
 export function InboxDetailHeaderPresenter({
   sideSwitch,
-  assistant,
   issueKey,
   status,
   type,
@@ -123,7 +116,6 @@ export function InboxDetailHeaderPresenter({
       testId="inbox-detail-header"
       dense={!sideSwitch}
       toolbar={!!sideSwitch}
-      start={assistant && <AskAssistantPresenter {...assistant} />}
       actions={
         <>
           {draft && (

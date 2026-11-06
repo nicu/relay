@@ -23,7 +23,6 @@ export function EpicPanelContainer({ epicKey }: { epicKey: string }) {
     label: 'Epic',
     lead: <Swatch tone={epicTone(epicKey)} />,
     body: <EpicRailContainer issueKey={epicKey} />,
-    about: epicKey,
   };
   const selectedLead = child && <StatusIcon kind={statusKind(child.status)} />;
   return (

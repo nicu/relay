@@ -3,7 +3,6 @@ import { CONTROLS, controlsWithoutTestId } from '../src/test/controls';
 import { CALENDAR_LAYOUT_SHOWN } from '../src/shared/issue-calendar';
 import { expect, test } from './app';
 import {
-  assistantOn,
   choose,
   inboxRow,
   issueAssignee,
@@ -545,42 +544,12 @@ test.describe('the frame of a page', () => {
     const errors = await rows(...switched);
     await openEpic(page, 'NW-100');
     const epic = await rows(...switched);
-    // The Rules page's editor: its switch row (a toolbar only with ✦).
+    // The Rules page's editor: its switch row.
     await show(page, 'rules');
     const rule = await look(page.getByTestId('editor-header'));
     const panels = [inbox, peek, week, activity, errors, epic];
     expectSameLook([...panels.map((panel) => panel.switch), rule]);
     expectSameLook(panels.map((panel) => panel.toolbar));
-  });
-
-  test('✦ Ask the Assistant is one button in every side panel', async ({
-    app,
-    page,
-  }) => {
-    await ready(page);
-    const ask = page.getByTestId('panel-assistant');
-    await expect(ask).toHaveCount(0);
-    await assistantOn(page, app);
-    const looks: Awaited<ReturnType<typeof look>>[] = [];
-    const read = async () => {
-      await expect(ask).toHaveCount(1);
-      looks.push(await look(ask));
-    };
-    await read();
-    await show(page, 'myWork');
-    await issueRow(page, 'NW-118').click();
-    await read();
-    await show(page, 'timesheet');
-    await read();
-    await show(page, 'activity');
-    await read();
-    await show(page, 'rules');
-    await read();
-    await openIssue(page, 'NW-118');
-    await read();
-    await openEpic(page, 'NW-100');
-    await read();
-    expectSameLook(looks);
   });
 
   test('a switch is one component in every header', async ({ page }) => {

@@ -13,6 +13,7 @@ import type {
   Repository,
   TurnOrigin,
 } from './assistant';
+import type { ModelDownload } from './builtin-models';
 import type { FieldTarget } from './field-suggestions';
 import { AGENT_TARGETS, type AgentTarget } from './agents';
 import type {
@@ -222,6 +223,17 @@ export interface CommandMap {
    * while a turn runs. A chat coming into view runs it.
    */
   'assistant.warmUp': Spec;
+  /**
+   * Downloads a Built-in model (`id`, else the one chosen in Settings ›
+   * Model), resuming a paused one; progress in store `assistant.models`.
+   * Resolves with where it ended: ready, paused, failed, or (demo mode)
+   * absent and recorded.
+   */
+  'assistant.downloadModel': Spec<{ id?: string } | undefined, ModelDownload>;
+  /** Pauses a Built-in model's download; its partial file stays to resume. */
+  'assistant.pauseModelDownload': Spec<{ id?: string } | undefined>;
+  /** Removes a Built-in model's file (or partial file) from this computer. */
+  'assistant.removeModel': Spec<{ id?: string } | undefined>;
 
   // Calendar feed (docs/settings.md › Days off): out-of-office days.
   /** Stores (or with null, clears) the feed's URL in the keychain, then reads it. */
@@ -1669,6 +1681,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
   'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
   'assistant.warmUp': { host: 'main', title: 'Load the Model' },
+  'assistant.downloadModel': {
+    host: 'main',
+    title: 'Download Built-in Model',
+    palette: {
+      section: 'assistant',
+      keywords: 'gemma local offline llm resume',
+    },
+  },
+  'assistant.pauseModelDownload': {
+    host: 'main',
+    title: 'Pause Built-in Model Download',
+    palette: { section: 'assistant', keywords: 'gemma local offline llm' },
+  },
+  'assistant.removeModel': {
+    host: 'main',
+    title: 'Remove Built-in Model',
+    palette: {
+      section: 'assistant',
+      keywords: 'gemma local offline llm delete disk space',
+    },
+  },
   'calendar.setFeedUrl': { host: 'main', title: 'Set Calendar Feed' },
   'calendar.refreshFeed': {
     host: 'main',
@@ -3009,6 +3042,9 @@ const ASSISTANT_SETUP = new Set<CommandId>([
   'assistant.toggleSidebar',
   'assistant.testConnection',
   'assistant.setApiKey',
+  'assistant.downloadModel',
+  'assistant.pauseModelDownload',
+  'assistant.removeModel',
   'assistant.pickRepositoryFolder',
   'assistant.addRepository',
   'assistant.removeRepository',

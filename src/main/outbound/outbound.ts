@@ -1,6 +1,7 @@
 // Everything main hands the operating system or another app, in one place
 // (docs/security.md): links and AI apps, files shown in the file manager,
-// login items, system-wide shortcuts, desktop notifications, a relaunch. Demo mode
+// login items, system-wide shortcuts, desktop notifications, a relaunch, a
+// file downloaded at the user's request (a Built-in model). Demo mode
 // (RELAY_DEMO) does none of it: each is recorded and answered as if it
 // happened, so flows go on and tests and guides can see what would have.
 // Electron-free; `system.ts` gives it Electron's side.
@@ -17,7 +18,22 @@ export interface OutboundNotification {
   onClick(): void;
 }
 
-/** What the system does for each: Electron's `shell`, `app`, `globalShortcut`, `Notification`. */
+/** A response: its status and its body, chunk by chunk. */
+export interface Fetched {
+  status: number;
+  body: AsyncIterable<Uint8Array>;
+}
+
+/** How a download is asked for: from which byte, which redirects, until when. */
+export interface DownloadRequest {
+  /** A Range request from this byte when it's past 0. */
+  from: number;
+  /** Asked before each redirect; no fails the request. */
+  allowRedirect: (to: string) => boolean;
+  signal: AbortSignal;
+}
+
+/** What the system does for each: Electron's `shell`, `app`, `globalShortcut`, `Notification`, `net`. */
 export interface OutboundSystem {
   openExternal(href: string): Promise<void>;
   /** '' when it opened, else the system's error. */
@@ -34,6 +50,8 @@ export interface OutboundSystem {
   notify(notification: OutboundNotification): void;
   /** Starts the app again once this one exits (an account switch, Remove all data). */
   relaunch(): void;
+  /** A GET of a file the user asked for, through Chromium's network stack. */
+  download(url: string, request: DownloadRequest): Promise<Fetched>;
 }
 
 export type OutboundKind =
@@ -43,7 +61,8 @@ export type OutboundKind =
   | 'openAtLogin'
   | 'shortcut'
   | 'notification'
-  | 'relaunch';
+  | 'relaunch'
+  | 'download';
 
 /** One thing demo mode didn't hand the system: the link, path, shortcut, `on`/`off`, or title. */
 export interface OutboundRecord {
@@ -53,8 +72,13 @@ export interface OutboundRecord {
 
 export interface Outbound extends Omit<
   OutboundSystem,
-  'openExternal' | 'appFor'
+  'openExternal' | 'appFor' | 'download'
 > {
+  /**
+   * Downloads a file the caller checked (its host, size and checksum are
+   * the caller's to check); null in demo mode, which records it instead.
+   */
+  download(url: string, request: DownloadRequest): Promise<Fetched | null>;
   /** Opens a checked link (`checkLink`): nothing else opens. */
   open(link: SafeLink): Promise<void>;
   appFor(link: SafeLink): string;
@@ -106,6 +130,11 @@ export function createOutbound(
     notify: ({ title }) => record('notification', title),
     // A second app would outlive the test that started this one.
     relaunch: () => record('relaunch', ''),
+    // Nothing is fetched: the caller says it was recorded.
+    download: async (url) => {
+      record('download', url);
+      return null;
+    },
     records: () => kept,
   };
 }

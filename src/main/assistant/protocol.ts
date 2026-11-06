@@ -38,11 +38,22 @@ export interface IssueContext {
 
 /** The model endpoint to call. */
 export interface ModelEndpoint {
-  /** `anthropic`: Claude's API; `openai-compatible`: OpenAI's or any compatible one. */
-  api: 'anthropic' | 'openai-compatible';
+  /**
+   * `anthropic`: Claude's API; `openai-compatible`: OpenAI's or any
+   * compatible one; `builtin`: a model the worker runs itself (`builtin`).
+   */
+  api: 'anthropic' | 'openai-compatible' | 'builtin';
   baseUrl: string;
   model: string;
   apiKey?: string;
+  /** A Built-in model: its checked file and how the worker runs it. */
+  builtin?: {
+    file: string;
+    label: string;
+    contextSize: number;
+    /** False: single-shot, no tools (the model calls them badly). */
+    tools: boolean;
+  };
 }
 
 /** An earlier message of the conversation, as the model sees it again. */

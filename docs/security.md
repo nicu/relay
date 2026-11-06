@@ -4,9 +4,9 @@ Relay holds Jira credentials and model API keys, draws text anyone on a Jira sit
 
 ## What leaves the app: `context.outbound`
 
-Everything main hands the operating system or another app goes through one seam, `src/main/outbound/` (`Outbound` on `AppContext`): opening a link or an AI app, showing a file in the file manager, opening a folder, the login item, the system-wide spotlight shortcut, desktop notifications, and a relaunch. `outbound.ts` is Electron-free; `system.ts` is the only file that calls `shell.openExternal`, `shell.openPath`, `shell.showItemInFolder`, `app.getApplicationNameForProtocol`, `app.setLoginItemSettings`, `globalShortcut.register`, `new Notification` or `app.relaunch`. `scripts/check-boundaries.mjs` refuses those calls anywhere else (and `shell.trashItem`, `shell.writeShortcutLink`, `app.setAsDefaultProtocolClient`, which nothing uses).
+Everything main hands the operating system or another app goes through one seam, `src/main/outbound/` (`Outbound` on `AppContext`): opening a link or an AI app, showing a file in the file manager, opening a folder, the login item, the system-wide spotlight shortcut, desktop notifications, a relaunch, and a file downloaded at the user's request (a Built-in model, `outbound.download`: its caller checks the host, size and checksum, `models/download.ts`). `outbound.ts` is Electron-free; `system.ts` is the only file that calls `shell.openExternal`, `shell.openPath`, `shell.showItemInFolder`, `app.getApplicationNameForProtocol`, `app.setLoginItemSettings`, `globalShortcut.register`, `new Notification` or `app.relaunch`. `scripts/check-boundaries.mjs` refuses those calls anywhere else (and `shell.trashItem`, `shell.writeShortcutLink`, `app.setAsDefaultProtocolClient`, which nothing uses).
 
-In demo mode (`RELAY_DEMO`, [testing.md](testing.md)) none of it reaches the system: each is recorded (`records()`, and `globalThis.__relayOutbound` for end-to-end tests) and answered as if it happened, so flows go on. Every AI app counts as installed there, so its link is recorded rather than its prompt copied. The app badge and the clipboard stay as they are: they don't leave the app's own chrome, or are what the user asked for.
+In demo mode (`RELAY_DEMO`, [testing.md](testing.md)) none of it reaches the system: a download fetches nothing (the caller is told it was recorded); each is recorded (`records()`, and `globalThis.__relayOutbound` for end-to-end tests) and answered as if it happened, so flows go on. Every AI app counts as installed there, so its link is recorded rather than its prompt copied. The app badge and the clipboard stay as they are: they don't leave the app's own chrome, or are what the user asked for.
 
 ## Links: `checkLink`
 
@@ -62,6 +62,10 @@ A release installs only if the owner's release key signed it ([updates.md](updat
 - **macOS**: the checked zip gets the `com.apple.quarantine` flag before it's renamed, so Gatekeeper checks the app inside on first launch.
 - **Publishing**: the publisher uploads nothing whose manifest isn't signed by a listed key or whose files differ from it, unless `RELAY_UNSIGNED=1` says so. The private key is encrypted with a passphrase and lives outside the repository (`npm run release:keygen` refuses a path inside it).
 - **Until a key is listed** (`RELEASE_PUBLIC_KEYS` empty), updates install unchecked and the status says "unsigned build".
+
+## Built-in models (experiment)
+
+A Built-in model's file ([plans/builtin-model.md](plans/builtin-model.md)) comes only over https from Hugging Face (`huggingface.co`, `*.huggingface.co`, `*.hf.co`: its file hosts), every redirect checked before it's followed (`isModelHostUrl`), from a URL pinned to a repository commit, through `outbound.download` (demo mode records it). It lands in `<file>.partial`, which Pause keeps and Resume continues with a Range request; the whole file must reach exactly the pinned size and SHA-256 (the partial bytes are hashed again on resume) before it takes its name, so a file under its own name has always been checked. A checksum that doesn't match removes the partial file. The model runs only in the Assistant's utility process, never in main, and never builds native code on the user's computer (`build: 'never'`).
 
 ## MCP server
 

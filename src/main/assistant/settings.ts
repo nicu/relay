@@ -5,7 +5,9 @@ import {
   providerBaseUrl,
   type AssistantProvider,
 } from '../../shared/assistant';
+import { BUILTIN_MODELS, builtinModel } from '../../shared/builtin-models';
 import type { AppContext } from '../core/context';
+import { readyModelFile } from './builtin-models';
 import type { SecretName } from '../secrets';
 
 /** Where a provider's API key is kept: one each, so switching keeps them. */
@@ -57,6 +59,15 @@ export function registerAssistantSettings(context: AppContext) {
       const result = { ok: false, error, hasKey };
       return result;
     };
+    if (provider === 'builtin') {
+      // Nothing to reach: the model is downloaded or it isn't.
+      const model = builtinModel(assistant.model);
+      return model && readyModelFile(context, model.id)
+        ? { ok: true, models: BUILTIN_MODELS.map(({ id }) => id), hasKey }
+        : fail(
+            `Download ${model?.label ?? 'a model'} first: Settings › Model › Status.`,
+          );
+    }
     if ((provider === 'anthropic' || provider === 'openai') && !apiKey) {
       return fail(
         `Add your ${provider === 'anthropic' ? 'Claude' : 'OpenAI'} API key below.`,

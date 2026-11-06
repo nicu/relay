@@ -15,9 +15,16 @@ export default defineConfig({
     },
     rollupOptions: {
       // They find files beside their own code (the ripgrep binary, .wasm
-      // files), so they load from node_modules at runtime, never bundled.
+      // files, node-llama-cpp's native binaries and its platform packages),
+      // so they load from node_modules at runtime, never bundled.
       // forge.config.mts ships them in the package.
-      external: [/^@vscode\/ripgrep/, /^web-tree-sitter/, /^tree-sitter-wasms/],
+      external: [
+        /^@vscode\/ripgrep/,
+        /^web-tree-sitter/,
+        /^tree-sitter-wasms/,
+        /^node-llama-cpp/,
+        /^@node-llama-cpp\//,
+      ],
       output: {
         banner:
           'var __workerUrl = require("node:url").pathToFileURL(__filename).href;',

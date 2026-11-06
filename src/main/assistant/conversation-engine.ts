@@ -40,6 +40,8 @@ export interface ConversationEngineDeps {
   prefs: () => Preferences;
   /** The provider's stored API key. */
   apiKey: (provider: AssistantProvider) => string | undefined;
+  /** A Built-in model's checked file, once it's downloaded. */
+  builtinFile?: (id: string) => string | undefined;
   /** Starts a turn's worker; may throw. */
   fork: () => TurnWorker;
   /** The rule tools, given how `rules_propose` reaches the running turn. */
@@ -61,6 +63,7 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     turns,
     prefs,
     apiKey: deps.apiKey,
+    builtinFile: deps.builtinFile,
   });
   const runner = createTurnRunner({
     repo,

@@ -19,6 +19,7 @@ import {
   streamText,
   type ToolSet,
 } from 'ai';
+import { BUILTIN_TOOLS } from '../../shared/builtin-models';
 import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
 import type {
@@ -51,6 +52,24 @@ const KEPT_OUTPUT = 4000;
 const SHOWN_OUTPUT = 4000;
 /** How often the answer's new words go to main (store updates reach every window). */
 const DELTA_MS = 100;
+
+/** Told to a Built-in model that answers without tools. */
+const SINGLE_SHOT =
+  'You have no tools in this answer: answer now, only from what is above. Never write a tool call.';
+
+/** A Built-in model, loaded in this process on its first call (builtin/model.ts). */
+async function builtinModel(
+  builtin: NonNullable<ModelEndpoint['builtin']>,
+  modelId: string,
+) {
+  const { createBuiltinModel } = await import('./builtin/model');
+  return createBuiltinModel({
+    file: builtin.file,
+    modelId,
+    contextSize: builtin.contextSize,
+    onLoaded: () => send({ type: 'step', text: `Asking ${builtin.label}…` }),
+  });
+}
 
 const port = process.parentPort;
 const send = (message: FromWorker) => port.postMessage(message);
@@ -184,18 +203,31 @@ async function runTurn(turn: StartTurn) {
       });
     }
 
-    const request =
+    // A Built-in model that calls tools badly answers in one go, from what
+    // the turn gives it (the issue, its comments, the code found).
+    const singleShot = endpoint.builtin?.tools === false;
+    // One that calls them gets a few read tools (BUILTIN_TOOLS).
+    if (endpoint.builtin)
+      for (const name of Object.keys(tools))
+        if (singleShot || !BUILTIN_TOOLS.includes(name)) delete tools[name];
+
+    const question =
       resolved && resolved.repos.length > 0
         ? `${turn.request}\n\n${codeSection(issueKey, found, resolved.note)}`
         : codeOnDemand && turn.code
           ? `${turn.request}\n\n${codeOnDemandNote(searchedNames(turn.code))}`
           : turn.request;
-    send({ type: 'step', text: `Asking ${endpoint.model}…` });
+    const request = singleShot ? `${question}\n\n${SINGLE_SHOT}` : question;
+    const modelName = endpoint.builtin?.label ?? endpoint.model;
+    send({
+      type: 'step',
+      text: endpoint.builtin ? `Loading ${modelName}…` : `Asking ${modelName}…`,
+    });
     const hasTools = Object.keys(tools).length > 0;
-    const asked = Date.now();
+    const askedAt = Date.now();
     let firstMs: number | undefined;
     const first = () => {
-      firstMs ??= Date.now() - asked;
+      firstMs ??= Date.now() - askedAt;
     };
     let toolMs = 0;
     const callMs = new Map<string, number>();
@@ -317,15 +349,20 @@ async function runTurn(turn: StartTurn) {
       modelCalls: answer.modelCalls,
     });
 
-    /** The OpenAI-compatible path: the AI SDK's tool loop. */
+    /**
+     * The OpenAI-compatible path: the AI SDK's tool loop. A Built-in model
+     * runs here too, as a language model of its own (builtin/model.ts).
+     */
     async function askCompatible() {
-      const provider = createOpenAICompatible({
-        name: 'assistant',
-        baseURL: endpoint.baseUrl,
-        apiKey: endpoint.apiKey || undefined,
-      });
+      const model = endpoint.builtin
+        ? await builtinModel(endpoint.builtin, endpoint.model)
+        : createOpenAICompatible({
+            name: 'assistant',
+            baseURL: endpoint.baseUrl,
+            apiKey: endpoint.apiKey || undefined,
+          })(endpoint.model);
       const result = streamText({
-        model: provider(endpoint.model),
+        model,
         instructions: turn.instructions,
         messages: [
           ...historyMessages(turn.history),
@@ -599,6 +636,12 @@ const UNREACHABLE = new Set([
 
 /** An error in words for the user. */
 function userError(error: unknown, endpoint: ModelEndpoint) {
+  if (endpoint.builtin) {
+    const message = error instanceof Error ? error.message : String(error);
+    return /context/i.test(message) && /too long|exceed|overflow/i.test(message)
+      ? `This chat is too long for ${endpoint.builtin.label}. Start a new chat, or choose a bigger model in Settings › Model.`
+      : `${endpoint.builtin.label} couldn't answer: ${shorten(message)}`;
+  }
   if (endpoint.api === 'anthropic') {
     const said = claudeError(error, endpoint.model);
     if (said) return said;

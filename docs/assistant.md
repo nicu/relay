@@ -8,11 +8,12 @@ The Assistant is optional, and hidden until a model is set up (Settings › Mode
 
 ## Setup
 
-Three ways to give it a model (Settings › Model › Provider):
+Four ways to give it a model (Settings › Model › Provider):
 
 - **Claude**: Anthropic's API with your API key (console.anthropic.com). It starts on `claude-opus-5-5`; Test lists the account's models. Turns run through Anthropic's official SDK (`@anthropic-ai/sdk`, `src/main/assistant/claude.ts`), not a compatibility layer: the same tools, history and request as the other path; the instructions cached (`cache_control`); adaptive thinking and effort `medium` for models that take them, as the Models API reports (`modelOptions`: the Model menu lists every model of the account, and its output limit caps `max_tokens`); tool inputs streamed (`eager_input_streaming`) and checked against their schemas before they run; server-side fallbacks (`fallbacks: "default"`, on the models that have them) when a request is declined; `stop_reason` checked before tools run. Errors read from the SDK's typed classes.
 - **OpenAI**: OpenAI's API with your API key (platform.openai.com), GPT and Codex models. It is the OpenAI-compatible path with the endpoint fixed to `https://api.openai.com/v1`; Test lists the account's chat models (speech, image and embedding models left out).
 - **OpenAI-compatible**: any server with that API, local or remote, as below.
+- **Built-in** (an experiment, on its branch only: [plans/builtin-model.md](plans/builtin-model.md)): a small Gemma 3 model (1B or 4B, quantised GGUF) that Relay downloads on demand into `userData/models/` and runs itself, in the worker, through `node-llama-cpp` (`assistant/builtin/model.ts`, an AI SDK language model, so the turn's tool loop is the same). Nothing ships in the installer but the runtime. The model row lists the catalog (`shared/builtin-models.ts`: each file pinned to a Hugging Face commit, its size and SHA-256); Status shows the download (`assistant.downloadModel`, `assistant.pauseModelDownload`, `assistant.removeModel`, store `assistant.models`). A model whose `tools` is false answers single-shot: no tools, from what the turn gives it.
 
 Each provider's key has its own keychain entry (`assistant.apiKey.anthropic`, `assistant.apiKey.openai`, and `assistant.apiKey` for a compatible endpoint), so switching provider keeps them. Picking a provider resets the model to its default (Claude's) or to none. With Claude or OpenAI chosen and no key yet, the Assistant shows (`assistantSetUp` sees the provider and model, not the keychain) and its first turn asks for the key. The warm-up request is for local servers only. The privacy row names who receives the issue and code: Anthropic, OpenAI, or the endpoint.
 

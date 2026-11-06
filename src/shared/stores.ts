@@ -5,6 +5,7 @@
 import type { ActivityScan } from './activity';
 import type { FiltersByView } from './issue-filters';
 import type { AssistantTurn } from './assistant';
+import type { ModelDownloads } from './builtin-models';
 import type { CalendarFeed, WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
@@ -126,6 +127,8 @@ export interface StoreMap {
    * for the turns they started.
    */
   'assistant.turns': Record<string, AssistantTurn>;
+  /** Each Built-in model's download (docs/plans/builtin-model.md). */
+  'assistant.models': ModelDownloads;
   /** Product knowledge's indexing, for the sync indicator and the Product page. */
   'knowledge.status': KnowledgeStatus;
 }

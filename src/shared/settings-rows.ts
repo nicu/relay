@@ -30,6 +30,7 @@ export const PROVIDERS: { value: Provider; label: string }[] = [
   { value: 'anthropic', label: 'Claude' },
   { value: 'openai', label: 'OpenAI' },
   { value: 'openai-compatible', label: 'OpenAI-compatible' },
+  { value: 'builtin', label: 'Built-in' },
 ];
 
 /**
@@ -91,6 +92,8 @@ export function apiKeyNote(provider: Provider) {
 /** What leaves the computer with these settings, in a sentence. */
 export function privacyNote(assistant: AssistantSettings) {
   if (assistant.provider === 'off') return 'Nothing: the assistant is off.';
+  if (assistant.provider === 'builtin')
+    return 'Nothing: Relay runs the model on this computer, so issues and code stay here. Only the model’s file is downloaded, once, from Hugging Face.';
   if (fixedEndpoint(assistant.provider)) {
     return `The issue and excerpts of its repositories go to ${providerCompany(assistant.provider)} when you run the assistant.`;
   }

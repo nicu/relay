@@ -449,3 +449,27 @@ test('a page main makes outside a window is held like one', async ({
       ]),
     );
 });
+
+test('a Built-in model’s download is only recorded', async ({ app, page }) => {
+  await ready(page);
+  const result = await run(page, 'assistant.downloadModel', {
+    id: 'gemma-3-1b-it',
+  });
+  // Nothing fetched: the pinned file on Hugging Face is recorded, and the
+  // model stays not downloaded, saying so.
+  expect(result).toMatchObject({ state: 'absent', recorded: true });
+  expect(await outbound(app)).toContainEqual({
+    kind: 'download',
+    target: expect.stringMatching(
+      /^https:\/\/huggingface\.co\/ggml-org\/gemma-3-1b-it-GGUF\/resolve\/[0-9a-f]{40}\/gemma-3-1b-it-Q4_K_M\.gguf$/,
+    ),
+  });
+  const onDisk = await app.evaluate(async ({ app: electronApp }) => {
+    const { readdir } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+    return readdir(join(electronApp.getPath('userData'), 'models')).catch(
+      () => [],
+    );
+  });
+  expect(onDisk).toEqual([]);
+});

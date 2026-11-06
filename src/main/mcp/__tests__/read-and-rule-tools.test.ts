@@ -267,7 +267,11 @@ describe('rules', () => {
 describe('reading the error log', () => {
   it('lists errors newest first, by source or issue, for any reader', async () => {
     const { call, errors } = toolHarness();
-    errors.record({ source: 'sync', command: 'inbox', message: 'Jira is down' });
+    errors.record({
+      source: 'sync',
+      command: 'inbox',
+      message: 'Jira is down',
+    });
     errors.record({
       source: 'outbox',
       key: 'NW-3',

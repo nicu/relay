@@ -1,0 +1,171 @@
+import {
+  _electron as electron,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
+import { mainWindow } from '../app';
+import { expect, test, type FakeJira } from '../fake-jira';
+import { palette, pick, press, ready, show, showErrors } from '../helpers';
+
+const API = '/rest/api/3';
+
+const errorRow = (page: Page, text: string) =>
+  page.getByTestId('error-row').filter({ hasText: text });
+
+/** A new issue in My work, which Jira refuses as it did with a draft epic. */
+async function refusedCreate(page: Page, jira: FakeJira) {
+  jira.failNext({ method: 'POST', path: `${API}/issue` }, 400, [], {
+    parent: 'Please select valid parent issue.',
+  });
+  await show(page, 'myWork');
+  await page.getByTestId('issue-view-controls-new-issue').click();
+  await page.getByTestId('new-issue-summary').fill('Empty price list copy');
+  await page.getByTestId('new-issue-create').click();
+  const refused = await jira.request({ method: 'POST', path: `${API}/issue` });
+  expect(refused.status).toBe(400);
+}
+
+/** Refresh Everything, with Jira's search failing once. */
+async function failedSync(page: Page, jira: FakeJira) {
+  jira.failNext({ method: 'GET', path: `${API}/search/jql` }, 400, [
+    'The search is down for maintenance.',
+  ]);
+  await palette(page, 'Refresh Everything');
+  await page
+    .getByTestId('palette-item')
+    .filter({ hasText: 'Refresh Everything' })
+    .first()
+    .click();
+  await jira.request({
+    method: 'GET',
+    path: `${API}/search/jql`,
+    where: (request) => request.status === 400,
+  });
+}
+
+/** The Worklogs CSV plugin runs once, then its process dies. */
+async function crashedPlugin(app: ElectronApplication, page: Page) {
+  await palette(page, 'Settings › Plugins');
+  await page
+    .getByTestId('palette-item')
+    .filter({ hasText: 'Settings › Plugins' })
+    .first()
+    .click();
+  await page
+    .locator('[data-testid="plugin-row"][data-plugin="worklogs-csv"]')
+    .getByTestId('plugin-row-access-read')
+    .click();
+  await page.keyboard.press('Escape');
+  await show(page, 'timesheet');
+  await page
+    .locator(
+      '[data-testid="plugin-action"][data-command="worklogs-csv.export"]',
+    )
+    .click();
+  // Its process stays a while after a command: find it and end it.
+  await expect
+    .poll(() =>
+      app.evaluate(({ app: electronApp }) => {
+        const plugin = electronApp
+          .getAppMetrics()
+          .find((metric) => metric.name?.startsWith('Relay Plugin'));
+        if (plugin) process.kill(plugin.pid);
+        return !!plugin;
+      }),
+    )
+    .toBe(true);
+}
+
+test('a refused create, a failed sync and a plugin crash stay in Errors through a restart; Retry resolves the create', async ({
+  app,
+  page,
+  jira,
+  folder,
+  env,
+}) => {
+  await ready(page);
+  await refusedCreate(page, jira);
+  await failedSync(page, jira);
+  await crashedPlugin(app, page);
+
+  // The sidebar counts them quietly until the page shows.
+  const errorsNav = page.locator(
+    '[data-testid="sidebar-nav"][data-nav-id="errors"]',
+  );
+  await expect(errorsNav).toContainText('3');
+  await showErrors(page);
+  await expect(errorsNav).not.toContainText('3');
+  await expect(page.getByTestId('error-row')).toHaveCount(3);
+  await expect(
+    errorRow(page, 'Please select valid parent issue.'),
+  ).toHaveAttribute('data-issue-key', /^NEW-/);
+  await expect(
+    errorRow(page, 'The search is down for maintenance.'),
+  ).toBeVisible();
+  await expect(errorRow(page, 'stopped unexpectedly')).toBeVisible();
+
+  // The plugin's: Restart is offered.
+  await errorRow(page, 'stopped unexpectedly').click();
+  await expect(page.getByTestId('error-detail-facts')).toContainText(
+    'worklogs-csv',
+  );
+  await expect(
+    page
+      .getByTestId('error-detail')
+      .getByRole('button', { name: 'Restart Plugin' }),
+  ).toBeVisible();
+
+  // A restart keeps them all.
+  await app.close();
+  const again = await electron.launch({
+    args: ['.vite/build/main.cjs'],
+    env: { ...process.env, RELAY_DEMO: folder, ...env },
+  });
+  try {
+    const next = await mainWindow(again);
+    next.setDefaultTimeout(10_000);
+    await ready(next);
+    await showErrors(next);
+    const create = errorRow(next, 'Please select valid parent issue.');
+    await expect(create).toHaveAttribute('data-resolved', 'false');
+    await expect(errorRow(next, 'stopped unexpectedly')).toBeVisible();
+    await expect(
+      errorRow(next, 'The search is down for maintenance.'),
+    ).toBeVisible();
+
+    // The refused create in full, then tried again from here.
+    await create.click();
+    const detail = next.getByTestId('error-detail');
+    await expect(detail).toContainText('Please select valid parent issue.');
+    await expect(next.getByTestId('error-detail-facts')).toContainText('400');
+    await expect(next.getByTestId('error-detail-facts')).toContainText(
+      'Still failing',
+    );
+    await detail.getByRole('button', { name: 'Retry' }).click();
+    const created = await jira.request({
+      method: 'POST',
+      path: `${API}/issue`,
+      where: (request) => request.status !== 400,
+    });
+    expect(created.body).toMatchObject({
+      fields: { summary: 'Empty price list copy' },
+    });
+    await expect(create).toHaveCount(0);
+    const resolved = errorRow(next, 'Please select valid parent issue.');
+    await expect(resolved).toHaveAttribute('data-resolved', 'true');
+    // It follows the issue to Jira's key.
+    await expect(resolved).toHaveAttribute('data-issue-key', 'NW-222');
+    await expect(next.getByTestId('error-detail-facts')).toContainText(
+      'Tried again and succeeded',
+    );
+
+    // ⌘K: the selection's commands, then Copy Details.
+    await press(next, 'Mod+K');
+    await next.getByTestId('command-palette-input').fill('Copy Error Details');
+    await expect(
+      next.locator('[data-item-id="palette:errors.copySelected"]'),
+    ).toBeVisible();
+  } finally {
+    await again.close();
+  }
+});

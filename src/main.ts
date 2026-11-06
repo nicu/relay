@@ -197,7 +197,9 @@ function startApp() {
     const preferences = registerSettings(context, { dbFile });
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
-    registerErrors(context, { changed: (changed) => data.sync.changed(changed) });
+    registerErrors(context, {
+      changed: (changed) => data.sync.changed(changed),
+    });
     // Files added in the app, on disk until Jira has them.
     const pendingFiles = createPendingFiles(
       path.join(accounts.dataDir, 'attachments'),

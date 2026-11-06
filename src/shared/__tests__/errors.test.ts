@@ -48,7 +48,10 @@ describe('redacting secrets from errors', () => {
   it('empties secret-named keys anywhere in a value', () => {
     expect(
       redact({ headers: { Authorization: 'Basic xyz', accept: 'json' }, n: 1 }),
-    ).toEqual({ headers: { Authorization: '[redacted]', accept: 'json' }, n: 1 });
+    ).toEqual({
+      headers: { Authorization: '[redacted]', accept: 'json' },
+      n: 1,
+    });
   });
 
   it('summarises a payload short, redacted', () => {

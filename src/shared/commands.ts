@@ -1377,12 +1377,7 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind =
-  | 'inboxItem'
-  | 'issue'
-  | 'rule'
-  | 'recipe'
-  | 'error';
+export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe' | 'error';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {

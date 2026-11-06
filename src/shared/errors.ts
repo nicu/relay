@@ -114,6 +114,8 @@ export interface NewError {
 
 /** The `errors` query's params: newest first, a page at a time. */
 export interface ErrorsQuery {
+  /** That one error alone. */
+  id?: number;
   source?: ErrorSource;
   /** Only those that last happened at or after this (epoch ms). */
   since?: number;
@@ -149,7 +151,10 @@ const TEXT_RULES: [RegExp, string][] = [
   // A user name and password in a URL.
   [/(\/\/)[^\s/@"'<>]+@/g, `$1${REDACTED}@`],
   // A URL keeps its address; its query string and fragment can carry tokens.
-  [/\b((?:https?|wss?|[a-z][a-z0-9+.-]*):\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/gi, '$1?…'],
+  [
+    /\b((?:https?|wss?|[a-z][a-z0-9+.-]*):\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/gi,
+    '$1?…',
+  ],
   // Authorization header values.
   [/\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/=-]{6,}/g, `$1 ${REDACTED}`],
   // key=value and "key": "value" pairs named like a secret.
@@ -206,7 +211,10 @@ export function redactUrl(url: unknown): string {
   try {
     const parsed = new URL(url.trim());
     const host = parsed.host ? `//${parsed.host}` : '';
-    return redactText(`${parsed.protocol}${host}${parsed.pathname}`).slice(0, 200);
+    return redactText(`${parsed.protocol}${host}${parsed.pathname}`).slice(
+      0,
+      200,
+    );
   } catch {
     return redactText(url.slice(0, 80));
   }
@@ -278,4 +286,25 @@ export function errorReport(entry: ErrorEntry): string {
   ];
   if (entry.details.payload) lines.push(`Payload: ${entry.details.payload}`);
   return lines.join('\n');
+}
+
+/** What can be done about an error, from the Errors page, ⌘K or a plugin. */
+export interface ErrorActions {
+  /** Its issue, to open. */
+  issue: string | null;
+  /** The refused change, still waiting: Retry and Discard. */
+  opId: number | null;
+  /** The plugin, to restart. */
+  plugin: string | null;
+}
+
+export function errorActions(entry: ErrorEntry): ErrorActions {
+  const d = entry.details;
+  const waiting =
+    entry.source === 'outbox' && entry.resolution === null ? d.opId : undefined;
+  return {
+    issue: entry.key,
+    opId: waiting ?? null,
+    plugin: entry.source === 'plugin' && d.plugin ? d.plugin : null,
+  };
 }

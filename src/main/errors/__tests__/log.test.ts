@@ -41,9 +41,14 @@ describe('the error log on a real schema', () => {
     const id = errors.record({ source: 'sync', message: 'down', ref });
     tick(5);
     expect(errors.record({ source: 'sync', message: 'down', ref })).toBe(id);
-    expect(errors.repository.get(id!)).toMatchObject({ count: 2, lastAt: 1_005 });
+    expect(errors.repository.get(id!)).toMatchObject({
+      count: 2,
+      lastAt: 1_005,
+    });
     // Said differently: a new row.
-    expect(errors.record({ source: 'sync', message: 'other', ref })).not.toBe(id);
+    expect(errors.record({ source: 'sync', message: 'other', ref })).not.toBe(
+      id,
+    );
   });
 
   it('resolves what was about a ref, and a later failure starts anew', () => {
@@ -55,21 +60,34 @@ describe('the error log on a real schema', () => {
       resolution: 'succeeded',
       resolvedAt: 1_000,
     });
-    expect(errors.record({ source: 'outbox', message: 'no', ref })).not.toBe(id);
+    expect(errors.record({ source: 'outbox', message: 'no', ref })).not.toBe(
+      id,
+    );
   });
 
   it('filters by source, issue and time, a page at a time', () => {
     const { errors, tick } = log();
     for (let i = 0; i < 5; i++) {
-      errors.record({ source: i % 2 ? 'plugin' : 'outbox', key: `NW-${i}`, message: `e${i}` });
+      errors.record({
+        source: i % 2 ? 'plugin' : 'outbox',
+        key: `NW-${i}`,
+        message: `e${i}`,
+      });
       tick(10);
     }
-    expect(errors.repository.list({ source: 'plugin' }).entries).toHaveLength(2);
-    expect(errors.repository.list({ key: 'NW-4' }).entries[0].message).toBe('e4');
+    expect(errors.repository.list({ source: 'plugin' }).entries).toHaveLength(
+      2,
+    );
+    expect(errors.repository.list({ key: 'NW-4' }).entries[0].message).toBe(
+      'e4',
+    );
     expect(errors.repository.list({ since: 1_030 }).entries).toHaveLength(2);
     const first = errors.repository.list({ limit: 2 });
     expect(first.more).toBe(true);
-    const next = errors.repository.list({ limit: 2, before: first.entries[1].id });
+    const next = errors.repository.list({
+      limit: 2,
+      before: first.entries[1].id,
+    });
     expect(next.entries.map((e) => e.message)).toEqual(['e2', 'e1']);
   });
 

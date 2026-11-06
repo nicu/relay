@@ -16,6 +16,7 @@ import {
   press,
   ready,
   show,
+  showErrors,
   structure,
 } from './helpers';
 
@@ -328,6 +329,26 @@ test.describe('a menu', () => {
 });
 
 test.describe('the frame of a page', () => {
+  test('an error’s row is a list row as Activity’s and My work’s are', async ({
+    page,
+  }) => {
+    await ready(page);
+    await showErrors(page);
+    const error = page.getByTestId('error-row').first();
+    await expect(error).toBeVisible();
+    const row = await look(error);
+    const parts = await structure(error);
+    await show(page, 'myWork');
+    // My work's row is a list row too: the same component and height.
+    const issue = await look(page.getByTestId('issue-row').first());
+    expect(row.component).toBe(issue.component);
+    expect(row.height).toBe(issue.height);
+    // Its parts are the shared ones: key, title, age.
+    expect(parts).toEqual(
+      expect.arrayContaining(['error-row-message', 'error-row-age']),
+    );
+  });
+
   test('a group header is one component in every list', async ({ page }) => {
     await ready(page);
     const header = () => page.getByTestId('group-header').first();
@@ -401,12 +422,14 @@ test.describe('the frame of a page', () => {
     const week = await look(page.getByTestId('week-header'));
     await show(page, 'rules');
     const rules = await look(page.getByTestId('list-page-header'));
+    await showErrors(page);
+    const errors = await look(page.getByTestId('list-page-header'));
     await openIssue(page, 'NW-118');
     const issue = await look(page.getByTestId('issue-page-header'));
     await openEpic(page, 'NW-100');
     const epic = await look(page.getByTestId('issue-page-header'));
 
-    expectSameLook([inbox, week, rules, issue, epic]);
+    expectSameLook([inbox, week, rules, errors, issue, epic]);
     expect(myWork.height).toBe(inbox.height);
   });
 
@@ -433,12 +456,14 @@ test.describe('the frame of a page', () => {
     const week = await rows(...switched);
     await show(page, 'activity');
     const activity = await rows(...switched);
+    await showErrors(page);
+    const errors = await rows(...switched);
     await openEpic(page, 'NW-100');
     const epic = await rows(...switched);
     // The Rules page's editor: its switch row (a toolbar only with ✦).
     await show(page, 'rules');
     const rule = await look(page.getByTestId('editor-header'));
-    const panels = [inbox, peek, week, activity, epic];
+    const panels = [inbox, peek, week, activity, errors, epic];
     expectSameLook([...panels.map((panel) => panel.switch), rule]);
     expectSameLook(panels.map((panel) => panel.toolbar));
   });
@@ -510,6 +535,9 @@ test.describe('the frame of a page', () => {
     const strip = page.getByTestId('key-hints');
     const recipes = await look(strip);
     expect(recipes).toEqual(rules);
+    await showErrors(page);
+    expect(await look(page.getByTestId('key-hints'))).toEqual(rules);
+    await show(page, 'recipes');
     // Only the keys Recipes runs: no ticking rows, no browser page, no Space.
     const hints = await strip
       .getByTestId('key-hint')
@@ -595,6 +623,9 @@ test.describe('every control has a test id', () => {
     await sweep(page, 'Activity');
     await show(page, 'triage');
     await sweep(page, 'Triage');
+    await showErrors(page);
+    await page.getByTestId('error-row').first().click();
+    await sweep(page, 'Errors');
   });
 
   test('on an issue and an epic', async ({ page }) => {

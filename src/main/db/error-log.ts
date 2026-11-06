@@ -108,7 +108,9 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
       return transaction(db, () => {
         const details = JSON.stringify(error.details ?? {});
         const same = error.ref
-          ? (latest.get(error.ref) as { id: number; message: string } | undefined)
+          ? (latest.get(error.ref) as
+              | { id: number; message: string }
+              | undefined)
           : undefined;
         if (same && same.message === error.message) {
           bump.run(at, details, same.id);
@@ -130,9 +132,13 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
     resolve(ref, resolution, at) {
       return Number(resolveRef.run(resolution, at, ref).changes);
     },
-    list({ source, since, key, before, limit }) {
+    list({ id, source, since, key, before, limit }) {
       const where: string[] = [];
       const values: (string | number)[] = [];
+      if (id !== undefined) {
+        where.push('id = ?');
+        values.push(id);
+      }
       if (source) {
         where.push('source = ?');
         values.push(source);
@@ -147,9 +153,7 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
       }
       // After the page's last entry, by when it last happened.
       const after =
-        before === undefined
-          ? undefined
-          : (one.get(before) as Row | undefined);
+        before === undefined ? undefined : (one.get(before) as Row | undefined);
       if (after) {
         where.push('(last_at < ? OR (last_at = ? AND id < ?))');
         values.push(after.last_at, after.last_at, after.id);
@@ -167,7 +171,10 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
           )
           .all(...values, size + 1),
       );
-      return { entries: rows.slice(0, size).map(toEntry), more: rows.length > size };
+      return {
+        entries: rows.slice(0, size).map(toEntry),
+        more: rows.length > size,
+      };
     },
     get(id) {
       const row = one.get(id) as Row | undefined;

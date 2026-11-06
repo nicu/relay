@@ -128,7 +128,9 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
         since: z
           .number()
           .optional()
-          .describe('Only errors that last happened at or after this (epoch ms).'),
+          .describe(
+            'Only errors that last happened at or after this (epoch ms).',
+          ),
         before: z
           .number()
           .int()

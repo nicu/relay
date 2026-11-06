@@ -83,8 +83,15 @@ const RUNTIME_MODULES = [
 // node_modules with every package it needs at run time.
 const MODEL_RUNTIME = 'node-llama-cpp';
 
-/** A package's runtime dependencies, transitively, as node_modules paths. */
+/**
+ * A package's runtime dependencies, transitively, as node_modules paths
+ * ('/node_modules/a/b', forward slashes as the packager's ignore sees them).
+ */
 function runtimeClosure(name: string) {
+  // Forge loads this file through jiti, whose import.meta.dirname has forward
+  // slashes on Windows while path.dirname gives backslashes: resolve it, or
+  // the walk below never meets the root and spins at the drive's root.
+  const root = path.resolve(import.meta.dirname);
   const found = new Set<string>();
   const visit = (dependency: string, from: string) => {
     // Node's lookup: the nearest node_modules holding it, up to the root.
@@ -92,7 +99,7 @@ function runtimeClosure(name: string) {
     for (;;) {
       const candidate = path.join(dir, 'node_modules', dependency);
       if (existsSync(path.join(candidate, 'package.json'))) {
-        const relative = `/${path.relative(import.meta.dirname, candidate)}`;
+        const relative = `/${path.relative(root, candidate).split(path.sep).join('/')}`;
         if (found.has(relative)) return;
         found.add(relative);
         const manifest = JSON.parse(
@@ -108,11 +115,12 @@ function runtimeClosure(name: string) {
           visit(next, candidate);
         return;
       }
-      if (dir === import.meta.dirname) return;
+      // Not installed (another platform's optional package): skip it.
+      if (dir === root || path.dirname(dir) === dir) return;
       dir = path.dirname(dir);
     }
   };
-  visit(name, import.meta.dirname);
+  visit(name, root);
   return [...found];
 }
 

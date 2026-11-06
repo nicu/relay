@@ -4,7 +4,7 @@
   justify-content: center;
   gap: var(--sp-2);
   min-height: var(--change-row-h);
-  padding: var(--sp-6) var(--sp-14);
+  padding: var(--sp-4) var(--sp-12);
   border-top: var(--hairline) solid var(--line);
   font-size: var(--text-control);
 }
@@ -25,7 +25,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--sp-9);
+  gap: var(--sp-8);
   min-width: 0;
   padding: 0;
   border: 0;
@@ -98,7 +98,7 @@
 
 /* Why Jira refused it, under the change, lined up with the key. */
 .detail {
-  padding-left: calc(var(--icon-sm) + var(--sp-9));
+  padding-left: calc(var(--icon-sm) + var(--sp-8));
   color: var(--muted);
   font-size: var(--text-small);
   line-height: var(--leading);

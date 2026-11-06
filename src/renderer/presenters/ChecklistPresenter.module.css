@@ -1,7 +1,7 @@
 .checklist {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-14);
+  gap: var(--sp-12);
   min-height: 0;
 }
 

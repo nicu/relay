@@ -13,7 +13,7 @@
 
 .input {
   height: var(--control-h-md);
-  padding: 0 var(--sp-10);
+  padding: 0 var(--sp-8);
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--inset);
@@ -41,7 +41,7 @@
 .area {
   height: auto;
   min-height: var(--control-h-md);
-  padding: var(--sp-6) var(--sp-10);
+  padding: var(--sp-4) var(--sp-8);
   field-sizing: content;
   font-family: inherit;
   line-height: var(--leading);

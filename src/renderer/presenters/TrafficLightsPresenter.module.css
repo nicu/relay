@@ -10,8 +10,8 @@
   width: calc(
     env(
         titlebar-area-x,
-        calc(var(--traffic-light) * 3 + var(--traffic-gap) * 2 + var(--sp-14))
+        calc(var(--traffic-light) * 3 + var(--traffic-gap) * 2 + var(--sp-12))
       ) -
-      var(--sp-14)
+      var(--sp-12)
   );
 }

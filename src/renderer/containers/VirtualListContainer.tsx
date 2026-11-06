@@ -28,10 +28,13 @@ export interface VirtualListProps<T> extends VirtualListOptions<T> {
   inset?: 'none' | 'cards';
   renderItem: (item: T, state: VirtualListItemState) => ReactNode;
   empty?: ReactNode;
-  /** A row to pin at the top (a group header), and how far to push it up. */
+  /**
+   * Rows to pin at the top (a group header, a tree row's parents), outermost
+   * first, each with its `top` in the stack (less when pushed up).
+   */
   getSticky?: (
     virtual: VirtualWindow,
-  ) => { index: number; offset: number } | null;
+  ) => readonly { index: number; top: number }[];
 }
 
 /** For lists that move a cursor but never select (threads, rail sections). */
@@ -97,16 +100,14 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
     },
   );
 
-  const pinned = getSticky?.(virtual);
-  const sticky = pinned
-    ? {
-        content: renderItem(items[pinned.index], stateOf(pinned.index)),
-        offset: pinned.offset,
-        // The row's own height, so the pinned copy matches it in the list.
-        height: virtual.sizeOf(pinned.index),
-        onMouseDown: mouseDown(pinned.index),
-      }
-    : null;
+  const sticky = (getSticky?.(virtual) ?? []).map((pinned) => ({
+    key: props.getKey(items[pinned.index]),
+    content: renderItem(items[pinned.index], stateOf(pinned.index)),
+    top: pinned.top,
+    // The row's own height, so the pinned copy matches it in the list.
+    height: virtual.sizeOf(pinned.index),
+    onMouseDown: mouseDown(pinned.index),
+  }));
 
   return (
     <VirtualListLayout

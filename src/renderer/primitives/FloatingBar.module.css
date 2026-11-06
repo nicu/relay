@@ -12,7 +12,7 @@
 }
 
 .label {
-  padding-right: var(--sp-6);
+  padding-right: var(--sp-4);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -20,7 +20,7 @@
 .button {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--control-h);
   padding: 0 var(--sp-8);
   border: 0;
@@ -57,7 +57,7 @@
 .divider {
   width: var(--hairline);
   height: var(--icon-lg);
-  margin: 0 var(--sp-6);
+  margin: 0 var(--sp-4);
   background: var(--line);
 }
 

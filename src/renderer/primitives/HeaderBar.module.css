@@ -11,7 +11,7 @@
 }
 
 .dense {
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   padding: 0 var(--sp-12) 0 var(--sp-16);
   white-space: nowrap;
 }
@@ -24,7 +24,7 @@
 
 .sheet {
   height: var(--sheet-header-h);
-  padding: 0 var(--sp-10) 0 var(--sp-18);
+  padding: 0 var(--sp-8) 0 var(--sp-16);
   white-space: nowrap;
 }
 
@@ -108,7 +108,7 @@
 @keyframes back {
   from {
     opacity: 0;
-    transform: translateX(var(--sp-6));
+    transform: translateX(var(--sp-4));
   }
 }
 

@@ -7,7 +7,7 @@
 .picks {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
 }
 
 .start {

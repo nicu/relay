@@ -3,7 +3,7 @@ import {
   expandedAfter,
   flattenTree,
   isUnder,
-  pinnedRoot,
+  pinnedRows,
   treeKeyStep,
   type TreeNode,
 } from '../tree';
@@ -127,7 +127,7 @@ describe('treeKeyStep', () => {
   });
 });
 
-describe('pinnedRoot', () => {
+describe('pinnedRows', () => {
   // Roots at rows 0 and 3, 30px each.
   const levels = [1, 2, 2, 1, 2].map((level) => ({ level }));
   const measures = (scrollTop: number) => ({
@@ -138,19 +138,42 @@ describe('pinnedRoot', () => {
   });
 
   it('pins nothing at the very top of a root', () => {
-    expect(pinnedRoot(levels, measures(0))).toBeNull();
-    expect(pinnedRoot([], measures(40))).toBeNull();
+    expect(pinnedRows(levels, measures(0))).toEqual([]);
+    expect(pinnedRows([], measures(40))).toEqual([]);
   });
 
   it('pins the root its children scroll under', () => {
-    expect(pinnedRoot(levels, measures(40))).toEqual({ index: 0, offset: 0 });
+    expect(pinnedRows(levels, measures(40))).toEqual([{ index: 0, top: 0 }]);
   });
 
   it('lets the next root push it up as it arrives', () => {
-    expect(pinnedRoot(levels, measures(70))).toEqual({ index: 0, offset: -10 });
+    expect(pinnedRows(levels, measures(70))).toEqual([{ index: 0, top: -10 }]);
   });
 
   it('holds the last root in place', () => {
-    expect(pinnedRoot(levels, measures(100))).toEqual({ index: 3, offset: 0 });
+    expect(pinnedRows(levels, measures(100))).toEqual([{ index: 3, top: 0 }]);
+  });
+
+  // A section (0) with a group (1) of three issues, then a leaf issue (5).
+  const nested = [1, 2, 3, 3, 3, 2].map((level) => ({ level }));
+
+  it("stacks a row's parents, outermost first", () => {
+    expect(pinnedRows(nested, measures(40))).toEqual([
+      { index: 0, top: 0 },
+      { index: 1, top: 30 },
+    ]);
+  });
+
+  it('lets the row after a group push the group up under its section', () => {
+    // The group's last issue (row 4) is under the stack; row 5 arrives.
+    expect(pinnedRows(nested, measures(100))).toEqual([
+      { index: 0, top: 0 },
+      { index: 1, top: 20 },
+    ]);
+  });
+
+  it('pins no leaf, and only as deep as asked', () => {
+    expect(pinnedRows(nested, measures(130))).toEqual([{ index: 0, top: 0 }]);
+    expect(pinnedRows(nested, measures(40), 1)).toEqual([{ index: 0, top: 0 }]);
   });
 });

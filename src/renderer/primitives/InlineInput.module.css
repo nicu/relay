@@ -22,8 +22,8 @@
   width: 100%;
   min-width: 0;
   height: var(--page-title-h);
-  margin: 0 calc(-1 * var(--sp-6));
-  padding: 0 var(--sp-6);
+  margin: 0 calc(-1 * var(--sp-4));
+  padding: 0 var(--sp-4);
   border: 0;
   border-radius: var(--radius-lg);
   background: transparent;
@@ -130,7 +130,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--settings-control-h);
   border: 0;
   border-radius: var(--radius-lg);
@@ -142,7 +142,7 @@
 .control,
 .number {
   width: var(--settings-input-w);
-  padding: 0 var(--sp-10);
+  padding: 0 var(--sp-8);
   background: var(--settings-input-bg);
   box-shadow: var(--sunken);
   font-family: var(--font-mono);

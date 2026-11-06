@@ -1,12 +1,12 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-5) var(--sp-14);
-  padding: var(--sp-10) var(--sp-14) var(--sp-6);
+  gap: var(--sp-4) var(--sp-12);
+  padding: var(--sp-8) var(--sp-12) var(--sp-4);
 }
 
 .group {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
 }

@@ -22,7 +22,7 @@
 
 .count {
   display: inline-flex;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   font-family: var(--font-mono);
   font-size: var(--text-small);
   white-space: nowrap;

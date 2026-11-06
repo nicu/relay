@@ -7,5 +7,5 @@
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
 }

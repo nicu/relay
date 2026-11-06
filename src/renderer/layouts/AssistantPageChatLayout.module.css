@@ -28,7 +28,7 @@
 .measure {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-14);
+  gap: var(--sp-12);
   width: 100%;
   max-width: var(--assistant-chat-max-w);
 }

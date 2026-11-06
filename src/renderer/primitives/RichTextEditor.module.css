@@ -10,7 +10,7 @@
 }
 
 .well {
-  padding: var(--sp-8) var(--sp-10);
+  padding: var(--sp-8) var(--sp-8);
   border-radius: var(--radius-field);
   background: var(--inset);
 }
@@ -85,7 +85,7 @@
 
 .content :global(ul[data-type='taskList'] li) {
   display: flex;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
 }
 
 .content :global(ul[data-type='taskList'] li > label) {
@@ -110,7 +110,7 @@
   flex-direction: column;
   gap: var(--prose-gap);
   margin: 0;
-  padding-left: var(--sp-10);
+  padding-left: var(--sp-8);
   box-shadow: inset var(--prose-quote-rule) 0 0 var(--line);
   color: var(--muted);
 }
@@ -175,7 +175,7 @@
 .chipBlock {
   position: relative;
   align-self: flex-start;
-  padding: var(--sp-2) var(--sp-6);
+  padding: var(--sp-2) var(--sp-4);
 }
 
 /* A file's X: on its corner, while the pointer is on the file. */

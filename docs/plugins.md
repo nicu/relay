@@ -46,7 +46,7 @@ A process that exits on its own, or a command cut off after a minute, stops the 
 
 ## Icons
 
-A contribution's `icon` is a Lucide name; `Icon` takes it as `lucide:<name>` (`primitives/lucide.ts`). Each Lucide icon is its own chunk, loaded the first time it's drawn; an unknown name draws nothing. The app's own glyphs stay as they are.
+A contribution's `icon` is a Lucide name; `Icon` takes it as `lucide:<name>` (`primitives/lucide.ts`). Each Lucide icon is its own chunk, loaded the first time it's drawn; an unknown name draws nothing. The app's own icon names (`cog`, `inbox`, `type-bug`, ...) draw Lucide's icons too, imported up front so they draw at once (`LUCIDE_GLYPHS` in `primitives/Icon.tsx`); only what Lucide has no icon for keeps a glyph of the app's own (`GLYPHS`: the outbox's dashed ring, My work's half circle, Triage, the window's caption buttons, dots).
 
 ## Built-in plugins
 

@@ -9,13 +9,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-4) var(--sp-14);
+  gap: var(--sp-4) var(--sp-12);
 }
 
 .item {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
 }
 
 .pace {

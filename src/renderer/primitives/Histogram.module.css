@@ -1,6 +1,6 @@
 .figure {
   display: grid;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   margin: 0;
 }
 

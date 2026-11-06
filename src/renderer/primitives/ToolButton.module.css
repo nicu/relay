@@ -65,7 +65,7 @@
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateX(calc(-1 * var(--sp-6)));
+    transform: translateX(calc(-1 * var(--sp-4)));
   }
 }
 

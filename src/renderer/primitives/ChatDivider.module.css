@@ -1,7 +1,7 @@
 .divider {
   display: flex;
   align-items: center;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   color: var(--faint);
   font-size: var(--text-small);
   line-height: 1.4;
@@ -19,7 +19,7 @@
 .note {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   min-width: 0;
 }
 

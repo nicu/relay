@@ -1,7 +1,7 @@
 .head {
   display: flex;
   align-items: baseline;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
 }
 
 .sources {
@@ -43,7 +43,7 @@
   display: grid;
   grid-template-columns: var(--heat-row-label-w) minmax(0, 1fr);
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   text-align: right;
   /* A label never makes its row taller than the dots. */
   line-height: 1;

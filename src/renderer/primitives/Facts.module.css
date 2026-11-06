@@ -8,7 +8,7 @@
 
 .wide {
   grid-template-columns: var(--facts-label-w) minmax(0, 1fr);
-  gap: var(--sp-10);
+  gap: var(--sp-8);
 }
 
 .fact {

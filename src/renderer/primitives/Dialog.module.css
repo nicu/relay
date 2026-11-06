@@ -41,12 +41,12 @@
 }
 
 .open .body {
-  gap: var(--sp-14);
+  gap: var(--sp-12);
   padding: var(--dialog-open-body-pad);
 }
 
 .open .footer {
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   height: var(--dialog-open-foot-h);
   padding: var(--dialog-open-foot-pad);
   background: transparent;
@@ -107,7 +107,7 @@
   flex-direction: column;
   gap: var(--sp-12);
   min-height: 0;
-  padding: var(--sp-14) var(--sp-16);
+  padding: var(--sp-12) var(--sp-16);
   overflow: auto;
   scrollbar-gutter: stable;
   font-size: var(--text-control);

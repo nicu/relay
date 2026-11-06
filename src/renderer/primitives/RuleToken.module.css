@@ -3,7 +3,7 @@
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-4) var(--sp-5);
+  gap: var(--sp-4) var(--sp-4);
   min-width: 0;
   color: var(--muted);
   font-size: var(--text-control);
@@ -22,7 +22,7 @@
   display: inline-flex;
   align-items: center;
   height: var(--rule-tok-h);
-  padding: 0 var(--sp-7);
+  padding: 0 var(--sp-8);
   border-radius: var(--radius-md);
   background: var(--rule-tok);
   color: var(--text);
@@ -47,7 +47,7 @@
 
 .icon {
   display: inline-flex;
-  margin-right: var(--sp-5);
+  margin-right: var(--sp-4);
 }
 
 .notify .icon {

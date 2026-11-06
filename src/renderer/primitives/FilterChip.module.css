@@ -12,7 +12,7 @@
 .part {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   padding: 0 var(--sp-8);
   border-right: var(--hairline) solid var(--line);
   white-space: nowrap;
@@ -41,7 +41,7 @@
 .remove {
   display: inline-flex;
   align-items: center;
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-4);
   border: 0;
   background: transparent;
   color: var(--faint);

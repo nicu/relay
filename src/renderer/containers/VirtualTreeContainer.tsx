@@ -49,6 +49,11 @@ export interface VirtualTreeProps<T> {
   empty?: ReactNode;
   /** Pin the current root's row at the top while its children scroll. */
   stickyRoots?: boolean;
+  /**
+   * Pin every row with children while they scroll, its parents stacked above
+   * it, as VS Code's sticky scroll does (the sidebar).
+   */
+  stickyParents?: boolean;
   /** Scroll with the page around it (`VirtualListContainer`'s `outerScroll`). */
   outerScroll?: boolean;
   /** The pointer moves the cursor, as in a menu (`useVirtualList`). */
@@ -84,6 +89,7 @@ export function VirtualTreeContainer<T>({
   renderItem,
   empty,
   stickyRoots,
+  stickyParents,
   outerScroll,
   pointerMovesCursor,
   handleRef,
@@ -95,6 +101,7 @@ export function VirtualTreeContainer<T>({
     onKeyDown,
     onItemMouseDown,
     getSticky,
+    stickyHeightOf,
   } = useVirtualTree({
     roots,
     expanded,
@@ -103,10 +110,11 @@ export function VirtualTreeContainer<T>({
     onKeyDown: onKeyDownBefore,
     onItemMouseDown: onItemMouseDownBefore,
     stickyRoots,
+    stickyParents,
   });
 
-  const stickyInset =
-    stickyRoots && flat.length > 0 ? rowSize(flat[0].item, 1) : 0;
+  const stickyInset = (index: number) =>
+    stickyHeightOf(index, (row) => rowSize(flat[row].item, flat[row].level));
 
   return (
     <VirtualListContainer<FlatNode<T>>

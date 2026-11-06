@@ -465,7 +465,7 @@
   --side-swatch: round(calc(10px * var(--font-scale)), 0.5px);
   /* A row's chevron slot, as wide as the chevron: one step of the tree's indent
      with the row's gap. */
-  --side-fold: 12px;
+  --side-fold: 8px;
   /* A tab group's editor: name field and colour swatches. */
   --group-editor-w: 248px;
   --group-color: 16px;

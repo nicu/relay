@@ -84,7 +84,7 @@
 
 /* A group's or project's row: one step in, a chevron's slot and a gap. */
 .nested {
-  padding-left: calc(var(--sp-8) + var(--side-fold) + var(--sp-8));
+  padding-left: calc(var(--sp-8) + var(--side-fold));
 }
 
 .badge {

@@ -110,7 +110,6 @@ export interface Preferences {
   surfaces: 'neutral' | 'warm' | 'tinted';
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
-  density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
   /** Why issues relate (the rail's Connections): icon and words, icon only, or words only. */
   reasonStyle: 'icons-text' | 'icons' | 'text';
@@ -260,7 +259,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   seed: '#5e6ad2',
   surfaces: 'neutral',
   clay: false,
-  density: 'compact',
   fontSize: 13,
   reasonStyle: 'icons-text',
   sidebarEpics: true,
@@ -532,7 +530,6 @@ export function normalizePreferences(value: unknown): Preferences {
         : d.seed,
     surfaces: oneOf(v.surfaces, ['neutral', 'warm', 'tinted'], d.surfaces),
     clay: bool(v.clay, d.clay),
-    density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
     reasonStyle: oneOf(
       v.reasonStyle,
@@ -997,7 +994,7 @@ export const SETTINGS: SettingsSection[] = [
   {
     id: 'appearance',
     title: 'Appearance',
-    description: 'Theme, density and what the sidebar shows.',
+    description: 'Theme and what the sidebar shows.',
     groups: [
       {
         title: 'Theme',
@@ -1045,19 +1042,6 @@ export const SETTINGS: SettingsSection[] = [
       {
         title: 'Interface',
         rows: [
-          {
-            id: 'appearance.density',
-            label: 'Density',
-            description: 'Compact fits more rows on screen.',
-            control: {
-              type: 'segmented',
-              pref: 'density',
-              options: [
-                { label: 'Compact', value: 'compact' },
-                { label: 'Comfortable', value: 'comfortable' },
-              ],
-            },
-          },
           {
             id: 'appearance.fontSize',
             label: 'Font size',

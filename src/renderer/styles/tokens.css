@@ -75,25 +75,20 @@
   /* Sizes: controls 24 · rows 32–36 */
   --control-h: 24px;
   --control-h-md: 28px;
-  /*
-   * Density (preference density, data-density on <html>): 0 compact (the
-   * design), 1 comfortable. Rows that hold text also follow --font-scale.
-   * Controls and window chrome keep their size.
-   */
-  --density: 0;
+
   /* Every list row of one line: the sidebar, Settings' nav, and every row
      you pick from (menus, pickers, the @ list, ⌘K, ⌘P). */
-  --row-h: round(calc(32px * var(--font-scale) + 4px * var(--density)), 1px);
+  --row-h: round(calc(32px * var(--font-scale)), 1px);
   /* Vertical padding of rows that size to their content (rule rows). */
-  --row-pad-y: calc(4px + 4px * var(--density));
+  --row-pad-y: 4px;
   /* Inbox and notification entries (ListRow variant entry). */
-  --entry-pad-y: calc(8px + 4px * var(--density));
+  --entry-pad-y: 8px;
   /* Activity events in the inbox detail. */
-  --event-pad-y: calc(3px * var(--density));
+  --event-pad-y: 0px;
   /* First guess at an event or comment row before it is measured (virtual threads). */
   --event-intrinsic-h: 72px;
   /* Board cards. */
-  --tile-pad-y: calc(8px + 3px * var(--density));
+  --tile-pad-y: 8px;
   --tool-w: 28px;
   --tool-h: 28px;
   --field-h: 28px;
@@ -197,14 +192,8 @@
   /* A panel's toolbar row under its header (the Assistant page's context,
      the side panel's Assistant). */
   --panel-toolbar-h: 36px;
-  --list-row-h: round(
-    calc(38px * var(--font-scale) + 6px * var(--density)),
-    1px
-  );
-  --group-header-h: round(
-    calc(34px * var(--font-scale) + 4px * var(--density)),
-    1px
-  );
+  --list-row-h: round(calc(38px * var(--font-scale)), 1px);
+  --group-header-h: round(calc(34px * var(--font-scale)), 1px);
   /* A virtual list in an outer scroller: the top a sticky bar above it covers
      (the epic page's tabs). Its pinned group header sticks under it, and the
      list's window starts below it. */
@@ -278,10 +267,7 @@
   --summary-target-gap: 4px;
 
   /* Inbox */
-  --inbox-row-h: round(
-    calc(54px * var(--font-scale) + 8px * var(--density)),
-    1px
-  );
+  --inbox-row-h: round(calc(54px * var(--font-scale)), 1px);
   /* The row's lead slot (unread dot / checkbox) and its type icon. */
   --inbox-lead: 12px;
   /* Age and +N in a row's right column. */
@@ -557,10 +543,7 @@
   --on-brand: #ffffff;
 
   /* The Rules page: list rows, sentence tokens, the editor's segmented rows. */
-  --rule-row-min-h: round(
-    calc(44px * var(--font-scale) + 8px * var(--density)),
-    1px
-  );
+  --rule-row-min-h: round(calc(44px * var(--font-scale)), 1px);
   /* A sentence keeps this much room; the tags wrap under it first. */
   --rule-sentence-min-w: 200px;
   --rule-tok-h: 20px;
@@ -772,17 +755,12 @@
   --z-viewer: 50;
 }
 
-/* Preferences (AppContainer): base text size and row density. */
 :root[data-font-size='12'] {
   --font-size: 12;
 }
 
 :root[data-font-size='14'] {
   --font-size: 14;
-}
-
-:root[data-density='comfortable'] {
-  --density: 1;
 }
 
 /* Settings modal (reference/settings): a sheet over the main window with a

@@ -23,7 +23,7 @@ const headerMenu = {
 };
 
 /**
- * Root of every window: theme, density and font size, keyboard shortcuts
+ * Root of every window: theme and font size, keyboard shortcuts
  * and mouse back / forward, scrollbars shown as on macOS, the names an
  * `@Name` in text may end at (`MentionNamesContext`),
  * then the window's screen.
@@ -43,11 +43,10 @@ export function AppContainer() {
 
   // tokens.css scales text and rows from these attributes (docs/settings.md).
   // Can be undefined while the window's first store read is refused.
-  const { density, fontSize, seed, surfaces, clay } =
+  const { fontSize, seed, surfaces, clay } =
     useStore('app.preferences') ?? DEFAULT_PREFERENCES;
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.dataset.density = density;
     root.dataset.fontSize = String(fontSize);
     // The theme derives every colour from it (tokens.css).
     root.style.setProperty('--seed', seed);
@@ -57,7 +56,7 @@ export function AppContainer() {
     // see-through.
     root.dataset.platform = platform;
     root.dataset.window = kind;
-  }, [density, fontSize, seed, surfaces, clay, platform, kind]);
+  }, [fontSize, seed, surfaces, clay, platform, kind]);
 
   if (kind === 'spotlight') return <SpotlightContainer />;
   if (kind === 'setup')

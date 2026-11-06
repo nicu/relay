@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-// Sizes follow the density and font-size preferences, which AppContainer sets
-// as attributes on <html>; the theme never changes a size.
-const SCALE_ATTRIBUTES = ['data-density', 'data-font-size'];
+// Sizes follow the font-size preference, which AppContainer sets
+// as an attribute on <html>; the theme never changes a size.
+const SCALE_ATTRIBUTES = ['data-font-size'];
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -14,8 +14,8 @@ function subscribe(onChange: () => void) {
 }
 
 function scaleKey() {
-  const { density = '', fontSize = '' } = document.documentElement.dataset;
-  return `${density}|${fontSize}`;
+  const { fontSize = '' } = document.documentElement.dataset;
+  return fontSize;
 }
 
 const cache = new Map<string, number>();
@@ -38,7 +38,7 @@ function resolve(name: string): number {
 
 /**
  * A size token from tokens.css as a number of px, for code that has to do
- * arithmetic with it (virtual list row heights). Re-reads when the density or
+ * arithmetic with it (virtual list row heights). Re-reads when the
  * font size changes, so fixed-height rows keep matching their CSS.
  */
 export function useTokenPx(name: `--${string}`): number {

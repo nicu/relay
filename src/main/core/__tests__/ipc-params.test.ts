@@ -87,7 +87,6 @@ describe('a window widening access asks the user first', () => {
       prefs({ assistantAskBeforeWrite: false }),
     ],
     ['mcpDisabledTools', ['jira_update'], prefs({ mcpDisabledTools: [] })],
-    ['density', 'compact', prefs()],
   ] as const)(
     'narrowing or anything else asks nothing: %s → %j',
     (key, value, before) => {

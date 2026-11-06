@@ -26,7 +26,12 @@ export interface Toast {
     | {
         label: string;
         command: 'issue.moveWithFields';
-        params: { key: string; statusId: string; logWork: true };
+        params: {
+          key: string;
+          statusId: string;
+          logWork: true;
+          refusal?: string;
+        };
       }
     /** An update was found (features/updates.ts): Download. */
     | { label: string; command: 'updates.download'; params: undefined };

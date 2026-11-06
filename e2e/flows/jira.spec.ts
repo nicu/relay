@@ -510,6 +510,35 @@ test('a change Jira refuses shows Not saved, in Jira’s words', async ({
   });
 });
 
+test('a move Jira turns down for time opens Log work at once, its reason on top', async ({
+  page,
+  jira,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  const path = `${API}/issue/NW-118/transitions`;
+  const reason = 'Please track your time spent on this issue.';
+  // The known transition, then the one looked up: both turned down.
+  jira.failNext({ method: 'POST', path }, 400, [reason]);
+  jira.failNext({ method: 'POST', path }, 400, [reason]);
+  await choose(page, issueStatus(page), 'in-review');
+
+  const dialog = page.getByTestId('move-issue');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('move-issue-refusal')).toContainText(reason);
+  // The dialog instead of the refusal's toast (the move's own Undo may show).
+  await expect(page.getByTestId('toast-close')).toHaveCount(0);
+  await expect(toast(page)).not.toContainText('didn’t move');
+  await expect(issueStatus(page)).not.toHaveText('In Review');
+
+  await dialog.getByTestId('worklog-fields-duration').fill('45m');
+  await dialog.getByTestId('move-issue-submit').click();
+  const moved = await jira.request({ method: 'POST', path }, 3);
+  expect(moved.status).toBe(204);
+  await allSent(page);
+  await expect(issueStatus(page)).toHaveText('In Review');
+});
+
 test('a comment whose answer was lost, then edited, is one comment in Jira', async ({
   page,
   jira,

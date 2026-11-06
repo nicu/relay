@@ -561,6 +561,8 @@ export interface CommandMap {
     key: string;
     statusId: string;
     logWork?: boolean;
+    /** Jira's words for turning the move down, shown above the form. */
+    refusal?: string;
     /** What the move asks for, as just read (`issues.moveAsks`); else read now. */
     prepared?: { to: IssueStatus; asks: MoveAsks };
     /** The rule's ask this move approves. */

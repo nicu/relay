@@ -316,3 +316,39 @@ export async function hourHeight(page: Page) {
   if (!first || !second) throw new Error('No hours on the grid.');
   return second.y - first.y;
 }
+
+/** Settings › Plugins, from ⌘K. */
+export async function openPluginSettings(page: Page) {
+  await palette(page, 'Settings › Plugins');
+  await page
+    .getByTestId('palette-item')
+    .filter({ hasText: 'Settings › Plugins' })
+    .first()
+    .click();
+}
+
+/** Turns a plugin off, or on for reading or writing, in Settings › Plugins. */
+export async function setPluginAccess(
+  page: Page,
+  access: 'off' | 'read' | 'read-write',
+  plugin: string,
+) {
+  await openPluginSettings(page);
+  const row = page.locator(
+    `[data-testid="plugin-row"][data-plugin="${plugin}"]`,
+  );
+  await row.getByTestId(`plugin-row-access-${access}`).click();
+  await expect(row.getByTestId(`plugin-row-access-${access}`)).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+}
+
+/** A plugin's view, from its row in the sidebar. */
+export async function openPluginView(page: Page, view: string) {
+  await page
+    .locator(`[data-testid="sidebar-nav"][data-nav-id="plugin:${view}"]`)
+    .click();
+  await expect(page.getByTestId('plugin-view-bar')).toBeVisible();
+}

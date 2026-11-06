@@ -183,7 +183,7 @@ const issueRow = (
   ...(badge ? { badge } : {}),
   actions: [
     { title: 'Follow up…', command: 'followUpWith', key: 'f' },
-    { title: 'Add follow-up label', command: 'followUp', key: 'l' },
+    { title: 'Add follow-up label', command: 'followUp', key: 't' },
   ],
   detail: {
     markdown: `**${issue.key}** ${issue.summary}\n\nUnchanged for ${daysText(daysBetween(issue.updatedAt, now))}.`,
@@ -252,16 +252,24 @@ export function boardView(
             subtitle: `${mine.length} open · ${old.length} stale`,
             keywords: ['project'],
             ...(old.length ? { badge: { text: 'Stale', tone: 'warn' } } : {}),
-            actions: old.length
-              ? [
-                  {
-                    title: `Follow up ${old.length} stale`,
-                    command: 'followUp',
-                    params: { keys: old.map((issue) => issue.key) },
-                    key: 'l',
-                  },
-                ]
-              : [],
+            actions: [
+              {
+                title: 'Count open issues',
+                command: 'openCount',
+                params: { project },
+                key: 'c',
+              },
+              ...(old.length
+                ? [
+                    {
+                      title: `Follow up ${old.length} stale`,
+                      command: 'followUp',
+                      params: { keys: old.map((issue) => issue.key) },
+                      key: 't',
+                    },
+                  ]
+                : []),
+            ],
             detail: {
               markdown: `**${project}**: ${mine.length} of your issues, ${old.length} unchanged for ${daysText(staleDays)} or more.`,
               fields: old.map((issue) => ({

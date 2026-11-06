@@ -1,4 +1,5 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
+import { LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
 import type { PluginViewRow } from '../../shared/plugins/views';
 import { searchPluginView } from '../../shared/plugins/views';
 import type { PluginViewAction } from '../../shared/plugins/views';
@@ -21,6 +22,7 @@ import { useNow } from './useNow';
 import { usePersistentState } from './usePersistentState';
 import { usePlatform } from './usePlatform';
 import { usePluginViewFilter } from './usePluginViewFilter';
+import { useStore } from './useStore';
 
 /**
  * A plugin's view page (docs/plugins.md › Views), as My work's list: its
@@ -32,7 +34,22 @@ import { usePluginViewFilter } from './usePluginViewFilter';
  * it. After an action the view reads again.
  */
 export function usePluginViewPage(view: string) {
-  const { platform } = usePlatform();
+  const { platform, keymap } = usePlatform();
+  /** ⌥ and a letter an issue list's own key has (⌥S, ⌥L): the list's on an issue row. */
+  const listHas = (letter: string) =>
+    !!viewCommandForKeyPress(
+      {
+        key: letter,
+        code: `Key${letter.toUpperCase()}`,
+        altKey: true,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+      },
+      platform,
+      LIST_KEYS,
+      keymap,
+    );
   const [filter, setFilter] = usePluginViewFilter(view);
   const read = usePluginView(view, filter);
   const [search, setSearch] = useState('');
@@ -75,6 +92,11 @@ export function usePluginViewPage(view: string) {
     selection: issueSelection,
     onSelectionChange,
     open: isIssue(open) ? open : null,
+    // Space: the issue in this view's panel, as an epic's page peeks.
+    peek: (key) => {
+      onSelectionChange(new Set([key]));
+      void runCommand('panel.showIssue', undefined);
+    },
   });
   const openMenu = useContextMenu();
   const { hint, hints } = useListHints();
@@ -85,18 +107,30 @@ export function usePluginViewPage(view: string) {
       // Main has said why in a toast.
       () => {},
     );
-  const actionEntries = (row: PluginViewRow): MenuEntry[] =>
-    row.actions.map((action) => ({
-      label: action.title,
-      ...(action.key ? { accelerator: `Alt+${action.key.toUpperCase()}` } : {}),
-      run: () => run(row, action),
-    }));
+  // An issue's menu already has what the plugin adds to every issue's menu.
+  const plugins = useStore('plugins.list');
+  const inIssueMenu = new Set(
+    plugins
+      .find((info) => info.manifest.id === view.slice(0, view.lastIndexOf('.')))
+      ?.manifest.contributions.filter((c) => c.slot === 'issue.menu')
+      .map((c) => c.command),
+  );
+  const actionEntries = (row: PluginViewRow, issue = false): MenuEntry[] =>
+    row.actions
+      .filter((action) => !issue || !inIssueMenu.has(action.command))
+      .map((action) => ({
+        label: action.title,
+        ...(action.key
+          ? { accelerator: `Alt+${action.key.toUpperCase()}` }
+          : {}),
+        run: () => run(row, action),
+      }));
 
   const onRowMenu = (key: string, at: { x: number; y: number } | undefined) => {
     const item = rows.get(key);
     if (!item) return;
     if (item.kind === 'issue')
-      listKeys.onIssueMenu(key, at, actionEntries(item.row));
+      listKeys.onIssueMenu(key, at, actionEntries(item.row, true));
     else if (item.row.actions.length > 0)
       void openMenu(actionEntries(item.row), at);
   };
@@ -146,7 +180,10 @@ export function usePluginViewPage(view: string) {
       [
         ...(anyIssue ? hint('issue.peek', 'Peek') : []),
         ...actionHints(
-          current?.row.actions ?? [],
+          (current?.row.actions ?? []).filter(
+            (action) =>
+              current?.kind !== 'issue' || !action.key || !listHas(action.key),
+          ),
           platform === 'macos' ? '⌥' : 'Alt+',
         ),
       ],

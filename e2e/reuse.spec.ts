@@ -12,9 +12,11 @@ import {
   offerToTriage,
   openEpic,
   openIssue,
+  openPluginView,
   palette,
   press,
   ready,
+  setPluginAccess,
   show,
   structure,
 } from './helpers';
@@ -41,7 +43,7 @@ async function menuRows(page: Page) {
 }
 
 test.describe('an issue', () => {
-  test('its row is one component on My work, Triage, a project and an epic', async ({
+  test('its row is one component on My work, Triage, a project, an epic and a plugin’s view', async ({
     page,
     folder,
   }) => {
@@ -80,6 +82,10 @@ test.describe('an issue', () => {
     await read('Project', issueRow(page, 'NW-220'));
     await openEpic(page, 'NW-100');
     await read('Epic', issueRow(page, 'NW-121'));
+    // A plugin's view (docs/plugins.md › Views) draws My work's row.
+    await setPluginAccess(page, 'read', 'issue-tools');
+    await openPluginView(page, 'issue-tools.followUps');
+    await read('Plugin view', issueRow(page, 'NW-121'));
 
     for (const { place, parts } of seen) {
       expect(parts, place).toEqual(

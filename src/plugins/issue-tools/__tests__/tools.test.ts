@@ -142,10 +142,11 @@ describe('the Follow-ups view', () => {
     ]);
     const one = view.sections[3]!.rows[0]!;
     expect(one.subtitle).toBe('2 open · 1 stale');
-    expect(one.actions[0]).toMatchObject({
-      command: 'followUp',
-      params: { keys: ['ONE-2'] },
-    });
+    expect(one.actions).toMatchObject([
+      { command: 'openCount', params: { project: 'ONE' }, key: 'c' },
+      { command: 'followUp', params: { keys: ['ONE-2'] }, key: 't' },
+    ]);
+    expect(view.sections[3]!.rows[1]!.actions).toHaveLength(1);
     expect(view.filter?.value).toBe('assigned');
   });
 });

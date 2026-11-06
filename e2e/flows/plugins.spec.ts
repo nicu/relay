@@ -4,10 +4,13 @@ import { expect, test } from '../app';
 import {
   issueRow,
   openIssue,
+  openPluginSettings,
+  openPluginView,
   palette,
   pick,
   press,
   ready,
+  setPluginAccess,
   show,
   toast,
 } from '../helpers';
@@ -31,31 +34,11 @@ const exportButton = (page: Page) =>
     '[data-testid="plugin-action"][data-command="worklogs-csv.export"]',
   );
 
-async function openPluginSettings(page: Page) {
-  await palette(page, 'Settings › Plugins');
-  await page
-    .getByTestId('palette-item')
-    .filter({ hasText: 'Settings › Plugins' })
-    .first()
-    .click();
-}
-
-async function setAccess(
+const setAccess = (
   page: Page,
   access: 'off' | 'read' | 'read-write',
   plugin = 'worklogs-csv',
-) {
-  await openPluginSettings(page);
-  const row = page.locator(
-    `[data-testid="plugin-row"][data-plugin="${plugin}"]`,
-  );
-  await row.getByTestId(`plugin-row-access-${access}`).click();
-  await expect(row.getByTestId(`plugin-row-access-${access}`)).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await page.keyboard.press('Escape');
-}
+) => setPluginAccess(page, access, plugin);
 
 /** The last file opened, once there are `count`, as lines. */
 async function lastCsv(app: ElectronApplication, count: number) {
@@ -337,4 +320,191 @@ test('Issue Tools fills a Today section from its command (today.section)', async
     rows: [],
     empty: 'Nothing assigned to you has gone stale.',
   });
+});
+
+// Forms, views and toasts with actions (APP-48): Issue Tools' Follow-ups
+// view, its Follow up… form, and its toasts' Remove.
+
+const viewRow = (page: Page, id: string) =>
+  page.locator(`[data-testid="plugin-view-row"][data-row-id="${id}"]`);
+const formField = (page: Page, key: string) =>
+  page.locator(`[data-testid="plugin-form-field"][data-field-id="${key}"]`);
+const formError = (page: Page, key: string) =>
+  page.locator(
+    `[data-testid="plugin-form-field-error"][data-field-id="${key}"]`,
+  );
+
+test('Issue Tools’ view lists rows that work like My work’s, from the sidebar, ⌘K and nav.open', async ({
+  app,
+  page,
+}) => {
+  await ready(page);
+  const nav = page.locator(
+    '[data-testid="sidebar-nav"][data-nav-id="plugin:issue-tools.followUps"]',
+  );
+  await expect(nav).toHaveCount(0);
+  await setAccess(page, 'read-write', 'issue-tools');
+  await answerDialogs(app, [[0, true]]);
+
+  // The sidebar lists it after the app's pages; its page draws its rows.
+  await openPluginView(page, 'issue-tools.followUps');
+  await expect(page.getByTestId('issues-view-header')).toContainText(
+    'Follow-ups',
+  );
+  // An issue the app holds is My work's row; a project is a plain row.
+  await expect(issueRow(page, 'NW-118')).toBeVisible();
+  await expect(viewRow(page, 'project-NW')).toContainText('open');
+
+  // The right panel follows the cursor; ⌥T runs the row's action, its
+  // toast offers Remove.
+  await issueRow(page, 'NW-118').click();
+  await expect(page.getByTestId('plugin-detail')).toContainText('NW-118');
+  await expect(page.getByTestId('key-hints')).toContainText('Follow up…');
+  await press(page, 'Alt+T');
+  await expect(toast(page)).toContainText('Added follow-up to 1 issue');
+  // The view reads again: NW-118 now has the plugin's Follow up pill.
+  await expect(
+    issueRow(page, 'NW-118').locator(
+      '[data-testid="plugin-badge"][data-command="issue-tools.followUps"]',
+    ),
+  ).toHaveText('Follow up');
+  await page.getByTestId('toast-action').click();
+  await expect(toast(page)).toContainText('Removed follow-up from 1 issue');
+
+  // The issue row's menu is every issue's, with the plugin's rows in it.
+  await issueRow(page, 'NW-118').click({ button: 'right' });
+  await expect(page.getByTestId('menu-item-peek')).toBeVisible();
+  await expect(page.getByTestId('menu-item-follow-up')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // A plain row: its detail in the panel, its actions in its menu and on ↵.
+  await viewRow(page, 'project-NW').click();
+  await expect(page.getByTestId('plugin-detail-title')).toHaveText('NW');
+  await viewRow(page, 'project-NW').click({ button: 'right' });
+  await pick(page, 'count-open-issues');
+  await expect(toast(page)).toContainText(/^NW: \d+ issues? assigned to you/);
+  await viewRow(page, 'project-NW').click();
+  await press(page, 'Enter');
+  await expect(toast(page)).toContainText(/^NW: /);
+
+  // Search filters the rows as typed; nothing found says so.
+  const search = page.getByTestId('plugin-view-search');
+  await search.fill('zzz-nothing');
+  await expect(page.getByText('Nothing matches')).toBeVisible();
+  await search.fill('NW-118');
+  await expect(issueRow(page, 'NW-118')).toBeVisible();
+  await expect(viewRow(page, 'project-NW')).toHaveCount(0);
+  await search.fill('');
+
+  // Its filter runs the command again with the choice.
+  await page
+    .locator('[data-testid="settings-select"][data-label="Issues"]')
+    .click();
+  await pick(page, 'i-m-involved-in');
+  await expect(
+    page.locator('[data-testid="settings-select"][data-label="Issues"]'),
+  ).toContainText('I’m involved in');
+  await expect(issueRow(page, 'NW-118')).toBeVisible();
+
+  // ⌘K and nav.open reach it too.
+  await show(page, 'myWork');
+  await palette(page, 'Follow-ups');
+  await page
+    .locator('[data-item-id="palette:plugin:plugin:issue-tools.followUps"]')
+    .click();
+  await expect(page.getByTestId('plugin-view-bar')).toBeVisible();
+  await show(page, 'myWork');
+  await page.evaluate(() =>
+    (
+      window as unknown as {
+        relay: {
+          commands: { run(id: string, params: unknown): Promise<unknown> };
+        };
+      }
+    ).relay.commands.run('nav.open', { page: 'plugin:issue-tools.followUps' }),
+  );
+  await expect(page.getByTestId('plugin-view-bar')).toBeVisible();
+
+  // Off: gone from the sidebar, and its page says so.
+  await setAccess(page, 'off', 'issue-tools');
+  await expect(nav).toHaveCount(0);
+  await expect(page.getByText('Issue Tools is off')).toBeVisible();
+});
+
+test('Issue Tools’ Follow up… form round-trips: Relay’s checks, the plugin’s, then the change', async ({
+  app,
+  page,
+}) => {
+  await ready(page);
+  await setAccess(page, 'read-write', 'issue-tools');
+  await answerDialogs(app, [[0, true]]);
+  await show(page, 'myWork');
+
+  // From the issue's menu: the plugin asks, Relay draws the dialog.
+  await issueRow(page, 'NW-118').click({ button: 'right' });
+  await pick(page, 'follow-up');
+  const form = page.getByTestId('plugin-form');
+  await expect(form).toContainText('Follow up on NW-118');
+  await expect(form).toContainText('Issue Tools');
+  for (const key of ['kind', 'note', 'due', 'related', 'handTo', 'label'])
+    await expect(formField(page, key)).toBeVisible();
+
+  // Relay's own check: a required field left empty never reaches the plugin.
+  await page.getByTestId('plugin-form-submit').click();
+  await expect(formError(page, 'note')).toContainText('required');
+
+  // The plugin's check: a past due day comes back as its error, the note kept.
+  await formField(page, 'note').fill('Is the copy final?');
+  await formField(page, 'due').fill('2020-01-01');
+  await page.getByTestId('plugin-form-submit').click();
+  await expect(formError(page, 'due')).toHaveText('Pick today or a later day.');
+  await expect(formField(page, 'note')).toHaveValue('Is the copy final?');
+
+  // A choice and an issue from the app's pickers.
+  await page
+    .locator('[data-testid="settings-select"][data-label="Kind"]')
+    .click();
+  await pick(page, 'review');
+  await page
+    .locator('[data-testid="settings-select"][data-label="Related issue"]')
+    .click();
+  await page
+    .locator('[data-testid^="menu-item-"]:not([data-testid$="-label"])')
+    .first()
+    .click();
+  await expect(
+    page.locator('[data-testid="settings-select"][data-label="Related issue"]'),
+  ).toContainText(/[A-Z]+-\d+/);
+
+  // Fixed: it goes, and the plugin says so.
+  await formField(page, 'due').fill('2099-01-01');
+  await page.getByTestId('plugin-form-submit').click();
+  await expect(form).toHaveCount(0);
+  await expect(toast(page)).toContainText('Following up on NW-118');
+  await expect(
+    issueRow(page, 'NW-118').locator(
+      '[data-testid="plugin-badge"][data-command="issue-tools.badges"]',
+    ),
+  ).toHaveText('Follow up');
+
+  // From a caller with no window, the asks come back to answer.
+  const asked = await page.evaluate(() =>
+    (
+      window as unknown as {
+        relay: {
+          commands: { run(id: string, params: unknown): Promise<unknown> };
+        };
+      }
+    ).relay.commands.run('plugins.run', {
+      command: 'issue-tools.followUpWith',
+      context: { keys: ['NW-121'] },
+      answers: { note: '', due: '' },
+    }),
+  );
+  expect(asked).toMatchObject({
+    asks: { errors: { note: 'Say what’s needed.' } },
+  });
+  // Escape closes the dialog that window's run opened.
+  await page.keyboard.press('Escape');
+  await expect(form).toHaveCount(0);
 });

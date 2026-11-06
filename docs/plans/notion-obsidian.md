@@ -131,7 +131,7 @@ Plugins keep their rule: **Relay draws every pixel**. A plugin describes UI as d
 - `copy.transform`: offered when copying issues (Markdown, a CSV row, custom formats).
 - `read-write` access with _Ask before writing_.
 
-**8b. Declarative UI** (phases 2–3):
+**8b. Declarative UI** (phases 2–3; **built**, docs/plugins.md › Forms, Views, Toasts):
 
 - **Forms.** A command may return `asks: { fields }`. Relay shows its own dialog and calls the command again with the answers, the same way `issue.move` asks.
 - **Plugin views.** A page or panel filled from a plugin query: lists of issues or plain rows, groups, key hints and actions, using the shared virtual list (Raycast's `List`), plus a detail pane made of Markdown and key/value pairs.

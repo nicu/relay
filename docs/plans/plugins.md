@@ -48,7 +48,7 @@ Every action is already a named command, every read a named query, and every wri
 
 1. **Host and one slot** (**built**, docs/plugins.md): manifest loading, the plugin process and bridge, read access and its checks, `files.open` and `files.save` through outbound, Settings › Plugins (on/off and access per plugin, what each asks for), the `timesheet.header` slot, the Export CSV plugin, Lucide icons by name in `Icon`, the tests above.
 2. **Write access and more slots** (**built**, docs/plugins.md): `read-write` with Ask before writing, an issue's menu and the selection's menu (context: the issue keys), the issue rail, row badges, the status bar, Today's section (the slot; the page draws it), settings fields with secrets in the keychain, Copy as, the palette's own section per plugin, and Issue Tools as their example.
-3. **Plugin views**: a page or panel a plugin fills with the shared list components (rows of issues, groups, key hints), Raycast's `List`, reading its rows from a plugin query.
+3. **Forms, views and toasts** (**built**, docs/plugins.md): a command's `asks` in Relay's dialog, answered back; pages a plugin fills (`views`) with the shared list (rows of issues or plain rows, groups, key hints, actions, search, a filter) and a detail pane of Markdown and key/value pairs in the right panel, Raycast's `List`; toasts with an action, and progress for long commands. Issue Tools is their example.
 4. **Installing**: a plugin from a folder the user picks, signature or hash pinned per version, updates; the Plugin guide's how-tos built from these example plugins (docs/plans/docs-site.md).
 
 ## Out of scope

@@ -221,13 +221,20 @@ export default definePlugin({
       );
     },
 
-    // statusBar: no context.
-    async openCount(_input, relay) {
-      const issues = await relay.query('issueList', { view: 'assigned' });
+    // statusBar: no context; a Follow-ups project row: { project } in params.
+    async openCount({ params }, relay) {
+      const project = (params as { project?: unknown } | null)?.project;
+      const issues = (
+        await relay.query('issueList', { view: 'assigned' })
+      ).filter(
+        (issue) =>
+          (typeof project !== 'string' || issue.projectKey === project) &&
+          issue.status.category !== 'done',
+      );
       const days = await staleDays(relay);
       const stale = issues.filter((issue) => isStale(issue, Date.now(), days));
       await relay.toast(
-        `${plural(issues.length, 'issue')} assigned to you · ${stale.length} stale`,
+        `${typeof project === 'string' ? `${project}: ` : ''}${plural(issues.length, 'issue')} assigned to you · ${stale.length} stale`,
       );
       return { open: issues.length, stale: stale.length };
     },

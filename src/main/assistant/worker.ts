@@ -213,13 +213,14 @@ async function runTurn(turn: StartTurn) {
 
     const files: string[] = [];
     const tools: ToolSet = {};
+    // The tools that read the linked repositories, and asking for one.
+    const codeToolNames = new Set<string>(['ask_for_repository']);
     if (resolved && resolved.repos.length > 0) {
-      Object.assign(
-        tools,
-        createCodeTools(resolved.repos, (file) => {
-          if (!files.includes(file)) files.push(file);
-        }),
-      );
+      const codeTools = createCodeTools(resolved.repos, (file) => {
+        if (!files.includes(file)) files.push(file);
+      });
+      for (const name of Object.keys(codeTools)) codeToolNames.add(name);
+      Object.assign(tools, codeTools);
     }
     if (codeOnDemand) {
       tools.ask_for_repository = dynamicTool({
@@ -244,10 +245,15 @@ async function runTurn(turn: StartTurn) {
     // A Built-in model that calls tools badly answers in one go, from what
     // the turn gives it (the issue, its comments, the code found).
     const singleShot = endpoint.builtin?.tools === false;
-    // One that calls them gets a few read tools (BUILTIN_TOOLS).
+    // One that calls them gets a few of Relay's tools (BUILTIN_TOOLS), and
+    // the code tools when the turn reads repositories.
     if (endpoint.builtin)
       for (const name of Object.keys(tools))
-        if (singleShot || !BUILTIN_TOOLS.includes(name)) delete tools[name];
+        if (
+          singleShot ||
+          !(BUILTIN_TOOLS.includes(name) || codeToolNames.has(name))
+        )
+          delete tools[name];
 
     const question =
       resolved && resolved.repos.length > 0

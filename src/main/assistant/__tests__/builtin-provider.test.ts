@@ -11,7 +11,7 @@ import {
   modelDownloadLine,
 } from '../../../shared/builtin-models';
 import { privacyNote, withProvider } from '../../../shared/settings-rows';
-import { chatHarness, flush, MockRecipe } from './harness';
+import { chatHarness, flush, MockRecipe, repository } from './harness';
 
 const BUILTIN = {
   assistant: {
@@ -95,6 +95,21 @@ describe('the Built-in provider’s turns', () => {
     h.asks.start({ text: 'What is the status of NW-9?' });
     await flush();
     expect(h.worker().turn.endpoint.builtin?.tools).toBe(true);
+  });
+
+  it('tells a model with tools about the code tools when it reads repositories', async () => {
+    const h = chatHarness({
+      assistant: { provider: 'builtin', baseUrl: '', model: 'gemma-4-e2b-it' },
+      repositories: [repository('relay')],
+    });
+    h.box.builtinFiles['gemma-4-e2b-it'] = '/models/gemma-4.gguf';
+    h.asks.start({ text: 'Where is the collapse button drawn?' });
+    await flush();
+    const turn = h.worker().turn;
+    expect(turn.code?.repos.map((r) => r.id)).toEqual(['relay']);
+    expect(turn.instructions).toContain(
+      'Code tools read the linked repositories',
+    );
   });
 
   it('fails until the model is downloaded, saying what fixes it', async () => {

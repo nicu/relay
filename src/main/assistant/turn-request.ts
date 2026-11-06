@@ -357,7 +357,12 @@ export function createTurnPreparer(deps: {
       type: 'turn',
       endpoint: builtin ? { ...endpoint, builtin } : endpoint,
       instructions: builtin
-        ? builtinInstructions({ scope, rule, tools: builtin.tools })
+        ? builtinInstructions({
+            scope,
+            rule,
+            tools: builtin.tools,
+            withCode: code !== null,
+          })
         : // Code tools only with repositories to read.
           `${chatInstructions({
             scope,

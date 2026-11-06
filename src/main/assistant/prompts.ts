@@ -121,22 +121,31 @@ export function builtinInstructions({
   scope,
   rule,
   tools,
+  withCode = false,
 }: {
   scope: ConversationScope | undefined;
   rule?: RuleContext | null;
   /** The turn may call Relay's read tools. */
   tools: boolean;
+  /** It may read the linked repositories, with the code tools. */
+  withCode?: boolean;
 }) {
   return [
     `You are the Assistant in Relay, a Jira app. You help the user with their Jira work.`,
     `Rules:
 - Use only what the message gives you${tools ? ' and what the tools return' : ''}. Never invent issues, people, statuses, files or numbers; when something isn't there, say so.
+- Never say you searched, read or checked something you didn't: say only what your tool calls did.
 - The issues the message shows are the ones asked about: answer about them, never ask which issue.
 - Answer in Markdown. When asked for a text to post or save, write only that text, with no preamble.
 - Write issue keys plain.`,
     ...(tools
       ? [
           `Tools: get_issue reads an issue the message doesn't show; search_issues and list_issues find issues; list_comments and list_epic_issues read more of one; get_activity and get_worklogs say what the user did. create_issue_draft makes an issue as a draft, once per issue with its fields (it goes in the epic or project the chat is about unless the user says otherwise); drafts stay in Relay until the user publishes them. Call a tool only when the answer needs it.`,
+          ...(withCode
+            ? [
+                `Code tools read the linked repositories (every path starts with the repository's name, web/src/app.ts): search for text (a regular expression), list_files, read_file, outline for a file's functions, git_log for recent commits (optionally of one path), git_show for one commit, git_diff for what a branch changed. To find where something is done, search first, then read_file the matches.`,
+              ]
+            : []),
         ]
       : []),
     `# Scope\n${scopeText(scope)}`,

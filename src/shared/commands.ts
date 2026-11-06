@@ -32,7 +32,7 @@ import type {
 import type { MoveInput } from './move';
 import type { BatchMoveOutcome, BatchOutcome } from './batch';
 import type { FieldEdit } from './data/mutations';
-import type { Face } from './data/models';
+import type { Face, LinkSide } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
@@ -740,6 +740,21 @@ export interface CommandMap {
   'issue.removeAttachment': Spec<{ key: string; id: string }>;
   /** Removes an issue link (`id` as Related lists it), in Jira too; undoable. */
   'issue.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
+  // Backlinks (docs/plans/notion-obsidian.md § 1): an issue whose text
+  // names `key` and has no link to it (its rail's Mentioned in).
+  /**
+   * Links `otherKey`, an issue that mentions `key`, to it: `type` and the
+   * side `key` is on as `issueRelationAdd` takes them, else Relates to
+   * (`defaultMentionLink`). Through the outbox; undoable from a window.
+   */
+  'issue.linkMention': Spec<{
+    key: string;
+    otherKey: string;
+    type?: string;
+    side?: LinkSide;
+  }>;
+  /** The issues that mention `key` with no link to it, as a menu: a pick links it (Relates to). */
+  'issue.linkMentions': Spec<{ key: string }>;
   /**
    * Log time on an issue: a dialog for how long, when, and a comment.
    * Without a key: the issue the window shows (its page, or a panel's).
@@ -2278,6 +2293,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issue.removeRelation': { host: 'main', title: 'Remove Link' },
+  'issue.linkMention': { host: 'main', title: 'Link Mentioning Issue' },
+  'issue.linkMentions': {
+    host: 'window',
+    title: 'Link an Issue That Mentions It…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Link an issue that mentions {key}…',
+      keywords: 'backlinks mentioned unlinked mentions relates',
+    },
+  },
   'comment.attachFile': {
     host: 'window',
     title: 'Add File to Comment…',

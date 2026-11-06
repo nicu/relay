@@ -49,6 +49,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'list_epic_issues',
       'jql_search',
       'get_issue',
+      'get_mentions',
       'find_people',
     ],
   },

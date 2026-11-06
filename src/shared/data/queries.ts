@@ -37,6 +37,7 @@ import type {
   Topic as KnowledgeTopic,
   TopicPage,
 } from '../knowledge/api';
+import type { IssueMention } from '../mentions';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
@@ -205,6 +206,14 @@ export interface QueryMap {
     { text: string; kinds?: SearchHit['kind'][] },
     SearchResult
   >;
+  /**
+   * Backlinks (docs/plans/notion-obsidian.md § 1): every stored place
+   * naming the issue's key, other issues' descriptions, comments and
+   * rich-text fields (newest issue first), then the commits product
+   * knowledge links to it; each says whether its issue is linked to this
+   * one. Topic `search`, as any issue's text may name it.
+   */
+  issueMentions: Spec<{ key: string }, IssueMention[]>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -248,6 +257,7 @@ export const QUERY_TOPICS: {
   knowledgeTopics: () => topics.knowledge(),
   knowledgeTopic: () => topics.knowledge(),
   knowledgeSearch: () => topics.knowledge(),
+  issueMentions: () => topics.search(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

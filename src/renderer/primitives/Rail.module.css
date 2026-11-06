@@ -168,6 +168,40 @@
   font-size: var(--text-small);
 }
 
+/* A label's marked piece (a mention's key). */
+.hit {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+/* An item's own buttons at its end (a mention's Link): quiet until hovered. */
+.itemActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.itemAction {
+  display: inline-flex;
+  align-items: center;
+  height: var(--sp-20);
+  padding: 0 var(--sp-6);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.itemAction:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.itemActionMenu {
+  padding: 0 var(--sp-2);
+}
+
 /* A key as the label (`PAY-295`) is never cut. */
 .label.mono {
   flex: 1 0 auto;

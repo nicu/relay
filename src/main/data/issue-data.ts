@@ -13,6 +13,10 @@ import {
 } from '../db/issue-links';
 import { createIssueRepository, type IssueRepository } from '../db/issues';
 import { createPeopleRepository, type PersonRow } from '../db/people';
+import {
+  createMentionRepository,
+  type MentionRepository,
+} from '../db/mentions';
 import { createSearchRepository, type SearchRepository } from '../db/search';
 import type { Settings } from '../db/settings';
 import {
@@ -44,6 +48,8 @@ export interface IssueData {
   issues: IssueRepository;
   /** Full-text search over stored issues (the `searchIssues` query). */
   search: SearchRepository;
+  /** Backlinks: the stored places naming each issue's key (`issueMentions`). */
+  mentions: MentionRepository;
   /**
    * Descriptions, comment threads, remote links and development, per issue
    * (topic `issue:KEY`).
@@ -152,11 +158,16 @@ export function createIssueData({
   const issueDetails = createIssueDetailsRepository(db);
   const issueLinks = createIssueLinkRepository(db);
   const people = createPeopleRepository(db);
-  const search = createSearchRepository(db, {
-    me: () => settings.get('jira.account') ?? null,
-    richTextFields: () => site.richTextFields(),
-    now: () => Date.now(),
-  });
+  const mentions = createMentionRepository(db);
+  const search = createSearchRepository(
+    db,
+    {
+      me: () => settings.get('jira.account') ?? null,
+      richTextFields: () => site.richTextFields(),
+      now: () => Date.now(),
+    },
+    mentions,
+  );
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError, host);
@@ -242,6 +253,7 @@ export function createIssueData({
   const data: IssueData = {
     issues,
     search,
+    mentions,
     issueDetails,
     issueLinks,
     worklogs,

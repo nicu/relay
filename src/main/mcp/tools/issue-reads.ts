@@ -2,6 +2,7 @@
 // (working offline) and refresh stale topics in the background; every result
 // carries `syncedAt`.
 
+import { excerptMarkdown } from '../../../shared/excerpt';
 import { z } from 'zod';
 import type { EpicChild } from '../../../shared/data/issue-models';
 import type { FoundComment } from '../../../shared/data/models';
@@ -107,9 +108,7 @@ function searchHit({ match, ...issue }: QueryResult<'searchIssues'>[number]) {
     match: {
       field: match.field,
       ...(match.name ? { name: match.name } : {}),
-      excerpt: match.excerpt
-        .map((run) => (run.hit ? `**${run.text}**` : run.text))
-        .join(''),
+      excerpt: excerptMarkdown(match.excerpt),
     },
   };
 }

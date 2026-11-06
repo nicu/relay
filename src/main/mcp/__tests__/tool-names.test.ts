@@ -37,6 +37,7 @@ const TOOLS = [
   'add_comment',
   'edit_comment',
   'delete_comment',
+  'get_mentions',
   'link_issues',
   'unlink_issues',
   'add_link',

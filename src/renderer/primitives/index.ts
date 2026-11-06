@@ -159,6 +159,8 @@ export {
   StatePill,
   type LinkBrand,
   type RailAction,
+  type RailItemAction,
+  type RailRun,
   type RailReason,
   type ReasonStyle,
 } from './Rail';

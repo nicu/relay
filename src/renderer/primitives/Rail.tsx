@@ -25,6 +25,27 @@ export interface RailAction {
 }
 
 /**
+ * A rail item's own button at its end (a mention's Link), with an optional
+ * menu beside it (the other link types). It acts on its own: pressing it
+ * never opens the row.
+ */
+export interface RailItemAction {
+  label: string;
+  /** The tooltip. */
+  title?: string;
+  onClick: () => void;
+  /** Opens the menu of other ways (⌄), labelled `menuLabel`. */
+  onMenu?: () => void;
+  menuLabel?: string;
+}
+
+/** A piece of a rail item's label; `hit` is drawn strong (a mention's key). */
+export interface RailRun {
+  text: string;
+  hit?: boolean;
+}
+
+/**
  * One section of the issue page's right panel: Details, Development, …
  * Without a `title`, no heading row (the Assistant context's issue card);
  * `label` names it then.
@@ -158,6 +179,8 @@ export function RailItem({
   title,
   interactive,
   focused,
+  runs,
+  action,
 }: {
   testId?: TestId;
   lead?: ReactNode;
@@ -180,6 +203,10 @@ export function RailItem({
   interactive?: boolean;
   /** Its list's keyboard cursor is on it. */
   focused?: boolean;
+  /** The label in pieces, `hit` ones strong (`label` stays its text). */
+  runs?: readonly RailRun[];
+  /** Its own button at the end. */
+  action?: RailItemAction;
 }) {
   const target = testId ?? 'rail-item';
   const className = [
@@ -206,8 +233,19 @@ export function RailItem({
       <span
         {...testAttrs(testPart(target, 'label'))}
         className={mono ? `${styles.label} ${styles.mono}` : styles.label}
+        title={runs ? label : undefined}
       >
-        {label}
+        {runs
+          ? runs.map((run, index) =>
+              run.hit ? (
+                <strong key={index} className={styles.hit}>
+                  {run.text}
+                </strong>
+              ) : (
+                run.text
+              ),
+            )
+          : label}
       </span>
       {pill}
       {reasons && reasons.length > 0 && (
@@ -236,6 +274,38 @@ export function RailItem({
           className={metaMono ? `${styles.meta} ${styles.mono}` : styles.meta}
         >
           {meta}
+        </span>
+      )}
+      {action && (
+        <span
+          className={styles.itemActions}
+          // Its own buttons: pressing one never opens the row.
+          onMouseDown={(event) => event.stopPropagation()}
+          onContextMenu={(event) => event.stopPropagation()}
+        >
+          <button
+            {...testAttrs(testPart(target, action.label))}
+            type="button"
+            className={styles.itemAction}
+            title={action.title}
+            onClick={action.onClick}
+          >
+            {action.label}
+          </button>
+          {action.onMenu && (
+            <button
+              {...testAttrs(
+                testPart(target, action.menuLabel ?? `${action.label} as`),
+              )}
+              type="button"
+              className={`${styles.itemAction} ${styles.itemActionMenu}`}
+              aria-label={action.menuLabel ?? `${action.label} as`}
+              title={action.menuLabel ?? `${action.label} as`}
+              onClick={action.onMenu}
+            >
+              <Icon name="chevron-down" size="xs" />
+            </button>
+          )}
         </span>
       )}
     </div>

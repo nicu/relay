@@ -22,6 +22,7 @@ import { createQueries, type Queries } from './main/data/queries';
 import { createRecipeQueries } from './main/data/recipe-queries';
 import { createConversationQueries } from './main/data/conversation-queries';
 import { createFieldQueries } from './main/data/field-queries';
+import { createMentionQueries } from './main/data/mention-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
@@ -255,6 +256,11 @@ function startApp() {
       ...createFieldSuggestionQueries({ db }),
       // Answered by product knowledge's utility process.
       ...knowledge.queries,
+      ...createMentionQueries({
+        mentions: data.mentions,
+        richTextFields: data.richTextFields,
+        issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
+      }),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,

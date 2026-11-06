@@ -15,12 +15,13 @@ import {
 } from '../presenters/IssueRailPresenter';
 import { InlineInput } from '../primitives';
 import { IssueCodeContainer } from './IssueCodeContainer';
+import { IssueMentionsContainer } from './IssueMentionsContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { RailListContainer } from './RailListContainer';
 
 /**
  * The sections: what leads (an epic's Releases), Details, Development, Code,
- * Links, and Related when asked for.
+ * Mentioned in, Links, and Related when asked for.
  */
 export function IssueRailSectionsContainer({
   issueKey,
@@ -60,6 +61,7 @@ export function IssueRailSectionsContainer({
         onOpenAll={dev.onOpenPullRequest}
       />
       <IssueCodeContainer issueKey={issueKey} />
+      <IssueMentionsContainer issueKey={issueKey} />
       <IssueLinksPresenter
         count={links.views.length}
         list={

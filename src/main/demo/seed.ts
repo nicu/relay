@@ -172,7 +172,7 @@ const ISSUES: DemoIssue[] = [
     assignee: ME,
     created: 0,
     description:
-      'Invoices with more than 40 lines round each line before adding them up, so the total is a cent off. Seen on invoices in euros.',
+      'Invoices with more than 40 lines round each line before adding them up, so the total is a cent off. Seen on invoices in euros, with prices from the NW-112 import.',
   },
   {
     key: 'NW-204',
@@ -202,7 +202,7 @@ const ISSUES: DemoIssue[] = [
     assignee: ME,
     created: 12,
     description:
-      'When a shipment misses its ETA by a day, show a banner that opens the order, to let the customer know.',
+      'When a shipment misses its ETA by a day, show a banner that opens the order, to let the customer know. The ETA is the one NW-204 reads.',
   },
   {
     key: 'NW-215',

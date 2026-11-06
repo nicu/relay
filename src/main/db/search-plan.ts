@@ -31,6 +31,8 @@ export interface SearchPlan {
   params: Record<string, SQLInputValue>;
   /** Whether any clause reads `issue_search` (it must be caught up). */
   fts: boolean;
+  /** Whether any clause reads `issue_mentions` (it must be caught up too). */
+  mentions: boolean;
   /** Columns an operator scoped words to, for the excerpt. */
   scoped: Set<'summary' | 'description' | 'comments'>;
   /** `field:`: the field ids it names and the words looked for in them. */
@@ -86,6 +88,7 @@ export function planSearch(
   const positive: string[] = [];
   const scoped = new Set<'summary' | 'description' | 'comments'>();
   let fts = false;
+  let mentions = false;
 
   const { terms } = parsed;
   const last = terms.at(-1);
@@ -221,6 +224,11 @@ export function planSearch(
           : contains('i.epic_summary', value);
       case 'parent':
         return `(${startsWith('i.parent_key', value)} OR ${startsWith('i.epic_key', value)})`;
+      case 'mentioned':
+        mentions = true;
+        return `EXISTS (SELECT 1 FROM issue_mentions x
+                         WHERE x.source_key = i.key
+                           AND ${startsWith('x.key', value.toUpperCase())})`;
       case 'is':
         switch (pickValue(IS_VALUES, value)) {
           case 'open':
@@ -376,6 +384,7 @@ export function planSearch(
     where,
     params,
     fts: fts || positive.length > 0,
+    mentions,
     scoped,
     field:
       first?.kind === 'operator' && !first.negated

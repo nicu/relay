@@ -3,15 +3,53 @@
 // with the draft and runs at once for any caller.
 
 import { z } from 'zod';
+import { excerptMarkdown } from '../../../shared/excerpt';
 import { sameName } from '../../../shared/issue-choices';
 import { otherSide, relationChoices } from '../../../shared/issue-relations';
 import { isDraftIssueKey } from '../../../shared/new-issue';
 import type { McpToolDef } from '../types';
 import { details, write } from './issue-helpers';
-import { fail, issueKey, tool, type McpToolDeps } from './shared';
+import {
+  fail,
+  issueKey,
+  notStored,
+  ok,
+  read,
+  tool,
+  type McpToolDeps,
+} from './shared';
+import { runQuery } from '../../data/queries';
 
 export function linkTools(deps: McpToolDeps): McpToolDef[] {
   return [
+    tool({
+      name: 'get_mentions',
+      mode: 'read',
+      description:
+        "An issue's backlinks: every stored place whose text names its key (other issues' descriptions, comments and rich-text fields, newest issue first), then the commits whose message names it (product knowledge). Each has its issue (none for a commit), what the place is (`source`, `label`), an excerpt with the key in **bold**, and `linked`: whether that issue already has a Jira link to this one (or is its parent, epic or subtask). Link one that isn't with link_issues. Only stored text counts: issues opened in the app or fetched with Fetch Everything.",
+      input: { key: issueKey },
+      run: async ({ key }) => {
+        const upper = key.trim().toUpperCase();
+        if (!runQuery(deps.queries, 'issueFields', { key: upper }).data)
+          return fail(notStored(upper));
+        const { data } = await read(deps, 'issueMentions', { key: upper });
+        return ok({
+          key: upper,
+          mentions: data.map(({ key: _key, issue, excerpt, ...mention }) => ({
+            ...(issue && {
+              issue: {
+                key: issue.key,
+                summary: issue.summary,
+                status: issue.status.name,
+                type: issue.type,
+              },
+            }),
+            ...mention,
+            excerpt: excerptMarkdown(excerpt),
+          })),
+        });
+      },
+    }),
     tool({
       name: 'link_issues',
       // Any caller when a draft is on either side; else write mode (in `write`).

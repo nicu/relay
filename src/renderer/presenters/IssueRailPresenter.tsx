@@ -23,8 +23,11 @@ import {
   testPart,
   type LinkBrand,
   type PropDot,
+  type IconName,
   type RailAction,
+  type RailItemAction,
   type RailReason,
+  type RailRun,
   type ReasonStyle,
   type SyncMarkView,
 } from '../primitives';
@@ -439,6 +442,8 @@ export interface RelatedView {
   reasons?: RailReason[];
   /** A link not in Jira yet, or refused (and why). */
   sync?: SyncMarkView;
+  /** Its own button at the end (a mention's Link). */
+  action?: RailItemAction;
 }
 
 /**
@@ -568,6 +573,74 @@ export function RelatedRowPresenter({
       reasons={item.reasons}
       reasonStyle={reasonStyle}
       meta={item.relation || undefined}
+      action={item.action}
+      interactive
+      focused={focused}
+    />
+  );
+}
+
+/** One place naming the issue: where (`Comment by Ana Pop`), and its words. */
+export interface MentionPlaceView {
+  id: string;
+  icon: IconName;
+  /** The excerpt as text (its tooltip, type-to-find). */
+  text: string;
+  /** The excerpt, the key marked. */
+  runs: RailRun[];
+  /** Where it is: `Description`, `Comment by Ana Pop`, a field's name. */
+  where: string;
+}
+
+/**
+ * Mentioned in: the issues whose text names this one, each followed by the
+ * places in it (a virtual list of `RelatedRowPresenter`s and
+ * `MentionRowPresenter`s); one with no link to it says Not linked and
+ * offers Link. Drawn only with mentions.
+ */
+export function IssueMentionsPresenter({
+  count,
+  unlinked,
+  list,
+}: {
+  /** Issues naming it. */
+  count: number;
+  /** Of which not linked to it. */
+  unlinked: number;
+  list: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <RailSection testId="issue-mentions" title="Mentioned in" count={count}>
+      {list}
+      {unlinked > 0 && (
+        <RailHint testId="issue-mentions-hint">
+          <Text variant="meta">
+            {unlinked === 1
+              ? 'One names it without a link. Link adds Relates to.'
+              : `${unlinked} name it without a link. Link adds Relates to.`}
+          </Text>
+        </RailHint>
+      )}
+    </RailSection>
+  );
+}
+
+/** A place naming the issue: its kind's glyph, the words around the key, where. */
+export function MentionRowPresenter({
+  place,
+  focused,
+}: {
+  place: MentionPlaceView;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      testId={{ id: 'mention-row', 'data-place': place.id }}
+      lead={<Icon name={place.icon} size="sm" />}
+      label={place.text}
+      runs={place.runs}
+      meta={place.where}
       interactive
       focused={focused}
     />

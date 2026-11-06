@@ -225,7 +225,10 @@ const config: ForgeConfig = {
         {
           // The built-in plugins (src/plugins/), each .vite/build/plugins/<id>.cjs,
           // read by features/plugins.ts and run in their own process.
-          entry: { 'worklogs-csv': 'src/plugins/worklogs-csv/index.ts' },
+          entry: {
+            'worklogs-csv': 'src/plugins/worklogs-csv/index.ts',
+            'issue-tools': 'src/plugins/issue-tools/index.ts',
+          },
           config: 'vite.plugins.config.mts',
           target: 'main',
         },

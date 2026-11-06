@@ -1,6 +1,7 @@
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import { groupKey } from '../../shared/tree';
 import { useIssueLinks } from '../hooks/useIssueLinks';
+import { usePluginRowBadges } from '../hooks/usePluginRowBadges';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { GroupMarkerPresenter } from '../presenters/GroupMarkerPresenter';
@@ -54,6 +55,7 @@ export function IssueListContainer({
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
   const linkFor = useIssueLinks();
+  const badgesFor = usePluginRowBadges();
   const headerHeight = useTokenPx('--group-header-h');
 
   const keyChars = useMemo(
@@ -153,6 +155,7 @@ export function IssueListContainer({
             {...row.issue}
             keyChars={keyChars}
             keyLink={linkFor(row.issue.issueKey)}
+            badges={badgesFor(row.issue.issueKey)}
             selected={state.selected}
             focused={state.focused}
           />

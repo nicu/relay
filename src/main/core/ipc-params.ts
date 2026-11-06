@@ -33,6 +33,10 @@ const MAIN_ONLY_PREFERENCES = new Set<string>([
   'projectRepos',
   // Through `plugins.setAccess`, which keeps it within what a plugin asks for.
   'pluginAccess',
+  // Through `plugins.setSetting`, checked against the plugin's fields.
+  'pluginSettings',
+  // Through `plugins.setAskBeforeWrite`, which asks first from a window.
+  'pluginWritesAllowed',
 ]);
 
 /**
@@ -175,6 +179,14 @@ export function askFromWindow(
       message: 'Let this MCP client change your Jira data?',
       detail: 'Its writes still need the MCP server in read-write mode.',
       confirm: 'Allow Changes',
+    };
+  }
+  if (id === 'plugins.setAskBeforeWrite' && given.ask === false) {
+    return {
+      message: 'Let this plugin change Jira without asking?',
+      detail:
+        'Its changes will go to Jira without asking you first. You can turn asking back on in Settings › Plugins.',
+      confirm: 'Don’t Ask',
     };
   }
   if (id !== 'settings.set' || typeof given.key !== 'string') return null;

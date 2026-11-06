@@ -175,7 +175,10 @@ function recipeRows({
     }));
 }
 
-/** Plugins' commands, while a slot they fill is shown: run with its context. */
+/**
+ * Plugins' commands, while a slot they fill is shown: run with its context,
+ * each plugin's under a section named after it.
+ */
 function pluginRows({
   plugins = [],
   canRun,
@@ -183,16 +186,14 @@ function pluginRows({
   if (!canRun('plugins.run')) return [];
   return plugins.map((entry) => ({
     id: `palette:plugin:${entry.command}`,
-    section: entry.section,
-    context: `${PALETTE_SECTIONS[entry.section]} plugin`,
+    section: `plugin:${entry.plugin.id}`,
+    sectionTitle: entry.plugin.name,
+    context: `${entry.plugin.name} ${PALETTE_SECTIONS[entry.section]} plugin`,
     icon: entry.icon,
     label: entry.title,
     keys: [],
     global: true,
-    action: run('plugins.run', {
-      command: entry.command,
-      context: entry.context,
-    }),
+    action: run(entry.call.id, entry.call.params),
   }));
 }
 

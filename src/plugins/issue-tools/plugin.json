@@ -1,0 +1,91 @@
+{
+  "id": "issue-tools",
+  "name": "Issue Tools",
+  "version": "1.0.0",
+  "description": "Marks stale issues, labels issues to follow up, says how old an issue is, copies issues as a Markdown list, and counts what’s assigned to you.",
+  "access": "read-write",
+  "files": [],
+  "commands": [
+    { "name": "followUp", "title": "Add Follow-up Label", "palette": "app" },
+    { "name": "age", "title": "Issue Age" },
+    { "name": "badges", "title": "Badge Follow-ups and Stale Issues" },
+    { "name": "openCount", "title": "Count My Open Issues", "palette": "app" },
+    { "name": "today", "title": "Stale Issues for Today" },
+    {
+      "name": "copyMarkdown",
+      "title": "Copy as Markdown List",
+      "palette": "app"
+    }
+  ],
+  "contributions": [
+    {
+      "slot": "issue.menu",
+      "command": "followUp",
+      "title": "Add follow-up label",
+      "icon": "flag"
+    },
+    {
+      "slot": "selection.menu",
+      "command": "followUp",
+      "title": "Add follow-up label",
+      "icon": "flag"
+    },
+    {
+      "slot": "issue.rail",
+      "command": "age",
+      "title": "Age",
+      "icon": "hourglass"
+    },
+    {
+      "slot": "list.rowBadge",
+      "command": "badges",
+      "title": "Follow-up or stale",
+      "icon": "flag"
+    },
+    {
+      "slot": "statusBar",
+      "command": "openCount",
+      "title": "My open issues",
+      "icon": "list-checks"
+    },
+    {
+      "slot": "today.section",
+      "command": "today",
+      "title": "Gone stale",
+      "icon": "clock-alert"
+    },
+    {
+      "slot": "copy.transform",
+      "command": "copyMarkdown",
+      "title": "Markdown list",
+      "icon": "list"
+    }
+  ],
+  "settings": [
+    {
+      "key": "label",
+      "label": "Follow-up label",
+      "type": "text",
+      "default": "follow-up",
+      "placeholder": "follow-up"
+    },
+    {
+      "key": "staleDays",
+      "label": "Stale after",
+      "type": "choice",
+      "options": [
+        { "value": "7", "label": "A week" },
+        { "value": "14", "label": "Two weeks" },
+        { "value": "30", "label": "A month" }
+      ],
+      "default": "14"
+    },
+    {
+      "key": "badges",
+      "label": "Badge stale issues",
+      "type": "toggle",
+      "default": true
+    },
+    { "key": "token", "label": "Example secret", "type": "secret" }
+  ]
+}

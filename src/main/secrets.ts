@@ -31,7 +31,9 @@ export type SecretName =
   /** The Assistant's OpenAI API key. */
   | 'assistant.apiKey.openai'
   /** The calendar feed's private URL: whoever has it reads the calendar. */
-  | 'calendar.feedUrl';
+  | 'calendar.feedUrl'
+  /** A plugin's secret setting (`plugin.<id>.<key>`): only that plugin reads it. */
+  | `plugin.${string}.${string}`;
 
 export interface Secrets {
   get(name: SecretName): string | null;

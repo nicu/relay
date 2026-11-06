@@ -14,6 +14,7 @@ import {
   type SyncMarkView,
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
+import type { PluginBadgeView } from '../view-models/plugins';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueRowPresenter.module.css';
 
@@ -46,6 +47,8 @@ export interface IssueSummaryProps {
   assigneeMark?: SyncMarkView;
   /** It's blocked: a `Blocked` pill, this its tooltip (`Blocked by ONE-12`). */
   blocked?: string;
+  /** What plugins say of it (`list.rowBadge`): a pill each, after Blocked. */
+  badges?: PluginBadgeView[];
 }
 
 /**
@@ -71,6 +74,7 @@ export function IssueRowPresenter({
   statusMark,
   assigneeMark,
   blocked,
+  badges = [],
 }: IssueSummaryProps) {
   return (
     <ListRow
@@ -104,12 +108,22 @@ export function IssueRowPresenter({
         )}
       </span>
       {blocked && (
-        <span className={styles.blocked} title={blocked}>
+        <span className={styles.pill} title={blocked}>
           <StatePill testId="issue-row-blocked" tone="bad" icon="ban">
             Blocked
           </StatePill>
         </span>
       )}
+      {badges.map((badge) => (
+        <span key={badge.command} className={styles.pill}>
+          <StatePill
+            testId={{ id: 'plugin-badge', 'data-command': badge.command }}
+            tone={badge.tone}
+          >
+            {badge.text}
+          </StatePill>
+        </span>
+      ))}
       <span className={styles.fill} />
       {epic && (
         <span className={styles.epic}>

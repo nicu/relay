@@ -34,7 +34,8 @@
   justify-content: flex-end;
 }
 
-.blocked {
+/* A pill after the title: Blocked, a plugin's badge. */
+.pill {
   display: inline-flex;
   flex: none;
 }

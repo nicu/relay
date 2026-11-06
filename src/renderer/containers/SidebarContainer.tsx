@@ -3,6 +3,7 @@ import { isPageKeyPress } from '../../shared/keymap';
 import { forwardToPage } from '../hooks/forwardToPage';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
+import { usePluginSlot } from '../hooks/usePluginSlot';
 import { useSidebarFolds } from '../hooks/useSidebarFolds';
 import { useSidebarRowMenu } from '../hooks/useSidebarRowMenu';
 import { useTabDrag } from '../hooks/useTabDrag';
@@ -47,6 +48,9 @@ interface SidebarContainerProps {
   onNavigate: (page: string) => void;
 }
 
+/** The status bar's context: it has none. */
+const STATUS_BAR = {} as Record<string, never>;
+
 /**
  * The sidebar as one virtual tree (docs/ui-structure.md › Sidebar and issue
  * tabs): the pages, then Pinned and Open issues (open ones in their groups),
@@ -64,6 +68,8 @@ export function SidebarContainer({
   compact,
   onNavigate,
 }: SidebarContainerProps) {
+  // The status bar (`statusBar`): plugins' items at the sidebar's foot.
+  const statusBar = usePluginSlot('statusBar', STATUS_BAR);
   const { view } = useTabs();
   const { platform, keymap, shortcutFor } = usePlatform();
   const rowHeight = useTokenPx('--row-h');
@@ -163,6 +169,11 @@ export function SidebarContainer({
       footer={
         <NavListPresenter
           items={[
+            ...statusBar.actions.map((action) => ({
+              id: action.command,
+              label: action.title,
+              icon: action.icon,
+            })),
             {
               id: 'settings',
               label: 'Settings',
@@ -172,7 +183,13 @@ export function SidebarContainer({
           ]}
           activeId=""
           compact={compact}
-          onSelect={() => void runCommand('settings.open', undefined)}
+          onSelect={(id) => {
+            if (id === 'settings') void runCommand('settings.open', undefined);
+            else if (
+              statusBar.actions.some((a) => a.command === id && !a.disabled)
+            )
+              statusBar.run(id);
+          }}
         />
       }
     />

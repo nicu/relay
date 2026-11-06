@@ -19,6 +19,10 @@ const manifest = (over: Partial<PluginManifest> = {}): PluginManifest => ({
   files: ['open', 'save'],
   commands: [{ name: 'export', title: 'Export' }],
   contributions: [],
+  settings: [
+    { key: 'label', label: 'Label', type: 'text', default: 'follow-up' },
+    { key: 'token', label: 'Token', type: 'secret' },
+  ],
   ...over,
 });
 
@@ -26,8 +30,11 @@ function bridgeWith(
   access: PluginAccess,
   over: Partial<PluginManifest> = {},
   opened = '',
+  allowed = true,
 ) {
   const deps = {
+    allowWrite: vi.fn(async () => allowed),
+    setting: vi.fn((key: string) => (key === 'label' ? 'follow-up' : null)),
     query: vi.fn(async () => [{ id: 'w1' }]),
     mutate: vi.fn(),
     toast: vi.fn(),
@@ -77,6 +84,36 @@ describe('the plugin bridge', () => {
       key: 'ONE-1',
       accountId: 'x',
     });
+  });
+
+  it('asks before a write, and refuses one the user didn’t allow', async () => {
+    const { bridge, mutate, allowWrite } = bridgeWith(
+      'read-write',
+      { access: 'read-write' },
+      '',
+      false,
+    );
+    await expect(
+      bridge('mutate', ['issueAssign', { key: 'ONE-1', accountId: 'x' }]),
+    ).rejects.toThrow(/didn’t allow Export CSV/);
+    expect(allowWrite).toHaveBeenCalledWith('issueAssign', {
+      key: 'ONE-1',
+      accountId: 'x',
+    });
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it('reads only its own settings', async () => {
+    const { bridge, setting } = bridgeWith('read');
+    await expect(bridge('settings.get', ['label'])).resolves.toBe('follow-up');
+    await expect(bridge('settings.get', ['token'])).resolves.toBeNull();
+    await expect(bridge('settings.get', ['other'])).rejects.toThrow(
+      /has no setting other/,
+    );
+    expect(setting).not.toHaveBeenCalledWith('other');
+    await expect(
+      bridgeWith('off').bridge('settings.get', ['label']),
+    ).rejects.toThrow(/off/);
   });
 
   it('refuses unknown queries and mutations, and params that are no object', async () => {

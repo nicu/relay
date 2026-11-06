@@ -16,6 +16,7 @@ import {
   type QueryParams,
 } from '../../shared/data/queries';
 import type { PluginFile, PluginFileOutcome } from '../../shared/plugins/api';
+import type { PluginSettingValue } from '../../shared/plugins/slots';
 import type {
   PluginAccess,
   PluginManifest,
@@ -30,6 +31,13 @@ export interface PluginBridgeDeps {
   query<Q extends QueryName>(name: Q, params: QueryParams<Q>): Promise<unknown>;
   /** A write by a plugin: never recorded for undo, as MCP's aren't. */
   mutate<M extends MutationName>(name: M, params: MutationParams<M>): void;
+  /**
+   * Whether this write may go ahead: Ask before writing asks the user
+   * (remembering "Don't ask again" per plugin); true when it doesn't ask.
+   */
+  allowWrite(name: MutationName, params: unknown): Promise<boolean>;
+  /** Its setting by key: stored or default, a secret from the keychain; null when none. */
+  setting(key: string): PluginSettingValue | null;
   toast(message: string): void;
   /** Writes it beside the app's data and opens it; '' when it opened, else why not. */
   openFile(file: PluginFile): Promise<string>;
@@ -102,7 +110,14 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
           throw new Error(`Unknown mutation: ${String(name)}`);
         if (!isParams(params))
           throw new Error(`${name}: params must be an object.`);
-        deps.mutate(name, paramsOfMutation(name, params));
+        const checked = paramsOfMutation(name, params);
+        if (!(await deps.allowWrite(name, checked)))
+          throw new Error(
+            `You didn’t allow ${manifest.name} to make this change.`,
+          );
+        // Turned off while the user was deciding: still refused.
+        needs('read-write', 'write');
+        deps.mutate(name, checked);
         return undefined;
       }
       case 'toast': {
@@ -122,6 +137,16 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
       case 'files.save': {
         needsFile('save');
         return save(fileOf(args[0]));
+      }
+      case 'settings.get': {
+        needs('read', 'read its settings');
+        const [key] = args;
+        if (
+          typeof key !== 'string' ||
+          !manifest.settings.some((field) => field.key === key)
+        )
+          throw new Error(`${manifest.name} has no setting ${String(key)}.`);
+        return deps.setting(key);
       }
       default:
         throw new Error(`Unknown call: ${String(method)}`);

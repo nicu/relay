@@ -68,6 +68,9 @@ const BOOTSTRAP = `(function (host) {
       open: (file) => call('files.open', [file]),
       save: (file) => call('files.save', [file]),
     }),
+    settings: freeze({
+      get: (key) => call('settings.get', [key]),
+    }),
   });
 
   const timers = new Map();

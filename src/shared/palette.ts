@@ -218,8 +218,14 @@ export function rememberRecent(ids: string[], id: string) {
 /** What ranking needs of a row. */
 export interface RankedRow {
   id: string;
-  /** Section id: `selection`, `issues`, `found`, `operators` or a `PaletteSection`. */
+  /**
+   * Section id: `selection`, `issues`, `found`, `operators` or a
+   * `PaletteSection`; any other (a plugin's, `plugin:<id>`) lists after the
+   * app's sections, under `sectionTitle`.
+   */
   section: string;
+  /** The heading of a section of its own (a plugin's name). */
+  sectionTitle?: string;
   /** Text matched besides the label (the section title). */
   context: string;
   label: string;
@@ -302,6 +308,15 @@ export function paletteGroups<Row extends RankedRow>(
     operators: 'Search operators',
     ...PALETTE_SECTIONS,
   };
+  // Sections of their own (each plugin's), after the app's, before operators.
+  const own = [
+    ...new Set(
+      rows.map((row) => row.section).filter((id) => !ORDER.includes(id)),
+    ),
+  ];
+  for (const id of own)
+    titles[id] = rows.find((row) => row.section === id)?.sectionTitle ?? id;
+  const order = [...ORDER.slice(0, -1), ...own, ...ORDER.slice(-1)];
   let groups: PaletteGroup<Row>[];
   if (!needle) {
     const recentRows = recent
@@ -312,23 +327,25 @@ export function paletteGroups<Row extends RankedRow>(
       id === 'recent'
         ? recentRows
         : rows.filter((row) => row.section === id && !recentRows.includes(row));
-    groups = ORDER.map((id) => ({ id, title: titles[id], rows: grouped(id) }));
+    groups = order.map((id) => ({ id, title: titles[id]!, rows: grouped(id) }));
   } else {
     const scored = rows.flatMap((row) => {
       const hit = scoreRow(row, needle, words);
       return hit ? [{ row, ...hit }] : [];
     });
-    groups = ORDER.map((id) => {
-      const hits = scored
-        .filter((hit) => hit.row.section === id)
-        .sort((a, b) => a.score - b.score);
-      return {
-        id,
-        best: hits[0]?.score ?? Infinity,
-        title: titles[id],
-        rows: hits.map((hit) => ({ ...hit.row, match: hit.match })),
-      };
-    }).sort((a, b) => a.best - b.best);
+    groups = order
+      .map((id) => {
+        const hits = scored
+          .filter((hit) => hit.row.section === id)
+          .sort((a, b) => a.score - b.score);
+        return {
+          id,
+          best: hits[0]?.score ?? Infinity,
+          title: titles[id]!,
+          rows: hits.map((hit) => ({ ...hit.row, match: hit.match })),
+        };
+      })
+      .sort((a, b) => a.best - b.best);
   }
   return groups.filter((group) => group.rows.length > 0);
 }

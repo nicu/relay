@@ -4,7 +4,11 @@
 
 import type { MutationName, MutationParams } from '../data/mutations';
 import type { QueryName, QueryParams, QueryResult } from '../data/queries';
-import type { PluginSlotContexts, PluginSlotId } from './slots';
+import type {
+  PluginSettingValue,
+  PluginSlotContexts,
+  PluginSlotId,
+} from './slots';
 
 /** A file the plugin made, to hand the system. Never a path: the app picks one. */
 export interface PluginFile {
@@ -25,7 +29,11 @@ export interface RelayApi {
     name: Q,
     params: QueryParams<Q>,
   ): Promise<QueryResult<Q>>;
-  /** A named write: local first, then the outbox. Needs `read-write`. */
+  /**
+   * A named write: local first, then the outbox. Needs `read-write`; with
+   * Ask before writing on (the default), the user confirms it first, and a
+   * refusal rejects.
+   */
   mutate<M extends MutationName>(
     name: M,
     params: MutationParams<M>,
@@ -41,6 +49,14 @@ export interface RelayApi {
     open(file: PluginFile): Promise<PluginFileOutcome>;
     /** Asks where to save it. Needs the `save` grant. */
     save(file: PluginFile): Promise<PluginFileOutcome>;
+  };
+  /**
+   * Its own settings (`settings` in its manifest, Settings › Plugins), by
+   * key: the stored value or the field's default; a secret's from the
+   * keychain, or null when none is stored. Needs `read`.
+   */
+  settings: {
+    get(key: string): Promise<PluginSettingValue | null>;
   };
 }
 

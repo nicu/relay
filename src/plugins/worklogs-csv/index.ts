@@ -24,7 +24,8 @@ export default definePlugin({
   commands: {
     async export({ context, params }, relay) {
       // From the header: the date it shows. From elsewhere: the date given.
-      const date = (context ?? (params as typeof context))?.date;
+      const date = ((context ?? params) as { date?: unknown } | undefined)
+        ?.date;
       if (typeof date !== 'string')
         throw new Error('Export CSV needs a date in the month to export.');
       const days = monthDays(date);

@@ -189,6 +189,23 @@ describe('rememberRecent', () => {
 });
 
 describe('paletteGroups', () => {
+  it('lists each plugin’s rows under a section named after it, after the app’s', () => {
+    const plugin = row('Count My Open Issues', {
+      section: 'plugin:issue-tools',
+      sectionTitle: 'Issue Tools',
+    });
+    const groups = paletteGroups([plugin, row('Inbox')], ranking);
+    expect(groups.map((group) => group.title)).toEqual([
+      'Go to',
+      'Issue Tools',
+    ]);
+    const typed = paletteGroups([plugin, row('Inbox')], {
+      ...ranking,
+      needle: 'count',
+    });
+    expect(typed.map((group) => group.title)).toEqual(['Issue Tools']);
+  });
+
   it('leads with recently run commands, out of their sections', () => {
     const groups = paletteGroups([row('Inbox'), row('Rules')], {
       ...ranking,

@@ -16,11 +16,12 @@ import {
 import { InlineInput } from '../primitives';
 import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
+import { PluginSectionsContainer } from './PluginSectionsContainer';
 import { RailListContainer } from './RailListContainer';
 
 /**
  * The sections: what leads (an epic's Releases), Details, Development, Code,
- * Links, and Related when asked for.
+ * Links, what plugins add (`issue.rail`), and Related when asked for.
  */
 export function IssueRailSectionsContainer({
   issueKey,
@@ -94,6 +95,7 @@ export function IssueRailSectionsContainer({
           )
         }
       />
+      <PluginSectionsContainer slot="issue.rail" context={{ key: issueKey }} />
       {related && (
         <IssueRelatedContainer issueKey={issueKey} related={data.related} />
       )}

@@ -14,7 +14,8 @@ import { assistantReady, runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useEffectiveKeymap } from './usePlatform';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
-import { useStore } from './useStore';
+import { readStore, useStore } from './useStore';
+import { pluginActions } from '../view-models/plugins';
 
 export interface IssueLinkTarget extends IssueLinkActions {
   href: string;
@@ -206,13 +207,17 @@ export function issueMenu(
     local
       ? [entries.openInTab, entries.peek]
       : [entries.openInTab, entries.openInBrowser, entries.peek],
-    local ? [entries.copyKey] : [entries.copyKey, entries.copyLink],
+    [
+      ...(local ? [entries.copyKey] : [entries.copyKey, entries.copyLink]),
+      ...copyAsEntries([key]),
+    ],
     // Ask the Assistant only once a model is set up; outside apps always.
     assistantReady()
       ? [entries.askAssistant, entries.openIn]
       : [entries.openIn],
     // After the shared block, before the surface's own.
     [entries.notifyMe],
+    pluginEntries('issue.menu', [key]),
     actions,
     trailing,
   ].filter((part) => part.length > 0);
@@ -288,7 +293,9 @@ export function issuesMenu(
             },
           ]
         : []),
+      ...copyAsEntries(all),
     ],
+    pluginEntries('selection.menu', all),
   ].filter((part) => part.length > 0);
   return [
     { header: `${all.length} selected` },
@@ -296,6 +303,49 @@ export function issuesMenu(
       ...(index > 0 ? [{ separator: true } as const] : []),
       ...part,
     ]),
+  ];
+}
+
+/**
+ * What plugins that are on add to an issue's menu (`issue.menu`) or a
+ * selection's (`selection.menu`): a row each, run with the keys. One whose
+ * process stopped shows disabled (docs/plugins.md › When a plugin stops).
+ */
+function pluginEntries(
+  slot: 'issue.menu' | 'selection.menu',
+  keys: string[],
+): MenuEntry[] {
+  return pluginActions(readStore('plugins.list'), slot).map((action) => ({
+    label: action.title,
+    enabled: !action.disabled,
+    // A failure toasts from main.
+    run: () =>
+      void runCommand('plugins.run', {
+        command: action.command,
+        context: { keys },
+      }).catch(() => {}),
+  }));
+}
+
+/** Copy as ▸: the formats plugins add (`copy.transform`), none without them. */
+function copyAsEntries(keys: string[]): MenuEntry[] {
+  const formats = pluginActions(readStore('plugins.list'), 'copy.transform');
+  if (formats.length === 0) return [];
+  return [
+    {
+      label: 'Copy as',
+      run: () => {},
+      submenu: () =>
+        formats.map((format) => ({
+          label: format.title,
+          enabled: !format.disabled,
+          run: () =>
+            void runCommand('plugins.copyAs', {
+              command: format.command,
+              keys,
+            }).catch(() => {}),
+        })),
+    },
   ];
 }
 

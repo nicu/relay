@@ -1319,6 +1319,21 @@ export interface CommandMap {
   'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': Spec<{ plugin: string }>;
+  /** One of a plugin's settings (`settings.page`), checked against its field. */
+  'plugins.setSetting': Spec<{ plugin: string; key: string; value: unknown }>;
+  /** A plugin's secret setting, into the keychain; null removes it. */
+  'plugins.setSecret': Spec<{
+    plugin: string;
+    key: string;
+    value: string | null;
+  }>;
+  /** Whether a plugin's writes ask first (on by default); off asks from a window. */
+  'plugins.setAskBeforeWrite': Spec<{ plugin: string; ask: boolean }>;
+  /**
+   * Copies these issues in a plugin's format (`copy.transform`): runs its
+   * command with `{ keys }` and copies the text it returns; the text.
+   */
+  'plugins.copyAs': Spec<{ command: string; keys: string[] }, string>;
 }
 
 /** One rule of an import file, against the current list. */
@@ -2917,6 +2932,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'plugins.run': { host: 'main', title: 'Run Plugin Command' },
   'plugins.setAccess': { host: 'main', title: 'Set Plugin Access' },
   'plugins.restart': { host: 'main', title: 'Restart Plugin' },
+  'plugins.setSetting': { host: 'main', title: 'Set Plugin Setting' },
+  'plugins.setSecret': { host: 'main', title: 'Set Plugin Secret' },
+  'plugins.setAskBeforeWrite': {
+    host: 'main',
+    title: 'Ask Before Plugin Writes',
+  },
+  'plugins.copyAs': { host: 'main', title: 'Copy Issues As' },
 
   'rules.run': { host: 'main', title: 'Dry Run Rules' },
   'rules.saveImpact': { host: 'main', title: 'What Saving Changes' },

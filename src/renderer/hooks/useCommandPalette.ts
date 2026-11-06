@@ -17,7 +17,7 @@ import {
   type PaletteAction,
 } from '../view-models/commandPaletteRows';
 import { SEARCH_NOTE } from '../view-models/issueSearchMatch';
-import { pluginPaletteEntries } from '../view-models/plugins';
+import { pluginPaletteEntries, selectionSlots } from '../view-models/plugins';
 import { runPaletteCalls } from './paletteCalls';
 import { canRunCommand, useCommandHandler } from './useCommands';
 import { useDebouncedValue } from './useDebouncedValue';
@@ -96,7 +96,10 @@ export function useCommandPalette() {
         selection,
         undo,
         recipes: recipes ?? [],
-        plugins: pluginPaletteEntries(plugins, slots),
+        plugins: pluginPaletteEntries(plugins, {
+          ...slots,
+          ...selectionSlots(selection?.issueKeys ?? []),
+        }),
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,
         issues: search.data ?? [],
         found: foundText && foundText === query.trim() ? found.data : undefined,

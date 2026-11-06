@@ -8,7 +8,10 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   build: {
     lib: {
-      entry: { 'worklogs-csv': 'src/plugins/worklogs-csv/index.ts' },
+      entry: {
+        'worklogs-csv': 'src/plugins/worklogs-csv/index.ts',
+        'issue-tools': 'src/plugins/issue-tools/index.ts',
+      },
       fileName: (_format, name) => `plugins/${name}.cjs`,
       formats: ['cjs'],
     },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import worklogsCsv from '../../../plugins/worklogs-csv/plugin.json';
+import issueTools from '../../../plugins/issue-tools/plugin.json';
 import {
   grantedAccess,
   parseManifest,
@@ -112,5 +113,62 @@ describe('access', () => {
       name: 'export',
     });
     expect(splitPluginCommandId('export')).toBeNull();
+  });
+});
+
+describe('a manifest’s settings', () => {
+  it('reads Issue Tools: a contribution to every new slot, and its settings', () => {
+    const manifest = parseManifest(issueTools);
+    expect(manifest.access).toBe('read-write');
+    expect(manifest.contributions.map((c) => c.slot).sort()).toEqual([
+      'copy.transform',
+      'issue.menu',
+      'issue.rail',
+      'list.rowBadge',
+      'selection.menu',
+      'statusBar',
+      'today.section',
+    ]);
+    expect(manifest.settings.map((field) => [field.key, field.type])).toEqual([
+      ['label', 'text'],
+      ['staleDays', 'choice'],
+      ['badges', 'toggle'],
+      ['token', 'secret'],
+    ]);
+  });
+
+  it('has none unless it names some', () => {
+    expect(parseManifest(base).settings).toEqual([]);
+  });
+
+  it('says what’s wrong with a field', () => {
+    const withSettings = (settings: unknown) => () =>
+      parseManifest({ ...base, settings });
+    expect(withSettings([{ key: 'x', label: 'X', type: 'colour' }])).toThrow(
+      /type must be text, toggle, choice, secret/,
+    );
+    expect(
+      withSettings([{ key: 'x', label: 'X', type: 'choice', options: [] }]),
+    ).toThrow(/at least one choice/);
+    expect(
+      withSettings([
+        {
+          key: 'x',
+          label: 'X',
+          type: 'choice',
+          options: [{ value: 'a', label: 'A' }],
+          default: 'b',
+        },
+      ]),
+    ).toThrow(/none of its options/);
+    expect(
+      withSettings([{ key: 'x', label: 'X', type: 'secret', default: 'pw' }]),
+    ).toThrow(/no default/);
+    expect(
+      withSettings([
+        { key: 'x', label: 'X', type: 'toggle' },
+        { key: 'x', label: 'Y', type: 'text' },
+      ]),
+    ).toThrow(/Two settings are named x/);
   });
 });

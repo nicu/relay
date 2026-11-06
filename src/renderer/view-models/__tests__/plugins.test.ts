@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import worklogsCsv from '../../../plugins/worklogs-csv/plugin.json';
+import issueToolsJson from '../../../plugins/issue-tools/plugin.json';
 import {
   parseManifest,
   type PluginAccess,
   type PluginInfo,
 } from '../../../shared/plugins/manifest';
-import { pluginActions, pluginPaletteEntries, pluginRowView } from '../plugins';
+import {
+  pluginActions,
+  pluginPaletteEntries,
+  pluginRowView,
+  pluginSectionView,
+  pluginSettingViews,
+  selectionSlots,
+} from '../plugins';
 
 const exportCsv = (
   access: PluginAccess,
@@ -13,8 +21,30 @@ const exportCsv = (
   stopped: string | null = null,
 ) =>
   [
-    { manifest: parseManifest(worklogsCsv), access, error, stopped },
+    {
+      manifest: parseManifest(worklogsCsv),
+      access,
+      error,
+      stopped,
+      settings: {},
+      secrets: [],
+      writesAllowed: false,
+    },
   ] as PluginInfo[];
+
+const issueTools = (
+  access: PluginAccess,
+  over: Partial<PluginInfo> = {},
+): PluginInfo => ({
+  manifest: parseManifest(issueToolsJson),
+  access,
+  error: null,
+  stopped: null,
+  settings: { label: 'follow-up', staleDays: '14', badges: true },
+  secrets: [],
+  writesAllowed: false,
+  ...over,
+});
 
 const week = {
   range: 'week' as const,
@@ -66,8 +96,12 @@ describe('plugin slots', () => {
         command: 'worklogs-csv.export',
         title: 'Export Timesheet Month as CSV',
         icon: 'lucide:file-down',
+        plugin: { id: 'worklogs-csv', name: 'Export CSV' },
         section: 'calendar',
-        context: week,
+        call: {
+          id: 'plugins.run',
+          params: { command: 'worklogs-csv.export', context: week },
+        },
       },
     ]);
   });
@@ -80,5 +114,106 @@ describe('plugin slots', () => {
     );
     expect(view.description).toContain('Last run failed: No app opens .csv');
     expect(view.stopped).toBe(false);
+  });
+
+  it('fills every new slot of a plugin that’s on, and none once it’s off', () => {
+    const on = [issueTools('read-write')];
+    const slots = [
+      'issue.menu',
+      'selection.menu',
+      'issue.rail',
+      'list.rowBadge',
+      'statusBar',
+      'today.section',
+      'copy.transform',
+    ] as const;
+    for (const slot of slots) {
+      expect(pluginActions(on, slot)).toHaveLength(1);
+      expect(pluginActions([issueTools('off')], slot)).toEqual([]);
+    }
+    expect(pluginSettingViews(issueTools('off'))).toEqual([]);
+  });
+
+  it('offers ⌘K’s selection the issue menu’s commands and Copy as, under the plugin’s own section', () => {
+    expect(selectionSlots([])).toEqual({});
+    const one = pluginPaletteEntries(
+      [issueTools('read-write')],
+      selectionSlots(['ONE-1']),
+    );
+    expect(one.map((entry) => [entry.title, entry.call.id])).toEqual([
+      ['Add Follow-up Label', 'plugins.run'],
+      ['Copy as Markdown List', 'plugins.copyAs'],
+    ]);
+    expect(one[0]?.plugin).toEqual({ id: 'issue-tools', name: 'Issue Tools' });
+    expect(one[1]?.call.params).toEqual({
+      command: 'issue-tools.copyMarkdown',
+      keys: ['ONE-1'],
+    });
+    const several = pluginPaletteEntries(
+      [issueTools('read-write')],
+      selectionSlots(['ONE-1', 'ONE-2']),
+    );
+    expect(several[0]?.call.params).toEqual({
+      command: 'issue-tools.followUp',
+      context: { keys: ['ONE-1', 'ONE-2'] },
+    });
+  });
+
+  it('shows its settings with their values, a secret only as stored or not', () => {
+    const views = pluginSettingViews(
+      issueTools('read-write', { secrets: ['token'] }),
+    );
+    expect(views).toEqual([
+      expect.objectContaining({
+        key: 'label',
+        type: 'text',
+        value: 'follow-up',
+      }),
+      expect.objectContaining({
+        key: 'staleDays',
+        type: 'choice',
+        value: '14',
+      }),
+      expect.objectContaining({ key: 'badges', type: 'toggle', value: true }),
+      { key: 'token', label: 'Example secret', type: 'secret', stored: true },
+    ]);
+  });
+
+  it('asks before writing until told not to, and only while it may write', () => {
+    expect(pluginRowView(issueTools('read-write')).askBeforeWrite).toBe(true);
+    expect(
+      pluginRowView(issueTools('read-write', { writesAllowed: true }))
+        .askBeforeWrite,
+    ).toBe(false);
+    expect(pluginRowView(issueTools('read')).askBeforeWrite).toBeUndefined();
+  });
+
+  it('draws a section’s rows with tones, and says why when there’s nothing', () => {
+    expect(
+      pluginSectionView(
+        {
+          fields: [],
+          rows: [{ title: 'Fix it', issueKey: 'ONE-1', tone: 'warn' }],
+        },
+        'ready',
+        undefined,
+      ),
+    ).toEqual({
+      fields: [],
+      rows: [
+        { id: '0:ONE-1', title: 'Fix it', issueKey: 'ONE-1', tone: 'rev' },
+      ],
+      hint: undefined,
+    });
+    expect(
+      pluginSectionView(
+        { fields: [], rows: [], empty: 'All fresh.' },
+        'ready',
+        undefined,
+      ).hint,
+    ).toBe('All fresh.');
+    expect(pluginSectionView(undefined, 'error', 'It threw').hint).toBe(
+      'Couldn’t read it: It threw',
+    );
   });
 });

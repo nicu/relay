@@ -29,6 +29,7 @@ import {
 } from './calendar';
 import type { CommandId, PlainCommandId } from './commands';
 import type { PluginAccess } from './plugins/manifest';
+import type { PluginSettingValue } from './plugins/slots';
 import type { QuickActionPref } from './recipes';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
@@ -170,6 +171,16 @@ export interface Preferences {
    * `plugins.setAccess`, which keeps it within what the plugin asks for.
    */
   pluginAccess: Record<string, PluginAccess>;
+  /**
+   * Each plugin's settings by id, then by key (`settings.page`; a secret's
+   * is in the keychain, never here). Set through `plugins.setSetting`.
+   */
+  pluginSettings: Record<string, Record<string, PluginSettingValue>>;
+  /**
+   * Plugins whose writes run without asking first: Ask before writing was
+   * answered "Don't ask again" for them. Set through `plugins.setAskBeforeWrite`.
+   */
+  pluginWritesAllowed: string[];
   // Open in… (docs/open-in-apps.md)
   /** The outside app Open in… uses by default (its shortcut, the header button). */
   agentDefault: AgentTarget;
@@ -286,6 +297,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpAllowJql: false,
   mcpDisabledTools: [],
   pluginAccess: {},
+  pluginSettings: {},
+  pluginWritesAllowed: [],
   agentDefault: 'claude-code',
   claudeCodeIn: 'desktop',
   composerSendTo: 'assistant',
@@ -325,6 +338,30 @@ function pluginAccessOf(value: unknown): Record<string, PluginAccess> {
       (entry): entry is [string, PluginAccess] =>
         entry[1] === 'off' || entry[1] === 'read' || entry[1] === 'read-write',
     ),
+  );
+}
+
+/** Each plugin's settings by id: text and on/off values only. */
+function pluginSettingsOf(
+  value: unknown,
+): Record<string, Record<string, PluginSettingValue>> {
+  const isObject = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (!isObject(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter((entry): entry is [string, Record<string, unknown>] =>
+        isObject(entry[1]),
+      )
+      .map(([plugin, values]) => [
+        plugin,
+        Object.fromEntries(
+          Object.entries(values).filter(
+            (entry): entry is [string, PluginSettingValue] =>
+              typeof entry[1] === 'string' || typeof entry[1] === 'boolean',
+          ),
+        ),
+      ]),
   );
 }
 
@@ -601,6 +638,16 @@ export function normalizePreferences(value: unknown): Preferences {
         ]
       : d.mcpDisabledTools,
     pluginAccess: pluginAccessOf(v.pluginAccess),
+    pluginSettings: pluginSettingsOf(v.pluginSettings),
+    pluginWritesAllowed: Array.isArray(v.pluginWritesAllowed)
+      ? [
+          ...new Set(
+            v.pluginWritesAllowed.filter(
+              (id): id is string => typeof id === 'string' && !!id,
+            ),
+          ),
+        ]
+      : d.pluginWritesAllowed,
     agentDefault: isAgentTarget(v.agentDefault)
       ? v.agentDefault
       : d.agentDefault,

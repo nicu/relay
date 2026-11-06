@@ -3,7 +3,12 @@
 // Settings, ⌘K and the slots show a plugin before its process starts.
 
 import { PALETTE_SECTIONS, type PaletteSection } from '../commands';
-import { PLUGIN_SLOTS, type PluginSlotId } from './slots';
+import {
+  PLUGIN_SLOTS,
+  type PluginSettingField,
+  type PluginSettingValue,
+  type PluginSlotId,
+} from './slots';
 
 /**
  * What a plugin may change, as MCP's modes: `read` reads local data, `read-write`
@@ -46,6 +51,8 @@ export interface PluginManifest {
   files: PluginFileGrant[];
   commands: PluginCommandSpec[];
   contributions: PluginContribution[];
+  /** Its settings (`settings.page`): fields Settings › Plugins draws under it. */
+  settings: PluginSettingField[];
 }
 
 const ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -118,6 +125,79 @@ function contributionOf(
   };
 }
 
+const SETTING_TYPES = ['text', 'toggle', 'choice', 'secret'] as const;
+
+function settingOf(raw: unknown, index: number): PluginSettingField {
+  const where = `settings[${index}]`;
+  if (!isRecord(raw)) throw new Error(`${where} must be an object.`);
+  const key = text(raw.key, `${where}.key`);
+  if (!NAME.test(key))
+    throw new Error(`${where}.key must be a camelCase word: ${key}`);
+  const label = text(raw.label, `${where}.label`);
+  const type = raw.type;
+  const fallback = raw.default;
+  switch (type) {
+    case 'text': {
+      if (fallback !== undefined && typeof fallback !== 'string')
+        throw new Error(`${where}.default must be text.`);
+      const placeholder =
+        raw.placeholder === undefined
+          ? undefined
+          : text(raw.placeholder, `${where}.placeholder`);
+      return {
+        key,
+        label,
+        type,
+        ...(fallback === undefined ? {} : { default: fallback }),
+        ...(placeholder === undefined ? {} : { placeholder }),
+      };
+    }
+    case 'toggle':
+      if (fallback !== undefined && typeof fallback !== 'boolean')
+        throw new Error(`${where}.default must be true or false.`);
+      return {
+        key,
+        label,
+        type,
+        ...(fallback === undefined ? {} : { default: fallback }),
+      };
+    case 'choice': {
+      const options = listOf(raw.options, `${where}.options`).map(
+        (option, at) => {
+          if (!isRecord(option))
+            throw new Error(`${where}.options[${at}] must be an object.`);
+          return {
+            value: text(option.value, `${where}.options[${at}].value`),
+            label: text(option.label, `${where}.options[${at}].label`),
+          };
+        },
+      );
+      if (options.length === 0)
+        throw new Error(`${where}.options must name at least one choice.`);
+      if (
+        fallback !== undefined &&
+        !options.some((option) => option.value === fallback)
+      )
+        throw new Error(`${where}.default is none of its options.`);
+      return {
+        key,
+        label,
+        type,
+        options,
+        ...(fallback === undefined ? {} : { default: fallback as string }),
+      };
+    }
+    case 'secret':
+      if (fallback !== undefined)
+        throw new Error(`${where}: a secret has no default.`);
+      return { key, label, type };
+    default:
+      throw new Error(
+        `${where}.type must be ${SETTING_TYPES.join(', ')}: ${String(type)}`,
+      );
+  }
+}
+
 /** A manifest as read from `plugin.json`, checked; throws saying what's wrong. */
 export function parseManifest(raw: unknown): PluginManifest {
   if (!isRecord(raw)) throw new Error('A manifest must be an object.');
@@ -149,7 +229,18 @@ export function parseManifest(raw: unknown): PluginManifest {
     contributions: listOf(raw.contributions, 'contributions').map(
       (contribution, index) => contributionOf(contribution, index, commands),
     ),
+    settings: settingsOf(raw.settings),
   };
+}
+
+function settingsOf(raw: unknown): PluginSettingField[] {
+  const settings = listOf(raw, 'settings').map(settingOf);
+  const keys = new Set<string>();
+  for (const { key } of settings) {
+    if (keys.has(key)) throw new Error(`Two settings are named ${key}.`);
+    keys.add(key);
+  }
+  return settings;
 }
 
 /** The app-wide id of a plugin's command: `worklogs-csv.export`. */
@@ -187,4 +278,10 @@ export interface PluginInfo {
    * it (`plugins.restart`): its buttons stay drawn, disabled.
    */
   stopped: string | null;
+  /** Its settings' values (`pluginSettingValues`): never a secret's. */
+  settings: Record<string, PluginSettingValue>;
+  /** Its secret settings that hold a value in the keychain, by key. */
+  secrets: string[];
+  /** Its writes run without asking first (Ask before writing, answered for good). */
+  writesAllowed: boolean;
 }

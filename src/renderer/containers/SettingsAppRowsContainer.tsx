@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { runCommand } from '../hooks/useCommands';
 import { runRowCommand } from '../hooks/settingsCommands';
 import { useStore } from '../hooks/useStore';
@@ -7,6 +8,7 @@ import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { PluginRowPresenter } from '../presenters/PluginRowPresenter';
+import { PluginSettingsContainer } from './PluginSettingsContainer';
 import { SettingsBlock } from '../primitives';
 import { pluginRowView } from '../view-models/plugins';
 import {
@@ -165,16 +167,21 @@ export function SettingsPluginsRowContainer({
       {plugins.map((plugin) => {
         const view = pluginRowView(plugin);
         return (
-          <PluginRowPresenter
-            key={view.id}
-            {...view}
-            onAccessChange={(access) =>
-              void runCommand('plugins.setAccess', { plugin: view.id, access })
-            }
-            onRestart={() =>
-              void runCommand('plugins.restart', { plugin: view.id })
-            }
-          />
+          <Fragment key={view.id}>
+            <PluginRowPresenter
+              {...view}
+              onAccessChange={(access) =>
+                void runCommand('plugins.setAccess', {
+                  plugin: view.id,
+                  access,
+                })
+              }
+              onRestart={() =>
+                void runCommand('plugins.restart', { plugin: view.id })
+              }
+            />
+            <PluginSettingsContainer plugin={plugin} />
+          </Fragment>
         );
       })}
     </SettingsBlock>

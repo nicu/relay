@@ -10,8 +10,12 @@ import {
 } from '../../shared/plugins/manifest';
 import {
   HEADER_PRIORITY,
+  type PluginSection,
+  type PluginSettingField,
+  type PluginSettingValue,
   type PluginSlotContexts,
   type PluginSlotId,
+  type PluginTone,
 } from '../../shared/plugins/slots';
 import type { IconName } from '../primitives';
 
@@ -57,13 +61,33 @@ export interface PluginPaletteEntry {
   command: string;
   title: string;
   icon: IconName;
+  /** Its plugin: the ⌘K section it lists under, named after the plugin. */
+  plugin: { id: string; name: string };
+  /** The section its manifest names, matched as a word of the row. */
   section: PaletteSection;
-  context: unknown;
+  /** What picking it runs: the command with the slot's context, or Copy as. */
+  call:
+    | { id: 'plugins.run'; params: { command: string; context: unknown } }
+    | { id: 'plugins.copyAs'; params: { command: string; keys: string[] } };
+}
+
+/**
+ * The slots ⌘K's selection fills (its issues): one issue's menu, or the
+ * selection's, and Copy as.
+ */
+export function selectionSlots(issueKeys: readonly string[]): ShownSlots {
+  if (issueKeys.length === 0) return {};
+  const keys = [...issueKeys];
+  return {
+    [keys.length === 1 ? 'issue.menu' : 'selection.menu']: { keys },
+    'copy.transform': { keys },
+  };
 }
 
 /**
  * ⌘K's plugin rows: a command with a palette section, once for the first
- * shown slot one of its contributions fills, with that slot's context.
+ * shown slot one of its contributions fills, with that slot's context; each
+ * plugin's rows under a section of its own.
  */
 export function pluginPaletteEntries(
   plugins: readonly PluginInfo[],
@@ -78,17 +102,152 @@ export function pluginPaletteEntries(
           (c) => c.command === command.name && shown[c.slot] !== undefined,
         );
         if (!contribution) return [];
+        const id = pluginCommandId(manifest.id, command.name);
+        const context = shown[contribution.slot];
         return [
           {
-            command: pluginCommandId(manifest.id, command.name),
+            command: id,
             title: command.title,
             icon: `lucide:${contribution.icon}` as const,
+            plugin: { id: manifest.id, name: manifest.name },
             section: command.palette,
-            context: shown[contribution.slot],
+            call:
+              contribution.slot === 'copy.transform'
+                ? {
+                    id: 'plugins.copyAs' as const,
+                    params: {
+                      command: id,
+                      keys: (context as { keys: string[] }).keys,
+                    },
+                  }
+                : {
+                    id: 'plugins.run' as const,
+                    params: { command: id, context },
+                  },
           },
         ];
       }),
     );
+}
+
+/** A badge's or row's tone as the app's pills draw it. */
+export const PLUGIN_TONES: Record<
+  PluginTone,
+  'muted' | 'ok' | 'rev' | 'bad' | 'sel'
+> = {
+  neutral: 'muted',
+  good: 'ok',
+  warn: 'rev',
+  bad: 'bad',
+  info: 'sel',
+};
+
+/** A row of a plugin's section as `PluginSectionRowPresenter` draws it. */
+export interface PluginSectionRowView {
+  id: string;
+  title: string;
+  detail?: string;
+  issueKey?: string;
+  tone?: (typeof PLUGIN_TONES)[PluginTone];
+}
+
+/** A plugin's section, drawn: its rows with ids and tones, and its hint. */
+export function pluginSectionView(
+  section: PluginSection | undefined,
+  status: 'loading' | 'ready' | 'error',
+  error: string | undefined,
+) {
+  const rows: PluginSectionRowView[] = (section?.rows ?? []).map(
+    (row, index) => ({
+      id: `${index}:${row.issueKey ?? row.title}`,
+      title: row.title,
+      ...(row.detail ? { detail: row.detail } : {}),
+      ...(row.issueKey ? { issueKey: row.issueKey } : {}),
+      ...(row.tone ? { tone: PLUGIN_TONES[row.tone] } : {}),
+    }),
+  );
+  const fields = section?.fields ?? [];
+  let hint: string | undefined;
+  if (status === 'error')
+    hint = `Couldn’t read it: ${error ?? 'the plugin failed'}`;
+  else if (status === 'loading') hint = 'Reading…';
+  else if (fields.length === 0 && rows.length === 0)
+    hint = section?.empty ?? 'Nothing to show.';
+  return { fields, rows, hint };
+}
+
+/** A row badge as `IssueRowPresenter` draws it. */
+export interface PluginBadgeView {
+  command: string;
+  text: string;
+  tone: (typeof PLUGIN_TONES)[PluginTone];
+}
+
+/** One of a plugin's settings as Settings › Plugins draws it. */
+export type PluginSettingView =
+  | {
+      key: string;
+      label: string;
+      type: 'text';
+      value: string;
+      placeholder?: string;
+    }
+  | { key: string; label: string; type: 'toggle'; value: boolean }
+  | {
+      key: string;
+      label: string;
+      type: 'choice';
+      value: string;
+      options: { value: string; label: string }[];
+    }
+  | { key: string; label: string; type: 'secret'; stored: boolean };
+
+/**
+ * A plugin's settings (`settings.page`) with their values, while it's on:
+ * an off plugin's settings aren't shown, as nothing else of it is.
+ */
+export function pluginSettingViews({
+  manifest,
+  access,
+  settings,
+  secrets,
+}: PluginInfo): PluginSettingView[] {
+  if (access === 'off') return [];
+  return manifest.settings.map((field: PluginSettingField) => {
+    const value: PluginSettingValue | undefined = settings[field.key];
+    switch (field.type) {
+      case 'secret':
+        return {
+          key: field.key,
+          label: field.label,
+          type: 'secret',
+          stored: secrets.includes(field.key),
+        };
+      case 'toggle':
+        return {
+          key: field.key,
+          label: field.label,
+          type: 'toggle',
+          value: value === true,
+        };
+      case 'choice':
+        return {
+          key: field.key,
+          label: field.label,
+          type: 'choice',
+          value: String(value ?? ''),
+          options: field.options,
+        };
+      case 'text':
+        return {
+          key: field.key,
+          label: field.label,
+          type: 'text',
+          value: String(value ?? ''),
+          ...(field.placeholder ? { placeholder: field.placeholder } : {}),
+        };
+    }
+  });
 }
 
 const ACCESS_LABELS: Record<PluginAccess, string> = {
@@ -108,6 +267,7 @@ export function pluginRowView({
   access,
   error,
   stopped,
+  writesAllowed,
 }: PluginInfo) {
   const levels: PluginAccess[] =
     manifest.access === 'read-write'
@@ -133,5 +293,7 @@ export function pluginRowView({
     options: levels.map((value) => ({ value, label: ACCESS_LABELS[value] })),
     access,
     stopped: stopped !== null,
+    /** Ask before writing, shown while it may write: on unless answered for good. */
+    askBeforeWrite: access === 'read-write' ? !writesAllowed : undefined,
   };
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { IssueComment } from '../../shared/data/models';
 import {
   composerPlaceholder,
@@ -18,15 +18,18 @@ import type { RichTextEditorHandle } from '../primitives';
 import { pickFiles } from './pickFiles';
 import { useCommandHandler } from './useCommands';
 import { useMentions } from './useMentions';
-import { useResizableSize } from './useResizableSize';
-import { useTokenPx } from './useTokenPx';
+
+/** The comment a reply box sits under, and whom it mentions. */
+type Replying = { key: string; id: string } & ReturnType<typeof replyTarget>;
 
 /**
- * The comment being written under an issue: kept per issue while shown, and
- * `issue.comment`, `comment.attachFile` and `comment.reply`, which stay
- * handled while the box isn't drawn. Jira's API has no threads, so a reply
- * is a comment that mentions the person: an empty box says who it answers
- * and takes the mention with the first thing typed.
+ * The comments being written on an issue: the box at the end of its
+ * Comments tab, and the reply box one comment has open under it. Each is
+ * kept per issue while shown. Handles `issue.comment`, `comment.attachFile`
+ * and `comment.reply`, which stay handled while neither box is drawn:
+ * `onShowComments` brings the Comments tab up first. Jira's API has no
+ * threads, so a reply is a comment that mentions the person: the empty box
+ * says whom it answers and takes the mention with the first thing typed.
  */
 export function useIssueComposer({
   issueKey,
@@ -34,6 +37,7 @@ export function useIssueComposer({
   comments,
   mine,
   focusComment,
+  onShowComments,
 }: {
   issueKey: string;
   /** Inbox's item: it says Reply to the last person, not Comment on. */
@@ -42,31 +46,35 @@ export function useIssueComposer({
   mine: (comment: IssueComment) => boolean;
   /** The comment Inbox opened at: what a reply answers unless told. */
   focusComment: string | null;
+  /** Shows the Comments tab, where both boxes are. */
+  onShowComments: () => void;
 }) {
+  const mentions = useMentions();
+  const attachFiles = useAttachFiles(issueKey);
+  const addComment = useMutation('issueCommentAdd');
+
   const [draft, setDraft] = useState<{ key: string; doc: RichNode } | null>(
     null,
   );
   const draftAdf = draft?.key === issueKey ? editorToAdf(draft.doc) : null;
   const written = !!draftAdf && !isEmptyAdf(draftAdf);
   const editor = useRef<RichTextEditorHandle>(null);
-  const input = useRef<HTMLDivElement>(null);
-  // Whom the empty composer replies to (`comment.reply`).
-  const [replyTo, setReplyTo] = useState<
-    ({ key: string } & ReturnType<typeof replyTarget>) | null
-  >(null);
-  const replying = replyTo?.key === issueKey ? replyTo : null;
-  // Grows with its text until dragged; then that height, in every panel.
-  const height = useResizableSize({
-    key: 'relay.composerHeight',
-    fallback: null,
-    measure: () => input.current?.offsetHeight ?? 0,
-    min: useTokenPx('--composer-input-h'),
-    max: useTokenPx('--composer-input-resize-max-h'),
-    edge: 'top',
+  // `issue.comment` from another tab: focus once the box has drawn.
+  const [focusWanted, setFocusWanted] = useState(false);
+  useEffect(() => {
+    if (!focusWanted || !editor.current) return;
+    setFocusWanted(false);
+    editor.current.focus();
   });
-  const mentions = useMentions();
-  const attachFiles = useAttachFiles(issueKey);
-  const addComment = useMutation('issueCommentAdd');
+
+  const [replyTo, setReplyTo] = useState<Replying | null>(null);
+  const replying = replyTo?.key === issueKey ? replyTo : null;
+  const [replyDraft, setReplyDraft] = useState<RichNode | null>(null);
+  const replyAdf = replying && replyDraft ? editorToAdf(replyDraft) : null;
+  const replyWritten = !!replyAdf && !isEmptyAdf(replyAdf);
+  const replyEditor = useRef<RichTextEditorHandle>(null);
+  // Its author's mention went in with the first thing typed.
+  const mentioned = useRef(false);
 
   const send = () => {
     if (!draftAdf || isEmptyAdf(draftAdf)) return;
@@ -75,16 +83,31 @@ export function useIssueComposer({
     void addComment.run({ key: issueKey, body: draftAdf });
   };
 
+  const closeReply = () => {
+    setReplyTo(null);
+    setReplyDraft(null);
+  };
+  const sendReply = () => {
+    if (!replyAdf || isEmptyAdf(replyAdf)) return;
+    closeReply();
+    void addComment.run({ key: issueKey, body: replyAdf });
+  };
+
   useCommandHandler('issue.comment', ({ key }) => {
-    if (key === issueKey) editor.current?.focus();
+    if (key !== issueKey) return;
+    onShowComments();
+    if (editor.current) editor.current.focus();
+    else setFocusWanted(true);
   });
-  // Into the text, as a pasted file; `issue.attachFile` is the issue's own.
+  // Into the text being written (a reply's, else the box's), as a pasted
+  // file; `issue.attachFile` is the issue's own.
   useCommandHandler('comment.attachFile', ({ key }) => {
     if (key !== issueKey) return;
+    const into = replying ? replyEditor : editor;
     void pickFiles()
       .then(attachFiles)
       .then((nodes) => {
-        if (nodes.length > 0) editor.current?.insertNodes(nodes);
+        if (nodes.length > 0) into.current?.insertNodes(nodes);
       });
   });
   useCommandHandler(
@@ -92,43 +115,70 @@ export function useIssueComposer({
     ({ key, id }) => {
       if (key !== issueKey) return;
       const comment = replyComment(comments, id ?? focusComment, mine);
-      const target = replyTarget(comment, !!comment && mine(comment));
-      if (target.author && written) {
-        editor.current?.mention(target.author);
+      if (!comment) return;
+      onShowComments();
+      if (replying?.id === comment.id) {
+        replyEditor.current?.focus();
         return;
       }
-      setReplyTo(comment && !written ? { key, ...target } : null);
-      editor.current?.focus();
+      const target = replyTarget(comment, mine(comment));
+      // Text already written moves with the box and mentions this one too.
+      if (replyWritten && target.author) {
+        mentioned.current = true;
+        replyEditor.current?.mention(target.author);
+      } else {
+        setReplyDraft(null);
+        mentioned.current = false;
+      }
+      setReplyTo({ key, id: comment.id, ...target });
     },
     comments.length > 0,
   );
 
   return {
-    /** The props of its `RichTextEditor`. */
+    /** The props of the box's `RichTextEditor`. */
     editor: {
       initial: draft?.key === issueKey ? draft.doc : adfToEditor(null),
       placeholder: composerPlaceholder(
         issueKey,
-        replying?.to,
+        undefined,
         inbox ? lastByOther(comments, mine)?.author?.name : undefined,
       ),
       editorRef: editor,
-      onChange: (doc: RichNode) => {
-        setDraft({ key: issueKey, doc });
-        if (replying && !isEmptyAdf(editorToAdf(doc))) {
-          setReplyTo(null);
-          if (replying.author) editor.current?.mention(replying.author, true);
-        }
-      },
+      onChange: (doc: RichNode) => setDraft({ key: issueKey, doc }),
       onSubmit: send,
-      onCancel: replying ? () => setReplyTo(null) : undefined,
       ...mentions,
       onFiles: attachFiles,
     },
     empty: !written,
     send,
-    height,
-    inputRef: input,
+    /** The open reply box, under the comment `id`; none when closed. */
+    reply: replying && {
+      id: replying.id,
+      editor: {
+        initial: replyDraft ?? adfToEditor(null),
+        placeholder: composerPlaceholder(issueKey, replying.to, undefined),
+        editorRef: replyEditor,
+        onChange: (doc: RichNode) => {
+          setReplyDraft(doc);
+          if (
+            !mentioned.current &&
+            replying.author &&
+            !isEmptyAdf(editorToAdf(doc))
+          ) {
+            mentioned.current = true;
+            replyEditor.current?.mention(replying.author, true);
+          }
+        },
+        onSubmit: sendReply,
+        onCancel: closeReply,
+        ...mentions,
+        onFiles: attachFiles,
+      },
+      empty: !replyWritten,
+      send: sendReply,
+      close: closeReply,
+    },
   };
 }
 

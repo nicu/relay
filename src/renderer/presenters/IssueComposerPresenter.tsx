@@ -1,59 +1,54 @@
-import type { ComponentProps, ReactNode, Ref } from 'react';
-import { Button, Composer, GhostButton, ResizeHandle } from '../primitives';
+import type { ReactNode } from 'react';
+import { Button, Composer, GhostButton } from '../primitives';
 
 interface IssueComposerPresenterProps {
+  /**
+   * `comment`: the box at the end of the Comments tab. `reply`: the box a
+   * comment opens under itself.
+   */
+  kind?: 'comment' | 'reply';
   /** The editor (a `RichTextEditor`, composer variant). */
   editor: ReactNode;
-  /** The Comment button's shortcut label (`⌘↵`). */
+  /** The send button's shortcut label (`⌘↵`). */
   shortcut?: string;
   /** Set while commenting isn't possible: everything disabled, with this tooltip. */
   disabledReason?: string;
-  /** Nothing written yet: Comment is disabled. */
+  /** Nothing written yet: the send button is disabled. */
   empty: boolean;
-  onComment?: () => void;
+  onSend?: () => void;
+  /** A reply's Cancel (Esc). */
+  onCancel?: () => void;
   /** The paperclip: picks files for the text. */
   onAttach?: () => void;
   attachShortcut?: string;
-  /** The drag edge on top: the editor's height once dragged. */
-  resize: Omit<ComponentProps<typeof ResizeHandle>, 'label'>;
-  inputHeight: number | null;
-  inputRef: Ref<HTMLDivElement>;
 }
 
-/** The comment box docked under the issue panel. */
+/** A comment box in an issue's thread: a new comment, or a reply to one. */
 export function IssueComposerPresenter({
+  kind = 'comment',
   editor,
   shortcut,
   disabledReason,
   empty,
-  onComment,
+  onSend,
+  onCancel,
   onAttach,
   attachShortcut,
-  resize,
-  inputHeight,
-  inputRef,
 }: IssueComposerPresenterProps) {
   const disabled = !!disabledReason;
+  const target = kind === 'reply' ? 'issue-reply' : 'issue-composer';
   return (
     <Composer
-      testId="issue-composer"
+      testId={target}
       editor={editor}
+      docked={false}
       disabled={disabled}
       title={disabledReason}
-      resize={
-        <ResizeHandle
-          testId="issue-composer-resize"
-          label="Resize comment box"
-          {...resize}
-        />
-      }
-      inputHeight={inputHeight}
-      inputRef={inputRef}
       actions={
         onAttach &&
         !disabled && (
           <GhostButton
-            testId="issue-composer-attach"
+            testId={`${target}-attach`}
             icon="paperclip"
             label="Add file to comment"
             iconOnly
@@ -63,17 +58,32 @@ export function IssueComposerPresenter({
         )
       }
       primary={
-        <Button
-          testId="issue-composer-comment"
-          size="xs"
-          variant="primary"
-          shortcut={shortcut}
-          disabled={disabled || empty}
-          title={disabledReason}
-          onClick={onComment}
-        >
-          Comment
-        </Button>
+        <>
+          {onCancel && (
+            <Button
+              testId={`${target}-cancel`}
+              size="xs"
+              variant="flat"
+              shortcut="Esc"
+              onClick={onCancel}
+            >
+              Cancel
+            </Button>
+          )}
+          <Button
+            testId={
+              kind === 'reply' ? 'issue-reply-send' : 'issue-composer-comment'
+            }
+            size="xs"
+            variant="primary"
+            shortcut={shortcut}
+            disabled={disabled || empty}
+            title={disabledReason}
+            onClick={onSend}
+          >
+            {kind === 'reply' ? 'Reply' : 'Comment'}
+          </Button>
+        </>
       }
     />
   );

@@ -19,6 +19,11 @@ interface IssueThreadPresenterProps {
   oldestFirst?: boolean;
   /** A line above the entries (the Worklogs tab's total). */
   summary?: string;
+  /**
+   * The comment box, where a new comment lands: after the entries (oldest
+   * first) or before them.
+   */
+  composer?: ReactNode;
 }
 
 /** A tab's list of comments or events, or why there's nothing to show. */
@@ -30,6 +35,7 @@ export function IssueThreadPresenter({
   earlier,
   oldestFirst,
   summary,
+  composer,
 }: IssueThreadPresenterProps) {
   if (state === 'loading') {
     return (
@@ -46,11 +52,15 @@ export function IssueThreadPresenter({
       </Text>
     );
   }
+  const box = composer && <div className={styles.composer}>{composer}</div>;
   if (!list)
     return (
-      <Text testId="issue-thread-empty" variant="detailMuted">
-        {empty}
-      </Text>
+      <div data-testid="issue-thread" className={styles.thread}>
+        <Text testId="issue-thread-empty" variant="detailMuted">
+          {empty}
+        </Text>
+        {box}
+      </div>
     );
   const fold = earlier && (
     <FoldButton
@@ -70,9 +80,11 @@ export function IssueThreadPresenter({
           </Text>
         </span>
       )}
+      {!oldestFirst && box}
       {oldestFirst && fold}
       {list}
       {!oldestFirst && fold}
+      {oldestFirst && box}
     </div>
   );
 }

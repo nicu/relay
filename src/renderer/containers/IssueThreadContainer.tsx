@@ -13,6 +13,7 @@ import {
 import { ownCommentEntries, useActivityMenu } from '../hooks/useActivityMenu';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
+import type { IssueComposer } from '../hooks/useIssueComposer';
 import type { IssuePanel } from '../hooks/useIssuePanel';
 import { useNow } from '../hooks/useNow';
 import { useStore } from '../hooks/useStore';
@@ -22,6 +23,7 @@ import type { RenderAttachment } from '../presenters/MarkdownPresenter';
 import { NewDivider } from '../primitives';
 import { richImageOf } from '../view-models/richImages';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
+import { IssueComposerContainer } from './IssueComposerContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 import { WorklogEntryContainer } from './WorklogEntryContainer';
 
@@ -29,7 +31,9 @@ import { WorklogEntryContainer } from './WorklogEntryContainer';
  * The open tab's thread: its rows (virtual lists in the panel's scroll,
  * entries after the first with a hairline) and, in a long one, what's left
  * out. One `IssueThreadPresenter` for all three, so a tab change is new
- * rows, not a new list. Without details, nothing.
+ * rows, not a new list. Comments end with the comment box (`composer`,
+ * where new comments land), and a comment replied to has the reply box
+ * under it. Without details, nothing.
  */
 export function IssueThreadContainer({
   issueKey,
@@ -39,6 +43,7 @@ export function IssueThreadContainer({
   folds,
   eventMenu,
   renderAttachment,
+  composer,
 }: {
   issueKey: string;
   panel: IssuePanel;
@@ -49,6 +54,8 @@ export function IssueThreadContainer({
   folds: ReturnType<typeof useThreadEarlier>;
   eventMenu?: (event: InboxEvent) => MenuEntry[];
   renderAttachment: (near?: number) => RenderAttachment;
+  /** The comment boxes; none while the thread can't be written to. */
+  composer?: IssueComposer;
 }) {
   const now = useNow();
   const activityMenu = useActivityMenu();
@@ -56,6 +63,18 @@ export function IssueThreadContainer({
   const { showsAll, earlier } = folds;
   const { comments, worklogs, listedWorklogs, activity, attachments } = panel;
   const { state, message, mine, issue } = panel;
+
+  const reply = (id: string) =>
+    void runCommand('comment.reply', { key: issueKey, id });
+  const commentBox = (replyBox?: boolean) =>
+    composer && (
+      <IssueComposerContainer
+        issueKey={issueKey}
+        composer={composer}
+        attachments={attachments}
+        reply={replyBox}
+      />
+    );
 
   const commentRow = (comment: IssueComment, index: number): ThreadRow => ({
     id: comment.id,
@@ -73,6 +92,8 @@ export function IssueThreadContainer({
         unread={panel.commentIsNew(comment)}
         focused={focused}
         separated={index > 0}
+        onReply={composer && (() => reply(comment.id))}
+        reply={composer?.reply?.id === comment.id && commentBox(true)}
       />
     ),
     menu: (at) =>
@@ -82,8 +103,7 @@ export function IssueThreadContainer({
         mine(comment) ? ownCommentEntries(issueKey, comment.id) : [],
         at,
       ),
-    reply: () =>
-      void runCommand('comment.reply', { key: issueKey, id: comment.id }),
+    reply: () => reply(comment.id),
   });
 
   const eventRow = (event: InboxEvent, index: number): ThreadRow => {
@@ -112,10 +132,7 @@ export function IssueThreadContainer({
       ),
       menu: (at) =>
         void activityMenu(issueKey, commentId, eventMenu?.(event), at),
-      reply: commentId
-        ? () =>
-            void runCommand('comment.reply', { key: issueKey, id: commentId })
-        : undefined,
+      reply: commentId ? () => reply(commentId) : undefined,
     };
   };
 
@@ -203,6 +220,7 @@ export function IssueThreadContainer({
       ),
       empty: 'No comments yet.',
       earlier: earlier('comments', from, 'comment'),
+      composer: commentBox(),
     };
   };
 

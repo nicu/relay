@@ -65,10 +65,3 @@
   flex: none;
   --virtual-sticky-top: var(--panel-tabs-line-h);
 }
-
-.dock {
-  width: 100%;
-  max-width: calc(var(--issue-page-w) + 2 * var(--issue-page-pad-x));
-  margin: 0 auto;
-  padding: 0 var(--issue-page-pad-x);
-}

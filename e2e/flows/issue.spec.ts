@@ -485,6 +485,42 @@ test('write a comment, delete it, undo', async ({ page }) => {
   await expect(page.getByTestId('issue-tabs-comments-count')).toHaveText('3');
 });
 
+test('reply to a comment from its hover button', async ({ page }) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  const theirs = page
+    .getByTestId('comment')
+    .filter({ hasNot: page.getByTestId('comment-author').getByText('You') })
+    .first();
+  const author = (
+    await theirs.getByTestId('comment-author').innerText()
+  ).trim();
+
+  // The box opens under the comment, focused; Esc closes it.
+  await theirs.hover();
+  await theirs.getByTestId('comment-reply').click();
+  const box = theirs.getByTestId('issue-reply');
+  await expect(box).toBeVisible();
+  await expect(box.getByTestId('editor-reply')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(0);
+
+  await theirs.hover();
+  await theirs.getByTestId('comment-reply').click();
+  await page.keyboard.type('On it');
+  // The author's mention goes in first.
+  await expect(box.getByTestId('editor-reply')).toContainText(
+    `@${author} On it`,
+  );
+  await box.getByTestId('issue-reply-send').click();
+
+  await expect(page.getByTestId('issue-reply')).toHaveCount(0);
+  const reply = page.getByTestId('comment').filter({ hasText: 'On it' });
+  await expect(reply).toBeVisible();
+  await expect(reply.getByTestId('comment-body')).toContainText(`@${author}`);
+  await expect(page.getByTestId('issue-tabs-comments-count')).toHaveText('3');
+});
+
 test('open in a tab, pin, close the tab', async ({ page }) => {
   await ready(page);
   await show(page, 'myWork');

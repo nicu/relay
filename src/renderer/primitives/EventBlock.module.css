@@ -28,9 +28,12 @@
   min-width: 0;
 }
 
+/* Several actions stack (a comment's ⋯ over its Reply), so the text
+   keeps its width. */
 .action {
   display: flex;
   flex: none;
+  flex-direction: column;
   padding-top: var(--sp-4);
   opacity: 0;
 }

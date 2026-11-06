@@ -18,7 +18,6 @@ import { Text } from '../primitives';
 import { shownThreadTab } from '../view-models/issuePanel';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
-import { IssueComposerContainer } from './IssueComposerContainer';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
 import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { IssueCodeContainer } from './IssueCodeContainer';
@@ -60,8 +59,8 @@ interface IssuePanelContainerProps {
 
 /**
  * One issue in the right panel: title, labels, why Inbox shows it, the
- * description, then tabs for the comment thread and the activity, over a
- * composer. Without an issue (a worklog check), just the title and the reason.
+ * description, then tabs for the comment thread (its comment box in it)
+ * and the activity. Without an issue (a worklog check), just the title and the reason.
  */
 export function IssuePanelContainer(props: IssuePanelContainerProps) {
   const { issueKey, header, title, reason } = props;
@@ -111,6 +110,7 @@ function IssueWithDetails({
     comments: panel.comments,
     mine: panel.mine,
     focusComment: focus.comment,
+    onShowComments: () => setTab('comments'),
   });
 
   return (
@@ -189,17 +189,9 @@ function IssueWithDetails({
           folds={folds}
           eventMenu={eventMenu}
           renderAttachment={files.renderer}
+          // With a thread only: not while it loads, can't load or isn't stored.
+          composer={fetched ? composer : undefined}
         />
-      }
-      composer={
-        // Under a thread only: not while it loads, can't load or isn't stored.
-        fetched && (
-          <IssueComposerContainer
-            issueKey={issueKey}
-            composer={composer}
-            attachments={panel.attachments}
-          />
-        )
       }
       viewer={
         files.viewing && (

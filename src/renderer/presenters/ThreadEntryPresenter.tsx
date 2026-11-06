@@ -10,6 +10,7 @@ import {
   ProseParagraph,
   Text,
   ThreadEntryFrame,
+  ToolButton,
   testPart,
   type IssueLinkActions,
   type MenuPoint,
@@ -50,6 +51,11 @@ interface ThreadEntryPresenterProps {
   body?: ThreadEntryBody;
   /** Being edited (one of your comments): the editor in place of the body. */
   editor?: ReactNode;
+  /** A comment's Reply button, under its ⋯ on hover. */
+  onReply?: () => void;
+  replyShortcut?: string;
+  /** The reply box open under its text. */
+  reply?: ReactNode;
   /** New since the user last looked: an accent bar. */
   unread?: boolean;
   /** A hidden change: drawn quieter, with why it was hidden in `note`. */
@@ -82,6 +88,9 @@ export function ThreadEntryPresenter({
   count,
   body,
   editor,
+  onReply,
+  replyShortcut,
+  reply,
   unread = false,
   dim,
   note,
@@ -106,12 +115,27 @@ export function ThreadEntryPresenter({
       label={`${actor} ${text}, ${time}${note ? `, ${note}` : ''}`}
       onContextMenu={onContextMenu}
       action={
-        <MenuButton
-          testId={testPart(target, 'menu')}
-          label={menuLabel}
-          expanded={menuOpen}
-          onMenu={onMenu}
-        />
+        <>
+          <MenuButton
+            testId={testPart(target, 'menu')}
+            label={menuLabel}
+            expanded={menuOpen}
+            onMenu={onMenu}
+          />
+          {onReply && (
+            <ToolButton
+              testId={testPart(target, 'reply')}
+              icon="reply"
+              label="Reply"
+              shortcut={replyShortcut}
+              size="sm"
+              onClick={(event) => {
+                event.stopPropagation();
+                onReply();
+              }}
+            />
+          )}
+        </>
       }
     >
       <ThreadEntryFrame
@@ -175,6 +199,7 @@ export function ThreadEntryPresenter({
             </ProseParagraph>
           </Prose>
         )}
+        {reply}
       </ThreadEntryFrame>
     </EventBlock>
   );

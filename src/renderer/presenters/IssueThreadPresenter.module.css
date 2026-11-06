@@ -13,3 +13,8 @@
 .summary {
   padding: var(--sp-4) 0 var(--sp-8);
 }
+
+/* The comment box, apart from the entries around it. */
+.composer {
+  padding: var(--sp-12) 0;
+}

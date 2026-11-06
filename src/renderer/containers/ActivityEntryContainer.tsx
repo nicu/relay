@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { formatAge } from '../../shared/format';
 import { textChangeOf } from '../../shared/inbox-text';
 import { ownCommentEntries, useActivityMenu } from '../hooks/useActivityMenu';
@@ -6,6 +6,7 @@ import { runCommand } from '../hooks/useCommands';
 import { useCommentEditing } from '../hooks/useCommentEditing';
 import { menuTriggers, type MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
+import { usePlatform } from '../hooks/usePlatform';
 import { FieldAssistantEntryPresenter } from '../presenters/FieldAssistantEntryPresenter';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
 import { SyncMark, type MenuPoint } from '../primitives';
@@ -35,6 +36,10 @@ interface ActivityEntryContainerProps {
   focused?: boolean;
   /** A hairline above it: an entry follows another. */
   separated?: boolean;
+  /** A comment's Reply button (on hover). */
+  onReply?: () => void;
+  /** The reply box open under a comment. */
+  reply?: ReactNode;
 }
 
 /**
@@ -51,8 +56,11 @@ export function ActivityEntryContainer({
   extraMenu,
   focused,
   separated,
+  onReply,
+  reply,
 }: ActivityEntryContainerProps) {
   const linkFor = useIssueLinks();
+  const { shortcutFor } = usePlatform();
   const activityMenu = useActivityMenu();
   const [menuOpen, setMenuOpen] = useState(false);
   const event = entry.kind === 'event' ? entry.event : undefined;
@@ -138,6 +146,9 @@ export function ActivityEntryContainer({
           ) : undefined
         }
         mark={mark && <SyncMark {...mark} />}
+        onReply={onReply}
+        replyShortcut={onReply && shortcutFor('comment.reply')}
+        reply={reply}
       />
     );
   }

@@ -20,11 +20,9 @@ interface IssuePanelLayoutProps {
   tabs?: ReactNode;
   /** The open tab's content (or the whole content when there are no tabs). */
   body: ReactNode;
-  /** Docked under the scroll. */
-  composer?: ReactNode;
   /** An overlay over the window (the attachment viewer). */
   viewer?: ReactNode;
-  /** The issue's own page: a wider centred column, composer under it. */
+  /** The issue's own page: a wider centred column. */
   page?: boolean;
   /** Files dropped anywhere on it but into a text being written. */
   onDropFiles?: (files: File[]) => void;
@@ -32,8 +30,7 @@ interface IssuePanelLayoutProps {
 
 /**
  * The right panel for one issue: a header over a scroll of title, labels,
- * reason, description, attachments, related, code, tabs and the open tab, with the composer
- * docked at the bottom.
+ * reason, description, attachments, related, code, tabs and the open tab.
  */
 export function IssuePanelLayout({
   header,
@@ -46,7 +43,6 @@ export function IssuePanelLayout({
   code,
   tabs,
   body,
-  composer,
   viewer,
   page,
   onDropFiles,
@@ -98,13 +94,6 @@ export function IssuePanelLayout({
           </div>
         )}
       </div>
-      {composer && page ? (
-        <div data-testid="issue-panel-dock" className={styles.dock}>
-          {composer}
-        </div>
-      ) : (
-        composer
-      )}
       {viewer}
     </div>
   );

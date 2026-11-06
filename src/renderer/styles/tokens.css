@@ -563,8 +563,6 @@
   --editor-min-h: 140px;
   /* The composer's editor before it scrolls. */
   --composer-input-max-h: 220px;
-  /* How tall the composer's editor can be dragged. */
-  --composer-input-resize-max-h: 560px;
   /* An image in rich text being edited. */
   --rich-image-max-h: 320px;
   --rule-input-h: 24px;

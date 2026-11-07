@@ -59,16 +59,12 @@ test("the sidebar's counts end in one column, the selected row's too", async ({
   ];
   expect(Math.abs(g.x + g.width - (c.x + c.width))).toBeLessThan(1);
 
-  // Opened, the project keeps its count; hovered, its toggle comes before it.
-  await project.hover();
-  await project.getByTestId('sidebar-project-expand-all').click();
+  // Opened, the project keeps its count, in the column.
+  await project.locator('[data-fold]').click();
   await expect(page.getByTestId('sidebar-epic').first()).toBeVisible();
+  await page.mouse.move(0, 0);
   await expect(projectCount).toBeVisible();
-  const [t, n] = [
-    (await project.getByTestId('sidebar-project-collapse-all').boundingBox())!,
-    (await projectCount.boundingBox())!,
-  ];
-  expect(t.x + t.width).toBeLessThanOrEqual(n.x);
+  const n = (await projectCount.boundingBox())!;
   expect(Math.abs(n.x + n.width - (c.x + c.width))).toBeLessThan(1);
 });
 

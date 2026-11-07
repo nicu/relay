@@ -112,7 +112,7 @@ describe('sidebarTree', () => {
       onFoldAll = (_key: string, _open: boolean) => undefined as void,
     ) => withFoldToggles(roots, new Set(expanded), onFoldAll);
 
-    it('is on a heading with rows that fold, and on a project with epics', () => {
+    it('is only on Projects, once a project has epics', () => {
       expect(
         actionsOf(toggles(tree({ projects: [project('PAY')] }), [])[0]),
       ).toBeUndefined();
@@ -121,13 +121,9 @@ describe('sidebarTree', () => {
         ['project:OPS'],
       );
       expect(actionsOf(heading)).toEqual(['collapse-all']);
-      const [pay, ops] = heading.children ?? [];
-      expect(actionsOf(pay)).toBeUndefined();
-      expect(actionsOf(ops)).toEqual(['collapse-all']);
-      expect(actionsOf(ops.children?.[0])).toBeUndefined();
-      // Folded, a project's toggle expands it.
-      const [folded] = toggles(tree({ projects: [withEpic] }), []);
-      expect(actionsOf(folded.children?.[0])).toEqual(['expand-all']);
+      for (const row of heading.children ?? []) {
+        expect(actionsOf(row)).toBeUndefined();
+      }
     });
 
     it('expands only once everything under it is folded', () => {
@@ -139,13 +135,13 @@ describe('sidebarTree', () => {
       ]);
     });
 
-    it('comes before Open’s Close all; a group has none', () => {
+    it('leaves Open with its Close all only, and a group with none', () => {
       const tabs = MockTabsView({
         groups: [MockTabGroup({ id: 'g' })],
         tabs: [MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' })],
       });
       const [open] = toggles(tree({ tabs }), ['group:g']);
-      expect(actionsOf(open)).toEqual(['collapse-all', undefined]);
+      expect(actionsOf(open)).toEqual([undefined]);
       expect(actionsOf(open.children?.[0])).toBeUndefined();
     });
 

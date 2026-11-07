@@ -141,9 +141,9 @@ const foldToggle = (
       };
 
 /**
- * One fold toggle, shown on hover, first among the row's actions: on a
- * section heading that `foldsAll`, Expand All when every row under it that
- * folds is folded, else Collapse All; on a project with epics, its own fold.
+ * The Projects heading's fold toggle, shown on hover: Expand All when every
+ * project with epics is folded, else Collapse All. Nothing else gets one: a
+ * project's epics are one level, which its chevron folds.
  */
 export function withFoldToggles(
   nodes: readonly TreeNode<SidebarRow>[],
@@ -152,14 +152,9 @@ export function withFoldToggles(
 ): TreeNode<SidebarRow>[] {
   return nodes.map((node) => {
     const { item } = node;
-    if (item.kind === 'project' && foldsAll(node)) {
-      const toggle = foldToggle(node.key, !expanded.has(node.key), onFoldAll);
-      return {
-        ...node,
-        item: { ...item, actions: [toggle, ...(item.actions ?? [])] },
-      };
+    if (item.kind !== 'heading' || item.id !== 'epics' || !foldsAll(node)) {
+      return node;
     }
-    if (item.kind !== 'heading' || !foldsAll(node)) return node;
     const allFolded = !(node.children ?? []).some(
       (child) => (child.children?.length ?? 0) > 0 && expanded.has(child.key),
     );
@@ -172,8 +167,6 @@ export function withFoldToggles(
           ...(item.actions ?? []),
         ],
       },
-      children:
-        node.children && withFoldToggles(node.children, expanded, onFoldAll),
     };
   });
 }

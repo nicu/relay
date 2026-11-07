@@ -290,20 +290,14 @@ test('one toggle folds every project and unfolds them, after a reload too', asyn
   await ready(page);
   await folds('true');
 
-  // The demo's one project folded by its own toggle, before its count:
-  // everything is folded again, so the heading's expands; the context menu
-  // still has both.
+  // The demo's one project folded by its chevron (it has no toggle of its
+  // own): everything is folded again, so the heading's expands; the context
+  // menu still has both.
   const project = page.getByTestId('sidebar-project').first();
   await project.hover();
-  const own = project.getByTestId('sidebar-project-collapse-all');
-  const count = project.getByTestId('sidebar-project-trailing');
-  await own.click();
-  await expect(count).toBeVisible();
-  const [button, digits] = [
-    (await project.getByTestId('sidebar-project-expand-all').boundingBox())!,
-    (await count.boundingBox())!,
-  ];
-  expect(button.x + button.width).toBeLessThanOrEqual(digits.x);
+  await expect(project.getByRole('button')).toHaveCount(0);
+  await project.locator('[data-fold]').click();
+  await expect(project.getByTestId('sidebar-project-trailing')).toBeVisible();
   await heading.hover();
   await expect(expand).toBeVisible();
   await heading.click({ button: 'right' });

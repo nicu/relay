@@ -287,6 +287,15 @@ export function installAppMenu(
           ...(options.develop ? [{ role: 'toggleDevTools' as const }] : []),
           { type: 'separator' },
           { role: 'togglefullscreen' },
+          { type: 'separator' },
+          {
+            label: 'Zoom',
+            submenu: [
+              item('app.zoomIn', undefined, { label: 'Zoom In' }),
+              item('app.zoomOut', undefined, { label: 'Zoom Out' }),
+              item('app.zoomReset', undefined, { label: 'Reset Zoom' }),
+            ],
+          },
         ],
       },
       {

@@ -117,6 +117,22 @@ Shown as ${link.shownHost}`
   commands.handle('app.openSetupWindow', () => {
     windows.open('setup');
   });
+
+  // Window zoom: Electron's zoom factor (1 = normal, 1.25 = 125%, etc.).
+  commands.handle('app.zoomIn', (_params, { window }) => {
+    if (!window || window.isDestroyed()) return;
+    const current = window.webContents.getZoomFactor();
+    window.webContents.setZoomFactor(current + 0.25);
+  });
+  commands.handle('app.zoomOut', (_params, { window }) => {
+    if (!window || window.isDestroyed()) return;
+    const current = window.webContents.getZoomFactor();
+    window.webContents.setZoomFactor(Math.max(0.25, current - 0.25));
+  });
+  commands.handle('app.zoomReset', (_params, { window }) => {
+    if (!window || window.isDestroyed()) return;
+    window.webContents.setZoomFactor(1);
+  });
 }
 
 /** The question a link that asks first puts, by its concern. */

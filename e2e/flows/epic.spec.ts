@@ -426,7 +426,7 @@ test('a release in the rail shows its issues, on an epicâ€™s page and a projectâ
   await expect(page.getByTestId('menu-item-no-release')).toContainText('2');
   await press(page, 'Escape');
   await press(page, 'Escape');
-  await undo(page, /Filtered by release/i);
+  await undo(page, /Filter by release/i);
   await expect(pill).toHaveText(/Release: 4\.2/);
 
   // The selected release again shows every issue.

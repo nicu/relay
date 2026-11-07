@@ -268,13 +268,10 @@ test('one toggle folds every project and unfolds them, after a reload too', asyn
     }
   };
 
-  // Shown on hover only; a project's own row has none, its chevron folds it.
+  // Shown on hover only.
   await expect(collapse).toBeHidden();
   await heading.hover();
   await expect(expand).toHaveCount(0);
-  await expect(
-    page.getByTestId('sidebar-project').first().getByRole('button'),
-  ).toHaveCount(0);
   await collapse.click();
   await expect(epics).toHaveCount(0);
   await folds('false');
@@ -293,13 +290,20 @@ test('one toggle folds every project and unfolds them, after a reload too', asyn
   await ready(page);
   await folds('true');
 
-  // The demo's one project folded by its chevron: everything is folded
-  // again, so the toggle expands; the context menu still has both.
-  await page
-    .getByTestId('sidebar-project')
-    .first()
-    .locator('[data-fold]')
-    .click();
+  // The demo's one project folded by its own toggle, before its count:
+  // everything is folded again, so the heading's expands; the context menu
+  // still has both.
+  const project = page.getByTestId('sidebar-project').first();
+  await project.hover();
+  const own = project.getByTestId('sidebar-project-collapse-all');
+  const count = project.getByTestId('sidebar-project-trailing');
+  await own.click();
+  await expect(count).toBeVisible();
+  const [button, digits] = [
+    (await project.getByTestId('sidebar-project-expand-all').boundingBox())!,
+    (await count.boundingBox())!,
+  ];
+  expect(button.x + button.width).toBeLessThanOrEqual(digits.x);
   await heading.hover();
   await expect(expand).toBeVisible();
   await heading.click({ button: 'right' });

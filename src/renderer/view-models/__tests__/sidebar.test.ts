@@ -112,7 +112,7 @@ describe('sidebarTree', () => {
       onFoldAll = (_key: string, _open: boolean) => undefined as void,
     ) => withFoldToggles(roots, new Set(expanded), onFoldAll);
 
-    it('is only on a section heading with rows that fold', () => {
+    it('is on a heading with rows that fold, and on a project with epics', () => {
       expect(
         actionsOf(toggles(tree({ projects: [project('PAY')] }), [])[0]),
       ).toBeUndefined();
@@ -121,9 +121,13 @@ describe('sidebarTree', () => {
         ['project:OPS'],
       );
       expect(actionsOf(heading)).toEqual(['collapse-all']);
-      for (const row of heading.children ?? []) {
-        expect(actionsOf(row)).toBeUndefined();
-      }
+      const [pay, ops] = heading.children ?? [];
+      expect(actionsOf(pay)).toBeUndefined();
+      expect(actionsOf(ops)).toEqual(['collapse-all']);
+      expect(actionsOf(ops.children?.[0])).toBeUndefined();
+      // Folded, a project's toggle expands it.
+      const [folded] = toggles(tree({ projects: [withEpic] }), []);
+      expect(actionsOf(folded.children?.[0])).toEqual(['expand-all']);
     });
 
     it('expands only once everything under it is folded', () => {
@@ -319,10 +323,12 @@ describe('rows', () => {
     expect(sidebarRowView(nav, facts).trailing).toBe('4');
   });
 
-  it('counts a project’s epics only while folded', () => {
+  it('counts a project’s epics, open or folded, and none for none', () => {
     expect(sidebarRowView(projectRow, facts).trailing).toBe('3');
     const open = { ...facts, expanded: true };
-    expect(sidebarRowView(projectRow, open).trailing).toBeUndefined();
+    expect(sidebarRowView(projectRow, open).trailing).toBe('3');
+    const empty: SidebarRow = { ...projectRow, count: 0 };
+    expect(sidebarRowView(empty, facts).trailing).toBeUndefined();
   });
 
   it('gives a project without epics nothing to fold', () => {

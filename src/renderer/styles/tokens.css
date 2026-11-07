@@ -446,6 +446,8 @@
 
   /* Issue tabs in the sidebar: a row's close button. */
   --side-close: 16px;
+  /* An icon button's room around its glyph (--icon-xs), on each side. */
+  --side-action-inset: calc((var(--side-close) - var(--icon-xs)) / 2);
   /* The sidebar's glyphs, a step above the lists' (they follow the font size):
      a page's or project's icon, an issue's status and type, an epic's swatch. */
   --side-icon: 16.5px;

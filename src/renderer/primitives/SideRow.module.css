@@ -113,6 +113,8 @@
   width: var(--side-close);
   height: var(--side-close);
   margin-left: auto;
+  /* Its glyph ends where the rows' counts do. */
+  margin-right: calc(-1 * var(--side-action-inset));
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -124,7 +126,7 @@
   display: inline-flex;
 }
 
-/* A folded group's count gives its place to the × on hover. */
+/* A group's count gives its place to the × on hover, in its column. */
 .row:hover:has(.close) .trailing {
   display: none;
 }
@@ -249,6 +251,11 @@
    then ends where a row without actions ends its own. */
 .row:not(:hover):not(.focused) .actions:not(:has(.action)) {
   display: none;
+}
+
+/* A heading's last icon: its glyph ends where the rows' counts do. */
+.heading .iconAction:last-child {
+  margin-right: calc(-1 * var(--side-action-inset));
 }
 
 .iconAction:hover {

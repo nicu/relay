@@ -120,11 +120,30 @@ export const foldsAll = (node: TreeNode<SidebarRow>) =>
     ? !!node.children?.some((child) => (child.children?.length ?? 0) > 0)
     : (node.children?.length ?? 0) > 0;
 
+/** Expand All, or Collapse All, on the row `key`. */
+const foldToggle = (
+  key: string,
+  open: boolean,
+  onFoldAll: (key: string, open: boolean) => void,
+): SideRowAction =>
+  open
+    ? {
+        id: 'expand-all',
+        label: 'Expand All',
+        icon: 'expand-all',
+        onClick: () => onFoldAll(key, true),
+      }
+    : {
+        id: 'collapse-all',
+        label: 'Collapse All',
+        icon: 'collapse-all',
+        onClick: () => onFoldAll(key, false),
+      };
+
 /**
- * A section heading that `foldsAll` gets one fold toggle first, shown on
- * hover: Expand All when every row under it that folds is folded, else
- * Collapse All. A project's or group's own rows don't fold, so its chevron
- * already does what either would.
+ * One fold toggle, shown on hover, first among the row's actions: on a
+ * section heading that `foldsAll`, Expand All when every row under it that
+ * folds is folded, else Collapse All; on a project with epics, its own fold.
  */
 export function withFoldToggles(
   nodes: readonly TreeNode<SidebarRow>[],
@@ -133,26 +152,28 @@ export function withFoldToggles(
 ): TreeNode<SidebarRow>[] {
   return nodes.map((node) => {
     const { item } = node;
+    if (item.kind === 'project' && foldsAll(node)) {
+      const toggle = foldToggle(node.key, !expanded.has(node.key), onFoldAll);
+      return {
+        ...node,
+        item: { ...item, actions: [toggle, ...(item.actions ?? [])] },
+      };
+    }
     if (item.kind !== 'heading' || !foldsAll(node)) return node;
     const allFolded = !(node.children ?? []).some(
       (child) => (child.children?.length ?? 0) > 0 && expanded.has(child.key),
     );
-    const toggle: SideRowAction = allFolded
-      ? {
-          id: 'expand-all',
-          label: 'Expand All',
-          icon: 'expand-all',
-          onClick: () => onFoldAll(node.key, true),
-        }
-      : {
-          id: 'collapse-all',
-          label: 'Collapse All',
-          icon: 'collapse-all',
-          onClick: () => onFoldAll(node.key, false),
-        };
     return {
       ...node,
-      item: { ...item, actions: [toggle, ...(item.actions ?? [])] },
+      item: {
+        ...item,
+        actions: [
+          foldToggle(node.key, allFolded, onFoldAll),
+          ...(item.actions ?? []),
+        ],
+      },
+      children:
+        node.children && withFoldToggles(node.children, expanded, onFoldAll),
     };
   });
 }
@@ -366,7 +387,8 @@ export function sidebarRowView(
       return {
         label: row.name,
         tooltip: `${row.name} · ${plural(row.count, 'tab')}`,
-        trailing: expanded ? undefined : String(row.count),
+        // Always, open or folded; its × takes its place on hover.
+        trailing: String(row.count),
         expanded,
         closeLabel: `Close ${row.name}`,
       };
@@ -383,7 +405,8 @@ export function sidebarRowView(
         label: row.name,
         // Its count: the epics listed under it.
         tooltip: `${row.name} · ${row.key} · ${plural(row.count, 'epic')}`,
-        trailing: expanded || row.count === 0 ? undefined : String(row.count),
+        // Always, open or folded, but none for none.
+        trailing: row.count > 0 ? String(row.count) : undefined,
         // No epics: nothing to fold.
         expanded: row.count > 0 ? expanded : undefined,
       };

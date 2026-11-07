@@ -1,5 +1,9 @@
-import { useEffect, useMemo, type KeyboardEvent } from 'react';
-import { errorActions, type ErrorEntry } from '../../shared/errors';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  ERROR_SOURCE_LABELS,
+  errorActions,
+  type ErrorEntry,
+} from '../../shared/errors';
 import { useErrors } from '../data/useErrors';
 import {
   errorsFilterSource,
@@ -40,12 +44,15 @@ export const errorCommands = {
     if (plugin) void runCommand('plugins.restart', { plugin });
   },
   copy: (entry: ErrorEntry) => void runCommand('errors.copy', { id: entry.id }),
+  delete: (entries: readonly ErrorEntry[]) =>
+    void runCommand('errors.delete', { ids: entries.map((e) => e.id) }),
 };
 
 /**
  * The Errors page's state and handlers: the filtered list, the cursor shown
- * in the panel, the selection's commands (⌘K › the error), the row and
- * header menus. Showing the page marks every error seen.
+ * in the panel, the selection (⇧ or ⌘ click, ⇧↑↓, ⌘A) and its commands
+ * (⌘K › the error), the row and header menus. Showing the page marks every
+ * error seen.
  */
 export function useErrorsPage() {
   const { acceleratorFor } = usePlatform();
@@ -63,6 +70,32 @@ export function useErrorsPage() {
   const all = useMemo(() => errors.data?.entries ?? [], [errors.data]);
   const current = all.find((e) => idOf(e) === cursor.current) ?? null;
   const actions = current ? errorActions(current) : null;
+
+  // The selection, kept with the cursor as an issue list's: the open error
+  // is among the selected; several selected keep it while it's one of them.
+  const [selection, setSelection] = useState<ReadonlySet<string>>(() =>
+    cursor.current ? new Set([cursor.current]) : new Set(),
+  );
+  useEffect(() => {
+    if (cursor.current && !selection.has(cursor.current)) {
+      setSelection(new Set([cursor.current]));
+    }
+  }, [cursor.current]);
+  const onSelectionChange = (next: ReadonlySet<string>) => {
+    // The list's Esc: back to the open one alone.
+    if (next.size === 0) {
+      setSelection(cursor.current ? new Set([cursor.current]) : new Set());
+      return;
+    }
+    setSelection(next);
+    const keep = cursor.current && next.has(cursor.current);
+    if (!keep) selectError([...next][next.size - 1]);
+  };
+  /** The selected errors still listed, else the open one. */
+  const picked = useMemo(() => {
+    const listed = all.filter((e) => selection.has(idOf(e)));
+    return listed.length > 0 ? listed : current ? [current] : [];
+  }, [all, selection, current]);
 
   const { listRef } = useListPageCursor({
     all,
@@ -83,8 +116,9 @@ export function useErrorsPage() {
     current
       ? {
           kinds: ['error'],
-          count: 1,
-          title: current.message,
+          count: picked.length,
+          title:
+            picked.length > 1 ? `${picked.length} errors` : current.message,
           issueKeys: [],
         }
       : null,
@@ -114,6 +148,11 @@ export function useErrorsPage() {
     !!actions?.plugin,
   );
   useCommandHandler('errors.copySelected', on(errorCommands.copy), !!current);
+  useCommandHandler(
+    'errors.deleteSelected',
+    () => errorCommands.delete(picked),
+    picked.length > 0,
+  );
 
   /** What can be done about an error, as menu entries. */
   const entriesFor = (target: ErrorEntry): MenuEntry[] => {
@@ -149,12 +188,38 @@ export function useErrorsPage() {
         accelerator: acceleratorFor('errors.copySelected'),
         run: () => errorCommands.copy(target),
       },
+      { separator: true },
+      {
+        label: 'Delete Error',
+        accelerator: acceleratorFor('errors.deleteSelected'),
+        run: () => errorCommands.delete([target]),
+      },
     ];
   };
 
   const rowMenu = (target: ErrorEntry, at?: { x: number; y: number }) => {
+    // On one of several selected: the menu is for all of them.
+    const many = picked.length > 1 && picked.includes(target) ? picked : null;
+    if (many) {
+      void openMenu(
+        [
+          { header: `${many.length} selected` },
+          {
+            label: `Delete ${many.length} Errors`,
+            accelerator: acceleratorFor('errors.deleteSelected'),
+            run: () => errorCommands.delete(many),
+          },
+        ],
+        at,
+      );
+      return;
+    }
+    setSelection(new Set([idOf(target)]));
     selectError(idOf(target));
-    void openMenu([{ header: target.message }, ...entriesFor(target)], at);
+    // A short heading: the message is the panel's, and too long for a menu.
+    const source = ERROR_SOURCE_LABELS[target.source];
+    const header = target.key ? `${target.key} · ${source}` : source;
+    void openMenu([{ header }, ...entriesFor(target)], at);
   };
 
   // The header's menu: what acts on all of them.
@@ -190,6 +255,8 @@ export function useErrorsPage() {
     filter,
     setFilter,
     openId: cursor.current,
+    selection,
+    onSelectionChange,
     listRef,
     errorsMenu,
     openErrorsMenu,

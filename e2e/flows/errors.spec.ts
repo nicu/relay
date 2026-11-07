@@ -170,3 +170,35 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     await again.close();
   }
 });
+
+test('delete an error from its menu, then every selected one at once', async ({
+  page,
+}) => {
+  await ready(page);
+  await showErrors(page);
+  const rows = page.getByTestId('error-row');
+  // The demo's three.
+  await expect(rows).toHaveCount(3);
+
+  // The menu's heading is short: the issue and the source, not the message.
+  const refused = errorRow(page, 'Priority is locked');
+  await refused.click({ button: 'right' });
+  const heading = page.getByTestId('menu-heading');
+  await expect(heading).toContainText('NW-118');
+  await expect(heading).not.toContainText('Priority is locked');
+  await page.getByTestId('menu-item-delete-error').click();
+  await expect(refused).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
+
+  // Both left, selected with ⇧-click: their menu is for both.
+  await rows.nth(0).click();
+  await rows.nth(1).click({ modifiers: ['Shift'] });
+  await rows.nth(1).click({ button: 'right' });
+  await expect(heading).toHaveText('2 selected');
+  await page.keyboard.press('Escape');
+
+  // ⌘⌫ deletes the selection.
+  await press(page, 'Mod+Backspace');
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByText('No errors', { exact: true })).toBeVisible();
+});

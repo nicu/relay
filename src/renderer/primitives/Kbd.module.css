@@ -19,8 +19,9 @@
   height: var(--key-cap);
   padding: 0 var(--sp-4);
   border-radius: var(--radius-sm);
-  background: var(--key-cap-bg);
-  color: var(--muted);
+  /* A lit row sets both, so the cap reads on its fill (`--cap-ink`). */
+  background: var(--cap-face, var(--key-cap-bg));
+  color: var(--cap-ink, var(--muted));
   font-family: var(--font-mono);
   font-size: var(--text-kbd);
 }

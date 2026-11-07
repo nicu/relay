@@ -317,6 +317,7 @@ export function installAppMenu(
           item('nav.skills', undefined),
           item('nav.assistant', undefined),
           item('nav.triage', undefined),
+          item('nav.errors', undefined),
           { type: 'separator' },
           item('view.quickOpen', undefined),
           { type: 'separator' },

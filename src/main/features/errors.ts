@@ -43,6 +43,9 @@ export function registerErrors(
     repository.clear();
     errors.changed();
   });
+  commands.handle('errors.delete', ({ ids }) => {
+    if (repository.remove(ids) > 0) errors.changed();
+  });
   commands.handle('errors.markSeen', () => {
     if (repository.markSeen() > 0) errors.changed();
   });

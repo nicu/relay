@@ -1,5 +1,4 @@
 import type { ErrorEntry } from '../../shared/errors';
-import { selectError } from '../hooks/useErrorsCursor';
 import { errorCommands, type ErrorsPage } from '../hooks/useErrorsPage';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
@@ -12,7 +11,7 @@ import { VirtualListContainer } from './VirtualListContainer';
 
 /** The Errors page's list, or what stands in for it while it can't show. */
 export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
-  const { errors, all, openId } = page;
+  const { errors, all } = page;
   const rowHeight = useTokenPx('--list-row-h');
   const now = useNow();
   const phase = useLoaderVisible(errors.status === 'loading');
@@ -35,14 +34,10 @@ export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
       items={all}
       getKey={(entry) => String(entry.id)}
       estimateSize={() => rowHeight}
-      multiple={false}
       label="Errors"
       getLabel={(entry) => entry.message}
-      selection={openId ? new Set([openId]) : new Set<string>()}
-      onSelectionChange={(next) => {
-        const id = [...next][0];
-        if (id) selectError(id);
-      }}
+      selection={page.selection}
+      onSelectionChange={page.onSelectionChange}
       onActivate={(ids) => {
         const entry = all.find((e) => String(e.id) === ids[0]);
         if (entry) errorCommands.openIssue(entry);

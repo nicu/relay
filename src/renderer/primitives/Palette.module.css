@@ -121,6 +121,9 @@
   /* Type and status glyphs (IssueTypeIcon, StatusIcon) too. */
   --glyph-ink: var(--on-row-active);
   --on-glyph: var(--row-active);
+  /* Its shortcut's caps (Kbd cap). */
+  --cap-ink: var(--on-row-active);
+  --cap-face: var(--key-cap-bg-on-sel);
   background-color: var(--row-active);
   color: var(--on-row-active);
 }
@@ -210,6 +213,13 @@
   align-items: flex-end;
   height: var(--picker-heading-h);
   padding: 0 var(--row-pad-x) var(--sp-3);
+}
+
+.headingText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .separator {

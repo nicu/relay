@@ -105,8 +105,8 @@ export interface Preferences {
    */
   seed: string;
   /**
-   * The theme's surfaces and text: neutral greys, a warm cream, or tinted
-   * with the colour's hue (tokens.css › Light and Dark).
+   * The theme's surfaces and text: neutral greys, or leaning to the colour's
+   * hue, warmed or as it is (tokens.css › Light and Dark).
    */
   surfaces: 'neutral' | 'warm' | 'tinted';
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
@@ -1029,7 +1029,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Surfaces',
             paletteLabel: 'Theme surfaces',
             description:
-              'Neutral greys, a warm cream, or tinted: surfaces, statuses and labels leaning to the colour.',
+              'Neutral greys, or leaning to the colour: Warm turns it toward cream, Tinted keeps it and tints statuses and labels too.',
             control: {
               type: 'segmented',
               pref: 'surfaces',

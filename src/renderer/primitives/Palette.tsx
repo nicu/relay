@@ -152,8 +152,10 @@ export function PaletteHeading({
         menu ? `${styles.heading} ${styles.menuHeading}` : styles.heading
       }
       role="presentation"
+      title={menu && typeof children === 'string' ? children : undefined}
     >
-      {children}
+      {/* A menu's heading is one line: a long one ends in an ellipsis. */}
+      {menu ? <span className={styles.headingText}>{children}</span> : children}
     </div>
   );
 }

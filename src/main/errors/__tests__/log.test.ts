@@ -108,4 +108,16 @@ describe('the error log on a real schema', () => {
     errors.repository.clear();
     expect(errors.repository.count()).toBe(0);
   });
+
+  it('removes only the errors asked for', () => {
+    const { errors } = log();
+    errors.record({ source: 'sync', message: 'a' });
+    errors.record({ source: 'mcp', message: 'b' });
+    errors.record({ source: 'plugin', message: 'c' });
+    const [c, b] = errors.repository.list({}).entries;
+    expect(errors.repository.remove([c.id, b.id, 999])).toBe(2);
+    expect(errors.repository.list({}).entries.map((e) => e.message)).toEqual([
+      'a',
+    ]);
+  });
 });

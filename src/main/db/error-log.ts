@@ -70,6 +70,8 @@ export interface ErrorLogRepository {
   renameKey(from: string, to: string): number;
   /** Drops what last happened before `before` (the keep window). */
   prune(before: number): number;
+  /** Drops these errors; how many were kept. */
+  remove(ids: readonly number[]): number;
   clear(): void;
 }
 
@@ -99,6 +101,7 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
   const seen = db.prepare('UPDATE error_log SET seen = 1 WHERE seen = 0');
   const prune = db.prepare('DELETE FROM error_log WHERE last_at < ?');
   const clear = db.prepare('DELETE FROM error_log');
+  const removeOne = db.prepare('DELETE FROM error_log WHERE id = ?');
   const rename = db.prepare(
     'UPDATE error_log SET issue_key = ? WHERE issue_key = ?',
   );
@@ -185,6 +188,10 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
     markSeen: () => Number(seen.run().changes),
     renameKey: (from, to) => Number(rename.run(to, from).changes),
     prune: (before) => Number(prune.run(before).changes),
+    remove: (ids) =>
+      transaction(db, () =>
+        ids.reduce((n, id) => n + Number(removeOne.run(id).changes), 0),
+      ),
     clear: () => void clear.run(),
   };
 }

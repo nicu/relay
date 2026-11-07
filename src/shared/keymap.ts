@@ -129,6 +129,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',
+  'errors.deleteSelected': 'Mod+Backspace',
   // Assistant › Skills: handled by the Skills page while it is open.
   'skills.duplicate': 'Mod+D',
   'skills.delete': 'Mod+Backspace',
@@ -172,7 +173,12 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['epic.choosePeople', 'assistant.find'],
   ['rules.save', 'skills.save'],
   ['rules.duplicate', 'skills.duplicate'],
-  ['rules.delete', 'skills.delete', 'assistant.deleteConversation'],
+  [
+    'rules.delete',
+    'skills.delete',
+    'assistant.deleteConversation',
+    'errors.deleteSelected',
+  ],
   ['assistant.openInMain', 'assistant.moveToSidebar'],
   // The Timesheet steps its range; an issue calendar moves a due date.
   ['week.previous', 'issue.dueDateEarlier'],

@@ -894,8 +894,9 @@
  * seed as picked; accent text on the page keeps at least Paper's and
  * Graphite's ink contrast. Surfaces and text are on `--surface-seed`'s hue
  * (preference `surfaces`): neutral, Graphite's own cool grey with none of
- * the seed; warm, Clay's cream; tinted, the seed's hue, leaning `--lean`
- * further, with `--seed-mix` of it in statuses and identity colours.
+ * the seed; warm, the seed's hue turned toward Clay's cream; tinted, the
+ * seed's hue as it is. Both lean `--lean` further; tinted also mixes
+ * `--seed-mix` of the seed into statuses and identity colours.
  */
 :root {
   --seed: #5e6ad2;
@@ -904,9 +905,12 @@
   --seed-mix: 0%;
 }
 
-/* Warm: Clay's cream hue and strength, whatever the colour. */
+/* Warm: the seed's hue a third of the way to Clay's cream (hue 70), at the
+   cream's strength. A grey seed has no hue: it is the cream. */
 :root[data-surfaces='warm'] {
-  --surface-seed: oklch(0.5 0.05 80);
+  --surface-seed: oklch(
+    from color-mix(in oklch, var(--seed), oklch(0.5 0.05 70) 35%) 0.5 0.05 h
+  );
   --lean: 0.012;
 }
 
@@ -1121,6 +1125,8 @@
       clamp(0, (l - 0.68) * 1000, 0.045) h
   );
   --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
+  /* A key cap on the accent (a palette's lit row): the accent's ink, softly. */
+  --key-cap-bg-on-sel: oklch(from var(--on-sel) l c h / 0.18);
   --mark-bg: #111111;
   --mark-ink: #ffffff;
   --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);

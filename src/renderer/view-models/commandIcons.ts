@@ -136,6 +136,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.toggle': 'check-circle',
   'rules.duplicate': 'rule',
   'rules.delete': 'close',
+  'errors.deleteSelected': 'close',
   'rules.exportSelected': 'flow',
   'nav.assistant': 'sparkle',
   'nav.skills': 'skill',

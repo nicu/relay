@@ -1387,6 +1387,8 @@ export interface CommandMap {
   'errors.copy': Spec<{ id: number }>;
   /** Empties the error log. */
   'errors.clear': Spec;
+  /** Drops these errors from the log. */
+  'errors.delete': Spec<{ ids: number[] }>;
   /** Every error has been seen: the sidebar's count goes (the page's visit). */
   'errors.markSeen': Spec;
   /** The selected error's issue, in its tab. */
@@ -1399,6 +1401,8 @@ export interface CommandMap {
   'errors.restartPlugin': Spec;
   /** Copies the selected error's details (`errors.copy`). */
   'errors.copySelected': Spec;
+  /** Drops the selected errors from the log (`errors.delete`). */
+  'errors.deleteSelected': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -3162,6 +3166,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Clear Error Log',
     palette: { section: 'app', keywords: 'errors empty delete' },
   },
+  'errors.delete': { host: 'main', title: 'Delete Errors' },
   'errors.markSeen': { host: 'main', title: 'Mark Errors Seen' },
   'errors.openIssue': {
     host: 'window',
@@ -3187,6 +3192,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Copy Error Details',
     palette: { appliesTo: 'error', single: true, keywords: 'report bug' },
+  },
+  'errors.deleteSelected': {
+    host: 'window',
+    title: 'Delete Error',
+    palette: { appliesTo: 'error', keywords: 'remove clear dismiss forget' },
   },
 };
 

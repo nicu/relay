@@ -1,6 +1,7 @@
 import type { AppContext } from '../core/context';
 import type { RecordUndo } from '../data/mutations';
 import { createTabs } from '../data/tabs';
+import type { TabsGroupBy } from '../../shared/tabs';
 import type { IssueData } from './issues';
 
 /** What other main features may do to the tabs. */
@@ -61,16 +62,11 @@ export function registerTabs(
   commands.handle('tabs.closeGroup', (params, origin) =>
     tabs.closeGroup(params?.id, origin),
   );
-  commands.handle('tabs.toggleGroupByEpic', () =>
-    commands.run(
-      'settings.set',
-      {
-        key: 'tabsGroupByEpic',
-        value: !stores.get('app.preferences').tabsGroupByEpic,
-      },
-      null,
-    ),
-  );
+  const groupBy = (value: TabsGroupBy) => () =>
+    commands.run('settings.set', { key: 'tabsGroupBy', value }, null);
+  commands.handle('tabs.groupByEpic', groupBy('epic'));
+  commands.handle('tabs.groupByStatus', groupBy('status'));
+  commands.handle('tabs.groupByNone', groupBy('none'));
 
   return { clear: tabs.clear };
 }

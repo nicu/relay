@@ -141,12 +141,19 @@ export function useTabs() {
           run: () => void openIssueLinks(keys),
         },
         { separator: true },
-        {
-          label: 'Group tabs by epic',
-          checked: prefs.tabsGroupByEpic,
-          accelerator: acceleratorFor('tabs.toggleGroupByEpic'),
-          run: () => void runCommand('tabs.toggleGroupByEpic', undefined),
-        },
+        { header: 'Group tabs by' },
+        ...(
+          [
+            ['Epic', 'epic', 'tabs.groupByEpic'],
+            ['Status', 'status', 'tabs.groupByStatus'],
+            ['None', 'none', 'tabs.groupByNone'],
+          ] as const
+        ).map(([label, by, command]) => ({
+          label,
+          checked: prefs.tabsGroupBy === by,
+          accelerator: acceleratorFor(command),
+          run: () => void runCommand(command, undefined),
+        })),
         { separator: true },
         {
           label: 'Ungroup',
@@ -161,7 +168,7 @@ export function useTabs() {
       ];
       return openMenu(entries, at);
     },
-    [view, prefs.tabsGroupByEpic, openMenu, acceleratorFor],
+    [view, prefs.tabsGroupBy, openMenu, acceleratorFor],
   );
 
   return {

@@ -990,8 +990,13 @@ export interface CommandMap {
   'tabs.dissolveGroup': Spec<{ id?: string } | undefined>;
   /** Closes a group with its tabs. */
   'tabs.closeGroup': Spec<{ id?: string } | undefined>;
-  /** Turns "Group tabs by epic" on or off. */
-  'tabs.toggleGroupByEpic': Spec;
+  /**
+   * "Group tabs by" (preference `tabsGroupBy`): tabs nobody placed by hand
+   * gather by their issue's epic, by its status, or not at all.
+   */
+  'tabs.groupByEpic': Spec;
+  'tabs.groupByStatus': Spec;
+  'tabs.groupByNone': Spec;
   // Issue tabs (window).
   /** Closes the shown issue's tab; with none shown, the window (⌘W). */
   /** Closes the shown issue's tab (none shown: nothing). */
@@ -1639,10 +1644,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Close Tab Group',
     palette: { section: 'tabs' },
   },
-  'tabs.toggleGroupByEpic': {
+  'tabs.groupByEpic': {
     host: 'main',
     title: 'Group Tabs by Epic',
-    palette: { section: 'tabs', title: 'Group Tabs by Epic: On / Off' },
+    palette: { section: 'tabs' },
+  },
+  'tabs.groupByStatus': {
+    host: 'main',
+    title: 'Group Tabs by Status',
+    palette: { section: 'tabs' },
+  },
+  'tabs.groupByNone': {
+    host: 'main',
+    title: 'Don’t Group Tabs',
+    palette: { section: 'tabs' },
   },
   'tabs.closeActive': {
     host: 'window',

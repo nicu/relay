@@ -79,8 +79,8 @@ describe('an issue’s Code section', () => {
     expect(within(section).queryByTestId('related-row')).toBeNull();
   });
 
-  it('Connections shows why issues relate as Settings say: icons and text, icons, or text', async () => {
-    const { bridge } = renderApp(
+  it('Connections shows why issues relate, as an icon and words', async () => {
+    renderApp(
       <Window>
         <IssueConnectionsContainer
           issueKey="PAY-4"
@@ -92,17 +92,6 @@ describe('an issue’s Code section', () => {
     const reason = await screen.findByTestId('related-row-reason');
     expect(reason).toHaveTextContent('1 shared file');
     expect(reason.querySelector('svg')).not.toBeNull();
-
-    const prefs = (reasonStyle: 'icons' | 'text') =>
-      act(() => bridge.setPreferences({ reasonStyle }));
-    prefs('icons');
-    const icon = screen.getByTestId('related-row-reason');
-    expect(icon).toHaveTextContent('');
-    expect(icon).toHaveAttribute('title', '1 shared file');
-    prefs('text');
-    const text = screen.getByTestId('related-row-reason');
-    expect(text).toHaveTextContent('1 shared file');
-    expect(text.querySelector('svg')).toBeNull();
   });
 
   it('shows in the issue panel only with something to list', async () => {

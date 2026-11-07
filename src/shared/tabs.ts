@@ -4,7 +4,7 @@
 // runs one of the transitions below. See docs/commands.md › Issue tabs.
 
 import type { Issue } from './data/models';
-import type { EpicTone } from './workflow';
+import { epicTone, type EpicTone } from './workflow';
 import { isEqual } from './equal';
 
 /** A group's colour: one of the epic identity tones. */
@@ -24,8 +24,43 @@ export interface TabGroup {
   name: string;
   color: TabGroupColor;
   collapsed: boolean;
-  /** Made by "Group tabs by epic": new tabs of this epic join it. */
-  epicKey?: string;
+  /**
+   * Made by "Group tabs by": what it gathers (`epic:ONE-12`,
+   * `status:In Progress`, from `autoGroupOf`). Tabs nobody placed by hand
+   * follow their issue in and out of it.
+   */
+  auto?: string;
+}
+
+/** Preference `tabsGroupBy`: what tabs nobody placed by hand gather by. */
+export type TabsGroupBy = 'none' | 'epic' | 'status';
+
+/** The automatic group an issue's tab belongs in. */
+export interface AutoGroup {
+  /** Its `TabGroup.auto`. */
+  key: string;
+  name: string;
+  tone: TabGroupColor;
+}
+
+/**
+ * The group an issue's tab belongs in when tabs group `by` its epic or its
+ * status: null for none (no epic, or not grouping).
+ */
+export function autoGroupOf(issue: Issue, by: TabsGroupBy): AutoGroup | null {
+  if (by === 'epic' && issue.epic) {
+    return {
+      key: `epic:${issue.epic.key}`,
+      name: issue.epic.summary || issue.epic.key,
+      tone: epicTone(issue.epic.key),
+    };
+  }
+  if (by === 'status') {
+    // By name: a status of that name in any project is one group.
+    const key = `status:${issue.status.name}`;
+    return { key, name: issue.status.name, tone: epicTone(key) };
+  }
+  return null;
 }
 
 export interface RecentIssue {
@@ -90,6 +125,13 @@ export function arrange(state: TabsState): TabsState {
   };
 }
 
+/** A stored group's `auto`; one saved before it was `epicKey`, by epic. */
+function autoOfStored(g: TabGroup & { epicKey?: unknown }) {
+  if (typeof g.auto === 'string') return { auto: g.auto };
+  if (typeof g.epicKey === 'string') return { auto: `epic:${g.epicKey}` };
+  return {};
+}
+
 /** Coerces stored JSON into valid state. */
 export function normalizeTabs(value: unknown): TabsState {
   const v = (value ?? {}) as Partial<TabsState>;
@@ -120,7 +162,7 @@ export function normalizeTabs(value: unknown): TabsState {
       name: g.name,
       color: COLORS.includes(g.color) ? g.color : 1,
       collapsed: g.collapsed === true,
-      ...(typeof g.epicKey === 'string' ? { epicKey: g.epicKey } : {}),
+      ...autoOfStored(g),
     })),
     recent: Array.isArray(v.recent)
       ? v.recent
@@ -157,16 +199,15 @@ function nextColor(groups: TabGroup[]): TabGroupColor {
 export interface OpenTabOptions {
   /** Makes an id for a new group. */
   newId: () => string;
-  /** The issue's epic, for "Group tabs by epic". */
-  epic?: { key: string; name: string; tone: TabGroupColor };
-  groupByEpic: boolean;
+  /** The automatic group it joins ("Group tabs by"), made on demand. */
+  auto?: AutoGroup | null;
   /** Put it in this group (a "New tab in group"). */
   groupId?: string;
 }
 
 /**
  * Opens a tab for `key` if there isn't one, at the end of its group (its
- * epic's, made on demand, or the one asked for) or of the strip.
+ * automatic one, made on demand, or the one asked for) or of the strip.
  */
 export function openTab(
   state: TabsState,
@@ -181,9 +222,9 @@ export function openTab(
     placed = true;
   } else {
     groupId = undefined;
-    if (options.groupByEpic && options.epic) {
-      const epic = options.epic;
-      const existing = groups.find((g) => g.epicKey === epic.key);
+    const auto = options.auto;
+    if (auto) {
+      const existing = groups.find((g) => g.auto === auto.key);
       if (existing) {
         groupId = existing.id;
       } else {
@@ -192,10 +233,10 @@ export function openTab(
           ...groups,
           {
             id: groupId,
-            name: epic.name,
-            color: epic.tone,
+            name: auto.name,
+            color: auto.tone,
             collapsed: false,
-            epicKey: epic.key,
+            auto: auto.key,
           },
         ];
       }
@@ -311,9 +352,9 @@ export function updateGroup(
         ? {
             ...g,
             ...change,
-            // Renamed by hand: no longer just the epic's group.
+            // Renamed by hand: no longer an automatic group.
             ...(change.name !== undefined && change.name !== g.name
-              ? { epicKey: undefined }
+              ? { auto: undefined }
               : {}),
           }
         : g,
@@ -338,26 +379,30 @@ export function closeGroup(state: TabsState, id: string): TabsState {
 }
 
 /**
- * "Group tabs by epic" turned on: tabs nobody placed by hand join their
- * epic's group.
+ * "Group tabs by", kept live: each tab nobody placed by hand moves to the
+ * automatic group its issue belongs in now (`groups`, by tab key; null for
+ * none), and an automatic group left empty goes. A tab whose issue isn't
+ * known, pinned or placed, or in a group made by hand, stays where it is.
  */
-export function groupByEpic(
+export function regroup(
   state: TabsState,
-  epics: Map<string, NonNullable<OpenTabOptions['epic']>>,
+  groups: ReadonlyMap<string, AutoGroup | null>,
   newId: () => string,
 ): TabsState {
-  let next: TabsState = { ...state, tabs: [] };
-  // Re-open each tab in order; the ones it skips keep their place.
-  for (const tab of state.tabs) {
-    if (tab.pinned || tab.placed || tab.groupId) {
-      next = { ...next, tabs: [...next.tabs, tab] };
-      continue;
-    }
-    next = openTab(next, tab.key, {
-      newId,
-      epic: epics.get(tab.key),
-      groupByEpic: true,
-    });
+  const autoOf = new Map(state.groups.map((g) => [g.id, g.auto]));
+  const stays = (tab: IssueTab) => {
+    if (tab.pinned || tab.placed || !groups.has(tab.key)) return true;
+    if (tab.groupId && autoOf.get(tab.groupId) === undefined) return true;
+    const now = tab.groupId ? autoOf.get(tab.groupId) : undefined;
+    return now === groups.get(tab.key)?.key;
+  };
+  const moving = state.tabs.filter((tab) => !stays(tab));
+  if (moving.length === 0) return state;
+  // The others keep their place; each moving tab reopens at the end of its
+  // new group (or of the strip), as a new one would.
+  let next: TabsState = { ...state, tabs: state.tabs.filter(stays) };
+  for (const tab of moving) {
+    next = openTab(next, tab.key, { newId, auto: groups.get(tab.key) });
   }
   return arrange(next);
 }

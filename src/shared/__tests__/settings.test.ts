@@ -79,3 +79,22 @@ describe('settings saved while skills were recipes', () => {
     expect(movedCommandId('issue.copyKey')).toBe('issue.copyKey');
   });
 });
+
+describe('settings saved with Group tabs by epic', () => {
+  it('reads its off as None and its on as Epic', () => {
+    expect(normalizePreferences({ tabsGroupByEpic: false }).tabsGroupBy).toBe(
+      'none',
+    );
+    expect(normalizePreferences({ tabsGroupByEpic: true }).tabsGroupBy).toBe(
+      'epic',
+    );
+    expect(normalizePreferences({}).tabsGroupBy).toBe('epic');
+  });
+});
+
+describe('settings saved at font size 13', () => {
+  it('reads it as 12, the default, and keeps 14', () => {
+    expect(normalizePreferences({ fontSize: 13 }).fontSize).toBe(12);
+    expect(normalizePreferences({ fontSize: 14 }).fontSize).toBe(14);
+  });
+});

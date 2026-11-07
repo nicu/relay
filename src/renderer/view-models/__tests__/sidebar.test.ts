@@ -273,7 +273,7 @@ describe('rows', () => {
     name: 'Payments',
     count: 3,
   };
-  const facts = { expanded: false, showCounts: true, closeLabel: 'Close' };
+  const facts = { expanded: false, closeLabel: 'Close' };
 
   it('keys a row by what it opens', () => {
     expect(sidebarRowKey(nav)).toBe('my-work');
@@ -296,10 +296,8 @@ describe('rows', () => {
     expect(arrowsFold('ArrowUp', projectRow)).toBe(false);
   });
 
-  it('drops counts when the preference hides them', () => {
+  it('shows a page’s count', () => {
     expect(sidebarRowView(nav, facts).trailing).toBe('4');
-    const hidden = { ...facts, showCounts: false };
-    expect(sidebarRowView(nav, hidden).trailing).toBeUndefined();
   });
 
   it('counts a project’s epics only while folded', () => {

@@ -1,18 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import type { Issue } from '../../shared/data/models';
 import { parseTopic } from '../../shared/data/topics';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import {
   closeGroup,
   closeTabs,
+  autoGroupOf,
   EMPTY_TABS,
-  groupByEpic,
   groupTabs,
   issueOfPage,
   moveGroup,
   moveTab,
   normalizeTabs,
   openTab,
+  regroup,
   revertChange,
   sameTabs,
   setPinned,
@@ -21,11 +21,10 @@ import {
   ungroup,
   ungroupTabs,
   updateGroup,
-  type OpenTabOptions,
+  type AutoGroup,
   type TabGroup,
   type TabsState,
 } from '../../shared/tabs';
-import { epicTone } from '../../shared/workflow';
 import type { CommandContext } from '../core/commands';
 import type { Settings } from '../db/settings';
 import type { Stores } from '../sync/deps';
@@ -44,17 +43,6 @@ interface TabsDeps {
   stores: Stores;
   record: RecordUndo;
 }
-
-const epicOf = (
-  issue: Issue | undefined,
-): NonNullable<OpenTabOptions['epic']> | undefined =>
-  issue?.epic
-    ? {
-        key: issue.epic.key,
-        name: issue.epic.summary || issue.epic.key,
-        tone: epicTone(issue.epic.key),
-      }
-    : undefined;
 
 /** `ONE-12`, or `3 tabs`. */
 const tabsPhrase = (keys: string[]) =>
@@ -223,8 +211,41 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
     );
   };
 
-  // A sync or a lookup may bring a tab's issue in or change its row.
-  data.sync.onChanged(() => stores.set('issues.tabs', withIssues(state)));
+  const groupBy = () => stores.get('app.preferences').tabsGroupBy;
+  const issueOf = (key: string) => data.issues.byKeys([key]).get(key);
+  /** The automatic group a new tab of `key` joins ("Group tabs by"). */
+  const autoOf = (key: string) => {
+    const issue = issueOf(key);
+    return issue ? autoGroupOf(issue, groupBy()) : null;
+  };
+  /**
+   * "Group tabs by", kept live: tabs nobody placed follow their issue's epic
+   * or status into its group (not an undo step).
+   */
+  const keepGrouped = () => {
+    const by = groupBy();
+    if (by === 'none') return;
+    const issues = data.issues.byKeys(state.tabs.map((tab) => tab.key));
+    const groups = new Map<string, AutoGroup | null>(
+      [...issues].map(([key, issue]) => [key, autoGroupOf(issue, by)]),
+    );
+    save(regroup(state, groups, randomUUID));
+  };
+  let grouping = groupBy();
+  stores.subscribe((id) => {
+    if (id !== 'app.preferences' || groupBy() === grouping) return;
+    grouping = groupBy();
+    keepGrouped();
+  });
+  keepGrouped();
+
+  // A sync, a lookup or a write may bring a tab's issue in or change its
+  // row, its epic or its status.
+  data.sync.onChanged(() => {
+    const before = state;
+    keepGrouped();
+    if (state === before) stores.set('issues.tabs', withIssues(state));
+  });
 
   return {
     now: () => state,
@@ -239,8 +260,7 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
         (g) =>
           g.id === (id ?? state.tabs.find((t) => t.key === shown)?.groupId),
       ),
-    groupByEpicOn: () => stores.get('app.preferences').tabsGroupByEpic,
-    issueOf: (key: string) => data.issues.byKeys([key]).get(key),
+    autoOf,
   };
 }
 
@@ -249,20 +269,14 @@ type Held = ReturnType<typeof tabsState>;
 /** Tabs one at a time: opening, closing, pinning, moving. */
 function tabVerbs({ stores }: TabsDeps, held: Held) {
   const { now, preview, shown, setPreview, save, change, keysOr } = held;
-  const { groupByEpicOn, issueOf } = held;
+  const { autoOf } = held;
 
   // "Open issues in preview" turned off: the preview shown becomes a tab.
   stores.subscribe((id) => {
     const slot = preview();
     if (id !== 'app.preferences' || !slot) return;
     if (stores.get('app.preferences').issuePreview) return;
-    save(
-      openTab(now(), slot, {
-        newId: randomUUID,
-        epic: epicOf(issueOf(slot)),
-        groupByEpic: groupByEpicOn(),
-      }),
-    );
+    save(openTab(now(), slot, { newId: randomUUID, auto: autoOf(slot) }));
   });
 
   return {
@@ -276,8 +290,7 @@ function tabVerbs({ stores }: TabsDeps, held: Held) {
       change(origin, { label: `Open ${key}`, done: `Opened ${key}` }, (s) =>
         openTab(s, key, {
           newId: () => newId,
-          epic: epicOf(issueOf(key)),
-          groupByEpic: groupByEpicOn(),
+          auto: autoOf(key),
           groupId,
         }),
       );
@@ -385,7 +398,7 @@ function tabVerbs({ stores }: TabsDeps, held: Held) {
         (s) => {
           const open = s.tabs.some((tab) => tab.key === key)
             ? s
-            : openTab(s, key, { newId: randomUUID, groupByEpic: false });
+            : openTab(s, key, { newId: randomUUID });
           return setPinned(open, key, pinned);
         },
       );
@@ -406,26 +419,8 @@ function tabVerbs({ stores }: TabsDeps, held: Held) {
 }
 
 /** Groups of tabs: making them, changing them, undoing them. */
-function groupVerbs({ data, stores }: TabsDeps, held: Held) {
-  const { now, save, change, keysOr, groupOf, groupByEpicOn } = held;
-
-  // Turned on: tabs nobody placed by hand join their epic's group.
-  let grouping = groupByEpicOn();
-  stores.subscribe((id) => {
-    if (id !== 'app.preferences') return;
-    const next = groupByEpicOn();
-    if (next === grouping) return;
-    grouping = next;
-    if (!next) return;
-    const issues = data.issues.byKeys(now().tabs.map((tab) => tab.key));
-    const epics = new Map(
-      [...issues].flatMap(([key, issue]) => {
-        const epic = epicOf(issue);
-        return epic ? [[key, epic] as const] : [];
-      }),
-    );
-    save(groupByEpic(now(), epics, randomUUID));
-  });
+function groupVerbs({ data }: TabsDeps, held: Held) {
+  const { now, save, change, keysOr, groupOf } = held;
 
   return {
     group(

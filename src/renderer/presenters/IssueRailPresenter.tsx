@@ -28,7 +28,6 @@ import {
   type RailItemAction,
   type RailReason,
   type RailRun,
-  type ReasonStyle,
   type SyncMarkView,
 } from '../primitives';
 import {
@@ -519,14 +518,11 @@ export function RelatedGroupPresenter({
 export function RelatedRowPresenter({
   item,
   focused,
-  reasonStyle,
   fold,
   nested,
 }: {
   item: RelatedView;
   focused?: boolean;
-  /** How its reasons show (Settings › Appearance). */
-  reasonStyle?: ReasonStyle;
   /** In a tree: its chevron, or (`nested`) the slot where one goes. */
   fold?: { expanded: boolean; onToggle: () => void };
   nested?: boolean;
@@ -561,7 +557,6 @@ export function RelatedRowPresenter({
         )
       }
       reasons={item.reasons}
-      reasonStyle={reasonStyle}
       meta={item.relation || undefined}
       action={item.action}
       fold={fold}

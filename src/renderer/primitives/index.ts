@@ -164,7 +164,6 @@ export {
   type RailItemAction,
   type RailRun,
   type RailReason,
-  type ReasonStyle,
 } from './Rail';
 export { SideRow, type SideRowAction, type SideRowDrag } from './SideRow';
 export { Dialog } from './Dialog';

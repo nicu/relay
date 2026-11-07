@@ -8,7 +8,6 @@ import { useContextMenu } from '../hooks/useContextMenu';
 import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useMentionLinks } from '../hooks/useMentionLinks';
-import { useStore } from '../hooks/useStore';
 import { useAddLink, useWebLinks } from '../hooks/useWebLinks';
 import {
   DevRowPresenter,
@@ -52,7 +51,6 @@ export function IssueConnectionsContainer({
   const openMenu = useContextMenu();
   const entriesFor = useIssueEntries();
   const { fieldEntries } = useIssueFieldMenus();
-  const { reasonStyle } = useStore('app.preferences');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const found = webLinks.filter((link) => link.source !== 'jira');
   const links = useWebLinks(issueKey, found);
@@ -118,7 +116,6 @@ export function IssueConnectionsContainer({
                   <RelatedRowPresenter
                     item={row.view}
                     focused={state.focused}
-                    reasonStyle={reasonStyle}
                     {...(state.hasChildren
                       ? {
                           fold: {

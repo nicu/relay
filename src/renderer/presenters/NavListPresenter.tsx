@@ -7,6 +7,8 @@ export interface NavListItem {
   icon: IconName;
   badge?: number;
   trailing?: string;
+  /** The keys that open it, drawn at the label's size. */
+  shortcut?: string;
 }
 
 interface NavListPresenterProps {
@@ -32,6 +34,7 @@ export function NavListPresenter({
           label={item.label}
           badge={item.badge}
           trailing={item.trailing}
+          shortcut={item.shortcut}
           active={item.id === activeId}
           compact={compact}
           onSelect={() => onSelect(item.id)}

@@ -16,25 +16,24 @@
   --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
   /*
-   * Base text size in px (preference fontSize: 12 · 13 · 14, set as
-   * data-font-size on <html>). Every text token is its 13px value times
-   * --font-scale, rounded to half a pixel, so 13 reproduces the design exactly.
+   * Base text size (preference fontSize: 12 · 14, set as data-font-size on
+   * <html>). These are the 12px values (the mockups are drawn at 13); the
+   * `data-font-size='14'` block restates every size that follows the font
+   * size at 14.
    */
-  --font-size: 13;
-  --font-scale: calc(var(--font-size) / 13);
-  --text-display: round(calc(28px * var(--font-scale)), 0.5px);
-  --text-page: round(calc(22px * var(--font-scale)), 0.5px);
-  --text-title: round(calc(20px * var(--font-scale)), 0.5px);
-  --text-subtitle: round(calc(15px * var(--font-scale)), 0.5px);
-  --text-heading: round(calc(13.5px * var(--font-scale)), 0.5px);
-  --text-lead: round(calc(13.5px * var(--font-scale)), 0.5px);
-  --text-base: calc(var(--font-size) * 1px);
-  --text-control: round(calc(12.5px * var(--font-scale)), 0.5px);
-  --text-meta: round(calc(12px * var(--font-scale)), 0.5px);
-  --text-small: round(calc(11.5px * var(--font-scale)), 0.5px);
-  --text-micro: round(calc(11px * var(--font-scale)), 0.5px);
-  --text-kbd: round(calc(10.5px * var(--font-scale)), 0.5px);
-  --text-nano: round(calc(9px * var(--font-scale)), 0.5px);
+  --text-display: 26px;
+  --text-page: 20.5px;
+  --text-title: 18.5px;
+  --text-subtitle: 14px;
+  --text-heading: 12.5px;
+  --text-lead: 12.5px;
+  --text-base: 12px;
+  --text-control: 11.5px;
+  --text-meta: 11px;
+  --text-small: 10.5px;
+  --text-micro: 10px;
+  --text-kbd: 9.5px;
+  --text-nano: 8.5px;
   --leading: 1.45;
   --leading-lead: 1.55;
   --leading-card: 1.4;
@@ -78,7 +77,7 @@
 
   /* Every list row of one line: the sidebar, Settings' nav, and every row
      you pick from (menus, pickers, the @ list, ⌘K, ⌘P). */
-  --row-h: round(calc(32px * var(--font-scale)), 1px);
+  --row-h: 30px;
   /* Vertical padding of rows that size to their content (rule rows). */
   --row-pad-y: 4px;
   /* Inbox and notification entries (ListRow variant entry). */
@@ -116,11 +115,11 @@
   --icon-lg: 16px;
   --icon-header: 12px;
   /* Icons beside row text (a row's lead, an issue's type): follow the font
-     size, 14px at the default 13. */
-  --icon-row: round(calc(14px * var(--font-scale)), 0.5px);
+     size, 13px at the default 12. */
+  --icon-row: 13px;
   /* A tree's or a fold's chevron (`Disclosure`): follows the font size,
-     12px at the default 13, so it reads beside the row's text. */
-  --icon-disclosure: round(calc(12px * var(--font-scale)), 0.5px);
+     11px at the default 12, so it reads beside the row's text. */
+  --icon-disclosure: 11px;
   --icon-hero: 40px;
 
   /* Setup dialog */
@@ -192,8 +191,8 @@
   /* A panel's toolbar row under its header (the Assistant page's context,
      the side panel's Assistant). */
   --panel-toolbar-h: 36px;
-  --list-row-h: round(calc(38px * var(--font-scale)), 1px);
-  --group-header-h: round(calc(34px * var(--font-scale)), 1px);
+  --list-row-h: 35px;
+  --group-header-h: 31px;
   /* A virtual list in an outer scroller: the top a sticky bar above it covers
      (the epic page's tabs). Its pinned group header sticks under it, and the
      list's window starts below it. */
@@ -202,7 +201,7 @@
   --column-min-w: 200px;
   --key-w: 68px;
   /* Advance of one Geist Mono character at --text-small, to size key columns. */
-  --key-char-w: round(calc(7px * var(--font-scale)), 0.5px);
+  --key-char-w: 6.5px;
   --age-w: 32px;
   --label-h: 20px;
   --segment-w: 24px;
@@ -267,7 +266,7 @@
   --summary-target-gap: 4px;
 
   /* Inbox */
-  --inbox-row-h: round(calc(54px * var(--font-scale)), 1px);
+  --inbox-row-h: 50px;
   /* The row's lead slot (unread dot / checkbox) and its type icon. */
   --inbox-lead: 12px;
   /* Age and +N in a row's right column. */
@@ -277,7 +276,7 @@
   --mini-button-h: 16px;
   --inspector-w-wide: 380px;
   --avatar-sm: 20px;
-  --text-avatar-sm: round(calc(9.5px * var(--font-scale)), 0.5px);
+  --text-avatar-sm: 9px;
   /* Faces in the epic's filter chip (reference/epic-redesign): they
      overlap by a little, each ringed in the page's colour. */
   --face-overlap: 3px;
@@ -314,7 +313,7 @@
   --prop-chip-pad: 0 8px;
   --prop-dot: 8px;
   --avatar-xs: 12px;
-  --text-avatar-xs: round(calc(7px * var(--font-scale)), 0.5px);
+  --text-avatar-xs: 6.5px;
   --panel-tabs-h: 40px;
   --panel-tab-h: 24px;
   --panel-tab-pad: 0 8px;
@@ -442,19 +441,19 @@
   --palette-aside-max-w: 200px;
   --palette-blur: blur(28px) saturate(170%);
   --radius-palette: 12px;
-  --text-palette-input: round(calc(16px * var(--font-scale)), 0.5px);
+  --text-palette-input: 15px;
   --key-cap: 16px;
 
   /* Issue tabs in the sidebar: a row's close button. */
   --side-close: 16px;
   /* The sidebar's glyphs, a step above the lists' (they follow the font size):
      a page's or project's icon, an issue's status and type, an epic's swatch. */
-  --side-icon: round(calc(18px * var(--font-scale)), 0.5px);
-  --side-glyph: round(calc(16px * var(--font-scale)), 0.5px);
-  --side-swatch: round(calc(10px * var(--font-scale)), 0.5px);
+  --side-icon: 16.5px;
+  --side-glyph: 15px;
+  --side-swatch: 9px;
   /* A tree's chevron in the sidebar, a step above the lists' (--icon-disclosure)
      as its other glyphs are. */
-  --side-disclosure: round(calc(14px * var(--font-scale)), 0.5px);
+  --side-disclosure: 13px;
   /* A row's chevron slot, as wide as the chevron: one step of the tree's indent
      with the row's gap. */
   --side-fold: var(--side-disclosure);
@@ -543,7 +542,7 @@
   --on-brand: #ffffff;
 
   /* The Rules page: list rows, sentence tokens, the editor's segmented rows. */
-  --rule-row-min-h: round(calc(44px * var(--font-scale)), 1px);
+  --rule-row-min-h: 41px;
   /* A sentence keeps this much room; the tags wrap under it first. */
   --rule-sentence-min-w: 200px;
   --rule-tok-h: 20px;
@@ -753,12 +752,35 @@
   --z-viewer: 50;
 }
 
-:root[data-font-size='12'] {
-  --font-size: 12;
-}
-
 :root[data-font-size='14'] {
-  --font-size: 14;
+  --text-base: 14px;
+  --text-display: 30px;
+  --text-page: 23.5px;
+  --text-title: 21.5px;
+  --text-subtitle: 16px;
+  --text-heading: 14.5px;
+  --text-lead: 14.5px;
+  --text-control: 13.5px;
+  --text-meta: 13px;
+  --text-small: 12.5px;
+  --text-micro: 12px;
+  --text-kbd: 11.5px;
+  --text-nano: 9.5px;
+  --row-h: 34px;
+  --icon-row: 15px;
+  --icon-disclosure: 13px;
+  --list-row-h: 41px;
+  --group-header-h: 37px;
+  --key-char-w: 7.5px;
+  --inbox-row-h: 58px;
+  --text-avatar-sm: 10px;
+  --text-avatar-xs: 7.5px;
+  --text-palette-input: 17px;
+  --side-icon: 19.5px;
+  --side-glyph: 17px;
+  --side-swatch: 11px;
+  --side-disclosure: 15px;
+  --rule-row-min-h: 47px;
 }
 
 /* Settings modal (reference/settings): a sheet over the main window with a

@@ -18,6 +18,9 @@ interface NavRowProps {
   badge?: number;
   /** Quiet trailing value such as a count or total ("25h"). */
   trailing?: ReactNode;
+  /** Keyboard hint after the label (Settings' `⌘,`), as text at the label's
+      size, as a menu row's is. */
+  shortcut?: string;
   /** Search hits in this row's section, shown when above zero. */
   hits?: number;
   /** Searching and this row has no hits: faded icon, muted label. */
@@ -34,6 +37,7 @@ export function NavRow({
   compact,
   badge,
   trailing,
+  shortcut,
   hits,
   dimmed,
   onSelect,
@@ -90,6 +94,14 @@ export function NavRow({
         >
           {trailing}
         </span>
+      )}
+      {!compact && shortcut && (
+        <kbd
+          {...testAttrs(testPart(target, 'shortcut'))}
+          className={styles.shortcut}
+        >
+          {shortcut}
+        </kbd>
       )}
       {!compact && hits !== undefined && hits > 0 && (
         <span {...testAttrs(testPart(target, 'hits'))} className={styles.hits}>

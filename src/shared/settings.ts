@@ -30,6 +30,7 @@ import {
 import type { CommandId, PlainCommandId } from './commands';
 import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
+import type { TabsGroupBy } from './tabs';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
 /** "HH:MM", local time. */
@@ -110,14 +111,13 @@ export interface Preferences {
   surfaces: 'neutral' | 'warm' | 'tinted';
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
-  fontSize: 12 | 13 | 14;
-  /** Why issues relate (the rail's Connections): icon and words, icon only, or words only. */
-  reasonStyle: 'icons-text' | 'icons' | 'text';
+  fontSize: 12 | 14;
   sidebarEpics: boolean;
-  sidebarCounts: boolean;
-  projectPrefix: boolean;
-  /** A new tab joins its epic's group, made on demand. */
-  tabsGroupByEpic: boolean;
+  /**
+   * Tabs nobody placed by hand gather in a group of their issue's epic or
+   * status, made on demand, and follow it when it changes.
+   */
+  tabsGroupBy: TabsGroupBy;
   /** Opening an issue previews it in one slot, no tab, until "Open in tab". */
   issuePreview: boolean;
   /** Comments and Activity run oldest first (newest first by default, as Jira). */
@@ -259,12 +259,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   seed: '#5e6ad2',
   surfaces: 'neutral',
   clay: false,
-  fontSize: 13,
-  reasonStyle: 'icons-text',
+  fontSize: 12,
   sidebarEpics: true,
-  sidebarCounts: true,
-  projectPrefix: true,
-  tabsGroupByEpic: true,
+  tabsGroupBy: 'epic',
   issuePreview: false,
   threadOldestFirst: false,
   worklogsMineOnly: true,
@@ -540,19 +537,20 @@ export function normalizePreferences(value: unknown): Preferences {
         : d.seed,
     surfaces: oneOf(v.surfaces, ['neutral', 'warm', 'tinted'], d.surfaces),
     clay: bool(v.clay, d.clay),
-    fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
-    reasonStyle: oneOf(
-      v.reasonStyle,
-      ['icons-text', 'icons', 'text'],
-      d.reasonStyle,
-    ),
+    // 13 (before 12 became the default) reads as 12.
+    fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
-    sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
-    tabsGroupByEpic: bool(v.tabsGroupByEpic, d.tabsGroupByEpic),
+    // `tabsGroupByEpic: false` (before Group tabs by) reads as None.
+    tabsGroupBy: oneOf(
+      v.tabsGroupBy,
+      ['none', 'epic', 'status'] as const,
+      (value as { tabsGroupByEpic?: unknown } | null)?.tabsGroupByEpic === false
+        ? 'none'
+        : d.tabsGroupBy,
+    ),
     issuePreview: bool(v.issuePreview, d.issuePreview),
     threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
     worklogsMineOnly: bool(v.worklogsMineOnly, d.worklogsMineOnly),
-    projectPrefix: bool(v.projectPrefix, d.projectPrefix),
     // `notifications: false` (before Notify for) reads as Nothing.
     notifyFor:
       v.notifyFor === undefined &&
@@ -1061,26 +1059,10 @@ export const SETTINGS: SettingsSection[] = [
             control: {
               type: 'segmented',
               pref: 'fontSize',
-              options: [12, 13, 14].map((n) => ({
+              options: [12, 14].map((n) => ({
                 label: String(n),
                 value: n,
               })),
-            },
-          },
-          {
-            id: 'appearance.reasonStyle',
-            label: 'Why issues relate',
-            paletteLabel: 'Connections reasons',
-            description:
-              'In the rail’s Connections: mentioned here, mentions this, mention each other, shared files.',
-            control: {
-              type: 'segmented',
-              pref: 'reasonStyle',
-              options: [
-                { label: 'Icons and text', value: 'icons-text' },
-                { label: 'Icons', value: 'icons' },
-                { label: 'Text', value: 'text' },
-              ],
             },
           },
           {
@@ -1089,16 +1071,19 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'toggle', pref: 'sidebarEpics' },
           },
           {
-            id: 'appearance.sidebarCounts',
-            label: 'Show counts in the sidebar',
-            control: { type: 'toggle', pref: 'sidebarCounts' },
-          },
-          {
-            id: 'appearance.tabsGroupByEpic',
-            label: 'Group tabs by epic',
+            id: 'appearance.tabsGroupBy',
+            label: 'Group tabs by',
             description:
-              'A new tab joins its epic’s group. Tabs you move yourself stay where you put them.',
-            control: { type: 'toggle', pref: 'tabsGroupByEpic' },
+              'Each tab sits in its issue’s group and moves when the issue does. Tabs you move yourself stay where you put them.',
+            control: {
+              type: 'select',
+              pref: 'tabsGroupBy',
+              options: [
+                { label: 'Epic', value: 'epic' },
+                { label: 'Status', value: 'status' },
+                { label: 'None', value: 'none' },
+              ],
+            },
           },
           {
             id: 'appearance.issuePreview',
@@ -1106,14 +1091,6 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'An opened issue shows without a tab, and the next one takes its place. Open in tab keeps it.',
             control: { type: 'toggle', pref: 'issuePreview' },
-          },
-          {
-            id: 'appearance.projectPrefix',
-            label: 'Show project prefix on issue keys',
-            description:
-              'ONE-2318 instead of 2318 when there’s only one project.',
-            control: { type: 'toggle', pref: 'projectPrefix' },
-            available: false,
           },
         ],
       },

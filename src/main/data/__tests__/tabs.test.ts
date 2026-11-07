@@ -243,26 +243,99 @@ describe('tab groups', () => {
     expect(state.tabs.find((t) => t.key === 'NW-1')?.groupId).toBeUndefined();
   });
 
+  const store = (...dtos: ReturnType<typeof issueDto>[]) =>
+    dtos.map((dto) => toIssueRow(dto)!);
+  const inEpic = (key: string, epic: string, summary: string) =>
+    issueDto(key, {
+      parent: { key: epic, fields: { summary, issuetype: { name: 'Epic' } } },
+    });
+  const inStatus = (key: string, name: string) =>
+    issueDto(key, {
+      status: { id: name, name, statusCategory: { key: 'indeterminate' } },
+    });
+  const groupBy = (
+    stores: ReturnType<typeof setup>['stores'],
+    tabsGroupBy: 'none' | 'epic' | 'status',
+  ) => stores.set('app.preferences', { ...DEFAULT_PREFERENCES, tabsGroupBy });
+  const groupNames = (stores: ReturnType<typeof setup>['stores']) => {
+    const { tabs, groups } = stores.get('issues.tabs');
+    return Object.fromEntries(
+      groups.map((g) => [
+        g.name,
+        tabs.filter((t) => t.groupId === g.id).map((t) => t.key),
+      ]),
+    );
+  };
+
   it('groups by epic when the preference turns on', () => {
     const { tabs, data, stores } = setup();
-    stores.set('app.preferences', {
-      ...DEFAULT_PREFERENCES,
-      tabsGroupByEpic: false,
-    });
-    const child = issueDto('NW-2', {
-      parent: {
-        key: 'NW-1',
-        fields: { summary: 'Login', issuetype: { name: 'Epic' } },
-      },
-    });
-    data.issues.upsertRows([toIssueRow(child)!]);
+    groupBy(stores, 'none');
+    data.issues.upsertRows(store(inEpic('NW-2', 'NW-1', 'Login')));
     tabs.open('NW-2', undefined, headless);
     expect(stores.get('issues.tabs').groups).toEqual([]);
 
-    stores.set('app.preferences', {
-      ...DEFAULT_PREFERENCES,
-      tabsGroupByEpic: true,
+    groupBy(stores, 'epic');
+    expect(groupNames(stores)).toEqual({ Login: ['NW-2'] });
+  });
+
+  it('regroups by status, and a tab follows its issue to its new status', () => {
+    const { tabs, data, stores } = setup();
+    data.issues.upsertRows(
+      store(inStatus('NW-1', 'To Do'), inStatus('NW-2', 'In Progress')),
+    );
+    tabs.open('NW-1', undefined, headless);
+    tabs.open('NW-2', undefined, headless);
+    groupBy(stores, 'status');
+    expect(groupNames(stores)).toEqual({
+      'To Do': ['NW-1'],
+      'In Progress': ['NW-2'],
     });
-    expect(stores.get('issues.tabs').groups[0].name).toBe('Login');
+
+    data.issues.upsertRows(store(inStatus('NW-1', 'In Progress')));
+    data.sync.changed([topics.issue('NW-1')]);
+    // The emptied group goes.
+    expect(groupNames(stores)).toEqual({ 'In Progress': ['NW-2', 'NW-1'] });
+  });
+
+  it('follows an issue that moves to another epic, or leaves its epic', () => {
+    const { tabs, data, stores } = setup();
+    data.issues.upsertRows(store(inEpic('NW-3', 'NW-1', 'Login')));
+    tabs.open('NW-3', undefined, headless);
+    expect(groupNames(stores)).toEqual({ Login: ['NW-3'] });
+
+    data.issues.upsertRows(store(inEpic('NW-3', 'NW-2', 'Billing')));
+    data.sync.changed([topics.issue('NW-3')]);
+    expect(groupNames(stores)).toEqual({ Billing: ['NW-3'] });
+
+    data.issues.upsertRows(store(issueDto('NW-3')));
+    data.sync.changed([topics.issue('NW-3')]);
+    expect(stores.get('issues.tabs').groups).toEqual([]);
+  });
+
+  it('leaves tabs placed by hand, and groups made by hand, where they are', () => {
+    const { tabs, data, stores } = setup();
+    data.issues.upsertRows(
+      store(inStatus('NW-1', 'To Do'), inStatus('NW-2', 'To Do')),
+    );
+    tabs.open('NW-1', undefined, headless);
+    tabs.open('NW-2', undefined, headless);
+    tabs.group({ keys: ['NW-1'], name: 'Mine' }, headless);
+    groupBy(stores, 'status');
+    data.issues.upsertRows(
+      store(inStatus('NW-1', 'Done'), inStatus('NW-2', 'Done')),
+    );
+    data.sync.changed([topics.issue('NW-1'), topics.issue('NW-2')]);
+    expect(groupNames(stores)).toEqual({ Mine: ['NW-1'], Done: ['NW-2'] });
+  });
+
+  it('leaves groups as they are when grouping turns off', () => {
+    const { tabs, data, stores } = setup();
+    data.issues.upsertRows(store(inStatus('NW-1', 'To Do')));
+    tabs.open('NW-1', undefined, headless);
+    groupBy(stores, 'status');
+    groupBy(stores, 'none');
+    data.issues.upsertRows(store(inStatus('NW-1', 'Done')));
+    data.sync.changed([topics.issue('NW-1')]);
+    expect(groupNames(stores)).toEqual({ 'To Do': ['NW-1'] });
   });
 });

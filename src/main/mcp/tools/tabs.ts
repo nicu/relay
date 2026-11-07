@@ -50,7 +50,7 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
         name: g.name,
         color: g.color,
         collapsed: g.collapsed,
-        epicKey: g.epicKey,
+        groupedBy: g.auto,
         keys: tabs.filter((t) => t.groupId === g.id).map((t) => t.key),
       })),
       recent: recent.slice(0, 20).map((r) => ({

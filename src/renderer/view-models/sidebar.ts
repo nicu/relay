@@ -344,12 +344,10 @@ export function sidebarRowView(
   row: SidebarRow,
   {
     expanded,
-    showCounts,
     issue,
     closeLabel,
   }: {
     expanded: boolean;
-    showCounts: boolean;
     /** An issue row's stored issue (absent until synced). */
     issue?: IssueRowBase;
     /** An issue row's × on hover. */
@@ -360,8 +358,8 @@ export function sidebarRowView(
     case 'nav':
       return {
         label: row.item.label,
-        badge: showCounts ? row.item.badge : undefined,
-        trailing: showCounts ? row.item.trailing : undefined,
+        badge: row.item.badge,
+        trailing: row.item.trailing,
       };
     case 'heading':
       return { label: row.label, trailing: row.count, expanded };
@@ -385,10 +383,7 @@ export function sidebarRowView(
       return {
         label: row.name,
         tooltip: `${row.name} · ${row.key}`,
-        trailing:
-          expanded || !showCounts || row.count === 0
-            ? undefined
-            : String(row.count),
+        trailing: expanded || row.count === 0 ? undefined : String(row.count),
         // No epics: nothing to fold.
         expanded: row.count > 0 ? expanded : undefined,
       };
@@ -397,8 +392,7 @@ export function sidebarRowView(
         label: row.item.name,
         tooltip: row.item.name,
         // Your open issues in it; none (a project's other epics): no count.
-        trailing:
-          showCounts && row.item.count > 0 ? String(row.item.count) : undefined,
+        trailing: row.item.count > 0 ? String(row.item.count) : undefined,
       };
   }
 }

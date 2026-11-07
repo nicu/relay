@@ -53,6 +53,12 @@
   color: var(--muted);
 }
 
+.shortcut {
+  margin-left: auto;
+  color: var(--faint);
+  font: inherit;
+}
+
 .active {
   background: var(--sel);
   box-shadow: var(--raised-accent-sm);
@@ -69,6 +75,7 @@
 }
 
 .active .icon,
+.active .shortcut,
 .active .hits {
   color: var(--on-sel);
 }

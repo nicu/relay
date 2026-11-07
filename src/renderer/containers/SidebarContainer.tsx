@@ -35,7 +35,6 @@ interface SidebarContainerProps {
   /** The Epics section's projects, each with its epics. */
   projects: ProjectNavItem[];
   showEpics: boolean;
-  showCounts: boolean;
   activeId: string;
   /**
    * What the page has selected (an issue, an epic) or shows: its other rows
@@ -58,7 +57,6 @@ export function SidebarContainer({
   navItems,
   projects,
   showEpics,
-  showCounts,
   activeId,
   selectedItems = [],
   compact,
@@ -139,7 +137,6 @@ export function SidebarContainer({
                 row={row}
                 view={sidebarRowView(row, {
                   expanded: state.expanded,
-                  showCounts,
                   issue,
                   closeLabel,
                 })}
@@ -168,7 +165,7 @@ export function SidebarContainer({
               id: 'settings',
               label: 'Settings',
               icon: 'cog',
-              trailing: shortcutFor('settings.open'),
+              shortcut: shortcutFor('settings.open'),
             },
           ]}
           activeId=""

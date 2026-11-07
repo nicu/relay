@@ -161,7 +161,8 @@ test('a moved card is moved in the list too', async ({ page }) => {
 test('picking a card shows it beside the epic', async ({ page }) => {
   await ready(page);
   await openEpic(page, 'NW-100');
-  await page.getByTestId('view-mode-switch-board').click();
+  // The board by its keys: the floating chat lies over the layout switch.
+  await press(page, 'Mod+Alt+B');
   await issueCard(page, 'NW-112').click();
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Supplier price list import',
@@ -219,7 +220,8 @@ test('deselecting leaves the window’s chat as it was', async ({
 
   // On the board, under a column's cards; Esc in the board keeps the chat
   // open (only Esc in the chat folds it).
-  await page.getByTestId('view-mode-switch-board').click();
+  // The board by its keys: the floating chat lies over the layout switch.
+  await press(page, 'Mod+Alt+B');
   await issueCard(page, 'NW-112').click();
   const column = page
     .getByTestId('board-column')
@@ -303,6 +305,12 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   await page.getByTestId('conversation-header-float').click();
   await expect(page.getByTestId('assistant-float')).toBeVisible();
   await expect(chatTitle(page)).toContainText('what is left');
+
+  // The demo's model never answers, so the question is still running: ⌘.
+  // stops it (Esc in the box would stop it first, by design).
+  await box.click();
+  await press(page, 'Mod+.');
+  await expect(page.getByTestId('conversation-composer-stop')).toHaveCount(0);
 
   // Esc in the box leaves it, a second folds the chat; ⌘J brings it back
   // with its box focused, and folds it from there.

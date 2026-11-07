@@ -98,6 +98,8 @@ test('a morning: inbox zero, log the time, and it all stays offline', async ({
 
   // Take the first thing on, and give the second away.
   await inboxRow(page, 'NW-204').click();
+  // An item opens at its event, in Activity; the comment box is in Comments.
+  await page.getByTestId('issue-tabs-comments').click();
   await page.getByTestId('editor-comment').click();
   await page.keyboard.type('On it');
   await page.getByTestId('issue-composer-comment').click();

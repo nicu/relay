@@ -5,7 +5,7 @@ import {
 } from '@playwright/test';
 import { mainWindow } from '../app';
 import { expect, test, type FakeJira } from '../fake-jira';
-import { palette, pick, press, ready, show, showErrors } from '../helpers';
+import { palette, press, ready, show, showErrors } from '../helpers';
 
 const API = '/rest/api/3';
 

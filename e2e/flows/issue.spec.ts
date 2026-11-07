@@ -8,6 +8,7 @@ import {
   issueRow,
   issueStatus,
   openIssue,
+  palette,
   pick,
   press,
   ready,
@@ -136,8 +137,11 @@ test('a project’s page heads its issues with its progress and its panel', asyn
   await expect(page.getByTestId('issue-followed')).toContainText(
     'Not followed',
   );
-  await page.getByTestId('issue-followed').click();
-  await expect(page.getByTestId('issue-followed')).toContainText('Following');
+  // Its value is the button; the row also holds the label.
+  await page.getByTestId('issue-followed-value').click();
+  await expect(page.getByTestId('issue-followed-value')).toHaveText(
+    'Following',
+  );
 
   // A selected issue takes the panel.
   await issueRow(page, 'NW-127').click();
@@ -170,13 +174,14 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
     /Done \d+ · Scope \d+/,
   );
 
-  // Today zooms to weeks around today; Fit gives the whole span back.
+  // Today zooms to weeks around today; Fit gives the whole span back (View ›
+  // Timeline: Zoom, the same commands from ⌘K).
   const gantt = page.getByTestId('epic-timeline-gantt');
-  await page.getByTestId('issue-view-controls-zoom').click();
-  await page.getByTestId('menu-item-today').click();
+  await palette(page, 'Scroll Timeline to Today');
+  await press(page, 'Enter');
   await expect(gantt).toHaveAttribute('style', /--timeline-lane-w/);
-  await page.getByTestId('issue-view-controls-zoom').click();
-  await page.getByTestId('menu-item-fit-to-width').click();
+  await palette(page, 'Fit Timeline to Width');
+  await press(page, 'Enter');
   await expect(gantt).not.toHaveAttribute('style', /--timeline-lane-w/);
 
   // A click shows it in the panel and marks its row in the sidebar; Enter
@@ -507,6 +512,8 @@ test('reply to a comment from its hover button', async ({ page }) => {
 
   await theirs.hover();
   await theirs.getByTestId('comment-reply').click();
+  // Typed once the box has the focus, as a person would.
+  await expect(box.getByTestId('editor-reply')).toBeFocused();
   await page.keyboard.type('On it');
   // The author's mention goes in first.
   await expect(box.getByTestId('editor-reply')).toContainText(

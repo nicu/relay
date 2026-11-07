@@ -289,11 +289,13 @@ export function installAppMenu(
           { role: 'togglefullscreen' },
           { type: 'separator' },
           {
-            label: 'Zoom',
+            label: 'Timeline: Zoom',
             submenu: [
-              item('app.zoomIn', undefined, { label: 'Zoom In' }),
-              item('app.zoomOut', undefined, { label: 'Zoom Out' }),
-              item('app.zoomReset', undefined, { label: 'Reset Zoom' }),
+              item('timeline.zoomIn', undefined, { label: 'Zoom In' }),
+              item('timeline.zoomOut', undefined, { label: 'Zoom Out' }),
+              item('timeline.zoomFit', undefined, { label: 'Fit to Width' }),
+              { type: 'separator' },
+              item('timeline.today', undefined, { label: 'Today' }),
             ],
           },
         ],

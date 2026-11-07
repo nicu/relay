@@ -29,8 +29,6 @@ export interface IssueViewControls {
     /** Offers Calendar (My work, a project's or an epic's issues). */
     calendar?: boolean;
   };
-  /** The Timeline's Zoom, while it shows: a menu (in, out, fit, today). */
-  zoom?: MenuButtonControl;
   /**
    * The Calendar's period, while it shows (`November 2026`): a menu to
    * step it (today, previous, next) and pick its range (day, week, month).
@@ -46,7 +44,6 @@ export function IssueViewControlsPresenter({
   newIssueShortcut,
   display,
   layout,
-  zoom,
   calendar,
 }: IssueViewControls) {
   return (
@@ -59,18 +56,6 @@ export function IssueViewControlsPresenter({
           label="New issue"
           shortcut={newIssueShortcut}
           onClick={onNewIssue}
-        />
-      )}
-      {zoom && (
-        <GhostButton
-          testId="issue-view-controls-zoom"
-          key="zoom"
-          icon="lucide:zoom-in"
-          label="Zoom"
-          popup="menu"
-          pressed={zoom.open}
-          buttonRef={zoom.buttonRef}
-          onClick={zoom.onToggle}
         />
       )}
       {calendar && (

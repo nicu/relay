@@ -21,7 +21,6 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
-import { useTimelineZoomControls } from '../hooks/useTimelineViewport';
 import { useIssueCalendar } from '../hooks/useIssueCalendar';
 import { CALENDAR_LAYOUT_SHOWN } from '../../shared/issue-calendar';
 import { IssueCalendarContainer } from './IssueCalendarContainer';
@@ -138,7 +137,6 @@ export function IssuesPageContainer({
   more,
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
-  const zoom = useTimelineZoomControls();
   const list = useIssueList(listView);
   // Drafts first, in their own group, whoever they're for.
   const drafts = useIssueList('drafts');
@@ -478,7 +476,6 @@ export function IssuesPageContainer({
           buttonRef: view.menuButtonRef,
           onToggle: view.toggleMenu,
         },
-        zoom: shownMode === 'timeline' ? zoom : undefined,
         calendar: shownMode === 'calendar' ? calendar.controls : undefined,
         layout: {
           mode: shownMode,

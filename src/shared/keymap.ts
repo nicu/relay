@@ -70,10 +70,6 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issues.showList': 'Mod+Alt+L',
   'issues.showBoard': 'Mod+Alt+B',
   'issues.showTimeline': 'Mod+Alt+T',
-  // Window zoom (⌘= / ⌘− / ⌘0): the Timeline uses ⌥⌘ for the same keys.
-  'app.zoomIn': 'Mod+=',
-  'app.zoomOut': 'Mod+-',
-  'app.zoomReset': 'Mod+0',
   // The Timeline's Gantt: ⌥⌘= / ⌥⌘− / ⌥⌘0 zoom the chart.
   'timeline.zoomIn': 'Mod+Alt+=',
   'timeline.zoomOut': 'Mod+Alt+-',

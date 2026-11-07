@@ -13,7 +13,6 @@ import { CALENDAR_LAYOUT_SHOWN } from '../../shared/issue-calendar';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
-import { useTimelineZoomControls } from '../hooks/useTimelineViewport';
 import { usePlatform } from '../hooks/usePlatform';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
@@ -45,7 +44,6 @@ export function EpicPageContainer({
   header: (controls?: IssueViewControls) => ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
-  const zoom = useTimelineZoomControls();
   const epic = useEpicPage(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
@@ -147,7 +145,6 @@ export function EpicPageContainer({
           total={all.length}
           shown={issues.theirs.length}
           controls={{
-            zoom: mode === 'timeline' ? zoom : undefined,
             calendar: mode === 'calendar' ? calendar.controls : undefined,
             display: {
               open: view.menuOpen,

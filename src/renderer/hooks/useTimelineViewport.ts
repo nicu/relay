@@ -1,7 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { runCommand, useCommandHandler } from './useCommands';
-import { useMenuButton } from './useContextMenu';
-import { usePlatform } from './usePlatform';
+import { useCommandHandler } from './useCommands';
 
 /** Zoomed in at most this far: a week this many pixels wide. */
 const MAX_WEEK_PX = 480;
@@ -130,35 +128,4 @@ export function useTimelineViewport(
   );
 }
 
-/**
- * The Timeline's Zoom button, while it shows: its menu zooms in or out,
- * fits the width or scrolls to today (`timeline.*`, each with its keys).
- */
-export function useTimelineZoomControls() {
-  const { acceleratorFor } = usePlatform();
-  const menu = useMenuButton();
-  const row = (
-    label: string,
-    id:
-      | 'timeline.zoomIn'
-      | 'timeline.zoomOut'
-      | 'timeline.zoomFit'
-      | 'timeline.today',
-  ) => ({
-    label,
-    accelerator: acceleratorFor(id),
-    run: () => void runCommand(id, undefined),
-  });
-  return {
-    open: menu.open,
-    buttonRef: menu.buttonRef,
-    onToggle: () =>
-      void menu.show([
-        row('Zoom In', 'timeline.zoomIn'),
-        row('Zoom Out', 'timeline.zoomOut'),
-        row('Fit to Width', 'timeline.zoomFit'),
-        { separator: true },
-        row('Today', 'timeline.today'),
-      ]),
-  };
-}
+

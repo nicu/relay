@@ -1048,9 +1048,6 @@ export interface CommandMap {
   'view.toggleInspector': Spec;
   /** Opens ⌘K (closes it if open); with `query`, open with that typed. */
   'view.focusSearch': Spec<{ query?: string } | undefined>;
-  'app.zoomIn': Spec;
-  'app.zoomOut': Spec;
-  'app.zoomReset': Spec;
   'nav.back': Spec;
   'nav.forward': Spec;
   /** Shows a page by id (`needs-me`, `my-work`, `week`, `epic:ONE-12`). */
@@ -2687,21 +2684,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'view' },
   },
   'view.focusSearch': { host: 'window', title: 'Search or Run Command' },
-  'app.zoomIn': {
-    host: 'main',
-    title: 'Zoom In',
-    palette: { section: 'view' },
-  },
-  'app.zoomOut': {
-    host: 'main',
-    title: 'Zoom Out',
-    palette: { section: 'view' },
-  },
-  'app.zoomReset': {
-    host: 'main',
-    title: 'Reset Zoom',
-    palette: { section: 'view' },
-  },
   'nav.back': {
     host: 'window',
     title: 'Back',

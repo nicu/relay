@@ -413,6 +413,9 @@ test('a release in the rail shows its issues, on an epicâ€™s page and a projectâ
   for (const key of ['NW-112', 'NW-118', 'NW-127'])
     await expect(issueRow(page, key)).toBeVisible();
   await expect(issueRow(page, 'NW-124')).toHaveCount(0);
+  // The rail shows which: that release's row is selected.
+  await expect(release('4.2')).toHaveAttribute('data-selected', 'true');
+  await expect(release('4.1')).not.toHaveAttribute('data-selected');
 
   // Another replaces it; the filter menu offers it too.
   await release('4.1').click();
@@ -425,7 +428,12 @@ test('a release in the rail shows its issues, on an epicâ€™s page and a projectâ
   await press(page, 'Escape');
   await undo(page, /Filtered by release/i);
   await expect(pill).toHaveText(/Release: 4\.2/);
-  await page.getByTestId('issue-filter-bar-clear').click();
+
+  // The selected release again shows every issue.
+  await release('4.2').click();
+  await expect(pill).toHaveCount(0);
+  await expect(count).toHaveText('6 issues');
+  await expect(release('4.2')).not.toHaveAttribute('data-selected');
 
   // A project's rail does the same over all its epics.
   await page.getByTestId('sidebar-project').click();

@@ -7,6 +7,7 @@ import { openIssues } from '../hooks/openIssues';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { runCommand } from '../hooks/useCommands';
+import { useIssueFilters } from '../hooks/useIssueFilters';
 import { useStore } from '../hooks/useStore';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import {
@@ -53,6 +54,9 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
   );
   const followed = useStore('projects.followed')?.includes(projectKey);
   const releases = (page?.releases ?? []).map(releaseView);
+  // The releases its page shows: selected rows.
+  const shownReleases = useIssueFilters(PROJECT_PAGE + projectKey).filters
+    .release;
   const count = page && epicCount(page.epics);
   const folds = useRailFolds();
   return (
@@ -81,10 +85,12 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
               getKey={(release) => release.name}
               getLabel={(release) => release.name}
               label="Releases"
+              selected={shownReleases}
               renderItem={(release, state) => (
                 <ReleaseRowPresenter
                   release={release}
                   focused={state.focused}
+                  selected={state.selected}
                   interactive
                 />
               )}

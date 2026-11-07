@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useMemo, type MouseEvent, type ReactNode } from 'react';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoundedListLayout } from '../layouts/BoundedListLayout';
 import type { MenuPoint } from '../primitives';
@@ -15,7 +15,8 @@ export const RAIL_ROWS = 8;
  * A rail section's items (Releases, Development, Links, Related) as a
  * virtual list of at most `RAIL_ROWS` rows: a click or Enter opens one, a
  * right-click, ⇧F10 or the Menu key its menu; a cursor, no selection,
- * which the pointer moves as in a menu (one highlight, never two).
+ * which the pointer moves as in a menu (one highlight, never two); rows
+ * `selected` show chosen, though a click doesn't select.
  */
 export function RailListContainer<T>({
   items,
@@ -26,6 +27,7 @@ export function RailListContainer<T>({
   onOpen,
   onMenu,
   isSelectable,
+  selected,
 }: {
   items: readonly T[];
   getKey: (item: T) => string;
@@ -39,8 +41,17 @@ export function RailListContainer<T>({
   onMenu?: (item: T, at: MenuPoint | undefined) => void;
   /** Rows the cursor stops on; others only show (a group's name). */
   isSelectable?: (item: T) => boolean;
+  /**
+   * Keys of the rows chosen (the releases the page is filtered by): the
+   * list's selection, drawn by `renderItem` from its state's `selected`.
+   */
+  selected?: readonly string[];
 }) {
   const rowHeight = useTokenPx('--rail-item-h');
+  const selection = useMemo(
+    () => (selected?.length ? new Set(selected) : NO_SELECTION),
+    [selected],
+  );
   if (items.length === 0) return null;
   return (
     <BoundedListLayout
@@ -55,7 +66,7 @@ export function RailListContainer<T>({
           (!!onOpen || !!onMenu) && (isSelectable?.(item) ?? true)
         }
         multiple={false}
-        selection={NO_SELECTION}
+        selection={selection}
         onSelectionChange={() => undefined}
         onActivate={(keys) => {
           const item = items.find((one) => getKey(one) === keys[0]);

@@ -226,6 +226,7 @@ export function RailItem({
   title,
   interactive,
   focused,
+  selected,
   runs,
   action,
   fold,
@@ -252,6 +253,8 @@ export function RailItem({
   interactive?: boolean;
   /** Its list's keyboard cursor is on it. */
   focused?: boolean;
+  /** Chosen: what its page is filtered by (a release). */
+  selected?: boolean;
   /** The label in pieces, `hit` ones strong (`label` stays its text). */
   runs?: readonly RailRun[];
   /** Its own button at the end. */
@@ -269,6 +272,7 @@ export function RailItem({
     styles.item,
     interactive && styles.interactive,
     focused && styles.focused,
+    selected && styles.selected,
   ]
     .filter(Boolean)
     .join(' ');

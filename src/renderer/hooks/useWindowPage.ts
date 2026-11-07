@@ -61,18 +61,22 @@ export function useWindowPage() {
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.skills', () => navigation.go('skills'));
   // A release's issues: its page's Release filter, and the page, unless
-  // it shows already (an epic's also as its issue tab).
+  // it shows already (an epic's also as its issue tab). On its page, the
+  // release it shows alone shows every issue again.
   useCommandHandler('issues.showRelease', ({ page, name }) => {
-    void runCommand('issues.setFilter', {
-      view: page,
-      field: 'release',
-      values: [name],
-    });
     const shown = navigation.activeId;
     const epicTab = page.startsWith(EPIC_PAGE)
       ? issuePage(page.slice(EPIC_PAGE.length))
       : null;
-    if (shown !== page && shown !== epicTab) navigation.go(page);
+    const onPage = shown === page || shown === epicTab;
+    const now = readStore('issues.filters')[page]?.release ?? [];
+    const again = onPage && now.length === 1 && now[0] === name;
+    void runCommand('issues.setFilter', {
+      view: page,
+      field: 'release',
+      values: again ? [] : [name],
+    });
+    if (!onPage) navigation.go(page);
   });
   useKnowledgeCommands();
   useCommandHandler('nav.back', navigation.back);

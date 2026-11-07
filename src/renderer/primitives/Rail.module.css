@@ -110,6 +110,13 @@
   background: var(--hover);
 }
 
+/* What its page is filtered by (a release): the selected rows' tint, the
+   cursor on it too. */
+.selected,
+.selected.focused {
+  background: var(--sel-soft);
+}
+
 .lead {
   display: inline-flex;
   flex: none;

@@ -201,27 +201,41 @@ export function EpicsAtRiskPresenter({
 
 /**
  * One release: `◆ ONE 4.12   3/4`, the diamond filled once all are done;
- * `interactive` when a click shows its issues.
+ * `interactive` when a click shows its issues, `selected` while its page
+ * shows them (a click shows every issue again).
  */
 export function ReleaseRowPresenter({
   release,
   focused,
+  selected,
   interactive,
 }: {
   release: ReleaseView;
   focused?: boolean;
+  selected?: boolean;
   interactive?: boolean;
 }) {
   return (
     <RailItem
-      testId={{ id: 'release-row', 'data-release': release.name }}
+      testId={{
+        id: 'release-row',
+        'data-release': release.name,
+        'data-selected': selected ? 'true' : undefined,
+      }}
       lead={<ReleaseMark testId="release-row-mark" done={release.done} />}
       label={release.name}
       meta={release.progress}
       metaMono
       interactive={interactive}
       focused={focused}
-      title={interactive ? `Show the issues in ${release.name}` : undefined}
+      selected={selected}
+      title={
+        !interactive
+          ? undefined
+          : selected
+            ? 'Show every issue again'
+            : `Show the issues in ${release.name}`
+      }
     />
   );
 }

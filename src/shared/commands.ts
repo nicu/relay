@@ -1186,7 +1186,8 @@ export interface CommandMap {
   /**
    * A release's issues on an epic's or a project's page (`epic:KEY`,
    * `project:KEY`, also its filters' view): its Release filter set to that
-   * one alone, the page shown if it isn't. The rails' Releases run it.
+   * one alone, the page shown if it isn't. On the page, when that release is
+   * all it shows, every issue again. The rails' Releases run it.
    */
   'issues.showRelease': Spec<{ page: string; name: string }>;
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */

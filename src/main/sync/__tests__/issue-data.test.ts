@@ -1,9 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { epicList } from '../../../shared/data/queries';
+import {
+  epicList,
+  projectDoneList,
+  projectList,
+} from '../../../shared/data/queries';
 import { topics } from '../../../shared/data/topics';
 import { toIssueRow } from '../../jira/issues';
 import { FRESH_FOR } from '../engine';
+import { PROJECT_DONE_FRESH_FOR } from '../topics/project-lists';
 import {
   fakeStores,
   issueDto,
@@ -163,6 +168,52 @@ describe('epic topics', () => {
     await data.sync.refresh(epic);
     data.keepEpicLists(['NW-1']);
     expect(keys(epicList('NW-1'))).toEqual(['NW-2']);
+  });
+});
+
+describe('project topics', () => {
+  const project = topics.list(projectList('NW'));
+  const done = (jql: string) => jql.includes('statusCategory = Done');
+  const closed = {
+    status: { id: '9', name: 'Done', statusCategory: { key: 'done' } },
+  };
+
+  it('fetches the project’s done issues with it, older ones too', async () => {
+    const { data, jira, keys } = issueHarness();
+    jira.answers.search = (jql) =>
+      done(jql) ? [issueDto('NW-1', closed)] : [issueDto('NW-2')];
+    await data.sync.refresh(project);
+    expect(keys(projectList('NW'))).toEqual(['NW-2']);
+    expect(keys(projectDoneList('NW'))).toEqual(['NW-1']);
+  });
+
+  it('asks for the done issues again only once they’ve stood a while', async () => {
+    const now = vi.spyOn(Date, 'now');
+    const { data, jira } = issueHarness();
+    const doneSearches = () =>
+      jira.searchIssues.mock.calls.filter(([{ jql }]) => done(jql)).length;
+    now.mockReturnValue(1_000_000);
+    await data.sync.refresh(project);
+    now.mockReturnValue(1_000_000 + FRESH_FOR + 1);
+    await data.sync.refresh(project);
+    expect(jira.searchIssues).toHaveBeenCalledTimes(3);
+    expect(doneSearches()).toBe(1);
+    now.mockReturnValue(1_000_000 + PROJECT_DONE_FRESH_FOR);
+    await data.sync.refresh(project);
+    expect(doneSearches()).toBe(2);
+    now.mockRestore();
+  });
+
+  it('drops the done issues with the project', async () => {
+    const { data, jira, keys, stores } = issueHarness();
+    jira.answers.search = (jql) =>
+      done(jql) ? [issueDto('NW-1', closed)] : [issueDto('NW-2')];
+    await data.sync.refresh(project);
+    stores.set('projects.followed', ['NW']);
+    expect(keys(projectDoneList('NW'))).toEqual(['NW-1']);
+    stores.set('projects.followed', []);
+    expect(keys(projectDoneList('NW'))).toEqual([]);
+    expect(keys(projectList('NW'))).toEqual([]);
   });
 });
 

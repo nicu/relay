@@ -69,6 +69,14 @@ export const mentionsMeJql = (richFieldIds: readonly string[] = []) =>
 export const projectIssuesJql = (projectKey: string, keepDays: number) =>
   `project = "${projectKey.replace(/[^A-Za-z0-9_]/g, '')}" AND ${keptJql(keepDays)} ORDER BY updated DESC`;
 
+/**
+ * JQL: every done issue in one project, epics and subtasks aside (its
+ * page's figures and burn-up count neither), most recently resolved first.
+ * Only a key's own characters reach the query.
+ */
+export const projectDoneJql = (projectKey: string) =>
+  `project = "${projectKey.replace(/[^A-Za-z0-9_]/g, '')}" AND statusCategory = Done AND type != Epic AND type not in subTaskIssueTypes() ORDER BY resolved DESC`;
+
 /** JQL: My work, most recently updated first. */
 export const myWorkJql = (keepDays: number) =>
   `assignee = currentUser() AND ${keptJql(keepDays)} ORDER BY updated DESC`;

@@ -46,7 +46,13 @@ export type IssueListView =
    * assigned to, open or changed within the keep window: its page. Fetched
    * when the page reads it; kept while the sidebar lists the project or its page is shown.
    */
-  | `project:${string}`;
+  | `project:${string}`
+  /**
+   * Every done issue in one project (`project-done:PAY`), epics and subtasks
+   * aside, for its page's figures and burn-up: what `project:PAY` lets go
+   * past the keep window. Fetched with it, kept and dropped with it.
+   */
+  | `project-done:${string}`;
 
 export type Topic =
   | `issue:${string}`

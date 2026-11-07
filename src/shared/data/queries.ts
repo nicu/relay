@@ -61,6 +61,10 @@ export const epicList = (key: string): IssueListView => `epic:${key}`;
 /** The list of a project's issues (its page). */
 export const projectList = (key: string): IssueListView => `project:${key}`;
 
+/** A project's done issues, older ones too (its page's figures and burn-up). */
+export const projectDoneList = (key: string): IssueListView =>
+  `project-done:${key}`;
+
 /**
  * What rules look at: the involved set, issues the user was @mentioned on,
  * and Inbox's own issues.

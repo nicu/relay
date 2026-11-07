@@ -22,6 +22,7 @@ export { fetchIssueDevelopment } from './development';
 export {
   fetchEpicChildren,
   fetchTriage,
+  fetchProjectDone,
   fetchProjectIssues,
   fetchProjectEpics,
   jqlSyntaxError,

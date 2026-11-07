@@ -80,8 +80,9 @@ export function projectEpics({
 
 /**
  * A project's issues as its page counts them (`ProjectPage`): each once,
- * from its own list and its epics' lists (Jira's project list leaves out
- * issues done before the keep window; an epic's holds all of its). Epics
+ * from its own list, its done list and its epics' lists (Jira's project
+ * list leaves out issues done before the keep window; the done list and an
+ * epic's hold them). Epics
  * are counted apart, and subtasks not at all (their parent counts), so the
  * bar adds up the same work as its epics' bars.
  */

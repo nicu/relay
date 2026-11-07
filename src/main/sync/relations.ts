@@ -1,4 +1,8 @@
-import { epicList, projectList } from '../../shared/data/queries';
+import {
+  epicList,
+  projectDoneList,
+  projectList,
+} from '../../shared/data/queries';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { IssueRepository } from '../db/issues';
 import type { SyncEngine } from './engine';
@@ -78,6 +82,10 @@ export function relateTopics(
       return [
         ...issues.listsHolding(key, epicList('')),
         ...issues.listsHolding(key, projectList('')),
+        // A project's done issues show on its page, the project list's topic.
+        ...issues
+          .listsHolding(key, projectDoneList(''))
+          .map((list) => projectList(list.slice(projectDoneList('').length))),
       ].map((list) => topics.list(list));
     }
     // An epic's sync refreshes the projects' rows, a project's the epics'.

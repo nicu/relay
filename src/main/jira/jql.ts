@@ -1,7 +1,7 @@
 import { isApiError } from 'jira.js';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
-import { projectIssuesJql } from '../../shared/involvement';
+import { projectDoneJql, projectIssuesJql } from '../../shared/involvement';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 
 const PAGE_SIZE = 100;
@@ -111,6 +111,27 @@ export async function fetchProjectIssues(
     client,
     projectIssuesJql(projectKey, keepDays),
     PROJECT_MAX,
+    extraFields,
+  );
+}
+
+/** At most this many done issues per project: the most recently resolved. */
+const PROJECT_DONE_MAX = 1000;
+
+/**
+ * Every done issue in one project, epics and subtasks aside, older than the
+ * keep window too: its page's figures and burn-up, which the project list
+ * alone would undercount.
+ */
+export async function fetchProjectDone(
+  client: JiraClient,
+  projectKey: string,
+  extraFields: string[] = [],
+): Promise<IssueRow[]> {
+  return searchJql(
+    client,
+    projectDoneJql(projectKey),
+    PROJECT_DONE_MAX,
     extraFields,
   );
 }

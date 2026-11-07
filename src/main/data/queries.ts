@@ -17,6 +17,7 @@ import type {
 } from '../../shared/data/models';
 import {
   epicList,
+  projectDoneList,
   projectList,
   QUERY_TOPICS,
   type EpicChild,
@@ -475,9 +476,10 @@ export function createQueries(deps: {
       };
     },
     projectPage: (params) => {
-      // Its own list, and each of its epics' (all their issues, where its
-      // own has only the recent done ones).
+      // Its own list, each of its epics' (all their issues, where its own
+      // has only the recent done ones) and its done issues, older ones too.
       const own = issues.listWithRaw(projectList(params.key));
+      const done = issues.listWithRaw(projectDoneList(params.key));
       const epicRows = [
         ...issues
           .listWithRaw('epics')
@@ -497,7 +499,11 @@ export function createQueries(deps: {
       });
       return {
         data: projectSummary(
-          [...childrenOf(own), ...epics.flatMap((entry) => entry.children)],
+          [
+            ...childrenOf(own),
+            ...childrenOf(done),
+            ...epics.flatMap((entry) => entry.children),
+          ],
           epics,
         ),
         syncedAt: synced(QUERY_TOPICS.projectPage(params)),

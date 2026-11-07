@@ -39,7 +39,7 @@ export function useEpicIssues({
     ['status', 'statusGroup', 'none'],
     () => [...all, { projectKey }],
   );
-  const { display, sort, emptyStatuses } = view;
+  const { display, sort, emptyStatuses, boardGroups } = view;
   const people = usePeopleFilter(`epic:${issueKey}`);
   const filters = useIssueFilters(`epic:${issueKey}`);
   const everyone = useMemo(() => epicPeople(all), [all]);
@@ -61,10 +61,11 @@ export function useEpicIssues({
       ),
     [display.grouping, rest, mode, all, projectKey, emptyStatuses],
   );
-  const groups = useMemo(
-    () => epicGroups(children, display.grouping, columns, now),
-    [children, columns, display.grouping, now],
-  );
+  // A board leaves out the columns unchecked under View › Columns.
+  const groups = useMemo(() => {
+    const grouped = epicGroups(children, display.grouping, columns, now);
+    return mode === 'board' ? boardGroups(grouped, columns) : grouped;
+  }, [children, columns, display.grouping, now, mode, boardGroups]);
   return {
     all,
     /** Those the filters let through, drafts always. */

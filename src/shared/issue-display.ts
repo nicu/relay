@@ -39,8 +39,9 @@ export interface IssueDisplay {
    */
   emptyColumns: boolean;
   /**
-   * Statuses (by name, lower case) whose empty column the board leaves out
-   * (View › Status Columns); a column with issues shows anyway.
+   * The board columns unchecked under View › Columns (`columnKey`: a
+   * status's lower-case name, a status group's `group:<id>`): the board
+   * leaves them out, issues and all.
    */
   hiddenStatuses: string[];
   /**

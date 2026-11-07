@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MenuEntry } from '../../hooks/useContextMenu';
 import {
+  hasToggles,
   menuKeyStep,
   menuRowViews,
   ownRows,
@@ -122,5 +123,49 @@ describe('a live menu read again', () => {
       ),
     ];
     expect(await relevel(levels, [])).toHaveLength(1);
+  });
+
+  it('keeps a root that isn’t live, and reads its checklist submenu again', async () => {
+    const first = root();
+    const levels = [
+      rootLevel({
+        id: 1,
+        entries: first,
+        anchor: { x: 0, y: 0 },
+        options: {},
+        close: vi.fn(),
+      }),
+      submenuLevel(
+        first[0] as MenuItem,
+        values(),
+        document.createElement('div'),
+        false,
+      ),
+    ];
+    picked = ['Feature'];
+    const next = await relevel(levels);
+    expect(next[0].entries).toBe(first);
+    expect(next[1].entries.map((entry) => (entry as MenuItem).checked)).toEqual(
+      [false, true],
+    );
+  });
+
+  it('knows a level with a checklist in it', () => {
+    const level = (entries: MenuEntry[]) =>
+      rootLevel({
+        id: 1,
+        entries,
+        anchor: { x: 0, y: 0 },
+        options: {},
+        close: vi.fn(),
+      });
+    expect(
+      hasToggles(level([{ label: 'A', checked: true, run: vi.fn() }])),
+    ).toBe(false);
+    expect(
+      hasToggles(
+        level([{ label: 'A', checked: true, toggle: vi.fn(), run: vi.fn() }]),
+      ),
+    ).toBe(true);
   });
 });

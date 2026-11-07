@@ -494,3 +494,40 @@ test('a project’s page keeps View and the layout switch in its filter bar, as 
   await expect(page.getByTestId('issue-view-controls-display')).toHaveCount(1);
   await expect(page.getByTestId('view-mode-switch-list')).toHaveCount(1);
 });
+
+test('View › Columns hides a column; its box keeps the menu open, its row closes it', async ({
+  page,
+}) => {
+  await ready(page);
+  await openEpic(page, 'NW-100');
+  await page.getByTestId('view-mode-switch-board').click();
+  const titles = page.getByTestId('board-column-title');
+  await page.getByTestId('issue-view-controls-display').click();
+  await page.getByTestId('menu-item-columns').hover();
+  const inReview = page.getByTestId('menu-item-in-review');
+  await expect(inReview).toHaveAttribute('aria-checked', 'true');
+
+  // The box: the column goes, issues and all, and the menu stays open.
+  await page.getByTestId('menu-item-in-review-toggle').click();
+  await expect(inReview).toHaveAttribute('aria-checked', 'false');
+  await expect(titles).toHaveText(['To Do', 'In Progress', 'Done']);
+  await page.getByTestId('menu-item-in-review-toggle').click();
+  await expect(inReview).toHaveAttribute('aria-checked', 'true');
+  await expect(titles).toHaveText([
+    'To Do',
+    'In Progress',
+    'In Review',
+    'Done',
+  ]);
+
+  // The row itself: toggles, and the menu closes.
+  await inReview.click();
+  await expect(page.getByTestId('menu-item-columns')).toHaveCount(0);
+  await expect(titles).toHaveText(['To Do', 'In Progress', 'Done']);
+
+  // A single option has no box: Empty Status Columns is a plain row.
+  await page.getByTestId('issue-view-controls-display').click();
+  await expect(
+    page.getByTestId('menu-item-empty-status-columns-toggle'),
+  ).toHaveCount(0);
+});

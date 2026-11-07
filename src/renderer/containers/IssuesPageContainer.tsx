@@ -328,7 +328,7 @@ export function IssuesViewContainer({
   const everyone = useMemo(() => epicPeople(yours), [yours]);
   // On the board, every status of your issues' projects (Empty Status
   // Columns, those checked), so a card can be dragged to any of them.
-  const { emptyStatuses } = view;
+  const { emptyStatuses, boardGroups } = view;
   const columns = useMemo(
     () =>
       statusColumns(
@@ -348,10 +348,13 @@ export function IssuesViewContainer({
       const tag = tagOf?.(issue);
       return { ...toViewItem(issue, now), ...(tag ? { tag } : {}) };
     };
-    const grouped =
+    const byGrouping =
       ownGrouping && display.grouping === ownGrouping.value
         ? ownGrouping.groups(others)
         : groupIssues(others, display.grouping, columns, projects ?? []);
+    // A board leaves out the columns unchecked under View › Columns.
+    const grouped =
+      shownMode === 'board' ? boardGroups(byGrouping, columns) : byGrouping;
     return [
       ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now))),
       ...(pin ? pin.group(held, now) : []),
@@ -371,6 +374,7 @@ export function IssuesViewContainer({
     shownMode,
     ownGrouping,
     tagOf,
+    boardGroups,
   ]);
 
   // The Calendar: drafts and what the filters let through, each drawn as

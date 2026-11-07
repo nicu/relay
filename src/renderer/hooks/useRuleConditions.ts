@@ -86,32 +86,43 @@ export function useRuleConditions(
 
   /**
    * Issue is: the `#` menu's issues (recently open, then My work; typing
-   * searches every stored issue), the keys chosen checked first. A pick
-   * adds or removes its key.
+   * searches every stored issue), those chosen when it opened first. Each
+   * is a checklist row: its box adds or removes its key and keeps the menu
+   * open, the row does and closes.
    */
   const issueMenu = (path: RowPath, event: MouseEvent<HTMLElement>) => {
     const keysNow = () =>
       (rowAt(latest(), path).value as string[] | null) ?? [];
-    const chosen = keysNow();
+    const first = keysNow();
     const toggle = (key: string) =>
       setValue(path, toggledValue(keysNow(), key));
     const pick = (issue: Issue) => toggle(issue.key);
     const known = new Map(candidates.issues.map((i) => [i.key, i]));
-    const entries: MenuEntry[] = [
+    const checkRow = (key: string, row: MenuEntry): MenuEntry => ({
+      ...row,
+      checked: keysNow().includes(key),
+      toggle: () => toggle(key),
+    });
+    // The order it opened in, so a toggle never moves rows under the pointer.
+    const rows = (): MenuEntry[] => [
       { header: 'Issue' },
-      ...chosen.map((key): MenuEntry => {
+      ...first.map((key) => {
         const issue = known.get(key);
-        return issue
-          ? candidates.row(issue, pick, true)
-          : { label: key, checked: true, run: () => toggle(key) };
+        return checkRow(
+          key,
+          issue
+            ? candidates.row(issue, pick)
+            : { label: key, run: () => toggle(key) },
+        );
       }),
       ...candidates.issues
-        .filter((issue) => !chosen.includes(issue.key))
-        .map((issue) => candidates.row(issue, pick)),
+        .filter((issue) => !first.includes(issue.key))
+        .map((issue) => checkRow(issue.key, candidates.row(issue, pick))),
     ];
-    void openMenu(entries, menuAnchor(event.currentTarget), {
+    void openMenu(rows(), menuAnchor(event.currentTarget), {
       ...candidates.options(pick),
       label: 'Issue',
+      live: rows,
     });
   };
 

@@ -77,10 +77,10 @@ export function useIssueFieldMenus() {
     priority: (key: string) => priorityMenu(key, setField),
     epic: (key: string) => epicMenu(key, setField),
     sprint: (key: string) => sprintMenu(key, setField),
-    fixVersions: (key: string) => fixVersionsMenu(key, setField),
+    fixVersions: (key: string) => fixVersionsMenu(key),
     people,
     points: (key: string) => pointsMenu(key, setField),
-    labels: (key: string) => labelsMenu(key, setField),
+    labels: (key: string, shown?: Set<string>) => labelsMenu(key, shown),
     date: (key: string, field: 'duedate' | 'startDate') =>
       dateMenu(key, field, setField),
   };
@@ -89,7 +89,11 @@ export function useIssueFieldMenus() {
    * The issue menu's field submenus (Status ▸, Priority ▸, …), each loaded
    * when it opens or a search reaches into it.
    */
-  const fieldEntries = (key: string): MenuEntry[] => [
+  // `labels`: those taken off stay in its checklist while the menu is open.
+  const fieldEntries = (
+    key: string,
+    labels = new Set<string>(),
+  ): MenuEntry[] => [
     sub('Status', 'status-change', () => menus.status(key)),
     sub('Priority', 'sliders', () => menus.priority(key)),
     sub('Assignee', 'person', () => menus.people(key, 'assignee')),
@@ -109,7 +113,13 @@ export function useIssueFieldMenus() {
           ),
         ]
       : []),
-    sub('Labels', 'list', () => menus.labels(key), undefined, LABELS_FIELD),
+    sub(
+      'Labels',
+      'list',
+      () => menus.labels(key, labels),
+      undefined,
+      LABELS_FIELD,
+    ),
     ...(site.startDate
       ? [
           sub(
@@ -168,18 +178,28 @@ export function useIssueFieldMenus() {
     sprint: (keys: readonly string[]) =>
       sprintMenu(keys[0], setFieldOfAll(keys), plural(keys.length, 'issue')),
     fixVersions: (keys: readonly string[]) => fixVersionsMenuMany(keys),
-    labels: (keys: readonly string[]) => labelsMenuMany(keys),
+    labels: (keys: readonly string[], shown?: Set<string>) =>
+      labelsMenuMany(keys, shown),
   };
 
   /** A selection menu's field submenus, as one issue's are. */
-  const fieldEntriesMany = (keys: readonly string[]): MenuEntry[] => [
+  const fieldEntriesMany = (
+    keys: readonly string[],
+    labels = new Set<string>(),
+  ): MenuEntry[] => [
     sub('Status', 'status-change', () => many.status(keys)),
     sub('Priority', 'sliders', () => many.priority(keys)),
     sub('Assignee', 'person', () => many.assignee(keys)),
     sub('Epic', 'branch', () => many.epic(keys)),
     sub('Sprint', 'clock', () => many.sprint(keys)),
     sub('Fix versions', 'release', () => many.fixVersions(keys)),
-    sub('Labels', 'list', () => many.labels(keys), undefined, LABELS_FIELD),
+    sub(
+      'Labels',
+      'list',
+      () => many.labels(keys, labels),
+      undefined,
+      LABELS_FIELD,
+    ),
   ];
 
   return {

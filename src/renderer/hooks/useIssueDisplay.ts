@@ -10,14 +10,16 @@ import {
   type IssueGrouping,
 } from '../../shared/issue-display';
 import {
-  jiraStatusColumns,
+  boardColumnChoices,
+  columnKey,
   projectsStatuses,
+  shownBoardGroups,
   statusOrder,
-  workflowColumns,
+  type IssueColumn,
 } from '../../shared/workflow';
 import { useProjectStatuses } from '../data/useProjectStatuses';
 import { runCommand, useCommandHandler } from './useCommands';
-import { useMenuButton, type MenuEntry } from './useContextMenu';
+import { useLiveRows, useMenuButton, type MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
 import { isEqual } from '../../shared/equal';
@@ -29,9 +31,11 @@ import { isEqual } from '../../shared/equal';
  * `issues.toggleSortDirection`) handled while the view is shown. `sort`
  * orders issues as the options say; Status follows the projects' workflows
  * as stored. `emptyStatuses` gives a board its empty columns (Empty Status
- * Columns, less those unchecked under Columns). `boardIssues`: the issues
- * whose projects' statuses the board can show, for Columns. `extra`: the view's own rows, last before Reset (My work's
- * Sync submenu). `groupings`: the ones the view offers (an epic's page has
+ * Columns); `boardGroups` leaves out the columns unchecked under Columns,
+ * issues and all. `boardIssues`: the issues whose projects' statuses the
+ * board can show, for Columns: each status, or each status group, as the
+ * board is grouped. `extra`: the view's own rows, last before Reset (My
+ * work's Sync submenu). `groupings`: the ones the view offers (an epic's page has
  * no Epic or Parent: its issues share both); a grouping it doesn't offer
  * shows as its first. `preferred`: the grouping it shows while it has no
  * options of its own (Triage across several projects: Project); the first
@@ -87,13 +91,22 @@ export function useIssueDisplay(
     setDisplay({ direction: display.direction === 'asc' ? 'desc' : 'asc' }),
   );
 
-  useCommandHandler('issues.toggleDisplayOptions', () => {
+  // Its rows as the options now are: a box toggled in it (a column) keeps
+  // the menu open and shows the change.
+  const displayRows = useLiveRows((): MenuEntry[] => {
     // Each choice a submenu that names what's chosen (`Grouping  Status`).
     const chosen = <T>(
       options: readonly { value: T; label: string }[],
       value: T,
     ) => options.find((option) => option.value === value)?.label;
-    void menu.show([
+    // The board's columns as it's grouped: each status, or each group.
+    const columns = boardIssues
+      ? boardColumnChoices(
+          display.grouping,
+          projectsStatuses(boardIssues(), statuses.data ?? []),
+        ).map((column) => ({ title: column.title, key: columnKey(column) }))
+      : [];
+    return [
       {
         label: 'Grouping',
         meta: chosen(offered, display.grouping),
@@ -134,44 +147,36 @@ export function useIssueDisplay(
         checked: display.emptyColumns,
         run: () => setDisplay({ emptyColumns: !display.emptyColumns }),
       },
-      ...(boardIssues
+      ...(columns.length > 0
         ? [
             {
-              // Which of them: each status of the board's projects, in
-              // workflow order; one with issues shows whatever is checked.
+              // Which columns the board shows, in workflow order: an
+              // unchecked one is left out, issues and all.
               label: 'Columns',
-              enabled: display.emptyColumns,
-              submenu: () => {
-                const columns = workflowColumns(
-                  jiraStatusColumns(
-                    [],
-                    projectsStatuses(boardIssues(), statuses.data ?? []),
-                  ),
-                ).map(({ title, statuses: names }) => ({
-                  title,
-                  name: names?.[0] ?? '',
-                }));
-                return [
-                  ...columns.map(({ title, name }) => ({
+              submenu: () => [
+                ...columns.map(({ title, key }) => {
+                  const change = () =>
+                    void runCommand('issues.setDisplay', {
+                      view: viewId,
+                      change: shown,
+                      toggleStatus: key,
+                    });
+                  return {
                     label: title,
-                    checked: !display.hiddenStatuses.includes(name),
-                    run: () =>
-                      void runCommand('issues.setDisplay', {
-                        view: viewId,
-                        change: shown,
-                        toggleStatus: name,
-                      }),
-                  })),
-                  { separator: true } as const,
-                  {
-                    label: 'Show All',
-                    enabled: columns.some(({ name }) =>
-                      display.hiddenStatuses.includes(name),
-                    ),
-                    run: () => setDisplay({ hiddenStatuses: [] }),
-                  },
-                ];
-              },
+                    checked: !display.hiddenStatuses.includes(key),
+                    toggle: change,
+                    run: change,
+                  };
+                }),
+                { separator: true } as const,
+                {
+                  label: 'Show All',
+                  enabled: columns.some(({ key }) =>
+                    display.hiddenStatuses.includes(key),
+                  ),
+                  run: () => setDisplay({ hiddenStatuses: [] }),
+                },
+              ],
               run: () => {},
             },
           ]
@@ -196,7 +201,10 @@ export function useIssueDisplay(
           await runCommand('issues.setDefaultDisplay', { view: viewId });
         },
       },
-    ]);
+    ];
+  });
+  useCommandHandler('issues.toggleDisplayOptions', () => {
+    void menu.show(displayRows(), { live: displayRows });
   });
 
   const { emptyColumns, hiddenStatuses } = display;
@@ -218,6 +226,14 @@ export function useIssueDisplay(
     [ordering, direction, order],
   );
 
+  const boardGroups = useCallback(
+    <G extends { id: string }>(
+      groups: readonly G[],
+      columns: readonly IssueColumn[] | undefined,
+    ) => shownBoardGroups(groups, columns, hiddenStatuses),
+    [hiddenStatuses],
+  );
+
   return {
     display,
     /** Changes the view's options (the Calendar's range and events). */
@@ -225,6 +241,8 @@ export function useIssueDisplay(
     sort,
     /** A board's empty status columns, for `statusColumns`. */
     emptyStatuses,
+    /** A board's groups, less the columns unchecked under Columns. */
+    boardGroups,
     /** The View button: its menu's anchor and pressed state. */
     menuOpen: menu.open,
     menuButtonRef: menu.buttonRef,

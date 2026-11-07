@@ -168,6 +168,7 @@ export function MoveIssueContainer({
             value={ids[0] ?? ''}
             shown={names.length ? names.join(', ') : `Pick ${field.name}`}
             isChecked={(id) => ids.includes(id)}
+            several={many}
             onSelect={(id) => set(field.id, many ? toggled(id) : id)}
           />
         ),

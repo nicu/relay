@@ -6,7 +6,11 @@ import {
   type RepoQuestionCandidate,
 } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
-import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
+import {
+  useLiveRows,
+  useMenuButton,
+  type MenuEntry,
+} from '../hooks/useContextMenu';
 import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
 import {
@@ -39,6 +43,10 @@ export function RepoQuestionContainer({
   const menu = useMenuButton();
   // Ticks until answered; null: the question's suggestion.
   const [ticked, setTicked] = useState<Pick | null>(null);
+  // Its menu's rows as this render has them: a box ticked in it keeps it
+  // open and shows the tick.
+  let menuRows: () => MenuEntry[] = () => [];
+  const liveRows = useLiveRows(() => menuRows());
 
   const question = detail?.messages.find(
     (m) => m.id === messageId,
@@ -78,41 +86,44 @@ export function RepoQuestionContainer({
     run: () => void runCommand('assistant.linkRepoForQuestion', { messageId }),
   };
 
-  const openMenu = () => {
-    const entries: MenuEntry[] =
-      question.kind !== 'missing'
-        ? [
-            { header: 'Repositories · pick one or more' },
-            {
-              label: 'All repositories',
-              checked: pick === 'all',
-              run: () => setTicked(pick === 'all' ? [] : 'all'),
-            },
-            { separator: true },
-            ...candidates.map((c): MenuEntry => ({
-              label: c.name,
-              checked: selected.includes(c.id),
-              run: () =>
-                setTicked(
-                  selected.includes(c.id)
-                    ? selected.filter((id) => id !== c.id)
-                    : [...selected, c.id],
-                ),
-            })),
-            { separator: true },
-            linkFolder,
-            question.kind === 'notFound'
-              ? { label: 'Skip', run: skip }
-              : { label: 'Answer without code', run: withoutCode },
-          ]
-        : [
-            { header: 'Link a repository' },
-            linkFolder,
-            { separator: true },
-            { label: 'Answer without code', run: withoutCode },
-          ];
-    void menu.show(entries, { label: 'Repositories' });
-  };
+  const tickAll = () => setTicked(pick === 'all' ? [] : 'all');
+  const tick = (id: string) =>
+    setTicked(
+      selected.includes(id)
+        ? selected.filter((one) => one !== id)
+        : [...selected, id],
+    );
+  menuRows = () =>
+    question.kind !== 'missing'
+      ? [
+          { header: 'Repositories · pick one or more' },
+          {
+            label: 'All repositories',
+            checked: pick === 'all',
+            toggle: tickAll,
+            run: tickAll,
+          },
+          { separator: true },
+          ...candidates.map((c): MenuEntry => ({
+            label: c.name,
+            checked: selected.includes(c.id),
+            toggle: () => tick(c.id),
+            run: () => tick(c.id),
+          })),
+          { separator: true },
+          linkFolder,
+          question.kind === 'notFound'
+            ? { label: 'Skip', run: skip }
+            : { label: 'Answer without code', run: withoutCode },
+        ]
+      : [
+          { header: 'Link a repository' },
+          linkFolder,
+          { separator: true },
+          { label: 'Answer without code', run: withoutCode },
+        ];
+  const openMenu = () =>
+    void menu.show(liveRows(), { label: 'Repositories', live: liveRows });
 
   const picked =
     pick === 'all'

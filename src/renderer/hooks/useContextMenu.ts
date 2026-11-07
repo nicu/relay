@@ -87,9 +87,10 @@ export interface MenuOptions {
    * Its rows read from the app's state as it is now: while it's open, any
    * store change reads them again, and its open submenus' (their `submenu`
    * must read current state too), so it never shows other than the data (a
-   * filter's values toggled from inside it).
+   * filter's values toggled from inside it). A menu with a checklist reads
+   * its open submenus again even without it.
    */
-  live?: () => MenuEntry[];
+  live?: () => MenuEntry[] | Promise<MenuEntry[]>;
 }
 
 /**
@@ -116,6 +117,19 @@ export function useContextMenu() {
       ),
     [],
   );
+}
+
+/**
+ * A menu's rows as the latest render builds them, for `MenuOptions.live`:
+ * open the menu with `rows()` and `{ live: rows }`, and a box toggled in it
+ * shows as the data now is.
+ */
+export function useLiveRows<A extends unknown[]>(
+  build: (...args: A) => MenuEntry[],
+) {
+  const latest = useRef(build);
+  latest.current = build;
+  return useCallback((...args: A) => latest.current(...args), []);
 }
 
 /**

@@ -16,7 +16,8 @@ export function MenuHostContainer() {
  * runs after the whole menu closes and focus is back where it was.
  */
 function MenuContainer({ request }: { request: MenuRequest }) {
-  const { levels, load, openSub, closeFrom } = useMenuLevels(request);
+  const { levels, load, openSub, closeFrom, onToggled } =
+    useMenuLevels(request);
   return (
     <>
       {levels.map((level, depth) => (
@@ -31,6 +32,7 @@ function MenuContainer({ request }: { request: MenuRequest }) {
           onCloseSubs={() => closeFrom(depth + 1)}
           onBack={depth > 0 ? () => closeFrom(depth) : undefined}
           onRun={(run) => request.close(run)}
+          onToggled={onToggled}
           onDismiss={() => (depth === 0 ? request.close() : closeFrom(depth))}
         />
       ))}

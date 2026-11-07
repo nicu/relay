@@ -61,17 +61,24 @@ export function rootLevel({
   };
 }
 
+/** A level with a checklist in it: rows with their own toggle. */
+export const hasToggles = (level: MenuLevel) =>
+  level.entries.some((entry) => isMenuItem(entry) && !!entry.toggle);
+
 /**
- * A menu's levels with the root's rows read again: each open submenu's
- * from the new row of its name (dropped, with what's past it, when that
- * row is gone), keeping where each level is drawn.
+ * A menu's levels read again: the root's rows when given (a live menu's),
+ * else kept, and each open submenu's from the row of its name one level up
+ * (dropped, with what's past it, when that row is gone), keeping where each
+ * level is drawn.
  */
 export async function relevel(
   levels: readonly MenuLevel[],
-  root: MenuEntry[],
+  root?: MenuEntry[],
 ): Promise<MenuLevel[]> {
   if (!levels[0]) return [];
-  const next: MenuLevel[] = [{ ...levels[0], entries: root }];
+  const next: MenuLevel[] = [
+    { ...levels[0], entries: root ?? levels[0].entries },
+  ];
   for (const level of levels.slice(1)) {
     const item = next[next.length - 1].entries.find(
       (entry): entry is MenuItem =>

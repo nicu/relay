@@ -61,3 +61,11 @@ export async function readOnce<Q extends QueryName>(
 export function refreshTopic(topic: Topic) {
   void window.relay.data.refresh(topic).catch(() => undefined);
 }
+
+/**
+ * Called after any stored data changed, once this window's cache knows
+ * (an open checklist menu reads its rows again).
+ */
+export function onDataChange(listener: () => void): () => void {
+  return window.relay.data.onChanged(() => listener());
+}

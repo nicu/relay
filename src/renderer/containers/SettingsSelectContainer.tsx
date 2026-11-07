@@ -1,4 +1,8 @@
-import { useMenuButton } from '../hooks/useContextMenu';
+import {
+  useLiveRows,
+  useMenuButton,
+  type MenuEntry,
+} from '../hooks/useContextMenu';
 import { SettingsSelectPresenter } from '../presenters/SettingsSelectPresenter';
 
 export type SettingsSelectOption<T> =
@@ -6,9 +10,9 @@ export type SettingsSelectOption<T> =
   | { separator: true };
 
 /**
- * A one-of setting: a button showing the current choice that drops a native
- * menu of the options, the current one checked (`isChecked`: those it says,
- * for a pick of several).
+ * A one-of setting: a button showing the current choice that drops a menu
+ * of the options, the current one checked (`isChecked`: those it says).
+ * `several`: a pick of several, a checklist whose boxes keep the menu open.
  */
 export function SettingsSelectContainer<T>({
   label,
@@ -16,6 +20,7 @@ export function SettingsSelectContainer<T>({
   value,
   shown,
   isChecked,
+  several = false,
   onSelect,
 }: {
   label: string;
@@ -24,11 +29,25 @@ export function SettingsSelectContainer<T>({
   /** The button's text, when it says more than the current option's label. */
   shown?: string;
   isChecked?: (value: T) => boolean;
+  several?: boolean;
   onSelect: (value: T) => void;
 }) {
   const menu = useMenuButton();
   const current = options.find(
     (option) => !('separator' in option) && option.value === value,
+  );
+  // As this render has them: a box ticked in it shows at once.
+  const rows = useLiveRows((): MenuEntry[] =>
+    options.map((option) => {
+      if ('separator' in option) return option;
+      const run = () => onSelect(option.value);
+      return {
+        label: option.label,
+        checked: isChecked ? isChecked(option.value) : option === current,
+        ...(several ? { toggle: run } : {}),
+        run,
+      };
+    }),
   );
   return (
     <SettingsSelectPresenter
@@ -39,21 +58,7 @@ export function SettingsSelectContainer<T>({
       }
       open={menu.open}
       buttonRef={menu.buttonRef}
-      onOpen={() =>
-        void menu.show(
-          options.map((option) =>
-            'separator' in option
-              ? option
-              : {
-                  label: option.label,
-                  checked: isChecked
-                    ? isChecked(option.value)
-                    : option === current,
-                  run: () => onSelect(option.value),
-                },
-          ),
-        )
-      }
+      onOpen={() => void menu.show(rows(), { live: rows })}
     />
   );
 }

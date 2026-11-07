@@ -35,6 +35,8 @@ export interface MenuLevelProps {
   onCloseSubs: () => void;
   onBack?: () => void;
   onRun: (run: () => void) => void;
+  /** A row's toggle ran (a live menu reads its rows again). */
+  onToggled?: () => void;
   onDismiss: () => void;
 }
 
@@ -53,6 +55,7 @@ export function useMenuLevel({
   onCloseSubs,
   onBack,
   onRun,
+  onToggled,
   onDismiss,
 }: MenuLevelProps) {
   const { platform } = usePlatform();
@@ -76,6 +79,7 @@ export function useMenuLevel({
     if (!entry || !isMenuItem(entry) || !entry.toggle) return;
     if (entry.enabled === false) return;
     entry.toggle();
+    onToggled?.();
   };
 
   // The top level has the keys: its field when it has one, else its list.

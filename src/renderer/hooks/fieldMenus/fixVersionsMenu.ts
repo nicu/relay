@@ -1,61 +1,25 @@
 import { listTally } from '../../../shared/batch';
 import { plural } from '../../../shared/format';
-import {
-  noChoices,
-  toggledId,
-  versionIds,
-} from '../../../shared/field-choices';
+import { noChoices } from '../../../shared/field-choices';
 import { readIssueFields } from '../../data/useIssueDetails';
 import { runCommand } from '../useCommands';
 import { changeMany } from './batch';
-import { note, noneRow, type FieldMenu, type SetField } from './fieldMenu';
+import { note, noneRow, type FieldMenu } from './fieldMenu';
 
 /**
  * The project's versions as a checklist (unreleased ones, and any its issues
- * have): a pick adds or removes one.
+ * have): a box adds or removes one and keeps the menu open.
  */
-export async function fixVersionsMenu(
-  key: string,
-  setField: SetField,
-): Promise<FieldMenu | null> {
-  const [details, choices] = await Promise.all([
-    readIssueFields(key),
-    runCommand('issues.versionChoices', { key }),
-  ]);
-  if (!details) return null;
-  const known = choices?.versions ?? [];
-  const ids = versionIds(details.fixVersions, known);
-  return {
-    entries: [
-      ...known.map((version) => ({
-        label: version.name,
-        checked: ids.includes(version.id),
-        run: () =>
-          void setField({
-            key,
-            field: 'fixVersions',
-            value: toggledId(ids, version.id),
-          }),
-      })),
-      ...(known.length === 0
-        ? [note(noChoices('versions', navigator.onLine))]
-        : []),
-      { separator: true },
-      noneRow(
-        'None',
-        ids.length === 0,
-        () => void setField({ key, field: 'fixVersions', value: [] }),
-      ),
-    ],
-    options: { label: `Fix versions of ${key}` },
-  };
+export function fixVersionsMenu(key: string): Promise<FieldMenu | null> {
+  return fixVersionsMenuMany([key]);
 }
 
 /**
  * A selection's fix versions: the first one's project's versions as a
  * checklist, checked when all of them have it (else how many); a pick
  * takes it off all, or adds it to those without, each in its own project's
- * version of that name.
+ * version of that name. Each pick adds or removes that one version, so
+ * quick toggles never undo each other. One issue's menu is this, for one.
  */
 export async function fixVersionsMenuMany(
   keys: readonly string[],
@@ -83,12 +47,14 @@ export async function fixVersionsMenuMany(
       ...known.map((version) => {
         const count = countOf(version.name);
         const all = count === lists.length;
+        const change = () =>
+          edit(all ? { remove: [version.name] } : { add: [version.name] });
         return {
           label: version.name,
           checked: all,
           meta: count > 0 && !all ? `${count} of ${lists.length}` : undefined,
-          run: () =>
-            edit(all ? { remove: [version.name] } : { add: [version.name] }),
+          toggle: change,
+          run: change,
         };
       }),
       ...(known.length === 0
@@ -99,6 +65,12 @@ export async function fixVersionsMenuMany(
         edit({ remove: tally.map(({ value }) => value) }),
       ),
     ],
-    options: { label: `Fix versions of ${plural(keys.length, 'issue')}` },
+    options: {
+      label:
+        keys.length === 1
+          ? `Fix versions of ${keys[0]}`
+          : `Fix versions of ${plural(keys.length, 'issue')}`,
+      live: async () => (await fixVersionsMenuMany(keys))?.entries ?? [],
+    },
   };
 }

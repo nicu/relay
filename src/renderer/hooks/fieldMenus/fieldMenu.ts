@@ -40,7 +40,8 @@ export const noneRow = (
 
 /**
  * A field's submenu row (Status ▸), its value as `meta` where known; loaded
- * on first open (or search), once. `field`: it opens on a field for a value
+ * when it opens, and again when a checklist in it reads its rows again; a
+ * search shares the last load. `field`: it opens on a field for a value
  * (its placeholder).
  */
 export function sub(
@@ -57,7 +58,7 @@ export function sub(
     lead: icon(name),
     meta,
     field,
-    submenu: async () => (await menu())?.entries ?? [],
+    submenu: async () => (await (loaded = load()))?.entries ?? [],
     find: async (query) => (await (await menu())?.options.find?.(query)) ?? [],
     run: nothing,
   };

@@ -331,6 +331,44 @@ export function statusColumns(
   return undefined;
 }
 
+/**
+ * A board column's key in View › Columns (`IssueDisplay.hiddenStatuses`): a
+ * Jira status's column by its lower-case name, a status group's
+ * `group:<id>`.
+ */
+export const columnKey = (column: IssueColumn) =>
+  column.statuses?.[0] ?? `group:${column.id}`;
+
+/**
+ * What View › Columns lists for a board grouped by `grouping`: the columns
+ * the projects' statuses make (each status, or each status group), in
+ * workflow order; none for a grouping that isn't by status.
+ */
+export function boardColumnChoices(
+  grouping: IssueGrouping,
+  statuses: readonly IssueStatus[],
+): IssueColumn[] {
+  return workflowColumns(statusColumns(grouping, [], statuses) ?? []);
+}
+
+/**
+ * A board's groups less the columns unchecked under View › Columns, issues
+ * and all: a column shows only while it's checked.
+ */
+export function shownBoardGroups<G extends { id: string }>(
+  groups: readonly G[],
+  columns: readonly IssueColumn[] | undefined,
+  hidden: readonly string[],
+): G[] {
+  if (!columns || hidden.length === 0) return [...groups];
+  const gone = new Set(
+    columns
+      .filter((column) => hidden.includes(columnKey(column)))
+      .map((column) => `status:${column.id}`),
+  );
+  return groups.filter((group) => !gone.has(group.id));
+}
+
 /** The statuses of the issues' projects, as stored (for empty columns). */
 export function projectsStatuses(
   issues: readonly Pick<Issue, 'projectKey'>[],

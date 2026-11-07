@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  hasToggles,
   relevel,
   rootLevel,
   submenuLevel,
   type MenuItem,
   type MenuLevel,
 } from '../view-models/menuRows';
+import { onDataChange } from '../data/client';
 import type { MenuRequest } from './menuHost';
 import type { MenuEntry } from './useContextMenu';
 import { onStoreChange, useStore } from './useStore';
@@ -38,20 +40,24 @@ export function useMenuLevels(request: MenuRequest) {
 
   const loaded = useRef(new Map<MenuItem, Promise<MenuEntry[]>>());
 
-  // A live menu (`MenuOptions.live`) reads its rows again whenever a store
-  // changes, and each open submenu's from its row of the same name, so a
-  // toggle made in it shows as the data has it. After React has drawn the
-  // change, so the rows' builders read it too.
+  // A menu with a checklist in it (rows with a `toggle`), or a live one
+  // (`MenuOptions.live`), reads its rows again whenever a store or the data
+  // changes, and after a toggle (a window's own state, which neither
+  // announces): a live root from `live`, each open submenu from its row of
+  // the same name, so a box always shows the data as it is. After React has
+  // drawn the change, so the rows' builders read it too.
   const levelsRef = useRef(levels);
   levelsRef.current = levels;
   const live = request.options.live;
+  const checklist = levels.some(hasToggles);
+  const toggled = useRef<() => void>(() => {});
   useEffect(() => {
-    if (!live) return;
+    if (!live && !checklist) return;
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const reread = async () => {
       const before = levelsRef.current;
-      const next = await relevel(before, live());
+      const next = await relevel(before, live ? await live() : undefined);
       if (!current) return;
       // A submenu opened or closed meanwhile: read again from that.
       if (levelsRef.current !== before) {
@@ -61,16 +67,21 @@ export function useMenuLevels(request: MenuRequest) {
       loaded.current.clear();
       setLevels(next);
     };
-    const stop = onStoreChange(() => {
+    const soon = () => {
       clearTimeout(timer);
       timer = setTimeout(() => void reread(), 0);
-    });
+    };
+    toggled.current = soon;
+    const stopStores = onStoreChange(soon);
+    const stopData = onDataChange(soon);
     return () => {
       current = false;
       clearTimeout(timer);
-      stop();
+      toggled.current = () => {};
+      stopStores();
+      stopData();
     };
-  }, [live]);
+  }, [live, checklist]);
   const load = (item: MenuItem) => {
     let found = loaded.current.get(item);
     if (!found) {
@@ -112,5 +123,8 @@ export function useMenuLevels(request: MenuRequest) {
     );
   };
 
-  return { levels, load, openSub, closeFrom };
+  /** After a row's toggle ran: a live menu reads its rows again. */
+  const onToggled = () => toggled.current();
+
+  return { levels, load, openSub, closeFrom, onToggled };
 }

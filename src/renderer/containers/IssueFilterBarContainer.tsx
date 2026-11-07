@@ -32,6 +32,7 @@ const ICONS: Record<FilterField, IconName> = {
   project: 'board',
   status: 'status-change',
   type: 'type-task',
+  release: 'diamond-hollow',
   priority: 'sliders',
   reporter: 'person',
   links: 'link',

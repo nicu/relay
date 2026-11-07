@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { assistantSetUp } from '../../shared/assistant';
-import { currentPage, isAssistantPage } from '../../shared/pages';
+import { currentPage, EPIC_PAGE, isAssistantPage } from '../../shared/pages';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage } from '../../shared/tabs';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
 import { useKnowledgeCommands } from './useKnowledgeCommands';
@@ -60,6 +60,20 @@ export function useWindowPage() {
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.skills', () => navigation.go('skills'));
+  // A release's issues: its page's Release filter, and the page, unless
+  // it shows already (an epic's also as its issue tab).
+  useCommandHandler('issues.showRelease', ({ page, name }) => {
+    void runCommand('issues.setFilter', {
+      view: page,
+      field: 'release',
+      values: [name],
+    });
+    const shown = navigation.activeId;
+    const epicTab = page.startsWith(EPIC_PAGE)
+      ? issuePage(page.slice(EPIC_PAGE.length))
+      : null;
+    if (shown !== page && shown !== epicTab) navigation.go(page);
+  });
   useKnowledgeCommands();
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);

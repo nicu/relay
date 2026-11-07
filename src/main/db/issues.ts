@@ -255,6 +255,11 @@ export interface IssueRepository {
    */
   textField(keys: string[], field: string): Map<string, string>;
   /**
+   * These issues' fix version names, by key: those with any only, read by
+   * SQLite so no payload is parsed.
+   */
+  fixVersions(keys: string[]): Map<string, string[]>;
+  /**
    * One issue with its raw Jira payload and when the user last opened it in
    * the app (`issue_seen`, local only).
    */
@@ -385,6 +390,19 @@ export function createIssueRepository(db: Database): IssueRepository {
     `SELECT key, json_extract(raw, '$.fields."' || ? || '"') AS value FROM issues
       WHERE key IN (SELECT value FROM json_each(?)) AND json_valid(raw)
         AND json_type(raw, '$.fields."' || ? || '"') = 'text'`,
+  );
+  const selectFixVersions = db.prepare(
+    `SELECT s.key AS key, json_extract(v.value, '$.name') AS name
+      FROM (
+        SELECT key, CASE WHEN NOT json_valid(raw) THEN '[]'
+          WHEN json_type(raw, '$.fields.fixVersions') = 'array'
+            THEN json_extract(raw, '$.fields.fixVersions')
+          ELSE '[]' END AS versions
+        FROM issues WHERE key IN (SELECT value FROM json_each(?))
+      ) s, json_each(s.versions) v
+      WHERE CASE WHEN v.type = 'object'
+        THEN json_type(v.value, '$.name') = 'text' ELSE 0 END
+      ORDER BY s.key, v.key`,
   );
   const selectStoredKeys = db.prepare(
     'SELECT key FROM issues WHERE key IN (SELECT value FROM json_each(?))',
@@ -780,6 +798,18 @@ export function createIssueRepository(db: Database): IssueRepository {
           selectTextField.all(field, JSON.stringify(keys), field),
         ).map((row) => [row.key, row.value]),
       );
+    },
+    fixVersions(keys) {
+      const found = new Map<string, string[]>();
+      if (keys.length === 0) return found;
+      for (const row of rowsOf<{ key: string; name: string }>(
+        selectFixVersions.all(JSON.stringify(keys)),
+      )) {
+        const names = found.get(row.key) ?? [];
+        if (row.name !== '' && !names.includes(row.name)) names.push(row.name);
+        found.set(row.key, names);
+      }
+      return found;
     },
     withRaw(key) {
       const row = selectWithSeen.get(key) as

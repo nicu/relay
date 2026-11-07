@@ -106,6 +106,21 @@ export function projectSummary(
   };
 }
 
+/**
+ * A project's issues in any of these releases, as its page counts them:
+ * with those done before the keep window, which its own list leaves out,
+ * so a Release filter finds what the rail's Releases count.
+ */
+export const releaseIssues = (
+  page: ProjectPage,
+  releases: readonly string[],
+): EpicChild[] =>
+  releases.length === 0
+    ? []
+    : page.issues.filter((issue) =>
+        issue.fixVersions.some((name) => releases.includes(name)),
+      );
+
 /** How many epics a project has, and how many of them are done. */
 export function epicCount(epics: readonly ProjectEpic[]) {
   return {

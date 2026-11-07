@@ -349,6 +349,8 @@ export function createQueries(deps: {
       const starts = startField
         ? issues.textField(keys, startField)
         : new Map<string, string>();
+      // Its fix versions, for the Release filter.
+      const versions = issues.fixVersions(keys);
       return {
         data: withPending(
           list.map((issue) => {
@@ -356,10 +358,12 @@ export function createQueries(deps: {
               developments.get(issue.key) ?? null,
             );
             const startDate = dayOf(starts.get(issue.key));
+            const fixVersions = versions.get(issue.key);
             return {
               ...issue,
               ...(pullRequest ? { pullRequest } : {}),
               ...(startDate ? { startDate } : {}),
+              ...(fixVersions?.length ? { fixVersions } : {}),
             };
           }),
         ),

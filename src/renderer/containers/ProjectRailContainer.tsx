@@ -1,4 +1,5 @@
 import { plural } from '../../shared/format';
+import { PROJECT_PAGE } from '../../shared/pages';
 import { epicCount } from '../../shared/projects';
 import { epicsAtRisk } from '../../shared/project-roadmap';
 import { statusKind } from '../../shared/workflow';
@@ -80,9 +81,19 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
               getKey={(release) => release.name}
               getLabel={(release) => release.name}
               label="Releases"
-              renderItem={(release) => (
-                <ReleaseRowPresenter release={release} />
+              renderItem={(release, state) => (
+                <ReleaseRowPresenter
+                  release={release}
+                  focused={state.focused}
+                  interactive
+                />
               )}
+              onOpen={(release) =>
+                void runCommand('issues.showRelease', {
+                  page: PROJECT_PAGE + projectKey,
+                  name: release.name,
+                })
+              }
             />
           }
         />

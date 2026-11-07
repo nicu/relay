@@ -18,6 +18,7 @@ export type FilterField =
   | 'project'
   | 'status'
   | 'type'
+  | 'release'
   | 'priority'
   | 'reporter'
   | 'links'
@@ -42,8 +43,9 @@ export const NONE = 'none';
 /**
  * Values chosen per field; a field with none chosen lets everything
  * through. `project` holds keys, `status`, `type` and `priority` names
- * (lower case), `assignee` and `reporter` account ids (`none`: nobody), the
- * rest the fixed choices below.
+ * (lower case), `release` fix version names as Jira spells them (`none`: no
+ * version), `assignee` and `reporter` account ids (`none`: nobody), the rest
+ * the fixed choices below.
  */
 export type IssueFilters = Partial<Record<FilterField, string[]>>;
 
@@ -60,6 +62,7 @@ export const FILTER_FIELDS: readonly FilterFieldInfo[] = [
   { field: 'project', label: 'Project' },
   { field: 'status', label: 'Status' },
   { field: 'type', label: 'Type' },
+  { field: 'release', label: 'Release' },
   { field: 'priority', label: 'Priority' },
   { field: 'reporter', label: 'Reporter' },
   { field: 'links', label: 'Links' },
@@ -163,6 +166,10 @@ function matchesField(
       return any(lower(issue.status.name));
     case 'type':
       return any(lower(issue.type));
+    case 'release':
+      return issue.fixVersions?.length
+        ? issue.fixVersions.some(any)
+        : any(NONE);
     case 'priority':
       return any(issue.priority ? lower(issue.priority) : NONE);
     case 'reporter':
@@ -255,7 +262,27 @@ export interface FilterChoice {
   person?: Face;
 }
 
-/** The choice an issue gives a field whose choices come from its issues. */
+/**
+ * The choices an issue gives a field whose choices come from its issues:
+ * one, or one per fix version.
+ */
+function issueChoices(
+  issue: Issue,
+  field: FilterField,
+  names: ReadonlyMap<string, string>,
+): Omit<FilterChoice, 'count'>[] {
+  if (field === 'release') {
+    return issue.fixVersions?.length
+      ? [...new Set(issue.fixVersions)].map((name) => ({
+          id: name,
+          label: name,
+        }))
+      : [{ id: NONE, label: 'No release' }];
+  }
+  return [issueChoice(issue, field, names)];
+}
+
+/** The one choice an issue gives a field with one value per issue. */
 function issueChoice(
   issue: Issue,
   field: FilterField,
@@ -296,8 +323,9 @@ function issueChoice(
 
 /**
  * What a field's picker lists, from the issues it filters: their statuses
- * in workflow order, projects, types, priorities and reporters by how many
- * have each (none last), or the field's fixed choices; each with its count.
+ * in workflow order, releases by name (`4.9` before `4.12`), projects,
+ * types, priorities and reporters by how many have each (none last), or the
+ * field's fixed choices; each with its count.
  * `projects`: the browsable projects, whose names label the projects (else
  * their keys); `workedOn`: what Worked on counts.
  */
@@ -320,18 +348,20 @@ export function filterChoices(
   const names = new Map(projects.map((project) => [project.key, project.name]));
   const found = new Map<string, FilterChoice & { sample: Issue }>();
   for (const issue of issues) {
-    const choice = issueChoice(issue, field, names);
-    const seen = found.get(choice.id);
-    if (seen) seen.count += 1;
-    else found.set(choice.id, { ...choice, count: 1, sample: issue });
+    for (const choice of issueChoices(issue, field, names)) {
+      const seen = found.get(choice.id);
+      if (seen) seen.count += 1;
+      else found.set(choice.id, { ...choice, count: 1, sample: issue });
+    }
   }
   const list = [...found.values()];
   list.sort((a, b) =>
     field === 'status'
       ? compareStatus(a.sample, b.sample)
       : Number(a.id === NONE) - Number(b.id === NONE) ||
-        b.count - a.count ||
-        a.label.localeCompare(b.label),
+        (field === 'release'
+          ? a.label.localeCompare(b.label, undefined, { numeric: true })
+          : b.count - a.count || a.label.localeCompare(b.label)),
   );
   return list.map(({ sample: _sample, ...choice }) => choice);
 }

@@ -99,12 +99,15 @@ interface DemoIssue {
   created: number;
   /** Days from now it's due (the Calendar's chips); none when not given. */
   due?: number;
+  /** Its fix versions' names (an epic's and a project's Releases). */
+  fixVersions?: string[];
   comments?: [Person, number, string][];
 }
 
 const ISSUES: DemoIssue[] = [
   {
     key: 'NW-112',
+    fixVersions: ['4.2'],
     summary: 'Supplier price list import',
     type: 'Story',
     epic: 'NW-100',
@@ -120,6 +123,7 @@ const ISSUES: DemoIssue[] = [
   },
   {
     key: 'NW-118',
+    fixVersions: ['4.2'],
     summary: 'Price list error states',
     type: 'Story',
     epic: 'NW-100',
@@ -152,6 +156,7 @@ const ISSUES: DemoIssue[] = [
   },
   {
     key: 'NW-124',
+    fixVersions: ['4.1'],
     summary: 'Supplier contacts by role',
     type: 'Story',
     epic: 'NW-100',
@@ -163,6 +168,7 @@ const ISSUES: DemoIssue[] = [
   },
   {
     key: 'NW-127',
+    fixVersions: ['4.2'],
     summary: 'Supplier portal audit events',
     type: 'Task',
     epic: 'NW-100',
@@ -185,6 +191,7 @@ const ISSUES: DemoIssue[] = [
   },
   {
     key: 'NW-204',
+    fixVersions: ['4.2'],
     summary: 'Shipment ETA on the order page',
     type: 'Story',
     epic: 'NW-200',
@@ -216,6 +223,7 @@ const ISSUES: DemoIssue[] = [
   },
   {
     key: 'NW-215',
+    fixVersions: ['4.1'],
     summary: 'Crash on an order with no shipments',
     type: 'Bug',
     epic: 'NW-200',
@@ -451,6 +459,9 @@ const user = (person: Person) => ({
   displayName: person.name,
 });
 
+/** The releases' ids, as the e2e fake Jira gives them. */
+const VERSION_IDS: Record<string, string> = { '4.1': '10200', '4.2': '10201' };
+
 function rawIssue(issue: DemoIssue, index: number, now: number) {
   const epic = issue.epic ? EPICS[issue.epic] : null;
   return {
@@ -465,6 +476,10 @@ function rawIssue(issue: DemoIssue, index: number, now: number) {
       reporter: user(PRIYA),
       priority: { name: index % 3 === 0 ? 'High' : 'Medium' },
       labels: issue.type === 'Bug' ? ['customer-reported'] : [],
+      fixVersions: (issue.fixVersions ?? []).map((name) => ({
+        id: VERSION_IDS[name],
+        name,
+      })),
       created: new Date(now - issue.created * DAY).toISOString(),
       updated: new Date(now - index * 3_600_000).toISOString(),
       ...(issue.due === undefined

@@ -95,6 +95,11 @@ interface IssuesPageContainerProps {
   newIssue?: CommandParams<'issue.create'>;
   /** A quiet line in the header while nothing else is said there ("Syncing · 3 of 8 epics"). */
   status?: string;
+  /**
+   * Issues beyond the list that its filters reach (a project's Release: its
+   * epics' issues done before the keep window), shown with it, each once.
+   */
+  more?: (filters: IssueFilters) => readonly Issue[];
 }
 
 /** The list's props a Timeline's rows take: everything but what they show. */
@@ -130,6 +135,7 @@ export function IssuesPageContainer({
   defaultMode = 'list',
   newIssue,
   status,
+  more,
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const zoom = useTimelineZoomControls();
@@ -210,15 +216,24 @@ export function IssuesPageContainer({
     () => (withDrafts ? sort(drafts.data ?? []) : []),
     [withDrafts, drafts.data, sort],
   );
+  const filters = useIssueFilters(viewId);
+  // The list, and what its filters reach beyond it.
+  const listed = useMemo(() => {
+    const own = list.data ?? [];
+    const extra = more?.(filters.filters) ?? [];
+    if (extra.length === 0) return own;
+    const keys = new Set(own.map((issue) => issue.key));
+    return [...own, ...extra.filter((issue) => !keys.has(issue.key))];
+  }, [list.data, more, filters.filters]);
   const issues = useMemo(() => {
     const drafted = new Set(draftIssues.map((issue) => issue.key));
     return [
       ...draftIssues,
-      ...sort(list.data ?? []).filter(
+      ...sort(listed).filter(
         (issue) => !drafted.has(issue.key) && (!keep || keep(issue)),
       ),
     ];
-  }, [list.data, draftIssues, sort, keep]);
+  }, [listed, draftIssues, sort, keep]);
 
   // The command palette offers issue commands for the selected issues.
   const selected = issues.filter((issue) => selection.has(issue.key));
@@ -238,7 +253,6 @@ export function IssuesPageContainer({
   // Drafts apart; the rest by the view's grouping, in its status columns
   // (the app's, or one per Jira status) when grouped by status, or one per
   // project, by its name.
-  const filters = useIssueFilters(viewId);
   const workedOn = useWorkedOn();
   // Yours apart from drafts, and those the filter bar lets through (drafts
   // always show, in their own group).

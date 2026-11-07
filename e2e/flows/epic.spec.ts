@@ -390,6 +390,53 @@ test('Worked on shows what you logged, moved, commented, edited or were given', 
   await expect(page.getByTestId('menu-item-last-month')).toBeVisible();
 });
 
+test('a release in the rail shows its issues, on an epic’s page and a project’s', async ({
+  page,
+}) => {
+  await ready(page);
+  await openEpic(page, 'NW-100');
+  const release = (name: string) =>
+    page.locator(`[data-testid="release-row"][data-release="${name}"]`);
+  const pill = page
+    .getByTestId('issue-filter-bar-pill')
+    .filter({ hasText: 'Release:' });
+  const count = page.getByTestId('issue-filter-bar-count');
+
+  // The epic's releases: 4.1 all done, 4.2 none yet.
+  await expect(release('4.1')).toContainText('1/1');
+  await expect(release('4.2')).toContainText('0/3');
+
+  // A click filters the page to that release alone.
+  await release('4.2').click();
+  await expect(pill).toHaveText(/Release: 4\.2/);
+  await expect(count).toHaveText('3 of 6 issues');
+  for (const key of ['NW-112', 'NW-118', 'NW-127'])
+    await expect(issueRow(page, key)).toBeVisible();
+  await expect(issueRow(page, 'NW-124')).toHaveCount(0);
+
+  // Another replaces it; the filter menu offers it too.
+  await release('4.1').click();
+  await expect(pill).toHaveText(/Release: 4\.1/);
+  await expect(count).toHaveText('1 of 6 issues');
+  await page.getByTestId('issue-filter-bar-add').click();
+  await page.getByTestId('menu-item-release').hover();
+  await expect(page.getByTestId('menu-item-no-release')).toContainText('2');
+  await press(page, 'Escape');
+  await press(page, 'Escape');
+  await undo(page, /Filtered by release/i);
+  await expect(pill).toHaveText(/Release: 4\.2/);
+  await page.getByTestId('issue-filter-bar-clear').click();
+
+  // A project's rail does the same over all its epics.
+  await page.getByTestId('sidebar-project').click();
+  await page.getByTestId('view-mode-switch-list').click();
+  await release('4.1').click();
+  await expect(pill).toHaveText(/Release: 4\.1/);
+  await expect(issueRow(page, 'NW-124')).toBeVisible();
+  await expect(issueRow(page, 'NW-215')).toBeVisible();
+  await expect(page.getByTestId('issue-row')).toHaveCount(2);
+});
+
 test('a project’s Roadmap shows the epics holding the issues its filters let through', async ({
   page,
 }) => {

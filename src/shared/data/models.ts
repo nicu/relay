@@ -146,6 +146,8 @@ export interface Issue extends IssueSummary {
   startDate?: string;
   /** Its open (else first) pull request (`#1493`), once its development was read. */
   pullRequest?: string;
+  /** Its fix version names, where its list reads them (the Release filter). */
+  fixVersions?: string[];
 }
 
 /** A run of an excerpt; `hit` marks the words the search matched. */

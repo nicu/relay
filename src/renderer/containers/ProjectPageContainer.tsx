@@ -1,9 +1,14 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { projectList } from '../../shared/data/queries';
 import { PROJECT_EMPTY } from '../../shared/pages';
 import { epicsAtRisk } from '../../shared/project-roadmap';
-import { projectFigures, unclaimed } from '../../shared/projects';
+import type { IssueFilters } from '../../shared/issue-filters';
+import {
+  projectFigures,
+  releaseIssues,
+  unclaimed,
+} from '../../shared/projects';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useStore } from '../hooks/useStore';
@@ -44,6 +49,12 @@ export function ProjectPageContainer({
     [projectKey],
   );
   const newIssue = useMemo(() => ({ projectKey }), [projectKey]);
+  // A Release filter reaches the epics' issues done before the keep window.
+  const more = useCallback(
+    (filters: IssueFilters) =>
+      page ? releaseIssues(page, filters.release ?? []) : [],
+    [page],
+  );
   // Epics whose issues are still coming, while any are.
   const epicTotal = page?.epics.length ?? 0;
   const waiting = roadmap?.syncing.length ?? 0;
@@ -58,6 +69,7 @@ export function ProjectPageContainer({
       title={projectKey}
       list={projectList(projectKey)}
       withPeople
+      more={more}
       storageKey="relay.project"
       loading="Loading the project’s issues"
       empty={PROJECT_EMPTY}

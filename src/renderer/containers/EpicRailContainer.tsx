@@ -1,4 +1,5 @@
 import type { IssueDetails } from '../../shared/data/queries';
+import { epicPage } from '../../shared/pages';
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
@@ -31,7 +32,10 @@ export function EpicRailContainer({ issueKey }: { issueKey: string }) {
   return <EpicRail key={issueKey} issueKey={issueKey} data={data} />;
 }
 
-/** An epic's rail: its issues' releases, then its own fields. */
+/**
+ * An epic's rail: its issues' releases (a click shows that release's issues
+ * on the epic's page), then its own fields.
+ */
 export function EpicRail({
   issueKey,
   data,
@@ -70,9 +74,19 @@ export function EpicRail({
               getKey={(release) => release.name}
               getLabel={(release) => release.name}
               label="Releases"
-              renderItem={(release) => (
-                <ReleaseRowPresenter release={release} />
+              renderItem={(release, state) => (
+                <ReleaseRowPresenter
+                  release={release}
+                  focused={state.focused}
+                  interactive
+                />
               )}
+              onOpen={(release) =>
+                void runCommand('issues.showRelease', {
+                  page: epicPage(issueKey),
+                  name: release.name,
+                })
+              }
             />
           }
         />

@@ -199,8 +199,19 @@ export function EpicsAtRiskPresenter({
   );
 }
 
-/** One release: `◆ ONE 4.12   3/4`, the diamond filled once all are done. */
-export function ReleaseRowPresenter({ release }: { release: ReleaseView }) {
+/**
+ * One release: `◆ ONE 4.12   3/4`, the diamond filled once all are done;
+ * `interactive` when a click shows its issues.
+ */
+export function ReleaseRowPresenter({
+  release,
+  focused,
+  interactive,
+}: {
+  release: ReleaseView;
+  focused?: boolean;
+  interactive?: boolean;
+}) {
   return (
     <RailItem
       testId={{ id: 'release-row', 'data-release': release.name }}
@@ -208,6 +219,9 @@ export function ReleaseRowPresenter({ release }: { release: ReleaseView }) {
       label={release.name}
       meta={release.progress}
       metaMono
+      interactive={interactive}
+      focused={focused}
+      title={interactive ? `Show the issues in ${release.name}` : undefined}
     />
   );
 }

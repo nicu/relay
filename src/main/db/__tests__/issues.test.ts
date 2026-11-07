@@ -213,6 +213,36 @@ describe('a text field of several issues', () => {
   });
 });
 
+describe('the fix versions of several issues', () => {
+  it('reads their names in Jira’s order, by key, those with any only', () => {
+    const issues = createIssueRepository(testDatabase());
+    const versions = (fixVersions: unknown) =>
+      JSON.stringify({ fields: { fixVersions } });
+    issues.replaceList('assigned', [
+      row('NW-1', {
+        raw: versions([{ name: '4.12' }, { name: '4.9' }, { name: '4.12' }]),
+      }),
+      row('NW-2', { raw: versions([]) }),
+      row('NW-3', { raw: versions(null) }),
+      row('NW-4', { raw: versions([{ id: '7' }, 'loose', 3]) }),
+      row('NW-6', { raw: versions('4.9') }),
+      row('NW-5', { raw: 'not json' }),
+    ]);
+    expect(
+      issues.fixVersions([
+        'NW-1',
+        'NW-2',
+        'NW-3',
+        'NW-4',
+        'NW-5',
+        'NW-6',
+        'NW-9',
+      ]),
+    ).toEqual(new Map([['NW-1', ['4.12', '4.9']]]));
+    expect(issues.fixVersions([])).toEqual(new Map());
+  });
+});
+
 describe("a list's entries and size", () => {
   it('reads the entries of the keys asked, and counts the list', () => {
     const issues = createIssueRepository(testDatabase());

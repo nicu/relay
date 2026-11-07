@@ -307,7 +307,8 @@ export function loadState(folder: string): State {
       )?.fields.project as { name?: string } | undefined;
       return { id: String(10000 + index), key, name: named?.name ?? key };
     });
-    // The demo seeds no releases: these are the fake's own, one of them out.
+    // The fake's own releases, one of them out; the demo's issues ship in 4.1
+    // and 4.2.
     const versions = new Map<string, Version[]>(
       projects.map((project) => [
         project.key,

@@ -105,7 +105,8 @@ export function toViewItem(
   issue: Issue | EpicChild,
   now: number,
 ): IssueViewItem {
-  const extra = 'fixVersions' in issue ? issue : undefined;
+  // An epic's or a project's row: its story points.
+  const points = 'points' in issue ? issue.points : undefined;
   const { key, summary, ...row } = issueRowBase(issue);
   return {
     ...row,
@@ -114,9 +115,8 @@ export function toViewItem(
     parentKey: issue.parent?.key,
     epic: issue.epic ? epicView(issue.epic) : undefined,
     age: formatAge(issue.updatedAt, now),
-    pullRequest: extra?.pullRequest,
-    points:
-      extra?.points === undefined ? undefined : formatPoints(extra.points),
+    pullRequest: issue.pullRequest,
+    points: points === undefined ? undefined : formatPoints(points),
     // Where its list reads them: an epic's, a project's.
     assignee: issue.assignee,
     statusMark: syncMarkView('status', issue.pending?.status),

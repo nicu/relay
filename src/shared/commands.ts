@@ -1183,6 +1183,12 @@ export interface CommandMap {
   }>;
   /** Clears every filter of a view; undoable. */
   'issues.resetFilters': Spec<{ view: string }>;
+  /**
+   * A release's issues on an epic's or a project's page (`epic:KEY`,
+   * `project:KEY`, also its filters' view): its Release filter set to that
+   * one alone, the page shown if it isn't. The rails' Releases run it.
+   */
+  'issues.showRelease': Spec<{ page: string; name: string }>;
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
   'epic.togglePerson': Spec<{ id: string }>;
   /**
@@ -2908,6 +2914,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'issues.setFilter': { host: 'main', title: 'Filter Issues' },
   'issues.resetFilters': { host: 'main', title: 'Clear Filters' },
+  'issues.showRelease': { host: 'window', title: 'Show Release’s Issues' },
   'issues.clearFilters': {
     host: 'window',
     title: 'Clear Filters',

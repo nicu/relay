@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MockEpicChild } from '../../test/mocks/issue-models.mock';
 import { MockIssueRef, MockIssueStatus } from '../../test/mocks/models.mock';
-import { projectEpics, projectFigures, projectSummary } from '../projects';
+import {
+  projectEpics,
+  projectFigures,
+  projectSummary,
+  releaseIssues,
+} from '../projects';
 
 const epic = (key: string, summary = key) => MockIssueRef({ key, summary });
 
@@ -127,5 +132,30 @@ describe('projectSummary', () => {
     expect(projectFigures(page, { now })).toBe(
       '3 open · 0 unassigned · oldest in progress APP-3 4d',
     );
+  });
+});
+
+describe('releaseIssues', () => {
+  const done = MockIssueStatus({ category: 'done' });
+  const page = projectSummary(
+    [
+      MockEpicChild({ key: 'APP-2', fixVersions: ['2.16'], status: done }),
+      MockEpicChild({ key: 'APP-3', fixVersions: ['2.17', '2.16'] }),
+      MockEpicChild({ key: 'APP-4', fixVersions: ['2.17'] }),
+      MockEpicChild({ key: 'APP-5', fixVersions: [] }),
+    ],
+    [],
+  );
+  const keys = (releases: string[]) =>
+    releaseIssues(page, releases).map((issue) => issue.key);
+
+  it('finds the issues the rail counts in a release, done ones too', () => {
+    expect(page.releases.find((r) => r.name === '2.16')?.total).toBe(2);
+    expect(keys(['2.16'])).toEqual(['APP-2', 'APP-3']);
+    expect(keys(['2.16', '2.17'])).toEqual(['APP-2', 'APP-3', 'APP-4']);
+  });
+
+  it('reaches nothing without a release chosen', () => {
+    expect(keys([])).toEqual([]);
   });
 });

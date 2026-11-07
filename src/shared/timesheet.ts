@@ -145,7 +145,7 @@ export const isDraftId = (id: string) => id.startsWith('draft-');
 /** The least an issue gets on a day. */
 const MIN_SECONDS = 30 * 60;
 /** How far back a day without signals looks for the issues to carry. */
-const CARRY_DAYS = 14;
+export const CARRY_DAYS = 14;
 
 /** One draft as generated, before it is stored. */
 export interface DraftPlan {
@@ -222,7 +222,8 @@ export interface DraftInput {
   rules?: DraftRules;
 }
 
-interface IssueDay {
+/** One issue's signals on one day, weighed (`carriableOn`). */
+export interface IssueDay {
   key: string;
   weight: number;
   first: number;
@@ -339,9 +340,10 @@ function nextFree(
 
 /**
  * What a later day without signals may carry from `day`: its weighed issues,
- * and the issues time was logged on (weighed by the hours).
+ * and the issues time was logged on (weighed by the hours). Standup notes
+ * read a day's work the same way (shared/standup.ts).
  */
-function carriableOn(
+export function carriableOn(
   day: string,
   signals: readonly ActivitySignal[],
   rules: DraftRules,
@@ -377,7 +379,7 @@ function carriableOn(
  * A day without signals carries the latest earlier day (within
  * `CARRY_DAYS`) that has issues still the user's and not done.
  */
-function carryTo(
+export function carryTo(
   day: string,
   history: readonly { day: string; issues: IssueDay[] }[],
   canCarry: (key: string) => boolean,
@@ -560,30 +562,39 @@ export interface DraftKind {
 
 /** The signals by kind (commits first), each kind in time order. */
 export function draftKinds(draft: WorklogDraft): DraftKind[] {
+  return evidenceKinds(draft.evidence);
+}
+
+/** Signals by kind (commits first), each kind in time order: a draft's, a standup line's. */
+export function evidenceKinds(evidence: readonly DraftEvidence[]): DraftKind[] {
   return ACTIVITY_KINDS.map((kind) => {
-    const signals = draft.evidence
+    const signals = evidence
       .filter((s) => s.kind === kind)
       .sort((a, b) => a.at - b.at);
     return { kind, signals };
   }).filter((group) => group.signals.length > 0);
 }
 
+/** `1 comment`, `3 comments`. */
+const counted = (kind: ActivityKind, n: number) =>
+  `${n} ${ACTIVITY_NOUNS[kind][n === 1 ? 0 : 1]}`;
+
 /** `6 status moves → Ready to test`: how many, and where they ended. */
 export function statusMovesLabel(signals: readonly DraftEvidence[]): string {
   const last = signals.at(-1)?.label.split(' → ').at(-1);
-  return `${signals.length} ${ACTIVITY_NOUNS.status[1]}${last ? ` → ${last}` : ''}`;
+  return `${counted('status', signals.length)}${last ? ` → ${last}` : ''}`;
 }
 
 /** `13 commits on feature/PAY-995`: the branch when they share one. */
 export function commitsLabel(signals: readonly DraftEvidence[]): string {
   const branches = new Set(signals.map((s) => s.commit?.branch));
   const [branch] = branches;
-  return `${signals.length} ${ACTIVITY_NOUNS.commit[1]}${branches.size === 1 && branch ? ` on ${branch}` : ''}`;
+  return `${counted('commit', signals.length)}${branches.size === 1 && branch ? ` on ${branch}` : ''}`;
 }
 
 /** Several signals of a kind as one line: commits by branch, status moves by where they ended. */
 export function draftKindLabel({ kind, signals }: DraftKind): string {
   if (kind === 'commit') return commitsLabel(signals);
   if (kind === 'status') return statusMovesLabel(signals);
-  return `${signals.length} ${ACTIVITY_NOUNS[kind][1]}`;
+  return counted(kind, signals.length);
 }

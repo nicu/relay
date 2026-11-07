@@ -177,8 +177,8 @@ const addDay = (date: string, days: number) => {
 /**
  * What to read for a Built-in turn before asking the model, so it answers
  * from data rather than calling tools for it: each tagged issue Relay
- * doesn't hold (the first 3), and for a skill about no one issue (Standup
- * notes, What's blocked?) the user's activity since the last workday (the
+ * doesn't hold (the first 3), and for a skill about no one issue (What's
+ * blocked?, Timesheet gaps) the user's activity since the last workday (the
  * week for Weekly summary) and the issues assigned to them.
  */
 export function builtinPrefetch(turn: {

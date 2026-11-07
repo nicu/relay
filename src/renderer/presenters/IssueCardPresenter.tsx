@@ -14,7 +14,7 @@ import styles from './IssueCardPresenter.module.css';
 
 /**
  * One issue as a board card: status and key (a Blocked mark at the end), title,
- * then epic, points, age and assignee.
+ * then its pill (a standup's `Worked on`), epic, points, age and assignee.
  */
 export function IssueCardPresenter({
   issueKey,
@@ -33,6 +33,7 @@ export function IssueCardPresenter({
   statusMark,
   assigneeMark,
   blocked,
+  tag,
   drag,
 }: IssueSummaryProps & {
   /** Dragged to another column (its status). */
@@ -78,8 +79,13 @@ export function IssueCardPresenter({
       <Text testId="issue-card-title" variant="cardTitle">
         {title}
       </Text>
-      {(epic || age || points || assignee || assigneeMark) && (
+      {(tag || epic || age || points || assignee || assigneeMark) && (
         <span className={styles.bottom}>
+          {tag && (
+            <StatePill testId="issue-card-tag" tone={tag.tone}>
+              {tag.label}
+            </StatePill>
+          )}
           {epic && (
             <Label testId="issue-card-epic" tone={epic.tone}>
               {epic.name}

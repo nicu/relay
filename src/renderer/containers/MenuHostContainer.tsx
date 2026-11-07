@@ -24,6 +24,7 @@ function MenuContainer({ request }: { request: MenuRequest }) {
           key={`${depth}:${level.label}`}
           level={level}
           top={depth === levels.length - 1}
+          follow={!!request.options.follow}
           open={levels[depth + 1]?.from}
           load={load}
           onOpenSub={(item, row, lit) => openSub(depth, item, row, lit)}

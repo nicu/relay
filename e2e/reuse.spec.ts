@@ -81,6 +81,13 @@ test.describe('an issue', () => {
     await read('Project', issueRow(page, 'NW-220'));
     await openEpic(page, 'NW-100');
     await read('Epic', issueRow(page, 'NW-121'));
+    // A standup's issues, on the Activity page's Standup view.
+    await palette(page, 'Show Standup');
+    await page.keyboard.press('Enter');
+    await read(
+      'Standup',
+      page.getByTestId('list-issues').getByTestId('issue-row').first(),
+    );
 
     for (const { place, parts } of seen) {
       expect(parts, place).toEqual(
@@ -316,10 +323,21 @@ test.describe('a menu', () => {
 
     await openEpic(page, 'NW-100');
     await page.getByTestId('view-mode-switch-timeline').click();
-    await page
-      .locator('[data-testid="timeline-row"][data-issue-key="NW-118"]')
-      .click({ button: 'right' });
+    const timelineRow = page.locator(
+      '[data-testid="timeline-row"][data-issue-key="NW-118"]',
+    );
+    await timelineRow.click({ button: 'right' });
     expect(await menuRows(page)).toEqual(rows);
+    await press(page, 'Escape');
+    const epicRow = await look(timelineRow);
+
+    // My work's Timeline: the same row, the same menu.
+    await show(page, 'myWork');
+    await page.getByTestId('view-mode-switch-timeline').click();
+    await timelineRow.click({ button: 'right' });
+    expect(await menuRows(page)).toEqual(rows);
+    await press(page, 'Escape');
+    expect(await look(timelineRow)).toEqual(epicRow);
   });
 
   test('a tab in the sidebar has the rows of an issue', async ({ page }) => {

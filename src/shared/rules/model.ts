@@ -197,6 +197,12 @@ export type Action =
       skillName: string;
       scope?: WorkScope;
     }
+  /**
+   * The slot's day's standup notes (docs/plans/standup.md) as one Inbox
+   * item, which the next slot replaces: summary rules only, skipped on a
+   * day not worked and when there's nothing to report.
+   */
+  | { do: 'standup' }
   // Jira: each asks first (an Inbox item), and Approve runs it (inbox.approveAsk)
   | { do: 'transition'; to: StatusRef | null }
   | { do: 'comment'; text: string }
@@ -229,7 +235,7 @@ export const KIND_ACTIONS: Record<WhenKind, ActionKind[]> = {
   ],
   state: ['needs_me', 'notify', 'snooze', 'assistant', ...JIRA_ACTIONS],
   day: ['needs_me', 'notify', 'snooze', 'assistant'],
-  summary: ['needs_me', 'notify', 'assistant'],
+  summary: ['needs_me', 'notify', 'assistant', 'standup'],
 };
 
 export const allowsAction = (kind: WhenKind, action: ActionKind) =>

@@ -18,6 +18,9 @@ import type { RuleAsk } from '../db/rules';
 import type { AssistantRequest, Effect } from './effects';
 import type { Subject } from './evaluate';
 import type { WorkContext } from './facts';
+import { isoDate, isWorkingDay, parseIsoDate } from '../../shared/calendar';
+import { formatDay } from '../../shared/format';
+import { standupCounts } from '../../shared/standup';
 
 /** What an event's matching rules decided: Inbox, and clearing. */
 export interface Levels {
@@ -65,6 +68,8 @@ export interface SummaryAction {
   keys: string[];
   /** No If rows: the actions run at every slot, on no issues. */
   timer: boolean;
+  /** The user's working days, and their standup notes. */
+  work: WorkContext;
   /** "2 issues". */
   count: string;
   values: Partial<Record<PlaceholderName, string>>;
@@ -338,6 +343,31 @@ const ACTIONS: ActionTable = {
     },
   },
   assistant: ASSISTANT,
+  standup: {
+    // Summary rules only (`KIND_ACTIONS`).
+    onSubject: (_action, { say }) => say('skipped', 'Only on a summary'),
+    onSummary(_action, { run, rule, work, say }) {
+      const date = isoDate(new Date(run.now));
+      if (!isWorkingDay(date, work.calendar)) {
+        say('skipped', 'Not a working day');
+        return;
+      }
+      const standup = work.standup?.(date);
+      if (!standup) {
+        say('skipped', 'No standup to read here');
+        return;
+      }
+      if (standup.empty) {
+        say('skipped', `Nothing to report: ${standup.empty}`);
+        return;
+      }
+      run.emit({ kind: 'standup', ruleId: rule.id, date });
+      say(
+        run.done,
+        `Standup for ${formatDay(parseIsoDate(date))}: ${standupCounts(standup)}`,
+      );
+    },
+  },
   transition: JIRA,
   comment: JIRA,
   set_field: JIRA,

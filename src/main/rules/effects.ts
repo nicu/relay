@@ -27,6 +27,8 @@ export type Effect =
    * replacing the previous slot's. `slot` is the run time.
    */
   | { kind: 'summary'; ruleId: string; slot: string; keys: string[] }
+  /** A standup rule's slot: its Inbox item, the day's standup notes. */
+  | { kind: 'standup'; ruleId: string; date: string }
   | {
       kind: 'notify';
       title: string;

@@ -56,3 +56,35 @@ describe('a rule saved while skills were recipes', () => {
     });
   });
 });
+
+describe('a rule that asked for the Standup notes skill', () => {
+  const asked = (kind: 'summary' | 'day') =>
+    normalizeRule({
+      id: 'r1',
+      when:
+        kind === 'summary'
+          ? { kind, days: [1, 2, 3, 4, 5], at: '09:00' }
+          : { kind },
+      if: { match: 'all', conditions: [] },
+      then: [
+        {
+          do: 'assistant',
+          skillId: 'standup-notes',
+          skillName: 'Standup notes',
+        },
+        { do: 'standup' },
+        { do: 'assistant', skillId: 'weekly-summary', skillName: 'Weekly' },
+      ],
+    })?.then;
+
+  it('on a summary, puts the built-in standup in Inbox instead, once', () => {
+    expect(asked('summary')).toEqual([
+      { do: 'standup' },
+      { do: 'assistant', skillId: 'weekly-summary', skillName: 'Weekly' },
+    ]);
+  });
+
+  it('elsewhere keeps the skill, and drops the standup it can’t have', () => {
+    expect(asked('day')?.map((a) => a.do)).toEqual(['assistant', 'assistant']);
+  });
+});

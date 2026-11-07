@@ -1,9 +1,5 @@
 import { useEffect } from 'react';
-import {
-  FILTER_FIELDS,
-  type FilterField,
-  type IssueFilters,
-} from '../../shared/issue-filters';
+import type { FilterField, IssueFilters } from '../../shared/issue-filters';
 import { runCommand } from './useCommands';
 import { useStore } from './useStore';
 
@@ -20,19 +16,13 @@ export function useIssueFilters(viewId: string) {
 
   const set = (field: FilterField, values: string[]) =>
     void runCommand('issues.setFilter', { view: viewId, field, values });
-  /** A value on or off; a one-value field takes it in place of its value. */
-  const toggle = (field: FilterField, value: string) => {
-    const now = filters[field] ?? [];
-    const single = FILTER_FIELDS.find((info) => info.field === field)?.single;
-    set(
-      field,
-      now.includes(value)
-        ? now.filter((other) => other !== value)
-        : single
-          ? [value]
-          : [...now, value],
-    );
-  };
+  /**
+   * A value on or off; a one-value field takes it in place of its value.
+   * Main decides from the filters it holds now, so toggles made in one open
+   * menu, before the store comes back, each count.
+   */
+  const toggle = (field: FilterField, value: string) =>
+    void runCommand('issues.toggleFilter', { view: viewId, field, value });
   const clear = () => void runCommand('issues.resetFilters', { view: viewId });
 
   return { filters, set, toggle, clear };

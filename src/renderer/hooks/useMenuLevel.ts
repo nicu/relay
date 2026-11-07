@@ -26,6 +26,8 @@ export interface MenuLevelProps {
   level: MenuLevel;
   /** The level with the keys (the last opened). */
   top: boolean;
+  /** It follows what it opened from as that moves (`MenuOptions.follow`). */
+  follow: boolean;
   /** Its row whose submenu is open. */
   open?: MenuItem;
   load: (item: MenuItem) => Promise<MenuEntry[]>;
@@ -44,6 +46,7 @@ export interface MenuLevelProps {
 export function useMenuLevel({
   level,
   top,
+  follow,
   open,
   load,
   onOpenSub,
@@ -66,6 +69,14 @@ export function useMenuLevel({
   const [active, setActive] = useState(level.lit ? first : -1);
   const at = litRow(rows, active);
   const rowId = (index: number) => `${listId}-${index}`;
+  // A row's own toggle: the menu stays open, and its rows come back as the
+  // data has them (a live menu reads them again).
+  const toggle = (index: number) => {
+    const entry = rows[index]?.entry;
+    if (!entry || !isMenuItem(entry) || !entry.toggle) return;
+    if (entry.enabled === false) return;
+    entry.toggle();
+  };
 
   // The top level has the keys: its field when it has one, else its list.
   useLayoutEffect(() => {
@@ -140,6 +151,9 @@ export function useMenuLevel({
       case 'choose':
         choose(at, true);
         break;
+      case 'toggle':
+        toggle(at);
+        break;
       case 'back':
         onBack?.();
         break;
@@ -177,6 +191,7 @@ export function useMenuLevel({
 
   return {
     anchor: level.anchor,
+    follow,
     label: level.label,
     search: searching
       ? {
@@ -209,5 +224,6 @@ export function useMenuLevel({
     }),
     onRowPointerMove,
     onRowSelect: (index: number) => choose(index),
+    onRowToggle: toggle,
   };
 }

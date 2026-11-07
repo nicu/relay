@@ -8,6 +8,7 @@ import { RULE_SCOPE } from '../../shared/data/queries';
 import type { ProjectStatuses } from '../../shared/data/rules';
 import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
+import type { Standup } from '../../shared/standup';
 import type { InboxInputs } from '../data/inbox';
 import type { InboxRepository, StoredEvent } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
@@ -51,6 +52,8 @@ export interface GatherDeps {
     | 'breakMinutes'
   >;
   now: () => number;
+  /** A day's standup notes (query `standup`), for the standup action. */
+  standup?: (date: string) => Standup;
 }
 
 /** Stored events and the facts of every issue they or the involved set touch. */
@@ -78,7 +81,10 @@ export type Gather = ReturnType<typeof createGather>;
 export function createGather(deps: GatherDeps) {
   const { now, rules, inbox, issues } = deps;
   /** The user's working days and hours, as rules count them. */
-  const work = () => workContext(deps.preferences());
+  const work = () => ({
+    ...workContext(deps.preferences()),
+    ...(deps.standup ? { standup: deps.standup } : {}),
+  });
 
   /** The weeks covering the days day rules look at. */
   const checkedWeeks = () => {

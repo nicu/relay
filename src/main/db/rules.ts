@@ -1,4 +1,5 @@
 import { normalizeRule } from '../../shared/rules/normalize';
+import { STANDUP_SUBJECT } from '../../shared/standup';
 import type { Action, Rule } from '../../shared/rules/model';
 import type {
   Level,
@@ -86,6 +87,11 @@ export interface RulesRepository {
    * replacing whatever the rule held before.
    */
   syncSummary(ruleId: string, slot: string, keys: string[], now: number): void;
+  /**
+   * A standup rule's slot: its item, the day's standup (`standup:<date>`).
+   * The slot's `syncSummary` already ended the rule's earlier ones.
+   */
+  holdStandup(ruleId: string, date: string, now: number): void;
   forgetMatches(ruleId: string): void;
 
   logRun(result: RunResult): number;
@@ -356,6 +362,9 @@ export function createRulesRepository(db: Database): RulesRepository {
           insertSummary.run(ruleId, slot, now, now, JSON.stringify(keys));
         }
       });
+    },
+    holdStandup(ruleId, date, now) {
+      upsertMatch.run(ruleId, `${STANDUP_SUBJECT}${date}`, now, 1, now);
     },
     syncMatches(ruleId, subjects, now) {
       const holding = new Set(subjects);

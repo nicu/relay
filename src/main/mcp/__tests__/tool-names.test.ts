@@ -48,6 +48,7 @@ const TOOLS = [
   'edit_worklog',
   'delete_worklog',
   'get_activity',
+  'get_standup',
   'get_timesheet_drafts',
   'generate_timesheet_drafts',
   'add_timesheet_drafts',

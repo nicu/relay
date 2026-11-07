@@ -17,6 +17,11 @@ import {
   workingHoursPerDay,
 } from '../../../shared/calendar';
 import type { ActivityKind } from '../../../shared/activity';
+import {
+  ACTIVITY_LABELS,
+  standupMarkdown,
+  type StandupLine,
+} from '../../../shared/standup';
 import type { McpToolDef } from '../types';
 import {
   fail,
@@ -213,6 +218,43 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
                 }
               : {}),
           })),
+        });
+      },
+    }),
+
+    tool({
+      name: 'get_standup',
+      mode: 'read',
+      description:
+        "The user's standup notes for a day (today by default), made from their activity the same way every time, no model. `yesterday`: the last working day before it (Friday on a Monday, days off skipped), each issue with its one `activity` (Finished, Closed, Worked on, Raised, Handed off, Started, Discussed, Updated), what was said of it and the time logged, Done ones first; when that day had no activity, an earlier day's carried (`carriedFrom`). `today`: everything that goes on (yesterday's open issues, today's, their other work in progress). `blockers`: their open issues blocked by an open issue or in a Blocked status. `markdown` is the notes ready to paste; `empty` says why there's nothing to report.",
+      input: {
+        date: day
+          .optional()
+          .describe("The standup's day, as YYYY-MM-DD (default: today)."),
+      },
+      run: async (args) => {
+        const date = args.date ?? isoDate(new Date(now()));
+        // Made from the activity, so from up-to-date activity.
+        await refreshActivity();
+        const { data } = read(deps, 'standup', { date });
+        const lines = (list: StandupLine[]) =>
+          list.map((line) => ({
+            key: line.issueKey,
+            summary: line.summary,
+            activity: ACTIVITY_LABELS[line.activity],
+            said: line.said,
+            ...(line.done ? { done: true } : {}),
+            ...(line.seconds ? { seconds: line.seconds } : {}),
+          }));
+        return ok({
+          date,
+          previous: data.previous,
+          ...(data.carriedFrom ? { carriedFrom: data.carriedFrom } : {}),
+          yesterday: lines(data.yesterday),
+          today: lines(data.today),
+          blockers: lines(data.blockers),
+          ...(data.empty ? { empty: data.empty } : {}),
+          markdown: standupMarkdown(data),
         });
       },
     }),

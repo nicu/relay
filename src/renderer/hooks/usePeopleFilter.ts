@@ -10,18 +10,12 @@ import { useIssueFilters } from './useIssueFilters';
  * only mine, clear (`enabled`: the view filters by people).
  */
 export function usePeopleFilter(viewId: string, enabled = true) {
-  const { filters, set } = useIssueFilters(viewId);
+  const { filters, set, toggle: toggleValue } = useIssueFilters(viewId);
   const chosen = filters.assignee ?? [];
   const connection = useStore('jira.connection');
   const me = connection?.status === 'connected' ? connection.account.id : null;
 
-  const toggle = (id: string) =>
-    set(
-      'assignee',
-      chosen.includes(id)
-        ? chosen.filter((other) => other !== id)
-        : [...chosen, id],
-    );
+  const toggle = (id: string) => toggleValue('assignee', id);
   const clear = () => set('assignee', []);
   const onlyMine = () =>
     me && set('assignee', chosen.length === 1 && chosen[0] === me ? [] : [me]);

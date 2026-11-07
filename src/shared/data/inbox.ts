@@ -81,13 +81,13 @@ export function eventLevel(
 
 /** Rules that put an item in the inbox without anyone acting. */
 /** A built-in check, or a summary rule's slot (`summary`). */
-export type CheckRule = 'stale' | 'underLogged' | 'summary';
+export type CheckRule = 'stale' | 'underLogged' | 'summary' | 'standup';
 
 export interface InboxCheck {
   rule: CheckRule;
   /** `stale`: whole working days without any change. */
   days?: number;
-  /** `underLogged`: the day (ISO) and what was logged on it. */
+  /** `underLogged`: the day (ISO) and what was logged on it; `standup`: its day. */
   day?: string;
   seconds?: number;
   /** `summary`: the issues the rule's slot matched. */
@@ -130,7 +130,7 @@ export interface InboxAsk {
   /**
    * Ask the Assistant: a draft waiting in a conversation, "Test instructions
    * ready to review". Clears itself once the draft is posted, saved or
-   * discarded; a note's answer ("Standup notes ready") only on Done.
+   * discarded; a note's answer ("Weekly summary ready") only on Done.
    * Opening the item opens the conversation.
    */
   review?: InboxReview;

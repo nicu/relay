@@ -5,11 +5,24 @@ import type { StoreId, StoreMap } from '../../shared/stores';
 // the `store:changed` broadcast.
 const values = new Map<StoreId, unknown>();
 const listeners = new Map<StoreId, Set<() => void>>();
+const anyListeners = new Set<() => void>();
 
 window.relay.stores.onChange((id, value) => {
   values.set(id, value);
   for (const listener of listeners.get(id) ?? []) listener();
+  for (const listener of anyListeners) listener();
 });
+
+/**
+ * Hears every store's change (an open menu reading its rows again, so it
+ * never shows other than the data). Returns the way to stop.
+ */
+export function onStoreChange(listener: () => void): () => void {
+  anyListeners.add(listener);
+  return () => {
+    anyListeners.delete(listener);
+  };
+}
 
 /** A store's value now, outside rendering (a command handler after a change). */
 export function readStore<K extends StoreId>(id: K): StoreMap[K] {

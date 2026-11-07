@@ -138,7 +138,12 @@ export { Text, type TextVariant } from './Text';
 export { ThreadEntryFrame } from './ThreadEntryFrame';
 export { FormField, TextField } from './TextField';
 export { Tile } from './Tile';
-export { TimelineBar, TimelinePace, TimelineTrack } from './TimelineTrack';
+export {
+  TimelineBar,
+  TimelineMark,
+  TimelinePace,
+  TimelineTrack,
+} from './TimelineTrack';
 export { TimeColumn } from './TimeColumn';
 export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';
@@ -146,7 +151,7 @@ export { ToolButton } from './ToolButton';
 export { TrafficLight } from './TrafficLight';
 export { Viewer, type ViewerZoom } from './Viewer';
 export { WorklogBlock } from './WorklogBlock';
-export { Checkbox } from './Checkbox';
+export { Checkbox, CheckboxBox } from './Checkbox';
 export { ColorDot } from './ColorDot';
 export {
   LinkTile,

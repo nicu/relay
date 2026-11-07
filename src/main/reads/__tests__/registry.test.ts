@@ -51,6 +51,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   people: {},
   worklogs: { week: '2026-W45' },
   projectStatuses: {},
+  issueTimes: { keys: ['NW-1', 'NW-2'] },
 };
 
 describe('the read worker’s queries', () => {

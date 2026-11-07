@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue } from '../../test/mocks/models.mock';
-import { filterChoices, filterIssues, filterPillNames } from '../issue-filters';
+import {
+  filterChoices,
+  filterIssues,
+  filterPillNames,
+  toggledValues,
+} from '../issue-filters';
 
 describe('filterPillNames', () => {
   it('spells out up to two names', () => {
@@ -75,5 +80,41 @@ describe('Release', () => {
       ['4.12', '4.12', 1],
       ['none', 'No release', 1],
     ]);
+  });
+});
+
+describe('the epic filter', () => {
+  const issues = [
+    MockIssue({ key: 'A-1', epic: { key: 'A-100', summary: 'Checkout' } }),
+    MockIssue({ key: 'A-2', epic: { key: 'A-100', summary: 'Checkout' } }),
+    MockIssue({ key: 'A-3', epic: { key: 'A-200', summary: 'Search' } }),
+    MockIssue({ key: 'A-4' }),
+  ];
+  // Mocks may give an epic at random: A-4 has none.
+  delete (issues[3] as { epic?: unknown }).epic;
+
+  it('keeps the issues of the epics picked, or those with none', () => {
+    const keys = (epic: string[]) =>
+      filterIssues(issues, { epic }, 0).map((issue) => issue.key);
+    expect(keys(['A-100'])).toEqual(['A-1', 'A-2']);
+    expect(keys(['A-200', 'none'])).toEqual(['A-3', 'A-4']);
+  });
+
+  it('offers each epic by name, with its colour, the most issues first', () => {
+    const choices = filterChoices(issues, 'epic', 0);
+    expect(choices.map((c) => [c.label, c.count])).toEqual([
+      ['Checkout', 2],
+      ['Search', 1],
+      ['No epic', 1],
+    ]);
+    expect(choices[0].epic).toBeDefined();
+  });
+});
+
+describe('toggledValues', () => {
+  it('adds a value, takes one away, and replaces a one-value field’s', () => {
+    expect(toggledValues('status', ['todo'], 'done')).toEqual(['todo', 'done']);
+    expect(toggledValues('status', ['todo', 'done'], 'todo')).toEqual(['done']);
+    expect(toggledValues('updated', ['day'], 'week')).toEqual(['week']);
   });
 });

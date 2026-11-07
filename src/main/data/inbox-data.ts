@@ -27,6 +27,7 @@ import type { Outbox } from '../sync/outbox';
 import type { PendingFileStore } from '../sync/pending-files';
 import { registerInboxTopic } from '../sync/topics/inbox';
 import { createActivityQueries } from './activity-queries';
+import type { Queries } from './queries';
 import { createConversationMutations } from './conversation-mutations';
 import {
   createDraftMutations,
@@ -130,6 +131,20 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   requests.expire(Date.now());
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
 
+  // The Activity page's reads, as drafts and the standup rule read them.
+  const activity = createActivityQueries({
+    activity: createActivityRepository(db),
+    issues,
+    worklogs,
+    syncState,
+    drafts: createWorklogDraftRepository(db),
+    repositories: () => stores.get('app.preferences').repositories,
+    projects: () => stores.get('jira.projects'),
+    preferences: () => stores.get('app.preferences'),
+    calendar: deps.preferences,
+    me: () => settings.get('jira.account')?.id ?? null,
+  });
+
   const rulesService = createRulesService({
     db,
     rules,
@@ -142,6 +157,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     testField: () => data.testStepsField(),
     preferences: deps.preferences,
     notify: (batch) => notifier(batch),
+    standup: (date) => activity.standup({ date }).data,
   });
   rulesService.ensureBuiltIns();
   settings.set(
@@ -226,6 +242,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     requests,
     rulesService,
     current,
+    activity: activity.activity,
   });
 
   // Drafts of another site's issues (made before drafts kept to this
@@ -290,6 +307,7 @@ function allMutations(
     requests,
     rulesService,
     current,
+    activity,
   }: {
     inbox: InboxRepository;
     rules: RulesRepository;
@@ -297,9 +315,11 @@ function allMutations(
     requests: McpRequestRepository;
     rulesService: RulesService;
     current: () => BuiltInbox;
+    /** The Activity page's read: the signals drafts are made from. */
+    activity: Queries['activity'];
   },
 ) {
-  const { issues, worklogs, syncState } = data;
+  const { issues, worklogs } = data;
   const worklogMutations = createWorklogMutations({
     issues,
     worklogs,
@@ -356,16 +376,7 @@ function allMutations(
       drafts: createWorklogDraftRepository(db),
       issues,
       worklogs,
-      activity: createActivityQueries({
-        activity: createActivityRepository(db),
-        issues,
-        worklogs,
-        syncState,
-        drafts: createWorklogDraftRepository(db),
-        repositories: () => stores.get('app.preferences').repositories,
-        projects: () => stores.get('jira.projects'),
-        preferences: () => stores.get('app.preferences'),
-      }).activity,
+      activity,
       preferences: deps.preferences,
       logTime: worklogMutations.worklogAdd,
       me: () => settings.get('jira.account')?.id ?? null,

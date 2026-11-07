@@ -68,6 +68,7 @@ export type Topic =
   | 'conversations'
   | 'activity'
   | 'drafts'
+  | 'standup'
   | 'knowledge'
   | 'errors';
 
@@ -99,6 +100,11 @@ export const topics = {
   activity: (): Topic => 'activity',
   /** Timesheet drafts made from the activity signals (local only). */
   drafts: (): Topic => 'drafts',
+  /**
+   * Standup notes (docs/plans/standup.md): read from the activity signals,
+   * the user's issues and the working days, so any of them changes it.
+   */
+  standup: (): Topic => 'standup',
   /**
    * Product knowledge (docs/plans/product-knowledge.md): concepts,
    * statements, answers. Changes with each index run and correction.

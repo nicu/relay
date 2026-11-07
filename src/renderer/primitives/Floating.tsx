@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { keptSpot } from './floatingPlace';
 import { testAttrs, type TestId } from './testId';
 import styles from './Floating.module.css';
 
@@ -55,8 +56,10 @@ const SIDE_LIFT = 5;
  * whatever the stacking or `overflow` around where it was opened, and kept
  * inside the window: it opens under its anchor, or over it when there's no
  * room below, slides in from the edges, and scrolls when it's taller than
- * the room it has. It places itself again when the window, the panel or the
- * anchor changes size. A press outside it, or the window losing focus,
+ * the room it has. Once placed it stays where it is, growing from there and
+ * moving only to stay inside the window; one that `follow`s its anchor
+ * places itself again whenever the anchor moves or the panel or window
+ * change size. A press outside it, or the window losing focus,
  * dismisses it; the keyboard is its content's (Esc included).
  */
 export function Floating({
@@ -65,6 +68,7 @@ export function Floating({
   label,
   className,
   panelRef,
+  follow = false,
   onDismiss,
   children,
 }: {
@@ -74,6 +78,12 @@ export function Floating({
   /** The panel's look (the composing primitive draws it). */
   className?: string;
   panelRef?: Ref<HTMLDivElement>;
+  /**
+   * Keeps under (or beside) its anchor wherever it goes while open, as it
+   * moves too (a button sliding over as a pill comes in). Without it, it
+   * stays where it opened: what's under the pointer stays put.
+   */
+  follow?: boolean;
   onDismiss: () => void;
   children: ReactNode;
 }) {
@@ -112,6 +122,14 @@ export function Floating({
     if (sheet) return;
     const element = panel.current;
     if (!element) return;
+    // Where it was first placed, for one that stays put (placed again from
+    // its anchor when the anchor itself changes: this effect runs again).
+    let kept: { left: number; top: number } | null = null;
+    // A submenu is part of its menu: it always keeps beside its row, which
+    // moves when the menu changes size (a row's summary growing).
+    const first = anchorRef.current;
+    const following =
+      follow || (first !== 'sheet' && 'element' in first && !!first.side);
     const place = () => {
       const at = anchorRef.current;
       if (at === 'sheet') return;
@@ -119,15 +137,29 @@ export function Floating({
       const width = element.offsetWidth;
       const height = element.offsetHeight;
       const room = { w: window.innerWidth, h: window.innerHeight };
+      if ('element' in at && !at.element.isConnected) {
+        // Its anchor left the page (the dialog it was in closed): so does it.
+        dismiss.current();
+        return;
+      }
+      if (kept && !following) {
+        const spot = keptSpot(kept, { width, height }, room, EDGE);
+        element.style.left = `${spot.left}px`;
+        element.style.top = `${spot.top}px`;
+        if (spot.maxHeight !== undefined)
+          element.style.maxHeight = `${spot.maxHeight}px`;
+        return;
+      }
+      const keep = () => {
+        kept = {
+          left: parseFloat(element.style.left),
+          top: parseFloat(element.style.top),
+        };
+      };
       let left: number;
       let below: number;
       let above: number;
       if ('element' in at) {
-        // Its anchor left the page (the dialog it was in closed): so does it.
-        if (!at.element.isConnected) {
-          dismiss.current();
-          return;
-        }
         const rect = at.element.getBoundingClientRect();
         if (at.side) {
           // Beside the row, its first row level with it; flipped left, then
@@ -142,6 +174,7 @@ export function Floating({
           element.style.top = `${Math.max(EDGE, top)}px`;
           if (height > room.h - 2 * EDGE)
             element.style.maxHeight = `${room.h - 2 * EDGE}px`;
+          keep();
           return;
         }
         left = at.align === 'end' ? rect.right - width : rect.left;
@@ -166,6 +199,7 @@ export function Floating({
       }
       element.style.left = `${Math.max(EDGE, Math.min(left, room.w - EDGE - width))}px`;
       element.style.top = `${Math.max(EDGE, top)}px`;
+      keep();
     };
     place();
     const observer = new ResizeObserver(place);
@@ -173,11 +207,25 @@ export function Floating({
     const at = anchorRef.current;
     if (at !== 'sheet' && 'element' in at) observer.observe(at.element);
     window.addEventListener('resize', place);
+    // Following: where its anchor is, each frame, placed again when it moved.
+    let frame = 0;
+    if (following && at !== 'sheet' && 'element' in at) {
+      let last = '';
+      const watch = () => {
+        const rect = at.element.getBoundingClientRect();
+        const now = `${rect.left},${rect.top},${rect.right},${rect.bottom}`;
+        if (last && now !== last) place();
+        last = now;
+        frame = requestAnimationFrame(watch);
+      };
+      frame = requestAnimationFrame(watch);
+    }
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', place);
+      cancelAnimationFrame(frame);
     };
-  }, [sheet, anchor]);
+  }, [sheet, anchor, follow]);
 
   // A press outside, or the window losing focus, dismisses it.
   useEffect(() => {

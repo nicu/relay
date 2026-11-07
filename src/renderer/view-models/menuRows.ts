@@ -61,6 +61,33 @@ export function rootLevel({
   };
 }
 
+/**
+ * A menu's levels with the root's rows read again: each open submenu's
+ * from the new row of its name (dropped, with what's past it, when that
+ * row is gone), keeping where each level is drawn.
+ */
+export async function relevel(
+  levels: readonly MenuLevel[],
+  root: MenuEntry[],
+): Promise<MenuLevel[]> {
+  if (!levels[0]) return [];
+  const next: MenuLevel[] = [{ ...levels[0], entries: root }];
+  for (const level of levels.slice(1)) {
+    const item = next[next.length - 1].entries.find(
+      (entry): entry is MenuItem =>
+        isMenuItem(entry) &&
+        !!entry.submenu &&
+        entry.label === level.from?.label,
+    );
+    if (!item?.submenu) break;
+    const entries = await Promise.resolve(item.submenu()).catch(
+      () => level.entries,
+    );
+    next.push({ ...level, from: item, entries });
+  }
+  return next;
+}
+
 export function submenuLevel(
   item: MenuItem,
   entries: MenuEntry[],
@@ -159,6 +186,8 @@ export type MenuKeyStep =
   | { kind: 'light'; index: number }
   /** Runs the lit row, or opens its submenu on its first row. */
   | { kind: 'choose' }
+  /** Space on a row that toggles: toggles it, the menu staying open. */
+  | { kind: 'toggle' }
   /** Taken, and nothing happens. */
   | { kind: 'hold' }
   /** ← out of a submenu, or Esc with nothing typed. */
@@ -196,8 +225,9 @@ export interface MenuKeyContext {
 
 /**
  * The keyboard: ↑ ↓ (stopping at the ends), Home, End, Page Up/Down, ↵ or
- * Space to run, → to open a submenu and ← to leave it, Esc to close, Tab to
- * close all; a letter starts a search. Null leaves the key alone.
+ * Space to run (Space on a row that toggles toggles it, staying open), → to
+ * open a submenu and ← to leave it, Esc to close, Tab to close all; a
+ * letter starts a search. Null leaves the key alone.
  */
 export function menuKeyStep(
   event: MenuKeyPress,
@@ -220,11 +250,13 @@ export function menuKeyStep(
     const by = key === 'PageDown' ? 1 : -1;
     return { kind: 'light', index: pageRow(rows, at, by) };
   }
+  const entry = rows[at]?.entry;
+  if (key === ' ' && !searching && entry && isMenuItem(entry) && entry.toggle)
+    return stale ? { kind: 'hold' } : { kind: 'toggle' };
   if (key === 'Enter' || (key === ' ' && !searching)) {
     // Not a stale pick.
     return stale ? { kind: 'hold' } : { kind: 'choose' };
   }
-  const entry = rows[at]?.entry;
   if (
     key === 'ArrowRight' &&
     entry &&
@@ -305,7 +337,10 @@ export function menuRowViews({
         index,
         id: rowId(index),
         submenu: !!entry.submenu,
-        checked: checks && !path ? !!entry.checked : undefined,
+        // A row that toggles keeps its box wherever it's found.
+        checked:
+          checks && (!path || entry.toggle) ? !!entry.checked : undefined,
+        toggle: !!entry.toggle,
         disabled: entry.enabled === false,
         lead: entry.lead,
         issueKey: entry.issueKey,

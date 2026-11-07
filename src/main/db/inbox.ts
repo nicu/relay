@@ -179,6 +179,12 @@ export interface InboxRepository {
   events(): StoredEvent[];
   /** These issues' events, oldest first. */
   eventsOf(keys: string[]): StoredEvent[];
+  /**
+   * These issues' assignments, status moves, creations and assignee
+   * changes, from Inbox's table and the one Activity keeps (Inbox's copy
+   * winning), oldest first: what their times rest on (`issueTimes`).
+   */
+  historyOf(keys: string[]): StoredEvent[];
   /** One issue's events from `since` on, oldest first, each with its level if decided. */
   issueEvents(
     key: string,
@@ -210,6 +216,15 @@ export function createInboxRepository(db: Database): InboxRepository {
   const selectEventsOf = db.prepare(
     `SELECT * FROM inbox_events
       WHERE issue_key IN (SELECT value FROM json_each(?)) ORDER BY at`,
+  );
+  const HISTORY = `issue_key IN (SELECT value FROM json_each(:keys))
+    AND type IN ('assigned', 'status', 'created', 'field')`;
+  const selectHistory = db.prepare(
+    `SELECT ${EVENT_COLUMNS} FROM inbox_events WHERE ${HISTORY}
+     UNION ALL
+     SELECT ${EVENT_COLUMNS} FROM activity_events WHERE ${HISTORY}
+       AND id NOT IN (SELECT id FROM inbox_events)
+     ORDER BY at`,
   );
   const selectIssueEvents = db.prepare(
     `SELECT e.*, l.level, l.rule_ids FROM inbox_events e
@@ -277,6 +292,12 @@ export function createInboxRepository(db: Database): InboxRepository {
               },
             }),
       }));
+    },
+    historyOf(keys) {
+      if (keys.length === 0) return [];
+      return rowsOf<EventRow>(
+        selectHistory.all({ keys: JSON.stringify(keys) }),
+      ).map(toEvent);
     },
     mentionedKeys(after) {
       return rowsOf<{ issue_key: string }>(selectMentioned.all(after)).map(

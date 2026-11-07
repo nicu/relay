@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  relevel,
   rootLevel,
   submenuLevel,
   type MenuItem,
@@ -7,7 +8,7 @@ import {
 } from '../view-models/menuRows';
 import type { MenuRequest } from './menuHost';
 import type { MenuEntry } from './useContextMenu';
-import { useStore } from './useStore';
+import { onStoreChange, useStore } from './useStore';
 
 /**
  * One open menu's levels: the root and its open submenus, each beside its
@@ -36,6 +37,40 @@ export function useMenuLevels(request: MenuRequest) {
   }, [outbox, request.options.reload]);
 
   const loaded = useRef(new Map<MenuItem, Promise<MenuEntry[]>>());
+
+  // A live menu (`MenuOptions.live`) reads its rows again whenever a store
+  // changes, and each open submenu's from its row of the same name, so a
+  // toggle made in it shows as the data has it. After React has drawn the
+  // change, so the rows' builders read it too.
+  const levelsRef = useRef(levels);
+  levelsRef.current = levels;
+  const live = request.options.live;
+  useEffect(() => {
+    if (!live) return;
+    let current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reread = async () => {
+      const before = levelsRef.current;
+      const next = await relevel(before, live());
+      if (!current) return;
+      // A submenu opened or closed meanwhile: read again from that.
+      if (levelsRef.current !== before) {
+        timer = setTimeout(() => void reread(), 0);
+        return;
+      }
+      loaded.current.clear();
+      setLevels(next);
+    };
+    const stop = onStoreChange(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void reread(), 0);
+    });
+    return () => {
+      current = false;
+      clearTimeout(timer);
+      stop();
+    };
+  }, [live]);
   const load = (item: MenuItem) => {
     let found = loaded.current.get(item);
     if (!found) {

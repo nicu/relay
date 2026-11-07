@@ -13,7 +13,7 @@ import {
   Text,
   type SyncMarkView,
 } from '../primitives';
-import type { IssueTypeView } from '../view-models/issueRow';
+import type { IssueRowTag, IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueRowPresenter.module.css';
 
@@ -46,6 +46,8 @@ export interface IssueSummaryProps {
   assigneeMark?: SyncMarkView;
   /** It's blocked: a `Blocked` pill, this its tooltip (`Blocked by ONE-12`). */
   blocked?: string;
+  /** One word for what happened to it (a standup's `Worked on`), a pill before its age. */
+  tag?: IssueRowTag;
 }
 
 /**
@@ -71,6 +73,7 @@ export function IssueRowPresenter({
   statusMark,
   assigneeMark,
   blocked,
+  tag,
 }: IssueSummaryProps) {
   return (
     <ListRow
@@ -136,6 +139,13 @@ export function IssueRowPresenter({
           src={assignee.avatarUrl}
           size="sm"
         />
+      )}
+      {tag && (
+        <span className={styles.blocked}>
+          <StatePill testId="issue-row-tag" tone={tag.tone}>
+            {tag.label}
+          </StatePill>
+        </span>
       )}
       {age && (
         <span className={styles.age}>

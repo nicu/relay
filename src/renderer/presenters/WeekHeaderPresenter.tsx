@@ -5,8 +5,10 @@ import {
   GhostButton,
   HeaderBar,
   HeaderItem,
+  Segmented,
   Text,
   ToolButton,
+  type SegmentedOption,
 } from '../primitives';
 import {
   CalendarRangePresenter,
@@ -32,6 +34,12 @@ interface WeekHeaderPresenterProps {
   onToggleDrafts?: () => void;
   draftsOpen?: boolean;
   draftsButtonRef?: Ref<HTMLButtonElement>;
+  /** The page's views, right-most (Activity's `Signals | Standup`). */
+  views?: {
+    options: SegmentedOption<string>[];
+    value: string;
+    onChange: (view: string) => void;
+  };
   /** What plugins add here (slot `timesheet.header`): tool buttons, folding first. */
   pluginActions?: PluginActionView[];
   onPluginAction?: (command: string) => void;
@@ -61,6 +69,7 @@ export function WeekHeaderPresenter({
   draftsButtonRef,
   pluginActions = [],
   onPluginAction,
+  views,
 }: WeekHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -103,6 +112,15 @@ export function WeekHeaderPresenter({
           )}
           {range && onRangeChange && (
             <CalendarRangePresenter range={range} onChange={onRangeChange} />
+          )}
+          {views && (
+            <Segmented
+              testId="week-header-views"
+              label="View"
+              options={views.options}
+              value={views.value}
+              onChange={views.onChange}
+            />
           )}
         </>
       }

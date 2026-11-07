@@ -134,6 +134,12 @@ export function actionSettings(
       ];
     case 'mark_read':
       return [note('Marks the issue’s item as read.')];
+    case 'standup':
+      return [
+        note(
+          'The day’s standup notes, made from your activity, as one Inbox item the next time replaces. Skipped on a day off and when there’s nothing to report.',
+        ),
+      ];
     case 'assistant': {
       const { scope } = action;
       const options = actionScopeOptions(when);

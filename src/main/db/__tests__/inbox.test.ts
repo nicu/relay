@@ -51,6 +51,31 @@ describe("several issues' events", () => {
   });
 });
 
+describe("issues' history", () => {
+  it('reads assignments, moves and creations from Inbox and the kept events, each once', () => {
+    const inbox = createInboxRepository(testDatabase());
+    inbox.upsertEvents([
+      { id: 'made', issueKey: 'NW-1', type: 'created', at: 5 },
+      { id: 'mine', issueKey: 'NW-1', type: 'assigned', at: 10 },
+      { id: 'said', issueKey: 'NW-1', type: 'comment', at: 15 },
+      { id: 'moved', issueKey: 'NW-1', type: 'status', at: 20, to: 'Doing' },
+      { id: 'else', issueKey: 'NW-2', type: 'assigned', at: 25 },
+    ]);
+    // The oldest go to the kept table; the history still reads them.
+    inbox.pruneEvents(12, new Set());
+    inbox.upsertEvents([
+      { id: 'later', issueKey: 'NW-1', type: 'assigned', at: 30 },
+    ]);
+    expect(inbox.historyOf(['NW-1']).map((one) => one.id)).toEqual([
+      'made',
+      'mine',
+      'moved',
+      'later',
+    ]);
+    expect(inbox.historyOf([])).toEqual([]);
+  });
+});
+
 describe('pruning events', () => {
   it('moves old events not kept into Activity, with their levels gone', () => {
     const db = testDatabase();

@@ -438,6 +438,7 @@ const WEEKLY_SUMMARY = `You summarise the user's week in Jira.
 
 Use the data tools to find what moved this week in their issues and epics: status changes, new comments, issues done, new issues. Group by epic, newest first. Answer in short bullet lists under each epic, then one line with what needs attention next week.`;
 
+/** The retired Standup notes skill's prompt, to know an unchanged copy. */
 const STANDUP_NOTES = `You write the user's standup notes.
 
 Use the data tools: what they worked on since the last working day (status changes, comments, worklogs), what they have in progress today, and anything blocked. Answer in three short sections: Yesterday, Today, Blockers. Name issues by key.`;
@@ -469,6 +470,34 @@ const shipped = (
   id: string,
   skill: Omit<Skill, 'id' | 'builtIn' | 'updatedAt'>,
 ): Skill => ({ id, builtIn: id, ...skill, updatedAt: 0 });
+
+/**
+ * Defaults Relay no longer ships, as last shipped: a stored copy still like
+ * this goes; one the user changed stays as their own skill. Standup notes
+ * are built in now (docs/plans/standup.md).
+ */
+export const RETIRED_SKILLS: Skill[] = [
+  shipped('standup-notes', {
+    name: 'Standup notes',
+    icon: 'list',
+    prompt: STANDUP_NOTES,
+    reads: ['issue', 'comments', 'code'],
+    target: { kind: 'note' },
+    scope: 'general',
+  }),
+];
+
+/**
+ * A stored skill once a default is retired: gone when unchanged (null), the
+ * user's own when changed (no `builtIn`), else as it is.
+ */
+export function withoutRetired(skill: Skill): Skill | null {
+  const retired = RETIRED_SKILLS.find((r) => r.builtIn === skill.builtIn);
+  if (!retired) return skill;
+  if (skillContent(retired) === skillContent(skill)) return null;
+  const { builtIn: _retired, ...own } = skill;
+  return own;
+}
 
 /**
  * The defaults Relay ships, seeded on first open. A default's id is its
@@ -600,14 +629,6 @@ export const DEFAULT_SKILLS: Skill[] = [
     target: { kind: 'note' },
     scope: 'general',
   }),
-  shipped('standup-notes', {
-    name: 'Standup notes',
-    icon: 'list',
-    prompt: STANDUP_NOTES,
-    reads: ['issue', 'comments', 'code'],
-    target: { kind: 'note' },
-    scope: 'general',
-  }),
   shipped('whats-blocked', {
     name: 'What’s blocked?',
     icon: 'flow',
@@ -648,12 +669,7 @@ export const DEFAULT_QUICK_ACTIONS: Record<
     'summary',
   ],
   inbox: ['why-is-this-here', 'summary', 'draft-a-reply', 'was-it-shipped'],
-  general: [
-    'weekly-summary',
-    'standup-notes',
-    'whats-blocked',
-    'timesheet-gaps',
-  ],
+  general: ['weekly-summary', 'whats-blocked', 'timesheet-gaps'],
 };
 
 /**
@@ -692,7 +708,6 @@ const STARTER_DETAILS: Record<string, string> = {
   'draft-a-reply': 'Drafts a reply to the latest comment.',
   'was-it-shipped': 'Whether its change was released.',
   'weekly-summary': 'What moved in my issues and epics, grouped by epic.',
-  'standup-notes': 'Yesterday, today, blockers, from activity and commits.',
   'whats-blocked': 'Issues waiting on someone else, oldest first.',
   'timesheet-gaps': 'Days under 6h with the issues you touched.',
 };

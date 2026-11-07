@@ -45,6 +45,13 @@ export type MenuEntry =
       overflow?: boolean;
       /** A search from above stops at this row (a big submenu of its own). */
       sealed?: boolean;
+      /**
+       * A checked row's toggle, for picking several (a filter's values): a
+       * checkbox in front runs it, as Space does, and the menu stays open;
+       * the row itself (a click, ↵) runs `run` and closes, as Linear's are.
+       * Its box changes when the data does: open such a menu `live`.
+       */
+      toggle?: () => void;
       run: () => void;
     }
   | { separator: true }
@@ -70,6 +77,19 @@ export interface MenuOptions {
   label?: string;
   /** Drawn over its rows (a draft's summary over its signals). */
   banner?: ReactNode;
+  /**
+   * It and its submenus follow the element they opened from wherever it
+   * moves while open (`Floating`'s `follow`). Without it a menu stays where
+   * it opened, so what's under the pointer stays put.
+   */
+  follow?: boolean;
+  /**
+   * Its rows read from the app's state as it is now: while it's open, any
+   * store change reads them again, and its open submenus' (their `submenu`
+   * must read current state too), so it never shows other than the data (a
+   * filter's values toggled from inside it).
+   */
+  live?: () => MenuEntry[];
 }
 
 /**

@@ -6,6 +6,7 @@
 
 import {
   DEFAULT_OPTIONS,
+  DEFAULT_SUMMARY,
   ME,
   WORKDAY,
   type ConditionRow,
@@ -167,6 +168,20 @@ export const BUILT_IN_RULES: Rule[] = [
       ],
     },
     then: [{ do: 'needs_me', reason: 'Under {hours} logged' }],
+    options: DEFAULT_OPTIONS,
+  },
+  {
+    id: 'builtin-standup',
+    builtIn: 'standup',
+    name: 'Standup in Inbox',
+    enabled: true,
+    // Weekdays at 9: the action skips a day off (Settings › Region, the
+    // calendar feed) and a day with nothing to report.
+    when: DEFAULT_SUMMARY,
+    event: NONE,
+    // No If rows: a timer, its action at every slot.
+    if: NONE,
+    then: [{ do: 'standup' }],
     options: DEFAULT_OPTIONS,
   },
 ];

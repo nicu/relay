@@ -131,6 +131,7 @@ export function EpicPageContainer({
       }
       toolbar={
         <IssueFilterBarContainer
+          without={['epic']}
           issues={all}
           filters={filters.filters}
           onToggle={filters.toggle}

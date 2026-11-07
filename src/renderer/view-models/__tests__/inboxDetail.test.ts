@@ -25,6 +25,8 @@ const handlers = (over: Partial<ItemHandlers> = {}): ItemHandlers => ({
   done: vi.fn(),
   logTime: vi.fn(),
   openWeek: vi.fn(),
+  showStandup: vi.fn(),
+  copyStandup: vi.fn(),
   ...over,
 });
 const labels = (actions: { label: string }[]) => actions.map((a) => a.label);

@@ -5,6 +5,7 @@ import type {
   Ref,
 } from 'react';
 import { Icon } from './Icon';
+import { CheckboxBox } from './Checkbox';
 import { Kbd } from './Kbd';
 import { Floating } from './Floating';
 import { KeyStrip } from './KeyStrip';
@@ -205,7 +206,9 @@ function labelRuns(label: string, match?: [number, number]) {
  * its lead in one fixed slot (`--menu-lead-w`) so every menu's labels line
  * up, whatever leads them (a face, a type icon, a status, a dot); `checked`:
  * a chosen one, tinted, its check mark at the end (as a picker's,
- * `PickerItem`); `disabled` rows are dimmed and can't run.
+ * `PickerItem`); with `onToggle`, a checkbox in front instead, which
+ * toggles on its own (the menu stays open) while the row runs and closes;
+ * `disabled` rows are dimmed and can't run.
  */
 export function PaletteItem({
   testId,
@@ -230,6 +233,7 @@ export function PaletteItem({
   active,
   onPointerMove,
   onSelect,
+  onToggle,
 }: {
   testId?: TestId;
   id: string;
@@ -267,8 +271,11 @@ export function PaletteItem({
   active: boolean;
   onPointerMove: () => void;
   onSelect: () => void;
+  /** Its checkbox, in front: toggles alone, without running the row. */
+  onToggle?: () => void;
 }) {
   const onMouseDown: MouseEventHandler = (event) => event.preventDefault();
+  const box = onToggle && checked !== undefined;
   // An issue's words are its data: its key says which it is.
   const target =
     testId ??
@@ -325,6 +332,20 @@ export function PaletteItem({
       onMouseDown={onMouseDown}
       onClick={disabled ? undefined : onSelect}
     >
+      {box && (
+        <span
+          {...testAttrs(testPart(target, 'toggle'))}
+          className={styles.toggle}
+          onMouseDown={onMouseDown}
+          onClick={(event) => {
+            // The box alone: the row doesn't run, the menu stays.
+            event.stopPropagation();
+            if (!disabled) onToggle();
+          }}
+        >
+          <CheckboxBox checked={checked} />
+        </span>
+      )}
       {lead && <span className={styles.lead}>{lead}</span>}
       {excerpt ? (
         <span className={styles.body}>
@@ -354,12 +375,12 @@ export function PaletteItem({
         status ||
         keys.length > 0 ||
         submenu ||
-        checked !== undefined) && (
+        (checked !== undefined && !box)) && (
         <span className={styles.trailing}>
           {status}
           {/* In a menu that checks, every row keeps the check's place before
               its meta, so the checks line up. */}
-          {checked !== undefined && (
+          {checked !== undefined && !box && (
             <span
               className={
                 checked ? styles.check : `${styles.check} ${styles.unchecked}`

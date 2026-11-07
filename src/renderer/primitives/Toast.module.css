@@ -73,10 +73,12 @@
   padding: 0 var(--sp-4);
   border-radius: var(--radius-kbd);
   box-shadow: var(--cap-shadow);
-  color: var(--faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  color: var(--muted);
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
   font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-keys);
+  line-height: 1.5;
 }
 
 @keyframes enter {

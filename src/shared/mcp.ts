@@ -98,6 +98,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     title: 'Timesheet',
     tools: [
       'get_activity',
+      'get_standup',
       'get_timesheet_drafts',
       'generate_timesheet_drafts',
       'add_timesheet_drafts',

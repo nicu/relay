@@ -26,7 +26,8 @@ import {
   type QueryParams,
   type QueryResult,
 } from '../../shared/data/queries';
-import type { InboxRepository } from '../db/inbox';
+import type { InboxRepository, StoredEvent } from '../db/inbox';
+import { issueTimes, type IssueTimes } from '../../shared/issue-times';
 import type { KnowledgeQueryName } from './knowledge-queries';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueLinkRepository } from '../db/issue-links';
@@ -101,6 +102,8 @@ export type CoreQueries = Omit<
   | 'workedOn'
   | 'worklogDrafts'
   | 'worklogDraftsStatus'
+  | 'standup'
+  | 'standupIssues'
   | 'errors'
   | LaterQueryName
 >;
@@ -417,6 +420,36 @@ export function createQueries(deps: {
       data: deps.rules.ruleRuns(params.id, Math.min(params.limit ?? 10, 50)),
       syncedAt: synced(QUERY_TOPICS.ruleRuns(params)),
     }),
+    // When each issue became the user's and went into progress, from its
+    // stored events (shared/issue-times.ts decides). Read only: the worker
+    // answers it.
+    issueTimes: (params) => {
+      const keys = Array.isArray(params.keys)
+        ? params.keys.filter((key): key is string => typeof key === 'string')
+        : [];
+      const found = issues.byKeys(keys);
+      const history = new Map<string, StoredEvent[]>();
+      for (const event of deps.inboxEvents.historyOf([...found.keys()]))
+        history.set(event.issueKey, [
+          ...(history.get(event.issueKey) ?? []),
+          event,
+        ]);
+      const statuses = new Map(
+        deps.statuses
+          .all()
+          .map((project) => [project.projectKey, project.statuses]),
+      );
+      const me = deps.me();
+      const data: Record<string, IssueTimes> = {};
+      for (const [key, issue] of found)
+        data[key] = issueTimes({
+          issue,
+          events: history.get(key) ?? [],
+          statuses: statuses.get(issue.projectKey) ?? [],
+          me,
+        });
+      return { data, syncedAt: synced(QUERY_TOPICS.issueTimes(params)) };
+    },
     projectStatuses: (params) => ({
       data: deps.statuses.all(),
       syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),

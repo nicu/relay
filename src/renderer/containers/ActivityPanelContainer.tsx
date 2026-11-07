@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useActivityCursor } from '../hooks/useActivityCursor';
+import { useActivityCursor, useActivityView } from '../hooks/useActivityCursor';
+import { StandupPanelContainer } from './StandupPanelContainer';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { Icon } from '../primitives';
 import { ActivityBucketContainer } from './ActivityBucketContainer';
@@ -11,9 +12,22 @@ import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 /**
  * The Activity page's right panel: what the picked dot holds, else the
  * day's; a signal's issue, opened at it (`panel.showEvent`), until another
- * day shows.
+ * day shows. On the Standup view, only the issue picked there, as My work's
+ * panel: why it's there in its reason bar.
  */
-export function ActivityPanelContainer() {
+export function ActivityPanelContainer({
+  listIssue,
+}: {
+  /** The issue the Standup view's list has picked. */
+  listIssue: string | null;
+}) {
+  const [view] = useActivityView();
+  if (view === 'standup') return <StandupPanelContainer issueKey={listIssue} />;
+  return <ActivityDayPanelContainer />;
+}
+
+/** The Activity view's panel: the picked dot's or the day's signals, and a signal's issue. */
+function ActivityDayPanelContainer() {
   const [cursor] = useActivityCursor();
   const [shown, setShown] = useState<
     (InspectorFocus & { key: string; day: string }) | null

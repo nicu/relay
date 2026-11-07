@@ -5,8 +5,9 @@
   background: var(--widget);
   box-shadow: var(--cap-shadow);
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
+  letter-spacing: var(--tracking-keys);
 }
 
 .cap {
@@ -22,6 +23,7 @@
   /* A lit row sets both, so the cap reads on its fill (`--cap-ink`). */
   background: var(--cap-face, var(--key-cap-bg));
   color: var(--cap-ink, var(--muted));
-  font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
+  letter-spacing: var(--tracking-keys);
 }

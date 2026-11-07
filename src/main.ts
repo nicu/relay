@@ -28,6 +28,7 @@ import { createActivityQueries } from './main/data/activity-queries';
 import { createErrorQueries } from './main/data/error-queries';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
+import { withFeedDaysOff } from './shared/calendar';
 import { registerDataIpc } from './main/ipc/data';
 import { createWrite } from './main/data/mutations';
 import { registerWriteCommands } from './main/features/write-commands';
@@ -69,6 +70,7 @@ import {
 } from './main/demo';
 import { seedDemo } from './main/demo/seed';
 import { registerAgents } from './main/features/agents';
+import { registerStandup } from './main/features/standup';
 import { systemOutbound } from './main/outbound/system';
 import { registerAssistant } from './main/features/assistant';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
@@ -289,6 +291,12 @@ function startApp() {
         projects: () => context.stores.get('jira.projects'),
         drafts: createWorklogDraftRepository(db),
         preferences: () => context.stores.get('app.preferences'),
+        calendar: () =>
+          withFeedDaysOff(
+            context.stores.get('app.preferences'),
+            context.stores.get('calendar.feed').daysOff,
+          ),
+        me: () => settings.get('jira.account')?.id ?? null,
       }),
     };
     const write = createWrite(inbox.mutations, undo.record, (touched) =>
@@ -327,6 +335,7 @@ function startApp() {
       mcpTools,
     });
     registerAgents(context, { queries });
+    registerStandup(context, { queries });
     const mcp = registerMcp(context, {
       toolset: mcpTools,
       requests: inbox.requests,

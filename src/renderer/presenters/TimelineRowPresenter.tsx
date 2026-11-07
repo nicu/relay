@@ -8,6 +8,7 @@ import {
   Skeleton,
   Text,
   TimelineBar,
+  TimelineMark,
   TimelinePace,
   TimelineTrack,
   type IssueLinkActions,
@@ -43,7 +44,9 @@ export function TimelineHeadPresenter({
  * One issue on the Gantt: its key and title, then its bar across the weeks.
  * An epic on the Roadmap adds its lead's face, its progress and `done/total`
  * to the label, and its pace to the track; one still syncing has a skeleton
- * for a bar.
+ * for a bar. On My work's and Standup's Timeline a `note` ends the label
+ * (how long it has been the user's) and a `mark` says when it went into
+ * progress.
  */
 export function TimelineRowPresenter({
   issueKey,
@@ -56,6 +59,8 @@ export function TimelineRowPresenter({
   lead,
   progress,
   pace,
+  note,
+  mark,
   loading,
   selected,
   focused,
@@ -76,6 +81,10 @@ export function TimelineRowPresenter({
   /** Its issues by status, and `6/14`. */
   progress?: { segments: ProportionSegment[]; label: string; count: string };
   pace?: ComponentProps<typeof TimelinePace>;
+  /** A short word at the label's end (`2w`), and what hovering it says. */
+  note?: { text: string; title?: string };
+  /** A moment on the track (went into progress), and what hovering it says. */
+  mark?: { at: number; title?: string };
   /** Its own data is still coming. */
   loading?: boolean;
   selected: boolean;
@@ -92,8 +101,13 @@ export function TimelineRowPresenter({
         <Text testId="timeline-row-title" variant="rowTitle" truncate>
           {title}
         </Text>
-        {(lead || progress) && (
+        {(lead || progress || note) && (
           <span className={styles.trail}>
+            {note && (
+              <span data-testid="timeline-row-note" title={note.title}>
+                <Text variant="age">{note.text}</Text>
+              </span>
+            )}
             {lead && (
               <Avatar
                 testId="timeline-row-lead"
@@ -128,6 +142,13 @@ export function TimelineRowPresenter({
           bar && (
             <TimelineBar testId="timeline-row-bar" {...bar} label={issueKey} />
           )
+        )}
+        {mark && (
+          <TimelineMark
+            testId="timeline-row-mark"
+            at={mark.at}
+            title={mark.title}
+          />
         )}
         {pace && <TimelinePace testId="timeline-row-pace" {...pace} />}
       </TimelineTrack>

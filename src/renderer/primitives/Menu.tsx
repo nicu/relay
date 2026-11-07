@@ -13,6 +13,7 @@ import { Spinner } from './Spinner';
 export function MenuSurface({
   testId,
   anchor,
+  follow,
   label,
   search,
   listId,
@@ -26,6 +27,8 @@ export function MenuSurface({
 }: {
   testId?: TestId;
   anchor: FloatingAnchor;
+  /** Follows its anchor as it moves; else stays where it opened. */
+  follow?: boolean;
   label: string;
   /** Drawn over the rows (a draft's summary). */
   banner?: ReactNode;
@@ -51,6 +54,7 @@ export function MenuSurface({
     <Floating
       testId={target}
       anchor={anchor}
+      follow={follow}
       label={label}
       className={wide ? `${styles.menu} ${styles.wide}` : styles.menu}
       onDismiss={onDismiss}

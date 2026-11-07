@@ -152,6 +152,8 @@ export function checkText(check: InboxCheck) {
       const keys = check.keys ?? [];
       return `${plural(keys.length, 'issue')}: ${keys.join(', ')}`;
     }
+    case 'standup':
+      return 'Yesterday, today and blockers, from your activity';
   }
 }
 
@@ -160,6 +162,7 @@ export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
   stale: 'In progress, no update for 3 working days',
   underLogged: 'Workday under its hours',
   summary: 'Summary',
+  standup: 'Standup in Inbox',
 };
 
 export const GROUP_TITLES: Record<InboxGroup, string> = {
@@ -223,6 +226,8 @@ export function itemTitle(item: InboxItem): string {
   const general = review && !item.issue ? review : undefined;
   const summary = item.check?.rule === 'summary' ? item.rule?.name : undefined;
   const day = itemDay(item);
+  if (item.check?.rule === 'standup' && day)
+    return `Standup for ${formatDay(parseIsoDate(day))}`;
   return (
     item.request?.summary ??
     item.issue?.summary ??

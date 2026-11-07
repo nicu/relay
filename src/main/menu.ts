@@ -288,6 +288,12 @@ export function installAppMenu(
           { type: 'separator' },
           { role: 'togglefullscreen' },
           { type: 'separator' },
+          // The window's zoom is Chromium's own, with its keys on every OS
+          // (⌘/Ctrl +, −, 0): roles, not commands, so nothing overrides them.
+          { role: 'resetZoom' },
+          { role: 'zoomIn' },
+          { role: 'zoomOut' },
+          { type: 'separator' },
           {
             label: 'Timeline: Zoom',
             submenu: [

@@ -473,3 +473,16 @@ test('a project’s Roadmap shows the epics holding the issues its filters let t
   await page.getByTestId('issue-filter-bar-clear').click();
   await expect(rows).toHaveCount(2);
 });
+
+test('a project’s page keeps View and the layout switch in its filter bar, as an epic’s page', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.getByTestId('sidebar-project').click();
+  const bar = page.getByTestId('issue-filter-bar');
+  await expect(bar.getByTestId('issue-view-controls-display')).toBeVisible();
+  await expect(bar.getByTestId('view-mode-switch-timeline')).toBeVisible();
+  // The header keeps New issue alone.
+  await expect(page.getByTestId('issue-view-controls-display')).toHaveCount(1);
+  await expect(page.getByTestId('view-mode-switch-list')).toHaveCount(1);
+});

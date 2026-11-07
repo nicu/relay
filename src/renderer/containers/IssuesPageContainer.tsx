@@ -30,6 +30,7 @@ import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
+import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
@@ -442,7 +443,24 @@ export function IssuesPageContainer({
     );
   }
 
-  const toolbar = issues.length > 0 && (
+  // View, the calendar's period and the layout switch: in the header, or,
+  // under a head (a project's page), in the filter bar, as an epic's page.
+  const viewControls: IssueViewControls = {
+    display: {
+      open: view.menuOpen,
+      buttonRef: view.menuButtonRef,
+      onToggle: view.toggleMenu,
+    },
+    calendar: shownMode === 'calendar' ? calendar.controls : undefined,
+    layout: {
+      mode: shownMode,
+      timeline: !!timeline,
+      calendar: CALENDAR_LAYOUT_SHOWN,
+      onChange: (next) => void runCommand(VIEW_MODE_COMMANDS[next], undefined),
+    },
+  };
+
+  const toolbar = (issues.length > 0 || !!head) && (
     <IssueFilterBarContainer
       issues={yours}
       filters={filters.filters}
@@ -461,6 +479,7 @@ export function IssuesPageContainer({
       }
       total={issues.length}
       shown={draftIssues.length + rest.length}
+      controls={head ? viewControls : undefined}
     />
   );
 
@@ -471,19 +490,7 @@ export function IssuesPageContainer({
       controls={{
         onNewIssue: () => void runCommand('issue.create', newIssue),
         newIssueShortcut: shortcutFor('issue.create'),
-        display: {
-          open: view.menuOpen,
-          buttonRef: view.menuButtonRef,
-          onToggle: view.toggleMenu,
-        },
-        calendar: shownMode === 'calendar' ? calendar.controls : undefined,
-        layout: {
-          mode: shownMode,
-          timeline: !!timeline,
-          calendar: CALENDAR_LAYOUT_SHOWN,
-          onChange: (next) =>
-            void runCommand(VIEW_MODE_COMMANDS[next], undefined),
-        },
+        ...(head ? {} : viewControls),
       }}
       status={
         fetchAll.running

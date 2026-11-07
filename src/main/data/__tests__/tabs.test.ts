@@ -75,6 +75,28 @@ describe('tabs', () => {
     expect(data.issues.entries('tabs').map((e) => e.key)).toEqual(['NW-1']);
   });
 
+  it('tells windows only when a change reaches the tabs', () => {
+    const { tabs, data, stores } = setup();
+    data.issues.upsertRows([toIssueRow(issueDto('NW-1'))!]);
+    tabs.open('NW-1', undefined, headless);
+    const sent = vi.spyOn(stores, 'set');
+    const tabsSent = () =>
+      sent.mock.calls.filter(([id]) => id === 'issues.tabs').length;
+
+    // Another issue's change during a sync: the tabs look the same.
+    data.issues.upsertRows([toIssueRow(issueDto('NW-2'))!]);
+    data.sync.changed([topics.issue('NW-2')]);
+    expect(tabsSent()).toBe(0);
+
+    // The tab's own issue changed: its row goes out.
+    data.issues.upsertRows([
+      toIssueRow(issueDto('NW-1', { summary: 'Renamed' }))!,
+    ]);
+    data.sync.changed([topics.issue('NW-1')]);
+    expect(tabsSent()).toBe(1);
+    expect(stores.get('issues.tabs').issues['NW-1']?.summary).toBe('Renamed');
+  });
+
   it('acts on the shown tab without a key', () => {
     const { tabs, stores, open } = setup();
     tabs.open('NW-1', undefined, headless);

@@ -48,6 +48,18 @@ describe('SyncEngine', () => {
     expect(heard).toHaveBeenCalledWith([TOPIC, 'search']);
   });
 
+  it('times main-side listeners once per change, nested ones included', () => {
+    const { sync } = setup();
+    const timed: number[] = [];
+    sync.timeListeners((ms) => timed.push(ms));
+    sync.onChanged((topics) => {
+      if (topics[0] === TOPIC) sync.changed(['search' as Topic]);
+    });
+    sync.changed([TOPIC]);
+    expect(timed).toHaveLength(1);
+    expect(timed[0]).toBeGreaterThanOrEqual(0);
+  });
+
   it('reports syncing, then idle', async () => {
     const { sync, host } = setup();
     sync.register(TOPIC, async () => undefined);

@@ -30,6 +30,7 @@ import {
 import { isOfflineError, type SiteField } from '../jira';
 import type { PriorityRef, VersionRef } from '../jira/issue-edits';
 import type { SprintRef } from '../jira/sprints';
+import type { Topic } from '../../shared/data/topics';
 import type { ClientSource, Stores, TopicDeps } from '../sync/deps';
 import { SyncEngine, type SyncHost } from '../sync/engine';
 import { relateTopics } from '../sync/relations';
@@ -117,8 +118,14 @@ export interface IssueData {
     onProgress: (done: number) => void,
     stop: () => boolean,
   ): Promise<number>;
-  /** Stores an issue's remote links and development, unless read lately. */
-  storeExtras(key: string, options?: { force?: boolean }): Promise<void>;
+  /**
+   * Stores an issue's remote links and development, unless read lately, and
+   * tells `announce` (by default `sync.changed`) of its topic.
+   */
+  storeExtras(
+    key: string,
+    options?: { force?: boolean; announce?: (topic: Topic) => void },
+  ): Promise<void>;
   /**
    * Keeps the issue lists of these epics only (open and recent tabs, the
    * page shown, the sidebar's); the others go, with the issues no other
@@ -159,15 +166,11 @@ export function createIssueData({
   const issueLinks = createIssueLinkRepository(db);
   const people = createPeopleRepository(db);
   const mentions = createMentionRepository(db);
-  const search = createSearchRepository(
-    db,
-    {
-      me: () => settings.get('jira.account') ?? null,
-      richTextFields: () => site.richTextFields(),
-      now: () => Date.now(),
-    },
-    mentions,
-  );
+  const search = createSearchRepository(db, {
+    me: () => settings.get('jira.account') ?? null,
+    richTextFields: () => site.richTextFields(),
+    now: () => Date.now(),
+  });
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError, host);

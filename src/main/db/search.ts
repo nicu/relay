@@ -11,7 +11,6 @@ import { EXCERPT_WORDS, excerptOf } from '../../shared/excerpt';
 import { parseSearch } from '../../shared/issue-search';
 import { rowsOf, transaction, type Database } from './database';
 import { issueSelect, toIssue, type IssueFactRow } from './issues';
-import type { MentionRepository } from './mentions';
 import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
 
 // Around each matched word in highlights and excerpts; never in Jira text.
@@ -106,6 +105,13 @@ export interface SearchRepository {
    * `mentions` someone named in the text (as `mentions:`), never its writer.
    */
   comments(filter: CommentFilter): FoundComments;
+  /**
+   * Rebuilds the index rows of up to `limit` issues whose content changed
+   * (`issue_search_dirty`; all of them without one); how many it rebuilt.
+   * Reads never do it: they use the index as it stands, so they can run on
+   * a read-only connection (main's indexing job, features/indexing.ts).
+   */
+  catchUp(limit?: number): number;
 }
 
 /** `comments`: how many when not asked, and at most. */
@@ -149,27 +155,28 @@ type SearchRow = IssueFactRow & {
 /**
  * Full-text search over stored issues (`issue_search`, migration 0009),
  * with operators over the stored tables. Triggers mark issues whose
- * content changed; each search first rebuilds their rows, so a sync never
- * pays for indexing it might not need.
+ * content changed; `catchUp` rebuilds their rows a chunk at a time, after
+ * the change (features/indexing.ts), never inside a search.
  */
 export function createSearchRepository(
   db: Database,
   context: SearchContext,
-  /** Backlinks, which `mentioned:` reads: caught up first, like the index. */
-  mentions?: Pick<MentionRepository, 'catchUp'>,
 ): SearchRepository {
+  // The same chunk in each statement: the first `:limit` dirty keys, read
+  // three times inside one transaction.
+  const chunk = 'SELECT key FROM issue_search_dirty ORDER BY key LIMIT :limit';
   const dropDirty = db.prepare(
     `DELETE FROM issue_search WHERE rowid IN (
-       SELECT CAST(i.id AS INTEGER) FROM issues i
-         JOIN issue_search_dirty d ON d.key = i.key)`,
+       SELECT CAST(i.id AS INTEGER) FROM issues i WHERE i.key IN (${chunk}))`,
   );
   const addDirty = db.prepare(
     `INSERT INTO issue_search (rowid, key, summary, description, comments)
      SELECT s.rowid, s.key, s.summary, s.description, s.comments
-       FROM issue_search_source s
-       JOIN issue_search_dirty d ON d.key = s.key`,
+       FROM issue_search_source s WHERE s.key IN (${chunk})`,
   );
-  const clearDirty = db.prepare('DELETE FROM issue_search_dirty');
+  const clearDirty = db.prepare(
+    `DELETE FROM issue_search_dirty WHERE key IN (${chunk})`,
+  );
   const hasDirty = db.prepare('SELECT 1 FROM issue_search_dirty LIMIT 1');
 
   // `_` is a LIKE wildcard; keys can hold it.
@@ -221,12 +228,12 @@ export function createSearchRepository(
     return statement;
   };
 
-  const catchUp = () => {
-    if (!hasDirty.get()) return;
-    transaction(db, () => {
-      dropDirty.run();
-      addDirty.run();
-      clearDirty.run();
+  const catchUp = (limit = -1) => {
+    if (!hasDirty.get()) return 0;
+    return transaction(db, () => {
+      dropDirty.run({ limit });
+      addDirty.run({ limit });
+      return Number(clearDirty.run({ limit }).changes);
     });
   };
 
@@ -350,6 +357,7 @@ export function createSearchRepository(
   };
 
   return {
+    catchUp,
     search(text, limit) {
       const parsed = parseSearch(text);
       const plan = planSearch(parsed, context);
@@ -367,8 +375,6 @@ export function createSearchRepository(
       }
       const byKey = (keyRows as IssueFactRow[]).map(toIssue);
       const keys = new Set(byKey.map((issue) => issue.key));
-      if (plan.fts) catchUp();
-      if (plan.mentions) mentions?.catchUp();
       const rows = rowsOf<SearchRow>(
         statement(sqlOf(plan)).all({
           ...plan.params,

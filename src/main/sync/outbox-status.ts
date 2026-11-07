@@ -7,7 +7,8 @@ import {
   type OutboxEntry,
   type SyncMarkers,
 } from '../../shared/data/outbox';
-import type { OutboxOp } from '../db/outbox';
+import { isDraftIssueKey } from '../../shared/new-issue';
+import type { OutboxOp, OutboxRepository } from '../db/outbox';
 import type { OpTable } from './ops/types';
 
 const REFUSED = 'Jira refused this change.';
@@ -63,4 +64,33 @@ export function issuePendingOf(ops: OutboxOp[]) {
     pending.set(op.issueKey, entry);
   }
   return pending;
+}
+
+/**
+ * The markers rows carry, read from the stored ops alone: the `Outbox`'s,
+ * and the read worker's (reads/registry.ts), which has no `Outbox`. A
+ * draft's changes aren't waiting for Jira: they wait for Publish.
+ */
+export function waitingMarkers(
+  outbox: Pick<OutboxRepository, 'byIssues' | 'byKinds' | 'all'>,
+) {
+  const waiting = (ops: OutboxOp[]) =>
+    ops.filter((op) => !isDraftIssueKey(op.issueKey));
+  return {
+    /** Markers for the rows of one issue the waiting changes touch, by target id. */
+    markers(issueKey: string): Map<string, SyncMarkers> {
+      if (isDraftIssueKey(issueKey)) return new Map();
+      return markersOf(outbox.byIssues([issueKey]));
+    },
+    /** Markers of every worklog with a change waiting, by its id. */
+    worklogMarkers(): Map<string, SyncMarkers> {
+      return markersOf(
+        waiting(outbox.all().filter((op) => op.kind.startsWith('worklog.'))),
+      );
+    },
+    /** Status and assignee markers of every issue with such a change waiting. */
+    issuePending(): Map<string, NonNullable<Issue['pending']>> {
+      return issuePendingOf(waiting(outbox.byKinds(['transition', 'assign'])));
+    },
+  };
 }

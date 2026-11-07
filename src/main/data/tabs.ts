@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { parseTopic } from '../../shared/data/topics';
+import { isEqual } from '../../shared/equal';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import {
   closeGroup,
@@ -240,11 +241,16 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
   keepGrouped();
 
   // A sync, a lookup or a write may bring a tab's issue in or change its
-  // row, its epic or its status.
+  // row, its epic or its status. Sent only when it did: each set goes to
+  // every window, and most changes during a sync are other issues'.
   data.sync.onChanged(() => {
     const before = state;
     keepGrouped();
-    if (state === before) stores.set('issues.tabs', withIssues(state));
+    if (state !== before) return;
+    const next = withIssues(state);
+    if (!isEqual(next, stores.get('issues.tabs'))) {
+      stores.set('issues.tabs', next);
+    }
   });
 
   return {

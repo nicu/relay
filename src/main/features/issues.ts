@@ -5,6 +5,7 @@ import { issueUrl } from '../../shared/jira-connection';
 import type { AppContext } from '../core/context';
 import { errorRefs, type ErrorLog } from '../errors/log';
 import { createIssueData, type IssueData } from '../data/issue-data';
+import { coalesceTopics } from '../sync/announce';
 import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
 import { registerIssueDisplay } from './issue-display';
@@ -22,10 +23,17 @@ const sendToWindows = (channel: string, payload: unknown) => {
  * Sync as the app runs it: Electron's network state, every window told, and
  * each failure in the error log until the topic syncs again.
  */
-const windowsHost = (errors: ErrorLog): SyncHost => ({
+const windowsHost = (
+  errors: ErrorLog,
+  onAnnounce?: (changed: Topic[]) => void,
+): SyncHost => ({
   online: () => net.isOnline(),
-  announceChanged: (changed: Topic[]) =>
-    sendToWindows(DATA_IPC.changed, changed),
+  // Coalesced: a sync storing issue after issue would keep every window
+  // re-reading its lists.
+  announceChanged: coalesceTopics((changed: Topic[]) => {
+    onAnnounce?.(changed);
+    sendToWindows(DATA_IPC.changed, changed);
+  }),
   announceStatus: (status) => {
     sendToWindows(DATA_IPC.syncStatus, status);
     const ref = errorRefs.sync(status.topic);
@@ -52,6 +60,8 @@ const windowsHost = (errors: ErrorLog): SyncHost => ({
 export function registerIssues(
   context: AppContext,
   jira: JiraService,
+  /** Each `data:changed` sent to the windows (the load log). */
+  onAnnounce?: (changed: Topic[]) => void,
 ): IssueData {
   const { commands, stores, settings, db } = context;
   const { data, reads, site } = createIssueData({
@@ -59,7 +69,7 @@ export function registerIssues(
     settings,
     stores,
     client: () => jira.client(),
-    host: windowsHost(context.errors),
+    host: windowsHost(context.errors, onAnnounce),
   });
   const { sync } = data;
 

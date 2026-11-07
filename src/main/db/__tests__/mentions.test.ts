@@ -50,12 +50,17 @@ function stored() {
       issueDto('NW-4', { parent: { key: 'NW-1', fields: { summary: 'One' } } }),
     ].flatMap((dto) => toIssueRow(dto) ?? []),
   );
+  /** What the indexing job does after a change (features/indexing.ts). */
+  const indexed = () => {
+    h.data.mentions.catchUp();
+    h.data.search.catchUp();
+  };
   const details = (
     key: string,
     description: string,
     comments: IssueCommentRow[] = [],
     fields?: Record<string, { md: string }>,
-  ) =>
+  ) => {
     h.data.issueDetails.replace(
       {
         key,
@@ -66,7 +71,10 @@ function stored() {
       },
       T0,
     );
-  return { ...h, details };
+    indexed();
+  };
+  indexed();
+  return { ...h, details, indexed };
 }
 
 describe('mentions', () => {
@@ -100,7 +108,7 @@ describe('mentions', () => {
   });
 
   it('follows the text: an edit, a new comment, a deleted issue', () => {
-    const { data, details } = stored();
+    const { data, details, indexed } = stored();
     details('NW-2', 'Nothing yet.');
     expect(data.mentions.of('NW-1')).toEqual([]);
 
@@ -118,6 +126,7 @@ describe('mentions', () => {
     details('NW-2', 'NW-1 again.');
     expect(data.mentions.of('NW-1')).toHaveLength(1);
     data.issues.forget('NW-2');
+    indexed();
     expect(data.mentions.of('NW-1')).toEqual([]);
   });
 
@@ -139,6 +148,27 @@ describe('mentions', () => {
     });
     // Seen from NW-3: the link NW-3 holds still counts.
     expect(linked('NW-3')).toEqual({ 'NW-1': true });
+  });
+
+  it('reads the backlinks as indexed: a change shows once caught up', () => {
+    const { data, details } = stored();
+    details('NW-2', 'Nothing yet.');
+    data.issueDetails.replace(
+      {
+        key: 'NW-2',
+        description_md: 'Names NW-1.',
+        comments: [],
+        attachments: [],
+      },
+      T0,
+    );
+    // Reads never index (they may run on a read-only connection).
+    expect(data.mentions.of('NW-1')).toEqual([]);
+    expect(data.mentions.catchUp(1)).toBe(1);
+    expect(data.mentions.catchUp(1)).toBe(0);
+    expect(data.mentions.of('NW-1').map((place) => place.issue.key)).toEqual([
+      'NW-2',
+    ]);
   });
 
   it('answers `mentioned:` searches', () => {

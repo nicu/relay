@@ -43,6 +43,9 @@ export class SyncEngine {
   /** Bumped by `reset`; fetches begun under an older one are discarded. */
   private generation = 0;
   private onlineListeners = new Set<() => void>();
+  /** Nested `changed` calls (a listener announcing more) are timed once. */
+  private changing = 0;
+  private timed?: (ms: number) => void;
 
   constructor(
     private readonly syncState: SyncStateRepository,
@@ -112,7 +115,22 @@ export class SyncEngine {
     }
     const list = [...all];
     this.host.announceChanged(list);
-    for (const listener of this.listeners) listener(list);
+    const at = this.changing === 0 ? performance.now() : 0;
+    this.changing++;
+    try {
+      for (const listener of this.listeners) listener(list);
+    } finally {
+      this.changing--;
+      if (this.changing === 0) this.timed?.(performance.now() - at);
+    }
+  }
+
+  /**
+   * Hears how long main-side listeners took per change, those they set off
+   * included (the load log, features/load-log.ts).
+   */
+  timeListeners(report: (ms: number) => void) {
+    this.timed = report;
   }
 
   /** Called when the connection comes back (`wentOnline`). */

@@ -43,7 +43,13 @@ import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
 
 export interface InboxData {
+  /** Inbox built now, from what's stored (writes that read it back). */
   current: () => BuiltInbox;
+  /**
+   * What Inbox shows, built once per change and shared by every window's
+   * `inbox` read; never older than `SHOWN_FOR`.
+   */
+  shown: () => BuiltInbox;
   mutations: Mutations;
   inbox: InboxRepository;
   rules: RulesRepository;
@@ -97,6 +103,14 @@ export const badgeCount = (
  * Inbox's data with no window: its sync, the rules over it, what it holds
  * stored, and every mutation, each named write in one registry.
  */
+/**
+ * How long a built Inbox is shared between windows' reads: enough for one
+ * broadcast's re-reads in every window, short enough that a write nobody
+ * announced (a seed, a rule's asks written after Inbox was built) shows at
+ * the next read, as when each read built its own.
+ */
+export const SHOWN_FOR = 1_000;
+
 export function createInboxData(deps: InboxDataDeps): InboxData & {
   /** Reads the items again; true when what Inbox shows moved. */
   refreshItems(): boolean;
@@ -165,6 +179,18 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     issues.keep('needs-me', keys);
   };
 
+  // Built once per broadcast and shared by every window's read, instead of
+  // once per read: a build parses every stored event. Only reads fill it:
+  // they come after every listener of the change has written, where
+  // `refreshItems` runs among them.
+  let latest: { built: BuiltInbox; at: number } | null = null;
+  const shown = () => {
+    if (latest && Date.now() - latest.at < SHOWN_FOR) return latest.built;
+    const built = current();
+    latest = { built, at: Date.now() };
+    return built;
+  };
+
   let visible = '';
   const refreshItems = () => {
     const built = current();
@@ -175,6 +201,8 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     return visible !== before;
   };
   sync.onChanged((changed) => {
+    // Any change may be what an item shows: built again at the next read.
+    latest = null;
     if (changed.includes(inboxTopic)) refreshItems();
   });
   refreshItems();
@@ -204,6 +232,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
 
   return {
     current,
+    shown,
     mutations,
     inbox,
     rules,

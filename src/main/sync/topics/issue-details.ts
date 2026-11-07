@@ -254,7 +254,17 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
     return stored;
   };
 
-  const storeExtras = async (key: string, { force = false } = {}) => {
+  /**
+   * `announce`: told of the issue's topic once stored; by default
+   * `sync.changed` at once (Fetch Everything gathers them into batches).
+   */
+  const storeExtras = async (
+    key: string,
+    {
+      force = false,
+      announce = (topic: Topic) => sync.changed([topic]),
+    }: { force?: boolean; announce?: (topic: Topic) => void } = {},
+  ) => {
     const client = deps.client();
     if (!client) return;
     const read = issueDetails.developmentSyncedAt(key);
@@ -263,7 +273,7 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
     const extras = await readExtras(client, key, id);
     if (deps.client() !== client) return;
     issueDetails.replaceExtras(key, extras, Date.now());
-    sync.changed([topics.issue(key)]);
+    announce(topics.issue(key));
   };
 
   return { detailTopics, storeDetails, storeExtras };

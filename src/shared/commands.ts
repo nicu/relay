@@ -1081,6 +1081,11 @@ export interface CommandMap {
    */
   'knowledge.stop': Spec;
   /**
+   * Stops Relay's data process (the read worker, docs/data-layer.md › Read
+   * worker), so the database file can go; windows read from main after.
+   */
+  'reads.stop': Spec;
+  /**
    * What changed a file, or a folder (`path` ending in `/`), as a menu: the
    * issues its commits name, and the commits.
    */
@@ -2767,6 +2772,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'app', keywords: 'index knowledge product' },
   },
   'knowledge.stop': { host: 'main', title: 'Stop Product Knowledge' },
+  'reads.stop': { host: 'main', title: 'Stop the Data Process' },
   'knowledge.openFile': { host: 'window', title: 'What Changed This File' },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },

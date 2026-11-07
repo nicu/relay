@@ -29,8 +29,12 @@ export interface StoredMention {
 }
 
 export interface MentionRepository {
-  /** Rebuilds the rows of issues whose text changed since (`issue_mentions_dirty`). */
-  catchUp(): void;
+  /**
+   * Rebuilds the rows of up to `limit` issues whose text changed since
+   * (`issue_mentions_dirty`; all of them without one); how many it rebuilt.
+   * Reads never do it (features/indexing.ts does, after a change).
+   */
+  catchUp(limit?: number): number;
   /** The stored places naming `key` (but its own), newest issue first. */
   of(key: string): StoredMention[];
 }
@@ -61,8 +65,10 @@ const linksTo = (raw: string, key: string) =>
  */
 export function createMentionRepository(db: Database): MentionRepository {
   const hasDirty = db.prepare('SELECT 1 FROM issue_mentions_dirty LIMIT 1');
-  const dirtyKeys = db.prepare('SELECT key FROM issue_mentions_dirty');
-  const clearDirty = db.prepare('DELETE FROM issue_mentions_dirty');
+  const dirtyKeys = db.prepare(
+    'SELECT key FROM issue_mentions_dirty ORDER BY key LIMIT :limit',
+  );
+  const clearKey = db.prepare('DELETE FROM issue_mentions_dirty WHERE key = ?');
   const dropOf = db.prepare('DELETE FROM issue_mentions WHERE source_key = ?');
   const detailsOf = db.prepare(
     'SELECT description_md, rich_fields FROM issue_details WHERE key = ?',
@@ -133,20 +139,21 @@ export function createMentionRepository(db: Database): MentionRepository {
     }
   };
 
-  const catchUp = () => {
-    if (!hasDirty.get()) return;
-    transaction(db, () => {
-      for (const { key } of dirtyKeys.all() as { key: string }[]) {
+  const catchUp = (limit = -1) => {
+    if (!hasDirty.get()) return 0;
+    return transaction(db, () => {
+      const keys = dirtyKeys.all({ limit }) as { key: string }[];
+      for (const { key } of keys) {
         rebuild(key);
+        clearKey.run(key);
       }
-      clearDirty.run();
+      return keys.length;
     });
   };
 
   return {
     catchUp,
     of(key) {
-      catchUp();
       return rowsOf<MentionRow>(select.all(key)).map((row) => ({
         key: row.m_key,
         issue: toIssue(row),

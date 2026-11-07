@@ -35,6 +35,9 @@ import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
 import { registerPlugins } from './main/features/plugins';
 import { registerOffline } from './main/features/offline';
+import { registerLoadLog } from './main/features/load-log';
+import { registerIndexing } from './main/features/indexing';
+import { registerReadWorker } from './main/features/read-worker';
 import { registerOutbox } from './main/features/outbox';
 import { createPendingFiles } from './main/sync/pending-files';
 import { registerRules } from './main/features/rules';
@@ -197,7 +200,15 @@ function startApp() {
     // Before the features that read the preferences at startup.
     const preferences = registerSettings(context, { dbFile });
     const jira = registerJiraConnection(context);
-    const data = registerIssues(context, jira);
+    const load = registerLoadLog(context);
+    const data = registerIssues(context, jira, load.announced);
+    load.watch(data.sync);
+    registerIndexing({
+      sync: data.sync,
+      search: data.search,
+      mentions: data.mentions,
+      errors: context.errors,
+    });
     registerErrors(context, {
       changed: (changed) => data.sync.changed(changed),
     });
@@ -233,7 +244,7 @@ function startApp() {
     const coreQueries = createQueries({
       ...data,
       outbox,
-      inbox: inbox.current,
+      inbox: inbox.shown,
       inboxEvents: inbox.inbox,
       rules: inbox.rules,
       rulesService: inbox.rulesService,
@@ -283,7 +294,13 @@ function startApp() {
     const write = createWrite(inbox.mutations, undo.record, (touched) =>
       data.sync.changed(touched),
     );
-    registerDataIpc(queries, write, data.sync);
+    registerDataIpc(queries, write, data.sync, load.read);
+    // The heavy reads, off main: windows ask the data process directly.
+    registerReadWorker(context, {
+      dbFile,
+      sync: data.sync,
+      took: load.readInWorker,
+    });
     registerWriteCommands(
       context,
       write,

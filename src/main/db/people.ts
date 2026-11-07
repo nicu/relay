@@ -16,22 +16,18 @@ export interface PeopleRepository {
   all(): PersonRow[];
 }
 
-// Everyone the app has seen, one row per sighting.
+// Everyone the app has seen, one row per sighting. Issues' assignees and
+// reporters come from `issue_people`, kept from their payload by triggers
+// (0039): parsing every payload on each read held main up.
 const SEEN = `
        SELECT author_id AS id, author_name AS name, author_avatar AS avatar
          FROM issue_comments
        UNION ALL
        SELECT author_id, author_name, author_avatar FROM issue_worklogs
        UNION ALL
-       SELECT json_extract(raw, '$.fields.assignee.accountId'),
-              json_extract(raw, '$.fields.assignee.displayName'),
-              json_extract(raw, '$.fields.assignee.avatarUrls."48x48"')
-         FROM issues
+       SELECT assignee_id, assignee_name, assignee_avatar FROM issue_people
        UNION ALL
-       SELECT json_extract(raw, '$.fields.reporter.accountId'),
-              json_extract(raw, '$.fields.reporter.displayName'),
-              json_extract(raw, '$.fields.reporter.avatarUrls."48x48"')
-         FROM issues`;
+       SELECT reporter_id, reporter_name, reporter_avatar FROM issue_people`;
 
 type Found = { id: string; name: string; avatar: string | null };
 const person = (row: Found): PersonRow => ({

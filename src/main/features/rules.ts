@@ -15,6 +15,7 @@ import type { AppContext } from '../core/context';
 import { fetchProjectStatuses } from '../jira/statuses';
 import { handleRuleAgent } from '../rules/agent';
 import { holdReason, nextRelease, type HeldNotification } from '../rules/hold';
+import { registerWorklogRecheck } from '../rules/recheck';
 import { exportFileName, importEntries } from '../rules/rule-files';
 import { dueSummaries, nextWake } from '../rules/schedule';
 import type { PendingNotification } from '../rules/service';
@@ -174,11 +175,12 @@ function registerStatuses(
 
 /**
  * Time logged in the app (each worklog write announces its week) or brought
- * from Jira by a worklogs sync: day rules (and state rules) are re-checked at
- * once, silently, so a day that no longer holds leaves Inbox and one that
- * starts to hold shows (docs/rules.md › Model).
+ * from Jira by a worklogs sync: day rules (and state rules) are re-checked,
+ * silently, so a day that no longer holds leaves Inbox and one that starts
+ * to hold shows (docs/rules.md › Model); once per burst (rules/recheck.ts).
  */
-function registerWorklogRecheck(
+function recheckOnWorklogs(
+  context: AppContext,
   sync: Sync,
   { rules, rulesService }: InboxFeature,
 ) {
@@ -188,11 +190,16 @@ function registerWorklogRecheck(
       .map((m) => `${m.ruleId}:${m.subject}`)
       .sort()
       .join();
-  sync.onChanged((changed) => {
-    if (!changed.some((t) => t.startsWith('worklogs:'))) return;
-    const before = holdingNow();
-    rulesService.recheckState();
-    if (holdingNow() !== before) sync.changed([topics.inbox()]);
+  registerWorklogRecheck({
+    sync,
+    recheck: () => {
+      const before = holdingNow();
+      rulesService.recheckState();
+      return holdingNow() !== before;
+    },
+    announce: () => sync.changed([topics.inbox()]),
+    runsAfterSync: () =>
+      context.stores.get('app.preferences').rulesRunAfterSync,
   });
 }
 
@@ -412,7 +419,7 @@ export function registerRules(
     setImmediate(wake),
   );
   const refreshStatuses = registerStatuses(jira, data, inbox);
-  registerWorklogRecheck(sync, inbox);
+  recheckOnWorklogs(context, sync, inbox);
   // None stored while issues are (an earlier fetch ran before the lists
   // arrived): fetch now rather than waiting for the next list change.
   if (inbox.statuses.all().length === 0) refreshStatuses();

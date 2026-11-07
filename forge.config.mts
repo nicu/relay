@@ -287,6 +287,14 @@ const config: ForgeConfig = {
           target: 'main',
         },
         {
+          // Relay's data process, which answers windows' heavy reads, forked
+          // by the main process (src/main/features/read-worker.ts) as
+          // .vite/build/read-worker.cjs.
+          entry: 'src/main/reads/worker.ts',
+          config: 'vite.read-worker.config.mts',
+          target: 'main',
+        },
+        {
           // A plugin's utility process, forked once per plugin by the main
           // process (src/main/features/plugins.ts) as .vite/build/plugin-host.cjs.
           entry: 'src/main/plugins/worker.ts',

@@ -1,0 +1,94 @@
+import path from 'node:path';
+import {
+  app,
+  MessageChannelMain,
+  utilityProcess,
+  webContents,
+  type WebContents,
+} from 'electron';
+import {
+  READ_PORT_CHANNEL,
+  READ_PORT_LOST_CHANNEL,
+} from '../../shared/data/read-worker';
+import { keepWindow } from '../../shared/settings';
+import type { AppContext } from '../core/context';
+import { createReadWorker, type ReadProcess } from '../reads/host';
+import type { ReadContext } from '../reads/registry';
+import type { SyncEngine } from '../sync/engine';
+import { isAppUrl } from '../windows/app-url';
+
+/**
+ * Relay's data process (docs/data-layer.md › Read worker): windows read the
+ * heavy queries from it on ports of their own, so parsing what's stored
+ * never holds main up. Main hands each app page a port when it loads,
+ * tells the worker the preferences it reads, and refreshes what windows
+ * read there as it does for its own reads.
+ */
+export function registerReadWorker(
+  context: AppContext,
+  {
+    dbFile,
+    sync,
+    took,
+  }: {
+    dbFile: string;
+    sync: Pick<SyncEngine, 'read'>;
+    /** A read's time in the worker (the load log). */
+    took: (query: string, ms: number) => void;
+  },
+) {
+  const { stores, errors } = context;
+  const contextNow = (): ReadContext => ({
+    keepFor: keepWindow(stores.get('app.preferences')),
+  });
+
+  // Only the app's own pages get a port, as only they may `data:read`.
+  const connect = (contents: WebContents) => {
+    if (contents.isDestroyed() || !isAppUrl(contents.getURL())) return;
+    if (!worker.running()) return;
+    const { port1, port2 } = new MessageChannelMain();
+    worker.connect(contents.id, port1);
+    contents.postMessage(READ_PORT_CHANNEL, null, [port2]);
+  };
+  const everyWindow = () => webContents.getAllWebContents().forEach(connect);
+
+  const worker = createReadWorker({
+    fork: () =>
+      utilityProcess.fork(path.join(__dirname, 'read-worker.cjs'), [], {
+        serviceName: 'Relay Data',
+      }) as unknown as ReadProcess,
+    file: dbFile,
+    context: contextNow(),
+    onMessage: (message) => {
+      if (message.type === 'read') void sync.read(message.topic);
+      else took(message.query, message.ms);
+    },
+    onReady: everyWindow,
+    onLost: (code, gaveUp) => {
+      for (const contents of webContents.getAllWebContents()) {
+        if (!contents.isDestroyed()) contents.send(READ_PORT_LOST_CHANNEL);
+      }
+      errors.record({
+        source: 'sync',
+        command: 'read worker',
+        message: gaveUp
+          ? `Relay’s data process kept stopping (exit ${code}); the app reads from its main process instead.`
+          : `Relay’s data process stopped (exit ${code}); it starts again.`,
+        details: { crashed: true },
+        ref: 'read-worker',
+      });
+    },
+  });
+
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('did-finish-load', () => connect(contents));
+  });
+  stores.subscribe((id) => {
+    if (id === 'app.preferences') worker.setContext(contextNow());
+  });
+  app.on('will-quit', () => worker.stop());
+  // Before the database goes (Remove all data): it holds the file open.
+  context.commands.handle('reads.stop', () => worker.stop());
+  worker.start();
+  return worker;
+}

@@ -33,7 +33,7 @@ import {
   unpublishDraft,
   type DraftContext,
 } from './outbox-drafts';
-import { entriesOf, issuePendingOf, markersOf } from './outbox-status';
+import { entriesOf, waitingMarkers } from './outbox-status';
 import { OutboxWorker } from './outbox-worker';
 
 export type { PendingFiles } from './ops/types';
@@ -361,18 +361,17 @@ export class Outbox {
 
   /** Markers for the rows of one issue the waiting changes touch, by target id. */
   markers(issueKey: string): Map<string, SyncMarkers> {
-    if (isDraftIssueKey(issueKey)) return new Map();
-    return markersOf(this.deps.outbox.byIssues([issueKey]));
+    return waitingMarkers(this.deps.outbox).markers(issueKey);
   }
 
   /** Markers of every worklog with a change waiting, by its id. */
   worklogMarkers(): Map<string, SyncMarkers> {
-    return markersOf(this.waiting(this.worklogKinds()));
+    return waitingMarkers(this.deps.outbox).worklogMarkers();
   }
 
   /** Status and assignee markers of every issue with such a change waiting. */
   issuePending(): Map<string, NonNullable<Issue['pending']>> {
-    return issuePendingOf(this.waiting(['transition', 'assign']));
+    return waitingMarkers(this.deps.outbox).issuePending();
   }
 
   /** Every op waiting for Jira (of these kinds, if given): all but drafts'. */

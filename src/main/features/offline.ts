@@ -5,6 +5,7 @@ import { listed } from '../../shared/format';
 import { FETCH_PHASES, type FetchPhase } from '../../shared/stores';
 import { isIssueKey } from '../../shared/issue-key';
 import type { AppContext } from '../core/context';
+import { batchTopics } from '../sync/announce';
 import type { AttachmentsFeature } from './attachments';
 import type { AvatarsFeature } from './avatars';
 import type { IssueData } from './issues';
@@ -12,6 +13,8 @@ import type { JiraService } from './jira-connection';
 
 /** Per-issue reads (links, development, images) in flight at once. */
 const PARALLEL = 4;
+/** Issues whose links and development are announced together. */
+const ANNOUNCE_BATCH = 25;
 
 type Phase = FetchPhase;
 
@@ -236,16 +239,22 @@ export function registerOffline(
 
       if (runs('links')) {
         start('links', keys.length);
+        // Announced in batches: each announcement has every window re-read
+        // its lists, and main rebuild Inbox and the tabs.
+        const read = batchTopics(
+          (changed) => data.sync.changed(changed),
+          ANNOUNCE_BATCH,
+        );
         await each(
           keys,
-          (key) => data.storeExtras(key),
+          (key) => data.storeExtras(key, { announce: read.add }),
           () => {
             done++;
             report();
           },
           stop,
           () => countFailure(),
-        );
+        ).finally(read.flush);
         if (stop()) return finish(stored);
       }
 

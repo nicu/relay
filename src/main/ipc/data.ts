@@ -29,6 +29,8 @@ export function registerDataIpc(
   queries: Queries,
   write: Write,
   sync: SyncEngine,
+  /** Each read and its time on main's thread (the load log). */
+  onRead?: (query: QueryName, ms: number) => void,
 ) {
   const read = <Q extends QueryName>(
     query: Q,
@@ -40,7 +42,10 @@ export function registerDataIpc(
     if ((options as ReadOptions | undefined)?.sync !== false) {
       void sync.read(QUERY_TOPICS[query](params));
     }
-    return runQuery(queries, query, params);
+    const at = performance.now();
+    const answer = runQuery(queries, query, params);
+    onRead?.(query, performance.now() - at);
+    return answer;
   };
 
   ipcMain.handle(

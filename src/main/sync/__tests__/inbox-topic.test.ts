@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
-import { badgeCount, createInboxData } from '../../data/inbox-data';
+import { badgeCount, createInboxData, SHOWN_FOR } from '../../data/inbox-data';
 import { testDatabase } from '../../../test/db';
 import { createInboxRepository } from '../../db/inbox';
 import { createIssueRepository, type IssueRow } from '../../db/issues';
@@ -132,6 +132,48 @@ describe('the inbox’s items', () => {
     expect(shown).toHaveLength(1);
     await sync(data);
     expect(shown.length).toBeGreaterThan(1);
+  });
+
+  it('are built once per change, shared by every read', () => {
+    vi.useFakeTimers();
+    try {
+      const { data, inbox } = setup();
+      const first = inbox.shown();
+      expect(inbox.shown()).toBe(first);
+      // Any change, Inbox's or not, builds it again at the next read.
+      data.sync.changed([topics.list('epics')]);
+      const second = inbox.shown();
+      expect(second).not.toBe(first);
+      expect(inbox.shown()).toBe(second);
+      data.sync.changed([inboxTopic]);
+      expect(inbox.shown()).not.toBe(second);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('show a write nobody announced at the next read after a moment', () => {
+    vi.useFakeTimers();
+    try {
+      const { inbox } = setup();
+      const before = inbox.shown();
+      // Written without an announcement, as the demo's seed writes.
+      inbox.requests.create({
+        id: 'r1',
+        clientId: 'claude',
+        clientLabel: 'Claude',
+        tool: 'issue_comment',
+        args: {},
+        call: { mutation: 'issueCommentAdd', params: {} } as never,
+        summary: 'Comment on NW-1',
+        at: Date.now(),
+      });
+      expect(inbox.shown()).toBe(before);
+      vi.advanceTimersByTime(SHOWN_FOR);
+      expect(inbox.shown()).not.toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('say when what Inbox shows hasn’t moved', () => {

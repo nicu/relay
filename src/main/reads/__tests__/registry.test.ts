@@ -1,0 +1,85 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WORKER_QUERIES } from '../../../shared/data/read-worker';
+import { openDatabase, openReadConnection } from '../../db/database';
+import { createIssueRepository } from '../../db/issues';
+import { toIssueRow } from '../../jira/issues';
+import { issueDto } from '../../sync/__tests__/issue-data-harness';
+import { createWorkerQueries, DEFAULT_READ_CONTEXT } from '../registry';
+
+vi.mock('electron', () => {
+  throw new Error('The read worker must not import electron.');
+});
+
+let folder: string | null = null;
+afterEach(() => {
+  if (folder) rmSync(folder, { recursive: true, force: true });
+  folder = null;
+});
+
+/** Main's connection and the worker's, on one file, NW-1 and NW-2 stored. */
+function opened() {
+  folder = mkdtempSync(join(tmpdir(), 'relay-reads-'));
+  const file = join(folder, 'relay.db');
+  const main = openDatabase(file);
+  const issues = createIssueRepository(main);
+  issues.replaceList(
+    'assigned',
+    [
+      issueDto('NW-1', { assignee: { accountId: 'ana', displayName: 'Ana' } }),
+      issueDto('NW-2'),
+    ].flatMap((dto) => toIssueRow(dto) ?? []),
+  );
+  const read = openReadConnection(file);
+  return { main, issues, read };
+}
+
+const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
+  issueList: { view: 'assigned' },
+  issueDetails: { key: 'NW-1' },
+  issueFields: { key: 'NW-1' },
+  issueActivity: { key: 'NW-1' },
+  epicPage: { key: 'NW-9' },
+  projectPage: { key: 'NW' },
+  searchIssues: { text: 'NW-1' },
+  findIssues: { text: 'NW' },
+  comments: {},
+  person: { id: 'ana' },
+  people: {},
+  worklogs: { week: '2026-W45' },
+  projectStatuses: {},
+};
+
+describe('the read worker’s queries', () => {
+  it('answer every query on a read-only connection, as the writing one does', () => {
+    const { main, read } = opened();
+    const worker = createWorkerQueries(read, () => DEFAULT_READ_CONTEXT);
+    const same = createWorkerQueries(main, () => DEFAULT_READ_CONTEXT);
+    for (const name of WORKER_QUERIES) {
+      const run = (queries: typeof worker) =>
+        (queries[name] as (params: unknown) => unknown)(PARAMS[name]);
+      expect(run(worker), name).toEqual(run(same));
+    }
+  });
+
+  it('see what main committed since', () => {
+    const { issues, read } = opened();
+    const worker = createWorkerQueries(read, () => DEFAULT_READ_CONTEXT);
+    const keys = () =>
+      worker.issueList({ view: 'assigned' }).data.map((issue) => issue.key);
+    expect(keys().sort()).toEqual(['NW-1', 'NW-2']);
+    issues.replaceList('assigned', [toIssueRow(issueDto('NW-3'))!]);
+    expect(keys()).toEqual(['NW-3']);
+    expect(worker.people({}).data.map((p) => p.name)).toEqual([]);
+  });
+
+  it('can’t write', () => {
+    const { read } = opened();
+    expect(() => read.exec("DELETE FROM issues WHERE key = 'NW-1'")).toThrow(
+      /readonly/i,
+    );
+  });
+});

@@ -245,8 +245,9 @@
   display: inline-flex;
 }
 
-/* A folded row's count gives its place to the actions on hover. */
-.row:hover:has(.iconAction) .trailing {
+/* Icon actions only, all hidden: no box, so no gap beside the count, which
+   then ends where a row without actions ends its own. */
+.row:not(:hover):not(.focused) .actions:not(:has(.action)) {
   display: none;
 }
 

@@ -246,13 +246,15 @@ test('an issue picked in a list marks its tab in the sidebar', async ({
   await expect(tab).toHaveAttribute('data-marked', 'true');
 });
 
-test('collapse all and expand all fold every project, after a reload too', async ({
+test('one toggle folds every project and unfolds them, after a reload too', async ({
   page,
 }) => {
   await ready(page);
   const heading = page.locator(
     '[data-testid="sidebar-heading"][data-section="epics"]',
   );
+  const collapse = heading.getByTestId('sidebar-heading-collapse-all');
+  const expand = heading.getByTestId('sidebar-heading-expand-all');
   // The tree's rows of projects that fold, and the epics they show.
   const projects = page.locator(
     '[data-testid="virtual-row"][data-virtual-key^="project:"][aria-expanded]',
@@ -266,8 +268,14 @@ test('collapse all and expand all fold every project, after a reload too', async
     }
   };
 
+  // Shown on hover only; a project's own row has none, its chevron folds it.
+  await expect(collapse).toBeHidden();
   await heading.hover();
-  await page.getByTestId('sidebar-heading-collapse-all').click();
+  await expect(expand).toHaveCount(0);
+  await expect(
+    page.getByTestId('sidebar-project').first().getByRole('button'),
+  ).toHaveCount(0);
+  await collapse.click();
   await expect(epics).toHaveCount(0);
   await folds('false');
   await page.reload();
@@ -275,32 +283,30 @@ test('collapse all and expand all fold every project, after a reload too', async
   await folds('false');
   await expect(epics).toHaveCount(0);
 
-  await heading.click({ button: 'right' });
-  await pick(page, 'expand-all');
+  // Everything folded: the toggle expands.
+  await heading.hover();
+  await expect(collapse).toHaveCount(0);
+  await expand.click();
   await expect(epics.first()).toBeVisible();
   await folds('true');
   await page.reload();
   await ready(page);
   await folds('true');
 
-  // A project's own: it folds alone, the others staying open.
-  const [first, ...others] = await projects.all();
-  const key = await first.getAttribute('data-virtual-key');
-  const project = page.locator(
-    `[data-testid="sidebar-project"][data-project-key="${key?.slice('project:'.length)}"]`,
-  );
-  await project.hover();
-  await project.getByTestId('sidebar-project-collapse-all').click();
-  await expect(first).toHaveAttribute('aria-expanded', 'false');
-  for (const row of others) {
-    await expect(row).toHaveAttribute('aria-expanded', 'true');
-  }
-  await page.reload();
-  await ready(page);
-  await expect(first).toHaveAttribute('aria-expanded', 'false');
-  await project.click({ button: 'right' });
+  // The demo's one project folded by its chevron: everything is folded
+  // again, so the toggle expands; the context menu still has both.
+  await page
+    .getByTestId('sidebar-project')
+    .first()
+    .locator('[data-fold]')
+    .click();
+  await heading.hover();
+  await expect(expand).toBeVisible();
+  await heading.click({ button: 'right' });
   await pick(page, 'expand-all');
   await folds('true');
+  await heading.hover();
+  await expect(collapse).toBeVisible();
 });
 
 test('a mention in a comment shows as the person, set apart', async ({

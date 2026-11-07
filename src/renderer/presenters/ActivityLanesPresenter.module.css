@@ -13,10 +13,12 @@
 
 .lane {
   display: grid;
-  /* The dots take the room between the name and the count. */
-  grid-template-columns: var(--heat-lane-name-w) minmax(0, 1fr) var(
-      --heat-lane-count-w
-    );
+  /* The dots take the room between the name and the count, never less than
+     their smallest: on a narrow card the name gives way (truncated) first,
+     then the lanes scroll, rather than dots running under the count. */
+  grid-template-columns:
+    minmax(0, var(--heat-lane-name-w)) minmax(min-content, 1fr)
+    var(--heat-lane-count-w);
   align-items: center;
   gap: var(--sp-8);
 }

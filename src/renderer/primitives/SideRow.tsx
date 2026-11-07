@@ -230,6 +230,8 @@ export function SideRow({
           />
         </span>
       )}
+      {/* Its actions, on hover, before its count, which stays. */}
+      {actionButtons}
       {!compact && trailing !== undefined && (
         <span
           {...testAttrs(testPart(target, 'trailing'))}
@@ -238,7 +240,6 @@ export function SideRow({
           {trailing}
         </span>
       )}
-      {actionButtons}
       {!compact && onClose && (
         <button
           {...testAttrs(testPart(target, 'close'))}

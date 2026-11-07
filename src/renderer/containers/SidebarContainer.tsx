@@ -26,6 +26,7 @@ import {
   sidebarRowKey,
   sidebarRowView,
   sidebarTree,
+  withFoldToggles,
 } from '../view-models/sidebar';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
@@ -73,7 +74,7 @@ export function SidebarContainer({
     disabled: compact,
   });
 
-  const roots = useMemo(
+  const tree = useMemo(
     () =>
       sidebarTree({
         navItems,
@@ -81,14 +82,23 @@ export function SidebarContainer({
         projects,
         showEpics,
         onCloseAll: () => void runCommand('tabs.closeAll', undefined),
-        onFoldAll: (key, open) =>
-          void runCommand(open ? 'sidebar.expandAll' : 'sidebar.collapseAll', {
-            key,
-          }),
       }),
     [navItems, view, showEpics, projects],
   );
-  const folds = useSidebarFolds(view, projects, roots);
+  const folds = useSidebarFolds(view, projects, tree);
+  // Each section's fold toggle, by what's folded under it.
+  const roots = useMemo(
+    () =>
+      withFoldToggles(
+        tree,
+        folds.expanded,
+        (key, open) =>
+          void runCommand(open ? 'sidebar.expandAll' : 'sidebar.collapseAll', {
+            key,
+          }),
+      ),
+    [tree, folds.expanded],
+  );
   const selection = useMemo(() => new Set([activeId]), [activeId]);
   const marked = useMemo(
     () => markedRows(selectedItems),

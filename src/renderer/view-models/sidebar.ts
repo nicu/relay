@@ -120,38 +120,40 @@ export const foldsAll = (node: TreeNode<SidebarRow>) =>
     ? !!node.children?.some((child) => (child.children?.length ?? 0) > 0)
     : (node.children?.length ?? 0) > 0;
 
-/** Every row that `foldsAll` gets Collapse All and Expand All first. */
-function withFoldActions(
+/**
+ * A section heading that `foldsAll` gets one fold toggle first, shown on
+ * hover: Expand All when every row under it that folds is folded, else
+ * Collapse All. A project's or group's own rows don't fold, so its chevron
+ * already does what either would.
+ */
+export function withFoldToggles(
   nodes: readonly TreeNode<SidebarRow>[],
+  expanded: ReadonlySet<string>,
   onFoldAll: (key: string, open: boolean) => void,
 ): TreeNode<SidebarRow>[] {
   return nodes.map((node) => {
-    const children = node.children && withFoldActions(node.children, onFoldAll);
     const { item } = node;
-    if (
-      !foldsAll(node) ||
-      (item.kind !== 'heading' &&
-        item.kind !== 'group' &&
-        item.kind !== 'project')
-    ) {
-      return { ...node, children };
-    }
-    const actions: SideRowAction[] = [
-      {
-        id: 'collapse-all',
-        label: 'Collapse All',
-        icon: 'collapse-all',
-        onClick: () => onFoldAll(node.key, false),
-      },
-      {
-        id: 'expand-all',
-        label: 'Expand All',
-        icon: 'expand-all',
-        onClick: () => onFoldAll(node.key, true),
-      },
-      ...(item.actions ?? []),
-    ];
-    return { ...node, item: { ...item, actions }, children };
+    if (item.kind !== 'heading' || !foldsAll(node)) return node;
+    const allFolded = !(node.children ?? []).some(
+      (child) => (child.children?.length ?? 0) > 0 && expanded.has(child.key),
+    );
+    const toggle: SideRowAction = allFolded
+      ? {
+          id: 'expand-all',
+          label: 'Expand All',
+          icon: 'expand-all',
+          onClick: () => onFoldAll(node.key, true),
+        }
+      : {
+          id: 'collapse-all',
+          label: 'Collapse All',
+          icon: 'collapse-all',
+          onClick: () => onFoldAll(node.key, false),
+        };
+    return {
+      ...node,
+      item: { ...item, actions: [toggle, ...(item.actions ?? [])] },
+    };
   });
 }
 
@@ -198,15 +200,12 @@ export function sidebarTree({
   projects,
   showEpics,
   onCloseAll,
-  onFoldAll,
 }: {
   navItems: NavListItem[];
   tabs: TabsView;
   projects: ProjectNavItem[];
   showEpics: boolean;
   onCloseAll: () => void;
-  /** A row's Collapse All (`open` false) or Expand All (`foldAllUnder`). */
-  onFoldAll: (key: string, open: boolean) => void;
 }): TreeNode<SidebarRow>[] {
   const nodes: TreeNode<SidebarRow>[] = navItems.map((item) => ({
     key: item.id,
@@ -257,7 +256,7 @@ export function sidebarTree({
       })),
     });
   }
-  return withFoldActions(nodes, onFoldAll);
+  return nodes;
 }
 
 /** What the user has folded (a group's fold is in the tabs store). */
@@ -382,7 +381,8 @@ export function sidebarRowView(
     case 'project':
       return {
         label: row.name,
-        tooltip: `${row.name} · ${row.key}`,
+        // Its count: the epics listed under it.
+        tooltip: `${row.name} · ${row.key} · ${plural(row.count, 'epic')}`,
         trailing: expanded || row.count === 0 ? undefined : String(row.count),
         // No epics: nothing to fold.
         expanded: row.count > 0 ? expanded : undefined,
@@ -390,8 +390,12 @@ export function sidebarRowView(
     case 'epic':
       return {
         label: row.item.name,
-        tooltip: row.item.name,
-        // Your open issues in it; none (a project's other epics): no count.
+        // Its count: your open issues in it; none (a project's other
+        // epics, listed as they're followed): no count.
+        tooltip:
+          row.item.count > 0
+            ? `${row.item.name} · ${plural(row.item.count, 'open issue')} of yours`
+            : row.item.name,
         trailing: row.item.count > 0 ? String(row.item.count) : undefined,
       };
   }

@@ -21,6 +21,7 @@ import {
   sidebarRowKey,
   sidebarRowView,
   sidebarTree,
+  withFoldToggles,
 } from '../sidebar';
 
 const epic = (key: string, summary = key) => MockIssueRef({ key, summary });
@@ -54,7 +55,6 @@ describe('sidebarTree', () => {
       projects: [],
       showEpics: true,
       onCloseAll: () => undefined,
-      onFoldAll: () => undefined,
       ...over,
     });
 
@@ -105,42 +105,62 @@ describe('sidebarTree', () => {
       ? node.item.actions?.map((action) => action.id)
       : undefined;
 
-  it('offers Collapse All and Expand All on every row that folds', () => {
-    expect(actionsOf(tree({ projects: [project('PAY')] })[0])).toBeUndefined();
-    const [heading] = tree({ projects: [project('PAY'), withEpic] });
-    expect(actionsOf(heading)).toEqual(['collapse-all', 'expand-all']);
-    const [pay, ops] = heading.children ?? [];
-    expect(actionsOf(pay)).toBeUndefined();
-    expect(actionsOf(ops)).toEqual(['collapse-all', 'expand-all']);
-    expect(actionsOf(ops.children?.[0])).toBeUndefined();
-  });
+  describe('fold toggle', () => {
+    const toggles = (
+      roots: ReturnType<typeof tree>,
+      expanded: Iterable<string>,
+      onFoldAll = (_key: string, _open: boolean) => undefined as void,
+    ) => withFoldToggles(roots, new Set(expanded), onFoldAll);
 
-  it('puts them before Open’s Close all, and on a group', () => {
-    const tabs = MockTabsView({
-      groups: [MockTabGroup({ id: 'g' })],
-      tabs: [MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' })],
+    it('is only on a section heading with rows that fold', () => {
+      expect(
+        actionsOf(toggles(tree({ projects: [project('PAY')] }), [])[0]),
+      ).toBeUndefined();
+      const [heading] = toggles(
+        tree({ projects: [project('PAY'), withEpic] }),
+        ['project:OPS'],
+      );
+      expect(actionsOf(heading)).toEqual(['collapse-all']);
+      for (const row of heading.children ?? []) {
+        expect(actionsOf(row)).toBeUndefined();
+      }
     });
-    const [open] = tree({ tabs });
-    expect(actionsOf(open)).toEqual(['collapse-all', 'expand-all', undefined]);
-    expect(actionsOf(open.children?.[0])).toEqual([
-      'collapse-all',
-      'expand-all',
-    ]);
-  });
 
-  it('runs them on their own row', () => {
-    const calls: [string, boolean][] = [];
-    const [heading] = tree({
-      projects: [withEpic],
-      onFoldAll: (key: string, open: boolean) => calls.push([key, open]),
+    it('expands only once everything under it is folded', () => {
+      const roots = tree({ projects: [project('PAY'), withEpic] });
+      expect(actionsOf(toggles(roots, [])[0])).toEqual(['expand-all']);
+      // An empty project's fold doesn't count: it has nothing to show.
+      expect(actionsOf(toggles(roots, ['project:PAY'])[0])).toEqual([
+        'expand-all',
+      ]);
     });
-    const ops = heading.children?.[0];
-    if (ops?.item.kind !== 'project') throw new Error('no project row');
-    for (const action of ops.item.actions ?? []) action.onClick();
-    expect(calls).toEqual([
-      ['project:OPS', false],
-      ['project:OPS', true],
-    ]);
+
+    it('comes before Open’s Close all; a group has none', () => {
+      const tabs = MockTabsView({
+        groups: [MockTabGroup({ id: 'g' })],
+        tabs: [MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' })],
+      });
+      const [open] = toggles(tree({ tabs }), ['group:g']);
+      expect(actionsOf(open)).toEqual(['collapse-all', undefined]);
+      expect(actionsOf(open.children?.[0])).toBeUndefined();
+    });
+
+    it('runs on its own section', () => {
+      const calls: [string, boolean][] = [];
+      const [heading] = toggles(
+        tree({ projects: [withEpic] }),
+        [],
+        (key, open) => {
+          calls.push([key, open]);
+        },
+      );
+      for (const action of heading.item.kind === 'heading'
+        ? (heading.item.actions ?? [])
+        : []) {
+        action.onClick();
+      }
+      expect(calls).toEqual([['section:epics', true]]);
+    });
   });
 
   it('leaves Projects out when the preference hides it', () => {
@@ -195,7 +215,6 @@ describe('folds', () => {
       ],
       showEpics: true,
       onCloseAll: () => undefined,
-      onFoldAll: () => undefined,
     });
     const all = new Set([
       'section:open',

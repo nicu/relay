@@ -44,7 +44,36 @@ export function dropReleaseAt(
   );
 }
 
-/** The day column under a point: `data-calendar-day` on the layout's column. */
+/** A day's cell as drawn: its id and its box on screen. */
+export interface DayBox {
+  day: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * The day straight above or below a point: of the cells spanning its x, the
+ * nearest by y (the month's rows), or null when none does.
+ */
+export function dayAcross(boxes: readonly DayBox[], x: number, y: number) {
+  let best: { day: string; distance: number } | null = null;
+  for (const box of boxes) {
+    if (x < box.left || x >= box.right) continue;
+    const distance =
+      y < box.top ? box.top - y : y > box.bottom ? y - box.bottom : 0;
+    if (!best || distance < best.distance) best = { day: box.day, distance };
+  }
+  return best?.day ?? null;
+}
+
+/**
+ * The day column under a point: `data-calendar-day` on the layout's column.
+ * Off the grid's shown part (under the status bar, past the window's edge)
+ * nothing is hit there, so it's the column across from it: a block dropped
+ * an hour below the fold still goes to the day the pointer is on.
+ */
 export function dayAt(x: number, y: number) {
   for (const element of document.elementsFromPoint(x, y)) {
     const day = element
@@ -52,7 +81,19 @@ export function dayAt(x: number, y: number) {
       ?.getAttribute('data-calendar-day');
     if (day) return day;
   }
-  return null;
+  const boxes = [...document.querySelectorAll('[data-calendar-day]')].map(
+    (element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return {
+        day: element.getAttribute('data-calendar-day') ?? '',
+        left,
+        right,
+        top,
+        bottom,
+      };
+    },
+  );
+  return dayAcross(boxes, x, y);
 }
 
 /**

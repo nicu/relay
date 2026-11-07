@@ -1,4 +1,5 @@
 import { app, net } from 'electron';
+import type { CommandResult } from '../../shared/commands';
 import { topics } from '../../shared/data/topics';
 import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
@@ -225,126 +226,143 @@ export function registerOutbox(
     return (a: IssueStatus, b: IssueStatus) =>
       (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size);
   };
-  commands.handle('issues.transitions', async ({ key }) => {
-    const issue = issues.byKeys([key]).get(key);
-    if (!issue) return { state: 'failed', moves: [] };
-    // With the status it's in, so the menu shows it in its place, checked.
-    const ordered = (moves: IssueStatus[]) =>
-      [
-        issue.status,
-        ...moves.filter((status) => status.id !== issue.status.id),
-      ].sort(workflowOrder(issue.projectKey));
-    // A draft or a new issue isn't in Jira, so has no transitions: any of
-    // its project's statuses (each move waits for it to be created, and Jira
-    // takes the path there then).
-    if (isLocalIssueKey(key)) {
-      const moves = statuses.ofProject(issue.projectKey);
-      return moves.length > 0
-        ? { state: 'ready', moves: ordered(moves) }
-        : { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
-    }
-    const waiting = outbox
-      .status()
-      .entries.some(
-        (entry) =>
-          entry.issueKey === key &&
-          entry.kind === 'transition' &&
-          entry.state !== 'failed',
-      );
-    if (waiting) return { state: 'waiting', moves: [] };
-    const stored = data.issueDetails.transitionSet(key);
-    const forNow = stored?.from === issue.status.id ? stored : null;
-    if (forNow && Date.now() - forNow.syncedAt < TRANSITIONS_FRESH)
-      return { state: 'ready', moves: ordered(forNow.moves.map((m) => m.to)) };
-    const client = jira.client();
-    if (client && net.isOnline()) {
-      try {
-        const read = await fetchTransitions(client, key);
-        data.issueDetails.replaceExtras(key, { transitions: read }, Date.now());
-        if (read.from === issue.status.id || !read.from)
-          return {
-            state: 'ready',
-            moves: ordered(read.moves.map((m) => m.to)),
-          };
-      } catch (error) {
-        if (!isOfflineError(error))
-          console.warn(`[jira] ${key}: transitions not read`, error);
+  commands.handle(
+    'issues.transitions',
+    async ({ key }): Promise<CommandResult<'issues.transitions'>> => {
+      const issue = issues.byKeys([key]).get(key);
+      if (!issue) return { state: 'failed', moves: [] };
+      // With the status it's in, so the menu shows it in its place, checked.
+      const ordered = (moves: IssueStatus[]) =>
+        [
+          issue.status,
+          ...moves.filter((status) => status.id !== issue.status.id),
+        ].sort(workflowOrder(issue.projectKey));
+      // A draft or a new issue isn't in Jira, so has no transitions: any of
+      // its project's statuses (each move waits for it to be created, and Jira
+      // takes the path there then).
+      if (isLocalIssueKey(key)) {
+        const moves = statuses.ofProject(issue.projectKey);
+        return moves.length > 0
+          ? { state: 'ready', moves: ordered(moves) }
+          : { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
       }
-    }
-    // Read before, for the status it's in: better than nothing.
-    if (forNow)
-      return { state: 'ready', moves: ordered(forNow.moves.map((m) => m.to)) };
-    return { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
-  });
+      const waiting = outbox
+        .status()
+        .entries.some(
+          (entry) =>
+            entry.issueKey === key &&
+            entry.kind === 'transition' &&
+            entry.state !== 'failed',
+        );
+      if (waiting) return { state: 'waiting', moves: [] };
+      const stored = data.issueDetails.transitionSet(key);
+      const forNow = stored?.from === issue.status.id ? stored : null;
+      if (forNow && Date.now() - forNow.syncedAt < TRANSITIONS_FRESH)
+        return {
+          state: 'ready',
+          moves: ordered(forNow.moves.map((m) => m.to)),
+        };
+      const client = jira.client();
+      if (client && net.isOnline()) {
+        try {
+          const read = await fetchTransitions(client, key);
+          data.issueDetails.replaceExtras(
+            key,
+            { transitions: read },
+            Date.now(),
+          );
+          if (read.from === issue.status.id || !read.from)
+            return {
+              state: 'ready',
+              moves: ordered(read.moves.map((m) => m.to)),
+            };
+        } catch (error) {
+          if (!isOfflineError(error))
+            console.warn(`[jira] ${key}: transitions not read`, error);
+        }
+      }
+      // Read before, for the status it's in: better than nothing.
+      if (forNow)
+        return {
+          state: 'ready',
+          moves: ordered(forNow.moves.map((m) => m.to)),
+        };
+      return { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
+    },
+  );
 
   // What one move's screen asks for (`issues.moveAsks`), read from Jira just
   // before the move is made, never kept: that transition alone, less the
   // fields the issue has a value for already (Jira keeps those).
-  commands.handle('issues.moveAsks', async ({ key, statusId }) => {
-    const issue = issues.byKeys([key]).get(key);
-    // Unknown still names the status, when a stored move leads there.
-    const unknown = {
-      state: 'unknown',
-      to:
-        data.issueDetails
-          .transitionSet(key)
-          ?.moves.find((move) => move.to.id === statusId)?.to ?? null,
-      asks: null,
-    } as const;
-    const gone = { state: 'gone', to: null, asks: null } as const;
-    const client = jira.client();
-    // Not in Jira yet, or Jira can't be asked: the move goes as it is, and
-    // Jira says if it wants more.
-    if (!issue || isLocalIssueKey(key) || !client || !net.isOnline())
-      return unknown;
-    const raw = issues.withRaw(key)?.raw as {
-      fields?: Record<string, unknown>;
-    } | null;
-    const has = (id: string) => {
-      const value = raw?.fields?.[id];
-      return (
-        value !== null &&
-        value !== undefined &&
-        value !== '' &&
-        !(Array.isArray(value) && value.length === 0)
-      );
-    };
-    const withoutKnown = (asks: MoveAsks | undefined): MoveAsks | null => {
-      const fields = (asks?.fields ?? []).filter(
-        (field) => field.kind === 'comment' || !has(field.id),
-      );
-      return fields.length || asks?.worklog
-        ? { fields, worklog: asks?.worklog ?? null }
-        : null;
-    };
-    // The transition there: as stored for the status it's in, else read now.
-    const there = (set: TransitionSet | null | undefined) =>
-      set?.moves.find((move) => move.to.id === statusId);
-    const readMove = async () => {
-      const read = await fetchTransitions(client, key);
-      data.issueDetails.replaceExtras(key, { transitions: read }, Date.now());
-      return read.from === issue.status.id || !read.from
-        ? there(read)
-        : undefined;
-    };
-    const stored = data.issueDetails.transitionSet(key);
-    const fromStore = stored?.from === issue.status.id;
-    try {
-      let move = fromStore ? there(stored) : await readMove();
-      let read = move && (await fetchMoveAsks(client, key, move.transitionId));
-      // Stored moves gone stale: read them again, once.
-      if (!read?.offered && fromStore) {
-        move = await readMove();
-        read = move && (await fetchMoveAsks(client, key, move.transitionId));
+  commands.handle(
+    'issues.moveAsks',
+    async ({ key, statusId }): Promise<CommandResult<'issues.moveAsks'>> => {
+      const issue = issues.byKeys([key]).get(key);
+      // Unknown still names the status, when a stored move leads there.
+      const unknown = {
+        state: 'unknown',
+        to:
+          data.issueDetails
+            .transitionSet(key)
+            ?.moves.find((move) => move.to.id === statusId)?.to ?? null,
+        asks: null,
+      } as const;
+      const gone = { state: 'gone', to: null, asks: null } as const;
+      const client = jira.client();
+      // Not in Jira yet, or Jira can't be asked: the move goes as it is, and
+      // Jira says if it wants more.
+      if (!issue || isLocalIssueKey(key) || !client || !net.isOnline())
+        return unknown;
+      const raw = issues.withRaw(key)?.raw as {
+        fields?: Record<string, unknown>;
+      } | null;
+      const has = (id: string) => {
+        const value = raw?.fields?.[id];
+        return (
+          value !== null &&
+          value !== undefined &&
+          value !== '' &&
+          !(Array.isArray(value) && value.length === 0)
+        );
+      };
+      const withoutKnown = (asks: MoveAsks | undefined): MoveAsks | null => {
+        const fields = (asks?.fields ?? []).filter(
+          (field) => field.kind === 'comment' || !has(field.id),
+        );
+        return fields.length || asks?.worklog
+          ? { fields, worklog: asks?.worklog ?? null }
+          : null;
+      };
+      // The transition there: as stored for the status it's in, else read now.
+      const there = (set: TransitionSet | null | undefined) =>
+        set?.moves.find((move) => move.to.id === statusId);
+      const readMove = async () => {
+        const read = await fetchTransitions(client, key);
+        data.issueDetails.replaceExtras(key, { transitions: read }, Date.now());
+        return read.from === issue.status.id || !read.from
+          ? there(read)
+          : undefined;
+      };
+      const stored = data.issueDetails.transitionSet(key);
+      const fromStore = stored?.from === issue.status.id;
+      try {
+        let move = fromStore ? there(stored) : await readMove();
+        let read =
+          move && (await fetchMoveAsks(client, key, move.transitionId));
+        // Stored moves gone stale: read them again, once.
+        if (!read?.offered && fromStore) {
+          move = await readMove();
+          read = move && (await fetchMoveAsks(client, key, move.transitionId));
+        }
+        if (!move || !read?.offered) return gone;
+        return { state: 'ready', to: move.to, asks: withoutKnown(read.asks) };
+      } catch (error) {
+        if (!isOfflineError(error))
+          console.warn(`[jira] ${key}: move's screen not read`, error);
+        return unknown;
       }
-      if (!move || !read?.offered) return gone;
-      return { state: 'ready', to: move.to, asks: withoutKnown(read.asks) };
-    } catch (error) {
-      if (!isOfflineError(error))
-        console.warn(`[jira] ${key}: move's screen not read`, error);
-      return unknown;
-    }
-  });
+    },
+  );
 
   return outbox;
 }

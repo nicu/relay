@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { badgeCount, createInboxData, SHOWN_FOR } from '../../data/inbox-data';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { testDatabase } from '../../../test/db';
+import { openDatabase } from '../../db/database';
+import { createMcpRequestRepository } from '../../db/mcp-requests';
 import { createInboxRepository } from '../../db/inbox';
 import { createIssueRepository, type IssueRow } from '../../db/issues';
 import { keepMentioned } from '../topics/inbox';
@@ -31,8 +36,8 @@ const issueRow = (key: string) =>
     raw: '{}',
   }) as IssueRow;
 
-function setup() {
-  const harness = issueHarness();
+function setup(onFile?: ReturnType<typeof testDatabase>) {
+  const harness = issueHarness(onFile ? { db: onFile } : {});
   const { settings, stores, db, jira, data } = harness;
   settings.set('jira.account', { id: 'me', name: 'Me' } as never);
   const found = { involved: [] as IssueDto[], assigned: [] as IssueDto[] };
@@ -149,6 +154,32 @@ describe('the inbox’s items', () => {
       expect(inbox.shown()).not.toBe(second);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('show at once what another connection wrote (a test’s seed)', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'relay-inbox-'));
+    try {
+      const file = join(folder, 'relay.db');
+      const { inbox } = setup(openDatabase(file));
+      const before = inbox.shown();
+      expect(inbox.shown()).toBe(before);
+      const other = openDatabase(file);
+      createMcpRequestRepository(other).create({
+        id: 'r2',
+        clientId: 'claude',
+        clientLabel: 'Claude',
+        tool: 'issue_comment',
+        args: {},
+        call: { mutation: 'issueCommentAdd', params: {} } as never,
+        summary: 'Comment on NW-1',
+        at: Date.now(),
+      });
+      other.close();
+      // No announcement, no wait: the next read builds it again.
+      expect(inbox.shown()).not.toBe(before);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
     }
   });
 

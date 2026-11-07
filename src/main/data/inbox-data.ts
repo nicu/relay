@@ -183,11 +183,23 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   // once per read: a build parses every stored event. Only reads fill it:
   // they come after every listener of the change has written, where
   // `refreshItems` runs among them.
-  let latest: { built: BuiltInbox; at: number } | null = null;
+  // `data_version` moves when another connection commits (a test's seed),
+  // which no announcement covers: then it's built again too.
+  const dataVersion = db.prepare('PRAGMA data_version');
+  const version = () =>
+    (dataVersion.get() as { data_version: number }).data_version;
+  let latest: { built: BuiltInbox; at: number; version: number } | null = null;
   const shown = () => {
-    if (latest && Date.now() - latest.at < SHOWN_FOR) return latest.built;
+    const now = version();
+    if (
+      latest &&
+      latest.version === now &&
+      Date.now() - latest.at < SHOWN_FOR
+    ) {
+      return latest.built;
+    }
     const built = current();
-    latest = { built, at: Date.now() };
+    latest = { built, at: Date.now(), version: now };
     return built;
   };
 

@@ -12,6 +12,11 @@ import { useStore } from './useStore';
 export const DRAG_THRESHOLD = 4;
 /** How long a dropped block waits for its new times to arrive before it lets go. */
 export const DROP_SETTLE_MS = 3000;
+/**
+ * After its write: windows hear of changes at most every 200 ms
+ * (main/sync/announce.ts), then read them.
+ */
+export const WRITTEN_SETTLE_MS = 600;
 
 type Entry = EntryTimes & { id: string };
 
@@ -20,6 +25,23 @@ interface Drag {
   times: EntryTimes;
   /** Dropped: shown where it went until the data says the same. */
   dropped: boolean;
+  /** When it was dropped, and when main wrote it (ms). */
+  droppedAt?: number;
+  writtenAt?: number;
+}
+
+/**
+ * When a dropped block lets go of its drawn times if its data hasn't caught
+ * up: a moment after main wrote it, else a while after the drop.
+ */
+export function dropReleaseAt(
+  { droppedAt, writtenAt }: { droppedAt?: number; writtenAt?: number },
+  now: number,
+) {
+  return Math.min(
+    (droppedAt ?? now) + DROP_SETTLE_MS,
+    writtenAt === undefined ? Infinity : writtenAt + WRITTEN_SETTLE_MS,
+  );
 }
 
 /** The day column under a point: `data-calendar-day` on the layout's column. */
@@ -54,7 +76,10 @@ export function useBlockDrag({
   const stepMinutes = useStore('app.preferences').worklogStepMinutes;
   const [drag, setDrag] = useState<Drag | null>(null);
 
-  // A dropped block lets go once its entry has the new times (or is gone).
+  // A dropped block lets go once its entry has the new times (or is gone),
+  // else a moment after its write (undone at once, the new times may never
+  // arrive: changes reach windows a fifth of a second apart, together), else
+  // after a while. Counted from the drop and the write, whatever re-renders.
   useEffect(() => {
     if (!drag?.dropped) return;
     const entry = entries.find((one) => one.id === drag.id);
@@ -66,7 +91,10 @@ export function useBlockDrag({
       setDrag(null);
       return;
     }
-    const timer = setTimeout(() => setDrag(null), DROP_SETTLE_MS);
+    const timer = setTimeout(
+      () => setDrag(null),
+      Math.max(0, dropReleaseAt(drag, Date.now()) - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [entries, drag]);
 
@@ -119,7 +147,7 @@ export function useBlockDrag({
         setDrag(null);
         return;
       }
-      setDrag({ id: entry.id, times, dropped: true });
+      setDrag({ id: entry.id, times, dropped: true, droppedAt: Date.now() });
       const done =
         mode === 'move'
           ? runCommand('worklog.move', {
@@ -130,13 +158,22 @@ export function useBlockDrag({
               id: entry.id,
               seconds: times.seconds,
             });
-      // Refused: back where it was, and the toast says why.
-      done.catch((error: unknown) => {
-        setDrag(null);
-        void runCommand('app.toast', {
-          message: `Couldn’t ${mode} it: ${cleanIpcError(error instanceof Error ? error.message : String(error))}`,
-        });
-      });
+      void done.then(
+        // Written: the data follows within a moment.
+        () =>
+          setDrag((now) =>
+            now?.id === entry.id && now.dropped
+              ? { ...now, writtenAt: Date.now() }
+              : now,
+          ),
+        // Refused: back where it was, and the toast says why.
+        (error: unknown) => {
+          setDrag(null);
+          void runCommand('app.toast', {
+            message: `Couldn’t ${mode} it: ${cleanIpcError(error instanceof Error ? error.message : String(error))}`,
+          });
+        },
+      );
     };
     const onUp = () => finish(true);
     const onCancel = () => finish(false);

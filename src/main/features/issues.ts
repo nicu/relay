@@ -29,10 +29,12 @@ const windowsHost = (
 ): SyncHost => ({
   online: () => net.isOnline(),
   // Coalesced: a sync storing issue after issue would keep every window
-  // re-reading its lists.
+  // re-reading its lists. Sent on the next microtask: a change announced
+  // inside a transaction (an undo step, a write among others) has committed
+  // by then, so the read worker's connection sees it when windows re-read.
   announceChanged: coalesceTopics((changed: Topic[]) => {
     onAnnounce?.(changed);
-    sendToWindows(DATA_IPC.changed, changed);
+    queueMicrotask(() => sendToWindows(DATA_IPC.changed, changed));
   }),
   announceStatus: (status) => {
     sendToWindows(DATA_IPC.syncStatus, status);

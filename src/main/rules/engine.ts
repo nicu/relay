@@ -295,6 +295,7 @@ function runSummary(run: Run, rule: Rule) {
   const count = plural(keys.length, 'issue');
   runSummaryActions(rule, outcome, {
     run,
+    work: run.input.work,
     keys,
     timer,
     count,

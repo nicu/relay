@@ -3,6 +3,7 @@ import type { Issue } from '../../shared/data/models';
 import {
   displayFor,
   ISSUE_GROUPINGS,
+  SHARED_GROUPINGS,
   ISSUE_ORDERINGS,
   sortIssues,
   type IssueDisplay,
@@ -50,7 +51,7 @@ const DIRECTION_LABELS: Record<
 export function useIssueDisplay(
   viewId: string,
   extra?: () => MenuEntry[],
-  groupings: readonly IssueGrouping[] = ISSUE_GROUPINGS.map((g) => g.value),
+  groupings: readonly IssueGrouping[] = SHARED_GROUPINGS,
   boardIssues?: () => readonly Pick<Issue, 'projectKey'>[],
   preferred?: IssueGrouping,
 ) {

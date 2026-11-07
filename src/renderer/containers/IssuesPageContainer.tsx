@@ -7,7 +7,16 @@ import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { useMemo, type ComponentProps, type ReactNode } from 'react';
 import { COMMANDS, type CommandParams } from '../../shared/commands';
-import { groupIssues, statusColumns } from '../../shared/workflow';
+import {
+  groupIssues,
+  statusColumns,
+  type IssueGroup,
+} from '../../shared/workflow';
+import {
+  SHARED_GROUPINGS,
+  type IssueGrouping,
+} from '../../shared/issue-display';
+import type { ReadResult } from '../data/useDataQuery';
 import type { Issue } from '../../shared/data/models';
 import type { IssueListView } from '../../shared/data/queries';
 import { useIssueList } from '../data/useIssueList';
@@ -39,6 +48,7 @@ import { fetchProgress } from '../view-models/fetchEverything';
 import {
   draftsGroup,
   toViewItem,
+  type IssueRowTag,
   type IssueViewGroup,
 } from '../view-models/issueRow';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -75,11 +85,16 @@ interface IssuesPageContainerProps {
    */
   head?: { head: ReactNode; progress?: ReactNode };
   /**
-   * Its Timeline, drawn from the list's props (a project's Roadmap) and
-   * what the filter bar lets through: the layout switch offers it, as an
-   * epic's page does.
+   * Its Timeline, drawn from the list's props and what the filter bar lets
+   * through: its own rows (a project's Roadmap), or the list's (My work's
+   * and Standup's). The layout switch offers it, as an epic's page
+   * does.
    */
-  timeline?: (list: TimelineListProps, shown: TimelineFilters) => ReactNode;
+  timeline?: (
+    list: TimelineListProps,
+    shown: TimelineFilters,
+    rows: TimelineRows,
+  ) => ReactNode;
   /**
    * Issues pinned over the list's groups in one of their own (a project's
    * Unclaimed): those `holds` takes leave their groups; on the board they
@@ -108,6 +123,14 @@ export type TimelineListProps = Omit<
   'groups' | 'renderIssue'
 >;
 
+/** The list's rows, for a Timeline that draws them (My work's). */
+export interface TimelineRows {
+  /** As grouped, drafts first. */
+  groups: IssueViewGroup[];
+  /** The issues they show (drafts and what the filters let through). */
+  issues: readonly Issue[];
+}
+
 /** What a Timeline narrows its own rows by: the filter bar's choices. */
 export interface TimelineFilters {
   filters: IssueFilters;
@@ -117,11 +140,47 @@ export interface TimelineFilters {
   people: { chosen: readonly string[]; me: string | null };
 }
 
-/** An issue list (My work, Triage), as a grouped list or a board. */
+/** An issue list (My work, Triage, a project), as a grouped list or a board. */
 export function IssuesPageContainer({
+  list,
+  ...props
+}: IssuesPageContainerProps) {
+  return <IssuesViewContainer {...props} read={useIssueList(list)} />;
+}
+
+/**
+ * What a view of issues takes besides the stored list: any read of issues
+ * (the Activity page's Standup), and what such a view brings of its own.
+ */
+type IssuesViewContainerProps = Omit<IssuesPageContainerProps, 'list'> & {
+  /** The issues it shows, as read. */
+  read: ReadResult<Issue[]>;
+  /**
+   * The page's own header (the Activity page's day stepper and views): the
+   * View menu and layout switch go in the filter bar, as under a `head`.
+   */
+  header?: ReactNode;
+  /**
+   * A grouping only this view offers, and its groups, first in View ›
+   * Grouping and shown until another is picked (Standup's sections).
+   */
+  ownGrouping?: {
+    value: IssueGrouping;
+    /** Its groups, each with a quiet line at its header's end if it has one. */
+    groups: (issues: Issue[]) => (IssueGroup<Issue> & { detail?: string })[];
+  };
+  /** A pill on an issue's row and card (a standup's `Worked on`). */
+  tagOf?: (issue: Issue) => IssueRowTag | undefined;
+};
+
+/** A view of issues, as a grouped list, a board or a calendar. */
+export function IssuesViewContainer({
   viewId,
   title,
-  list: listView,
+  read,
+  header: ownHeader,
+  ownGrouping,
+  tagOf,
   withDrafts = false,
   keep,
   byProject = false,
@@ -136,9 +195,9 @@ export function IssuesPageContainer({
   newIssue,
   status,
   more,
-}: IssuesPageContainerProps) {
+}: IssuesViewContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
-  const list = useIssueList(listView);
+  const list = read;
   // Drafts first, in their own group, whoever they're for.
   const drafts = useIssueList('drafts');
   const now = useNow();
@@ -184,9 +243,10 @@ export function IssuesPageContainer({
         run: () => {},
       },
     ],
-    undefined,
+    ownGrouping ? [ownGrouping.value, ...SHARED_GROUPINGS] : undefined,
     () => yours,
-    byProject && severalProjects ? 'project' : undefined,
+    ownGrouping?.value ??
+      (byProject && severalProjects ? 'project' : undefined),
   );
   const { display } = view;
 
@@ -283,15 +343,22 @@ export function IssuesPageContainer({
     const pin = pinned && shownMode === 'list' ? pinned : undefined;
     const held = pin ? rest.filter(pin.holds) : [];
     const others = pin ? rest.filter((issue) => !pin.holds(issue)) : rest;
+    // A row as every list draws it, its pill where the view gives one.
+    const item = (issue: Issue) => {
+      const tag = tagOf?.(issue);
+      return { ...toViewItem(issue, now), ...(tag ? { tag } : {}) };
+    };
+    const grouped =
+      ownGrouping && display.grouping === ownGrouping.value
+        ? ownGrouping.groups(others)
+        : groupIssues(others, display.grouping, columns, projects ?? []);
     return [
       ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now))),
       ...(pin ? pin.group(held, now) : []),
-      ...groupIssues(others, display.grouping, columns, projects ?? []).map(
-        (group) => ({
-          ...group,
-          issues: group.issues.map((issue) => toViewItem(issue, now)),
-        }),
-      ),
+      ...grouped.map((group) => ({
+        ...group,
+        issues: group.issues.map(item),
+      })),
     ];
   }, [
     rest,
@@ -302,6 +369,8 @@ export function IssuesPageContainer({
     now,
     pinned,
     shownMode,
+    ownGrouping,
+    tagOf,
   ]);
 
   // The Calendar: drafts and what the filters let through, each drawn as
@@ -340,7 +409,8 @@ export function IssuesPageContainer({
       />
     );
   } else if (shownMode === 'timeline' && timeline) {
-    // Its own rows (a project's epics), narrowed by the same filters.
+    // Its own rows (a project's epics) or the list's, narrowed by the same
+    // filters.
     issuesView = timeline(
       {
         selection,
@@ -350,6 +420,7 @@ export function IssuesPageContainer({
         onActivate,
         onIssueMenu: listKeys.onIssueMenu,
         onKeyDown: listKeys.onKeyDown,
+        flat: display.grouping === 'none',
         outerScroll: !!head,
       },
       {
@@ -357,6 +428,7 @@ export function IssuesPageContainer({
         workedOn,
         people: { chosen: people.chosen, me: people.me },
       },
+      { groups, issues: calendarIssues },
     );
     body = (
       <KeyedListLayout
@@ -460,7 +532,7 @@ export function IssuesPageContainer({
     },
   };
 
-  const toolbar = (issues.length > 0 || !!head) && (
+  const toolbar = (issues.length > 0 || !!head || !!ownHeader) && (
     <IssueFilterBarContainer
       issues={yours}
       filters={filters.filters}
@@ -479,11 +551,11 @@ export function IssuesPageContainer({
       }
       total={issues.length}
       shown={draftIssues.length + rest.length}
-      controls={head ? viewControls : undefined}
+      controls={head || ownHeader ? viewControls : undefined}
     />
   );
 
-  const header = (
+  const header = ownHeader ?? (
     <IssuesViewHeaderPresenter
       title={title}
       count={list.data ? issues.length : undefined}

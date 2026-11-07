@@ -19,7 +19,9 @@ export type IssueGrouping =
   | 'epic'
   | 'parent'
   | 'project'
-  | 'none';
+  | 'none'
+  /** A standup's sections: the Activity page's Standup view only (`OWN_GROUPINGS`). */
+  | 'standup';
 
 /** What issues are sorted by, inside their groups. */
 export type IssueOrdering = 'updated' | 'created' | 'status' | 'key';
@@ -65,7 +67,19 @@ export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'parent', label: 'Parent' },
   { value: 'project', label: 'Project' },
   { value: 'none', label: 'None' },
+  { value: 'standup', label: 'Standup' },
 ];
+
+/**
+ * Groupings only a view that brings its own groups offers (Standup's
+ * Yesterday, Today, Blockers); every other view offers the rest.
+ */
+export const OWN_GROUPINGS: readonly IssueGrouping[] = ['standup'];
+
+/** The groupings a view offers by default. */
+export const SHARED_GROUPINGS: readonly IssueGrouping[] = ISSUE_GROUPINGS.map(
+  (g) => g.value,
+).filter((g) => !OWN_GROUPINGS.includes(g));
 
 export const ISSUE_ORDERINGS: { value: IssueOrdering; label: string }[] = [
   { value: 'updated', label: 'Updated' },

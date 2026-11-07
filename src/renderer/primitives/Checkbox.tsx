@@ -3,6 +3,20 @@ import { Icon } from './Icon';
 import { testAttrs, type TestId } from './testId';
 import styles from './Checkbox.module.css';
 
+/**
+ * The box alone, drawn as a checkbox's (a menu row's toggle, which runs
+ * from the row's own click handling, not an input).
+ */
+export function CheckboxBox({ checked }: { checked: boolean }) {
+  return (
+    <span className={checked ? `${styles.box} ${styles.on}` : styles.box}>
+      <span className={styles.tick}>
+        <Icon name="check" size="xs" />
+      </span>
+    </span>
+  );
+}
+
 /** A labelled 14px checkbox; accent fill when checked, dimmed when disabled. */
 export function Checkbox({
   testId,

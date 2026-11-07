@@ -1,4 +1,6 @@
 // @vitest-environment node
+import type { Standup } from '../../../shared/standup';
+import { buildInbox } from '../../data/inbox';
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_RULES } from '../../../shared/rules/builtins';
 import type { AssistantTurn } from '../../../shared/assistant';
@@ -594,6 +596,100 @@ describe('a summary slot', () => {
       'Asked for “Notes”; it waits for you in Inbox when ready',
       'No issues matched',
     ]);
+  });
+});
+
+describe('a standup slot', () => {
+  // NOW is Wed 11 Mar 2026, noon.
+  const WEDNESDAY = '2026-03-11';
+  const notes = (date: string): Standup => ({
+    date,
+    previous: '2026-03-10',
+    yesterday: [
+      {
+        issueKey: 'PAY-1',
+        activity: 'discussed',
+        summary: 'Fix it',
+        said: '1 comment',
+        evidence: [],
+      },
+    ],
+    today: [],
+    blockers: [],
+  });
+  const standup = () => {
+    const world = createWorld();
+    world.rules.replaceAll([
+      summaryRule({
+        id: 'standup',
+        name: 'Standup in Inbox',
+        then: [{ do: 'standup' }],
+      }),
+    ]);
+    return world;
+  };
+
+  it('holds the day’s standup as one Inbox item', () => {
+    const world = standup();
+    world.standups.set(WEDNESDAY, notes(WEDNESDAY));
+    const result = slot(world, 'standup');
+    expect(world.holding('standup')).toEqual([`standup:${WEDNESDAY}`]);
+    expect(reasons(result)).toEqual([
+      expect.stringMatching(
+        /^Standup for .*: 1 done before, 0 today, 0 blockers$/,
+      ),
+    ]);
+    const { items } = buildInbox({
+      ...world.service.inboxInputs(),
+      requests: [],
+    });
+    expect(items).toMatchObject([
+      {
+        id: `rule:standup:standup:${WEDNESDAY}`,
+        group: 'check',
+        check: { rule: 'standup', day: WEDNESDAY },
+        rule: { name: 'Standup in Inbox' },
+      },
+    ]);
+  });
+
+  it('replaces the previous day’s item', () => {
+    const world = standup();
+    world.standups.set(WEDNESDAY, notes(WEDNESDAY));
+    slot(world, 'standup');
+    world.clock.now += DAY;
+    world.standups.set('2026-03-12', notes('2026-03-12'));
+    slot(world, 'standup');
+    expect(world.holding('standup')).toEqual(['standup:2026-03-12']);
+  });
+
+  it('skips a day off and a day with nothing to report', () => {
+    const off = createWorld({
+      daysOff: [{ start: WEDNESDAY, end: WEDNESDAY }],
+    });
+    off.rules.replaceAll(standup().rules.list());
+    off.standups.set(WEDNESDAY, notes(WEDNESDAY));
+    expect(reasons(slot(off, 'standup'))).toEqual(['Not a working day']);
+    expect(off.holding('standup')).toEqual([]);
+
+    const quiet = standup();
+    expect(reasons(slot(quiet, 'standup'))).toEqual([
+      'Nothing to report: No activity in the last 14 days',
+    ]);
+    expect(quiet.holding('standup')).toEqual([]);
+  });
+
+  it('a dry run says what it would hold, and holds nothing', () => {
+    const world = standup();
+    world.standups.set(WEDNESDAY, notes(WEDNESDAY));
+    const result = world.service.run({
+      trigger: 'schedule',
+      source: 'manual',
+      dryRun: true,
+      only: ['standup'],
+    });
+    expect(result?.subjects[0].rules[0].actions[0].status).toBe('would_run');
+    expect(world.holding('standup')).toEqual([]);
   });
 });
 

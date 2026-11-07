@@ -233,7 +233,7 @@ describe('choosing Built-in in Settings › Model', () => {
     expect(privacyNote(picked)).toMatch(/^Nothing: Relay runs the model/);
   });
 
-  it('reads Standup’s day from the last workday', () => {
+  it('reads a general skill’s days from the last workday, a week for Weekly summary', () => {
     expect(lastWorkday('2026-11-09')).toBe('2026-11-06'); // Monday → Friday
     expect(lastWorkday('2026-11-06')).toBe('2026-11-05');
     expect(

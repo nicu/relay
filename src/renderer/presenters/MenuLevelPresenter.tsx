@@ -18,6 +18,8 @@ export type MenuRowView =
       id: string;
       submenu: boolean;
       checked?: boolean;
+      /** Its checkbox toggles on its own (`MenuEntry.toggle`). */
+      toggle: boolean;
       disabled: boolean;
       lead?: ReactNode;
       issueKey?: string;
@@ -35,6 +37,7 @@ export type MenuRowView =
 /** One level of a menu: its field when it has one, and its rows. */
 export function MenuLevelPresenter({
   anchor,
+  follow,
   label,
   search,
   listId,
@@ -48,8 +51,11 @@ export function MenuLevelPresenter({
   rows,
   onRowPointerMove,
   onRowSelect,
+  onRowToggle,
 }: {
   anchor: FloatingAnchor;
+  /** Follows its anchor as it moves (`MenuOptions.follow`). */
+  follow: boolean;
   label: string;
   search?: {
     value: string;
@@ -69,10 +75,12 @@ export function MenuLevelPresenter({
   rows: MenuRowView[];
   onRowPointerMove: (index: number) => void;
   onRowSelect: (index: number) => void;
+  onRowToggle: (index: number) => void;
 }) {
   return (
     <MenuSurface
       anchor={anchor}
+      follow={follow}
       label={label}
       search={search}
       listId={listId}
@@ -115,6 +123,7 @@ export function MenuLevelPresenter({
             active={row.active}
             onPointerMove={() => onRowPointerMove(row.index)}
             onSelect={() => onRowSelect(row.index)}
+            onToggle={row.toggle ? () => onRowToggle(row.index) : undefined}
           />
         );
       })}

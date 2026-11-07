@@ -20,6 +20,7 @@ import { readToggleView } from '../view-models/inboxTree';
 import { itemRow } from '../view-models/inboxItem';
 import { cleanIpcError } from '../lib/ipcError';
 import { IssuePanelContainer } from './IssuePanelContainer';
+import { StandupContainer } from './StandupContainer';
 
 /** One Inbox item in the right panel: what happened, and what to do. */
 export function InboxItemDetailContainer({
@@ -96,28 +97,34 @@ export function InboxItemDetailContainer({
       }
       eventMenu={eventMenu}
       reason={
-        <IssueReasonPresenter
-          reason={
-            reason && {
-              text: reason.text,
-              onEdit: reason.ruleId
-                ? () => void runCommand('rules.edit', { id: reason.ruleId })
-                : undefined,
+        <>
+          <IssueReasonPresenter
+            reason={
+              reason && {
+                text: reason.text,
+                onEdit: reason.ruleId
+                  ? () => void runCommand('rules.edit', { id: reason.ruleId })
+                  : undefined,
+              }
             }
-          }
-          ask={itemAsk(item)}
-          extra={
-            request && (
-              <McpRequestPresenter
-                {...requestView(request)}
-                detailsOpen={decision.detailsOpen(request.id)}
-                onToggleDetails={() => decision.toggleDetails(request.id)}
-                error={requestError && cleanIpcError(requestError)}
-              />
-            )
-          }
-          actions={actions}
-        />
+            ask={itemAsk(item)}
+            extra={
+              request && (
+                <McpRequestPresenter
+                  {...requestView(request)}
+                  detailsOpen={decision.detailsOpen(request.id)}
+                  onToggleDetails={() => decision.toggleDetails(request.id)}
+                  error={requestError && cleanIpcError(requestError)}
+                />
+              )
+            }
+            actions={actions}
+          />
+          {item.check?.rule === 'standup' && item.check.day && (
+            // A standup rule's item: the day's notes; a line peeks its issue.
+            <StandupContainer date={item.check.day} />
+          )}
+        </>
       }
     />
   );

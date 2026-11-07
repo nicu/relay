@@ -117,6 +117,23 @@ export function registerActivity(
         ? [topics.drafts()]
         : [],
   );
+  // Standup notes (docs/plans/standup.md) read the signals, worklogs and the
+  // user's issues: any of them moving changes them.
+  const standup = topics.standup();
+  sync.relate((changed) =>
+    changed === topic ||
+    changed === topics.inbox() ||
+    changed.startsWith('worklogs:') ||
+    changed.startsWith('list:') ||
+    changed.startsWith('issue:')
+      ? [standup]
+      : [],
+  );
+  // So do the working days, days off and Settings › Timesheet's rules.
+  stores.subscribe((id) => {
+    if (id === 'app.preferences' || id === 'calendar.feed')
+      sync.changed([standup]);
+  });
 
   commands.handle('activity.refresh', async (params) => {
     const force = params?.force ?? false;

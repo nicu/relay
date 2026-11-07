@@ -1,26 +1,20 @@
 import type { WorklogDraft } from '../../shared/data/models';
 import { formatDuration } from '../../shared/calendar';
-import { signalTone } from '../../shared/activity';
-import { formatClock, formatShortDay, sentenceCase } from '../../shared/format';
-import { withoutKey } from '../../shared/issue-key';
+import { formatClock, formatShortDay } from '../../shared/format';
 import {
-  draftKindLabel,
-  draftKinds,
   draftStrength,
   draftSummary,
   STRENGTH_NAMES,
-  type DraftEvidence,
-  type DraftKind,
 } from '../../shared/timesheet';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
+import { useSignalEntries } from '../hooks/useSignalEntries';
 import { useStore } from '../hooks/useStore';
 import { DraftSummaryPresenter } from '../presenters/DraftSummaryPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
-import { GhostButton, Icon, SourceIcon } from '../primitives';
-import { KIND_ICONS } from '../view-models/activityHeatmap';
+import { GhostButton, Icon } from '../primitives';
 import { draftLanes } from '../view-models/timesheetDraft';
 
 /**
@@ -37,6 +31,7 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
     (repo) => repo.name,
   );
   const menu = useMenuButton();
+  const signalEntries = useSignalEntries();
   const ids = { ids: [draft.id] };
   const count = draft.evidence.length;
   // A carried draft's signals are the day it was carried from.
@@ -65,83 +60,8 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
     );
   };
 
-  // What a signal's row does: a commit opens on its remote, a Jira change
-  // opens in the issue's activity, a worklog on its Worklogs tab.
-  const open = (signal: DraftEvidence) => () => {
-    if (signal.commit)
-      void runCommand('activity.openCommit', {
-        repo: signal.commit.repo,
-        sha: signal.commit.sha,
-      });
-    else
-      void runCommand('panel.showEvent', {
-        key: draft.issueKey,
-        ...(signal.id ? { id: signal.id } : {}),
-        at: signal.at,
-        ...(signal.kind === 'worklog' ? { tab: 'worklogs' as const } : {}),
-      });
-  };
-  const lead = (signal: DraftEvidence) => (
-    <SourceIcon
-      name={KIND_ICONS[signal.kind]}
-      tone={signalTone(signal.commit?.repo, repos)}
-    />
-  );
-  const labelOf = (signal: DraftEvidence) =>
-    signal.commit
-      ? withoutKey(signal.label, draft.issueKey)
-      : sentenceCase(signal.label);
-
-  /** One signal in its submenu, with its time (and a commit's short sha), in mono so they line up. */
-  const signalRow = (signal: DraftEvidence): MenuEntry => ({
-    label: labelOf(signal),
-    lead: lead(signal),
-    meta: signal.commit
-      ? `${clock(signal.at)} · ${signal.commit.sha.slice(0, 7)}`
-      : clock(signal.at),
-    metaMono: true,
-    run: open(signal),
-  });
-
-  /** A kind: its one signal, or `N commits ›` / the status path › and the rest. */
-  const kindRow = (group: DraftKind): MenuEntry => {
-    const { kind, signals } = group;
-    const [first] = signals;
-    if (signals.length === 1)
-      return {
-        label: labelOf(first),
-        lead: lead(first),
-        run: open(first),
-      };
-    const branch =
-      kind === 'commit' &&
-      new Set(signals.map((s) => s.commit?.branch)).size === 1 &&
-      first.commit?.branch
-        ? { repo: first.commit.repo, branch: first.commit.branch }
-        : null;
-    return {
-      label: draftKindLabel(group),
-      lead: lead(first),
-      wide: true,
-      submenu: () => [
-        ...(branch
-          ? [
-              {
-                label: `Open ${branch.branch} in Browser`,
-                lead: <Icon name="branch" size="sm" />,
-                run: () => void runCommand('activity.openBranch', branch),
-              },
-              { separator: true as const },
-            ]
-          : []),
-        ...signals.map(signalRow),
-      ],
-      run: () => {},
-    };
-  };
-
   const entries = (): MenuEntry[] => [
-    ...draftKinds(draft).map(kindRow),
+    ...signalEntries(draft.issueKey, draft.evidence),
     { separator: true },
     {
       label: 'Not right? Change the issue or day…',

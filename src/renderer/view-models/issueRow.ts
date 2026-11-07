@@ -86,6 +86,14 @@ export interface IssueViewItem {
   assigneeMark?: SyncMarkView;
   /** What blocks it and isn't done: `Blocked by ONE-12, ONE-14`. */
   blocked?: string;
+  /** One word for what happened to it (a standup's `Worked on`), as a pill before its age. */
+  tag?: IssueRowTag;
+}
+
+/** A row's pill: its words and its tone. */
+export interface IssueRowTag {
+  label: string;
+  tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
 }
 
 export interface IssueViewGroup {

@@ -28,6 +28,10 @@ export interface ItemHandlers {
   done: () => void;
   logTime: (day: string | undefined) => void;
   openWeek: () => void;
+  /** A standup item's day on the Activity page (`standup.show`). */
+  showStandup: (day: string) => void;
+  /** A standup item's notes on the clipboard (`standup.copy`). */
+  copyStandup: (day: string) => void;
 }
 
 /**
@@ -69,6 +73,14 @@ export function itemActions(
         label: 'Approve',
         onClick: () => handlers.approveAsk(id, item.issue?.key),
       },
+      done,
+    ];
+  }
+  if (item.check?.rule === 'standup' && item.check.day) {
+    const { day } = item.check;
+    return [
+      { label: 'Copy', onClick: () => handlers.copyStandup(day) },
+      { label: 'Open in Activity', onClick: () => handlers.showStandup(day) },
       done,
     ];
   }

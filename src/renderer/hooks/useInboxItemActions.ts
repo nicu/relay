@@ -40,5 +40,7 @@ export function useInboxItemActions(
       if (day) void runCommand('week.showDay', { date: day });
     },
     openWeek: () => void runCommand('nav.open', { page: 'week' }),
+    showStandup: (date) => void runCommand('standup.show', { date }),
+    copyStandup: (date) => void runCommand('standup.copy', { date }),
   });
 }

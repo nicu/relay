@@ -6,6 +6,8 @@
 import {
   fieldLabel,
   normalizeFilters,
+  toggledValues,
+  type FilterField,
   type FiltersByView,
   type IssueFilters,
 } from '../../shared/issue-filters';
@@ -59,26 +61,43 @@ export function registerFilters(context: AppContext, record: RecordUndo) {
     );
   };
 
-  commands.handle(
-    'issues.setFilter',
-    ({ view, field, values, quiet }, from) => {
-      const origin = quiet ? { window: null } : from;
-      const current = state[view] ?? {};
-      const next = normalizeFilters({ ...current, [field]: values });
-      const name = fieldLabel(field).toLowerCase();
-      change(
-        origin,
-        view,
-        next,
-        values.length === 0
-          ? {
-              label: `Remove the ${name} filter`,
-              done: `Removed the ${name} filter`,
-            }
-          : { label: `Filter by ${name}`, done: `Filtered by ${name}` },
-      );
-    },
+  /** A field's values in place of what it had; one undo step from a window. */
+  const setValues = (
+    origin: CommandContext,
+    view: string,
+    field: FilterField,
+    values: string[],
+  ) => {
+    const current = state[view] ?? {};
+    const next = normalizeFilters({ ...current, [field]: values });
+    const name = fieldLabel(field).toLowerCase();
+    change(
+      origin,
+      view,
+      next,
+      values.length === 0
+        ? {
+            label: `Remove the ${name} filter`,
+            done: `Removed the ${name} filter`,
+          }
+        : { label: `Filter by ${name}`, done: `Filtered by ${name}` },
+    );
+  };
+
+  commands.handle('issues.setFilter', ({ view, field, values, quiet }, from) =>
+    setValues(quiet ? { window: null } : from, view, field, values),
   );
+
+  // From the filters as main holds them now, so several toggles in one open
+  // menu all count (the menu's rows were made when it opened).
+  commands.handle('issues.toggleFilter', ({ view, field, value }, origin) => {
+    setValues(
+      origin,
+      view,
+      field,
+      toggledValues(field, state[view]?.[field] ?? [], value),
+    );
+  });
 
   commands.handle('issues.resetFilters', ({ view }, origin) =>
     change(

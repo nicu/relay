@@ -11,6 +11,7 @@ import {
 } from '../../shared/calendar';
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
 import type { Preferences } from '../../shared/settings';
+import type { Standup } from '../../shared/standup';
 import type { StoredEvent } from '../db/inbox';
 import { adfText, isEmptyField } from '../../shared/adf';
 
@@ -52,6 +53,8 @@ export interface DayFacts {
 export interface WorkContext {
   calendar: WorkCalendar;
   hoursPerDay: number;
+  /** A day's standup notes, from what's stored (query `standup`): the standup action's. */
+  standup?: (date: string) => Standup;
 }
 
 export const workContext = (

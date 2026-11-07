@@ -46,6 +46,7 @@ function rowKey(item: InboxItem, general: boolean, summary: boolean) {
   if (item.request) return 'MCP';
   if (general) return 'Assistant';
   if (summary) return 'Summary';
+  if (item.check?.rule === 'standup') return 'Standup';
   return item.issue?.key ?? 'Worklog';
 }
 

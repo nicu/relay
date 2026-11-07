@@ -5,6 +5,9 @@
 import { isoDate } from './calendar';
 import type { TreeNode } from './tree';
 
+/** What the Activity page shows: its activity as heatmaps, or the day's standup. */
+export type ActivityView = 'activity' | 'standup';
+
 /** Where a signal came from. */
 export type ActivitySource = 'jira' | 'git';
 

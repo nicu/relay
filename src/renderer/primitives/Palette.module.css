@@ -179,8 +179,10 @@
 
 .shortcut {
   padding-left: var(--sp-12);
-  color: var(--faint);
-  font-size: var(--text-row);
+  color: var(--muted);
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
+  letter-spacing: var(--tracking-keys);
   white-space: nowrap;
 }
 
@@ -357,4 +359,14 @@
 .pinMark {
   display: inline-flex;
   color: var(--pin);
+}
+
+/* A row's own checkbox, in front (a filter's values): a target of its own. */
+.toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: stretch;
+  padding-right: var(--sp-8);
+  cursor: default;
 }

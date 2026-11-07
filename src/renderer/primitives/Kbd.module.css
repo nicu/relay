@@ -5,8 +5,9 @@
   background: var(--widget);
   box-shadow: var(--cap-shadow);
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
+  letter-spacing: var(--tracking-keys);
 }
 
 .cap {
@@ -21,6 +22,7 @@
   border-radius: var(--radius-sm);
   background: var(--key-cap-bg);
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
+  letter-spacing: var(--tracking-keys);
 }

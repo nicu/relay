@@ -78,6 +78,9 @@ export function applyEffects(
         case 'summary':
           rules.syncSummary(effect.ruleId, effect.slot, effect.keys, at);
           break;
+        case 'standup':
+          rules.holdStandup(effect.ruleId, effect.date, at);
+          break;
         case 'notify':
           pending.push({
             title: effect.title,

@@ -121,33 +121,32 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   model.answer(
     {
       calls: [
-        { name: 'get_activity', input: { from: '2026-10-27' } },
+        { name: 'get_activity', input: { from: '2026-10-21' } },
         { name: 'list_issues', input: { view: 'assigned' } },
       ],
     },
-    STANDUP,
+    WEEKLY,
   );
   await page
     .locator(
-      '[data-testid="conversation-starter"][data-skill-id="standup-notes"]',
+      '[data-testid="conversation-starter"][data-skill-id="weekly-summary"]',
     )
     .click();
-  await expect(answers(page).last()).toContainText('Blockers');
+  await expect(answers(page).last()).toContainText('Next week');
   await toastsGone(page);
-  await shot('skills/standup-notes');
+  await shot('skills/weekly-summary');
   expect(model.pending).toBe(0);
 });
 
-const STANDUP = [
-  '**Yesterday**',
-  '- NW-118 Price list error states: started it, and updated the unknown-product copy.',
-  '- NW-204 Shipment ETA on the order page: carrier ETA lookups retry with backoff, capped at 5 minutes.',
-  '- NW-215 Crash on an order with no shipments: guarded the tracking badge on empty orders.',
+const WEEKLY = [
+  '**NW-100 Supplier portal**',
+  '- NW-118 Price list error states: moved to In Progress; the unknown-product copy is updated.',
+  '- NW-112 Supplier price list import: in review.',
   '',
-  '**Today**',
-  '- NW-118: the missing-columns state, then the unknown-product copy with Priya.',
+  '**NW-200 Order tracking**',
+  '- NW-204 Shipment ETA on the order page: carrier lookups retry with backoff, now in review.',
+  '- NW-215 Crash on an order with no shipments: fixed and done.',
+  '',
+  '**Next week**',
   '- NW-220 Release checklist for 4.2: release notes and the staged rollout plan.',
-  '',
-  '**Blockers**',
-  '- None. NW-112 Supplier price list import waits in review.',
 ].join('\n');

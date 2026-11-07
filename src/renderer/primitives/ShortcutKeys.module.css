@@ -38,8 +38,9 @@
   background: var(--shortcut-cap-bg);
   box-shadow: var(--shortcut-cap-edge);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
+  letter-spacing: var(--tracking-keys);
 }
 
 .placeholder {

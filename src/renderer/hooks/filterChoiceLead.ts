@@ -6,9 +6,10 @@ import { issueTypeKind, priorityLevel } from '../../shared/workflow';
 import { Avatar, IssueTypeIcon, StatusIcon } from '../primitives';
 import { dot } from './fieldMenus/fieldMenu';
 
-/** A choice's mark in its menu: its status, type, priority or face. */
+/** A choice's mark in its menu: its status, type, priority, face or epic's colour. */
 export function filterChoiceLead(choice: FilterChoice) {
   if (choice.status) return createElement(StatusIcon, { kind: choice.status });
+  if (choice.epic) return dot({ epic: choice.epic });
   if (choice.type) {
     return createElement(IssueTypeIcon, {
       kind: issueTypeKind(choice.type),

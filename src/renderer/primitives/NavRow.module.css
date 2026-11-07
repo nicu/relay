@@ -56,7 +56,9 @@
 .shortcut {
   margin-left: auto;
   color: var(--faint);
-  font: inherit;
+  font-family: var(--font-keys);
+  font-size: var(--text-key);
+  letter-spacing: var(--tracking-keys);
 }
 
 .active {

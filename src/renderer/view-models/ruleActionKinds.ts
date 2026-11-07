@@ -19,13 +19,14 @@ export const ACTION_IDENTITY: Record<
   comment: { icon: 'comment', tone: 'jira' },
   set_field: { icon: 'status-change', tone: 'jira' },
   add_to_release: { icon: 'release', tone: 'jira' },
+  standup: { icon: 'list', tone: 'needs' },
 };
 
 /** The `+ Add action` menu, grouped; each rule's When offers only its own. */
 export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
   {
     title: 'App',
-    kinds: ['needs_me', 'hide', 'clear', 'snooze', 'mark_read'],
+    kinds: ['needs_me', 'hide', 'clear', 'snooze', 'mark_read', 'standup'],
   },
   { title: 'Notify', kinds: ['notify', 'assistant'] },
   {

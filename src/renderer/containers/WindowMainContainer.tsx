@@ -9,6 +9,7 @@ import { ErrorsPageContainer } from './ErrorsPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import { IssueTimesTimelineContainer } from './IssueTimesTimelineContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
 import { SkillsPageContainer } from './SkillsPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
@@ -46,6 +47,10 @@ export function WindowMainContainer({
         storageKey="relay.issues"
         loading="Loading your issues"
         empty={MY_WORK_EMPTY}
+        // How long each issue has been yours and in progress.
+        timeline={(list, _shown, rows) => (
+          <IssueTimesTimelineContainer list={list} rows={rows} />
+        )}
       />
     );
   }

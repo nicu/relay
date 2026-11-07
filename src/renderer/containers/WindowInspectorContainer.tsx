@@ -71,7 +71,8 @@ export function WindowInspectorContainer({
     );
   }
   if (id === 'week') return <WeekPanelContainer />;
-  if (id === 'activity') return <ActivityPanelContainer />;
+  if (id === 'activity')
+    return <ActivityPanelContainer listIssue={listIssue} />;
   if (id === 'errors') return <ErrorsPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;

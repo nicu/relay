@@ -24,7 +24,7 @@ Fields are per Jira site, so a shipped skill can't know a field's id: its target
 Relay ships these (`DEFAULT_SKILLS`); their ids are their `builtIn` names.
 
 - On one issue: **Description from code** (the description; needs code), **Release notes** (a comment draft), **Testing instructions** (id `test-instructions`; the issue's Testing instructions field, by name), **What’s left in code?** (needs code), **What changed since last test?**, **Steps to reproduce**, **Edge cases**, **Summary**, **Release note, plain language** (a comment draft), **What’s blocking it?**, **Ready to ship?**, **Why is this here?**, **Draft a reply** (a comment draft), **Was it shipped?**
-- General: **Weekly summary**, **Standup notes**, **What’s blocked?**, **Timesheet gaps**
+- General: **Weekly summary**, **What’s blocked?**, **Timesheet gaps**. Standup notes were one until they were built in (docs/plans/standup.md): `RETIRED_SKILLS` keeps it as last shipped, and seeding drops a stored copy still like it; one the user changed stays as their own skill (no `builtIn`).
 
 Those without a target named here answer as a note. An install that already holds the earlier Test instructions (a comment draft) keeps it until Restore defaults.
 
@@ -68,7 +68,7 @@ Each place takes its quick actions from the skills of its scope (`QuickActionPla
 
 - On an issue or an epic: the quick actions the user ticked and ordered in Settings › Assistant › Quick actions (preference `quickActions`, docs/settings.md). Until the list is changed (null) the defaults stand: Description from code, Testing instructions, Release notes, Summary.
 - On an Inbox item: Why is this here?, Summarise, Draft a reply, Was it shipped? (Summarise is the Summary skill under Inbox's own word, `INBOX_PILL_LABELS`, while it keeps its shipped name). If none of those remain, the first `issue`-scope skills.
-- The Assistant page's new chat: the `general`-scope skills as starter cards (Weekly summary, Standup notes, What’s blocked?, Timesheet gaps), else the first general skills, custom ones included.
+- The Assistant page's new chat: the `general`-scope skills as starter cards (Weekly summary, What’s blocked?, Timesheet gaps), else the first general skills, custom ones included.
 - `quickActionRows(stored, skills)` gives Settings' checklist (the stored or default rows, then every other issue skill unticked; skills no longer there are dropped); `quickActionsFor(place, stored, skills, hasRepos)` gives the pills and cards, without skills that need code while no repository is linked.
 
 The Skills editor's **Needs code** box (under Reads, for a skill on one issue) sets `needsCode`; ticking it ticks Code too.

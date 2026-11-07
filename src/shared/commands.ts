@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { ActivityView } from './activity';
 import {
   CALENDAR_BY,
   CALENDAR_LAYOUT_SHOWN,
@@ -916,6 +917,20 @@ export interface CommandMap {
   'activity.openCommit': Spec<{ repo: string; sha: string }>;
   /** A branch on its remote's site; its name copied without one. */
   'activity.openBranch': Spec<{ repo: string; branch: string }>;
+  /**
+   * The Activity page at a day (today by default) on its Standup view: the
+   * day's standup notes (docs/plans/standup.md).
+   */
+  'standup.show': Spec<{ date?: string } | undefined>;
+  /** The Activity page's view: its activity, or the day's standup (its header's switch). */
+  'activity.setView': Spec<{ view: ActivityView }>;
+  /** The selected standup issue's signals, in a menu from its reason bar. */
+  'standup.signals': Spec;
+  /**
+   * Copies a day's standup notes (today by default) as Markdown and says
+   * so; returns the text.
+   */
+  'standup.copy': Spec<{ date?: string } | undefined, { text: string }>;
   /** Online only: runs JQL on Jira, stores the results, returns them. */
   'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
   /**
@@ -1190,6 +1205,16 @@ export interface CommandMap {
     values: string[];
     /** Not an undo step (filters kept from before, moved over). */
     quiet?: boolean;
+  }>;
+  /**
+   * One value of a view's filter on or off, from the filters as they are now
+   * (several toggled in one open menu each count); a field that takes one
+   * value (a date window) takes it in place of its value. Undoable.
+   */
+  'issues.toggleFilter': Spec<{
+    view: string;
+    field: FilterField;
+    value: string;
   }>;
   /** Clears every filter of a view; undoable. */
   'issues.resetFilters': Spec<{ view: string }>;
@@ -2635,6 +2660,39 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'sync.dismiss': { host: 'main', title: 'Dismiss Sync Error' },
   'activity.openCommit': { host: 'main', title: 'Open Commit in Browser' },
   'activity.openBranch': { host: 'main', title: 'Open Branch in Browser' },
+  'standup.show': {
+    host: 'window',
+    title: 'Show Standup',
+    palette: {
+      section: 'calendar',
+      keywords: 'standup daily notes yesterday today blockers activity',
+    },
+  },
+  'activity.setView': {
+    host: 'window',
+    title: 'Activity View',
+    palette: {
+      section: 'view',
+      keywords: 'activity standup signals heatmap',
+      entries: [
+        { title: 'Activity View: Activity', params: { view: 'activity' } },
+        { title: 'Activity View: Standup', params: { view: 'standup' } },
+      ],
+    },
+  },
+  'standup.signals': {
+    host: 'window',
+    title: 'Show the Issue’s Signals',
+    palette: { section: 'calendar', keywords: 'standup why commits activity' },
+  },
+  'standup.copy': {
+    host: 'main',
+    title: 'Copy Standup Notes',
+    palette: {
+      section: 'calendar',
+      keywords: 'standup daily notes yesterday today blockers clipboard',
+    },
+  },
   'activity.refresh': {
     host: 'main',
     title: 'Refresh Activity',
@@ -2935,6 +2993,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issues.setFilter': { host: 'main', title: 'Filter Issues' },
+  'issues.toggleFilter': { host: 'main', title: 'Filter Issues' },
   'issues.resetFilters': { host: 'main', title: 'Clear Filters' },
   'issues.showRelease': { host: 'window', title: 'Show Release’s Issues' },
   'issues.clearFilters': {

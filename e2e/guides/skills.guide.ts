@@ -105,10 +105,10 @@ test('the Skills page, running one, Open in…, and from a rule', async ({
   // Back to the issue's details, for the rule below.
   await press(page, 'Mod+J');
 
-  // A rule that asks for standup notes each weekday morning.
+  // A rule that asks what's blocked each weekday morning.
   await createRule(page, {
-    id: 'guide-standup',
-    name: 'Standup notes each morning',
+    id: 'guide-blocked',
+    name: 'What’s blocked each morning',
     enabled: true,
     when: { kind: 'summary', days: [1, 2, 3, 4, 5], at: '09:15' },
     event: { match: 'all', conditions: [] },
@@ -117,8 +117,8 @@ test('the Skills page, running one, Open in…, and from a rule', async ({
     then: [
       {
         do: 'assistant',
-        skillId: 'standup-notes',
-        skillName: 'Standup notes',
+        skillId: 'whats-blocked',
+        skillName: 'What’s blocked?',
         scope: { kind: 'myWork' },
       },
     ],

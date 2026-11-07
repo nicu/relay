@@ -106,6 +106,26 @@ export const PACE_MIN_FINISHED = 3;
 const PROJECTION_REACH_WEEKS = 12;
 
 /**
+ * Weeks starting on `weekStartsOn` (0 = Sunday) from the one holding
+ * `first` to the one holding `last` (YYYY-MM-DD), and where a time falls
+ * along them (0–1): every Timeline's axis.
+ */
+export function weekAxis(first: string, last: string, weekStartsOn: number) {
+  const weeks: string[] = [];
+  for (
+    let week = startOfWeekOn(first, weekStartsOn);
+    week <= last;
+    week = addDays(week, 7)
+  )
+    weeks.push(week);
+  const start = dayStart(weeks[0]);
+  const end = dayStart(addDays(weeks[weeks.length - 1], 7));
+  const x = (at: number) =>
+    Math.max(0, Math.min(1, (at - start) / (end - start)));
+  return { weeks, start, end, x };
+}
+
+/**
  * When an issue's bar runs: from its "Start date", else its open sprint's
  * start, else its creation; to its "Due date", else its sprint's end, else
  * its resolution, else today. Days, both included.
@@ -228,17 +248,7 @@ export function epicTimeline(
     if (projected <= addDays(last, PROJECTION_REACH_WEEKS * 7))
       last = projected > last ? projected : last;
   }
-  const weeks: string[] = [];
-  for (
-    let week = startOfWeekOn(days[0], weekStartsOn);
-    week <= last;
-    week = addDays(week, 7)
-  )
-    weeks.push(week);
-  const start = dayStart(weeks[0]);
-  const end = dayStart(addDays(weeks[weeks.length - 1], 7));
-  const x = (at: number) =>
-    Math.max(0, Math.min(1, (at - start) / (end - start)));
+  const { weeks, end, x } = weekAxis(days[0], last, weekStartsOn);
 
   // Amounts up the chart: the highest scope fills it.
   const top = Math.max(scopeNow, 1);

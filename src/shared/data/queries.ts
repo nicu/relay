@@ -3,6 +3,7 @@
 // through data hooks, MCP tools through the same implementations.
 
 import type { Activity } from '../activity';
+import type { Standup } from '../standup';
 import type { TurnTiming } from '../assistant';
 import type { Inbox, InboxEvent } from './inbox';
 import type {
@@ -28,6 +29,7 @@ import type {
 } from '../conversations';
 import type { IssueFieldAssistant } from '../field-suggestions';
 import type { Skill } from '../skills';
+import type { IssueTimes } from '../issue-times';
 import type { WorkedOn } from '../worked-on';
 import type {
   CodeIssues,
@@ -98,6 +100,12 @@ export interface QueryMap {
    * bar's Worked on, docs/epic-page.md › Filters).
    */
   workedOn: Spec<Record<string, never>, WorkedOn>;
+  /**
+   * When each of these issues became the user's, went into progress and
+   * ended (`shared/issue-times.ts`), by key: My work's and Standup's
+   * Timeline. From stored events only, so offline too.
+   */
+  issueTimes: Spec<{ keys: string[] }, Record<string, IssueTimes>>;
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
   worklogDrafts: Spec<{ from: string; to: string }, WorklogDraft[]>;
   /**
@@ -108,6 +116,13 @@ export interface QueryMap {
     { from: string; to: string },
     { stale: string | null }
   >;
+  /**
+   * Standup notes for a day (YYYY-MM-DD): the last working day's work, what
+   * goes on today, what blocks the user (docs/plans/standup.md).
+   */
+  standup: Spec<{ date: string }, Standup>;
+  /** The standup's issues as stored, each once (Blockers', Yesterday's, Today's). */
+  standupIssues: Spec<{ date: string }, Issue[]>;
   /**
    * Full-text search of stored issues: every word of `text` in the key,
    * summary, description or comments (the last word as a prefix), best
@@ -238,8 +253,11 @@ export const QUERY_TOPICS: {
   inbox: () => topics.inbox(),
   activity: () => topics.activity(),
   workedOn: () => topics.activity(),
+  issueTimes: () => topics.activity(),
   worklogDrafts: () => topics.drafts(),
   worklogDraftsStatus: () => topics.drafts(),
+  standup: () => topics.standup(),
+  standupIssues: () => topics.standup(),
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
   comments: () => topics.search(),

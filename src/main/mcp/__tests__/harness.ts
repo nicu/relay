@@ -1,4 +1,5 @@
 import type { InboxItem } from '../../../shared/data/inbox';
+import type { Standup } from '../../../shared/standup';
 import { testDatabase } from '../../../test/db';
 import { createIssueMutations } from '../../data/issue-mutations';
 import { createMcpMutations } from '../../data/mcp-mutations';
@@ -69,6 +70,8 @@ interface Options {
   online?: boolean;
   /** Inbox's items, as main built them. */
   inboxItems?: InboxItem[];
+  /** What query `standup` answers, by date. */
+  standup?: (date: string) => Standup;
 }
 
 /**
@@ -156,6 +159,10 @@ export function toolHarness(options: Options = {}) {
     richTextFields: () => ({ data: options.richFields ?? [], syncedAt: null }),
     workedOn: () => ({
       data: options.workedOn ?? NOT_WORKED_ON,
+      syncedAt: null,
+    }),
+    standup: ({ date }: { date: string }) => ({
+      data: options.standup?.(date),
       syncedAt: null,
     }),
   } as unknown as Queries;

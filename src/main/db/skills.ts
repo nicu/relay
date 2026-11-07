@@ -5,6 +5,7 @@
 import {
   DEFAULT_SKILLS,
   normalizeSkill,
+  withoutRetired,
   type Skill,
 } from '../../shared/skills';
 import { transaction, type Database } from './database';
@@ -66,11 +67,17 @@ export function createSkillsRepository(db: Database): SkillsRepository {
   };
 
   // Defaults neither here nor removed join the end of the list: on the first
-  // open, and when a later version ships a new one.
+  // open, and when a later version ships a new one. Retired ones go first.
   const seed = () => {
     if (seeded.has(db)) return;
     seeded.add(db);
-    const state = read();
+    const stored = read();
+    // Retired defaults: an unchanged copy goes, a changed one is the user's.
+    const kept = stored.skills.flatMap((skill) => withoutRetired(skill) ?? []);
+    const retiring =
+      kept.length !== stored.skills.length ||
+      kept.some((skill, i) => skill !== stored.skills[i]);
+    const state = { ...stored, skills: kept };
     const missing = DEFAULT_SKILLS.filter(
       (skill) =>
         !state.removed.includes(skill.builtIn ?? '') &&
@@ -78,7 +85,10 @@ export function createSkillsRepository(db: Database): SkillsRepository {
           (r) => r.id === skill.id || r.builtIn === skill.builtIn,
         ),
     );
-    if (missing.length === 0) return;
+    if (missing.length === 0) {
+      if (retiring) replace(state);
+      return;
+    }
     const now = Date.now();
     replace({
       ...state,

@@ -1,9 +1,9 @@
 ---
 title: Skills
-description: Saved jobs for the Assistant — testing instructions, release notes, standup notes and your own — run in one click from an issue, ⌘K, a rule, or an outside AI app.
+description: Saved jobs for the Assistant — testing instructions, release notes, a weekly summary and your own — run in one click from an issue, ⌘K, a rule, or an outside AI app.
 ---
 
-A **skill** is a job you give the Assistant again and again: what to ask, what it reads, and where the answer goes. **Testing instructions** reads the issue, its comments and its code, and writes instructions a tester can follow; **Standup notes** reads what you did yesterday and what's in progress, and writes your standup. Relay comes with a set, and you can change them or write your own.
+A **skill** is a job you give the Assistant again and again: what to ask, what it reads, and where the answer goes. **Testing instructions** reads the issue, its comments and its code, and writes instructions a tester can follow; **Weekly summary** reads what moved this week in your issues and epics, and writes it up by epic. Relay comes with a set, and you can change them or write your own.
 
 Skills need the [Assistant](assistant.mdx): they show once a model is set up.
 
@@ -33,11 +33,10 @@ About your work in general:
 | Skill           | What it does                                                                                  |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | Weekly summary  | What moved this week in your issues and epics, grouped by epic, and what needs attention next |
-| Standup notes   | Yesterday, Today and Blockers, from your activity, worklogs and commits                       |
 | What’s blocked? | Your issues waiting on someone else, oldest first, with who or what they wait on              |
 | Timesheet gaps  | Days this week with less than 6 hours logged, and the issues you touched those days           |
 
-Skills that need code (Description from code, What’s left in code?) are offered only while a repository is linked.
+Skills that need code (Description from code, What’s left in code?) are offered only while a repository is linked. Standup notes aren't a skill: Relay writes them from your activity itself ([Standup notes](time-tracking/signals.mdx#standup-notes)).
 
 ## Running a skill
 
@@ -69,8 +68,8 @@ The skill runs in the issue's chat, and its answer arrives like any other: a dra
 Skills about your work in general start a chat on the Assistant page (⌘5, then ⌘N): pick one of the cards, or type `/`.
 
 <Shot
-  name="skills/standup-notes"
-  alt="Standup notes on the Assistant page: Yesterday, Today and Blockers, naming the issues, with the issues mentioned listed under Context."
+  name="skills/weekly-summary"
+  alt="Weekly summary on the Assistant page: what moved this week, grouped by epic, then what needs attention next week."
 />
 
 ## Writing your own
@@ -103,14 +102,14 @@ The **Skills** menu at the top of the page imports and exports skills as files (
 
 A rule can run a skill for you: add the **Ask the Assistant** action to it and pick the skill. On a rule about changes or an issue's state, an issue skill runs on each issue the rule matched; a general one looks at the **Matched issues**, **My work**, the **Sprint** or a **JQL** search.
 
-With **When › Every … at …**, it runs on a schedule. A rule that writes your standup notes every weekday at 9:15:
+With **When › Every … at …**, it runs on a schedule. A rule that lists what's blocked every weekday at 9:15:
 
 <Shot
   name="skills/rule"
-  alt="The rule Standup notes each morning: Every weekday at 09:15, Then Ask the Assistant, Standup notes for My work."
+  alt="The rule What's blocked each morning: Every weekday at 09:15, Then Ask the Assistant, What's blocked? for My work."
 />
 
-When it's done, Inbox says so ("Standup notes ready", or "Release notes ready to review" for a draft), and opening the item opens the chat. The rule never posts anything: a draft waits for you there. Chats a scheduled rule starts are under **Scheduled** on the Assistant page. See [Inbox and rules](inbox-and-rules.mdx) for how rules work.
+When it's done, Inbox says so ("What’s blocked? ready", or "Release notes ready to review" for a draft), and opening the item opens the chat. The rule never posts anything: a draft waits for you there. Chats a scheduled rule starts are under **Scheduled** on the Assistant page. See [Inbox and rules](inbox-and-rules.mdx) for how rules work.
 
 ## Open in another AI app
 

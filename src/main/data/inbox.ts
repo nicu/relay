@@ -20,6 +20,7 @@ import {
 import type { Issue } from '../../shared/data/models';
 import { checkText, eventText } from '../../shared/inbox-text';
 import type { Rule } from '../../shared/rules/model';
+import { STANDUP_SUBJECT } from '../../shared/standup';
 import {
   askText,
   dayPlaceholders,
@@ -327,6 +328,31 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
   for (const match of input.matches) {
     if (!match.active) continue;
     const rule = rulesById.get(match.ruleId);
+    // A standup rule's slot: the day's standup notes (docs/plans/standup.md).
+    if (match.subject.startsWith(STANDUP_SUBJECT)) {
+      if (!rule?.enabled || !rule.then.some((a) => a.do === 'standup')) {
+        continue;
+      }
+      place(
+        {
+          id: `rule:${rule.id}:${match.subject}`,
+          group: 'check',
+          events: [],
+          check: {
+            rule: 'standup',
+            day: match.subject.slice(STANDUP_SUBJECT.length),
+          },
+          rule: inboxRule(rule),
+          at: match.since,
+          unread: false,
+          unreadFrom: 0,
+          readThrough: 0,
+        },
+        match.since,
+        [],
+      );
+      continue;
+    }
     if (!rule?.enabled || !rule.then.some((a) => a.do === 'needs_me')) {
       continue;
     }

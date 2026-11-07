@@ -269,6 +269,8 @@ function action(value: unknown): Action | null {
     }
     case 'snooze':
       return { do: 'snooze', hours: num(value.hours) ?? 24 };
+    case 'standup':
+      return { do: 'standup' };
     case 'assistant': {
       const where = scope(value.scope);
       return {
@@ -350,6 +352,28 @@ export function coherentRule(rule: Rule): Rule {
   };
 }
 
+/** The Standup notes skill (`RETIRED_SKILLS`), retired for the built-in standup (docs/plans/standup.md). */
+export const STANDUP_SKILL = 'standup-notes';
+
+/**
+ * A summary rule that asked the Assistant for Standup notes puts the
+ * built-in standup in Inbox instead, once. Other kinds can't: theirs keep
+ * the skill's name, as for any skill that's gone.
+ */
+function retiredSkills(kind: WhenKind, then: Action[]): Action[] {
+  if (kind !== 'summary') return then;
+  const out: Action[] = [];
+  for (const a of then) {
+    const next: Action =
+      a.do === 'assistant' && a.skillId === STANDUP_SKILL
+        ? { do: 'standup' }
+        : a;
+    if (next.do === 'standup' && out.some((o) => o.do === 'standup')) continue;
+    out.push(next);
+  }
+  return out;
+}
+
 /** A valid, coherent rule from anything, or null when it has no id. */
 export function normalizeRule(value: unknown): Rule | null {
   if (!isObject(value)) return null;
@@ -375,7 +399,7 @@ export function normalizeRule(value: unknown): Rule | null {
     when,
     event: blocks.event,
     if: blocks.if,
-    then: list(raw, action),
+    then: retiredSkills(when.kind, list(raw, action)),
     // Only known options are read.
     options: {
       stopOnMatch: bool(options.stopOnMatch, false) || stops,

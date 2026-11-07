@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, useRef } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { UNASSIGNED, type EpicPerson } from '../../shared/epic-people';
 import { plural } from '../../shared/format';
@@ -30,6 +30,7 @@ import { Avatar, type IconName } from '../primitives';
 const ICONS: Record<FilterField, IconName> = {
   assignee: 'person',
   project: 'board',
+  epic: 'type-epic',
   status: 'status-change',
   type: 'type-task',
   release: 'diamond-hollow',
@@ -72,6 +73,7 @@ export function IssueFilterBarContainer({
   total,
   shown,
   controls,
+  without = [],
 }: {
   issues: readonly Issue[];
   filters: IssueFilters;
@@ -90,7 +92,10 @@ export function IssueFilterBarContainer({
   total: number;
   shown: number;
   controls?: IssueViewControls;
+  /** Fields that say nothing here (an epic's page: Epic, all its issues being its). */
+  without?: readonly FilterField[];
 }) {
+  const fields = FILTER_FIELDS.filter(({ field }) => !without.includes(field));
   const { shortcutFor } = usePlatform();
   const now = useNow();
   const openMenu = useContextMenu();
@@ -105,18 +110,24 @@ export function IssueFilterBarContainer({
     people?.chosen.includes(person.id),
   );
 
-  /** A field's values as menu rows, then Any. */
+  /**
+   * A field's values as menu rows, then Any. Where several can be picked,
+   * each row's checkbox toggles it and keeps the menu open; the row itself
+   * toggles and closes.
+   */
   const valueRows = (
     rows: ValueRow[],
     chosen: readonly string[],
     toggle: (id: string) => void,
     clear: () => void,
+    several = true,
   ): MenuEntry[] => [
     ...rows.map((row) => ({
       label: row.label,
       lead: row.lead,
       meta: String(row.count),
       checked: chosen.includes(row.id),
+      ...(several ? { toggle: () => toggle(row.id) } : {}),
       run: () => toggle(row.id),
     })),
     { separator: true },
@@ -156,6 +167,8 @@ export function IssueFilterBarContainer({
       filters[field] ?? [],
       (id) => onToggle(field, id),
       () => onClearField(field),
+      // A date window or the pull request replaces: one at a time.
+      !FILTER_FIELDS.find((info) => info.field === field)?.single,
     );
 
   /** What a field filters by, as its pill and menu row say it. */
@@ -184,38 +197,50 @@ export function IssueFilterBarContainer({
             label: 'Assignee',
             lead: icon('person'),
             meta: picked.length > 0 ? peopleSummary : 'Any',
-            submenu: peopleRows,
+            submenu: () => latest.current.peopleRows(),
             run: nothing,
           },
         ]
       : []),
-    ...FILTER_FIELDS.map(({ field, label }) => ({
+    ...fields.map(({ field, label }) => ({
       label,
       lead: icon(ICONS[field]),
       meta: summaryOf(field) ?? 'Any',
-      submenu: () => fieldRows(field),
+      submenu: () => latest.current.fieldRows(field),
       run: nothing,
     })),
     { separator: true },
     { label: 'Clear filters', enabled: filtering, run: onClearAll },
   ];
+  // The menus' rows as this render has them: an open menu reads them again
+  // (`live`) whenever the filters change, so a value toggled from inside it
+  // shows as the filters now are, Any and the fields' summaries too.
+  const latest = useRef({ filterMenu, fieldRows, peopleRows });
+  latest.current = { filterMenu, fieldRows, peopleRows };
   const showMenu = () =>
-    void openMenu(filterMenu(), menuOrigin(), { label: 'Filter issues' });
+    void openMenu(filterMenu(), menuOrigin(), {
+      label: 'Filter issues',
+      live: () => latest.current.filterMenu(),
+    });
 
   // F: the people alone; ⇧⌘F: every field, or the one asked for.
   useCommandHandler(
     'epic.choosePeople',
-    () => void openMenu(peopleRows(), menuOrigin(), { label: 'Assignee' }),
+    () =>
+      void openMenu(peopleRows(), menuOrigin(), {
+        label: 'Assignee',
+        live: () => latest.current.peopleRows(),
+      }),
     !!people,
   );
-  useCommandHandler('issues.addFilter', (params) =>
-    params?.field
-      ? void openMenu(fieldRows(params.field), menuOrigin(), {
-          label: FILTER_FIELDS.find((info) => info.field === params.field)
-            ?.label,
-        })
-      : showMenu(),
-  );
+  useCommandHandler('issues.addFilter', (params) => {
+    const field = params?.field;
+    if (!field) return showMenu();
+    void openMenu(fieldRows(field), menuOrigin(), {
+      label: FILTER_FIELDS.find((info) => info.field === field)?.label,
+      live: () => latest.current.fieldRows(field),
+    });
+  });
   useCommandHandler('issues.clearFilters', onClearAll);
 
   const pills: FilterPillView[] = [
@@ -243,7 +268,7 @@ export function IssueFilterBarContainer({
           },
         ]
       : []),
-    ...FILTER_FIELDS.flatMap(({ field, label }) => {
+    ...fields.flatMap(({ field, label }) => {
       const summary = summaryOf(field);
       return summary
         ? [
@@ -260,7 +285,7 @@ export function IssueFilterBarContainer({
     }),
   ];
   const filtering =
-    picked.length > 0 || FILTER_FIELDS.some(({ field }) => !!summaryOf(field));
+    picked.length > 0 || fields.some(({ field }) => !!summaryOf(field));
 
   return (
     <IssueFilterBarPresenter

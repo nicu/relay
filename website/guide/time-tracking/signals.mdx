@@ -32,6 +32,16 @@ The Activity page (⌘4) shows your signals: thirteen weeks at a glance, a squar
 
 Open a signal to go to it: a commit on its remote, a comment or a change on its issue.
 
+## Standup notes
+
+The same signals write your standup. Switch the Activity page from **Activity** to **Standup** in its header (or **Show Standup** in ⌘K) for the day it shows:
+
+- **Yesterday**, or Friday on a Monday, skipping your days off: each issue you worked on, the busiest first and those you finished on top, with what happened at the end of its row (`Moved to In Review, 2 commits · 4h 30m`). A day without signals shows the last day that had them, as drafts carry it over.
+- **Today**: what goes on, yesterday's open issues first, then anything you did today and your other work in progress.
+- **Blockers**: your open issues blocked by another open issue, or in a Blocked status.
+
+Each issue says what happened to it in one word, however many signals it took: **Finished**, **Closed** (moved to Done without work on it), **Worked on** (commits, time logged, moving it along), **Raised** (you created it for someone), **Handed off**, **Started**, **Discussed** or **Updated**. Today's issues with nothing done yet say **In progress**, blockers **Blocked**. It's drawn as My work draws your issues: a list or a board (the switch in its filter bar), the filter bar to narrow it (by epic, for example), and **View** to group it by epic or status instead of Yesterday, Today and Blockers; an issue under Yesterday and Today shows once. Pick an issue to see it in the side panel, as on My work: its bar says what you did on it (`Worked on: 2 commits, 7 status moves · 4h 30m`), and **Signals** lists each one, as a timesheet draft's does; Enter opens it in a tab. It weighs signals as drafts do and leaves out the same projects and fields, so your standup and your timesheet always agree. No model writes it: the same day reads the same every time. **Copy Standup Notes** (⇧⌘S from anywhere, or ⌘K) puts it on the clipboard as Markdown. The built-in rule **Standup in Inbox** puts it in Inbox each weekday at 9:00; turn it off, or add **Standup in Inbox** to a rule of your own at another time, under Rules.
+
 ## What a signal weighs
 
 Not every signal says the same about your time. By default:

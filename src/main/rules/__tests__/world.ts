@@ -1,6 +1,7 @@
 // A rules service on a real schema, with a clock the test moves: what the
 // service tests set up. Rows are read back as the app stores them.
 
+import type { Standup } from '../../../shared/standup';
 import { addDays, startOfWeek } from '../../../shared/calendar';
 import type { Topic } from '../../../shared/data/topics';
 import { topics } from '../../../shared/data/topics';
@@ -167,6 +168,8 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
   const prefs = { ...DEFAULT_PREFERENCES, ...preferences };
   const shown: PendingNotification[][] = [];
   const drafts: AssistantRequest[] = [];
+  /** Each day's standup notes; a day not here has nothing to report. */
+  const standups = new Map<string, Standup>();
   let account: string | null = ME;
 
   const service = createRulesService({
@@ -182,6 +185,15 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     preferences: () => prefs,
     notify: (batch) => shown.push(batch),
     now: () => clock.now,
+    standup: (date) =>
+      standups.get(date) ?? {
+        date,
+        previous: null,
+        yesterday: [],
+        today: [],
+        blockers: [],
+        empty: 'No activity in the last 14 days',
+      },
   });
   service.onDrafts((requests) => drafts.push(...requests));
 
@@ -216,6 +228,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     prefs,
     shown,
     drafts,
+    standups,
     event,
     /** Signs out: rules don't run without an account. */
     signOut: () => {

@@ -212,3 +212,27 @@ export function TimelinePace({
     </>
   );
 }
+
+/**
+ * A moment on a `TimelineTrack` (when an issue went into progress): a
+ * short upright tick across its bar, with what hovering it says.
+ */
+export function TimelineMark({
+  testId,
+  at,
+  title,
+}: {
+  testId?: TestId;
+  /** Along the track, 0–1. */
+  at: number;
+  title?: string;
+}) {
+  return (
+    <span
+      {...testAttrs(testId, 'timeline-mark')}
+      className={styles.mark}
+      style={{ left: percent(at) }}
+      title={title}
+    />
+  );
+}

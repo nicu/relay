@@ -7,7 +7,13 @@ import { addDays, isoDate } from './calendar';
 import type { Issue } from './data/models';
 import type { ProjectRef } from './projects';
 import type { WorkedOn, WorkedOnWindow } from './worked-on';
-import { compareStatus, statusKind, type StatusKind } from './workflow';
+import {
+  compareStatus,
+  epicTone,
+  statusKind,
+  type EpicTone,
+  type StatusKind,
+} from './workflow';
 
 /**
  * What a filter bar filters by: the assignee (where people are filtered,
@@ -16,6 +22,7 @@ import { compareStatus, statusKind, type StatusKind } from './workflow';
 export type FilterField =
   | 'assignee'
   | 'project'
+  | 'epic'
   | 'status'
   | 'type'
   | 'release'
@@ -60,6 +67,7 @@ export interface FilterFieldInfo {
 /** The Filter menu's fields, after the assignee. */
 export const FILTER_FIELDS: readonly FilterFieldInfo[] = [
   { field: 'project', label: 'Project' },
+  { field: 'epic', label: 'Epic' },
   { field: 'status', label: 'Status' },
   { field: 'type', label: 'Type' },
   { field: 'release', label: 'Release' },
@@ -162,6 +170,8 @@ function matchesField(
       return any(issue.assigneeId ?? NONE);
     case 'project':
       return any(issue.projectKey);
+    case 'epic':
+      return any(issue.epic?.key ?? NONE);
     case 'status':
       return any(lower(issue.status.name));
     case 'type':
@@ -222,6 +232,20 @@ export function filterIssues<T extends Issue>(
   );
 }
 
+/**
+ * A field's values with one toggled: off when it's there, else on (in place
+ * of the value for a field that takes one, a date window).
+ */
+export function toggledValues(
+  field: FilterField,
+  now: readonly string[],
+  value: string,
+): string[] {
+  if (now.includes(value)) return now.filter((other) => other !== value);
+  const single = FILTER_FIELDS.find((info) => info.field === field)?.single;
+  return single ? [value] : [...now, value];
+}
+
 /** A field's name, as menus and undo say it ("Status", "Assignee"). */
 export const fieldLabel = (field: FilterField) =>
   field === 'assignee'
@@ -255,8 +279,9 @@ export interface FilterChoice {
   id: string;
   label: string;
   count: number;
-  /** What leads it: a status, a type, a priority, a face. */
+  /** What leads it: a status, a type, a priority, a face, an epic's colour. */
   status?: StatusKind;
+  epic?: EpicTone;
   type?: string;
   priority?: string;
   person?: Face;
@@ -294,6 +319,14 @@ function issueChoice(
         id: issue.projectKey,
         label: names.get(issue.projectKey) ?? issue.projectKey,
       };
+    case 'epic':
+      return issue.epic
+        ? {
+            id: issue.epic.key,
+            label: issue.epic.summary || issue.epic.key,
+            epic: epicTone(issue.epic.key),
+          }
+        : { id: NONE, label: 'No epic' };
     case 'status':
       return {
         id: lower(issue.status.name),

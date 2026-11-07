@@ -12,12 +12,16 @@ import {
   addDays,
   formatDuration,
   isoDate,
+  isWorkingDay,
   parseIsoDate,
   startOfWeek,
+  type WorkCalendar,
 } from '../../shared/calendar';
 import { inKnownProject, issueKeyProject } from '../../shared/issue-key';
 import type { Preferences } from '../../shared/settings';
+import { planStandup } from '../../shared/standup';
 import {
+  CARRY_DAYS,
   draftsStale,
   loggedByDay,
   draftRules,
@@ -30,6 +34,7 @@ import type { IssueRepository } from '../db/issues';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
+import { siteIssue } from './draft-mutations';
 import { topics } from '../../shared/data/topics';
 import {
   WORKED_ON_WINDOWS,
@@ -130,10 +135,20 @@ export function createActivityQueries(deps: {
   drafts: WorklogDraftRepository;
   /** Settings › Timesheet's rules, for whether drafts still hold. */
   preferences: () => Preferences;
+  /** Working days and days off, the calendar feed's too. */
+  calendar: () => WorkCalendar;
+  /** The signed-in user's account id: their issues make Today and Blockers. */
+  me: () => string | null;
 }): Pick<
   Queries,
-  'activity' | 'workedOn' | 'worklogDrafts' | 'worklogDraftsStatus'
+  | 'activity'
+  | 'workedOn'
+  | 'worklogDrafts'
+  | 'worklogDraftsStatus'
+  | 'standup'
+  | 'standupIssues'
 > {
+  const ours = siteIssue(deps.projects, deps.issues);
   const queries: Pick<Queries, 'activity' | 'worklogDrafts'> = {
     worklogDrafts: ({ from, to }) => {
       const rows = deps.drafts.range(from, to);
@@ -245,6 +260,36 @@ export function createActivityQueries(deps: {
       };
     },
   };
+  // The standup for a day (shared/standup.ts): its previous working day
+  // and that day's carry-over reach back at most twice CARRY_DAYS. Only
+  // this site's issues, as for drafts.
+  const standup: Queries['standup'] = ({ date }) => {
+    const calendar = deps.calendar();
+    const { data, syncedAt } = queries.activity({
+      from: addDays(date, -2 * CARRY_DAYS),
+      to: addDays(date, 1),
+    });
+    const signals = data.signals.filter(
+      (signal) => !signal.issueKey || ours(signal.issueKey),
+    );
+    const named = deps.issues.byKeys([
+      ...new Set(signals.flatMap((s) => (s.issueKey ? [s.issueKey] : []))),
+    ]);
+    const issues = new Map(named);
+    for (const issue of deps.issues.list('assigned'))
+      issues.set(issue.key, issue);
+    return {
+      data: planStandup({
+        date,
+        isWorkingDay: (day) => isWorkingDay(day, calendar),
+        signals,
+        issues: [...issues.values()],
+        me: deps.me(),
+        rules: draftRules(deps.preferences()),
+      }),
+      syncedAt,
+    };
+  };
   return {
     ...queries,
     // The windows' signals (own events, worklogs) and every assignment to
@@ -301,6 +346,24 @@ export function createActivityQueries(deps: {
         return stale ? [stale] : [];
       });
       return { data: { stale: reasons[0] ?? null }, syncedAt: null };
+    },
+    standup,
+    // The standup's issues as stored, each once, for drawing them as My
+    // work does (the Activity page's Standup view, Inbox's standup item).
+    standupIssues: ({ date }) => {
+      const { data, syncedAt } = standup({ date });
+      const keys = [
+        ...new Set(
+          [...data.blockers, ...data.yesterday, ...data.today].map(
+            (line) => line.issueKey,
+          ),
+        ),
+      ];
+      const found = deps.issues.byKeys(keys);
+      return {
+        data: keys.flatMap((key) => found.get(key) ?? []),
+        syncedAt,
+      };
     },
   };
 }

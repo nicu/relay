@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Rule } from '../../../shared/rules/model';
+import { isoDate } from '../../../shared/calendar';
 import { blankRule } from '../../../shared/rules/factory';
 import { MockInboxItem } from '../../../test/mocks/inbox.mock';
 import { data, NOW, READER, toolHarness } from './harness';
@@ -101,6 +102,54 @@ describe('the app', () => {
     expect(
       data(await call('get_worklogs', { week: '2026-10-14' })),
     ).toMatchObject({ week: '2026-10-12', totalSeconds: 0, worklogs: [] });
+  });
+
+  it('gives the standup with its Markdown, from up-to-date activity, to a reader', async () => {
+    const asked: string[] = [];
+    const { call, ran } = toolHarness({
+      standup: (date) => {
+        asked.push(date);
+        return {
+          date,
+          previous: '2026-10-13',
+          yesterday: [
+            {
+              issueKey: 'NW-1',
+              activity: 'finished',
+              summary: 'Fix login',
+              said: '2 commits',
+              done: true,
+              seconds: 3600,
+              evidence: [],
+            },
+          ],
+          today: [],
+          blockers: [],
+        };
+      },
+    });
+    const answer = data(await call('get_standup', {}, READER));
+    expect(asked).toEqual([isoDate(new Date(NOW))]);
+    expect(ran.map((r) => r.id)).toEqual(['activity.refresh']);
+    expect(answer).toMatchObject({
+      previous: '2026-10-13',
+      yesterday: [
+        {
+          key: 'NW-1',
+          summary: 'Fix login',
+          activity: 'Finished',
+          said: '2 commits',
+          done: true,
+          seconds: 3600,
+        },
+      ],
+      today: [],
+      blockers: [],
+    });
+    expect(answer.markdown).toContain('- Finished: NW-1 Fix login · 1h');
+
+    await call('get_standup', { date: '2026-10-02' }, READER);
+    expect(asked.at(-1)).toBe('2026-10-02');
   });
 
   it('never knows a request it did not make', async () => {

@@ -5,45 +5,45 @@ import {
   quickActionLabel,
   quickActionsFor,
   type QuickActionPlace,
-  type Recipe,
-} from '../../shared/recipes';
+  type Skill,
+} from '../../shared/skills';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
-import { useRecipes } from '../data/useRecipes';
+import { useSkills } from '../data/useSkills';
 import { Icon } from '../primitives';
-import { recipeIcon } from '../view-models/conversationEntries';
+import { skillIcon } from '../view-models/conversationEntries';
 import type { MenuEntry } from './useContextMenu';
 import { runCommand } from './useCommands';
 import { useOpenInAgent } from './useOpenInAgent';
 import { useStore } from './useStore';
 
 /**
- * A recipe as a menu row, the one look for recipes in every menu (`/`,
- * ⌘K's recipes, an issue's Ask the Assistant ▸): its icon as the lead, at the
+ * A skill as a menu row, the one look for skills in every menu (`/`,
+ * ⌘K's skills, an issue's Ask the Assistant ▸): its icon as the lead, at the
  * size of the issue menu's other icons, then its name (`label`).
  */
-export function recipeMenuEntry(
-  recipe: Recipe,
+export function skillMenuEntry(
+  skill: Skill,
   run: () => void,
-  label = recipe.name,
+  label = skill.name,
 ): MenuEntry {
   return {
     label,
-    lead: createElement(Icon, { name: recipeIcon(recipe.icon), size: 'sm' }),
+    lead: createElement(Icon, { name: skillIcon(skill.icon), size: 'sm' }),
     run,
   };
 }
 
 /**
- * A chat's recipes (reference/assistant-current §6): every one of its
+ * A chat's skills (reference/assistant-current §6): every one of its
  * scope for `/` (its place's quick actions first, as ticked in Settings or
  * an Inbox item's own, then the rest), and running one in the chat shown,
  * on its target (main asks which issue when it tags several). With no chat
  * yet, `start` starts one (the Assistant page's new chat, with its scope),
  * else one about `issueKey` is made by the run (`onStarted` has its id).
- * With an outside app picked on Ask's ⌄ (`composerSendTo`), a recipe opens
+ * With an outside app picked on Ask's ⌄ (`composerSendTo`), a skill opens
  * there instead, about the same subject.
  */
-export function useChatRecipes({
+export function useChatSkills({
   place,
   issueKey,
   conversation,
@@ -56,21 +56,21 @@ export function useChatRecipes({
   issueKey?: string;
   conversation?: Conversation;
   onStarted?: (conversationId: string) => void;
-  /** Starts a chat with the recipe while there is none. */
-  start?: (recipeId: string) => void;
+  /** Starts a chat with the skill while there is none. */
+  start?: (skillId: string) => void;
   /** What a chat not started yet is about, for an outside app. */
   subject?: () => AgentSubject;
 }) {
   const prefs = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
   const hasRepos = prefs.repositories.length > 0;
-  const recipes = useRecipes().data ?? [];
-  const quick = quickActionsFor(place, prefs.quickActions, recipes, hasRepos);
+  const skills = useSkills().data ?? [];
+  const quick = quickActionsFor(place, prefs.quickActions, skills, hasRepos);
   const scope = place === 'general' ? 'general' : 'issue';
-  const rest = recipes.filter(
-    (recipe) =>
-      recipe.scope === scope &&
-      (hasRepos || !recipe.needsCode) &&
-      !quick.includes(recipe),
+  const rest = skills.filter(
+    (skill) =>
+      skill.scope === scope &&
+      (hasRepos || !skill.needsCode) &&
+      !quick.includes(skill),
   );
 
   const sendTo = prefs.composerSendTo;
@@ -87,12 +87,12 @@ export function useChatRecipes({
     return subject?.() ?? {};
   };
 
-  const run = (recipeId: string) => {
+  const run = (skillId: string) => {
     if (sendTo !== 'assistant') {
       void openInAgent(
         {
           target: sendTo,
-          recipeId,
+          skillId,
           conversationId: conversation?.id,
           ...outsideSubject(),
         },
@@ -101,32 +101,28 @@ export function useChatRecipes({
       return;
     }
     if (conversation) {
-      void runCommand('assistant.runRecipe', {
-        recipeId,
+      void runCommand('assistant.runSkill', {
+        skillId,
         conversationId: conversation.id,
       });
       return;
     }
     if (start) {
-      start(recipeId);
+      start(skillId);
       return;
     }
     if (!issueKey) return;
-    void runCommand('assistant.runRecipe', { recipeId, issueKey }).then(
+    void runCommand('assistant.runSkill', { skillId, issueKey }).then(
       (made) => made && onStarted?.(made.conversationId),
     );
   };
 
-  const entry = (recipe: Recipe) =>
-    recipeMenuEntry(
-      recipe,
-      () => run(recipe.id),
-      quickActionLabel(place, recipe),
-    );
+  const entry = (skill: Skill) =>
+    skillMenuEntry(skill, () => run(skill.id), quickActionLabel(place, skill));
   const menu: MenuEntry[] = [
     {
       header:
-        sendTo === 'assistant' ? 'Recipes' : `Recipes in ${agentLabel(sendTo)}`,
+        sendTo === 'assistant' ? 'Skills' : `Skills in ${agentLabel(sendTo)}`,
     },
     ...quick.map(entry),
     ...(quick.length > 0 && rest.length > 0
@@ -135,13 +131,13 @@ export function useChatRecipes({
     ...rest.map(entry),
     { separator: true },
     {
-      label: 'Edit recipes…',
-      run: () => void runCommand('nav.recipes', undefined),
+      label: 'Edit skills…',
+      run: () => void runCommand('nav.skills', undefined),
     },
   ];
 
   return {
-    /** `/`: every recipe of the scope. */
+    /** `/`: every skill of the scope. */
     menu,
     run,
   };

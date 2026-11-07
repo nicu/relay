@@ -1,4 +1,4 @@
-// What the Rules page and Recipes share as lists of things to pick, import
+// What the Rules page and Skills share as lists of things to pick, import
 // and delete.
 
 /** Who gets the selection when `id` leaves: the next one, else the last. */

@@ -56,7 +56,7 @@ export function registerErrors(
       errors.record({
         source: 'assistant',
         key: turn.issueKey ?? null,
-        command: turn.recipeName ?? null,
+        command: turn.skillName ?? null,
         message: turn.error ?? 'The Assistant’s answer failed.',
         details: {
           conversationId: turn.conversationId,

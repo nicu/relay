@@ -1,8 +1,8 @@
 import type { DragEvent } from 'react';
 import { Icon, RuleRow, RuleTag, Text, type IconName } from '../primitives';
-import styles from './RecipeRowPresenter.module.css';
+import styles from './SkillRowPresenter.module.css';
 
-interface RecipeRowPresenterProps {
+interface SkillRowPresenterProps {
   name: string;
   icon: IconName;
   /** What it reads: "The issue, Comments, Code". */
@@ -27,7 +27,7 @@ interface RecipeRowPresenterProps {
  * Icon · name over what it reads · where it goes · scope · `default`, in
  * The Rules page's rule row. On a narrow list the tags wrap under the name.
  */
-export function RecipeRowPresenter({
+export function SkillRowPresenter({
   name,
   icon,
   reads,
@@ -35,27 +35,27 @@ export function RecipeRowPresenter({
   scope,
   builtIn,
   ...row
-}: RecipeRowPresenterProps) {
+}: SkillRowPresenterProps) {
   return (
     <RuleRow
       {...row}
-      testId={{ id: 'recipe-row', 'data-recipe-name': name }}
+      testId={{ id: 'skill-row', 'data-skill-name': name }}
       lead={<Icon name={icon} size="row" />}
       main={
         <span className={styles.text}>
-          <Text testId="recipe-row-name" variant="rowTitle" truncate>
+          <Text testId="skill-row-name" variant="rowTitle" truncate>
             {name}
           </Text>
-          <Text testId="recipe-row-reads" variant="detailMuted" truncate>
+          <Text testId="skill-row-reads" variant="detailMuted" truncate>
             {reads}
           </Text>
         </span>
       }
       tags={
         <>
-          {builtIn && <RuleTag testId="recipe-row-default">default</RuleTag>}
-          <RuleTag testId="recipe-row-scope">{scope}</RuleTag>
-          <RuleTag testId="recipe-row-target">{target}</RuleTag>
+          {builtIn && <RuleTag testId="skill-row-default">default</RuleTag>}
+          <RuleTag testId="skill-row-scope">{scope}</RuleTag>
+          <RuleTag testId="skill-row-target">{target}</RuleTag>
         </>
       }
     />

@@ -3,15 +3,12 @@ import type { Action } from '../../shared/rules/model';
 import { runCommand } from '../hooks/useCommands';
 import type { RuleForm } from '../hooks/useRuleForm';
 import { RuleActionSettingsPresenter } from '../presenters/RuleActionSettingsPresenter';
-import {
-  actionSettings,
-  recipeGroups,
-} from '../view-models/ruleActionSettings';
+import { actionSettings, skillGroups } from '../view-models/ruleActionSettings';
 import { statusGroups } from '../view-models/ruleStatuses';
 import { PickerListContainer } from './PickerListContainer';
 import { ValuePickerContainer } from './ValuePickerContainer';
 
-/** One action's settings, with its status or recipe picker. */
+/** One action's settings, with its status or skill picker. */
 export function RuleActionSettingsContainer({
   form,
   action,
@@ -21,15 +18,13 @@ export function RuleActionSettingsContainer({
   action: Action;
   index: number;
 }) {
-  const { draft, latest, recipes, popover, conditions, actions } = form;
+  const { draft, latest, skills, popover, conditions, actions } = form;
   const { choices } = conditions.statuses;
   const when = draft.when.kind;
   const setAction = (next: Action, typing?: boolean) =>
     actions.set(index, next, typing);
   const groups =
-    action.do === 'assistant'
-      ? recipeGroups(recipes, action.recipeId, when)
-      : [];
+    action.do === 'assistant' ? skillGroups(skills, action.skillId, when) : [];
   return (
     <RuleActionSettingsPresenter
       settings={actionSettings(
@@ -52,22 +47,22 @@ export function RuleActionSettingsContainer({
           />
         )
       }
-      recipePicker={
+      skillPicker={
         action.do === 'assistant' && (
           <PickerListContainer
-            label="Recipe"
+            label="Skill"
             groups={groups}
             onToggle={(id) => {
-              const recipe = recipes.find((r) => r.id === id);
-              if (!recipe) return;
+              const skill = skills.find((r) => r.id === id);
+              if (!skill) return;
               setAction(
-                assistantActionFor(recipe, action.scope, latest().when.kind),
+                assistantActionFor(skill, action.scope, latest().when.kind),
               );
             }}
           />
         )
       }
-      onAddRecipe={() => void runCommand('nav.recipes', undefined)}
+      onAddSkill={() => void runCommand('nav.skills', undefined)}
     />
   );
 }

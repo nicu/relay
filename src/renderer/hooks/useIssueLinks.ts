@@ -7,7 +7,7 @@ import { LIST_KEYS, toAccelerator } from '../../shared/keymap';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import type { IssueLinkActions } from '../primitives';
 import { issueAgentEntries } from './useAgentCommands';
-import { issueRecipeEntries } from './useAssistantCommands';
+import { issueSkillEntries } from './useAssistantCommands';
 import { plural } from '../../shared/format';
 import { copyIssues, openIssues } from './openIssues';
 import { assistantReady, runCommand } from './useCommands';
@@ -46,9 +46,9 @@ export interface IssueEntries {
   copyKey: MenuAction;
   /** "Copy link to comment" for a comment. */
   copyLink: MenuAction;
-  /** Ask the Assistant ▸: its recipes, its conversation. */
+  /** Ask the Assistant ▸: its skills, its conversation. */
   askAssistant: MenuAction;
-  /** Open in ▸: an outside AI app, the issue as it is or with a recipe. */
+  /** Open in ▸: an outside AI app, the issue as it is or with a skill. */
   openIn: MenuAction;
   /** Notify me when…: a rule for this issue (docs/rules.md). */
   notifyMe: MenuAction;
@@ -136,8 +136,8 @@ export function useIssueEntries() {
             'Ask the Assistant',
             (key) => void runCommand('issue.askAssistant', { key }),
           ),
-          // Its recipes, read when it opens.
-          submenu: () => (key ? issueRecipeEntries(key) : []),
+          // Its skills, read when it opens.
+          submenu: () => (key ? issueSkillEntries(key) : []),
         },
         openIn: {
           ...entry(

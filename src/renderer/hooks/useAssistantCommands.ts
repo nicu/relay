@@ -1,13 +1,9 @@
-import {
-  issueRecipes,
-  quickActionsFor,
-  type Recipe,
-} from '../../shared/recipes';
+import { issueSkills, quickActionsFor, type Skill } from '../../shared/skills';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
-import { readRecipes } from '../data/useRecipes';
+import { readSkills } from '../data/useSkills';
 import { menuOrigin } from './menuHost';
 import { requestChatFocus, showChat } from './useAssistantChat';
-import { recipeMenuEntry } from './useChatRecipes';
+import { skillMenuEntry } from './useChatSkills';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import {
@@ -19,32 +15,32 @@ import { readStore } from './useStore';
 
 /**
  * Ask the Assistant about an issue: the quick actions (Settings ›
- * Assistant), the issue's other recipes in a submenu, each running
- * `issue.runRecipe`; then a chat about it (`assistant.chatAbout`: `#KEY` in
- * the box) and the Recipes page. The issue menu's submenu and
- * `issue.askAssistant`'s menu. Recipes that need code stay out while no
+ * Assistant), the issue's other skills in a submenu, each running
+ * `issue.runSkill`; then a chat about it (`assistant.chatAbout`: `#KEY` in
+ * the box) and the Skills page. The issue menu's submenu and
+ * `issue.askAssistant`'s menu. Skills that need code stay out while no
  * repository is linked.
  */
-export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
-  const recipes = await readRecipes();
+export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
+  const skills = await readSkills();
   const prefs = readStore('app.preferences') ?? DEFAULT_PREFERENCES;
   const hasRepos = prefs.repositories.length > 0;
-  const quick = quickActionsFor('issue', prefs.quickActions, recipes, hasRepos);
-  const others = issueRecipes(recipes).filter(
-    (recipe) => !quick.includes(recipe) && (hasRepos || !recipe.needsCode),
+  const quick = quickActionsFor('issue', prefs.quickActions, skills, hasRepos);
+  const others = issueSkills(skills).filter(
+    (skill) => !quick.includes(skill) && (hasRepos || !skill.needsCode),
   );
-  const entryOf = (recipe: Recipe): MenuEntry =>
-    recipeMenuEntry(
-      recipe,
-      () => void runCommand('issue.runRecipe', { key, recipeId: recipe.id }),
+  const entryOf = (skill: Skill): MenuEntry =>
+    skillMenuEntry(
+      skill,
+      () => void runCommand('issue.runSkill', { key, skillId: skill.id }),
     );
   return [
     ...quick.map(entryOf),
     ...(others.length > 0
       ? [
           {
-            label: quick.length > 0 ? 'More recipes' : 'Recipes',
-            // "More" is no place: found recipes read `Ask the Assistant`.
+            label: quick.length > 0 ? 'More skills' : 'Skills',
+            // "More" is no place: found skills read `Ask the Assistant`.
             overflow: quick.length > 0,
             submenu: () => others.map(entryOf),
             run: () => {},
@@ -57,17 +53,17 @@ export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
       run: () => void runCommand('assistant.chatAbout', { key }),
     },
     {
-      label: 'Edit recipes…',
-      run: () => void runCommand('nav.recipes', undefined),
+      label: 'Edit skills…',
+      run: () => void runCommand('nav.skills', undefined),
     },
   ];
 }
 
 /**
- * The window's Assistant commands that show something: running a recipe
+ * The window's Assistant commands that show something: running a skill
  * on an issue in a new chat tagging it, then showing that chat
  * (`assistant.showConversation`: in the window's chat, or on the Assistant
- * page while it shows), the recipes menu, and the Assistant page's
+ * page while it shows), the skills menu, and the Assistant page's
  * conversation and New conversation dialog. Mount once per window, with
  * `showAssistant` going to the Assistant page; while it's shown
  * (`assistantShown`) the page handles New conversation itself, so ⌘N is
@@ -92,8 +88,8 @@ export function useAssistantCommands(
     true,
     true,
   );
-  useCommandHandler('issue.runRecipe', ({ key, recipeId }) => {
-    void runCommand('assistant.runRecipe', { recipeId, issueKey: key }).then(
+  useCommandHandler('issue.runSkill', ({ key, skillId }) => {
+    void runCommand('assistant.runSkill', { skillId, issueKey: key }).then(
       (started) =>
         started &&
         runCommand('assistant.showConversation', {
@@ -112,7 +108,7 @@ export function useAssistantCommands(
     requestChatFocus();
   });
   useCommandHandler('issue.askAssistant', ({ key }) => {
-    void issueRecipeEntries(key).then((entries) =>
+    void issueSkillEntries(key).then((entries) =>
       openMenu([{ header: 'Ask the Assistant' }, ...entries], menuOrigin(), {
         label: `Ask the Assistant about ${key}`,
       }),

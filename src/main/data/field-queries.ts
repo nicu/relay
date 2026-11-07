@@ -1,6 +1,6 @@
 // Rich-text field reads (queries `issueRichFields`, `richTextFields`): the
 // Paragraph fields on an issue's edit screen with their values, and the
-// site's (docs/data-layer.md › Rich-text fields). Recipes read them through
+// site's (docs/data-layer.md › Rich-text fields). Skills read them through
 // the same queries; drafts write them with `issueSetField` and the field's id.
 
 import { topics } from '../../shared/data/topics';

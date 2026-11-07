@@ -248,7 +248,7 @@ const LUCIDE_GLYPHS = {
   overflow: { node: ChevronsRight },
   chevron: { node: ChevronRight },
   sparkle: { node: Sparkles },
-  recipe: { node: BookOpen },
+  skill: { node: BookOpen },
   outline: { node: ListTree },
   calendar: { node: Calendar },
   release: { node: ArrowUpFromLine },
@@ -409,8 +409,8 @@ export function Icon({ name, size = 'md' }: IconProps) {
   );
 }
 
-// Assistant v2 (conversation UI): names stored as data (a recipe's icon).
-/** Whether a stored name is a glyph here (a recipe's icon from a file). */
+// Assistant v2 (conversation UI): names stored as data (a skill's icon).
+/** Whether a stored name is a glyph here (a skill's icon from a file). */
 export function isIconName(name: string): name is IconName {
   return hasOwn(GLYPHS, name) || hasOwn(LUCIDE_GLYPHS, name);
 }

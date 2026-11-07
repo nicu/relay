@@ -14,7 +14,7 @@ export interface DragReorderRow {
 }
 
 /**
- * Drag to reorder a list's rows (the Rules page's rules, Recipes, Settings' quick
+ * Drag to reorder a list's rows (the Rules page's rules, Skills, Settings' quick
  * actions): the top half of a row drops before it, the bottom half after.
  * `onReorder` gets every id in the new order; `rowProps(id)` is spread on
  * the row (`RuleRow`, `QuickActionRow`). `dragging`, `drop` and

@@ -59,7 +59,7 @@ export function useWindowPage() {
   useCommandHandler('nav.errors', () => navigation.go('errors'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
-  useCommandHandler('nav.recipes', () => navigation.go('recipes'));
+  useCommandHandler('nav.skills', () => navigation.go('skills'));
   useKnowledgeCommands();
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);

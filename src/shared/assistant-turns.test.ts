@@ -5,7 +5,7 @@ import {
   callOutput,
   callResult,
   fieldTarget,
-  recipeReadsCode,
+  skillReadsCode,
   sameOrigin,
   scopeTitle,
   stepLimit,
@@ -16,8 +16,8 @@ import {
   writesTo,
 } from './assistant-turns';
 import { MockMessage, MockTurn } from '../test/conversations';
-import type { Recipe } from './recipes';
-import { MockRecipe } from '../test/mocks/src/shared/recipes.mock';
+import type { Skill } from './skills';
+import { MockSkill } from '../test/mocks/src/shared/skills.mock';
 
 describe('a chat’s title', () => {
   it('is the first words, flat and cut', () => {
@@ -61,12 +61,11 @@ describe('what writes to a field', () => {
 });
 
 describe('reading code', () => {
-  it('holds for a recipe that reads it or needs it', () => {
-    const recipe = (more: Partial<Recipe>) =>
-      MockRecipe({ reads: [], ...more });
-    expect(recipeReadsCode(recipe({ reads: ['code'] }))).toBe(true);
-    expect(recipeReadsCode(recipe({ needsCode: true }))).toBe(true);
-    expect(recipeReadsCode(recipe({ reads: ['issue'] }))).toBe(false);
+  it('holds for a skill that reads it or needs it', () => {
+    const skill = (more: Partial<Skill>) => MockSkill({ reads: [], ...more });
+    expect(skillReadsCode(skill({ reads: ['code'] }))).toBe(true);
+    expect(skillReadsCode(skill({ needsCode: true }))).toBe(true);
+    expect(skillReadsCode(skill({ reads: ['issue'] }))).toBe(false);
   });
 
   it('knows an empty pick means without code', () => {
@@ -75,7 +74,7 @@ describe('reading code', () => {
     expect(withoutCode('auto')).toBe(false);
   });
 
-  it('gives a recipe the most steps, a question with no code the fewest', () => {
+  it('gives a skill the most steps, a question with no code the fewest', () => {
     expect(stepLimit(true, false)).toBe(12);
     expect(stepLimit(false, true)).toBe(8);
     expect(stepLimit(false, false)).toBe(5);

@@ -71,12 +71,10 @@ export function WindowFrameContainer() {
     () => (assigned.data ?? []).filter((i) => i.status.category !== 'done'),
     [assigned.data],
   );
-  const errorsUnseen = useStore('errors.unseen');
   const navItems = sidebarPages(navigation.items, {
     assistantOn,
     unread: inboxUnread,
     open,
-    errors: errorsUnseen,
   });
   const projectEpics = useIssueList('epics');
   const projectList = useStore('jira.projectList');

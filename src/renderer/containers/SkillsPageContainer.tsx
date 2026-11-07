@@ -1,54 +1,54 @@
-import { recipeDeleteText } from '../../shared/recipe-edit';
+import { skillDeleteText } from '../../shared/skill-edit';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
-import { useRecipesPage } from '../hooks/useRecipesPage';
+import { useSkillsPage } from '../hooks/useSkillsPage';
 import { RulesPageLayout } from '../layouts/RulesPageLayout';
 import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
-import { startCleanText } from '../../shared/recipes';
-import { RECIPE_FILTERS, recipeImportRows } from '../view-models/recipesPage';
-import { RecipesListContainer } from './RecipesListContainer';
+import { startCleanText } from '../../shared/skills';
+import { SKILL_FILTERS, skillImportRows } from '../view-models/skillsPage';
+import { SkillsListContainer } from './SkillsListContainer';
 
 /**
- * Assistant › Recipes (page `recipes`): the ordered recipe list with its
+ * Assistant › Skills (page `skills`): the ordered skill list with its
  * filter, ⋯ import, export, Restore defaults and Start clean, drag to
- * reorder, and the recipe commands (⌘N, ⌘D, ⌘⌫), like the Rules page. The
- * editor is in the right panel (`RecipeEditorContainer`).
+ * reorder, and the skill commands (⌘N, ⌘D, ⌘⌫), like the Rules page. The
+ * editor is in the right panel (`SkillEditorContainer`).
  */
-export function RecipesPageContainer() {
+export function SkillsPageContainer() {
   const { shortcutFor } = usePlatform();
-  const page = useRecipesPage();
+  const page = useSkillsPage();
   const { importing, confirm } = page;
   return (
     <RulesPageLayout
       header={
         <ListPageHeaderPresenter
-          title="Recipes"
+          title="Skills"
           count={page.all.length}
-          newLabel="New recipe"
-          newShortcut={shortcutFor('recipes.new')}
-          onNew={() => void runCommand('recipes.new', undefined)}
-          menuLabel="Recipes"
-          menuOpen={page.recipesMenu.open}
-          menuButtonRef={page.recipesMenu.buttonRef}
-          onOpenMenu={page.openRecipesMenu}
-          filterLabel="Show recipes"
-          filters={RECIPE_FILTERS}
+          newLabel="New skill"
+          newShortcut={shortcutFor('skills.new')}
+          onNew={() => void runCommand('skills.new', undefined)}
+          menuLabel="Skills"
+          menuOpen={page.skillsMenu.open}
+          menuButtonRef={page.skillsMenu.buttonRef}
+          onOpenMenu={page.openSkillsMenu}
+          filterLabel="Show skills"
+          filters={SKILL_FILTERS}
           filter={page.filter}
           onFilterChange={page.setFilter}
         />
       }
-      list={<RecipesListContainer page={page} />}
+      list={<SkillsListContainer page={page} />}
       footer={null}
       overlay={
         <>
           {importing.state && (
             <ImportChecklistPresenter
-              title="Import recipes"
+              title="Import skills"
               fileName={importing.state.preview.fileName}
-              noun={['recipe', 'recipes']}
-              rows={recipeImportRows(
+              noun={['skill', 'skills']}
+              rows={skillImportRows(
                 importing.state.preview,
                 importing.state.chosen,
               )}
@@ -59,16 +59,16 @@ export function RecipesPageContainer() {
           )}
           {confirm?.kind === 'delete' && (
             <ConfirmPresenter
-              title="Delete recipe?"
-              detail={recipeDeleteText(confirm.recipe)}
+              title="Delete skill?"
+              detail={skillDeleteText(confirm.skill)}
               confirmLabel="Delete"
-              onConfirm={() => page.deleteNow(confirm.recipe)}
+              onConfirm={() => page.deleteNow(confirm.skill)}
               onCancel={page.cancelConfirm}
             />
           )}
           {confirm?.kind === 'startClean' && (
             <ConfirmPresenter
-              title="Remove the default recipes?"
+              title="Remove the default skills?"
               detail={startCleanText()}
               confirmLabel="Remove defaults"
               onConfirm={page.confirmStartClean}

@@ -19,7 +19,7 @@ import { registerAvatars } from './main/features/avatars';
 import { registerInbox } from './main/features/inbox';
 import { registerIssues } from './main/features/issues';
 import { createQueries, type Queries } from './main/data/queries';
-import { createRecipeQueries } from './main/data/recipe-queries';
+import { createSkillQueries } from './main/data/skill-queries';
 import { createConversationQueries } from './main/data/conversation-queries';
 import { createFieldQueries } from './main/data/field-queries';
 import { createMentionQueries } from './main/data/mention-queries';
@@ -257,7 +257,7 @@ function startApp() {
     // The Assistant's reads (docs/assistant.md), from their own files.
     const queries: Queries = {
       ...coreQueries,
-      ...createRecipeQueries({ db }),
+      ...createSkillQueries({ db }),
       ...createConversationQueries({ db }),
       ...createFieldQueries({ data, outbox }),
       ...createFieldSuggestionQueries({ db }),

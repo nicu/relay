@@ -1,11 +1,11 @@
 // Conversations with the Assistant (docs/assistant.md › Conversations): the
 // app's shell around conversation-engine.ts. Store `assistant.turns`;
-// `assistant.startConversation`, `assistant.send`, `assistant.runRecipe`,
+// `assistant.startConversation`, `assistant.send`, `assistant.runSkill`,
 // `assistant.stop`, `assistant.regenerate`, `assistant.applyDraft`, and the
 // repository question's answers. Turns queue and run one at a time, each in
 // its own utility process (worker.ts); what they write is stored in
-// `conversations` / `conversation_messages`. Rules run recipes headless
-// through `assistant.runRecipe` and watch `assistant.turns` for theirs
+// `conversations` / `conversation_messages`. Rules run skills headless
+// through `assistant.runSkill` and watch `assistant.turns` for theirs
 // finishing.
 
 import path from 'node:path';
@@ -68,7 +68,7 @@ export function registerConversations(
     asks.start(params),
   );
   commands.handle('assistant.send', (params) => asks.send(params));
-  commands.handle('assistant.runRecipe', (params) => asks.runRecipe(params));
+  commands.handle('assistant.runSkill', (params) => asks.runSkill(params));
   commands.handle('assistant.regenerate', (params) => asks.regenerate(params));
   commands.handle('assistant.generateField', (params) => generateField(params));
   commands.handle('assistant.stop', ({ conversationId }) =>

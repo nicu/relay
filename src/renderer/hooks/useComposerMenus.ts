@@ -19,14 +19,14 @@ import { usePeopleMenu, type Person } from './usePeopleMenu';
 /**
  * The ask box's menus. `#`: an issue's tag (`#PAY-12`, a tag node) where
  * the `#` was, what the page selects or shows first (This page), in a new chat as in one asked in: the chat is about what it
- * tags. `/` (typed, or its button): Recipes, People and Issues, each its
+ * tags. `/` (typed, or its button): Skills, People and Issues, each its
  * own submenu; a person goes in as `@Name`, an issue as `#` puts it. A
  * menu takes focus (its field filters it), and gives it back on closing.
  */
 export function useComposerMenus(
   editor: RefObject<RichTextEditorHandle | null>,
-  /** The chat's recipes (`useChatRecipes`'s `menu`), run on pick. */
-  recipes: MenuEntry[] = [],
+  /** The chat's skills (`useChatSkills`'s `menu`), run on pick. */
+  skills: MenuEntry[] = [],
 ) {
   const openMenu = useContextMenu();
   const button = useMenuButton();
@@ -76,7 +76,7 @@ export function useComposerMenus(
     const loadPeople = () =>
       (people ??= peopleMenu({ label: 'People', pick: pickPerson }));
     const entries = composerAddEntries({
-      recipes,
+      skills,
       people: async () => (await loadPeople()).entries,
       findPeople: async (query) =>
         (await loadPeople()).options.find?.(query) ?? [],

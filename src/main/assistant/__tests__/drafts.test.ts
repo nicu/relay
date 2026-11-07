@@ -1,16 +1,16 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
-import { chatHarness, flush, MockRecipe, RICH_FIELD } from './harness';
+import { chatHarness, flush, MockSkill, RICH_FIELD } from './harness';
 
 /** An answer in an issue's chat, its draft waiting for the given target. */
-async function waitingDraft(target = MockRecipe().target) {
+async function waitingDraft(target = MockSkill().target) {
   const h = chatHarness();
   h.issue('NW-1');
   h.fields.push(RICH_FIELD);
-  h.recipes.push(MockRecipe({ target }));
-  const { conversationId } = h.asks.runRecipe({
-    recipeId: 'recipe-1',
+  h.skills.push(MockSkill({ target }));
+  const { conversationId } = h.asks.runSkill({
+    skillId: 'skill-1',
     issueKey: 'NW-1',
   });
   await flush();

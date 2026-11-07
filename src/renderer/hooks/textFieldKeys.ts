@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react';
 
 /**
  * An editor panel's `onKeyDown`: ⌘⌫ in a text field deletes text, not the
- * item open in it (`rules.delete`, `recipes.delete`).
+ * item open in it (`rules.delete`, `skills.delete`).
  */
 export function keepDeleteInTextFields(event: KeyboardEvent<HTMLElement>) {
   const target = event.target as HTMLElement;

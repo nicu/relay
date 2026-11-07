@@ -8,7 +8,7 @@ import type { ConversationsRepository } from '../db/conversations';
 import type { ChatLog } from './chat-log';
 import { lastPick } from './chat-project';
 import { questionCandidates } from './repo-candidates';
-import { findRecipe, type TurnQueries } from './turn-request';
+import { findSkill, type TurnQueries } from './turn-request';
 import type { TurnRunner } from './turn-runner';
 import type { TurnStore } from './turn-store';
 
@@ -58,7 +58,7 @@ export function createRepoQuestions(deps: {
     runner.enqueue({
       conversation: next,
       request,
-      recipe: findRecipe(queries, request.recipeId),
+      skill: findSkill(queries, request.skillId),
       origin: { kind: 'app' },
       regenerate: paused.regenerate,
       target: paused.target,
@@ -138,7 +138,7 @@ export function createRepoQuestions(deps: {
     runner.enqueue({
       conversation,
       request,
-      recipe: findRecipe(queries, request.recipeId),
+      skill: findSkill(queries, request.skillId),
       origin: { kind: 'app' },
       regenerate: paused.regenerate,
       target: paused.target,

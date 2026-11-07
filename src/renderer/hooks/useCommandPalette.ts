@@ -8,7 +8,7 @@ import {
 import type { SearchHit } from '../../shared/knowledge/api';
 import { useIssueSearch } from '../data/useIssueSearch';
 import { useKnowledgeSearch } from '../data/useKnowledge';
-import { useRecipes } from '../data/useRecipes';
+import { useSkills } from '../data/useSkills';
 import { useSyncStatus } from '../data/useSyncStatus';
 import {
   commandPaletteRows,
@@ -64,7 +64,7 @@ export function useCommandPalette() {
     FOUND_PAUSE,
   );
   const found = useKnowledgeSearch(foundText, FOUND_KINDS);
-  const recipes = useRecipes().data;
+  const skills = useSkills().data;
   const offline = useSyncStatus().state === 'offline';
   const undo = useStore('app.undo');
   const plugins = useStore('plugins.list');
@@ -87,7 +87,7 @@ export function useCommandPalette() {
         read,
         selection,
         undo,
-        recipes: recipes ?? [],
+        skills: skills ?? [],
         plugins: pluginPaletteEntries(plugins, slots),
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,
         issues: search.data ?? [],

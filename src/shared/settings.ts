@@ -29,7 +29,7 @@ import {
 } from './calendar';
 import type { CommandId, PlainCommandId } from './commands';
 import type { PluginAccess } from './plugins/manifest';
-import type { QuickActionPref } from './recipes';
+import type { QuickActionPref } from './skills';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
 /** "HH:MM", local time. */
@@ -425,6 +425,16 @@ function projectRepos(value: unknown): Record<string, string[]> {
   return result;
 }
 
+/**
+ * A command's id as it is now, for shortcuts saved before it moved: Go ›
+ * Rules was `nav.flow`, and skills were recipes (`recipes.new`,
+ * `assistant.runRecipe`, ...).
+ */
+export function movedCommandId(id: string): string {
+  if (id === 'nav.flow') return 'nav.rules';
+  return id.replace(/Recipe/g, 'Skill').replace(/recipe/g, 'skill');
+}
+
 /** The quick actions checklist; null (the shipped defaults) when not a list. */
 function quickActions(value: unknown): QuickActionPref[] | null {
   if (!Array.isArray(value)) return null;
@@ -433,10 +443,12 @@ function quickActions(value: unknown): QuickActionPref[] | null {
   for (const item of value) {
     if (!item || typeof item !== 'object') continue;
     const v = item as Record<string, unknown>;
-    if (typeof v.recipeId !== 'string' || !v.recipeId) continue;
-    if (seen.has(v.recipeId)) continue;
-    seen.add(v.recipeId);
-    rows.push({ recipeId: v.recipeId, enabled: v.enabled === true });
+    // Skills were recipes: a list saved before names `recipeId`.
+    const skillId = v.skillId ?? v.recipeId;
+    if (typeof skillId !== 'string' || !skillId) continue;
+    if (seen.has(skillId)) continue;
+    seen.add(skillId);
+    rows.push({ skillId, enabled: v.enabled === true });
   }
   return rows;
 }
@@ -466,9 +478,7 @@ export function normalizePreferences(value: unknown): Preferences {
   if (v.shortcuts && typeof v.shortcuts === 'object') {
     for (const [id, binding] of Object.entries(v.shortcuts)) {
       if (binding === null || typeof binding === 'string') {
-        // Go › Rules was nav.flow.
-        shortcuts[(id === 'nav.flow' ? 'nav.rules' : id) as CommandId] =
-          binding;
+        shortcuts[movedCommandId(id) as CommandId] = binding;
       }
     }
   }
@@ -599,9 +609,12 @@ export function normalizePreferences(value: unknown): Preferences {
     mcpDisabledTools: Array.isArray(v.mcpDisabledTools)
       ? [
           ...new Set(
-            v.mcpDisabledTools.filter(
-              (name): name is string => typeof name === 'string' && !!name,
-            ),
+            v.mcpDisabledTools
+              .filter(
+                (name): name is string => typeof name === 'string' && !!name,
+              )
+              // The skills_ tools were recipes_.
+              .map((name) => name.replace(/^recipes_/, 'skills_')),
           ),
         ]
       : d.mcpDisabledTools,
@@ -1934,6 +1947,12 @@ export const SETTINGS: SettingsSection[] = [
               label: 'Show in Finder',
               command: 'settings.showLogs',
             },
+          },
+          {
+            id: 'about.errors',
+            label: 'Errors',
+            description: 'What failed lately: syncs, writes, the Assistant.',
+            control: { type: 'link', label: 'Open errors', page: 'errors' },
           },
           {
             id: 'about.releaseNotes',

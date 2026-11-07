@@ -23,7 +23,7 @@ const actions = (): ConversationActions => ({
   editQuestion: vi.fn(),
   showField: vi.fn(),
   copy: vi.fn(),
-  runRecipe: vi.fn(),
+  runSkill: vi.fn(),
   continueStopped: vi.fn(),
   stop: vi.fn(),
   openSettings: vi.fn(),
@@ -80,14 +80,14 @@ describe('a question', () => {
     expect(on.editQuestion).toHaveBeenCalledWith('q1');
   });
 
-  it('offers Run again on a recipe run, unless a turn is running', () => {
-    const run = entry({ recipe: 'Summary', recipeId: 'summary' });
+  it('offers Run again on a skill run, unless a turn is running', () => {
+    const run = entry({ skill: 'Summary', skillId: 'summary' });
     const on = actions();
     const shape = messageShape(run, on, context);
     if (shape.kind !== 'question') throw new Error(shape.kind);
     expect(shape.label).toBe('You ran Summary, 2m');
     shape.actions[0].onClick();
-    expect(on.runRecipe).toHaveBeenCalledWith('summary');
+    expect(on.runSkill).toHaveBeenCalledWith('summary');
     expect(messageShape(run, on, { ...context, busy: true })).toMatchObject({
       actions: [],
     });
@@ -115,10 +115,10 @@ describe('a turn', () => {
     });
   });
 
-  it('continues a stopped turn with its recipe', () => {
+  it('continues a stopped turn with its skill', () => {
     const on = actions();
     const shape = messageShape(
-      { kind: 'stopped', id: 's', recipeId: 'r' },
+      { kind: 'stopped', id: 's', skillId: 'r' },
       on,
       context,
     );

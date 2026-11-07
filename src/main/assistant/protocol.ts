@@ -84,7 +84,7 @@ export type ToWorker =
        * results put at the start of the request (builtinPrefetch).
        */
       prefetch?: Prefetch[];
-      /** What is asked now: the user's words, or the recipe's prompt. */
+      /** What is asked now: the user's words, or the skill's prompt. */
       request: string;
       /** The conversation's issue; Auto looks for it in branches and commits. */
       issueKey: string | null;
@@ -97,14 +97,14 @@ export type ToWorker =
        */
       askWhenUnsure: boolean;
       /**
-       * A plain question (no recipe), with `askWhenUnsure`: answer without
+       * A plain question (no skill), with `askWhenUnsure`: answer without
        * code first, giving the model `ask_for_repository`; only when it calls
        * it is `unsure` answered (so asking for a rule never asks which
        * repository).
        */
       askOnlyIfNeeded: boolean;
       /**
-       * A recipe that reads code, on an issue: when no branch or commit in
+       * A skill that reads code, on an issue: when no branch or commit in
        * the repositories mentions the key, answer `notFound` instead of
        * asking the model (it would only guess).
        */
@@ -113,7 +113,7 @@ export type ToWorker =
       dataTools: DataToolSpec[];
       /**
        * Model calls the turn may make, the last one without tools: more for
-       * a recipe's code work than for a question (`stepLimit`).
+       * a skill's code work than for a question (`stepLimit`).
        */
       maxSteps: number;
     }

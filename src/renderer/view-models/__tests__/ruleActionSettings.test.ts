@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Action } from '../../../shared/rules/model';
-import { MockRecipe } from '../../../test/mocks/src/shared/recipes.mock';
+import { MockSkill } from '../../../test/mocks/src/shared/skills.mock';
 import {
   actionScopeOptions,
   actionSettings,
-  recipeGroups,
+  skillGroups,
   type ActionSettingView,
 } from '../ruleActionSettings';
 
-const parts = (action: Action, noRecipes = false, onChange = vi.fn()) =>
-  actionSettings(action, 'change', noRecipes, onChange);
+const parts = (action: Action, noSkills = false, onChange = vi.fn()) =>
+  actionSettings(action, 'change', noSkills, onChange);
 
 const field = (settings: ActionSettingView[], testId: string) => {
   const found = settings.find((s) => s.part === 'field' && s.testId === testId);
@@ -58,8 +58,8 @@ describe('actionSettings', () => {
     expect(field(typed, 'rule-action-settings-version').value).toBe('1.2');
   });
 
-  it('shows Looks at only for a general recipe', () => {
-    const action: Action = { do: 'assistant', recipeId: 'r', recipeName: 'R' };
+  it('shows Looks at only for a general skill', () => {
+    const action: Action = { do: 'assistant', skillId: 'r', skillName: 'R' };
     expect(parts(action).some((s) => s.part === 'scope')).toBe(false);
     const scoped = parts({ ...action, scope: { kind: 'myWork' } });
     expect(scoped.find((s) => s.part === 'scope')).toMatchObject({
@@ -70,8 +70,8 @@ describe('actionSettings', () => {
   it('asks for JQL only on a JQL scope', () => {
     const scoped = parts({
       do: 'assistant',
-      recipeId: 'r',
-      recipeName: 'R',
+      skillId: 'r',
+      skillName: 'R',
       scope: { kind: 'jql', jql: 'a = 1' },
     });
     expect(field(scoped, 'rule-action-settings-jql').value).toBe('a = 1');
@@ -80,8 +80,8 @@ describe('actionSettings', () => {
   it('falls back to the first scope offered', () => {
     const scoped = parts({
       do: 'assistant',
-      recipeId: 'r',
-      recipeName: 'R',
+      skillId: 'r',
+      skillName: 'R',
       scope: { kind: 'epic', key: 'PAY-1' },
     });
     expect(scoped.find((s) => s.part === 'scope')).toMatchObject({
@@ -89,10 +89,10 @@ describe('actionSettings', () => {
     });
   });
 
-  it('passes on that there are no recipes', () => {
-    const action: Action = { do: 'assistant', recipeId: '', recipeName: '' };
-    expect(parts(action, true).find((s) => s.part === 'recipes')).toEqual({
-      part: 'recipes',
+  it('passes on that there are no skills', () => {
+    const action: Action = { do: 'assistant', skillId: '', skillName: '' };
+    expect(parts(action, true).find((s) => s.part === 'skills')).toEqual({
+      part: 'skills',
       none: true,
     });
   });
@@ -107,20 +107,20 @@ describe('actionScopeOptions', () => {
   });
 });
 
-describe('recipeGroups', () => {
-  const recipes = [
-    MockRecipe({ id: 'one', scope: 'issue', target: { kind: 'comment' } }),
-    MockRecipe({ id: 'all', scope: 'general', target: { kind: 'note' } }),
+describe('skillGroups', () => {
+  const skills = [
+    MockSkill({ id: 'one', scope: 'issue', target: { kind: 'comment' } }),
+    MockSkill({ id: 'all', scope: 'general', target: { kind: 'note' } }),
   ];
 
   it('offers both on a change rule, the picked one checked', () => {
-    const groups = recipeGroups(recipes, 'all', 'change');
+    const groups = skillGroups(skills, 'all', 'change');
     expect(groups.map((g) => g.heading)).toEqual(['On each issue', 'General']);
     expect(groups[1].options[0].checked).toBe(true);
   });
 
   it('offers only general ones on a rule with no issue', () => {
-    expect(recipeGroups(recipes, '', 'day').map((g) => g.heading)).toEqual([
+    expect(skillGroups(skills, '', 'day').map((g) => g.heading)).toEqual([
       'General',
     ]);
   });

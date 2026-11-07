@@ -78,7 +78,7 @@ const EVERY_ACTION: Action[] = [
   { do: 'notify', title: 'Hello' },
   { do: 'snooze', hours: 1 },
   { do: 'mark_read' },
-  { do: 'assistant', recipeId: 'r', recipeName: 'Recipe' },
+  { do: 'assistant', skillId: 'r', skillName: 'Skill' },
   { do: 'transition', to: { id: '3', name: 'In Review' } },
   { do: 'comment', text: 'Hi' },
   { do: 'set_field', field: 'f', value: 'v' },
@@ -153,7 +153,7 @@ describe('every action, on every kind of subject', () => {
       [
         'assistant',
         'done',
-        'Asked for “Recipe”; it waits for you in Inbox when ready',
+        'Asked for “Skill”; it waits for you in Inbox when ready',
       ],
       ['transition', 'skipped', 'Not on a summary'],
       ['comment', 'skipped', 'Not on a summary'],

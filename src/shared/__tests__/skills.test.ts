@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   appliedLabel,
   applyLabel,
-  recipesPlaceOf,
+  skillsPlaceOf,
   startCleanText,
+  DEFAULT_SKILLS,
+  parseSkillsFile,
   starterDetail,
-} from '../recipes';
+} from '../skills';
 
 describe('a draft’s target in words', () => {
   const field = {
@@ -24,14 +26,14 @@ describe('a draft’s target in words', () => {
   });
 });
 
-describe('recipesPlaceOf', () => {
-  it('offers each side panel scope its recipes', () => {
-    expect(recipesPlaceOf({ kind: 'issue', key: 'A-1' })).toBe('issue');
-    expect(recipesPlaceOf({ kind: 'epic', key: 'A-1' })).toBe('issue');
-    expect(recipesPlaceOf({ kind: 'inboxItem', key: 'A-1', itemId: 'i' })).toBe(
+describe('skillsPlaceOf', () => {
+  it('offers each side panel scope its skills', () => {
+    expect(skillsPlaceOf({ kind: 'issue', key: 'A-1' })).toBe('issue');
+    expect(skillsPlaceOf({ kind: 'epic', key: 'A-1' })).toBe('issue');
+    expect(skillsPlaceOf({ kind: 'inboxItem', key: 'A-1', itemId: 'i' })).toBe(
       'inbox',
     );
-    expect(recipesPlaceOf({ kind: 'rule', key: 'rule:r', ruleId: 'r' })).toBe(
+    expect(skillsPlaceOf({ kind: 'rule', key: 'rule:r', ruleId: 'r' })).toBe(
       'general',
     );
   });
@@ -52,8 +54,20 @@ describe('starterDetail', () => {
 });
 
 describe('startCleanText', () => {
-  it('names the shipped recipes, and that the user’s own stay', () => {
+  it('names the shipped skills, and that the user’s own stay', () => {
     expect(startCleanText()).toContain(' and ');
-    expect(startCleanText()).toContain('Your own recipes stay.');
+    expect(startCleanText()).toContain('Your own skills stay.');
+  });
+});
+
+describe('a file exported while skills were recipes', () => {
+  it('imports its recipes as skills', () => {
+    const [skill] = DEFAULT_SKILLS;
+    const file = JSON.stringify({
+      app: 'relay',
+      kind: 'recipes',
+      recipes: [skill],
+    });
+    expect(parseSkillsFile(file).map((s) => s.id)).toEqual([skill.id]);
   });
 });

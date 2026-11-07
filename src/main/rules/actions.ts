@@ -129,13 +129,13 @@ function draftBlocked(
   run: ActionRun,
   say: Say,
 ) {
-  if (!action.recipeId) say('skipped', 'Pick a recipe');
+  if (!action.skillId) say('skipped', 'Pick a skill');
   else if (run.noDrafts) say('skipped', run.noDrafts);
   else return false;
   return true;
 }
 
-/** A general recipe: one run per rule, gathering the issues it matches. */
+/** A general skill: one run per rule, gathering the issues it matches. */
 function generalRun(
   action: Extract<Action, { do: 'assistant' }>,
   scope: WorkScope,
@@ -143,10 +143,10 @@ function generalRun(
   at: SubjectAction,
 ) {
   const { run, rule, issueKey, say } = at;
-  const name = `“${action.recipeName}”`;
+  const name = `“${action.skillName}”`;
   // `issues` with no keys of its own: the issues this run matched.
   const gather = scope.kind === 'issues' && scope.keys.length === 0 && issueKey;
-  const runKey = `${rule.id}\u0000${action.recipeId}`;
+  const runKey = `${rule.id}\u0000${action.skillId}`;
   const queued = run.generalRuns.get(runKey);
   if (queued) {
     if (gather && queued.scope?.kind === 'issues') {
@@ -159,8 +159,8 @@ function generalRun(
   }
   const request: AssistantRequest = {
     ruleId: rule.id,
-    recipeId: action.recipeId,
-    recipeName: action.recipeName,
+    skillId: action.skillId,
+    skillName: action.skillName,
     scope: gather ? { kind: 'issues', keys: [issueKey] } : scope,
     origin,
   };
@@ -190,13 +190,13 @@ const ASSISTANT: ActionSpec<Extract<Action, { do: 'assistant' }>> = {
       generalRun(action, scope, origin, at);
       return;
     }
-    const name = `“${action.recipeName}”`;
+    const name = `“${action.skillName}”`;
     run.emit({
       kind: 'assistant',
       request: {
         ruleId: rule.id,
-        recipeId: action.recipeId,
-        recipeName: action.recipeName,
+        skillId: action.skillId,
+        skillName: action.skillName,
         issueKey,
         origin,
       },
@@ -219,13 +219,13 @@ const ASSISTANT: ActionSpec<Extract<Action, { do: 'assistant' }>> = {
       kind: 'assistant',
       request: {
         ruleId: rule.id,
-        recipeId: action.recipeId,
-        recipeName: action.recipeName,
+        skillId: action.skillId,
+        skillName: action.skillName,
         scope,
         origin: { kind: 'schedule', ruleId: rule.id },
       },
     });
-    const name = `“${action.recipeName}”`;
+    const name = `“${action.skillName}”`;
     say(
       run.done,
       run.dryRun

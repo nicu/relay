@@ -41,7 +41,7 @@ function askDone(ask: RuleAsk, issue: IssueFacts, events: StoredEvent[]) {
 /** The action a turn ran for, on its rule. */
 const turnAction = (rule: Rule | undefined, turn: AssistantTurn) => {
   const action = rule?.then.find(
-    (a) => a.do === 'assistant' && a.recipeId === turn.recipeId,
+    (a) => a.do === 'assistant' && a.skillId === turn.skillId,
   );
   return action?.do === 'assistant' ? action : undefined;
 };
@@ -50,7 +50,7 @@ const turnAction = (rule: Rule | undefined, turn: AssistantTurn) => {
 function reviewAsk(
   turn: AssistantTurn,
   ruleId: string,
-  recipeName: string,
+  skillName: string,
   workScope: WorkScope | undefined,
   at: number,
 ): RuleAsk {
@@ -62,8 +62,8 @@ function reviewAsk(
     issueKey: turn.issueKey ?? '',
     action: {
       do: 'assistant',
-      recipeId: turn.recipeId ?? '',
-      recipeName,
+      skillId: turn.skillId ?? '',
+      skillName,
       ...(workScope ? { scope: workScope } : {}),
     },
     review: {
@@ -80,13 +80,13 @@ function reviewAsk(
 }
 
 /** What the notification of a finished turn says. */
-function reviewBody(turn: AssistantTurn, recipeName: string) {
+function reviewBody(turn: AssistantTurn, skillName: string) {
   if (turn.state === 'failed') {
     return turn.reason === 'no-change'
-      ? noChangeText(recipeName, turn.issueKey)
-      : `${recipeName} failed: ${turn.error ?? 'the Assistant failed'}`;
+      ? noChangeText(skillName, turn.issueKey)
+      : `${skillName} failed: ${turn.error ?? 'the Assistant failed'}`;
   }
-  return turn.drafts ? `${recipeName} ready to review` : `${recipeName} ready`;
+  return turn.drafts ? `${skillName} ready to review` : `${skillName} ready`;
 }
 
 export interface ReviewDeps {
@@ -116,7 +116,7 @@ export function createReviews(deps: ReviewDeps) {
     turn: AssistantTurn,
     ruleId: string,
     rule: Rule | undefined,
-    recipeName: string,
+    skillName: string,
     scope: WorkScope | undefined,
   ) => {
     const { notifyFor } = deps.preferences();
@@ -133,7 +133,7 @@ export function createReviews(deps: ReviewDeps) {
         title: issue
           ? `${issue.key} ${issue.summary}`
           : (turn.issueKey ?? named),
-        body: reviewBody(turn, recipeName),
+        body: reviewBody(turn, skillName),
         issueKey: turn.issueKey,
         ruleId,
       },
@@ -142,7 +142,7 @@ export function createReviews(deps: ReviewDeps) {
 
   /**
    * A rule's Assistant turn finished (store `assistant.turns`): its draft,
-   * or its answer when the recipe writes a note, becomes an Inbox item that
+   * or its answer when the skill writes a note, becomes an Inbox item that
    * opens the conversation, and notifies. A failed one says so. Returns
    * whether an item was added.
    */
@@ -153,10 +153,10 @@ export function createReviews(deps: ReviewDeps) {
     if (repo.ask(`assistant:${turn.id}`)) return false;
     const rule = repo.list().find((r) => r.id === ruleId);
     const action = turnAction(rule, turn);
-    const recipeName = turn.recipeName || action?.recipeName || 'Draft';
+    const skillName = turn.skillName || action?.skillName || 'Draft';
     const at = turn.endedAt ?? now();
-    repo.addAsk(reviewAsk(turn, ruleId, recipeName, action?.scope, at));
-    notifyReview(turn, ruleId, rule, recipeName, action?.scope);
+    repo.addAsk(reviewAsk(turn, ruleId, skillName, action?.scope, at));
+    notifyReview(turn, ruleId, rule, skillName, action?.scope);
     return true;
   };
 

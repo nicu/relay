@@ -38,7 +38,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'The Assistant',
       collapsed: false,
-      items: ['assistant', 'recipes'],
+      items: ['assistant', 'skills'],
     },
     {
       type: 'category',

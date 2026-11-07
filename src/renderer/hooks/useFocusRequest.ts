@@ -5,7 +5,7 @@ const served = new Map<string, number>();
 
 /**
  * An editor's name field takes focus (its text selected) once per request:
- * the cursor store bumps `request` (↵ in the list, a new rule or recipe),
+ * the cursor store bumps `request` (↵ in the list, a new rule or skill),
  * and opening another item doesn't serve it again. `editor` names whose.
  */
 export function useFocusRequest(editor: string, request: number) {

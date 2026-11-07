@@ -1,10 +1,10 @@
-// Recipes and chats: what the user keeps in Relay beside their issues. Reads
+// Skills and chats: what the user keeps in Relay beside their issues. Reads
 // are open to every client; writes are ordinary write tools (approval when
 // on, so an approved one is the user's action and undoable), since a client
 // can't take back what it replaced or removed.
 
 import { z } from 'zod';
-import { newRecipeId, normalizeRecipe } from '../../../shared/recipes';
+import { newSkillId, normalizeSkill } from '../../../shared/skills';
 import type { McpToolDef } from '../types';
 import { ok, read, tool, writeOrAsk, type McpToolDeps } from './shared';
 
@@ -17,63 +17,61 @@ const ids = (what: string) =>
 export function libraryTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'recipes_list',
+      name: 'skills_list',
       mode: 'read',
       description:
-        "Lists the Assistant's recipes: what each one asks and reads, where it's offered and where its answer goes.",
+        "Lists the Assistant's skills: what each one asks and reads, where it's offered and where its answer goes.",
       input: {},
-      run: () => ok(read(deps, 'recipes', {})),
+      run: () => ok(read(deps, 'skills', {})),
     }),
     tool({
-      name: 'recipes_save',
+      name: 'skills_save',
       mode: 'write',
       description:
-        'Saves a recipe, shaped as recipes_list returns one: updates the one with its id, or adds a new one when the id is left out or unknown. May wait for approval.',
+        'Saves a skill, shaped as skills_list returns one: updates the one with its id, or adds a new one when the id is left out or unknown. May wait for approval.',
       input: {
-        recipe: z
+        skill: z
           .object({ id: z.string().optional() })
           .passthrough()
-          .describe('The recipe, whole.'),
+          .describe('The skill, whole.'),
       },
-      run: ({ recipe }, caller) => {
-        const given = { ...recipe, id: recipe.id ?? newRecipeId() };
-        const clean = normalizeRecipe({ updatedAt: Date.now(), ...given });
-        if (!clean) throw new Error('That is not a valid recipe.');
-        const known = read(deps, 'recipes', {}).data.some(
+      run: ({ skill }, caller) => {
+        const given = { ...skill, id: skill.id ?? newSkillId() };
+        const clean = normalizeSkill({ updatedAt: Date.now(), ...given });
+        if (!clean) throw new Error('That is not a valid skill.');
+        const known = read(deps, 'skills', {}).data.some(
           (stored) => stored.id === clean.id,
         );
         return writeOrAsk(deps, caller, {
-          tool: 'recipes_save',
-          args: { recipe },
+          tool: 'skills_save',
+          args: { skill },
           call: {
-            mutation: known ? 'recipeSave' : 'recipeCreate',
-            params: { recipe: clean },
+            mutation: known ? 'skillSave' : 'skillCreate',
+            params: { skill: clean },
           },
-          summary: `${known ? 'Change' : 'Add'} the recipe “${clean.name}”`,
+          summary: `${known ? 'Change' : 'Add'} the skill “${clean.name}”`,
         });
       },
     }),
     tool({
-      name: 'recipes_delete',
+      name: 'skills_delete',
       mode: 'write',
-      description: 'Deletes recipes by id. May wait for approval.',
-      input: { ids: ids('Recipe ids, as recipes_list returns them') },
+      description: 'Deletes skills by id. May wait for approval.',
+      input: { ids: ids('Skill ids, as skills_list returns them') },
       run: ({ ids }, caller) =>
         writeOrAsk(deps, caller, {
-          tool: 'recipes_delete',
+          tool: 'skills_delete',
           args: { ids },
-          call: { mutation: 'recipeDelete', params: { ids } },
+          call: { mutation: 'skillDelete', params: { ids } },
           summary:
-            ids.length === 1
-              ? 'Delete a recipe'
-              : `Delete ${ids.length} recipes`,
+            ids.length === 1 ? 'Delete a skill' : `Delete ${ids.length} skills`,
         }),
     }),
     tool({
       name: 'chats_list',
       mode: 'read',
       description:
-        "Lists the user's chats with the Assistant, most recently updated first: each one's title, group (chats, or scheduled: started by a rule), the issues it tags (`conversation.tags`; `target`: the one its recipes and drafts are for), its scope and its last message. `mentions` lists only the chats that tag an issue. chats_get reads one.",
+        "Lists the user's chats with the Assistant, most recently updated first: each one's title, group (chats, or scheduled: started by a rule), the issues it tags (`conversation.tags`; `target`: the one its skills and drafts are for), its scope and its last message. `mentions` lists only the chats that tag an issue. chats_get reads one.",
       input: {
         mentions: z
           .string()

@@ -68,6 +68,7 @@ export function InboxPageContainer() {
       onToggleDisplay={() =>
         void runCommand('inbox.toggleDisplayOptions', undefined)
       }
+      onOpenRules={() => void runCommand('nav.rules', undefined)}
     />
   );
 

@@ -28,13 +28,13 @@ import { ConversationContainer } from './ConversationContainer';
  * the chat about it). ⌘J focuses its box; Esc in the box leaves it for the
  * chat, and Esc there folds it into its tab, focus going back where it
  * was. A polite status says when an answer starts and is ready. Handles
- * `assistant.recipes` through `useChatStarters`.
+ * `assistant.skills` through `useChatStarters`.
  */
 export function AssistantFloatContainer() {
   const { shortcutFor } = usePlatform();
   const chat = useWindowChat();
   const { place: where } = chat;
-  const { recipes, ...starters } = useChatStarters(chat);
+  const { skills, ...starters } = useChatStarters(chat);
   const { ref: panelRef, leaveBox } = useChatEscape();
   useChatFocus(panelRef);
   const status = useAnswerStatus(chat.conversation?.id);
@@ -94,7 +94,7 @@ export function AssistantFloatContainer() {
       composer={
         <ConversationComposerContainer
           {...where}
-          recipes={recipes}
+          skills={skills}
           contextChip={contextChip}
           // A chat started under the box draws it again: focus stays.
           autoFocus={boxHadFocus()}

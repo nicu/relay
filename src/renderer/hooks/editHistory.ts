@@ -1,6 +1,6 @@
 /**
  * An editor's own undo steps, which ⌘Z / ⇧⌘Z step through while it has
- * focus (`useLocalUndo`): a rule's draft, a recipe being edited. Typing in
+ * focus (`useLocalUndo`): a rule's draft, a skill being edited. Typing in
  * a field is one step per run of keystrokes.
  */
 export interface EditHistory<T> {

@@ -11,7 +11,7 @@ import {
   modelDownloadLine,
 } from '../../../shared/builtin-models';
 import { privacyNote, withProvider } from '../../../shared/settings-rows';
-import { chatHarness, flush, MockRecipe, repository } from './harness';
+import { chatHarness, flush, MockSkill, repository } from './harness';
 
 const BUILTIN = {
   assistant: {
@@ -33,8 +33,8 @@ describe('the Built-in provider’s turns', () => {
     const h = chatHarness(BUILTIN);
     h.box.builtinFiles['gemma-3-4b-it'] = '/models/gemma-3-4b-it-Q4_K_M.gguf';
     h.issue('NW-1');
-    h.recipes.push(MockRecipe());
-    h.asks.runRecipe({ recipeId: 'recipe-1', issueKey: 'NW-1' });
+    h.skills.push(MockSkill());
+    h.asks.runSkill({ skillId: 'skill-1', issueKey: 'NW-1' });
     await flush();
     const turn = h.worker().turn;
     expect(turn.endpoint).toEqual({
@@ -57,13 +57,13 @@ describe('the Built-in provider’s turns', () => {
     expect(turn.prefetch).toEqual([]);
   });
 
-  it('reads first what a general recipe needs, and an issue Relay doesn’t hold', async () => {
+  it('reads first what a general skill needs, and an issue Relay doesn’t hold', async () => {
     const h = chatHarness(BUILTIN);
     h.box.builtinFiles['gemma-3-4b-it'] = '/models/gemma-3-4b.gguf';
-    h.recipes.push(
-      MockRecipe({ id: 'standup', scope: 'general', reads: ['issue'] }),
+    h.skills.push(
+      MockSkill({ id: 'standup', scope: 'general', reads: ['issue'] }),
     );
-    h.asks.runRecipe({ recipeId: 'standup' });
+    h.asks.runSkill({ skillId: 'standup' });
     await flush();
     expect(h.worker().turn.prefetch?.map((fetch) => fetch.name)).toEqual([
       'get_activity',
@@ -79,14 +79,14 @@ describe('the Built-in provider’s turns', () => {
     ]);
   });
 
-  it('offers tools to a model that calls them for questions, not for an issue’s recipe', async () => {
+  it('offers tools to a model that calls them for questions, not for an issue’s skill', async () => {
     const h = chatHarness({
       assistant: { provider: 'builtin', baseUrl: '', model: 'gemma-4-e2b-it' },
     });
     h.box.builtinFiles['gemma-4-e2b-it'] = '/models/gemma-4.gguf';
     h.issue('NW-1');
-    h.recipes.push(MockRecipe());
-    h.asks.runRecipe({ recipeId: 'recipe-1', issueKey: 'NW-1' });
+    h.skills.push(MockSkill());
+    h.asks.runSkill({ skillId: 'skill-1', issueKey: 'NW-1' });
     await flush();
     expect(h.worker().turn.endpoint.builtin?.tools).toBe(false);
     h.worker().answer('Done.');
@@ -239,7 +239,7 @@ describe('choosing Built-in in Settings › Model', () => {
     expect(
       builtinPrefetch({
         missing: [],
-        recipe: { builtIn: 'weekly-summary', scope: 'general' },
+        skill: { builtIn: 'weekly-summary', scope: 'general' },
         issue: false,
         today: '2026-11-06',
       })[0].input,

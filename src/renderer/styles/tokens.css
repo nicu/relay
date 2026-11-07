@@ -687,7 +687,7 @@
   --chat-card-pad: 4px 0;
   --chat-card-foot-pad: 0;
   --chat-tool-w: 28px;
-  /* The side panel's toolbar row (--panel-toolbar-h tall), the recipes
+  /* The side panel's toolbar row (--panel-toolbar-h tall), the skills
      strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
   --panel-toolbar-pad: 0 8px 0 4px;
   /* The window's chat: its head (title and tools), the floating window,

@@ -105,7 +105,7 @@ describe('what the start state and box say', () => {
 
 describe('questions and answers', () => {
   const asked = MockMessage({ id: 'q1', role: 'user', text: 'Why?' });
-  const ran = MockMessage({ id: 'q2', role: 'user', recipeId: 'r' });
+  const ran = MockMessage({ id: 'q2', role: 'user', skillId: 'r' });
 
   it('edits the newest question in words, or the one named', () => {
     expect(questionToEdit([asked, ran])?.id).toBe('q1');

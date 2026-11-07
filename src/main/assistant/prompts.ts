@@ -1,12 +1,12 @@
 // The Assistant's prompts. Written for small local models: a short system
-// prompt, the facts up front, and plain rules. A recipe's own prompt is the
-// request of its turn (recipes.md); this file adds the role, the context
+// prompt, the facts up front, and plain rules. A skill's own prompt is the
+// request of its turn (skills.md); this file adds the role, the context
 // (the issues the chat tags, its scope) and the code found for the
 // target issue's key.
 
 import { isDraftIssueKey } from '../../shared/new-issue';
 import type { ConversationScope } from '../../shared/conversations';
-import type { DraftTarget, Recipe } from '../../shared/recipes';
+import type { DraftTarget, Skill } from '../../shared/skills';
 import { ruleSentence } from '../../shared/rules/text';
 import { summaryText } from '../../shared/rules/run';
 import { trimText, type RuleContext } from './context';
@@ -61,7 +61,7 @@ export interface ChatTags {
   missing: string[];
   /** Tagged earlier, left out to keep the prompt short. */
   leftOut: string[];
-  /** The issue a recipe, a draft or the code is for, when there's one. */
+  /** The issue a skill, a draft or the code is for, when there's one. */
   target: string | null;
 }
 
@@ -182,7 +182,7 @@ function tagSections({ issues, missing, leftOut, target }: ChatTags) {
   }
   if (target && issues.length + missing.length > 1) {
     sections.push(
-      `# This turn\nA recipe, a draft or the code here is for ${target}.`,
+      `# This turn\nA skill, a draft or the code here is for ${target}.`,
     );
   }
   return sections;
@@ -239,8 +239,8 @@ function ruleSection({ rule, position, count, runs, latest }: RuleContext) {
   return lines.join('\n');
 }
 
-/** Where a recipe's answer goes, in words for the model; null for none. */
-function answerPlace(target: Recipe['target'], issueKey: string | null) {
+/** Where a skill's answer goes, in words for the model; null for none. */
+function answerPlace(target: Skill['target'], issueKey: string | null) {
   const on = issueKey ? ` of ${issueKey}` : '';
   switch (target.kind) {
     case 'comment':
@@ -255,14 +255,14 @@ function answerPlace(target: Recipe['target'], issueKey: string | null) {
   }
 }
 
-/** A recipe's turn: its prompt, and where the answer goes. */
-export function recipeRequest(recipe: Recipe, issueKey: string | null) {
-  const where = answerPlace(recipe.target, issueKey);
-  return where ? `${recipe.prompt.trim()}\n\n${where}` : recipe.prompt.trim();
+/** A skill's turn: its prompt, and where the answer goes. */
+export function skillRequest(skill: Skill, issueKey: string | null) {
+  const where = answerPlace(skill.target, issueKey);
+  return where ? `${skill.prompt.trim()}\n\n${where}` : skill.prompt.trim();
 }
 
 /**
- * ✦ Generate for a field no recipe writes: the words asked ("Write the
+ * ✦ Generate for a field no skill writes: the words asked ("Write the
  * Testing instructions") and where the answer goes.
  */
 export function fieldRequest(

@@ -26,3 +26,8 @@
 .accent:hover {
   color: var(--sel-ink);
 }
+
+.bad,
+.bad:hover {
+  color: var(--bad);
+}

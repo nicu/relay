@@ -17,16 +17,16 @@ interface RuleRowProps {
   onDragLeave?: () => void;
   onDrop?: (event: DragEvent<HTMLDivElement>) => void;
   onDragEnd?: () => void;
-  /** Before the body: the rule's switch, the recipe's icon. */
+  /** Before the body: the rule's switch, the skill's icon. */
   lead: ReactNode;
-  /** What it is (the rule's sentence, the recipe's name); shrinks first. */
+  /** What it is (the rule's sentence, the skill's name); shrinks first. */
   main: ReactNode;
   /** `RuleTag`s at the end, if any; on a narrow list they wrap under `main`. */
   tags?: ReactNode;
 }
 
 /**
- * One row of the Rules page or Recipes: at least 44px, a 2px accent bar when
+ * One row of the Rules page or Skills: at least 44px, a 2px accent bar when
  * open; lead · main · tags.
  */
 export function RuleRow({

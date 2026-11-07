@@ -27,7 +27,7 @@ export function useComposerEditor({
   editor: RefObject<RichTextEditorHandle | null>;
   /** `#` typed: the issues' menu. */
   onHash: () => void;
-  /** `/` typed: the menu of what to add (recipes, people, issues). */
+  /** `/` typed: the menu of what to add (skills, people, issues). */
   onSlash: () => void;
 }) {
   const [draft, setDraft] = useComposerDraft(owner);

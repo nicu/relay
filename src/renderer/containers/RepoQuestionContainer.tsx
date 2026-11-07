@@ -22,7 +22,7 @@ type Pick = string[] | 'all';
  * Repositories): the `system` message with a `repoQuestion`, drawn as one
  * line. Several linked: tick one or more, or All, in its menu (the
  * project's last pick ticked to start), then Continue; or Answer without
- * code. None linked: Link a folder…, or without code. A recipe's change not
+ * code. None linked: Link a folder…, or without code. A skill's change not
  * found: the same menu (then Continue), Answer from Jira only, Retry.
  * Answered: `Using X · Change`. Each answer is a command; the ticks are this
  * view's own.

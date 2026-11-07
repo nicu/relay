@@ -3,7 +3,7 @@ import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './StarterCard.module.css';
 
 /**
- * A recipe to start a chat with (the Assistant page's new chat): its icon
+ * A skill to start a chat with (the Assistant page's new chat): its icon
  * in the accent and name, then what it does in a line. Runs at once.
  */
 export function StarterCard({

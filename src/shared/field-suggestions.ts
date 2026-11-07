@@ -11,7 +11,7 @@
 import { basisSentence, type DraftBasis } from './assistant';
 import type { InboxEvent } from './data/inbox';
 import { formatAge } from './format';
-import type { DraftTarget } from './recipes';
+import type { DraftTarget } from './skills';
 import type { IssueRichField, RichFieldId } from './rich-fields';
 
 /** One of an issue's text fields. */

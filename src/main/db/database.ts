@@ -21,6 +21,7 @@ import issueWorklogs from './migrations/0018_issue_worklogs.sql?raw';
 import fieldEdits from './migrations/0019_field_edits.sql?raw';
 import richText from './migrations/0020_rich_text.sql?raw';
 import recipes from './migrations/0021_recipes.sql?raw';
+import skills from './migrations/0038_skills.sql?raw';
 import conversations from './migrations/0022_conversations.sql?raw';
 import issueFields from './migrations/0023_issue_fields.sql?raw';
 import repoQuestions from './migrations/0025_repo_questions.sql?raw';
@@ -129,6 +130,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0036_knowledge_docs_only', step: knowledgeDocsOnly },
   { name: '0037_error_log', step: errorLog },
   { name: '0037_issue_mentions', step: issueMentions },
+  { name: '0038_skills', step: skills },
 ];
 
 export type Database = DatabaseSync;

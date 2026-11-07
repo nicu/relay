@@ -297,7 +297,7 @@ export function installAppMenu(
           item('nav.timesheet', undefined),
           item('nav.activity', undefined),
           item('nav.rules', undefined),
-          item('nav.recipes', undefined),
+          item('nav.skills', undefined),
           item('nav.assistant', undefined),
           item('nav.triage', undefined),
           { type: 'separator' },

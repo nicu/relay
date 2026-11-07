@@ -6,7 +6,7 @@ import {
 } from './editHistory';
 import { createLocalStore, useLocalStore } from './localStore';
 
-// Unsaved edits per id (a rule, a recipe), kept in this window until Save or
+// Unsaved edits per id (a rule, a skill), kept in this window until Save or
 // Restore: switching between them or pages never drops them. Each keeps the
 // history of its edits, which ⌘Z / ⇧⌘Z step through (useLocalUndo).
 

@@ -20,10 +20,12 @@ const PAGES = {
   inbox: ['Mod+1', 'inbox-header'],
   myWork: ['Mod+2', 'issues-view-title'],
   timesheet: ['Mod+3', 'week-header'],
-  rules: ['Mod+4', 'rules-page'],
+  activity: ['Mod+4', 'activity-page'],
   // Only once a model is set up (`assistantOn`).
-  recipes: ['Mod+5', 'rules-page'],
-  activity: ['Mod+7', 'activity-page'],
+  assistant: ['Mod+5', 'assistant-header'],
+  rules: ['Mod+6', 'rules-page'],
+  // Only once a model is set up (`assistantOn`).
+  skills: ['Mod+7', 'rules-page'],
   triage: ['Mod+8', 'issues-view-title'],
 } as const;
 
@@ -33,11 +35,10 @@ export async function show(page: Page, name: keyof typeof PAGES) {
   await expect(page.getByTestId(shown).first()).toBeVisible();
 }
 
-/** The Errors page (no shortcut of its own), from the sidebar. */
+/** The Errors page (no shortcut of its own), from the palette's Go To. */
 export async function showErrors(page: Page) {
-  await page
-    .locator('[data-testid="sidebar-nav"][data-nav-id="errors"]')
-    .click();
+  await palette(page, 'Errors');
+  await page.keyboard.press('Enter');
   await expect(page.getByTestId('list-page-header-heading')).toHaveText(
     'Errors',
   );

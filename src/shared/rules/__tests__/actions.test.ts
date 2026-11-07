@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ruleFieldValue } from '../actions';
+import { normalizeRule } from '../normalize';
 
 const issue = {
   labels: ['urgent'],
@@ -38,5 +39,20 @@ describe('ruleFieldValue', () => {
       /No priority/,
     );
     expect(() => ruleFieldValue('Team', 'x', issue)).toThrow(/can't set Team/);
+  });
+});
+
+describe('a rule saved while skills were recipes', () => {
+  it('keeps the skill its Ask the Assistant runs', () => {
+    const rule = normalizeRule({
+      id: 'r1',
+      when: { kind: 'change' },
+      then: [{ do: 'assistant', recipeId: 'summary', recipeName: 'Summary' }],
+    });
+    expect(rule?.then[0]).toMatchObject({
+      do: 'assistant',
+      skillId: 'summary',
+      skillName: 'Summary',
+    });
   });
 });

@@ -37,7 +37,7 @@ import {
   formatSeconds,
   plural,
 } from '../../shared/format';
-import { appliedLabel, applyLabel, type Recipe } from '../../shared/recipes';
+import { appliedLabel, applyLabel, type Skill } from '../../shared/skills';
 import { isIconName, type IconName } from '../primitives/Icon';
 
 // Answer times (`answerTimes.ts`) still read the chat's durations from here.
@@ -47,8 +47,8 @@ const LAST_CHARS = 140;
 /** A pause this long before a question shows its age over it. */
 const PAUSE_MS = 10 * 60_000;
 
-/** A recipe's icon as drawn; an unknown name (an old file) is the sparkle. */
-export function recipeIcon(icon: string | undefined): IconName {
+/** A skill's icon as drawn; an unknown name (an old file) is the sparkle. */
+export function skillIcon(icon: string | undefined): IconName {
   return icon && isIconName(icon) ? icon : 'sparkle';
 }
 
@@ -189,10 +189,10 @@ export type ConversationEntryView =
   | {
       kind: 'user';
       id: string;
-      /** The recipe it ran ("Test instructions"), else the words asked. */
-      recipe?: string;
-      /** That recipe's id, for Run again. */
-      recipeId?: string;
+      /** The skill it ran ("Test instructions"), else the words asked. */
+      skill?: string;
+      /** That skill's id, for Run again. */
+      skillId?: string;
       text: string;
       age: string;
       /** After a pause: its age, shown over it (`── 18m ──`). */
@@ -201,7 +201,7 @@ export type ConversationEntryView =
   | {
       kind: 'answer';
       id: string;
-      recipe?: string;
+      skill?: string;
       /** Markdown: the draft (as edited), else the answer. */
       text: string;
       age: string;
@@ -223,7 +223,7 @@ export type ConversationEntryView =
       kind: 'turn';
       id: string;
       state: 'queued' | 'running';
-      recipe?: string;
+      skill?: string;
       /** Earlier steps, oldest first; then the one it's on. */
       earlier: string[];
       current: string;
@@ -237,8 +237,8 @@ export type ConversationEntryView =
       /** The last turn was stopped before it answered (`■ Stopped · Continue`). */
       kind: 'stopped';
       id: string;
-      /** The turn's recipe, run again by Continue; none: its question is asked again. */
-      recipeId?: string;
+      /** The turn's skill, run again by Continue; none: its question is asked again. */
+      skillId?: string;
     }
   | {
       /**
@@ -266,11 +266,11 @@ export type ConversationEntryView =
 /** A conversation's messages as rows: tool messages left out, oldest first. */
 export function conversationEntries(
   messages: ConversationMessage[],
-  recipes: Recipe[] | undefined,
+  skills: Skill[] | undefined,
   now: number,
 ): ConversationEntryView[] {
-  const recipeName = (id: string | undefined) =>
-    id ? recipes?.find((recipe) => recipe.id === id)?.name : undefined;
+  const skillName = (id: string | undefined) =>
+    id ? skills?.find((skill) => skill.id === id)?.name : undefined;
   let previous: number | null = null;
   // The tool calls since the last question, for the answer they led to,
   // with when each ran (for its bar along the answer's time).
@@ -304,8 +304,8 @@ export function conversationEntries(
         {
           kind: 'user',
           id: message.id,
-          recipe: recipeName(message.recipeId),
-          ...(message.recipeId ? { recipeId: message.recipeId } : {}),
+          skill: skillName(message.skillId),
+          ...(message.skillId ? { skillId: message.skillId } : {}),
           text: message.text,
           age,
           ...(paused ? { pause: age } : {}),
@@ -335,7 +335,7 @@ export function conversationEntries(
       {
         kind: 'answer',
         id: message.id,
-        recipe: recipeName(message.recipeId),
+        skill: skillName(message.skillId),
         text: message.draft?.text ?? message.text,
         age,
         basis: message.basis && basisView(message.basis),
@@ -433,7 +433,7 @@ export function stoppedEntry(
   return {
     kind: 'stopped',
     id: `stopped:${last.id}`,
-    ...(last.recipeId ? { recipeId: last.recipeId } : {}),
+    ...(last.skillId ? { skillId: last.skillId } : {}),
   };
 }
 
@@ -447,7 +447,7 @@ export function turnEntry(
     kind: 'turn',
     id: `turn:${turn.id}`,
     state: running ? 'running' : 'queued',
-    recipe: turn.recipeName,
+    skill: turn.skillName,
     earlier,
     current,
     elapsed: formatElapsed(now - (turn.startedAt ?? turn.queuedAt)),

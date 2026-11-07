@@ -11,7 +11,7 @@ import { useConversation } from '../data/useConversations';
 import { useChatFollowsPage } from '../hooks/useChatFollowsPage';
 import { useChatTrail } from '../hooks/useChatTrail';
 import { useScopeQuestions } from '../hooks/useScopeQuestions';
-import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
+import { useAssistantSkills } from '../hooks/useAssistantSkills';
 import {
   boxHadFocus,
   chatShownLast,
@@ -44,10 +44,10 @@ import { ConversationContainer } from './ConversationContainer';
  * conversation and box the side panel draws, at the page's measure. Until
  * something is asked the box sits in the start state, over the starter
  * cards, centred; after, under the thread. A new chat's question or
- * recipe starts a chat with the new chat's scope (`startNewChat`), about
+ * skill starts a chat with the new chat's scope (`startNewChat`), about
  * what it tags, and `onStarted` opens it. Handles `assistant.moveToSidebar` (⇧⌘A, the
  * chat's menu, ⌘K), and
- * `assistant.recipes` through `useAssistantRecipes`, as the side panel.
+ * `assistant.skills` through `useAssistantSkills`, as the side panel.
  */
 export function AssistantChatContainer({
   summary,
@@ -114,16 +114,16 @@ export function AssistantChatContainer({
 
   useCommandHandler('assistant.moveToSidebar', moveToSidebar);
 
-  // Recipes: `/`, ⌘K and the starter cards run one in this chat, or start
+  // Skills: `/`, ⌘K and the starter cards run one in this chat, or start
   // the new chat with it.
-  const recipes = useAssistantRecipes({
-    // A chat that tags issues offers their recipes (one is picked for).
+  const skills = useAssistantSkills({
+    // A chat that tags issues offers their skills (one is picked for).
     place: detail?.conversation.tags.length ? 'issue' : 'general',
     conversation: detail?.conversation,
     start: id
       ? undefined
-      : (recipeId) =>
-          void startNewChat({ recipeId }).then(
+      : (skillId) =>
+          void startNewChat({ skillId }).then(
             (made) => made && onStarted(made),
           ),
     subject: id ? undefined : newChatSubject,
@@ -185,7 +185,7 @@ export function AssistantChatContainer({
   const box = (
     <ConversationComposerContainer
       {...place}
-      recipes={recipes.menu}
+      skills={skills.menu}
       onStarted={onStarted}
       // Just started here, or its box had focus as the chat was made.
       autoFocus={focusBox || boxHadFocus()}
@@ -201,8 +201,8 @@ export function AssistantChatContainer({
           {...place}
           page
           box={!started && box}
-          starters={scopeQuestions?.starters ?? recipes.starters}
-          onStarter={scopeQuestions?.onStarter ?? recipes.run}
+          starters={scopeQuestions?.starters ?? skills.starters}
+          onStarter={scopeQuestions?.onStarter ?? skills.run}
         />
       }
       footer={started && box}

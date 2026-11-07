@@ -3,18 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   chatHarness,
   flush,
-  MockRecipe,
+  MockSkill,
   repository,
   type ChatHarness,
 } from './harness';
 
-const CODE_RECIPE = MockRecipe({ reads: ['issue', 'code'] });
+const CODE_SKILL = MockSkill({ reads: ['issue', 'code'] });
 
-/** An issue's recipe that reads code, with `repositories` linked and started. */
-async function askRecipe(h: ChatHarness, key = 'NW-1') {
+/** An issue's skill that reads code, with `repositories` linked and started. */
+async function askSkill(h: ChatHarness, key = 'NW-1') {
   h.issue(key);
-  h.recipes.push(CODE_RECIPE);
-  const ran = h.asks.runRecipe({ recipeId: CODE_RECIPE.id, issueKey: key });
+  h.skills.push(CODE_SKILL);
+  const ran = h.asks.runSkill({ skillId: CODE_SKILL.id, issueKey: key });
   await flush();
   return ran;
 }
@@ -36,7 +36,7 @@ describe('repository questions', () => {
         repositories: [repository('web'), repository('api')],
         projectRepos: { NW: ['api'] },
       });
-      const ran = await askRecipe(h);
+      const ran = await askSkill(h);
       expect(h.worker().turn.askWhenUnsure).toBe(true);
       h.worker().say({ type: 'unsure' });
       await flush();
@@ -137,9 +137,9 @@ describe('repository questions', () => {
     });
   });
 
-  it('asks for a repository when a recipe needs code and none is linked', async () => {
+  it('asks for a repository when a skill needs code and none is linked', async () => {
     const h = chatHarness();
-    const { conversationId, turnId } = await askRecipe(h);
+    const { conversationId, turnId } = await askSkill(h);
     expect(h.workers).toHaveLength(0);
     expect(h.turn(turnId).state).toBe('waiting');
     const question = questionOf(h, conversationId);
@@ -155,19 +155,19 @@ describe('repository questions', () => {
 
   it('runs nothing when linking a folder is cancelled', async () => {
     const h = chatHarness();
-    const { conversationId, turnId } = await askRecipe(h);
+    const { conversationId, turnId } = await askSkill(h);
     await h.questions.linkAndRead(questionOf(h, conversationId).id);
     await flush();
     expect(h.turn(turnId).state).toBe('waiting');
     expect(h.workers).toHaveLength(0);
   });
 
-  it('fails a rule’s recipe when none is linked: a rule can’t be asked', async () => {
+  it('fails a rule’s skill when none is linked: a rule can’t be asked', async () => {
     const h = chatHarness();
     h.issue('NW-1');
-    h.recipes.push(CODE_RECIPE);
-    const { conversationId, turnId } = h.asks.runRecipe({
-      recipeId: CODE_RECIPE.id,
+    h.skills.push(CODE_SKILL);
+    const { conversationId, turnId } = h.asks.runSkill({
+      skillId: CODE_SKILL.id,
       issueKey: 'NW-1',
       origin: { kind: 'rule', ruleId: 'r1' },
     });
@@ -181,7 +181,7 @@ describe('repository questions', () => {
 
   it('skipping saves no code and runs the held turn', async () => {
     const h = chatHarness();
-    const { conversationId } = await askRecipe(h);
+    const { conversationId } = await askSkill(h);
     h.questions.skip(questionOf(h, conversationId).id);
     await flush();
     expect(h.repo.get(conversationId)?.repos).toEqual([]);
@@ -191,7 +191,7 @@ describe('repository questions', () => {
   describe('no change found', () => {
     const notFound = async () => {
       const h = chatHarness({ repositories: [repository('web')] });
-      const ran = await askRecipe(h);
+      const ran = await askSkill(h);
       expect(h.worker().turn.requireChange).toBe(true);
       h.worker().say({ type: 'notFound', searched: ['web'] });
       await flush();
@@ -212,9 +212,9 @@ describe('repository questions', () => {
     it('fails a rule’s turn instead, so no draft waits for review', async () => {
       const h = chatHarness({ repositories: [repository('web')] });
       h.issue('NW-1');
-      h.recipes.push(CODE_RECIPE);
-      const { turnId } = h.asks.runRecipe({
-        recipeId: CODE_RECIPE.id,
+      h.skills.push(CODE_SKILL);
+      const { turnId } = h.asks.runSkill({
+        skillId: CODE_SKILL.id,
         issueKey: 'NW-1',
         origin: { kind: 'rule', ruleId: 'r1' },
       });

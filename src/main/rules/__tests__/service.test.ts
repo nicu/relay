@@ -564,14 +564,14 @@ describe('a summary slot', () => {
           { do: 'notify', title: '' },
           {
             do: 'assistant',
-            recipeId: 'notes',
-            recipeName: 'Notes',
+            skillId: 'notes',
+            skillName: 'Notes',
             scope: { kind: 'myWork' },
           },
           {
             do: 'assistant',
-            recipeId: 'matched',
-            recipeName: 'Matched',
+            skillId: 'matched',
+            skillName: 'Matched',
           },
         ],
       }),
@@ -582,8 +582,8 @@ describe('a summary slot', () => {
     expect(world.drafts).toEqual([
       {
         ruleId: 'timer',
-        recipeId: 'notes',
-        recipeName: 'Notes',
+        skillId: 'notes',
+        skillName: 'Notes',
         scope: { kind: 'myWork' },
         origin: { kind: 'schedule', ruleId: 'timer' },
       },
@@ -847,7 +847,7 @@ describe('after a sync', () => {
         event: [COMMENT],
         then: [
           INBOX,
-          { do: 'assistant', recipeId: 'reply', recipeName: 'Reply' },
+          { do: 'assistant', skillId: 'reply', skillName: 'Reply' },
         ],
       }),
     ]);
@@ -1054,37 +1054,37 @@ describe('built-ins', () => {
 });
 
 describe('Ask the Assistant', () => {
-  const recipe = {
+  const skill = {
     do: 'assistant',
-    recipeId: 'r',
-    recipeName: 'Recipe',
+    skillId: 'r',
+    skillName: 'Skill',
   } as const;
 
   it('a change rule runs in the issue’s conversation', () => {
     const world = createWorld();
     world.issue('PAY-1');
-    world.rules.replaceAll([changeRule({ id: 'ask', then: [recipe] })]);
+    world.rules.replaceAll([changeRule({ id: 'ask', then: [skill] })]);
     world.event('PAY-1');
     applied(world);
     expect(world.drafts).toEqual([
       {
         ruleId: 'ask',
-        recipeId: 'r',
-        recipeName: 'Recipe',
+        skillId: 'r',
+        skillName: 'Skill',
         issueKey: 'PAY-1',
         origin: { kind: 'rule', ruleId: 'ask' },
       },
     ]);
   });
 
-  it('a general recipe runs once, gathering what the run matched', () => {
+  it('a general skill runs once, gathering what the run matched', () => {
     const world = createWorld();
     world.issue('PAY-1');
     world.issue('PAY-2');
     world.rules.replaceAll([
       changeRule({
         id: 'ask',
-        then: [{ ...recipe, scope: { kind: 'issues', keys: [] } }],
+        then: [{ ...skill, scope: { kind: 'issues', keys: [] } }],
       }),
     ]);
     world.event('PAY-1');
@@ -1094,13 +1094,13 @@ describe('Ask the Assistant', () => {
     expect(world.drafts).toEqual([
       {
         ruleId: 'ask',
-        recipeId: 'r',
-        recipeName: 'Recipe',
+        skillId: 'r',
+        skillName: 'Skill',
         scope: { kind: 'issues', keys: ['PAY-1', 'PAY-2'] },
         origin: { kind: 'rule', ruleId: 'ask' },
       },
     ]);
-    expect(reasons(result)?.[1]).toBe('In the same “Recipe” run');
+    expect(reasons(result)?.[1]).toBe('In the same “Skill” run');
   });
 
   it('a day rule is a scheduled run on My work', () => {
@@ -1110,36 +1110,36 @@ describe('Ask the Assistant', () => {
       dayRule({
         id: 'ask',
         when: [{ field: 'workingDaysAgo', op: 'lessThan', value: 2 }],
-        then: [recipe],
+        then: [skill],
       }),
     ]);
     sync(world);
     expect(world.drafts).toEqual([
       {
         ruleId: 'ask',
-        recipeId: 'r',
-        recipeName: 'Recipe',
+        skillId: 'r',
+        skillName: 'Skill',
         scope: { kind: 'myWork' },
         origin: { kind: 'schedule', ruleId: 'ask' },
       },
     ]);
   });
 
-  it('no recipe picked skips', () => {
+  it('no skill picked skips', () => {
     const world = createWorld();
     world.issue('PAY-1');
     world.rules.replaceAll([
-      changeRule({ id: 'ask', then: [{ ...recipe, recipeId: '' }] }),
+      changeRule({ id: 'ask', then: [{ ...skill, skillId: '' }] }),
     ]);
     world.event('PAY-1');
-    expect(reasons(applied(world))).toEqual(['Pick a recipe']);
+    expect(reasons(applied(world))).toEqual(['Pick a skill']);
     expect(world.drafts).toEqual([]);
   });
 
   it('a dry run says what it would ask', () => {
     const world = createWorld();
     world.issue('PAY-1');
-    world.rules.replaceAll([changeRule({ id: 'ask', then: [recipe] })]);
+    world.rules.replaceAll([changeRule({ id: 'ask', then: [skill] })]);
     world.event('PAY-1');
     const result = world.service.run({
       trigger: 'change',
@@ -1147,7 +1147,7 @@ describe('Ask the Assistant', () => {
       dryRun: true,
       events: world.inbox.events(),
     });
-    expect(reasons(result)).toEqual(['Would ask for “Recipe” on PAY-1']);
+    expect(reasons(result)).toEqual(['Would ask for “Skill” on PAY-1']);
     expect(world.drafts).toEqual([]);
   });
 
@@ -1155,8 +1155,8 @@ describe('Ask the Assistant', () => {
     id: 't1',
     conversationId: 'c1',
     issueKey: 'PAY-1',
-    recipeId: 'r',
-    recipeName: 'Recipe',
+    skillId: 'r',
+    skillName: 'Skill',
     drafts: true,
     origin: { kind: 'rule', ruleId: 'ask' },
     state: 'done',
@@ -1169,7 +1169,7 @@ describe('Ask the Assistant', () => {
   it('a finished turn becomes one item, and notifies', () => {
     const world = createWorld();
     world.issue('PAY-1');
-    world.rules.replaceAll([changeRule({ id: 'ask', then: [recipe] })]);
+    world.rules.replaceAll([changeRule({ id: 'ask', then: [skill] })]);
     expect(world.service.reviewTurn(turn({ messageId: 'm1' }))).toBe(true);
     expect(world.service.reviewTurn(turn({ messageId: 'm1' }))).toBe(false);
     expect(world.openAsks()).toEqual([
@@ -1177,7 +1177,7 @@ describe('Ask the Assistant', () => {
         id: 'assistant:t1',
         ruleId: 'ask',
         issueKey: 'PAY-1',
-        action: { do: 'assistant', recipeId: 'r', recipeName: 'Recipe' },
+        action: { do: 'assistant', skillId: 'r', skillName: 'Skill' },
         review: { conversationId: 'c1', messageId: 'm1' },
         createdAt: NOW + 5,
         resolvedAt: null,
@@ -1186,7 +1186,7 @@ describe('Ask the Assistant', () => {
     expect(world.shown.flat()).toEqual([
       {
         title: 'PAY-1 PAY-1 summary',
-        body: 'Recipe ready to review',
+        body: 'Skill ready to review',
         issueKey: 'PAY-1',
         ruleId: 'ask',
       },
@@ -1201,8 +1201,8 @@ describe('Ask the Assistant', () => {
       turn({ id: 'f', state: 'failed', error: 'No model' }),
     );
     expect(world.shown.flat().map((n) => n.body)).toEqual([
-      'Recipe ready',
-      'Recipe failed: No model',
+      'Skill ready',
+      'Skill failed: No model',
     ]);
     expect(world.openAsks().map((a) => a.review)).toEqual([
       { conversationId: 'c1', note: true },
@@ -1213,13 +1213,13 @@ describe('Ask the Assistant', () => {
   it('with Only Notify rules, only a rule that notifies does', () => {
     const world = createWorld({ notifyFor: 'rules' });
     world.issue('PAY-1');
-    world.rules.replaceAll([changeRule({ id: 'ask', then: [recipe] })]);
+    world.rules.replaceAll([changeRule({ id: 'ask', then: [skill] })]);
     world.service.reviewTurn(turn({}));
     expect(world.shown).toEqual([]);
     world.rules.replaceAll([
       changeRule({
         id: 'ask',
-        then: [recipe, { do: 'notify', title: 'Yes' }],
+        then: [skill, { do: 'notify', title: 'Yes' }],
       }),
     ]);
     world.service.reviewTurn(turn({ id: 't2' }));

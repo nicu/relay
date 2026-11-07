@@ -8,7 +8,7 @@ export function useIssueRichFields(key: string): ReadResult<IssueRichField[]> {
   return useDataQuery('issueRichFields', { key });
 }
 
-/** The site's rich-text custom fields (a recipe's target picker). */
+/** The site's rich-text custom fields (a skill's target picker). */
 export function useRichTextFields(): ReadResult<RichTextField[]> {
   return useDataQuery('richTextFields', NO_PARAMS);
 }

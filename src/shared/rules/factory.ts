@@ -219,7 +219,7 @@ export function defaultAction(
     case 'mark_read':
       return { do: 'mark_read' };
     case 'assistant':
-      return { do: 'assistant', recipeId: '', recipeName: '' };
+      return { do: 'assistant', skillId: '', skillName: '' };
     case 'transition':
       return { do: 'transition', to: null };
     case 'comment':

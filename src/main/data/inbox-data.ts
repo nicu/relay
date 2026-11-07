@@ -38,7 +38,7 @@ import type { IssueData } from './issue-data';
 import { createIssueMutations } from './issue-mutations';
 import { createMcpMutations } from './mcp-mutations';
 import { createMutations, type Mutations } from './mutations';
-import { createRecipeMutations } from './recipe-mutations';
+import { createSkillMutations } from './skill-mutations';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
 
@@ -330,7 +330,7 @@ function allMutations(
       me: () => settings.get('jira.account')?.id ?? null,
       projects: () => stores.get('jira.projects'),
     }),
-    ...createRecipeMutations({ db }),
+    ...createSkillMutations({ db }),
     ...createConversationMutations({ db }),
   };
   return mutations;

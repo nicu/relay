@@ -13,7 +13,7 @@ interface TextFieldProps {
   mono?: boolean;
   autoFocus?: boolean;
   autoComplete?: string;
-  /** Several lines that grow with the text (a recipe's prompt): `rows` is the least. */
+  /** Several lines that grow with the text (a skill's prompt): `rows` is the least. */
   multiline?: boolean;
   rows?: number;
 }

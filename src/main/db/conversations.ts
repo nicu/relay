@@ -116,7 +116,7 @@ interface MessageRow {
   seq: number;
   role: string;
   text: string;
-  recipe_id: string | null;
+  skill_id: string | null;
   draft: string | null;
   basis: string | null;
   steps: string | null;
@@ -140,6 +140,15 @@ const json = <T>(text: string | null, fallback: T): T => {
 };
 const optional = <T>(text: string | null): T | undefined =>
   text === null ? undefined : json<T | undefined>(text, undefined);
+/** A handoff; one saved while skills were recipes names `recipeId`. */
+function handoffOf(text: string | null): AgentHandoff | undefined {
+  const handoff = optional<AgentHandoff & { params: { recipeId?: string } }>(
+    text,
+  );
+  if (!handoff?.params?.recipeId) return handoff;
+  const { recipeId, ...params } = handoff.params;
+  return { ...handoff, params: { skillId: recipeId, ...params } };
+}
 const stringify = (value: unknown) =>
   value === undefined ? null : JSON.stringify(value);
 
@@ -166,7 +175,7 @@ function toMessage(row: MessageRow): ConversationMessage {
     text: row.text,
     createdAt: row.created_at,
   };
-  if (row.recipe_id) message.recipeId = row.recipe_id;
+  if (row.skill_id) message.skillId = row.skill_id;
   const draft = optional<ConversationMessage['draft']>(row.draft);
   if (draft) message.draft = draft;
   const basis = optional<ConversationMessage['basis']>(row.basis);
@@ -187,7 +196,7 @@ function toMessage(row: MessageRow): ConversationMessage {
   if (target) message.targetQuestion = target;
   const rule = optional<ConversationMessage['rule']>(row.rule);
   if (rule) message.rule = rule;
-  const handoff = optional<ConversationMessage['handoff']>(row.handoff);
+  const handoff = handoffOf(row.handoff);
   if (handoff) message.handoff = handoff;
   return message;
 }
@@ -228,14 +237,14 @@ export function createConversationsRepository(
   );
   const insertMessage = db.prepare(
     `INSERT OR REPLACE INTO conversation_messages
-       (id, conversation_id, seq, role, text, recipe_id, draft, basis, steps,
+       (id, conversation_id, seq, role, text, skill_id, draft, basis, steps,
         tool, error, reason, repo_question, target_question, rule, handoff,
         created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const updateMessage = db.prepare(
     `UPDATE conversation_messages SET
-       role = ?, text = ?, recipe_id = ?, draft = ?, basis = ?, steps = ?,
+       role = ?, text = ?, skill_id = ?, draft = ?, basis = ?, steps = ?,
        tool = ?, error = ?, reason = ?, repo_question = ?,
        target_question = ?, rule = ?, handoff = ?
      WHERE id = ?`,
@@ -316,7 +325,7 @@ export function createConversationsRepository(
       seq,
       message.role,
       message.text,
-      message.recipeId ?? null,
+      message.skillId ?? null,
       stringify(message.draft),
       stringify(message.basis),
       stringify(message.steps),
@@ -400,7 +409,7 @@ export function createConversationsRepository(
       updateMessage.run(
         m.role,
         m.text,
-        m.recipeId ?? null,
+        m.skillId ?? null,
         stringify(m.draft),
         stringify(m.basis),
         stringify(m.steps),
@@ -445,7 +454,7 @@ export function createConversationsRepository(
       }>(selectHandoffs.all(JSON.stringify(ids)));
       return new Map(
         rows.flatMap((row) => {
-          const handoff = optional<AgentHandoff>(row.handoff);
+          const handoff = handoffOf(row.handoff);
           return handoff
             ? [[row.conversation_id, { handoff, at: row.created_at }] as const]
             : [];

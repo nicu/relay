@@ -1,0 +1,111 @@
+// The Skills page's rows and its form's choices: the filter switch, a
+// skill's row, an import's checklist, the Icon, Runs on and Reads options,
+// and the Result menu.
+
+import type { RichTextField } from '../../shared/rich-fields';
+import {
+  readsText,
+  targetsField,
+  type SkillsFilter,
+} from '../../shared/skill-edit';
+import {
+  READ_LABELS,
+  SKILL_ICONS,
+  SKILL_READS,
+  SCOPE_LABELS,
+  targetLabel,
+  type Skill,
+  type SkillRead,
+  type SkillScope,
+  type SkillTarget,
+  type SkillsImportPreview,
+} from '../../shared/skills';
+import type { MenuEntry } from '../hooks/useContextMenu';
+import type { IconName, SegmentedOption } from '../primitives';
+import type { ImportChecklistRowView } from '../presenters/ImportChecklistPresenter';
+import type { SkillReadView } from '../presenters/SkillFormPresenter';
+import { skillIcon } from './conversationEntries';
+
+export const SKILL_FILTERS: SegmentedOption<SkillsFilter>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'issue', label: 'Issue' },
+  { value: 'general', label: 'General' },
+];
+
+export const SKILL_ICON_OPTIONS: SegmentedOption<IconName>[] = SKILL_ICONS.map(
+  (name) => ({ value: name, icon: name, label: name }),
+);
+
+export const SKILL_SCOPE_OPTIONS: SegmentedOption<SkillScope>[] = (
+  ['issue', 'general'] as const
+).map((value) => ({ value, label: SCOPE_LABELS[value] }));
+
+/** A skill's row, as `SkillRowPresenter` draws it. */
+export const skillRowView = (skill: Skill) => ({
+  name: skill.name,
+  icon: skillIcon(skill.icon),
+  reads: readsText(skill.reads),
+  target: `→ ${targetLabel(skill.target)}`,
+  scope: SCOPE_LABELS[skill.scope],
+  builtIn: !!skill.builtIn,
+});
+
+export const skillImportRows = (
+  preview: SkillsImportPreview,
+  chosen: ReadonlySet<string>,
+): ImportChecklistRowView[] =>
+  preview.entries.map((entry) => ({
+    id: entry.skill.id,
+    name: entry.skill.name,
+    state: entry.state,
+    checked: chosen.has(entry.skill.id),
+  }));
+
+/** Every read as a checkbox, those the skill has checked. */
+export const skillReadViews = (
+  reads: readonly SkillRead[],
+): SkillReadView<SkillRead>[] =>
+  SKILL_READS.map((read) => ({
+    value: read,
+    label: READ_LABELS[read],
+    checked: reads.includes(read),
+  }));
+
+/**
+ * Result: where the answer goes. A general skill only has its note; one on
+ * an issue a comment, the description, a site's field, or a note.
+ */
+export function skillTargetEntries(
+  skill: Pick<Skill, 'scope' | 'target'>,
+  fields: readonly RichTextField[],
+  onPick: (target: SkillTarget) => void,
+): MenuEntry[] {
+  const pick = (
+    label: string,
+    target: SkillTarget,
+    checked: boolean,
+  ): MenuEntry => ({ label, checked, run: () => onPick(target) });
+  const plain = (kind: 'comment' | 'description' | 'note', checked: boolean) =>
+    pick(targetLabel({ kind }), { kind }, checked);
+  const now = skill.target;
+  if (skill.scope === 'general') return [plain('note', true)];
+  return [
+    plain('comment', now.kind === 'comment'),
+    plain('description', now.kind === 'description'),
+    {
+      label: 'Field',
+      enabled: fields.length > 0,
+      submenu: () =>
+        fields.map((field) =>
+          pick(
+            field.name,
+            { kind: 'field', fieldId: field.id, fieldName: field.name },
+            targetsField(now, field),
+          ),
+        ),
+      run: () => {},
+    },
+    { separator: true },
+    plain('note', now.kind === 'note'),
+  ];
+}

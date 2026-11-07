@@ -109,7 +109,7 @@ export async function searchMenu(
           await load(entry),
           needle,
           load,
-          // An overflow submenu (More recipes) says nothing of where.
+          // An overflow submenu (More skills) says nothing of where.
           entry.overflow ? path : [...path, entry.label],
           depth - 1,
         )),

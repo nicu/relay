@@ -39,7 +39,7 @@ function answerChats(
   const bridge = globalThis.fakeBridge;
   bridge.answer('conversations', chats);
   bridge.answer('conversation', detail as never);
-  bridge.answer('recipes', []);
+  bridge.answer('skills', []);
   bridge.answer('rules', { rules: [] } as never);
   bridge.answer('ruleRuns', []);
   bridge.answer('issueDetails', null as never);

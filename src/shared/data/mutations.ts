@@ -8,7 +8,7 @@ import type { Face, Person } from './models';
 
 import type { RepoChoice } from '../assistant';
 import type { ContextPart } from '../conversations';
-import type { Recipe } from '../recipes';
+import type { Skill } from '../skills';
 import type { RichFieldId } from '../rich-fields';
 import type { AdfDoc } from '../rich-text';
 import type { SnoozeCondition } from './inbox';
@@ -293,22 +293,22 @@ export interface MutationMap {
   /** Discards an MCP client's waiting write. */
   mcpRequestDeny: Spec<{ id: string }>;
 
-  // Assistant recipes (local only, undoable; docs/assistant.md)
-  /** Adds a recipe (its id made by the caller) at the end of the list. */
-  recipeCreate: Spec<{ recipe: Recipe }>;
-  /** Updates an existing recipe; an unknown id is skipped (deleted meanwhile). */
-  recipeSave: Spec<{ recipe: Recipe }>;
-  recipeDelete: Spec<{ ids: string[] }>;
-  /** Copies a recipe right below it, under `newId`. */
-  recipeDuplicate: Spec<{ id: string; newId: string }>;
+  // Assistant skills (local only, undoable; docs/assistant.md)
+  /** Adds a skill (its id made by the caller) at the end of the list. */
+  skillCreate: Spec<{ skill: Skill }>;
+  /** Updates an existing skill; an unknown id is skipped (deleted meanwhile). */
+  skillSave: Spec<{ skill: Skill }>;
+  skillDelete: Spec<{ ids: string[] }>;
+  /** Copies a skill right below it, under `newId`. */
+  skillDuplicate: Spec<{ id: string; newId: string }>;
   /** The whole list's new order, by id. */
-  recipeReorder: Spec<{ ids: string[] }>;
+  skillReorder: Spec<{ ids: string[] }>;
   /** Puts back every default as shipped: missing ones return, changed ones reset. */
-  recipeRestoreDefaults: Spec<Record<string, never>>;
-  /** Removes every default recipe (Start clean); the user's own stay. */
-  recipeStartClean: Spec<Record<string, never>>;
-  /** Adds or replaces recipes from an imported file, by id; only `ids` of them when given. */
-  recipesImport: Spec<{ recipes: Recipe[]; ids?: string[] }>;
+  skillRestoreDefaults: Spec<Record<string, never>>;
+  /** Removes every default skill (Start clean); the user's own stay. */
+  skillStartClean: Spec<Record<string, never>>;
+  /** Adds or replaces skills from an imported file, by id; only `ids` of them when given. */
+  skillsImport: Spec<{ skills: Skill[]; ids?: string[] }>;
 
   // Assistant conversations (local only, undoable)
   /** Renames, picks repositories, or changes the context chips. */
@@ -408,14 +408,14 @@ export const MUTATION_TOPICS: {
   worklogDraftsAdd: [topics.drafts()],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
-  recipeCreate: [topics.recipes()],
-  recipeSave: [topics.recipes()],
-  recipeDelete: [topics.recipes()],
-  recipeDuplicate: [topics.recipes()],
-  recipeReorder: [topics.recipes()],
-  recipeRestoreDefaults: [topics.recipes()],
-  recipeStartClean: [topics.recipes()],
-  recipesImport: [topics.recipes()],
+  skillCreate: [topics.skills()],
+  skillSave: [topics.skills()],
+  skillDelete: [topics.skills()],
+  skillDuplicate: [topics.skills()],
+  skillReorder: [topics.skills()],
+  skillRestoreDefaults: [topics.skills()],
+  skillStartClean: [topics.skills()],
+  skillsImport: [topics.skills()],
   conversationUpdate: [topics.conversations()],
   conversationDelete: [topics.conversations()],
   messageDraftEdit: [topics.conversations()],

@@ -14,7 +14,7 @@ import type { SearchResult } from '../../shared/knowledge/api';
 import {
   appliesToSelection,
   isCompletingOperator,
-  recipeIssueKey,
+  skillIssueKey,
   selectionCalls,
   selectionIssueKeys,
   selectionRowLabel,
@@ -24,10 +24,10 @@ import {
   type PaletteSelection,
   type RankedRow,
 } from '../../shared/palette';
-import { issueRecipes, type Recipe } from '../../shared/recipes';
+import { issueSkills, type Skill } from '../../shared/skills';
 import type { UndoState } from '../../shared/undo';
 import type { PaletteRowView } from '../presenters/CommandPalettePresenter';
-import { recipeIcon } from './conversationEntries';
+import { skillIcon } from './conversationEntries';
 import type { PluginPaletteEntry } from './plugins';
 import { commandIcon } from './commandIcons';
 import { cleanIpcError } from '../lib/ipcError';
@@ -65,7 +65,7 @@ export interface CommandPaletteInput {
   read: PaletteQuery;
   selection: PaletteSelection | null;
   undo: UndoState;
-  recipes: readonly Recipe[];
+  skills: readonly Skill[];
   /** Plugin commands a shown slot offers (`pluginPaletteEntries`). */
   plugins?: readonly PluginPaletteEntry[];
   hasRepositories: boolean;
@@ -152,26 +152,26 @@ function catalogRows({
   return rows;
 }
 
-/** One issue selected: each of its recipes runs on it (`issue.runRecipe`). */
-function recipeRows({
+/** One issue selected: each of its skills runs on it (`issue.runSkill`). */
+function skillRows({
   selection,
-  recipes,
+  skills,
   hasRepositories,
   canRun,
 }: CommandPaletteInput): CommandPaletteRow[] {
-  const key = recipeIssueKey(selection);
-  if (!key || !canRun('issue.runRecipe')) return [];
-  return issueRecipes([...recipes])
-    .filter((recipe) => hasRepositories || !recipe.needsCode)
-    .map((recipe) => ({
-      id: `palette:recipe:${recipe.id}`,
+  const key = skillIssueKey(selection);
+  if (!key || !canRun('issue.runSkill')) return [];
+  return issueSkills([...skills])
+    .filter((skill) => hasRepositories || !skill.needsCode)
+    .map((skill) => ({
+      id: `palette:skill:${skill.id}`,
       section: 'selection',
-      context: 'assistant ai recipe draft',
-      icon: recipeIcon(recipe.icon),
-      label: `${recipe.name} for ${key}`,
+      context: 'assistant ai skill draft',
+      icon: skillIcon(skill.icon),
+      label: `${skill.name} for ${key}`,
       keys: [],
       global: false,
-      action: run('issue.runRecipe', { key, recipeId: recipe.id }),
+      action: run('issue.runSkill', { key, skillId: skill.id }),
     }));
 }
 
@@ -350,7 +350,7 @@ export function commandPaletteRows(
     // Operators make the query an issue search only.
     ...(read.operators
       ? []
-      : [...catalogRows(input), ...recipeRows(input), ...pluginRows(input)]),
+      : [...catalogRows(input), ...skillRows(input), ...pluginRows(input)]),
     ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),
     ...foundRows(input),
   ];

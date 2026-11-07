@@ -8,10 +8,10 @@ import {
   MockRuleEntry,
   MockRulesData,
 } from '../../../test/mocks/rules.mock';
-import { MockRecipe } from '../../../test/mocks/src/shared/recipes.mock';
+import { MockSkill } from '../../../test/mocks/src/shared/skills.mock';
 import { MockRule } from '../../../test/mocks/src/shared/rules/model.mock';
 import { renderApp } from '../../../test/render';
-import { RecipesPageContainer } from '../RecipesPageContainer';
+import { SkillsPageContainer } from '../SkillsPageContainer';
 import { RuleFormContainer } from '../RuleFormContainer';
 import { RulesPageContainer } from '../RulesPageContainer';
 
@@ -54,7 +54,7 @@ beforeEach(() => {
   globalThis.fakeBridge.answer('projectStatuses', [
     MockProjectStatuses({ statuses: [status] }),
   ]);
-  globalThis.fakeBridge.answer('recipes', []);
+  globalThis.fakeBridge.answer('skills', []);
   // jsdom has no top layer.
   HTMLElement.prototype.showPopover = vi.fn();
   HTMLElement.prototype.hidePopover = vi.fn();
@@ -118,13 +118,13 @@ it('lists rules, and turns one off from its switch', async () => {
   );
 });
 
-it('lists recipes with where each one’s result goes', async () => {
-  globalThis.fakeBridge.answer('recipes', [
-    MockRecipe({ name: 'Notes', target: { kind: 'note' }, reads: [] }),
+it('lists skills with where each one’s result goes', async () => {
+  globalThis.fakeBridge.answer('skills', [
+    MockSkill({ name: 'Notes', target: { kind: 'note' }, reads: [] }),
   ]);
-  renderApp(<RecipesPageContainer />);
-  expect(await screen.findByTestId('recipe-row-reads')).toHaveTextContent(
+  renderApp(<SkillsPageContainer />);
+  expect(await screen.findByTestId('skill-row-reads')).toHaveTextContent(
     'Its instructions only',
   );
-  expect(screen.getByTestId('recipe-row-target').textContent).toMatch(/^→ /);
+  expect(screen.getByTestId('skill-row-target').textContent).toMatch(/^→ /);
 });

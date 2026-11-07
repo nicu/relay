@@ -10,7 +10,7 @@ import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
-import { RecipesPageContainer } from './RecipesPageContainer';
+import { SkillsPageContainer } from './SkillsPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
 import { WeekPageContainer } from './WeekPageContainer';
 
@@ -74,7 +74,7 @@ export function WindowMainContainer({
   if (id === 'errors') return <ErrorsPageContainer />;
   if (id === 'rules') return <RulesPageContainer />;
   if (id === 'assistant') return <AssistantPageContainer />;
-  if (id === 'recipes') return <RecipesPageContainer />;
+  if (id === 'skills') return <SkillsPageContainer />;
   if (pageIssue) return <IssuePageContainer issueKey={pageIssue} />;
   return (
     <IssuesViewLayout

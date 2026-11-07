@@ -17,7 +17,7 @@ import type { IssueRef } from './data/models';
 import { fieldOfTarget } from './field-suggestions';
 import { listed, plural } from './format';
 import { issueKeysIn } from './issue-key';
-import type { DraftTarget, RecipeRead } from './recipes';
+import type { DraftTarget, SkillRead } from './skills';
 import type { RuleCheck } from './rules/check';
 import type { Rule } from './rules/model';
 import { groupKey, type TreeNode } from './tree';
@@ -48,7 +48,7 @@ export type RepoAnswer =
  * A turn that needed code and couldn't tell which repository to read
  * (docs/assistant.md › Repositories): `ambiguous`, several linked and no
  * code names the issue (or no issue to look for); `missing`, none linked;
- * `notFound`, a recipe that reads code and no branch or commit in the
+ * `notFound`, a skill that reads code and no branch or commit in the
  * repositories it searched mentions the key. Stored on a `system` message;
  * the turn waits (`paused`) until it's answered
  * (`assistant.answerRepoQuestion`, `assistant.answerWithoutCode`,
@@ -70,7 +70,7 @@ export interface RepoQuestion {
     turnId: string;
     /** The user message the turn answers. */
     requestId: string;
-    /** Without a recipe, where the answer goes as a draft. */
+    /** Without a skill, where the answer goes as a draft. */
     target?: DraftTarget;
     /** Answering an earlier request again. */
     regenerate: boolean;
@@ -250,7 +250,7 @@ export function scopeLabel(
 }
 
 /** A context chip: what the conversation gives the model (removable, addable). */
-export type ContextPart = RecipeRead | 'epic';
+export type ContextPart = SkillRead | 'epic';
 
 /** Every part, in chip order: the default context of an issue's conversation. */
 export const CONTEXT_PARTS: ContextPart[] = [
@@ -284,12 +284,12 @@ export interface Conversation {
    */
   tags: string[];
   /**
-   * The issue a recipe, a draft or the code search is for, picked among
-   * several tags (`TargetQuestion`), or named by a recipe run on an issue.
+   * The issue a skill, a draft or the code search is for, picked among
+   * several tags (`TargetQuestion`), or named by a skill run on an issue.
    * Counts while it is still one of the tags (`chatTarget`).
    */
   target?: string;
-  /** The first recipe's name, or the first words asked; editable. */
+  /** The first skill's name, or the first words asked; editable. */
   title: string;
   /** The Repositories picker. */
   repos: RepoChoice;
@@ -344,7 +344,7 @@ export interface AgentHandoff {
   status: 'opened' | 'copied';
   /** The repository's name, when it opened in one. */
   folder?: string;
-  /** What was asked, short: a recipe's name or the first line. */
+  /** What was asked, short: a skill's name or the first line. */
   ask?: string;
   /** The prompt as it went, cut to the app's limit. */
   prompt: string;
@@ -352,7 +352,7 @@ export interface AgentHandoff {
   params: {
     tags?: string[];
     scope?: ConversationScope;
-    recipeId?: string;
+    skillId?: string;
     text?: string;
     repoId?: string;
   };
@@ -362,7 +362,7 @@ export interface ConversationMessage {
   id: string;
   conversationId: string;
   /**
-   * `user`: asked in the app (or a recipe's request); `assistant`: the
+   * `user`: asked in the app (or a skill's request); `assistant`: the
    * model's answer; `tool`: a tool call and its result, kept for the next
    * turn's history (not drawn as a message); `system`: a note from the app
    * in the conversation (a repository question, `repoQuestion`; a handoff
@@ -371,9 +371,9 @@ export interface ConversationMessage {
   role: 'user' | 'assistant' | 'tool' | 'system';
   /** Markdown. A `tool` message: the result, trimmed. */
   text: string;
-  /** The recipe a user message ran, or an answer answered. */
-  recipeId?: string;
-  /** On an answer whose recipe targets a comment, the description or a field. */
+  /** The skill a user message ran, or an answer answered. */
+  skillId?: string;
+  /** On an answer whose skill targets a comment, the description or a field. */
   draft?: MessageDraft;
   /** On an answer: what it read. */
   basis?: DraftBasis;
@@ -386,7 +386,7 @@ export interface ConversationMessage {
   error?: string;
   /**
    * What would fix it: a model or a repository in Settings › Model; or
-   * `no-change`, a rule's recipe that reads code found no branch or commit
+   * `no-change`, a rule's skill that reads code found no branch or commit
    * for the issue.
    */
   reason?: AssistantTurn['reason'];
@@ -675,7 +675,7 @@ export function mentionedEpics(
 /**
  * A conversation's tags: the issue keys its user messages name (`#PAY-12`,
  * or the bare key), first named first, each once. What the Assistant reads
- * into its context, and what a recipe runs on (one tag: it; several: the
+ * into its context, and what a skill runs on (one tag: it; several: the
  * user picks).
  */
 export function conversationTags(
@@ -715,12 +715,12 @@ export const addTags = (tags: readonly string[], more: readonly string[]) => [
 // ── The issue a turn is for ─────────────────────────────────────────────
 
 /**
- * "Which issue is this for?" (docs/assistant.md › Tags): a recipe, a draft
+ * "Which issue is this for?" (docs/assistant.md › Tags): a skill, a draft
  * or the code search needs one issue, and the chat tags several (or none).
  * Stored on a `system` message; the turn waits (`paused`) until it's
  * answered (`assistant.answerTargetQuestion`), or the user's next message
  * is one `#tag` alone. Anything else asked meanwhile drops it (`dropped`),
- * and the next recipe asks again. `assistant.changeTargetAnswer` opens an
+ * and the next skill asks again. `assistant.changeTargetAnswer` opens an
  * answered one again for the next turn.
  */
 export interface TargetQuestion {
@@ -731,7 +731,7 @@ export interface TargetQuestion {
     turnId: string;
     /** The user message the turn answers. */
     requestId: string;
-    /** Without a recipe, where the answer goes as a draft. */
+    /** Without a skill, where the answer goes as a draft. */
     target?: DraftTarget;
     /** Answering an earlier request again. */
     regenerate: boolean;

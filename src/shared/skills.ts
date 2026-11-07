@@ -1,7 +1,7 @@
-// Recipes: reusable jobs for the Assistant (docs/plans/assistant-v2.md ›
-// Recipes). Stored in the app's database (table `recipes`), never in
+// Skills: reusable jobs for the Assistant (docs/plans/assistant-v2.md ›
+// Skills). Stored in the app's database (table `skills`), never in
 // repositories. Shared by main (storage, runs, import/export) and the
-// renderer (the Recipes page, recipe buttons, the rule editor's picker).
+// renderer (the Skills page, skill buttons, the rule editor's picker).
 
 import { listed } from './format';
 import { plainMarkdown } from './markdown';
@@ -12,11 +12,11 @@ import {
   type RichTextField,
 } from './rich-fields';
 
-/** What a recipe gives the model besides its prompt. */
-export type RecipeRead = 'issue' | 'comments' | 'fields' | 'code';
+/** What a skill gives the model besides its prompt. */
+export type SkillRead = 'issue' | 'comments' | 'fields' | 'code';
 
-/** Where a recipe's result goes. */
-export type RecipeTarget =
+/** Where a skill's result goes. */
+export type SkillTarget =
   /** A draft to post as a comment on the issue. */
   | { kind: 'comment' }
   /** A draft to save as the issue's description. */
@@ -26,15 +26,15 @@ export type RecipeTarget =
   /**
    * A rich-text field found on the issue by its name, any case (the
    * defaults' Testing instructions): fields are per site, so a shipped
-   * recipe can't know the id. Resolved when the answer is written
+   * skill can't know the id. Resolved when the answer is written
    * (`resolveTarget`); a comment draft when the issue has no such field.
    */
   | { kind: 'namedField'; fieldName: string }
   /** Only a message in the conversation; nothing to post. */
   | { kind: 'note' };
 
-/** Where a draft goes: a recipe's target with its field settled. */
-export type DraftTarget = Exclude<RecipeTarget, { kind: 'namedField' }>;
+/** Where a draft goes: a skill's target with its field settled. */
+export type DraftTarget = Exclude<SkillTarget, { kind: 'namedField' }>;
 
 /** The field a name points to on an issue's fields, any case; none: null. */
 export function fieldNamed(
@@ -48,11 +48,11 @@ export function fieldNamed(
 }
 
 /**
- * A recipe's target for one issue: a named field becomes that field on the
+ * A skill's target for one issue: a named field becomes that field on the
  * issue (`fields`: its rich-text fields), else a comment draft.
  */
 export function resolveTarget(
-  target: RecipeTarget,
+  target: SkillTarget,
   fields: readonly RichTextField[],
 ): DraftTarget {
   if (target.kind !== 'namedField') return target;
@@ -63,42 +63,42 @@ export function resolveTarget(
 }
 
 /** One issue, or general (a scope: epic, My work, sprint, JQL…). */
-export type RecipeScope = 'issue' | 'general';
+export type SkillScope = 'issue' | 'general';
 
-export interface Recipe {
-  /** Made by the caller (`recipe-…`); a built-in keeps its own id. */
+export interface Skill {
+  /** Made by the caller (`skill-…`); a built-in keeps its own id. */
   id: string;
   name: string;
-  /** An `Icon` primitive name (`RECIPE_ICONS`). */
+  /** An `Icon` primitive name (`SKILL_ICONS`). */
   icon: string;
-  /** What the model is asked to do: Markdown, the recipe's instructions. */
+  /** What the model is asked to do: Markdown, the skill's instructions. */
   prompt: string;
-  reads: RecipeRead[];
-  target: RecipeTarget;
-  scope: RecipeScope;
+  reads: SkillRead[];
+  target: SkillTarget;
+  scope: SkillScope;
   /**
    * It only makes sense with code (What's left in code?): marked `needs
    * code` in Settings › Assistant, and hidden while no repository is linked.
    */
   needsCode?: boolean;
-  /** Set on recipes Relay ships: which default it is, for Restore defaults. */
+  /** Set on skills Relay ships: which default it is, for Restore defaults. */
   builtIn?: string;
   /** Epoch ms of the last change. */
   updatedAt: number;
 }
 
 /** The file Export writes and Import reads (like rules' `RulesFile`). */
-export interface RecipesFile {
+export interface SkillsFile {
   app: 'relay';
-  kind: 'recipes';
+  kind: 'skills';
   version: 1;
   exportedAt: string;
-  recipes: Recipe[];
+  skills: Skill[];
 }
 
-/** One recipe of an import file, against the current list. */
-export interface RecipesImportEntry {
-  recipe: Recipe;
+/** One skill of an import file, against the current list. */
+export interface SkillsImportEntry {
+  skill: Skill;
   /**
    * `unchanged`: the same content is already here (shown, not tickable);
    * `replaces`: same id, other content; `new`.
@@ -106,13 +106,13 @@ export interface RecipesImportEntry {
   state: 'new' | 'replaces' | 'unchanged';
 }
 
-export interface RecipesImportPreview {
+export interface SkillsImportPreview {
   fileName: string;
-  entries: RecipesImportEntry[];
+  entries: SkillsImportEntry[];
 }
 
-/** Icons a recipe can carry: `Icon` primitive names. The first is the default. */
-export const RECIPE_ICONS = [
+/** Icons a skill can carry: `Icon` primitive names. The first is the default. */
+export const SKILL_ICONS = [
   'sparkle',
   'check',
   'release',
@@ -127,27 +127,22 @@ export const RECIPE_ICONS = [
   'flow',
 ] as const;
 
-export const READ_LABELS: Record<RecipeRead, string> = {
+export const READ_LABELS: Record<SkillRead, string> = {
   issue: 'The issue',
   comments: 'Comments',
   fields: 'Rich-text fields',
   code: 'Code',
 };
 
-export const RECIPE_READS: RecipeRead[] = [
-  'issue',
-  'comments',
-  'fields',
-  'code',
-];
+export const SKILL_READS: SkillRead[] = ['issue', 'comments', 'fields', 'code'];
 
-export const SCOPE_LABELS: Record<RecipeScope, string> = {
+export const SCOPE_LABELS: Record<SkillScope, string> = {
   issue: 'One issue',
   general: 'General',
 };
 
-/** Where a recipe's result goes, in a few words: "a comment draft". */
-export function targetLabel(target: RecipeTarget): string {
+/** Where a skill's result goes, in a few words: "a comment draft". */
+export function targetLabel(target: SkillTarget): string {
   switch (target.kind) {
     case 'comment':
       return 'Comment draft';
@@ -163,7 +158,7 @@ export function targetLabel(target: RecipeTarget): string {
 }
 
 /** The button that applies a draft: where it goes. */
-export function applyLabel(target: RecipeTarget): string {
+export function applyLabel(target: SkillTarget): string {
   switch (target.kind) {
     case 'comment':
       return 'Post as comment';
@@ -177,7 +172,7 @@ export function applyLabel(target: RecipeTarget): string {
 }
 
 /** What became of an applied draft. */
-export function appliedLabel(target: RecipeTarget): string {
+export function appliedLabel(target: SkillTarget): string {
   switch (target.kind) {
     case 'comment':
       return 'Posted as a comment';
@@ -190,14 +185,14 @@ export function appliedLabel(target: RecipeTarget): string {
   }
 }
 
-export const newRecipeId = () => `recipe-${crypto.randomUUID()}`;
+export const newSkillId = () => `skill-${crypto.randomUUID()}`;
 
-/** A new recipe as the editor starts it. */
-export function blankRecipe(now = Date.now()): Recipe {
+/** A new skill as the editor starts it. */
+export function blankSkill(now = Date.now()): Skill {
   return {
-    id: newRecipeId(),
-    name: 'New recipe',
-    icon: RECIPE_ICONS[0],
+    id: newSkillId(),
+    name: 'New skill',
+    icon: SKILL_ICONS[0],
     prompt: '',
     reads: ['issue', 'comments'],
     target: { kind: 'comment' },
@@ -206,23 +201,23 @@ export function blankRecipe(now = Date.now()): Recipe {
   };
 }
 
-/** The recipes an issue offers (buttons, menus, ⌘K, quick starts), in list order. */
-export const issueRecipes = (recipes: readonly Recipe[]) =>
-  recipes.filter((recipe) => recipe.scope === 'issue');
+/** The skills an issue offers (buttons, menus, ⌘K, quick starts), in list order. */
+export const issueSkills = (skills: readonly Skill[]) =>
+  skills.filter((skill) => skill.scope === 'issue');
 
 /**
- * What a recipe does, without its id, default marker or time: two recipes
- * with the same content are the same recipe (an import's `unchanged`).
+ * What a skill does, without its id, default marker or time: two skills
+ * with the same content are the same skill (an import's `unchanged`).
  */
-export function recipeContent(recipe: Recipe): string {
+export function skillContent(skill: Skill): string {
   return JSON.stringify({
-    name: recipe.name,
-    icon: recipe.icon,
-    prompt: recipe.prompt,
-    reads: [...recipe.reads].sort(),
-    target: recipe.target,
-    scope: recipe.scope,
-    needsCode: recipe.needsCode === true,
+    name: skill.name,
+    icon: skill.icon,
+    prompt: skill.prompt,
+    reads: [...skill.reads].sort(),
+    target: skill.target,
+    scope: skill.scope,
+    needsCode: skill.needsCode === true,
   });
 }
 
@@ -235,7 +230,7 @@ const isObject = (value: unknown): value is Loose =>
 const str = (value: unknown, fallback = '') =>
   typeof value === 'string' ? value : fallback;
 
-function target(value: unknown): RecipeTarget {
+function target(value: unknown): SkillTarget {
   if (!isObject(value)) return { kind: 'comment' };
   switch (value.kind) {
     case 'description':
@@ -260,30 +255,30 @@ function target(value: unknown): RecipeTarget {
   }
 }
 
-/** Longest recipe name kept. */
+/** Longest skill name kept. */
 const NAME_MAX = 120;
 /** Longest prompt kept: it goes to the model on every run. */
 const PROMPT_MAX = 50_000;
-/** Most recipes one imported file may hold. */
+/** Most skills one imported file may hold. */
 const FILE_MAX = 200;
-const RECIPE_ID = /^[\w-]{1,100}$/;
+const SKILL_ID = /^[\w-]{1,100}$/;
 
-/** A recipe from untrusted input; null when its id is missing or malformed. Unknown parts are dropped, long ones cut. */
-export function normalizeRecipe(value: unknown): Recipe | null {
+/** A skill from untrusted input; null when its id is missing or malformed. Unknown parts are dropped, long ones cut. */
+export function normalizeSkill(value: unknown): Skill | null {
   if (!isObject(value)) return null;
   const id = str(value.id).trim();
-  if (!RECIPE_ID.test(id)) return null;
+  if (!SKILL_ID.test(id)) return null;
   const reads = Array.isArray(value.reads)
-    ? RECIPE_READS.filter((read) => (value.reads as unknown[]).includes(read))
+    ? SKILL_READS.filter((read) => (value.reads as unknown[]).includes(read))
     : ['issue' as const];
   const icon = str(value.icon);
   const builtIn = str(value.builtIn) || undefined;
   return {
     id,
-    name: str(value.name).trim().slice(0, NAME_MAX) || 'Untitled recipe',
-    icon: (RECIPE_ICONS as readonly string[]).includes(icon)
+    name: str(value.name).trim().slice(0, NAME_MAX) || 'Untitled skill',
+    icon: (SKILL_ICONS as readonly string[]).includes(icon)
       ? icon
-      : RECIPE_ICONS[0],
+      : SKILL_ICONS[0],
     prompt: str(value.prompt).slice(0, PROMPT_MAX),
     reads,
     target: target(value.target),
@@ -297,38 +292,37 @@ export function normalizeRecipe(value: unknown): Recipe | null {
   };
 }
 
-export function toRecipesFile(
-  recipes: Recipe[],
-  now = new Date(),
-): RecipesFile {
+export function toSkillsFile(skills: Skill[], now = new Date()): SkillsFile {
   return {
     app: 'relay',
-    kind: 'recipes',
+    kind: 'skills',
     version: 1,
     exportedAt: now.toISOString(),
-    recipes,
+    skills,
   };
 }
 
-/** The recipes in an imported file; throws with a readable reason when it isn't one. */
-export function parseRecipesFile(text: string): Recipe[] {
+/** The skills in an imported file; throws with a readable reason when it isn't one. */
+export function parseSkillsFile(text: string): Skill[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
     throw new Error('The file is not valid JSON.');
   }
-  const recipes = Array.isArray(parsed)
+  // A file exported while skills were recipes lists them as `recipes`.
+  const listed = isObject(parsed) ? (parsed.skills ?? parsed.recipes) : null;
+  const skills = Array.isArray(parsed)
     ? parsed
-    : isObject(parsed) && Array.isArray(parsed.recipes)
-      ? parsed.recipes
+    : Array.isArray(listed)
+      ? listed
       : null;
-  if (!recipes) throw new Error('The file has no recipes in it.');
-  if (recipes.length > FILE_MAX)
-    throw new Error(`The file has more than ${FILE_MAX} recipes.`);
-  return recipes
-    .map(normalizeRecipe)
-    .filter((recipe): recipe is Recipe => recipe !== null);
+  if (!skills) throw new Error('The file has no skills in it.');
+  if (skills.length > FILE_MAX)
+    throw new Error(`The file has more than ${FILE_MAX} skills.`);
+  return skills
+    .map(normalizeSkill)
+    .filter((skill): skill is Skill => skill !== null);
 }
 
 // ── Defaults ─────────────────────────────────────────────────────────────
@@ -468,20 +462,20 @@ const WAS_IT_SHIPPED = `You find out whether the work on a Jira issue was shippe
 
 Use the issue (status, fix versions, comments) and its code: a merged branch or pull request, commits on the main branch. Answer "Yes", "No" or "Unclear" first, then two or three sentences with what shows it.`;
 
-const ALL: RecipeRead[] = ['issue', 'comments', 'fields', 'code'];
+const ALL: SkillRead[] = ['issue', 'comments', 'fields', 'code'];
 
 /** A default as shipped: its id is its `builtIn` name. */
 const shipped = (
   id: string,
-  recipe: Omit<Recipe, 'id' | 'builtIn' | 'updatedAt'>,
-): Recipe => ({ id, builtIn: id, ...recipe, updatedAt: 0 });
+  skill: Omit<Skill, 'id' | 'builtIn' | 'updatedAt'>,
+): Skill => ({ id, builtIn: id, ...skill, updatedAt: 0 });
 
 /**
  * The defaults Relay ships, seeded on first open. A default's id is its
  * `builtIn` name, so Restore defaults finds it again. The default quick
  * actions of each place (`DEFAULT_QUICK_ACTIONS`) name them by id.
  */
-export const DEFAULT_RECIPES: Recipe[] = [
+export const DEFAULT_SKILLS: Skill[] = [
   shipped('description-from-code', {
     name: 'Description from code',
     icon: 'file',
@@ -634,11 +628,11 @@ export const DEFAULT_RECIPES: Recipe[] = [
 
 // ── Quick actions (Settings › Assistant › Quick actions) ─────────────────
 
-/** Where quick actions show: a recipe's scope, plus Inbox's items (issues). */
+/** Where quick actions show: a skill's scope, plus Inbox's items (issues). */
 export type QuickActionPlace = 'issue' | 'inbox' | 'general';
 
 /**
- * Each place's default quick actions, in order (recipe ids). An issue's
+ * Each place's default quick actions, in order (skill ids). An issue's
  * are the checklist's until the user changes it (Settings › Assistant ›
  * Quick actions); Inbox's lead with why an item is there; the Assistant
  * page's new chat shows the general ones as starter cards.
@@ -663,8 +657,8 @@ export const DEFAULT_QUICK_ACTIONS: Record<
 };
 
 /**
- * Inbox's own words for a shared recipe's pill (`Summarise` an item, where
- * an issue's pill reads `Summary`), while the recipe keeps its shipped name.
+ * Inbox's own words for a shared skill's pill (`Summarise` an item, where
+ * an issue's pill reads `Summary`), while the skill keeps its shipped name.
  */
 export const INBOX_PILL_LABELS: Readonly<
   Record<string, { shipped: string; label: string }>
@@ -672,15 +666,15 @@ export const INBOX_PILL_LABELS: Readonly<
   summary: { shipped: 'Summary', label: 'Summarise' },
 };
 
-/** The recipes a side panel offers, by what it's about. */
-export function recipesPlaceOf(scope: AssistantScope | null): QuickActionPlace {
+/** The skills a side panel offers, by what it's about. */
+export function skillsPlaceOf(scope: AssistantScope | null): QuickActionPlace {
   if (scope?.kind === 'inboxItem') return 'inbox';
   return !scope || scope.kind === 'rule' || scope.kind === 'project'
     ? 'general'
     : 'issue';
 }
 
-/** The new chat's recipe cards: what each one does, in a line. */
+/** The new chat's skill cards: what each one does, in a line. */
 const STARTER_DETAILS: Record<string, string> = {
   'description-from-code':
     'Drafts the description from the code changed for it.',
@@ -714,66 +708,66 @@ export function starterDetail(id: string, prompt: string): string {
 
 /** Start clean's confirmation: "Test instructions, Release notes and …". */
 export const startCleanText = () =>
-  `${listed(DEFAULT_RECIPES.map((r) => r.name))} leave the list, edited or not. Your own recipes stay. Restore defaults brings them back.`;
+  `${listed(DEFAULT_SKILLS.map((r) => r.name))} leave the list, edited or not. Your own skills stay. Restore defaults brings them back.`;
 
 /** A quick action's pill label in `place`. */
-export function quickActionLabel(place: QuickActionPlace, recipe: Recipe) {
-  const own = place === 'inbox' ? INBOX_PILL_LABELS[recipe.id] : undefined;
-  return own && own.shipped === recipe.name ? own.label : recipe.name;
+export function quickActionLabel(place: QuickActionPlace, skill: Skill) {
+  const own = place === 'inbox' ? INBOX_PILL_LABELS[skill.id] : undefined;
+  return own && own.shipped === skill.name ? own.label : skill.name;
 }
 
 /** One row of the quick actions checklist (preference `quickActions`). */
 export interface QuickActionPref {
-  recipeId: string;
+  skillId: string;
   enabled: boolean;
 }
 
 /**
  * The checklist as Settings shows it: the stored rows (`stored`, null while
- * the defaults stand) in their order, then every other issue recipe
- * unticked; ids no longer in `recipes` are dropped.
+ * the defaults stand) in their order, then every other issue skill
+ * unticked; ids no longer in `skills` are dropped.
  */
 export function quickActionRows(
   stored: readonly QuickActionPref[] | null,
-  recipes: readonly Recipe[],
+  skills: readonly Skill[],
 ): QuickActionPref[] {
-  const ofIssue = issueRecipes(recipes);
-  const known = new Set(ofIssue.map((recipe) => recipe.id));
+  const ofIssue = issueSkills(skills);
+  const known = new Set(ofIssue.map((skill) => skill.id));
   const rows = (
     stored ??
-    DEFAULT_QUICK_ACTIONS.issue.map((recipeId) => ({ recipeId, enabled: true }))
-  ).filter((row) => known.has(row.recipeId));
-  const listed = new Set(rows.map((row) => row.recipeId));
+    DEFAULT_QUICK_ACTIONS.issue.map((skillId) => ({ skillId, enabled: true }))
+  ).filter((row) => known.has(row.skillId));
+  const listed = new Set(rows.map((row) => row.skillId));
   return [
     ...rows,
     ...ofIssue
-      .filter((recipe) => !listed.has(recipe.id))
-      .map((recipe) => ({ recipeId: recipe.id, enabled: false })),
+      .filter((skill) => !listed.has(skill.id))
+      .map((skill) => ({ skillId: skill.id, enabled: false })),
   ];
 }
 
 /**
- * The quick actions a place shows, from the recipes of its scope: an
+ * The quick actions a place shows, from the skills of its scope: an
  * issue's are the ticked checklist rows; Inbox's and the general ones are
- * the defaults still there, else the first recipes of that scope (custom
- * ones too). Without a linked repository, recipes that need code are left
+ * the defaults still there, else the first skills of that scope (custom
+ * ones too). Without a linked repository, skills that need code are left
  * out.
  */
 export function quickActionsFor(
   place: QuickActionPlace,
   stored: readonly QuickActionPref[] | null,
-  recipes: readonly Recipe[],
+  skills: readonly Skill[],
   hasRepos: boolean,
-): Recipe[] {
+): Skill[] {
   const scope = place === 'general' ? 'general' : 'issue';
-  const usable = recipes.filter(
-    (recipe) => recipe.scope === scope && (hasRepos || !recipe.needsCode),
+  const usable = skills.filter(
+    (skill) => skill.scope === scope && (hasRepos || !skill.needsCode),
   );
-  const byId = new Map(usable.map((recipe) => [recipe.id, recipe]));
+  const byId = new Map(usable.map((skill) => [skill.id, skill]));
   if (place === 'issue') {
-    return quickActionRows(stored, recipes)
+    return quickActionRows(stored, skills)
       .filter((row) => row.enabled)
-      .flatMap((row) => byId.get(row.recipeId) ?? []);
+      .flatMap((row) => byId.get(row.skillId) ?? []);
   }
   const defaults = DEFAULT_QUICK_ACTIONS[place];
   const chosen = defaults.flatMap((id) => byId.get(id) ?? []);

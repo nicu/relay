@@ -45,7 +45,7 @@ export interface RunnerDeps extends ApplyDeps {
 export function createRunner(deps: RunnerDeps, gather: Gather) {
   const { rules: repo, inbox, now } = deps;
   const { snapshot, work } = gather;
-  /** Starts Ask the Assistant runs (features/rules: `assistant.runRecipe`). */
+  /** Starts Ask the Assistant runs (features/rules: `assistant.runSkill`). */
   let startDrafts: (requests: AssistantRequest[]) => void = () => undefined;
 
   /** Shows what a run wants shown, and starts its drafts. */

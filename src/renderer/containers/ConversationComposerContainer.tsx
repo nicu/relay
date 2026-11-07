@@ -28,7 +28,7 @@ import { askLabel } from '../view-models/composer';
  * follow-up (`assistant.send`); a new chat's first question starts it
  * with its scope (`assistant.startConversation`, `startNewChat`), then `onStarted` has
  * its id. `/` (typed, or its button: `assistant.addToQuestion`) opens
- * Recipes, People and Issues as submenus, the recipes `recipes` from where
+ * Skills, People and Issues as submenus, the skills `skills` from where
  * the chat is; `@` mentions someone (the
  * editor's own list, as in a comment); `#` tags an issue (recent and My
  * work's, or any stored one by search): `#KEY` written in the question, and
@@ -43,7 +43,7 @@ import { askLabel } from '../view-models/composer';
 export function ConversationComposerContainer({
   onStarted,
   autoFocus,
-  recipes,
+  skills,
   onEscape,
   contextChip,
   ...place
@@ -51,8 +51,8 @@ export function ConversationComposerContainer({
   onStarted?: (conversationId: string) => void;
   /** Focus the box when it mounts (a chat just started from it). */
   autoFocus?: boolean;
-  /** The chat's recipes as a menu (`useChatRecipes`'s `menu`), for `/`. */
-  recipes?: MenuEntry[];
+  /** The chat's skills as a menu (`useChatSkills`'s `menu`), for `/`. */
+  skills?: MenuEntry[];
   /** Esc in the box while no turn runs (the window's chat: close it). */
   onEscape?: () => void;
   /** Over the box: a new chat's context (the floating chat's). */
@@ -77,7 +77,7 @@ export function ConversationComposerContainer({
     sentNew.current = false;
   }
   const editor = useRef<RichTextEditorHandle>(null);
-  const menus = useComposerMenus(editor, recipes);
+  const menus = useComposerMenus(editor, skills);
   const box = useComposerEditor({
     owner,
     editor,

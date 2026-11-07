@@ -18,13 +18,13 @@ The terminal link works once Claude Code has run interactively on that computer 
 
 ## Main: `agents.open`
 
-`src/main/features/agents.ts` (`registerAgents`) handles `agents.open { target, tags?, scope?, recipeId?, text?, repoId?, conversationId? }` (`tags`: the chat's, or the issue's key from its menu):
+`src/main/features/agents.ts` (`registerAgents`) handles `agents.open { target, tags?, scope?, skillId?, text?, repoId?, conversationId? }` (`tags`: the chat's, or the issue's key from its menu):
 
 - **A short prompt, always.** The app reads Jira itself with Relay's MCP tools, so the prompt only says what to do and about what. Nothing checks that the app is connected or that the tools are on: if it can't reach them, the user sees it there.
-- **The subject, in a line.** The tags: `Work on APP-9: its title.` (`About …` after an ask; several, each with its title, `;` between). One tag is the issue a recipe's answer goes to. A scope: what it is and how to find it (`scopeText`, which names the tools). A rule: its name and id, to read with `rules_get`. Nothing: only the ask.
-- **The ask.** A recipe's prompt, ending with where the answer goes in words the user acts on ("Write it as a comment on ONE-12, ready to paste"), then the user's words.
+- **The subject, in a line.** The tags: `Work on APP-9: its title.` (`About …` after an ask; several, each with its title, `;` between). One tag is the issue a skill's answer goes to. A scope: what it is and how to find it (`scopeText`, which names the tools). A rule: its name and id, to read with `rules_get`. Nothing: only the ask.
+- **The ask.** A skill's prompt, ending with where the answer goes in words the user acts on ("Write it as a comment on ONE-12, ready to paste"), then the user's words.
 - **The last line** tells the app to use Relay's MCP tools, by name (`USE_TOOLS`): `get_issue`, `get_comments` for an ask about the latest comments, the searches.
-- **The cap.** Each target's limit is a hard cap, for a long ask or recipe: anything over is cut.
+- **The cap.** Each target's limit is a hard cap, for a long ask or skill: anything over is cut.
 - **The folder**, for targets that open one: the `repoId` given, else the project's last pick (the project the tags share, else the scope's; `projectRepos`, `*` for neither), else the only linked repository. With several and no pick the command answers `needsRepo` with them; the window asks (`useOpenInAgent`) and runs it again, and the pick becomes the project's.
 - **Opening.** `claude:`, `claude-cli:` and `codex:` links open only from here: `checkLink(url, { schemes: AGENT_SCHEMES })`, then `context.outbound.open` ([security.md](security.md)); `app.openExternal`'s own check stays https, http and mailto. https links (ChatGPT) go through `app.openExternal`. Nothing is spawned: the prompt and folder are percent-encoded into the link, so no text reaches a command line. When the system has no app for the link (`outbound.appFor`), the prompt is copied and a toast says the app isn't installed. In demo mode every app is there, and the link is recorded instead of opened.
 
@@ -39,11 +39,11 @@ Every handoff leaves an external turn where it came from, whichever way it start
 
 ## Where it shows
 
-- **Issue menus**, every surface: Open in ▸ after Ask the Assistant ▸ (it shows without a model too). Each app opens a submenu: the issue as it is, then the issue quick actions and More recipes (`issueAgentEntries`).
+- **Issue menus**, every surface: Open in ▸ after Ask the Assistant ▸ (it shows without a model too). Each app opens a submenu: the issue as it is, then the issue quick actions and More skills (`issueAgentEntries`).
 - **Commands**: `issue.openInAgent` (the default app, preference `agentDefault`; ⇧⌘J), and `issue.openInClaudeCode`, `issue.openInClaude`, `issue.openInCodex`, `issue.openInChatGPT`, each with a ⌘K row per issue. The window handles them (`useAgentCommands`, mounted in `WindowFrameContainer`).
 - **⌘K, a chat shown**: Open This Chat in Claude Code, and each other app (`assistant.openChatInAgent`, one command with an entry per app; handled by the composer, which knows the chat's subject). It sends the subject alone, not what's written in the box.
 - **Headers**: Open in <default app> in an issue's side panel (`useIssueTools`) and on the issue and epic pages (`IssuePageHeaderPresenter`).
-- **The composer**, in every Assistant chat: Ask has a ⌄ to send to Relay's Assistant or an outside app (preference `composerSendTo`); Ask then reads "Ask Claude Code". What's written goes with the chat's subject (its issue or scope, a rule's, or a new chat's # pick), and the chat gets the external turn above, with no answer after it. Recipes follow the same pick: the chat's `/` menu, its ⌘K recipes and its starter cards open there too (`useChatRecipes`; the menu's heading names the app), and so do a rule chat's starter questions. Ask the Assistant ▸ on an issue menu stays Relay's own.
+- **The composer**, in every Assistant chat: Ask has a ⌄ to send to Relay's Assistant or an outside app (preference `composerSendTo`); Ask then reads "Ask Claude Code". What's written goes with the chat's subject (its issue or scope, a rule's, or a new chat's # pick), and the chat gets the external turn above, with no answer after it. Skills follow the same pick: the chat's `/` menu, its ⌘K skills and its starter cards open there too (`useChatSkills`; the menu's heading names the app), and so do a rule chat's starter questions. Ask the Assistant ▸ on an issue menu stays Relay's own.
 
 ## Settings
 

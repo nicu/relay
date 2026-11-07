@@ -81,6 +81,7 @@ describe('currentPage', () => {
   it('moves pages that are gone to what replaced them', () => {
     expect(currentPage('notifications')).toBe('needs-me');
     expect(currentPage('flow')).toBe('rules');
+    expect(currentPage('recipes')).toBe('skills');
   });
 
   it('opens Inbox for a page no window draws any more', () => {

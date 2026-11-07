@@ -15,10 +15,10 @@ interface RuleActionSettingsPresenterProps {
   settings: ActionSettingView[];
   /** Move to: the status picker. */
   statusPicker?: ReactNode;
-  /** Ask the Assistant: the recipes to pick from (a `PickerListContainer`). */
-  recipePicker?: ReactNode;
-  /** No recipe to offer: Add a recipe… (the Recipes page). */
-  onAddRecipe?: () => void;
+  /** Ask the Assistant: the skills to pick from (a `PickerListContainer`). */
+  skillPicker?: ReactNode;
+  /** No skill to offer: Add a skill… (the Skills page). */
+  onAddSkill?: () => void;
 }
 
 function Field({
@@ -57,8 +57,8 @@ function Field({
 export function RuleActionSettingsPresenter({
   settings,
   statusPicker,
-  recipePicker,
-  onAddRecipe,
+  skillPicker,
+  onAddSkill,
 }: RuleActionSettingsPresenterProps) {
   return (
     <>
@@ -89,28 +89,28 @@ export function RuleActionSettingsPresenter({
             );
           case 'statusPicker':
             return <Fragment key={index}>{statusPicker}</Fragment>;
-          case 'recipes':
+          case 'skills':
             return setting.none ? (
               <span key={index} className={styles.row}>
                 <Text
-                  testId="rule-action-settings-no-recipes"
+                  testId="rule-action-settings-no-skills"
                   variant="detailMuted"
                 >
-                  No recipes yet.
+                  No skills yet.
                 </Text>
-                {onAddRecipe && (
+                {onAddSkill && (
                   <Button
-                    testId="rule-action-settings-add-recipe"
+                    testId="rule-action-settings-add-skill"
                     variant="flat"
                     size="xs"
-                    onClick={onAddRecipe}
+                    onClick={onAddSkill}
                   >
-                    Add a recipe…
+                    Add a skill…
                   </Button>
                 )}
               </span>
             ) : (
-              <Fragment key={index}>{recipePicker}</Fragment>
+              <Fragment key={index}>{skillPicker}</Fragment>
             );
           case 'scope':
             return (

@@ -1,12 +1,12 @@
-// A rule action's popover as data: its settings, in order, and the recipes a
+// A rule action's popover as data: its settings, in order, and the skills a
 // rule can ask the Assistant to run.
 
 import { SCOPE_KINDS, type ScopeKind } from '../../shared/conversations';
-import { targetLabel, type Recipe } from '../../shared/recipes';
+import { targetLabel, type Skill } from '../../shared/skills';
 import {
   actionScope,
   actionScopeKinds,
-  generalRecipesOnly,
+  generalSkillsOnly,
 } from '../../shared/rules/edit';
 import type { Action, WhenKind } from '../../shared/rules/model';
 import { placeholderHint } from '../../shared/rules/text';
@@ -32,7 +32,7 @@ export type ActionSettingView =
     }
   | { part: 'placeholders'; text: string }
   | { part: 'statusPicker' }
-  | { part: 'recipes'; none: boolean }
+  | { part: 'skills'; none: boolean }
   | {
       part: 'scope';
       options: SegmentedOption<ScopeKind>[];
@@ -66,7 +66,7 @@ const note = (text: string): ActionSettingView => ({
 export function actionSettings(
   action: Action,
   when: WhenKind,
-  noRecipes: boolean,
+  noSkills: boolean,
   /** `typing`: from a text field (saved after a pause). */
   onChange: (action: Action, typing?: boolean) => void,
 ): ActionSettingView[] {
@@ -140,12 +140,12 @@ export function actionSettings(
       return [
         {
           part: 'text',
-          testId: 'rule-action-settings-recipe-label',
+          testId: 'rule-action-settings-skill-label',
           variant: 'sideHeading',
-          text: 'Recipe',
+          text: 'Skill',
         },
-        { part: 'recipes', none: noRecipes },
-        // Absent for a recipe on one issue: it runs on each matched issue.
+        { part: 'skills', none: noSkills },
+        // Absent for a skill on one issue: it runs on each matched issue.
         ...(scope
           ? [
               {
@@ -249,7 +249,7 @@ export function actionSettings(
   }
 }
 
-/** Where a general recipe can look, for the Looks at switch. */
+/** Where a general skill can look, for the Looks at switch. */
 export const actionScopeOptions = (
   when: WhenKind,
 ): SegmentedOption<ScopeKind>[] =>
@@ -259,32 +259,32 @@ export const actionScopeOptions = (
   }));
 
 /**
- * The recipes to run: on each issue, then general. A day or summary rule has
+ * The skills to run: on each issue, then general. A day or summary rule has
  * no issue to run one on, so only general ones.
  */
-export function recipeGroups(
-  recipes: readonly Recipe[],
+export function skillGroups(
+  skills: readonly Skill[],
   picked: string,
   when: WhenKind,
 ): PickerGroupView[] {
-  const option = (recipe: Recipe) => ({
-    id: recipe.id,
-    label: recipe.name,
-    meta: targetLabel(recipe.target),
-    checked: recipe.id === picked,
+  const option = (skill: Skill) => ({
+    id: skill.id,
+    label: skill.name,
+    meta: targetLabel(skill.target),
+    checked: skill.id === picked,
   });
   return [
-    ...(generalRecipesOnly(when)
+    ...(generalSkillsOnly(when)
       ? []
       : [
           {
             heading: 'On each issue',
-            options: recipes.filter((r) => r.scope === 'issue').map(option),
+            options: skills.filter((r) => r.scope === 'issue').map(option),
           },
         ]),
     {
       heading: 'General',
-      options: recipes.filter((r) => r.scope === 'general').map(option),
+      options: skills.filter((r) => r.scope === 'general').map(option),
     },
   ];
 }

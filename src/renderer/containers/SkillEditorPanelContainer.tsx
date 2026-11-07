@@ -4,64 +4,64 @@ import {
   scopeEdit,
   targetNote,
   toggledRead,
-} from '../../shared/recipe-edit';
-import { targetLabel, type Recipe } from '../../shared/recipes';
+} from '../../shared/skill-edit';
+import { targetLabel, type Skill } from '../../shared/skills';
 import { runCommand } from '../hooks/useCommands';
 import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
-import { useRecipeEditor } from '../hooks/useRecipeEditor';
+import { useSkillEditor } from '../hooks/useSkillEditor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EditorFooterPresenter } from '../presenters/EditorFooterPresenter';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
-import { RecipeFormPresenter } from '../presenters/RecipeFormPresenter';
-import { recipeIcon } from '../view-models/conversationEntries';
+import { SkillFormPresenter } from '../presenters/SkillFormPresenter';
+import { skillIcon } from '../view-models/conversationEntries';
 import {
-  RECIPE_ICON_OPTIONS,
-  RECIPE_SCOPE_OPTIONS,
-  recipeReadViews,
-} from '../view-models/recipesPage';
+  SKILL_ICON_OPTIONS,
+  SKILL_SCOPE_OPTIONS,
+  skillReadViews,
+} from '../view-models/skillsPage';
 
-/** One recipe's editor: the form over its draft, Save, Restore and Delete. */
-export function RecipeEditorPanelContainer({
-  recipe,
+/** One skill's editor: the form over its draft, Save, Restore and Delete. */
+export function SkillEditorPanelContainer({
+  skill,
   focusEditor,
   sideSwitch,
 }: {
-  recipe: Recipe;
+  skill: Skill;
   focusEditor: number;
   /** The side panel's switch, for the header. */
   sideSwitch: ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
-  const editor = useRecipeEditor(recipe, focusEditor);
-  // A recipe is no subject of a chat: nothing in particular.
+  const editor = useSkillEditor(skill, focusEditor);
+  // A skill is no subject of a chat: nothing in particular.
   const { draft, update } = editor;
   return (
     <DetailPanelLayout
-      name="recipe-editor"
+      name="skill-editor"
       onKeyDown={keepDeleteInTextFields}
       header={
         <EditorHeaderPresenter
           icon="sparkle"
-          title="Recipe"
+          title="Skill"
           saved={editor.saved}
           sideSwitch={sideSwitch}
         />
       }
       body={
-        <RecipeFormPresenter
+        <SkillFormPresenter
           name={draft.name}
           nameRef={editor.nameRef}
           onNameChange={(name) => update({ name }, true)}
-          icon={recipeIcon(draft.icon)}
-          icons={RECIPE_ICON_OPTIONS}
+          icon={skillIcon(draft.icon)}
+          icons={SKILL_ICON_OPTIONS}
           onIconChange={(icon) => update({ icon })}
           scope={draft.scope}
-          scopes={RECIPE_SCOPE_OPTIONS}
+          scopes={SKILL_SCOPE_OPTIONS}
           onScopeChange={(scope) => update(scopeEdit(scope))}
           prompt={draft.prompt}
           onPromptChange={(prompt) => update({ prompt }, true)}
-          reads={recipeReadViews(draft.reads)}
+          reads={skillReadViews(draft.reads)}
           onReadToggle={(read) =>
             update({ reads: toggledRead(draft.reads, read) })
           }
@@ -85,15 +85,15 @@ export function RecipeEditorPanelContainer({
         <EditorFooterPresenter
           lead={{
             label: 'Delete',
-            onClick: () => void runCommand('recipes.delete', undefined),
+            onClick: () => void runCommand('skills.delete', undefined),
           }}
           secondary={{
             label: 'Duplicate',
-            shortcut: shortcutFor('recipes.duplicate'),
-            onClick: () => void runCommand('recipes.duplicate', undefined),
+            shortcut: shortcutFor('skills.duplicate'),
+            onClick: () => void runCommand('skills.duplicate', undefined),
           }}
           unsaved={editor.unsaved}
-          saveShortcut={shortcutFor('recipes.save')}
+          saveShortcut={shortcutFor('skills.save')}
           onSave={editor.saveDraft}
           onRestore={editor.restore}
         />

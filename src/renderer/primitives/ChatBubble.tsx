@@ -13,7 +13,7 @@ export interface ChatBubbleAction {
 /**
  * The user's message in a chat with the Assistant (reference/assistant-current
  * §2): a filled bubble on the right, then always `time · Edit · Copy` under
- * it as small faint text buttons. `ran`: a recipe that ran, an accent pill
+ * it as small faint text buttons. `ran`: a skill that ran, an accent pill
  * with the ✦ (`time · Run again`). `external`: asked in an outside app, so
  * no answer follows here: outlined instead of filled, under a tag naming it.
  */

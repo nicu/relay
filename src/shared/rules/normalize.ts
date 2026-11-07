@@ -273,15 +273,16 @@ function action(value: unknown): Action | null {
       const where = scope(value.scope);
       return {
         do: 'assistant',
-        recipeId: str(value.recipeId),
-        recipeName: str(value.recipeName),
+        // Skills were recipes: a rule saved before names `recipeId`.
+        skillId: str(value.skillId ?? value.recipeId),
+        skillName: str(value.skillName ?? value.recipeName),
         ...(where ? { scope: where } : {}),
       };
     }
     // "Ask the agent" (a free prompt, never run) became Ask the Assistant;
-    // its prompt names no recipe, so one is left to pick.
+    // its prompt names no skill, so one is left to pick.
     case 'agent':
-      return { do: 'assistant', recipeId: '', recipeName: '' };
+      return { do: 'assistant', skillId: '', skillName: '' };
     case 'transition':
       return { do: 'transition', to: status(value.to) };
     case 'comment':

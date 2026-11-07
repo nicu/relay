@@ -9,7 +9,7 @@ import { useIssueOpenCommands } from './useIssueOpenCommands';
 import { useMoveOldFilters } from './useIssueFilters';
 import { useIssueWriteCommands } from './useIssueWriteCommands';
 import type { useNavigation } from './useNavigation';
-import { useRecipeCommands } from './useRecipeCommands';
+import { useSkillCommands } from './useSkillCommands';
 import { useRuleCommands } from './useRuleCommands';
 import { useTabCommands } from './useTabCommands';
 import { useTimesheetCommands } from './useTimesheetCommands';
@@ -72,5 +72,5 @@ export function useWindowCommands({
     shownIssue,
     onDraft: dialogs.setRuleDraft,
   });
-  useRecipeCommands({ navigation, showInspector });
+  useSkillCommands({ navigation, showInspector });
 }

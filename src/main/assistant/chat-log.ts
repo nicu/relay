@@ -43,7 +43,7 @@ export function createChatLog(deps: {
 
   const create = (input: {
     scope?: ConversationScope;
-    /** Tagged from the start (a recipe run on an issue, a rule's issues). */
+    /** Tagged from the start (a skill run on an issue, a rule's issues). */
     tags?: string[];
     /** The issue its turns are for, named up front. */
     target?: string;

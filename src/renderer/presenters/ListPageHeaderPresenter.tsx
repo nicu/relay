@@ -8,14 +8,14 @@ import {
 } from '../primitives';
 
 interface ListPageHeaderPresenterProps<F extends string> {
-  /** "Rules", "Recipes". */
+  /** "Rules", "Skills". */
   title: string;
   count: number;
-  /** "New rule", "New recipe"; none: the page makes nothing (Errors). */
+  /** "New rule", "New skill"; none: the page makes nothing (Errors). */
   newLabel?: string;
   newShortcut?: string;
   onNew?: () => void;
-  /** The page's menu (what acts on all of them): "Rules", "Recipes". */
+  /** The page's menu (what acts on all of them): "Rules", "Skills". */
   menuLabel: string;
   menuOpen: boolean;
   menuButtonRef: Ref<HTMLButtonElement>;
@@ -29,7 +29,7 @@ interface ListPageHeaderPresenterProps<F extends string> {
 
 /**
  * A page of things shown in the right panel (the Rules page's rules,
- * Recipes, Errors): `Title 12` … `+ New …` `Menu` `All | …`.
+ * Skills, Errors): `Title 12` … `+ New …` `Menu` `All | …`.
  */
 export function ListPageHeaderPresenter<F extends string>({
   title,

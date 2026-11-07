@@ -37,7 +37,7 @@
   font-size: var(--text-control);
 }
 
-/* Recipes: the multiline variant (a prompt), growing with its text. */
+/* Skills: the multiline variant (a prompt), growing with its text. */
 .area {
   height: auto;
   min-height: var(--control-h-md);

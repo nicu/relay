@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { AssistantTurn } from '../../../shared/assistant';
 import type { MessageRule } from '../../../shared/conversations';
 import type { Topic } from '../../../shared/data/topics';
-import type { Recipe } from '../../../shared/recipes';
+import type { Skill } from '../../../shared/skills';
 import type { IssueRichField } from '../../../shared/rich-fields';
 import {
   DEFAULT_PREFERENCES,
@@ -80,9 +80,9 @@ export const repository = (id: string) => ({
   path: `/code/${id}`,
 });
 
-export function MockRecipe(overrides: Partial<Recipe> = {}): Recipe {
+export function MockSkill(overrides: Partial<Skill> = {}): Skill {
   return {
-    id: 'recipe-1',
+    id: 'skill-1',
     name: 'Testing instructions',
     icon: 'sparkle',
     prompt: 'Write testing instructions.',
@@ -136,7 +136,7 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
   const workers: FakeWorker[] = [];
   const changes: Topic[][] = [];
   const written: { mutation: string; params: unknown }[] = [];
-  const recipes: Recipe[] = [];
+  const skills: Skill[] = [];
   const fields: IssueRichField[] = [];
   const tools: McpToolDef[] = [];
   const ruleTools: McpToolDef[] = [];
@@ -172,7 +172,7 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
     );
 
   const queries = {
-    recipes: () => ({ data: recipes }),
+    skills: () => ({ data: skills }),
     issueDetails: ({ key }: { key: string }) => ({
       data: issues.get(key) ?? null,
     }),
@@ -238,7 +238,7 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
     workers,
     changes,
     written,
-    recipes,
+    skills,
     fields,
     tools,
     issue,

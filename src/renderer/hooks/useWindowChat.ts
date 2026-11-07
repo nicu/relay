@@ -23,7 +23,7 @@ import { useChatTrail } from './useChatTrail';
  * The window's chat (docs/assistant.md › Where it shows): the conversation
  * it shows, which stays put as the page changes, or a new chat about its
  * context (what ✦ pinned, else what the page shows: `chatContext`), which
- * its first question or recipe starts it with. A chat that was deleted
+ * its first question or skill starts it with. A chat that was deleted
  * gives way to a new one.
  */
 export function useWindowChat() {

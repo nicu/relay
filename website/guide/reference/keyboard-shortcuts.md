@@ -17,10 +17,10 @@ This page is made from Relay itself, so it always matches the version it documen
 | Close Window | `⌘W` | `Ctrl W` |
 | Go to Issue | `⌘P` | `Ctrl P` |
 | Refresh What’s Shown from Jira | `⌘R` | `Ctrl R` |
-| New Recipe | `⌘N` | `Ctrl N` |
-| Duplicate Recipe | `⌘D` | `Ctrl D` |
-| Delete Recipe | `⌘⌫` | `Ctrl Backspace` |
-| Save Recipe | `⌘S` | `Ctrl S` |
+| New Skill | `⌘N` | `Ctrl N` |
+| Duplicate Skill | `⌘D` | `Ctrl D` |
+| Delete Skill | `⌘⌫` | `Ctrl Backspace` |
+| Save Skill | `⌘S` | `Ctrl S` |
 | Post or Save the Assistant’s Draft | `⇧⌘↵` | `Ctrl Shift Enter` |
 | Edit the Assistant’s Draft | `⇧⌘E` | `Ctrl Shift E` |
 | Discard the Assistant’s Draft | `⇧⌘⌫` | `Ctrl Shift Backspace` |
@@ -46,10 +46,10 @@ This page is made from Relay itself, so it always matches the version it documen
 | My Work | `⌘2` | `Ctrl 2` |
 | Triage | `⌘8` | `Ctrl 8` |
 | Timesheet | `⌘3` | `Ctrl 3` |
-| Activity | `⌘7` | `Ctrl 7` |
-| Rules | `⌘4` | `Ctrl 4` |
-| Assistant | `⌘6` | `Ctrl 6` |
-| Recipes | `⌘5` | `Ctrl 5` |
+| Activity | `⌘4` | `Ctrl 4` |
+| Rules | `⌘6` | `Ctrl 6` |
+| Assistant | `⌘5` | `Ctrl 5` |
+| Skills | `⌘7` | `Ctrl 7` |
 | Show as List | `⌥⌘L` | `Ctrl Alt L` |
 | Show as Board | `⌥⌘B` | `Ctrl Alt B` |
 | Show as Timeline | `⌥⌘T` | `Ctrl Alt T` |

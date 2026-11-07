@@ -21,11 +21,14 @@ interface InboxHeaderPresenterProps {
   displayOpen: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
   onToggleDisplay: () => void;
+  /** Rules: what decides which events reach Inbox. */
+  onOpenRules: () => void;
 }
 
 /**
- * `Inbox 9` … `View` `All | Unread`: the switch last. View has the
- * rest (Show Snoozed, Mark All, Clear).
+ * `Inbox 9` … `Rules` `View` `All | Unread`: the switch last. Rules opens
+ * what decides what arrives here; View has the rest (Show Snoozed, Mark
+ * All, Clear).
  */
 export function InboxHeaderPresenter({
   count,
@@ -34,6 +37,7 @@ export function InboxHeaderPresenter({
   displayOpen,
   displayButtonRef,
   onToggleDisplay,
+  onOpenRules,
 }: InboxHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -41,6 +45,12 @@ export function InboxHeaderPresenter({
       controls
       actions={
         <>
+          <GhostButton
+            testId="inbox-header-rules"
+            icon="flow"
+            label="Rules"
+            onClick={onOpenRules}
+          />
           <GhostButton
             testId="inbox-header-view"
             icon="sliders"

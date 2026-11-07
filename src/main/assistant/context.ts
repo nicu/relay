@@ -1,7 +1,7 @@
 // The issues a chat tags as the Assistant's prompt sees them, gathered in
 // main from local data (the worker has no database). Trimmed for a small
 // model's context. Which parts go in is the conversation's context chips,
-// narrowed by the recipe's reads. A rule chat's rule and its runs, likewise.
+// narrowed by the skill's reads. A rule chat's rule and its runs, likewise.
 
 import type { ContextPart } from '../../shared/conversations';
 import type { Rule } from '../../shared/rules/model';

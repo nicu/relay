@@ -310,16 +310,16 @@ describe('the ask box', () => {
     ).toEqual(['This page', 'Shown', 'Tag an issue', 'Other']);
   });
 
-  it('lists what `/` adds, Recipes only when the chat has some', () => {
-    const add = (recipes: (typeof row)[]) =>
+  it('lists what `/` adds, Skills only when the chat has some', () => {
+    const add = (skills: (typeof row)[]) =>
       composerAddEntries({
-        recipes,
+        skills,
         people: async () => [],
         findPeople: async () => [],
         issues: () => [row],
         findIssues: async () => [],
       }).map((entry) => 'label' in entry && entry.label);
-    expect(add([row])).toEqual(['Recipes', 'People', 'Issues']);
+    expect(add([row])).toEqual(['Skills', 'People', 'Issues']);
     expect(add([])).toEqual(['People', 'Issues']);
   });
 });

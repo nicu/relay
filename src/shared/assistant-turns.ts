@@ -16,7 +16,7 @@ import {
 } from './conversations';
 import type { FieldTarget } from './field-suggestions';
 import { plural } from './format';
-import type { DraftTarget, Recipe } from './recipes';
+import type { DraftTarget, Skill } from './skills';
 import type { RichTextField } from './rich-fields';
 
 /** A title from the first words asked. */
@@ -51,9 +51,9 @@ export function fieldTarget(
     : null;
 }
 
-/** Whether a recipe reads code (or only makes sense with it). */
-export const recipeReadsCode = (recipe: Recipe) =>
-  recipe.reads.includes('code') || recipe.needsCode === true;
+/** Whether a skill reads code (or only makes sense with it). */
+export const skillReadsCode = (skill: Skill) =>
+  skill.reads.includes('code') || skill.needsCode === true;
 
 /** Whether a conversation's repositories were answered "without code". */
 export const withoutCode = (repos: RepoChoice) =>
@@ -65,12 +65,12 @@ export const sameOrigin = (a: TurnOrigin, b: TurnOrigin) =>
   (a.kind === 'app' || (b.kind !== 'app' && a.ruleId === b.ruleId));
 
 /**
- * Model calls a turn may make, the last one without tools: a recipe reads
+ * Model calls a turn may make, the last one without tools: a skill reads
  * code for a while (Testing instructions, Description from code); a
  * question mostly needs a few reads, fewer still with no code to read.
  */
-export const stepLimit = (recipe: boolean, code: boolean) =>
-  recipe ? 12 : code ? 8 : 5;
+export const stepLimit = (skill: boolean, code: boolean) =>
+  skill ? 12 : code ? 8 : 5;
 
 // ── A turn in progress ──────────────────────────────────────────────────
 

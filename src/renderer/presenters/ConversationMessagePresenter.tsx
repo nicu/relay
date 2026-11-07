@@ -50,7 +50,7 @@ interface ConversationMessagePresenterProps {
  * One turn of a chat with the Assistant (reference/assistant-current §2),
  * a row of a thread list; the side panel and the Assistant page draw the
  * same. The user's words in a bubble on the right with `time · Edit ·
- * Copy` (a recipe run as an accent pill with `time · Run again`); an
+ * Copy` (a skill run as an accent pill with `time · Run again`); an
  * answer as a card (`ChatAnswer`) with its sources row and its action
  * footer: one primary button only when the answer has a target (Post as
  * comment; `Use as <field>` for a discarded field draft), then Post as
@@ -113,14 +113,14 @@ export function ConversationMessagePresenter({
           {shape.pause && (
             <ChatDivider testId="conversation-pause">{shape.pause}</ChatDivider>
           )}
-          {shape.recipe ? (
+          {shape.skill ? (
             <ChatBubble
               testId="chat-question"
               ran
               time={shape.time}
               actions={shape.actions}
             >
-              {shape.recipe}
+              {shape.skill}
             </ChatBubble>
           ) : (
             <ChatBubble

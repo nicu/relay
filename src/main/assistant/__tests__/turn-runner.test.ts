@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { McpToolDef } from '../../mcp/types';
 import { z } from 'zod';
-import { chatHarness, flush, MockRecipe, repository } from './harness';
+import { chatHarness, flush, MockSkill, repository } from './harness';
 
 const general = (h: ReturnType<typeof chatHarness>, text: string) =>
   h.asks.start({ text });
@@ -68,11 +68,11 @@ describe('the queue', () => {
   it('puts the user’s question before queued rule turns', async () => {
     const h = chatHarness();
     h.issue('NW-1');
-    h.recipes.push(MockRecipe());
+    h.skills.push(MockSkill());
     const running = general(h, 'Running');
     await flush();
-    h.asks.runRecipe({
-      recipeId: 'recipe-1',
+    h.asks.runSkill({
+      skillId: 'skill-1',
       issueKey: 'NW-1',
       origin: { kind: 'rule', ruleId: 'r1' },
     });

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { VirtualListHandle } from '../containers/VirtualListContainer';
 
 /**
- * A list page's cursor and its list (the Rules page, Recipes): starts on the
+ * A list page's cursor and its list (the Rules page, Skills): starts on the
  * first shown item, moves on when the open one is gone, and brings a new item
  * into view once the list has it. `markNew` says an item was just created
  * here: selected before the list has it.

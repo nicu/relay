@@ -7,7 +7,7 @@ import {
 } from '../../shared/agents';
 import { ANY_PROJECT, type Repository } from '../../shared/assistant';
 import type { ConversationScope } from '../../shared/conversations';
-import type { Recipe } from '../../shared/recipes';
+import type { Skill } from '../../shared/skills';
 import { gatherRuleContext } from '../assistant/context';
 import { scopeText } from '../assistant/prompts';
 import type { AppContext } from '../core/context';
@@ -23,7 +23,7 @@ const USE_TOOLS =
 
 /**
  * Open in… (docs/open-in-apps.md): `agents.open` starts a conversation in
- * an outside AI app: a short prompt (a recipe or the user's words, the
+ * an outside AI app: a short prompt (a skill or the user's words, the
  * subject in a line, and to read the rest with Relay's MCP tools), in the
  * subject's repository. The link only writes the prompt; the app never sends it. When no
  * app takes the link, the prompt is copied instead. Either way the chat
@@ -39,12 +39,12 @@ export function registerAgents(
   commands.handle('agents.open', async (params) => {
     const { target } = params;
     const settings = prefs();
-    const recipe = params.recipeId
-      ? (queries.recipes({}).data.find((r) => r.id === params.recipeId) ?? null)
+    const skill = params.skillId
+      ? (queries.skills({}).data.find((r) => r.id === params.skillId) ?? null)
       : null;
 
     const tags = params.tags ?? [];
-    // One tag: the issue it's for (a recipe's answer goes there).
+    // One tag: the issue it's for (a skill's answer goes there).
     const issueKey = tags.length === 1 ? tags[0] : null;
     const project = tagsProject(tags) ?? scopeProject(params.scope);
     const folder = AGENT_TARGETS.find((info) => info.target === target)
@@ -68,7 +68,7 @@ export function registerAgents(
     }
 
     const ask = [
-      recipe ? outsideRequest(recipe, issueKey) : '',
+      skill ? outsideRequest(skill, issueKey) : '',
       params.text?.trim() ?? '',
     ]
       .filter(Boolean)
@@ -81,7 +81,7 @@ export function registerAgents(
 
     const handOff = async (status: 'opened' | 'copied') => {
       const ask =
-        recipe?.name ??
+        skill?.name ??
         params.text?.trim().split('\n')[0].slice(0, ASK_MAX) ??
         undefined;
       const conversationId = await commands.run('agents.logHandoff', {
@@ -96,7 +96,7 @@ export function registerAgents(
           params: {
             ...(tags.length > 0 ? { tags } : {}),
             ...(params.scope ? { scope: params.scope } : {}),
-            ...(params.recipeId ? { recipeId: params.recipeId } : {}),
+            ...(params.skillId ? { skillId: params.skillId } : {}),
             ...(params.text ? { text: params.text } : {}),
             ...(folder ? { repoId: folder.id } : {}),
           },
@@ -200,15 +200,15 @@ function subjectLine(
 }
 
 /**
- * A recipe's ask for an outside app: its prompt, and where the answer goes
+ * A skill's ask for an outside app: its prompt, and where the answer goes
  * in words the user acts on (the app can't save it into Jira by itself).
  */
-function outsideRequest(recipe: Recipe, issueKey: string | null) {
-  const where = pasteInstruction(recipe.target, issueKey);
-  return where ? `${recipe.prompt.trim()}\n\n${where}` : recipe.prompt.trim();
+function outsideRequest(skill: Skill, issueKey: string | null) {
+  const where = pasteInstruction(skill.target, issueKey);
+  return where ? `${skill.prompt.trim()}\n\n${where}` : skill.prompt.trim();
 }
 
-function pasteInstruction(target: Recipe['target'], issueKey: string | null) {
+function pasteInstruction(target: Skill['target'], issueKey: string | null) {
   const on = issueKey ? ` of ${issueKey}` : '';
   switch (target.kind) {
     case 'comment':

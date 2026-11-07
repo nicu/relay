@@ -80,12 +80,12 @@ export type LaterQueryName = KnowledgeQueryName | 'issueMentions';
 
 /**
  * The Assistant's queries, implemented in their own files
- * (recipe-queries.ts, conversation-queries.ts, field-queries.ts,
+ * (skill-queries.ts, conversation-queries.ts, field-queries.ts,
  * field-suggestion-queries.ts) and
  * composed with these in main.ts.
  */
 export type AssistantQueryName =
-  | 'recipes'
+  | 'skills'
   | 'conversations'
   | 'conversation'
   | 'turnTimings'

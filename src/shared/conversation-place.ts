@@ -12,7 +12,7 @@ import type {
 
 /**
  * Where a conversation is: a chat (its row once loaded, `conversationId`
- * naming it before), or a new one made by its first question or recipe
+ * naming it before), or a new one made by its first question or skill
  * (`startNewChat`). A chat has no issue of its own: what it is about is
  * what it tags (`#PAY-12`). `fresh` marks a new chat (+) that is no other
  * chat's.
@@ -30,7 +30,7 @@ export interface ConversationPlace {
   subject?: string;
   /**
    * A new chat's context (the floating chat's: what ✦ pinned or the page
-   * shows): what its first question or recipe starts it about, besides
+   * shows): what its first question or skill starts it about, besides
    * what it tags. The box's words stay the new chat's whatever it is.
    */
   context?: ChatContext;
@@ -136,7 +136,7 @@ export function questionToEdit(
 ) {
   return messageId
     ? messages.find((m) => m.id === messageId && m.role === 'user')
-    : messages.findLast((m) => m.role === 'user' && !m.recipeId);
+    : messages.findLast((m) => m.role === 'user' && !m.skillId);
 }
 
 /** An answer with nothing waiting on it: it can go to the issue as it is. */

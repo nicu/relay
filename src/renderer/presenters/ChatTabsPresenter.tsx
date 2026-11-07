@@ -7,8 +7,8 @@ import styles from './ChatTabsPresenter.module.css';
 /**
  * The status bar's end: the Assistant's chats as tabs (each its title,
  * cut short, led by its mark: writing, needs you, answer ready), the one
- * the floating chat shows on; then ✦ (a new chat) and Chats (the history
- * menu). Too many tabs scroll sideways.
+ * the floating chat shows on; then ✦ (a new chat), Chats (the history
+ * menu) and Skills (their page). Too many tabs scroll sideways.
  */
 export function ChatTabsPresenter({
   tabs,
@@ -22,6 +22,7 @@ export function ChatTabsPresenter({
   historyRef,
   historyOpen,
   onHistory,
+  onSkills,
 }: {
   tabs: readonly ChatTabView[];
   /** The tab on (its chat shows); none while the chat is folded. */
@@ -36,6 +37,7 @@ export function ChatTabsPresenter({
   historyRef: Ref<HTMLButtonElement>;
   historyOpen: boolean;
   onHistory: () => void;
+  onSkills: () => void;
 }) {
   return (
     <div className={styles.row}>
@@ -73,6 +75,13 @@ export function ChatTabsPresenter({
           expanded={historyOpen}
           buttonRef={historyRef}
           onClick={onHistory}
+        />
+        <ToolButton
+          testId="status-bar-skills"
+          size="header"
+          icon="skill"
+          label="Skills"
+          onClick={onSkills}
         />
       </span>
     </div>

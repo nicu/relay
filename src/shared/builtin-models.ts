@@ -31,7 +31,7 @@ export interface BuiltinModel {
   /**
    * Whether it can call tools at all. One that calls them badly always
    * answers single-shot (the turn's context, no tool loop); one that can
-   * still answers an issue's recipe single-shot (`builtinTurnTools`).
+   * still answers an issue's skill single-shot (`builtinTurnTools`).
    */
   tools: boolean;
   /** The memory it needs to run well, said in its menu entry when it's a lot. */
@@ -140,7 +140,7 @@ export const BUILTIN_TOOLS: readonly string[] = [
 ];
 
 /**
- * Whether a Built-in turn is offered tools. A recipe never is: an issue's
+ * Whether a Built-in turn is offered tools. A skill never is: an issue's
  * has what it needs (main gathers the issue, its comments, fields and
  * epic, the worker its code), a general one gets its data read first
  * (`builtinPrefetch`), and a small model offered tools there tends to ask
@@ -149,8 +149,8 @@ export const BUILTIN_TOOLS: readonly string[] = [
  */
 export const builtinTurnTools = (
   model: Pick<BuiltinModel, 'tools'>,
-  turn: { recipe: boolean },
-) => model.tools && !turn.recipe;
+  turn: { skill: boolean },
+) => model.tools && !turn.skill;
 
 /** A data tool main runs before a Built-in turn, its result put in the request. */
 export interface Prefetch {
@@ -177,14 +177,14 @@ const addDay = (date: string, days: number) => {
 /**
  * What to read for a Built-in turn before asking the model, so it answers
  * from data rather than calling tools for it: each tagged issue Relay
- * doesn't hold (the first 3), and for a recipe about no one issue (Standup
+ * doesn't hold (the first 3), and for a skill about no one issue (Standup
  * notes, What's blocked?) the user's activity since the last workday (the
  * week for Weekly summary) and the issues assigned to them.
  */
 export function builtinPrefetch(turn: {
   /** Tagged, but Relay doesn't hold them. */
   missing: readonly string[];
-  recipe: { builtIn?: string; scope: string } | null;
+  skill: { builtIn?: string; scope: string } | null;
   issue: boolean;
   /** YYYY-MM-DD. */
   today: string;
@@ -194,9 +194,9 @@ export function builtinPrefetch(turn: {
     input: { key },
     label: `Issue ${key}`,
   }));
-  if (turn.recipe && !turn.issue && turn.recipe.scope === 'general') {
+  if (turn.skill && !turn.issue && turn.skill.scope === 'general') {
     const from =
-      turn.recipe.builtIn === 'weekly-summary'
+      turn.skill.builtIn === 'weekly-summary'
         ? addDay(turn.today, -7)
         : lastWorkday(turn.today);
     fetches.push(

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StarterCard, StarterMark, Text } from '../primitives';
 import styles from './ConversationStartPresenter.module.css';
 
-/** A recipe to start a chat with: its name and what it does in a line. */
+/** A skill to start a chat with: its name and what it does in a line. */
 export interface StarterView {
   id: string;
   name: string;
@@ -16,7 +16,7 @@ interface ConversationStartPresenterProps {
   detail?: string;
   /** The ask box, where the chat sits it under the title (the Assistant page). */
   box?: ReactNode;
-  /** Recipes to start with, as cards two by two. */
+  /** Skills to start with, as cards two by two. */
   starters?: StarterView[];
   onStarter?: (id: string) => void;
 }
@@ -47,12 +47,12 @@ export function ConversationStartPresenter({
       </div>
       {box}
       {starters.length > 0 && onStarter && (
-        <div className={styles.starters} role="group" aria-label="Recipes">
+        <div className={styles.starters} role="group" aria-label="Skills">
           {starters.map((starter) => (
             <StarterCard
               testId={{
                 id: 'conversation-starter',
-                'data-recipe-id': starter.id,
+                'data-skill-id': starter.id,
               }}
               key={starter.id}
               title={starter.name}

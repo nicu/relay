@@ -39,7 +39,7 @@ export type MenuEntry =
       /** Its submenu as wide as a menu with a summary (long rows: commits). */
       wide?: boolean;
       /**
-       * An overflow submenu (More recipes): a search through it leaves its
+       * An overflow submenu (More skills): a search through it leaves its
        * name out of what it finds's path, which says only where things are.
        */
       overflow?: boolean;

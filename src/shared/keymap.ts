@@ -26,14 +26,14 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'settings.open': 'Mod+,',
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',
-  // The pages, in the sidebar's order.
+  // The pages: the sidebar's in its order, then the ones reached elsewhere.
   'nav.inbox': 'Mod+1',
   'nav.myWork': 'Mod+2',
   'nav.timesheet': 'Mod+3',
-  'nav.rules': 'Mod+4',
-  'nav.recipes': 'Mod+5',
-  'nav.assistant': 'Mod+6',
-  'nav.activity': 'Mod+7',
+  'nav.activity': 'Mod+4',
+  'nav.assistant': 'Mod+5',
+  'nav.rules': 'Mod+6',
+  'nav.skills': 'Mod+7',
   'nav.triage': 'Mod+8',
   'knowledge.sync': 'Mod+Alt+K',
   'timesheet.generate': 'Mod+Shift+G',
@@ -44,11 +44,11 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'issue.openInTab': 'Mod+T',
-  // ⌘N: the page's New (an issue, a rule on Rules, a recipe on Recipes, a
+  // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
   // conversation on the Assistant page).
   'issue.create': 'Mod+N',
   'rules.new': 'Mod+N',
-  'recipes.new': 'Mod+N',
+  'skills.new': 'Mod+N',
   'assistant.newConversation': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
@@ -129,10 +129,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',
-  // Assistant › Recipes: handled by the Recipes page while it is open.
-  'recipes.duplicate': 'Mod+D',
-  'recipes.delete': 'Mod+Backspace',
-  'recipes.save': 'Mod+S',
+  // Assistant › Skills: handled by the Skills page while it is open.
+  'skills.duplicate': 'Mod+D',
+  'skills.delete': 'Mod+Backspace',
+  'skills.save': 'Mod+S',
   // The Assistant page: the open conversation; its list of chats, beside
   // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
   'assistant.deleteConversation': 'Mod+Backspace',
@@ -168,11 +168,11 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
  * a press runs the one the shown page handles (`commandsForKeyPress`).
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
-  ['issue.create', 'rules.new', 'recipes.new', 'assistant.newConversation'],
+  ['issue.create', 'rules.new', 'skills.new', 'assistant.newConversation'],
   ['epic.choosePeople', 'assistant.find'],
-  ['rules.save', 'recipes.save'],
-  ['rules.duplicate', 'recipes.duplicate'],
-  ['rules.delete', 'recipes.delete', 'assistant.deleteConversation'],
+  ['rules.save', 'skills.save'],
+  ['rules.duplicate', 'skills.duplicate'],
+  ['rules.delete', 'skills.delete', 'assistant.deleteConversation'],
   ['assistant.openInMain', 'assistant.moveToSidebar'],
   // The Timesheet steps its range; an issue calendar moves a due date.
   ['week.previous', 'issue.dueDateEarlier'],

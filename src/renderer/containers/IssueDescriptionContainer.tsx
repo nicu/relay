@@ -42,7 +42,7 @@ interface IssueDescriptionContainerProps {
 /**
  * The description, then the issue's rich-text fields (Testing instructions,
  * Release instructions…) as quiet rows under it. Each is edited in place;
- * `issue.generateField` (⌘K, a recipe or the chat) asks the Assistant (its
+ * `issue.generateField` (⌘K, a skill or the chat) asks the Assistant (its
  * progress shows in the issue's chat), whose text waits in the field's section as a suggestion until it is
  * accepted, edited first or discarded (`useIssueTextFields`).
  */

@@ -9,7 +9,7 @@ import {
   type ConversationMessage,
   type MessageRule,
 } from '../../shared/conversations';
-import type { DraftTarget, Recipe } from '../../shared/recipes';
+import type { DraftTarget, Skill } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 import type { McpToolDef } from '../mcp/types';
@@ -47,7 +47,7 @@ export interface TurnWorker {
 export interface TurnAsk {
   conversation: Conversation;
   request: ConversationMessage;
-  recipe: Recipe | null;
+  skill: Skill | null;
   origin: TurnOrigin;
   regenerate?: boolean;
   target?: DraftTarget;
@@ -171,7 +171,7 @@ export function createTurnRunner(deps: {
   const enqueue = ({
     conversation,
     request,
-    recipe,
+    skill,
     origin,
     regenerate = false,
     target,
@@ -183,10 +183,10 @@ export function createTurnRunner(deps: {
       id: turnId,
       conversationId: conversation.id,
       ...(issueKey ? { issueKey } : {}),
-      ...(recipe ? { recipeId: recipe.id, recipeName: recipe.name } : {}),
-      // A draft goes to one issue: an issue's recipe or a field's text.
-      drafts: recipe
-        ? recipe.scope === 'issue' && recipe.target.kind !== 'note'
+      ...(skill ? { skillId: skill.id, skillName: skill.name } : {}),
+      // A draft goes to one issue: an issue's skill or a field's text.
+      drafts: skill
+        ? skill.scope === 'issue' && skill.target.kind !== 'note'
         : !!target,
       origin,
       state: 'queued',
@@ -198,9 +198,9 @@ export function createTurnRunner(deps: {
       turnId,
       conversationId: conversation.id,
       requestId: request.id,
-      recipe,
+      skill,
       ...(issueKey ? { issueKey } : {}),
-      ...(!recipe && target ? { target } : {}),
+      ...(!skill && target ? { target } : {}),
       regenerate,
     };
     // The user's own questions go before queued rule and scheduled turns.

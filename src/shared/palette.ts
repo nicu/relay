@@ -195,8 +195,8 @@ export function undoRowLabels(
   };
 }
 
-/** The one issue a selection's recipes run on, if there is just one. */
-export function recipeIssueKey(selection: PaletteSelection | null) {
+/** The one issue a selection's skills run on, if there is just one. */
+export function skillIssueKey(selection: PaletteSelection | null) {
   return selection?.kinds.includes('issue') && selection.count === 1
     ? selection.issueKeys[0]
     : undefined;

@@ -213,7 +213,7 @@ export function actionTokens(action: Action): RuleToken[] {
     case 'assistant':
       return [
         {
-          text: `Ask the Assistant: ${action.recipeName || '…'}`,
+          text: `Ask the Assistant: ${action.skillName || '…'}`,
           kind: 'agent',
         },
       ];
@@ -334,10 +334,10 @@ export function actionSummary(action: Action): string {
     case 'mark_read':
       return 'The issue’s item';
     case 'assistant':
-      if (!action.recipeId) return 'Pick a recipe';
+      if (!action.skillId) return 'Pick a skill';
       return action.scope
-        ? `${action.recipeName} · ${scopeText(action.scope)}`
-        : action.recipeName;
+        ? `${action.skillName} · ${scopeText(action.scope)}`
+        : action.skillName;
     case 'transition':
       return `${action.to?.name ?? 'Pick a status'} · asks first`;
     case 'comment':
@@ -431,11 +431,11 @@ export function scopeText(scope: WorkScope): string {
 }
 
 /**
- * An Ask the Assistant item whose recipe reads code and found no branch or
+ * An Ask the Assistant item whose skill reads code and found no branch or
  * commit for the issue (the turn failed with `no-change`, nothing drafted).
  */
-export function noChangeText(recipeName: string, issueKey?: string): string {
-  return `Couldn’t draft ${recipeName || 'Draft'}${issueKey ? ` for ${issueKey}` : ''}: no change found`;
+export function noChangeText(skillName: string, issueKey?: string): string {
+  return `Couldn’t draft ${skillName || 'Draft'}${issueKey ? ` for ${issueKey}` : ''}: no change found`;
 }
 
 /**
@@ -445,7 +445,7 @@ export function noChangeText(recipeName: string, issueKey?: string): string {
 export function askText(action: Action): string {
   switch (action.do) {
     case 'assistant':
-      return `${action.recipeName || 'Draft'} ready to review`;
+      return `${action.skillName || 'Draft'} ready to review`;
     case 'transition':
       return `Move to ${action.to?.name ?? '…'}`;
     case 'comment':

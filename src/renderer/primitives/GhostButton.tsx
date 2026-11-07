@@ -18,8 +18,11 @@ interface GhostButtonProps {
   shortcut?: string;
   /** The tooltip's name when it differs from the visible label. */
   title?: string;
-  /** `accent`: the Assistant's actions (✦ Generate), in the accent ink. */
-  tone?: 'accent';
+  /**
+   * `accent`: the Assistant's actions (✦ Generate), in the accent ink;
+   * `bad`: something went wrong (the status bar's errors), in the bad ink.
+   */
+  tone?: 'accent' | 'bad';
   onClick?: () => void;
 }
 
@@ -48,6 +51,7 @@ export function GhostButton({
         iconOnly && styles.iconOnly,
         pressed && styles.on,
         tone === 'accent' && styles.accent,
+        tone === 'bad' && styles.bad,
       ]
         .filter(Boolean)
         .join(' ')}

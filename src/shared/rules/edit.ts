@@ -3,7 +3,7 @@
 // same edits the form does.
 
 import { scopeOf, type ScopeKind, type WorkScope } from '../conversations';
-import type { Recipe } from '../recipes';
+import type { Skill } from '../skills';
 import { switchWhen } from './factory';
 import {
   FIELDS,
@@ -380,12 +380,12 @@ export function withActionsInOrder(rule: Rule, order: readonly number[]): Rule {
   return { ...rule, then: order.map((from) => rule.then[from]) };
 }
 
-/** A day or summary rule has no issue to run a recipe on, only general ones. */
-export const generalRecipesOnly = (when: WhenKind) =>
+/** A day or summary rule has no issue to run a skill on, only general ones. */
+export const generalSkillsOnly = (when: WhenKind) =>
   when === 'day' || when === 'summary';
 
 /**
- * Where a rule's general recipe can look: the matched issues (not ones
+ * Where a rule's general skill can look: the matched issues (not ones
  * typed), the user's work, a sprint, a JQL search. A day rule has no issues.
  */
 export const actionScopeKinds = (when: WhenKind): ScopeKind[] =>
@@ -406,20 +406,20 @@ export function actionScope(
 }
 
 /**
- * Ask the Assistant with `recipe`: a general recipe keeps the scope it had,
+ * Ask the Assistant with `skill`: a general skill keeps the scope it had,
  * else the rule's default (a summary's: the issues it matched); one on an
  * issue has none.
  */
 export function assistantActionFor(
-  recipe: Pick<Recipe, 'id' | 'name' | 'scope'>,
+  skill: Pick<Skill, 'id' | 'name' | 'scope'>,
   from: WorkScope | undefined,
   when: WhenKind,
 ): Action {
   return {
     do: 'assistant',
-    recipeId: recipe.id,
-    recipeName: recipe.name,
-    ...(recipe.scope === 'general'
+    skillId: skill.id,
+    skillName: skill.name,
+    ...(skill.scope === 'general'
       ? {
           scope:
             from ??

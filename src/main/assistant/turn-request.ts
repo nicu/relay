@@ -20,7 +20,7 @@ import {
   builtinTurnTools,
 } from '../../shared/builtin-models';
 import {
-  recipeReadsCode,
+  skillReadsCode,
   stepLimit,
   withoutCode,
 } from '../../shared/assistant-turns';
@@ -30,7 +30,7 @@ import type {
   ConversationMessage,
 } from '../../shared/conversations';
 import { isDraftIssueKey } from '../../shared/new-issue';
-import type { DraftTarget, Recipe } from '../../shared/recipes';
+import type { DraftTarget, Skill } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import { issueTypeKind } from '../../shared/workflow';
 import type { Queries } from '../data/queries';
@@ -50,7 +50,7 @@ import {
   builtinRequest,
   chatInstructions,
   fieldRequest,
-  recipeRequest,
+  skillRequest,
 } from './prompts';
 import type { ModelEndpoint, StartTurn } from './protocol';
 import { repoCandidates } from './repo-candidates';
@@ -60,7 +60,7 @@ import type { TurnStore } from './turn-store';
 /** The queries a turn reads, from the app's or any stand-in. */
 export type TurnQueries = Pick<
   Queries,
-  'recipes' | 'issueDetails' | 'issueRichFields' | 'rules' | 'ruleRuns'
+  'skills' | 'issueDetails' | 'issueRichFields' | 'rules' | 'ruleRuns'
 >;
 
 /** A queued turn: the request it answers, and how. */
@@ -69,16 +69,16 @@ export interface Job {
   conversationId: string;
   /** The user message it answers. */
   requestId: string;
-  recipe: Recipe | null;
+  skill: Skill | null;
   /**
-   * The issue it is for (the chat's target when queued): the recipe's, the
+   * The issue it is for (the chat's target when queued): the skill's, the
    * draft's and the code search's. None: a plain question about several
    * tags (or none), or a turn that must ask (`TargetMissing`).
    */
   issueKey?: string;
   /**
-   * Without a recipe, where the answer goes as a draft (✦ Generate for a
-   * field no recipe writes); none: a plain answer.
+   * Without a skill, where the answer goes as a draft (✦ Generate for a
+   * field no skill writes); none: a plain answer.
    */
   target?: DraftTarget;
   /** Answering an earlier request again: history stops before it. */
@@ -112,7 +112,7 @@ export class RepoMissing extends Error {
 }
 
 /**
- * A turn that needs one issue (an issue recipe, a field's draft) in a chat
+ * A turn that needs one issue (an issue skill, a field's draft) in a chat
  * that tags several, or none: ask which.
  */
 export class TargetMissing extends Error {
@@ -121,9 +121,9 @@ export class TargetMissing extends Error {
   }
 }
 
-/** Whether a turn needs one issue: an issue's recipe, or a draft for a field. */
-export const needsTarget = (job: Pick<Job, 'recipe' | 'target'>) =>
-  job.recipe ? job.recipe.scope === 'issue' : !!job.target;
+/** Whether a turn needs one issue: an issue's skill, or a draft for a field. */
+export const needsTarget = (job: Pick<Job, 'skill' | 'target'>) =>
+  job.skill ? job.skill.scope === 'issue' : !!job.target;
 
 /** Every user-facing failure keeps its words; anything else is generic. */
 export function failure(error: unknown) {
@@ -134,12 +134,12 @@ export function failure(error: unknown) {
   return { error: "The Assistant couldn't start." };
 }
 
-export const findRecipe = (
-  queries: Pick<Queries, 'recipes'>,
+export const findSkill = (
+  queries: Pick<Queries, 'skills'>,
   id: string | undefined,
 ) =>
   id
-    ? (queries.recipes({}).data.find((recipe) => recipe.id === id) ?? null)
+    ? (queries.skills({}).data.find((skill) => skill.id === id) ?? null)
     : null;
 
 /** The endpoint settings point at, or what to fix first. */
@@ -192,12 +192,12 @@ export function modelEndpoint(
   };
 }
 
-/** The chips, narrowed to what the recipe reads (the epic is a chip only). */
-const turnParts = (conversation: Conversation, recipe: Recipe | null) =>
-  recipe
+/** The chips, narrowed to what the skill reads (the epic is a chip only). */
+const turnParts = (conversation: Conversation, skill: Skill | null) =>
+  skill
     ? conversation.context.filter(
         (part) =>
-          part === 'epic' || (recipe.reads as ContextPart[]).includes(part),
+          part === 'epic' || (skill.reads as ContextPart[]).includes(part),
       )
     : conversation.context;
 
@@ -239,7 +239,7 @@ export function createTurnPreparer(deps: {
   };
 
   /**
-   * A plain question in any chat, and a recipe that reads code in an
+   * A plain question in any chat, and a skill that reads code in an
    * issue's chat or a general one about issues or an epic, reads the
    * linked repositories (preference `useCode`; any general chat with its
    * Code), unless a repository question was answered without code. Which
@@ -248,7 +248,7 @@ export function createTurnPreparer(deps: {
    */
   const turnCode = (
     conversation: Conversation,
-    recipe: Recipe | null,
+    skill: Skill | null,
     parts: ContextPart[],
     key: string | null,
     origin: TurnOrigin,
@@ -269,8 +269,7 @@ export function createTurnPreparer(deps: {
     // A draft has no code yet: nothing names its key.
     const wantsCode =
       !(key && isDraftIssueKey(key)) &&
-      ((prefs.useCode &&
-        (!recipe || (aboutIssues && recipeReadsCode(recipe)))) ||
+      ((prefs.useCode && (!skill || (aboutIssues && skillReadsCode(skill)))) ||
         (!key && parts.includes('code')));
     if (!wantsCode || withoutCode(choice)) return null;
     if (prefs.repositories.length > 0) {
@@ -280,7 +279,7 @@ export function createTurnPreparer(deps: {
         prefs.projectRepos[project],
       );
     }
-    if (recipe && recipeReadsCode(recipe)) {
+    if (skill && skillReadsCode(skill)) {
       // The user is asked; a rule's turn can't be, so it fails.
       if (origin.kind === 'app') throw new RepoMissing(project);
       throw new TurnError(
@@ -291,13 +290,13 @@ export function createTurnPreparer(deps: {
     return null;
   };
 
-  /** The request message as the model reads it: a recipe's prompt, or the words. */
+  /** The request message as the model reads it: a skill's prompt, or the words. */
   const requestText = (
     message: ConversationMessage,
     issueKey: string | null,
   ) => {
-    const recipe = findRecipe(queries, message.recipeId);
-    return recipe ? recipeRequest(recipe, issueKey) : message.text;
+    const skill = findSkill(queries, message.skillId);
+    return skill ? skillRequest(skill, issueKey) : message.text;
   };
 
   /**
@@ -315,8 +314,8 @@ export function createTurnPreparer(deps: {
       deps.apiKey,
       deps.builtinFile,
     );
-    const { recipe } = job;
-    const parts = turnParts(conversation, recipe);
+    const { skill } = job;
+    const parts = turnParts(conversation, skill);
     const key = job.issueKey ?? null;
     const request = repo.message(job.requestId);
     if (!request) throw new TurnError('The question was deleted.');
@@ -334,7 +333,7 @@ export function createTurnPreparer(deps: {
       scope?.kind === 'rule' ? gatherRuleContext(queries, scope.id) : undefined;
     const home = draftHome(conversation, key);
     const tools = [...withDraftHome(allowedTools(), home), ...deps.ruleTools];
-    const code = turnCode(conversation, recipe, parts, key, origin);
+    const code = turnCode(conversation, skill, parts, key, origin);
     const target = key
       ? tags.issues.find((issue) => issue.key === key)
       : undefined;
@@ -344,14 +343,14 @@ export function createTurnPreparer(deps: {
     );
 
     const asked =
-      !recipe && job.target
+      !skill && job.target
         ? fieldRequest(request.text, job.target, key)
         : requestText(request, key);
     // A Built-in model: a short prompt, the issues just before what is
     // asked, and what it needs read first (docs/plans/builtin-model.md).
     const builtin = endpoint.builtin && {
       ...endpoint.builtin,
-      tools: builtinTurnTools(endpoint.builtin, { recipe: !!recipe }),
+      tools: builtinTurnTools(endpoint.builtin, { skill: !!skill }),
     };
     const message: StartTurn = {
       type: 'turn',
@@ -385,7 +384,7 @@ export function createTurnPreparer(deps: {
         ? {
             prefetch: builtinPrefetch({
               missing: tags.missing,
-              recipe: recipe ?? null,
+              skill: skill ?? null,
               issue: !!key,
               today: isoDate(new Date()),
             }),
@@ -397,12 +396,12 @@ export function createTurnPreparer(deps: {
       // with no target (My work, several tags) reads every linked repository.
       askWhenUnsure: origin.kind === 'app' && code !== null && key !== null,
       // A plain question asks only once the model says it needs code.
-      askOnlyIfNeeded: !recipe,
-      // A recipe that reads code never runs on a guess: no change found,
+      askOnlyIfNeeded: !skill,
+      // A skill that reads code never runs on a guess: no change found,
       // the user is asked (`notFound`) or a rule's turn fails.
-      requireChange: !!key && !!recipe && recipeReadsCode(recipe) && !!code,
+      requireChange: !!key && !!skill && skillReadsCode(skill) && !!code,
       dataTools: tools.map(toolSpec),
-      maxSteps: stepLimit(!!recipe, code !== null),
+      maxSteps: stepLimit(!!skill, code !== null),
     };
     return {
       message,

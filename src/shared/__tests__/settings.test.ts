@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PREFERENCES,
+  movedCommandId,
+  normalizePreferences,
   searchGroups,
   searchSettings,
   sectionOfRow,
@@ -54,5 +56,26 @@ describe('searchSettings', () => {
         hit.rows.filter((r) => r.group === group).map((r) => r.row),
       );
     }
+  });
+});
+
+describe('settings saved while skills were recipes', () => {
+  it('keeps their shortcuts, quick actions and disabled MCP tools', () => {
+    const prefs = normalizePreferences({
+      shortcuts: { 'recipes.new': 'Mod+Shift+N', 'nav.flow': 'Mod+9' },
+      quickActions: [{ recipeId: 'summary', enabled: true }],
+      mcpDisabledTools: ['recipes_delete'],
+    });
+    expect(prefs.shortcuts).toEqual({
+      'skills.new': 'Mod+Shift+N',
+      'nav.rules': 'Mod+9',
+    });
+    expect(prefs.quickActions).toEqual([{ skillId: 'summary', enabled: true }]);
+    expect(prefs.mcpDisabledTools).toEqual(['skills_delete']);
+  });
+
+  it('moves a command id to its new name', () => {
+    expect(movedCommandId('assistant.runRecipe')).toBe('assistant.runSkill');
+    expect(movedCommandId('issue.copyKey')).toBe('issue.copyKey');
   });
 });

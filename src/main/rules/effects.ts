@@ -6,11 +6,11 @@ import type { WorkScope } from '../../shared/conversations';
 import type { Level } from '../../shared/rules/run';
 import type { RuleAsk } from '../db/rules';
 
-/** A recipe a rule asks the Assistant to run (docs/rules.md › Ask the Assistant). */
+/** A skill a rule asks the Assistant to run (docs/rules.md › Ask the Assistant). */
 export interface AssistantRequest {
   ruleId: string;
-  recipeId: string;
-  recipeName: string;
+  skillId: string;
+  skillName: string;
   /** Each matched issue's own run. */
   issueKey?: string;
   /** A general run, once per rule and run. */

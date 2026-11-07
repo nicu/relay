@@ -26,7 +26,7 @@ import type {
   ConversationScope,
   WorkScope,
 } from './conversations';
-import type { RecipesImportPreview } from './recipes';
+import type { SkillsImportPreview } from './skills';
 import type { RichFieldId } from './rich-fields';
 import type {
   DraftPublishOutcome,
@@ -264,38 +264,38 @@ export interface CommandMap {
   /** Each repository's folder state now, by id. */
   'assistant.repositoryStatus': Spec<undefined, Record<string, RepoStatus>>;
 
-  // Assistant v2: recipes. Data changes are mutations (`recipe*`); these
-  // are the files (main) and the Recipes page's actions (window).
-  /** Saves recipes to a JSON file the user picks (all when `ids` is absent). */
-  'recipes.export': Spec<{ ids?: string[] } | undefined>;
-  /** Asks for a recipes file and returns its recipes, each marked against the current list. */
-  'recipes.readImport': Spec<void, RecipesImportPreview | null>;
-  /** Window (Recipes page): a new recipe, opened in the editor. */
-  'recipes.new': Spec;
-  /** Window: opens the Recipes page with this recipe in the editor. */
-  'recipes.edit': Spec<{ id: string }>;
-  /** Window (Recipes page): the import flow (file picker, then the checklist). */
-  'recipes.import': Spec;
-  /** Window (Recipes page): exports the selected recipe. */
-  'recipes.exportSelected': Spec;
-  /** Window (Recipes page): the selected recipe. */
-  'recipes.duplicate': Spec;
-  'recipes.delete': Spec;
-  /** Window (Recipes page): saves the open recipe's edits. */
-  'recipes.save': Spec;
-  /** Window (Recipes page): drops the open recipe's unsaved edits. */
-  'recipes.restore': Spec;
-  /** Window (Recipes page): puts the defaults back as shipped (`recipeRestoreDefaults`). */
-  'recipes.restoreDefaults': Spec;
-  /** Window (Recipes page): removes every default (`recipeStartClean`), after a confirm. */
-  'recipes.startClean': Spec;
+  // Assistant v2: skills. Data changes are mutations (`skill*`); these
+  // are the files (main) and the Skills page's actions (window).
+  /** Saves skills to a JSON file the user picks (all when `ids` is absent). */
+  'skills.export': Spec<{ ids?: string[] } | undefined>;
+  /** Asks for a skills file and returns its skills, each marked against the current list. */
+  'skills.readImport': Spec<void, SkillsImportPreview | null>;
+  /** Window (Skills page): a new skill, opened in the editor. */
+  'skills.new': Spec;
+  /** Window: opens the Skills page with this skill in the editor. */
+  'skills.edit': Spec<{ id: string }>;
+  /** Window (Skills page): the import flow (file picker, then the checklist). */
+  'skills.import': Spec;
+  /** Window (Skills page): exports the selected skill. */
+  'skills.exportSelected': Spec;
+  /** Window (Skills page): the selected skill. */
+  'skills.duplicate': Spec;
+  'skills.delete': Spec;
+  /** Window (Skills page): saves the open skill's edits. */
+  'skills.save': Spec;
+  /** Window (Skills page): drops the open skill's unsaved edits. */
+  'skills.restore': Spec;
+  /** Window (Skills page): puts the defaults back as shipped (`skillRestoreDefaults`). */
+  'skills.restoreDefaults': Spec;
+  /** Window (Skills page): removes every default (`skillStartClean`), after a confirm. */
+  'skills.startClean': Spec;
 
   // Assistant v2: conversations (main). Progress is store `assistant.turns`;
   // conversations and messages are the `conversation*` queries.
   /**
    * Starts a chat: about what it tags (`tags`, and the keys `text` names),
    * with a scope that is no issue (a rule, a project, My work). With
-   * `recipeId` or `text` its first turn starts too.
+   * `skillId` or `text` its first turn starts too.
    */
   'assistant.startConversation': Spec<
     {
@@ -303,7 +303,7 @@ export interface CommandMap {
       scope?: ConversationScope;
       title?: string;
       repos?: RepoChoice;
-      recipeId?: string;
+      skillId?: string;
       text?: string;
       origin?: TurnOrigin;
     },
@@ -315,16 +315,16 @@ export interface CommandMap {
     { turnId: string }
   >;
   /**
-   * Runs a recipe: in `conversationId`, else in a new chat with `scope`
+   * Runs a skill: in `conversationId`, else in a new chat with `scope`
    * (issues and an epic become its tags). `issueKey`: the issue it runs on,
    * tagged in the request and made the chat's target; without one, the
    * chat's target (its only tag, or the one picked), else it asks which
    * (`targetQuestion`). Rules run it headless with their `origin`. Returns
    * where it runs.
    */
-  'assistant.runRecipe': Spec<
+  'assistant.runSkill': Spec<
     {
-      recipeId: string;
+      skillId: string;
       conversationId?: string;
       issueKey?: string;
       scope?: WorkScope | ConversationScope;
@@ -385,20 +385,20 @@ export interface CommandMap {
   // Assistant v2 (window): where the conversation is shown.
   /** The window's chat about the issue: `assistant.chatAbout { key }` (`#KEY` in its box). */
   'issue.openConversation': Spec<{ key: string }>;
-  /** Runs a recipe on the issue in a new chat tagging it, and shows that chat. */
-  'issue.runRecipe': Spec<{ key: string; recipeId: string }>;
-  /** The issue's recipes as a menu (and a chat about it); the pick runs. */
+  /** Runs a skill on the issue in a new chat tagging it, and shows that chat. */
+  'issue.runSkill': Spec<{ key: string; skillId: string }>;
+  /** The issue's skills as a menu (and a chat about it); the pick runs. */
   'issue.askAssistant': Spec<{ key: string }>;
   /**
    * Shows a chat by id in the window's chat, where it was last used (the
-   * Assistant page while it shows), its box focused: where a recipe run or
+   * Assistant page while it shows), its box focused: where a skill run or
    * a field's suggestion runs.
    */
   'assistant.showConversation': Spec<{ id: string }>;
   // Open in… (docs/open-in-apps.md)
   /**
    * Starts a conversation in an outside AI app with a chat's subject (an
-   * issue, a scope, or nothing), a recipe or the user's words, in the
+   * issue, a scope, or nothing), a skill or the user's words, in the
    * subject's repository. `needsRepo`: several repositories fit, pick one.
    */
   'agents.open': Spec<
@@ -407,7 +407,7 @@ export interface CommandMap {
       /** What it's about: the chat's tags (an issue's key from its menu). */
       tags?: string[];
       scope?: ConversationScope;
-      recipeId?: string;
+      skillId?: string;
       text?: string;
       repoId?: string;
       /** The chat it goes from; none: a new one, noted with its tags. */
@@ -426,12 +426,12 @@ export interface CommandMap {
   >;
   /**
    * The issue in the default outside app (preference `agentDefault`), or in
-   * `target`; with a recipe's ask when `recipeId` is given.
+   * `target`; with a skill's ask when `skillId` is given.
    */
   'issue.openInAgent': Spec<{
     key: string;
     target?: AgentTarget;
-    recipeId?: string;
+    skillId?: string;
   }>;
   'issue.openInClaudeCode': Spec<{ key: string }>;
   'issue.openInClaude': Spec<{ key: string }>;
@@ -508,10 +508,10 @@ export interface CommandMap {
    * from anywhere on the page.
    */
   'assistant.deleteSidebarChat': Spec;
-  /** The shown chat's recipes as a menu; the pick runs in the chat. */
-  'assistant.recipes': Spec;
+  /** The shown chat's skills as a menu; the pick runs in the chat. */
+  'assistant.skills': Spec;
   /**
-   * The ask box's `/` menu: Recipes, People and Issues, each its own
+   * The ask box's `/` menu: Skills, People and Issues, each its own
    * submenu; a person or an issue goes in at the caret. `atCaret` (`/`
    * typed) opens it there, else under the box's `/` button.
    */
@@ -525,7 +525,7 @@ export interface CommandMap {
   'assistant.openChatInAgent': Spec<{ target: AgentTarget }>;
   /**
    * ✦ Generate on an issue's field: asks the Assistant for the field's text (the
-   * first recipe whose target is that field, else a plain request), in
+   * first skill whose target is that field, else a plain request), in
    * `conversationId` or a new chat tagging the issue, the issue its target;
    * the answer waits in the field as a suggestion. Main; returns where it runs.
    */
@@ -1061,8 +1061,8 @@ export interface CommandMap {
   'nav.activity': Spec;
   'nav.rules': Spec;
   'nav.assistant': Spec;
-  /** The Recipes page (Assistant › Recipes). */
-  'nav.recipes': Spec;
+  /** The Skills page (Assistant › Skills). */
+  'nav.skills': Spec;
   /**
    * Reads the followed projects from Jira and the linked repositories into
    * product knowledge's log, then indexes; unless `force`, only what changed.
@@ -1420,7 +1420,7 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe' | 'error';
+export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'skill' | 'error';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -1774,65 +1774,65 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.removeRepository': { host: 'main', title: 'Remove Repository' },
   'assistant.repositoryStatus': { host: 'main', title: 'Check Repositories' },
-  'recipes.export': {
+  'skills.export': {
     host: 'main',
-    title: 'Export Recipes…',
+    title: 'Export Skills…',
     palette: { section: 'assistant', keywords: 'save file json' },
   },
-  'recipes.readImport': { host: 'main', title: 'Read Recipes File' },
-  'recipes.new': {
+  'skills.readImport': { host: 'main', title: 'Read Skills File' },
+  'skills.new': {
     host: 'window',
-    title: 'New Recipe',
+    title: 'New Skill',
     palette: { section: 'assistant', keywords: 'assistant ai prompt' },
   },
-  'recipes.edit': { host: 'window', title: 'Edit Recipe' },
-  'recipes.import': {
+  'skills.edit': { host: 'window', title: 'Edit Skill' },
+  'skills.import': {
     host: 'window',
-    title: 'Import Recipes…',
+    title: 'Import Skills…',
     palette: { section: 'assistant', keywords: 'load file json' },
   },
-  'recipes.exportSelected': {
+  'skills.exportSelected': {
     host: 'window',
-    title: 'Export Recipe…',
-    palette: { appliesTo: 'recipe', single: true, keywords: 'save file json' },
+    title: 'Export Skill…',
+    palette: { appliesTo: 'skill', single: true, keywords: 'save file json' },
   },
-  'recipes.duplicate': {
+  'skills.duplicate': {
     host: 'window',
-    title: 'Duplicate Recipe',
-    palette: { appliesTo: 'recipe', single: true, keywords: 'copy' },
+    title: 'Duplicate Skill',
+    palette: { appliesTo: 'skill', single: true, keywords: 'copy' },
   },
-  'recipes.delete': {
+  'skills.delete': {
     host: 'window',
-    title: 'Delete Recipe',
-    palette: { appliesTo: 'recipe', single: true, keywords: 'remove' },
+    title: 'Delete Skill',
+    palette: { appliesTo: 'skill', single: true, keywords: 'remove' },
   },
-  'recipes.save': {
+  'skills.save': {
     host: 'window',
-    title: 'Save Recipe',
-    palette: { appliesTo: 'recipe', single: true },
+    title: 'Save Skill',
+    palette: { appliesTo: 'skill', single: true },
   },
-  'recipes.restore': {
+  'skills.restore': {
     host: 'window',
-    title: 'Restore Saved Recipe',
+    title: 'Restore Saved Skill',
     palette: {
-      appliesTo: 'recipe',
+      appliesTo: 'skill',
       single: true,
       keywords: 'revert discard undo',
     },
   },
-  'recipes.restoreDefaults': {
+  'skills.restoreDefaults': {
     host: 'window',
-    title: 'Restore Default Recipes',
+    title: 'Restore Default Skills',
     palette: { section: 'assistant', keywords: 'reset built-in' },
   },
-  'recipes.startClean': {
+  'skills.startClean': {
     host: 'window',
-    title: 'Start Clean (Remove Default Recipes)…',
+    title: 'Start Clean (Remove Default Skills)…',
     palette: { section: 'assistant', keywords: 'reset built-in empty' },
   },
   'assistant.startConversation': { host: 'main', title: 'Start Chat' },
   'assistant.send': { host: 'main', title: 'Ask the Assistant' },
-  'assistant.runRecipe': { host: 'main', title: 'Run Recipe' },
+  'assistant.runSkill': { host: 'main', title: 'Run Skill' },
   'assistant.stop': { host: 'main', title: 'Stop Assistant' },
   'assistant.regenerate': { host: 'main', title: 'Regenerate' },
   'assistant.applyDraft': { host: 'main', title: 'Apply Draft' },
@@ -1868,7 +1868,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat',
     },
   },
-  'issue.runRecipe': { host: 'window', title: 'Run Recipe' },
+  'issue.runSkill': { host: 'window', title: 'Run Skill' },
   'issue.askAssistant': {
     host: 'window',
     title: 'Ask the Assistant…',
@@ -1876,7 +1876,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       appliesTo: 'issue',
       single: true,
       title: 'Ask the Assistant about {key}…',
-      keywords: 'assistant ai recipe draft',
+      keywords: 'assistant ai skill draft',
     },
   },
   'agents.open': { host: 'main', title: 'Open in Another App' },
@@ -2109,13 +2109,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'remove assistant conversation',
     },
   },
-  'assistant.recipes': {
+  'assistant.skills': {
     host: 'window',
-    title: 'Recipes…',
+    title: 'Skills…',
     palette: {
       section: 'assistant',
-      title: 'Run a Recipe in This Chat…',
-      keywords: 'assistant ai recipe quick action prompt',
+      title: 'Run a Skill in This Chat…',
+      keywords: 'assistant ai skill quick action prompt',
     },
   },
   'assistant.openChatInAgent': {
@@ -2135,8 +2135,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Add to Question…',
     palette: {
       section: 'assistant',
-      title: 'Add a Recipe, Person or Issue to My Question…',
-      keywords: 'assistant ai ask slash mention tag recipe person issue',
+      title: 'Add a Skill, Person or Issue to My Question…',
+      keywords: 'assistant ai ask slash mention tag skill person issue',
     },
   },
   'assistant.editQuestion': {
@@ -2726,9 +2726,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Assistant',
     palette: { section: 'go', keywords: 'conversations ai chat' },
   },
-  'nav.recipes': {
+  'nav.skills': {
     host: 'window',
-    title: 'Recipes',
+    title: 'Skills',
     palette: { section: 'go', keywords: 'assistant prompts' },
   },
   'knowledge.sync': {
@@ -3190,19 +3190,19 @@ const ASSISTANT_SETUP = new Set<CommandId>([
   'assistant.repositoryStatus',
 ]);
 
-/** Ways in to the Assistant and recipes that aren't named `assistant.*`. */
+/** Ways in to the Assistant and skills that aren't named `assistant.*`. */
 const ASSISTANT_ENTRIES = new Set<CommandId>([
   'nav.assistant',
-  'nav.recipes',
+  'nav.skills',
   'issue.askAssistant',
   'issue.generateField',
-  'issue.runRecipe',
+  'issue.runSkill',
   'issue.openConversation',
   'issue.showSuggestion',
 ]);
 
 /**
- * The Assistant's and recipes' commands: until a model is set up
+ * The Assistant's and skills' commands: until a model is set up
  * (`assistantSetUp`) no palette, menu, shortcut or click offers or runs
  * them, except Settings › Model's own (docs/assistant.md).
  */
@@ -3210,7 +3210,7 @@ export function needsAssistant(id: CommandId): boolean {
   if (ASSISTANT_SETUP.has(id)) return false;
   return (
     id.startsWith('assistant.') ||
-    id.startsWith('recipes.') ||
+    id.startsWith('skills.') ||
     ASSISTANT_ENTRIES.has(id)
   );
 }

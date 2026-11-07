@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readPaletteQuery } from '../../../shared/palette';
-import { DEFAULT_RECIPES } from '../../../shared/recipes';
+import { DEFAULT_SKILLS } from '../../../shared/skills';
 import {
   MockIssueSearchResult,
   MockIssueStatus,
@@ -21,7 +21,7 @@ const input = (
     read: readPaletteQuery(query),
     selection: null,
     undo: { canUndo: false, canRedo: false },
-    recipes: [],
+    skills: [],
     hasRepositories: false,
     issues: [],
     done: false,
@@ -105,30 +105,30 @@ describe('commandPaletteRows', () => {
     expect(entries.every((row) => row.keys.length === 0)).toBe(true);
   });
 
-  it('runs an issue’s recipes on it, leaving out code ones without a repo', () => {
-    const coded = DEFAULT_RECIPES.find(
-      (recipe) => recipe.scope === 'issue' && recipe.needsCode,
+  it('runs an issue’s skills on it, leaving out code ones without a repo', () => {
+    const coded = DEFAULT_SKILLS.find(
+      (skill) => skill.scope === 'issue' && skill.needsCode,
     );
     expect(coded).toBeDefined();
     const without = commandPaletteRows(
-      input({ selection: selected, recipes: DEFAULT_RECIPES }),
+      input({ selection: selected, skills: DEFAULT_SKILLS }),
     );
-    expect(ids(without)).not.toContain(`palette:recipe:${coded?.id}`);
+    expect(ids(without)).not.toContain(`palette:skill:${coded?.id}`);
     const withRepo = commandPaletteRows(
       input({
         selection: selected,
-        recipes: DEFAULT_RECIPES,
+        skills: DEFAULT_SKILLS,
         hasRepositories: true,
       }),
     );
-    const row = withRepo.find((r) => r.id === `palette:recipe:${coded?.id}`);
+    const row = withRepo.find((r) => r.id === `palette:skill:${coded?.id}`);
     expect(row?.label).toBe(`${coded?.name} for APP-1`);
     expect(row?.action).toEqual({
       kind: 'run',
       calls: [
         {
-          id: 'issue.runRecipe',
-          params: { key: 'APP-1', recipeId: coded?.id },
+          id: 'issue.runSkill',
+          params: { key: 'APP-1', skillId: coded?.id },
         },
       ],
     });

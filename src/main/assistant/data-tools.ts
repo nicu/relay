@@ -23,7 +23,7 @@ const DATA_TOOLS_LEFT_OUT = new Set([
   'get_request',
   'settings_get',
   'tabs_list',
-  'recipes_list',
+  'skills_list',
   'chats_list',
   'chats_get',
 ]);
@@ -35,7 +35,7 @@ const DATA_TOOLS_LEFT_OUT = new Set([
 const WRITE_TOOLS_LEFT_OUT = (name: string) =>
   name.startsWith(RULE_TOOL_PREFIX) ||
   name.startsWith('tabs_') ||
-  name.startsWith('recipes_') ||
+  name.startsWith('skills_') ||
   name.startsWith('chats_');
 
 /**

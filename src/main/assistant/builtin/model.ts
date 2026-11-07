@@ -32,7 +32,7 @@ export interface BuiltinModelOptions {
   onLoaded?: (loaded: { ms: number; gpu: string | null }) => void;
 }
 
-/** The answer's limit when the AI SDK sets none: a recipe's answer is short. */
+/** The answer's limit when the AI SDK sets none: a skill's answer is short. */
 const MAX_TOKENS = 2048;
 
 const NO_USAGE: LanguageModelV4Usage = {
@@ -65,7 +65,7 @@ const gpuName = (llama: Llama) =>
  * The chat format, where the one node-llama-cpp reads from the file isn't
  * the best: Gemma 3 calls tools as it was trained to (`gemma3ToolCode`);
  * Gemma 4 and Qwen answer without thinking first, which costs a small
- * model more than it gains on a recipe.
+ * model more than it gains on a skill.
  */
 function chatWrapperFor(model: LlamaModel, runtime: Runtime) {
   const architecture = String(model.fileInfo.metadata.general.architecture);

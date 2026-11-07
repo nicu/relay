@@ -330,7 +330,7 @@ function startScheduler(
         : null;
     timer = setTimeout(wake, nextWake(rules.list(), now, release) - now);
   };
-  // Not yet: a slot missed while closed may start a recipe, and the features
+  // Not yet: a slot missed while closed may start a skill, and the features
   // that run them (the Assistant) register after this one.
   setImmediate(wake);
   powerMonitor.on('resume', wake);
@@ -350,15 +350,15 @@ function registerDrafts({ commands }: AppContext, inbox: InboxFeature) {
   inbox.rulesService.onDrafts((requests) => {
     for (const request of requests) {
       void commands
-        .run('assistant.runRecipe', {
-          recipeId: request.recipeId,
+        .run('assistant.runSkill', {
+          skillId: request.skillId,
           ...(request.issueKey ? { issueKey: request.issueKey } : {}),
           ...(request.scope ? { scope: request.scope } : {}),
           origin: request.origin,
         })
         .catch((error: unknown) =>
           console.warn(
-            `Rule ${request.ruleId}: the Assistant couldn’t start “${request.recipeName}”`,
+            `Rule ${request.ruleId}: the Assistant couldn’t start “${request.skillName}”`,
             error,
           ),
         );

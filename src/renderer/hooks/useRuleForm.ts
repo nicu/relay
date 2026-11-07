@@ -4,7 +4,7 @@ import type { RuleEntry } from '../../shared/data/rules';
 import { firstEmptyValue } from '../../shared/rules/edit';
 import type { Rule } from '../../shared/rules/model';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
-import { useRecipes } from '../data/useRecipes';
+import { useSkills } from '../data/useSkills';
 import { useFocusRequest } from './useFocusRequest';
 import { useRuleActions } from './useRuleActions';
 import { useRuleConditions } from './useRuleConditions';
@@ -33,7 +33,7 @@ export function useRuleForm({
   const workdayHours = workingHoursPerDay(
     useStore('app.preferences') ?? DEFAULT_PREFERENCES,
   );
-  const recipes = useRecipes().data ?? [];
+  const skills = useSkills().data ?? [];
 
   // The latest rule, also between a change and the parent's next render.
   const draftRef = useRef(rule);
@@ -61,7 +61,7 @@ export function useRuleForm({
   return {
     draft: rule,
     rules,
-    recipes,
+    skills,
     nameRef,
     ...editing,
     popover: useRulePopover(latest, rules),

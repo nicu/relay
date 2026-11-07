@@ -62,16 +62,16 @@ export function useConversationActions({
     },
     copy: (text) => void runCommand('app.copyText', { text }),
     // In this conversation (an issue's is made on its first run).
-    runRecipe: (recipeId) =>
-      void runCommand('assistant.runRecipe', {
-        recipeId,
+    runSkill: (skillId) =>
+      void runCommand('assistant.runSkill', {
+        skillId,
         ...(conversation ? { conversationId: conversation.id } : { issueKey }),
       }),
-    continueStopped: (recipeId) => {
+    continueStopped: (skillId) => {
       if (!conversation) return;
-      if (recipeId) {
-        void runCommand('assistant.runRecipe', {
-          recipeId,
+      if (skillId) {
+        void runCommand('assistant.runSkill', {
+          skillId,
           conversationId: conversation.id,
         });
         return;

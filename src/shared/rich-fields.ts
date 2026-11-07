@@ -1,5 +1,5 @@
 // Rich-text custom fields (Jira "Paragraph" fields such as Testing
-// Instructions): shown as quiet rows under the description, read by recipes and
+// Instructions): shown as quiet rows under the description, read by skills and
 // written by their drafts. The site's fields and each issue's values come
 // from main (queries `richTextFields`, `issueRichFields`); edits go through
 // `issueSetField` with the field's id, like the description.
@@ -12,7 +12,7 @@ export type RichFieldId = `customfield_${string}`;
 export const isRichFieldId = (value: unknown): value is RichFieldId =>
   typeof value === 'string' && /^customfield_\d+$/.test(value);
 
-/** A rich-text field, as the issue or a recipe target names it. */
+/** A rich-text field, as the issue or a skill target names it. */
 export interface RichTextField {
   id: RichFieldId;
   name: string;

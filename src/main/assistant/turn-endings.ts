@@ -12,7 +12,7 @@ import {
   type RepoQuestion,
   type TargetQuestion,
 } from '../../shared/conversations';
-import { resolveTarget, type DraftTarget } from '../../shared/recipes';
+import { resolveTarget, type DraftTarget } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 import { transaction, type Database } from '../db/database';
@@ -72,15 +72,15 @@ export function createTurnEndings(deps: {
 
   /**
    * Where the answer goes, on the turn's issue: a named field is the
-   * issue's field of that name, else a comment. Only an issue's recipe or
+   * issue's field of that name, else a comment. Only an issue's skill or
    * a field's text drafts.
    */
   const answerTarget = (job: Job): DraftTarget | undefined => {
     if (!job.issueKey) return undefined;
-    if (!job.recipe) return job.target;
-    if (job.recipe.scope !== 'issue') return undefined;
+    if (!job.skill) return job.target;
+    if (job.skill.scope !== 'issue') return undefined;
     return resolveTarget(
-      job.recipe.target,
+      job.skill.target,
       queries.issueRichFields({ key: job.issueKey }).data,
     );
   };
@@ -123,7 +123,7 @@ export function createTurnEndings(deps: {
       const written = chats.addMessage(job.conversationId, {
         role: 'assistant',
         text: reply.text,
-        ...(job.recipe ? { recipeId: job.recipe.id } : {}),
+        ...(job.skill ? { skillId: job.skill.id } : {}),
         ...(draft ? { draft } : {}),
         ...(proposal ? { rule: proposal } : {}),
         basis: answerBasis(
@@ -148,7 +148,7 @@ export function createTurnEndings(deps: {
       ? chats.post(job.conversationId, {
           role: 'assistant',
           text: '',
-          ...(job.recipe ? { recipeId: job.recipe.id } : {}),
+          ...(job.skill ? { skillId: job.skill.id } : {}),
           steps: turn.steps,
           error,
           ...(reason ? { reason } : {}),

@@ -79,7 +79,7 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
   const asks = createConversationAsks({ ...parts, targets });
   const generateField = createFieldAsks({
     ...parts,
-    askRecipe: asks.askRecipe,
+    askSkill: asks.askSkill,
   });
   const questions = createRepoQuestions({
     ...parts,

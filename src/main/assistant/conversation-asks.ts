@@ -1,6 +1,6 @@
-// What starts a turn: a question, a recipe, or an answer asked again. Each
+// What starts a turn: a question, a skill, or an answer asked again. Each
 // writes the request and returns where it runs. A chat is about what it
-// tags; a recipe run on an issue tags it and makes it the chat's target.
+// tags; a skill run on an issue tags it and makes it the chat's target.
 
 import type { TurnOrigin } from '../../shared/assistant';
 import { sameOrigin, titleFrom } from '../../shared/assistant-turns';
@@ -11,19 +11,19 @@ import {
   type Conversation,
   type ConversationMessage,
 } from '../../shared/conversations';
-import type { Recipe } from '../../shared/recipes';
+import type { Skill } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 import type { ChatLog } from './chat-log';
 import type { TargetQuestions } from './target-questions';
-import { findRecipe, type TurnQueries } from './turn-request';
+import { findSkill, type TurnQueries } from './turn-request';
 import type { TurnRunner } from './turn-runner';
 import { isActive, type TurnStore } from './turn-store';
 import { isEqual } from '../../shared/equal';
 
-/** A recipe's request as the chat shows it: its name, and the issues it's on. */
-export const recipeAsk = (recipe: Recipe, keys: readonly string[]) =>
-  keys.length > 0 ? `${recipe.name} for ${tagsText(keys)}` : recipe.name;
+/** A skill's request as the chat shows it: its name, and the issues it's on. */
+export const skillAsk = (skill: Skill, keys: readonly string[]) =>
+  keys.length > 0 ? `${skill.name} for ${tagsText(keys)}` : skill.name;
 
 export function createConversationAsks(deps: {
   repo: ConversationsRepository;
@@ -36,10 +36,10 @@ export function createConversationAsks(deps: {
 }) {
   const { repo, queries, chats, turns, runner, targets } = deps;
 
-  const needRecipe = (id: string) => {
-    const recipe = findRecipe(queries, id);
-    if (!recipe) throw new Error('That recipe no longer exists.');
-    return recipe;
+  const needSkill = (id: string) => {
+    const skill = findSkill(queries, id);
+    if (!skill) throw new Error('That skill no longer exists.');
+    return skill;
   };
 
   /** The chat as stored now (a message just posted changed its tags). */
@@ -47,14 +47,14 @@ export function createConversationAsks(deps: {
     repo.get(conversation.id) ?? conversation;
 
   /**
-   * Asks a recipe in a conversation, on `issueKey` when given (tagged, and
+   * Asks a skill in a conversation, on `issueKey` when given (tagged, and
    * the chat's target); `about`: the issues the request names besides (a
-   * rule's). The same recipe already queued or running for the same origin
+   * rule's). The same skill already queued or running for the same origin
    * is reused.
    */
-  const askRecipe = (
+  const askSkill = (
     conversation: Conversation,
-    recipe: Recipe,
+    skill: Skill,
     origin: TurnOrigin,
     issueKey?: string,
     about: readonly string[] = [],
@@ -62,7 +62,7 @@ export function createConversationAsks(deps: {
     const active = Object.values(turns.all()).find(
       (turn) =>
         turn.conversationId === conversation.id &&
-        turn.recipeId === recipe.id &&
+        turn.skillId === skill.id &&
         (!issueKey || turn.issueKey === issueKey) &&
         // A rule's ask isn't folded into the user's turn: it needs its own review.
         sameOrigin(turn.origin, origin) &&
@@ -73,13 +73,13 @@ export function createConversationAsks(deps: {
     if (issueKey) chats.aim(conversation, issueKey);
     const request = chats.post(conversation.id, {
       role: 'user',
-      text: recipeAsk(recipe, issueKey ? [issueKey] : about),
-      recipeId: recipe.id,
+      text: skillAsk(skill, issueKey ? [issueKey] : about),
+      skillId: skill.id,
     });
     return runner.enqueue({
       conversation: fresh(conversation),
       request,
-      recipe,
+      skill,
       origin,
     });
   };
@@ -96,25 +96,25 @@ export function createConversationAsks(deps: {
     return runner.enqueue({
       conversation: fresh(conversation),
       request,
-      recipe: null,
+      skill: null,
       origin: { kind: 'app' },
     });
   };
 
   const start = (params: CommandParams<'assistant.startConversation'>) => {
-    const recipe = params.recipeId ? needRecipe(params.recipeId) : null;
+    const skill = params.skillId ? needSkill(params.skillId) : null;
     const text = params.text?.trim();
     const conversation = chats.create({
       scope: params.scope,
       tags: params.tags,
       title:
-        params.title ?? recipe?.name ?? (text ? titleFrom(text) : undefined),
+        params.title ?? skill?.name ?? (text ? titleFrom(text) : undefined),
       repos: params.repos,
       origin: params.origin,
     });
     const origin = params.origin ?? { kind: 'app' };
-    const turnId = recipe
-      ? askRecipe(conversation, recipe, origin)
+    const turnId = skill
+      ? askSkill(conversation, skill, origin)
       : text
         ? askText(conversation, text)
         : undefined;
@@ -130,10 +130,10 @@ export function createConversationAsks(deps: {
     return { turnId: askText(conversation, words) };
   };
 
-  /** The chat a recipe runs in: named, or a new one with its scope's tags. */
-  const recipeChat = (
-    params: CommandParams<'assistant.runRecipe'>,
-    recipe: Recipe,
+  /** The chat a skill runs in: named, or a new one with its scope's tags. */
+  const skillChat = (
+    params: CommandParams<'assistant.runSkill'>,
+    skill: Skill,
     origin: TurnOrigin,
   ): Conversation => {
     if (!params.conversationId) {
@@ -141,7 +141,7 @@ export function createConversationAsks(deps: {
       return chats.create({
         scope,
         tags,
-        title: recipe.name,
+        title: skill.name,
         repos: params.repos,
         origin,
       });
@@ -159,13 +159,13 @@ export function createConversationAsks(deps: {
     return picked;
   };
 
-  const runRecipe = (params: CommandParams<'assistant.runRecipe'>) => {
-    const recipe = needRecipe(params.recipeId);
+  const runSkill = (params: CommandParams<'assistant.runSkill'>) => {
+    const skill = needSkill(params.skillId);
     const origin = params.origin ?? { kind: 'app' };
-    const conversation = recipeChat(params, recipe, origin);
-    const turnId = askRecipe(
+    const conversation = skillChat(params, skill, origin);
+    const turnId = askSkill(
       conversation,
-      recipe,
+      skill,
       origin,
       params.issueKey,
       params.conversationId ? [] : conversation.tags,
@@ -187,23 +187,23 @@ export function createConversationAsks(deps: {
       .reverse()
       .find((m): m is ConversationMessage => m.role === 'user');
     if (!request) throw new Error('There’s no question to ask again.');
-    const recipe = findRecipe(queries, request.recipeId);
-    if (request.recipeId && !recipe) {
-      throw new Error('That recipe no longer exists.');
+    const skill = findSkill(queries, request.skillId);
+    if (request.skillId && !skill) {
+      throw new Error('That skill no longer exists.');
     }
     // A draft goes to the issue it went to before.
     const issueKey = answered.draft?.issueKey;
     const turnId = runner.enqueue({
       conversation: issueKey ? chats.aim(conversation, issueKey) : conversation,
       request,
-      recipe,
+      skill,
       origin: { kind: 'app' },
       regenerate: true,
-      // A field's text asked without a recipe drafts for that field again.
-      target: recipe ? undefined : answered.draft?.target,
+      // A field's text asked without a skill drafts for that field again.
+      target: skill ? undefined : answered.draft?.target,
     });
     return { turnId };
   };
 
-  return { askRecipe, start, send, runRecipe, regenerate };
+  return { askSkill, start, send, runSkill, regenerate };
 }

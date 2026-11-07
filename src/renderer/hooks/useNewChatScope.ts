@@ -48,12 +48,12 @@ export function newChatSubject(): AgentSubject {
 
 /**
  * Starts a general chat with the new chat's scope, asking `text` or
- * running `recipeId` (`assistant.startConversation`), and puts the scope
+ * running `skillId` (`assistant.startConversation`), and puts the scope
  * back to My work. Resolves to the new chat's id, once it exists.
  */
 export async function startNewChat(ask: {
   text?: string;
-  recipeId?: string;
+  skillId?: string;
 }): Promise<string | undefined> {
   const { about, week } = scope.get();
   resetNewChatScope();

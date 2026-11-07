@@ -172,7 +172,7 @@ export interface DraftBasis {
   comments?: number;
   /**
    * What of Jira it was given: the chat's context chips narrowed by the
-   * recipe (`issue`, `comments`, `fields`, `epic`); for its sources line.
+   * skill (`issue`, `comments`, `fields`, `epic`); for its sources line.
    */
   reads?: ('issue' | 'comments' | 'fields' | 'epic')[];
   model: string;
@@ -230,13 +230,13 @@ export type TurnOrigin =
 export interface AssistantTurn {
   id: string;
   conversationId: string;
-  /** The issue it is for (its chat's target, or the issue a recipe ran on), if one. */
+  /** The issue it is for (its chat's target, or the issue a skill ran on), if one. */
   issueKey?: string;
-  /** The recipe it runs, if any (a follow-up in plain words has none). */
-  recipeId?: string;
-  /** That recipe's name when the turn started ("Test instructions"). */
-  recipeName?: string;
-  /** Whether its answer carries a draft (the recipe targets a comment, the description or a field). */
+  /** The skill it runs, if any (a follow-up in plain words has none). */
+  skillId?: string;
+  /** That skill's name when the turn started ("Test instructions"). */
+  skillName?: string;
+  /** Whether its answer carries a draft (the skill targets a comment, the description or a field). */
   drafts: boolean;
   origin: TurnOrigin;
   /**
@@ -264,7 +264,7 @@ export interface AssistantTurn {
   error?: string;
   /**
    * What would fix a failure: a model or a repository in Settings › Model;
-   * `no-change`: a rule's recipe that reads code, and no branch or commit
+   * `no-change`: a rule's skill that reads code, and no branch or commit
    * mentions the issue (pushing one and running it again does).
    */
   reason?: 'no-model' | 'no-repo' | 'no-change';

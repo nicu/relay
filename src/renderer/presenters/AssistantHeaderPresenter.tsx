@@ -11,11 +11,13 @@ interface AssistantHeaderPresenterProps {
   searchKey: string;
   onNew: () => void;
   newShortcut?: string;
+  /** Skills: the Assistant's reusable asks (the Skills page). */
+  onOpenSkills: () => void;
 }
 
 /**
  * The Assistant page's history column, over its list: `Assistant` …
- * `+ New ⌘N`, then `Search chats  /`.
+ * `Skills` `+ New ⌘N`, then `Search chats  /`.
  */
 export function AssistantHeaderPresenter({
   query,
@@ -25,6 +27,7 @@ export function AssistantHeaderPresenter({
   searchKey,
   onNew,
   newShortcut,
+  onOpenSkills,
 }: AssistantHeaderPresenterProps) {
   return (
     <>
@@ -32,13 +35,21 @@ export function AssistantHeaderPresenter({
         testId="assistant-header"
         controls
         actions={
-          <GhostButton
-            testId="assistant-header-new"
-            icon="plus"
-            label="New"
-            shortcut={newShortcut}
-            onClick={onNew}
-          />
+          <>
+            <GhostButton
+              testId="assistant-header-skills"
+              icon="skill"
+              label="Skills"
+              onClick={onOpenSkills}
+            />
+            <GhostButton
+              testId="assistant-header-new"
+              icon="plus"
+              label="New"
+              shortcut={newShortcut}
+              onClick={onNew}
+            />
+          </>
         }
       >
         <Text testId="assistant-header-title" variant="viewTitle" as="h1">

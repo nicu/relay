@@ -30,7 +30,7 @@ beforeEach(() => {
   const bridge = globalThis.fakeBridge;
   bridge.setPreferences({ assistant });
   bridge.setStore('assistant.turns', {});
-  bridge.answer('recipes', []);
+  bridge.answer('skills', []);
   bridge.answer('issueDetails', null as never);
 });
 
@@ -206,18 +206,18 @@ describe('the ask box', () => {
     expect(screen.queryByTestId('conversation-composer-hint')).toBeNull();
   });
 
-  it('offers recipes, people and issues from its `/`', async () => {
+  it('offers skills, people and issues from its `/`', async () => {
     const { user } = renderApp(
       <>
         <ConversationComposerContainer
           {...issueChat(asked)}
-          recipes={[{ label: 'Release notes', run: () => undefined }]}
+          skills={[{ label: 'Release notes', run: () => undefined }]}
         />
         <MenuHostContainer />
       </>,
     );
     await user.click(screen.getByTestId('composer-add'));
-    for (const name of ['Recipes', 'People', 'Issues'])
+    for (const name of ['Skills', 'People', 'Issues'])
       expect(await screen.findByText(name)).toBeInTheDocument();
   });
 

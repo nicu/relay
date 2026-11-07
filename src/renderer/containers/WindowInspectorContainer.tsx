@@ -8,7 +8,7 @@ import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
-import { RecipeEditorContainer } from './RecipeEditorContainer';
+import { SkillEditorContainer } from './SkillEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
@@ -75,6 +75,6 @@ export function WindowInspectorContainer({
   if (id === 'errors') return <ErrorsPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
-  if (id === 'recipes') return <RecipeEditorContainer />;
+  if (id === 'skills') return <SkillEditorContainer />;
   return <PlaceholderPresenter lines={PLACEHOLDER} density="compact" />;
 }

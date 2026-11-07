@@ -1,11 +1,11 @@
 import {
-  blankRecipe,
+  blankSkill,
   quickActionRows,
   type QuickActionPref,
-} from '../../shared/recipes';
+} from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import { useMutation } from '../data/useMutation';
-import { useRecipes } from '../data/useRecipes';
+import { useSkills } from '../data/useSkills';
 import { runCommand } from '../hooks/useCommands';
 import { useDragReorder } from '../hooks/useDragReorder';
 import { SettingsQuickActionsPresenter } from '../presenters/SettingsQuickActionsPresenter';
@@ -13,10 +13,10 @@ import { SettingsQuickActionsPresenter } from '../presenters/SettingsQuickAction
 const NEEDS_CODE = 'needs code';
 
 /**
- * Settings › Assistant › Quick actions: the issue recipes as a checklist
+ * Settings › Assistant › Quick actions: the issue skills as a checklist
  * (the shipped defaults ticked until the user changes it), ticked and dragged into `quickActions` through
- * `settings.set`. "+ Custom prompt…" makes a recipe, ticks it and opens it
- * in the Recipes editor.
+ * `settings.set`. "+ Custom prompt…" makes a skill, ticks it and opens it
+ * in the Skills editor.
  */
 export function SettingsQuickActionsContainer({
   rowId,
@@ -27,26 +27,26 @@ export function SettingsQuickActionsContainer({
   prefs: Preferences;
   onClose: () => void;
 }) {
-  const recipes = useRecipes().data ?? [];
-  const create = useMutation('recipeCreate');
+  const skills = useSkills().data ?? [];
+  const create = useMutation('skillCreate');
 
-  const rows = quickActionRows(prefs.quickActions, recipes);
-  const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
+  const rows = quickActionRows(prefs.quickActions, skills);
+  const byId = new Map(skills.map((skill) => [skill.id, skill]));
   const save = (value: QuickActionPref[]) =>
     void runCommand('settings.set', { key: 'quickActions', value });
 
   const reorderable = useDragReorder(
-    rows.map((row) => row.recipeId),
+    rows.map((row) => row.skillId),
     (ids) =>
-      save(ids.flatMap((id) => rows.filter((row) => row.recipeId === id))),
+      save(ids.flatMap((id) => rows.filter((row) => row.skillId === id))),
   );
   const { rowProps, drop } = reorderable;
 
   const addCustom = async () => {
-    const recipe = { ...blankRecipe(), name: 'Custom prompt' };
-    await create.run({ recipe });
-    save([...rows, { recipeId: recipe.id, enabled: true }]);
-    void runCommand('recipes.edit', { id: recipe.id });
+    const skill = { ...blankSkill(), name: 'Custom prompt' };
+    await create.run({ skill });
+    save([...rows, { skillId: skill.id, enabled: true }]);
+    void runCommand('skills.edit', { id: skill.id });
     onClose();
   };
 
@@ -54,11 +54,11 @@ export function SettingsQuickActionsContainer({
     <SettingsQuickActionsPresenter
       rowId={rowId}
       actions={rows.map((row) => {
-        const recipe = byId.get(row.recipeId);
+        const skill = byId.get(row.skillId);
         return {
-          id: row.recipeId,
-          label: recipe?.name ?? row.recipeId,
-          note: recipe?.needsCode ? NEEDS_CODE : undefined,
+          id: row.skillId,
+          label: skill?.name ?? row.skillId,
+          note: skill?.needsCode ? NEEDS_CODE : undefined,
           checked: row.enabled,
         };
       })}
@@ -66,7 +66,7 @@ export function SettingsQuickActionsContainer({
       drop={drop && { id: drop.id, side: drop.at }}
       onToggle={(id, enabled) =>
         save(
-          rows.map((row) => (row.recipeId === id ? { ...row, enabled } : row)),
+          rows.map((row) => (row.skillId === id ? { ...row, enabled } : row)),
         )
       }
       onDragStart={(id, event) => rowProps(id).onDragStart(event)}
@@ -75,7 +75,7 @@ export function SettingsQuickActionsContainer({
       onDrop={(id, event) => rowProps(id).onDrop(event)}
       onDragEnd={reorderable.onDragEnd}
       onMove={(id, by) => {
-        const from = rows.findIndex((row) => row.recipeId === id);
+        const from = rows.findIndex((row) => row.skillId === id);
         const to = from + by;
         if (from < 0 || to < 0 || to >= rows.length) return;
         const next = [...rows];

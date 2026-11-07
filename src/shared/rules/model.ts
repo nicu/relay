@@ -185,16 +185,16 @@ export type Action =
   | { do: 'snooze'; hours: number }
   | { do: 'mark_read' }
   /**
-   * Ask the Assistant: runs a recipe in the background; its draft waits in
+   * Ask the Assistant: runs a skill in the background; its draft waits in
    * the conversation and an Inbox item says it's ready. Never posts. Without
    * `scope` it runs on each matched issue; with one, once per run as a
    * general conversation (`issues` with no keys: the issues the run matched).
    */
   | {
       do: 'assistant';
-      recipeId: string;
-      /** The recipe's name when picked, shown if it's gone. */
-      recipeName: string;
+      skillId: string;
+      /** The skill's name when picked, shown if it's gone. */
+      skillName: string;
       scope?: WorkScope;
     }
   // Jira: each asks first (an Inbox item), and Approve runs it (inbox.approveAsk)

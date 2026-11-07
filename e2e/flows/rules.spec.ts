@@ -34,6 +34,15 @@ test('open a rule and read it', async ({ page }) => {
   await expect(page.getByTestId('rule-condition-row').first()).toBeVisible();
 });
 
+test('Rules opens from Inbox, not the sidebar', async ({ page }) => {
+  await ready(page);
+  await expect(
+    page.locator('[data-testid="sidebar-nav"][data-nav-id="rules"]'),
+  ).toHaveCount(0);
+  await page.getByTestId('inbox-header-rules').click();
+  await expect(rule(page, 'Mentioned me')).toBeVisible();
+});
+
 test('toggle a rule, and undo', async ({ page }) => {
   await ready(page);
   await show(page, 'rules');

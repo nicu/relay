@@ -1,4 +1,4 @@
-// ✦ Generate for a field: which recipe writes it, or a plain request whose
+// ✦ Generate for a field: which skill writes it, or a plain request whose
 // answer drafts for it, in a chat that tags the issue (its target).
 
 import type { TurnOrigin } from '../../shared/assistant';
@@ -9,7 +9,7 @@ import {
 } from '../../shared/assistant-turns';
 import type { CommandParams } from '../../shared/commands';
 import type { Conversation } from '../../shared/conversations';
-import { resolveTarget, type Recipe } from '../../shared/recipes';
+import { resolveTarget, type Skill } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 import { codeDefaults, type ChatLog } from './chat-log';
@@ -22,9 +22,9 @@ export function createFieldAsks(deps: {
   chats: ChatLog;
   runner: TurnRunner;
   prefs: () => Preferences;
-  askRecipe: (
+  askSkill: (
     conversation: Conversation,
-    recipe: Recipe,
+    skill: Skill,
     origin: TurnOrigin,
     issueKey?: string,
   ) => string;
@@ -52,7 +52,7 @@ export function createFieldAsks(deps: {
   };
 
   /**
-   * ✦ Generate on a field's tab: the first recipe that writes that field
+   * ✦ Generate on a field's tab: the first skill that writes that field
    * (and can run: one that needs code only with a repository linked), else
    * a plain request whose answer drafts for the field. Either way the
    * answer waits in the tab as a suggestion.
@@ -72,8 +72,8 @@ export function createFieldAsks(deps: {
         job.issueKey === issueKey &&
         (!conversationId || job.conversationId === conversationId) &&
         writesTo(
-          (job.recipe
-            ? resolveTarget(job.recipe.target, fields)
+          (job.skill
+            ? resolveTarget(job.skill.target, fields)
             : job.target) ?? { kind: 'note' },
           field,
         ),
@@ -82,10 +82,10 @@ export function createFieldAsks(deps: {
     const name = target.kind === 'field' ? target.fieldName : 'description';
     const conversation = fieldChat(issueKey, name, conversationId);
     const [useCode, hasRepos] = codeDefaults(deps.prefs());
-    // A recipe that needs code only where the chat reads code.
+    // A skill that needs code only where the chat reads code.
     const readsCode = hasRepos && useCode && !withoutCode(conversation.repos);
-    const recipe = queries
-      .recipes({})
+    const skill = queries
+      .skills({})
       .data.find(
         (r) =>
           r.scope === 'issue' &&
@@ -93,10 +93,10 @@ export function createFieldAsks(deps: {
           writesTo(resolveTarget(r.target, fields), field),
       );
     const origin: TurnOrigin = { kind: 'app' };
-    if (recipe) {
+    if (skill) {
       return {
         conversationId: conversation.id,
-        turnId: deps.askRecipe(conversation, recipe, origin, issueKey),
+        turnId: deps.askSkill(conversation, skill, origin, issueKey),
       };
     }
     const request = chats.post(conversation.id, {
@@ -108,7 +108,7 @@ export function createFieldAsks(deps: {
       turnId: runner.enqueue({
         conversation: repo.get(conversation.id) ?? conversation,
         request,
-        recipe: null,
+        skill: null,
         origin,
         target,
       }),

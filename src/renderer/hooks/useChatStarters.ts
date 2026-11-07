@@ -4,8 +4,8 @@ import {
   RULE_QUESTIONS,
   type ConversationScope,
 } from '../../shared/conversations';
-import { recipesPlaceOf } from '../../shared/recipes';
-import { useAssistantRecipes } from './useAssistantRecipes';
+import { skillsPlaceOf } from '../../shared/skills';
+import { useAssistantSkills } from './useAssistantSkills';
 import { runCommand } from './useCommands';
 import { newChatSubject, startNewChat } from './useNewChatScope';
 import { useOpenInAgent } from './useOpenInAgent';
@@ -13,8 +13,8 @@ import { useStore } from './useStore';
 import type { WindowChat } from './useWindowChat';
 
 /**
- * What the chat's empty state starts with. Recipes: its starter cards,
- * and the box's `/` for every one (`recipes`); each runs in the chat shown (a new chat starts with
+ * What the chat's empty state starts with. Skills: its starter cards,
+ * and the box's `/` for every one (`skills`); each runs in the chat shown (a new chat starts with
  * it). A project's first chat starts scoped to the project, a general new
  * chat to what `#` picked; a rule's and a project's starters are their
  * questions, asked as written.
@@ -35,23 +35,23 @@ export function useChatStarters(chat: WindowChat) {
         : undefined;
   const questions = scope?.kind === 'rule' ? RULE_QUESTIONS : PROJECT_QUESTIONS;
   const general = !scope && !conversation;
-  const recipes = useAssistantRecipes({
-    place: recipesPlaceOf(scope),
+  const skills = useAssistantSkills({
+    place: skillsPlaceOf(scope),
     issueKey,
     conversation,
     onStarted: keepShown,
-    // A new chat starts with the recipe about its context (scoped to a
+    // A new chat starts with the skill about its context (scoped to a
     // project or a rule, or tagging its issue); a general one with what
     // `#` picked.
     start: startWith
-      ? (recipeId) =>
+      ? (skillId) =>
           void runCommand('assistant.startConversation', {
             ...startWith,
-            recipeId,
+            skillId,
           }).then((made) => made && keepShown(made.conversationId))
       : general
-        ? (recipeId) =>
-            void startNewChat({ recipeId }).then(
+        ? (skillId) =>
+            void startNewChat({ skillId }).then(
               (made) => made && keepShown(made),
             )
         : undefined,
@@ -92,7 +92,7 @@ export function useChatStarters(chat: WindowChat) {
     !!asked && (!conversation || conversation.scope?.kind === asked.kind);
   const starters = ownQuestions
     ? { starters: [...questions], onStarter: askQuestion }
-    : { starters: recipes.starters, onStarter: recipes.run };
-  // `/` in the box offers every recipe either way.
-  return { ...starters, recipes: recipes.menu };
+    : { starters: skills.starters, onStarter: skills.run };
+  // `/` in the box offers every skill either way.
+  return { ...starters, skills: skills.menu };
 }

@@ -22,8 +22,8 @@ function launch(lastScheduled: Record<string, number>) {
       then: [
         {
           do: 'assistant',
-          recipeId: 'notes',
-          recipeName: 'Notes',
+          skillId: 'notes',
+          skillName: 'Notes',
           scope: { kind: 'myWork' },
         },
       ],
@@ -85,8 +85,8 @@ describe('the scheduler', () => {
       { trigger: 'schedule', source: 'schedule', dry_run: 0 },
     ]);
     expect(run).toHaveBeenCalledWith(
-      'assistant.runRecipe',
-      expect.objectContaining({ recipeId: 'notes' }),
+      'assistant.runSkill',
+      expect.objectContaining({ skillId: 'notes' }),
     );
   });
 

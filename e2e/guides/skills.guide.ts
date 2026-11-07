@@ -1,4 +1,4 @@
-// Recipes (website/guide/recipes.mdx): the Recipes page and its editor,
+// Skills (website/guide/skills.mdx): the Skills page and its editor,
 // running one from an issue's menu or ⌘K, a rule that asks for standup
 // notes each morning, and Open in… an outside AI app (in demo mode the link
 // is recorded, never opened). The model is the fake one (e2e/fake-model/).
@@ -32,7 +32,7 @@ const createRule = (page: Page, rule: unknown) =>
     rule,
   );
 
-test('the Recipes page, running one, Open in…, and from a rule', async ({
+test('the Skills page, running one, Open in…, and from a rule', async ({
   page,
   model,
   shot,
@@ -40,40 +40,40 @@ test('the Recipes page, running one, Open in…, and from a rule', async ({
   await ready(page);
   model.pace = { firstMs: 600, chunkMs: 20 };
 
-  // The Recipes page: every recipe, one open in its editor.
-  await show(page, 'recipes');
+  // The Skills page: every skill, one open in its editor.
+  await show(page, 'skills');
   await page.getByText('Testing instructions', { exact: true }).click();
-  await expect(page.getByTestId('recipe-form-name')).toHaveValue(
+  await expect(page.getByTestId('skill-form-name')).toHaveValue(
     'Testing instructions',
   );
-  await shot('recipes/page');
+  await shot('skills/page');
 
   // Your own: ⌘N, a name and what to ask.
   await press(page, 'Mod+N');
-  const name = page.getByTestId('recipe-form-name');
-  await expect(name).toHaveValue('New recipe');
+  const name = page.getByTestId('skill-form-name');
+  await expect(name).toHaveValue('New skill');
   await name.fill('Demo script');
   await name.press('Enter');
   await page
-    .getByTestId('recipe-form-prompt')
+    .getByTestId('skill-form-prompt')
     .fill(
       'Write a two-minute demo script for this issue for the sprint review: what to click, in order, and what to say at each step. Use the words a user sees.',
     );
   await page.getByTestId('editor-footer-save').click();
-  await expect(page.getByTestId('recipe-row-name').last()).toHaveText(
+  await expect(page.getByTestId('skill-row-name').last()).toHaveText(
     'Demo script',
   );
   await toastsGone(page);
-  await shot('recipes/new-recipe');
+  await shot('skills/new-skill');
 
-  // ⌘K: every recipe for the issue in focus.
+  // ⌘K: every skill for the issue in focus.
   await show(page, 'myWork');
   await issueRow(page, 'NW-118').click();
   await palette(page, 'testing');
   await expect(
     page.getByTestId('palette-item').filter({ hasText: 'NW-118' }).first(),
   ).toBeVisible();
-  await shot('recipes/palette');
+  await shot('skills/palette');
   await press(page, 'Escape');
 
   // From an issue's menu: Ask the Assistant ▸ Testing instructions.
@@ -82,26 +82,26 @@ test('the Recipes page, running one, Open in…, and from a rule', async ({
   await expect(
     page.getByTestId('menu-item-testing-instructions'),
   ).toBeVisible();
-  await shot('recipes/issue-menu');
+  await shot('skills/issue-menu');
   model.answer(TESTING);
   await page.getByTestId('menu-item-testing-instructions').click();
   const answer = page.getByTestId('chat-answer').last();
   await expect(answer).toContainText('Open questions');
   await expect(answer.getByTestId('chat-answer-primary')).toBeVisible();
-  await shot('recipes/testing-instructions');
+  await shot('skills/testing-instructions');
 
-  // Open in ▸ Claude Code: the issue as it is, or with a recipe.
+  // Open in ▸ Claude Code: the issue as it is, or with a skill.
   await issueRow(page, 'NW-118').click({ button: 'right' });
   await page.getByTestId('menu-item-open-in').hover();
   await page.getByTestId('menu-item-claude-code').hover();
   const asItIs = page.getByText('NW-118 as it is', { exact: true });
   await expect(asItIs).toBeVisible();
-  await shot('recipes/open-in');
+  await shot('skills/open-in');
   // In demo mode the link is recorded, not opened; the chat keeps the turn.
   await asItIs.click();
   await expect(page.getByTestId('conversation-handoff')).toBeVisible();
   await toastsGone(page);
-  await shot('recipes/handoff');
+  await shot('skills/handoff');
   // Back to the issue's details, for the rule below.
   await press(page, 'Mod+J');
 
@@ -117,8 +117,8 @@ test('the Recipes page, running one, Open in…, and from a rule', async ({
     then: [
       {
         do: 'assistant',
-        recipeId: 'standup-notes',
-        recipeName: 'Standup notes',
+        skillId: 'standup-notes',
+        skillName: 'Standup notes',
         scope: { kind: 'myWork' },
       },
     ],
@@ -128,7 +128,7 @@ test('the Recipes page, running one, Open in…, and from a rule', async ({
   await page.getByText('Weekdays at 9:15').click();
   await expect(page.getByTestId('rule-when-kind')).toContainText('Every');
   await toastsGone(page);
-  await shot('recipes/rule');
+  await shot('skills/rule');
   expect(model.pending).toBe(0);
 });
 

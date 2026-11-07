@@ -151,9 +151,9 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   {
     title: 'Assistant',
     tools: [
-      'recipes_list',
-      'recipes_save',
-      'recipes_delete',
+      'skills_list',
+      'skills_save',
+      'skills_delete',
       'chats_list',
       'chats_get',
       'chats_delete',

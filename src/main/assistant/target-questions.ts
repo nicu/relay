@@ -11,7 +11,7 @@ import {
 } from '../../shared/conversations';
 import type { ConversationsRepository } from '../db/conversations';
 import type { ChatLog } from './chat-log';
-import { findRecipe, type TurnQueries } from './turn-request';
+import { findSkill, type TurnQueries } from './turn-request';
 import type { TurnRunner } from './turn-runner';
 import type { TurnStore } from './turn-store';
 
@@ -76,7 +76,7 @@ export function createTargetQuestions(deps: {
     return runner.enqueue({
       conversation: aimed,
       request,
-      recipe: findRecipe(queries, request.recipeId),
+      skill: findSkill(queries, request.skillId),
       origin: { kind: 'app' },
       regenerate: paused.regenerate,
       target: paused.target,
@@ -107,7 +107,7 @@ export function createTargetQuestions(deps: {
 
   /**
    * Something else was asked: the questions holding a turn stop asking and
-   * their turns don't run (the next recipe asks again). One opened again
+   * their turns don't run (the next skill asks again). One opened again
    * by Change holds none, and waits for its pick.
    */
   const dropOpen = (conversationId: string) => {

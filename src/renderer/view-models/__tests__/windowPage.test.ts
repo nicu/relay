@@ -23,7 +23,7 @@ describe('sidebarPages', () => {
     { id: 'needs-me', label: 'Inbox', icon: 'inbox-clear' },
     { id: 'my-work', label: 'My work', icon: 'person' },
     { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
-    { id: 'recipes', label: 'Recipes', icon: 'sparkle' },
+    { id: 'skills', label: 'Skills', icon: 'sparkle' },
   ];
   const facts = { assistantOn: true, unread: 0, open: [] };
 
@@ -37,20 +37,25 @@ describe('sidebarPages', () => {
     expect(shown[1].trailing).toBe('3');
   });
 
-  it('hides the Assistant’s pages until a model is set up', () => {
+  it('hides the Assistant until a model is set up', () => {
     const shown = sidebarPages(items, { ...facts, assistantOn: false });
     expect(shown.map((item) => item.id)).toEqual(['needs-me', 'my-work']);
   });
-});
 
-describe('the Errors row', () => {
-  const items: NavListItem[] = [
-    { id: 'errors', label: 'Errors', icon: 'warning' },
-  ];
-  const facts = { assistantOn: true, unread: 0, open: [] };
-
-  it('counts quietly what came since the page showed, and nothing at none', () => {
-    expect(sidebarPages(items, { ...facts, errors: 3 })[0].trailing).toBe('3');
-    expect(sidebarPages(items, { ...facts, errors: 0 })[0]).toEqual(items[0]);
+  it('leaves out the pages reached from elsewhere', () => {
+    const shown = sidebarPages(
+      [
+        ...items,
+        { id: 'rules', label: 'Rules', icon: 'flow' },
+        { id: 'triage', label: 'Triage', icon: 'triage' },
+        { id: 'errors', label: 'Errors', icon: 'warning' },
+      ],
+      facts,
+    );
+    expect(shown.map((item) => item.id)).toEqual([
+      'needs-me',
+      'my-work',
+      'assistant',
+    ]);
   });
 });

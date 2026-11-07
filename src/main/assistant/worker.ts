@@ -1,6 +1,6 @@
 // The Assistant's utility process (forked by conversations.ts, built to
 // .vite/build/assistant-worker.cjs). Takes one `turn`: settles which
-// repositories to read (Auto), finds the issue's code in them (a recipe that
+// repositories to read (Auto), finds the issue's code in them (a skill that
 // reads code stops there with `notFound` when none mentions it), then lets the
 // model answer the conversation with the code tools and Relay's data tools
 // (run by main over `tool` / `toolResult`). Every step is reported; errors
@@ -169,7 +169,7 @@ async function runTurn(turn: StartTurn) {
         stopSignal,
         turn.askWhenUnsure,
       );
-      // Every candidate's key search came up empty: a recipe that reads
+      // Every candidate's key search came up empty: a skill that reads
       // code would only guess. A plain question answers without code
       // unless the model asks for it.
       if (resolved.unsure && !turn.requireChange && turn.askOnlyIfNeeded) {

@@ -65,7 +65,7 @@ const DETAIL_PAGES = new Set([
   'errors',
   'rules',
   'assistant',
-  'recipes',
+  'skills',
 ]);
 
 /**
@@ -97,7 +97,7 @@ export const hasSwitchedPanel = (page: PageView) =>
 
 /** The Assistant's own pages: they close when the model goes. */
 export const isAssistantPage = (id: string) =>
-  id === 'assistant' || id === 'recipes';
+  id === 'assistant' || id === 'skills';
 
 /** The pages a window draws by their id alone. */
 const FIXED_PAGES = new Set([
@@ -106,19 +106,20 @@ const FIXED_PAGES = new Set([
   'week',
   'activity',
   'rules',
-  'recipes',
+  'skills',
   'assistant',
   'triage',
   'errors',
 ]);
 
 // The Notifications page is gone: a window left there opens Inbox. Flow is
-// now Rules. Any other page no window draws (the Product page's
+// now Rules, Recipes Skills. Any other page no window draws (the Product page's
 // `product:…`) opens Inbox too.
 export function currentPage(page: string): string {
   const moved = page
     .replace(/^notifications$/, 'needs-me')
-    .replace(/^flow$/, 'rules');
+    .replace(/^flow$/, 'rules')
+    .replace(/^recipes$/, 'skills');
   const drawn =
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||

@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { MockRecipe } from '../../test/mocks/src/shared/recipes.mock';
+import { MockSkill } from '../../test/mocks/src/shared/skills.mock';
 import { MockRichTextField } from '../../test/mocks/src/shared/rich-fields.mock';
 import {
-  matchesRecipesFilter,
+  matchesSkillsFilter,
   needsCodeEdit,
   readsText,
-  recipeDeleteText,
+  skillDeleteText,
   scopeEdit,
   targetNote,
   targetsField,
   toggledRead,
-} from '../recipe-edit';
+} from '../skill-edit';
 
 const field = MockRichTextField({ id: 'customfield_1', name: 'Test notes' });
 
-describe('matchesRecipesFilter', () => {
+describe('matchesSkillsFilter', () => {
   it('matches by scope, and everything under All', () => {
-    const recipe = MockRecipe({ scope: 'issue' });
-    expect(matchesRecipesFilter(recipe, 'all')).toBe(true);
-    expect(matchesRecipesFilter(recipe, 'issue')).toBe(true);
-    expect(matchesRecipesFilter(recipe, 'general')).toBe(false);
+    const skill = MockSkill({ scope: 'issue' });
+    expect(matchesSkillsFilter(skill, 'all')).toBe(true);
+    expect(matchesSkillsFilter(skill, 'issue')).toBe(true);
+    expect(matchesSkillsFilter(skill, 'general')).toBe(false);
   });
 });
 
 describe('scopeEdit', () => {
-  it('sends a general recipe to a note, needing no code', () => {
+  it('sends a general skill to a note, needing no code', () => {
     expect(scopeEdit('general')).toEqual({
       scope: 'general',
       target: { kind: 'note' },
@@ -32,7 +32,7 @@ describe('scopeEdit', () => {
     });
   });
 
-  it('leaves the rest of a recipe on one issue alone', () => {
+  it('leaves the rest of a skill on one issue alone', () => {
     expect(scopeEdit('issue')).toEqual({ scope: 'issue' });
   });
 });
@@ -59,10 +59,10 @@ describe('needsCodeEdit', () => {
 });
 
 describe('targetNote', () => {
-  it('says what a general recipe does', () => {
+  it('says what a general skill does', () => {
     expect(
       targetNote({ scope: 'general', target: { kind: 'note' } }),
-    ).toContain('general recipe');
+    ).toContain('general skill');
   });
 
   it('warns only when the result is a draft for Jira', () => {
@@ -97,9 +97,9 @@ describe('sentences', () => {
   });
 
   it('says how a default comes back', () => {
-    expect(recipeDeleteText({ name: 'Notes', builtIn: 'notes' })).toContain(
+    expect(skillDeleteText({ name: 'Notes', builtIn: 'notes' })).toContain(
       'Restore defaults',
     );
-    expect(recipeDeleteText({ name: 'Notes' })).toContain('conversations stay');
+    expect(skillDeleteText({ name: 'Notes' })).toContain('conversations stay');
   });
 });

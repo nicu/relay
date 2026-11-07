@@ -3,7 +3,7 @@ import {
   type ConversationPlace,
 } from '../../shared/conversation-place';
 import { bindingLabel } from '../../shared/keymap';
-import { useRecipes } from '../data/useRecipes';
+import { useSkills } from '../data/useSkills';
 import { useAnswerMenu } from '../hooks/useAnswerMenu';
 import { runCommand } from '../hooks/useCommands';
 import { useConversationActions } from '../hooks/useConversationActions';
@@ -47,7 +47,7 @@ export function ConversationThreadContainer({
     : undefined;
   const messages = detail?.messages ?? [];
   const { platform } = usePlatform();
-  const recipes = useRecipes().data;
+  const skills = useSkills().data;
   const turns = useStore('assistant.turns');
   const turn = conversationTurn(turns, place);
   // Seconds while a turn runs; ages after.
@@ -78,7 +78,7 @@ export function ConversationThreadContainer({
 
   const stopped = turn ? null : stoppedEntry(turns, conversation?.id, messages);
   const all: ConversationEntryView[] = [
-    ...conversationEntries(messages, recipes, now),
+    ...conversationEntries(messages, skills, now),
     ...(turn ? [turnEntry(turn, now)] : []),
     ...(stopped ? [stopped] : []),
   ];

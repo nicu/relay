@@ -1,8 +1,8 @@
 import { AGENT_TARGETS, type AgentTarget } from '../../shared/agents';
-import { issueRecipes, quickActionsFor } from '../../shared/recipes';
+import { issueSkills, quickActionsFor } from '../../shared/skills';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
-import { readRecipes } from '../data/useRecipes';
-import { recipeMenuEntry } from './useChatRecipes';
+import { readSkills } from '../data/useSkills';
+import { skillMenuEntry } from './useChatSkills';
 import { runCommand, useCommandHandler } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { useOpenInAgent } from './useOpenInAgent';
@@ -25,16 +25,16 @@ export function useDefaultAgent(): { label: string; icon: IconName } {
  */
 export function useAgentCommands() {
   const open = useOpenInAgent();
-  const openIssue = (key: string, target?: AgentTarget, recipeId?: string) => {
+  const openIssue = (key: string, target?: AgentTarget, skillId?: string) => {
     const prefs = readStore('app.preferences') ?? DEFAULT_PREFERENCES;
     void open({
       target: target ?? prefs.agentDefault,
       tags: [key],
-      ...(recipeId ? { recipeId } : {}),
+      ...(skillId ? { skillId } : {}),
     });
   };
-  useCommandHandler('issue.openInAgent', ({ key, target, recipeId }) =>
-    openIssue(key, target, recipeId),
+  useCommandHandler('issue.openInAgent', ({ key, target, skillId }) =>
+    openIssue(key, target, skillId),
   );
   useCommandHandler('issue.openInClaudeCode', ({ key }) =>
     openIssue(key, 'claude-code'),
@@ -53,12 +53,12 @@ export function useAgentCommands() {
  * it is or with one of its quick actions (Settings › Assistant).
  */
 export async function issueAgentEntries(key: string): Promise<MenuEntry[]> {
-  const recipes = await readRecipes();
+  const skills = await readSkills();
   const prefs = readStore('app.preferences') ?? DEFAULT_PREFERENCES;
   const hasRepos = prefs.repositories.length > 0;
-  const quick = quickActionsFor('issue', prefs.quickActions, recipes, hasRepos);
-  const others = issueRecipes(recipes).filter(
-    (recipe) => !quick.includes(recipe) && (hasRepos || !recipe.needsCode),
+  const quick = quickActionsFor('issue', prefs.quickActions, skills, hasRepos);
+  const others = issueSkills(skills).filter(
+    (skill) => !quick.includes(skill) && (hasRepos || !skill.needsCode),
   );
   return AGENT_TARGETS.map((info) => ({
     label: info.label,
@@ -71,19 +71,19 @@ export async function issueAgentEntries(key: string): Promise<MenuEntry[]> {
       ...(quick.length + others.length > 0
         ? [{ separator: true } as const]
         : []),
-      ...quick.map((recipe) =>
-        recipeMenuEntry(recipe, () => void openRecipe(info.target, recipe.id)),
+      ...quick.map((skill) =>
+        skillMenuEntry(skill, () => void openSkill(info.target, skill.id)),
       ),
       ...(others.length > 0
         ? [
             {
-              label: quick.length > 0 ? 'More recipes' : 'Recipes',
+              label: quick.length > 0 ? 'More skills' : 'Skills',
               overflow: quick.length > 0,
               submenu: () =>
-                others.map((recipe) =>
-                  recipeMenuEntry(
-                    recipe,
-                    () => void openRecipe(info.target, recipe.id),
+                others.map((skill) =>
+                  skillMenuEntry(
+                    skill,
+                    () => void openSkill(info.target, skill.id),
                   ),
                 ),
               run: () => {},
@@ -94,7 +94,7 @@ export async function issueAgentEntries(key: string): Promise<MenuEntry[]> {
     run: () => {},
   }));
 
-  function openRecipe(target: AgentTarget, recipeId: string) {
-    return runCommand('issue.openInAgent', { key, target, recipeId });
+  function openSkill(target: AgentTarget, skillId: string) {
+    return runCommand('issue.openInAgent', { key, target, skillId });
   }
 }

@@ -49,17 +49,17 @@ export function composerIssueEntries({
 }
 
 /**
- * `/`'s menu: what can go in a question, each its own submenu (Recipes
+ * `/`'s menu: what can go in a question, each its own submenu (Skills
  * only when the chat has any). Its field finds rows in all of them.
  */
 export function composerAddEntries({
-  recipes,
+  skills,
   people,
   findPeople,
   issues,
   findIssues,
 }: {
-  recipes: MenuEntry[];
+  skills: MenuEntry[];
   people: () => Promise<MenuEntry[]>;
   findPeople: (query: string) => Promise<MenuEntry[]>;
   issues: () => MenuEntry[];
@@ -67,8 +67,8 @@ export function composerAddEntries({
 }): MenuEntry[] {
   const nothing = () => {};
   return [
-    ...(recipes.length > 0
-      ? [{ label: 'Recipes', submenu: () => recipes, run: nothing }]
+    ...(skills.length > 0
+      ? [{ label: 'Skills', submenu: () => skills, run: nothing }]
       : []),
     { label: 'People', submenu: people, find: findPeople, run: nothing },
     { label: 'Issues', submenu: issues, find: findIssues, run: nothing },

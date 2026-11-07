@@ -58,7 +58,7 @@ export type Topic =
   | 'statuses'
   | 'notifications'
   | 'settings'
-  | 'recipes'
+  | 'skills'
   | 'conversations'
   | 'activity'
   | 'drafts'
@@ -82,8 +82,8 @@ export const topics = {
   notifications: (): Topic => 'notifications',
   /** Live values the Settings modal shows (sizes, last sync, fields). */
   settings: (): Topic => 'settings',
-  /** The Assistant's recipes (local only). */
-  recipes: (): Topic => 'recipes',
+  /** The Assistant's skills (local only). */
+  skills: (): Topic => 'skills',
   /** The Assistant's conversations and their messages (local only). */
   conversations: (): Topic => 'conversations',
   /**

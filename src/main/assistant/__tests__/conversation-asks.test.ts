@@ -4,7 +4,7 @@ import { topics } from '../../../shared/data/topics';
 import {
   chatHarness,
   flush,
-  MockRecipe,
+  MockSkill,
   repository,
   RICH_FIELD,
 } from './harness';
@@ -48,19 +48,19 @@ describe('asking the Assistant', () => {
     );
   });
 
-  describe('a recipe', () => {
+  describe('a skill', () => {
     it('refuses one that no longer exists', () => {
       const h = chatHarness();
-      expect(() => h.asks.runRecipe({ recipeId: 'gone' })).toThrow(
-        'That recipe no longer exists.',
+      expect(() => h.asks.runSkill({ skillId: 'gone' })).toThrow(
+        'That skill no longer exists.',
       );
     });
 
     it('runs on an issue in a new chat that tags it, or in the chat named', () => {
       const h = chatHarness();
-      h.recipes.push(MockRecipe());
-      const first = h.asks.runRecipe({
-        recipeId: 'recipe-1',
+      h.skills.push(MockSkill());
+      const first = h.asks.runSkill({
+        skillId: 'skill-1',
         issueKey: 'NW-1',
       });
       const issued = h.repo.get(first.conversationId)!;
@@ -75,10 +75,10 @@ describe('asking the Assistant', () => {
       );
       expect(h.turn(first.turnId).issueKey).toBe('NW-1');
 
-      const other = MockRecipe({ id: 'recipe-2', name: 'Other' });
-      h.recipes.push(other);
-      const second = h.asks.runRecipe({
-        recipeId: other.id,
+      const other = MockSkill({ id: 'skill-2', name: 'Other' });
+      h.skills.push(other);
+      const second = h.asks.runSkill({
+        skillId: other.id,
         issueKey: 'NW-2',
         conversationId: first.conversationId,
       });
@@ -91,17 +91,17 @@ describe('asking the Assistant', () => {
 
     it('makes a rule’s issues its tags, and keeps its other scope', () => {
       const h = chatHarness();
-      h.recipes.push(MockRecipe({ scope: 'general' }));
-      const tagged = h.asks.runRecipe({
-        recipeId: 'recipe-1',
+      h.skills.push(MockSkill({ scope: 'general' }));
+      const tagged = h.asks.runSkill({
+        skillId: 'skill-1',
         scope: { kind: 'issues', keys: ['NW-1', 'NW-2'] },
       });
       expect(h.repo.get(tagged.conversationId)).toMatchObject({
         tags: ['NW-1', 'NW-2'],
       });
       expect(h.repo.get(tagged.conversationId)?.scope).toBeUndefined();
-      const scoped = h.asks.runRecipe({
-        recipeId: 'recipe-1',
+      const scoped = h.asks.runSkill({
+        skillId: 'skill-1',
         scope: { kind: 'project', key: 'NW' },
       });
       expect(h.repo.get(scoped.conversationId)).toMatchObject({
@@ -110,13 +110,13 @@ describe('asking the Assistant', () => {
       });
     });
 
-    it('reuses a turn of the same recipe for the same asker only', () => {
+    it('reuses a turn of the same skill for the same asker only', () => {
       const h = chatHarness();
-      h.recipes.push(MockRecipe());
+      h.skills.push(MockSkill());
       const { conversationId } = h.asks.start({ tags: ['NW-1'] });
       const ask = (origin?: { kind: 'rule'; ruleId: string }) =>
-        h.asks.runRecipe({
-          recipeId: 'recipe-1',
+        h.asks.runSkill({
+          skillId: 'skill-1',
           conversationId,
           issueKey: 'NW-1',
           origin,
@@ -130,11 +130,11 @@ describe('asking the Assistant', () => {
     });
 
     it('gives a chat Code only as Use code says, with a repository', () => {
-      const recipe = MockRecipe({ reads: ['code'], scope: 'general' });
+      const skill = MockSkill({ reads: ['code'], scope: 'general' });
       const contextOf = (repositories: ReturnType<typeof repository>[]) => {
         const h = chatHarness({ repositories });
-        h.recipes.push(recipe);
-        const { conversationId } = h.asks.runRecipe({ recipeId: recipe.id });
+        h.skills.push(skill);
+        const { conversationId } = h.asks.runSkill({ skillId: skill.id });
         return h.repo.get(conversationId)?.context;
       };
       expect(contextOf([])).not.toContain('code');
@@ -143,10 +143,10 @@ describe('asking the Assistant', () => {
 
     it('saves a new repository choice on the chat it runs in', () => {
       const h = chatHarness();
-      h.recipes.push(MockRecipe());
+      h.skills.push(MockSkill());
       const { conversationId } = h.asks.start({ tags: ['NW-1'] });
-      h.asks.runRecipe({
-        recipeId: 'recipe-1',
+      h.asks.runSkill({
+        skillId: 'skill-1',
         conversationId,
         repos: 'all',
       });
@@ -156,14 +156,14 @@ describe('asking the Assistant', () => {
     it('makes the answer a draft on an issue, a note in a general chat', async () => {
       const h = chatHarness();
       h.issue('NW-1');
-      h.recipes.push(MockRecipe());
-      const onIssue = h.asks.runRecipe({
-        recipeId: 'recipe-1',
+      h.skills.push(MockSkill());
+      const onIssue = h.asks.runSkill({
+        skillId: 'skill-1',
         issueKey: 'NW-1',
       });
-      h.recipes.push(MockRecipe({ id: 'general', scope: 'general' }));
-      const general = h.asks.runRecipe({
-        recipeId: 'general',
+      h.skills.push(MockSkill({ id: 'general', scope: 'general' }));
+      const general = h.asks.runSkill({
+        skillId: 'general',
         scope: { kind: 'myWork' },
       });
       expect(h.turn(onIssue.turnId).drafts).toBe(true);
@@ -261,34 +261,34 @@ describe('asking the Assistant', () => {
       expect(h.turn(turnId).issueKey).toBe('NW-1');
     });
 
-    it('uses the first recipe that writes the field', () => {
+    it('uses the first skill that writes the field', () => {
       const h = chatHarness();
       h.fields.push(RICH_FIELD);
-      const writes = MockRecipe({
+      const writes = MockSkill({
         target: {
           kind: 'field',
           fieldId: RICH_FIELD.id,
           fieldName: RICH_FIELD.name,
         },
       });
-      h.recipes.push(MockRecipe({ id: 'comment' }), writes);
+      h.skills.push(MockSkill({ id: 'comment' }), writes);
       const { turnId } = h.generateField({
         issueKey: 'NW-1',
         field: RICH_FIELD.id,
       });
-      expect(h.turn(turnId).recipeId).toBe(writes.id);
+      expect(h.turn(turnId).skillId).toBe(writes.id);
     });
 
-    it('passes over a recipe that needs code the chat won’t read', () => {
+    it('passes over a skill that needs code the chat won’t read', () => {
       const h = chatHarness();
-      h.recipes.push(
-        MockRecipe({ target: { kind: 'description' }, needsCode: true }),
+      h.skills.push(
+        MockSkill({ target: { kind: 'description' }, needsCode: true }),
       );
       const { conversationId, turnId } = h.generateField({
         issueKey: 'NW-1',
         field: 'description',
       });
-      expect(h.turn(turnId).recipeId).toBeUndefined();
+      expect(h.turn(turnId).skillId).toBeUndefined();
       expect(h.repo.messages(conversationId)[0].text).toBe(
         'Write the description for #NW-1',
       );
@@ -382,16 +382,16 @@ describe('a chat’s tags', () => {
     expect(instructions).toMatch(/# Tagged earlier\nNW-1, NW-2: left out/);
   });
 
-  it('runs a recipe on the only tag', async () => {
+  it('runs a skill on the only tag', async () => {
     const h = chatHarness();
     h.issue('NW-1');
-    h.recipes.push(MockRecipe());
+    h.skills.push(MockSkill());
     const { conversationId } = h.asks.start({ text: 'About #NW-1' });
     await flush();
     h.worker().answer('Sure');
     await flush();
-    const { turnId } = h.asks.runRecipe({
-      recipeId: 'recipe-1',
+    const { turnId } = h.asks.runSkill({
+      skillId: 'skill-1',
       conversationId,
     });
     expect(h.turn(turnId).issueKey).toBe('NW-1');
@@ -406,18 +406,18 @@ describe('Which issue is this for?', () => {
     vi.useRealTimers();
   });
 
-  /** A chat tagging NW-1 and NW-2, answered once, with a recipe asked. */
+  /** A chat tagging NW-1 and NW-2, answered once, with a skill asked. */
   const asked = async () => {
     const h = chatHarness();
     h.issue('NW-1');
     h.issue('NW-2');
-    h.recipes.push(MockRecipe());
+    h.skills.push(MockSkill());
     const { conversationId } = h.asks.start({ text: 'Compare #NW-1, #NW-2' });
     await flush();
     h.worker().answer('They differ');
     await flush();
-    const { turnId } = h.asks.runRecipe({
-      recipeId: 'recipe-1',
+    const { turnId } = h.asks.runSkill({
+      skillId: 'skill-1',
       conversationId,
     });
     await flush();
@@ -427,7 +427,7 @@ describe('Which issue is this for?', () => {
     return { h, conversationId, turnId, question };
   };
 
-  it('asks with a button per tag, holding the recipe’s turn', async () => {
+  it('asks with a button per tag, holding the skill’s turn', async () => {
     const { h, turnId, question } = await asked();
     expect(h.workers).toHaveLength(1);
     expect(question).toMatchObject({
@@ -457,8 +457,8 @@ describe('Which issue is this for?', () => {
     expect(h.repo.messages(conversationId).at(-1)?.draft?.issueKey).toBe(
       'NW-2',
     );
-    // The next recipe goes to the pick without asking.
-    const next = h.asks.runRecipe({ recipeId: 'recipe-1', conversationId });
+    // The next skill goes to the pick without asking.
+    const next = h.asks.runSkill({ skillId: 'skill-1', conversationId });
     expect(h.turn(next.turnId).issueKey).toBe('NW-2');
   });
 
@@ -471,7 +471,7 @@ describe('Which issue is this for?', () => {
     expect(h.repo.message(question.id)?.targetQuestion?.answer).toBe('NW-1');
   });
 
-  it('drops the question for anything else asked, and asks on the next recipe', async () => {
+  it('drops the question for anything else asked, and asks on the next skill', async () => {
     const { h, conversationId, turnId, question } = await asked();
     h.asks.send({ conversationId, text: 'Never mind, what is NW-1?' });
     expect(h.turn(turnId).state).toBe('cancelled');
@@ -481,7 +481,7 @@ describe('Which issue is this for?', () => {
     await flush();
     h.worker().answer('A bug');
     await flush();
-    h.asks.runRecipe({ recipeId: 'recipe-1', conversationId });
+    h.asks.runSkill({ skillId: 'skill-1', conversationId });
     await flush();
     const open = h.repo
       .messages(conversationId)
@@ -491,8 +491,8 @@ describe('Which issue is this for?', () => {
 
   it('asks for a #tag when the chat has none', async () => {
     const h = chatHarness();
-    h.recipes.push(MockRecipe());
-    const { conversationId } = h.asks.start({ recipeId: 'recipe-1' });
+    h.skills.push(MockSkill());
+    const { conversationId } = h.asks.start({ skillId: 'skill-1' });
     await flush();
     const question = h.repo
       .messages(conversationId)
@@ -519,9 +519,9 @@ describe('Which issue is this for?', () => {
 
   it('fails a rule’s turn that needs one issue instead of asking', async () => {
     const h = chatHarness();
-    h.recipes.push(MockRecipe());
-    const { turnId } = h.asks.runRecipe({
-      recipeId: 'recipe-1',
+    h.skills.push(MockSkill());
+    const { turnId } = h.asks.runSkill({
+      skillId: 'skill-1',
       scope: { kind: 'issues', keys: ['NW-1', 'NW-2'] },
       origin: { kind: 'rule', ruleId: 'r1' },
     });

@@ -74,12 +74,12 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   await expect(page.getByTestId('turn-calls-summary')).toBeVisible();
   await shot('assistant/issue-answer');
 
-  // A recipe from the box: / opens Recipes, People and Issues; Release
+  // A skill from the box: / opens Skills, People and Issues; Release
   // notes drafts a comment.
   await ask(page, '/');
-  await page.getByTestId('menu-item-recipes').hover();
+  await page.getByTestId('menu-item-skills').hover();
   await expect(page.getByTestId('menu-item-release-notes')).toBeVisible();
-  await shot('assistant/slash-recipes');
+  await shot('assistant/slash-skills');
   model.answer(
     [
       '**Clearer price list errors for suppliers**',
@@ -114,7 +114,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   await toastsGone(page);
   await shot('assistant/page');
 
-  // A new chat about your work: a general recipe reads Relay's data.
+  // A new chat about your work: a general skill reads Relay's data.
   await press(page, 'Mod+N');
   await expect(page.getByTestId('conversation-start')).toBeVisible();
   await shot('assistant/new-chat');
@@ -129,12 +129,12 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   );
   await page
     .locator(
-      '[data-testid="conversation-starter"][data-recipe-id="standup-notes"]',
+      '[data-testid="conversation-starter"][data-skill-id="standup-notes"]',
     )
     .click();
   await expect(answers(page).last()).toContainText('Blockers');
   await toastsGone(page);
-  await shot('recipes/standup-notes');
+  await shot('skills/standup-notes');
   expect(model.pending).toBe(0);
 });
 

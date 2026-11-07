@@ -34,9 +34,9 @@ export function ConversationContainer({
   page?: boolean;
   /** The ask box, in the start state (the Assistant page's empty chat). */
   box?: ReactNode;
-  /** Recipes to start with (`useAssistantRecipes`), while nothing is asked. */
+  /** Skills to start with (`useAssistantSkills`), while nothing is asked. */
   starters?: StarterView[];
-  onStarter?: (recipeId: string) => void;
+  onStarter?: (skillId: string) => void;
   /** The start state's heading in place of `Ask about …` (the window's chat: its trail says what). */
   heading?: string;
 }) {

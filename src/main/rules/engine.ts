@@ -276,7 +276,7 @@ function summaryMatches(run: Run, rule: Rule, issues: IssueFacts[]) {
  * One summary rule's slot, over the issues matching now. Nothing when none
  * do, and every slot that has matches, not only the first. One with no If
  * rows is a plain timer: its actions run at every slot, on no issues (a
- * recipe on My work, a reminder).
+ * skill on My work, a reminder).
  */
 function runSummary(run: Run, rule: Rule) {
   run.evaluated++;

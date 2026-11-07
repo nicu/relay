@@ -2,15 +2,15 @@ import { useCallback, useState } from 'react';
 import type { NavListItem } from '../presenters/NavListPresenter';
 
 // The fixed destinations. Other pages (an epic: `epic:ONE-12`) are reached by
-// id; containers add counts.
+// id; `sidebarPages` picks the ones the sidebar lists, containers add counts.
 const NAV_ITEMS: NavListItem[] = [
   { id: 'needs-me', label: 'Inbox', icon: 'inbox' },
   { id: 'my-work', label: 'My work', icon: 'my-work' },
   { id: 'week', label: 'Timesheet', icon: 'calendar' },
   { id: 'activity', label: 'Activity', icon: 'history' },
-  { id: 'rules', label: 'Rules', icon: 'flow' },
-  { id: 'recipes', label: 'Recipes', icon: 'recipe' },
   { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
+  { id: 'rules', label: 'Rules', icon: 'flow' },
+  { id: 'skills', label: 'Skills', icon: 'skill' },
   { id: 'triage', label: 'Triage', icon: 'triage' },
   { id: 'errors', label: 'Errors', icon: 'warning' },
 ];

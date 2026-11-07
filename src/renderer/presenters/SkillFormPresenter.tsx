@@ -9,15 +9,15 @@ import {
   type SegmentedOption,
 } from '../primitives';
 import { RuleEditorSectionPresenter } from './RuleEditorSectionPresenter';
-import styles from './RecipeFormPresenter.module.css';
+import styles from './SkillFormPresenter.module.css';
 
-export interface RecipeReadView<R extends string> {
+export interface SkillReadView<R extends string> {
   value: R;
   label: string;
   checked: boolean;
 }
 
-interface RecipeFormPresenterProps<
+interface SkillFormPresenterProps<
   I extends string,
   R extends string,
   S extends string,
@@ -33,16 +33,16 @@ interface RecipeFormPresenterProps<
   onScopeChange: (scope: S) => void;
   prompt: string;
   onPromptChange: (prompt: string) => void;
-  reads: RecipeReadView<R>[];
+  reads: SkillReadView<R>[];
   onReadToggle: (read: R) => void;
   /**
    * Needs code: hidden from quick actions while no repository is linked,
-   * marked in Settings › Assistant. Only for a recipe on one issue.
+   * marked in Settings › Assistant. Only for a skill on one issue.
    */
   needsCode?: { checked: boolean; onChange: (checked: boolean) => void };
   /** Where the result goes, as the picker shows it. */
   target: string;
-  /** A line under the picker (what a general recipe can do). */
+  /** A line under the picker (what a general skill can do). */
   targetNote?: string;
   targetOpen: boolean;
   targetButtonRef: Ref<HTMLButtonElement>;
@@ -50,10 +50,10 @@ interface RecipeFormPresenterProps<
 }
 
 /**
- * A recipe's editor: its name, then Icon, Runs on, Instructions, Reads and
+ * A skill's editor: its name, then Icon, Runs on, Instructions, Reads and
  * Result, each a section like the rule editor's.
  */
-export function RecipeFormPresenter<
+export function SkillFormPresenter<
   I extends string,
   R extends string,
   S extends string,
@@ -77,16 +77,16 @@ export function RecipeFormPresenter<
   targetOpen,
   targetButtonRef,
   onOpenTarget,
-}: RecipeFormPresenterProps<I, R, S>) {
+}: SkillFormPresenterProps<I, R, S>) {
   return (
     <>
       <InlineInput
-        testId="recipe-form-name"
+        testId="skill-form-name"
         variant="title"
-        label="Recipe name"
+        label="Skill name"
         inputRef={nameRef}
         value={name}
-        placeholder="Untitled recipe"
+        placeholder="Untitled skill"
         onChange={onNameChange}
         onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
           if (event.key === 'Enter') event.currentTarget.blur();
@@ -95,7 +95,7 @@ export function RecipeFormPresenter<
       <RuleEditorSectionPresenter title="Icon">
         <span className={styles.icons}>
           <Segmented
-            testId="recipe-form-icon"
+            testId="skill-form-icon"
             label="Icon"
             options={icons}
             value={icon}
@@ -106,7 +106,7 @@ export function RecipeFormPresenter<
       <RuleEditorSectionPresenter title="Runs on">
         <span className={styles.start}>
           <Segmented
-            testId="recipe-form-scope"
+            testId="skill-form-scope"
             label="Runs on"
             options={scopes}
             value={scope}
@@ -116,7 +116,7 @@ export function RecipeFormPresenter<
       </RuleEditorSectionPresenter>
       <RuleEditorSectionPresenter title="Instructions">
         <TextField
-          testId="recipe-form-prompt"
+          testId="skill-form-prompt"
           label="What the Assistant is asked to do (Markdown)"
           value={prompt}
           placeholder="Write release notes for this issue, in plain words…"
@@ -129,7 +129,7 @@ export function RecipeFormPresenter<
         <span className={styles.reads}>
           {reads.map((read) => (
             <Checkbox
-              testId={{ id: 'recipe-form-read', 'data-read': read.value }}
+              testId={{ id: 'skill-form-read', 'data-read': read.value }}
               key={read.value}
               checked={read.checked}
               onChange={() => onReadToggle(read.value)}
@@ -142,14 +142,14 @@ export function RecipeFormPresenter<
           <>
             <span className={styles.start}>
               <Checkbox
-                testId="recipe-form-needs-code"
+                testId="skill-form-needs-code"
                 checked={needsCode.checked}
                 onChange={needsCode.onChange}
               >
                 Needs code
               </Checkbox>
             </span>
-            <Text testId="recipe-form-needs-code-note" variant="detailMuted">
+            <Text testId="skill-form-needs-code-note" variant="detailMuted">
               Only offered as a quick action while a repository is linked.
             </Text>
           </>
@@ -158,7 +158,7 @@ export function RecipeFormPresenter<
       <RuleEditorSectionPresenter title="Result">
         <span className={styles.start}>
           <Button
-            testId="recipe-form-target"
+            testId="skill-form-target"
             variant="pick"
             size="control"
             expanded={targetOpen}
@@ -169,7 +169,7 @@ export function RecipeFormPresenter<
           </Button>
         </span>
         {targetNote && (
-          <Text testId="recipe-form-target-note" variant="detailMuted">
+          <Text testId="skill-form-target-note" variant="detailMuted">
             {targetNote}
           </Text>
         )}

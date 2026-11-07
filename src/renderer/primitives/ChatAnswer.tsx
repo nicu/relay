@@ -25,7 +25,7 @@ export function ChatAnswer({
 }: {
   testId?: TestId;
   label?: string;
-  /** What it answered (a recipe's name). */
+  /** What it answered (a skill's name). */
   title?: string;
   /** Its state, after the title (`writing…`, `will answer next`). */
   status?: string;

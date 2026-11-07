@@ -7,7 +7,7 @@ import {
   paletteIssue,
   paletteGroups,
   readPaletteQuery,
-  recipeIssueKey,
+  skillIssueKey,
   rememberRecent,
   selectionHeading,
   selectionCalls,
@@ -174,10 +174,10 @@ describe('selection helpers', () => {
     );
   });
 
-  it('runs recipes on one issue only', () => {
-    expect(recipeIssueKey(target())).toBe('APP-1');
-    expect(recipeIssueKey(target({ count: 2 }))).toBeUndefined();
-    expect(recipeIssueKey(target({ kinds: ['rule'] }))).toBeUndefined();
+  it('runs skills on one issue only', () => {
+    expect(skillIssueKey(target())).toBe('APP-1');
+    expect(skillIssueKey(target({ count: 2 }))).toBeUndefined();
+    expect(skillIssueKey(target({ kinds: ['rule'] }))).toBeUndefined();
   });
 });
 

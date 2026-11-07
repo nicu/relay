@@ -23,9 +23,9 @@ export interface ConversationActions {
   editQuestion: (id: string) => void;
   showField: (field: FieldTarget) => void;
   copy: (text: string) => void;
-  runRecipe: (recipeId: string) => void;
-  /** A stopped turn again: its recipe, else its question. */
-  continueStopped: (recipeId?: string) => void;
+  runSkill: (skillId: string) => void;
+  /** A stopped turn again: its skill, else its question. */
+  continueStopped: (skillId?: string) => void;
   stop: () => void;
   openSettings: (fix: 'model' | 'repo' | undefined) => void;
 }
@@ -85,8 +85,8 @@ export type MessageShape = MessageBase &
     | {
         kind: 'question';
         pause?: string;
-        /** A recipe's name: the accent pill, in place of the words. */
-        recipe?: string;
+        /** A skill's name: the accent pill, in place of the words. */
+        skill?: string;
         text: string;
         time: string;
         actions: ChatBubbleAction[];
@@ -216,7 +216,7 @@ function answerShape(
     ...base,
     kind: 'answer',
     label: `Assistant answered, ${entry.age}`,
-    title: entry.recipe,
+    title: entry.skill,
     time: entry.age,
     dim: discarded,
     note: entry.note,
@@ -238,20 +238,20 @@ function answerShape(
   };
 }
 
-/** A question's actions: a recipe runs again, words are edited or copied. */
+/** A question's actions: a skill runs again, words are edited or copied. */
 function questionActions(
   entry: Extract<ConversationEntryView, { kind: 'user' }>,
   actions: ConversationActions,
   context: MessageContext,
 ): ChatBubbleAction[] {
-  const { id, recipeId } = entry;
-  if (entry.recipe) {
-    return recipeId && !context.busy
+  const { id, skillId } = entry;
+  if (entry.skill) {
+    return skillId && !context.busy
       ? [
           {
             icon: 'regenerate',
             label: 'Run again',
-            onClick: () => actions.runRecipe(recipeId),
+            onClick: () => actions.runSkill(skillId),
           },
         ]
       : [];
@@ -302,7 +302,7 @@ export function messageShape(
         label: 'Stopped',
         action: {
           label: 'Continue',
-          onClick: () => actions.continueStopped(entry.recipeId),
+          onClick: () => actions.continueStopped(entry.skillId),
         },
       };
     case 'user':
@@ -310,9 +310,9 @@ export function messageShape(
         id,
         entryKind,
         kind: 'question',
-        label: `You ${entry.recipe ? `ran ${entry.recipe}` : 'asked'}, ${entry.age}`,
+        label: `You ${entry.skill ? `ran ${entry.skill}` : 'asked'}, ${entry.age}`,
         pause: entry.pause,
-        recipe: entry.recipe,
+        skill: entry.skill,
         text: entry.text,
         time: entry.age,
         actions: questionActions(entry, actions, context),
@@ -323,7 +323,7 @@ export function messageShape(
         entryKind,
         kind: 'writing',
         label: 'Assistant is writing',
-        title: entry.recipe,
+        title: entry.skill,
         status: entry.state === 'queued' ? 'will answer next' : 'writing…',
         time: entry.elapsed,
         onStop: actions.stop,
@@ -361,7 +361,7 @@ export function answerMenu(
   const key = (command: CommandId, on: boolean) =>
     on ? context.acceleratorFor(command) : undefined;
   return [
-    { header: entry.recipe ?? 'Answer' },
+    { header: entry.skill ?? 'Answer' },
     ...(field && drafting && showField
       ? [{ label: `Show in ${field.name}`, run: showField }]
       : []),

@@ -50,7 +50,7 @@ export function runCommand<K extends CommandId>(
   return window.relay.commands.run(id, params);
 }
 
-/** A model is set up (Settings › Model): the Assistant and recipes show. */
+/** A model is set up (Settings › Model): the Assistant and skills show. */
 export function assistantReady() {
   return assistantSetUp(readStore('app.preferences').assistant);
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { HeaderBar, Icon, Text, type IconName } from '../primitives';
 
 /**
- * An editor panel's header: `≡ Rule` or `✦ Recipe` … `Saved`; given the
+ * An editor panel's header: `≡ Rule` or `✦ Skill` … `Saved`; given the
  * side panel's switch (`Rule · ✦ Assistant`), the switch in its place.
  */
 export function EditorHeaderPresenter({

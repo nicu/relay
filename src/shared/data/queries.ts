@@ -27,7 +27,7 @@ import type {
   ConversationSummary,
 } from '../conversations';
 import type { IssueFieldAssistant } from '../field-suggestions';
-import type { Recipe } from '../recipes';
+import type { Skill } from '../skills';
 import type { WorkedOn } from '../worked-on';
 import type {
   CodeIssues,
@@ -162,8 +162,8 @@ export interface QueryMap {
   settingsInfo: Spec<Record<string, never>, SettingsInfo>;
 
   // Assistant (docs/assistant.md)
-  /** Every recipe, in list order. */
-  recipes: Spec<Record<string, never>, Recipe[]>;
+  /** Every skill, in list order. */
+  skills: Spec<Record<string, never>, Skill[]>;
   /** Conversations, most recently updated first, filtered for the Assistant page. */
   conversations: Spec<{ filter?: ConversationFilter }, ConversationSummary[]>;
   /** The newest answers' timings, newest first: Settings › Model. */
@@ -175,7 +175,7 @@ export interface QueryMap {
    * in the screen's order (topic `issue:KEY`, read with the issue).
    */
   issueRichFields: Spec<{ key: string }, IssueRichField[]>;
-  /** The site's rich-text custom fields (a recipe's target picker). */
+  /** The site's rich-text custom fields (a skill's target picker). */
   richTextFields: Spec<Record<string, never>, RichTextField[]>;
   /**
    * Someone the app has seen (assignee, reporter, author), by account id;
@@ -249,7 +249,7 @@ export const QUERY_TOPICS: {
   issueFields: ({ key }) => topics.issue(key),
   epicPage: ({ key }) => topics.list(epicList(key)),
   projectPage: ({ key }) => topics.list(projectList(key)),
-  recipes: () => topics.recipes(),
+  skills: () => topics.skills(),
   conversations: () => topics.conversations(),
   turnTimings: () => topics.conversations(),
   conversation: () => topics.conversations(),

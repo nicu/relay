@@ -276,7 +276,7 @@ describe('actions', () => {
     expect(kinds(withoutAction(rule(), 1))).toEqual(['hide', 'mark_read']);
   });
 
-  it('gives a general recipe a scope, one on an issue none', () => {
+  it('gives a general skill a scope, one on an issue none', () => {
     const general = { id: 'r', name: 'Digest', scope: 'general' as const };
     expect(assistantActionFor(general, undefined, 'change')).toMatchObject({
       scope: { kind: 'issues', keys: [] },
@@ -289,7 +289,7 @@ describe('actions', () => {
     ).not.toHaveProperty('scope');
   });
 
-  it('keeps the scope a general recipe already had', () => {
+  it('keeps the scope a general skill already had', () => {
     const general = { id: 'r', name: 'Digest', scope: 'general' as const };
     expect(
       assistantActionFor(general, { kind: 'sprint' }, 'change'),

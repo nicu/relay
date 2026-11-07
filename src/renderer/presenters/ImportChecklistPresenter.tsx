@@ -18,10 +18,10 @@ const STATE_LABELS = {
 } as const;
 
 interface ImportChecklistPresenterProps {
-  /** "Import recipes". */
+  /** "Import skills". */
   title: string;
   fileName: string;
-  /** What one row is, singular and plural: `['recipe', 'recipes']`. */
+  /** What one row is, singular and plural: `['skill', 'skills']`. */
   noun: readonly [string, string];
   rows: ImportChecklistRowView[];
   onToggle: (id: string) => void;
@@ -32,7 +32,7 @@ interface ImportChecklistPresenterProps {
 /**
  * What an import would add or replace, one checkbox per entry; what's
  * already here shows ticked off and can't be picked. Any import file's
- * checklist (rules, recipes).
+ * checklist (rules, skills).
  */
 export function ImportChecklistPresenter({
   title,

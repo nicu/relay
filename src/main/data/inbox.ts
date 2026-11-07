@@ -223,15 +223,15 @@ function askLine(ask: RuleAsk) {
   const { review, action } = ask;
   if (review?.noChange) {
     return noChangeText(
-      action.do === 'assistant' ? action.recipeName : '',
+      action.do === 'assistant' ? action.skillName : '',
       ask.issueKey || undefined,
     );
   }
   if (review?.error) {
-    return `${action.do === 'assistant' ? action.recipeName || 'Draft' : 'Draft'} failed`;
+    return `${action.do === 'assistant' ? action.skillName || 'Draft' : 'Draft'} failed`;
   }
   if (review?.note && action.do === 'assistant') {
-    return `${action.recipeName || 'Answer'} ready`;
+    return `${action.skillName || 'Answer'} ready`;
   }
   return askText(action);
 }

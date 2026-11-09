@@ -9,14 +9,11 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useWindowChat } from '../hooks/useWindowChat';
 import { StatusBarLayout } from '../layouts/StatusBarLayout';
-import { StatusErrorsPresenter } from '../presenters/StatusErrorsPresenter';
 import { AssistantChatMarkPresenter } from '../presenters/AssistantChatMarkPresenter';
 import { ChatTabsPresenter } from '../presenters/ChatTabsPresenter';
 
 /**
- * The window's status bar, under the page and the side panel. Its start
- * warns of errors recorded since the Errors page last showed, and opens it
- * (`nav.errors`); nothing shows while there are none. Its end is
+ * The window's status bar, under the page and the side panel. Its end is
  * the Assistant's (once a model is set up): the chats as tabs, ✦ for a
  * new chat and Chats. A tab shows its chat in the floating chat, or folds
  * it back (`assistant.showTab`); a middle-click or its menu closes it
@@ -31,17 +28,8 @@ export function StatusBarContainer({
   /** The floating chat shows. */
   chatShown: boolean;
 }) {
-  const errors = useStore('errors.unseen');
   return (
     <StatusBarLayout
-      start={
-        errors > 0 && (
-          <StatusErrorsPresenter
-            count={errors}
-            onOpen={() => void runCommand('nav.errors', undefined)}
-          />
-        )
-      }
       end={assistantOn && <AssistantTabsContainer shown={chatShown} />}
     />
   );

@@ -88,9 +88,12 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
   await failedSync(page, jira);
   await crashedPlugin(app, page);
 
-  // The status bar warns of them until the page shows, and opens it.
-  const warning = page.getByTestId('status-bar-errors');
-  await expect(warning).toHaveText('3 errors');
+  // The title bar warns of them, beside the sync status, until the page
+  // shows, and opens it.
+  const warning = page
+    .getByTestId('title-bar-status')
+    .getByTestId('errors-status');
+  await expect(warning.getByTestId('errors-status-count')).toHaveText('3');
   await warning.click();
   await expect(page.getByTestId('list-page-header-heading')).toHaveText(
     'Errors',

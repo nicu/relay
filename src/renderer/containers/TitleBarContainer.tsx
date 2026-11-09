@@ -11,6 +11,7 @@ import type { SidebarMode } from '../layouts/WindowFrameLayout';
 import { TitleBarLayout } from '../layouts/TitleBarLayout';
 import { AppMenuPresenter } from '../presenters/AppMenuPresenter';
 import { CommandSearchPresenter } from '../presenters/CommandSearchPresenter';
+import { ErrorsStatusPresenter } from '../presenters/ErrorsStatusPresenter';
 import { HistoryNavPresenter } from '../presenters/HistoryNavPresenter';
 import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
@@ -47,6 +48,7 @@ export function TitleBarContainer({
   const outbox = useStore('outbox');
   const { timeFormat } = useStore('app.preferences');
   const failures = useSyncFailures();
+  const errors = useStore('errors.unseen');
   const status = syncStatusView(
     overallSync(syncState, fetchAll.running, outbox, failures.length),
   );
@@ -127,6 +129,14 @@ export function TitleBarContainer({
       }
       status={
         <>
+          {/* Every error the app recorded since the Errors page showed, beside
+              the sync status: what's wrong reads in one place. */}
+          {errors > 0 && (
+            <ErrorsStatusPresenter
+              count={errors}
+              onOpen={() => void runCommand('nav.errors', undefined)}
+            />
+          )}
           <SyncStatusPresenter
             status={
               fetchAll.running

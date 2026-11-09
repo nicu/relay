@@ -290,8 +290,17 @@ export function installAppMenu(
           { type: 'separator' },
           // The window's zoom is Chromium's own, with its keys on every OS
           // (⌘/Ctrl +, −, 0): roles, not commands, so nothing overrides them.
+          // zoomIn's own accelerator is CmdOrCtrl+Plus, which Windows and
+          // Linux only match with Shift held, so it's bound to = (the + key
+          // unshifted), and a hidden twin keeps Plus (⇧= and the keypad's +).
           { role: 'resetZoom' },
-          { role: 'zoomIn' },
+          { role: 'zoomIn', accelerator: 'CmdOrCtrl+=' },
+          {
+            role: 'zoomIn',
+            accelerator: 'CmdOrCtrl+Plus',
+            visible: false,
+            acceleratorWorksWhenHidden: true,
+          },
           { role: 'zoomOut' },
           { type: 'separator' },
           {

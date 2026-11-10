@@ -190,6 +190,15 @@ export class OutboxWorker {
       if (error.status >= 500) return later(true);
     }
     this.deps.outbox.setState(op.id, 'failed', { error: jiraMessage(error) });
+    // A move the workflow won't make can't succeed later: it's undone, and
+    // said why, instead of waiting in Not saved for a retry that can't work.
+    // The user is asked to make it again (log work, the screen's fields, or
+    // another status), so it's no error to keep in the log.
+    if (op.kind === 'transition' && error instanceof TransitionRefused) {
+      this.engine.discard(op.id);
+      this.deps.moveRefused?.(op, error.message, error.reason);
+      return;
+    }
     this.deps.refused?.(
       { ...op, attempts: op.attempts + 1 },
       {
@@ -198,11 +207,5 @@ export class OutboxWorker {
         ...(isApiError(error) ? { status: error.status } : {}),
       },
     );
-    // A move the workflow won't make can't succeed later: it's undone, and
-    // said why, instead of waiting in Not saved for a retry that can't work.
-    if (op.kind === 'transition' && error instanceof TransitionRefused) {
-      this.engine.discard(op.id);
-      this.deps.moveRefused?.(op, error.message, error.reason);
-    }
   }
 }

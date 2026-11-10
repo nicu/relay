@@ -421,6 +421,8 @@ describe('when Jira refuses', () => {
     expect(h.refusals).toEqual([
       { key: 'NW-1', message: 'Log your time first.', reason: 'refused' },
     ]);
+    // The user is asked to make it again: nothing for the error log.
+    expect(h.errorLog.filter((line) => line.startsWith('refused'))).toEqual([]);
   });
 });
 

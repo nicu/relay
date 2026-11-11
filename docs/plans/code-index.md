@@ -112,7 +112,7 @@ The registry's `codeGraph { repo?, pathPrefix?, around?, depth? }` returns a `Co
 
 ## 6. Screens
 
-None of its own yet. Indexing is a row of the title bar's sync list while it runs (_Parsing shop · 120 of 900_), as product knowledge's; ⌘K has **Index Code**. A failed repository is in the Errors page (source Sync, `code-index`).
+None of its own yet; diagrams draw from it ([code-diagrams.md](code-diagrams.md): ⌘K › Diagram…, an epic's rail). Indexing is a row of the title bar's sync list while it runs (_Parsing shop · 120 of 900_), as product knowledge's; ⌘K has **Index Code**. A failed repository is in the Errors page (source Sync, `code-index`).
 
 ---
 
@@ -140,7 +140,7 @@ None of its own yet. Indexing is a row of the title bar's sync list while it run
 
 ## 9. Later
 
-- **A Code page / diagrams** over `codeGraph` and `graph.ts`: a route's flow, a folder's module graph, services and their calls.
+- **Diagrams**: started in [code-diagrams.md](code-diagrams.md) (module maps, routes, a route's sequence, services, an epic's code; Mermaid and a page). A Code page of its own is still to come.
 - **More detectors**: Express mounts, gRPC, message queues (publish → subscribe by topic), EF Core / SQL (data access as I/O), React Router routes; plugins adding their own.
 - **Product knowledge's links on symbols**: the issues whose commits changed a symbol's lines.
 - **tsconfig paths** and C# namespaces for exact resolution; more languages (Python, Go) by grammar plus a small extraction table.

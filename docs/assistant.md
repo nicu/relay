@@ -139,7 +139,7 @@ All read-only, each result cut at 30 KB. Every path starts with the repository's
 | `git_show`   | One commit's message, files and diff                                                                          |
 | `git_diff`   | What head changed since it left base (`base...head`)                                                          |
 
-With a code index built ([plans/code-index.md](plans/code-index.md)), the worker also gets its tools, over `code.db` read-only (`tools/code-index.ts`; the file's path comes in `RELAY_CODE_INDEX`). They answer in short lines with `repo/path:line` and an id to pass on, so the Built-in model uses them too: `code_search` (symbols by words), `code_symbol` (callers, callees, implementations), `code_read` (one symbol's lines), `code_trace` (callees or callers as a tree), `code_routes`, `code_flow` (a route through DI into other repositories). Without an index there are none.
+With a code index built ([plans/code-index.md](plans/code-index.md)), the worker also gets its tools, over `code.db` read-only (`tools/code-index.ts`; the file's path comes in `RELAY_CODE_INDEX`). They answer in short lines with `repo/path:line` and an id to pass on, so the Built-in model uses them too: `code_search` (symbols by words), `code_symbol` (callers, callees, implementations), `code_read` (one symbol's lines), `code_trace` (callees or callers as a tree), `code_routes`, `code_flow` (a route through DI into other repositories), `code_diagram` (Mermaid of a module map, routes, a route's sequence or the services; the model may narrow it with `keep` and named `groups`, checked against the diagram: [plans/code-diagrams.md](plans/code-diagrams.md)). Without an index there are none.
 
 ### Access
 

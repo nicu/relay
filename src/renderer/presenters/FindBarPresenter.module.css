@@ -1,0 +1,22 @@
+.field {
+  display: flex;
+  width: var(--find-field-w);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.quote {
+  contain: inline-size;
+  padding: 0 var(--sp-4) var(--sp-2) 0;
+}

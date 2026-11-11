@@ -300,6 +300,8 @@
   /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
      above the bar (its height plus a gap) while the bar shows. */
   --toast-bottom: var(--sp-12);
+  /* The find bar's (⌘F) query field. */
+  --find-field-w: 220px;
   --toast-raise: calc(var(--control-h) + 2 * var(--sp-4) + var(--sp-8));
   --toast-max-w: 480px;
   --toast-in: 140ms;
@@ -1140,6 +1142,10 @@
   --key-cap-bg-on-sel: oklch(from var(--on-sel) l c h / 0.18);
   --mark-bg: #111111;
   --mark-ink: #ffffff;
+  /* Find in page (⌘F): every match, and the current one, in the notices'
+     yellow (--info) as browsers mark them; light and dark follow it. */
+  --find-match-bg: color-mix(in oklch, var(--info) 30%, transparent);
+  --find-current-bg: color-mix(in oklch, var(--info) 70%, transparent);
   --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
   --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
 }

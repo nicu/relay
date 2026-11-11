@@ -5,7 +5,6 @@ import {
   type Preferences,
   type SettingRow,
 } from '../../shared/settings';
-import { bindingLabel } from '../../shared/keymap';
 import { matchIn } from '../../shared/text-match';
 import { useSettingsInfo } from '../data/useSettingsInfo';
 import { useModelTest } from '../hooks/useModelTest';
@@ -70,7 +69,8 @@ export function SettingsContainer({
   const assistant = prefs.assistant;
   const info = useSettingsInfo().data;
   const now = useNow();
-  const { platform } = usePlatform();
+  const { shortcutFor } = usePlatform();
+  const findKey = shortcutFor('page.find');
   const [confirm, setConfirm] = useState<SettingsConfirm>();
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -145,9 +145,7 @@ export function SettingsContainer({
               placeholder="Search settings"
               value={query}
               onChange={setQuery}
-              trailing={
-                !searching && <Kbd>{bindingLabel('Mod+F', platform)}</Kbd>
-              }
+              trailing={!searching && findKey && <Kbd>{findKey}</Kbd>}
             />
           }
           nav={

@@ -4,6 +4,7 @@ import { MockIssueComment } from '../../../test/mocks/models.mock';
 import {
   acceptedEntryView,
   commentEntryView,
+  commentFindText,
   commentIdOf,
   eventEntryView,
   textChangeView,
@@ -67,6 +68,24 @@ describe('textChangeView', () => {
     });
     expect(view.count).toEqual({ added: 1, removed: 1 });
     expect(view.body).toMatchObject({ kind: 'diff' });
+  });
+});
+
+describe('commentFindText', () => {
+  it('has the row’s words: who, and the body as plain text', () => {
+    const text = commentFindText(
+      comment({
+        author: { id: 'p', name: 'Priya Shah' },
+        body: 'Moved **back** to [review](https://x.test)',
+      }),
+    );
+    expect(text).toBe('Priya Shah commented Moved back to review');
+  });
+
+  it('says You for the user’s own', () => {
+    expect(commentFindText(comment({ body: 'Done' }), true)).toBe(
+      'You commented Done',
+    );
   });
 });
 

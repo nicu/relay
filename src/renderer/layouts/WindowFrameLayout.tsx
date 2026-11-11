@@ -28,6 +28,8 @@ interface WindowFrameLayoutProps {
   statusBar?: ReactNode;
   /** Over the page and the side panel, above the status bar: the floating chat. */
   overlay?: ReactNode;
+  /** The find bar (⌘F), floating at the main area's top right. */
+  find?: ReactNode;
   /** A transient message floating at the bottom centre of the main area. */
   toast?: ReactNode;
   /** Lift the toast above the bulk bar, which shows in the same spot. */
@@ -54,6 +56,7 @@ export function WindowFrameLayout({
   inspectorResizer,
   statusBar,
   overlay,
+  find,
   toast,
   toastRaised = false,
 }: WindowFrameLayoutProps) {
@@ -95,8 +98,15 @@ export function WindowFrameLayout({
               as="main"
               tone="area"
               className={styles.main}
+              findable
             >
               {main}
+              {find && (
+                // Find in page never searches its own bar.
+                <div className={styles.find} data-find-skip>
+                  {find}
+                </div>
+              )}
               {toast && (
                 <div
                   className={
@@ -120,6 +130,7 @@ export function WindowFrameLayout({
                 edge="left"
                 label="Inspector"
                 className={styles.inspector}
+                findable
               >
                 <div
                   className={[

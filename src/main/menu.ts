@@ -211,6 +211,16 @@ export function installAppMenu(
               ] as MenuItemConstructorOptions[])
             : [{ role: 'delete' } as MenuItemConstructorOptions]),
           { role: 'selectAll' },
+          { type: 'separator' },
+          // Find in the page (the window's find bar), where macOS keeps it.
+          {
+            label: 'Find',
+            submenu: [
+              item('page.find', undefined),
+              item('page.findNext', undefined),
+              item('page.findPrevious', undefined),
+            ],
+          },
           // Windows and Linux: Settings… ends the Edit menu (GNOME's
           // Preferences spot); on macOS it lives in the app menu.
           ...(isMac

@@ -15,6 +15,7 @@ import {
   sidewaysScrollBy,
   virtualRowId,
 } from '../lib/virtualList';
+import { useFindSource } from './useFindSource';
 import { isEditable } from './useKeymap';
 import {
   useListNavigation,
@@ -79,6 +80,12 @@ export interface VirtualListOptions<T> {
   isSelectable?: (item: T) => boolean;
   /** Text for type-to-find. */
   getLabel?: (item: T) => string;
+  /**
+   * An item's text as drawn, for find in page (⌘F): with it, the list is a
+   * find source, searched from data, rows out of sight included
+   * (`useFindSource`). Without, only its rows in the DOM are searched.
+   */
+  findText?: (item: T) => string;
   /** Arrow keys skip unselectable rows (group headers). */
   skipUnselectable?: boolean;
   /** Plain arrows move the cursor without replacing the selection. */
@@ -145,6 +152,7 @@ export function useVirtualList<T>({
   paddingEnd,
   isSelectable,
   getLabel,
+  findText,
   skipUnselectable,
   stickySelection,
   onItemContextMenu,
@@ -199,6 +207,16 @@ export function useVirtualList<T>({
 
   const insetOf = (index: number) =>
     typeof stickyInset === 'number' ? stickyInset : stickyInset(index);
+
+  useFindSource({
+    element: scrollRef,
+    items,
+    getKey,
+    findText,
+    rowOf: (key) => document.getElementById(virtualRowId(listId, key)),
+    // Into view without moving the cursor: the find bar keeps focus.
+    reveal: (index) => virtual.scrollIntoView(index, insetOf(index), 'start'),
+  });
 
   // Keep the cursor visible whenever it moves (`reveal` has scrolled already).
   const { focusedKey, focusedIndex } = navigation;
@@ -316,6 +334,7 @@ export function useVirtualList<T>({
 
   return {
     scrollRef,
+    findSource: !!findText,
     listId,
     virtual,
     navigation,

@@ -1068,6 +1068,17 @@ export interface CommandMap {
   'view.toggleInspector': Spec;
   /** Opens ⌘K (closes it if open); with `query`, open with that typed. */
   'view.focusSearch': Spec<{ query?: string } | undefined>;
+  /**
+   * Find in page (⌘F): opens the find bar over the page, or selects its text
+   * when open. Every page and the side panel; matches are highlighted.
+   */
+  'page.find': Spec;
+  /** The find bar's next match (⌘G, ↵ in the bar), wrapping round. */
+  'page.findNext': Spec;
+  /** The find bar's previous match (⇧↵ in the bar), wrapping round. */
+  'page.findPrevious': Spec;
+  /** Closes the find bar and clears its highlights (Esc in the bar). */
+  'page.closeFind': Spec;
   'nav.back': Spec;
   'nav.forward': Spec;
   /** Shows a page by id (`needs-me`, `my-work`, `week`, `epic:ONE-12`). */
@@ -2766,6 +2777,26 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'view' },
   },
   'view.focusSearch': { host: 'window', title: 'Search or Run Command' },
+  'page.find': {
+    host: 'window',
+    title: 'Find…',
+    palette: {
+      section: 'view',
+      title: 'Find in Page',
+      keywords: 'search text find in page highlight',
+    },
+  },
+  'page.findNext': {
+    host: 'window',
+    title: 'Find Next',
+    palette: { section: 'view', keywords: 'search text find in page again' },
+  },
+  'page.findPrevious': {
+    host: 'window',
+    title: 'Find Previous',
+    palette: { section: 'view', keywords: 'search text find in page back' },
+  },
+  'page.closeFind': { host: 'window', title: 'Close Find' },
   'nav.back': {
     host: 'window',
     title: 'Back',

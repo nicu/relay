@@ -25,6 +25,7 @@ export {
   FloatingBarButton,
   FloatingBarDivider,
   FloatingBarLabel,
+  FloatingBarQuote,
 } from './FloatingBar';
 export { Facts, type Fact } from './Facts';
 export { FoldButton } from './FoldButton';

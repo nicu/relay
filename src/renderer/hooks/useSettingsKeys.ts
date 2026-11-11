@@ -1,14 +1,13 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { isModPress } from '../../shared/keymap';
-import { usePlatform } from './usePlatform';
+import { useCommandHandler } from './useCommands';
 
 /**
- * The Settings sheet's keys: Esc closes (or first clears the search); Mod+F
- * focuses the search. Only for keys meant for the sheet, not for the palette
- * or a dialog over it (`held`). Bubble phase, so anything inside that handles
- * a key first (a shortcut being recorded, a menu's Esc) keeps it; keys
- * pressed in a recorder (a shortcut, the shortcuts search by keys) never
- * reach the sheet.
+ * The Settings sheet's keys: Esc closes (or first clears the search); find
+ * (`page.find`, ⌘F) focuses the search. Only for keys meant for the sheet,
+ * not for the palette or a dialog over it (`held`). Bubble phase, so
+ * anything inside that handles a key first (a shortcut being recorded, a
+ * menu's Esc) keeps it; keys pressed in a recorder (a shortcut, the
+ * shortcuts search by keys) never reach the sheet.
  */
 export function useSettingsKeys({
   sheetRef,
@@ -26,7 +25,6 @@ export function useSettingsKeys({
   onClearQuery: () => void;
   onClose: () => void;
 }) {
-  const { platform } = usePlatform();
   const keys = useRef({ query, held, onClearQuery, onClose });
   keys.current = { query, held, onClearQuery, onClose };
   useEffect(() => {
@@ -43,16 +41,19 @@ export function useSettingsKeys({
         if (target === searchRef.current && keys.current.query) {
           keys.current.onClearQuery();
         } else keys.current.onClose();
-      } else if (
-        isModPress(event, platform) &&
-        event.key.toLowerCase() === 'f'
-      ) {
-        event.preventDefault();
-        searchRef.current?.focus();
-        searchRef.current?.select();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [platform, sheetRef, searchRef]);
+  }, [sheetRef, searchRef]);
+  // Find (⌘F) under the sheet is its search: the page's find waits while a
+  // modal is up (useFindInPage).
+  useCommandHandler(
+    'page.find',
+    () => {
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    },
+    !held,
+  );
 }

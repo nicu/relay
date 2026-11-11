@@ -21,6 +21,7 @@ import type { useThreadEarlier } from '../hooks/useThreadEarlier';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import type { RenderAttachment } from '../presenters/MarkdownPresenter';
 import { NewDivider } from '../primitives';
+import { commentFindText } from '../view-models/activityEntry';
 import { richImageOf } from '../view-models/richImages';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { IssueComposerContainer } from './IssueComposerContainer';
@@ -104,6 +105,7 @@ export function IssueThreadContainer({
         at,
       ),
     reply: () => reply(comment.id),
+    findText: () => commentFindText(comment, mine(comment)),
   });
 
   const eventRow = (event: InboxEvent, index: number): ThreadRow => {

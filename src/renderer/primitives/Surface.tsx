@@ -33,6 +33,8 @@ interface SurfaceProps {
   dropHint?: boolean;
   /** What's dragged can't land here: dimmed. */
   dropOff?: boolean;
+  /** Find in page (⌘F) searches its text (`data-find-region`). */
+  findable?: boolean;
   children?: ReactNode;
 }
 
@@ -49,6 +51,7 @@ export function Surface({
   drop,
   dropHint,
   dropOff,
+  findable,
   children,
 }: SurfaceProps) {
   const classes = [
@@ -68,6 +71,7 @@ export function Surface({
       {...testAttrs(testId)}
       className={classes}
       aria-label={label}
+      data-find-region={findable || undefined}
       {...drop}
     >
       {children}

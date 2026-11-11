@@ -13,6 +13,7 @@ import {
   type TextChange,
 } from '../../shared/inbox-text';
 import { isEdited } from '../../shared/issue-thread';
+import { plainMarkdown } from '../../shared/markdown';
 import type { RichNode } from '../../shared/rich-text';
 import { diffWords, lineCount } from '../../shared/text-diff';
 import type { ThreadEntryBody } from '../presenters/ThreadEntryPresenter';
@@ -107,6 +108,23 @@ const commentBody = (
     onOpenUrl,
     renderAttachment,
   }) as const;
+
+const commentWords = new WeakMap<IssueComment, string>();
+
+/**
+ * A comment row's words as drawn (who, "commented", the body as plain text),
+ * for find in page: its rows out of sight are searched from this. The age is
+ * left out, it changes; each body is made plain once.
+ */
+export function commentFindText(comment: IssueComment, mine?: boolean) {
+  let body = commentWords.get(comment);
+  if (body === undefined) {
+    body = plainMarkdown(comment.body);
+    commentWords.set(comment, body);
+  }
+  const actor = mine ? 'You' : (comment.author?.name ?? 'Someone');
+  return `${actor} commented ${body}`;
+}
 
 /** A stored comment's row. */
 export function commentEntryView(

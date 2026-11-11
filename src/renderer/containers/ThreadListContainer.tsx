@@ -26,6 +26,11 @@ export interface ThreadRow {
   remove?: () => void;
   /** ⌥R on it: a comment's Reply. */
   reply?: () => void;
+  /**
+   * Its words as drawn, for find in page: a thread whose rows have them is
+   * searched from data, rows out of sight included.
+   */
+  findText?: () => string;
 }
 
 /**
@@ -64,6 +69,7 @@ export function ThreadListContainer({
     revealed.current = true;
     handle.current.reveal(index);
   });
+  const findable = rows.some((row) => row.findText);
   const endOn = useRef(toEndOn);
   useEffect(() => {
     if (endOn.current === toEndOn) return;
@@ -75,6 +81,7 @@ export function ThreadListContainer({
     <VirtualListContainer<ThreadRow>
       items={rows}
       getKey={(row) => row.id}
+      findText={findable ? (row) => row.findText?.() ?? '' : undefined}
       estimateSize={() => estimate}
       measure
       outerScroll={outerScroll}

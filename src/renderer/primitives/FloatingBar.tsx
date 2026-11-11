@@ -82,3 +82,29 @@ export function FloatingBarButton({
 export function FloatingBarDivider() {
   return <span className={styles.divider} aria-hidden="true" />;
 }
+
+/**
+ * A line quoted under the bar's controls, its match marked as the page
+ * marks it (find in page's current match): one line, cut with `…`.
+ */
+export function FloatingBarQuote({
+  testId,
+  runs,
+}: {
+  testId?: TestId;
+  runs: readonly { text: string; hit: boolean }[];
+}) {
+  return (
+    <span {...testAttrs(testId, 'floating-bar-quote')} className={styles.quote}>
+      {runs.map((run, index) =>
+        run.hit ? (
+          <mark key={index} className={styles.hit}>
+            {run.text}
+          </mark>
+        ) : (
+          run.text
+        ),
+      )}
+    </span>
+  );
+}

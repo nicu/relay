@@ -67,3 +67,20 @@
 .button:disabled {
   opacity: var(--disabled-opacity);
 }
+
+.quote {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-meta);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+/* As the page draws find's current match (::highlight(find-current)). */
+.hit {
+  border-radius: var(--radius-kbd);
+  background: var(--find-current-bg);
+  color: var(--text);
+}

@@ -53,9 +53,13 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'assistant.newConversation': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
-  // ⌘F: filter or find in the view.
-  'epic.choosePeople': 'Mod+F',
-  'assistant.find': 'Mod+F',
+  // ⌘F: find in the page, on every page; ⌘G its next match (⇧↵ in the bar
+  // the previous: ⇧⌘G generates the Timesheet's drafts).
+  'page.find': 'Mod+F',
+  'page.findNext': 'Mod+G',
+  // ⌥⌘F: the page's own search or filter (an epic's people, the chats).
+  'epic.choosePeople': 'Mod+Alt+F',
+  'assistant.find': 'Mod+Alt+F',
   'epic.onlyMine': 'Alt+M',
   'issues.addFilter': 'Mod+Shift+F',
   // The issue the window shows (its page, or the open panel's).

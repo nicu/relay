@@ -71,7 +71,7 @@ The command `settings.open { section? }` (window host) opens the modal, from:
 - ⌘K ("Settings", plus a "Settings › <row>" entry for every available row);
 - links elsewhere in the app (the Rules page).
 
-Esc or the × button closes it; ⌘F focuses its search.
+Esc or the × button closes it; find (`page.find`, ⌘F) focuses its search, the page's find waiting while it's up.
 
 ## Drawing it
 

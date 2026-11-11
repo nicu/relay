@@ -51,6 +51,8 @@ interface VirtualListLayoutProps {
   inset?: 'none' | 'cards';
   /** No scroll of its own: as tall as its rows, in an outer scroller. */
   outerScroll?: boolean;
+  /** Find in page searches its items from data, not its DOM. */
+  findSource?: boolean;
   /** Shown instead of the rows when there are none. */
   empty?: ReactNode;
   onKeyDown: KeyboardEventHandler;
@@ -77,6 +79,7 @@ export function VirtualListLayout({
   sticky,
   inset = 'none',
   outerScroll,
+  findSource,
   empty,
   onKeyDown,
   onFocus,
@@ -97,6 +100,7 @@ export function VirtualListLayout({
       tabIndex={0}
       data-page-keys
       data-autofocus={autoFocus || undefined}
+      data-find-source={findSource || undefined}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}

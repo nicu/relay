@@ -351,7 +351,7 @@ test('the people filter always offers Unassigned, and picks the unassigned', asy
   const unassigned = page.getByTestId('menu-item-unassigned');
 
   // Every issue has someone: still offered, with none.
-  await press(page, 'Mod+F');
+  await press(page, 'Mod+Alt+F');
   await expect(unassigned).toContainText('0');
   await unassigned.click();
   await expect(count).toHaveText('0 of 6 issues');
@@ -361,7 +361,7 @@ test('the people filter always offers Unassigned, and picks the unassigned', asy
   await issueRow(page, 'NW-127').click({ button: 'right' });
   await page.getByTestId('menu-item-assignee').hover();
   await pick(page, 'unassigned');
-  await press(page, 'Mod+F');
+  await press(page, 'Mod+Alt+F');
   await expect(unassigned).toContainText('1');
   await unassigned.click();
   await expect(count).toHaveText('1 of 6 issues');
@@ -464,7 +464,7 @@ test('a project’s Roadmap shows the epics holding the issues its filters let t
   await expect(rows).toHaveCount(2);
 
   // Sam has one issue, in Supplier portal: its row alone, counting it.
-  await press(page, 'Mod+F');
+  await press(page, 'Mod+Alt+F');
   await pick(page, 'sam-okafor');
   await expect(rows).toHaveCount(1);
   const portal = page.locator(
@@ -475,7 +475,7 @@ test('a project’s Roadmap shows the epics holding the issues its filters let t
 
   // Nobody's issues in an epic: none left, and why.
   await page.getByTestId('issue-filter-bar-clear').click();
-  await press(page, 'Mod+F');
+  await press(page, 'Mod+Alt+F');
   await pick(page, 'unassigned');
   await expect(page.getByTestId('roadmap-filtered')).toBeVisible();
   await page.getByTestId('issue-filter-bar-clear').click();

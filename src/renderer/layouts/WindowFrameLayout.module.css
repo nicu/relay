@@ -89,6 +89,13 @@
   width: 0;
 }
 
+.find {
+  position: absolute;
+  top: var(--sp-8);
+  right: var(--sp-12);
+  z-index: var(--z-toast);
+}
+
 .toast {
   position: absolute;
   right: var(--sp-12);

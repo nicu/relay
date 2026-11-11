@@ -84,3 +84,20 @@ button {
 :root:not([data-platform='macos']) ::-webkit-scrollbar-thumb:active {
   background-color: var(--scrollbar-thumb-hover);
 }
+
+/* Find in page (⌘F, useFindInPage): its matches are CSS highlights, so the
+   page's DOM never changes under React. */
+::highlight(find-match) {
+  background-color: var(--find-match-bg);
+}
+
+::highlight(find-current) {
+  background-color: var(--find-current-bg);
+  color: var(--text);
+}
+
+/* A box find slid to show its match: a plain cut while it's slid, not an
+   ellipsis (useFindInPage's slideToMatch). */
+[data-find-slid] {
+  text-overflow: clip !important;
+}

@@ -15,6 +15,7 @@ import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
 import { ResizeHandle } from '../primitives';
 import { sidebarPages } from '../view-models/windowPage';
 import { projectNavItems } from '../view-models/sidebar';
+import { FindInPageContainer } from './FindInPageContainer';
 import { SidebarContainer } from './SidebarContainer';
 import { StatusBarContainer } from './StatusBarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
@@ -132,6 +133,7 @@ export function WindowFrameContainer() {
               chatShown={chatShown}
             />
           }
+          find={<FindInPageContainer />}
           toast={<ToastContainer />}
           // Stay above the bulk bar, and above the Assistant page's ask box.
           toastRaised={selection.inboxPicking || page.id === 'assistant'}

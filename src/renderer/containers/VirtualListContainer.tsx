@@ -123,6 +123,7 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
       sticky={sticky}
       inset={inset}
       outerScroll={outerScroll}
+      findSource={list.findSource}
       empty={empty}
       onKeyDown={list.handleKeyDown}
       onFocus={list.handleFocus}

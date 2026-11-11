@@ -47,6 +47,7 @@ export function itemKind(item: InboxItem): {
 function rowKey(item: InboxItem, general: boolean, summary: boolean) {
   if (item.request) return 'MCP';
   if (item.capture && !item.issue) return SOURCE_LABELS[item.capture.source];
+  if (item.changeSet && !item.issue) return 'Changes';
   if (general) return 'Assistant';
   if (summary) return 'Summary';
   if (item.check?.rule === 'standup') return 'Standup';
@@ -62,7 +63,10 @@ export function itemRow(item: InboxItem, now: number) {
   return {
     issueKey: rowKey(item, general, summary),
     type:
-      item.request || general || (item.capture && !item.issue)
+      item.request ||
+        general ||
+        (item.capture && !item.issue) ||
+        (item.changeSet && !item.issue)
         ? undefined
         : issueTypeView(item.issue?.type),
     title: itemTitle(item),

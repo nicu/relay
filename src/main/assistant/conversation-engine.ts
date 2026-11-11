@@ -14,6 +14,7 @@ import {
 } from '../db/conversations';
 import type { Database } from '../db/database';
 import type { McpToolDef, McpToolset } from '../mcp/types';
+import type { ProposeChanges } from './change-set-turns';
 import { createChatLog } from './chat-log';
 import { createConversationAsks } from './conversation-asks';
 import { createDrafts } from './drafts';
@@ -48,6 +49,8 @@ export interface ConversationEngineDeps {
   ruleTools: (propose: (proposal: MessageRule) => void) => McpToolDef[];
   setProjectRepos: (value: Preferences['projectRepos']) => Promise<unknown>;
   linkRepository: () => Promise<{ id: string } | null | undefined>;
+  /** Proposes a change-set skill's answer for review in Inbox. */
+  proposeChanges?: ProposeChanges;
 }
 
 export function createConversationEngine(deps: ConversationEngineDeps) {
@@ -72,7 +75,16 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     prepare,
     fork: deps.fork,
     endings: (end) =>
-      createTurnEndings({ db, repo, queries, chats, turns, prefs, end }),
+      createTurnEndings({
+        db,
+        repo,
+        queries,
+        chats,
+        turns,
+        prefs,
+        end,
+        proposeChanges: deps.proposeChanges,
+      }),
   });
   const parts = { repo, queries, chats, turns, runner, prefs };
   const targets = createTargetQuestions(parts);

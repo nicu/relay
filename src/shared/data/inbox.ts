@@ -4,6 +4,7 @@
 // on top, but never change these items.
 
 import type { CaptureSummary } from '../capture';
+import type { ChangeSet } from '../change-sets/model';
 import type { Level } from '../rules/run';
 import type { IssueSummary, Person } from './models';
 
@@ -204,6 +205,12 @@ export interface InboxItem {
    * (docs/plans/capture.md), until Done. `issue` is the one it's linked to.
    */
   capture?: CaptureSummary;
+
+  /**
+   * Set on `changes:<id>` items: operations proposed for review (an MCP
+   * client's, a skill's), applied only by the user (docs/plans/change-sets.md).
+   */
+  changeSet?: ChangeSet;
   /** Time of the row's headline (or the check). */
   at: number;
   unread: boolean;

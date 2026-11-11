@@ -35,6 +35,9 @@ import {
 } from '../../shared/rules/text';
 import type { ItemState, StoredEvent } from '../db/inbox';
 import type { StoredMcpRequest } from '../db/mcp-requests';
+import type { ChangeSet } from '../../shared/change-sets/model';
+import { changeSetItemId } from '../../shared/change-sets/model';
+import { changeSetText } from '../../shared/change-sets/text';
 import type { EventLevel, RuleAsk, RuleMatch } from '../db/rules';
 import type { WorkContext } from '../rules/facts';
 
@@ -81,6 +84,8 @@ export interface InboxInputs {
    * linked to a stored issue carries it.
    */
   captures?: Capture[];
+  /** Change sets waiting for review (pending ones only). */
+  changeSets?: ChangeSet[];
   now: number;
 }
 
@@ -259,12 +264,15 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
   );
 
   const place = (item: InboxItem, signature: number, all: InboxEvent[]) => {
-    // A pending request always shows: nothing but a decision clears it.
-    const state = item.request ? undefined : states.get(item.id);
+    // A pending request or change set always shows: nothing but a
+    // decision clears it.
+    const state =
+      item.request || item.changeSet ? undefined : states.get(item.id);
     signatures.set(item.id, signature);
     labels.set(item.id, {
       label:
         item.request?.clientLabel ??
+        item.changeSet?.source.label ??
         item.issue?.key ??
         (item.capture ? 'Capture' : undefined) ??
         (item.ask?.review
@@ -278,6 +286,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
           ? checkText(item.check)
           : (item.request?.summary ??
             item.capture?.title ??
+            (item.changeSet && changeSetText(item.changeSet)) ??
             item.ask?.text ??
             item.rule?.reason ??
             ''),
@@ -508,6 +517,29 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         readThrough: 0,
       },
       capture.createdAt,
+      [],
+    );
+  }
+
+  // Change sets proposed for review (docs/plans/change-sets.md).
+  for (const set of input.changeSets ?? []) {
+    if (set.status !== 'pending') continue;
+    const issue = set.source.issueKey
+      ? issues.get(set.source.issueKey)
+      : undefined;
+    place(
+      {
+        id: changeSetItemId(set.id),
+        group: 'ask',
+        ...(issue ? { issue: toIssue(issue) } : {}),
+        events: [],
+        changeSet: set,
+        at: set.createdAt,
+        unread: false,
+        unreadFrom: 0,
+        readThrough: 0,
+      },
+      set.createdAt,
       [],
     );
   }

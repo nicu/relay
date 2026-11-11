@@ -1,0 +1,255 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { data, READER, toolHarness } from '../../mcp/__tests__/harness';
+import { createChangeSetRepository } from '../../db/change-sets';
+import { createChangeSetMutations } from '../change-set-mutations';
+import { createChangeSets } from '../change-sets';
+import { createWrite, type Mutations } from '../mutations';
+import type { UndoPlan } from '../undo';
+import { buildInbox } from '../inbox';
+
+// Proposing, applying (one undo step, through the outbox) and dismissing
+// change sets, on a real database with the app's mutations.
+
+const SOURCE =
+  'Standup: NW-1 needs a note that the API moved. Also the export button crashes on an empty list.';
+
+function setup(commands: Record<string, unknown> = {}) {
+  const harness = toolHarness();
+  const repo = createChangeSetRepository(harness.db);
+  const mutations = { ...harness.mutations } as Mutations;
+  Object.assign(
+    mutations,
+    createChangeSetMutations({ changeSets: repo, mutations: () => mutations }),
+  );
+  const steps: { plan: UndoPlan; revert: () => void }[] = [];
+  const changed: string[][] = [];
+  const write = createWrite(
+    mutations,
+    (plan) => {
+      const revert = plan.capture();
+      plan.apply();
+      steps.push({ plan, revert });
+    },
+    (topics) => void changed.push(topics),
+  );
+  let draft = 0;
+  const changeSets = createChangeSets({
+    repo,
+    write,
+    queries: harness.queries,
+    commands: {
+      run: (async (id: string) => {
+        if (id === 'issues.newDraftKey') return `D-${++draft}`;
+        return commands[id];
+      }) as never,
+    },
+    projects: () => ['NW'],
+    changed: (topics) => void changed.push(topics),
+  });
+  harness.addIssue('NW-1');
+  harness.addIssue('NW-2');
+  return { ...harness, repo, changeSets, steps, changed };
+}
+
+const comment = {
+  kind: 'comment',
+  issueKey: 'NW-1',
+  body: 'The API moved.',
+  quote: 'NW-1 needs a note that the API moved',
+};
+
+describe('proposing', () => {
+  it('keeps what its source may touch, and shows in Inbox', () => {
+    const t = setup();
+    const result = t.changeSets.propose({
+      source: { kind: 'skill', label: 'Extract tickets', issueKey: 'NW-2' },
+      sourceText: SOURCE,
+      ops: [
+        comment,
+        // Stored, but its text never names it: out of scope.
+        { kind: 'comment', issueKey: 'NW-404', body: 'x' },
+        {
+          kind: 'createIssue',
+          projectKey: 'NW',
+          type: 'Bug',
+          summary: 'Export crashes on an empty list',
+          quote: 'the export button crashes on an empty list',
+        },
+      ],
+    });
+    expect(result.count).toBe(2);
+    expect(result.rejected.map((r) => r.reason)).toEqual([
+      "NW-404 isn't in scope.",
+    ]);
+    const set = t.repo.get(result.id ?? '');
+    expect(set?.ops[0].evidence?.start).toBe(SOURCE.indexOf('NW-1 needs'));
+    expect(t.changed.at(-1)).toEqual(['inbox']);
+
+    const inbox = buildInbox({
+      events: [],
+      levels: new Map(),
+      states: new Map(),
+      issues: new Map(),
+      rules: [],
+      matches: [],
+      asks: [],
+      logged: new Map(),
+      work: {} as never,
+      changeSets: t.repo.pending(),
+      now: 0,
+    });
+    expect(inbox.items.map((item) => item.id)).toEqual([
+      `changes:${result.id}`,
+    ]);
+    expect(inbox.items[0].group).toBe('ask');
+  });
+
+  it('proposes nothing when nothing survives', () => {
+    const t = setup();
+    const result = t.changeSets.propose({
+      source: { kind: 'mcp', label: 'Claude Code' },
+      ops: [{ kind: 'comment', issueKey: 'OPS-1', body: 'x' }],
+      scope: 'known',
+    });
+    expect(result.id).toBeNull();
+    expect(t.repo.pending()).toEqual([]);
+  });
+});
+
+describe('applying', () => {
+  it('writes the ticked ops, edited, as one undo step that brings the set back', async () => {
+    const t = setup({
+      'issues.createOptions': { types: [{ id: '10', name: 'Bug' }] },
+    });
+    const { id } = t.changeSets.propose({
+      source: { kind: 'mcp', label: 'Claude Code' },
+      sourceText: SOURCE,
+      scope: 'known',
+      ops: [
+        comment,
+        { kind: 'setField', issueKey: 'NW-2', field: 'labels', value: ['api'] },
+        {
+          kind: 'createIssue',
+          projectKey: 'NW',
+          type: 'Bug',
+          summary: 'Export crashes',
+        },
+      ],
+    });
+    const outcome = await t.changeSets.apply(
+      {
+        id: id ?? '',
+        opIds: ['op-1', 'op-3'],
+        edits: { 'op-1': 'The API moved to v2.' },
+      },
+      true,
+    );
+    expect(outcome.applied).toEqual(['op-1', 'op-3']);
+    expect(outcome.created).toEqual({ 'op-3': 'D-1' });
+    expect(t.steps).toHaveLength(1);
+    expect(t.steps[0].plan.done).toBe('Applied 2 changes from Claude Code');
+    const details = t.queries.issueDetails({ key: 'NW-1' }).data;
+    expect(JSON.stringify(details)).toContain('The API moved to v2.');
+    expect(t.repo.get(id ?? '')?.status).toBe('applied');
+    expect(t.repo.get(id ?? '')?.outcome?.applied).toEqual(['op-1', 'op-3']);
+    expect(t.queries.issueFields({ key: 'D-1' }).data?.issue.summary).toBe(
+      'Export crashes',
+    );
+
+    // Undo: the comment goes and the set waits in Inbox again.
+    t.steps[0].revert();
+    expect(t.repo.get(id ?? '')?.status).toBe('pending');
+    // The draft it made goes too.
+    expect(t.queries.issueFields({ key: 'D-1' }).data).toBeFalsy();
+    expect(
+      JSON.stringify(t.queries.issueDetails({ key: 'NW-1' }).data),
+    ).not.toContain('The API moved to v2.');
+  });
+
+  it('says why an op is refused and keeps the set waiting when nothing was written', async () => {
+    const t = setup({ 'issues.createOptions': { types: [] } });
+    const { id } = t.changeSets.propose({
+      source: { kind: 'mcp', label: 'Claude Code' },
+      scope: 'known',
+      ops: [
+        { kind: 'createIssue', projectKey: 'NW', type: 'Bug', summary: 'x' },
+        {
+          kind: 'setField',
+          issueKey: 'NW-1',
+          field: 'duedate',
+          value: '2026-12-01',
+        },
+      ],
+    });
+    const outcome = await t.changeSets.apply(
+      { id: id ?? '', edits: { 'op-2': 'soon' } },
+      false,
+    );
+    expect(outcome.applied).toEqual([]);
+    expect(outcome.refused).toEqual([
+      { opId: 'op-2', error: 'A due date is a day as YYYY-MM-DD.' },
+      { opId: 'op-1', error: 'No issue types known for NW.' },
+    ]);
+    expect(t.repo.get(id ?? '')?.status).toBe('pending');
+  });
+
+  it('can’t apply a set twice', async () => {
+    const t = setup();
+    const { id } = t.changeSets.propose({
+      source: { kind: 'mcp', label: 'Claude Code' },
+      scope: 'known',
+      ops: [comment],
+    });
+    await t.changeSets.apply({ id: id ?? '' }, false);
+    await expect(t.changeSets.apply({ id: id ?? '' }, false)).rejects.toThrow(
+      'These changes were already applied.',
+    );
+  });
+});
+
+describe('dismissing', () => {
+  it('is undoable', () => {
+    const t = setup();
+    const { id } = t.changeSets.propose({
+      source: { kind: 'mcp', label: 'Claude Code' },
+      scope: 'known',
+      ops: [comment],
+    });
+    t.changeSets.dismiss(id ?? '', true);
+    expect(t.repo.get(id ?? '')?.status).toBe('dismissed');
+    t.steps[0].revert();
+    expect(t.repo.get(id ?? '')?.status).toBe('pending');
+  });
+});
+
+describe('changes_propose', () => {
+  it('lands a change set for review instead of writing', async () => {
+    const harness = toolHarness({
+      commands: {
+        'changes.propose': { id: 'changes-1', count: 1, ops: [], rejected: [] },
+      },
+    });
+    const result = data(
+      await harness.call('changes_propose', {
+        ops: [{ kind: 'comment', issueKey: 'NW-1', body: 'Hi' }],
+        sourceText: 'hello',
+      }),
+    );
+    expect(result).toMatchObject({ status: 'pending', id: 'changes-1' });
+    expect(harness.ran.at(-1)).toMatchObject({
+      id: 'changes.propose',
+      params: { scope: 'known', sourceText: 'hello' },
+    });
+  });
+
+  it('is for clients that may write', async () => {
+    const harness = toolHarness();
+    const result = await harness.call(
+      'changes_propose',
+      { ops: [{ kind: 'comment', issueKey: 'NW-1', body: 'Hi' }] },
+      READER,
+    );
+    expect(result.ok).toBe(false);
+  });
+});

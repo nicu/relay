@@ -9,6 +9,7 @@
 // it if it hasn't after a moment).
 
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import type { JSONValue } from '@ai-sdk/provider';
 import {
   APICallError,
   dynamicTool,
@@ -20,7 +21,7 @@ import {
   type ToolSet,
 } from 'ai';
 import { BUILTIN_TOOLS } from '../../shared/builtin-models';
-import { asksForTheIssue } from './builtin/prompt';
+import { asksForTheIssue, BUILTIN_OPTIONS } from './builtin/prompt';
 import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
 import type {
@@ -452,6 +453,16 @@ async function runTurn(turn: StartTurn) {
           { role: 'user', content: request },
         ],
         ...(hasTools ? { tools } : {}),
+        // A Built-in model answers in the schema asked (a change set's).
+        ...(endpoint.builtin && turn.outputSchema
+          ? {
+              providerOptions: {
+                [BUILTIN_OPTIONS]: {
+                  jsonSchema: turn.outputSchema as JSONValue,
+                },
+              },
+            }
+          : {}),
         temperature: 0.2,
         abortSignal: turnAbort.signal,
         stopWhen: isStepCount(turn.maxSteps),

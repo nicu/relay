@@ -12,8 +12,11 @@ import {
   type RichTextField,
 } from './rich-fields';
 
-/** What a skill gives the model besides its prompt. */
-export type SkillRead = 'issue' | 'comments' | 'fields' | 'code';
+/**
+ * What a skill gives the model besides its prompt. `text`: the text it
+ * runs on (a selection in an issue, a captured fragment), when given.
+ */
+export type SkillRead = 'issue' | 'comments' | 'fields' | 'code' | 'text';
 
 /** Where a skill's result goes. */
 export type SkillTarget =
@@ -31,10 +34,18 @@ export type SkillTarget =
    */
   | { kind: 'namedField'; fieldName: string }
   /** Only a message in the conversation; nothing to post. */
-  | { kind: 'note' };
+  | { kind: 'note' }
+  /**
+   * A change set for review in Inbox (docs/plans/change-sets.md): the
+   * answer is JSON operations, checked and kept until the user applies them.
+   */
+  | { kind: 'changeSet' };
 
 /** Where a draft goes: a skill's target with its field settled. */
-export type DraftTarget = Exclude<SkillTarget, { kind: 'namedField' }>;
+export type DraftTarget = Exclude<
+  SkillTarget,
+  { kind: 'namedField' } | { kind: 'changeSet' }
+>;
 
 /** The field a name points to on an issue's fields, any case; none: null. */
 export function fieldNamed(
@@ -55,6 +66,8 @@ export function resolveTarget(
   target: SkillTarget,
   fields: readonly RichTextField[],
 ): DraftTarget {
+  // A change set is no draft: it goes to Inbox as proposals.
+  if (target.kind === 'changeSet') return { kind: 'note' };
   if (target.kind !== 'namedField') return target;
   const field = fieldNamed(fields, target.fieldName);
   return field
@@ -132,9 +145,16 @@ export const READ_LABELS: Record<SkillRead, string> = {
   comments: 'Comments',
   fields: 'Rich-text fields',
   code: 'Code',
+  text: 'Selected text',
 };
 
-export const SKILL_READS: SkillRead[] = ['issue', 'comments', 'fields', 'code'];
+export const SKILL_READS: SkillRead[] = [
+  'issue',
+  'comments',
+  'fields',
+  'code',
+  'text',
+];
 
 export const SCOPE_LABELS: Record<SkillScope, string> = {
   issue: 'One issue',
@@ -154,6 +174,8 @@ export function targetLabel(target: SkillTarget): string {
       return target.fieldName;
     case 'note':
       return 'Note in the conversation';
+    case 'changeSet':
+      return 'Changes to review';
   }
 }
 
@@ -235,6 +257,7 @@ function target(value: unknown): SkillTarget {
   switch (value.kind) {
     case 'description':
     case 'note':
+    case 'changeSet':
       return { kind: value.kind };
     case 'field':
       return isRichFieldId(value.fieldId)
@@ -463,7 +486,22 @@ const WAS_IT_SHIPPED = `You find out whether the work on a Jira issue was shippe
 
 Use the issue (status, fix versions, comments) and its code: a merged branch or pull request, commits on the main branch. Answer "Yes", "No" or "Unclear" first, then two or three sentences with what shows it.`;
 
+const EXTRACT_TICKETS = `You find the work a text asks for that has no ticket yet.
+
+Propose a createIssue for each separate piece of work the text asks for: a short title in the words of the text, and the type (Bug for something broken, else Task). Leave out what an issue listed below already covers: comment on that issue instead if the text adds something new to it. At most five.`;
+
+const POSSIBLE_BUGS = `You find bugs reported in a text: something that is broken, fails, crashes or behaves wrongly.
+
+For each bug: if an issue listed below is about it, propose a comment on that issue with what the text adds (who saw it, when, how). Otherwise propose a createIssue of type Bug with a title saying what is broken, and the steps or details from the text as its description. Never report a wish or a question as a bug.`;
+
+const DECISIONS = `You find decisions and changes of plan in a text: something agreed, moved, dropped, delayed or renamed.
+
+For each one, on the issues listed below it affects: propose a comment saying what was decided and by whom, and the field changes it implies (a due date, a fix version, a status). Only what the text decides, never what it only discusses.`;
+
 const ALL: SkillRead[] = ['issue', 'comments', 'fields', 'code'];
+
+/** What change-set skills read: the issue and the text they run on. */
+const FROM_TEXT: SkillRead[] = ['issue', 'comments', 'text'];
 
 /** A default as shipped: its id is its `builtIn` name. */
 const shipped = (
@@ -621,6 +659,30 @@ export const DEFAULT_SKILLS: Skill[] = [
     target: { kind: 'note' },
     scope: 'issue',
   }),
+  shipped('extract-tickets', {
+    name: 'Extract tickets',
+    icon: 'list',
+    prompt: EXTRACT_TICKETS,
+    reads: FROM_TEXT,
+    target: { kind: 'changeSet' },
+    scope: 'issue',
+  }),
+  shipped('possible-bugs', {
+    name: 'Possible bugs',
+    icon: 'star',
+    prompt: POSSIBLE_BUGS,
+    reads: FROM_TEXT,
+    target: { kind: 'changeSet' },
+    scope: 'issue',
+  }),
+  shipped('decisions', {
+    name: 'Decisions and changes of plan',
+    icon: 'flow',
+    prompt: DECISIONS,
+    reads: FROM_TEXT,
+    target: { kind: 'changeSet' },
+    scope: 'issue',
+  }),
   shipped('weekly-summary', {
     name: 'Weekly summary',
     icon: 'calendar',
@@ -707,6 +769,9 @@ const STARTER_DETAILS: Record<string, string> = {
   'why-is-this-here': 'Why this reached your Inbox.',
   'draft-a-reply': 'Drafts a reply to the latest comment.',
   'was-it-shipped': 'Whether its change was released.',
+  'extract-tickets': 'Tickets the text asks for, for review.',
+  'possible-bugs': 'Bugs the text reports, for review.',
+  decisions: 'Decisions and their field changes, for review.',
   'weekly-summary': 'What moved in my issues and epics, grouped by epic.',
   'whats-blocked': 'Issues waiting on someone else, oldest first.',
   'timesheet-gaps': 'Days under 6h with the issues you touched.',

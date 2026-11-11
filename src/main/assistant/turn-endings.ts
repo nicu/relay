@@ -19,6 +19,11 @@ import { transaction, type Database } from '../db/database';
 import type { ChatLog } from './chat-log';
 import { lastPick, projectOf, scopeProject } from './chat-project';
 import type { FromWorker } from './protocol';
+import {
+  isChangeSetSkill,
+  proposeFromAnswer,
+  type ProposeChanges,
+} from './change-set-turns';
 import { questionCandidates } from './repo-candidates';
 import type { Job, TurnQueries, TurnReads } from './turn-request';
 import { isActive, type TurnStore } from './turn-store';
@@ -67,6 +72,8 @@ export function createTurnEndings(deps: {
   turns: TurnStore;
   prefs: () => Preferences;
   end: EndTurn;
+  /** Proposes a change-set skill's answer for review (none: it stays text). */
+  proposeChanges?: ProposeChanges;
 }) {
   const { repo, queries, chats, turns, end } = deps;
 
@@ -106,6 +113,18 @@ export function createTurnEndings(deps: {
           }
         : undefined;
     const { proposal } = frame;
+    // A change set's answer goes to Inbox for review; the chat says so.
+    const request = repo.message(job.requestId);
+    const text =
+      job.skill && isChangeSetSkill(job.skill) && deps.proposeChanges
+        ? proposeFromAnswer(deps.proposeChanges, queries, {
+            skill: job.skill,
+            issueKey: job.issueKey ?? null,
+            conversationId: job.conversationId,
+            requestMessage: request?.text ?? '',
+            answer: reply.text,
+          })
+        : reply.text;
     const message = transaction(deps.db, () => {
       for (const call of reply.toolCalls) {
         const at = turn.calls?.find((c) => c.id === call.id)?.at;
@@ -122,7 +141,7 @@ export function createTurnEndings(deps: {
       }
       const written = chats.addMessage(job.conversationId, {
         role: 'assistant',
-        text: reply.text,
+        text,
         ...(job.skill ? { skillId: job.skill.id } : {}),
         ...(draft ? { draft } : {}),
         ...(proposal ? { rule: proposal } : {}),

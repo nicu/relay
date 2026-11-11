@@ -297,6 +297,8 @@ export function toolHarness(options: Options = {}) {
 
   return {
     tools: toolset.tools(),
+    db,
+    queries,
     call: (
       name: string,
       args: Record<string, unknown> = {},

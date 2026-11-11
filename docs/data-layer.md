@@ -351,6 +351,10 @@ Relay's data process ("Relay Data", a utility process) answers windows' heavy re
 - **Reads never write**, so the connection can be read-only: search's index and backlinks are caught up by main's indexing job after each change (see Search).
 - **When it stops**: windows hear `data:port-lost`, re-ask main what was waiting and read from main meanwhile; it starts again a second later and hands every page a new port (`reads/host.ts`). Three exits within a minute and it stays down: main answers every read, and the Errors page says so. `reads.stop` ends it before Remove all data deletes the file.
 
+### Change sets (`src/main/db/change-sets.ts`)
+
+Proposed operations waiting for review (table `change_sets`, migration 0042, local only): docs/plans/change-sets.md. A pending one is an Inbox item (`changes:<id>`). Applying runs mutation `changeSetApply`: each operation's own mutation (comments, fields, moves and links through the outbox; new issues as drafts), recorded from a window as one undo step that also puts the set back.
+
 ### Undo (`src/main/data/undo.ts`)
 
 The undo stack and its commands are described in [commands.md](commands.md#undo-and-redo); this is how a mutation takes part.

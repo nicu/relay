@@ -15,12 +15,18 @@ import type {
 } from '@ai-sdk/provider';
 import type {
   ChatWrapperSettings,
+  GbnfJsonSchema,
   Llama,
   LlamaChat,
   LlamaContext,
   LlamaModel,
 } from 'node-llama-cpp';
-import { toChatHistory, toFunctions, withoutNulls } from './prompt';
+import {
+  answerSchema,
+  toChatHistory,
+  toFunctions,
+  withoutNulls,
+} from './prompt';
 
 export interface BuiltinModelOptions {
   /** The model's checked GGUF file. */
@@ -207,17 +213,23 @@ export function createBuiltinModel(
     },
 
     async doStream(call: LanguageModelV4CallOptions) {
-      const { chat } = await load();
+      const { llama, chat } = await load();
       const history = toChatHistory(call.prompt);
       const functions =
         call.toolChoice?.type === 'none' ? undefined : toFunctions(call.tools);
+      // An answer of a schema (a change set's) with no tools: the grammar
+      // writes nothing else, so a small model's JSON always parses.
+      const schema = functions ? undefined : answerSchema(call.providerOptions);
+      const grammar = schema
+        ? await llama.createGrammarForJsonSchema<GbnfJsonSchema>(schema)
+        : undefined;
       const stream = new ReadableStream<LanguageModelV4StreamPart>({
         async start(controller) {
           controller.enqueue({ type: 'stream-start', warnings: [] });
           let open = false;
           try {
             const response = await chat.generateResponse(history, {
-              ...(functions ? { functions } : {}),
+              ...(grammar ? { grammar } : functions ? { functions } : {}),
               signal: call.abortSignal,
               stopOnAbortSignal: true,
               maxTokens: call.maxOutputTokens ?? MAX_TOKENS,

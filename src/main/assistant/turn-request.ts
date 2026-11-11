@@ -36,6 +36,8 @@ import { issueTypeKind } from '../../shared/workflow';
 import type { Queries } from '../data/queries';
 import type { ConversationsRepository } from '../db/conversations';
 import type { McpToolDef, McpToolset } from '../mcp/types';
+import { CHANGE_SET_SCHEMA } from '../../shared/change-sets/skill';
+import { changeSetTurnRequest, isChangeSetSkill } from './change-set-turns';
 import { projectOf, scopeProject } from './chat-project';
 import { gatherRuleContext, gatherTags } from './context';
 import {
@@ -60,7 +62,14 @@ import type { TurnStore } from './turn-store';
 /** The queries a turn reads, from the app's or any stand-in. */
 export type TurnQueries = Pick<
   Queries,
-  'skills' | 'issueDetails' | 'issueRichFields' | 'rules' | 'ruleRuns'
+  | 'skills'
+  | 'issueDetails'
+  | 'issueRichFields'
+  | 'rules'
+  | 'ruleRuns'
+  // A change-set skill's issues (change-set-turns.ts).
+  | 'issueFields'
+  | 'searchIssues'
 >;
 
 /** A queued turn: the request it answers, and how. */
@@ -296,6 +305,9 @@ export function createTurnPreparer(deps: {
     issueKey: string | null,
   ) => {
     const skill = findSkill(queries, message.skillId);
+    if (skill && isChangeSetSkill(skill)) {
+      return changeSetTurnRequest(queries, skill, issueKey, message.text);
+    }
     return skill ? skillRequest(skill, issueKey) : message.text;
   };
 
@@ -402,6 +414,9 @@ export function createTurnPreparer(deps: {
       requireChange: !!key && !!skill && skillReadsCode(skill) && !!code,
       dataTools: tools.map(toolSpec),
       maxSteps: stepLimit(!!skill, code !== null),
+      // A change set's answer is JSON in this form: the Built-in model's
+      // grammar holds it to it.
+      ...(isChangeSetSkill(skill) ? { outputSchema: CHANGE_SET_SCHEMA } : {}),
     };
     return {
       message,

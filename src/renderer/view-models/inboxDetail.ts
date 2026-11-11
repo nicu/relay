@@ -11,6 +11,7 @@ import {
   requestArgsJson,
   snoozeConditions,
 } from '../../shared/inbox-notes';
+import { changesCount } from '../../shared/change-sets/text';
 import { replacedLabel, snoozeText } from '../../shared/inbox-text';
 import { requestRules } from '../../shared/rules/normalize';
 import { ruleSentence } from '../../shared/rules/text';
@@ -36,6 +37,8 @@ export interface ItemHandlers {
   commentOn: (key: string) => void;
   /** A capture's own commands, on the open item (they choose what they need). */
   captureCommand: (id: CaptureItemCommand) => void;
+  /** A change set's review: how many operations are ticked, and its two buttons. */
+  changeSet?: { chosen: number; apply: () => void; dismiss: () => void };
 }
 
 /** What a capture's buttons run (docs/plans/capture.md). */
@@ -58,6 +61,18 @@ export function itemActions(
     return [
       { label: 'Approve', onClick: () => handlers.approveRequest(id) },
       { label: 'Deny', onClick: () => handlers.denyRequest(id) },
+    ];
+  }
+  if (item.changeSet) {
+    const review = handlers.changeSet;
+    if (!review) return [];
+    return [
+      {
+        label: `Apply ${changesCount(review.chosen)}`,
+        disabled: review.chosen === 0,
+        onClick: review.apply,
+      },
+      { label: 'Dismiss', onClick: review.dismiss },
     ];
   }
   const done = { label: 'Done', shortcut: 'E', onClick: handlers.done };

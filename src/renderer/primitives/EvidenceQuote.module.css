@@ -1,0 +1,22 @@
+.quote {
+  margin: 0;
+  padding-left: var(--sp-8);
+  box-shadow: inset var(--prose-quote-rule) 0 0 var(--line);
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: var(--leading);
+  overflow-wrap: anywhere;
+}
+
+/* As the page draws a find match (::highlight(find-match)). */
+.hit {
+  border-radius: var(--radius-kbd);
+  background: var(--find-match-bg);
+  color: var(--text);
+}
+
+.missing .hit {
+  background: transparent;
+  color: var(--faint);
+  text-decoration: line-through;
+}

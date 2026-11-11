@@ -54,6 +54,15 @@ interface Spec<P> {
   params: P;
 }
 
+/** One change-set operation as the write it makes (`changeSetApply`). */
+export interface ChangeSetCall {
+  opId: string;
+  mutation: Exclude<MutationName, 'changeSetApply'>;
+  params: unknown;
+  /** The draft key an `issueCreate` makes. */
+  draftKey?: string;
+}
+
 export interface MutationMap {
   /** Marks items read up to their newest event. */
   inboxMarkRead: Spec<{ ids: string[] }>;
@@ -296,6 +305,23 @@ export interface MutationMap {
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
   mcpRequestDeny: Spec<{ id: string }>;
+  /**
+   * Dismisses a change set waiting for review: nothing of it is written.
+   * Local only, undoable (docs/plans/change-sets.md).
+   */
+  changeSetDismiss: Spec<{ id: string }>;
+  /**
+   * Applies a change set: each of `calls` (an operation resolved to a
+   * write, `changes.apply` does it) as its own mutation, the set marked
+   * applied with how each went. Recorded, one undo step that also puts the
+   * set back in Inbox; drafts it made are discarded by the undo.
+   */
+  changeSetApply: Spec<{
+    id: string;
+    calls: ChangeSetCall[];
+    /** Operations already refused while resolving, with why. */
+    refused: { opId: string; error: string }[];
+  }>;
 
   // Assistant skills (local only, undoable; docs/assistant.md)
   /** Adds a skill (its id made by the caller) at the end of the list. */
@@ -432,6 +458,13 @@ export const MUTATION_TOPICS: {
   worklogDraftsAdd: [topics.drafts()],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
+  changeSetDismiss: [topics.inbox()],
+  changeSetApply: ({ calls }) => [
+    topics.inbox(),
+    ...calls.flatMap((call) =>
+      mutationTopics(call.mutation, call.params as never),
+    ),
+  ],
   skillCreate: [topics.skills()],
   skillSave: [topics.skills()],
   skillDelete: [topics.skills()],

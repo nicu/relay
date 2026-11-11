@@ -101,6 +101,7 @@ const TOOLS = [
   'docs_read',
   'capture_list',
   'capture_get',
+  'changes_propose',
 ];
 
 describe('the toolset', () => {
@@ -135,6 +136,7 @@ describe('the toolset', () => {
       delete_worklog: 'write',
       rules_save: 'write',
       knowledge_issue_code: 'read',
+      changes_propose: 'write',
     });
   });
 });

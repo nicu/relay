@@ -26,6 +26,7 @@ export {
 export { Divider } from './Divider';
 export { EmptyArt } from './EmptyArt';
 export { EventBlock } from './EventBlock';
+export { EvidenceQuote } from './EvidenceQuote';
 export { Dot, type DotTone } from './Dot';
 export {
   FloatingBar,

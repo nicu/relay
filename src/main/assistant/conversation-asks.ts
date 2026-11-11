@@ -11,6 +11,7 @@ import {
   type Conversation,
   type ConversationMessage,
 } from '../../shared/conversations';
+import { askWithText } from '../../shared/change-sets/skill';
 import type { Skill } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
@@ -58,9 +59,13 @@ export function createConversationAsks(deps: {
     origin: TurnOrigin,
     issueKey?: string,
     about: readonly string[] = [],
+    /** The text it runs on (a selection): quoted in the request. */
+    text?: string,
   ) => {
     const active = Object.values(turns.all()).find(
       (turn) =>
+        // A run on a text of its own is never folded into another.
+        !text?.trim() &&
         turn.conversationId === conversation.id &&
         turn.skillId === skill.id &&
         (!issueKey || turn.issueKey === issueKey) &&
@@ -73,7 +78,7 @@ export function createConversationAsks(deps: {
     if (issueKey) chats.aim(conversation, issueKey);
     const request = chats.post(conversation.id, {
       role: 'user',
-      text: skillAsk(skill, issueKey ? [issueKey] : about),
+      text: askWithText(skillAsk(skill, issueKey ? [issueKey] : about), text),
       skillId: skill.id,
     });
     return runner.enqueue({
@@ -169,6 +174,7 @@ export function createConversationAsks(deps: {
       origin,
       params.issueKey,
       params.conversationId ? [] : conversation.tags,
+      params.text,
     );
     return { conversationId: conversation.id, turnId };
   };

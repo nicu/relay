@@ -1,6 +1,6 @@
 import { captureIdOf } from '../../shared/capture';
 import type { InboxItem } from '../../shared/data/inbox';
-import { itemActions } from '../view-models/inboxDetail';
+import { itemActions, type ItemHandlers } from '../view-models/inboxDetail';
 import { assistantReady, runCommand } from './useCommands';
 import type { McpRequestDecision } from './useMcpRequestDecision';
 
@@ -27,8 +27,11 @@ async function approveAsk(id: string, key: string | undefined) {
 export function useInboxItemActions(
   item: InboxItem,
   decision: McpRequestDecision,
+  /** The item's change set under review: its Apply and Dismiss. */
+  changeSet?: ItemHandlers['changeSet'],
 ) {
   return itemActions(item, {
+    changeSet,
     assistantOn: assistantReady(),
     approveRequest: decision.approve,
     denyRequest: decision.deny,

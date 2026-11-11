@@ -5,6 +5,7 @@ import { statusView } from '../../shared/workflow';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
+import { useChangeSetReview } from '../hooks/useChangeSetReview';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useInboxItemActions } from '../hooks/useInboxItemActions';
 import { useInboxShortcuts } from '../hooks/useInboxShortcuts';
@@ -13,6 +14,7 @@ import { useIssueTools } from '../hooks/useIssueTools';
 import type { McpRequestDecision } from '../hooks/useMcpRequestDecision';
 import { useNow } from '../hooks/useNow';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
+import { ChangeSetReviewPresenter } from '../presenters/ChangeSetReviewPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
 import { requestView } from '../view-models/inboxDetail';
@@ -44,7 +46,9 @@ export function InboxItemDetailContainer({
   const markUnread = useMutation('inboxMarkUnread');
   // The item's issue's Log time, Copy link and way out, after the triage.
   const tools = useIssueTools(item.issue?.key ?? '');
-  const actions = useInboxItemActions(item, decision);
+  // A change set proposed for review: its rows, ticks and edits.
+  const review = useChangeSetReview(item.changeSet);
+  const actions = useInboxItemActions(item, decision, review ?? undefined);
 
   const { issue, request } = item;
   const row = itemRow(item, now);
@@ -110,15 +114,26 @@ export function InboxItemDetailContainer({
             }
             ask={itemAsk(item)}
             extra={
-              (request && (
+              request ? (
                 <McpRequestPresenter
                   {...requestView(request)}
                   detailsOpen={decision.detailsOpen(request.id)}
                   onToggleDetails={() => decision.toggleDetails(request.id)}
                   error={requestError && cleanIpcError(requestError)}
                 />
-              )) ||
-              (item.capture && <CaptureContainer id={item.capture.id} />)
+              ) : item.capture ? (
+                <CaptureContainer id={item.capture.id} />
+              ) : (
+                review && (
+                  <ChangeSetReviewPresenter
+                    rows={review.rows}
+                    rejected={review.rejected}
+                    onToggle={review.toggle}
+                    onEdit={review.edit}
+                    error={review.error}
+                  />
+                )
+              )
             }
             actions={actions}
           />

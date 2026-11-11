@@ -250,6 +250,8 @@ function answerPlace(target: Skill['target'], issueKey: string | null) {
     case 'field':
     case 'namedField':
       return `Your answer is saved into the field “${target.fieldName}”${on} once the user approves it: write only its text.`;
+    case 'changeSet':
+      return 'Your answer becomes proposed changes the user reviews before anything is written: answer with the JSON asked for, nothing else.';
     default:
       return null;
   }

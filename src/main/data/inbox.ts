@@ -5,6 +5,11 @@
 
 import { dayStart, isoDate, workingDaysBetween } from '../../shared/calendar';
 import {
+  captureItemId,
+  captureSummary,
+  type Capture,
+} from '../../shared/capture';
+import {
   eventLevel,
   type ClearedItem,
   type Inbox,
@@ -71,6 +76,11 @@ export interface InboxInputs {
   work: WorkContext;
   /** MCP clients' writes waiting for approval (pending ones only). */
   requests?: StoredMcpRequest[];
+  /**
+   * Captures (docs/plans/capture.md): each is an item until Done; one
+   * linked to a stored issue carries it.
+   */
+  captures?: Capture[];
   now: number;
 }
 
@@ -256,6 +266,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
       label:
         item.request?.clientLabel ??
         item.issue?.key ??
+        (item.capture ? 'Capture' : undefined) ??
         (item.ask?.review
           ? 'Assistant'
           : item.check?.rule === 'summary'
@@ -266,6 +277,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         : item.check
           ? checkText(item.check)
           : (item.request?.summary ??
+            item.capture?.title ??
             item.ask?.text ??
             item.rule?.reason ??
             ''),
@@ -476,6 +488,26 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         readThrough: 0,
       },
       request.createdAt,
+      [],
+    );
+  }
+
+  // Fragments the user sent to Relay, until Done (docs/plans/capture.md).
+  for (const capture of input.captures ?? []) {
+    const issue = capture.issueKey ? issues.get(capture.issueKey) : undefined;
+    place(
+      {
+        id: captureItemId(capture.id),
+        group: 'capture',
+        ...(issue ? { issue: toIssue(issue) } : {}),
+        events: [],
+        capture: captureSummary(capture),
+        at: capture.createdAt,
+        unread: false,
+        unreadFrom: 0,
+        readThrough: 0,
+      },
+      capture.createdAt,
       [],
     );
   }

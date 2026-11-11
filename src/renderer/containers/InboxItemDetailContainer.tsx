@@ -19,6 +19,7 @@ import { requestView } from '../view-models/inboxDetail';
 import { readToggleView } from '../view-models/inboxTree';
 import { itemRow } from '../view-models/inboxItem';
 import { cleanIpcError } from '../lib/ipcError';
+import { CaptureContainer } from './CaptureContainer';
 import { IssuePanelContainer } from './IssuePanelContainer';
 import { StandupContainer } from './StandupContainer';
 
@@ -109,14 +110,15 @@ export function InboxItemDetailContainer({
             }
             ask={itemAsk(item)}
             extra={
-              request && (
+              (request && (
                 <McpRequestPresenter
                   {...requestView(request)}
                   detailsOpen={decision.detailsOpen(request.id)}
                   onToggleDetails={() => decision.toggleDetails(request.id)}
                   error={requestError && cleanIpcError(requestError)}
                 />
-              )
+              )) ||
+              (item.capture && <CaptureContainer id={item.capture.id} />)
             }
             actions={actions}
           />

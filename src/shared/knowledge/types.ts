@@ -3,8 +3,18 @@
 // search). Everything past the log is rebuilt from it, so the same log and
 // extractors always give the same index; links are read from the log.
 
-/** Where an item came from. Mail, Teams and Google Docs join later. */
-export type SourceKind = 'jira' | 'git' | 'gdocs' | 'mail' | 'teams' | 'web';
+/**
+ * Where an item came from. Google Docs joins later; mail and chat arrive
+ * as captures the user chose (docs/plans/capture.md).
+ */
+export type SourceKind =
+  | 'jira'
+  | 'git'
+  | 'gdocs'
+  | 'mail'
+  | 'teams'
+  | 'web'
+  | 'capture';
 
 /** Someone as a source names them, before people are merged. */
 export interface IdentityRef {
@@ -136,8 +146,27 @@ export interface DocPageContent {
   contentHash: string;
 }
 
+/**
+ * A fragment of an email or a chat the user saved to knowledge
+ * (docs/plans/capture.md): its words, who and where from, and the issue,
+ * epic and project it's scoped to.
+ */
+export interface CaptureContent {
+  captureId: string;
+  /** `email`, `chat`, `other`. */
+  source: string;
+  title: string;
+  /** Plain text, without a copied email's header block. */
+  text: string;
+  who: string | null;
+  issueKey: string | null;
+  epicKey: string | null;
+  projectKey: string | null;
+}
+
 /** What each kind of item holds. */
 export interface ItemContentMap {
+  capture: CaptureContent;
   'jira.issue': JiraIssueContent;
   'jira.comment': JiraCommentContent;
   'jira.changelog': JiraChangelogContent;
@@ -184,7 +213,8 @@ export type PassageKind =
   | 'comment'
   | 'commit'
   | 'doc' // a Markdown file in a repository
-  | 'code-comment';
+  | 'code-comment'
+  | 'capture'; // an email or chat fragment the user saved
 
 /** A passage as an extractor yields it; the projection gives it an id and context. */
 export interface PassageDraft {

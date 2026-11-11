@@ -5,6 +5,7 @@ import type { Preferences } from '../../shared/settings';
 import type { CommandBus } from '../core/commands';
 import type { Database } from '../db/database';
 import { createActivityRepository } from '../db/activity';
+import { createCaptureRepository } from '../db/captures';
 import { createInboxRepository, type InboxRepository } from '../db/inbox';
 import {
   createMcpRequestRepository,
@@ -28,6 +29,7 @@ import type { Outbox } from '../sync/outbox';
 import type { PendingFileStore } from '../sync/pending-files';
 import { registerInboxTopic } from '../sync/topics/inbox';
 import { createActivityQueries } from './activity-queries';
+import { createCaptureMutations } from './capture-mutations';
 import type { Queries } from './queries';
 import { createConversationMutations } from './conversation-mutations';
 import {
@@ -169,8 +171,27 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   );
   rulesService.backfill();
 
-  const current = (): BuiltInbox =>
-    buildInbox({ ...rulesService.inboxInputs(), requests: requests.pending() });
+  // Captures are items until Done (docs/plans/capture.md); a linked one
+  // shows its issue, read here since no event names it.
+  const captures = createCaptureRepository(db);
+  const current = (): BuiltInbox => {
+    const inputs = rulesService.inboxInputs();
+    const stored = captures.list();
+    const missing = stored.flatMap((capture) =>
+      capture.issueKey && !inputs.issues.has(capture.issueKey)
+        ? [capture.issueKey]
+        : [],
+    );
+    const linked = missing.length ? issues.byKeys(missing) : new Map();
+    return buildInbox({
+      ...inputs,
+      issues: linked.size
+        ? new Map([...inputs.issues, ...linked])
+        : inputs.issues,
+      requests: requests.pending(),
+      captures: stored,
+    });
+  };
 
   const { syncQuietly } = registerInboxTopic({
     client: deps.client,
@@ -391,6 +412,10 @@ function allMutations(
       docs: createDocRepository(db),
       newId: () => randomUUID(),
       now: () => Date.now(),
+    }),
+    ...createCaptureMutations({
+      captures: createCaptureRepository(db),
+      issues,
     }),
   };
   return mutations;

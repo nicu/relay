@@ -1,7 +1,9 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import { anyUnread } from '../../shared/inbox-items';
 import { issueKeysOf, rowTargets } from '../../shared/inbox-selection';
+import type { CaptureActions } from './useCaptureCommands';
 import { runCommand } from './useCommands';
+import type { MenuEntry } from './useContextMenu';
 import { useContextMenu } from './useContextMenu';
 import { useInboxCursor } from './useInboxCursor';
 import type { InboxRowActions } from './useInboxRowActions';
@@ -9,6 +11,30 @@ import type { TargetCommand } from './useInboxTriage';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
 import { issueMenu, useIssueEntries } from './useIssueLinks';
 import { usePlatform } from './usePlatform';
+
+/** A capture row's own entries, over Inbox's. */
+function captureEntries(
+  item: InboxItem,
+  actions: CaptureActions | undefined,
+): MenuEntry[] {
+  const capture = item.capture;
+  if (!capture || !actions) return [];
+  return [
+    { label: 'Comment on issue…', run: () => actions.comment(capture) },
+    { label: 'New issue draft', run: () => actions.draft(capture) },
+    {
+      label: capture.issueKey ? 'Link to another issue…' : 'Link to issue…',
+      run: () => actions.link(capture),
+    },
+    {
+      label: 'Save to knowledge',
+      enabled: !capture.saved,
+      run: () => actions.save(capture),
+    },
+    { label: 'Delete capture', run: () => actions.remove(capture) },
+    { separator: true },
+  ];
+}
 
 /**
  * A row's menu. Right-click on a ticked row (several ticked) acts on all of
@@ -19,11 +45,14 @@ export function useInboxRowMenu({
   picked,
   runOn,
   actions: { openInApp, copy },
+  captureActions,
 }: {
   all: readonly InboxItem[];
   picked: string[];
   runOn: (ids: string[], id: TargetCommand) => void;
   actions: InboxRowActions;
+  /** A capture row's own (docs/plans/capture.md). */
+  captureActions?: CaptureActions;
 }) {
   const [cursor] = useInboxCursor();
   const { acceleratorFor } = usePlatform();
@@ -78,7 +107,7 @@ export function useInboxRowMenu({
     }
     void openMenu(
       issueMenu(
-        key ?? 'Worklog',
+        key ?? (item.capture ? 'Capture' : 'Worklog'),
         // Peek opens the item here (Enter, Space); ⌘T its tab.
         {
           ...issue,
@@ -95,6 +124,7 @@ export function useInboxRowMenu({
         {
           fields: key ? fieldEntries(key) : [],
           actions: [
+            ...captureEntries(item, captureActions),
             readEntry,
             ...triage,
             {

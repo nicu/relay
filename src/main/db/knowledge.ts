@@ -185,11 +185,11 @@ export function createKnowledgeRepository(
      ORDER BY id`,
   );
   // What the passage extractors read: issues, comments, commits, the
-  // files at HEAD (docs) and doc snapshots; never trees, changelogs or old
-  // file versions.
+  // files at HEAD (docs), doc snapshots and captures saved to knowledge;
+  // never trees, changelogs or old file versions.
   const selectProjected = db.prepare(
     `SELECT item FROM knowledge_items AS one
-     WHERE kind IN ('jira.issue', 'jira.comment', 'git.commit', 'git.file', 'doc.page')
+     WHERE kind IN ('jira.issue', 'jira.comment', 'git.commit', 'git.file', 'doc.page', 'capture')
        AND (kind != 'git.file' OR one.id GLOB 'git:*#HEAD/*')
        AND version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
      ORDER BY id`,

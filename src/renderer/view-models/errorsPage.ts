@@ -33,6 +33,7 @@ const ICONS: Record<ErrorSource, IconName> = {
   outbound: 'link',
   rules: 'flow',
   auth: 'lock',
+  capture: 'capture',
 };
 
 /** One row: the source's icon, red while failing, the issue, what was said, when. */

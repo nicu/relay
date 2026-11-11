@@ -110,6 +110,8 @@ export type CoreQueries = Omit<
   | 'standupIssues'
   | 'errors'
   | DocQueryName
+  | 'captures'
+  | 'capture'
   | LaterQueryName
 >;
 

@@ -26,6 +26,8 @@ import { createMentionQueries } from './main/data/mention-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
 import { createErrorQueries } from './main/data/error-queries';
+import { createCaptureQueries } from './main/data/capture-queries';
+import { createCaptureRepository } from './main/db/captures';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { withFeedDaysOff } from './shared/calendar';
@@ -60,6 +62,8 @@ import { registerDocs } from './main/features/docs';
 import { createDocQueries } from './main/data/doc-queries';
 import { createDocRepository } from './main/db/docs';
 import { createKnowledgeRepository } from './main/db/knowledge';
+import { registerCapture, systemClipboard } from './main/features/capture';
+import { demoClipboard } from './main/demo/captures';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -303,6 +307,7 @@ function startApp() {
         log: createKnowledgeRepository(db),
         details: (key) => coreQueries.issueDetails({ key }).data,
       }),
+      ...createCaptureQueries({ captures: createCaptureRepository(db) }),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,
@@ -343,6 +348,11 @@ function startApp() {
       queries,
       jira,
       changed: (touched) => data.sync.changed(touched),
+    });
+    registerCapture(context, {
+      write,
+      changed: (touched) => data.sync.changed(touched),
+      clipboard: DEMO_DIR ? demoClipboard : systemClipboard,
     });
     registerPlugins(context, { queries, write });
     const mcpTools = createMcpToolset({

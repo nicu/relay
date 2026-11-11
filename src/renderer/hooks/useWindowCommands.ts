@@ -5,6 +5,7 @@ import { ruleFromEvent } from '../../shared/rules/factory';
 import type { TabsView } from '../../shared/tabs';
 import { useAgentCommands } from './useAgentCommands';
 import { useAssistantCommands } from './useAssistantCommands';
+import { useCaptureCommands } from './useCaptureCommands';
 import { useIssueOpenCommands } from './useIssueOpenCommands';
 import { useMoveOldFilters } from './useIssueFilters';
 import { useIssueWriteCommands } from './useIssueWriteCommands';
@@ -41,6 +42,7 @@ export function useWindowCommands({
     page.id === 'assistant',
   );
   useAgentCommands();
+  useCaptureCommands(navigation);
   useIssueWriteCommands();
   useMoveOldFilters();
   useViewRefresh();

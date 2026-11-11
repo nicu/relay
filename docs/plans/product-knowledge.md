@@ -114,6 +114,6 @@ Links are what Jira and git record, so they're right by construction. Interpreta
 
 ## 9. Later
 
-- **Mail and Teams** as more searchable passages, linked to an issue when they name its key.
+- **Mail and Teams** as more searchable passages, linked to an issue when they name its key. Started as captures the user chooses (docs/plans/capture.md): Save to knowledge appends a `capture` item (`source: 'capture'`), split by `knowledge.capture` into `capture` passages scoped to the linked issue, which ⌘K's found rows open in Inbox.
 - **Google Docs / Drive** specs as passages, linked from the issues that link them.
 - **Pull requests** (their branch and description) as one more commit → issue link.

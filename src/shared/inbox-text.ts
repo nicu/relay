@@ -167,6 +167,7 @@ export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
 
 export const GROUP_TITLES: Record<InboxGroup, string> = {
   ask: 'Asks first',
+  capture: 'Captured',
   status: 'Status changes',
   comment: 'Comments and mentions',
   assign: 'Assigned to you',
@@ -202,10 +203,16 @@ export function replacedLabel(label: string) {
 /** What an item's row says: the request, the ask, the headline event, the check, or the rule. */
 export function itemText(item: InboxItem) {
   if (item.request) return requestText(item.request);
+  if (item.capture) return captureLine(item.capture);
   if (item.ask) return item.ask.text;
   if (item.headline) return eventText(item.headline, item.issue?.type);
   if (item.check) return checkText(item.check);
   return item.rule ? item.rule.reason || item.rule.name : '';
+}
+
+/** A capture's row: who and what it starts with ("Ana Pop: Totals are off…"). */
+export function captureLine(capture: NonNullable<InboxItem['capture']>) {
+  return capture.who ? `${capture.who}: ${capture.excerpt}` : capture.excerpt;
 }
 
 /** A day rule's day: the check's, else the subject at the end of the id. */
@@ -230,6 +237,7 @@ export function itemTitle(item: InboxItem): string {
     return `Standup for ${formatDay(parseIsoDate(day))}`;
   return (
     item.request?.summary ??
+    item.capture?.title ??
     item.issue?.summary ??
     (general
       ? (general.title ?? general.issueKey ?? 'Assistant')

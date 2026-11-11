@@ -71,7 +71,8 @@ export type Topic =
   | 'standup'
   | 'knowledge'
   | 'code'
-  | 'errors';
+  | 'errors'
+  | 'captures';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -115,6 +116,8 @@ export const topics = {
   code: (): Topic => 'code',
   /** The error log (local only): written by `context.errors`. */
   errors: (): Topic => 'errors',
+  /** Captures (docs/plans/capture.md): fragments sent to Relay (local only). */
+  captures: (): Topic => 'captures',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

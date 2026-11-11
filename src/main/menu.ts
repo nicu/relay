@@ -182,6 +182,9 @@ export function installAppMenu(
             ? item('jira.disconnect', undefined)
             : item('app.openSetupWindow', undefined),
           { type: 'separator' },
+          // What was copied (an email, a chat), into Inbox (docs/plans/capture.md).
+          item('capture.fromClipboard', undefined),
+          { type: 'separator' },
           item('tabs.closeActive', undefined),
           // A command, so its key is the keymap's (⌘W) and can be changed.
           item('window.close', undefined),

@@ -99,6 +99,8 @@ const TOOLS = [
   'docs_for',
   'docs_search',
   'docs_read',
+  'capture_list',
+  'capture_get',
 ];
 
 describe('the toolset', () => {

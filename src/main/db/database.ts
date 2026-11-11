@@ -23,6 +23,7 @@ import richText from './migrations/0020_rich_text.sql?raw';
 import recipes from './migrations/0021_recipes.sql?raw';
 import skills from './migrations/0038_skills.sql?raw';
 import issuePeople from './migrations/0039_issue_people.sql?raw';
+import captures from './migrations/0041_captures.sql?raw';
 import conversations from './migrations/0022_conversations.sql?raw';
 import issueFields from './migrations/0023_issue_fields.sql?raw';
 import repoQuestions from './migrations/0025_repo_questions.sql?raw';
@@ -133,6 +134,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0037_issue_mentions', step: issueMentions },
   { name: '0038_skills', step: skills },
   { name: '0039_issue_people', step: issuePeople },
+  { name: '0041_captures', step: captures },
 ];
 
 export type Database = DatabaseSync;

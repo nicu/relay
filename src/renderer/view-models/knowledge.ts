@@ -35,6 +35,8 @@ export function sourceIcon(source: SourceRef): IconName {
       return 'file';
     case 'release':
       return 'release';
+    case 'capture':
+      return 'capture';
   }
 }
 

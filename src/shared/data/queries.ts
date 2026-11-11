@@ -45,6 +45,7 @@ import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
+import type { Capture, CaptureSummary } from '../capture';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -239,6 +240,13 @@ export interface QueryMap {
    * last happened, a page at a time: by source, since a time, about an issue.
    */
   errors: Spec<ErrorsQuery, ErrorsPage>;
+  /**
+   * Captures (docs/plans/capture.md), newest first; with `issueKey`, those
+   * linked to it (an issue's rail).
+   */
+  captures: Spec<{ issueKey?: string; limit?: number }, CaptureSummary[]>;
+  /** One capture in full (plain text only); null when it's gone. */
+  capture: Spec<{ id: string }, Capture | null>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -287,6 +295,8 @@ export const QUERY_TOPICS: {
   knowledgeSearch: () => topics.knowledge(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
+  captures: () => topics.captures(),
+  capture: () => topics.captures(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

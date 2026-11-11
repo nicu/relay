@@ -3,6 +3,7 @@
 // with what happened (see inbox-text.ts). Assistants may add their own layer
 // on top, but never change these items.
 
+import type { CaptureSummary } from '../capture';
 import type { Level } from '../rules/run';
 import type { IssueSummary, Person } from './models';
 
@@ -97,6 +98,8 @@ export interface InboxCheck {
 /** List groups, in display order. */
 export type InboxGroup =
   | 'ask'
+  /** Fragments the user sent to Relay (docs/plans/capture.md). */
+  | 'capture'
   | 'status'
   | 'comment'
   | 'assign'
@@ -105,6 +108,7 @@ export type InboxGroup =
   | 'check';
 export const INBOX_GROUPS: InboxGroup[] = [
   'ask',
+  'capture',
   'status',
   'comment',
   'assign',
@@ -167,7 +171,7 @@ export interface InboxItem {
   /**
    * `issue:ONE-12`; a state or day rule's `rule:<ruleId>:ONE-12` /
    * `rule:<ruleId>:2026-10-07`; a Jira ask `ask:<ruleId>:<event>`; or an
-   * Ask the Assistant draft `assistant:<turnId>`.
+   * Ask the Assistant draft `assistant:<turnId>`; a capture `capture:<id>`.
    */
   id: string;
   group: InboxGroup;
@@ -195,6 +199,11 @@ export interface InboxItem {
     /** `rules_import` / `rules_save`: names of the rules it would replace ("Blocked (built-in)"). */
     replaces?: string[];
   };
+  /**
+   * Set on `capture:<id>` items: a fragment the user sent to Relay
+   * (docs/plans/capture.md), until Done. `issue` is the one it's linked to.
+   */
+  capture?: CaptureSummary;
   /** Time of the row's headline (or the check). */
   at: number;
   unread: boolean;

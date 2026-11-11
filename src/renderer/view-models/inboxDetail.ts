@@ -32,7 +32,18 @@ export interface ItemHandlers {
   showStandup: (day: string) => void;
   /** A standup item's notes on the clipboard (`standup.copy`). */
   copyStandup: (day: string) => void;
+  /** A capture's comment on its linked issue (`capture.comment`). */
+  commentOn: (key: string) => void;
+  /** A capture's own commands, on the open item (they choose what they need). */
+  captureCommand: (id: CaptureItemCommand) => void;
 }
+
+/** What a capture's buttons run (docs/plans/capture.md). */
+export type CaptureItemCommand =
+  | 'capture.commentOnIssue'
+  | 'capture.linkToIssue'
+  | 'capture.draftIssue'
+  | 'capture.addToKnowledge';
 
 /**
  * The item's own actions, for asks, requests and checks. Commenting and
@@ -50,6 +61,35 @@ export function itemActions(
     ];
   }
   const done = { label: 'Done', shortcut: 'E', onClick: handlers.done };
+  if (item.capture) {
+    const linked = item.capture.issueKey;
+    const saved = item.capture.saved;
+    return [
+      linked
+        ? {
+            label: `Comment on ${linked}`,
+            onClick: () => handlers.commentOn(linked),
+          }
+        : {
+            label: 'Comment on issue…',
+            onClick: () => handlers.captureCommand('capture.commentOnIssue'),
+          },
+      {
+        label: 'New issue draft',
+        onClick: () => handlers.captureCommand('capture.draftIssue'),
+      },
+      {
+        label: linked ? 'Link to another issue…' : 'Link to issue…',
+        onClick: () => handlers.captureCommand('capture.linkToIssue'),
+      },
+      {
+        label: saved ? 'Saved to knowledge' : 'Save to knowledge',
+        disabled: saved,
+        onClick: () => handlers.captureCommand('capture.addToKnowledge'),
+      },
+      done,
+    ];
+  }
   const review = item.ask?.review;
   if (review) {
     // The draft is in the conversation: review, edit and post it there.

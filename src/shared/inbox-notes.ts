@@ -8,6 +8,11 @@ import { CHECK_RULES, requestText } from './inbox-text';
 export function itemReason(item: InboxItem) {
   const { rule } = item;
   if (rule) return { text: rule.reason || rule.name, ruleId: rule.id };
+  if (item.capture) {
+    return {
+      text: 'you captured it. It stays until Done; nothing reaches Jira until you comment or publish a draft.',
+    };
+  }
   return item.check ? { text: CHECK_RULES[item.check.rule] } : undefined;
 }
 

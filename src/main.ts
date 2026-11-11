@@ -26,6 +26,8 @@ import { createMentionQueries } from './main/data/mention-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
 import { createErrorQueries } from './main/data/error-queries';
+import { createCaptureQueries } from './main/data/capture-queries';
+import { createCaptureRepository } from './main/db/captures';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { withFeedDaysOff } from './shared/calendar';
@@ -54,6 +56,11 @@ import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
+import {
+  demoClipboard,
+  registerCapture,
+  systemClipboard,
+} from './main/features/capture';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -282,6 +289,7 @@ function startApp() {
         issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
       }),
       ...createErrorQueries({ errors: context.errors.repository }),
+      ...createCaptureQueries({ captures: createCaptureRepository(db) }),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,
@@ -317,6 +325,11 @@ function startApp() {
       (touched) => data.sync.changed(touched),
       outbox,
     );
+    registerCapture(context, {
+      write,
+      changed: (touched) => data.sync.changed(touched),
+      clipboard: DEMO_DIR ? demoClipboard : systemClipboard,
+    });
     registerPlugins(context, { queries, write });
     const mcpTools = createMcpToolset({
       queries,

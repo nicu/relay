@@ -10,7 +10,7 @@ import {
 } from '../../shared/commands';
 import type { IssueSearchResult } from '../../shared/data/models';
 import { counted } from '../../shared/format';
-import type { SearchResult } from '../../shared/knowledge/api';
+import type { SearchResult, SourceRef } from '../../shared/knowledge/api';
 import {
   appliesToSelection,
   isCompletingOperator,
@@ -295,7 +295,24 @@ function searchRows({
  * what matched (a commit opens on its remote, a doc what changed it).
  */
 const FOUND_FILES = 5;
+/** What a found passage is, over its quote. */
+const FOUND_LABELS: Partial<Record<string, string>> = {
+  commit: 'Commit message',
+  capture: 'Capture',
+};
 const FOUND_HITS = 8;
+
+/** What a found passage opens: a capture, a commit, a file's history. */
+function foundAction(source: SourceRef): CommandPaletteRow['action'] {
+  if (source.captureId) return run('capture.show', { id: source.captureId });
+  if (source.repo && source.sha) {
+    return run('activity.openCommit', { repo: source.repo, sha: source.sha });
+  }
+  if (source.repo && source.path) {
+    return run('knowledge.openFile', { repo: source.repo, path: source.path });
+  }
+  return { kind: 'none' };
+}
 
 function foundRows({ found }: CommandPaletteInput): CommandPaletteRow[] {
   if (!found) return [];
@@ -323,19 +340,11 @@ function foundRows({ found }: CommandPaletteInput): CommandPaletteRow[] {
         icon: view.sourceIcon,
         label: source.label,
         excerpt: {
-          label: hit.kind === 'commit' ? 'Commit message' : 'Doc',
+          label: FOUND_LABELS[hit.kind] ?? 'Doc',
           runs: view.runs,
         },
         meta: view.meta,
-        action:
-          source.repo && source.sha
-            ? run('activity.openCommit', { repo: source.repo, sha: source.sha })
-            : source.repo && source.path
-              ? run('knowledge.openFile', {
-                  repo: source.repo,
-                  path: source.path,
-                })
-              : { kind: 'none' },
+        action: foundAction(source),
       };
     }),
   ];

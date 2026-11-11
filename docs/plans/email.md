@@ -1,5 +1,7 @@
 # Email
 
+> **Intake superseded** by [capture.md](capture.md) (Nov 11): the user selects a fragment in any app and sends it to Relay; no mailbox sync, no tenant permissions. What follows is the older, sync-first plan; its proposals and analysis become skills over captures.
+
 Mail as a source beside Jira, to close the gap of conversations that happen outside it: Relay reads the mail the user picks, works out what each message asks and which issues it's about (docs/plans/text-analysis.md), puts what needs the user in Inbox through rules, and proposes the Jira changes it implies (a new issue, a comment, a link, a status) for the user to approve. Nothing about the mailbox changes, and no mail ever reaches a model.
 
 ## Decisions

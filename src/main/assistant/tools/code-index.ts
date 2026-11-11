@@ -149,14 +149,16 @@ export function createCodeIndexTools(file: string | undefined): ToolSet {
     }),
     code_diagram: tool({
       description:
-        'Draw the code as a Mermaid diagram: kind modules (folders and their imports; root a repo or folder), routes (each route, its handler and types), sequence (what a route does, step by step; root a route like "GET /api/orders/:id"), or services (repos and their HTTP calls). The answer lists node ids; to narrow it, call again with keep (some of those ids) and groups (a name and ids each). Unknown ids are ignored.',
+        'Draw the code as a Mermaid diagram. For how something works ("diagram of the 3DS handling"), use kind topic with root the words that name it ("3ds"): the functions named like them and the calls between them. Other kinds: modules (folders and their imports; root a repo or folder), routes (each route, its handler and types), sequence (what one route or function does, step by step; root a route like "GET /api/orders/:id" or a function name from code_search), services (repos and their HTTP calls). The answer lists node ids; to narrow it, call again with keep (some of those ids) and groups (a name and ids each). Unknown ids are ignored. Give the user the diagram as it comes back, with a sentence on what it shows.',
       inputSchema: z.object({
-        kind: z.enum(['modules', 'routes', 'sequence', 'services']),
+        kind: z.enum(['topic', 'sequence', 'modules', 'routes', 'services']),
         root: z
           .string()
           .optional()
-          .describe('A repo or folder, or a route for sequence.'),
-        depth: z.number().int().min(1).max(6).optional(),
+          .describe(
+            'topic: words naming it ("3ds", "invoice total"); sequence: a route or a function; modules: a repo or folder.',
+          ),
+        depth: z.number().int().min(0).max(6).optional(),
         keep: z
           .array(z.string())
           .max(80)
@@ -184,6 +186,15 @@ export function createCodeIndexTools(file: string | undefined): ToolSet {
             return (
               built.notes[0] ?? `Nothing to draw for ${diagramTitle(spec)}.`
             );
+          // One box and no arrows isn't a diagram: say so, so the model
+          // tries other words instead of showing it.
+          if (built.nodes.length < 2 || !built.edges.length)
+            return [
+              `${diagramTitle(spec)} found ${built.nodes.length === 1 ? 'one thing' : `${built.nodes.length} things`} and no calls between them, too little to draw:`,
+              diagramOutline(built),
+              ...built.notes,
+              'Try kind topic with other words, or code_search for the function that does it and kind sequence on it.',
+            ].join('\n');
           const { model, ignored } = applyChoice(built, {
             ...(keep ? { keep } : {}),
             ...(groups ? { groups } : {}),

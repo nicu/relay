@@ -26,6 +26,7 @@ export const DIAGRAM_KINDS = [
   'sequence',
   'services',
   'epic',
+  'topic',
 ] as const;
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
 
@@ -40,7 +41,8 @@ export interface DiagramSpec {
    * Where it starts. `modules`: a repository (`shop`) or a folder
    * (`shop/src/orders`), every repository when left out; `routes`: a
    * repository, all when left out; `sequence`: a route (`GET /api/orders/:id`,
-   * a route id) or a symbol; `services`: none; `epic`: its key.
+   * a route id) or a symbol; `services`: none; `epic`: its key; `topic`:
+   * words naming it (`3ds`, `invoice total`).
    */
   root?: string;
   /**
@@ -68,6 +70,7 @@ export const DIAGRAM_TITLES: Record<DiagramKind, string> = {
   sequence: 'Sequence',
   services: 'Services',
   epic: 'Epic diagram',
+  topic: 'Code about',
 };
 
 const DEPTHS: Record<
@@ -79,6 +82,7 @@ const DEPTHS: Record<
   sequence: { min: 1, max: 8, default: 4 },
   services: { min: 1, max: 1, default: 1 },
   epic: { min: 0, max: 2, default: 1 },
+  topic: { min: 0, max: 2, default: 1 },
 };
 
 /** The depth a spec draws at, within its kind's range. */
@@ -253,6 +257,15 @@ export interface DiagramInput {
   root?: CodeNode;
   /** `epic`: the files its commits changed. */
   focus?: FocusFile[];
+  /** `topic`: the functions and methods its words name (`topicSeeds`). */
+  seeds?: CodeNode[];
+  /** Said over the diagram: why it isn't the kind asked for. */
+  note?: string;
+  /**
+   * `topic`: whether a name only one symbol in the index has; a call found
+   * by name alone is drawn only to such a one (`setStatus` is many things).
+   */
+  uniqueName?: (name: string) => boolean;
 }
 
 /** Most nodes a flow diagram draws; the rest are counted in its notes. */
@@ -1061,6 +1074,164 @@ function epicDiagram(
   };
 }
 
+// ── Code about a topic ─────────────────────────────────────────────────
+
+/** Most functions a topic starts from. */
+export const MAX_TOPIC_SEEDS = 12;
+/** Most nodes a topic draws. */
+const MAX_TOPIC_NODES = 60;
+const TEST_PATH =
+  /(^|\/)(__tests__|__mocks__|mocks?|tests?|e2e)\/|\.(test|spec|stories)\.[jt]sx?$/;
+
+/** Code that does something (a function, method or class), not a type or a test. */
+export function isCallable(node: CodeNode): boolean {
+  return (
+    node.kind === 'symbol' &&
+    (node.symbolKind === 'function' ||
+      node.symbolKind === 'method' ||
+      node.symbolKind === 'class') &&
+    !TEST_PATH.test(node.path ?? '')
+  );
+}
+
+/**
+ * The functions a topic's words name: those its most specific word finds
+ * (the one with fewest hits, so "3ds handling" starts from `3ds`), the ones
+ * the other words find too first, then those that call something; at most
+ * `max`. `search` is the index's word search, best first.
+ */
+export function topicSeeds(
+  words: readonly string[],
+  search: (query: string, limit: number) => CodeNode[],
+  max = MAX_TOPIC_SEEDS,
+  calls: (node: CodeNode) => number = () => 0,
+): CodeNode[] {
+  const found = words
+    .map((word) => ({ word, hits: search(word, 80).filter(isCallable) }))
+    .filter(({ hits }) => hits.length);
+  if (!found.length) return [];
+  const [anchor, ...others] = [...found].sort(
+    (a, b) => a.hits.length - b.hits.length,
+  );
+  const also = (node: CodeNode) =>
+    others.filter(({ hits }) => hits.some((hit) => hit.id === node.id)).length;
+  const seen = new Set<string>();
+  return anchor.hits
+    .filter((node) => !seen.has(node.id) && !!seen.add(node.id))
+    .map((node, rank) => ({ node, rank, also: also(node), calls: calls(node) }))
+    .sort(
+      (a, b) =>
+        b.also - a.also ||
+        Number(b.calls > 0) - Number(a.calls > 0) ||
+        a.rank - b.rank,
+    )
+    .slice(0, max)
+    .map(({ node }) => node);
+}
+
+const TOPIC_EDGES: EdgeKind[] = ['calls', 'requests', 'implements'];
+
+function topicDiagram(
+  source: DiagramSource,
+  spec: DiagramSpec,
+  input: DiagramInput,
+): Omit<DiagramModel, 'spec' | 'title'> {
+  const notes: string[] = input.note ? [input.note] : [];
+  const seeds = (input.seeds ?? []).filter((node) => !excluded(spec, node));
+  if (!seeds.length)
+    return {
+      layout: 'flow',
+      nodes: [],
+      edges: [],
+      groups: [],
+      notes: [
+        ...notes,
+        `No function or method in the code index is named like “${spec.root ?? ''}”. Try other words, or code_search.`,
+      ],
+    };
+  const methods = keepMethod(spec);
+  const sure = (edge: CodeEdge) => {
+    if (edge.method !== 'name-match' || spec.methods) return true;
+    const to = source.node(edge.to);
+    const name = to?.kind === 'symbol' ? to.label.split('.').pop() : undefined;
+    return !!name && !!input.uniqueName?.(name);
+  };
+  const keep = (edge: CodeEdge) => methods(edge) && sure(edge);
+  const depth = diagramDepth(spec);
+  const drawn = new Map<string, CodeNode>(seeds.map((node) => [node.id, node]));
+  const seedIds = new Set(drawn.keys());
+  let frontier = [...seedIds];
+  for (
+    let level = 0;
+    level < depth && drawn.size < MAX_TOPIC_NODES * 2;
+    level++
+  ) {
+    const next: string[] = [];
+    for (const id of frontier)
+      for (const { edge, other } of steps(source, id, { kinds: TOPIC_EDGES })) {
+        if (!keep(edge) || drawn.has(other)) continue;
+        const node = source.node(other);
+        if (!node || excluded(spec, node) || TEST_PATH.test(node.path ?? ''))
+          continue;
+        drawn.set(node.id, node);
+        next.push(node.id);
+      }
+    frontier = next;
+  }
+  const groups = new Map<string, DiagramGroup>();
+  const nodes: DiagramNode[] = [...drawn.values()]
+    .sort((a, b) => compare(a.id, b.id))
+    .map((node) => {
+      const where =
+        node.repo && node.path ? `${node.repo}/${node.path}` : undefined;
+      const group = where ? `group:${where}` : undefined;
+      if (group && !groups.has(group))
+        groups.set(group, { id: group, label: where! });
+      return {
+        id: node.id,
+        kind:
+          node.kind === 'endpoint'
+            ? ('endpoint' as const)
+            : ('symbol' as const),
+        label:
+          node.kind === 'symbol' ? node.label.split('.').pop()! : node.label,
+        ...(node.kind === 'symbol' && node.label.includes('.')
+          ? { detail: [node.label] }
+          : {}),
+        ...(group ? { group } : {}),
+        ...fileOpen(node),
+        ...(seedIds.has(node.id) ? { focus: true as const } : {}),
+      };
+    });
+  const bag = edgeBag();
+  for (const node of drawn.values())
+    for (const { edge, other } of steps(source, node.id, {
+      kinds: TOPIC_EDGES,
+    }))
+      if (drawn.has(other) && keep(edge))
+        bag.add(node.id, other, edge.kind, edge.method);
+  const edges = bag.list(countLabel);
+  if (!edges.length)
+    notes.push(
+      depth === 0
+        ? 'These don’t call each other; a depth of 1 shows what they call.'
+        : 'Nothing these call is in the code index (calls into libraries aren’t).',
+    );
+  const capped = capNodes(
+    nodes,
+    edges,
+    MAX_TOPIC_NODES,
+    notes,
+    (node) => !!node.focus,
+  );
+  return {
+    layout: 'flow',
+    ...capped,
+    groups: usedGroups(groups, capped.nodes),
+    notes,
+  };
+}
+
 type DiagramBody = Omit<DiagramModel, 'spec' | 'title'>;
 
 /** Each kind's drawing. */
@@ -1073,6 +1244,7 @@ const BUILDERS: Record<
   sequence: (source, spec, input) => sequenceDiagram(source, spec, input.root),
   services: (source, spec) => servicesDiagram(source, spec),
   epic: (source, spec, input) => epicDiagram(source, spec, input.focus),
+  topic: (source, spec, input) => topicDiagram(source, spec, input),
 };
 
 /**

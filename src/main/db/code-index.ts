@@ -14,13 +14,16 @@ import type {
   CodeNode,
   FileFacts,
 } from '../../shared/code/types';
-import { identifierWords } from '../../shared/knowledge/words';
+import { codeNameWords } from '../../shared/code/words';
 import { CODE_FILE } from '../accounts';
 import { makePrivate, type Database } from './database';
 import schema from './code-index.sql?raw';
 
-/** The schema's version (`user_version`); bump it when the schema changes. */
-const INDEX_SCHEMA = 1;
+/**
+ * The schema's version (`user_version`); bump it when the schema changes,
+ * or what search indexes does (2: `codeNameWords`, so `And3DS` is `3ds`).
+ */
+const INDEX_SCHEMA = 2;
 const TABLES = [
   'code_blobs',
   'code_repos',
@@ -140,9 +143,9 @@ export function searchWords(node: CodeNode): string {
       .pop()
       ?.replace(/\.\w+$/, '') ?? '';
   return [
-    ...identifierWords(node.label),
+    ...codeNameWords(node.label),
     node.label.split('.').pop() ?? '',
-    ...identifierWords(file),
+    ...codeNameWords(file),
   ].join(' ');
 }
 
@@ -152,7 +155,7 @@ export function codeSearchExpression(query: string): string | null {
     ...new Set(
       query
         .split(/\s+/)
-        .flatMap((word) => [word, ...identifierWords(word)])
+        .flatMap((word) => [word, ...codeNameWords(word)])
         .map((word) => word.replace(/[^\p{L}\p{N}_]/gu, '').toLowerCase())
         .filter((word) => word.length > 1),
     ),

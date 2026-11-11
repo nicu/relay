@@ -16,7 +16,11 @@ import {
 } from '../primitives';
 import type { MessageShape } from '../view-models/conversationMessage';
 import type { IssueRefView } from './IssueKeyPresenter';
-import { MarkdownPresenter, type RenderAttachment } from './MarkdownPresenter';
+import {
+  MarkdownPresenter,
+  type RenderAttachment,
+  type RenderCodeBlock,
+} from './MarkdownPresenter';
 import styles from './ConversationMessagePresenter.module.css';
 
 interface ConversationMessagePresenterProps {
@@ -31,6 +35,8 @@ interface ConversationMessagePresenterProps {
    * a quiet chip without it.
    */
   renderAttachment?: RenderAttachment;
+  /** Draws an answer's code block another way (a diagram, with Open diagram). */
+  renderCodeBlock?: RenderCodeBlock;
   /** What Relay holds of each key in the text: drawn as rows draw keys. */
   issueRef?: (key: string) => IssueRefView | undefined;
   /** Being edited: the editor (with Save and Cancel) in place of the text. */
@@ -67,6 +73,7 @@ export function ConversationMessagePresenter({
   linkFor,
   onOpenUrl,
   renderAttachment,
+  renderCodeBlock,
   issueRef,
   editor,
   page,
@@ -180,6 +187,7 @@ export function ConversationMessagePresenter({
                 onOpenUrl={onOpenUrl}
                 issueRef={issueRef}
                 renderAttachment={renderAttachment}
+                renderCodeBlock={renderCodeBlock}
               />
             ) : (
               <div aria-live="polite">
@@ -300,6 +308,7 @@ export function ConversationMessagePresenter({
                   onOpenUrl={onOpenUrl}
                   issueRef={issueRef}
                   renderAttachment={renderAttachment}
+                  renderCodeBlock={renderCodeBlock}
                   revealLinkTargets
                 />
               )

@@ -28,3 +28,9 @@
   place-items: center;
   padding: var(--sp-24) var(--gutter);
 }
+
+/* An answer's diagram: its Open button over its Mermaid. */
+.codeBlock {
+  display: grid;
+  gap: var(--sp-8);
+}

@@ -100,4 +100,19 @@ describe('the Assistant’s code index tools', () => {
       await run('code_diagram', { kind: 'sequence', root: 'nothing' }),
     ).toBe('Nothing in the code index is named nothing.');
   });
+
+  it('draws loose words as the code about them, not a one-box sequence', async () => {
+    const asked = await run('code_diagram', {
+      kind: 'sequence',
+      root: 'order handling',
+    });
+    expect(asked).toContain('%% Code about · order handling');
+    expect(asked).toContain(
+      '“order handling” isn’t a route or a function that calls anything',
+    );
+    // The orders code, joined by its calls and its interface's implementation.
+    expect(asked).toContain('find (OrdersController.find)');
+    expect(asked).toContain('find (SqlOrdersRepo.find)');
+    expect(asked).toMatch(/-->|==>/);
+  });
 });

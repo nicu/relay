@@ -34,13 +34,13 @@ export const diagramSpecSchema = z.object({
   kind: z
     .enum(DIAGRAM_KINDS)
     .describe(
-      '`modules`: folders as layers and the imports between them; `routes`: every route with its handler and request/response types; `sequence`: what a route does, step by step, across classes and services; `services`: the linked repositories and the HTTP calls between them; `epic`: the files an epic’s commits changed and what they import.',
+      '`modules`: folders as layers and the imports between them; `routes`: every route with its handler and request/response types; `sequence`: what a route does, step by step, across classes and services; `services`: the linked repositories and the HTTP calls between them; `epic`: the files an epic’s commits changed and what they import; `topic`: how something works, for words naming it (`3ds`, `invoice total`): the functions and methods named like them, the calls between them and one step beyond, by file.',
     ),
   root: z
     .string()
     .optional()
     .describe(
-      '`modules`: a repository or folder (`shop/src/orders`); `routes`: a repository; `sequence`: a route (`GET /api/orders/:id`) or a symbol; `epic`: its key.',
+      '`modules`: a repository or folder (`shop/src/orders`); `routes`: a repository; `sequence`: a route (`GET /api/orders/:id`) or a function; `epic`: its key; `topic`: the words.',
     ),
   depth: z
     .number()
@@ -49,7 +49,7 @@ export const diagramSpecSchema = z.object({
     .max(8)
     .optional()
     .describe(
-      '`modules`: folder levels (default 2); `sequence`: calls followed (default 4); `epic`: import steps around the changed files (default 1).',
+      '`modules`: folder levels (default 2); `sequence`: calls followed (default 4); `epic`: import steps around the changed files (default 1); `topic`: call steps beyond the code named (0-2, default 1).',
     ),
   edges: z
     .array(z.enum(['imports', 'calls', 'requests', 'runs', 'implements']))
@@ -175,7 +175,7 @@ export function codeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'code_diagram',
       mode: 'read',
       description:
-        "A diagram of the code as Mermaid (paste it into Jira, Confluence or GitHub): a module map, a route catalogue, a route's sequence, the services and their HTTP calls, or an epic's changed files. Every node and edge comes from the code index. To narrow it, call again with `keep` (node ids from `nodes`) and `groups` to name sets of them; ids it doesn't have are ignored, and nothing is ever added.",
+        "A diagram of the code as Mermaid (paste it into Jira, Confluence or GitHub): a module map, a route catalogue, a route's sequence, the services and their HTTP calls, an epic's changed files, or the code about a topic (\"how does 3DS work\": kind topic, root 3ds). Every node and edge comes from the code index. To narrow it, call again with `keep` (node ids from `nodes`) and `groups` to name sets of them; ids it doesn't have are ignored, and nothing is ever added.",
       input: {
         spec: diagramSpecSchema,
         keep: z

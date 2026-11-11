@@ -25,12 +25,16 @@ import {
 } from '../../shared/code/graph';
 import {
   buildDiagram,
+  isCallable,
+  MAX_TOPIC_SEEDS,
+  topicSeeds,
   type DiagramModel,
   type DiagramSource,
   type DiagramSpec,
   type FocusFile,
 } from '../../shared/code/diagram';
 import { normalizePath, verbOf } from '../../shared/code/routes';
+import { topicWords } from '../../shared/code/words';
 import type {
   CodeEdge,
   CodeGraph,
@@ -300,12 +304,55 @@ export function createCodeQueries(
         nodesOfKind: (kind, repo) =>
           repository.nodesOfKind(kind, repo, DIAGRAM_NODES),
       };
-      const root =
-        spec.kind === 'sequence' && spec.root ? find(spec.root)[0] : undefined;
-      return buildDiagram(source, spec, {
-        ...(root ? { root } : {}),
-        ...(focus ? { focus } : {}),
-      });
+      const outgoing = (node: CodeNode) =>
+        graph
+          .out(node.id)
+          .filter((edge) => edge.kind === 'calls' || edge.kind === 'requests')
+          .length;
+      const seedsFor = (text: string) =>
+        topicSeeds(
+          topicWords(text),
+          (query, limit) => repository.search(query, limit),
+          MAX_TOPIC_SEEDS,
+          outgoing,
+        );
+      const uniqueName = (name: string) =>
+        repository.symbolsNamed(name).length === 1;
+      if (spec.kind === 'topic')
+        return buildDiagram(source, spec, {
+          seeds: spec.root ? seedsFor(spec.root) : [],
+          uniqueName,
+        });
+      if (spec.kind === 'sequence' && spec.root) {
+        // A route or a function that calls something starts a sequence;
+        // words that name neither (a type, "3ds") draw the code about them.
+        const asked = spec.root.trim().replace(/\(\)$/, '');
+        const names = (node: CodeNode) =>
+          node.id === asked ||
+          node.label === asked ||
+          node.label.split('.').pop() === asked;
+        const found = find(spec.root);
+        const root =
+          found.find((node) => node.kind === 'route') ??
+          found.find(
+            (node) => names(node) && isCallable(node) && outgoing(node) > 0,
+          );
+        const seeds = root ? [] : seedsFor(spec.root);
+        // Nothing named like it either: the sequence says so itself.
+        if (!root && !seeds.length) return buildDiagram(source, spec, {});
+        if (!root)
+          return buildDiagram(
+            source,
+            { ...spec, kind: 'topic', depth: undefined },
+            {
+              seeds,
+              uniqueName,
+              note: `“${spec.root}” isn’t a route or a function that calls anything, so this is the code about it.`,
+            },
+          );
+        return buildDiagram(source, spec, { root });
+      }
+      return buildDiagram(source, spec, focus ? { focus } : {});
     },
 
     /**

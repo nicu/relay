@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react';
-import { GhostButton, HeaderBar, Text } from '../primitives';
+import {
+  Button,
+  GhostButton,
+  HeaderBar,
+  ProseCodeBlock,
+  Text,
+} from '../primitives';
 import styles from './DiagramPresenter.module.css';
 
 /** A diagram page's buttons, each a command's; none when it can't step. */
@@ -112,6 +118,36 @@ export function DiagramBodyPresenter({
       ) : (
         <div className={styles.empty}>{empty}</div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A diagram Relay wrote as Mermaid, in an answer: Open diagram (its page,
+ * drawn and clickable) over the Mermaid, kept to paste into Jira or GitHub.
+ */
+export function DiagramCodeBlockPresenter({
+  language,
+  text,
+  onOpen,
+}: {
+  language: string;
+  text: string;
+  onOpen: () => void;
+}) {
+  return (
+    <div className={styles.codeBlock}>
+      <div>
+        <Button
+          testId="chat-diagram-open"
+          size="xs"
+          lead="outline"
+          onClick={onOpen}
+        >
+          Open diagram
+        </Button>
+      </div>
+      <ProseCodeBlock language={language}>{text}</ProseCodeBlock>
     </div>
   );
 }

@@ -196,6 +196,22 @@ export function toGbnfSchema(schema: Schema): GbnfJsonSchema {
   }
 }
 
+/** Where the worker asks for an answer of a JSON Schema (`providerOptions`). */
+export const BUILTIN_OPTIONS = 'relayBuiltin';
+
+/**
+ * The JSON Schema a call's answer must follow (a change set's), in the
+ * grammar's subset; none: free text. Asked for in `providerOptions`.
+ */
+export function answerSchema(
+  options: Record<string, Record<string, unknown>> | undefined,
+): GbnfJsonSchema | undefined {
+  const schema = options?.[BUILTIN_OPTIONS]?.jsonSchema;
+  return schema && typeof schema === 'object'
+    ? toGbnfSchema(schema as JSONSchema7)
+    : undefined;
+}
+
 /** A tool's input with the nulls the grammar wrote for optional properties left out. */
 export function withoutNulls(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutNulls);

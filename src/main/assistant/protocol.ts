@@ -116,6 +116,11 @@ export type ToWorker =
        * a skill's code work than for a question (`stepLimit`).
        */
       maxSteps: number;
+      /**
+       * The answer is JSON of this schema (a change set's): a Built-in
+       * model is held to it by a grammar; others are asked in words.
+       */
+      outputSchema?: Record<string, unknown>;
     }
   /** The answer to a `tool` request. */
   | { type: 'toolResult'; callId: string; text: string }

@@ -28,6 +28,11 @@ import type {
   WorkScope,
 } from './conversations';
 import type { SkillsImportPreview } from './skills';
+import type {
+  ChangeSetOutcome,
+  ChangeSetSource,
+  ProposeResult,
+} from './change-sets/model';
 import type { RichFieldId } from './rich-fields';
 import type {
   DraftPublishOutcome,
@@ -328,6 +333,11 @@ export interface CommandMap {
       skillId: string;
       conversationId?: string;
       issueKey?: string;
+      /**
+       * The text it runs on (a selection in the issue, a captured
+       * fragment), quoted in its request; a change-set skill reads it.
+       */
+      text?: string;
       scope?: WorkScope | ConversationScope;
       repos?: RepoChoice;
       origin?: TurnOrigin;
@@ -386,8 +396,12 @@ export interface CommandMap {
   // Assistant v2 (window): where the conversation is shown.
   /** The window's chat about the issue: `assistant.chatAbout { key }` (`#KEY` in its box). */
   'issue.openConversation': Spec<{ key: string }>;
-  /** Runs a skill on the issue in a new chat tagging it, and shows that chat. */
-  'issue.runSkill': Spec<{ key: string; skillId: string }>;
+  /**
+   * Runs a skill on the issue in a new chat tagging it, and shows that
+   * chat. `text`: what it runs on (else the page's selected text, for a
+   * skill that reads it).
+   */
+  'issue.runSkill': Spec<{ key: string; skillId: string; text?: string }>;
   /** The issue's skills as a menu (and a chat about it); the pick runs. */
   'issue.askAssistant': Spec<{ key: string }>;
   /**
@@ -657,6 +671,40 @@ export interface CommandMap {
    * wants more; nothing happened.
    */
   'inbox.approveAsk': Spec<{ id: string }, MoveOutcome | { state: 'done' }>;
+
+  // Change sets (docs/plans/change-sets.md): proposed, reviewed, applied.
+  /**
+   * Proposes operations for review: normalized, checked against what the
+   * source may touch (`scope`: `source`, the issue it ran on and those its
+   * text names; `known`, any stored issue), kept as a change set that
+   * shows in Inbox. Writes nothing else. Returns its id (none when no
+   * operation survived) and what was turned down, with why.
+   */
+  'changes.propose': Spec<
+    {
+      source: ChangeSetSource;
+      ops: unknown;
+      sourceText?: string;
+      scope?: 'source' | 'known';
+    },
+    ProposeResult
+  >;
+  /**
+   * Applies a change set's operations (`opIds`, default all), each edited
+   * as `edits` says (by op id: the text the review shows), each as the
+   * user's own write (outbox, drafts): from a window, one undo step that
+   * also puts the set back in Inbox. Returns how each went.
+   */
+  'changes.apply': Spec<
+    { id: string; opIds?: string[]; edits?: Record<string, string> },
+    ChangeSetOutcome
+  >;
+  /** Dismisses a change set: nothing of it is written (undoable from a window). */
+  'changes.dismiss': Spec<{ id: string }>;
+  /** The open Inbox item's change set: its ticked operations, as edited. */
+  'changes.applyShown': Spec;
+  /** The open Inbox item's change set, dismissed. */
+  'changes.dismissShown': Spec;
   'issues.moveAsks': Spec<
     { key: string; statusId: string },
     {
@@ -2324,6 +2372,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.moveAsks': { host: 'main', title: 'Move Requirements' },
   'issue.move': { host: 'main', title: 'Move Issue' },
   'inbox.approveAsk': { host: 'main', title: 'Approve' },
+  'changes.propose': { host: 'main', title: 'Propose Changes' },
+  'changes.apply': { host: 'main', title: 'Apply Changes' },
+  'changes.dismiss': { host: 'main', title: 'Dismiss Changes' },
+  'changes.applyShown': {
+    host: 'window',
+    title: 'Apply Proposed Changes',
+    palette: {
+      appliesTo: 'inboxItem',
+      single: true,
+      keywords: 'change set review accept proposal',
+    },
+  },
+  'changes.dismissShown': {
+    host: 'window',
+    title: 'Dismiss Proposed Changes',
+    palette: {
+      appliesTo: 'inboxItem',
+      single: true,
+      keywords: 'change set review reject proposal',
+    },
+  },
   'issues.versionChoices': { host: 'main', title: 'Version Choices' },
   'issue.create': {
     host: 'window',

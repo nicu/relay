@@ -151,6 +151,8 @@ export interface ChangeSet {
 export interface ProposeResult {
   id: string | null;
   count: number;
+  /** The operations kept, as stored (their ids are what `changes.apply` takes). */
+  ops: ChangeOp[];
   rejected: RejectedOp[];
 }
 

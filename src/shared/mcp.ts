@@ -65,6 +65,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'add_link',
       'remove_link',
       'remove_attachment',
+      'changes_propose',
     ],
   },
   {

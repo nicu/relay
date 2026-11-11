@@ -89,6 +89,7 @@ const TOOLS = [
   'knowledge_topics',
   'knowledge_topic',
   'knowledge_search',
+  'changes_propose',
 ];
 
 describe('the toolset', () => {
@@ -123,6 +124,7 @@ describe('the toolset', () => {
       delete_worklog: 'write',
       rules_save: 'write',
       knowledge_issue_code: 'read',
+      changes_propose: 'write',
     });
   });
 });

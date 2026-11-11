@@ -15,6 +15,7 @@ import type { AppContext } from '../core/context';
 import type { Mutations, RecordUndo } from '../data/mutations';
 import type { Queries } from '../data/queries';
 import type { McpToolset } from '../mcp/types';
+import type { ProposeChanges } from './change-set-turns';
 import { createConversationEngine } from './conversation-engine';
 import { readyModelFile } from './builtin-models';
 import { assistantRuleTools } from './rule-tools';
@@ -29,6 +30,8 @@ export interface ConversationDeps {
   changed: (topics: Topic[]) => void;
   /** Relay's data for general conversations: the MCP server's tools (read ones only). */
   mcpTools: McpToolset;
+  /** Proposes a change-set skill's answer for review (features/change-sets.ts). */
+  proposeChanges?: ProposeChanges;
 }
 
 export function registerConversations(

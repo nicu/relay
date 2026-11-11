@@ -63,7 +63,7 @@ function valueProblem(op: Extract<ChangeOp, { kind: 'setField' }>) {
       return value === null ||
         (typeof value === 'string' && isIssueKey(value.trim().toUpperCase()))
         ? null
-        : "An epic is given by its key (PAY-12).";
+        : 'An epic is given by its key (PAY-12).';
     case 'priority':
       return value === null || (typeof value === 'string' && value.trim())
         ? null

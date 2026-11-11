@@ -6,6 +6,10 @@ import type { Database } from '../db/database';
 import { createActivityRepository } from '../db/activity';
 import { createInboxRepository, type InboxRepository } from '../db/inbox';
 import {
+  createChangeSetRepository,
+  type ChangeSetRepository,
+} from '../db/change-sets';
+import {
   createMcpRequestRepository,
   type McpRequestRepository,
 } from '../db/mcp-requests';
@@ -28,6 +32,7 @@ import type { PendingFileStore } from '../sync/pending-files';
 import { registerInboxTopic } from '../sync/topics/inbox';
 import { createActivityQueries } from './activity-queries';
 import type { Queries } from './queries';
+import { createChangeSetMutations } from './change-set-mutations';
 import { createConversationMutations } from './conversation-mutations';
 import {
   createDraftMutations,
@@ -59,6 +64,8 @@ export interface InboxData {
   notifications: NotificationRepository;
   /** MCP approval requests; pending ones are "Asks first" items. */
   requests: McpRequestRepository;
+  /** Change sets; pending ones are "Asks first" items (docs/plans/change-sets.md). */
+  changeSets: ChangeSetRepository;
   /** Set by the rules feature: shows a run's notifications. */
   setNotifier(notify: (batch: PendingNotification[]) => void): void;
   /**
@@ -129,6 +136,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     onExpire: () => queueMicrotask(() => sync.changed([inboxTopic])),
   });
   requests.expire(Date.now());
+  const changeSets = createChangeSetRepository(db);
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
 
   // The Activity page's reads, as drafts and the standup rule read them.
@@ -167,7 +175,11 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   rulesService.backfill();
 
   const current = (): BuiltInbox =>
-    buildInbox({ ...rulesService.inboxInputs(), requests: requests.pending() });
+    buildInbox({
+      ...rulesService.inboxInputs(),
+      requests: requests.pending(),
+      changeSets: changeSets.pending(),
+    });
 
   const { syncQuietly } = registerInboxTopic({
     client: deps.client,
@@ -240,6 +252,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     rules,
     statuses,
     requests,
+    changeSets,
     rulesService,
     current,
     activity: activity.activity,
@@ -269,6 +282,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     statuses,
     notifications,
     requests,
+    changeSets,
     refreshItems,
     setNotifier(notify) {
       notifier = notify;
@@ -305,6 +319,7 @@ function allMutations(
     rules,
     statuses,
     requests,
+    changeSets,
     rulesService,
     current,
     activity,
@@ -313,6 +328,7 @@ function allMutations(
     rules: RulesRepository;
     statuses: StatusRepository;
     requests: McpRequestRepository;
+    changeSets: ChangeSetRepository;
     rulesService: RulesService;
     current: () => BuiltInbox;
     /** The Activity page's read: the signals drafts are made from. */
@@ -371,6 +387,7 @@ function allMutations(
       commands,
       requests,
     }),
+    ...createChangeSetMutations({ changeSets, mutations: () => mutations }),
     // The Assistant's (docs/assistant.md): local only.
     ...createDraftMutations({
       drafts: createWorklogDraftRepository(db),

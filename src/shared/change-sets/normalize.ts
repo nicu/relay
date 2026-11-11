@@ -23,7 +23,8 @@ const isObject = (value: unknown): value is Loose =>
 
 /** A trimmed string, cut at `max`; empty or not a string: undefined. */
 const text = (value: unknown, max: number): string | undefined => {
-  if (typeof value === 'number' && Number.isFinite(value)) value = String(value);
+  if (typeof value === 'number' && Number.isFinite(value))
+    value = String(value);
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   return trimmed ? trimmed.slice(0, max) : undefined;
@@ -131,7 +132,10 @@ export function locateQuote(
   return { start: kept[at], end: kept[at + wanted.length - 1] + 1 };
 }
 
-function evidenceOf(raw: Loose, source: string | undefined): Evidence | undefined {
+function evidenceOf(
+  raw: Loose,
+  source: string | undefined,
+): Evidence | undefined {
   const given = isObject(raw.evidence) ? raw.evidence.quote : raw.evidence;
   const quote = text(given ?? raw.quote, QUOTE_MAX);
   if (!quote) return undefined;
@@ -139,7 +143,12 @@ function evidenceOf(raw: Loose, source: string | undefined): Evidence | undefine
   return span ? { quote, ...span } : { quote };
 }
 
-type OpBody = Omit<ChangeOp, 'id' | 'evidence' | 'why'>;
+/** An operation without its id, evidence and why (each kind kept apart). */
+type OpBody = ChangeOp extends infer O
+  ? O extends ChangeOp
+    ? Omit<O, 'id' | 'evidence' | 'why'>
+    : never
+  : never;
 
 /** The operation's own parts, or why it isn't one. */
 function opBody(raw: Loose, kind: ChangeOpKind): OpBody | string {
@@ -184,7 +193,9 @@ function opBody(raw: Loose, kind: ChangeOpKind): OpBody | string {
         kind,
         issueKey,
         otherKey,
-        type: text(raw.type ?? raw.linkType ?? raw.link ?? raw.value, 60) ?? 'Relates',
+        type:
+          text(raw.type ?? raw.linkType ?? raw.link ?? raw.value, 60) ??
+          'Relates',
       };
     }
     case 'addKnowledge': {
@@ -281,8 +292,6 @@ export function storedOps(value: unknown): ChangeOp[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
     (op): op is ChangeOp =>
-      isObject(op) &&
-      typeof op.id === 'string' &&
-      opKind(op.kind) === op.kind,
+      isObject(op) && typeof op.id === 'string' && opKind(op.kind) === op.kind,
   );
 }

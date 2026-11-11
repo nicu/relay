@@ -4,6 +4,7 @@
 // a flat, short schema its grammar enforces, the context written out, no
 // tools needed.
 
+import { keywordsOf } from '../analysis';
 import { issueKeysIn } from '../issue-key';
 import { CHANGE_FIELDS, type ChangeOp } from './model';
 
@@ -35,7 +36,8 @@ export const CHANGE_SET_SCHEMA: Record<string, unknown> = {
           },
           type: {
             type: 'string',
-            description: 'createIssue: Task, Bug or Story; link: Blocks or Relates.',
+            description:
+              'createIssue: Task, Bug or Story; link: Blocks or Relates.',
           },
           summary: {
             type: 'string',
@@ -94,8 +96,7 @@ export function changeSetRequest(request: ChangeSetRequest): string {
   const issues = candidates.length
     ? candidates
         .map(
-          (c) =>
-            `- ${c.key}: ${c.summary}${c.status ? ` (${c.status})` : ''}`,
+          (c) => `- ${c.key}: ${c.summary}${c.status ? ` (${c.status})` : ''}`,
         )
         .join('\n')
     : '- none';
@@ -125,7 +126,9 @@ export function changeSetRequest(request: ChangeSetRequest): string {
   lines.push(
     '',
     '## Text',
-    text?.trim() ? text.trim() : `The issue ${issueKey ?? ''} above, its description and comments.`.trim(),
+    text?.trim()
+      ? text.trim()
+      : `The issue ${issueKey ?? ''} above, its description and comments.`.trim(),
   );
   return lines.join('\n');
 }
@@ -187,6 +190,39 @@ export function markDuplicates(
       ? { ...op, duplicateOf: { key: match.key, summary: match.summary } }
       : op;
   });
+}
+
+/** Most stored issues shown to the model besides the one it runs on. */
+const CANDIDATES_MAX = 8;
+
+/**
+ * The stored issues a change-set skill is shown, and may change: the one
+ * it runs on, those the text names, then those a search on the text's
+ * keywords finds (for duplicates and what the text is about), at most a
+ * few. `issue` reads a stored issue; `search`, stored issues by words.
+ */
+export function candidateIssues(input: {
+  issueKey?: string | null;
+  text?: string;
+  issue: (key: string) => CandidateIssue | undefined;
+  search: (words: string) => readonly CandidateIssue[];
+}): CandidateIssue[] {
+  const found = new Map<string, CandidateIssue>();
+  const add = (candidate: CandidateIssue | undefined) => {
+    if (candidate && !found.has(candidate.key))
+      found.set(candidate.key, candidate);
+  };
+  if (input.issueKey) add(input.issue(input.issueKey));
+  const text = input.text ?? '';
+  for (const key of issueKeysIn(text)) add(input.issue(key));
+  const terms = text.trim() ? keywordsOf(text).slice(0, 3) : [];
+  for (const term of terms) {
+    for (const hit of input.search(term.text)) {
+      if (found.size > CANDIDATES_MAX) break;
+      add(hit);
+    }
+  }
+  return [...found.values()];
 }
 
 /** The issue keys a text names, for the scope of what it may change. */

@@ -40,6 +40,7 @@ import knowledgeIndexFile from './migrations/0035_knowledge_index_file.sql?raw';
 import knowledgeDocsOnly from './migrations/0036_knowledge_docs_only.sql?raw';
 import errorLog from './migrations/0037_error_log.sql?raw';
 import issueMentions from './migrations/0037_issue_mentions.sql?raw';
+import changeSets from './migrations/0042_change_sets.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -133,6 +134,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0037_issue_mentions', step: issueMentions },
   { name: '0038_skills', step: skills },
   { name: '0039_issue_people', step: issuePeople },
+  { name: '0042_change_sets', step: changeSets },
 ];
 
 export type Database = DatabaseSync;

@@ -32,6 +32,7 @@ import { withFeedDaysOff } from './shared/calendar';
 import { registerDataIpc } from './main/ipc/data';
 import { createWrite } from './main/data/mutations';
 import { registerWriteCommands } from './main/features/write-commands';
+import { registerChangeSets } from './main/features/change-sets';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
 import { registerPlugins } from './main/features/plugins';
@@ -317,6 +318,12 @@ function startApp() {
       (touched) => data.sync.changed(touched),
       outbox,
     );
+    const changeSets = registerChangeSets(context, {
+      write,
+      queries,
+      repo: inbox.changeSets,
+      changed: (touched) => data.sync.changed(touched),
+    });
     registerPlugins(context, { queries, write });
     const mcpTools = createMcpToolset({
       queries,
@@ -333,6 +340,7 @@ function startApp() {
       record: undo.record,
       changed: (changed) => data.sync.changed(changed),
       mcpTools,
+      proposeChanges: changeSets.propose,
     });
     registerAgents(context, { queries });
     registerStandup(context, { queries });

@@ -9,13 +9,7 @@ import {
   requestSourceText,
   titleLikeness,
 } from '../skill';
-import {
-  evidenceRuns,
-  opLabel,
-  opText,
-  startsTicked,
-  withText,
-} from '../text';
+import { evidenceRuns, opLabel, opText, startsTicked, withText } from '../text';
 
 const SOURCE = `Hi all,
 we decided to push the Payments release to 2.4. PAY-12 should move to In Review.
@@ -139,7 +133,12 @@ describe('checkOps', () => {
           summary: 'x',
         }),
         op({ kind: 'addKnowledge', title: 't', text: 'x' }),
-        op({ kind: 'link', issueKey: 'PAY-12', otherKey: 'PAY-12', type: 'Blocks' }),
+        op({
+          kind: 'link',
+          issueKey: 'PAY-12',
+          otherKey: 'PAY-12',
+          type: 'Blocks',
+        }),
         op({ kind: 'comment', issueKey: 'PAY-12', body: 'ok' }),
       ],
       scope(),
@@ -195,7 +194,9 @@ describe('text', () => {
   it('labels and edits operations', () => {
     expect(opLabel(field)).toBe('Set PAY-12’s labels');
     expect(opText(field)).toBe('api');
-    expect(withText(field, 'api, web')).toMatchObject({ value: ['api', 'web'] });
+    expect(withText(field, 'api, web')).toMatchObject({
+      value: ['api', 'web'],
+    });
     expect(withText(field, '')).toMatchObject({ value: null });
     expect(
       opLabel({ ...field, field: 'status', value: 'Done' } as ChangeOp),

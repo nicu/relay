@@ -9,6 +9,7 @@ import type {
   ChangeSetSource,
   ChangeValue,
   Evidence,
+  ProposeResult,
 } from './model';
 
 export const FIELD_WORDS: Record<ChangeField, string> = {
@@ -130,9 +131,15 @@ export function evidenceRuns(
   const flat = (text: string) => text.replace(/\s+/g, ' ');
   return {
     runs: [
-      { text: `${from > 0 ? '…' : ''}${flat(source.slice(from, start))}`, hit: false },
+      {
+        text: `${from > 0 ? '…' : ''}${flat(source.slice(from, start))}`,
+        hit: false,
+      },
       { text: flat(source.slice(start, end)), hit: true },
-      { text: `${flat(source.slice(end, to))}${to < source.length ? '…' : ''}`, hit: false },
+      {
+        text: `${flat(source.slice(end, to))}${to < source.length ? '…' : ''}`,
+        hit: false,
+      },
     ].filter((run) => run.text),
     found: true,
   };
@@ -169,10 +176,8 @@ export function changeSetNote(source: ChangeSetSource): string {
 }
 
 /** The chat's answer for a skill whose result is a change set. */
-export function changeSetAnswer(
-  result: { id: string | null; count: number; rejected: { reason: string }[] },
-  ops: readonly ChangeOp[],
-): string {
+export function changeSetAnswer(result: ProposeResult): string {
+  const { ops } = result;
   const lines: string[] = [];
   if (result.id) {
     lines.push(

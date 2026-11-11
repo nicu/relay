@@ -36,8 +36,8 @@ export function normalizePath(path: string): string {
     .replace(/\{[^}]*\}/g, ':param')
     .replace(/\[\[?\.\.\.[^\]]*\]\]?/g, ':param')
     .replace(/\[[^\]]*\]/g, ':param')
-    .replace(/:[A-Za-z_]\w*\??/g, ':param')
     .replace(/[?#].*$/, '')
+    .replace(/:[A-Za-z_]\w*\??/g, ':param')
     .replace(/\/+/g, '/')
     .replace(/\/$/, '');
   return clean.startsWith('/') ? clean : `/${clean}`;

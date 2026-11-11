@@ -1,3 +1,4 @@
+import { specOfPage } from '../../shared/code/diagram';
 import { triageEmpty, untaken, type PageView } from '../../shared/pages';
 import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -5,6 +6,7 @@ import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresent
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ActivityPageContainer } from './ActivityPageContainer';
 import { AssistantPageContainer } from './AssistantPageContainer';
+import { DiagramPageContainer } from './DiagramPageContainer';
 import { ErrorsPageContainer } from './ErrorsPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
@@ -81,6 +83,8 @@ export function WindowMainContainer({
   if (id === 'assistant') return <AssistantPageContainer />;
   if (id === 'skills') return <SkillsPageContainer />;
   if (pageIssue) return <IssuePageContainer issueKey={pageIssue} />;
+  const diagram = specOfPage(id);
+  if (diagram) return <DiagramPageContainer key={id} spec={diagram} />;
   return (
     <IssuesViewLayout
       header={<IssuesViewHeaderPresenter title={label} />}

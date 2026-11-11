@@ -662,3 +662,38 @@ export function MentionRowPresenter({
     />
   );
 }
+
+/**
+ * Diagram: an epic's code drawn (docs/plans/code-diagrams.md), as a
+ * (virtual) list of `DiagramRowPresenter`s.
+ */
+export function IssueDiagramPresenter({ list }: { list: ReactNode }) {
+  return (
+    <RailSection testId="issue-diagram" title="Diagram">
+      {list}
+    </RailSection>
+  );
+}
+
+/** One diagram to open: `⌗ Code diagram   12 files`. */
+export function DiagramRowPresenter({
+  label,
+  meta,
+  focused,
+}: {
+  label: string;
+  meta: string;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      testId={{ id: 'diagram-row', 'data-label': label }}
+      lead={<Icon name="outline" size="header" />}
+      label={label}
+      meta={meta}
+      interactive
+      focused={focused}
+      title="Open the diagram"
+    />
+  );
+}

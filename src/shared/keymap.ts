@@ -79,6 +79,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'timeline.zoomIn': 'Mod+Alt+=',
   'timeline.zoomOut': 'Mod+Alt+-',
   'timeline.zoomFit': 'Mod+Alt+0',
+  // A diagram's depth, as a Timeline's zoom: never both on one page.
+  'diagram.deeper': 'Mod+Alt+=',
+  'diagram.shallower': 'Mod+Alt+-',
+  'diagram.copyMermaid': 'Mod+Shift+M',
   'timeline.today': 'Mod+Alt+N',
   // An issue view's ordering, ascending or descending.
   'issues.toggleSortDirection': 'Mod+Shift+O',
@@ -188,6 +192,9 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   // The Timesheet steps its range; an issue calendar moves a due date.
   ['week.previous', 'issue.dueDateEarlier'],
   ['week.next', 'issue.dueDateLater'],
+  // A Timeline zooms; a diagram goes deeper.
+  ['timeline.zoomIn', 'diagram.deeper'],
+  ['timeline.zoomOut', 'diagram.shallower'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */

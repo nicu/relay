@@ -1,0 +1,30 @@
+.body {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  min-height: 0;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: var(--sp-8) var(--gutter) 0;
+  list-style: none;
+}
+
+/* The diagram keeps its size; the page scrolls it both ways. */
+.scroll {
+  grid-row: 2;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-16) var(--gutter);
+}
+
+.empty {
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-24) var(--gutter);
+}

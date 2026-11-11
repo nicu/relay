@@ -1061,6 +1061,20 @@ function epicDiagram(
   };
 }
 
+type DiagramBody = Omit<DiagramModel, 'spec' | 'title'>;
+
+/** Each kind's drawing. */
+const BUILDERS: Record<
+  DiagramKind,
+  (source: DiagramSource, spec: DiagramSpec, input: DiagramInput) => DiagramBody
+> = {
+  modules: (source, spec) => modulesDiagram(source, spec),
+  routes: (source, spec) => routesDiagram(source, spec),
+  sequence: (source, spec, input) => sequenceDiagram(source, spec, input.root),
+  services: (source, spec) => servicesDiagram(source, spec),
+  epic: (source, spec, input) => epicDiagram(source, spec, input.focus),
+};
+
 /**
  * The diagram a spec draws over the code graph. Deterministic: nodes,
  * edges and groups come out in the same order for the same index.
@@ -1071,15 +1085,6 @@ export function buildDiagram(
   input: DiagramInput = {},
 ): DiagramModel {
   const spec = normalizeSpec(raw);
-  const body =
-    spec.kind === 'modules'
-      ? modulesDiagram(source, spec)
-      : spec.kind === 'routes'
-        ? routesDiagram(source, spec)
-        : spec.kind === 'sequence'
-          ? sequenceDiagram(source, spec, input.root)
-          : spec.kind === 'services'
-            ? servicesDiagram(source, spec)
-            : epicDiagram(source, spec, input.focus);
+  const body = BUILDERS[spec.kind](source, spec, input);
   return { spec, title: diagramTitle(spec), ...body };
 }

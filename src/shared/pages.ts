@@ -4,6 +4,7 @@
 
 import type { InboxItem } from './data/inbox';
 import type { Issue } from './data/models';
+import { DIAGRAM_PAGE } from './code/diagram';
 import { issueKeyProject } from './issue-key';
 import { isNewIssueKey } from './new-issue';
 import { issueOfPage } from './tabs';
@@ -124,6 +125,7 @@ export function currentPage(page: string): string {
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||
     keyAfter(EPIC_PAGE, moved) !== null ||
+    moved.startsWith(DIAGRAM_PAGE) ||
     keyAfter(PROJECT_PAGE, moved) !== null;
   return drawn ? moved : 'needs-me';
 }

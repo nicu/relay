@@ -117,7 +117,7 @@ All pure, in `src/shared/capture.ts` (and `src/main/capture/` for what only main
 
 ## 8. Later
 
-- **Extract tickets / Possible bugs / Decisions** (the next step): skills that read a capture (`capture.context` / `capture_get`, `CaptureContext.prompt`: short plain fields and the text) and propose a reviewable **change set** (another branch's `src/shared/change-sets/`: typed ops to propose and apply), e.g. three draft issues, a comment, a link. Schema-constrained output so the built-in local model answers as well as Claude (short structured tool answers), offline too; nothing applies until the user reviews it. ⌘K and the panel get "Extract tickets…" etc. once skills can target a capture.
+- **Extract tickets / Possible bugs / Decisions** (built with change sets, docs/plans/change-sets.md): `capture.runSkill { id, skillId }` (main, so MCP and plugins can run it) runs a skill with the capture's `CaptureContext.prompt` as its text, on the issue it's linked to or the only one it names (`captureSkillIssue`, else the Assistant asks). A change-set skill's answer lands in Inbox's Asks first for review; nothing applies until the user does. In the window, **Extract…** (the panel's button, a row's menu, ⌘K › Extract from Capture…, `capture.extract`) lists the skills that read text.
 - Thread captures (the same subject or speakers) into one Inbox item; "Not mine" rules for captures.
 - Attach the `.eml` itself to the issue on comment (the outbox's attachments).
 - A share-sheet / browser extension entry for Gmail and Teams web, sending the selection over Relay's URL scheme.

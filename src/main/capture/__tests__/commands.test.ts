@@ -101,6 +101,9 @@ function setup() {
           };
         }
         if (id === 'issues.newDraftKey') return 'D-1';
+        if (id === 'assistant.runSkill') {
+          return { conversationId: 'chat-1', turnId: 'turn-1' };
+        }
         return undefined;
       }) as never,
     },
@@ -306,6 +309,24 @@ describe('capture commands', () => {
     });
     t.undo();
     expect(t.captures.get('cap-1')?.text).toBe(EMAIL);
+  });
+
+  it('run a skill on the capture: its context as the text, on the issue it names', async () => {
+    const t = setup();
+    await t.run('capture.create', { text: EMAIL });
+    expect(
+      await t.run('capture.runSkill', { id: 'cap-1', skillId: 'decisions' }),
+    ).toEqual({ conversationId: 'chat-1', turnId: 'turn-1' });
+    const asked = t.ran.find((one) => one.id === 'assistant.runSkill');
+    expect(asked?.params).toMatchObject({
+      skillId: 'decisions',
+      issueKey: 'NW-2',
+      text: expect.stringContaining('Totals are off by a cent'),
+    });
+    expect((asked?.params as { text: string }).text).toContain('From: Ana Pop');
+    expect(
+      await t.run('capture.runSkill', { id: 'gone', skillId: 'decisions' }),
+    ).toBeNull();
   });
 
   it("aren't recorded without a window (MCP, automation)", async () => {

@@ -20,6 +20,7 @@ function captureEntries(
   const capture = item.capture;
   if (!capture || !actions) return [];
   return [
+    { label: 'Extract…', run: () => actions.extract(capture) },
     { label: 'Comment on issue…', run: () => actions.comment(capture) },
     { label: 'New issue draft', run: () => actions.draft(capture) },
     {

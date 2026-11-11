@@ -43,6 +43,7 @@ export interface ItemHandlers {
 
 /** What a capture's buttons run (docs/plans/capture.md). */
 export type CaptureItemCommand =
+  | 'capture.extract'
   | 'capture.commentOnIssue'
   | 'capture.linkToIssue'
   | 'capture.draftIssue'
@@ -80,6 +81,10 @@ export function itemActions(
     const linked = item.capture.issueKey;
     const saved = item.capture.saved;
     return [
+      {
+        label: 'Extract…',
+        onClick: () => handlers.captureCommand('capture.extract'),
+      },
       linked
         ? {
             label: `Comment on ${linked}`,

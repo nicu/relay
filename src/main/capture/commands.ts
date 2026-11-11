@@ -12,6 +12,7 @@ import {
   captureDraft,
   captureKnowledgeId,
   captureProject,
+  captureSkillIssue,
   captureTitle,
   captureWho,
   personName,
@@ -251,6 +252,25 @@ export function registerCaptureCommands(deps: CaptureCommandDeps) {
   commands.handle('capture.context', ({ id }) => {
     const capture = captures.get(id);
     return capture ? captureContext(capture) : null;
+  });
+
+  // A skill on the capture: its context block is the text the skill reads
+  // (who, when, the issues named, then the words), so a change-set skill's
+  // quotes are found in it. Runs as the window's own run would.
+  commands.handle('capture.runSkill', async ({ id, skillId }, origin) => {
+    const capture = captures.get(id);
+    if (!capture) return null;
+    const issueKey = captureSkillIssue(capture);
+    const started = await commands.run(
+      'assistant.runSkill',
+      {
+        skillId,
+        text: captureContext(capture).prompt,
+        ...(issueKey ? { issueKey } : {}),
+      },
+      origin.window,
+    );
+    return started ?? null;
   });
 
   // Appended to the log (a new version when it changed since), then indexed

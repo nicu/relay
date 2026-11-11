@@ -3,6 +3,7 @@ import type { InboxItem } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
 import { readIssueList } from '../data/useIssueList';
 import { findIssuesOnce } from '../data/useIssueSearch';
+import { readSkills } from '../data/useSkills';
 import { menuOrigin } from './menuHost';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -98,6 +99,8 @@ export interface CaptureActions {
   draft(capture: CaptureSummary): void;
   save(capture: CaptureSummary): void;
   remove(capture: CaptureSummary): void;
+  /** Extract tickets, bugs, decisions…: the skills that read text. */
+  extract(capture: CaptureSummary): void;
 }
 
 /**
@@ -169,6 +172,40 @@ export function useCaptureItemCommands(
       }),
     remove: (capture) =>
       void attempt(() => runCommand('capture.delete', { ids: [capture.id] })),
+    extract: (capture) => {
+      const origin = menuOrigin();
+      void readSkills().then((skills) => {
+        const reading = skills.filter((skill) => skill.reads.includes('text'));
+        const entries: MenuEntry[] = reading.length
+          ? reading.map((skill) => ({
+              label: skill.name,
+              run: () =>
+                void attempt(async () => {
+                  const started = await runCommand('capture.runSkill', {
+                    id: capture.id,
+                    skillId: skill.id,
+                  });
+                  if (started) {
+                    void runCommand('assistant.showConversation', {
+                      id: started.conversationId,
+                    });
+                  }
+                }),
+            }))
+          : [
+              {
+                label: 'No skill reads text: add one in Settings › Assistant',
+                enabled: false,
+                run: () => {},
+              },
+            ];
+        void openMenu(
+          [{ header: 'Extract from the capture' }, ...entries],
+          origin,
+          { label: 'Extract from the capture' },
+        );
+      });
+    },
   };
 
   const on = (run: (capture: CaptureSummary) => void) => () => {
@@ -179,5 +216,6 @@ export function useCaptureItemCommands(
   useCommandHandler('capture.draftIssue', on(actions.draft), !!open);
   useCommandHandler('capture.addToKnowledge', on(actions.save), !!open);
   useCommandHandler('capture.deleteOpen', on(actions.remove), !!open);
+  useCommandHandler('capture.extract', on(actions.extract), !!open);
   return actions;
 }

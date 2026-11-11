@@ -1152,9 +1152,22 @@ export interface CommandMap {
    * shape a skill reads (`CaptureContext`, shared/capture.ts); null when gone.
    */
   'capture.context': Spec<{ id: string }, CaptureContext | null>;
+  /**
+   * Runs a skill on a capture (Extract tickets, Possible bugs, Decisions…):
+   * the capture's context is the text it reads, on the issue it's linked
+   * to or the only one it names (`captureSkillIssue`). A change-set skill's
+   * answer lands in Inbox for review. Returns where it runs; null when the
+   * capture is gone.
+   */
+  'capture.runSkill': Spec<
+    { id: string; skillId: string },
+    { conversationId: string; turnId: string } | null
+  >;
   // On Inbox's open capture: choose what's needed, then run the command
   // above (a row's menu does the same for its row).
   'capture.commentOnIssue': Spec;
+  /** A menu of the skills that read text, then `capture.runSkill`. */
+  'capture.extract': Spec;
   'capture.linkToIssue': Spec;
   'capture.draftIssue': Spec;
   'capture.addToKnowledge': Spec;
@@ -1940,6 +1953,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'capture.delete': { host: 'main', title: 'Delete Capture' },
   'capture.context': { host: 'main', title: 'Capture Context' },
+  'capture.runSkill': { host: 'main', title: 'Run Skill on Capture' },
+  'capture.extract': {
+    host: 'window',
+    title: 'Extract from Capture…',
+    palette: {
+      appliesTo: 'inboxItem',
+      single: true,
+      keywords: 'skill tickets bugs decisions changes review',
+    },
+  },
   'capture.commentOnIssue': {
     host: 'window',
     title: 'Comment on Issue…',

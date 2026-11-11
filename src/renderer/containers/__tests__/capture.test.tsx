@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SKILLS } from '../../../shared/skills';
 import type { Capture, CaptureSummary } from '../../../shared/capture';
 import { captureSummary, readCapture } from '../../../shared/capture';
 import type { InboxItem } from '../../../shared/data/inbox';
@@ -184,6 +185,28 @@ describe('Inbox’s Captured group', () => {
       name: 'capture.newDraft',
       params: { id: 'cap-1' },
     });
+  });
+
+  it('extracts with a skill that reads text', async () => {
+    const bridge = await renderInbox();
+    bridge.answer('skills', DEFAULT_SKILLS);
+    bridge.onCommand('capture.runSkill', () => ({
+      conversationId: 'chat-7',
+      turnId: 'turn-7',
+    }));
+    await screen.findByTestId('inbox-item');
+    act(() => bridge.dispatch('capture.extract'));
+    const choice = await screen.findByText('Extract tickets');
+    // Only skills that read text are offered.
+    expect(screen.queryByText('Weekly summary')).toBeNull();
+    fireEvent.click(choice);
+    await waitFor(() =>
+      expect(bridge.calls).toContainEqual({
+        kind: 'command',
+        name: 'capture.runSkill',
+        params: { id: 'cap-1', skillId: 'extract-tickets' },
+      }),
+    );
   });
 
   it('comments on an issue it names, chosen from a menu', async () => {

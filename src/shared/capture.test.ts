@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  captureSkillIssue,
   captureAttribution,
   captureComment,
   captureContext,
@@ -246,5 +247,18 @@ describe('what a capture makes', () => {
     expect(captureItemId('cap-1')).toBe('capture:cap-1');
     expect(captureIdOf('capture:cap-1')).toBe('cap-1');
     expect(captureIdOf('issue:PAY-1')).toBeNull();
+  });
+});
+
+describe('captureSkillIssue', () => {
+  it('is the linked issue, else the only one named, else none', () => {
+    expect(captureSkillIssue({ issueKey: 'NW-1', keys: ['NW-2'] })).toBe(
+      'NW-1',
+    );
+    expect(captureSkillIssue({ issueKey: null, keys: ['NW-2'] })).toBe('NW-2');
+    expect(
+      captureSkillIssue({ issueKey: null, keys: ['NW-2', 'NW-3'] }),
+    ).toBeNull();
+    expect(captureSkillIssue({ issueKey: null, keys: [] })).toBeNull();
   });
 });

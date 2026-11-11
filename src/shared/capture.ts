@@ -384,6 +384,18 @@ export function captureTargets(
   );
 }
 
+/**
+ * The issue a skill run on a capture is about: the one it's linked to,
+ * else the only one its text names; with several or none, null (the
+ * Assistant asks which, or runs on no issue).
+ */
+export function captureSkillIssue(
+  capture: Pick<Capture, 'issueKey' | 'keys'>,
+): string | null {
+  if (capture.issueKey) return capture.issueKey;
+  return capture.keys.length === 1 ? capture.keys[0] : null;
+}
+
 /** The issue keys a text names (the one pattern, shared/issue-key.ts). */
 export const captureKeys = (text: string) => issueKeysIn(text);
 

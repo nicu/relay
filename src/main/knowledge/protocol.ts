@@ -25,6 +25,8 @@ export type KnowledgeCall =
   | { kind: 'lastRun' }
   /** Embeds the passages the cache has no vector for (`EmbedResult`). */
   | { kind: 'embed' }
+  /** Drops every vector: search's model was removed. */
+  | { kind: 'forgetVectors' }
   | { kind: 'query'; query: KnowledgeQueryName; params: unknown };
 
 export interface ToKnowledgeWorker {

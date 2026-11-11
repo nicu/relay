@@ -36,7 +36,7 @@ All pure functions in `src/shared/knowledge/links.ts` over the log, so main, the
 - **Related issues:** an issue names another (its key in the description or a comment, read from the ADF), is named by it, or their commits changed the same file. A file that more than 20 issues changed (`HUB_ISSUES`: a router, a changelog) relates nothing.
 - **Topics:** epics (by the epic link), components and labels of the followed projects; a topic's code is the files its issues' commits changed.
 - **Timeline:** from the Jira changelog (status, fix version), commits and releases. A move from done back to not done is a reopening, "after X shipped" when a fix version had been released by then.
-- **Search:** SQLite FTS5 over passages (BM25), best first, each hit quoted with what matched and its source; files whose path holds the words, above.
+- **Search:** SQLite FTS5 over passages (BM25), best first, each hit quoted with what matched and its source; files whose path holds the words, above. With search's embedding model downloaded, fused with the passages nearest in meaning ([hybrid-search.md](hybrid-search.md)).
 
 ---
 
@@ -60,18 +60,18 @@ Migration `0036_knowledge_docs_only` drops what the old design kept (source file
 
 ## 4. Where it lives
 
-| Part             | Where                                                                                                                                                                                         |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jira source      | `src/main/knowledge/sources/jira.ts`, `jira-items.ts`; calls in `src/main/jira/knowledge.ts`                                                                                                  |
-| Git source       | `src/main/knowledge/sources/git.ts`, `git-stream.ts`, `git-files.ts` (Markdown docs and the tree only)                                                                                        |
-| Secret redaction | `src/shared/knowledge/redact.ts`, on every doc as git ingest reads it                                                                                                                         |
-| Passages         | `src/shared/knowledge/project.ts`, `extractors/` (Jira text, commit text, docs)                                                                                                               |
-| Links and search | `src/shared/knowledge/links.ts`, `search.ts`, `releases.ts`                                                                                                                                   |
-| Workers          | `src/main/knowledge/{worker,projector,indexer,protocol,extractors}.ts`                                                                                                                        |
-| Queries and MCP  | `src/main/data/knowledge-queries.ts` (`knowledgeIssueCode`, `knowledgeCodeIssues`, `knowledgeTopics`, `knowledgeTopic`, `knowledgeSearch`); `src/main/mcp/tools/knowledge.ts` (`knowledge_*`) |
-| Feature          | `src/main/features/knowledge.ts`: `knowledge.sync`, `knowledge.reindex`, `knowledge.stop`, `knowledge.status`                                                                                 |
-| UI               | The rail's Code (`IssueCodeContainer`, in issues' and epics' rails); a file's menu (`useKnowledgeCommands`); ⌘K's found rows (`commandPaletteRows`' `foundRows`)                              |
-| Demo             | `src/main/demo/knowledge.ts`: Northwind's issues and a repository whose commits name them                                                                                                     |
+| Part             | Where                                                                                                                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jira source      | `src/main/knowledge/sources/jira.ts`, `jira-items.ts`; calls in `src/main/jira/knowledge.ts`                                                                                                                                             |
+| Git source       | `src/main/knowledge/sources/git.ts`, `git-stream.ts`, `git-files.ts` (Markdown docs and the tree only)                                                                                                                                   |
+| Secret redaction | `src/shared/knowledge/redact.ts`, on every doc as git ingest reads it                                                                                                                                                                    |
+| Passages         | `src/shared/knowledge/project.ts`, `extractors/` (Jira text, commit text, docs)                                                                                                                                                          |
+| Links and search | `src/shared/knowledge/links.ts`, `search.ts`, `releases.ts`                                                                                                                                                                              |
+| Workers          | `src/main/knowledge/{worker,projector,indexer,protocol,extractors}.ts`                                                                                                                                                                   |
+| Queries and MCP  | `src/main/data/knowledge-queries.ts` (`knowledgeIssueCode`, `knowledgeCodeIssues`, `knowledgeTopics`, `knowledgeTopic`, `knowledgeSearch`); `src/main/mcp/tools/knowledge.ts` (`knowledge_*`)                                            |
+| Feature          | `src/main/features/knowledge.ts`: `knowledge.sync`, `knowledge.reindex`, `knowledge.stop`, `knowledge.status`; search by meaning's `knowledge.downloadSearchModel`, `knowledge.removeSearchModel` ([hybrid-search.md](hybrid-search.md)) |
+| UI               | The rail's Code (`IssueCodeContainer`, in issues' and epics' rails); a file's menu (`useKnowledgeCommands`); ⌘K's found rows (`commandPaletteRows`' `foundRows`)                                                                         |
+| Demo             | `src/main/demo/knowledge.ts`: Northwind's issues and a repository whose commits name them                                                                                                                                                |
 
 ---
 

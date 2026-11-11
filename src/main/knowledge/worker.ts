@@ -53,6 +53,7 @@ function opened(files: KnowledgeFiles) {
 /** The embeddings cache, and the model with its search, while main names the same ones. */
 let meaning: {
   key: string;
+  close(): void;
   cache: ReturnType<typeof createEmbeddingsCache>;
   embedder: Embedder | null;
   nearest: NearestPassages | null;
@@ -63,19 +64,29 @@ function meaningOf(
   repository: ReturnType<typeof createKnowledgeRepository>,
 ) {
   if (!files.embeddings) return null;
-  const key = `${files.embeddings}\n${files.embedder?.file ?? ''}`;
+  // Another account's files, or another model: open them again.
+  const key = [
+    files.log,
+    files.index,
+    files.embeddings,
+    files.embedder?.file ?? '',
+  ].join('\n');
   if (meaning?.key === key) return meaning;
   void meaning?.embedder?.dispose();
-  const cache = createEmbeddingsCache(openEmbeddings(files.embeddings));
+  meaning?.close();
+  const db = openEmbeddings(files.embeddings);
+  const cache = createEmbeddingsCache(db);
   const model = files.embedder && embeddingModel(files.embedder.id);
-  // A model removed or replaced: its vectors go.
-  cache.keepOnly(model ? model.id : null);
+  // A model replaced: the old one's vectors go. (One not named isn't
+  // removed: at start main names it once it has found its file.)
+  if (model) cache.keepOnly(model.id);
   const embedder =
     model && files.embedder
       ? createLlamaEmbedder(model, files.embedder.file)
       : null;
   meaning = {
     key,
+    close: () => db.close(),
     cache,
     embedder,
     nearest: embedder
@@ -106,6 +117,10 @@ async function answer({ id, files, call }: ToKnowledgeWorker) {
         embedder: now.embedder,
         onProgress: (progress) => send({ type: 'progress', id, ...progress }),
       });
+    }
+    case 'forgetVectors': {
+      meaningOf(files, repository)?.cache.keepOnly(null);
+      return null;
     }
     case 'query':
       if (call.query === 'knowledgeSearch') {

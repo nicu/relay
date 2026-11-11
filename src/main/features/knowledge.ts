@@ -241,7 +241,20 @@ export function registerKnowledge(
     if (ready === modelReady) return;
     modelReady = ready;
     if (ready) void embed();
-    else status({ meaning: null });
+    else {
+      // Removed: its vectors of Jira text and docs go with it.
+      status({ meaning: null });
+      void builder
+        .call(files(), { kind: 'forgetVectors' })
+        .catch((error: unknown) =>
+          context.errors.record({
+            source: 'sync',
+            command: 'search by meaning',
+            message: `Search by meaning couldn’t drop its vectors: ${messageOf(error)}`,
+            ref: 'knowledge:embed',
+          }),
+        );
+    }
     data.sync.changed([topics.knowledge()]);
   });
 

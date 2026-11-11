@@ -58,7 +58,7 @@ Write tests for what you change. Read [docs/testing.md](docs/testing.md) before 
 
 ## Data: main process owns it
 
-- SQLite is written by the main process only. It is the single source of truth for every window, view, and the menu bar. Utility processes may read it on read-only connections: the read worker (`src/main/reads/`), which answers windows' heavy reads off main's thread, and product knowledge, whose rebuildable index (`knowledge.db`) its utility processes own.
+- SQLite is written by the main process only. It is the single source of truth for every window, view, and the menu bar. Utility processes may read it on read-only connections: the read worker (`src/main/reads/`), which answers windows' heavy reads off main's thread, and product knowledge, whose rebuildable index (`knowledge.db`) and embeddings cache (`embeddings.db`) its utility processes own.
 - A read never writes (no lazy indexing inside a query): it may run in the read worker. A query that is a function of what's stored alone joins `WORKER_QUERIES`.
 - The renderer never talks to Jira and never holds credentials. It reads and mutates through the preload bridge.
 - Reads return local data immediately; Jira refreshes happen in the background and arrive as change broadcasts.

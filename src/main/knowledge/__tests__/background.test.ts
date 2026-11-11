@@ -67,6 +67,7 @@ function fakeWorker(
               call.params,
             );
           } else {
+            // Search by meaning's calls: no embedding model here.
             value = null;
           }
           reply({ type: 'done', id, value });

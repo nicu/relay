@@ -99,18 +99,24 @@ export function proposeFromAnswer(
     return `The answer wasn’t the changes asked for, so nothing was proposed:\n\n${input.answer}`;
   }
   const shown = candidates(queries, input.issueKey, text);
-  const result = propose({
-    source: {
-      kind: 'skill',
-      label: input.skill.name,
-      skillId: input.skill.id,
-      conversationId: input.conversationId,
-      ...(input.issueKey ? { issueKey: input.issueKey } : {}),
-    },
-    ops: parsed,
-    ...(text ? { sourceText: text } : {}),
-    scope: 'source',
-    issues: shown.map((c) => c.key),
-  });
-  return changeSetAnswer(result);
+  try {
+    const result = propose({
+      source: {
+        kind: 'skill',
+        label: input.skill.name,
+        skillId: input.skill.id,
+        conversationId: input.conversationId,
+        ...(input.issueKey ? { issueKey: input.issueKey } : {}),
+      },
+      ops: parsed,
+      ...(text ? { sourceText: text } : {}),
+      scope: 'source',
+      issues: shown.map((c) => c.key),
+    });
+    return changeSetAnswer(result);
+  } catch (error) {
+    // The answer stays in the chat; the failure is said, not lost.
+    const why = error instanceof Error ? error.message : String(error);
+    return `Couldn’t propose these changes (${why}):\n\n${input.answer}`;
+  }
 }

@@ -25,12 +25,26 @@ export function registerChangeSets(
     projects: () => stores.get('jira.projects'),
   });
 
-  commands.handle('changes.propose', (params) => changeSets.propose(params));
+  // A proposal that fails to store is the app's error, not the proposer's.
+  const propose: ChangeSets['propose'] = (params) => {
+    try {
+      return changeSets.propose(params);
+    } catch (error) {
+      context.errors.record({
+        source: params.source.kind === 'mcp' ? 'mcp' : 'assistant',
+        command: 'changes.propose',
+        message: `Changes from ${params.source.label} couldn’t be kept for review: ${error instanceof Error ? error.message : String(error)}`,
+      });
+      throw error;
+    }
+  };
+
+  commands.handle('changes.propose', (params) => propose(params));
   commands.handle('changes.apply', (params, origin) =>
     changeSets.apply(params, !!origin.window),
   );
   commands.handle('changes.dismiss', ({ id }, origin) =>
     changeSets.dismiss(id, !!origin.window),
   );
-  return changeSets;
+  return { ...changeSets, propose };
 }

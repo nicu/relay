@@ -16,6 +16,8 @@ const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
 /** Product knowledge's index, beside the database (db/knowledge-index.ts). */
 export const KNOWLEDGE_FILE = 'knowledge.db';
+/** The code index (docs/plans/code-index.md), beside the app's database. */
+export const CODE_FILE = 'code.db';
 
 /**
  * Creates a data folder readable by this user only (issues, comments and
@@ -142,6 +144,10 @@ export function openAccounts(userData: string): Accounts {
         KNOWLEDGE_FILE,
         `${KNOWLEDGE_FILE}-wal`,
         `${KNOWLEDGE_FILE}-shm`,
+        // The code index (db/code-index.ts): facts parsed from repositories.
+        CODE_FILE,
+        `${CODE_FILE}-wal`,
+        `${CODE_FILE}-shm`,
         'attachments',
       ]) {
         rmSync(path.join(dataDir, name), { recursive: true, force: true });

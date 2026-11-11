@@ -9,22 +9,21 @@ import type {
   FromKnowledgeWorker,
   KnowledgeCall,
   KnowledgeFiles,
-  ToKnowledgeWorker,
 } from './protocol';
 
-/** What calls need of a utility process. */
-export interface WorkerProcess {
-  postMessage(message: ToKnowledgeWorker): void;
+/** What calls need of a utility process (the code index's speaks the same shape). */
+export interface WorkerProcess<Files = KnowledgeFiles, Call = KnowledgeCall> {
+  postMessage(message: { id: number; files: Files; call: Call }): void;
   on(event: 'message', listener: (message: FromKnowledgeWorker) => void): void;
   on(event: 'exit', listener: (code: number) => void): void;
   kill(): boolean;
 }
 
-export interface KnowledgeWorker {
+export interface KnowledgeWorker<Files = KnowledgeFiles, Call = KnowledgeCall> {
   /** Runs one call in the process; its answer, or why it failed. */
   call(
-    files: KnowledgeFiles,
-    call: KnowledgeCall,
+    files: Files,
+    call: Call,
     onProgress?: (progress: ProjectionProgress) => void,
   ): Promise<unknown>;
   /**
@@ -38,11 +37,15 @@ const IDLE_MS = 60_000;
 /** Longest `stop` waits for the process to exit. */
 const EXIT_MS = 5_000;
 
-export function createKnowledgeWorker(
-  fork: () => WorkerProcess,
+export function createKnowledgeWorker<
+  Files = KnowledgeFiles,
+  Call = KnowledgeCall,
+>(
+  fork: () => WorkerProcess<Files, Call>,
   idleMs = IDLE_MS,
-): KnowledgeWorker {
-  let child: WorkerProcess | null = null;
+  name = 'Product knowledge',
+): KnowledgeWorker<Files, Call> {
+  let child: WorkerProcess<Files, Call> | null = null;
   let next = 0;
   let idle: ReturnType<typeof setTimeout> | null = null;
   const waiting = new Map<
@@ -77,7 +80,7 @@ export function createKnowledgeWorker(
         ]).finally(() => clearTimeout(late))
       : Promise.resolve();
     current?.kill();
-    failAll('Product knowledge stopped');
+    failAll(`${name} stopped`);
     return gone;
   };
 
@@ -103,7 +106,7 @@ export function createKnowledgeWorker(
     forked.on('exit', (code) => {
       if (child !== forked) return;
       child = null;
-      failAll(`Product knowledge stopped unexpectedly (exit ${code})`);
+      failAll(`${name} stopped unexpectedly (exit ${code})`);
     });
     child = forked;
     return forked;

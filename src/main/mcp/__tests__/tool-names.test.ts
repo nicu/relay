@@ -89,6 +89,12 @@ const TOOLS = [
   'knowledge_topics',
   'knowledge_topic',
   'knowledge_search',
+  'code_search',
+  'code_symbol',
+  'code_read',
+  'code_trace',
+  'code_routes',
+  'code_flow',
 ];
 
 describe('the toolset', () => {

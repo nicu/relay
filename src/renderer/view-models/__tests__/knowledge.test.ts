@@ -1,3 +1,4 @@
+import { CODE_INDEX_IDLE } from '../../../shared/code/types';
 import { describe, expect, it } from 'vitest';
 import {
   commit,
@@ -157,5 +158,21 @@ describe('indexing', () => {
       count: '1,500 of 9,000',
     });
     expect(knowledgeSyncStep(INDEXED)).toBeNull();
+  });
+
+  it('words the code index’s run as a row of the same list', () => {
+    const code = { ...CODE_INDEX_IDLE, phase: 'indexing' as const };
+    expect(knowledgeSyncStep(code, 'Code index')).toEqual({
+      label: 'Code index',
+      state: 'running',
+      count: '',
+    });
+    expect(
+      knowledgeSyncStep(
+        { ...code, label: 'Parsing shop', done: 120, total: 900 },
+        'Code index',
+      ),
+    ).toEqual({ label: 'Parsing shop', state: 'running', count: '120 of 900' });
+    expect(knowledgeSyncStep(CODE_INDEX_IDLE, 'Code index')).toBeNull();
   });
 });

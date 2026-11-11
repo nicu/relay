@@ -54,6 +54,7 @@ import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
+import { registerCodeIndex } from './main/features/code-index';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -239,6 +240,8 @@ function startApp() {
     const activity = registerActivity(context, jira, data);
     const knowledge = registerKnowledge(context, jira, data, dbFile);
     app.on('will-quit', () => knowledge.stop());
+    const code = registerCodeIndex(context, data.sync, dbFile);
+    app.on('will-quit', () => code.stop());
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
@@ -276,6 +279,8 @@ function startApp() {
       ...createFieldSuggestionQueries({ db }),
       // Answered by product knowledge's utility process.
       ...knowledge.queries,
+      // Answered by the code index's utility process.
+      ...code.queries,
       ...createMentionQueries({
         mentions: data.mentions,
         richTextFields: data.richTextFields,
@@ -328,6 +333,7 @@ function startApp() {
       online: () => net.isOnline(),
     });
     registerAssistant(context, {
+      codeIndexFile: code.file,
       queries,
       mutations: inbox.mutations,
       record: undo.record,

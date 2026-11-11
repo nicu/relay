@@ -213,20 +213,29 @@ export function searchHitView(hit: SearchHit): SearchHitView {
 
 // ── Status ───────────────────────────────────────────────────────────
 
-/** Product knowledge's row in the title bar's sync list, while it runs. */
+/** What a background index says of its run: product knowledge's, the code index's. */
+type IndexProgress = Pick<KnowledgeStatus, 'label' | 'done' | 'total'> & {
+  phase: string;
+};
+
+/**
+ * Product knowledge's row in the title bar's sync list, while it runs; the
+ * code index's too (`fallback`: what the row says without a label).
+ */
 export function knowledgeSyncStep(
-  status: KnowledgeStatus,
+  status: IndexProgress,
+  fallback = 'Product knowledge',
 ): { label: string; state: 'running'; count: string } | null {
   if (status.phase === 'idle' || status.phase === 'error') return null;
   return {
-    label: status.label ?? 'Product knowledge',
+    label: status.label ?? fallback,
     state: 'running',
     count: progressOf(status, ''),
   };
 }
 
 /** `1,500 of 9,000` after `lead`, or nothing while the total isn't known. */
-function progressOf(status: KnowledgeStatus, lead: string): string {
+function progressOf(status: IndexProgress, lead: string): string {
   return status.total > 0
     ? `${lead}${status.done.toLocaleString()} of ${status.total.toLocaleString()}`
     : '';

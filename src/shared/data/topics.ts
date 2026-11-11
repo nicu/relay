@@ -70,6 +70,7 @@ export type Topic =
   | 'drafts'
   | 'standup'
   | 'knowledge'
+  | 'code'
   | 'errors';
 
 export const topics = {
@@ -110,6 +111,8 @@ export const topics = {
    * statements, answers. Changes with each index run and correction.
    */
   knowledge: (): Topic => 'knowledge',
+  /** The code index (docs/plans/code-index.md): changes with each index run. */
+  code: (): Topic => 'code',
   /** The error log (local only): written by `context.errors`. */
   errors: (): Topic => 'errors',
 };

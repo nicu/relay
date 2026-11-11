@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Node } from 'web-tree-sitter';
 import { parserFor, type Grammar } from '../../tree-sitter/grammars';
 
-const GRAMMARS: Record<string, Grammar> = {
+export const GRAMMARS: Record<string, Grammar> = {
   '.ts': 'typescript',
   '.mts': 'typescript',
   '.cts': 'typescript',
@@ -87,11 +87,15 @@ function oneLine(source: string, start: number, end: number): string {
 }
 
 /** The declaration up to its body. */
-function signature(source: string, node: Node, body: Node | null): string {
+export function signature(
+  source: string,
+  node: Node,
+  body: Node | null,
+): string {
   return oneLine(source, startOf(node), body ? body.startIndex : node.endIndex);
 }
 
-function bodyOf(node: Node): Node | null {
+export function bodyOf(node: Node): Node | null {
   return (
     node.childForFieldName('body') ??
     node.namedChildren.find((child) => child?.type === 'accessor_list') ??

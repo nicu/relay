@@ -1107,6 +1107,14 @@ export interface CommandMap {
    */
   'knowledge.stop': Spec;
   /**
+   * Indexes the linked repositories' code at HEAD (docs/plans/code-index.md):
+   * only files whose blob changed are parsed again; `force` runs even when
+   * no repository moved.
+   */
+  'code.reindex': Spec<{ force?: boolean } | undefined>;
+  /** Ends the code index's utility processes, so code.db can be removed. */
+  'code.stop': Spec;
+  /**
    * Stops Relay's data process (the read worker, docs/data-layer.md › Read
    * worker), so the database file can go; windows read from main after.
    */
@@ -2865,6 +2873,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'app', keywords: 'index knowledge product' },
   },
   'knowledge.stop': { host: 'main', title: 'Stop Product Knowledge' },
+  'code.reindex': {
+    host: 'main',
+    title: 'Index Code',
+    palette: {
+      section: 'app',
+      keywords: 'code index repositories symbols routes reindex',
+    },
+  },
+  'code.stop': { host: 'main', title: 'Stop the Code Index' },
   'reads.stop': { host: 'main', title: 'Stop the Data Process' },
   'knowledge.openFile': { host: 'window', title: 'What Changed This File' },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },

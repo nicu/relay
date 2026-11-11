@@ -39,6 +39,16 @@ import type {
   Topic as KnowledgeTopic,
   TopicPage,
 } from '../knowledge/api';
+import type {
+  Ambiguous,
+  CodeFlowResult,
+  CodeReadResult,
+  CodeRouteRef,
+  CodeSearchResult,
+  CodeSymbolResult,
+  CodeTraceResult,
+} from '../code/api';
+import type { CodeGraph } from '../code/types';
 import type { IssueMention } from '../mentions';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
@@ -226,6 +236,28 @@ export interface QueryMap {
     { text: string; kinds?: SearchHit['kind'][] },
     SearchResult
   >;
+  // The code index (docs/plans/code-index.md): facts parsed from the
+  // linked repositories. A name several symbols have answers `Ambiguous`.
+  /** Symbols whose name, signature or doc has the words. */
+  codeSearch: Spec<{ query: string; repo?: string }, CodeSearchResult>;
+  /** A symbol (by id, name, `repo/path:line`, a route or command) with its callers and callees. */
+  codeSymbol: Spec<{ id: string }, CodeSymbolResult | Ambiguous | null>;
+  /** Just that symbol's lines, as indexed. */
+  codeRead: Spec<{ symbol: string }, CodeReadResult | Ambiguous | null>;
+  /** What a symbol reaches (`callees`) or what reaches it (`callers`), as a tree. */
+  codeTrace: Spec<
+    { from: string; direction?: 'callees' | 'callers'; depth?: number },
+    CodeTraceResult | Ambiguous | null
+  >;
+  /** HTTP routes with their handlers and the calls reaching them. */
+  codeRoutes: Spec<{ repo?: string }, CodeRouteRef[]>;
+  /** A route through its handler, calls and DI to what it calls out to. */
+  codeFlow: Spec<{ route: string }, CodeFlowResult | Ambiguous | null>;
+  /** Nodes and edges for a diagram: around a node, or a repository or folder. */
+  codeGraph: Spec<
+    { repo?: string; pathPrefix?: string; around?: string; depth?: number },
+    CodeGraph
+  >;
   /**
    * Backlinks (docs/plans/notion-obsidian.md § 1): every stored place
    * naming the issue's key, other issues' descriptions, comments and
@@ -285,6 +317,13 @@ export const QUERY_TOPICS: {
   knowledgeTopics: () => topics.knowledge(),
   knowledgeTopic: () => topics.knowledge(),
   knowledgeSearch: () => topics.knowledge(),
+  codeSearch: () => topics.code(),
+  codeSymbol: () => topics.code(),
+  codeRead: () => topics.code(),
+  codeTrace: () => topics.code(),
+  codeRoutes: () => topics.code(),
+  codeFlow: () => topics.code(),
+  codeGraph: () => topics.code(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
 };

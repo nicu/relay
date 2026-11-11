@@ -19,6 +19,7 @@ import { createConversationEngine } from './conversation-engine';
 import { readyModelFile } from './builtin-models';
 import { assistantRuleTools } from './rule-tools';
 import { apiKeySecret } from './settings';
+import { CODE_INDEX_ENV } from './tools/code-index';
 
 export interface ConversationDeps {
   queries: Queries;
@@ -29,6 +30,11 @@ export interface ConversationDeps {
   changed: (topics: Topic[]) => void;
   /** Relay's data for general conversations: the MCP server's tools (read ones only). */
   mcpTools: McpToolset;
+  /**
+   * The code index's file (docs/plans/code-index.md): the worker reads it
+   * read-only for the code_* tools.
+   */
+  codeIndexFile?: string;
 }
 
 export function registerConversations(
@@ -52,6 +58,9 @@ export function registerConversations(
     fork: () =>
       utilityProcess.fork(path.join(__dirname, 'assistant-worker.cjs'), [], {
         serviceName: 'Relay Assistant',
+        ...(deps.codeIndexFile
+          ? { env: { ...process.env, [CODE_INDEX_ENV]: deps.codeIndexFile } }
+          : {}),
       }),
     ruleTools: (propose) =>
       assistantRuleTools({ commands, queries, mcpTools, propose }),

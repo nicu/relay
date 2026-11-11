@@ -249,6 +249,7 @@ export function registerSettings(
         mcp.removeAllClients();
         // Their processes hold the database and the knowledge index open.
         await commands.run('knowledge.stop', undefined);
+        await commands.run('code.stop', undefined);
         await commands.run('reads.stop', undefined);
         context.db.close();
         context.accounts.removeCurrent();

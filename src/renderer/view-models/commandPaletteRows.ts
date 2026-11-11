@@ -354,7 +354,6 @@ function foundRows({ found }: CommandPaletteInput): CommandPaletteRow[] {
   ];
 }
 
-
 /** Every row ⌘K could show now, before a query ranks them. */
 export function commandPaletteRows(
   input: CommandPaletteInput,

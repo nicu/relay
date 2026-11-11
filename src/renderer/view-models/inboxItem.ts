@@ -64,9 +64,9 @@ export function itemRow(item: InboxItem, now: number) {
     issueKey: rowKey(item, general, summary),
     type:
       item.request ||
-        general ||
-        (item.capture && !item.issue) ||
-        (item.changeSet && !item.issue)
+      general ||
+      (item.capture && !item.issue) ||
+      (item.changeSet && !item.issue)
         ? undefined
         : issueTypeView(item.issue?.type),
     title: itemTitle(item),

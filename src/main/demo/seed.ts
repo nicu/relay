@@ -30,6 +30,7 @@ import { createSyncStateRepository } from '../db/sync-state';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { createStatusRepository } from '../db/statuses';
 import { seedKnowledgeLog, seedKnowledgeRepository } from './knowledge';
+import { seedCaptures } from './captures';
 import { createWorklogRepository, type WorklogRow } from '../db/worklogs';
 import { detailsFromIssue, toCommentRow } from '../jira/issue-details';
 import { toIssueRow } from '../jira/issues';
@@ -897,6 +898,7 @@ export function seedDemo(
     }),
   );
   seedErrors(context, now);
+  seedCaptures(db, now);
 }
 
 const HOUR_MS = 60 * 60_000;

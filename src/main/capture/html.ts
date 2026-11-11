@@ -108,6 +108,16 @@ export function htmlToText(html: string): string {
   const breakLine = () => {
     if (out && !out.endsWith('\n')) out += '\n';
   };
+  // Outside <pre>, runs of white space are one space, none at a line's start.
+  const addText = (raw: string) => {
+    const text = decodeEntities(raw);
+    if (pre > 0) {
+      out += text;
+      return;
+    }
+    const words = text.replace(/\s+/g, ' ');
+    out += !out || /[\n ]$/.test(out) ? words.trimStart() : words;
+  };
   const tagPattern =
     /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<[!?][^>]*>|<\/?([a-zA-Z][\w:-]*)([^>]*)>/g;
   let last = 0;
@@ -118,10 +128,7 @@ export function htmlToText(html: string): string {
   ) {
     const between = html.slice(last, match.index);
     last = tagPattern.lastIndex;
-    if (!dropping && between) {
-      const text = decodeEntities(between);
-      out += pre > 0 ? text : text.replace(/\s+/g, ' ');
-    }
+    if (!dropping && between) addText(between);
     const name = match[1]?.toLowerCase();
     if (!name) continue;
     const closing = match[0][1] === '/';
@@ -167,13 +174,10 @@ export function htmlToText(html: string): string {
       if (closing && (name === 'p' || /^h\d$/.test(name))) out += '\n';
     }
   }
-  if (!dropping) {
-    const tail = decodeEntities(html.slice(last));
-    out += pre > 0 ? tail : tail.replace(/\s+/g, ' ');
-  }
+  if (!dropping) addText(html.slice(last));
   return out
     .split('\n')
-    .map((line) => line.replace(/[ \t]+$/g, '').replace(/^ +/, ''))
+    .map((line) => line.replace(/[ \t]+$/g, ''))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

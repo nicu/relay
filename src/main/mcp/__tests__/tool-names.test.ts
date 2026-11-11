@@ -89,6 +89,8 @@ const TOOLS = [
   'knowledge_topics',
   'knowledge_topic',
   'knowledge_search',
+  'capture_list',
+  'capture_get',
 ];
 
 describe('the toolset', () => {

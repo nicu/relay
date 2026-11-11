@@ -191,14 +191,15 @@ export function registerCaptureCommands(deps: CaptureCommandDeps) {
       null,
     );
     const types = options?.types ?? [];
-    const type =
-      (params.type && types.find((one) => sameName(one.name, params.type!))) ||
-      types.find((one) => sameName(one.name, 'Task')) ||
-      types.find((one) => !NOT_A_DRAFT.test(one.name));
+    const wanted = params.type?.trim();
+    const type = wanted
+      ? types.find((one) => sameName(one.name, wanted))
+      : (types.find((one) => sameName(one.name, 'Task')) ??
+        types.find((one) => !NOT_A_DRAFT.test(one.name)));
     if (!type) {
       throw new Error(
-        params.type
-          ? `${projectKey} has no type “${params.type}”.`
+        wanted
+          ? `${projectKey} has no type “${wanted}”.`
           : `No issue types known for ${projectKey}.`,
       );
     }

@@ -174,7 +174,7 @@ describe('⌘K', () => {
     fireEvent.change(input, { target: { value: 'bank page' } });
     const row = await screen.findByText('a1b2c3d · web');
     expect(searched.filter((one) => one.text)).toEqual([
-      { text: 'bank page', kinds: ['commit', 'doc'] },
+      { text: 'bank page', kinds: ['commit', 'doc', 'capture'] },
     ]);
     expect(screen.getByText('src/3ds/redirect.ts')).toBeInTheDocument();
     fireEvent.click(row);

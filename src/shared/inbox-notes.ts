@@ -2,6 +2,7 @@
 // conditions a snooze can wait for.
 
 import type { InboxActor, InboxItem, SnoozeCondition } from './data/inbox';
+import { changeSetNote, changeSetText } from './change-sets/text';
 import { CHECK_RULES, requestText } from './inbox-text';
 
 /** "Here because: <reason>"; `ruleId` when the rule can be edited. */
@@ -34,6 +35,12 @@ export function itemAsk(item: InboxItem) {
     return {
       text: requestText(item.request),
       note: requestNote(item.request.clientLabel),
+    };
+  }
+  if (item.changeSet) {
+    return {
+      text: changeSetText(item.changeSet),
+      note: changeSetNote(item.changeSet.source),
     };
   }
   if (!item.ask) return undefined;

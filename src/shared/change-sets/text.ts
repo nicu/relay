@@ -164,6 +164,13 @@ export function changeSetText(set: Pick<ChangeSet, 'source' | 'ops'>): string {
   return `${set.source.label} proposes ${changesCount(set.ops.length)}${set.source.issueKey ? ` from ${set.source.issueKey}` : ''}`;
 }
 
+/** The Inbox row's second line: its operations, the first few. */
+export function changeSetLine(set: Pick<ChangeSet, 'ops'>): string {
+  const shown = set.ops.slice(0, 3).map(opLabel);
+  const more = set.ops.length - shown.length;
+  return [...shown, ...(more > 0 ? [`${more} more`] : [])].join(' · ');
+}
+
 /** What the item says it asks, and what happens if you do nothing. */
 export function changeSetNote(source: ChangeSetSource): string {
   const who =

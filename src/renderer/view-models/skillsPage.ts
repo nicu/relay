@@ -73,7 +73,8 @@ export const skillReadViews = (
 
 /**
  * Result: where the answer goes. A general skill only has its note; one on
- * an issue a comment, the description, a site's field, or a note.
+ * an issue a comment, the description, a site's field, changes to review
+ * (a change set), or a note.
  */
 export function skillTargetEntries(
   skill: Pick<Skill, 'scope' | 'target'>,
@@ -85,8 +86,10 @@ export function skillTargetEntries(
     target: SkillTarget,
     checked: boolean,
   ): MenuEntry => ({ label, checked, run: () => onPick(target) });
-  const plain = (kind: 'comment' | 'description' | 'note', checked: boolean) =>
-    pick(targetLabel({ kind }), { kind }, checked);
+  const plain = (
+    kind: 'comment' | 'description' | 'note' | 'changeSet',
+    checked: boolean,
+  ) => pick(targetLabel({ kind }), { kind }, checked);
   const now = skill.target;
   if (skill.scope === 'general') return [plain('note', true)];
   return [
@@ -105,6 +108,7 @@ export function skillTargetEntries(
         ),
       run: () => {},
     },
+    plain('changeSet', now.kind === 'changeSet'),
     { separator: true },
     plain('note', now.kind === 'note'),
   ];

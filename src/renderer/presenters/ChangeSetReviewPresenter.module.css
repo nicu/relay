@@ -1,0 +1,12 @@
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+/* One operation: its row, then its text and its quote under it. */
+.op {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}

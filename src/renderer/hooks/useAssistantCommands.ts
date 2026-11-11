@@ -1,6 +1,7 @@
 import { issueSkills, quickActionsFor, type Skill } from '../../shared/skills';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { readSkills } from '../data/useSkills';
+import { selectedText } from '../lib/selectedText';
 import { menuOrigin } from './menuHost';
 import { requestChatFocus, showChat } from './useAssistantChat';
 import { skillMenuEntry } from './useChatSkills';
@@ -22,6 +23,8 @@ import { readStore } from './useStore';
  * repository is linked.
  */
 export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
+  // The selection as the menu opens: a skill that reads text runs on it.
+  const text = selectedText();
   const skills = await readSkills();
   const prefs = readStore('app.preferences') ?? DEFAULT_PREFERENCES;
   const hasRepos = prefs.repositories.length > 0;
@@ -32,7 +35,12 @@ export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
   const entryOf = (skill: Skill): MenuEntry =>
     skillMenuEntry(
       skill,
-      () => void runCommand('issue.runSkill', { key, skillId: skill.id }),
+      () =>
+        void runCommand('issue.runSkill', {
+          key,
+          skillId: skill.id,
+          ...(text && skill.reads.includes('text') ? { text } : {}),
+        }),
     );
   return [
     ...quick.map(entryOf),
@@ -88,14 +96,25 @@ export function useAssistantCommands(
     true,
     true,
   );
-  useCommandHandler('issue.runSkill', ({ key, skillId }) => {
-    void runCommand('assistant.runSkill', { skillId, issueKey: key }).then(
-      (started) =>
-        started &&
-        runCommand('assistant.showConversation', {
-          id: started.conversationId,
-        }),
-    );
+  useCommandHandler('issue.runSkill', ({ key, skillId, text }) => {
+    // Given, else what's selected now, for a skill that reads text.
+    const picked = text ?? selectedText();
+    void readSkills()
+      .then((skills) => {
+        const reads = skills.find((s) => s.id === skillId)?.reads ?? [];
+        return runCommand('assistant.runSkill', {
+          skillId,
+          issueKey: key,
+          ...(picked && reads.includes('text') ? { text: picked } : {}),
+        });
+      })
+      .then(
+        (started) =>
+          started &&
+          runCommand('assistant.showConversation', {
+            id: started.conversationId,
+          }),
+      );
   });
   // A chat by id where the chat shows: the page's while it's open, else
   // the window's chat, pinned as its tab.

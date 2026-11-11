@@ -5,7 +5,9 @@ import {
   SETTINGS,
   type SettingsInfo,
 } from '../../../shared/settings';
+import { KNOWLEDGE_IDLE } from '../../../shared/knowledge/api';
 import { renderApp } from '../../../test/render';
+import { STORE_DEFAULTS } from '../../../test/stores';
 import { expectEveryControlHasTestId } from '../../../test/testIds';
 import { SettingsContainer } from '../SettingsContainer';
 import { SettingsRowContainer } from '../SettingsRowContainer';
@@ -175,6 +177,46 @@ describe('every kind of row', () => {
     rerender(<SettingsRowContainer row={row} {...props} searching />);
     expect(
       container.querySelector('[data-action-label="Show"]'),
+    ).toBeInTheDocument();
+  });
+
+  it('downloads search’s model from its own row, whatever the provider, and says how much it has read', async () => {
+    const row = rows.find((r) => r.id === 'model.searchModel')!;
+    const { user, bridge, container } = renderApp(
+      <SettingsRowContainer row={row} {...props} />,
+    );
+    expect(screen.getByText('Not downloaded · 35 MB')).toBeInTheDocument();
+    await user.click(
+      container.querySelector<HTMLElement>('[data-action-label="Download"]')!,
+    );
+    expect(bridge.calls).toContainEqual(
+      expect.objectContaining({
+        kind: 'command',
+        name: 'assistant.downloadModel',
+        params: { id: 'bge-small-en-v1.5' },
+      }),
+    );
+    act(() => {
+      bridge.setStore('assistant.models', {
+        ...STORE_DEFAULTS()['assistant.models']!,
+        'bge-small-en-v1.5': {
+          state: 'ready',
+          received: 36_685_152,
+          size: 36_685_152,
+          error: null,
+        },
+      });
+      bridge.setStore('knowledge.status', {
+        ...KNOWLEDGE_IDLE,
+        meaning: { model: 'bge-small-en-v1.5', embedded: 1200, total: 1200 },
+      });
+    });
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(
+      screen.getByText(/by meaning as well as words: 1,200 passages read/),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-action-label="Remove"]'),
     ).toBeInTheDocument();
   });
 

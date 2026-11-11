@@ -1,4 +1,5 @@
-// The Built-in provider's models on this computer (docs/plans/builtin-model.md):
+// The Built-in provider's models on this computer (docs/plans/builtin-model.md),
+// and search's embedding models (docs/plans/hybrid-search.md):
 // store `assistant.models` and `assistant.downloadModel`,
 // `assistant.pauseModelDownload`, `assistant.removeModel`. Files live in
 // userData/models/ (one folder for every account) and arrive through
@@ -11,8 +12,11 @@ import {
   absentDownload,
   BUILTIN_MODELS,
   builtinModel,
-  type BuiltinModel,
-  type BuiltinModelId,
+  CATALOG_MODELS,
+  catalogModel,
+  DEFAULT_EMBEDDING_MODEL,
+  embeddingModel,
+  type CatalogModelId,
   type ModelDownload,
   type ModelDownloads,
 } from '../../shared/builtin-models';
@@ -37,11 +41,11 @@ export function registerBuiltinModels(context: AppContext) {
   stores.define(
     'assistant.models',
     Object.fromEntries(
-      BUILTIN_MODELS.map((model) => [model.id, absentDownload(model)]),
+      CATALOG_MODELS.map((model) => [model.id, absentDownload(model)]),
     ) as ModelDownloads,
   );
-  const get = (id: BuiltinModelId) => stores.get('assistant.models')[id];
-  const set = (id: BuiltinModelId, change: Partial<ModelDownload>) =>
+  const get = (id: CatalogModelId) => stores.get('assistant.models')[id];
+  const set = (id: CatalogModelId, change: Partial<ModelDownload>) =>
     stores.set('assistant.models', {
       ...stores.get('assistant.models'),
       [id]: { ...get(id), ...change },
@@ -49,21 +53,26 @@ export function registerBuiltinModels(context: AppContext) {
 
   // What an earlier run left: a checked file, or a partial one to resume.
   void Promise.all(
-    BUILTIN_MODELS.map(async (model) =>
+    CATALOG_MODELS.map(async (model) =>
       set(model.id, await modelOnDisk(dir, model)),
     ),
   );
 
   /** The running downloads' stops, by model. */
-  const running = new Map<BuiltinModelId, AbortController>();
+  const running = new Map<CatalogModelId, AbortController>();
 
-  /** `id`, else the model chosen in Settings › Model, else the default. */
-  const modelOf = (params: { id?: string } | undefined): BuiltinModel => {
-    const id = params?.id ?? stores.get('app.preferences').assistant.model;
-    const model = builtinModel(id) ?? BUILTIN_MODELS[0];
-    if (params?.id && model.id !== params.id)
-      throw new Error(`No built-in model is named ${params.id}.`);
-    return model;
+  /**
+   * `id` (a chat or an embedding model), else the model chosen in
+   * Settings › Model, else the first.
+   */
+  const modelOf = (params: { id?: string } | undefined) => {
+    if (params?.id) {
+      const named = catalogModel(params.id);
+      if (!named) throw new Error(`No built-in model is named ${params.id}.`);
+      return named;
+    }
+    const id = stores.get('app.preferences').assistant.model;
+    return builtinModel(id) ?? BUILTIN_MODELS[0];
   };
 
   commands.handle('assistant.downloadModel', async (params) => {
@@ -131,4 +140,18 @@ export function readyModelFile(
   return context.stores.get('assistant.models')[model.id]?.state === 'ready'
     ? modelFile(modelsDir(), model)
     : undefined;
+}
+
+/**
+ * Search's embedding model (docs/plans/hybrid-search.md) when its checked
+ * file is on this computer, else null: search is by words alone until then.
+ */
+export function readyEmbeddingModel(
+  context: Pick<AppContext, 'stores'>,
+): { id: string; file: string } | null {
+  const model = embeddingModel(DEFAULT_EMBEDDING_MODEL);
+  if (!model) return null;
+  return context.stores.get('assistant.models')[model.id]?.state === 'ready'
+    ? { id: model.id, file: modelFile(modelsDir(), model) }
+    : null;
 }

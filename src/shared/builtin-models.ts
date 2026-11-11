@@ -16,16 +16,20 @@ export type BuiltinModelId =
   | 'qwen3.5-4b'
   | 'gpt-oss-20b';
 
-export interface BuiltinModel {
-  id: BuiltinModelId;
-  /** As Settings › Model names it. */
-  label: string;
+/** A model file the download manager fetches (main/models/download.ts). */
+export interface ModelFile {
   /** Its file in userData/models/. */
   file: string;
   /** Pinned to a commit, so the file behind it never changes. */
   url: string;
   size: number;
   sha256: string;
+}
+
+export interface BuiltinModel extends ModelFile {
+  id: BuiltinModelId;
+  /** As Settings › Model names it. */
+  label: string;
   /** The context the runtime gives it, in tokens: a bigger one costs memory. */
   contextSize: number;
   /**
@@ -215,6 +219,64 @@ export function builtinPrefetch(turn: {
   return fetches;
 }
 
+/** An embedding model's id (docs/plans/hybrid-search.md). */
+export type EmbeddingModelId = 'bge-small-en-v1.5';
+
+/**
+ * A small embedding model for search by meaning (docs/plans/hybrid-search.md):
+ * downloaded by the same manager as the chat models, run by product
+ * knowledge's utility processes, never by main.
+ */
+export interface EmbeddingModel extends ModelFile {
+  id: EmbeddingModelId;
+  label: string;
+  /** The vector's length. */
+  dims: number;
+  /** The tokens it reads at once; longer text is cut to fit. */
+  contextSize: number;
+  /** Put before a search's text (the model's retrieval instruction); passages get none. */
+  queryPrefix: string;
+  /**
+   * The cosine similarity under which a passage isn't counted as near:
+   * nearest-neighbour search always finds something, however unrelated.
+   */
+  minSimilarity: number;
+}
+
+/** What search by meaning offers. */
+export const EMBEDDING_MODELS: readonly EmbeddingModel[] = [
+  {
+    // BAAI's bge-small-en v1.5 (MIT), 33M parameters, 384 dimensions:
+    // small enough to read tens of thousands of passages on the CPU.
+    // Size and SHA-256 from Hugging Face's LFS record at this commit.
+    id: 'bge-small-en-v1.5',
+    label: 'BGE small (English)',
+    file: 'bge-small-en-v1.5-q8_0.gguf',
+    url: `${HF}/bge-small-en-v1.5-Q8_0-GGUF/resolve/f2068edd9b54f2a369549ccc71f70ed273a2a801/bge-small-en-v1.5-q8_0.gguf`,
+    size: 36_685_152,
+    sha256: 'f046db1dc724cf4f6f0a0c5917e922823b73eb1d27b8f9a9c2797f7866974804',
+    dims: 384,
+    contextSize: 512,
+    queryPrefix: 'Represent this sentence for searching relevant passages: ',
+    minSimilarity: 0.55,
+  },
+];
+
+/** The embedding model search by meaning uses. */
+export const DEFAULT_EMBEDDING_MODEL: EmbeddingModelId = 'bge-small-en-v1.5';
+
+export const embeddingModel = (id: string): EmbeddingModel | undefined =>
+  EMBEDDING_MODELS.find((model) => model.id === id);
+
+/** Every model file the download manager offers: chat models and embedding models. */
+export type CatalogModelId = BuiltinModelId | EmbeddingModelId;
+export const CATALOG_MODELS: readonly (BuiltinModel | EmbeddingModel)[] = [
+  ...BUILTIN_MODELS,
+  ...EMBEDDING_MODELS,
+];
+export const catalogModel = (id: string) =>
+  CATALOG_MODELS.find((model) => model.id === id);
+
 /** The model a Built-in provider starts with. */
 export const DEFAULT_BUILTIN_MODEL: BuiltinModelId = 'gemma-4-e2b-it';
 
@@ -245,10 +307,12 @@ export interface ModelDownload {
   recorded?: boolean;
 }
 
-/** Store `assistant.models`: every catalog model's download. */
-export type ModelDownloads = Record<BuiltinModelId, ModelDownload>;
+/** Store `assistant.models`: every catalog model's download, embedding models too. */
+export type ModelDownloads = Record<CatalogModelId, ModelDownload>;
 
-export const absentDownload = (model: BuiltinModel): ModelDownload => ({
+export const absentDownload = (
+  model: Pick<ModelFile, 'size'>,
+): ModelDownload => ({
   state: 'absent',
   received: 0,
   size: model.size,

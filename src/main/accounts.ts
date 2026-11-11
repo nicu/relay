@@ -16,6 +16,8 @@ const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
 /** Product knowledge's index, beside the database (db/knowledge-index.ts). */
 export const KNOWLEDGE_FILE = 'knowledge.db';
+/** Search by meaning's embeddings cache, beside the database (db/embeddings.ts). */
+export const EMBEDDINGS_FILE = 'embeddings.db';
 
 /**
  * Creates a data folder readable by this user only (issues, comments and
@@ -142,6 +144,10 @@ export function openAccounts(userData: string): Accounts {
         KNOWLEDGE_FILE,
         `${KNOWLEDGE_FILE}-wal`,
         `${KNOWLEDGE_FILE}-shm`,
+        // Search by meaning's vectors of that text (db/embeddings.ts).
+        EMBEDDINGS_FILE,
+        `${EMBEDDINGS_FILE}-wal`,
+        `${EMBEDDINGS_FILE}-shm`,
         'attachments',
       ]) {
         rmSync(path.join(dataDir, name), { recursive: true, force: true });

@@ -4,6 +4,7 @@
 // files whose path holds the text. It finds; it never answers.
 
 import type { SearchHit, SearchResult, SourceRef } from './api';
+import type { HitMatch } from './hybrid';
 import { issueRef, matchingFiles, type LinkIndex } from './links';
 import { stem, stemsOf, tokens } from './words';
 import type { Passage } from './types';
@@ -69,14 +70,16 @@ export function matched(
 }
 
 /**
- * A search's result: the passages full-text search found (`passages`, in
- * its order, best first), quoted with what matched and their issue, and
- * the files whose path holds the text.
+ * A search's result: the passages search found (`passages`, in its order,
+ * best first), quoted with what matched and their issue, and the files
+ * whose path holds the text. `match` says how each was found, when search
+ * by meaning ran too (hybrid.ts).
  */
 export function searchResult(
   text: string,
   passages: readonly Passage[],
   index: LinkIndex,
+  match?: ReadonlyMap<string, HitMatch>,
 ): SearchResult {
   const words = stemsOf(text);
   const hits = passages.slice(0, SEARCH_HITS).map((passage): SearchHit => {
@@ -90,6 +93,7 @@ export function searchResult(
       source,
       at: passage.writtenAt,
       issue: key ? issueRef(index, key) : null,
+      ...(match?.has(passage.id) ? { match: match.get(passage.id) } : {}),
     };
   });
   const path = text.trim();

@@ -103,12 +103,35 @@ export function knowledgeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'knowledge_search',
       mode: 'read',
       description:
-        'Searches issues, comments, commit messages and repository docs for words, best match first, each quoted verbatim with its source (issue, comment, commit or doc) and issue; and files whose path holds the text. It finds; it doesn’t answer.',
+        'Searches issues, comments, commit messages and repository docs for words, best match first, each quoted verbatim with its source (issue, comment, commit or doc) and issue; and files whose path holds the text. When Relay’s search model is downloaded it also finds passages close in meaning that share no word with the text (each hit’s `match` says words, meaning or both), all on this computer. It finds; it doesn’t answer.',
       input: {
         text: z.string().min(1).max(500).describe('Words to find.'),
+        kinds: z
+          .array(
+            z.enum([
+              'summary',
+              'spec',
+              'comment',
+              'commit',
+              'doc',
+              'code-comment',
+            ]),
+          )
+          .optional()
+          .describe('Only passages of these kinds.'),
+        mode: z
+          .enum(['auto', 'words'])
+          .optional()
+          .describe(
+            '`words`: exact word matches only. `auto` (default): words, and meaning when the search model is downloaded.',
+          ),
       },
-      run: async ({ text }) => {
-        const { data } = await read(deps, 'knowledgeSearch', { text });
+      run: async ({ text, kinds, mode }) => {
+        const { data } = await read(deps, 'knowledgeSearch', {
+          text,
+          ...(kinds ? { kinds } : {}),
+          ...(mode ? { mode } : {}),
+        });
         return ok(compact(data));
       },
     }),

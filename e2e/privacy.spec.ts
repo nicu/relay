@@ -502,3 +502,18 @@ test('a Built-in model’s download is only recorded', async ({ app, page }) => 
   const onDisk = await readdir(path.join(userData, 'models')).catch(() => []);
   expect(onDisk).toEqual([]);
 });
+
+test('search’s embedding model is only recorded, so nothing is embedded', async ({
+  app,
+  page,
+}) => {
+  await ready(page);
+  const result = await run(page, 'knowledge.downloadSearchModel');
+  expect(result).toMatchObject({ state: 'absent', recorded: true });
+  expect(await outbound(app)).toContainEqual({
+    kind: 'download',
+    target: expect.stringMatching(
+      /^https:\/\/huggingface\.co\/ggml-org\/bge-small-en-v1\.5-Q8_0-GGUF\/resolve\/[0-9a-f]{40}\/bge-small-en-v1\.5-q8_0\.gguf$/,
+    ),
+  });
+});

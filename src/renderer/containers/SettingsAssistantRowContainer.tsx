@@ -7,10 +7,12 @@ import {
 import {
   builtinModel,
   builtinModelOptions,
+  DEFAULT_EMBEDDING_MODEL,
   modelDownloadActions,
   modelDownloadLine,
-  type BuiltinModelId,
+  type CatalogModelId,
 } from '../../shared/builtin-models';
+import { meaningLine } from '../../shared/knowledge/hybrid';
 import type { AssistantPart } from '../../shared/settings';
 import {
   apiKeyNote,
@@ -159,11 +161,17 @@ function ApiKeyRow(props: Row) {
   );
 }
 
-/** A Built-in model's download: its line, and Download, Pause, Resume or Remove. */
-function DownloadRow(props: Row & { id: BuiltinModelId }) {
-  const { id } = props;
+/**
+ * A catalog model's download (a Built-in model, or search's embedding
+ * model): its line, and Download, Pause, Resume or Remove. `ready`: what
+ * the row says under it once the model is here, in place of the line's.
+ */
+function DownloadRow(props: Row & { id: CatalogModelId; ready?: string }) {
+  const { id, ready } = props;
   const download = useStore('assistant.models')[id];
-  const line = modelDownloadLine(download);
+  const shown = modelDownloadLine(download);
+  const line =
+    ready && download.state === 'ready' ? { ...shown, detail: ready } : shown;
   const run = {
     download: () => void runCommand('assistant.downloadModel', { id }),
     pause: () => void runCommand('assistant.pauseModelDownload', { id }),
@@ -197,6 +205,18 @@ function StatusRow(props: Row) {
         actions={[{ label: 'Test', onClick: onTestModel }]}
       />
     </SettingsRowPresenter>
+  );
+}
+
+/** Search's embedding model: downloaded like a Built-in model, whatever the provider. */
+function SearchModelRow(props: Row) {
+  const meaning = useStore('knowledge.status').meaning;
+  return (
+    <DownloadRow
+      {...props}
+      id={DEFAULT_EMBEDDING_MODEL}
+      ready={meaningLine(meaning)}
+    />
   );
 }
 
@@ -236,6 +256,7 @@ const PARTS: Record<AssistantPart, ComponentType<Row>> = {
   timings: TimingsRow,
   quickActions: QuickActionsRow,
   privacy: PrivacyRow,
+  searchModel: SearchModelRow,
 };
 
 /** Settings › Model and Assistant: one row per part of the assistant's setup. */

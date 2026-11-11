@@ -3,6 +3,7 @@
 // written with the words that matched and where it came from, and the
 // files whose path holds the text. It finds; it never answers.
 
+import { docTitleOf } from '../docs/model';
 import type { SearchHit, SearchResult, SourceRef } from './api';
 import { issueRef, matchingFiles, type LinkIndex } from './links';
 import { stem, stemsOf, tokens } from './words';
@@ -43,6 +44,16 @@ export function passageSource(passage: Passage): SourceRef {
       label: `${sha.slice(0, 7)} · ${commit[1]}`,
       repo: commit[1],
       sha,
+    };
+  }
+  if (passage.itemId.startsWith('doc:')) {
+    const url = passage.itemId.slice('doc:'.length);
+    const heading = passage.headingPath.at(-1);
+    const name = docTitleOf(url);
+    return {
+      kind: 'doc',
+      label: heading ? `${name} · ${heading}` : name,
+      url,
     };
   }
   const file = /^git:([^#]+)#([^/]+)\/(.+)$/.exec(passage.itemId);

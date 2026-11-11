@@ -69,6 +69,8 @@ import type { TabGroupColor } from './tabs';
 import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
 import type { Person } from './data/models';
+import type { DocScope } from './docs/model';
+import type { DocsFetched } from './docs/reads';
 
 /**
  * Where a command's handler runs.
@@ -1116,6 +1118,26 @@ export interface CommandMap {
    * issues its commits name, and the commits.
    */
   'knowledge.openFile': Spec<{ repo: string; path: string }>;
+  /**
+   * Lists a doc (docs/plans/doc-sources.md) on an issue or epic (its web
+   * links: undo removes it) or a project (Relay only), then fetches it into
+   * a searchable snapshot.
+   */
+  'docs.add': Spec<
+    { url: string; scope: DocScope; title?: string },
+    DocsFetched
+  >;
+  /** Takes a doc off where it's listed; its snapshots stay in the log. */
+  'docs.remove': Spec<{ url: string; scope: DocScope }>;
+  /**
+   * Fetches docs again, a new snapshot for each that changed: the docs an
+   * issue sees (`key`), one doc (`url`), or every doc listed or fetched.
+   */
+  'docs.refresh': Spec<{ key?: string; url?: string } | undefined, DocsFetched>;
+  /** Starts adding a doc to the shown issue or epic (its rail's Docs). */
+  'docs.addToIssue': Spec;
+  /** Starts adding a doc to the shown issue's project (its rail's Docs). */
+  'docs.addToProject': Spec;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C), ⌘L or ⇧⌘J: runs it on the
    * issue the window shows, its page's or its open panel's.
@@ -2867,6 +2889,23 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'knowledge.stop': { host: 'main', title: 'Stop Product Knowledge' },
   'reads.stop': { host: 'main', title: 'Stop the Data Process' },
   'knowledge.openFile': { host: 'window', title: 'What Changed This File' },
+  'docs.add': { host: 'main', title: 'Add Doc' },
+  'docs.remove': { host: 'main', title: 'Remove Doc' },
+  'docs.refresh': {
+    host: 'main',
+    title: 'Refresh Docs',
+    palette: { section: 'app', keywords: 'fetch documentation snapshot' },
+  },
+  'docs.addToIssue': {
+    host: 'window',
+    title: 'Add Doc to Issue…',
+    palette: { section: 'tabs', keywords: 'documentation spec link' },
+  },
+  'docs.addToProject': {
+    host: 'window',
+    title: 'Add Doc to Project…',
+    palette: { section: 'tabs', keywords: 'documentation spec link' },
+  },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },
   'nav.rememberSelection': { host: 'main', title: 'Remember Selection' },

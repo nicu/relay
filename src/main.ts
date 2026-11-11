@@ -54,6 +54,10 @@ import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
+import { registerDocs } from './main/features/docs';
+import { createDocQueries } from './main/data/doc-queries';
+import { createDocRepository } from './main/db/docs';
+import { createKnowledgeRepository } from './main/db/knowledge';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -282,6 +286,12 @@ function startApp() {
         issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
       }),
       ...createErrorQueries({ errors: context.errors.repository }),
+      // Doc sources (docs/plans/doc-sources.md).
+      ...createDocQueries({
+        docs: createDocRepository(db),
+        log: createKnowledgeRepository(db),
+        details: (key) => coreQueries.issueDetails({ key }).data,
+      }),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,
@@ -317,6 +327,12 @@ function startApp() {
       (touched) => data.sync.changed(touched),
       outbox,
     );
+    registerDocs(context, {
+      write,
+      queries,
+      jira,
+      changed: (touched) => data.sync.changed(touched),
+    });
     registerPlugins(context, { queries, write });
     const mcpTools = createMcpToolset({
       queries,

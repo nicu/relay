@@ -89,6 +89,9 @@ const TOOLS = [
   'knowledge_topics',
   'knowledge_topic',
   'knowledge_search',
+  'docs_for',
+  'docs_search',
+  'docs_read',
 ];
 
 describe('the toolset', () => {

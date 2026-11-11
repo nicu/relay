@@ -21,7 +21,10 @@ import {
 } from '../../shared/knowledge/links';
 import { tokens } from '../../shared/knowledge/words';
 import { SEARCH_HITS, searchResult } from '../../shared/knowledge/search';
+import type { DocSearchHit } from '../../shared/knowledge/api';
+import { headingSlug } from '../../shared/knowledge/extractors/docs';
 import type { ItemKind } from '../../shared/knowledge/types';
+import { docItemId, docTitleOf, docUrlOfItem } from '../../shared/docs/model';
 import { searchExpression, type KnowledgeRepository } from '../db/knowledge';
 import type { Queries } from './queries';
 
@@ -41,6 +44,7 @@ export const KNOWLEDGE_QUERIES = [
   'knowledgeTopics',
   'knowledgeTopic',
   'knowledgeSearch',
+  'knowledgeDocSearch',
 ] as const satisfies readonly KnowledgeQueryName[];
 
 /**
@@ -56,9 +60,12 @@ export function workerKnowledgeQueries(
       query,
       (params: unknown) =>
         // Nothing to search (⌘K as it opens): no trip to the process.
-        query === 'knowledgeSearch' &&
+        (query === 'knowledgeSearch' || query === 'knowledgeDocSearch') &&
         !(params as QueryParams<'knowledgeSearch'>).text.trim()
-          ? Promise.resolve({ data: { hits: [], files: [] }, syncedAt: null })
+          ? Promise.resolve({
+              data: query === 'knowledgeSearch' ? { hits: [], files: [] } : [],
+              syncedAt: null,
+            })
           : ask(query, params),
     ]),
   ) as unknown as Pick<Queries, KnowledgeQueryName>;
@@ -101,6 +108,19 @@ export function createKnowledgeQueries(
     return cached;
   };
 
+  /** Doc titles by item id, as the last index run left the log. */
+  let titles: { run: number; byItem: Map<string, string> } | null = null;
+  const docTitles = () => {
+    const id = deps.repository.lastRun()?.id ?? 0;
+    if (titles?.run === id) return titles.byItem;
+    const byItem = new Map<string, string>();
+    for (const item of deps.repository.latestItemsOfKind(['doc.page'])) {
+      if (item.kind === 'doc.page') byItem.set(item.id, item.content.title);
+    }
+    titles = { run: id, byItem };
+    return byItem;
+  };
+
   const snapshot = <T>(read: (index: LinkIndex) => T) => {
     const { index, syncedAt } = current();
     return { data: read(index), syncedAt };
@@ -120,5 +140,36 @@ export function createKnowledgeQueries(
           : [];
         return searchResult(text, deps.repository.passagesByIds(ids), index);
       }),
+    knowledgeDocSearch: ({ text, docIds, k }) => {
+      const match = searchExpression(tokens(text).map((one) => one.text));
+      const limit = Math.min(Math.max(k ?? 10, 1), SEARCH_HITS);
+      const ids = match
+        ? deps.repository.searchPassages(
+            match,
+            limit,
+            ['doc'],
+            docIds?.map(docItemId),
+          )
+        : [];
+      const byItem = docTitles();
+      const data = deps.repository
+        .passagesByIds(ids)
+        .flatMap((passage): DocSearchHit[] => {
+          const url = docUrlOfItem(passage.itemId);
+          if (!url) return [];
+          const heading = passage.headingPath.at(-1);
+          return [
+            {
+              docId: url,
+              title: byItem.get(passage.itemId) || docTitleOf(url),
+              headingPath: passage.headingPath,
+              section: heading ? headingSlug(heading) : null,
+              quote: passage.text,
+              fetchedAt: passage.writtenAt,
+            },
+          ];
+        });
+      return { data, syncedAt: deps.repository.lastRun()?.finishedAt ?? null };
+    },
   };
 }

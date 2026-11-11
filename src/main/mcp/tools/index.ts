@@ -7,6 +7,7 @@ import type { McpToolset } from '../types';
 import { appReadTools } from './app-reads';
 import { attachmentTools } from './attachments';
 import { commentTools } from './comments';
+import { docTools } from './docs';
 import { draftTools } from './drafts';
 import { issueChangeTools } from './issue-changes';
 import { issueDraftTools } from './issue-drafts';
@@ -50,6 +51,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...tabTools(deps),
     ...libraryTools(deps),
     ...knowledgeTools(deps),
+    ...docTools(deps),
   ];
   return { tools: () => tools };
 }

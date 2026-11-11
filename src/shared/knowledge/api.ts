@@ -15,6 +15,8 @@ export interface SourceRef {
   repo?: string;
   sha?: string;
   path?: string;
+  /** A doc snapshot's address (docs/plans/doc-sources.md): opens in the browser. */
+  url?: string;
 }
 
 export interface ReleaseRef {
@@ -166,4 +168,22 @@ export interface SearchHit {
 export interface SearchResult {
   hits: SearchHit[];
   files: FileRef[];
+}
+
+/**
+ * A doc passage search found (`docs_search`, docs/plans/doc-sources.md):
+ * verbatim, under its headings, with its doc and when that version was
+ * fetched.
+ */
+export interface DocSearchHit {
+  /** The doc's id (`docs_read`'s `docId`): its address. */
+  docId: string;
+  title: string;
+  /** The headings it's under, outermost first. */
+  headingPath: string[];
+  /** The heading's anchor, for `docs_read`'s `section`. */
+  section: string | null;
+  quote: string;
+  /** When the version it's from was fetched (epoch ms). */
+  fetchedAt: number;
 }

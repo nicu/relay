@@ -13,12 +13,13 @@ import {
 import { RailFoldsContext } from '../primitives';
 import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueConnectionsContainer } from './IssueConnectionsContainer';
+import { IssueDocsContainer } from './IssueDocsContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { RailListContainer } from './RailListContainer';
 
 /**
  * The sections: what leads (an epic's Releases), Details, Development, Code,
- * Connections (what Relay finds), and Linked work (Jira's) when asked for. Each folds from its
+ * Docs (docs/plans/doc-sources.md), Connections (what Relay finds), and Linked work (Jira's) when asked for. Each folds from its
  * heading, and stays as it was left (`useRailFolds`).
  */
 export function IssueRailSectionsContainer({
@@ -60,6 +61,11 @@ export function IssueRailSectionsContainer({
           onOpenAll={dev.onOpenPullRequest}
         />
         <IssueCodeContainer issueKey={issueKey} />
+        <IssueDocsContainer
+          key={`docs:${issueKey}`}
+          issueKey={issueKey}
+          data={data}
+        />
         <IssueConnectionsContainer
           key={issueKey}
           issueKey={issueKey}

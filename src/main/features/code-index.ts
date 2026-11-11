@@ -111,11 +111,8 @@ export function registerCodeIndex(
           message: `The code index couldn’t read ${notes.join('; ')}`,
           ref: 'code-index',
         });
-      if (result.rebuilt) {
-        // The reader opens the new file's contents on its next query.
-        await reader.stop();
-        sync.changed([topics.code()]);
-      }
+      // The reader's connection sees the run's commit on its next query.
+      if (result.rebuilt) sync.changed([topics.code()]);
       return result.run;
     } catch (error) {
       status({ phase: 'error', label: null, error: messageOf(error) });

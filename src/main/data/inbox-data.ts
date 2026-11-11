@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { unreadCount } from '../../shared/data/inbox';
 import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
@@ -40,6 +41,8 @@ import { createIssueMutations } from './issue-mutations';
 import { createMcpMutations } from './mcp-mutations';
 import { createMutations, type Mutations } from './mutations';
 import { createSkillMutations } from './skill-mutations';
+import { createDocMutations } from './doc-mutations';
+import { createDocRepository } from '../db/docs';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
 
@@ -384,6 +387,11 @@ function allMutations(
     }),
     ...createSkillMutations({ db }),
     ...createConversationMutations({ db }),
+    ...createDocMutations({
+      docs: createDocRepository(db),
+      newId: () => randomUUID(),
+      now: () => Date.now(),
+    }),
   };
   return mutations;
 }

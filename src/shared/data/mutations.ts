@@ -123,6 +123,10 @@ export interface MutationMap {
   issueLinkAdd: Spec<{ key: string; url: string; title?: string }>;
   /** Removes a link added in the app (`id` as listed, `local:…`, or bare). */
   issueLinkRemove: Spec<{ key: string; id: string }>;
+  /** Lists a doc on a project (docs/plans/doc-sources.md): in Relay only. */
+  projectDocAdd: Spec<{ project: string; url: string; title?: string }>;
+  /** Takes a doc off a project's list, by its id. */
+  projectDocRemove: Spec<{ id: string }>;
   /**
    * Links an issue to another in Jira, through the outbox: a link type (by
    * name) and the side `key` is on (`inward`: it reads the inward words,
@@ -361,6 +365,8 @@ export const MUTATION_TOPICS: {
   issueMarkSeen: [],
   issueLinkAdd: ({ key }) => [topics.issue(key)],
   issueLinkRemove: ({ key }) => [topics.issue(key)],
+  projectDocAdd: [topics.knowledge()],
+  projectDocRemove: [topics.knowledge()],
   issueRelationAdd: ({ key, otherKey }) => [
     topics.issue(key),
     topics.issue(otherKey),

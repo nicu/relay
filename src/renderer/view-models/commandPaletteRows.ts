@@ -10,7 +10,7 @@ import {
 } from '../../shared/commands';
 import type { IssueSearchResult } from '../../shared/data/models';
 import { counted } from '../../shared/format';
-import type { SearchResult } from '../../shared/knowledge/api';
+import type { SearchHit, SearchResult } from '../../shared/knowledge/api';
 import {
   appliesToSelection,
   isCompletingOperator,
@@ -292,7 +292,8 @@ function searchRows({
  * What product knowledge found for the words typed (docs/plans/
  * product-knowledge.md), after the issues: files whose path holds them
  * (each opens what changed it), then commit messages and docs, quoted with
- * what matched (a commit opens on its remote, a doc what changed it).
+ * what matched (a commit opens on its remote, a repository's doc what
+ * changed it, a fetched doc its page).
  */
 const FOUND_FILES = 5;
 const FOUND_HITS = 8;
@@ -327,18 +328,21 @@ function foundRows({ found }: CommandPaletteInput): CommandPaletteRow[] {
           runs: view.runs,
         },
         meta: view.meta,
-        action:
-          source.repo && source.sha
-            ? run('activity.openCommit', { repo: source.repo, sha: source.sha })
-            : source.repo && source.path
-              ? run('knowledge.openFile', {
-                  repo: source.repo,
-                  path: source.path,
-                })
-              : { kind: 'none' },
+        action: foundAction(hit.source),
       };
     }),
   ];
+}
+
+/** What a found passage opens: a commit on its remote, a repository's doc what changed it, a fetched doc its page. */
+function foundAction(source: SearchHit['source']): CommandPaletteRow['action'] {
+  if (source.repo && source.sha)
+    return run('activity.openCommit', { repo: source.repo, sha: source.sha });
+  if (source.repo && source.path)
+    return run('knowledge.openFile', { repo: source.repo, path: source.path });
+  if (source.url && /^https?:/.test(source.url))
+    return run('app.openExternal', { url: source.url });
+  return { kind: 'none' };
 }
 
 /** Every row ⌘K could show now, before a query ranks them. */

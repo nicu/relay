@@ -96,6 +96,9 @@ const TOOLS = [
   'code_routes',
   'code_flow',
   'code_diagram',
+  'docs_for',
+  'docs_search',
+  'docs_read',
 ];
 
 describe('the toolset', () => {

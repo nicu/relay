@@ -57,6 +57,8 @@ export interface KnowledgeRepository {
     match: string,
     limit: number,
     kinds?: readonly string[],
+    /** Only passages of these items (`doc:<url>`), when given. */
+    itemIds?: readonly string[],
   ): string[];
   /** Replaces the index with `set`, and records the run. */
   writeProjection(
@@ -122,6 +124,15 @@ function indexStatements(index: Database) {
        ORDER BY bm25(knowledge_passage_search), s.passage_id
        LIMIT ?`,
     ),
+    selectSearchOfItems: prepare(
+      `SELECT s.passage_id FROM knowledge_passage_search s
+       JOIN knowledge_passages p ON p.id = s.passage_id
+       WHERE knowledge_passage_search MATCH ?
+         AND p.kind IN (SELECT value FROM json_each(?))
+         AND p.item_id IN (SELECT value FROM json_each(?))
+       ORDER BY bm25(knowledge_passage_search), s.passage_id
+       LIMIT ?`,
+    ),
     insertPassage: prepare(
       `INSERT INTO knowledge_passages (id, item_id, kind, written_at, passage) VALUES (?, ?, ?, ?, ?)`,
     ),
@@ -173,11 +184,12 @@ export function createKnowledgeRepository(
      WHERE version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
      ORDER BY id`,
   );
-  // What the passage extractors read: issues, comments, commits and the
-  // files at HEAD (docs); never trees, changelogs or old file versions.
+  // What the passage extractors read: issues, comments, commits, the
+  // files at HEAD (docs) and doc snapshots; never trees, changelogs or old
+  // file versions.
   const selectProjected = db.prepare(
     `SELECT item FROM knowledge_items AS one
-     WHERE kind IN ('jira.issue', 'jira.comment', 'git.commit', 'git.file')
+     WHERE kind IN ('jira.issue', 'jira.comment', 'git.commit', 'git.file', 'doc.page')
        AND (kind != 'git.file' OR one.id GLOB 'git:*#HEAD/*')
        AND version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
      ORDER BY id`,
@@ -260,12 +272,19 @@ export function createKnowledgeRepository(
       );
     },
 
-    searchPassages(match, limit, kinds) {
+    searchPassages(match, limit, kinds, itemIds) {
       const s = onIndex();
       return rowsOf<{ passage_id: string }>(
-        kinds
-          ? s.selectSearchOfKinds.all(match, JSON.stringify(kinds), limit)
-          : s.selectSearch.all(match, limit),
+        itemIds
+          ? s.selectSearchOfItems.all(
+              match,
+              JSON.stringify(kinds ?? ['doc']),
+              JSON.stringify(itemIds),
+              limit,
+            )
+          : kinds
+            ? s.selectSearchOfKinds.all(match, JSON.stringify(kinds), limit)
+            : s.selectSearch.all(match, limit),
       ).map((row) => row.passage_id);
     },
 

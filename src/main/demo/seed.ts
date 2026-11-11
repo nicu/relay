@@ -30,6 +30,8 @@ import { createSyncStateRepository } from '../db/sync-state';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { createStatusRepository } from '../db/statuses';
 import { seedKnowledgeLog, seedKnowledgeRepository } from './knowledge';
+import { DEMO_REMOTE_LINKS, seedDocs } from './docs';
+import { createDocRepository } from '../db/docs';
 import { createWorklogRepository, type WorklogRow } from '../db/worklogs';
 import { detailsFromIssue, toCommentRow } from '../jira/issue-details';
 import { toIssueRow } from '../jira/issues';
@@ -673,7 +675,10 @@ export function seedDemo(
   for (const raw of raws) {
     details.replaceExtras(
       raw.key,
-      { remoteLinks: [], development: developmentOf(raw.key, now) },
+      {
+        remoteLinks: DEMO_REMOTE_LINKS[raw.key] ?? [],
+        development: developmentOf(raw.key, now),
+      },
       now,
     );
     syncState.markSynced(topics.issue(raw.key), now);
@@ -886,6 +891,11 @@ export function seedDemo(
   // Product knowledge: Northwind's specs, and code that agrees with some.
   if (repo) seedKnowledgeRepository(repoDir, now);
   seedKnowledgeLog(createKnowledgeRepository(db), now);
+  // Doc sources: the epic's spec, an issue's format, the project's handbook.
+  seedDocs(
+    { docs: createDocRepository(db), log: createKnowledgeRepository(db) },
+    now,
+  );
   settings.set(
     'app.preferences',
     normalizePreferences({

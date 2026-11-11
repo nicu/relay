@@ -387,6 +387,10 @@ export interface LinkView {
   url: string;
   brand: LinkBrand;
   letter: string;
+  /** What the row says beside the title instead of the host (a doc's scope and snapshot). */
+  meta?: string;
+  /** Its own button (a link found in the text: Add as doc). */
+  action?: RailItemAction;
 }
 
 /** One link: its brand's tile, title and host; the URL as its tooltip. */
@@ -406,7 +410,8 @@ export function LinkRowPresenter({
       nested={nested}
       lead={<LinkTile brand={link.brand} letter={link.letter} />}
       label={link.title}
-      meta={link.host}
+      meta={link.meta ?? link.host}
+      action={link.action}
       title={link.url}
       interactive
       focused={focused}
@@ -695,5 +700,69 @@ export function DiagramRowPresenter({
       focused={focused}
       title="Open the diagram"
     />
+  );
+}
+
+/**
+ * Docs (docs/plans/doc-sources.md): what the issue sees, as a (virtual)
+ * list of group headings over `LinkRowPresenter`s: Attached, Inherited
+ * (its epic's, its project's), Found in text; Refresh, + (this issue) and
+ * the project's own add. Folded until opened; with none, a hint.
+ */
+export function IssueDocsPresenter({
+  count,
+  list,
+  adder,
+  onRefresh,
+  onAdd,
+  onAddToProject,
+}: {
+  /** Docs attached and inherited. */
+  count: number;
+  list: ReactNode;
+  /** The add-a-doc field, while open. */
+  adder?: ReactNode;
+  onRefresh: () => void;
+  onAdd: () => void;
+  onAddToProject: () => void;
+}) {
+  const actions: RailAction[] = [
+    ...(count > 0
+      ? [
+          {
+            label: 'Refresh',
+            icon: 'sync',
+            title: 'Fetch these docs again',
+            onClick: onRefresh,
+          } as const,
+        ]
+      : []),
+    {
+      label: 'Add to project',
+      icon: 'paperclip',
+      title: 'Add a doc to the project: all its issues see it',
+      onClick: onAddToProject,
+    },
+    { label: 'Add doc', icon: 'plus', onClick: onAdd },
+  ];
+  return (
+    <RailSection
+      testId="issue-docs"
+      title="Docs"
+      count={count}
+      actions={actions}
+      foldedByDefault
+      footer={adder && <div className={styles.adder}>{adder}</div>}
+    >
+      {list}
+      {count === 0 && !adder && (
+        <RailHint testId="issue-docs-hint">
+          <Text variant="meta">
+            Specs and pages for this issue, its epic or its project: kept as a
+            snapshot you can search offline.
+          </Text>
+        </RailHint>
+      )}
+    </RailSection>
   );
 }

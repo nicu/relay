@@ -4,7 +4,7 @@
 // extractors always give the same index; links are read from the log.
 
 /** Where an item came from. Mail, Teams and Google Docs join later. */
-export type SourceKind = 'jira' | 'git' | 'gdocs' | 'mail' | 'teams';
+export type SourceKind = 'jira' | 'git' | 'gdocs' | 'mail' | 'teams' | 'web';
 
 /** Someone as a source names them, before people are merged. */
 export interface IdentityRef {
@@ -120,6 +120,22 @@ export interface GitTreeContent {
   paths: string[];
 }
 
+/**
+ * A doc's snapshot (docs/plans/doc-sources.md): a web page, a Jira
+ * attachment or a local file a project, epic or issue lists, as Markdown,
+ * redacted. Its item id is `doc:<url>`; a new version only when the text
+ * changes.
+ */
+export interface DocPageContent {
+  /** The doc's id: its address as `normalizeDocUrl` gives it. */
+  url: string;
+  title: string;
+  /** Markdown (a page's readable part), secrets redacted. */
+  text: string;
+  /** `stableHash` of `text`. */
+  contentHash: string;
+}
+
 /** What each kind of item holds. */
 export interface ItemContentMap {
   'jira.issue': JiraIssueContent;
@@ -131,6 +147,7 @@ export interface ItemContentMap {
   'git.tag': GitTagContent;
   'git.file': GitFileContent;
   'git.tree': GitTreeContent;
+  'doc.page': DocPageContent;
 }
 
 export type ItemKind = keyof ItemContentMap;

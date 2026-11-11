@@ -48,7 +48,7 @@ Sources ─► Source log (relay.db) ─► Passages + search (knowledge.db) ─
  Git        version, by hash
 ```
 
-- **The source log is append-only** (`knowledge_items` in `relay.db`): Jira issues, comments, versions, components and changelogs; git commits (with the files they changed), tags, Markdown docs at HEAD, and one tree of paths per repository. Reading Jira and git runs in main and appends to it.
+- **The source log is append-only** (`knowledge_items` in `relay.db`): Jira issues, comments, versions, components and changelogs; git commits (with the files they changed), tags, Markdown docs at HEAD, and one tree of paths per repository. Reading Jira and git runs in main and appends to it Doc snapshots (`doc.page`, a web page, Jira attachment or local file a project, epic or issue lists) join it the same way: [doc-sources.md](doc-sources.md).
 - **The index is a projection** of the log, in its own file `knowledge.db` (`db/knowledge-index.ts`): passages split from issue text, comments, commit messages and docs, and their FTS table. Two **utility processes** (`knowledge/worker.ts`, built as `knowledge-worker.cjs`) own it: one rebuilds it when the log or the extractors change, one answers queries. They read `relay.db`'s log and never write it; this is the one exception to SQLite living in main. A schema change drops and remakes the index (`user_version`).
 - **Links are computed on read** from the log (`buildLinkIndex`), cached by the reader per index run, so a query is a lookup.
 - **First run** shows progress in the title bar's sync list ("Reading relay-web · 1,240 of 3,900 commits").

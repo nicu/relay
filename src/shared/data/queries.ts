@@ -50,6 +50,9 @@ import type {
 } from '../code/api';
 import type { CodeGraph } from '../code/types';
 import type { DiagramModel, DiagramSpec } from '../code/diagram';
+import type { DocSearchHit } from '../knowledge/api';
+import type { DocRead, DocSources } from '../docs/reads';
+import type { IssueDocs } from '../docs/model';
 import type { IssueMention } from '../mentions';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
@@ -266,6 +269,20 @@ export interface QueryMap {
    */
   codeDiagram: Spec<{ spec: DiagramSpec }, DiagramModel>;
   /**
+   * Doc passages that match words (docs/plans/doc-sources.md), best first,
+   * at most `k`; only these docs' (by id, their address), when given.
+   */
+  knowledgeDocSearch: Spec<
+    { text: string; docIds?: string[]; k?: number },
+    DocSearchHit[]
+  >;
+  /** Project docs (one project's, when given) and every doc's last fetch. */
+  docSources: Spec<{ project?: string }, DocSources>;
+  /** The docs an issue sees: its own, its epic's, its project's; null when it isn't stored. */
+  issueDocs: Spec<{ key: string }, IssueDocs | null>;
+  /** A doc's latest snapshot, whole or one section; null when never fetched. */
+  docRead: Spec<{ docId: string; section?: string }, DocRead | null>;
+  /**
    * Backlinks (docs/plans/notion-obsidian.md § 1): every stored place
    * naming the issue's key, other issues' descriptions, comments and
    * rich-text fields (newest issue first), then the commits product
@@ -332,6 +349,10 @@ export const QUERY_TOPICS: {
   codeFlow: () => topics.code(),
   codeGraph: () => topics.code(),
   codeDiagram: () => topics.code(),
+  knowledgeDocSearch: () => topics.knowledge(),
+  docSources: () => topics.knowledge(),
+  issueDocs: ({ key }) => topics.issue(key),
+  docRead: () => topics.knowledge(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
 };

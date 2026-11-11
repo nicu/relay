@@ -58,26 +58,38 @@ export function useMenuRequest() {
 }
 
 // Where the pointer last pressed: a menu opened without a place opens there,
-// as a native context menu does.
+// as a native context menu does. Until it presses, and after a key since,
+// the keyboard is what opened it (⌘K, a shortcut).
 let pointer = { x: 0, y: 0 };
+let fromKeys = true;
 if (typeof window !== 'undefined') {
   const track = (event: MouseEvent) => {
     pointer = { x: event.clientX, y: event.clientY };
+    fromKeys = false;
   };
   window.addEventListener('pointerdown', track, true);
   window.addEventListener('contextmenu', track, true);
+  window.addEventListener('keydown', () => void (fromKeys = true), true);
 }
 
 export const lastPointer = () => pointer;
 
 /**
  * Where a menu a command opens goes: under the button that has focus (the
- * label chip or Details row just clicked, or tabbed to), else at the pointer.
+ * label chip or Details row just clicked, or tabbed to); else, opened from
+ * the keyboard (⌘K, a shortcut), under the title bar's search, where ⌘K
+ * was; else at the pointer.
  */
 export function menuOrigin(): Element | { x: number; y: number } {
   const focused = document.activeElement;
-  return focused instanceof HTMLElement &&
+  if (
+    focused instanceof HTMLElement &&
     focused.matches('button, [role="button"]')
-    ? focused
-    : pointer;
+  ) {
+    return focused;
+  }
+  const search = fromKeys
+    ? document.querySelector('[data-testid="command-search"]')
+    : null;
+  return search ?? pointer;
 }

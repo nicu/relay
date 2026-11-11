@@ -49,6 +49,7 @@ import type {
   CodeTraceResult,
 } from '../code/api';
 import type { CodeGraph } from '../code/types';
+import type { DiagramModel, DiagramSpec } from '../code/diagram';
 import type { IssueMention } from '../mentions';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
@@ -259,6 +260,12 @@ export interface QueryMap {
     CodeGraph
   >;
   /**
+   * A diagram of the code (docs/plans/code-diagrams.md): a view spec drawn
+   * over the code index, an epic's from the files product knowledge says
+   * its commits changed, with knowledge's overlays when asked.
+   */
+  codeDiagram: Spec<{ spec: DiagramSpec }, DiagramModel>;
+  /**
    * Backlinks (docs/plans/notion-obsidian.md § 1): every stored place
    * naming the issue's key, other issues' descriptions, comments and
    * rich-text fields (newest issue first), then the commits product
@@ -324,6 +331,7 @@ export const QUERY_TOPICS: {
   codeRoutes: () => topics.code(),
   codeFlow: () => topics.code(),
   codeGraph: () => topics.code(),
+  codeDiagram: () => topics.code(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
 };

@@ -13,7 +13,7 @@ import { CODE_INDEX_IDLE, type CodeIndexStatus } from '../../shared/code/types';
 import { topics } from '../../shared/data/topics';
 import type { CodeRepoInput, CodeIndexResult } from '../code/indexer';
 import type { CodeCall, CodeFiles } from '../code/protocol';
-import { workerCodeQueries } from '../code/queries';
+import { workerCodeQueries, type CodeQueryName } from '../code/queries';
 import type { AppContext } from '../core/context';
 import { codeIndexFile, type CodeRun } from '../db/code-index';
 import { createBackgroundIndexer } from '../knowledge/indexer';
@@ -63,9 +63,9 @@ export function registerCodeIndex(
     READER_IDLE_MS,
     'The code index',
   );
-  const queries = workerCodeQueries((query, params) =>
-    reader.call(files, { kind: 'query', query, params }),
-  );
+  const ask = (query: CodeQueryName, params: unknown) =>
+    reader.call(files, { kind: 'query', query, params });
+  const queries = workerCodeQueries(ask);
 
   const repos = (): CodeRepoInput[] =>
     stores
@@ -153,5 +153,5 @@ export function registerCodeIndex(
     await Promise.all([builder.stop(), reader.stop()]);
   };
   commands.handle('code.stop', stop);
-  return { queries, stop, file: files.index };
+  return { queries, ask, stop, file: files.index };
 }

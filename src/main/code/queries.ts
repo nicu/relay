@@ -23,6 +23,13 @@ import {
   trace,
   type WalkOptions,
 } from '../../shared/code/graph';
+import {
+  buildDiagram,
+  type DiagramModel,
+  type DiagramSource,
+  type DiagramSpec,
+  type FocusFile,
+} from '../../shared/code/diagram';
 import { normalizePath, verbOf } from '../../shared/code/routes';
 import type {
   CodeEdge,
@@ -37,6 +44,8 @@ import type { CodeIndexRepository } from '../db/code-index';
 const SEARCH_HITS = 12;
 const MAX_LINKED = 15;
 const MAX_READ_LINES = 150;
+/** Most nodes of a kind a diagram reads (a large repository's files). */
+const DIAGRAM_NODES = 20_000;
 const FORWARD: EdgeKind[] = [
   'handles',
   'calls',
@@ -275,6 +284,31 @@ export function createCodeQueries(
     },
 
     /**
+     * A diagram (docs/plans/code-diagrams.md) of a spec over the index: a
+     * sequence's root found as the other tools find names; an epic's files
+     * given by the caller, who read them from product knowledge.
+     */
+    codeDiagram({
+      spec,
+      focus,
+    }: {
+      spec: DiagramSpec;
+      focus?: FocusFile[];
+    }): DiagramModel {
+      const source: DiagramSource = {
+        ...graph,
+        nodesOfKind: (kind, repo) =>
+          repository.nodesOfKind(kind, repo, DIAGRAM_NODES),
+      };
+      const root =
+        spec.kind === 'sequence' && spec.root ? find(spec.root)[0] : undefined;
+      return buildDiagram(source, spec, {
+        ...(root ? { root } : {}),
+        ...(focus ? { focus } : {}),
+      });
+    },
+
+    /**
      * A graph for a diagram: around a node (`around`, `depth` steps either
      * way), else filtered (a repository, a folder); at most 2,000 nodes.
      */
@@ -326,10 +360,13 @@ export const CODE_QUERIES: readonly CodeQueryName[] = [
   'codeGraph',
 ];
 
-/** The registry's code queries (`codeSearch`…), as the query registry names them. */
+/**
+ * The registry's code queries (`codeSearch`…), as the query registry names
+ * them; `codeDiagram` reads product knowledge too (diagram-queries.ts).
+ */
 export type RegistryCodeQueries = Pick<
   Queries,
-  Extract<QueryName, `code${string}`>
+  Exclude<Extract<QueryName, `code${string}`>, 'codeDiagram'>
 >;
 
 /**

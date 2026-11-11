@@ -1,3 +1,8 @@
+import {
+  absentDownload,
+  CATALOG_MODELS,
+  type ModelDownloads,
+} from '../shared/builtin-models';
 import { NO_CALENDAR_FEED, normalizeWeekDisplay } from '../shared/calendar';
 import { CODE_INDEX_IDLE } from '../shared/code/types';
 import { normalizeInboxDisplay } from '../shared/data/inbox';
@@ -39,4 +44,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'assistant.turns': {},
   'knowledge.status': KNOWLEDGE_IDLE,
   'code.status': CODE_INDEX_IDLE,
+  'assistant.models': Object.fromEntries(
+    CATALOG_MODELS.map((model) => [model.id, absentDownload(model)]),
+  ) as ModelDownloads,
 });

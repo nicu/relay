@@ -6,27 +6,36 @@
 // that own the index, in its own file: indexing only when the log, the
 // extractors or the corrections changed, its queries answered there. `knowledge.status`
 // says where it stands, for the title bar's sync popover and the Product
-// page. It syncs a little after start, then every few hours.
+// page. It syncs a little after start, then every few hours. With search's
+// embedding model downloaded, each index run is followed by embedding the
+// passages the cache hasn't read (docs/plans/hybrid-search.md), and
+// `knowledge.downloadSearchModel` / `knowledge.removeSearchModel` fetch and
+// drop that model.
 
 import path from 'node:path';
 import { net, utilityProcess } from 'electron';
+import { DEFAULT_EMBEDDING_MODEL } from '../../shared/builtin-models';
 import { topics } from '../../shared/data/topics';
 import {
   KNOWLEDGE_IDLE,
   type KnowledgeStatus,
 } from '../../shared/knowledge/api';
+import { readyEmbeddingModel } from '../assistant/builtin-models';
 import type { AppContext } from '../core/context';
 import { workerKnowledgeQueries } from '../data/knowledge-queries';
+import { embeddingsFile } from '../db/embeddings';
 import { createKnowledgeRepository, type KnowledgeRun } from '../db/knowledge';
 import { knowledgeIndexFile } from '../db/knowledge-index';
 import {
   createBackgroundIndexer,
   type IndexResult,
 } from '../knowledge/indexer';
+import type { EmbedResult } from '../knowledge/meaning';
 import {
   createKnowledgeWorker,
   type WorkerProcess,
 } from '../knowledge/projector';
+import type { KnowledgeFiles } from '../knowledge/protocol';
 import { createGitKnowledgeSource } from '../knowledge/sources/git';
 import {
   createJiraKnowledgeSource,
@@ -52,15 +61,32 @@ const WORKER_HEAP_MB = 8192;
 
 const countsOf = (run: KnowledgeRun) => ({ passages: run.counts.passages });
 
+/** Search's embedding model when it's ready; null before Settings › Model has defined its store. */
+function searchModel(context: Pick<AppContext, 'stores'>) {
+  try {
+    return readyEmbeddingModel(context);
+  } catch {
+    return null;
+  }
+}
+
 export function registerKnowledge(
-  { commands, stores, db }: AppContext,
+  context: AppContext,
   jira: JiraService,
   data: IssueData,
   dbFile: string,
 ) {
+  const { commands, stores, db } = context;
   // Main appends to the log; the index is the utility processes' own.
   const repository = createKnowledgeRepository(db);
-  const files = { log: dbFile, index: knowledgeIndexFile(dbFile) };
+  // The embedding model is named on each call: downloaded or removed, the
+  // workers see it on their next one.
+  const files = (): KnowledgeFiles => ({
+    log: dbFile,
+    index: knowledgeIndexFile(dbFile),
+    embeddings: embeddingsFile(dbFile),
+    embedder: searchModel(context),
+  });
   stores.define('knowledge.status', KNOWLEDGE_IDLE);
   const status = (change: Partial<KnowledgeStatus>) =>
     stores.set('knowledge.status', {
@@ -82,16 +108,18 @@ export function registerKnowledge(
   const reader = createKnowledgeWorker(fork('Relay Knowledge'), READER_IDLE_MS);
   const indexer = createBackgroundIndexer(
     () =>
-      builder.call(files, { kind: 'index' }, ({ label, done, total }) =>
+      builder.call(files(), { kind: 'index' }, ({ label, done, total }) =>
         // A rebuild of a large log takes minutes: say how far it is.
         status({ phase: 'indexing', label, done, total }),
       ) as Promise<IndexResult>,
   );
   const queries = workerKnowledgeQueries((query, params) =>
-    reader.call(files, { kind: 'query', query, params }),
+    reader.call(files(), { kind: 'query', query, params }),
   );
   // What the last run made, for the title bar until the next one.
-  void (reader.call(files, { kind: 'lastRun' }) as Promise<KnowledgeRun | null>)
+  void (
+    reader.call(files(), { kind: 'lastRun' }) as Promise<KnowledgeRun | null>
+  )
     .then((last) => {
       if (last && stores.get('knowledge.status').lastRunAt === null) {
         status({ lastRunAt: last.finishedAt, counts: countsOf(last) });
@@ -132,7 +160,103 @@ export function registerKnowledge(
       status({ phase: 'error', label: null, error: messageOf(error) });
       throw error;
     }
+    // Minutes the first time on a large index: not part of the run.
+    void embed();
   };
+
+  /**
+   * Embeds the passages the cache hasn't read, when search's embedding
+   * model is on this computer; one at a time, again after if asked while
+   * running. A failure is logged and leaves search by words as it was.
+   */
+  const embed = (() => {
+    let running: Promise<void> | null = null;
+    let again = false;
+    const once = async () => {
+      if (!searchModel(context)) {
+        status({ meaning: null });
+        return;
+      }
+      // The sync's own error stays shown once this is done.
+      const after = (): Partial<KnowledgeStatus> => ({
+        phase: stores.get('knowledge.status').error === null ? 'idle' : 'error',
+        label: null,
+      });
+      status({
+        phase: 'indexing',
+        label: 'Search by meaning',
+        done: 0,
+        total: 0,
+      });
+      try {
+        const result = (await builder.call(
+          files(),
+          { kind: 'embed' },
+          ({ label, done, total }) =>
+            status({ phase: 'indexing', label, done, total }),
+        )) as EmbedResult | null;
+        status({
+          ...after(),
+          meaning: result && {
+            model: result.model,
+            embedded: result.total,
+            total: result.total,
+          },
+        });
+        if (result && result.embedded > 0)
+          data.sync.changed([topics.knowledge()]);
+      } catch (error) {
+        status(after());
+        context.errors.record({
+          source: 'sync',
+          command: 'search by meaning',
+          message: `Search by meaning couldn’t read the latest passages: ${messageOf(error)}`,
+          ref: 'knowledge:embed',
+        });
+      }
+    };
+    return (): Promise<void> => {
+      if (running) {
+        again = true;
+        return running;
+      }
+      running = once().finally(() => {
+        running = null;
+        if (again) {
+          again = false;
+          void embed();
+        }
+      });
+      return running;
+    };
+  })();
+
+  // The model arriving (downloaded, or found on disk at start) starts
+  // reading the passages; it going drops search by meaning (the workers
+  // drop its vectors on their next call).
+  let modelReady = searchModel(context) !== null;
+  stores.subscribe((id) => {
+    if (id !== 'assistant.models') return;
+    const ready = searchModel(context) !== null;
+    if (ready === modelReady) return;
+    modelReady = ready;
+    if (ready) void embed();
+    else {
+      // Removed: its vectors of Jira text and docs go with it.
+      status({ meaning: null });
+      void builder
+        .call(files(), { kind: 'forgetVectors' })
+        .catch((error: unknown) =>
+          context.errors.record({
+            source: 'sync',
+            command: 'search by meaning',
+            message: `Search by meaning couldn’t drop its vectors: ${messageOf(error)}`,
+            ref: 'knowledge:embed',
+          }),
+        );
+    }
+    data.sync.changed([topics.knowledge()]);
+  });
 
   let syncing: Promise<void> | null = null;
   let syncedAt = 0;
@@ -196,6 +320,17 @@ export function registerKnowledge(
 
   commands.handle('knowledge.sync', (params) => sync(params?.force ?? true));
   commands.handle('knowledge.reindex', () => reindex());
+  // Search's embedding model is a catalog entry like the Built-in chat
+  // models: the same download manager, store and Settings row.
+  commands.handle('knowledge.downloadSearchModel', async () => {
+    const ended = await commands.run('assistant.downloadModel', {
+      id: DEFAULT_EMBEDDING_MODEL,
+    });
+    return ended ?? stores.get('assistant.models')[DEFAULT_EMBEDDING_MODEL];
+  });
+  commands.handle('knowledge.removeSearchModel', () =>
+    commands.run('assistant.removeModel', { id: DEFAULT_EMBEDDING_MODEL }),
+  );
 
   setTimeout(() => void sync(false).catch(() => {}), FIRST_SYNC_MS);
   setInterval(() => void sync(false).catch(() => {}), SYNC_EVERY_MS);

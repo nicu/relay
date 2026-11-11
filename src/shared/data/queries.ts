@@ -235,9 +235,14 @@ export interface QueryMap {
   knowledgeTopics: Spec<{ filter?: string }, KnowledgeTopic[]>;
   /** One topic: its issues, code, releases and timeline; null when gone. */
   knowledgeTopic: Spec<{ id: string }, TopicPage | null>;
-  /** Passages that match words (of these kinds only, when given), and files whose path does. */
+  /**
+   * Passages that match words (of these kinds only, when given), and files
+   * whose path does. With search's embedding model on this computer, also
+   * passages near in meaning, fused with the word matches
+   * (docs/plans/hybrid-search.md); `mode: 'words'` searches words alone.
+   */
   knowledgeSearch: Spec<
-    { text: string; kinds?: SearchHit['kind'][] },
+    { text: string; kinds?: SearchHit['kind'][]; mode?: 'auto' | 'words' },
     SearchResult
   >;
   // The code index (docs/plans/code-index.md): facts parsed from the

@@ -62,10 +62,13 @@ function fakeWorker(
             }).run();
           } else if (call.kind === 'lastRun') {
             value = repository.lastRun() ?? null;
-          } else {
+          } else if (call.kind === 'query') {
             value = (queries[call.query] as (params: unknown) => unknown)(
               call.params,
             );
+          } else {
+            // Search by meaning's calls: no embedding model here.
+            value = null;
           }
           reply({ type: 'done', id, value });
         });

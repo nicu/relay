@@ -1105,6 +1105,15 @@ export interface CommandMap {
   /** Rebuilds product knowledge's index from its log. */
   'knowledge.reindex': Spec;
   /**
+   * Downloads search's embedding model (docs/plans/hybrid-search.md), so
+   * knowledge search finds passages by meaning as well as words; progress
+   * in store `assistant.models`, as a Built-in model's. Resolves with where
+   * it ended.
+   */
+  'knowledge.downloadSearchModel': Spec<undefined, ModelDownload>;
+  /** Removes search's embedding model and its vectors: search is by words alone again. */
+  'knowledge.removeSearchModel': Spec;
+  /**
    * Ends product knowledge's utility processes, once they have exited, so
    * the index's file can be removed (`settings.removeAllData`).
    */
@@ -2908,6 +2917,24 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Rebuild Product Knowledge',
     palette: { section: 'app', keywords: 'index knowledge product' },
+  },
+  'knowledge.downloadSearchModel': {
+    host: 'main',
+    title: 'Download Search Model',
+    palette: {
+      section: 'app',
+      keywords:
+        'semantic meaning embeddings vector hybrid local offline knowledge',
+    },
+  },
+  'knowledge.removeSearchModel': {
+    host: 'main',
+    title: 'Remove Search Model',
+    palette: {
+      section: 'app',
+      keywords:
+        'semantic meaning embeddings vector delete disk space knowledge',
+    },
   },
   'knowledge.stop': { host: 'main', title: 'Stop Product Knowledge' },
   'code.reindex': {

@@ -15,9 +15,16 @@ export default defineConfig({
     },
     rollupOptions: {
       // tree-sitter's runtime and grammars find their .wasm files beside
-      // their own code, so they load from node_modules at runtime, never
-      // bundled. forge.config.mts ships them in the package.
-      external: [/^web-tree-sitter/, /^tree-sitter-wasms/],
+      // their own code, and node-llama-cpp (search by meaning's embedding
+      // model) its native binaries and platform packages, so they load from
+      // node_modules at runtime, never bundled. forge.config.mts ships them
+      // in the package.
+      external: [
+        /^web-tree-sitter/,
+        /^tree-sitter-wasms/,
+        /^node-llama-cpp/,
+        /^@node-llama-cpp\//,
+      ],
       output: {
         banner:
           'var __workerUrl = require("node:url").pathToFileURL(__filename).href;',

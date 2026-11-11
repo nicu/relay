@@ -4,13 +4,25 @@
 // Each owns what main can't afford on its thread: reading the log whole,
 // splitting it into passages, writing the index (its own file, so its long
 // write never holds the app's database) and indexing links for answers.
-// It opens the app's database only to read the log.
+// It opens the app's database only to read the log. With search's
+// embedding model on this computer it also embeds passages into the
+// embeddings cache (its own file) and answers search by meaning too
+// (meaning.ts, docs/plans/hybrid-search.md).
 
+import { embeddingModel } from '../../shared/builtin-models';
 import { createKnowledgeQueries } from '../data/knowledge-queries';
+import { createEmbeddingsCache, openEmbeddings } from '../db/embeddings';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { openKnowledgeIndex, openKnowledgeLog } from '../db/knowledge-index';
+import { createLlamaEmbedder, type Embedder } from './embedder';
 import { loadExtractors } from './extractors';
 import { createKnowledgeIndexer } from './indexer';
+import {
+  createNearestPassages,
+  embedPassages,
+  searchByWordsAndMeaning,
+  type NearestPassages,
+} from './meaning';
 import type {
   FromKnowledgeWorker,
   KnowledgeFiles,
@@ -38,6 +50,52 @@ function opened(files: KnowledgeFiles) {
   return open;
 }
 
+/** The embeddings cache, and the model with its search, while main names the same ones. */
+let meaning: {
+  key: string;
+  close(): void;
+  cache: ReturnType<typeof createEmbeddingsCache>;
+  embedder: Embedder | null;
+  nearest: NearestPassages | null;
+} | null = null;
+
+function meaningOf(
+  files: KnowledgeFiles,
+  repository: ReturnType<typeof createKnowledgeRepository>,
+) {
+  if (!files.embeddings) return null;
+  // Another account's files, or another model: open them again.
+  const key = [
+    files.log,
+    files.index,
+    files.embeddings,
+    files.embedder?.file ?? '',
+  ].join('\n');
+  if (meaning?.key === key) return meaning;
+  void meaning?.embedder?.dispose();
+  meaning?.close();
+  const db = openEmbeddings(files.embeddings);
+  const cache = createEmbeddingsCache(db);
+  const model = files.embedder && embeddingModel(files.embedder.id);
+  // A model replaced: the old one's vectors go. (One not named isn't
+  // removed: at start main names it once it has found its file.)
+  if (model) cache.keepOnly(model.id);
+  const embedder =
+    model && files.embedder
+      ? createLlamaEmbedder(model, files.embedder.file)
+      : null;
+  meaning = {
+    key,
+    close: () => db.close(),
+    cache,
+    embedder,
+    nearest: embedder
+      ? createNearestPassages({ repository, cache, embedder })
+      : null,
+  };
+  return meaning;
+}
+
 async function answer({ id, files, call }: ToKnowledgeWorker) {
   const { repository, queries } = opened(files);
   switch (call.kind) {
@@ -50,7 +108,28 @@ async function answer({ id, files, call }: ToKnowledgeWorker) {
       }).run();
     case 'lastRun':
       return repository.lastRun() ?? null;
+    case 'embed': {
+      const now = meaningOf(files, repository);
+      if (!now?.embedder) return null;
+      return embedPassages({
+        repository,
+        cache: now.cache,
+        embedder: now.embedder,
+        onProgress: (progress) => send({ type: 'progress', id, ...progress }),
+      });
+    }
+    case 'forgetVectors': {
+      meaningOf(files, repository)?.cache.keepOnly(null);
+      return null;
+    }
     case 'query':
+      if (call.query === 'knowledgeSearch') {
+        return searchByWordsAndMeaning(
+          queries,
+          meaningOf(files, repository)?.nearest ?? null,
+          call.params as Parameters<typeof queries.knowledgeSearch>[0],
+        );
+      }
       return (queries[call.query] as (params: unknown) => unknown)(call.params);
   }
 }

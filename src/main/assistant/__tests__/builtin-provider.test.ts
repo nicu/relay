@@ -4,6 +4,7 @@ import { assistantSetUp } from '../../../shared/assistant';
 import {
   absentDownload,
   BUILTIN_MODELS,
+  CATALOG_MODELS,
   builtinModel,
   builtinPrefetch,
   lastWorkday,
@@ -246,8 +247,9 @@ describe('choosing Built-in in Settings › Model', () => {
     ).toEqual({ from: '2026-10-30', to: '2026-11-07' });
   });
 
-  it('pins every model to a commit, a size and a checksum', () => {
-    for (const model of BUILTIN_MODELS) {
+  it('pins every model, embedding models too, to a commit, a size and a checksum', () => {
+    expect(CATALOG_MODELS.length).toBeGreaterThan(BUILTIN_MODELS.length);
+    for (const model of CATALOG_MODELS) {
       expect(model.url).toMatch(
         /^https:\/\/huggingface\.co\/[^/]+\/[^/]+\/resolve\/[0-9a-f]{40}\//,
       );

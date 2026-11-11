@@ -20,8 +20,9 @@ import {
   type LinkIndex,
 } from '../../shared/knowledge/links';
 import { tokens } from '../../shared/knowledge/words';
+import { hybridRanking } from '../../shared/knowledge/hybrid';
 import { SEARCH_HITS, searchResult } from '../../shared/knowledge/search';
-import type { DocSearchHit } from '../../shared/knowledge/api';
+import type { DocSearchHit, SearchResult } from '../../shared/knowledge/api';
 import { headingSlug } from '../../shared/knowledge/extractors/docs';
 import type { ItemKind } from '../../shared/knowledge/types';
 import { docItemId, docTitleOf, docUrlOfItem } from '../../shared/docs/model';
@@ -86,9 +87,22 @@ export interface KnowledgeQueryDeps {
   repository: KnowledgeRepository;
 }
 
+/** Knowledge's queries, and search fused with the nearest passages by meaning. */
+export type KnowledgeQueriesWithMeaning = KnowledgeQueries & {
+  /**
+   * `knowledgeSearch` fused with `nearest`, the passages nearest the text
+   * in meaning (best first, already in its kinds), as the worker found
+   * them with its embedding model (docs/plans/hybrid-search.md).
+   */
+  hybridSearch(
+    params: QueryParams<'knowledgeSearch'>,
+    nearest: readonly string[],
+  ): Snapshot<SearchResult>;
+};
+
 export function createKnowledgeQueries(
   deps: KnowledgeQueryDeps,
-): KnowledgeQueries {
+): KnowledgeQueriesWithMeaning {
   let cached: {
     run: number;
     index: LinkIndex;
@@ -132,14 +146,6 @@ export function createKnowledgeQueries(
       snapshot((index) => codeIssues(index, repo ?? null, path)),
     knowledgeTopics: ({ filter }) => snapshot((index) => topics(index, filter)),
     knowledgeTopic: ({ id }) => snapshot((index) => topicPage(index, id)),
-    knowledgeSearch: ({ text, kinds }) =>
-      snapshot((index) => {
-        const match = searchExpression(tokens(text).map((one) => one.text));
-        const ids = match
-          ? deps.repository.searchPassages(match, SEARCH_HITS, kinds)
-          : [];
-        return searchResult(text, deps.repository.passagesByIds(ids), index);
-      }),
     knowledgeDocSearch: ({ text, docIds, k }) => {
       const match = searchExpression(tokens(text).map((one) => one.text));
       const limit = Math.min(Math.max(k ?? 10, 1), SEARCH_HITS);
@@ -171,5 +177,31 @@ export function createKnowledgeQueries(
         });
       return { data, syncedAt: deps.repository.lastRun()?.finishedAt ?? null };
     },
+    knowledgeSearch: (params) => search(params, null),
+    hybridSearch: search,
   };
+
+  /** Full-text search's passages, fused with `nearest` when there are vectors. */
+  function search(
+    { text, kinds }: QueryParams<'knowledgeSearch'>,
+    nearest: readonly string[] | null,
+  ) {
+    return snapshot((index) => {
+      const match = searchExpression(tokens(text).map((one) => one.text));
+      const lexical = match
+        ? deps.repository.searchPassages(match, SEARCH_HITS, kinds)
+        : [];
+      const ranking = hybridRanking({
+        lexical,
+        semantic: nearest,
+        limit: SEARCH_HITS,
+      });
+      return searchResult(
+        text,
+        deps.repository.passagesByIds(ranking.ids),
+        index,
+        nearest ? ranking.match : undefined,
+      );
+    });
+  }
 }

@@ -1,0 +1,192 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { normalized } from '../../../shared/knowledge/hybrid';
+import { testDatabase, testKnowledgeIndex } from '../../../test/db';
+import { FIXTURE_EXTRACTORS } from '../../../test/knowledge/fixture';
+import { adf, day, logBuilder, PEOPLE } from '../../../test/knowledge/log';
+import { createKnowledgeQueries } from '../../data/knowledge-queries';
+import { createEmbeddingsCache, openEmbeddings } from '../../db/embeddings';
+import { createKnowledgeRepository } from '../../db/knowledge';
+import type { Embedder } from '../embedder';
+import { createKnowledgeIndexer } from '../indexer';
+import {
+  createNearestPassages,
+  embedPassages,
+  searchByWordsAndMeaning,
+} from '../meaning';
+
+const NOW = Date.parse('2026-11-04T10:00:00Z');
+
+/**
+ * A stand-in for an embedding model: a text's vector counts the concepts
+ * its words belong to, so "reimburse" is near "refund" without sharing a
+ * word, as a real model makes them.
+ */
+const CONCEPTS: RegExp[] = [
+  /refund|reimburs|money back|paid back/gi,
+  /login|sign in|password/gi,
+  /release|ship/gi,
+];
+function fakeEmbedder(options: { fails?: boolean } = {}) {
+  const embedded: string[] = [];
+  const embedder: Embedder = {
+    model: 'fake-embedder',
+    minSimilarity: 0.5,
+    embed(texts, role) {
+      if (options.fails) return Promise.reject(new Error('Damaged model'));
+      if (role === 'passage') embedded.push(...texts);
+      return Promise.resolve(
+        texts.map((text) =>
+          normalized([
+            ...CONCEPTS.map((concept) => text.match(concept)?.length ?? 0),
+            0.05,
+          ]),
+        ),
+      );
+    },
+    dispose: () => Promise.resolve(),
+  };
+  return { embedder, embedded };
+}
+
+function setup() {
+  const k = logBuilder();
+  k.issue({
+    key: 'PAY-7',
+    summary: 'Refund within 14 days',
+    description: adf('Refunds are paid back to the original card.'),
+  });
+  k.issue({
+    key: 'AUTH-2',
+    summary: 'Sign in with a password',
+    description: adf('The login form keeps the email typed.'),
+  });
+  k.commit(
+    {
+      repo: 'web',
+      sha: 'c1',
+      subject: 'PAY-7: refund window',
+      files: [{ path: 'src/refunds/window.ts', change: 'M' }],
+    },
+    day('2026-09-01'),
+  );
+  const repository = createKnowledgeRepository(
+    testDatabase(),
+    testKnowledgeIndex(),
+  );
+  const indexer = createKnowledgeIndexer({
+    repository,
+    extractors: FIXTURE_EXTRACTORS,
+    now: () => NOW,
+  });
+  repository.appendItems(k.build(), NOW);
+  indexer.run();
+  const cache = createEmbeddingsCache(openEmbeddings(':memory:'));
+  return {
+    k,
+    repository,
+    indexer,
+    cache,
+    queries: createKnowledgeQueries({ repository }),
+  };
+}
+
+describe('search by meaning', () => {
+  it('embeds every passage once: a rebuilt index embeds only what is new', async () => {
+    const { k, repository, indexer, cache } = setup();
+    const { embedder, embedded } = fakeEmbedder();
+    const first = await embedPassages({ repository, cache, embedder });
+    const passages = repository.readProjection().passages.length;
+    expect(first).toMatchObject({ model: 'fake-embedder', total: passages });
+    expect(first.embedded).toBeGreaterThan(0);
+    expect(cache.count('fake-embedder')).toBe(first.embedded);
+
+    expect(await embedPassages({ repository, cache, embedder })).toMatchObject({
+      embedded: 0,
+      pruned: 0,
+    });
+
+    // A new comment rebuilds the whole index; only its text is embedded.
+    embedded.length = 0;
+    k.comment(
+      'PAY-7',
+      '9',
+      'Customers want their money back sooner.',
+      PEOPLE.LIAM,
+      day('2026-09-03'),
+    );
+    repository.appendItems(k.build(), NOW + 1);
+    expect(indexer.run().rebuilt).toBe(true);
+    const again = await embedPassages({ repository, cache, embedder });
+    expect(again.embedded).toBe(1);
+    expect(embedded).toEqual(['Customers want their money back sooner.']);
+  });
+
+  it('finds a passage by meaning that shares no word with the search, fused with word matches', async () => {
+    const { repository, cache, queries } = setup();
+    const { embedder } = fakeEmbedder();
+    await embedPassages({ repository, cache, embedder });
+    const nearest = createNearestPassages({ repository, cache, embedder });
+
+    const byWords = await searchByWordsAndMeaning(queries, null, {
+      text: 'reimburse',
+    });
+    expect(byWords.data.hits).toEqual([]);
+
+    const { data } = await searchByWordsAndMeaning(queries, nearest, {
+      text: 'reimburse',
+    });
+    expect(data.hits.map((hit) => hit.issue?.key ?? hit.source.label)).toEqual(
+      expect.arrayContaining(['PAY-7']),
+    );
+    expect(data.hits.every((hit) => hit.match === 'meaning')).toBe(true);
+    expect(data.hits.some((hit) => hit.issue?.key === 'AUTH-2')).toBe(false);
+
+    const both = await searchByWordsAndMeaning(queries, nearest, {
+      text: 'refund',
+    });
+    expect(both.data.hits[0].match).toBe('both');
+  });
+
+  it('searches words alone when asked, keeps to the kinds asked, and falls back to words when the model fails', async () => {
+    const { repository, cache, queries } = setup();
+    const { embedder } = fakeEmbedder();
+    await embedPassages({ repository, cache, embedder });
+    const nearest = createNearestPassages({ repository, cache, embedder });
+
+    const words = await searchByWordsAndMeaning(queries, nearest, {
+      text: 'reimburse',
+      mode: 'words',
+    });
+    expect(words.data.hits).toEqual([]);
+
+    const commits = await searchByWordsAndMeaning(queries, nearest, {
+      text: 'reimburse',
+      kinds: ['commit'],
+    });
+    expect(commits.data.hits.map((hit) => hit.kind)).toEqual(['commit']);
+
+    const broken = createNearestPassages({
+      repository,
+      cache,
+      embedder: { ...fakeEmbedder({ fails: true }).embedder },
+    });
+    const fallback = await searchByWordsAndMeaning(queries, broken, {
+      text: 'refund',
+    });
+    expect(fallback.data.hits.length).toBeGreaterThan(0);
+    expect(fallback.data.hits.every((hit) => hit.match === undefined)).toBe(
+      true,
+    );
+  });
+
+  it('finds nothing by meaning before the passages are read', async () => {
+    const { repository, cache, queries } = setup();
+    const { embedder } = fakeEmbedder();
+    const nearest = createNearestPassages({ repository, cache, embedder });
+    const { data } = await searchByWordsAndMeaning(queries, nearest, {
+      text: 'reimburse',
+    });
+    expect(data.hits).toEqual([]);
+  });
+});

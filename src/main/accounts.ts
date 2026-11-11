@@ -18,6 +18,8 @@ export const DB_FILE = 'relay.db';
 export const KNOWLEDGE_FILE = 'knowledge.db';
 /** The code index (docs/plans/code-index.md), beside the app's database. */
 export const CODE_FILE = 'code.db';
+/** Search by meaning's embeddings cache, beside the database (db/embeddings.ts). */
+export const EMBEDDINGS_FILE = 'embeddings.db';
 
 /**
  * Creates a data folder readable by this user only (issues, comments and
@@ -148,6 +150,10 @@ export function openAccounts(userData: string): Accounts {
         CODE_FILE,
         `${CODE_FILE}-wal`,
         `${CODE_FILE}-shm`,
+        // Search by meaning's vectors of that text (db/embeddings.ts).
+        EMBEDDINGS_FILE,
+        `${EMBEDDINGS_FILE}-wal`,
+        `${EMBEDDINGS_FILE}-shm`,
         'attachments',
       ]) {
         rmSync(path.join(dataDir, name), { recursive: true, force: true });

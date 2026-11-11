@@ -37,6 +37,11 @@ export interface KnowledgeStatus {
   /** What the last run indexed for search. */
   counts: { passages: number } | null;
   error: string | null;
+  /**
+   * Search by meaning (docs/plans/hybrid-search.md): the embedding model in
+   * use and how many of the passages it has read; null without one.
+   */
+  meaning?: { model: string; embedded: number; total: number } | null;
 }
 
 export const KNOWLEDGE_IDLE: KnowledgeStatus = {
@@ -162,6 +167,12 @@ export interface SearchHit {
   source: SourceRef;
   at: number;
   issue: IssueRef | null;
+  /**
+   * How it was found (docs/plans/hybrid-search.md): by its words, by its
+   * meaning (an embedding model is on this computer), or both. Left out by
+   * a search by words alone.
+   */
+  match?: 'words' | 'meaning' | 'both';
 }
 
 /** Search (`knowledge_search`): passages, and files whose path matched. */

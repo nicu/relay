@@ -10,7 +10,7 @@ import { createHash, type Hash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { BuiltinModel } from '../../shared/builtin-models';
+import type { ModelFile } from '../../shared/builtin-models';
 import type { Fetched, Outbound } from '../outbound/outbound';
 
 /**
@@ -42,9 +42,9 @@ export function isModelHostUrl(url: string) {
   );
 }
 
-export const modelFile = (dir: string, model: BuiltinModel) =>
+export const modelFile = (dir: string, model: ModelFile) =>
   path.join(dir, model.file);
-const partialFile = (dir: string, model: BuiltinModel) =>
+const partialFile = (dir: string, model: ModelFile) =>
   `${modelFile(dir, model)}.partial`;
 
 const sizeOf = async (file: string) => {
@@ -60,7 +60,7 @@ const sizeOf = async (file: string) => {
  * file takes the name), `paused` with the bytes of a partial file, or
  * `absent`.
  */
-export async function modelOnDisk(dir: string, model: BuiltinModel) {
+export async function modelOnDisk(dir: string, model: ModelFile) {
   if ((await sizeOf(modelFile(dir, model))) === model.size)
     return { state: 'ready' as const, received: model.size };
   const partial = (await sizeOf(partialFile(dir, model))) ?? 0;
@@ -83,7 +83,7 @@ async function hashFile(file: string, hash: Hash) {
  */
 export async function downloadModel(options: {
   fetcher: ModelFetcher;
-  model: BuiltinModel;
+  model: ModelFile;
   dir: string;
   signal: AbortSignal;
   onProgress?: (received: number) => void;
@@ -168,7 +168,7 @@ export async function downloadModel(options: {
 }
 
 /** Removes the model and any partial file of it. */
-export async function removeModel(dir: string, model: BuiltinModel) {
+export async function removeModel(dir: string, model: ModelFile) {
   await rm(modelFile(dir, model), { force: true });
   await rm(partialFile(dir, model), { force: true });
 }

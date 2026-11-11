@@ -11,11 +11,22 @@ import type { KnowledgeQueryName } from '../data/knowledge-queries';
 export interface KnowledgeFiles {
   log: string;
   index: string;
+  /**
+   * Search by meaning (docs/plans/hybrid-search.md): the embeddings cache
+   * beside them, and the embedding model's checked file when it's on this
+   * computer (else search is by words alone).
+   */
+  embeddings?: string;
+  embedder?: { id: string; file: string } | null;
 }
 
 export type KnowledgeCall =
   | { kind: 'index' }
   | { kind: 'lastRun' }
+  /** Embeds the passages the cache has no vector for (`EmbedResult`). */
+  | { kind: 'embed' }
+  /** Drops every vector: search's model was removed. */
+  | { kind: 'forgetVectors' }
   | { kind: 'query'; query: KnowledgeQueryName; params: unknown };
 
 export interface ToKnowledgeWorker {

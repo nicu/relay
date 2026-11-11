@@ -32,6 +32,11 @@ import type { CaptureRepository } from '../db/captures';
 import type { KnowledgeRepository } from '../db/knowledge';
 import type { ErrorLog } from '../errors/log';
 
+/** What the clipboard holds, as text and HTML ('' when it holds none). */
+export interface CaptureClipboard {
+  read(): Promise<{ text: string; html: string }>;
+}
+
 export interface CaptureCommandDeps {
   commands: Pick<CommandBus, 'handle' | 'run'>;
   stores: Pick<StoreHub, 'get'>;

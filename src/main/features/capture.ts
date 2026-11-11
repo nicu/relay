@@ -13,12 +13,8 @@ import { registerCaptureCommands } from '../capture/commands';
 import type { AppContext } from '../core/context';
 import type { Write } from '../data/mutations';
 import type { Topic } from '../../shared/data/topics';
+import type { CaptureClipboard } from '../capture/commands';
 import { ready } from './spotlight';
-
-/** What the clipboard holds, as text and HTML ('' when it holds none). */
-export interface CaptureClipboard {
-  read(): Promise<{ text: string; html: string }>;
-}
 
 /** One of the clipboard's types as text, '' when it has none. */
 async function readType(type: string): Promise<string> {
@@ -38,18 +34,6 @@ export const systemClipboard: CaptureClipboard = {
     ]);
     return { text, html };
   },
-};
-
-/**
- * Demo mode's clipboard (RELAY_DEMO): always this conversation, so the
- * shortcut and ⌘K show what they do without reading the computer's.
- */
-export const DEMO_CLIPBOARD_TEXT = `[09:41] Priya Nair: The supplier invoice totals are still off by a cent on NW-221 for the Lisbon warehouse.
-[09:43] Sam Okafor: Only when the price list has three decimals? We saw that in staging too.
-[09:44] Priya Nair: Yes, and the export to finance rounds again. Can we get this fixed before the month-end run?`;
-
-export const demoClipboard: CaptureClipboard = {
-  read: async () => ({ text: DEMO_CLIPBOARD_TEXT, html: '' }),
 };
 
 export function registerCapture(

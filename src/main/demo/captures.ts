@@ -1,10 +1,15 @@
 // The demo's captures (docs/plans/capture.md): an email from finance about
-// NW-221, linked to it, and a Teams thread about NW-121, not linked yet, so
-// Inbox's Captured group and NW-221's rail have something to show.
+// NW-221, linked to it (its rail's Captures), and a Teams thread about
+// NW-121, not linked. Both are already Done in Inbox, so Inbox shows the
+// seed's items as the flows expect; ⌘K › Capture Clipboard (the demo's own
+// clipboard) adds one that shows.
 
 import { makeCapture } from '../data/capture-mutations';
 import type { Database } from '../db/database';
+import { captureItemId } from '../../shared/capture';
+import type { CaptureClipboard } from '../capture/commands';
 import { createCaptureRepository } from '../db/captures';
+import { createInboxRepository, emptyState } from '../db/inbox';
 import { createIssueRepository } from '../db/issues';
 
 const HOUR_MS = 60 * 60_000;
@@ -30,6 +35,7 @@ const CHAT = `[10:02] Tom Becker: Suppliers keep asking why the lead time shows 
 export function seedCaptures(db: Database, now: number) {
   const captures = createCaptureRepository(db);
   const issues = createIssueRepository(db);
+  const inbox = createInboxRepository(db);
   const seeded = [
     { id: 'cap-demo-email', text: EMAIL, issueKey: 'NW-221', hours: 3 },
     { id: 'cap-demo-chat', text: CHAT, issueKey: null, hours: 26 },
@@ -43,6 +49,24 @@ export function seedCaptures(db: Database, now: number) {
       linked,
       now - hours * HOUR_MS,
     );
-    if (capture) captures.put(capture);
+    if (!capture) continue;
+    captures.put(capture);
+    inbox.saveState({
+      ...emptyState(captureItemId(id)),
+      readThrough: capture.createdAt,
+      clearedThrough: capture.createdAt,
+    });
   }
 }
+
+/**
+ * Demo mode's clipboard (RELAY_DEMO): always this conversation, so the
+ * shortcut and ⌘K show what they do without reading the computer's.
+ */
+export const DEMO_CLIPBOARD_TEXT = `[09:41] Priya Nair: The supplier invoice totals are still off by a cent on NW-221 for the Lisbon warehouse.
+[09:43] Sam Okafor: Only when the price list has three decimals? We saw that in staging too.
+[09:44] Priya Nair: Yes, and the export to finance rounds again. Can we get this fixed before the month-end run?`;
+
+export const demoClipboard: CaptureClipboard = {
+  read: async () => ({ text: DEMO_CLIPBOARD_TEXT, html: '' }),
+};

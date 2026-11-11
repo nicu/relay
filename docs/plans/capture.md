@@ -65,18 +65,18 @@ All pure, in `src/shared/capture.ts` (and `src/main/capture/` for what only main
 
 ## 4. Where it lives
 
-| Part                  | Where                                                                                                                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pure rules and shapes | `src/shared/capture.ts` (`Capture`, `CaptureSummary`, `CaptureContext`, `readCapture`, `captureComment`, `captureDraft`, `captureContext`, …)                                                 |
-| HTML and .eml reading | `src/main/capture/html.ts`, `src/main/capture/eml.ts` (no dependency: headers, encoded words, multipart, QP, base64, charsets)                                                                |
-| Table                 | `0041_captures.sql`; `src/main/db/captures.ts`                                                                                                                                                |
-| Mutations, queries    | `src/main/data/capture-mutations.ts`, `capture-queries.ts`; specs in `shared/data/mutations.ts`, `queries.ts`; topic `captures`                                                               |
-| Commands              | `src/main/capture/commands.ts` (headless), `src/main/features/capture.ts` (clipboard, shortcut, showing it); catalog in `shared/commands.ts`                                                  |
-| Inbox                 | `buildInbox` (`main/data/inbox.ts`) and `inbox-data.ts`; group `capture` ("Captured")                                                                                                         |
-| Knowledge             | `CaptureContent` and kind `capture` (`shared/knowledge/types.ts`), `extractors/capture-text.ts`, `passageSource`, the log's projected kinds                                                   |
-| MCP                   | `src/main/mcp/tools/captures.ts`: `capture_list`, `capture_get` (read)                                                                                                                        |
-| Window                | `useCaptureCommands` (`capture.show`; the open capture's commands), `useCaptureDrop` (⌘V, drop), `CaptureContainer` / `CapturePresenter`, `IssueCapturesContainer` / `IssueCapturesPresenter` |
-| Demo                  | `src/main/demo/captures.ts` (an email linked to NW-221, a Teams thread naming NW-121), `demoClipboard`                                                                                        |
+| Part                  | Where                                                                                                                                                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pure rules and shapes | `src/shared/capture.ts` (`Capture`, `CaptureSummary`, `CaptureContext`, `readCapture`, `captureComment`, `captureDraft`, `captureContext`, …)                                                                                                                                                     |
+| HTML and .eml reading | `src/main/capture/html.ts`, `src/main/capture/eml.ts` (no dependency: headers, encoded words, multipart, QP, base64, charsets)                                                                                                                                                                    |
+| Table                 | `0041_captures.sql`; `src/main/db/captures.ts`                                                                                                                                                                                                                                                    |
+| Mutations, queries    | `src/main/data/capture-mutations.ts`, `capture-queries.ts`; specs in `shared/data/mutations.ts`, `queries.ts`; topic `captures`                                                                                                                                                                   |
+| Commands              | `src/main/capture/commands.ts` (headless), `src/main/features/capture.ts` (clipboard, shortcut, showing it); catalog in `shared/commands.ts`                                                                                                                                                      |
+| Inbox                 | `buildInbox` (`main/data/inbox.ts`) and `inbox-data.ts`; group `capture` ("Captured")                                                                                                                                                                                                             |
+| Knowledge             | `CaptureContent` and kind `capture` (`shared/knowledge/types.ts`), `extractors/capture-text.ts`, `passageSource`, the log's projected kinds                                                                                                                                                       |
+| MCP                   | `src/main/mcp/tools/captures.ts`: `capture_list`, `capture_get` (read)                                                                                                                                                                                                                            |
+| Window                | `useCaptureCommands` (`capture.show`; the open capture's commands), `useCaptureDrop` (⌘V, drop), `CaptureContainer` / `CapturePresenter`, `IssueCapturesContainer` / `IssueCapturesPresenter`                                                                                                     |
+| Demo                  | `src/main/demo/captures.ts`: an email linked to NW-221 (its rail's Captures) and a Teams thread naming NW-121, both already Done in Inbox so the seed's Inbox stays as the flows expect; `demoClipboard`, a Teams thread naming NW-221, which ⌘K › Capture Clipboard turns into a visible capture |
 
 ---
 
@@ -111,6 +111,7 @@ All pure, in `src/shared/capture.ts` (and `src/main/capture/` for what only main
 - **One capture per shortcut press**; the clipboard's images and files are ignored.
 - Captures aren't pruned by "Keep history for" (they stay until deleted); Clear data doesn't list them.
 - Reads run in main, not the read worker (they're small, as `errors` is).
+- **The demo's seeded captures are Done**, so Inbox's flows (`e2e/flows/inbox.spec.ts` counts its rows) are unchanged: in the demo, Captured shows once you capture (⌘K › Capture Clipboard, ⌥⇧Space is recorded, not held).
 
 ---
 

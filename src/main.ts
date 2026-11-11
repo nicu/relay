@@ -56,11 +56,8 @@ import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
-import {
-  demoClipboard,
-  registerCapture,
-  systemClipboard,
-} from './main/features/capture';
+import { registerCapture, systemClipboard } from './main/features/capture';
+import { demoClipboard } from './main/demo/captures';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';

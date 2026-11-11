@@ -4,16 +4,18 @@ A skill is a reusable job for the Assistant (docs/assistant.md): what it is aske
 
 ## Model (`src/shared/skills.ts`)
 
-| Part        | What                                                                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`      | Shown on buttons, menus, ⌘K and the list                                                                                                                                                                                       |
-| `icon`      | An `Icon` primitive name from `SKILL_ICONS`                                                                                                                                                                                    |
-| `prompt`    | The instructions, in Markdown: the system prompt of a run                                                                                                                                                                      |
-| `reads`     | Any of `issue`, `comments`, `fields` (the issue's rich-text fields), `code` (the chosen repositories)                                                                                                                          |
-| `target`    | `comment` (a comment draft), `description`, `field` (a rich-text field, by id and name), `namedField` (a rich-text field found on the issue by its name, any case), or `note` (an answer in the conversation, nothing to post) |
-| `scope`     | `issue` (runs on one issue: buttons, menus, ⌘K, quick starts) or `general` (runs on a scope such as an epic or My work; its answer is always a note)                                                                           |
-| `needsCode` | It only makes sense with code (What's left in code?): marked `needs code` in Settings › Assistant, left out of quick actions while no repository is linked                                                                     |
-| `builtIn`   | On a default: which one it is, so Restore defaults finds it                                                                                                                                                                    |
+| Part                   | What                                                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                 | Shown on buttons, menus, ⌘K and the list                                                                                                                                                                                       |
+| `icon`                 | An `Icon` primitive name from `SKILL_ICONS`                                                                                                                                                                                    |
+| `prompt`               | The instructions, in Markdown: the system prompt of a run                                                                                                                                                                      |
+| `reads`                | Any of `issue`, `comments`, `fields` (the issue's rich-text fields), `code` (the chosen repositories)                                                                                                                          |
+| `target`               | `comment` (a comment draft), `description`, `field` (a rich-text field, by id and name), `namedField` (a rich-text field found on the issue by its name, any case), or `note` (an answer in the conversation, nothing to post) |
+| `reads` › `text`       | The text it runs on (a selection in an issue, later a captured fragment), quoted under the request in the chat (`askWithText`)                                                                                                 |
+| `target` › `changeSet` | Changes to review: the answer is JSON operations, proposed as a change set in Inbox (docs/plans/change-sets.md)                                                                                                                |
+| `scope`                | `issue` (runs on one issue: buttons, menus, ⌘K, quick starts) or `general` (runs on a scope such as an epic or My work; its answer is always a note)                                                                           |
+| `needsCode`            | It only makes sense with code (What's left in code?): marked `needs code` in Settings › Assistant, left out of quick actions while no repository is linked                                                                     |
+| `builtIn`              | On a default: which one it is, so Restore defaults finds it                                                                                                                                                                    |
 
 Fields are per Jira site, so a shipped skill can't know a field's id: its target is a `namedField`. `resolveTarget(target, issueRichFields)` settles it when the answer is written, to that field on the issue, else a comment draft; a draft's target (`DraftTarget`) is never a named field.
 
@@ -24,6 +26,7 @@ Fields are per Jira site, so a shipped skill can't know a field's id: its target
 Relay ships these (`DEFAULT_SKILLS`); their ids are their `builtIn` names.
 
 - On one issue: **Description from code** (the description; needs code), **Release notes** (a comment draft), **Testing instructions** (id `test-instructions`; the issue's Testing instructions field, by name), **What’s left in code?** (needs code), **What changed since last test?**, **Steps to reproduce**, **Edge cases**, **Summary**, **Release note, plain language** (a comment draft), **What’s blocking it?**, **Ready to ship?**, **Why is this here?**, **Draft a reply** (a comment draft), **Was it shipped?**
+- Change sets, on one issue, reading the selected text (else the issue): **Extract tickets** (new issues, checked against stored ones), **Possible bugs** (a comment on the matching issue, else a Bug draft), **Decisions and changes of plan** (comments and field changes). Their answer is JSON the built-in model's grammar holds to a schema; docs/plans/change-sets.md.
 - General: **Weekly summary**, **What’s blocked?**, **Timesheet gaps**. Standup notes were one until they were built in (docs/plans/standup.md): `RETIRED_SKILLS` keeps it as last shipped, and seeding drops a stored copy still like it; one the user changed stays as their own skill (no `builtIn`).
 
 Those without a target named here answer as a note. An install that already holds the earlier Test instructions (a comment draft) keeps it until Restore defaults.
@@ -58,7 +61,7 @@ Page `skills`, not in the sidebar: **Skills** in the Assistant page's header (`A
 
 ## On an issue
 
-The Assistant part of every issue menu (`issueSkillEntries`) lists the quick actions first (`quickActionsFor`), then the other `issue`-scope skills under More skills ▸. ⌘K lists every `issue`-scope skill for the issue in focus. Both leave out skills that need code while no repository is linked. Each runs `issue.runSkill { key, skillId }`.
+The Assistant part of every issue menu (`issueSkillEntries`) lists the quick actions first (`quickActionsFor`), then the other `issue`-scope skills under More skills ▸. ⌘K lists every `issue`-scope skill for the issue in focus. Both leave out skills that need code while no repository is linked. Each runs `issue.runSkill { key, skillId, text? }`; a skill that reads `text` gets the selection as the menu opened (or as the command ran), quoted in its request.
 
 ## Quick actions
 

@@ -18,6 +18,7 @@ import {
 } from '../../../test/code/fixture';
 import { testDatabase } from '../../../test/db';
 import { runCodeIndex } from '../../code/indexer';
+import { createDiagramQueries } from '../../code/diagram-queries';
 import { createCodeQueries, workerCodeQueries } from '../../code/queries';
 import { readBlobText } from '../../code/read';
 import type { Mutations } from '../../data/mutations';
@@ -54,10 +55,38 @@ beforeAll(async () => {
     now: () => NOW,
   });
   const queries = createCodeQueries(repository, readBlobText);
+  const ask = async (query: keyof typeof queries, params: unknown) =>
+    (queries[query] as (p: unknown) => unknown)(params);
   const toolset = createMcpToolset({
-    queries: workerCodeQueries(async (query, params) =>
-      (queries[query] as (p: unknown) => unknown)(params),
-    ) as unknown as Queries,
+    queries: {
+      ...workerCodeQueries(ask),
+      // Product knowledge says EPIC-1's commits changed the SQL repository.
+      ...createDiagramQueries({
+        ask,
+        knowledge: {
+          knowledgeIssueCode: async () => ({
+            data: {
+              files: [
+                {
+                  repo: 'shop-api',
+                  path: 'src/orders/sql-repo.ts',
+                  commits: 2,
+                  lastAt: NOW,
+                  current: true,
+                  issues: 1,
+                },
+              ],
+            } as never,
+            syncedAt: null,
+          }),
+          knowledgeCodeIssues: async ({ path: at }) => ({
+            data: { repo: null, path: at, commits: [], issues: [] },
+            syncedAt: null,
+          }),
+        },
+        now: () => NOW,
+      }),
+    } as unknown as Queries,
     mutations: {} as Mutations,
     commands: { run: async () => undefined } as never,
     stores: {
@@ -133,5 +162,62 @@ describe('the code tools', () => {
       ok: false,
       error: expect.stringContaining('code_search'),
     });
+  });
+
+  it('draw a diagram as Mermaid, and narrow it only to nodes it has', async () => {
+    const services = data(
+      await call('code_diagram', { spec: { kind: 'services' } }),
+    ) as unknown as { mermaid: string; nodes: { id: string }[] };
+    expect(services.nodes.map((node) => node.id)).toEqual([
+      'service:billing',
+      'service:shop-api',
+      'service:shop-web',
+    ]);
+    expect(services.mermaid).toContain('flowchart LR');
+    expect(services.mermaid).toContain('GET /api/Invoices/:param');
+    const narrowed = data(
+      await call('code_diagram', {
+        spec: { kind: 'services' },
+        keep: ['service:shop-api', 'service:billing', 'service:made-up'],
+        groups: [
+          { name: 'Backend', ids: ['service:shop-api', 'service:billing'] },
+        ],
+      }),
+    ) as unknown as { mermaid: string; nodes: unknown[]; ignored: string[] };
+    expect(narrowed.nodes).toHaveLength(2);
+    expect(narrowed.ignored).toEqual(['service:made-up']);
+    expect(narrowed.mermaid).toContain('subgraph g1["Backend"]');
+  });
+
+  it('draw a route’s sequence through DI into another service', async () => {
+    const sequence = data(
+      await call('code_diagram', {
+        spec: { kind: 'sequence', root: 'GET /orders/:id' },
+      }),
+    ) as unknown as { mermaid: string };
+    expect(
+      sequence.mermaid
+        .split('\n')
+        .filter((line) => line.includes('->>') || line.includes('-)')),
+    ).toEqual([
+      '  p1-)p2: GET /orders/:param',
+      '  p2->>p3: find()',
+      '  p3->>p4: find() via OrdersRepo.find',
+      '  p4-)p5: GET /api/Invoices/:param',
+      // And on in billing, its interface resolved by AddScoped.
+      '  p5->>p6: Find() via IInvoiceService.Find',
+    ]);
+  });
+
+  it('draw an epic’s changed files from product knowledge, and what they import', async () => {
+    const epic = data(
+      await call('code_diagram', { spec: { kind: 'epic', root: 'EPIC-1' } }),
+    ) as unknown as { nodes: { id: string }[]; mermaid: string };
+    expect(epic.nodes.map((node) => node.id)).toEqual([
+      'shop-api/src/app.module.ts',
+      'shop-api/src/orders/orders.service.ts',
+      'shop-api/src/orders/sql-repo.ts',
+    ]);
+    expect(epic.mermaid).toContain('class n3 focus');
   });
 });

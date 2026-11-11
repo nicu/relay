@@ -4,7 +4,9 @@
 // short lines with `repo/path:line` and ids (shared/code/answers.ts), so
 // the Built-in model reads them as well as Claude: each takes one or two
 // plain strings, and a name several symbols share asks for an id instead
-// of guessing.
+// of guessing. code_diagram draws Mermaid (docs/plans/code-diagrams.md);
+// the model may only narrow it to the ids it lists and name groups of
+// them, which `applyChoice` checks: it never adds a node or an edge.
 
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
@@ -16,6 +18,13 @@ import {
   symbolText,
   traceText,
 } from '../../../shared/code/answers';
+import { diagramTitle } from '../../../shared/code/diagram';
+import {
+  applyChoice,
+  diagramOutline,
+  MAX_CHOICE_GROUPS,
+} from '../../../shared/code/diagram-choice';
+import { toMermaid } from '../../../shared/code/diagram-mermaid';
 import { readBlobText } from '../../code/read';
 import { createCodeQueries, type CodeQueries } from '../../code/queries';
 import {
@@ -34,6 +43,7 @@ export const CODE_INDEX_TOOLS = [
   'code_trace',
   'code_routes',
   'code_flow',
+  'code_diagram',
 ] as const;
 
 const NOT_BUILT =
@@ -136,6 +146,60 @@ export function createCodeIndexTools(file: string | undefined): ToolSet {
       }),
       execute: ({ route }) =>
         answering(queries, (q) => flowText(route, q.codeFlow({ route })))(),
+    }),
+    code_diagram: tool({
+      description:
+        'Draw the code as a Mermaid diagram: kind modules (folders and their imports; root a repo or folder), routes (each route, its handler and types), sequence (what a route does, step by step; root a route like "GET /api/orders/:id"), or services (repos and their HTTP calls). The answer lists node ids; to narrow it, call again with keep (some of those ids) and groups (a name and ids each). Unknown ids are ignored.',
+      inputSchema: z.object({
+        kind: z.enum(['modules', 'routes', 'sequence', 'services']),
+        root: z
+          .string()
+          .optional()
+          .describe('A repo or folder, or a route for sequence.'),
+        depth: z.number().int().min(1).max(6).optional(),
+        keep: z
+          .array(z.string())
+          .max(80)
+          .optional()
+          .describe('Node ids to keep, from an earlier answer.'),
+        groups: z
+          .array(
+            z.object({
+              name: z.string().describe('A short name, e.g. "Payments".'),
+              ids: z.array(z.string()),
+            }),
+          )
+          .max(MAX_CHOICE_GROUPS)
+          .optional(),
+      }),
+      execute: ({ kind, root, depth, keep, groups }) =>
+        answering(queries, (q) => {
+          const spec = {
+            kind,
+            ...(root ? { root } : {}),
+            ...(depth ? { depth } : {}),
+          };
+          const built = q.codeDiagram({ spec });
+          if (!built.nodes.length)
+            return (
+              built.notes[0] ?? `Nothing to draw for ${diagramTitle(spec)}.`
+            );
+          const { model, ignored } = applyChoice(built, {
+            ...(keep ? { keep } : {}),
+            ...(groups ? { groups } : {}),
+          });
+          const narrowed = !!keep?.length || !!groups?.length;
+          return [
+            '```mermaid',
+            toMermaid(model),
+            '```',
+            ...model.notes,
+            ...(ignored.length
+              ? [`Not in the diagram, ignored: ${ignored.join(', ')}`]
+              : []),
+            ...(narrowed ? [] : ['Nodes:', diagramOutline(model)]),
+          ].join('\n');
+        })(),
     }),
   };
 }

@@ -70,4 +70,34 @@ describe('the Assistant’s code index tools', () => {
       'calls → export function computeTotal',
     );
   });
+
+  it('draw a diagram, and narrow it only to nodes it has', async () => {
+    const whole = await run('code_diagram', {
+      kind: 'modules',
+      root: 'shop-api',
+    });
+    expect(whole).toContain('```mermaid');
+    expect(whole).toContain('- module:shop-api/src/orders: orders (4 files)');
+    const narrowed = await run('code_diagram', {
+      kind: 'modules',
+      root: 'shop-api',
+      keep: [
+        'module:shop-api/src/orders',
+        'module:shop-api/src/pricing',
+        'invented',
+      ],
+      groups: [
+        {
+          name: 'Checkout',
+          ids: ['module:shop-api/src/orders', 'module:shop-api/src/pricing'],
+        },
+      ],
+    });
+    expect(narrowed).toContain('subgraph g1["Checkout"]');
+    expect(narrowed).toContain('Not in the diagram, ignored: invented');
+    expect(narrowed).not.toContain('Nodes:');
+    expect(
+      await run('code_diagram', { kind: 'sequence', root: 'nothing' }),
+    ).toBe('Nothing in the code index is named nothing.');
+  });
 });

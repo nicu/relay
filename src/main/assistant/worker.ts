@@ -654,6 +654,8 @@ function describeCall(tool: string, input: unknown) {
     }
     case 'code_routes':
       return 'Listing the routes';
+    case 'code_diagram':
+      return 'Drawing a diagram';
     case 'code_flow': {
       const route = arg('route');
       return route ? `Following ${route}` : 'Following a route';

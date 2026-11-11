@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import ELK from 'elkjs/lib/elk.bundled.js';
+import type { ELK as Elk } from 'elkjs/lib/elk-api';
 import type { DiagramModel } from '../../shared/code/diagram';
 import {
   elkGraphOf,
@@ -10,8 +10,16 @@ import {
 } from '../view-models/diagramLayout';
 import { useTokenPx } from './useTokenPx';
 
-/** One ELK for the window: it keeps no state between layouts. */
-let elk: InstanceType<typeof ELK> | null = null;
+/**
+ * One ELK for the window, loaded the first time a diagram shows (it's
+ * large, and most windows never draw one); it keeps no state between
+ * layouts.
+ */
+let elk: Promise<Elk> | null = null;
+const loadElk = () =>
+  (elk ??= import('elkjs/lib/elk.bundled.js').then(
+    ({ default: ELK }) => new ELK(),
+  ));
 
 /** The diagram's sizes, from tokens, so text fits its boxes at any font size. */
 export function useDiagramMetrics(): DiagramMetrics {
@@ -46,9 +54,8 @@ export function useDiagramLayout(
     if (!model || model.layout !== 'flow') return;
     let current = true;
     setFlow({ status: 'laying' });
-    elk ??= new ELK();
-    elk
-      .layout(elkGraphOf(model, metrics))
+    loadElk()
+      .then((one) => one.layout(elkGraphOf(model, metrics)))
       .then((laid) => {
         if (current)
           setFlow({

@@ -28,7 +28,16 @@ export interface WindowFrameInfo {
   /** Drawn buttons' end of the row; `end` everywhere but a left-handed GNOME. */
   captionsSide?: CaptionsSide;
   kind: WindowKind;
+  /**
+   * The host can put the system's frosted glass behind the window (macOS
+   * vibrancy, Windows 11 22H2's acrylic): preference `frameOpacity` applies.
+   */
+  glass?: boolean;
 }
+
+/** Whether this window's frame can turn to glass (its main windows only). */
+export const glassSupported = (frame: WindowFrameInfo) =>
+  frame.kind === 'main' && frame.glass === true;
 
 /**
  * The side GNOME's `button-layout` (`appmenu:minimize,maximize,close`) puts
@@ -66,6 +75,11 @@ export interface ChromeColors {
   symbol: string;
   /** Window background shown before first paint and while resizing. */
   background: string;
+  /**
+   * The frame is see-through (preference `frameOpacity` below 100): the
+   * window's background clears and the system's glass shows behind it.
+   */
+  glass?: boolean;
 }
 
 export const IPC = {

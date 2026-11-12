@@ -21,6 +21,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'app.undo': 'Mod+Z',
   'app.redo': 'Mod+Shift+Z',
   'view.toggleSidebar': 'Mod+\\',
+  'view.toggleSidebarClosed': 'Mod+Alt+Shift+\\',
   'view.toggleInspector': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
   // The Search page (the sidebar's Search): issues, comments, code, docs.

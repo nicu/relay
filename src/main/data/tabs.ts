@@ -18,6 +18,7 @@ import {
   renamePage,
   revertChange,
   sameTabs,
+  setIssuePinned,
   setPinned,
   stepTab,
   tabShowing,
@@ -321,8 +322,9 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
     },
 
     /**
-     * Pins or unpins a tab: the one named, the one showing an issue (a new
-     * tab on it when none does), else the one shown.
+     * Pins or unpins a tab: the one named; an issue's (`setIssuePinned`:
+     * unpinning, every tab on it; pinning, the shown one on it, else a new
+     * tab when none shows it); else the one shown.
      */
     setPinned(
       asked: { id?: string; key?: string },
@@ -341,10 +343,17 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
           done: `${pinned ? 'Pinned' : 'Unpinned'} ${name}`,
         },
         (s) => {
-          if (id && s.tabs.some((t) => t.id === id))
-            return setPinned(s, id, pinned);
-          if (!page || !pinned) return s;
-          return openTab(s, { id: newId, page, pinned: true });
+          if (asked.id && s.tabs.some((t) => t.id === asked.id))
+            return setPinned(s, asked.id, pinned);
+          // An issue: every tab on it, as its page's star shows it.
+          if (asked.key) {
+            const next = setIssuePinned(s, asked.key, pinned, shown);
+            if (next) return next;
+            return pinned && page
+              ? openTab(s, { id: newId, page, pinned: true })
+              : s;
+          }
+          return id ? setPinned(s, id, pinned) : s;
         },
       );
     },

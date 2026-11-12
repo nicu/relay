@@ -53,7 +53,7 @@ export function TitleBarContainer({
       leadAction={
         <PanelTogglePresenter
           side="left"
-          label={sidebarMode === 'rail' ? 'Show sidebar' : 'Hide sidebar'}
+          label={sidebarMode === 'full' ? 'Hide sidebar' : 'Show sidebar'}
           open={sidebarMode === 'full'}
           size="bar"
           shortcut={shortcutFor('view.toggleSidebar')}

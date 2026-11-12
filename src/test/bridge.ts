@@ -68,6 +68,8 @@ export function createFakeBridge(): FakeBridge {
       platform: 'darwin',
       kind: 'main',
       captions: 'overlay',
+      // A Mac's: the system's glass can show behind the frame.
+      glass: true,
     },
     window: {
       getState: async () => ({ maximized: false, focused: true }),

@@ -21,6 +21,11 @@ export function useWindowPanels(page: PageView) {
     'relay.sidebar',
     'full',
   );
+  // Closed entirely (no rail): kept apart, so opening restores the mode.
+  const [sidebarClosed, setSidebarClosed] = usePersistentState<boolean>(
+    'relay.sidebarClosed',
+    false,
+  );
   // Whether the right panel shows, kept per page kind (My work, an issue's
   // page, the Timesheet…); a page without a kind always shows its panel.
   const [panelsOpen, setPanelsOpen] = usePersistentState<
@@ -61,8 +66,13 @@ export function useWindowPanels(page: PageView) {
   });
 
   // This window's handlers. Buttons, shortcuts and menu items run them by id.
-  useCommandHandler('view.toggleSidebar', () =>
-    setSidebarMode((mode) => (mode === 'full' ? 'rail' : 'full')),
+  // Closed, the toggle opens it as it was; else it folds to the rail and back.
+  useCommandHandler('view.toggleSidebar', () => {
+    if (sidebarClosed) setSidebarClosed(false);
+    else setSidebarMode((mode) => (mode === 'full' ? 'rail' : 'full'));
+  });
+  useCommandHandler('view.toggleSidebarClosed', () =>
+    setSidebarClosed((closed) => !closed),
   );
   // Offered only while the page shown has a panel that hides.
   useCommandHandler(
@@ -75,7 +85,11 @@ export function useWindowPanels(page: PageView) {
   // A narrow window gives the page the room: the sidebar as its rail.
   const narrow = useNarrowerThan(useTokenPx('--window-narrow-w'));
   return {
-    sidebarMode: narrow ? ('rail' as const) : sidebarMode,
+    sidebarMode: sidebarClosed
+      ? ('hidden' as const)
+      : narrow
+        ? ('rail' as const)
+        : sidebarMode,
     sidebarWidth,
     inspectorOpen,
     /** The page's panel hides: its toolbar shows the toggle. */

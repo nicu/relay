@@ -143,3 +143,60 @@ test('contrast spreads the surfaces, and a custom frame takes its own colours, i
   const main = page.getByTestId('window-frame-main');
   expect(Math.min(...(await rgbOf(main, 'color')))).toBeGreaterThan(150);
 });
+
+test('below full opacity the frame turns to tinted glass over the system’s, the page’s card staying solid', async ({
+  app,
+  page,
+}) => {
+  await ready(page);
+  await openAppearance(page);
+  const slider = page.getByTestId('slider-frameOpacity');
+  // Linux puts no glass behind a window: the row isn't offered there.
+  if (process.platform === 'linux') {
+    await expect(slider).toHaveCount(0);
+    return;
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'off');
+  const alpha = (testId: string) =>
+    page
+      .getByTestId(testId)
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  await slider.fill('40');
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'on');
+  // The frame is its colour at 40%, painted once: the sidebar lets the
+  // ground's tint through rather than doubling it.
+  await expect.poll(() => alpha('title-bar')).toMatch(/\/ 0\.4\)|, 0\.4\)/);
+  expect(await alpha('window-frame-sidebar')).toMatch(
+    /rgba\(0, 0, 0, 0\)|transparent/,
+  );
+  // The window's own background clears for the glass behind it.
+  await expect
+    .poll(() => windowBackground(app))
+    .toContainEqual(expect.stringMatching(/^#00/));
+
+  // A light custom frame, all glass: its text follows what shows (the
+  // glass), not the frame's colour, so it stands off it either way.
+  await page.getByRole('switch', { name: 'Custom window frame' }).click();
+  await page.getByTestId('frame-picker-peach').click();
+  await slider.fill('0');
+  const lightness = (rgb: number[]) => (rgb[0] + rgb[1] + rgb[2]) / 3;
+  const under = await token(page, '--glass-under');
+  const glassL = lightness(
+    [1, 3, 5].map((i) => parseInt(under.slice(i, i + 2), 16)),
+  );
+  await expect
+    .poll(async () =>
+      Math.abs(
+        lightness(await rgbOf(page.getByTestId('title-bar'), 'color')) - glassL,
+      ),
+    )
+    .toBeGreaterThan(100);
+
+  // Back to full: solid again.
+  await slider.fill('100');
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'off');
+  await expect
+    .poll(() => windowBackground(app))
+    .not.toContainEqual(expect.stringMatching(/^#00/));
+});

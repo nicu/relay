@@ -45,6 +45,11 @@
   margin-right: var(--page-inset);
 }
 
+/* No sidebar: the card stands off the window's left edge as off its right. */
+.sidebarHidden > .work {
+  margin-left: var(--page-inset);
+}
+
 /* The page and the side panel, an inset card on the desk (its corners clip
    them); the floating chat sits over them. The status bar is under it, on
    the desk. */

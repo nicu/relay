@@ -17,7 +17,13 @@
 
 .frame,
 .ground {
-  background: var(--frame);
+  background: var(--frame-fill);
+}
+
+/* A see-through frame paints once: the sidebar and the status bar sit on
+   the ground, so they let its tint through rather than doubling it. */
+.ground .frame {
+  background: transparent;
 }
 
 .win {

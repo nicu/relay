@@ -1,7 +1,10 @@
 import { hexToOklch } from '../../shared/background';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
-import type { ThemePreference } from '../../shared/window-frame';
+import {
+  glassSupported,
+  type ThemePreference,
+} from '../../shared/window-frame';
 import { useStore } from './useStore';
 
 export type Theme = Exclude<ThemePreference, 'system'>;
@@ -28,6 +31,8 @@ export function useResolvedTheme() {
 // fills the window (the attachment viewer).
 let shownPreference: ThemePreference = 'system';
 let tints = 0;
+/** The frame is see-through over the system's glass (`frameOpacity`). */
+let glass = false;
 
 // Electron parses only hex, rgb() and hsl(), while the tokens are relative
 // oklch(): a probe resolves the var() and calc(), a pixel turns it into hex.
@@ -51,9 +56,15 @@ function tokenHex(name: string) {
 /** A custom frame's caption ink (its text: dark on light, light on dark). */
 let frameInk: string | null = null;
 
-/** Text on a colour, as tokens.css's frame text: dark on light, light on dark. */
-function inkOn(hex: string) {
-  return hexToOklch(hex).l > 0.62 ? '#1b1b1f' : '#e8e8ea';
+/**
+ * Text on a colour, as tokens.css's frame text: dark on light, light on
+ * dark. Over glass, on the colour at `opacity` over the glass's own tone
+ * (tokens.css --frame-seen, --glass-under).
+ */
+function inkOn(hex: string, opacity: number, theme: Theme) {
+  const glassL = theme === 'dark' ? 0.26 : 0.94;
+  const l = hexToOklch(hex).l * opacity + glassL * (1 - opacity);
+  return l > 0.62 ? '#1b1b1f' : '#e8e8ea';
 }
 
 function applyChrome() {
@@ -64,6 +75,8 @@ function applyChrome() {
     symbol:
       tints > 0 ? tokenHex('--viewer-ink') : (frameInk ?? tokenHex('--text')),
     background: tokenHex('--frame'),
+    // The dark viewer covers the window: no glass behind it then.
+    glass: glass && tints === 0,
   });
 }
 
@@ -84,6 +97,7 @@ export function useTheme() {
     frameBackground,
     frameAccent,
     frameContrast,
+    frameOpacity,
     clay,
   } = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
 
@@ -99,7 +113,13 @@ export function useTheme() {
     root.style.setProperty('--frame-bg', frameBackground);
     root.style.setProperty('--frame-accent', frameAccent);
     root.style.setProperty('--frame-contrast', String(frameContrast));
-    frameInk = customFrame ? inkOn(frameBackground) : null;
+    // Below full opacity the frame turns to glass, where the host has it.
+    glass = frameOpacity < 100 && glassSupported(window.relay.frame);
+    frameInk = customFrame
+      ? inkOn(frameBackground, glass ? frameOpacity / 100 : 1, theme)
+      : null;
+    root.dataset.glass = glass ? 'on' : 'off';
+    root.style.setProperty('--frame-opacity', String(frameOpacity / 100));
     root.dataset.clay = clay ? 'on' : 'off';
     shownPreference = preference;
     applyChrome();
@@ -114,6 +134,7 @@ export function useTheme() {
     frameBackground,
     frameAccent,
     frameContrast,
+    frameOpacity,
     clay,
   ]);
 

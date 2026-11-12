@@ -134,6 +134,12 @@ export interface Preferences {
   frameBackground: string;
   frameAccent: string;
   frameContrast: number;
+  /**
+   * How opaque the window's frame is (0 to 100; 100: solid). Below it, the
+   * system's frosted glass shows through the frame's tint (macOS vibrancy,
+   * Windows 11 acrylic; `glassSupported`), the page's card staying solid.
+   */
+  frameOpacity: number;
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
   fontSize: 12 | 14;
@@ -295,6 +301,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   frameBackground: '#26272b',
   frameAccent: '#5e6ad2',
   frameContrast: DEFAULT_CONTRAST,
+  frameOpacity: 100,
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
@@ -602,6 +609,7 @@ export function normalizePreferences(value: unknown): Preferences {
     frameAccent:
       normalizeHex(v.frameAccent) ?? normalizeHex(v.seed) ?? d.frameAccent,
     frameContrast: level(v.frameContrast, d.frameContrast),
+    frameOpacity: level(v.frameOpacity, d.frameOpacity),
     clay: bool(v.clay, d.clay),
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
@@ -772,7 +780,7 @@ export type SettingControl =
   /** The custom window frame's colour (preference `frameBackground`). */
   | { type: 'frame' }
   /** A 0 to 100 level by dragging (a contrast). */
-  | { type: 'slider'; pref: 'contrast' | 'frameContrast' }
+  | { type: 'slider'; pref: 'contrast' | 'frameContrast' | 'frameOpacity' }
   /** The Jira account card. */
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
@@ -868,8 +876,11 @@ export interface SettingRow {
   control: SettingControl;
   /** False: the feature doesn't exist yet; shown disabled, "Coming soon". */
   available?: false;
-  /** Shown only while this switch is on (a custom frame's colours). */
-  shownWhen?: 'customFrame';
+  /**
+   * Shown only while this switch is on (a custom frame's colours), or
+   * `glass`: only where the window can show the system's frosted glass.
+   */
+  shownWhen?: 'customFrame' | 'glass';
 }
 
 export interface SettingsGroup {
@@ -1177,6 +1188,15 @@ export const SETTINGS: SettingsSection[] = [
             paletteLabel: 'Theme frame contrast',
             control: { type: 'slider', pref: 'frameContrast' },
             shownWhen: 'customFrame',
+          },
+          {
+            id: 'appearance.frameOpacity',
+            label: 'Frame opacity',
+            paletteLabel: 'Theme frame opacity',
+            description:
+              'Below full, the title row, sidebar and status bar turn to tinted frosted glass over what’s behind the window.',
+            control: { type: 'slider', pref: 'frameOpacity' },
+            shownWhen: 'glass',
           },
           {
             id: 'appearance.clay',

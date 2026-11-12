@@ -275,6 +275,26 @@ export function setPinned(
 }
 
 /**
+ * Pins or unpins an issue (its page's star): unpinning, every tab showing
+ * it; pinning, the shown tab when it shows the issue, else the first that
+ * does, and nothing when one is pinned already. `null`: no tab shows it.
+ */
+export function setIssuePinned(
+  state: TabsState,
+  key: string,
+  pinned: boolean,
+  shown?: string | null,
+): TabsState | null {
+  const showing = state.tabs.filter((tab) => issueOfPage(pageOf(tab)) === key);
+  if (!pinned) {
+    return showing.reduce((s, tab) => setPinned(s, tab.id, false), state);
+  }
+  if (showing.some((tab) => tab.pinned)) return state;
+  const tab = showing.find((t) => t.id === shown) ?? showing[0];
+  return tab ? setPinned(state, tab.id, true) : null;
+}
+
+/**
  * Moves a tab (a drag in the strip) before tab `before`, or to the end of
  * its part of the strip; it stays pinned or not.
  */

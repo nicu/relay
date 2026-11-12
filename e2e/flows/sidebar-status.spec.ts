@@ -148,6 +148,35 @@ test('on the rail the footer is one dot, its badges stacked above it', async ({
   expect((await box(dot)).width).toBeGreaterThan(40);
 });
 
+test('the sidebar closes completely, and opens again as it was', async ({
+  page,
+}) => {
+  await ready(page);
+  const sidebar = page.getByTestId('window-frame-sidebar');
+  // Folded to the rail first: closing and opening keeps the rail.
+  await press(page, 'Mod+\\');
+  await expect(sidebar).toHaveClass(/rail/);
+
+  await press(page, 'Mod+Alt+Shift+\\');
+  await expect(sidebar).toHaveCount(0);
+  // The page's card takes the room; the title row's toggle stays to bring
+  // it back.
+  const toggle = page.getByTestId('panel-toggle-left');
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAccessibleName(/Show sidebar/);
+
+  await toggle.click();
+  await expect(sidebar).toHaveClass(/rail/);
+
+  // From the palette too, and back the same way.
+  await palette(page, 'Close Sidebar Completely');
+  await page.keyboard.press('Enter');
+  await expect(sidebar).toHaveCount(0);
+  await palette(page, 'Close Sidebar Completely');
+  await page.keyboard.press('Enter');
+  await expect(sidebar).toHaveClass(/rail/);
+});
+
 test('the header switches accounts, searches and starts a new issue', async ({
   page,
 }) => {

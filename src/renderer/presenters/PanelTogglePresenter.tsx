@@ -24,6 +24,7 @@ export function PanelTogglePresenter({
       icon={side === 'left' ? 'sidebar-left' : 'sidebar-right'}
       label={label}
       pressed={open}
+      quiet
       size={size}
       shortcut={shortcut}
       onClick={onToggle}

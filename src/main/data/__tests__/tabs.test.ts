@@ -197,6 +197,27 @@ describe('tabs', () => {
     ]);
   });
 
+  it('unpins an issue pinned in another tab, from the one shown (its star)', () => {
+    const { tabs, state, stores } = setup();
+    tabs.open({ page: 'issue:NW-3' }, headless);
+    tabs.open({ page: 'issue:NW-3' }, headless);
+    const [first, second] = state().tabs.map((tab) => tab.id);
+    expect(second).toBeDefined();
+    tabs.setPinned({ id: first }, true, headless);
+    stores.set('app.place', { page: 'issue:NW-3', tab: second });
+
+    tabs.setPinned({ key: 'NW-3' }, false, headless);
+    expect(state().tabs.map((tab) => tab.pinned)).toEqual([false, false]);
+
+    // Pinned again from the shown tab: that one, alone.
+    tabs.setPinned({ key: 'NW-3' }, true, headless);
+    expect(
+      state()
+        .tabs.filter((tab) => tab.pinned)
+        .map((tab) => tab.id),
+    ).toEqual([second]);
+  });
+
   it('moves a tab with an undo step', () => {
     const { tabs, pages, idOf, plans, undos } = setup();
     for (const page of ['a', 'b', 'c']) tabs.open({ page }, headless);

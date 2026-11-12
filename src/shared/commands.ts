@@ -1065,8 +1065,9 @@ export interface CommandMap {
   /** Closes every unpinned tab. */
   'tabs.closeAll': Spec;
   /**
-   * Pins or unpins a tab: by id, or the tab showing an issue (a new one on
-   * it when none does); neither: the shown one.
+   * Pins or unpins a tab: by id, or an issue (unpinning, every tab on it;
+   * pinning, the shown tab on it, else one on it, else a new one); neither:
+   * the shown one.
    */
   'tabs.setPinned': Spec<{ id?: string; key?: string; pinned: boolean }>;
   /** Moves a tab before another, or to the end of its part of the strip (a drag). */
@@ -1114,6 +1115,8 @@ export interface CommandMap {
 
   // Window UI
   'view.toggleSidebar': Spec;
+  /** Closes the sidebar entirely (no rail), or opens it as it was. */
+  'view.toggleSidebarClosed': Spec;
   /**
    * Folds the sidebar row `key` and every row under it; a section's rows
    * only, its heading staying open. No key: every section's (`foldAllUnder`).
@@ -2850,6 +2853,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Toggle Sidebar',
     palette: { section: 'view' },
+  },
+  'view.toggleSidebarClosed': {
+    host: 'window',
+    title: 'Close Sidebar Completely',
+    palette: { section: 'view', keywords: 'hide sidebar rail open show' },
   },
   'sidebar.collapseAll': {
     host: 'window',

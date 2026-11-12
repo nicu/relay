@@ -1917,6 +1917,9 @@
 :root[data-frame='custom'] {
   --frame: var(--frame-bg);
   --frame-k: calc(0.4 + var(--frame-contrast) * 0.012);
+  /* What the eye sees under the frame's text: its colour, or over glass
+     (below) that colour at its opacity on the system's glass. */
+  --frame-seen: var(--frame-bg);
 }
 
 /* A custom frame: everything on it follows its colour, as Linear's sidebar
@@ -1927,37 +1930,37 @@
    (`data-frame-surface`). */
 :root[data-frame='custom'] [data-frame-surface] {
   --text: oklch(
-    from var(--frame-bg) clamp(0.2, (0.62 - l) * 1000, 0.95) min(c, 0.02) h
+    from var(--frame-seen) clamp(0.2, (0.62 - l) * 1000, 0.95) min(c, 0.02) h
   );
   --muted: color-mix(
     in oklch,
     var(--text) calc(62% + var(--frame-k) * 8%),
-    var(--frame-bg)
+    var(--frame-seen)
   );
   --faint: color-mix(
     in oklch,
     var(--text) calc(50% + var(--frame-k) * 8%),
-    var(--frame-bg)
+    var(--frame-seen)
   );
   --hover: color-mix(
     in oklch,
     var(--text) calc(var(--frame-k) * 8%),
-    var(--frame-bg)
+    var(--frame-seen)
   );
   --widget: color-mix(
     in oklch,
     var(--text) calc(var(--frame-k) * 12%),
-    var(--frame-bg)
+    var(--frame-seen)
   );
   --widget-hi: color-mix(
     in oklch,
     var(--text) calc(var(--frame-k) * 16%),
-    var(--frame-bg)
+    var(--frame-seen)
   );
   --line: color-mix(
     in oklch,
     var(--text) calc(var(--frame-k) * 12%),
-    var(--frame-bg)
+    var(--frame-seen)
   );
   --sep: var(--line);
   --wline: var(--line);
@@ -1981,6 +1984,68 @@
   );
   --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
   color: var(--text);
+}
+
+/* What the window's frame paints (Surface's `frame` and `ground`): its
+   colour, or below full opacity (preference frameOpacity, where the host
+   has glass: data-glass, useTheme) that colour see-through, a tint over the
+   system's frosted glass behind the window. */
+:root {
+  --frame-opacity: 1;
+  --frame-fill: var(--frame);
+}
+
+:root[data-glass='on'] {
+  --frame-fill: oklch(from var(--frame) l c h / var(--frame-opacity));
+  /* The system's glass as it roughly reads (vibrancy follows the theme). */
+  --glass-under: oklch(0.94 0 0);
+}
+
+:root[data-glass='on'][data-theme='dark'] {
+  --glass-under: oklch(0.26 0 0);
+}
+
+/* A custom frame over glass: its text follows its tint on the glass, so a
+   light frame at low opacity over dark glass reads light text. */
+:root[data-glass='on'][data-frame='custom'] {
+  --frame-seen: color-mix(
+    in oklch,
+    var(--frame-bg) calc(var(--frame-opacity) * 100%),
+    var(--glass-under)
+  );
+}
+
+/* Over glass, what's drawn on the frame is see-through too: hovers, fields
+   and buttons are its text over the glass, not solid blocks of the frame's
+   colour; nothing paints the sidebar's tone under its rows. */
+:root[data-glass='on'] [data-frame-surface] {
+  --hover: color-mix(in oklch, var(--text) calc(var(--k) * 8%), transparent);
+  --widget: color-mix(in oklch, var(--text) calc(var(--k) * 12%), transparent);
+  --widget-hi: color-mix(
+    in oklch,
+    var(--text) calc(var(--k) * 16%),
+    transparent
+  );
+  --inset: var(--hover);
+  --side: transparent;
+}
+
+:root[data-glass='on'][data-frame='custom'] [data-frame-surface] {
+  --hover: color-mix(
+    in oklch,
+    var(--text) calc(var(--frame-k) * 8%),
+    transparent
+  );
+  --widget: color-mix(
+    in oklch,
+    var(--text) calc(var(--frame-k) * 12%),
+    transparent
+  );
+  --widget-hi: color-mix(
+    in oklch,
+    var(--text) calc(var(--frame-k) * 16%),
+    transparent
+  );
 }
 
 /* The right panel a step from the page (preference panelTone): darker the

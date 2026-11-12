@@ -1,5 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { nativeTheme, type BrowserWindowConstructorOptions } from 'electron';
+import { release } from 'node:os';
+import {
+  nativeTheme,
+  type BrowserWindow,
+  type BrowserWindowConstructorOptions,
+} from 'electron';
 import type { Preferences } from '../../shared/settings';
 import {
   captionsSideOf,
@@ -34,6 +39,17 @@ function hostPlatform(): Platform {
   if (process.platform === 'darwin') return 'macos';
   if (process.platform === 'win32') return 'windows';
   return 'linux';
+}
+
+/**
+ * The system's frosted glass behind a window: macOS's vibrancy, Windows 11
+ * 22H2's acrylic (build 22621; `setBackgroundMaterial`). Not Linux, where a
+ * window is see-through only if made so, nor a previewed frame.
+ */
+function hostHasGlass() {
+  if (process.platform === 'darwin') return true;
+  if (process.platform !== 'win32') return false;
+  return Number(release().split('.')[2] ?? 0) >= 22621;
 }
 
 /** A frame to preview: a platform, or Linux with the OS-drawn frame (KDE). */
@@ -72,7 +88,7 @@ export function resolveWindowFrame(
   }
   const platform = preview ?? host;
   if (platform === host && platform !== 'linux') {
-    return { platform, captions: 'overlay' };
+    return { platform, captions: 'overlay', glass: hostHasGlass() };
   }
   if (platform === 'linux' && host === 'linux' && !preview) {
     const desktop =
@@ -107,6 +123,26 @@ export function firstPaintColors(
     symbol: oklchToHex(ramp.text),
     background: frame,
   };
+}
+
+/**
+ * Puts the system's glass behind a window, or takes it away (preference
+ * `frameOpacity`, sent with the window's colours). The renderer then draws
+ * the frame see-through over it.
+ */
+export function applyGlass(
+  win: BrowserWindow,
+  platform: Platform,
+  glass: boolean,
+  background: string,
+) {
+  if (platform === 'macos') {
+    // `under-window`: the desktop behind, blurred and tinted by the system.
+    win.setVibrancy(glass ? 'under-window' : null);
+  } else if (platform === 'windows') {
+    win.setBackgroundMaterial(glass ? 'acrylic' : 'none');
+  }
+  win.setBackgroundColor(glass ? '#00000000' : background);
 }
 
 export function windowFrameOptions(

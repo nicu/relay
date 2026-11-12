@@ -6,7 +6,7 @@ import styles from './TitleBarLayout.module.css';
 
 interface TitleBarLayoutProps {
   platform: Platform;
-  /** Over the sidebar the lead column is exactly as wide; over the rail it hugs its content. */
+  /** Over the sidebar the lead column is exactly as wide; over the rail or none it hugs its content. */
   sidebarMode: SidebarMode;
   /** The window's controls (macOS) or the ≡ menu at the start of the row. */
   lead?: ReactNode;

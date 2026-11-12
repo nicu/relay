@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Surface } from '../primitives';
 import styles from './WindowFrameLayout.module.css';
 
-export type SidebarMode = 'full' | 'rail';
+/** `hidden`: closed entirely, the page's card reaching the window's left. */
+export type SidebarMode = 'full' | 'rail' | 'hidden';
 
 interface WindowFrameLayoutProps {
   sidebarMode: SidebarMode;
@@ -80,20 +81,29 @@ export function WindowFrameLayout({
       style={sizes as CSSProperties}
     >
       {titleBar}
-      <Surface tone="ground" className={styles.body}>
-        <Surface
-          testId="window-frame-sidebar"
-          as="nav"
-          tone="frame"
-          label="Primary"
-          className={
-            sidebarMode === 'rail'
-              ? `${styles.sidebar} ${styles.rail}`
-              : styles.sidebar
-          }
-        >
-          {sidebar}
-        </Surface>
+      <Surface
+        tone="ground"
+        className={
+          sidebarMode === 'hidden'
+            ? `${styles.body} ${styles.sidebarHidden}`
+            : styles.body
+        }
+      >
+        {sidebarMode !== 'hidden' && (
+          <Surface
+            testId="window-frame-sidebar"
+            as="nav"
+            tone="frame"
+            label="Primary"
+            className={
+              sidebarMode === 'rail'
+                ? `${styles.sidebar} ${styles.rail}`
+                : styles.sidebar
+            }
+          >
+            {sidebar}
+          </Surface>
+        )}
         {sidebarMode === 'full' && sidebarResizer && (
           <div className={styles.resizer}>{sidebarResizer}</div>
         )}

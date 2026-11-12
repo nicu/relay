@@ -12,6 +12,7 @@ import {
   type WindowState,
 } from '../../shared/window-frame';
 import { isAppUrl } from './app-url';
+import { applyGlass } from './frame';
 
 function windowState(win: BrowserWindow): WindowState {
   return {
@@ -69,8 +70,15 @@ export function registerWindowIpc(
     if (!win) return;
     nativeTheme.themeSource = colors.themeSource;
     const frame = frameOf(event.sender);
-    // The spotlight keeps a clear background: its glass shows through.
-    if (frame.kind !== 'spotlight') win.setBackgroundColor(colors.background);
+    // The spotlight keeps a clear background: its glass shows through. A
+    // main window clears its own for the glass behind a see-through frame.
+    if (frame.kind !== 'spotlight') {
+      if (frame.glass) {
+        applyGlass(win, frame.platform, !!colors.glass, colors.background);
+      } else {
+        win.setBackgroundColor(colors.background);
+      }
+    }
     // The spotlight has no title bar, so no overlay to tint (Windows throws).
     if (
       frame.kind !== 'spotlight' &&
@@ -78,7 +86,8 @@ export function registerWindowIpc(
       frame.captions === 'overlay'
     ) {
       win.setTitleBarOverlay({
-        color: colors.surface,
+        // Over glass the buttons sit on the frame's see-through tint.
+        color: colors.glass ? '#00000000' : colors.surface,
         symbolColor: colors.symbol,
       });
     }

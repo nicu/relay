@@ -236,6 +236,7 @@ export function installAppMenu(
         label: 'View',
         submenu: [
           item('view.toggleSidebar', undefined),
+          item('view.toggleSidebarClosed', undefined),
           item('view.toggleInspector', undefined),
           item('assistant.toggleSidebar', undefined),
           item('assistant.toggleHistory', undefined, {

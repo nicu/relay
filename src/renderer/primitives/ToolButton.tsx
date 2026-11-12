@@ -12,6 +12,8 @@ interface ToolButtonProps {
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   pressed?: boolean;
+  /** On looks as off, as the title row's buttons: no accent box (a panel's toggle). */
+  quiet?: boolean;
   /** `pin`: the icon in the pinned colour (a pinned issue's star). */
   tone?: 'pin';
   /**
@@ -55,6 +57,7 @@ export function ToolButton({
   onClick,
   disabled,
   pressed,
+  quiet,
   tone,
   size = 'md',
   popup,
@@ -65,6 +68,7 @@ export function ToolButton({
   const className = [
     SIZE_CLASS[size],
     tone && styles[tone],
+    quiet && styles.quiet,
     enter && styles.enter,
   ]
     .filter(Boolean)

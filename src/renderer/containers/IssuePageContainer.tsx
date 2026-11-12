@@ -160,8 +160,10 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         copyLink: shortcutFor('issue.copyLink'),
         openInJira: shortcutFor('issue.openInBrowser'),
       }}
-      // The window's tab, which shows this page.
-      onTogglePin={() => void runCommand('tabs.togglePin', undefined)}
+      // The issue, as the star shows it: any tab on it pinned is pinned.
+      onTogglePin={() =>
+        void runCommand('tabs.setPinned', { key: issueKey, pinned: !pinned })
+      }
       onCopyLink={() => void runCommand('issue.copyLink', { key: issueKey })}
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })

@@ -101,6 +101,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'nav.timesheet': 'calendar',
   'nav.rules': 'flow',
   'view.toggleSidebar': 'sidebar-left',
+  'view.toggleSidebarClosed': 'sidebar-left',
   'sidebar.collapseAll': 'collapse-all',
   'sidebar.expandAll': 'expand-all',
   'view.toggleInspector': 'sidebar-right',

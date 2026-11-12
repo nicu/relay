@@ -18,6 +18,8 @@ Tests of `src/main` are marked `// @vitest-environment node` and run on every mi
 
 The real app, built, on demo data (`RELAY_DEMO`, `src/main/demo/`): a seeded team in its own folder, offline, secrets in memory, so nothing can reach Jira or the keychain. Each test gets a fresh seed. Only the Jira flows put it online, against a fake Jira (below).
 
+Motion is reduced (`e2e/app.ts` launches with `--force-prefers-reduced-motion`, as a user's system setting would): nothing slides or waits to leave, arrivals only fade for `--dur-fast`, so a menu or dialog a step closed is gone when the next step looks ([ui-structure.md](ui-structure.md) › Motion). A test about motion itself turns it back on with `page.emulateMedia({ reducedMotion: 'no-preference' })`.
+
 Tests run the packaged build in `.vite/build`, so package first: `npx electron-forge package` (`npm run test:e2e` packages, then runs everything).
 
 - **Everything:** `npx playwright test`. Two projects (`playwright.config.ts`): `flows` (every spec but performance) runs side by side on half the cores (one worker on CI); `performance` waits for it and runs alone, since budgets mean nothing beside other apps.

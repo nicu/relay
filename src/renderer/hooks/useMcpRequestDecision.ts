@@ -1,27 +1,34 @@
 import { useState } from 'react';
 import { useMutation } from '../data/useMutation';
 
-/** Approving or denying an MCP request, and its panel's Details fold. */
-export function useMcpRequestDecision() {
+/**
+ * Approving or denying an MCP request in its review, and its Details fold.
+ * `onDecided` follows a decision that went through (the review closes, or
+ * steps to the next); one that failed (expired, already decided) keeps the
+ * request, saying why.
+ */
+export function useMcpRequestDecision(onDecided: (id: string) => void) {
   const approveRequest = useMutation('mcpRequestApprove');
   const denyRequest = useMutation('mcpRequestDeny');
-  // Which request was last approved or denied, so its failure (expired,
-  // already decided) shows on that request and nowhere else.
+  // Which request was last approved or denied, so its failure shows on that
+  // request and nowhere else.
   const [decided, setDecided] = useState<{
     id: string;
     action: 'approve' | 'deny';
   } | null>(null);
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
 
+  const decide = (id: string, action: 'approve' | 'deny') => {
+    setDecided({ id, action });
+    const mutation = action === 'approve' ? approveRequest : denyRequest;
+    void mutation.run({ id }).then((failed) => {
+      if (failed === undefined) onDecided(id);
+    });
+  };
+
   return {
-    approve: (id: string) => {
-      setDecided({ id, action: 'approve' });
-      void approveRequest.run({ id });
-    },
-    deny: (id: string) => {
-      setDecided({ id, action: 'deny' });
-      void denyRequest.run({ id });
-    },
+    approve: (id: string) => decide(id, 'approve'),
+    deny: (id: string) => decide(id, 'deny'),
     errorOf: (id: string) =>
       decided?.id === id
         ? (decided.action === 'approve' ? approveRequest : denyRequest).error
@@ -30,5 +37,3 @@ export function useMcpRequestDecision() {
     toggleDetails: (id: string) => setDetailsFor(detailsFor === id ? null : id),
   };
 }
-
-export type McpRequestDecision = ReturnType<typeof useMcpRequestDecision>;

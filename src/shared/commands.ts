@@ -706,9 +706,11 @@ export interface CommandMap {
   /** Dismisses a change set: nothing of it is written (undoable from a window). */
   'changes.dismiss': Spec<{ id: string }>;
   /**
-   * Opens the review dialog on a change set waiting for review (`id`; it
-   * closes once decided), else on the oldest, stepping to the next after
-   * each decision. Deciding is `changes.apply` / `changes.dismiss`.
+   * Opens the review dialog on what waits for review: a change set or an
+   * MCP client's write asking for approval, by `id` (it closes once
+   * decided), else on the oldest of both, stepping to the next after each
+   * decision. Deciding is `changes.apply` / `changes.dismiss` for a set,
+   * `mcpRequestApprove` / `mcpRequestDeny` for a request.
    */
   'changes.review': Spec<{ id?: string } | undefined>;
   'issues.moveAsks': Spec<
@@ -2415,7 +2417,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Review Proposed Changes',
     palette: {
       section: 'app',
-      keywords: 'change set changes proposal apply dismiss to review',
+      keywords:
+        'change set changes proposal apply dismiss to review mcp request approve deny approval',
     },
   },
   'issues.versionChoices': { host: 'main', title: 'Version Choices' },

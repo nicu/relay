@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useInbox } from '../data/useInbox';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useInboxSnoozeMenu } from '../hooks/useInboxSnoozeMenu';
-import { useMcpRequestDecision } from '../hooks/useMcpRequestDecision';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxItemDetailContainer } from './InboxItemDetailContainer';
 import { InboxSnoozedContainer } from './InboxSnoozedContainer';
@@ -22,13 +21,11 @@ export function InboxDetailContainer({
     items.find((i) => i.id === cursor.current) ??
     snoozed.find((i) => i.id === cursor.current);
   const snoozeRef = useInboxSnoozeMenu(item);
-  const decision = useMcpRequestDecision();
 
   if (item) {
     return (
       <InboxItemDetailContainer
         item={item}
-        decision={decision}
         sideSwitch={sideSwitch}
         snoozeRef={snoozeRef}
       />

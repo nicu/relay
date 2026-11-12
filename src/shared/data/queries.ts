@@ -49,6 +49,7 @@ import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
+import type { PendingMcpRequest } from '../mcp';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -267,6 +268,12 @@ export interface QueryMap {
    * the review dialog's and the title bar's `N to review`.
    */
   changeSets: Spec<Record<string, never>, ChangeSet[]>;
+  /**
+   * MCP clients' writes waiting for approval, oldest first
+   * (docs/mcp-server.md › Modes and approval): reviewed with the change sets,
+   * in the same dialog and the title bar's `N to review`; never Inbox.
+   */
+  mcpRequests: Spec<Record<string, never>, PendingMcpRequest[]>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -320,6 +327,7 @@ export const QUERY_TOPICS: {
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
   changeSets: () => topics.changes(),
+  mcpRequests: () => topics.requests(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

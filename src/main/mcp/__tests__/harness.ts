@@ -215,6 +215,8 @@ export function toolHarness(options: Options = {}) {
     }),
   );
 
+  /** What the tools announced changed, call by call. */
+  const announced: string[][] = [];
   const preferences = {
     mcpMode: 'read-write',
     mcpAskBeforeWrite: options.askFirst ?? false,
@@ -236,7 +238,7 @@ export function toolHarness(options: Options = {}) {
       read: async () => undefined,
       refresh: async () => undefined,
       status: () => [],
-      changed: () => undefined,
+      changed: (topics: string[]) => announced.push(topics),
     } as never,
     requests,
     online: () => options.online ?? true,
@@ -312,6 +314,7 @@ export function toolHarness(options: Options = {}) {
     issueDetails,
     issues,
     requests,
+    announced,
     mutations,
     rules,
     ran,

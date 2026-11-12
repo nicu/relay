@@ -639,10 +639,7 @@ describe('a standup slot', () => {
         /^Standup for .*: 1 done before, 0 today, 0 blockers$/,
       ),
     ]);
-    const { items } = buildInbox({
-      ...world.service.inboxInputs(),
-      requests: [],
-    });
+    const { items } = buildInbox(world.service.inboxInputs());
     expect(items).toMatchObject([
       {
         id: `rule:standup:standup:${WEDNESDAY}`,
@@ -1136,10 +1133,7 @@ describe('built-ins', () => {
     world.rules.replaceAll(BUILT_IN_RULES.filter((r) => r.builtIn === 'quiet'));
     sync(world);
     expect(world.holding('builtin-quiet')).toEqual(['PAY-1']);
-    const { items } = buildInbox({
-      ...world.service.inboxInputs(),
-      requests: [],
-    });
+    const { items } = buildInbox(world.service.inboxInputs());
     expect(items).toMatchObject([
       {
         id: 'rule:builtin-quiet:PAY-1',

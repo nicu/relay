@@ -217,6 +217,36 @@ export async function ruleAsks(
   await ready(page);
 }
 
+/**
+ * An MCP client's write waiting for approval, stored as `writeOrAsk` stores
+ * one: a comment on `key` (the demo serves no MCP client). The page reloads
+ * so the review reads it.
+ */
+export async function mcpRequest(
+  page: Page,
+  folder: string,
+  { id, key, body }: { id: string; key: string; body: string },
+) {
+  const db = database(folder);
+  try {
+    db.prepare(
+      `INSERT INTO mcp_requests
+         (id, client_id, client_label, tool, args, call, summary, status, created_at)
+       VALUES (?, 'claude', 'Claude Code', 'add_comment', ?, ?, ?, 'pending', ?)`,
+    ).run(
+      id,
+      JSON.stringify({ key, body }),
+      JSON.stringify({ mutation: 'issueCommentAdd', params: { key, body } }),
+      `Comment on ${key}: “${body}”`,
+      Date.now(),
+    );
+  } finally {
+    db.close();
+  }
+  await page.reload();
+  await ready(page);
+}
+
 /** Tags, under a role's root, of what it's made of: its test ids in order. */
 export const structure = (root: Locator) =>
   root.evaluate((element) => {

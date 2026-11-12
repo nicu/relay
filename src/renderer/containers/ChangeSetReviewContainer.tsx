@@ -4,27 +4,33 @@ import {
   changeSetText,
   changesCount,
 } from '../../shared/change-sets/text';
-import { usePendingChangeSets } from '../data/useChangeSets';
 import { useChangeSetReview } from '../hooks/useChangeSetReview';
+import { useReviewQueue } from '../hooks/useReviewQueue';
 import { ChangeSetDialogPresenter } from '../presenters/ChangeSetDialogPresenter';
+import { McpRequestReviewContainer } from './McpRequestReviewContainer';
 
-/** Which set the review dialog shows (`changes.review`). */
+/**
+ * What the review dialog shows (`changes.review`): a change set or an MCP
+ * request, by id.
+ */
 export interface ChangeSetReviewRequest {
   id: string;
   /**
    * Opened on the oldest (the title bar, ⌘K): after each decision it steps
-   * to the next waiting set. Opened on one set (a skill run here, an undo):
-   * it closes.
+   * to the next waiting. Opened on one (a skill run here, an undo): it
+   * closes.
    */
   queue: boolean;
-  /** Sets this dialog already decided, while the list may not say so yet. */
+  /** Those this dialog already decided, while the lists may not say so yet. */
   decided?: readonly string[];
 }
 
 /**
- * The review dialog (docs/plans/change-sets.md): the set asked for, while it
- * waits, ticked, edited and decided through `changes.apply` /
- * `changes.dismiss` with its id. A set decided elsewhere closes it.
+ * The review dialog (docs/plans/change-sets.md): what was asked for, while
+ * it waits, oldest first among both kinds. A change set is ticked, edited
+ * and decided through `changes.apply` / `changes.dismiss` with its id; an
+ * MCP request is approved or denied (McpRequestReviewContainer). One
+ * decided elsewhere closes it.
  */
 export function ChangeSetReviewContainer({
   request,
@@ -32,41 +38,52 @@ export function ChangeSetReviewContainer({
   onClose,
 }: {
   request: ChangeSetReviewRequest;
-  /** Shows the next waiting set; `decided`: those decided so far. */
+  /** Shows the next one waiting; `decided`: those decided so far. */
   onStep: (id: string, decided: string[]) => void;
   onClose: () => void;
 }) {
-  const pending = usePendingChangeSets();
-  // Those decided here are gone, though the list may still hold them.
-  const sets = (pending.data ?? []).filter(
-    (s) => !request.decided?.includes(s.id),
-  );
-  const index = sets.findIndex((s) => s.id === request.id);
-  const set = index >= 0 ? sets[index] : undefined;
+  const queue = useReviewQueue();
+  // Those decided here are gone, though the lists may still hold them.
+  const items = queue.items.filter((i) => !request.decided?.includes(i.id));
+  const index = items.findIndex((i) => i.id === request.id);
+  const item = index >= 0 ? items[index] : undefined;
+  const set = item?.kind === 'changes' ? item.set : undefined;
 
-  const review = useChangeSetReview(set, (id) => {
+  const decide = (id: string) => {
     const decided = [...(request.decided ?? []), id];
-    const next = request.queue ? sets.find((s) => s.id !== id) : undefined;
+    const next = request.queue ? items.find((i) => i.id !== id) : undefined;
     if (next) onStep(next.id, decided);
     else onClose();
-  });
+  };
+  const review = useChangeSetReview(set, decide);
 
   // Shown, then no longer waiting (decided in another window): closes.
   // Not shown yet (just proposed, or put back by an undo): waits for it.
   const seen = useRef(false);
-  if (set) seen.current = true;
+  if (item) seen.current = true;
   const close = useRef(onClose);
   close.current = onClose;
-  const gone = seen.current && !set && pending.status === 'ready';
+  const gone = seen.current && !item && queue.ready;
   useEffect(() => {
     if (gone) close.current();
   }, [gone]);
 
+  const meta = items.length > 1 ? `${index + 1} of ${items.length}` : undefined;
+  if (item?.kind === 'request') {
+    return (
+      <McpRequestReviewContainer
+        request={item.request}
+        meta={meta}
+        onDecided={decide}
+        onClose={onClose}
+      />
+    );
+  }
   if (!set || !review) return null;
   return (
     <ChangeSetDialogPresenter
       title={changeSetText(set)}
-      meta={sets.length > 1 ? `${index + 1} of ${sets.length}` : undefined}
+      meta={meta}
       note={changeSetNote(set.source)}
       rows={review.rows}
       rejected={review.rejected}

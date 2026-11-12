@@ -65,7 +65,7 @@ export interface InboxData {
   rulesService: RulesService;
   statuses: StatusRepository;
   notifications: NotificationRepository;
-  /** MCP approval requests; pending ones are "Asks first" items. */
+  /** MCP approval requests, reviewed with the change sets, not in Inbox (query `mcpRequests`). */
   requests: McpRequestRepository;
   /** Change sets proposed for review in their dialog, not Inbox (docs/plans/change-sets.md). */
   changeSets: ChangeSetRepository;
@@ -133,10 +133,10 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   const statuses = createStatusRepository(db);
   const notifications = createNotificationRepository(db);
   const inboxTopic = topics.inbox();
-  // An expired request leaves Inbox, so windows hear about it. Deferred:
-  // expiry can happen inside a read.
+  // An expired request leaves the review, so windows hear about it.
+  // Deferred: expiry can happen inside a read.
   const requests = createMcpRequestRepository(db, {
-    onExpire: () => queueMicrotask(() => sync.changed([inboxTopic])),
+    onExpire: () => queueMicrotask(() => sync.changed([topics.requests()])),
   });
   requests.expire(Date.now());
   const changeSets = createChangeSetRepository(db);
@@ -177,11 +177,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   );
   rulesService.backfill();
 
-  const current = (): BuiltInbox =>
-    buildInbox({
-      ...rulesService.inboxInputs(),
-      requests: requests.pending(),
-    });
+  const current = (): BuiltInbox => buildInbox(rulesService.inboxInputs());
 
   const { syncQuietly } = registerInboxTopic({
     client: deps.client,

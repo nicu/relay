@@ -15,7 +15,6 @@ import {
   inboxEmptyDetail,
   itemAsk,
   itemReason,
-  requestArgsJson,
   reviewNote,
   snoozeConditions,
 } from '../inbox-notes';
@@ -47,16 +46,6 @@ describe('itemReason', () => {
 });
 
 describe('itemAsk', () => {
-  it('says who an MCP request came from', () => {
-    const request = {
-      id: 'q',
-      clientLabel: 'Claude',
-      tool: 'jira_comment',
-      summary: 'Comment on PAY-1',
-    };
-    expect(itemAsk(MockInboxItem({ request }))?.note).toContain('Claude');
-  });
-
   it('says a rule’s change waits for approval', () => {
     const ask = MockInboxAsk({ text: 'Move to Done', target: 'Done' });
     expect(itemAsk(MockInboxItem({ ask }))).toEqual({
@@ -80,16 +69,6 @@ describe('itemAsk', () => {
 
   it('has none on a plain item', () => {
     expect(itemAsk(MockInboxItem())).toBeUndefined();
-  });
-});
-
-describe('requestArgsJson', () => {
-  it('pretty-prints what the client sent', () => {
-    expect(requestArgsJson({ a: 1 })).toBe('{\n  "a": 1\n}');
-  });
-
-  it('shows no details without arguments', () => {
-    expect(requestArgsJson(undefined)).toBeUndefined();
   });
 });
 

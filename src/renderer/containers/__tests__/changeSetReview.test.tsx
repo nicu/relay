@@ -5,8 +5,9 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { ChangeSet } from '../../../shared/change-sets/model';
+import type { PendingMcpRequest } from '../../../shared/mcp';
 import { pageView } from '../../../shared/pages';
 import { renderApp } from '../../../test/render';
 import { useWindowDialogs } from '../../hooks/useWindowDialogs';
@@ -15,6 +16,7 @@ import { TitleBarContainer } from '../TitleBarContainer';
 
 // Change sets proposed for review, in their own dialog (not Inbox): the
 // title bar's `N to review` opens the oldest; tick, edit, apply or dismiss.
+// MCP clients' writes waiting for approval join the same queue.
 
 const SOURCE = 'Ana: the export crashes on an empty list. PAY-12 moves to 2.4.';
 
@@ -67,10 +69,22 @@ const LATER: ChangeSet = {
   decidedAt: null,
 };
 
+/** An MCP client's write waiting for approval, between the two sets. */
+const REQUEST: PendingMcpRequest = {
+  id: 'request-1',
+  clientLabel: 'Claude Code',
+  tool: 'add_comment',
+  summary: 'Comment on PAY-12: “Done”',
+  createdAt: 1.5,
+  args: { key: 'PAY-12', body: 'Done' },
+};
+
 let pending: ChangeSet[] = [];
+let requests: PendingMcpRequest[] = [];
 
 beforeEach(() => {
   pending = [SET, LATER];
+  requests = [];
 });
 
 function Window() {
@@ -108,6 +122,13 @@ function renderWindow() {
   bridge.setStore('outbox', { entries: [] } as never);
   bridge.setStore('errors.unseen', 0);
   bridge.answer('changeSets', () => pending);
+  bridge.answer('mcpRequests', () => requests);
+  bridge.onMutation('mcpRequestApprove', ({ id }: { id: string }) => {
+    requests = requests.filter((request) => request.id !== id);
+  });
+  bridge.onMutation('mcpRequestDeny', ({ id }: { id: string }) => {
+    requests = requests.filter((request) => request.id !== id);
+  });
   bridge.onCommand('changes.apply', () => {
     pending = pending.filter((set) => set.id !== SET.id);
     return {
@@ -275,4 +296,127 @@ it('keeps the set open, saying why, when nothing of it could be written', async 
   const error = await screen.findByTestId('change-set-error');
   expect(error.textContent).toBe('PAY-12 isn’t stored.');
   expect(screen.getByTestId('change-set-dialog')).toBeTruthy();
+});
+
+describe('an MCP request waiting for approval', () => {
+  const mutated = (bridge: typeof globalThis.fakeBridge) =>
+    bridge.calls.filter((call) => call.kind === 'mutation');
+
+  it('counts in the title bar with the change sets', async () => {
+    requests = [REQUEST];
+    const { bridge } = renderWindow();
+    const status = await screen.findByTestId('review-status');
+    expect(status.textContent).toContain('3 to review');
+    pending = [];
+    act(() => bridge.changed(['changes']));
+    await waitFor(() =>
+      expect(screen.getByTestId('review-status').textContent).toContain(
+        '1 to review',
+      ),
+    );
+    requests = [];
+    act(() => bridge.changed(['requests']));
+    await waitFor(() =>
+      expect(screen.queryByTestId('review-status')).toBeNull(),
+    );
+  });
+
+  it('is stepped to in turn, oldest first, and approved with ↵', async () => {
+    requests = [REQUEST];
+    const { bridge } = renderWindow();
+    await openFromTitleBar();
+    act(() => fireEvent.click(screen.getByTestId('change-set-dismiss')));
+    // The request is next: drawn as it was in Inbox, in the same frame.
+    const dialog = await screen.findByTestId('mcp-request-dialog');
+    expect(screen.getByTestId('mcp-request-dialog-title').textContent).toBe(
+      'Claude Code wants to comment on PAY-12: “Done”',
+    );
+    expect(screen.getByTestId('mcp-request-dialog-meta').textContent).toBe(
+      '1 of 2',
+    );
+    expect(screen.getByTestId('mcp-request-note').textContent).toContain(
+      'Claude Code',
+    );
+    expect(
+      within(dialog).getByTestId('mcp-request-facts').textContent,
+    ).toContain('add_comment');
+    act(() => {
+      fireEvent.keyDown(within(dialog).getByTestId('mcp-request-details'), {
+        key: 'Enter',
+      });
+    });
+    await waitFor(() =>
+      expect(mutated(bridge)).toEqual([
+        {
+          kind: 'mutation',
+          name: 'mcpRequestApprove',
+          params: { id: 'request-1' },
+        },
+      ]),
+    );
+    // Then the last change set.
+    await waitFor(() =>
+      expect(screen.getByTestId('change-set-dialog-title').textContent).toBe(
+        'Possible bugs proposes 1 change from PAY-3',
+      ),
+    );
+  });
+
+  it('is denied from the dialog, which closes on one opened by id', async () => {
+    requests = [REQUEST];
+    const { bridge } = renderWindow();
+    await screen.findByTestId('review-status');
+    // What an approval's undo runs: the review opened on that request.
+    act(() => bridge.dispatch('changes.review', { id: 'request-1' }));
+    await screen.findByTestId('mcp-request-dialog');
+    act(() => fireEvent.click(screen.getByTestId('mcp-request-deny')));
+    await waitFor(() =>
+      expect(mutated(bridge)).toEqual([
+        {
+          kind: 'mutation',
+          name: 'mcpRequestDeny',
+          params: { id: 'request-1' },
+        },
+      ]),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId('mcp-request-dialog')).toBeNull(),
+    );
+    expect(screen.queryByTestId('change-set-dialog')).toBeNull();
+  });
+
+  it('closes on Esc without deciding, still waiting', async () => {
+    requests = [REQUEST];
+    pending = [];
+    const { bridge } = renderWindow();
+    const status = await screen.findByTestId('review-status');
+    act(() => fireEvent.click(status));
+    await screen.findByTestId('mcp-request-dialog');
+    act(() => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    await waitFor(() =>
+      expect(screen.queryByTestId('mcp-request-dialog')).toBeNull(),
+    );
+    expect(mutated(bridge)).toEqual([]);
+    expect(screen.getByTestId('review-status').textContent).toContain(
+      '1 to review',
+    );
+  });
+
+  it('stays open, saying why, when the decision fails', async () => {
+    requests = [REQUEST];
+    pending = [];
+    const { bridge } = renderWindow();
+    bridge.onMutation('mcpRequestApprove', () => {
+      throw new Error('This request expired.');
+    });
+    const status = await screen.findByTestId('review-status');
+    act(() => fireEvent.click(status));
+    await screen.findByTestId('mcp-request-dialog');
+    act(() => fireEvent.click(screen.getByTestId('mcp-request-approve')));
+    const error = await screen.findByTestId('mcp-request-error');
+    expect(error.textContent).toBe('This request expired.');
+    expect(screen.getByTestId('mcp-request-dialog')).toBeTruthy();
+  });
 });

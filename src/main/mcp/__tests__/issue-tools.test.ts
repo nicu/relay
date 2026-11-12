@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { data, ME, NOW, READER, toolHarness } from './harness';
+import { createMcpRequestQueries } from '../../data/mcp-mutations';
 
 const READ_ONLY = /read-only in Relay/;
 
@@ -193,6 +194,40 @@ describe('a write waiting for approval', () => {
     });
     const issue = data(await call('get_issue', { key: 'NW-1' }));
     expect(issue.comments).toEqual([]);
+  });
+
+  it('waits in Relay’s review with the change sets, never Inbox', async () => {
+    const { call, requests, rules, announced } = ask();
+    const answer = data(
+      await call('add_comment', { key: 'NW-1', body: 'Looks good' }),
+    );
+    expect(answer.message).toMatch(/approval in Relay's review/);
+    expect(answer.message).not.toMatch(/Inbox/);
+    expect(announced).toContainEqual(['requests']);
+    expect(announced.flat()).not.toContain('inbox');
+    const review = createMcpRequestQueries({
+      requests,
+      rules: () => rules.list(),
+    });
+    expect(review.mcpRequests({}).data).toMatchObject([
+      {
+        id: 'request-1',
+        tool: 'add_comment',
+        summary: 'Comment on NW-1: “Looks good”',
+        args: { key: 'NW-1', body: 'Looks good' },
+      },
+    ]);
+    expect(review.mcpRequests({}).data[0]).not.toHaveProperty('call');
+  });
+
+  it('an approval’s undo puts it back in the review, opened on it', async () => {
+    const { call, mutations } = ask();
+    await call('add_comment', { key: 'NW-1', body: 'Looks good' });
+    const plan = mutations.mcpRequestApprove.undoable?.({ id: 'request-1' });
+    expect(plan?.afterUndo).toEqual({
+      id: 'changes.review',
+      params: { id: 'request-1' },
+    });
   });
 
   it('reports the request to its own client only', async () => {

@@ -2,17 +2,13 @@
 // conditions a snooze can wait for.
 
 import type { InboxActor, InboxItem, SnoozeCondition } from './data/inbox';
-import { CHECK_RULES, requestText } from './inbox-text';
+import { CHECK_RULES } from './inbox-text';
 
 /** "Here because: <reason>"; `ruleId` when the rule can be edited. */
 export function itemReason(item: InboxItem) {
   const { rule } = item;
   if (rule) return { text: rule.reason || rule.name, ruleId: rule.id };
   return item.check ? { text: CHECK_RULES[item.check.rule] } : undefined;
-}
-
-export function requestNote(clientLabel: string) {
-  return `An MCP request from ${clientLabel}: nothing changes until you approve it, and you can undo an approval.`;
 }
 
 export function reviewNote(error: string | undefined) {
@@ -30,12 +26,6 @@ export function askNote(target: string | undefined) {
 
 /** What the item wants, and what happens if you do nothing. */
 export function itemAsk(item: InboxItem) {
-  if (item.request) {
-    return {
-      text: requestText(item.request),
-      note: requestNote(item.request.clientLabel),
-    };
-  }
   if (!item.ask) return undefined;
   return {
     text: item.ask.text,
@@ -44,12 +34,6 @@ export function itemAsk(item: InboxItem) {
       : askNote(item.ask.target),
   };
 }
-
-/** A request's arguments as shown in its Details; none without any. */
-export const requestArgsJson = (args: unknown) =>
-  args === undefined
-    ? undefined
-    : (JSON.stringify(args, null, 2) ?? String(args));
 
 /** Inbox with nothing in it, and how much is snoozed. */
 export const inboxEmptyDetail = (snoozedCount: number) =>

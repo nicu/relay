@@ -10,27 +10,21 @@ import { useInboxItemActions } from '../hooks/useInboxItemActions';
 import { useInboxShortcuts } from '../hooks/useInboxShortcuts';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssueTools } from '../hooks/useIssueTools';
-import type { McpRequestDecision } from '../hooks/useMcpRequestDecision';
 import { useNow } from '../hooks/useNow';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
-import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
-import { requestView } from '../view-models/inboxDetail';
 import { readToggleView } from '../view-models/inboxTree';
 import { itemRow } from '../view-models/inboxItem';
-import { cleanIpcError } from '../lib/ipcError';
 import { IssuePanelContainer } from './IssuePanelContainer';
 import { StandupContainer } from './StandupContainer';
 
 /** One Inbox item in the right panel: what happened, and what to do. */
 export function InboxItemDetailContainer({
   item,
-  decision,
   sideSwitch,
   snoozeRef,
 }: {
   item: InboxItem;
-  decision: McpRequestDecision;
   /** First in the item's header: the side panel's `Issue | ✦ Assistant`. */
   sideSwitch?: ReactNode;
   /** Wraps the Snooze button; its menu opens under it. */
@@ -43,11 +37,10 @@ export function InboxItemDetailContainer({
   const markUnread = useMutation('inboxMarkUnread');
   // The item's issue's Log time, Copy link and way out, after the triage.
   const tools = useIssueTools(item.issue?.key ?? '');
-  const actions = useInboxItemActions(item, decision);
+  const actions = useInboxItemActions(item);
 
-  const { issue, request } = item;
+  const { issue } = item;
   const row = itemRow(item, now);
-  const requestError = request && decision.errorOf(request.id);
   const reason = itemReason(item);
 
   // Atop an Activity change's menu: what Inbox can do from that change.
@@ -108,16 +101,6 @@ export function InboxItemDetailContainer({
               }
             }
             ask={itemAsk(item)}
-            extra={
-              request && (
-                <McpRequestPresenter
-                  {...requestView(request)}
-                  detailsOpen={decision.detailsOpen(request.id)}
-                  onToggleDetails={() => decision.toggleDetails(request.id)}
-                  error={requestError && cleanIpcError(requestError)}
-                />
-              )
-            }
             actions={actions}
           />
           {item.check?.rule === 'standup' && item.check.day && (

@@ -107,6 +107,7 @@ export type CoreQueries = Omit<
   | 'standupIssues'
   | 'errors'
   | 'changeSets'
+  | 'mcpRequests'
   | DocQueryName
   | LaterQueryName
 >;

@@ -23,8 +23,6 @@ interface IssueReasonPresenterProps {
   };
   /** An ask: the Jira change a rule wants, and why the app can't make it. */
   ask?: { text: string; note: string };
-  /** More after the ask (an MCP request's details). */
-  extra?: ReactNode;
   actions?: ReasonAction[];
 }
 
@@ -35,7 +33,6 @@ interface IssueReasonPresenterProps {
 export function IssueReasonPresenter({
   reason,
   ask,
-  extra,
   actions = [],
 }: IssueReasonPresenterProps) {
   return (
@@ -60,7 +57,6 @@ export function IssueReasonPresenter({
           </Note>
         </div>
       )}
-      {extra}
       {actions.length > 0 && (
         <div className={styles.actions}>
           {actions.map((action, index) => (

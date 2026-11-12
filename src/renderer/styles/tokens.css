@@ -471,6 +471,12 @@
   /* A row's chevron slot, as wide as the chevron: one step of the tree's indent
      with the row's gap. */
   --side-fold: var(--side-disclosure);
+  /* The sidebar's header: the account switcher's site mark (initials on the
+     accent, as Linear's workspace mark), and the round Search and New issue
+     buttons, a row tall. */
+  --site-mark: 20px;
+  --text-site-mark: var(--text-micro);
+  --side-round-button: var(--row-h);
   /* A tab group's editor: name field and colour swatches. */
   --group-editor-w: 248px;
   --group-color: 16px;

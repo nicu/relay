@@ -15,6 +15,7 @@ import {
 import { parseTopic, type Topic } from '../../shared/data/topics';
 import {
   formatAge,
+  formatAgo,
   formatClock,
   formatDayMonth,
   plural,
@@ -79,6 +80,52 @@ export function syncStatusView(sync: OverallSync): SyncStatusView {
         lead: { dot: 'ok' },
         label: 'Synced',
         detail: 'Everything is in Jira',
+      };
+  }
+}
+
+/**
+ * The sidebar footer's status (docs/plans/shell-redesign.md › 3): the same
+ * state in a sentence, its count in the words (`Synced 2 minutes ago`,
+ * `Offline · 3 waiting`, `Fetching everything · issues 40 / 120`,
+ * `Sync failed · 1`). `fetching`: Fetch Everything's progress, while it runs.
+ */
+export function sidebarSyncView(
+  sync: OverallSync,
+  {
+    lastSyncedAt,
+    now,
+    fetching,
+  }: { lastSyncedAt: number | null; now: number; fetching?: string },
+): SyncStatusView {
+  const view = syncStatusView(sync);
+  switch (sync.state) {
+    case 'refused':
+      return { ...view, countNoun: 'refused' };
+    case 'fetching':
+      return {
+        ...view,
+        label: fetching
+          ? `Fetching everything · ${fetching}`
+          : 'Fetching everything',
+      };
+    case 'offline':
+      return {
+        ...view,
+        label: sync.signedOut ? 'Signed out' : 'Offline',
+        countNoun: 'waiting',
+      };
+    case 'sending':
+      return { ...view, countNoun: 'waiting' };
+    case 'failed':
+      return view;
+    case 'synced':
+      return {
+        ...view,
+        label:
+          lastSyncedAt === null
+            ? 'Synced'
+            : `Synced ${formatAgo(lastSyncedAt, now)}`,
       };
   }
 }

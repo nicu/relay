@@ -169,22 +169,27 @@
   --gutter: 24px;
 
   /* Window chrome */
-  --titlebar-h-macos: 44px;
-  --titlebar-h-windows: 40px;
-  --titlebar-h-linux: 46px;
+  /* The one row at the top, as compact as Linear's; each platform's own. */
+  --titlebar-h-macos: 38px;
+  --titlebar-h-windows: 36px;
+  --titlebar-h-linux: 38px;
+  /* The row's buttons (sidebar toggle, clock, back, forward, +). */
+  --titlebar-tool-w: 26px;
+  --titlebar-tool-h: 24px;
   --titlebar-h-dialog: 40px;
   --traffic-light: 12px;
   --traffic-gap: 8px;
   --caption-w: 46px;
   --round-caption: 24px;
+  --gnome-caption-gap: 10px;
   /* The title bar's tab strip (docs/plans/shell-redesign.md › Tabs): a
      tab's height, the widths it shrinks between (then the strip scrolls),
      a pinned tab's (icon only), and its × on hover. */
-  --tab-h: 28px;
-  --tab-max-w: 220px;
-  --tab-min-w: 96px;
-  --tab-pinned-w: 32px;
-  --tab-close: 20px;
+  --tab-h: 24px;
+  --tab-max-w: 200px;
+  --tab-min-w: 88px;
+  --tab-pinned-w: 28px;
+  --tab-close: 16px;
   /* The page area below the row: an inset card on --desk. */
   --page-inset: var(--sp-8);
   --light-close: #ee6a5f;
@@ -386,7 +391,7 @@
   --viewer-muted: rgba(242, 242, 244, 0.6);
   --viewer-button: rgba(255, 255, 255, 0.1);
   --viewer-button-hi: rgba(255, 255, 255, 0.2);
-  --viewer-bar-h: var(--titlebar-h-linux);
+  --viewer-bar-h: 46px;
   --viewer-nav: 40px;
   --viewer-pad: 24px;
   /* An "open" dialog (Clear data): no header bar, a larger title. */

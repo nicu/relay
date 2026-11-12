@@ -3,13 +3,13 @@
   display: flex;
   flex: 0 1 var(--tab-max-w);
   align-items: center;
-  gap: var(--sp-8);
+  gap: var(--sp-4);
   min-width: var(--tab-min-w);
   height: var(--tab-h);
   padding: 0 var(--sp-4) 0 var(--sp-8);
   border-radius: var(--radius-xl);
   color: var(--muted);
-  font-size: var(--text-base);
+  font-size: var(--text-control);
   cursor: default;
   user-select: none;
   -webkit-app-region: no-drag;

@@ -20,7 +20,7 @@ import {
 export type FrameStyle = Omit<WindowFrameInfo, 'kind'>;
 
 const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
-  main: { macos: 44, windows: 40, linux: 46 },
+  main: { macos: 38, windows: 36, linux: 38 },
   // The setup dialog uses one compact bar everywhere.
   setup: { macos: 40, windows: 40, linux: 40 },
   // The spotlight has none.

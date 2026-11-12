@@ -1,8 +1,9 @@
 .captions {
   display: flex;
   align-items: center;
-  gap: var(--sp-8);
-  padding-left: var(--sp-4);
+  /* As GNOME spaces them: apart, clear of the window's edge. */
+  gap: var(--gnome-caption-gap);
+  padding: 0 var(--sp-12) 0 var(--sp-8);
 }
 
 /* At the row's start: close, minimise, maximise, as GNOME draws them there. */

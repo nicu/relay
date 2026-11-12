@@ -55,6 +55,7 @@ export function TitleBarContainer({
           side="left"
           label={sidebarMode === 'rail' ? 'Show sidebar' : 'Hide sidebar'}
           open={sidebarMode === 'full'}
+          size="bar"
           shortcut={shortcutFor('view.toggleSidebar')}
           onToggle={() => runCommand('view.toggleSidebar', undefined)}
         />

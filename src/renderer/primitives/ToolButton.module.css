@@ -28,6 +28,12 @@
   color: var(--faint);
 }
 
+/* The title bar's row: compact, as Linear's. */
+.bar {
+  width: var(--titlebar-tool-w);
+  height: var(--titlebar-tool-h);
+}
+
 .header {
   width: var(--header-button-w);
   height: var(--header-button-h);

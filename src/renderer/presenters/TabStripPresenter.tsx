@@ -65,7 +65,7 @@ export function TabStripPresenter({
       tooltip={tab.tooltip}
       lead={
         'icon' in tab.lead ? (
-          <Icon name={tab.lead.icon} size="md" />
+          <Icon name={tab.lead.icon} size="row" />
         ) : (
           <IssueTypeIcon kind={tab.lead.type.kind} label={tab.lead.type.name} />
         )
@@ -95,6 +95,7 @@ export function TabStripPresenter({
       <ToolButton
         testId="tab-strip-new"
         icon="plus"
+        size="bar"
         label="New tab"
         shortcut={newShortcut}
         onClick={onNew}

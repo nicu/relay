@@ -6,8 +6,8 @@ interface PanelTogglePresenterProps {
   open: boolean;
   shortcut?: string;
   onToggle: () => void;
-  /** `md` in the title bar; `header` in a page's or panel's header. */
-  size?: 'md' | 'header';
+  /** `bar` in the title bar; `header` in a page's or panel's header. */
+  size?: 'md' | 'header' | 'bar';
 }
 
 export function PanelTogglePresenter({

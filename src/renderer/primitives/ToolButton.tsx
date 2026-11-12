@@ -20,7 +20,7 @@ interface ToolButtonProps {
    * 26×24, an Assistant answer's footer tools. `round`: a row-tall circle
    * on a soft fill (the sidebar header's Search and New issue).
    */
-  size?: 'md' | 'header' | 'sm' | 'chat' | 'round';
+  size?: 'md' | 'header' | 'sm' | 'chat' | 'round' | 'bar';
   /** For buttons that open a menu. */
   popup?: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -36,6 +36,7 @@ const SIZE_CLASS = {
   sm: `${styles.button} ${styles.sm}`,
   chat: `${styles.button} ${styles.chat}`,
   round: `${styles.button} ${styles.round}`,
+  bar: `${styles.button} ${styles.bar}`,
 };
 
 function glyphSize(size: keyof typeof SIZE_CLASS, icon: IconName) {

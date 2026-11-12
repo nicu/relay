@@ -31,6 +31,7 @@ export function HistoryNavPresenter({
         <ToolButton
           testId="history-nav-recent"
           icon="clock"
+          size="bar"
           label="Recently viewed"
           shortcut={shortcuts.recent}
           popup
@@ -42,6 +43,7 @@ export function HistoryNavPresenter({
       <ToolButton
         testId="history-nav-back"
         icon="back"
+        size="bar"
         label="Back"
         shortcut={shortcuts.back}
         onClick={onBack}
@@ -50,6 +52,7 @@ export function HistoryNavPresenter({
       <ToolButton
         testId="history-nav-forward"
         icon="forward"
+        size="bar"
         label="Forward"
         shortcut={shortcuts.forward}
         onClick={onForward}

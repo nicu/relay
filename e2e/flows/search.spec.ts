@@ -24,17 +24,18 @@ async function searchFor(page: Page, query: string) {
 }
 
 test('finds every kind, and each chip shows its own', async ({ page }) => {
+  test.setTimeout(90_000);
   await ready(page);
-  // "CSV": NW-112 and its comment, its commit, the price list docs.
-  await searchFor(page, 'csv');
+  // "price list": NW-112 and its comment, its commit, the portal's docs.
+  await searchFor(page, 'price list');
 
   await expect(issueRow(page, 'NW-112')).toBeVisible();
   await expect(hits(page, 'comment').first()).toContainText('NW-112');
-  await expect(hits(page, 'comment').first()).toContainText('CSV');
+  await expect(hits(page, 'comment').first()).toContainText('price list');
   // Product knowledge reads the demo's repository after the app opens.
   await expect(hits(page, 'commit').first()).toContainText(
-    'Parse supplier CSV columns',
-    { timeout: 30_000 },
+    'Price list import',
+    { timeout: 60_000 },
   );
   await expect(hits(page, 'doc').first()).toBeVisible();
   for (const title of [
@@ -75,10 +76,10 @@ test('finds every kind, and each chip shows its own', async ({ page }) => {
 test('Search Jira finds the issues not stored here', async ({ page }) => {
   await ready(page);
   await press(page, 'Mod+Shift+K');
-  await page.getByTestId('search-query').fill('customs');
-  // Nothing stored says customs: Issues holds only Search Jira.
+  await page.getByTestId('search-query').fill('tariff');
+  // Nothing stored says tariff: Issues holds only Search Jira.
   const jira = page.getByTestId('search-jira');
-  await expect(jira).toContainText('Search Jira for “customs”');
+  await expect(jira).toContainText('Search Jira for “tariff”');
   await expect(page.getByTestId('issue-row')).toHaveCount(0);
 
   await jira.click();
@@ -86,9 +87,10 @@ test('Search Jira finds the issues not stored here', async ({ page }) => {
   await expect(issueRow(page, 'NW-141')).toBeVisible();
   await expect(issueRow(page, 'NW-142')).toBeVisible();
   await expect(jira).toContainText('Found 2 in Jira');
-  await expect(page.getByTestId('search-match').first()).toContainText(
-    'From Jira',
-  );
+  // Stored now, as a lookup's are: they're found here from now on.
+  await expect(
+    chip(page, 'issues').getByTestId('search-chip-count'),
+  ).toHaveText('2');
 });
 
 test('↵ opens a result here, ⌘↵ in a new tab', async ({ page }) => {

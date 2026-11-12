@@ -209,7 +209,10 @@ function docView(doc: DocSearchMatch, now: number): SearchHitView {
   return {
     kind: 'doc',
     icon: 'file',
-    lead: doc.section ? `${doc.title} › ${doc.section}` : doc.title,
+    lead:
+      doc.section && doc.section !== doc.title
+        ? `${doc.title} › ${doc.section}`
+        : doc.title,
     runs: doc.line,
     detail: `Doc · fetched ${dayOf(doc.at)}`,
     meta: formatAge(doc.at, now),

@@ -71,6 +71,12 @@ describe('matchLine', () => {
     );
   });
 
+  it('reads a list item as its words', () => {
+    expect(marked(matchLine('- Keep the sync diagram', ['sync'])!.line)).toBe(
+      'Keep the [sync] diagram',
+    );
+  });
+
   it('is null when no line holds a word', () => {
     expect(matchLine('Nothing here', ['diagram'])).toBeNull();
   });

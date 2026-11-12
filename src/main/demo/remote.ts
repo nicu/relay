@@ -1,7 +1,8 @@
 // Northwind's issues the demo keeps "in Jira" only: stored nowhere until
 // the Search page's Search Jira finds them (`search.jira`), so the offline
 // demo shows what a remote match looks like (e2e/flows/search.spec.ts).
-// Their words ("customs") are in no seeded issue, comment or doc.
+// Their word ("tariff") is in no seeded issue, comment or doc, stemmed or not
+// ("customs" would be: search stems "customer" to it).
 
 import type { IssueRow } from '../db/issues';
 import { toIssueRow } from '../jira/issues';
@@ -17,16 +18,16 @@ const REMOTE: {
 }[] = [
   {
     key: 'NW-141',
-    summary: 'Customs declarations for EU shipments',
+    summary: 'Tariff codes on EU customs declarations',
     description:
-      'Every shipment leaving the EU warehouse carries its customs declaration, filled from the order lines.',
+      'Every shipment leaving the EU warehouse carries its tariff codes, filled from the order lines.',
     status: { id: '1', name: 'To Do', statusCategory: { key: 'new' } },
     daysAgo: 12,
   },
   {
     key: 'NW-142',
-    summary: 'Customs broker contacts per country',
-    description: 'Keep one customs broker per destination country.',
+    summary: 'Tariff tables per destination country',
+    description: 'Keep one tariff table per destination country.',
     status: { id: '10002', name: 'Done', statusCategory: { key: 'done' } },
     daysAgo: 40,
   },

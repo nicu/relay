@@ -65,8 +65,14 @@ export function useSearchPage(pageQuery: string) {
   const { shortcutFor } = usePlatform();
   const now = useNow();
   const [typed, setTyped] = useState(pageQuery);
-  // Back, forward or a new search shown: its query.
-  useEffect(() => setTyped(pageQuery), [pageQuery]);
+  // Back, forward or a new search shown: its query (not on mount, where it
+  // would take back what was typed before the effect ran).
+  const shownQuery = useRef(pageQuery);
+  useEffect(() => {
+    if (shownQuery.current === pageQuery) return;
+    shownQuery.current = pageQuery;
+    setTyped(pageQuery);
+  }, [pageQuery]);
   const [chip, setChip] = usePersistentState<SearchChip>(
     'relay.search.chip',
     'all',
@@ -98,7 +104,10 @@ export function useSearchPage(pageQuery: string) {
     () => new Map(rows.map((node) => [node.key, node.item])),
     [rows],
   );
-  const firstKey = rows.find((node) => node.item.kind !== 'section')?.key;
+  // What it found first; never Search Jira, which a selection would run.
+  const firstKey = rows.find(
+    (node) => node.item.kind === 'issue' || node.item.kind === 'hit',
+  )?.key;
   const selectedKey =
     cursor.key && byKey.has(cursor.key) ? cursor.key : (firstKey ?? null);
   const selectedRow = selectedKey ? (byKey.get(selectedKey) ?? null) : null;

@@ -132,7 +132,11 @@ export function matchLine(
   if (words.length === 0) return null;
   let best: { line: string; score: number } | null = null;
   for (const line of text.split(/\n+|(?<=[.!?])\s+/)) {
-    const flat = line.replace(/\s+/g, ' ').trim();
+    // As read, not as written: no Markdown list marks or quote bars.
+    const flat = line
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^(?:[-*+>]|\d+\.)\s+/, '');
     if (!flat) continue;
     const score = wordsIn(flat, words);
     if (score > (best?.score ?? 0)) best = { line: flat, score };

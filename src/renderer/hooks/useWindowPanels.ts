@@ -1,7 +1,9 @@
 import {
+  panelKind,
   panelVariant,
   panelWidthKind,
   type PageView,
+  type PanelKind,
 } from '../../shared/pages';
 import type { SidebarMode } from '../layouts/WindowFrameLayout';
 import { useCommandHandler } from './useCommands';
@@ -19,10 +21,17 @@ export function useWindowPanels(page: PageView) {
     'relay.sidebar',
     'full',
   );
-  const [inspectorOpen, setInspectorOpen] = usePersistentState(
-    'relay.inspector',
-    true,
-  );
+  // Whether the right panel shows, kept per page kind (My work, an issue's
+  // page, the Timesheet…); a page without a kind always shows its panel.
+  const [panelsOpen, setPanelsOpen] = usePersistentState<
+    Partial<Record<PanelKind, boolean>>
+  >('relay.panels', {});
+  const kind = panelKind(page);
+  const inspectorOpen = kind ? (panelsOpen[kind] ?? true) : true;
+  const setInspectorOpen = (open: (was: boolean) => boolean) => {
+    if (!kind) return;
+    setPanelsOpen((was) => ({ ...was, [kind]: open(was[kind] ?? true) }));
+  };
 
   // The sidebar: dragged from its right edge, full mode only.
   const sidebarWidth = useResizableSize({
@@ -55,10 +64,13 @@ export function useWindowPanels(page: PageView) {
   useCommandHandler('view.toggleSidebar', () =>
     setSidebarMode((mode) => (mode === 'full' ? 'rail' : 'full')),
   );
-  useCommandHandler('view.toggleInspector', () =>
-    setInspectorOpen((open) => !open),
+  // Offered only while the page shown has a panel that hides.
+  useCommandHandler(
+    'view.toggleInspector',
+    () => setInspectorOpen((open) => !open),
+    kind !== null,
   );
-  useCommandHandler('view.showInspector', () => setInspectorOpen(true));
+  useCommandHandler('view.showInspector', () => setInspectorOpen(() => true));
 
   // A narrow window gives the page the room: the sidebar as its rail.
   const narrow = useNarrowerThan(useTokenPx('--window-narrow-w'));
@@ -66,8 +78,10 @@ export function useWindowPanels(page: PageView) {
     sidebarMode: narrow ? ('rail' as const) : sidebarMode,
     sidebarWidth,
     inspectorOpen,
+    /** The page's panel hides: its toolbar shows the toggle. */
+    inspectorToggles: kind !== null,
     inspectorVariant: panelVariant(page),
     inspectorWidth,
-    showInspector: () => setInspectorOpen(true),
+    showInspector: () => setInspectorOpen(() => true),
   };
 }

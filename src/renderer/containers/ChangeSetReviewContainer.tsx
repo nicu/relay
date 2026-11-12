@@ -16,7 +16,7 @@ import { McpRequestReviewContainer } from './McpRequestReviewContainer';
 export interface ChangeSetReviewRequest {
   id: string;
   /**
-   * Opened on the oldest (the title bar, ⌘K): after each decision it steps
+   * Opened on the oldest (the sidebar's review count, ⌘K): after each decision it steps
    * to the next waiting. Opened on one (a skill run here, an undo): it
    * closes.
    */

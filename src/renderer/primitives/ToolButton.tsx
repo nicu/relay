@@ -17,9 +17,10 @@ interface ToolButtonProps {
   /**
    * `md`: 30×28 (title bar, toolbars). `header`: 28×26 (a panel header's
    * actions). `sm`: a 20×18 inline button (an event's ⋯ menu). `chat`:
-   * 26×24, an Assistant answer's footer tools.
+   * 26×24, an Assistant answer's footer tools. `round`: a row-tall circle
+   * on a soft fill (the sidebar header's Search and New issue).
    */
-  size?: 'md' | 'header' | 'sm' | 'chat';
+  size?: 'md' | 'header' | 'sm' | 'chat' | 'round';
   /** For buttons that open a menu. */
   popup?: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -34,11 +35,12 @@ const SIZE_CLASS = {
   header: `${styles.button} ${styles.header}`,
   sm: `${styles.button} ${styles.sm}`,
   chat: `${styles.button} ${styles.chat}`,
+  round: `${styles.button} ${styles.round}`,
 };
 
 function glyphSize(size: keyof typeof SIZE_CLASS, icon: IconName) {
   if (size === 'sm') return 'sm';
-  if (size === 'header' || size === 'chat') return 'header';
+  if (size === 'header' || size === 'chat' || size === 'round') return 'header';
   return icon === 'menu' ? 'md' : 'lg';
 }
 

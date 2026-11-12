@@ -6,6 +6,7 @@ import {
   ToolButton,
   type DotTone,
   type IconName,
+  type StatusShape,
 } from '../primitives';
 import styles from './SyncStatusPresenter.module.css';
 
@@ -15,6 +16,8 @@ export interface SyncStatusView {
   label: string;
   /** Changes waiting, or refused. */
   count?: number;
+  /** In a sentence, the count's word: `Offline · 3 waiting`. */
+  countNoun?: string;
   tone?: 'normal' | 'strong' | 'fail';
   /** The tooltip: what it means now. */
   detail?: string;
@@ -34,9 +37,11 @@ interface SyncStatusPresenterProps {
   /** The list of changes, floating under the status (anchored on `anchorRef`). */
   popover?: ReactNode;
   anchorRef?: Ref<HTMLSpanElement>;
+  /** `row` in the sidebar's footer, `dot` on its rail (`StatusButton`). */
+  shape?: StatusShape;
 }
 
-/** `● Synced` in the title bar; `Offline 4` opens the changes not in Jira. */
+/** `● Synced 2 min ago`; `Offline · 3 waiting` opens the changes not in Jira. */
 export function SyncStatusPresenter({
   status,
   labels,
@@ -44,11 +49,17 @@ export function SyncStatusPresenter({
   onOpen,
   popover,
   anchorRef,
+  shape,
 }: SyncStatusPresenterProps) {
   const { lead } = status;
   return (
-    <span ref={anchorRef} className={styles.status}>
-      {cancel && (
+    <span
+      ref={anchorRef}
+      className={
+        shape === 'row' ? `${styles.status} ${styles.row}` : styles.status
+      }
+    >
+      {cancel && shape !== 'dot' && (
         <ToolButton
           testId="sync-status-cancel"
           size="sm"
@@ -71,8 +82,10 @@ export function SyncStatusPresenter({
         label={status.label}
         labels={labels}
         count={status.count}
+        countNoun={status.countNoun}
         tone={status.tone}
-        title={status.detail}
+        shape={shape}
+        title={status.detail ?? status.label}
         pressed={!!popover}
         onClick={onOpen}
       />

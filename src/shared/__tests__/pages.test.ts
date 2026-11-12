@@ -6,6 +6,7 @@ import {
   hasSwitchedPanel,
   pageScope,
   pageView,
+  panelKind,
   panelVariant,
   panelWidthKind,
   PROJECT_EMPTY,
@@ -195,5 +196,24 @@ describe('pageScope', () => {
       key: 'rule:r1',
       ruleId: 'r1',
     });
+  });
+});
+
+describe('panelKind', () => {
+  it('names the pages whose right panel can hide', () => {
+    expect(panelKind(page('my-work'))).toBe('my-work');
+    expect(panelKind(page('triage'))).toBe('triage');
+    expect(panelKind(page('week'))).toBe('week');
+    expect(panelKind(page('activity'))).toBe('activity');
+    expect(panelKind(page('project:PAY'))).toBe('project');
+    expect(panelKind(page('issue:ONE-12', 'Story'))).toBe('issue');
+    expect(panelKind(page('issue:ONE-5', 'Epic'))).toBe('epic');
+    expect(panelKind(page('epic:ONE-5'))).toBe('epic');
+  });
+
+  it('leaves out pages whose panel is what they are about', () => {
+    for (const id of ['needs-me', 'rules', 'skills', 'errors', 'assistant']) {
+      expect(panelKind(page(id))).toBeNull();
+    }
   });
 });

@@ -1,13 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { mcpRequest, press, ready, undo } from '../helpers';
+import { mcpRequest, press, ready, sidebarStatus, undo } from '../helpers';
 
 // An MCP client's write waiting for approval is reviewed with the change
 // sets, never in Inbox (docs/mcp-server.md › Modes and approval). It comes
 // from another app, so nothing pops up: the title bar says `1 to review`.
 
-const status = (page: Page) =>
-  page.getByTestId('title-bar-status').getByTestId('review-status');
+const status = (page: Page) => sidebarStatus(page).getByTestId('review-status');
 const dialog = (page: Page) => page.getByTestId('mcp-request-dialog');
 
 test('an MCP write waits in the title bar, out of Inbox; ↵ approves it, undo brings its review back, Deny discards it', async ({

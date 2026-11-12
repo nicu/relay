@@ -1,6 +1,6 @@
 // Product knowledge as the window draws it (docs/plans/product-knowledge.md):
 // an issue's (or an epic's) Code section, ⌘K's commits and docs, and
-// indexing in the title bar's sync list. Every row says where it comes from.
+// indexing in the sidebar status's list. Every row says where it comes from.
 
 import { counted, formatDayMonth } from '../../shared/format';
 import type {
@@ -213,7 +213,7 @@ export function searchHitView(hit: SearchHit): SearchHitView {
 
 // ── Status ───────────────────────────────────────────────────────────
 
-/** Product knowledge's row in the title bar's sync list, while it runs. */
+/** Product knowledge's row in the sidebar status's list, while it runs. */
 export function knowledgeSyncStep(
   status: KnowledgeStatus,
 ): { label: string; state: 'running'; count: string } | null {

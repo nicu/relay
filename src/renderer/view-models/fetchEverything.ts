@@ -1,5 +1,5 @@
 // Fetch Everything's progress as the views word it: My work's ⋯ menu and
-// status line, and the title bar's sync status and its list.
+// status line, and the sidebar's sync status and its list.
 
 import { FETCH_PHASES, type StoreMap } from '../../shared/stores';
 import type { IconName } from '../primitives';

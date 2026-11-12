@@ -88,6 +88,35 @@ export function panelWidthKind(page: PageView) {
   return page.id === 'assistant' ? 'assistant' : panelVariant(page);
 }
 
+/**
+ * The pages whose right panel the user can hide, by kind: each kind keeps
+ * whether its panel is open, and its toolbar ends in the toggle. The other
+ * pages' panels are what the page is about (Inbox's item, the rule being
+ * edited) and always show.
+ */
+export type PanelKind =
+  | 'my-work'
+  | 'triage'
+  | 'project'
+  | 'epic'
+  | 'issue'
+  | 'week'
+  | 'activity';
+
+export function panelKind(page: PageView): PanelKind | null {
+  if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
+  if (page.projectKey) return 'project';
+  switch (page.id) {
+    case 'my-work':
+    case 'triage':
+    case 'week':
+    case 'activity':
+      return page.id;
+    default:
+      return null;
+  }
+}
+
 /** The right panel can show the Assistant here (`SidePanelSwitchContainer`). */
 export const hasSwitchedPanel = (page: PageView) =>
   !!page.pageIssue ||

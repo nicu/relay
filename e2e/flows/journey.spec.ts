@@ -13,6 +13,7 @@ import {
   press,
   ready,
   show,
+  sidebarStatus,
   toast,
   undo,
   waiting,
@@ -131,5 +132,7 @@ test('a morning: inbox zero, log the time, and it all stays offline', async ({
       has: page.getByTestId('worklog-block-mark'),
     }),
   ).toHaveCount(1);
-  await expect(page.getByTestId('sync-status')).toContainText('Offline');
+  await expect(sidebarStatus(page).getByTestId('sync-status')).toContainText(
+    'Offline',
+  );
 });

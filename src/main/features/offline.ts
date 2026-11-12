@@ -23,8 +23,8 @@ function failureWords(failed: Partial<Record<Phase, number>>) {
   const nouns: Record<Phase, [string, string]> = {
     epics: ['epic', 'epics'],
     details: [
-      'issue (see Sync failed in the title bar)',
-      'issues (see Sync failed in the title bar)',
+      'issue (see Sync failed at the foot of the sidebar)',
+      'issues (see Sync failed at the foot of the sidebar)',
     ],
     links: ["issue's links", "issues' links"],
     images: ['image', 'images'],
@@ -146,7 +146,7 @@ export function registerOffline(
     let done = 0;
     let total = 0;
     let finished: Partial<Record<Phase, number>> = {};
-    // What each phase couldn't read (issues: also in the title bar's
+    // What each phase couldn't read (issues: also in the sidebar's
     // Sync failed list, with Try again).
     let failed: Partial<Record<Phase, number>> = {};
     const countFailure = (count = 1) => {
@@ -233,7 +233,7 @@ export function registerOffline(
           stop,
         );
         if (stop()) return finish(stored);
-        // Each one Jira wouldn't give is in the title bar's Sync failed list.
+        // Each one Jira wouldn't give is in the sidebar's Sync failed list.
         if (stored < keys.length) countFailure(keys.length - stored);
       }
 

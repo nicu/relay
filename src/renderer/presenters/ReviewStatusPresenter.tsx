@@ -1,16 +1,19 @@
-import { Icon, StatusButton } from '../primitives';
+import { Icon, StatusButton, type StatusShape } from '../primitives';
 
 /**
- * The title bar's count of what waits for review (change sets, MCP
- * requests), before the errors and drawn as they are, in the neutral tone:
- * `N to review`; opens the review on the oldest (docs/plans/change-sets.md).
+ * The count of what waits for review (change sets, MCP requests), beside
+ * the errors and drawn as they are: `N to review` (the sidebar's footer: a
+ * badge in the accent with the count); opens the review on the oldest
+ * (docs/plans/change-sets.md).
  */
 export function ReviewStatusPresenter({
   count,
   title,
+  shape,
   onOpen,
 }: {
   count: number;
+  shape?: StatusShape;
   /** What waits, by kind: "2 proposed change sets, 1 MCP request · Review". */
   title: string;
   onOpen: () => void;
@@ -23,6 +26,9 @@ export function ReviewStatusPresenter({
       label={label}
       labels={[label]}
       title={title}
+      shape={shape}
+      tone={shape === 'badge' ? 'accent' : undefined}
+      count={shape === 'badge' ? count : undefined}
       onClick={onOpen}
     />
   );

@@ -3,7 +3,7 @@
 // yourself, a draft with a comment and a file, and publishing one to Jira.
 
 import type { Page } from '@playwright/test';
-import { issueRow, openEpic, palette, ready, show } from '../helpers';
+import { issueRow, openEpic, palette, ready, show, waiting } from '../helpers';
 import { expect, test } from './shots';
 
 const drafts = (page: Page) =>
@@ -120,7 +120,7 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   await show(page, 'myWork');
   await expect(issueRow(page, 'NW-222')).toBeVisible();
   await expect(drafts(page).getByTestId('group-header-count')).toHaveText('3');
-  await expect(page.getByTestId('sync-status-count')).toHaveCount(0, {
+  await expect(waiting(page)).toHaveCount(0, {
     timeout: 20_000,
   });
   await toastsGone(page);

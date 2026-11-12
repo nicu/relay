@@ -107,7 +107,7 @@ A rule asks the Assistant to run a skill (docs/assistant.md, docs/skills.md); th
 ## Inbox
 
 - The list shows only issues with Inbox events, state, day and summary rule items, Jira asks and Assistant drafts to review.
-- Change sets (proposed operations from a skill or MCP's `changes_propose`) and MCP clients' writes waiting for approval never show here, nor count in its badges or notifications: they're reviewed in their own dialog, from the title bar's `N to review` (docs/plans/change-sets.md, docs/mcp-server.md › Modes and approval). A rule's Jira asks (its transition, comment or set_field) stay in Asks first.
+- Change sets (proposed operations from a skill or MCP's `changes_propose`) and MCP clients' writes waiting for approval never show here, nor count in its badges or notifications: they're reviewed in their own dialog, from the sidebar's `N to review` (docs/plans/change-sets.md, docs/mcp-server.md › Modes and approval). A rule's Jira asks (its transition, comment or set_field) stay in Asks first.
 - The detail panel shows "Here because: _reason_" above the description; its Edit link opens that rule on the Rules page. Rules decide what reaches the list, not what the panel shows: every change is in the Activity tab.
 - **Not time-boxed**: an item stays until the user clears it (Done or Not mine, through its signature) or a rule does (an event a rule made clear it, by default the user's own change; a state rule stops holding; an ask resolves). It never expires.
 

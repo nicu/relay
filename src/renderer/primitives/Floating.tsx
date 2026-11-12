@@ -15,9 +15,11 @@ export type FloatingAnchor =
   /**
    * Under an element (a menu button, a chip), measured live; over it when
    * there's no room below. `side`: beside it instead, to its right (left
-   * when there's no room), top-aligned (a submenu by its row).
+   * when there's no room), top-aligned (a submenu by its row). `up`: over
+   * it first, under it only when there's no room above (the sidebar's
+   * footer).
    */
-  | { element: Element; align?: 'start' | 'end'; side?: boolean }
+  | { element: Element; align?: 'start' | 'end'; side?: boolean; up?: boolean }
   /**
    * At a point in window coordinates (a context menu at the pointer);
    * `top`: where it ends above, when it opens upwards (a caret's line).
@@ -192,7 +194,8 @@ export function Floating({
       const roomBelow = room.h - EDGE - below;
       const roomAbove = above - EDGE;
       let top: number;
-      if (height <= roomBelow) top = below;
+      if ('element' in at && at.up && height <= roomAbove) top = above - height;
+      else if (height <= roomBelow) top = below;
       else if (height <= roomAbove) top = above - height;
       else if (roomBelow >= roomAbove) {
         top = below;

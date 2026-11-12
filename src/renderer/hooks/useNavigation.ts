@@ -104,6 +104,9 @@ export function useNavigation(start: NavigationStart) {
     const before = previous.current;
     previous.current = view.tabs;
     if (!activeTab || view.tabs.some((t) => t.id === activeTab)) return;
+    // A tab just made isn't in the store yet (main answers before its
+    // change arrives): only one the store had can have closed.
+    if (!before.some((t) => t.id === activeTab)) return;
     const left = new Set(view.tabs.map((t) => t.id));
     const closing = new Set(
       before.map((t) => t.id).filter((id) => !left.has(id)),

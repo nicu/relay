@@ -20,13 +20,18 @@ import { TitleBarContainer } from '../TitleBarContainer';
 // set after each.
 let state: TabsState;
 let made = 0;
-function fakeMain() {
+/** `late`: the store's change reaches the window after the command's answer, as IPC may deliver them. */
+function fakeMain({ late = false } = {}) {
   const bridge = globalThis.fakeBridge;
   const publish = (next: TabsState) => {
     state = next;
-    bridge.setStore('tabs', { ...state, issues: {} });
+    const send = () => bridge.setStore('tabs', { ...state, issues: {} });
+    if (late) setTimeout(() => act(send), 10);
+    else send();
   };
-  publish(EMPTY_TABS);
+  // Each test starts with no tabs, whatever the last one left.
+  state = EMPTY_TABS;
+  bridge.setStore('tabs', { ...state, issues: {} });
   bridge.onCommand('tabs.open', ({ page }: { page: string }) => {
     const id = `t${++made}`;
     publish(openTab(state, { id, page }));
@@ -153,4 +158,16 @@ it('opens a tab when the last one closes', async () => {
   // A fresh one on the Open to page.
   await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
   expect(shown()).toBe('needs-me');
+});
+
+it('opens one tab at a time when the store arrives after the answer', async () => {
+  fakeMain({ late: true });
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
+  fireEvent.click(screen.getByTestId('tab-strip-new'));
+  await waitFor(() => expect(stripTabs()).toHaveLength(2));
+  // Settled: no tab made for a tab the store hadn't brought yet.
+  await new Promise((done) => setTimeout(done, 100));
+  expect(stripTabs()).toEqual(['Inbox', 'Inbox']);
+  expect(state.tabs).toHaveLength(2);
 });

@@ -7,6 +7,14 @@
 }
 
 /* The window's frame: the title row, the sidebar, the status bar. */
+.panel-darker {
+  background: var(--panel-darker);
+}
+
+.panel-lighter {
+  background: var(--panel-lighter);
+}
+
 .frame,
 .ground {
   background: var(--frame);

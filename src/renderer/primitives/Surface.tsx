@@ -11,6 +11,9 @@ export type SurfaceTone =
   | 'ground'
   | 'win'
   | 'side'
+  /** The right panel a step darker or lighter than the page (`panelTone`). */
+  | 'panel-darker'
+  | 'panel-lighter'
   | 'area'
   | 'region'
   | 'card'

@@ -13,7 +13,7 @@ interface WindowFrameLayoutProps {
    */
   inspectorVariant?: 'panel' | 'detail';
   /** The right panel's tone against the page (preference `panelTone`). */
-  inspectorTone?: 'side' | 'area' | 'region';
+  inspectorTone?: 'panel-darker' | 'area' | 'panel-lighter';
   titleBar: ReactNode;
   sidebar: ReactNode;
   main: ReactNode;

@@ -28,9 +28,9 @@ import { WindowMainContainer } from './WindowMainContainer';
 
 /** The right panel's surface for each choice of `panelTone`. */
 const PANEL_TONES = {
-  darker: 'side',
+  darker: 'panel-darker',
   same: 'area',
-  lighter: 'region',
+  lighter: 'panel-lighter',
 } as const;
 
 /** The window: its page, side regions, dialogs and window-wide commands. */

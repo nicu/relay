@@ -162,7 +162,7 @@ export function useQuickOpen(standalone: boolean) {
   const pressed = (binding: string | undefined, event: KeyPress) =>
     !!binding && matchesBinding(binding, event, platform);
 
-  const { active, onKeyDown } = usePaletteRows(sheet, flat, {
+  const { active, onKeyDown, hover } = usePaletteRows(sheet, flat, {
     onEnter: (row, event) => {
       openRow(row, pressed(browserBinding, event) ? 'jira' : 'show');
     },
@@ -204,7 +204,7 @@ export function useQuickOpen(standalone: boolean) {
     },
     onPill: pills.toggle,
     onKeyDown,
-    onHover: setActiveId,
+    onHover: hover,
     onRun: (id: string) => {
       const row = flat.find((candidate) => candidate.id === id);
       if (row) openRow(row, 'show');

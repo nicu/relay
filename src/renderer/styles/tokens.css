@@ -1264,7 +1264,6 @@
   --glass-separator: rgba(0, 0, 0, 0.1);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
-  --menu-row-active: rgba(0, 0, 0, 0.07);
   --row-chosen: rgba(0, 0, 0, 0.05);
   --palette-chip: rgba(0, 0, 0, 0.06);
   --key-cap-bg: rgba(0, 0, 0, 0.06);
@@ -1473,7 +1472,6 @@
   --on-row-active: var(--on-sel);
   /* A menu's lit row: neutral, not the accent (on trial; the accent is
      `var(--row-active)`). */
-  --menu-row-active: rgba(255, 255, 255, 0.1);
   /* A chosen row (checked) that isn't under the pointer: a neutral tint. */
   --row-chosen: rgba(255, 255, 255, 0.08);
   --palette-chip: rgba(255, 255, 255, 0.08);

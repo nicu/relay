@@ -79,8 +79,13 @@ test('discarding a waiting new issue takes its comment, and undo brings both bac
     .getByTestId('outbox-change')
     .filter({ hasNotText: 'Worth a look' })
     .first();
-  await change.hover();
-  await change.getByRole('button', { name: 'Discard' }).click();
+  // Hovered once the list has settled over the status.
+  await expect(async () => {
+    await change.hover();
+    await change
+      .getByRole('button', { name: 'Discard' })
+      .click({ timeout: 1000 });
+  }).toPass();
 
   await expect(toast(page)).toContainText(
     'Discarded new issue “Empty price list copy” and 1 comment',

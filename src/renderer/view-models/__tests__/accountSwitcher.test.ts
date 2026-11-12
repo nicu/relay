@@ -37,6 +37,16 @@ describe('accountSwitcherView', () => {
     ).toMatchObject({ initials: 'AC', who: 'Ana Pop' });
   });
 
+  it('names a site at an address by the address', () => {
+    expect(
+      accountSwitcherView(connected('http://127.0.0.1:62647')),
+    ).toMatchObject({
+      name: '127.0.0.1',
+      initials: '12',
+      host: '127.0.0.1:62647',
+    });
+  });
+
   it('says so while not connected', () => {
     expect(accountSwitcherView({ status: 'start', browser: true })).toEqual({
       name: 'Not connected',

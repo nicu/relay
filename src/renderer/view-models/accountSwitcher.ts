@@ -3,7 +3,7 @@ import type { MenuEntry } from '../hooks/useContextMenu';
 
 /** The sidebar header's account switcher: the window's Jira site. */
 export interface AccountSwitcherView {
-  /** The site's short name: `acme` for acme.atlassian.net. */
+  /** The site's short name: `acme` for acme.atlassian.net; an address whole. */
   name: string;
   /** Its mark's letters: `AC`. */
   initials: string;
@@ -23,7 +23,11 @@ export function accountSwitcherView(
 ): AccountSwitcherView {
   if (connection.status !== 'connected') return NOT_CONNECTED;
   const host = siteHost(connection.site.url, connection.site.name);
-  const name = host.split('.')[0] || connection.site.name;
+  // A site at an address (a test server) is named by it, without its port.
+  const hostname = host.split(':')[0];
+  const name = /^[\d.]+$|^localhost$/.test(hostname)
+    ? hostname
+    : hostname.split('.')[0] || connection.site.name;
   return {
     name,
     initials: initialsOf(name),
@@ -34,6 +38,7 @@ export function accountSwitcherView(
 
 /** `acme` → `AC`, `side-co` → `SC`. */
 function initialsOf(name: string) {
+  if (/^[\d.]+$/.test(name)) return name.slice(0, 2);
   const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const letters =
     words.length > 1

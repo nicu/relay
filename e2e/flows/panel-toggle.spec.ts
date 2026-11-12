@@ -7,6 +7,12 @@ import { openIssue, palette, press, ready, show } from '../helpers';
 // open, through a restart (docs/plans/shell-redesign.md › 2).
 
 const panel = (page: Page) => page.getByTestId('window-frame-inspector');
+/** ⌘K's row for the toggle (not "Look up … in Jira"). */
+const toggleRow = (page: Page) =>
+  page.locator(
+    '[data-testid="palette-item"][data-item-id="palette:view.toggleInspector"]',
+  );
+
 /** The toggle on the page's own toolbar, not the title bar's. */
 const toggle = (page: Page) =>
   page.getByTestId('window-frame-main').getByTestId('panel-toggle-right');
@@ -21,14 +27,17 @@ test('each page kind keeps its own right panel, through a restart', async ({
   await expect(toggle(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
   await palette(page, 'Toggle Right Panel');
-  await expect(
-    page.getByTestId('palette-item').filter({ hasText: 'Toggle Right Panel' }),
-  ).toHaveCount(0);
+  await expect(page.getByTestId('palette-item').first()).toBeVisible();
+  await expect(toggleRow(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   // My work's toggle hides its panel.
   await show(page, 'myWork');
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  // Here ⌘K offers it.
+  await palette(page, 'Toggle Right Panel');
+  await expect(toggleRow(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
   await toggle(page).click();
   await expect(panel(page)).toHaveCount(0);
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');

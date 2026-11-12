@@ -130,10 +130,12 @@ test('on the rail the footer is one dot, its badges stacked above it', async ({
   await press(page, 'Mod+\\');
   await expect(page.getByTestId('window-frame-sidebar')).toHaveClass(/rail/);
   const dot = status(page);
-  // The label is read by assistive tech only.
-  expect(
-    (await box(dot.getByTestId('sync-status-label'))).width,
-  ).toBeLessThanOrEqual(1);
+  // The dot alone: its label is read by assistive tech only.
+  await expect(dot).toHaveAccessibleName(/Synced/);
+  expect((await box(dot)).width).toBeLessThan(
+    (await box(page.getByTestId('window-frame-sidebar'))).width,
+  );
+  expect((await box(dot)).width).toBeLessThanOrEqual(40);
   const [badge, mark] = [await box(review(page)), await box(dot)];
   expect(badge.y + badge.height).toBeLessThanOrEqual(mark.y);
   expect(
@@ -143,9 +145,7 @@ test('on the rail the footer is one dot, its badges stacked above it', async ({
   // Back to full, the status reads in words again.
   await press(page, 'Mod+\\');
   await expect(dot.getByTestId('sync-status-label')).toContainText('Synced');
-  expect(
-    (await box(dot.getByTestId('sync-status-label'))).width,
-  ).toBeGreaterThan(1);
+  expect((await box(dot)).width).toBeGreaterThan(40);
 });
 
 test('the header switches accounts, searches and starts a new issue', async ({
@@ -153,7 +153,12 @@ test('the header switches accounts, searches and starts a new issue', async ({
 }) => {
   await ready(page);
   const switcher = page.getByTestId('account-switcher');
-  await expect(switcher).toContainText('northwind-demo');
+  // The site's name and mark, its whole host in the tooltip.
+  await expect(switcher).toHaveAttribute(
+    'title',
+    /^127\.0\.0\.1:\d+ · Switch account$/,
+  );
+  await expect(switcher).toContainText('127.0.0.1');
   await switcher.click();
   await expect(page.getByTestId('menu-item-add-jira-account')).toBeVisible();
   await expect(page.getByTestId('menu-item-account-settings')).toBeVisible();

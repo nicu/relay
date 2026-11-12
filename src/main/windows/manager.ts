@@ -8,6 +8,7 @@ import type { WindowFrameInfo, WindowKind } from '../../shared/window-frame';
 import {
   resolveWindowFrame,
   windowFrameOptions,
+  type Backgrounds,
   type FramePreview,
   type FrameStyle,
 } from './frame';
@@ -57,6 +58,8 @@ export class WindowManager {
       icon?: string;
       /** Another platform's frame from the start (demo mode's guide shots). */
       framePreview?: FramePreview;
+      /** The backgrounds picked, for a new window's first paint. */
+      backgrounds?: () => Backgrounds | undefined;
     },
   ) {
     this.icon = options.icon;
@@ -116,7 +119,7 @@ export class WindowManager {
       ...KIND_OPTIONS[kind],
       ...bounds,
       icon: this.icon,
-      ...windowFrameOptions(this.frame, kind),
+      ...windowFrameOptions(this.frame, kind, this.options.backgrounds?.()),
       webPreferences: {
         preload: this.options.preloadPath,
         // Electron's defaults, said so a change of them never loosens a

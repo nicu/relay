@@ -518,6 +518,10 @@
   --chart-legend-key-h: 4px;
   /* A colour's swatch (Settings › Appearance › Colour). */
   --seed-swatch: 20px;
+  /* A background's swatch (Appearance › Dark and Light background): a
+     sidebar and a page, as the theme cards are drawn. */
+  --bg-swatch-w: 40px;
+  --bg-swatch-h: 28px;
   /* A histogram (Settings › Model's answer times): its bars' height, the
      room over them for marker labels, the gap between bars and their
      strength (the dotted bin at full). */
@@ -827,31 +831,8 @@
   --radius-sheet: 12px;
   --radius-mark: 3px;
   /* Theme previews (Settings' cards): each theme's own colours, the same
-     in both; System is Dark's side beside Light's page. */
-  --preview-light-side: oklch(
-    from var(--surface-seed) 0.959 calc(0.0027 + var(--lean)) h
-  );
-  --preview-light-area: oklch(
-    from var(--surface-seed) 0.988 calc(0.0013 + var(--lean)) h
-  );
-  --preview-light-bar: oklch(
-    from var(--surface-seed) 0.884 calc(0.0068 + var(--lean)) h
-  );
-  --preview-light-line: oklch(
-    from var(--surface-seed) 0.935 calc(0.004 + var(--lean)) h
-  );
-  --preview-dark-side: oklch(
-    from var(--surface-seed) 0.257 calc(0.0037 + var(--lean)) h
-  );
-  --preview-dark-area: oklch(
-    from var(--surface-seed) 0.282 calc(0.0036 + var(--lean)) h
-  );
-  --preview-dark-bar: oklch(
-    from var(--surface-seed) 0.396 calc(0.0083 + var(--lean)) h
-  );
-  --preview-dark-line: oklch(
-    from var(--surface-seed) 0.326 calc(0.0052 + var(--lean)) h
-  );
+     in both (below, with the backgrounds); System is Dark's side beside
+     Light's page. */
   --preview-system-bar: var(--preview-dark-bar);
   --preview-accent: var(--seed);
 }
@@ -902,62 +883,203 @@
 }
 
 /*
- * Light and Dark: one theme from one colour (preference `seed`, `--seed`
- * on <html>), in OKLCH, on Paper's and Graphite's tones. The accent is the
- * seed as picked; accent text on the page keeps at least Paper's and
- * Graphite's ink contrast. Surfaces and text are on `--surface-seed`'s hue
- * (preference `surfaces`): neutral, Graphite's own cool grey with none of
- * the seed; warm, the seed's hue turned toward Clay's cream; tinted, the
- * seed's hue as it is. Both lean `--lean` further; tinted also mixes
- * `--seed-mix` of the seed into statuses and identity colours.
+ * Light and Dark: one theme from one colour and a background per mode, in
+ * OKLCH. The accent is the colour (preference `seed`, `--seed` on <html>)
+ * as picked; accent text on the page keeps at least Paper's and
+ * Graphite's ink contrast. Surfaces and text come from the mode's
+ * background (preferences `darkBackground` and `lightBackground`,
+ * `--bg-dark` and `--bg-light` on <html>; docs/plans/single-theme.md):
+ * Graphite's and Paper's steps, measured from the picked colour on its hue
+ * and chroma. Dark measures from `--desk`, the deepest surface, stepping
+ * lighter; Light from the page (`--area`), stepping darker, its white
+ * surfaces lightening to white. Text holds its lightness and leans to the
+ * background's hue (at most 0.012 more chroma); a grey background keeps
+ * every tone grey. src/shared/background.ts is the same ramp in numbers,
+ * for the contrast tests.
+ *
+ * The steps are in OKLab's perceptual lightness `Lr` (Ottosson's toe, as
+ * Okhsl's): OKLab's `L` crowds them together near black, where pure black
+ * would draw lines and hovers nobody sees. `--bg-lr` is the background
+ * with its `L` turned into `Lr`, kept where text stays readable; each
+ * surface adds its step and turns it back:
+ * `L = y (y + 0.206) / (1.170874 (y + 0.03))` for `y = Lr + step`.
  */
 :root {
   --seed: #5e6ad2;
-  --surface-seed: oklch(0.5 0.01 286);
-  --lean: 0;
-  --seed-mix: 0%;
+  --bg-dark: #121213;
+  --bg-light: #fbfbfc;
 }
 
-/* Warm: the seed's hue a third of the way to Clay's cream (hue 70), at the
-   cream's strength. A grey seed has no hue: it is the cream. */
-:root[data-surfaces='warm'] {
-  --surface-seed: oklch(
-    from color-mix(in oklch, var(--seed), oklch(0.5 0.05 70) 35%) 0.5 0.05 h
+/* Recomputed on a preview of another background (`data-bg-preview`, its
+   own `--bg-dark` or `--bg-light`): Settings' swatches and theme cards. */
+:root,
+[data-bg-preview] {
+  --bg-dark-lr: oklch(
+    from var(--bg-dark)
+      clamp(
+        0,
+        calc(
+          0.5 *
+            (
+              1.170874 * l - 0.206 +
+                sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
+            )
+        ),
+        0.1
+      )
+      c h
   );
-  --lean: 0.012;
+  --bg-light-lr: oklch(
+    from var(--bg-light)
+      clamp(
+        0.93,
+        calc(
+          0.5 *
+            (
+              1.170874 * l - 0.206 +
+                sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
+            )
+        ),
+        1
+      )
+      c h
+  );
+  --preview-light-side: oklch(
+    from var(--bg-light-lr)
+      calc((l - 0.0338) * (l + 0.1722) / (1.170874 * (l - 0.0038)))
+      max(0, c + 0.0014 * min(1, c / 0.0013)) h
+  );
+  --preview-light-area: oklch(
+    from var(--bg-light-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
+  );
+  --preview-light-bar: oklch(
+    from var(--bg-light-lr)
+      calc((l - 0.1211) * (l + 0.0849) / (1.170874 * (l - 0.0911)))
+      max(0, c + 0.0055 * min(1, c / 0.0013)) h
+  );
+  --preview-light-line: oklch(
+    from var(--bg-light-lr)
+      calc((l - 0.0617) * (l + 0.1443) / (1.170874 * (l - 0.0317)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --preview-dark-side: oklch(
+    from var(--bg-dark-lr)
+      calc((l + 0.0692) * (l + 0.2752) / (1.170874 * (l + 0.0992)))
+      max(0, c + 0.0017 * min(1, c / 0.002)) h
+  );
+  --preview-dark-area: oklch(
+    from var(--bg-dark-lr)
+      calc((l + 0.095) * (l + 0.301) / (1.170874 * (l + 0.125)))
+      max(0, c + 0.0016 * min(1, c / 0.002)) h
+  );
+  --preview-dark-bar: oklch(
+    from var(--bg-dark-lr)
+      calc((l + 0.2191) * (l + 0.4251) / (1.170874 * (l + 0.2491)))
+      max(0, c + 0.0063 * min(1, c / 0.002)) h
+  );
+  --preview-dark-line: oklch(
+    from var(--bg-dark-lr)
+      calc((l + 0.1419) * (l + 0.3479) / (1.170874 * (l + 0.1719)))
+      max(0, c + 0.0032 * min(1, c / 0.002)) h
+  );
 }
 
-:root[data-surfaces='tinted'] {
-  --surface-seed: var(--seed);
-  --lean: 0.009;
-  --seed-mix: 12%;
+:root[data-theme='dark'] {
+  --bg-lr: var(--bg-dark-lr);
+}
+
+:root[data-theme='light'] {
+  --bg-lr: var(--bg-light-lr);
 }
 
 :root[data-theme='light'] {
   --heat-empty: var(--inset);
   color-scheme: light;
-  --desk: oklch(from var(--surface-seed) 0.896 calc(0.0054 + var(--lean)) h);
-  --win: oklch(from var(--surface-seed) 0.944 calc(0.004 + var(--lean)) h);
-  --side: oklch(from var(--surface-seed) 0.959 calc(0.0027 + var(--lean)) h);
-  --area: oklch(from var(--surface-seed) 0.988 calc(0.0013 + var(--lean)) h);
-  --region: #ffffff;
-  --card: #ffffff;
-  --hover: oklch(from var(--surface-seed) 0.962 calc(0.0027 + var(--lean)) h);
-  --widget: #ffffff;
+  --desk: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1071) * (l + 0.0989) / (1.170874 * (l - 0.0771)))
+      max(0, c + 0.0041 * min(1, c / 0.0013)) h
+  );
+  --win: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0512) * (l + 0.1548) / (1.170874 * (l - 0.0212)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --side: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0338) * (l + 0.1722) / (1.170874 * (l - 0.0038)))
+      max(0, c + 0.0014 * min(1, c / 0.0013)) h
+  );
+  --area: oklch(
+    from var(--bg-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
+  );
+  --region: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
+  --card: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
+  --hover: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0303) * (l + 0.1757) / (1.170874 * (l - 0.0003)))
+      max(0, c + 0.0014 * min(1, c / 0.0013)) h
+  );
+  --widget: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
   --widget-hi: var(--hover);
-  --wline: oklch(from var(--surface-seed) 0.884 calc(0.0068 + var(--lean)) h);
-  --pop: #ffffff;
+  --wline: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1211) * (l + 0.0849) / (1.170874 * (l - 0.0911)))
+      max(0, c + 0.0055 * min(1, c / 0.0013)) h
+  );
+  --pop: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
   --inset: var(--win);
   --sep: var(--desk);
-  --line: oklch(from var(--surface-seed) 0.935 calc(0.004 + var(--lean)) h);
+  --line: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0617) * (l + 0.1443) / (1.170874 * (l - 0.0317)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
   --skel: var(--line);
   --scrollbar-thumb: rgba(0, 0, 0, 0.2);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
   --skel-hi: var(--widget);
-  --text: oklch(from var(--surface-seed) 0.224 calc(0.0077 + var(--lean)) h);
-  --muted: oklch(from var(--surface-seed) 0.456 calc(0.0129 + var(--lean)) h);
+  --text: oklch(
+    from var(--bg-lr) 0.224
+      calc(0.0077 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
+  --muted: oklch(
+    from var(--bg-lr) 0.456
+      calc(0.0129 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
   /* At least 4.5:1 on every light surface, the inset ones included. */
-  --faint: oklch(from var(--surface-seed) 0.49 calc(0.0125 + var(--lean)) h);
+  --faint: oklch(
+    from var(--bg-lr) 0.49
+      calc(0.0125 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
   /* Issue type glyphs at least 3:1 on light surfaces (WCAG 1.4.11). */
   --type-epic: oklch(from #9b7fe0 0.55 c h);
   --type-bug: oklch(from #ff5157 0.56 c h);
@@ -976,22 +1098,24 @@
   /* A day not worked (a weekend): barely set apart. */
   --rest-tint: rgba(0, 0, 0, 0.025);
   --turn: var(--sel-ink);
-  --ok: color-mix(in oklch, #2f8a5b, var(--seed) var(--seed-mix));
+  --ok: #2f8a5b;
   --ok-soft: rgba(47, 138, 91, 0.11);
-  --bad: color-mix(in oklch, #c93c3c, var(--seed) var(--seed-mix));
+  --bad: #c93c3c;
   --bad-soft: rgba(201, 60, 60, 0.09);
-  --rev: color-mix(in oklch, #6a54b8, var(--seed) var(--seed-mix));
+  --rev: #6a54b8;
   --rev-soft: rgba(106, 84, 184, 0.1);
-  --info: color-mix(in oklch, #a47a06, var(--seed) var(--seed-mix));
+  --info: #a47a06;
   --info-soft: rgba(164, 122, 6, 0.1);
-  --pin: color-mix(in oklch, #c99a10, var(--seed) var(--seed-mix));
+  --pin: #c99a10;
   --on-status: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.05);
   --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
   --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
   --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.14);
   --pop-foot: oklch(
-    from var(--surface-seed) 0.974 calc(0.0026 + var(--lean)) h
+    from var(--bg-lr)
+      calc((l - 0.0163) * (l + 0.1897) / (1.170874 * (l + 0.0137)))
+      max(0, c + 0.0013 * min(1, c / 0.0013)) h
   );
   --knob: #ffffff;
   --scrim: rgba(20, 20, 32, 0.12);
@@ -1021,41 +1145,91 @@
   --chat-bubble-bg: var(--inset);
   --chat-answer-bg: transparent;
   --chat-answer-ring: transparent;
-  /* Tinted identity colours: Paper's tone. */
-  --identity-l: 0.62;
-  --identity-c: 0.15;
 }
 
 :root[data-theme='dark'] {
   --heat-empty: oklch(
-    from var(--surface-seed) 0.319 calc(0.007 + var(--lean)) h
+    from var(--bg-lr)
+      calc((l + 0.1343) * (l + 0.3403) / (1.170874 * (l + 0.1643)))
+      max(0, c + 0.005 * min(1, c / 0.002)) h
   );
   color-scheme: dark;
-  --desk: oklch(from var(--surface-seed) 0.183 calc(0.002 + var(--lean)) h);
-  --win: oklch(from var(--surface-seed) 0.236 calc(0.0038 + var(--lean)) h);
-  --side: oklch(from var(--surface-seed) 0.257 calc(0.0037 + var(--lean)) h);
-  --area: oklch(from var(--surface-seed) 0.282 calc(0.0036 + var(--lean)) h);
-  --region: oklch(from var(--surface-seed) 0.306 calc(0.0053 + var(--lean)) h);
-  --card: oklch(from var(--surface-seed) 0.314 calc(0.0053 + var(--lean)) h);
-  --hover: oklch(from var(--surface-seed) 0.31 calc(0.0053 + var(--lean)) h);
-  --widget: oklch(from var(--surface-seed) 0.358 calc(0.0068 + var(--lean)) h);
+  --desk: oklch(
+    from var(--bg-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
+  );
+  --win: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0483) * (l + 0.2543) / (1.170874 * (l + 0.0783)))
+      max(0, c + 0.0018 * min(1, c / 0.002)) h
+  );
+  --side: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0692) * (l + 0.2752) / (1.170874 * (l + 0.0992)))
+      max(0, c + 0.0017 * min(1, c / 0.002)) h
+  );
+  --area: oklch(
+    from var(--bg-lr) calc((l + 0.095) * (l + 0.301) / (1.170874 * (l + 0.125)))
+      max(0, c + 0.0016 * min(1, c / 0.002)) h
+  );
+  --region: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1204) * (l + 0.3264) / (1.170874 * (l + 0.1504)))
+      max(0, c + 0.0033 * min(1, c / 0.002)) h
+  );
+  --card: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1289) * (l + 0.3349) / (1.170874 * (l + 0.1589)))
+      max(0, c + 0.0033 * min(1, c / 0.002)) h
+  );
+  --hover: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1246) * (l + 0.3306) / (1.170874 * (l + 0.1546)))
+      max(0, c + 0.0033 * min(1, c / 0.002)) h
+  );
+  --widget: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1769) * (l + 0.3829) / (1.170874 * (l + 0.2069)))
+      max(0, c + 0.0048 * min(1, c / 0.002)) h
+  );
   --widget-hi: oklch(
-    from var(--surface-seed) 0.396 calc(0.0083 + var(--lean)) h
+    from var(--bg-lr)
+      calc((l + 0.2191) * (l + 0.4251) / (1.170874 * (l + 0.2491)))
+      max(0, c + 0.0063 * min(1, c / 0.002)) h
   );
   --wline: rgba(255, 255, 255, 0.07);
-  --pop: oklch(from var(--surface-seed) 0.318 calc(0.0053 + var(--lean)) h);
+  --pop: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1332) * (l + 0.3392) / (1.170874 * (l + 0.1632)))
+      max(0, c + 0.0033 * min(1, c / 0.002)) h
+  );
   --inset: var(--win);
-  --sep: oklch(from var(--surface-seed) 0.201 calc(0.002 + var(--lean)) h);
-  --line: oklch(from var(--surface-seed) 0.326 calc(0.0052 + var(--lean)) h);
+  --sep: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0156) * (l + 0.2216) / (1.170874 * (l + 0.0456))) c h
+  );
+  --line: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1419) * (l + 0.3479) / (1.170874 * (l + 0.1719)))
+      max(0, c + 0.0032 * min(1, c / 0.002)) h
+  );
   --skel: var(--widget);
   --scrollbar-thumb: rgba(255, 255, 255, 0.22);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.36);
   /* The light that sweeps across a skeleton while it loads. */
   --skel-hi: var(--widget-hi);
-  --text: oklch(from var(--surface-seed) 0.932 calc(0.0027 + var(--lean)) h);
-  --muted: oklch(from var(--surface-seed) 0.721 calc(0.0086 + var(--lean)) h);
+  --text: oklch(
+    from var(--bg-lr) 0.932
+      calc(0.0027 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
+  --muted: oklch(
+    from var(--bg-lr) 0.721
+      calc(0.0086 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
   /* At least 4.5:1 on the chat's and panels' surfaces, small text included. */
-  --faint: oklch(from var(--surface-seed) 0.7 calc(0.0103 + var(--lean)) h);
+  --faint: oklch(
+    from var(--bg-lr) 0.7
+      calc(0.0103 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
   --sel: var(--seed);
   /* Accent text on the page: the seed, or Graphite's ink tone when it's
      darker, so a deep seed still reads. */
@@ -1068,30 +1242,38 @@
   /* A day not worked (a weekend): barely set apart. */
   --rest-tint: rgba(255, 255, 255, 0.02);
   --turn: oklch(from var(--seed) max(l, 0.709) min(c, 0.128) h);
-  --ok: color-mix(in oklch, #4cb782, var(--seed) var(--seed-mix));
+  --ok: #4cb782;
   --ok-soft: rgba(76, 183, 130, 0.14);
-  --bad: color-mix(in oklch, #eb5757, var(--seed) var(--seed-mix));
+  --bad: #eb5757;
   --bad-soft: rgba(235, 87, 87, 0.14);
-  --rev: color-mix(in oklch, #9b87e0, var(--seed) var(--seed-mix));
+  --rev: #9b87e0;
   --rev-soft: rgba(155, 135, 224, 0.15);
-  --info: color-mix(in oklch, #e2b93b, var(--seed) var(--seed-mix));
+  --info: #e2b93b;
   --info-soft: rgba(226, 185, 59, 0.14);
   /* A pinned issue's star. */
-  --pin: color-mix(in oklch, #e8b931, var(--seed) var(--seed-mix));
+  --pin: #e8b931;
   --on-status: #ffffff;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
   --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
   --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.4);
-  --pop-foot: oklch(from var(--surface-seed) 0.29 calc(0.0054 + var(--lean)) h);
+  --pop-foot: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1034) * (l + 0.3094) / (1.170874 * (l + 0.1334)))
+      max(0, c + 0.0034 * min(1, c / 0.002)) h
+  );
   --knob: #ffffff;
   --scrim: rgba(10, 10, 12, 0.32);
   --palette-bg: oklch(
-    from var(--surface-seed) 0.295 calc(0.0072 + var(--lean)) h / 0.68
+    from var(--bg-lr)
+      calc((l + 0.1087) * (l + 0.3147) / (1.170874 * (l + 0.1387)))
+      max(0, c + 0.0052 * min(1, c / 0.002)) h / 0.68
   );
   /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
   --spotlight-tint: oklch(
-    from var(--surface-seed) 0.236 calc(0.0057 + var(--lean)) h / 0.3
+    from var(--bg-lr)
+      calc((l + 0.0483) * (l + 0.2543) / (1.170874 * (l + 0.0783)))
+      max(0, c + 0.0037 * min(1, c / 0.002)) h / 0.3
   );
   --palette-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -1124,9 +1306,6 @@
   --chat-bubble-bg: var(--widget-hi);
   --chat-answer-bg: transparent;
   --chat-answer-ring: transparent;
-  /* Tinted identity colours: Graphite's tone. */
-  --identity-l: 0.74;
-  --identity-c: 0.14;
 }
 
 /* Both: what sits on the accent is white on a mid or deep seed, a dark
@@ -1151,120 +1330,99 @@
 }
 
 /*
- * Tinted: identity colours (epics, issue types, sources) keep their hues,
- * with the seed mixed in (`--seed-mix`, as statuses), at one tone per theme,
- * so they sit with it and read alike. Neutral and warm keep the defaults
- * (above).
- */
-:root[data-surfaces='tinted'] {
-  --epic-1: oklch(
-    from color-mix(in oklch, #c27ba0, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --epic-2: oklch(
-    from color-mix(in oklch, #4fb0a3, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --epic-3: oklch(
-    from color-mix(in oklch, #8e8cd8, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --epic-4: oklch(
-    from color-mix(in oklch, #d9b44a, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --epic-5: oklch(
-    from color-mix(in oklch, #7fa6d9, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --epic-6: oklch(
-    from color-mix(in oklch, #c98e5c, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --type-epic: oklch(
-    from color-mix(in oklch, #9b7fe0, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --type-bug: oklch(
-    from color-mix(in oklch, #ff5157, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --type-story: oklch(
-    from color-mix(in oklch, #57b26d, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --type-task: oklch(
-    from color-mix(in oklch, #4e93e0, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --type-subtask: var(--type-task);
-  --source-jira: oklch(
-    from color-mix(in oklch, #7b83eb, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --source-1: oklch(
-    from color-mix(in oklch, #b8851c, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --source-2: oklch(
-    from color-mix(in oklch, #2e9e6a, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --source-3: oklch(
-    from color-mix(in oklch, #c9589e, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --source-4: oklch(
-    from color-mix(in oklch, #4fa3c7, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --source-5: oklch(
-    from color-mix(in oklch, #c98e5c, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  --source-6: oklch(
-    from color-mix(in oklch, #9cc06a, var(--seed) var(--seed-mix))
-      var(--identity-l) min(c, var(--identity-c)) h
-  );
-  /* Neutrals lean to the seed, as the surfaces do. */
-  --source-sum: var(--faint);
-  --prio-highest: var(--bad);
-  --prio-low: var(--faint);
-  --prio-lowest: var(--faint);
-}
-
-/*
  * Clay (preference `clay`, data-clay on <html>): Clay's shape in the
- * theme's own colours (warm surfaces give its cream). Surfaces close to
- * one tone at Clay's lightnesses, on the surfaces' hue; set apart by light from the top left and
- * shade to the bottom right instead of lines, the shade in the surfaces'
- * hue and an accent fill's in the accent's. Corners round as Clay's
- * (above, with its radii).
- */
+ * theme's own colours (a cream background gives its cream). Surfaces close
+ * to one tone at Clay's lightnesses, stepped from the background as the
+ * ramp above; set apart by light from the top left and shade to the bottom
+ * right instead of lines, the shade in the background's hue and an accent
+ * fill's in the accent's. Corners round as Clay's (above, with its radii). */
 :root[data-theme='light'][data-clay='on'] {
-  --clay-c: calc(0.004 + var(--lean));
   --clay-shade: oklch(
-    from var(--surface-seed) 0.42 calc(0.012 + var(--lean) * 2) h
+    from var(--bg-lr) 0.42
+      calc(0.012 * min(1, c / 0.0013) + 2 * clamp(0, c - 0.0013, 0.012)) h
   );
-  --desk: oklch(from var(--surface-seed) 0.876 var(--clay-c) h);
-  --win: oklch(from var(--surface-seed) 0.915 var(--clay-c) h);
-  --side: oklch(from var(--surface-seed) 0.906 var(--clay-c) h);
-  --area: oklch(from var(--surface-seed) 0.936 var(--clay-c) h);
-  --region: oklch(from var(--surface-seed) 0.945 var(--clay-c) h);
-  --card: oklch(from var(--surface-seed) 0.951 var(--clay-c) h);
-  --hover: oklch(from var(--surface-seed) 0.912 var(--clay-c) h);
+  --desk: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1304) * (l + 0.0756) / (1.170874 * (l - 0.1004)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --win: oklch(
+    from var(--bg-lr) calc((l - 0.085) * (l + 0.121) / (1.170874 * (l - 0.055)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --side: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0955) * (l + 0.1105) / (1.170874 * (l - 0.0655)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --area: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0606) * (l + 0.1454) / (1.170874 * (l - 0.0306)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --region: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0501) * (l + 0.1559) / (1.170874 * (l - 0.0201)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --card: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0431) * (l + 0.1629) / (1.170874 * (l - 0.0131)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --hover: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0885) * (l + 0.1175) / (1.170874 * (l - 0.0585)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
   --widget: var(--region);
-  --widget-hi: oklch(from var(--surface-seed) 0.963 var(--clay-c) h);
-  --wline: oklch(from var(--surface-seed) 0.858 var(--clay-c) h);
+  --widget-hi: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0291) * (l + 0.1769) / (1.170874 * (l + 0.0009)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --wline: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1513) * (l + 0.0547) / (1.170874 * (l - 0.1213)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
   --pop: var(--card);
-  --inset: oklch(from var(--surface-seed) 0.9 var(--clay-c) h);
-  --sep: oklch(from var(--surface-seed) 0.87 var(--clay-c) h);
-  --line: oklch(from var(--surface-seed) 0.883 var(--clay-c) h);
-  --skel: oklch(from var(--surface-seed) 0.889 var(--clay-c) h);
-  --text: oklch(from var(--surface-seed) 0.24 calc(0.008 + var(--lean)) h);
-  --muted: oklch(from var(--surface-seed) 0.46 calc(0.012 + var(--lean)) h);
-  --faint: oklch(from var(--surface-seed) 0.53 calc(0.012 + var(--lean)) h);
-  --knob: oklch(from var(--surface-seed) 0.98 var(--clay-c) h);
+  --inset: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1025) * (l + 0.1035) / (1.170874 * (l - 0.0725)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --sep: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1374) * (l + 0.0686) / (1.170874 * (l - 0.1074)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --line: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1222) * (l + 0.0838) / (1.170874 * (l - 0.0922)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --skel: oklch(
+    from var(--bg-lr)
+      calc((l - 0.1153) * (l + 0.0907) / (1.170874 * (l - 0.0853)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --text: oklch(
+    from var(--bg-lr) 0.24
+      calc(0.008 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
+  --muted: oklch(
+    from var(--bg-lr) 0.46
+      calc(0.012 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
+  --faint: oklch(
+    from var(--bg-lr) 0.53
+      calc(0.012 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
+  --knob: oklch(
+    from var(--bg-lr) 0.98
+      calc(0.004 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
   --raised:
     -3px -3px 8px rgba(255, 255, 255, 0.75),
     3px 4px 10px oklch(from var(--clay-shade) l c h / 0.16);
@@ -1300,7 +1458,11 @@
     -4px -4px 12px rgba(255, 255, 255, 0.6),
     6px 10px 28px oklch(from var(--clay-shade) l c h / 0.22);
   --bulk-shadow: var(--pop-shadow);
-  --pop-foot: oklch(from var(--surface-seed) 0.93 var(--clay-c) h);
+  --pop-foot: oklch(
+    from var(--bg-lr)
+      calc((l - 0.0675) * (l + 0.1385) / (1.170874 * (l - 0.0375)))
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
   --palette-bg: oklch(from var(--region) l c h / 0.86);
   --spotlight-tint: oklch(from var(--region) l c h / 0.4);
   --palette-shadow:
@@ -1331,28 +1493,92 @@
 }
 
 :root[data-theme='dark'][data-clay='on'] {
-  --clay-c: calc(0.006 + var(--lean));
-  --clay-light: oklch(from var(--surface-seed) 0.97 calc(0.01 + var(--lean)) h);
+  --clay-light: oklch(
+    from var(--bg-lr) 0.97
+      calc(0.01 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
   --heat-empty: var(--inset);
-  --desk: oklch(from var(--surface-seed) 0.193 var(--clay-c) h);
-  --win: oklch(from var(--surface-seed) 0.229 var(--clay-c) h);
-  --side: oklch(from var(--surface-seed) 0.245 var(--clay-c) h);
-  --area: oklch(from var(--surface-seed) 0.263 var(--clay-c) h);
-  --region: oklch(from var(--surface-seed) 0.276 var(--clay-c) h);
-  --card: oklch(from var(--surface-seed) 0.289 var(--clay-c) h);
-  --hover: oklch(from var(--surface-seed) 0.301 var(--clay-c) h);
-  --widget: oklch(from var(--surface-seed) 0.292 var(--clay-c) h);
-  --widget-hi: oklch(from var(--surface-seed) 0.324 var(--clay-c) h);
+  --desk: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0085) * (l + 0.2145) / (1.170874 * (l + 0.0385)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --win: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0416) * (l + 0.2476) / (1.170874 * (l + 0.0716)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --side: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0572) * (l + 0.2632) / (1.170874 * (l + 0.0872)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --area: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0753) * (l + 0.2813) / (1.170874 * (l + 0.1053)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --region: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0887) * (l + 0.2947) / (1.170874 * (l + 0.1187)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --card: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1023) * (l + 0.3083) / (1.170874 * (l + 0.1323)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --hover: oklch(
+    from var(--bg-lr) calc((l + 0.115) * (l + 0.321) / (1.170874 * (l + 0.145)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --widget: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1055) * (l + 0.3115) / (1.170874 * (l + 0.1355)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --widget-hi: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1397) * (l + 0.3457) / (1.170874 * (l + 0.1697)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
   --wline: oklch(from var(--clay-light) l c h / 0.07);
   --pop: var(--card);
-  --inset: oklch(from var(--surface-seed) 0.241 var(--clay-c) h);
-  --sep: oklch(from var(--surface-seed) 0.207 var(--clay-c) h);
-  --line: oklch(from var(--surface-seed) 0.312 var(--clay-c) h);
-  --skel: oklch(from var(--surface-seed) 0.316 var(--clay-c) h);
-  --text: oklch(from var(--surface-seed) 0.927 calc(0.004 + var(--lean)) h);
-  --muted: oklch(from var(--surface-seed) 0.742 calc(0.009 + var(--lean)) h);
-  --faint: oklch(from var(--surface-seed) 0.68 calc(0.01 + var(--lean)) h);
-  --knob: oklch(from var(--surface-seed) 0.942 var(--clay-c) h);
+  --inset: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0533) * (l + 0.2593) / (1.170874 * (l + 0.0833)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --sep: oklch(
+    from var(--bg-lr) calc((l + 0.021) * (l + 0.227) / (1.170874 * (l + 0.051)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --line: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1268) * (l + 0.3328) / (1.170874 * (l + 0.1568)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --skel: oklch(
+    from var(--bg-lr)
+      calc((l + 0.1311) * (l + 0.3371) / (1.170874 * (l + 0.1611)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
+  --text: oklch(
+    from var(--bg-lr) 0.927
+      calc(0.004 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
+  --muted: oklch(
+    from var(--bg-lr) 0.742
+      calc(0.009 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
+  --faint: oklch(
+    from var(--bg-lr) 0.68
+      calc(0.01 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
+  --knob: oklch(
+    from var(--bg-lr) 0.942
+      calc(0.006 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
+  );
   --raised:
     -3px -3px 8px oklch(from var(--clay-light) l c h / 0.045),
     4px 5px 12px rgba(0, 0, 0, 0.42);
@@ -1388,7 +1614,11 @@
     0 0 0 1px oklch(from var(--clay-light) l c h / 0.06),
     6px 10px 28px rgba(0, 0, 0, 0.5);
   --bulk-shadow: var(--pop-shadow);
-  --pop-foot: oklch(from var(--surface-seed) 0.272 var(--clay-c) h);
+  --pop-foot: oklch(
+    from var(--bg-lr)
+      calc((l + 0.0846) * (l + 0.2906) / (1.170874 * (l + 0.1146)))
+      max(0, c + 0.004 * min(1, c / 0.002)) h
+  );
   --scrim: rgba(8, 6, 4, 0.36);
   --palette-bg: oklch(from var(--card) l c h / 0.8);
   --spotlight-tint: oklch(from var(--area) l c h / 0.35);

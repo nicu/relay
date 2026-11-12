@@ -1,3 +1,4 @@
+import { BACKGROUND_PRESETS, parseHex } from '../../shared/background';
 import type { PreferenceKey, Preferences } from '../../shared/settings';
 import { runCommand } from '../hooks/useCommands';
 import { setPref } from '../hooks/settingsCommands';
@@ -55,6 +56,45 @@ export function SettingsSeedRowContainer(props: SettingsRowOf<'seed'>) {
     </SettingsRowPresenter>
   );
 }
+
+/**
+ * A mode's background: presets drawn as that mode's sidebar and page, any
+ * colour from the system's picker, or its hex typed.
+ */
+export function SettingsBackgroundRowContainer(
+  props: SettingsRowOf<'background'>,
+) {
+  const { row, control, prefs } = props;
+  const pref = BACKGROUND_PREF[control.mode];
+  const pick = (value: string) => void setPref(pref, value);
+  return (
+    <SettingsRowPresenter {...props}>
+      <SeedPicker
+        testId={`background-picker-${control.mode}`}
+        label={row.label}
+        value={prefs[pref]}
+        presets={BACKGROUND_PRESETS[control.mode]}
+        preview={control.mode}
+        onChange={pick}
+      />
+      <SettingsTextContainer
+        label={`${row.label} colour`}
+        variant="number"
+        value={prefs[pref]}
+        placeholder="#000000"
+        onSave={(typed) => {
+          const hex = parseHex(typed);
+          if (hex) pick(hex);
+        }}
+      />
+    </SettingsRowPresenter>
+  );
+}
+
+const BACKGROUND_PREF = {
+  dark: 'darkBackground',
+  light: 'lightBackground',
+} as const;
 
 /** One of a preference's values, from a switch. */
 export function SettingsSegmentedRowContainer(

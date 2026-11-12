@@ -26,8 +26,55 @@
   outline-offset: var(--focus-offset);
 }
 
+/* A background (`preview`): a small sidebar beside a page, in the mode's
+   preview tones derived from the swatch's own colour. */
+.dark,
+.light {
+  display: flex;
+  overflow: hidden;
+  width: var(--bg-swatch-w);
+  height: var(--bg-swatch-h);
+  border-radius: var(--radius-md);
+}
+
+.side {
+  flex: 1;
+}
+
+.page {
+  flex: 2;
+  box-shadow: inset var(--hairline) 0 0 var(--wline);
+}
+
+.dark .side {
+  background: var(--preview-dark-side);
+}
+
+.dark .page {
+  background: var(--preview-dark-area);
+}
+
+.light .side {
+  background: var(--preview-light-side);
+}
+
+.light .page {
+  background: var(--preview-light-area);
+}
+
+/* Over the page: the swatch's ring stays on top. */
+.dark::after,
+.light::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--hairline) var(--wline);
+  content: '';
+  pointer-events: none;
+}
+
 /* Any colour: the wheel until one is picked, then that colour. */
-.custom {
+.custom:not([data-picked]) {
   background: conic-gradient(
     oklch(0.7 0.15 0),
     oklch(0.7 0.15 90),

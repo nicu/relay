@@ -30,6 +30,7 @@ import { SettingsAssistantRowContainer } from './SettingsAssistantRowContainer';
 import {
   SettingsFieldPickerRowContainer,
   SettingsNumberRowContainer,
+  SettingsBackgroundRowContainer,
   SettingsSeedRowContainer,
   SettingsSegmentedRowContainer,
   SettingsSelectRowContainer,
@@ -52,6 +53,7 @@ const ROWS: {
   toggle: SettingsToggleRowContainer,
   select: SettingsSelectRowContainer,
   seed: SettingsSeedRowContainer,
+  background: SettingsBackgroundRowContainer,
   segmented: SettingsSegmentedRowContainer,
   text: SettingsTextRowContainer,
   number: SettingsNumberRowContainer,

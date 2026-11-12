@@ -77,6 +77,8 @@ export function Surface({
       className={classes}
       aria-label={label}
       data-find-region={findable || undefined}
+      // A custom frame's palette applies under it (tokens.css).
+      data-frame-surface={tone === 'frame' || undefined}
       {...drop}
     >
       {children}

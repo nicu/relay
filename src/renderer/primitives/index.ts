@@ -249,3 +249,4 @@ export { InsetCard } from './InsetCard';
 export { SourceIcon } from './SourceIcon';
 export { FloatWindow } from './FloatWindow';
 export { StripTab, type StripTabDrag } from './StripTab';
+export { Slider } from './Slider';

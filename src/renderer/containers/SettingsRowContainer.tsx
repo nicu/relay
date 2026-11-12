@@ -31,6 +31,8 @@ import {
   SettingsFieldPickerRowContainer,
   SettingsNumberRowContainer,
   SettingsBackgroundRowContainer,
+  SettingsFrameRowContainer,
+  SettingsSliderRowContainer,
   SettingsSeedRowContainer,
   SettingsSegmentedRowContainer,
   SettingsSelectRowContainer,
@@ -54,6 +56,8 @@ const ROWS: {
   select: SettingsSelectRowContainer,
   seed: SettingsSeedRowContainer,
   background: SettingsBackgroundRowContainer,
+  frame: SettingsFrameRowContainer,
+  slider: SettingsSliderRowContainer,
   segmented: SettingsSegmentedRowContainer,
   text: SettingsTextRowContainer,
   number: SettingsNumberRowContainer,
@@ -91,6 +95,9 @@ const ROWS: {
  */
 export function SettingsRowContainer(props: Omit<SettingsRowProps, 'control'>) {
   const control = props.row.control;
+  // A custom frame's colours only while it's on.
+  const when = props.row.shownWhen;
+  if (when && !props.prefs[when]) return null;
   const Row = ROWS[control.type] as ComponentType<SettingsRowProps>;
   return <Row {...props} control={control} />;
 }

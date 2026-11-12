@@ -182,6 +182,11 @@
   --caption-w: 46px;
   --round-caption: 24px;
   --gnome-caption-gap: 10px;
+  /* A level's slider (a theme's contrast). */
+  --slider-w: 220px;
+  --slider-track: 4px;
+  --slider-knob: 16px;
+  --slider-value-w: 24px;
   /* The title bar's tab strip (docs/plans/shell-redesign.md › Tabs): a
      tab's height, the widths it shrinks between (then the strip scrolls),
      a pinned tab's (icon only), and its × on hover. */
@@ -190,6 +195,8 @@
   --tab-min-w: 88px;
   --tab-pinned-w: 28px;
   --tab-close: 16px;
+  /* A tab not shown: its icon fades back with its name. */
+  --tab-faded-opacity: 0.7;
   /* The page area below the row: an inset card on --desk, with a faint
      ring and a soft shadow, as Linear's. */
   --page-inset: var(--sp-8);
@@ -971,6 +978,11 @@
   --seed: #5e6ad2;
   --bg-dark: #121213;
   --bg-light: #fbfbfc;
+  /* Contrast (preference `contrast`, 0 to 100, 50 being Graphite's and
+     Paper's own steps): how far every surface steps from the background,
+     `--k` times the default (0.4 to 1.6). */
+  --contrast: 50;
+  --k: calc(0.4 + var(--contrast) * 0.012);
 }
 
 /* Recomputed on a preview of another background (`data-bg-preview`, its
@@ -1009,7 +1021,10 @@
   );
   --preview-light-side: oklch(
     from var(--bg-light-lr)
-      calc((l - 0.0338) * (l + 0.1722) / (1.170874 * (l - 0.0038)))
+      calc(
+        (l - 0.0338 * var(--k)) * ((l - 0.0338 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0338 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0014 * min(1, c / 0.0013)) h
   );
   --preview-light-area: oklch(
@@ -1017,45 +1032,63 @@
   );
   --preview-light-bar: oklch(
     from var(--bg-light-lr)
-      calc((l - 0.1211) * (l + 0.0849) / (1.170874 * (l - 0.0911)))
+      calc(
+        (l - 0.1211 * var(--k)) * ((l - 0.1211 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1211 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0055 * min(1, c / 0.0013)) h
   );
   --preview-light-line: oklch(
     from var(--bg-light-lr)
-      calc((l - 0.0617) * (l + 0.1443) / (1.170874 * (l - 0.0317)))
+      calc(
+        (l - 0.0617 * var(--k)) * ((l - 0.0617 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0617 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --preview-dark-side: oklch(
     from var(--bg-dark-lr)
-      calc((l + 0.0692) * (l + 0.2752) / (1.170874 * (l + 0.0992)))
+      calc(
+        (l + 0.0692 * var(--k)) * ((l + 0.0692 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0692 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0017 * min(1, c / 0.002)) h
   );
   --preview-dark-area: oklch(
     from var(--bg-dark-lr)
-      calc((l + 0.095) * (l + 0.301) / (1.170874 * (l + 0.125)))
+      calc(
+        (l + 0.095 * var(--k)) * ((l + 0.095 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.095 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0016 * min(1, c / 0.002)) h
   );
   --preview-dark-bar: oklch(
     from var(--bg-dark-lr)
-      calc((l + 0.2191) * (l + 0.4251) / (1.170874 * (l + 0.2491)))
+      calc(
+        (l + 0.2191 * var(--k)) * ((l + 0.2191 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.2191 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0063 * min(1, c / 0.002)) h
   );
   --preview-dark-line: oklch(
     from var(--bg-dark-lr)
-      calc((l + 0.1419) * (l + 0.3479) / (1.170874 * (l + 0.1719)))
+      calc(
+        (l + 0.1419 * var(--k)) * ((l + 0.1419 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1419 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0032 * min(1, c / 0.002)) h
   );
 }
 
 :root[data-theme='dark'] {
   --bg-lr: var(--bg-dark-lr);
-  /* The window's frame (preference `darkFrame`), else the deepest tone. */
-  --frame: var(--frame-dark, var(--desk));
+  /* The window's frame: the deepest tone, unless custom (below). */
+  --frame: var(--desk);
 }
 
 :root[data-theme='light'] {
   --bg-lr: var(--bg-light-lr);
-  --frame: var(--frame-light, var(--desk));
+  --frame: var(--desk);
 }
 
 :root[data-theme='light'] {
@@ -1063,17 +1096,26 @@
   color-scheme: light;
   --desk: oklch(
     from var(--bg-lr)
-      calc((l - 0.1071) * (l + 0.0989) / (1.170874 * (l - 0.0771)))
+      calc(
+        (l - 0.1071 * var(--k)) * ((l - 0.1071 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1071 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0041 * min(1, c / 0.0013)) h
   );
   --win: oklch(
     from var(--bg-lr)
-      calc((l - 0.0512) * (l + 0.1548) / (1.170874 * (l - 0.0212)))
+      calc(
+        (l - 0.0512 * var(--k)) * ((l - 0.0512 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0512 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --side: oklch(
     from var(--bg-lr)
-      calc((l - 0.0338) * (l + 0.1722) / (1.170874 * (l - 0.0038)))
+      calc(
+        (l - 0.0338 * var(--k)) * ((l - 0.0338 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0338 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0014 * min(1, c / 0.0013)) h
   );
   --area: oklch(
@@ -1097,7 +1139,10 @@
   );
   --hover: oklch(
     from var(--bg-lr)
-      calc((l - 0.0303) * (l + 0.1757) / (1.170874 * (l - 0.0003)))
+      calc(
+        (l - 0.0303 * var(--k)) * ((l - 0.0303 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0303 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0014 * min(1, c / 0.0013)) h
   );
   --widget: oklch(
@@ -1111,7 +1156,10 @@
   --widget-hi: var(--hover);
   --wline: oklch(
     from var(--bg-lr)
-      calc((l - 0.1211) * (l + 0.0849) / (1.170874 * (l - 0.0911)))
+      calc(
+        (l - 0.1211 * var(--k)) * ((l - 0.1211 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1211 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0055 * min(1, c / 0.0013)) h
   );
   --pop: oklch(
@@ -1126,7 +1174,10 @@
   --sep: var(--desk);
   --line: oklch(
     from var(--bg-lr)
-      calc((l - 0.0617) * (l + 0.1443) / (1.170874 * (l - 0.0317)))
+      calc(
+        (l - 0.0617 * var(--k)) * ((l - 0.0617 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0617 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --skel: var(--line);
@@ -1138,12 +1189,12 @@
       calc(0.0077 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
   );
   --muted: oklch(
-    from var(--bg-lr) 0.456
+    from var(--bg-lr) calc(0.456 - max(0, var(--k) - 1) * 0.1)
       calc(0.0129 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
   );
   /* At least 4.5:1 on every light surface, the inset ones included. */
   --faint: oklch(
-    from var(--bg-lr) 0.49
+    from var(--bg-lr) calc(0.49 - max(0, var(--k) - 1) * 0.12)
       calc(0.0125 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
   );
   /* Issue type glyphs at least 3:1 on light surfaces (WCAG 1.4.11). */
@@ -1180,7 +1231,10 @@
   --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.14);
   --pop-foot: oklch(
     from var(--bg-lr)
-      calc((l - 0.0163) * (l + 0.1897) / (1.170874 * (l + 0.0137)))
+      calc(
+        (l - 0.0163 * var(--k)) * ((l - 0.0163 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0163 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0013 * min(1, c / 0.0013)) h
   );
   --knob: #ffffff;
@@ -1216,7 +1270,10 @@
 :root[data-theme='dark'] {
   --heat-empty: oklch(
     from var(--bg-lr)
-      calc((l + 0.1343) * (l + 0.3403) / (1.170874 * (l + 0.1643)))
+      calc(
+        (l + 0.1343 * var(--k)) * ((l + 0.1343 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1343 * var(--k)) + 0.03))
+      )
       max(0, c + 0.005 * min(1, c / 0.002)) h
   );
   color-scheme: dark;
@@ -1225,57 +1282,92 @@
   );
   --win: oklch(
     from var(--bg-lr)
-      calc((l + 0.0483) * (l + 0.2543) / (1.170874 * (l + 0.0783)))
+      calc(
+        (l + 0.0483 * var(--k)) * ((l + 0.0483 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0483 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0018 * min(1, c / 0.002)) h
   );
   --side: oklch(
     from var(--bg-lr)
-      calc((l + 0.0692) * (l + 0.2752) / (1.170874 * (l + 0.0992)))
+      calc(
+        (l + 0.0692 * var(--k)) * ((l + 0.0692 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0692 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0017 * min(1, c / 0.002)) h
   );
   --area: oklch(
-    from var(--bg-lr) calc((l + 0.095) * (l + 0.301) / (1.170874 * (l + 0.125)))
+    from var(--bg-lr)
+      calc(
+        (l + 0.095 * var(--k)) * ((l + 0.095 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.095 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0016 * min(1, c / 0.002)) h
   );
   --region: oklch(
     from var(--bg-lr)
-      calc((l + 0.1204) * (l + 0.3264) / (1.170874 * (l + 0.1504)))
+      calc(
+        (l + 0.1204 * var(--k)) * ((l + 0.1204 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1204 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0033 * min(1, c / 0.002)) h
   );
   --card: oklch(
     from var(--bg-lr)
-      calc((l + 0.1289) * (l + 0.3349) / (1.170874 * (l + 0.1589)))
+      calc(
+        (l + 0.1289 * var(--k)) * ((l + 0.1289 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1289 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0033 * min(1, c / 0.002)) h
   );
   --hover: oklch(
     from var(--bg-lr)
-      calc((l + 0.1246) * (l + 0.3306) / (1.170874 * (l + 0.1546)))
+      calc(
+        (l + 0.1246 * var(--k)) * ((l + 0.1246 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1246 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0033 * min(1, c / 0.002)) h
   );
   --widget: oklch(
     from var(--bg-lr)
-      calc((l + 0.1769) * (l + 0.3829) / (1.170874 * (l + 0.2069)))
+      calc(
+        (l + 0.1769 * var(--k)) * ((l + 0.1769 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1769 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0048 * min(1, c / 0.002)) h
   );
   --widget-hi: oklch(
     from var(--bg-lr)
-      calc((l + 0.2191) * (l + 0.4251) / (1.170874 * (l + 0.2491)))
+      calc(
+        (l + 0.2191 * var(--k)) * ((l + 0.2191 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.2191 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0063 * min(1, c / 0.002)) h
   );
   --wline: rgba(255, 255, 255, 0.07);
   --pop: oklch(
     from var(--bg-lr)
-      calc((l + 0.1332) * (l + 0.3392) / (1.170874 * (l + 0.1632)))
+      calc(
+        (l + 0.1332 * var(--k)) * ((l + 0.1332 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1332 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0033 * min(1, c / 0.002)) h
   );
   --inset: var(--win);
   --sep: oklch(
     from var(--bg-lr)
-      calc((l + 0.0156) * (l + 0.2216) / (1.170874 * (l + 0.0456))) c h
+      calc(
+        (l + 0.0156 * var(--k)) * ((l + 0.0156 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0156 * var(--k)) + 0.03))
+      )
+      c h
   );
   --line: oklch(
     from var(--bg-lr)
-      calc((l + 0.1419) * (l + 0.3479) / (1.170874 * (l + 0.1719)))
+      calc(
+        (l + 0.1419 * var(--k)) * ((l + 0.1419 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1419 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0032 * min(1, c / 0.002)) h
   );
   --skel: var(--widget);
@@ -1287,13 +1379,15 @@
     from var(--bg-lr) 0.932
       calc(0.0027 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
   );
+  /* Above the default contrast, quieter text moves away from the
+     background too, so it stays readable on the surfaces stepping up. */
   --muted: oklch(
-    from var(--bg-lr) 0.721
+    from var(--bg-lr) calc(0.721 + max(0, var(--k) - 1) * 0.1)
       calc(0.0086 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
   );
   /* At least 4.5:1 on the chat's and panels' surfaces, small text included. */
   --faint: oklch(
-    from var(--bg-lr) 0.7
+    from var(--bg-lr) calc(0.7 + max(0, var(--k) - 1) * 0.12)
       calc(0.0103 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
   );
   --sel: var(--seed);
@@ -1325,20 +1419,29 @@
   --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.4);
   --pop-foot: oklch(
     from var(--bg-lr)
-      calc((l + 0.1034) * (l + 0.3094) / (1.170874 * (l + 0.1334)))
+      calc(
+        (l + 0.1034 * var(--k)) * ((l + 0.1034 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1034 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0034 * min(1, c / 0.002)) h
   );
   --knob: #ffffff;
   --scrim: rgba(10, 10, 12, 0.32);
   --palette-bg: oklch(
     from var(--bg-lr)
-      calc((l + 0.1087) * (l + 0.3147) / (1.170874 * (l + 0.1387)))
+      calc(
+        (l + 0.1087 * var(--k)) * ((l + 0.1087 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1087 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0052 * min(1, c / 0.002)) h / 0.68
   );
   /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
   --spotlight-tint: oklch(
     from var(--bg-lr)
-      calc((l + 0.0483) * (l + 0.2543) / (1.170874 * (l + 0.0783)))
+      calc(
+        (l + 0.0483 * var(--k)) * ((l + 0.0483 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0483 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0037 * min(1, c / 0.002)) h / 0.3
   );
   --palette-shadow:
@@ -1409,68 +1512,108 @@
   );
   --desk: oklch(
     from var(--bg-lr)
-      calc((l - 0.1304) * (l + 0.0756) / (1.170874 * (l - 0.1004)))
+      calc(
+        (l - 0.1304 * var(--k)) * ((l - 0.1304 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1304 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --win: oklch(
-    from var(--bg-lr) calc((l - 0.085) * (l + 0.121) / (1.170874 * (l - 0.055)))
+    from var(--bg-lr)
+      calc(
+        (l - 0.085 * var(--k)) * ((l - 0.085 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.085 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --side: oklch(
     from var(--bg-lr)
-      calc((l - 0.0955) * (l + 0.1105) / (1.170874 * (l - 0.0655)))
+      calc(
+        (l - 0.0955 * var(--k)) * ((l - 0.0955 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0955 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --area: oklch(
     from var(--bg-lr)
-      calc((l - 0.0606) * (l + 0.1454) / (1.170874 * (l - 0.0306)))
+      calc(
+        (l - 0.0606 * var(--k)) * ((l - 0.0606 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0606 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --region: oklch(
     from var(--bg-lr)
-      calc((l - 0.0501) * (l + 0.1559) / (1.170874 * (l - 0.0201)))
+      calc(
+        (l - 0.0501 * var(--k)) * ((l - 0.0501 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0501 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --card: oklch(
     from var(--bg-lr)
-      calc((l - 0.0431) * (l + 0.1629) / (1.170874 * (l - 0.0131)))
+      calc(
+        (l - 0.0431 * var(--k)) * ((l - 0.0431 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0431 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --hover: oklch(
     from var(--bg-lr)
-      calc((l - 0.0885) * (l + 0.1175) / (1.170874 * (l - 0.0585)))
+      calc(
+        (l - 0.0885 * var(--k)) * ((l - 0.0885 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0885 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --widget: var(--region);
   --widget-hi: oklch(
     from var(--bg-lr)
-      calc((l - 0.0291) * (l + 0.1769) / (1.170874 * (l + 0.0009)))
+      calc(
+        (l - 0.0291 * var(--k)) * ((l - 0.0291 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0291 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --wline: oklch(
     from var(--bg-lr)
-      calc((l - 0.1513) * (l + 0.0547) / (1.170874 * (l - 0.1213)))
+      calc(
+        (l - 0.1513 * var(--k)) * ((l - 0.1513 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1513 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --pop: var(--card);
   --inset: oklch(
     from var(--bg-lr)
-      calc((l - 0.1025) * (l + 0.1035) / (1.170874 * (l - 0.0725)))
+      calc(
+        (l - 0.1025 * var(--k)) * ((l - 0.1025 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1025 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --sep: oklch(
     from var(--bg-lr)
-      calc((l - 0.1374) * (l + 0.0686) / (1.170874 * (l - 0.1074)))
+      calc(
+        (l - 0.1374 * var(--k)) * ((l - 0.1374 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1374 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --line: oklch(
     from var(--bg-lr)
-      calc((l - 0.1222) * (l + 0.0838) / (1.170874 * (l - 0.0922)))
+      calc(
+        (l - 0.1222 * var(--k)) * ((l - 0.1222 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1222 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --skel: oklch(
     from var(--bg-lr)
-      calc((l - 0.1153) * (l + 0.0907) / (1.170874 * (l - 0.0853)))
+      calc(
+        (l - 0.1153 * var(--k)) * ((l - 0.1153 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1153 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --text: oklch(
@@ -1526,7 +1669,10 @@
   --bulk-shadow: var(--pop-shadow);
   --pop-foot: oklch(
     from var(--bg-lr)
-      calc((l - 0.0675) * (l + 0.1385) / (1.170874 * (l - 0.0375)))
+      calc(
+        (l - 0.0675 * var(--k)) * ((l - 0.0675 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0675 * var(--k)) + 0.03))
+      )
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --palette-bg: oklch(from var(--region) l c h / 0.86);
@@ -1566,67 +1712,108 @@
   --heat-empty: var(--inset);
   --desk: oklch(
     from var(--bg-lr)
-      calc((l + 0.0085) * (l + 0.2145) / (1.170874 * (l + 0.0385)))
+      calc(
+        (l + 0.0085 * var(--k)) * ((l + 0.0085 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0085 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --win: oklch(
     from var(--bg-lr)
-      calc((l + 0.0416) * (l + 0.2476) / (1.170874 * (l + 0.0716)))
+      calc(
+        (l + 0.0416 * var(--k)) * ((l + 0.0416 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0416 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --side: oklch(
     from var(--bg-lr)
-      calc((l + 0.0572) * (l + 0.2632) / (1.170874 * (l + 0.0872)))
+      calc(
+        (l + 0.0572 * var(--k)) * ((l + 0.0572 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0572 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --area: oklch(
     from var(--bg-lr)
-      calc((l + 0.0753) * (l + 0.2813) / (1.170874 * (l + 0.1053)))
+      calc(
+        (l + 0.0753 * var(--k)) * ((l + 0.0753 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0753 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --region: oklch(
     from var(--bg-lr)
-      calc((l + 0.0887) * (l + 0.2947) / (1.170874 * (l + 0.1187)))
+      calc(
+        (l + 0.0887 * var(--k)) * ((l + 0.0887 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0887 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --card: oklch(
     from var(--bg-lr)
-      calc((l + 0.1023) * (l + 0.3083) / (1.170874 * (l + 0.1323)))
+      calc(
+        (l + 0.1023 * var(--k)) * ((l + 0.1023 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1023 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --hover: oklch(
-    from var(--bg-lr) calc((l + 0.115) * (l + 0.321) / (1.170874 * (l + 0.145)))
+    from var(--bg-lr)
+      calc(
+        (l + 0.115 * var(--k)) * ((l + 0.115 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.115 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --widget: oklch(
     from var(--bg-lr)
-      calc((l + 0.1055) * (l + 0.3115) / (1.170874 * (l + 0.1355)))
+      calc(
+        (l + 0.1055 * var(--k)) * ((l + 0.1055 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1055 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --widget-hi: oklch(
     from var(--bg-lr)
-      calc((l + 0.1397) * (l + 0.3457) / (1.170874 * (l + 0.1697)))
+      calc(
+        (l + 0.1397 * var(--k)) * ((l + 0.1397 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1397 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --wline: oklch(from var(--clay-light) l c h / 0.07);
   --pop: var(--card);
   --inset: oklch(
     from var(--bg-lr)
-      calc((l + 0.0533) * (l + 0.2593) / (1.170874 * (l + 0.0833)))
+      calc(
+        (l + 0.0533 * var(--k)) * ((l + 0.0533 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0533 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --sep: oklch(
-    from var(--bg-lr) calc((l + 0.021) * (l + 0.227) / (1.170874 * (l + 0.051)))
+    from var(--bg-lr)
+      calc(
+        (l + 0.021 * var(--k)) * ((l + 0.021 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.021 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --line: oklch(
     from var(--bg-lr)
-      calc((l + 0.1268) * (l + 0.3328) / (1.170874 * (l + 0.1568)))
+      calc(
+        (l + 0.1268 * var(--k)) * ((l + 0.1268 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1268 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --skel: oklch(
     from var(--bg-lr)
-      calc((l + 0.1311) * (l + 0.3371) / (1.170874 * (l + 0.1611)))
+      calc(
+        (l + 0.1311 * var(--k)) * ((l + 0.1311 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1311 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --text: oklch(
@@ -1682,7 +1869,10 @@
   --bulk-shadow: var(--pop-shadow);
   --pop-foot: oklch(
     from var(--bg-lr)
-      calc((l + 0.0846) * (l + 0.2906) / (1.170874 * (l + 0.1146)))
+      calc(
+        (l + 0.0846 * var(--k)) * ((l + 0.0846 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0846 * var(--k)) + 0.03))
+      )
       max(0, c + 0.004 * min(1, c / 0.002)) h
   );
   --scrim: rgba(8, 6, 4, 0.36);
@@ -1707,4 +1897,72 @@
   --band-edge: var(--raised-sm);
   --band-pad: 6px;
   --chat-bubble-bg: var(--widget-hi);
+}
+
+/* A custom window frame (preferences customFrame, frameBackground,
+   frameAccent, frameContrast; useTheme sets the colours): the frame's own
+   background. What sits on it takes colours from it (Surface's `frame`). */
+:root[data-frame='custom'] {
+  --frame: var(--frame-bg);
+  --frame-k: calc(0.4 + var(--frame-contrast) * 0.012);
+}
+
+/* A custom frame: everything on it follows its colour, as Linear's sidebar
+   themes do. Text is dark on a light frame and light on a dark one (the
+   accent's trick, --on-sel); quieter text, hovers, fills and lines are it
+   mixed into the frame, further apart with the frame's contrast; the
+   selection is the frame's accent. On Surface's `frame` tone
+   (`data-frame-surface`). */
+:root[data-frame='custom'] [data-frame-surface] {
+  --text: oklch(
+    from var(--frame-bg) clamp(0.2, (0.62 - l) * 1000, 0.95) min(c, 0.02) h
+  );
+  --muted: color-mix(
+    in oklch,
+    var(--text) calc(62% + var(--frame-k) * 8%),
+    var(--frame-bg)
+  );
+  --faint: color-mix(
+    in oklch,
+    var(--text) calc(50% + var(--frame-k) * 8%),
+    var(--frame-bg)
+  );
+  --hover: color-mix(
+    in oklch,
+    var(--text) calc(var(--frame-k) * 8%),
+    var(--frame-bg)
+  );
+  --widget: color-mix(
+    in oklch,
+    var(--text) calc(var(--frame-k) * 12%),
+    var(--frame-bg)
+  );
+  --widget-hi: color-mix(
+    in oklch,
+    var(--text) calc(var(--frame-k) * 16%),
+    var(--frame-bg)
+  );
+  --line: color-mix(
+    in oklch,
+    var(--text) calc(var(--frame-k) * 12%),
+    var(--frame-bg)
+  );
+  --sep: var(--line);
+  --wline: var(--line);
+  --edge: color-mix(in oklch, var(--text) 14%, transparent);
+  --tab-on-shadow:
+    inset 0 0 0 var(--hairline) var(--edge), 0 1px 2px rgb(0 0 0 / 0.12);
+  --side: var(--frame-bg);
+  --inset: var(--hover);
+  --seed: var(--frame-accent);
+  --sel: var(--frame-accent);
+  --row-active: var(--frame-accent);
+  --sel-ink: var(--frame-accent);
+  --sel-soft: oklch(from var(--frame-accent) l c h / 0.18);
+  --on-sel: oklch(
+    from var(--frame-accent) clamp(0.24, (0.68 - l) * 1000, 1)
+      clamp(0, (l - 0.68) * 1000, 0.045) h
+  );
+  --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
+  color: var(--text);
 }

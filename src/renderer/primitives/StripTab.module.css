@@ -11,7 +11,9 @@
   height: var(--tab-h);
   padding: 0 var(--sp-4) 0 var(--sp-8);
   border-radius: var(--radius-xl);
-  color: var(--muted);
+  /* Tabs not shown fade back, as Linear's; the shown one is the frame's
+     text on its pill. */
+  color: var(--faint);
   font-size: var(--text-control);
   cursor: default;
   user-select: none;
@@ -20,6 +22,11 @@
 
 .tab:hover {
   background: var(--hover);
+  color: var(--muted);
+}
+
+.tab:not(.active) .lead {
+  opacity: var(--tab-faded-opacity);
 }
 
 .active,

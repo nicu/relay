@@ -1,3 +1,4 @@
+import { hexToOklch } from '../../shared/background';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import type { ThemePreference } from '../../shared/window-frame';
@@ -47,12 +48,21 @@ function tokenHex(name: string) {
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** A custom frame's caption ink (its text: dark on light, light on dark). */
+let frameInk: string | null = null;
+
+/** Text on a colour, as tokens.css's frame text: dark on light, light on dark. */
+function inkOn(hex: string) {
+  return hexToOklch(hex).l > 0.62 ? '#1b1b1f' : '#e8e8ea';
+}
+
 function applyChrome() {
   window.relay.window.setChrome({
     themeSource: shownPreference,
     // The title bar's row sits on --desk: Windows' buttons take its colour.
     surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--frame'),
-    symbol: tints > 0 ? tokenHex('--viewer-ink') : tokenHex('--text'),
+    symbol:
+      tints > 0 ? tokenHex('--viewer-ink') : (frameInk ?? tokenHex('--text')),
     background: tokenHex('--frame'),
   });
 }
@@ -65,8 +75,17 @@ function applyChrome() {
 export function useTheme() {
   const { theme, preference } = useResolvedTheme();
   // Can be undefined while the window's first store read is refused.
-  const { seed, darkBackground, lightBackground, darkFrame, lightFrame, clay } =
-    useStore('app.preferences') ?? DEFAULT_PREFERENCES;
+  const {
+    seed,
+    darkBackground,
+    lightBackground,
+    contrast,
+    customFrame,
+    frameBackground,
+    frameAccent,
+    frameContrast,
+    clay,
+  } = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -74,14 +93,13 @@ export function useTheme() {
     root.style.setProperty('--seed', seed);
     root.style.setProperty('--bg-dark', darkBackground);
     root.style.setProperty('--bg-light', lightBackground);
-    // The window's frame per mode; none set: tokens.css derives it.
-    for (const [name, value] of [
-      ['--frame-dark', darkFrame],
-      ['--frame-light', lightFrame],
-    ] as const) {
-      if (value) root.style.setProperty(name, value);
-      else root.style.removeProperty(name);
-    }
+    root.style.setProperty('--contrast', String(contrast));
+    // A custom frame: its colours (tokens.css, Surface's `frame`).
+    root.dataset.frame = customFrame ? 'custom' : 'auto';
+    root.style.setProperty('--frame-bg', frameBackground);
+    root.style.setProperty('--frame-accent', frameAccent);
+    root.style.setProperty('--frame-contrast', String(frameContrast));
+    frameInk = customFrame ? inkOn(frameBackground) : null;
     root.dataset.clay = clay ? 'on' : 'off';
     shownPreference = preference;
     applyChrome();
@@ -91,8 +109,11 @@ export function useTheme() {
     seed,
     darkBackground,
     lightBackground,
-    darkFrame,
-    lightFrame,
+    contrast,
+    customFrame,
+    frameBackground,
+    frameAccent,
+    frameContrast,
     clay,
   ]);
 

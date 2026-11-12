@@ -6,10 +6,11 @@
   background: var(--desk);
 }
 
-/* The window's frame (preferences darkFrame / lightFrame, else --desk). */
+/* The window's frame: the title row, the sidebar, the status bar. */
 .frame {
   background: var(--frame);
 }
+
 .win {
   background: var(--win);
 }

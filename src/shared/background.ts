@@ -116,11 +116,23 @@ export function surfaceOffset(mode: BackgroundMode, step: Step) {
 /** Light's white surfaces: past white, so Paper's are white exactly. */
 export const LIGHT_WHITE_OFFSET = { dl: 1 - toe(0.988) + 0.002, dc: -0.0013 };
 
-/** Every surface and text tone of a mode, from its background. */
+/** Contrast's default (preference `contrast`): Graphite's and Paper's steps. */
+export const DEFAULT_CONTRAST = 50;
+
+/**
+ * How far surfaces step from the background at a contrast (0 to 100):
+ * 0.4 to 1.6 times the default steps (tokens.css `--k`).
+ */
+export const contrastFactor = (contrast: number) =>
+  0.4 + Math.min(100, Math.max(0, contrast)) * 0.012;
+
+/** Every surface and text tone of a mode, from its background and contrast. */
 export function backgroundRamp(
   mode: BackgroundMode,
   background: string,
+  contrast = DEFAULT_CONTRAST,
 ): Record<string, Oklch> {
+  const k = contrastFactor(contrast);
   const bg = hexToOklch(background);
   const lr = backgroundLr(mode, bg.l);
   const c0 = ANCHOR[mode].c;
@@ -136,15 +148,20 @@ export function backgroundRamp(
   });
   for (const [name, surface] of Object.entries(SURFACES[mode])) {
     const { dl, dc } = surfaceOffset(mode, surface);
-    ramp[name] = step(dl, dc);
+    ramp[name] = step(dl * k, dc);
   }
   if (mode === 'light') {
     for (const name of LIGHT_WHITES) {
       ramp[name] = step(LIGHT_WHITE_OFFSET.dl, LIGHT_WHITE_OFFSET.dc);
     }
   }
+  // Above the default contrast, quieter text moves away from the
+  // background too (tokens.css's muted and faint).
+  const away = Math.max(0, k - 1) * (mode === 'dark' ? 1 : -1);
+  const push: Record<string, number> = { muted: 0.1, faint: 0.12 };
   for (const [name, text] of Object.entries(TEXT[mode])) {
-    ramp[name] = { l: text.l, c: text.c * tint + lean, h: bg.h };
+    const l = text.l + away * (push[name] ?? 0);
+    ramp[name] = { l, c: text.c * tint + lean, h: bg.h };
   }
   return ramp;
 }
@@ -176,28 +193,19 @@ export const BACKGROUND_PRESETS: Record<BackgroundMode, BackgroundPreset[]> = {
 };
 
 /**
- * The window's frame per mode (preferences `darkFrame`, `lightFrame`: the
- * title row, the sidebar, the status bar, around the page's card). ''
- * (Automatic) is the background's deepest tone, `--desk`.
+ * The custom window frame's colours (preference `frameBackground`): dark
+ * and light ones, and a few with colour, as Linear's sidebar themes. Its
+ * text and icons follow whichever is picked (tokens.css `.frame`).
  */
-export const FRAME_PRESETS: Record<BackgroundMode, BackgroundPreset[]> = {
-  dark: [
-    { name: 'Automatic', value: '' },
-    { name: 'Charcoal', value: '#18181b' },
-    { name: 'Graphite', value: '#1f1f22' },
-    { name: 'Slate', value: '#26272b' },
-    { name: 'Ink', value: '#161b26' },
-    { name: 'Plum', value: '#1f1722' },
-  ],
-  light: [
-    { name: 'Automatic', value: '' },
-    { name: 'Fog', value: '#ebebee' },
-    { name: 'Stone', value: '#e2e2e6' },
-    { name: 'Linen', value: '#efebe3' },
-    { name: 'Sky', value: '#e6edf6' },
-    { name: 'Sage', value: '#e7ece4' },
-  ],
-};
+export const FRAME_PRESETS: BackgroundPreset[] = [
+  { name: 'Charcoal', value: '#18181b' },
+  { name: 'Slate', value: '#26272b' },
+  { name: 'Ink', value: '#161b26' },
+  { name: 'Fog', value: '#e8e8ec' },
+  { name: 'Lavender', value: '#888ec0' },
+  { name: 'Peach', value: '#ffb599' },
+  { name: 'Sage', value: '#a9c4a2' },
+];
 
 export const DEFAULT_BACKGROUND: Record<BackgroundMode, string> = {
   dark: '#121213',

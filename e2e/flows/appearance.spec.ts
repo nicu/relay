@@ -18,6 +18,18 @@ const token = (page: Page, name: string) =>
     return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
   }, name);
 
+/** An element's colour (`color` or `backgroundColor`) as RGB, however CSS states it. */
+const rgbOf = (
+  locator: ReturnType<Page['getByTestId']>,
+  property: 'color' | 'backgroundColor',
+) =>
+  locator.evaluate((el, property) => {
+    const pixel = document.createElement('canvas').getContext('2d')!;
+    pixel.fillStyle = getComputedStyle(el)[property];
+    pixel.fillRect(0, 0, 1, 1);
+    return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }, property);
+
 async function openAppearance(page: Page) {
   await press(page, 'Mod+,');
   await page
@@ -59,9 +71,10 @@ test('a background picked for each mode colours every surface, the window too, a
   const area = await token(page, '--area');
   expect(side < graphiteSide).toBe(true);
   expect(area > side).toBe(true);
+  // The window's own background is its frame's: the desk.
   await expect
     .poll(async () =>
-      (await windowBackground(app)).some((hex) => hex.endsWith(area.slice(1))),
+      (await windowBackground(app)).some((hex) => hex.endsWith('000000')),
     )
     .toBe(true);
 
@@ -98,4 +111,34 @@ test('a background picked for each mode colours every surface, the window too, a
   } finally {
     await again.close();
   }
+});
+
+test('contrast spreads the surfaces, and a custom frame takes its own colours, its text following', async ({
+  page,
+}) => {
+  await ready(page);
+  await openAppearance(page);
+  await page.getByTestId('theme-card-dark').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  // Contrast up: the page's surfaces stand further from the desk.
+  const before = await token(page, '--widget');
+  const slider = page.getByTestId('slider-contrast');
+  await slider.fill('100');
+  await expect.poll(() => token(page, '--widget')).not.toBe(before);
+  expect((await token(page, '--widget')) > before).toBe(true);
+
+  // A custom frame: its rows show, and a light frame takes dark text.
+  await expect(page.getByTestId('frame-picker')).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Custom window frame' }).click();
+  await page.getByTestId('frame-picker-peach').click();
+  await expect(page.locator('html')).toHaveAttribute('data-frame', 'custom');
+  const bar = page.getByTestId('title-bar');
+  await expect
+    .poll(() => rgbOf(bar, 'backgroundColor'))
+    .toEqual([255, 181, 153]);
+  expect(Math.max(...(await rgbOf(bar, 'color')))).toBeLessThan(80);
+  // The page keeps its own: light text on the dark card.
+  const main = page.getByTestId('window-frame-main');
+  expect(Math.min(...(await rgbOf(main, 'color')))).toBeGreaterThan(150);
 });

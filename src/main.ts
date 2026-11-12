@@ -189,9 +189,12 @@ function startApp() {
         icon: devIcon,
         framePreview: DEMO_FRAME,
         windowFrame: () => settings.get('app.preferences')?.windowFrame,
+        // A custom frame's colour, in either mode.
         frames: () => {
           const prefs = context.stores.get('app.preferences');
-          return prefs && { dark: prefs.darkFrame, light: prefs.lightFrame };
+          return prefs?.customFrame
+            ? { dark: prefs.frameBackground, light: prefs.frameBackground }
+            : undefined;
         },
         backgrounds: () => {
           const prefs = context.stores.get('app.preferences');

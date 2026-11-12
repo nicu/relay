@@ -156,6 +156,32 @@ describe('the background ramp', () => {
     },
   );
 
+  it('keeps text readable at any contrast, on every preset', () => {
+    for (const mode of MODES) {
+      for (const { value } of BACKGROUND_PRESETS[mode]) {
+        for (const level of [0, 100]) {
+          const ramp = backgroundRamp(mode, value, level);
+          for (const surface of READ_ON[mode]) {
+            for (const text of ['text', 'muted', 'faint']) {
+              expect(
+                contrast(ramp[text], ramp[surface]),
+                `${mode} ${value} at ${level}: ${text} on ${surface}`,
+              ).toBeGreaterThanOrEqual(4.5);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('steps further from the background as contrast rises', () => {
+    const gap = (level: number) =>
+      backgroundRamp('dark', '#121213', level).widget.l -
+      backgroundRamp('dark', '#121213', level).desk.l;
+    expect(gap(0)).toBeLessThan(gap(50));
+    expect(gap(50)).toBeLessThan(gap(100));
+  });
+
   it('keeps text readable on any colour typed, however light or dark', () => {
     for (const [mode, hex] of [
       ['dark', '#ffffff'],
@@ -186,10 +212,12 @@ function declaration(mode: BackgroundMode, name: string, l: number, c: number) {
   const anchor = ANCHOR[mode];
   const dl = toe(l) - toe(anchor.l);
   const dc = c - anchor.c;
+  // Each step scaled by contrast (`--k`).
+  const y = `(l${dl < 0 ? '-' : '+'}${n(Math.abs(dl))}*var(--k))`;
   const lightness =
     Math.abs(dl) < 5e-5
       ? 'calc(l*(l+0.206)/(1.170874*(l+0.03)))'
-      : `calc((l${plus(dl)})*(l${plus(dl + 0.206)})/(1.170874*(l${plus(dl + 0.03)})))`;
+      : `calc(${y}*(${y}+0.206)/(1.170874*(${y}+0.03)))`;
   const chroma =
     Math.abs(dc) < 5e-5 ? 'c' : `max(0,c${plus(dc)}*min(1,c/${n(anchor.c)}))`;
   return `--${name}:oklch(fromvar(--bg-lr)${lightness}${chroma}h);`;

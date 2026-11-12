@@ -7,7 +7,7 @@ import type { PreferenceKey, Preferences } from '../../shared/settings';
 import { runCommand } from '../hooks/useCommands';
 import { setPref } from '../hooks/settingsCommands';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
-import { SeedPicker, Segmented, Switch } from '../primitives';
+import { SeedPicker, Segmented, Switch, Slider } from '../primitives';
 import {
   testFieldChoice,
   type SettingsRowOf,
@@ -49,13 +49,57 @@ export function SettingsSelectRowContainer(props: SettingsRowOf<'select'>) {
 
 /** The app's colour. */
 export function SettingsSeedRowContainer(props: SettingsRowOf<'seed'>) {
-  const { row, prefs } = props;
+  const { row, control, prefs } = props;
+  const pref = control.pref ?? 'seed';
   return (
     <SettingsRowPresenter {...props}>
       <SeedPicker
+        testId={pref === 'seed' ? undefined : 'frame-accent-picker'}
         label={row.label}
-        value={prefs.seed}
-        onChange={(value) => void setPref('seed', value)}
+        value={prefs[pref]}
+        onChange={(value) => void setPref(pref, value)}
+      />
+    </SettingsRowPresenter>
+  );
+}
+
+/** A 0 to 100 level by dragging: a contrast. */
+export function SettingsSliderRowContainer(props: SettingsRowOf<'slider'>) {
+  const { row, control, prefs } = props;
+  return (
+    <SettingsRowPresenter {...props}>
+      <Slider
+        testId={`slider-${control.pref}`}
+        label={row.label}
+        value={prefs[control.pref]}
+        onChange={(value) => void setPref(control.pref, value)}
+      />
+    </SettingsRowPresenter>
+  );
+}
+
+/** The custom frame's colour: presets, any colour, or its hex typed. */
+export function SettingsFrameRowContainer(props: SettingsRowOf<'frame'>) {
+  const { row, prefs } = props;
+  const pick = (value: string) => void setPref('frameBackground', value);
+  return (
+    <SettingsRowPresenter {...props}>
+      <SeedPicker
+        testId="frame-picker"
+        label={row.label}
+        value={prefs.frameBackground}
+        presets={FRAME_PRESETS}
+        onChange={pick}
+      />
+      <SettingsTextContainer
+        label={`${row.label} colour`}
+        variant="number"
+        value={prefs.frameBackground}
+        placeholder="#000000"
+        onSave={(typed) => {
+          const hex = parseHex(typed);
+          if (hex) pick(hex);
+        }}
       />
     </SettingsRowPresenter>
   );
@@ -69,8 +113,7 @@ export function SettingsBackgroundRowContainer(
   props: SettingsRowOf<'background'>,
 ) {
   const { row, control, prefs } = props;
-  const frame = control.part === 'frame';
-  const pref = (frame ? FRAME_PREF : BACKGROUND_PREF)[control.mode];
+  const pref = BACKGROUND_PREF[control.mode];
   const pick = (value: string) => void setPref(pref, value);
   return (
     <SettingsRowPresenter {...props}>
@@ -78,8 +121,8 @@ export function SettingsBackgroundRowContainer(
         testId={`background-picker-${control.mode}`}
         label={row.label}
         value={prefs[pref]}
-        presets={(frame ? FRAME_PRESETS : BACKGROUND_PRESETS)[control.mode]}
-        preview={frame ? undefined : control.mode}
+        presets={BACKGROUND_PRESETS[control.mode]}
+        preview={control.mode}
         onChange={pick}
       />
       <SettingsTextContainer
@@ -100,8 +143,6 @@ const BACKGROUND_PREF = {
   dark: 'darkBackground',
   light: 'lightBackground',
 } as const;
-
-const FRAME_PREF = { dark: 'darkFrame', light: 'lightFrame' } as const;
 
 /** One of a preference's values, from a switch. */
 export function SettingsSegmentedRowContainer(

@@ -98,7 +98,7 @@ export function firstPaintColors(
 ) {
   const mode = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
   const ramp = backgroundRamp(mode, backgrounds[mode]);
-  // The window's frame, as picked (`darkFrame`, `lightFrame`), else --desk.
+  // A custom frame's colour (`frameBackground`), else --desk.
   const frame = frames?.[mode] || oklchToHex(ramp.desk);
   return {
     surface: frame,

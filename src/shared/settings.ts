@@ -32,6 +32,7 @@ import {
   DEFAULT_BACKGROUND,
   normalizeHex,
   type BackgroundMode,
+  DEFAULT_CONTRAST,
 } from './background';
 import type { CommandId, PlainCommandId } from './commands';
 import type { PluginAccess } from './plugins/manifest';
@@ -117,12 +118,20 @@ export interface Preferences {
   /** Light's background (`#rrggbb`): the page; Light's surfaces step darker. */
   lightBackground: string;
   /**
-   * The window's frame in each mode (`#rrggbb`): the title row, the
-   * sidebar, the status bar and around the page's card. '': Automatic, the
-   * background's deepest tone (`--desk`).
+   * How far surfaces step from the background, and quieter text from it
+   * (0 to 100; 50: Graphite's and Paper's own steps). tokens.css `--k`.
    */
-  darkFrame: string;
-  lightFrame: string;
+  contrast: number;
+  /**
+   * The window's frame (the title row, the sidebar, the status bar, around
+   * the page's card) in colours of its own: `frameBackground`, its accent
+   * `frameAccent` and `frameContrast`, its text and icons following its
+   * background. Off: the frame is the background's deepest tone.
+   */
+  customFrame: boolean;
+  frameBackground: string;
+  frameAccent: string;
+  frameContrast: number;
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
   fontSize: 12 | 14;
@@ -278,8 +287,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   seed: '#5e6ad2',
   darkBackground: DEFAULT_BACKGROUND.dark,
   lightBackground: DEFAULT_BACKGROUND.light,
-  darkFrame: '',
-  lightFrame: '',
+  contrast: DEFAULT_CONTRAST,
+  customFrame: false,
+  frameBackground: '#26272b',
+  frameAccent: '#5e6ad2',
+  frameContrast: DEFAULT_CONTRAST,
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
@@ -488,6 +500,12 @@ const days = (value: unknown, fallback: number[]) =>
     : fallback;
 
 /** Coerces untrusted input (stored JSON, IPC params) into valid preferences. */
+/** A 0 to 100 level (a contrast), whole, else the default. */
+const level = (value: unknown, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(100, Math.max(0, Math.round(value)))
+    : fallback;
+
 export function normalizePreferences(value: unknown): Preferences {
   const v = (value ?? {}) as Partial<Record<PreferenceKey, unknown>>;
   // `surfaces` (neutral, warm or tinted; before backgrounds) reads as the
@@ -562,8 +580,20 @@ export function normalizePreferences(value: unknown): Preferences {
     seed: normalizeHex(v.seed) ?? d.seed,
     darkBackground: normalizeHex(v.darkBackground) ?? before.dark,
     lightBackground: normalizeHex(v.lightBackground) ?? before.light,
-    darkFrame: normalizeHex(v.darkFrame) ?? '',
-    lightFrame: normalizeHex(v.lightFrame) ?? '',
+    contrast: level(v.contrast, d.contrast),
+    // A frame colour saved per mode (`darkFrame`, before the custom frame)
+    // turns it on with that colour.
+    customFrame: bool(
+      v.customFrame,
+      !!normalizeHex((value as { darkFrame?: unknown } | null)?.darkFrame),
+    ),
+    frameBackground:
+      normalizeHex(v.frameBackground) ??
+      normalizeHex((value as { darkFrame?: unknown } | null)?.darkFrame) ??
+      d.frameBackground,
+    frameAccent:
+      normalizeHex(v.frameAccent) ?? normalizeHex(v.seed) ?? d.frameAccent,
+    frameContrast: level(v.frameContrast, d.frameContrast),
     clay: bool(v.clay, d.clay),
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
@@ -728,9 +758,13 @@ export type SettingControl =
   /** The theme cards (store `app.theme`). */
   | { type: 'themes' }
   /** The theme's colour (preference `seed`): presets and any colour. */
-  | { type: 'seed' }
+  | { type: 'seed'; pref?: 'seed' | 'frameAccent' }
   /** A mode's background (`darkBackground`, `lightBackground`): presets and any colour. */
-  | { type: 'background'; mode: BackgroundMode; part?: 'frame' }
+  | { type: 'background'; mode: BackgroundMode }
+  /** The custom window frame's colour (preference `frameBackground`). */
+  | { type: 'frame' }
+  /** A 0 to 100 level by dragging (a contrast). */
+  | { type: 'slider'; pref: 'contrast' | 'frameContrast' }
   /** The Jira account card. */
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
@@ -826,6 +860,8 @@ export interface SettingRow {
   control: SettingControl;
   /** False: the feature doesn't exist yet; shown disabled, "Coming soon". */
   available?: false;
+  /** Shown only while this switch is on (a custom frame's colours). */
+  shownWhen?: 'customFrame';
 }
 
 export interface SettingsGroup {
@@ -1073,14 +1109,6 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'background', mode: 'dark' },
           },
           {
-            id: 'appearance.darkFrame',
-            label: 'Dark window frame',
-            paletteLabel: 'Theme dark window frame',
-            description:
-              'The title row, sidebar and status bar around the page. Automatic: the background’s deepest tone.',
-            control: { type: 'background', mode: 'dark', part: 'frame' },
-          },
-          {
             id: 'appearance.lightBackground',
             label: 'Light background',
             paletteLabel: 'Theme light background',
@@ -1089,12 +1117,42 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'background', mode: 'light' },
           },
           {
-            id: 'appearance.lightFrame',
-            label: 'Light window frame',
-            paletteLabel: 'Theme light window frame',
+            id: 'appearance.contrast',
+            label: 'Contrast',
+            paletteLabel: 'Theme contrast',
             description:
-              'The title row, sidebar and status bar around the page. Automatic: a step darker than the page.',
-            control: { type: 'background', mode: 'light', part: 'frame' },
+              'How far sidebars, pages, cards and lines stand from the background, and quieter text with them.',
+            control: { type: 'slider', pref: 'contrast' },
+          },
+          {
+            id: 'appearance.customFrame',
+            label: 'Custom window frame',
+            paletteLabel: 'Theme custom window frame',
+            description:
+              'The title row, sidebar and status bar in colours of their own; their text and icons follow.',
+            control: { type: 'toggle', pref: 'customFrame' },
+          },
+          {
+            id: 'appearance.frameBackground',
+            label: 'Frame background',
+            paletteLabel: 'Theme frame background',
+            control: { type: 'frame' },
+            shownWhen: 'customFrame',
+          },
+          {
+            id: 'appearance.frameAccent',
+            label: 'Frame accent',
+            paletteLabel: 'Theme frame accent',
+            description: 'The selected row and the shown tab in the frame.',
+            control: { type: 'seed', pref: 'frameAccent' },
+            shownWhen: 'customFrame',
+          },
+          {
+            id: 'appearance.frameContrast',
+            label: 'Frame contrast',
+            paletteLabel: 'Theme frame contrast',
+            control: { type: 'slider', pref: 'frameContrast' },
+            shownWhen: 'customFrame',
           },
           {
             id: 'appearance.clay',

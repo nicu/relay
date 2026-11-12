@@ -14,7 +14,7 @@ This page is made from Relay itself, so it always matches the version it documen
 | --- | --- | --- |
 | Undo | `⌘Z` | `Ctrl Z` |
 | Redo | `⇧⌘Z` | `Ctrl Shift Z` |
-| Close Window | `⌘W` | `Ctrl W` |
+| Close Window | `⇧⌘W` | `Ctrl Shift W` |
 | Go to Issue | `⌘P` | `Ctrl P` |
 | Refresh What’s Shown from Jira | `⌘R` | `Ctrl R` |
 | New Skill | `⌘N` | `Ctrl N` |
@@ -96,7 +96,7 @@ They act on the shown issue and its group.
 | Command | macOS | Windows and Linux |
 | --- | --- | --- |
 | Open {key} in Browser | `⌘↵` | `Ctrl Enter` |
-| Close Tab | `⌥⌘W` | `Ctrl Alt W` |
+| Close Tab | `⌘W` | `Ctrl W` |
 | Next Tab | `⇧⌘]` | `Ctrl Shift ]` |
 | Previous Tab | `⇧⌘[` | `Ctrl Shift [` |
 | Open Issue in Tab | `⌘T` | `Ctrl T` |

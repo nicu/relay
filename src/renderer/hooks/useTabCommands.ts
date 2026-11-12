@@ -6,7 +6,7 @@ import { readStore } from './useStore';
 import { openIssueLinks } from './useTabs';
 
 /**
- * The window's tab handlers (⌥⌘W, next / previous, pin, an issue's links),
+ * The window's tab handlers (⌘W, next / previous, pin, an issue's links),
  * and main told which page and tab show: undo returns to them, tab commands
  * without an id act on the tab.
  */

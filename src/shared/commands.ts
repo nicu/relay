@@ -1076,7 +1076,7 @@ export interface CommandMap {
   'tabs.new': Spec;
   /** Shows a tab in this window. */
   'tabs.show': Spec<{ id: string }>;
-  /** Closes the shown tab (⌥⌘W). */
+  /** Closes the shown tab (⌘W). */
   'tabs.closeActive': Spec;
   /** Closes the window it's run from (the spotlight: hides it). */
   'window.close': Spec;

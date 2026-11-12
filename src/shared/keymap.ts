@@ -45,9 +45,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // Proposed changes waiting for review (the title bar's `N to review`).
   'changes.review': 'Mod+Alt+A',
   'view.quickOpen': 'Mod+P',
-  // ⌘W closes the window, as in any Mac app; a tab has ⌥⌘W.
-  'window.close': 'Mod+W',
-  'tabs.closeActive': 'Mod+Alt+W',
+  // ⌘W closes the shown tab, as in a browser; ⇧⌘W the window.
+  'window.close': 'Mod+Shift+W',
+  'tabs.closeActive': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'tabs.new': 'Mod+T',

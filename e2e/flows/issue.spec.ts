@@ -593,7 +593,7 @@ test('open in a tab, pin, close the tab', async ({ page }) => {
   ]);
   await expect(tab).toHaveAttribute('data-pinned', 'true');
 
-  await press(page, 'Mod+Alt+W');
+  await press(page, 'Mod+W');
   await expect(toast(page)).toHaveText('Closed NW-118');
   await expect(tab).toHaveCount(0);
   await expect(page.getByTestId('issue-page-header')).toHaveCount(0);

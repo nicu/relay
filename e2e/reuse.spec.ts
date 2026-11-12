@@ -277,6 +277,20 @@ test.describe('an issue', () => {
     await press(page, 'Alt+S');
     expect(await menuRows(page)).toEqual(fromChip);
   });
+
+  test('an epic’s status chip opens its status menu', async ({ page }) => {
+    await ready(page);
+    await show(page, 'myWork');
+    await openEpic(page, 'NW-100');
+    await page.getByTestId('epic-page').getByTestId('issue-status').click();
+    // Its statuses, the one it's in checked.
+    expect((await menuRows(page)).length).toBeGreaterThan(1);
+    await expect(
+      page.locator('[role="menuitemcheckbox"][aria-checked="true"]'),
+    ).toHaveCount(1);
+    await press(page, 'Escape');
+    await expect(page.locator('[data-testid^="menu-item-"]')).toHaveCount(0);
+  });
 });
 
 test.describe('a menu', () => {

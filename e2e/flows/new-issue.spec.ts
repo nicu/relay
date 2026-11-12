@@ -6,6 +6,7 @@ import {
   ready,
   redo,
   show,
+  sidebarStatus,
   toast,
   undo,
   waiting,
@@ -73,8 +74,8 @@ test('discarding a waiting new issue takes its comment, and undo brings both bac
   await expect(page.getByTestId('comment-body')).toContainText('Worth a look');
   await expect(waiting(page)).toHaveText('2');
 
-  await page.getByTestId('sync-status').click();
-  const change = page
+  await sidebarStatus(page).getByTestId('sync-status').click();
+  const change = sidebarStatus(page)
     .getByTestId('outbox-change')
     .filter({ hasNotText: 'Worth a look' })
     .first();

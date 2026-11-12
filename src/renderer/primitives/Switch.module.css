@@ -29,3 +29,10 @@
     calc(var(--switch-w) - var(--switch-knob) - 2 * var(--sp-2))
   );
 }
+
+/* Reduced motion: the knob is where it goes at once. */
+@media (prefers-reduced-motion: reduce) {
+  .knob {
+    transition: none;
+  }
+}

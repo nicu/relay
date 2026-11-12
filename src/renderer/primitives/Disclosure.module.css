@@ -9,3 +9,10 @@
 .open {
   transform: rotate(90deg);
 }
+
+/* Reduced motion: it points the new way at once. */
+@media (prefers-reduced-motion: reduce) {
+  .disclosure {
+    transition: none;
+  }
+}

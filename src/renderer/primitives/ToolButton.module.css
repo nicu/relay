@@ -59,7 +59,7 @@
 }
 
 .enter {
-  animation: enter var(--dur-base) ease-out;
+  animation: enter var(--dur) var(--ease-out);
 }
 
 @keyframes enter {

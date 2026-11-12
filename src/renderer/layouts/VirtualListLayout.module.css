@@ -30,6 +30,17 @@
   right: 0;
 }
 
+/* A row that just joined the list fades in where it lands. */
+.arrived {
+  animation: arrive var(--dur-slow) var(--ease-out);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
 .stickyTrack {
   position: sticky;
   top: var(--virtual-sticky-top);

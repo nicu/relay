@@ -149,3 +149,21 @@ export function sidewaysScrollBy(
     return Math.min(own.right - area.right, own.left - area.left);
   return 0;
 }
+
+/**
+ * Which of the rows in view just arrived (they fade in): those not in the
+ * list before. None on the list's first fill, and none when every row in
+ * view is new (another list, a filter changed): only a few rows joining
+ * what was there count, as an issue created or synced in.
+ */
+export function arrivedRows(
+  before: ReadonlySet<string> | null,
+  inView: readonly string[],
+): ReadonlySet<string> {
+  if (!before || before.size === 0) return NO_ROWS;
+  const arrived = inView.filter((key) => !before.has(key));
+  if (arrived.length === 0 || arrived.length === inView.length) return NO_ROWS;
+  return new Set(arrived);
+}
+
+const NO_ROWS: ReadonlySet<string> = new Set();

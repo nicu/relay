@@ -26,6 +26,8 @@ export interface VirtualRowSlot {
   onDoubleClick: () => void;
   onContextMenu?: (event: MouseEvent) => void;
   content: ReactNode;
+  /** Just joined the list: it fades in. */
+  arrived?: boolean;
 }
 
 interface VirtualListLayoutProps {
@@ -146,7 +148,9 @@ export function VirtualListLayout({
               id={row.id}
               ref={row.measureRef}
               data-virtual-key={row.key}
-              className={styles.row}
+              className={
+                row.arrived ? `${styles.row} ${styles.arrived}` : styles.row
+              }
               style={{
                 transform: `translateY(${row.start}px)`,
                 height: row.height,

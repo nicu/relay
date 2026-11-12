@@ -40,7 +40,7 @@ export function reviewItems(
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** The title bar's tooltip: "2 proposed change sets, 1 MCP request · Review". */
+/** The review count's tooltip: "2 proposed change sets, 1 MCP request · Review". */
 export function reviewStatusTitle(items: readonly ReviewItem[]) {
   const sets = items.filter((item) => item.kind === 'changes').length;
   const requests = items.length - sets;

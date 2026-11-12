@@ -1,4 +1,4 @@
-// The title bar's sync status and its list of changes not in Jira, shaped
+// The sync status and its list of changes not in Jira, shaped
 // for SyncStatusPresenter and OutboxPopoverPresenter.
 
 import {
@@ -38,7 +38,7 @@ export const SYNC_STATUS_LABELS = [
   'Sync failed',
 ] as const;
 
-/** The title bar's status for where the app stands (`overallSync`). */
+/** The sync status for where the app stands (`overallSync`). */
 export function syncStatusView(sync: OverallSync): SyncStatusView {
   switch (sync.state) {
     case 'refused':

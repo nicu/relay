@@ -105,7 +105,7 @@ export function registerIssues(
     ]);
   });
 
-  // What failed to sync (the title bar's list): again now, or let go.
+  // What failed to sync (the sidebar status's list): again now, or let go.
   commands.handle('sync.retry', ({ topic }) =>
     sync.refresh(topic, { force: true }),
   );

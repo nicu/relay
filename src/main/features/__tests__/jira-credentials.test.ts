@@ -1,0 +1,181 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { oauthGrant, openAccounts, ownerKey } from '../../accounts';
+import { CommandBus } from '../../core/commands';
+import type { AppContext } from '../../core/context';
+import { StoreHub } from '../../core/stores';
+import type { SecretName, Secrets } from '../../secrets';
+import { registerJiraConnection } from '../jira-connection';
+
+vi.mock('electron', () => ({
+  app: { exit: () => undefined, on: () => undefined },
+  BrowserWindow: { getFocusedWindow: () => null },
+  webContents: { getAllWebContents: () => [] },
+}));
+
+const site = { name: 'Northwind', url: 'https://northwind.atlassian.net' };
+const account = { id: 'acc-1', name: 'Ana', email: 'ana@northwind.test' };
+const owner = ownerKey(site.url, account.id);
+
+vi.mock('../../jira', () => ({
+  oauthConfigured: () => false,
+  createTokenClient: () => ({}),
+  createOAuthClient: () => ({}),
+  createOAuthSession: () => ({}),
+  normalizeSiteUrl: (entered: string) => `https://${entered}`,
+  verifyApiToken: async () => ({ site, account, client: {} }),
+  toJiraAuthError: (thrown: unknown) => thrown,
+  startSignIn: async () => {
+    throw new Error('No browser sign-in in this test.');
+  },
+}));
+
+const made: string[] = [];
+afterEach(() => {
+  for (const dir of made.splice(0))
+    rmSync(dir, { recursive: true, force: true });
+});
+
+function memorySecrets(initial: [SecretName, string][] = []): Secrets & {
+  names(): string[];
+} {
+  const values = new Map(initial);
+  return {
+    get: (name) => values.get(name) ?? null,
+    set: (name, value) => void values.set(name, value),
+    delete: (name) => void values.delete(name),
+    names: () => [...values.keys()].sort(),
+  };
+}
+
+/** The connection feature on a fresh userData, with stored settings. */
+function setUp(
+  options: {
+    secrets?: [SecretName, string][];
+    settings?: Record<string, unknown>;
+  } = {},
+) {
+  const userData = mkdtempSync(path.join(tmpdir(), 'relay-credentials-'));
+  made.push(userData);
+  const accounts = openAccounts(userData);
+  const stored = new Map(Object.entries(options.settings ?? {}));
+  const secrets = memorySecrets(options.secrets);
+  const commands = new CommandBus();
+  commands.handle('setup.afterConnect', () => undefined);
+  const stores = new StoreHub();
+  registerJiraConnection({
+    commands,
+    stores,
+    settings: {
+      get: (key: string) => stored.get(key),
+      set: (key: string, value: unknown) => void stored.set(key, value),
+      delete: (key: string) => void stored.delete(key),
+    },
+    secrets,
+    accounts,
+    windows: { open: () => undefined, close: () => undefined },
+  } as unknown as AppContext);
+  return { accounts, secrets, commands, stores, stored };
+}
+
+describe('Jira credentials per account', () => {
+  it('keeps an API token under its account’s name, and the registry says who signed in', async () => {
+    const { accounts, secrets, commands, stores } = setUp();
+
+    await commands.run(
+      'jira.connectWithToken',
+      {
+        site: 'northwind.atlassian.net',
+        email: account.email,
+        apiToken: 't-1',
+      },
+      null,
+    );
+
+    expect(stores.get('jira.connection').status).toBe('connected');
+    expect(secrets.get(`jira.apiToken@${owner}`)).toBe('t-1');
+    expect(secrets.get('jira.apiToken')).toBeNull();
+    expect(accounts.list()).toEqual([
+      expect.objectContaining({
+        key: owner,
+        site,
+        email: account.email,
+        signedIn: true,
+      }),
+    ]);
+  });
+
+  it('moves a token stored before accounts had their own to whoever is signed in', () => {
+    const { secrets, stores, accounts } = setUp({
+      secrets: [['jira.apiToken', 'legacy']],
+      settings: {
+        'jira.site': site,
+        'jira.account': account,
+        'jira.auth': 'token',
+        'jira.email': account.email,
+      },
+    });
+
+    expect(stores.get('jira.connection').status).toBe('connected');
+    expect(secrets.names()).toEqual([`jira.apiToken@${owner}`]);
+    expect(accounts.list()[0]).toMatchObject({ key: owner, signedIn: true });
+  });
+
+  it('signing out deletes only that account’s token and keeps it in the registry, signed out', async () => {
+    const other = 'https://acme.atlassian.net acc-2';
+    const { secrets, commands, accounts } = setUp({
+      secrets: [
+        [`jira.apiToken@${owner}`, 't-1'],
+        [`jira.apiToken@${other}`, 't-2'],
+      ],
+      settings: {
+        'jira.site': site,
+        'jira.account': account,
+        'jira.auth': 'token',
+        'jira.email': account.email,
+      },
+    });
+
+    await commands.run('jira.disconnect', undefined, null);
+
+    expect(secrets.names()).toEqual([`jira.apiToken@${other}`]);
+    expect(accounts.list()[0]).toMatchObject({ key: owner, signedIn: false });
+  });
+
+  it('keeps an OAuth grant’s token while another account signed in on it', async () => {
+    const grant = oauthGrant(account.id);
+    const sibling = ownerKey('https://acme.atlassian.net', account.id);
+    const { secrets, commands, accounts } = setUp({
+      secrets: [[`jira.refreshToken@${grant}`, 'r-1']],
+      settings: {
+        'jira.site': { ...site, cloudId: 'cloud-1' },
+        'jira.account': account,
+        'jira.auth': 'oauth',
+      },
+    });
+    // The sibling site, signed in on the same Atlassian user.
+    accounts.prepare(sibling);
+    accounts.describe(sibling, { signedIn: true, grant });
+    expect(accounts.list()[0]).toMatchObject({ key: owner, grant });
+
+    await commands.run('jira.disconnect', undefined, null);
+    expect(secrets.get(`jira.refreshToken@${grant}`)).toBe('r-1');
+
+    accounts.describe(sibling, { signedIn: false });
+    accounts.describe(owner, { signedIn: true, grant });
+    // Signing out the last one on the grant takes its token.
+    const again = setUp({
+      secrets: [[`jira.refreshToken@${grant}`, 'r-1']],
+      settings: {
+        'jira.site': { ...site, cloudId: 'cloud-1' },
+        'jira.account': account,
+        'jira.auth': 'oauth',
+      },
+    });
+    await again.commands.run('jira.disconnect', undefined, null);
+    expect(again.secrets.names()).toEqual([]);
+  });
+});

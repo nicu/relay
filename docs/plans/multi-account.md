@@ -2,7 +2,7 @@
 
 Several Jira accounts are signed in, the way Linear's workspaces are, and the switcher moves between them **in place, without a relaunch**. The app shows one account at a time in its one window. Only the shown account is open: its database, sync, rules, knowledge and notifications run, and the others stay closed until switched to, for performance (background sync for the others can come later). Tabs, history, view state, preferences that are about the site or its notifications, rules, Inbox, undo and MCP access belong to their account. Nothing merges across accounts. This is decision 7 of docs/plans/shell-redesign.md, stream F, and the canvas's Account switcher board is the visual spec.
 
-Status: **plan, approved (Nov 12), to implement later.** Nothing is implemented yet.
+Status: **approved (Nov 12). Phase 1a done** (the registry's version 2 and credentials per account and grant); the rest of phase 1 waits for shell streams A and C to merge, since it changes the files they change (`shared/settings.ts`, `shared/stores.ts`, `features/app.ts`, `main.ts`).
 
 ## Where it starts
 
@@ -87,15 +87,16 @@ These assume a single account today:
 ### 6. Credentials
 
 - Secret names are scoped: `jira.apiToken@<key>` and `jira.refreshToken@<grant>`. App-wide secrets stay flat: `assistant.apiKey*` and `calendar.feedUrl`. `mcp.client.*` stays flat, because a client's token is app-wide and its access is per account (decision 9).
-- **One OAuth sign-in can reach several sites.** The OAuth flow signs in an Atlassian *user*, and Atlassian lets that one sign-in reach every Jira site the user allowed (work and a side project, say). Each refresh rotates the token, and an old one used after 10 minutes revokes the whole sign-in (docs/auth-broker.md › Refreshes). If two accounts on the same Atlassian user each kept their own copy, switching to the second would use a stale token and sign both out. So the refresh token is stored once per **grant**, keyed by the Atlassian account id (`oauth:<accountId>`). Every account on it uses that one token, through one session (`src/main/jira/oauth-sessions.ts`). `invalid_grant` signs out every account on that grant.
+- **One OAuth sign-in can reach several sites.** The OAuth flow signs in an Atlassian _user_, and Atlassian lets that one sign-in reach every Jira site the user allowed (work and a side project, say). Each refresh rotates the token, and an old one used after 10 minutes revokes the whole sign-in (docs/auth-broker.md › Refreshes). If two accounts on the same Atlassian user each kept their own copy, switching to the second would use a stale token and sign both out. So the refresh token is stored once per **grant**, keyed by the Atlassian account id (`oauth:<accountId>`). Every account on it uses that one token, through one session (`src/main/jira/oauth-sessions.ts`). `invalid_grant` signs out every account on that grant.
 
 ### 7. Signing in, out and away
 
 - **Add account…** (switcher, ⌘K, `accounts.add { method?: 'oauth' | 'token' }`) shows the setup page in the window in **adding** mode, with the same two methods:
   - **OAuth**: after the exchange, Atlassian lists the sites the sign-in reaches. Setup shows them, the first ticked, and each ticked site becomes an account on the same grant. A site already signed in only switches to it.
   - **API token**: site, email and token, verified as today.
-  
+
   On success, the registry gains the account, its folder and secret are made, and `accounts.switchTo` shows it. Setup's site steps (projects to follow, …) then run for it. **No relaunch.** Cancelling returns to the account that was shown.
+
 - **Sign out** (`accounts.signOut { account }`) deletes the account's secret (the grant's only once no account uses it) and marks it signed out, keeping its data. If it was shown, the app switches to the next signed-in account, or shows setup when none is left. A signed-out account stays in the switcher under **Signed out**. Choosing it opens sign-in with the site and email filled in, and signing back in finds everything as it was.
 - **Remove data** (Settings › Data, with a confirm, `accounts.remove { account }`) signs out and deletes the folder and the registry entry, without a relaunch.
 
@@ -116,7 +117,7 @@ These assume a single account today:
   3. Each folder's per-account preferences are copied from its own `app.preferences` into its `account.preferences`.
   4. The current account's token is renamed to its scoped name, so it stays signed in. An account connected before, but replaced since, still has its folder and data but no token, because the next connect overwrote it. Those come back as **Signed out** in the switcher (decision 7): one sign-in and they're as they were.
   5. Stream A's `tabs` map is split into each owner's folder.
-  6. v2 is written. A v1 build opening v2 finds no `current` and starts fresh in `accounts/unowned`, deleting nothing.
+  6. v2 is written, keeping v1's `current` and `dirs` beside it, so a v1 build still opens the same folder.
 
 ### 9. MCP, plugins, the Assistant, notifications
 
@@ -124,8 +125,9 @@ These assume a single account today:
   - `mcp_clients` in `app.db` gains `access: { [accountKey]: 'off' | 'read' | 'read-write' }`.
   - The account's `mcpMode` is that account's ceiling.
   - A new client starts `off` on every account except the shown one, where it gets what the user approves.
-  
+
   Tools act on the shown account and take an optional `account`: naming any other account is refused with `"acme.atlassian.net isn't open in Relay; switch to it first"`. A new tool, `list_accounts`, returns each account's site, whether it is shown, and this client's access there. Each result names its site. A pending request lives in the shown account's database and is reviewed there.
+
 - **Plugins**: one host per plugin. Bridge calls run on the shown account, and each account's `pluginAccess` decides.
 - **Assistant**: conversations, skills and drafts are in the account's database. API keys, the model and repositories are app-wide. A turn running at a switch is cancelled.
 - **Notifications** come only from the shown account, the only one syncing. With more than one account signed in, each names its site: the `subtitle` on macOS, and a title prefix (`acme · PAY-12 Fix totals`) elsewhere. `outbound.notify` records `{ title, subtitle }` in demo mode.
@@ -155,6 +157,13 @@ These assume a single account today:
 ## Phases
 
 Each phase leaves the app working, with `npm run typecheck`, `npm run lint`, unit tests and the whole e2e suite green.
+
+### Phase 1a: registry v2, credentials per account (done)
+
+- `accounts.json` version 2 (`readRegistry`, `Accounts.list` and `describe`), still writing version 1's `current` and `dirs` for earlier builds; switching still relaunches.
+- Secrets `jira.apiToken@<owner>` and `jira.refreshToken@<grant>`, flat names moved on first read (`scopedSecret`); a grant's token kept while another account signed in on it uses it; `invalid_grant` signs out every account on the grant. The connection keeps the registry's site, email, grant and signed-in state current.
+- Tests: `accounts.test.ts` (v1 → v2, fresh install, unowned folder, claim, second folder, grant), `jira-credentials.test.ts` (token under its account, legacy token moved, sign-out keeps others, shared grant).
+- Not yet: sign-in sharing one OAuth session between accounts at once (only one is open until phase 2), and listing every site at OAuth sign-in (phase 2's Add account).
 
 ### Phase 1: app-wide settings, scoped secrets, registry v2
 

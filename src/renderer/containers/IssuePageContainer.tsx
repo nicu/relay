@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useSyncStatus } from '../data/useSyncStatus';
+import { usePanelToggle } from '../hooks/usePanelToggle';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { draftActions } from '../hooks/useIssueTools';
@@ -110,10 +111,12 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     );
   }, [missing, lookup, issueKey]);
 
+  const panelToggle = usePanelToggle();
   // An epic's page adds New issue.
   const headerFor = (controls?: IssueViewControls) => (
     <IssuePageHeaderPresenter
       controls={controls}
+      panelToggle={panelToggle}
       project={{
         key: project,
         onOpen: () => {

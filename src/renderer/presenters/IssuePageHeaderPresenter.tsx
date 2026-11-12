@@ -20,6 +20,10 @@ import {
   DraftActionsPresenter,
   type DraftActions,
 } from './DraftActionsPresenter';
+import {
+  headerPanelToggle,
+  type PanelToggleView,
+} from './PanelTogglePresenter';
 import styles from './IssuePageHeaderPresenter.module.css';
 
 type IssueLink = IssueLinkActions & { href: string };
@@ -65,6 +69,8 @@ interface IssuePageHeaderPresenterProps {
   controls?: IssueViewControls;
   /** A draft: Discard and Publish first (nothing of it is in Jira yet). */
   draft?: DraftActions;
+  /** The right panel's toggle, last: when the page's panel hides. */
+  panelToggle?: PanelToggleView;
 }
 
 /**
@@ -93,6 +99,7 @@ export function IssuePageHeaderPresenter({
   onOpenInJira,
   controls,
   draft,
+  panelToggle,
 }: IssuePageHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -171,6 +178,7 @@ export function IssuePageHeaderPresenter({
               {IssueViewControlsPresenter(controls)}
             </>
           )}
+          {headerPanelToggle(panelToggle)}
         </>
       }
     >

@@ -6,6 +6,7 @@ import {
   ready,
   redo,
   show,
+  stripTab,
   toast,
   undo,
   waiting,
@@ -173,7 +174,8 @@ test('discard a draft, and undo', async ({ page }) => {
     'Discarded draft “Empty price list copy”',
   );
   await expect(page.getByTestId('issue-page-header-key')).toHaveCount(0);
-  await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
+  // Its page leaves the tabs.
+  await expect(stripTab(page, 'Empty price list copy')).toHaveCount(0);
   await show(page, 'myWork');
   await expect(drafts(page)).toHaveCount(0);
 
@@ -207,8 +209,8 @@ test('a draft selected on My work discards from its side panel, a published issu
     'Discarded draft “Empty price list copy”',
   );
   await expect(drafts(page)).toHaveCount(0);
-  // Its tab closes with it.
-  await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
+  // Its page leaves the tabs with it.
+  await expect(stripTab(page, 'Empty price list copy')).toHaveCount(0);
 
   await undo(page, 'Empty price list copy');
   await show(page, 'myWork');

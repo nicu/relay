@@ -133,7 +133,9 @@ test.describe('an issue', () => {
     let sidebar: Awaited<ReturnType<typeof look>> | undefined;
     await show(page, 'myWork');
     icons.push(await look(page.getByTestId('issue-row-status').first()));
+    // A pinned issue's tab is a row of the sidebar's Pinned.
     await openIssue(page, 'NW-118');
+    await press(page, 'Mod+Alt+P');
     sidebar = await look(
       page.getByTestId('sidebar-issue').getByTestId('status-icon'),
     );
@@ -342,7 +344,9 @@ test.describe('a menu', () => {
     expect(await look(timelineRow)).toEqual(epicRow);
   });
 
-  test('a tab in the sidebar has the rows of an issue', async ({ page }) => {
+  test('an issue’s tab, in the strip or Pinned, has the rows of an issue', async ({
+    page,
+  }) => {
     await ready(page);
     await show(page, 'myWork');
     await issueRow(page, 'NW-118').click({ button: 'right' });
@@ -350,6 +354,12 @@ test.describe('a menu', () => {
     await press(page, 'Escape');
 
     await openIssue(page, 'NW-118');
+    await page
+      .locator('[data-testid="strip-tab"][aria-selected="true"]')
+      .click({ button: 'right' });
+    expect(await menuRows(page)).toEqual(expect.arrayContaining(rows));
+    await press(page, 'Escape');
+    await press(page, 'Mod+Alt+P');
     await page.getByTestId('sidebar-issue').click({ button: 'right' });
     expect(await menuRows(page)).toEqual(expect.arrayContaining(rows));
   });

@@ -1,0 +1,168 @@
+// Tabs (docs/commands.md › Tabs): every tab a page with its own history,
+// in the title bar's strip; pinned ones first and in the sidebar's Pinned;
+// Recently viewed under the clock; all of it back after a restart.
+
+import { _electron as electron, type Page } from '@playwright/test';
+import { expect, mainWindow, test } from '../app';
+import {
+  issueRow,
+  modKey,
+  openEpic,
+  openIssue,
+  pick,
+  press,
+  ready,
+  show,
+  shownTab,
+  stripTab,
+  toast,
+  undo,
+} from '../helpers';
+
+const back = (page: Page) => page.getByTestId('history-nav-back');
+const forward = (page: Page) => page.getByTestId('history-nav-forward');
+
+test('pages, issues and epics in tabs, each with its own back and forward', async ({
+  page,
+}) => {
+  await ready(page);
+  // One tab, on Inbox; the sidebar's rows browse it.
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Inbox');
+  await openIssue(page, 'NW-118');
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+  await expect(shownTab(page)).toContainText('NW-118');
+
+  // ⌘T: a new tab on the Open to page (Inbox), with nothing to go back to.
+  await press(page, 'Mod+T');
+  await expect(page.getByTestId('strip-tab')).toHaveCount(2);
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Inbox');
+  await expect(back(page)).toBeDisabled();
+  await openEpic(page, 'NW-100');
+  await expect(back(page)).toBeEnabled();
+
+  // ⌘-click on an issue key: a new tab, shown.
+  await show(page, 'myWork');
+  await issueRow(page, 'NW-121')
+    .getByTestId('issue-row-key')
+    .click({ modifiers: [await modKey(page)] });
+  await expect(page.getByTestId('strip-tab')).toHaveCount(3);
+  await expect(shownTab(page)).toContainText('NW-121');
+
+  // The first tab still has its own history: back from NW-118 to My work.
+  await stripTab(page, 'NW-118').click();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await back(page).click();
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
+  await forward(page).click();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+
+  // ⇧⌘] walks the tabs in strip order.
+  await press(page, 'Mod+Shift+]');
+  await expect(shownTab(page)).toBeVisible();
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
+});
+
+test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
+  page,
+  app,
+  folder,
+}) => {
+  await ready(page);
+  await show(page, 'timesheet');
+  await press(page, 'Mod+T');
+  await openIssue(page, 'NW-118');
+
+  // Pinned: first in the strip, icon only, and in the sidebar's Pinned.
+  await press(page, 'Mod+Alt+P');
+  await expect(toast(page)).toHaveText('Pinned NW-118');
+  await expect(page.getByTestId('strip-tab').first()).toHaveAttribute(
+    'data-pinned',
+    'true',
+  );
+  await expect(
+    page.locator('[data-testid="sidebar-issue"][data-issue-key="NW-118"]'),
+  ).toBeVisible();
+
+  // Closed from its menu, then back with ⌘Z.
+  await stripTab(page, 'Timesheet').click({ button: 'right' });
+  await pick(page, 'close');
+  await expect(stripTab(page, 'Timesheet')).toHaveCount(0);
+  await undo(page, 'Close Timesheet');
+  await expect(stripTab(page, 'Timesheet')).toHaveCount(1);
+
+  // Close all keeps the pinned tab; Recently viewed opens a page in it.
+  await press(page, 'Mod+K');
+  await page.keyboard.type('Close All Tabs');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+  await page.getByTestId('history-nav-recent').click();
+  await expect(page.getByTestId('menu-item-timesheet')).toBeVisible();
+  await pick(page, 'timesheet');
+  await expect(page.getByTestId('week-header')).toBeVisible();
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+
+  // A new tab on Rules, then a restart: the tabs, their order and the one
+  // shown come back.
+  await press(page, 'Mod+T');
+  await show(page, 'rules');
+  const before = await page
+    .getByTestId('strip-tab')
+    .evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute('aria-label')));
+  await app.close();
+  const again = await electron.launch({
+    args: ['.vite/build/main.cjs'],
+    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder },
+  });
+  try {
+    const next = await mainWindow(again);
+    next.setDefaultTimeout(10_000);
+    await expect(next.getByTestId('strip-tab')).toHaveCount(before.length);
+    expect(
+      await next
+        .getByTestId('strip-tab')
+        .evaluateAll((tabs) =>
+          tabs.map((tab) => tab.getAttribute('aria-label')),
+        ),
+    ).toEqual(before);
+    await expect(shownTab(next)).toHaveAttribute('aria-label', 'Rules');
+    await expect(next.getByTestId('rules-page')).toBeVisible();
+  } finally {
+    await again.close();
+  }
+});
+
+test('the strip scrolls once its tabs are as narrow as they go', async ({
+  page,
+}) => {
+  await ready(page);
+  for (let i = 0; i < 14; i++) await press(page, 'Mod+T');
+  await expect(page.getByTestId('strip-tab')).toHaveCount(15);
+  const strip = page.getByTestId('tab-strip');
+  const { scrolls, shownInView } = await strip.evaluate((el) => {
+    const shown = el.querySelector('[aria-selected="true"]')!;
+    const box = el.getBoundingClientRect();
+    const tab = shown.getBoundingClientRect();
+    return {
+      scrolls: el.scrollWidth > el.clientWidth,
+      shownInView: tab.left >= box.left - 1 && tab.right <= box.right + 1,
+    };
+  });
+  expect(scrolls).toBe(true);
+  expect(shownInView).toBe(true);
+  // The + and the window's drag space stay put after the strip.
+  await expect(page.getByTestId('tab-strip-new')).toBeVisible();
+});
+
+test('a tab dragged lands where it’s dropped', async ({ page }) => {
+  await ready(page);
+  await press(page, 'Mod+T');
+  await show(page, 'timesheet');
+  const inbox = stripTab(page, 'Inbox');
+  const timesheet = stripTab(page, 'Timesheet');
+  await timesheet.dragTo(inbox, { targetPosition: { x: 4, y: 8 } });
+  await expect(page.getByTestId('strip-tab').first()).toHaveAttribute(
+    'aria-label',
+    'Timesheet',
+  );
+});

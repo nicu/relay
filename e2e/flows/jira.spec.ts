@@ -473,7 +473,7 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await allSent(page);
   await expect(row).toHaveAttribute('data-issue-key', 'NW-222');
   await expect(row.getByTestId('issue-row-key')).toHaveText('NW-222');
-  await expect(page.getByTestId('sidebar-issue')).toContainText('NW-222');
+  await expect(page.getByTestId('tab-strip')).toContainText('NW-222');
   await row.click();
   await expect(comment(page, 'Worth a look')).toBeVisible();
   expect(thread(jira, 'NW-222')).toEqual(['Worth a look']);

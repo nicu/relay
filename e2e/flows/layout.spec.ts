@@ -53,6 +53,9 @@ test("the sidebar's counts end in one column, the selected row's too", async ({
   const glyph = heading
     .getByTestId('sidebar-heading-expand-all')
     .locator('svg');
+  // Hover actions draw once the row knows it's hovered: wait for the glyph,
+  // as boundingBox doesn't.
+  await expect(glyph).toBeVisible();
   const [g, c] = [
     (await glyph.boundingBox())!,
     (await projectCount.boundingBox())!,

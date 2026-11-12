@@ -12,7 +12,7 @@ interface ToolButtonProps {
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   pressed?: boolean;
-  /** On looks as off, as the title row's buttons: no accent box (a panel's toggle). */
+  /** On is a neutral fill, not the accent (a panel's toggle); in the title row (`bar`), on looks as off. */
   quiet?: boolean;
   /** `pin`: the icon in the pinned colour (a pinned issue's star). */
   tone?: 'pin';

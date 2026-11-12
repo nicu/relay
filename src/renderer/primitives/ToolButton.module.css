@@ -76,19 +76,27 @@
   color: var(--sel-ink);
 }
 
-/* The title bar's row keeps its buttons quiet, and a panel's toggle
-   anywhere (`quiet`): on looks as off. */
+/* The title bar's row keeps its buttons quiet: on looks as off. */
 .bar[aria-pressed='true'],
-.bar[aria-pressed='true']:hover:not(:disabled),
-.quiet[aria-pressed='true'],
-.quiet[aria-pressed='true']:hover:not(:disabled) {
+.bar[aria-pressed='true']:hover:not(:disabled) {
   background: transparent;
   color: var(--muted);
 }
 
-.bar[aria-pressed='true']:hover:not(:disabled),
-.quiet[aria-pressed='true']:hover:not(:disabled) {
+.bar[aria-pressed='true']:hover:not(:disabled) {
   background: var(--hover);
+}
+
+/* A panel's toggle (`quiet`) elsewhere: on shows as a neutral fill, not
+   the accent. */
+.quiet:not(.bar)[aria-pressed='true'] {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.quiet:not(.bar)[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--widget-hi);
+  color: var(--text);
 }
 
 .bar:hover:not(:disabled) {
@@ -110,15 +118,12 @@
   /* The title bar's row keeps its buttons quiet, as Linear's: on is a
    brighter glyph, never a tinted box. */
   .bar[aria-pressed='true'],
-  .bar[aria-pressed='true']:hover:not(:disabled),
-  .quiet[aria-pressed='true'],
-  .quiet[aria-pressed='true']:hover:not(:disabled) {
+  .bar[aria-pressed='true']:hover:not(:disabled) {
     background: transparent;
     color: var(--text);
   }
 
-  .bar[aria-pressed='true']:hover:not(:disabled),
-  .quiet[aria-pressed='true']:hover:not(:disabled) {
+  .bar[aria-pressed='true']:hover:not(:disabled) {
     background: var(--hover);
   }
 

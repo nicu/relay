@@ -2005,6 +2005,15 @@
   --glass-under: oklch(0.26 0 0);
 }
 
+/* Under a glass frame, menus, popovers and the palette draw solid, with
+   no backdrop blur: Chromium's backdrop-filter misdraws over a transparent
+   window's see-through parts (smears and doubled text across the frame
+   around an open menu). [data-theme]: as specific as Clay's. */
+:root[data-glass='on'][data-theme] {
+  --palette-blur: none;
+  --palette-bg: oklch(from var(--pop) l c h / 1);
+}
+
 /* A custom frame over glass: its text follows its tint on the glass, so a
    light frame at low opacity over dark glass reads light text. */
 :root[data-glass='on'][data-frame='custom'] {

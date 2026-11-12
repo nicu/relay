@@ -30,7 +30,6 @@ import {
 import type { CommandId, PlainCommandId } from './commands';
 import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
-import type { TabsGroupBy } from './tabs';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
 /** "HH:MM", local time. */
@@ -114,12 +113,17 @@ export interface Preferences {
   fontSize: 12 | 14;
   sidebarEpics: boolean;
   /**
-   * Tabs nobody placed by hand gather in a group of their issue's epic or
-   * status, made on demand, and follow it when it changes.
+   * How many recently shown tabs stay mounted, hidden, so going back to one
+   * is instant (1 to 10; 1: only the shown one). The rest restore from a
+   * snapshot (docs/ui-structure.md › Tabs).
    */
-  tabsGroupBy: TabsGroupBy;
-  /** Opening an issue previews it in one slot, no tab, until "Open in tab". */
-  issuePreview: boolean;
+  tabsKeptAlive: number;
+  /**
+   * Linux's window frame: `auto` (the app's own row with drawn buttons, the
+   * system's frame under a tiling window manager), `app` or `system`.
+   * Read when a window is made.
+   */
+  windowFrame: 'auto' | 'app' | 'system';
   /** Comments and Activity run oldest first (newest first by default, as Jira). */
   threadOldestFirst: boolean;
   /** An issue's Worklogs tab lists only the user's own (its total still counts everyone's). */
@@ -261,8 +265,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
-  tabsGroupBy: 'epic',
-  issuePreview: false,
+  tabsKeptAlive: 1,
+  windowFrame: 'auto',
   threadOldestFirst: false,
   worklogsMineOnly: true,
   notifyFor: 'inbox',
@@ -540,15 +544,15 @@ export function normalizePreferences(value: unknown): Preferences {
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
-    // `tabsGroupByEpic: false` (before Group tabs by) reads as None.
-    tabsGroupBy: oneOf(
-      v.tabsGroupBy,
-      ['none', 'epic', 'status'] as const,
-      (value as { tabsGroupByEpic?: unknown } | null)?.tabsGroupByEpic === false
-        ? 'none'
-        : d.tabsGroupBy,
+    tabsKeptAlive:
+      typeof v.tabsKeptAlive === 'number' && Number.isFinite(v.tabsKeptAlive)
+        ? Math.min(10, Math.max(1, Math.round(v.tabsKeptAlive)))
+        : d.tabsKeptAlive,
+    windowFrame: oneOf(
+      v.windowFrame,
+      ['auto', 'app', 'system'] as const,
+      d.windowFrame,
     ),
-    issuePreview: bool(v.issuePreview, d.issuePreview),
     threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
     worklogsMineOnly: bool(v.worklogsMineOnly, d.worklogsMineOnly),
     // `notifications: false` (before Notify for) reads as Nothing.
@@ -661,6 +665,7 @@ export type SettingsSectionId =
   | 'notifications'
   | 'keyboard'
   | 'search'
+  | 'advanced'
   | 'jira'
   | 'projects'
   | 'flow'
@@ -817,7 +822,14 @@ export const SETTINGS_NAV: {
 }[] = [
   {
     name: 'App',
-    sections: ['general', 'appearance', 'notifications', 'keyboard', 'search'],
+    sections: [
+      'general',
+      'appearance',
+      'notifications',
+      'keyboard',
+      'search',
+      'advanced',
+    ],
   },
   {
     name: 'Jira',
@@ -1072,28 +1084,6 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Show projects and epics in the sidebar',
             control: { type: 'toggle', pref: 'sidebarEpics' },
           },
-          {
-            id: 'appearance.tabsGroupBy',
-            label: 'Group tabs by',
-            description:
-              'Each tab sits in its issue’s group and moves when the issue does. Tabs you move yourself stay where you put them.',
-            control: {
-              type: 'select',
-              pref: 'tabsGroupBy',
-              options: [
-                { label: 'Epic', value: 'epic' },
-                { label: 'Status', value: 'status' },
-                { label: 'None', value: 'none' },
-              ],
-            },
-          },
-          {
-            id: 'appearance.issuePreview',
-            label: 'Open issues in preview',
-            description:
-              'An opened issue shows without a tab, and the next one takes its place. Open in tab keeps it.',
-            control: { type: 'toggle', pref: 'issuePreview' },
-          },
         ],
       },
     ],
@@ -1197,6 +1187,52 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'comment:, from:, field:, is:open, has:attachment, updated:>7d…',
             control: { type: 'search-operators' },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'advanced',
+    title: 'Advanced',
+    description: 'How the window keeps pages and draws its frame.',
+    groups: [
+      {
+        title: 'Tabs',
+        rows: [
+          {
+            id: 'advanced.tabsKeptAlive',
+            label: 'Tabs kept ready',
+            description:
+              'Recently shown tabs stay loaded, so going back to one is instant; the rest reload where you left them. More uses more memory.',
+            control: {
+              type: 'select',
+              pref: 'tabsKeptAlive',
+              options: [1, 2, 3, 5, 10].map((n) => ({
+                label: n === 1 ? 'Only the shown tab' : `${n} tabs`,
+                value: n,
+              })),
+            },
+          },
+        ],
+      },
+      {
+        title: 'Window',
+        rows: [
+          {
+            id: 'advanced.windowFrame',
+            label: 'Window frame on Linux',
+            description:
+              'Relay’s own row holds the tabs and the window buttons; the system’s frame adds its title bar above it. Applies to new windows.',
+            control: {
+              type: 'select',
+              pref: 'windowFrame',
+              options: [
+                { label: 'Automatic', value: 'auto' },
+                { label: 'Relay’s', value: 'app' },
+                { label: 'The system’s', value: 'system' },
+              ],
+            },
           },
         ],
       },
@@ -2143,7 +2179,7 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   {
     id: 'tabs',
     label: 'Tabs and pins',
-    description: 'Open and pinned tabs, their groups, and recent issues.',
+    description: 'Open and pinned tabs, and recently viewed pages.',
     kind: 'yours',
   },
   {

@@ -24,8 +24,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'view.toggleInspector': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
   'settings.open': 'Mod+,',
+  // Back and forward in the shown tab; Recently viewed, any page.
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',
+  'nav.recent': 'Mod+Shift+H',
   // The pages: the sidebar's in its order, then the ones reached elsewhere.
   'nav.inbox': 'Mod+1',
   'nav.myWork': 'Mod+2',
@@ -46,7 +48,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'tabs.closeActive': 'Mod+Alt+W',
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
-  'issue.openInTab': 'Mod+T',
+  'tabs.new': 'Mod+T',
+  'issue.openInTab': 'Mod+Shift+T',
   // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
   // conversation on the Assistant page).
   'issue.create': 'Mod+N',

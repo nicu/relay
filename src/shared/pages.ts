@@ -235,3 +235,61 @@ export function pageScope(
   if (page.issuesPage && listIssue) return { kind: 'issue', key: listIssue };
   return page.projectKey ? projectScope(page.projectKey) : null;
 }
+
+/** The fixed pages' names and icons, as the sidebar and the tabs show them. */
+export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
+  'needs-me': { title: 'Inbox', icon: 'inbox' },
+  'my-work': { title: 'My work', icon: 'my-work' },
+  week: { title: 'Timesheet', icon: 'calendar' },
+  activity: { title: 'Activity', icon: 'history' },
+  assistant: { title: 'Assistant', icon: 'sparkle' },
+  rules: { title: 'Rules', icon: 'flow' },
+  skills: { title: 'Skills', icon: 'skill' },
+  triage: { title: 'Triage', icon: 'triage' },
+  errors: { title: 'Errors', icon: 'warning' },
+};
+
+/** What a page is called in a tab and in Recently viewed. */
+export interface PageTitle {
+  /** `Epic`, `Project`, an issue's key, `View` for a fixed page. */
+  kind: string;
+  title: string;
+  /** The icon of a page that isn't an issue's (an issue shows its type). */
+  icon: string;
+  /** The issue the page shows, if any. */
+  issueKey?: string;
+}
+
+/**
+ * A page's title from its id, and the issue or project it shows when known
+ * (`issue`: the stored row; `project`: the project's name).
+ */
+export function pageTitle(
+  page: string,
+  known: { issue?: Pick<Issue, 'summary'>; project?: string } = {},
+): PageTitle {
+  const fixed = PAGE_NAMES[page];
+  if (fixed) return { kind: 'View', ...fixed };
+  const key = issueOfPage(page);
+  if (key) {
+    return {
+      kind: key,
+      title: known.issue?.summary || key,
+      icon: 'type-task',
+      issueKey: key,
+    };
+  }
+  const epic = keyAfter(EPIC_PAGE, page);
+  if (epic) {
+    return {
+      kind: 'Epic',
+      title: known.issue?.summary || epic,
+      icon: 'type-epic',
+      issueKey: epic,
+    };
+  }
+  const project = keyAfter(PROJECT_PAGE, page);
+  if (project)
+    return { kind: 'Project', title: known.project || project, icon: 'board' };
+  return { kind: 'View', title: page, icon: 'list' };
+}

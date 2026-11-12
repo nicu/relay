@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
-import { DEFAULT_PREFERENCES } from '../../../shared/settings';
+import { pageOf, type TabsByOwner } from '../../../shared/tabs';
 import { toIssueRow } from '../../jira/issues';
 import {
   issueDto,
@@ -17,8 +17,9 @@ vi.mock('electron', () => {
 const inWindow = { window: {} } as never;
 const headless = { window: null };
 
-function setup() {
+function setup(before?: (harness: ReturnType<typeof issueHarness>) => void) {
   const harness = issueHarness();
+  before?.(harness);
   const plans: UndoPlan[] = [];
   const undos: (() => void)[] = [];
   const tabs = createTabs({
@@ -31,57 +32,100 @@ function setup() {
       plan.apply();
     },
   });
+  const state = () => harness.stores.get('tabs');
   return {
     ...harness,
     tabs,
     plans,
     undos,
-    open: () => harness.stores.get('issues.tabs').tabs.map((tab) => tab.key),
+    state,
+    /** Each tab's page, in strip order. */
+    pages: () => state().tabs.map(pageOf),
+    /** The tab showing `page`'s id. */
+    idOf: (page: string) => state().tabs.find((t) => pageOf(t) === page)!.id,
   };
 }
 
 describe('tabs', () => {
-  it('saves what’s opened, and it survives a restart', () => {
-    const { tabs, open, settings } = setup();
-    tabs.open('NW-1', undefined, headless);
-    expect(open()).toEqual(['NW-1']);
-    expect(settings.get('issues.tabs')?.tabs.map((t) => t.key)).toEqual([
-      'NW-1',
-    ]);
+  it('opens a tab on any page and keeps it across a restart', () => {
+    const { tabs, pages, settings, stores, data } = setup();
+    tabs.open({ page: 'my-work' }, headless);
+    tabs.open({ page: 'issue:NW-1' }, headless);
+    expect(pages()).toEqual(['my-work', 'issue:NW-1']);
+    const again = createTabs({
+      data,
+      settings,
+      stores,
+      record: () => undefined,
+    });
+    expect(again.now().tabs.map(pageOf)).toEqual(['my-work', 'issue:NW-1']);
   });
 
-  it('a window’s change is an undo step, a headless one isn’t', () => {
-    const { tabs, plans } = setup();
-    tabs.open('NW-1', undefined, headless);
+  it('keeps each account’s tabs apart, by owner', () => {
+    const { tabs, settings } = setup((h) => {
+      h.settings.set('jira.site', { name: 'Acme', url: 'https://acme' });
+      h.settings.set('jira.account', { id: 'u1' } as never);
+    });
+    tabs.open({ page: 'my-work' }, headless);
+    const saved = settings.get('tabs') as TabsByOwner;
+    expect(Object.keys(saved)).toEqual(['https://acme u1']);
+  });
+
+  it('a new tab from a window is an undo step; a headless one isn’t', () => {
+    const { tabs, plans, undos, pages } = setup();
+    tabs.open({ page: 'my-work' }, headless);
     expect(plans).toEqual([]);
-    tabs.open('NW-2', undefined, inWindow);
+    tabs.open({ page: 'issue:NW-2' }, inWindow);
     expect(plans.map((plan) => plan.label)).toEqual(['Open NW-2']);
+    undos[0]();
+    expect(pages()).toEqual(['my-work']);
   });
 
-  it('opening a tab already open is no step, only Recent moves', () => {
-    const { tabs, plans, stores } = setup();
-    tabs.open('NW-1', undefined, inWindow);
-    tabs.open('NW-1', undefined, inWindow);
-    expect(plans).toHaveLength(1);
-    expect(stores.get('issues.tabs').recent.map((r) => r.key)).toEqual([
-      'NW-1',
+  it('a window’s first tab is quiet', () => {
+    const { tabs, plans } = setup();
+    tabs.open({ page: 'needs-me', quiet: true }, inWindow);
+    expect(plans).toEqual([]);
+  });
+
+  it('browses within a tab, back and forward, with no undo step', () => {
+    const { tabs, plans, state, idOf, pages } = setup();
+    tabs.open({ page: 'needs-me' }, headless);
+    const id = idOf('needs-me');
+    tabs.navigate(id, 'my-work');
+    tabs.navigate(id, 'issue:NW-1');
+    expect(pages()).toEqual(['issue:NW-1']);
+    tabs.step(id, -1);
+    tabs.step(id, -1);
+    expect(pages()).toEqual(['needs-me']);
+    tabs.step(id, 1);
+    expect(pages()).toEqual(['my-work']);
+    // A new page drops what was forward of it.
+    tabs.navigate(id, 'week');
+    expect(state().tabs[0].history).toEqual(['needs-me', 'my-work', 'week']);
+    expect(plans).toEqual([]);
+    // Each page shown, by browsing or stepping, is the latest viewed.
+    expect(state().recent.map((r) => r.page)).toEqual([
+      'week',
+      'my-work',
+      'needs-me',
+      'issue:NW-1',
     ]);
   });
 
-  it('keeps open and recent issues stored', () => {
+  it('keeps the issues its pages show stored', () => {
     const { tabs, data } = setup();
     data.issues.upsertRows([toIssueRow(issueDto('NW-1'))!]);
-    tabs.open('NW-1', undefined, headless);
+    tabs.open({ page: 'issue:NW-1' }, headless);
     expect(data.issues.entries('tabs').map((e) => e.key)).toEqual(['NW-1']);
   });
 
   it('tells windows only when a change reaches the tabs', () => {
-    const { tabs, data, stores } = setup();
+    const { tabs, data, stores, state } = setup();
     data.issues.upsertRows([toIssueRow(issueDto('NW-1'))!]);
-    tabs.open('NW-1', undefined, headless);
+    tabs.open({ page: 'issue:NW-1' }, headless);
     const sent = vi.spyOn(stores, 'set');
     const tabsSent = () =>
-      sent.mock.calls.filter(([id]) => id === 'issues.tabs').length;
+      sent.mock.calls.filter(([id]) => id === 'tabs').length;
 
     // Another issue's change during a sync: the tabs look the same.
     data.issues.upsertRows([toIssueRow(issueDto('NW-2'))!]);
@@ -94,270 +138,135 @@ describe('tabs', () => {
     ]);
     data.sync.changed([topics.issue('NW-1')]);
     expect(tabsSent()).toBe(1);
-    expect(stores.get('issues.tabs').issues['NW-1']?.summary).toBe('Renamed');
+    expect(state().issues['NW-1']?.summary).toBe('Renamed');
   });
 
-  it('acts on the shown tab without a key', () => {
-    const { tabs, stores, open } = setup();
-    tabs.open('NW-1', undefined, headless);
-    tabs.open('NW-2', undefined, headless);
-    stores.set('app.page', 'issue:NW-2');
+  it('acts on the shown tab without an id', () => {
+    const { tabs, stores, pages, idOf } = setup();
+    tabs.open({ page: 'my-work' }, headless);
+    tabs.open({ page: 'issue:NW-2' }, headless);
+    stores.set('app.place', { page: 'issue:NW-2', tab: idOf('issue:NW-2') });
     tabs.close(undefined, headless);
-    expect(open()).toEqual(['NW-1']);
+    expect(pages()).toEqual(['my-work']);
   });
 
-  it('does nothing with no key and no tab shown', () => {
-    const { tabs, open } = setup();
-    tabs.open('NW-1', undefined, headless);
+  it('does nothing with no id and no tab shown', () => {
+    const { tabs, pages } = setup();
+    tabs.open({ page: 'my-work' }, headless);
     tabs.close(undefined, headless);
-    expect(open()).toEqual(['NW-1']);
+    expect(pages()).toEqual(['my-work']);
   });
 
-  it('closes others and all, keeping pinned tabs', () => {
-    const { tabs, open } = setup();
-    for (const key of ['NW-1', 'NW-2', 'NW-3'])
-      tabs.open(key, undefined, headless);
-    tabs.setPinned('NW-1', true, headless);
-    tabs.closeOthers('NW-2', headless);
-    expect(open()).toEqual(['NW-1', 'NW-2']);
+  it('closes the tabs showing an issue (MCP’s keys)', () => {
+    const { tabs, pages } = setup();
+    tabs.open({ page: 'my-work' }, headless);
+    tabs.open({ page: 'issue:NW-2' }, headless);
+    tabs.close({ keys: ['NW-2'] }, headless);
+    expect(pages()).toEqual(['my-work']);
+  });
+
+  it('closes others and all, keeping pinned tabs first', () => {
+    const { tabs, pages, idOf } = setup();
+    for (const page of ['issue:NW-1', 'issue:NW-2', 'week'])
+      tabs.open({ page }, headless);
+    tabs.setPinned({ id: idOf('week') }, true, headless);
+    expect(pages()).toEqual(['week', 'issue:NW-1', 'issue:NW-2']);
+    tabs.closeOthers(idOf('issue:NW-2'), headless);
+    expect(pages()).toEqual(['week', 'issue:NW-2']);
     tabs.closeAll(headless);
-    expect(open()).toEqual(['NW-1']);
+    expect(pages()).toEqual(['week']);
   });
 
-  it('a preview takes no tab, and a tab empties the slot', () => {
-    const { tabs, stores, open } = setup();
-    tabs.showPreview('NW-1');
-    expect(stores.get('issues.preview')).toBe('NW-1');
-    expect(open()).toEqual([]);
-    tabs.open('NW-1', undefined, headless);
-    expect(stores.get('issues.preview')).toBeNull();
+  it('pins an issue no tab shows in a new pinned tab', () => {
+    const { tabs, state } = setup();
+    tabs.setPinned({ key: 'NW-3' }, true, headless);
+    expect(state().tabs).toMatchObject([
+      { history: ['issue:NW-3'], pinned: true },
+    ]);
   });
 
-  it('closing the preview empties its slot, with no undo step', () => {
-    const { tabs, stores, plans } = setup();
-    tabs.showPreview('NW-1');
-    tabs.close(['NW-1'], inWindow);
-    expect(stores.get('issues.preview')).toBeNull();
-    expect(plans).toEqual([]);
+  it('moves a tab with an undo step', () => {
+    const { tabs, pages, idOf, plans, undos } = setup();
+    for (const page of ['a', 'b', 'c']) tabs.open({ page }, headless);
+    tabs.move(idOf('c'), idOf('a'), inWindow);
+    expect(pages()).toEqual(['c', 'a', 'b']);
+    expect(plans).toHaveLength(1);
+    undos[0]();
+    expect(pages()).toEqual(['a', 'b', 'c']);
   });
 
-  it('turning preview off makes the preview shown a tab', () => {
-    const { tabs, stores, open } = setup();
-    stores.set('app.preferences', {
-      ...DEFAULT_PREFERENCES,
-      issuePreview: true,
-    });
-    tabs.showPreview('NW-1');
-    stores.set('app.preferences', {
-      ...DEFAULT_PREFERENCES,
-      issuePreview: false,
-    });
-    expect(open()).toEqual(['NW-1']);
-  });
-
-  it('follows an issue’s rename, its preview too', () => {
-    const { tabs, stores, open } = setup();
-    tabs.open('NEW-ABCD1234', undefined, headless);
+  it('follows an issue’s rename', () => {
+    const { tabs, pages, state } = setup();
+    tabs.open({ page: 'issue:NEW-ABCD1234' }, headless);
     tabs.renameIssue('NEW-ABCD1234', 'NW-7');
-    expect(open()).toEqual(['NW-7']);
-
-    tabs.showPreview('NEW-00000000');
-    tabs.renameIssue('NEW-00000000', 'NW-8');
-    expect(stores.get('issues.preview')).toBe('NW-8');
+    expect(pages()).toEqual(['issue:NW-7']);
+    expect(state().recent[0].page).toBe('issue:NW-7');
   });
 
-  it('forgets an issue gone for good', () => {
-    const { tabs, stores, open } = setup();
-    tabs.open('D-1', undefined, headless);
+  it('forgets an issue gone for good: a tab left with no page closes', () => {
+    const { tabs, pages, state, idOf } = setup();
+    tabs.open({ page: 'issue:D-1' }, headless);
+    tabs.open({ page: 'my-work' }, headless);
+    tabs.navigate(idOf('my-work'), 'issue:D-1');
     tabs.forget(['D-1']);
-    expect(open()).toEqual([]);
-    expect(stores.get('issues.tabs').recent).toEqual([]);
+    expect(pages()).toEqual(['my-work']);
+    expect(state().recent.map((r) => r.page)).toEqual(['my-work']);
   });
 
-  it('drops tabs of local issues no longer stored, at startup', () => {
+  it('drops pages of local issues no longer stored, at startup', () => {
     const first = setup();
-    first.tabs.open('D-1', undefined, headless);
-    first.tabs.open('NW-1', undefined, headless);
-    createTabs({
+    first.tabs.open({ page: 'issue:D-1' }, headless);
+    first.tabs.open({ page: 'issue:NW-1' }, headless);
+    const again = createTabs({
       data: first.data,
       settings: first.settings,
       stores: first.stores,
       record: () => undefined,
     });
-    expect(first.settings.get('issues.tabs')?.tabs.map((t) => t.key)).toEqual([
-      'NW-1',
-    ]);
-  });
-
-  it('refreshes each tab’s row when data changes', () => {
-    const { tabs, data, stores } = setup();
-    tabs.open('NW-1', undefined, headless);
-    data.issues.upsertRows([toIssueRow(issueDto('NW-1'))!]);
-    data.sync.changed([topics.issue('NW-1')]);
-    expect(stores.get('issues.tabs').issues?.['NW-1']).toBeDefined();
+    expect(again.now().tabs.map(pageOf)).toEqual(['issue:NW-1']);
   });
 
   it('takes back only what a step touched', () => {
-    const { tabs, undos, open } = setup();
-    tabs.open('NW-1', undefined, inWindow);
-    tabs.open('NW-2', undefined, headless);
+    const { tabs, undos, pages } = setup();
+    tabs.open({ page: 'issue:NW-1' }, inWindow);
+    tabs.open({ page: 'issue:NW-2' }, headless);
     undos[0]();
-    expect(open()).toEqual(['NW-2']);
+    expect(pages()).toEqual(['issue:NW-2']);
+  });
+
+  it('undoing a close brings the tab back with its history', () => {
+    const { tabs, undos, state, idOf } = setup();
+    tabs.open({ page: 'needs-me' }, headless);
+    const id = idOf('needs-me');
+    tabs.navigate(id, 'my-work');
+    tabs.close({ ids: [id] }, inWindow);
+    expect(state().tabs).toEqual([]);
+    undos[0]();
+    expect(state().tabs).toEqual([
+      { id, history: ['needs-me', 'my-work'], index: 1, pinned: false },
+    ]);
   });
 });
 
-describe('tab groups', () => {
-  const grouped = () => {
-    const context = setup();
-    context.tabs.open('NW-1', undefined, headless);
-    context.tabs.open('NW-2', undefined, headless);
-    context.tabs.group({ keys: ['NW-1', 'NW-2'], name: 'Mine' }, headless);
-    return {
-      ...context,
-      id: () => context.stores.get('issues.tabs').groups[0]?.id,
-      groups: () => context.stores.get('issues.tabs').groups,
-    };
-  };
-
-  it('groups tabs under a name, else the shared epic, else Group', () => {
-    const { groups } = grouped();
-    expect(groups().map((group) => group.name)).toEqual(['Mine']);
-
-    const { tabs, stores } = setup();
-    tabs.open('NW-3', undefined, headless);
-    tabs.group({ keys: ['NW-3'] }, headless);
-    expect(stores.get('issues.tabs').groups[0].name).toBe('Group');
-  });
-
-  it('renames with an undo step; folding is never one', () => {
-    const { tabs, id, groups, plans } = grouped();
-    tabs.updateGroup(id(), { collapsed: true }, inWindow);
-    expect(plans).toEqual([]);
-    expect(groups()[0].collapsed).toBe(true);
-
-    tabs.updateGroup(id(), { name: ' New ' }, inWindow);
-    expect(plans.map((plan) => plan.label)).toEqual(['Rename “Mine” to “New”']);
-    expect(groups()[0].name).toBe('New');
-  });
-
-  it('ignores a group that isn’t there', () => {
-    const { tabs, groups } = grouped();
-    tabs.toggleGroup('gone');
-    tabs.closeGroup('gone', headless);
-    expect(groups()).toHaveLength(1);
-  });
-
-  it('dissolves a group, keeping its tabs, or closes them', () => {
-    const { tabs, id, groups, open } = grouped();
-    tabs.dissolveGroup(id(), headless);
-    expect(groups()).toEqual([]);
-    expect(open()).toHaveLength(2);
-
-    tabs.group({ keys: ['NW-1'] }, headless);
-    tabs.closeGroup(id(), headless);
-    expect(open()).toEqual(['NW-2']);
-  });
-
-  it('takes tabs out of their group', () => {
-    const { tabs, stores } = grouped();
-    tabs.ungroup(['NW-1'], headless);
-    const state = stores.get('issues.tabs');
-    expect(state.tabs.find((t) => t.key === 'NW-1')?.groupId).toBeUndefined();
-  });
-
-  const store = (...dtos: ReturnType<typeof issueDto>[]) =>
-    dtos.map((dto) => toIssueRow(dto)!);
-  const inEpic = (key: string, epic: string, summary: string) =>
-    issueDto(key, {
-      parent: { key: epic, fields: { summary, issuetype: { name: 'Epic' } } },
-    });
-  const inStatus = (key: string, name: string) =>
-    issueDto(key, {
-      status: { id: name, name, statusCategory: { key: 'indeterminate' } },
-    });
-  const groupBy = (
-    stores: ReturnType<typeof setup>['stores'],
-    tabsGroupBy: 'none' | 'epic' | 'status',
-  ) => stores.set('app.preferences', { ...DEFAULT_PREFERENCES, tabsGroupBy });
-  const groupNames = (stores: ReturnType<typeof setup>['stores']) => {
-    const { tabs, groups } = stores.get('issues.tabs');
-    return Object.fromEntries(
-      groups.map((g) => [
-        g.name,
-        tabs.filter((t) => t.groupId === g.id).map((t) => t.key),
-      ]),
+describe('the tabs saved before tabs held any page', () => {
+  it('become page tabs once, pins and order kept, groups gone', () => {
+    const { state, settings } = setup((h) =>
+      h.settings.set('issues.tabs', {
+        tabs: [
+          { key: 'NW-1', pinned: true },
+          { key: 'NW-2', pinned: false, groupId: 'g' },
+          { key: 'NW-3', pinned: false },
+        ],
+        groups: [{ id: 'g', name: 'Login', color: 2, collapsed: false }],
+        recent: [{ key: 'NW-3', at: 5 }],
+      }),
     );
-  };
-
-  it('groups by epic when the preference turns on', () => {
-    const { tabs, data, stores } = setup();
-    groupBy(stores, 'none');
-    data.issues.upsertRows(store(inEpic('NW-2', 'NW-1', 'Login')));
-    tabs.open('NW-2', undefined, headless);
-    expect(stores.get('issues.tabs').groups).toEqual([]);
-
-    groupBy(stores, 'epic');
-    expect(groupNames(stores)).toEqual({ Login: ['NW-2'] });
-  });
-
-  it('regroups by status, and a tab follows its issue to its new status', () => {
-    const { tabs, data, stores } = setup();
-    data.issues.upsertRows(
-      store(inStatus('NW-1', 'To Do'), inStatus('NW-2', 'In Progress')),
-    );
-    tabs.open('NW-1', undefined, headless);
-    tabs.open('NW-2', undefined, headless);
-    groupBy(stores, 'status');
-    expect(groupNames(stores)).toEqual({
-      'To Do': ['NW-1'],
-      'In Progress': ['NW-2'],
-    });
-
-    data.issues.upsertRows(store(inStatus('NW-1', 'In Progress')));
-    data.sync.changed([topics.issue('NW-1')]);
-    // The emptied group goes.
-    expect(groupNames(stores)).toEqual({ 'In Progress': ['NW-2', 'NW-1'] });
-  });
-
-  it('follows an issue that moves to another epic, or leaves its epic', () => {
-    const { tabs, data, stores } = setup();
-    data.issues.upsertRows(store(inEpic('NW-3', 'NW-1', 'Login')));
-    tabs.open('NW-3', undefined, headless);
-    expect(groupNames(stores)).toEqual({ Login: ['NW-3'] });
-
-    data.issues.upsertRows(store(inEpic('NW-3', 'NW-2', 'Billing')));
-    data.sync.changed([topics.issue('NW-3')]);
-    expect(groupNames(stores)).toEqual({ Billing: ['NW-3'] });
-
-    data.issues.upsertRows(store(issueDto('NW-3')));
-    data.sync.changed([topics.issue('NW-3')]);
-    expect(stores.get('issues.tabs').groups).toEqual([]);
-  });
-
-  it('leaves tabs placed by hand, and groups made by hand, where they are', () => {
-    const { tabs, data, stores } = setup();
-    data.issues.upsertRows(
-      store(inStatus('NW-1', 'To Do'), inStatus('NW-2', 'To Do')),
-    );
-    tabs.open('NW-1', undefined, headless);
-    tabs.open('NW-2', undefined, headless);
-    tabs.group({ keys: ['NW-1'], name: 'Mine' }, headless);
-    groupBy(stores, 'status');
-    data.issues.upsertRows(
-      store(inStatus('NW-1', 'Done'), inStatus('NW-2', 'Done')),
-    );
-    data.sync.changed([topics.issue('NW-1'), topics.issue('NW-2')]);
-    expect(groupNames(stores)).toEqual({ Mine: ['NW-1'], Done: ['NW-2'] });
-  });
-
-  it('leaves groups as they are when grouping turns off', () => {
-    const { tabs, data, stores } = setup();
-    data.issues.upsertRows(store(inStatus('NW-1', 'To Do')));
-    tabs.open('NW-1', undefined, headless);
-    groupBy(stores, 'status');
-    groupBy(stores, 'none');
-    data.issues.upsertRows(store(inStatus('NW-1', 'Done')));
-    data.sync.changed([topics.issue('NW-1')]);
-    expect(groupNames(stores)).toEqual({ 'To Do': ['NW-1'] });
+    expect(state().tabs.map((t) => [pageOf(t), t.pinned])).toEqual([
+      ['issue:NW-1', true],
+      ['issue:NW-2', false],
+      ['issue:NW-3', false],
+    ]);
+    expect(state().recent).toEqual([{ page: 'issue:NW-3', at: 5 }]);
+    expect(settings.get('issues.tabs')).toBeUndefined();
   });
 });

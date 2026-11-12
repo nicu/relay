@@ -80,15 +80,12 @@ describe('settings saved while skills were recipes', () => {
   });
 });
 
-describe('settings saved with Group tabs by epic', () => {
-  it('reads its off as None and its on as Epic', () => {
-    expect(normalizePreferences({ tabsGroupByEpic: false }).tabsGroupBy).toBe(
-      'none',
-    );
-    expect(normalizePreferences({ tabsGroupByEpic: true }).tabsGroupBy).toBe(
-      'epic',
-    );
-    expect(normalizePreferences({}).tabsGroupBy).toBe('epic');
+describe('tabs kept ready', () => {
+  it('stays between 1 and 10, 1 by default', () => {
+    expect(normalizePreferences({}).tabsKeptAlive).toBe(1);
+    expect(normalizePreferences({ tabsKeptAlive: 40 }).tabsKeptAlive).toBe(10);
+    expect(normalizePreferences({ tabsKeptAlive: 0 }).tabsKeptAlive).toBe(1);
+    expect(normalizePreferences({ tabsKeptAlive: 'x' }).tabsKeptAlive).toBe(1);
   });
 });
 

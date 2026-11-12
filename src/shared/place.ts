@@ -9,8 +9,13 @@ export interface Place {
   inboxItem?: string | null;
   /** The issue open in an issue list's panel, and the list (`view`) it was opened on. */
   issue?: { view: string | null; key: string | null } | null;
-  /** Back and forward: the pages visited, oldest first, and the one shown. */
+  /**
+   * Back and forward as kept before tabs held them: the pages visited,
+   * oldest first, and the one shown. Read once, for the window's first tab.
+   */
   history?: PlaceHistory | null;
+  /** The tab shown (shared/tabs.ts). */
+  tab?: string | null;
 }
 
 export interface PlaceHistory {
@@ -57,5 +62,6 @@ export function normalizePlace(value: unknown): Place | null {
           }
         : null,
     history: normalizeHistory(v.history),
+    tab: typeof v.tab === 'string' ? v.tab : null,
   };
 }

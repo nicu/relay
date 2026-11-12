@@ -70,7 +70,6 @@ import type {
 } from './settings';
 import { SETTINGS } from './settings';
 import type { SetupStepId } from './setup';
-import type { TabGroupColor } from './tabs';
 import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
 import type { Person } from './data/models';
@@ -192,14 +191,12 @@ export interface CommandMap {
   /** The issue's Jira page, or with `commentId` that comment on it. */
   'issue.openInBrowser': Spec<{ key: string; commentId?: string }>;
   /**
-   * Shows an issue's page, in its tab (opened if needed). With "Open issues
-   * in preview" on, an issue without a tab shows in the preview slot instead,
-   * unless `tab` (or a group) asks for a tab. `reveal`: showing what an
-   * undo brought back, so a tab it opens is no undo step of its own.
+   * Shows an issue's page in the window's tab (its own tab with `tab`, as
+   * ⌘-click and middle-click do). `reveal`: showing what an undo brought
+   * back, so a tab it opens is no undo step of its own.
    */
   'issue.open': Spec<{
     key: string;
-    groupId?: string;
     tab?: boolean;
     reveal?: boolean;
   }>;
@@ -1017,87 +1014,69 @@ export interface CommandMap {
    */
   'issues.textSearch': Spec<{ text: string; limit?: number }, Issue[]>;
 
-  // Issue tabs (main; docs/commands.md › Issue tabs). Each changes the
-  // `issues.tabs` store; the window decides what to show after. Without a
-  // key or group id they act on the shown tab (`app.page`) and its group.
+  // Tabs (main; docs/commands.md › Tabs). Each changes the `tabs` store;
+  // the window decides what to show after. Without an id they act on the
+  // tab the main window shows (`nav.shown`).
   /**
-   * Opens a tab for the issue (into `groupId`, else its epic's group): an
-   * undo step, unless `reveal` (it shows what an undo brought back).
+   * Opens a new tab on a page (or an issue's): an undo step from a window,
+   * unless `quiet` (a window's first tab). `history`: back and forward it
+   * starts with. Returns its id.
    */
-  'tabs.open': Spec<{ key: string; groupId?: string; reveal?: boolean }>;
-  /** Records an issue as just opened, for ⌘P's Recent. */
-  'tabs.visit': Spec<{ key: string }>;
-  /** Puts an issue without a tab in the preview slot (`issues.preview`). */
-  'tabs.preview': Spec<{ key: string }>;
-  'tabs.close': Spec<{ keys?: string[] } | undefined>;
+  'tabs.open': Spec<
+    {
+      page?: string;
+      key?: string;
+      pinned?: boolean;
+      history?: PlaceHistory | null;
+      quiet?: boolean;
+    },
+    { id: string }
+  >;
+  /** Shows a page in a tab, after what it showed (not an undo step). */
+  'tabs.navigate': Spec<{ id: string; page: string }>;
+  /** Back (-1) or forward (+1) in a tab's history. */
+  'tabs.step': Spec<{ id: string; by: 1 | -1 }>;
+  /** Records a page (or an issue's) as just viewed, for Recently viewed and ⌘P. */
+  'tabs.visit': Spec<{ key?: string; page?: string }>;
+  /** Closes tabs by id, or the tabs showing these issues; none: the shown one. */
+  'tabs.close': Spec<{ ids?: string[]; keys?: string[] } | undefined>;
   /** Closes every unpinned tab but this one. */
-  'tabs.closeOthers': Spec<{ key?: string } | undefined>;
+  'tabs.closeOthers': Spec<{ id?: string } | undefined>;
   /** Closes every unpinned tab. */
   'tabs.closeAll': Spec;
-  /** Pins or unpins an issue's tab, opening it if needed. */
-  'tabs.setPinned': Spec<{ key: string; pinned: boolean }>;
-  /** Puts tabs in a group, or a new one when `groupId` is absent. */
-  'tabs.group': Spec<
-    { keys?: string[]; groupId?: string; name?: string } | undefined
-  >;
-  'tabs.ungroup': Spec<{ keys?: string[] } | undefined>;
-  /** Moves a tab: before another, into or out of a group, pinned or not (a drag). */
-  'tabs.move': Spec<{
-    key: string;
-    before?: string;
-    groupId?: string | null;
-    pinned?: boolean;
-  }>;
-  /** Moves a group's tabs together: before a tab (or its group), else to the end. */
-  'tabs.moveGroup': Spec<{ id: string; before?: string }>;
-  'tabs.updateGroup': Spec<{
-    id?: string;
-    name?: string;
-    color?: TabGroupColor;
-    collapsed?: boolean;
-  }>;
-  /** Folds or unfolds a group. */
-  'tabs.toggleGroup': Spec<{ id?: string } | undefined>;
-  /** Dissolves a group; its tabs stay open. */
-  'tabs.dissolveGroup': Spec<{ id?: string } | undefined>;
-  /** Closes a group with its tabs. */
-  'tabs.closeGroup': Spec<{ id?: string } | undefined>;
   /**
-   * "Group tabs by" (preference `tabsGroupBy`): tabs nobody placed by hand
-   * gather by their issue's epic, by its status, or not at all.
+   * Pins or unpins a tab: by id, or the tab showing an issue (a new one on
+   * it when none does); neither: the shown one.
    */
-  'tabs.groupByEpic': Spec;
-  'tabs.groupByStatus': Spec;
-  'tabs.groupByNone': Spec;
-  // Issue tabs (window).
-  /** Closes the shown issue's tab; with none shown, the window (⌘W). */
-  /** Closes the shown issue's tab (none shown: nothing). */
+  'tabs.setPinned': Spec<{ id?: string; key?: string; pinned: boolean }>;
+  /** Moves a tab before another, or to the end of its part of the strip (a drag). */
+  'tabs.move': Spec<{ id: string; before?: string | null }>;
+  // Tabs (window).
+  /** A new tab on the "Open to" page (⌘T, the strip's +). */
+  'tabs.new': Spec;
+  /** Shows a tab in this window. */
+  'tabs.show': Spec<{ id: string }>;
+  /** Closes the shown tab (⌥⌘W). */
   'tabs.closeActive': Spec;
   /** Closes the window it's run from (the spotlight: hides it). */
   'window.close': Spec;
   'tabs.next': Spec;
   'tabs.previous': Spec;
-  /** Pins or unpins the shown issue (its page, or the one in the panel). */
+  /** Pins or unpins the shown tab. */
   'tabs.togglePin': Spec;
   /**
-   * Opens an issue in its own tab: `key`, else the one shown (a preview, or
-   * the one in a list's panel: Inbox, My work…).
+   * Opens an issue in a new tab: `key`, else the one shown (on its page, or
+   * in a list's panel: Inbox, My work…).
    */
   'issue.openInTab': Spec<{ key?: string } | undefined>;
-  /** Unfolds the sidebar to show these tabs (after an undo brought them back). */
-  'tabs.reveal': Spec<{ keys: string[] }>;
-  /** Opens the group's name and colour editor. */
-  'tabs.editGroup': Spec<{ id?: string } | undefined>;
-  /** ⌘P into the group (the shown tab's). */
-  'tabs.newInGroup': Spec<{ id?: string } | undefined>;
-  /** Opens the web links of every issue in the group in the browser. */
-  'tabs.openGroupLinks': Spec<{ id?: string } | undefined>;
+  /** Opens Recently viewed, under the title bar's clock: any page, newest first. */
+  'nav.recent': Spec;
   /** Opens the shown issue's web links in the browser. */
   'issue.openLinks': Spec<{ key?: string } | undefined>;
   /** Starts adding a link to the shown issue (its page's Links). */
   'issue.addLink': Spec;
-  /** ⌘P: go to an issue, recent first; `groupId` opens the pick into a group. */
-  'view.quickOpen': Spec<{ groupId?: string } | undefined>;
+  /** ⌘P: go to an issue, recent first. */
+  'view.quickOpen': Spec;
   /**
    * The spotlight (preference `spotlightShortcut`, ⌥Space from anywhere):
    * ⌘P's issue palette in its own window over everything; shows it, or
@@ -1248,13 +1227,13 @@ export interface CommandMap {
       | 'issue.openInAgent';
   }>;
   /**
-   * The main window tells main which page it shows (store `app.page`): undo
-   * returns to it, tab commands without a key act on its tab.
+   * The main window tells main which page and tab it shows (store
+   * `app.page`): undo returns to it, tab commands without an id act on it.
    */
-  'nav.shown': Spec<{ page: string; history?: PlaceHistory }>;
+  'nav.shown': Spec<{ page: string; tab?: string | null }>;
   /** What is open on the page (the Inbox item, a list's issue), kept for the next launch. */
   'nav.rememberSelection': Spec<Omit<Place, 'page'>>;
-  /** Undo / redo going back to where a step was made; a closed tab's page is skipped. */
+  /** Undo / redo going back to where a step was made: the tab showing it, else here. */
   'nav.revisit': Spec<{ page: string }>;
   'view.showInspector': Spec;
   /**
@@ -1757,8 +1736,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issue.open': {
     host: 'window',
     title: 'Open',
-    // A preview with "Open issues in preview" on; `issue.openInTab` always
-    // makes a tab.
     palette: { appliesTo: 'issue', single: true, title: 'Open' },
   },
   'issue.peek': {
@@ -1767,8 +1744,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { appliesTo: 'issue', single: true, title: 'Peek' },
   },
   'tabs.open': { host: 'main', title: 'Open in Tab' },
-  'tabs.visit': { host: 'main', title: 'Record Opened Issue' },
-  'tabs.preview': { host: 'main', title: 'Preview Issue' },
+  'tabs.navigate': { host: 'main', title: 'Show Page in Tab' },
+  'tabs.step': { host: 'main', title: 'Step Tab History' },
+  'tabs.visit': { host: 'main', title: 'Record Viewed Page' },
   'tabs.close': { host: 'main', title: 'Close Tab' },
   'tabs.closeOthers': {
     host: 'main',
@@ -1781,49 +1759,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'tabs' },
   },
   'tabs.setPinned': { host: 'main', title: 'Pin' },
-  'tabs.group': {
-    host: 'main',
-    title: 'Add Tab to New Group',
-    palette: { section: 'tabs' },
-  },
-  'tabs.ungroup': {
-    host: 'main',
-    title: 'Remove Tab from Group',
-    palette: { section: 'tabs' },
-  },
   'tabs.move': { host: 'main', title: 'Move Tab' },
-  'tabs.moveGroup': { host: 'main', title: 'Move Group' },
-  'tabs.updateGroup': { host: 'main', title: 'Change Group' },
-  'tabs.toggleGroup': {
-    host: 'main',
-    title: 'Collapse / Expand Tab Group',
+  'tabs.new': {
+    host: 'window',
+    title: 'New Tab',
     palette: { section: 'tabs' },
   },
-  'tabs.dissolveGroup': {
-    host: 'main',
-    title: 'Ungroup Tabs',
-    palette: { section: 'tabs' },
-  },
-  'tabs.closeGroup': {
-    host: 'main',
-    title: 'Close Tab Group',
-    palette: { section: 'tabs' },
-  },
-  'tabs.groupByEpic': {
-    host: 'main',
-    title: 'Group Tabs by Epic',
-    palette: { section: 'tabs' },
-  },
-  'tabs.groupByStatus': {
-    host: 'main',
-    title: 'Group Tabs by Status',
-    palette: { section: 'tabs' },
-  },
-  'tabs.groupByNone': {
-    host: 'main',
-    title: 'Don’t Group Tabs',
-    palette: { section: 'tabs' },
-  },
+  'tabs.show': { host: 'window', title: 'Show Tab' },
   'tabs.closeActive': {
     host: 'window',
     title: 'Close Tab',
@@ -1842,29 +1784,18 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'issue.openInTab': {
     host: 'window',
-    title: 'Open in Tab',
-    palette: { section: 'tabs', title: 'Open Issue in Tab' },
+    title: 'Open in New Tab',
+    palette: { section: 'tabs', title: 'Open Issue in New Tab' },
   },
   'tabs.togglePin': {
     host: 'window',
-    title: 'Pin / Unpin Issue',
+    title: 'Pin / Unpin Tab',
     palette: { section: 'tabs' },
   },
-  'tabs.reveal': { host: 'window', title: 'Show Tabs' },
-  'tabs.editGroup': {
+  'nav.recent': {
     host: 'window',
-    title: 'Rename Tab Group…',
-    palette: { section: 'tabs' },
-  },
-  'tabs.newInGroup': {
-    host: 'window',
-    title: 'New Tab in Group…',
-    palette: { section: 'tabs' },
-  },
-  'tabs.openGroupLinks': {
-    host: 'window',
-    title: 'Open All Links in Tab Group',
-    palette: { section: 'tabs' },
+    title: 'Recently Viewed',
+    palette: { section: 'go' },
   },
   'issue.openLinks': {
     host: 'window',

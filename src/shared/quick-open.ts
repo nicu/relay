@@ -5,7 +5,7 @@ import type { SearchPills } from './issue-search';
 import { isIssueKey } from './issue-key';
 import type { PaletteCall } from './palette';
 import type { Issue, IssueSearchResult } from './data/models';
-import type { IssueTab, TabsView } from './tabs';
+import { issueTabs, recentIssues, type IssueTab, type TabsView } from './tabs';
 
 /** Which issues show: all, or only those with a tab (or pinned). */
 export type TabFilter = 'all' | 'open' | 'pinned';
@@ -54,14 +54,13 @@ export type OpenHow = 'show' | 'background' | 'jira';
 export function openIssueCall(
   key: string,
   how: OpenHow,
-  { standalone, groupId }: { standalone: boolean; groupId?: string },
+  { standalone }: { standalone: boolean },
 ): PaletteCall {
   if (how === 'jira') return { id: 'issue.openInBrowser', params: { key } };
-  if (how === 'background')
-    return { id: 'tabs.open', params: { key, groupId } };
+  if (how === 'background') return { id: 'tabs.open', params: { key } };
   return standalone
     ? { id: 'spotlight.openIssue', params: { key } }
-    : { id: 'issue.open', params: { key, groupId } };
+    : { id: 'issue.open', params: { key } };
 }
 
 const MAX_RECENT = 8;
@@ -75,8 +74,8 @@ export type BrowseIssues =
 
 /**
  * ⌘P with nothing searched. With the tab filter on, the issues it lets
- * through (In tabs: every tab; Pinned: the pinned ones), in the sidebar's
- * order; else the recently opened issues, then My work's open ones not
+ * through (In tabs: every issue tab; Pinned: the pinned ones), in the
+ * strip's order; else the recently opened issues, then My work's open ones not
  * already among them. Not done leaves out the done ones of either.
  */
 export function browseIssues(
@@ -91,13 +90,13 @@ export function browseIssues(
   const kept = (issue: Issue | undefined): issue is Issue =>
     !!issue && (!notDone || issue.status.category !== 'done');
   if (filter !== 'all') {
-    const tabs = view.tabs
+    const tabs = issueTabs(view)
       .filter((tab) => passesTabFilter(filter, tab))
       .map((tab) => stored(tab.key))
       .filter(kept);
     return { kind: 'tabs', filter, tabs };
   }
-  const recent = view.recent
+  const recent = recentIssues(view)
     .map((r) => stored(r.key))
     .filter(kept)
     .slice(0, MAX_RECENT);

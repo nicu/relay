@@ -4,9 +4,8 @@ import { checkLink, type LinkConcern } from '../outbound/links';
 import { redactUrl } from '../../shared/errors';
 import type { Settings } from '../db/settings';
 import type { Preferences } from '../../shared/settings';
-import { normalizeHistory, normalizePlace } from '../../shared/place';
+import { normalizePlace } from '../../shared/place';
 import type { ThemePreference } from '../../shared/window-frame';
-import { isEqual } from '../../shared/equal';
 
 /** App-level commands: windows, theme, links, clipboard. */
 export function registerAppFeature({
@@ -40,15 +39,13 @@ export function registerAppFeature({
     settings.set('app.place', merged);
     stores.set('app.place', merged);
   };
-  // The page shown, and back and forward (kept for "Where you left off").
-  commands.handle('nav.shown', ({ page, history }) => {
+  // The page and tab shown (kept for "Where you left off").
+  commands.handle('nav.shown', ({ page, tab }) => {
     stores.set('app.page', page);
-    const kept = history ? normalizeHistory(history) : undefined;
     const current = stores.get('app.place');
-    const same =
-      current?.page === page && isEqual(current?.history ?? null, kept ?? null);
-    if (!same)
-      remember({ page, ...(kept !== undefined ? { history: kept } : {}) });
+    if (current?.page === page && (tab === undefined || current?.tab === tab))
+      return;
+    remember({ page, ...(tab !== undefined ? { tab } : {}) });
   });
   commands.handle('nav.rememberSelection', (selection) => remember(selection));
 

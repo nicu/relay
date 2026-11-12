@@ -137,18 +137,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   },
   {
     title: 'Tabs',
-    tools: [
-      'tabs_list',
-      'tabs_open',
-      'tabs_close',
-      'tabs_pin',
-      'tabs_group',
-      'tabs_ungroup',
-      'tabs_update_group',
-      'tabs_move_group',
-      'tabs_ungroup_all',
-      'tabs_close_group',
-    ],
+    tools: ['tabs_list', 'tabs_open', 'tabs_close', 'tabs_pin'],
   },
   {
     title: 'Assistant',

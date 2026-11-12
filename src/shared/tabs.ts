@@ -1,499 +1,387 @@
-// Issue tabs: the issues kept open as pages, their groups and pins, and the
-// recently opened issues ⌘P lists first. Main owns the state (the
-// `issues.tabs` store, saved in settings); every change is a command that
-// runs one of the transitions below. See docs/commands.md › Issue tabs.
+// Tabs: every tab is a page with its own back / forward history (Inbox, My
+// work, an issue, an epic, a project…), pinned ones first, and the pages
+// recently viewed, which the clock button and ⌘P list. Main owns the state
+// (the `tabs` store, saved in settings per account); every change is a
+// command that runs one of the transitions below. See docs/commands.md › Tabs.
 
 import type { Issue } from './data/models';
-import { epicTone, type EpicTone } from './workflow';
 import { isEqual } from './equal';
+import { HISTORY_KEPT } from './place';
 
-/** A group's colour: one of the epic identity tones. */
-export type TabGroupColor = EpicTone;
-
-export interface IssueTab {
-  key: string;
-  /** Pinned tabs lead the strip (icon only in the title bar) and survive "Close all". */
-  pinned: boolean;
-  groupId?: string;
-  /** Put in (or out of) a group by hand: automatic grouping leaves it alone. */
-  placed?: boolean;
-}
-
-export interface TabGroup {
+export interface Tab {
   id: string;
-  name: string;
-  color: TabGroupColor;
-  collapsed: boolean;
-  /**
-   * Made by "Group tabs by": what it gathers (`epic:ONE-12`,
-   * `status:In Progress`, from `autoGroupOf`). Tabs nobody placed by hand
-   * follow their issue in and out of it.
-   */
-  auto?: string;
+  /** Pages visited in this tab, oldest first; `index` is the one shown. */
+  history: string[];
+  index: number;
+  /** Pinned tabs lead the strip (icon only) and survive "Close all". */
+  pinned: boolean;
 }
 
-/** Preference `tabsGroupBy`: what tabs nobody placed by hand gather by. */
-export type TabsGroupBy = 'none' | 'epic' | 'status';
-
-/** The automatic group an issue's tab belongs in. */
-export interface AutoGroup {
-  /** Its `TabGroup.auto`. */
-  key: string;
-  name: string;
-  tone: TabGroupColor;
-}
-
-/**
- * The group an issue's tab belongs in when tabs group `by` its epic or its
- * status: null for none (no epic, or not grouping).
- */
-export function autoGroupOf(issue: Issue, by: TabsGroupBy): AutoGroup | null {
-  if (by === 'epic' && issue.epic) {
-    return {
-      key: `epic:${issue.epic.key}`,
-      name: issue.epic.summary || issue.epic.key,
-      tone: epicTone(issue.epic.key),
-    };
-  }
-  if (by === 'status') {
-    // By name: a status of that name in any project is one group.
-    const key = `status:${issue.status.name}`;
-    return { key, name: issue.status.name, tone: epicTone(key) };
-  }
-  return null;
-}
-
-export interface RecentIssue {
-  key: string;
-  /** Epoch ms it was last opened, as a tab or in a panel. */
+export interface RecentPage {
+  /** A page id: `my-work`, `issue:ONE-12`, `epic:ONE-5`… */
+  page: string;
+  /** Epoch ms it was last shown. */
   at: number;
 }
 
 export interface TabsState {
-  /** Strip order: pinned first, each group's tabs together. */
-  tabs: IssueTab[];
-  groups: TabGroup[];
+  /** Strip order: pinned first. */
+  tabs: Tab[];
   /** Newest first. */
-  recent: RecentIssue[];
+  recent: RecentPage[];
 }
 
-/** The `issues.tabs` store: the state plus each tab's issue as stored now. */
+/** The `tabs` store: the account's state plus the issues its pages show. */
 export interface TabsView extends TabsState {
-  /** Stored rows of every tab and recent issue, by key (absent until synced). */
+  /** Stored rows of every issue page in the tabs and recent pages, by key. */
   issues: Record<string, Issue>;
 }
 
-export const EMPTY_TABS: TabsState = { tabs: [], groups: [], recent: [] };
+/** Saved in settings: each account's tabs, by `ownerKey` (main/accounts.ts). */
+export type TabsByOwner = Record<string, TabsState>;
+
+export const EMPTY_TABS: TabsState = { tabs: [], recent: [] };
 
 const MAX_RECENT = 50;
-const COLORS: TabGroupColor[] = [1, 2, 3, 4, 5, 6];
 
-/** The page id of an issue's tab (`issue:ONE-12`), in the window's history. */
+/** The page id of an issue (`issue:ONE-12`). */
 export const ISSUE_PAGE = 'issue:';
 export const issuePage = (key: string) => ISSUE_PAGE + key;
 export const issueOfPage = (page: string) =>
   page.startsWith(ISSUE_PAGE) ? page.slice(ISSUE_PAGE.length) : null;
 
-/**
- * Pinned tabs first, then the rest with each group's tabs gathered where its
- * first tab is. Groups without tabs are dropped.
- */
-export function arrange(state: TabsState): TabsState {
-  const pinned = state.tabs.filter((tab) => tab.pinned);
-  const rest = state.tabs.filter((tab) => !tab.pinned);
-  // Pinned tabs leave their groups.
-  const ordered: IssueTab[] = pinned.map((tab) => ({
-    key: tab.key,
-    pinned: true,
-    ...(tab.placed ? { placed: true } : {}),
-  }));
-  const placed = new Set<string>();
-  for (const tab of rest) {
-    if (!tab.groupId) {
-      ordered.push(tab);
-      continue;
-    }
-    if (placed.has(tab.groupId)) continue;
-    placed.add(tab.groupId);
-    ordered.push(...rest.filter((other) => other.groupId === tab.groupId));
+/** The page a tab shows. */
+export const pageOf = (tab: Tab) => tab.history[tab.index];
+
+/** A tab whose shown page is `page`, pinned ones first. */
+export const tabShowing = (state: TabsState, page: string) =>
+  state.tabs.find((tab) => pageOf(tab) === page);
+
+/** An issue's tab as the issue lists see it: open, and pinned or not. */
+export interface IssueTab {
+  key: string;
+  id: string;
+  pinned: boolean;
+}
+
+/** The tabs that show an issue, in strip order (one per issue). */
+export function issueTabs(state: TabsState): IssueTab[] {
+  const seen = new Set<string>();
+  const out: IssueTab[] = [];
+  for (const tab of state.tabs) {
+    const key = issueOfPage(pageOf(tab));
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ key, id: tab.id, pinned: tab.pinned });
   }
-  const used = new Set(ordered.map((tab) => tab.groupId).filter(Boolean));
+  return out;
+}
+
+export interface RecentIssue {
+  key: string;
+  at: number;
+}
+
+/** The recently viewed issues, newest first (⌘P's Recent). */
+export const recentIssues = (state: TabsState): RecentIssue[] =>
+  state.recent.flatMap((r) => {
+    const key = issueOfPage(r.page);
+    return key ? [{ key, at: r.at }] : [];
+  });
+
+/** Pinned tabs first, each part in its order. */
+export function arrange(state: TabsState): TabsState {
   return {
     ...state,
-    tabs: ordered,
-    groups: state.groups.filter((group) => used.has(group.id)),
+    tabs: [
+      ...state.tabs.filter((tab) => tab.pinned),
+      ...state.tabs.filter((tab) => !tab.pinned),
+    ],
   };
 }
 
-/** A stored group's `auto`; one saved before it was `epicKey`, by epic. */
-function autoOfStored(g: TabGroup & { epicKey?: unknown }) {
-  if (typeof g.auto === 'string') return { auto: g.auto };
-  if (typeof g.epicKey === 'string') return { auto: `epic:${g.epicKey}` };
-  return {};
+/** A history trimmed to the pages kept, around the one shown. */
+function trimmed(history: string[], index: number) {
+  const start = Math.max(0, index - (HISTORY_KEPT - 1));
+  const end = Math.min(history.length, start + HISTORY_KEPT);
+  return { history: history.slice(start, end), index: index - start };
+}
+
+const isTab = (t: unknown): t is Tab => {
+  const v = t as Partial<Tab> | null;
+  return (
+    !!v &&
+    typeof v.id === 'string' &&
+    Array.isArray(v.history) &&
+    v.history.length > 0 &&
+    v.history.every((p) => typeof p === 'string' && p !== '')
+  );
+};
+
+/** Saved before tabs held any page: issue tabs, groups, recent issues. */
+interface LegacyTabs {
+  tabs?: { key?: unknown; pinned?: unknown }[];
+  recent?: { key?: unknown; at?: unknown }[];
+}
+
+/**
+ * Today's issue tabs, made into page tabs once: each open issue a tab on its
+ * page, pins and order kept (groups go; their tabs stay, in place); recent
+ * issues become recent pages.
+ */
+export function migrateTabs(value: unknown, newId: () => string): TabsState {
+  const v = (value ?? {}) as LegacyTabs;
+  const seen = new Set<string>();
+  const tabs: Tab[] = [];
+  for (const t of Array.isArray(v.tabs) ? v.tabs : []) {
+    if (!t || typeof t.key !== 'string' || seen.has(t.key)) continue;
+    seen.add(t.key);
+    tabs.push({
+      id: newId(),
+      history: [issuePage(t.key)],
+      index: 0,
+      pinned: t.pinned === true,
+    });
+  }
+  const recent = (Array.isArray(v.recent) ? v.recent : []).flatMap((r) =>
+    r && typeof r.key === 'string' && typeof r.at === 'number'
+      ? [{ page: issuePage(r.key), at: r.at }]
+      : [],
+  );
+  return arrange({ tabs, recent: recent.slice(0, MAX_RECENT) });
 }
 
 /** Coerces stored JSON into valid state. */
 export function normalizeTabs(value: unknown): TabsState {
   const v = (value ?? {}) as Partial<TabsState>;
-  const groups = Array.isArray(v.groups)
-    ? v.groups.filter(
-        (g): g is TabGroup =>
-          !!g && typeof g.id === 'string' && typeof g.name === 'string',
-      )
-    : [];
-  const groupIds = new Set(groups.map((g) => g.id));
   const seen = new Set<string>();
-  const tabs = Array.isArray(v.tabs)
-    ? v.tabs.filter((t): t is IssueTab => {
-        if (!t || typeof t.key !== 'string' || seen.has(t.key)) return false;
-        seen.add(t.key);
-        return true;
-      })
-    : [];
-  return arrange({
-    tabs: tabs.map((t) => ({
-      key: t.key,
-      pinned: t.pinned === true,
-      ...(t.groupId && groupIds.has(t.groupId) ? { groupId: t.groupId } : {}),
-      ...(t.placed ? { placed: true } : {}),
-    })),
-    groups: groups.map((g) => ({
-      id: g.id,
-      name: g.name,
-      color: COLORS.includes(g.color) ? g.color : 1,
-      collapsed: g.collapsed === true,
-      ...autoOfStored(g),
-    })),
-    recent: Array.isArray(v.recent)
-      ? v.recent
-          .filter(
-            (r): r is RecentIssue =>
-              !!r && typeof r.key === 'string' && typeof r.at === 'number',
-          )
-          .slice(0, MAX_RECENT)
-      : [],
+  const tabs = (Array.isArray(v.tabs) ? v.tabs : []).flatMap((t) => {
+    if (!isTab(t) || seen.has(t.id)) return [];
+    seen.add(t.id);
+    const index =
+      typeof t.index === 'number' && Number.isFinite(t.index)
+        ? Math.min(Math.max(0, Math.floor(t.index)), t.history.length - 1)
+        : t.history.length - 1;
+    return [
+      { id: t.id, ...trimmed(t.history, index), pinned: t.pinned === true },
+    ];
   });
+  const recent = (Array.isArray(v.recent) ? v.recent : [])
+    .filter(
+      (r): r is RecentPage =>
+        !!r && typeof r.page === 'string' && typeof r.at === 'number',
+    )
+    .slice(0, MAX_RECENT);
+  return arrange({ tabs, recent });
 }
 
-/** Moves `key` to the top of the recent issues. */
+/** Moves `page` to the top of the recent pages. */
 export function touchRecent(
   state: TabsState,
-  key: string,
+  page: string,
   at: number,
 ): TabsState {
+  if (state.recent[0]?.page === page && state.recent[0].at === at) return state;
   return {
     ...state,
-    recent: [{ key, at }, ...state.recent.filter((r) => r.key !== key)].slice(
-      0,
-      MAX_RECENT,
-    ),
+    recent: [
+      { page, at },
+      ...state.recent.filter((r) => r.page !== page),
+    ].slice(0, MAX_RECENT),
   };
 }
 
-/** A colour no other group uses, if one is left. */
-function nextColor(groups: TabGroup[]): TabGroupColor {
-  const used = new Set(groups.map((g) => g.color));
-  return COLORS.find((c) => !used.has(c)) ?? COLORS[groups.length % 6];
-}
-
-export interface OpenTabOptions {
-  /** Makes an id for a new group. */
-  newId: () => string;
-  /** The automatic group it joins ("Group tabs by"), made on demand. */
-  auto?: AutoGroup | null;
-  /** Put it in this group (a "New tab in group"). */
-  groupId?: string;
-}
-
-/**
- * Opens a tab for `key` if there isn't one, at the end of its group (its
- * automatic one, made on demand, or the one asked for) or of the strip.
- */
-export function openTab(
-  state: TabsState,
-  key: string,
-  options: OpenTabOptions,
-): TabsState {
-  if (state.tabs.some((tab) => tab.key === key)) return state;
-  let groups = state.groups;
-  let groupId = options.groupId;
-  let placed = false;
-  if (groupId && groups.some((g) => g.id === groupId)) {
-    placed = true;
-  } else {
-    groupId = undefined;
-    const auto = options.auto;
-    if (auto) {
-      const existing = groups.find((g) => g.auto === auto.key);
-      if (existing) {
-        groupId = existing.id;
-      } else {
-        groupId = options.newId();
-        groups = [
-          ...groups,
-          {
-            id: groupId,
-            name: auto.name,
-            color: auto.tone,
-            collapsed: false,
-            auto: auto.key,
-          },
-        ];
-      }
-    }
-  }
-  const tab: IssueTab = {
-    key,
-    pinned: false,
-    ...(groupId ? { groupId } : {}),
-    ...(placed ? { placed } : {}),
-  };
-  // After the group's last tab, so the group stays together.
-  const tabs = [...state.tabs];
-  const last = groupId ? tabs.findLastIndex((t) => t.groupId === groupId) : -1;
-  if (last >= 0) tabs.splice(last + 1, 0, tab);
-  else tabs.push(tab);
-  return arrange({ ...state, tabs, groups });
-}
-
-export function closeTabs(state: TabsState, keys: string[]): TabsState {
-  const closing = new Set(keys);
-  return arrange({
-    ...state,
-    tabs: state.tabs.filter((tab) => !closing.has(tab.key)),
-  });
-}
-
-export function setPinned(
-  state: TabsState,
-  key: string,
-  pinned: boolean,
-): TabsState {
-  return arrange({
-    ...state,
-    tabs: state.tabs.map((tab) =>
-      tab.key === key
-        ? {
-            key: tab.key,
-            pinned,
-            // Unpinned, a tab joins the end of the strip, ungrouped.
-            ...(pinned ? {} : { placed: true }),
-          }
-        : tab,
-    ),
-  });
-}
-
-/**
- * Puts tabs in a group: an existing one, or a new one named `name` (the
- * tabs' shared epic, else "Group").
- */
-export function groupTabs(
-  state: TabsState,
-  keys: string[],
-  target: { groupId: string } | { newId: string; name: string },
-): TabsState {
-  const moving = new Set(keys);
-  let groups = state.groups;
-  let groupId: string;
-  if ('groupId' in target) {
-    if (!groups.some((g) => g.id === target.groupId)) return state;
-    groupId = target.groupId;
-  } else {
-    groupId = target.newId;
-    groups = [
-      ...groups,
-      {
-        id: groupId,
-        name: target.name,
-        color: nextColor(groups),
-        collapsed: false,
-      },
-    ];
-  }
-  const others = state.tabs.filter((tab) => !moving.has(tab.key));
-  const moved = state.tabs
-    .filter((tab) => moving.has(tab.key))
-    .map((tab) => ({ key: tab.key, pinned: false, groupId, placed: true }));
-  // Into place after the group's existing tabs, or where the first one was.
-  const tabs = [...others];
-  const last = tabs.findLastIndex((t) => t.groupId === groupId);
-  const first = state.tabs.findIndex((tab) => moving.has(tab.key));
-  const at =
-    last >= 0
-      ? last + 1
-      : state.tabs.slice(0, first).filter((t) => !moving.has(t.key)).length;
-  tabs.splice(at, 0, ...moved);
-  return arrange({ ...state, tabs, groups });
-}
-
-/** Takes tabs out of their groups, in place. */
-export function ungroupTabs(state: TabsState, keys: string[]): TabsState {
-  const moving = new Set(keys);
-  return arrange({
-    ...state,
-    tabs: state.tabs.map((tab) =>
-      moving.has(tab.key)
-        ? { key: tab.key, pinned: tab.pinned, placed: true }
-        : tab,
-    ),
-  });
-}
-
-export function updateGroup(
-  state: TabsState,
-  id: string,
-  change: Partial<Pick<TabGroup, 'name' | 'color' | 'collapsed'>>,
-): TabsState {
-  return {
-    ...state,
-    groups: state.groups.map((g) =>
-      g.id === id
-        ? {
-            ...g,
-            ...change,
-            // Renamed by hand: no longer an automatic group.
-            ...(change.name !== undefined && change.name !== g.name
-              ? { auto: undefined }
-              : {}),
-          }
-        : g,
-    ),
-  };
-}
-
-/** Dissolves a group; its tabs stay open, ungrouped. */
-export function ungroup(state: TabsState, id: string): TabsState {
-  return ungroupTabs(
-    state,
-    state.tabs.filter((t) => t.groupId === id).map((t) => t.key),
-  );
-}
-
-/** Closes a group and its tabs. */
-export function closeGroup(state: TabsState, id: string): TabsState {
-  return closeTabs(
-    state,
-    state.tabs.filter((t) => t.groupId === id).map((t) => t.key),
-  );
-}
-
-/**
- * "Group tabs by", kept live: each tab nobody placed by hand moves to the
- * automatic group its issue belongs in now (`groups`, by tab key; null for
- * none), and an automatic group left empty goes. A tab whose issue isn't
- * known, pinned or placed, or in a group made by hand, stays where it is.
- */
-export function regroup(
-  state: TabsState,
-  groups: ReadonlyMap<string, AutoGroup | null>,
-  newId: () => string,
-): TabsState {
-  const autoOf = new Map(state.groups.map((g) => [g.id, g.auto]));
-  const stays = (tab: IssueTab) => {
-    if (tab.pinned || tab.placed || !groups.has(tab.key)) return true;
-    if (tab.groupId && autoOf.get(tab.groupId) === undefined) return true;
-    const now = tab.groupId ? autoOf.get(tab.groupId) : undefined;
-    return now === groups.get(tab.key)?.key;
-  };
-  const moving = state.tabs.filter((tab) => !stays(tab));
-  if (moving.length === 0) return state;
-  // The others keep their place; each moving tab reopens at the end of its
-  // new group (or of the strip), as a new one would.
-  let next: TabsState = { ...state, tabs: state.tabs.filter(stays) };
-  for (const tab of moving) {
-    next = openTab(next, tab.key, { newId, auto: groups.get(tab.key) });
-  }
-  return arrange(next);
-}
-
-/**
- * The tab to show after the active one closes: the next one in the strip,
- * else the one before, skipping the closing ones.
- */
-export function neighbourOf(
-  tabs: IssueTab[],
-  key: string,
-  closing: ReadonlySet<string>,
-): string | null {
-  const index = tabs.findIndex((tab) => tab.key === key);
-  if (index < 0) return null;
-  const after = tabs.slice(index + 1).find((tab) => !closing.has(tab.key));
-  if (after) return after.key;
-  const before = tabs
-    .slice(0, index)
-    .reverse()
-    .find((tab) => !closing.has(tab.key));
-  return before?.key ?? null;
-}
-
-/** Where a dragged tab lands. */
-export interface TabDrop {
-  /** Before this tab; absent: at the end of its group, or of its part of the strip. */
-  before?: string;
-  /** Into this group; null takes it out of any. Ignored for pinned tabs. */
-  groupId?: string | null;
+export interface NewTab {
+  id: string;
+  page: string;
+  /** Back and forward it starts with (ending on `page`), e.g. kept from before. */
+  history?: { stack: string[]; index: number } | null;
   pinned?: boolean;
 }
 
-/** Moves a tab (a drag in the sidebar); it counts as placed by hand. */
+/** Opens a new tab at the end of its part of the strip. */
+export function openTab(state: TabsState, tab: NewTab): TabsState {
+  if (state.tabs.some((t) => t.id === tab.id)) return state;
+  const kept =
+    tab.history && tab.history.stack[tab.history.index] === tab.page
+      ? trimmed(tab.history.stack, tab.history.index)
+      : { history: [tab.page], index: 0 };
+  return arrange({
+    ...state,
+    tabs: [...state.tabs, { id: tab.id, ...kept, pinned: !!tab.pinned }],
+  });
+}
+
+const withTab = (
+  state: TabsState,
+  id: string,
+  change: (tab: Tab) => Tab,
+): TabsState => {
+  let changed = false;
+  const tabs = state.tabs.map((tab) => {
+    if (tab.id !== id) return tab;
+    const next = change(tab);
+    changed = next !== tab;
+    return next;
+  });
+  return changed ? { ...state, tabs } : state;
+};
+
+/** Shows `page` in a tab: forward history goes, as in a browser. */
+export function navigateTab(
+  state: TabsState,
+  id: string,
+  page: string,
+): TabsState {
+  return withTab(state, id, (tab) =>
+    pageOf(tab) === page
+      ? tab
+      : {
+          ...tab,
+          ...trimmed(
+            [...tab.history.slice(0, tab.index + 1), page],
+            tab.index + 1,
+          ),
+        },
+  );
+}
+
+/** Back (-1) or forward (+1) in a tab's history. */
+export function stepTab(state: TabsState, id: string, by: 1 | -1): TabsState {
+  return withTab(state, id, (tab) => {
+    const index = Math.min(Math.max(0, tab.index + by), tab.history.length - 1);
+    return index === tab.index ? tab : { ...tab, index };
+  });
+}
+
+export function closeTabs(state: TabsState, ids: string[]): TabsState {
+  const closing = new Set(ids);
+  if (!state.tabs.some((tab) => closing.has(tab.id))) return state;
+  return { ...state, tabs: state.tabs.filter((tab) => !closing.has(tab.id)) };
+}
+
+/** Pinning moves a tab to the end of the pinned ones; unpinning, to their start. */
+export function setPinned(
+  state: TabsState,
+  id: string,
+  pinned: boolean,
+): TabsState {
+  const tab = state.tabs.find((t) => t.id === id);
+  if (!tab || tab.pinned === pinned) return state;
+  const others = state.tabs.filter((t) => t.id !== id);
+  const at = others.filter((t) => t.pinned).length;
+  others.splice(at, 0, { ...tab, pinned });
+  return arrange({ ...state, tabs: others });
+}
+
+/**
+ * Moves a tab (a drag in the strip) before tab `before`, or to the end of
+ * its part of the strip; it stays pinned or not.
+ */
 export function moveTab(
   state: TabsState,
-  key: string,
-  drop: TabDrop,
+  id: string,
+  before?: string | null,
 ): TabsState {
-  const moving = state.tabs.find((tab) => tab.key === key);
-  if (!moving || drop.before === key) return state;
-  const pinned = drop.pinned ?? false;
-  const groupId =
-    !pinned && drop.groupId && state.groups.some((g) => g.id === drop.groupId)
-      ? drop.groupId
-      : undefined;
-  const tab: IssueTab = {
-    key,
-    pinned,
-    ...(groupId ? { groupId } : {}),
-    placed: true,
+  const moving = state.tabs.find((tab) => tab.id === id);
+  if (!moving || before === id) return state;
+  const tabs = state.tabs.filter((t) => t.id !== id);
+  const pinnedEnd = tabs.filter((t) => t.pinned).length;
+  let at = before ? tabs.findIndex((t) => t.id === before) : -1;
+  // Dropped on the other part: as near it as its own part lets it.
+  if (at >= 0 && tabs[at].pinned !== moving.pinned) at = pinnedEnd;
+  if (at < 0) at = moving.pinned ? pinnedEnd : tabs.length;
+  tabs.splice(at, 0, moving);
+  const next = arrange({ ...state, tabs });
+  return isEqual(next.tabs, state.tabs) ? state : next;
+}
+
+/** A page's id changed (a new issue got its Jira key): tabs and recent follow. */
+export function renamePage(
+  state: TabsState,
+  from: string,
+  to: string,
+): TabsState {
+  const rename = (page: string) => (page === from ? to : page);
+  return {
+    tabs: state.tabs.map((tab) =>
+      tab.history.includes(from)
+        ? { ...tab, history: tab.history.map(rename) }
+        : tab,
+    ),
+    recent: state.recent.map((r) => (r.page === from ? { ...r, page: to } : r)),
   };
-  const tabs = state.tabs.filter((t) => t.key !== key);
-  let at = drop.before ? tabs.findIndex((t) => t.key === drop.before) : -1;
-  if (at < 0) {
-    const last = tabs.findLastIndex((t) =>
-      groupId ? t.groupId === groupId : t.pinned === pinned,
-    );
-    at = last >= 0 ? last + 1 : pinned ? 0 : tabs.length;
-  }
-  tabs.splice(at, 0, tab);
-  return arrange({ ...state, tabs });
 }
 
-/** Whether two states hold the same tabs and groups (nothing to record). */
+/**
+ * Pages gone for good (a draft discarded) leave every history and the recent
+ * pages; a tab left with none closes.
+ */
+export function forgetPages(state: TabsState, pages: string[]): TabsState {
+  const gone = new Set(pages);
+  const touches =
+    state.tabs.some((tab) => tab.history.some((p) => gone.has(p))) ||
+    state.recent.some((r) => gone.has(r.page));
+  if (!touches) return state;
+  const tabs = state.tabs.flatMap((tab) => {
+    if (!tab.history.some((p) => gone.has(p))) return [tab];
+    const history = tab.history.filter((p) => !gone.has(p));
+    if (history.length === 0) return [];
+    // The nearest earlier page left is shown.
+    const before = tab.history
+      .slice(0, tab.index + 1)
+      .filter((p) => !gone.has(p)).length;
+    return [{ ...tab, history, index: Math.max(0, before - 1) }];
+  });
+  return { tabs, recent: state.recent.filter((r) => !gone.has(r.page)) };
+}
+
+/**
+ * The tab to show after `id` closes: the next one in the strip, else the one
+ * before, skipping the closing ones.
+ */
+export function neighbourOf(
+  tabs: Tab[],
+  id: string,
+  closing: ReadonlySet<string>,
+): string | null {
+  const index = tabs.findIndex((tab) => tab.id === id);
+  if (index < 0) return null;
+  const after = tabs.slice(index + 1).find((tab) => !closing.has(tab.id));
+  if (after) return after.id;
+  const before = tabs
+    .slice(0, index)
+    .reverse()
+    .find((tab) => !closing.has(tab.id));
+  return before?.id ?? null;
+}
+
+/** Whether two states hold the same tabs (nothing to record). */
 export function sameTabs(a: TabsState, b: TabsState) {
-  return isEqual(a.tabs, b.tabs) && isEqual(a.groups, b.groups);
+  return isEqual(a.tabs, b.tabs);
 }
 
-/** Tabs whose record or place differs between two states. */
+/** Tabs opened, closed, pinned or moved between two states. */
 export function touchedTabs(before: TabsState, after: TabsState) {
   const prevOf = (state: TabsState) =>
-    new Map(state.tabs.map((tab, i) => [tab.key, state.tabs[i - 1]?.key]));
-  const recordOf = (state: TabsState) =>
-    new Map(state.tabs.map((tab) => [tab.key, tab]));
+    new Map(state.tabs.map((tab, i) => [tab.id, state.tabs[i - 1]?.id]));
+  const pinOf = (state: TabsState) =>
+    new Map(state.tabs.map((tab) => [tab.id, tab.pinned]));
   const [prevA, prevB] = [prevOf(before), prevOf(after)];
-  const [recA, recB] = [recordOf(before), recordOf(after)];
-  const keys = new Set([...recA.keys(), ...recB.keys()]);
+  const [pinA, pinB] = [pinOf(before), pinOf(after)];
+  const ids = new Set([...pinA.keys(), ...pinB.keys()]);
   return new Set(
-    [...keys].filter(
-      (key) =>
-        !isEqual(recA.get(key), recB.get(key)) ||
-        prevA.get(key) !== prevB.get(key),
+    [...ids].filter(
+      (id) => pinA.get(id) !== pinB.get(id) || prevA.get(id) !== prevB.get(id),
     ),
   );
 }
 
 /**
  * Undoes one change (`before` → `after`) on the tabs as they are now: only
- * the tabs and groups that change touched go back, each next to the tab it
- * followed; anything opened or changed since stays.
+ * the tabs it touched go back, each next to the tab it followed (a closed
+ * one with the history it had, one still open with its own); anything
+ * opened or browsed since stays.
  */
 export function revertChange(
   current: TabsState,
@@ -501,59 +389,17 @@ export function revertChange(
   after: TabsState,
 ): TabsState {
   const touched = touchedTabs(before, after);
-  const groupJson = (state: TabsState) =>
-    new Map(state.groups.map((g) => [g.id, JSON.stringify(g)]));
-  const [groupsA, groupsB] = [groupJson(before), groupJson(after)];
-  const touchedGroups = new Set(
-    [...new Set([...groupsA.keys(), ...groupsB.keys()])].filter(
-      (id) => groupsA.get(id) !== groupsB.get(id),
-    ),
-  );
-
-  // Groups: the touched ones as they were (gone if the change made them).
-  const groups = [
-    ...current.groups.filter((g) => !touchedGroups.has(g.id)),
-    ...before.groups.filter((g) => touchedGroups.has(g.id)),
-  ];
-  const known = new Set(groups.map((g) => g.id));
-
-  // Tabs: the touched ones out, then back where they were, in their order.
-  const tabs = current.tabs.filter((tab) => !touched.has(tab.key));
+  const now = new Map(current.tabs.map((tab) => [tab.id, tab]));
+  const tabs = current.tabs.filter((tab) => !touched.has(tab.id));
   for (const [i, tab] of before.tabs.entries()) {
-    if (!touched.has(tab.key)) continue;
+    if (!touched.has(tab.id)) continue;
     const prev = before.tabs
       .slice(0, i)
       .reverse()
-      .find((t) => tabs.some((kept) => kept.key === t.key));
-    const at = prev ? tabs.findIndex((t) => t.key === prev.key) + 1 : 0;
-    // Its group may have gone since; then it comes back ungrouped.
-    const { groupId, ...rest } = tab;
-    tabs.splice(at, 0, groupId && known.has(groupId) ? tab : rest);
+      .find((t) => tabs.some((kept) => kept.id === t.id));
+    const at = prev ? tabs.findIndex((t) => t.id === prev.id) + 1 : 0;
+    const open = now.get(tab.id);
+    tabs.splice(at, 0, open ? { ...open, pinned: tab.pinned } : tab);
   }
-  return arrange({ ...current, tabs, groups });
-}
-
-/**
- * Moves a group's tabs together (a drag in the sidebar): before tab
- * `before`, or before its group when it has one, so no group is split;
- * absent, to the end of the strip.
- */
-export function moveGroup(
-  state: TabsState,
-  id: string,
-  before?: string,
-): TabsState {
-  const members = state.tabs.filter((tab) => tab.groupId === id);
-  if (members.length === 0 || members.some((tab) => tab.key === before)) {
-    return state;
-  }
-  const tabs = state.tabs.filter((tab) => tab.groupId !== id);
-  const target = tabs.find((tab) => tab.key === before);
-  const at = !target
-    ? tabs.length
-    : target.groupId
-      ? tabs.findIndex((tab) => tab.groupId === target.groupId)
-      : tabs.indexOf(target);
-  tabs.splice(at, 0, ...members);
-  return arrange({ ...state, tabs });
+  return arrange({ ...current, tabs });
 }

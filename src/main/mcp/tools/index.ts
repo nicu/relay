@@ -22,6 +22,7 @@ import { ruleChangeTools } from './rule-changes';
 import { ruleDraftingTools } from './rule-drafting';
 import { ruleReadTools } from './rule-reads';
 import type { McpToolDeps } from './shared';
+import { searchTools } from './search';
 import { tabTools } from './tabs';
 import { worklogTools } from './worklogs';
 import { writeTools } from './write';
@@ -37,6 +38,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
   };
   const tools = [
     ...issueReadTools(deps),
+    ...searchTools(deps),
     ...appReadTools(deps),
     ...writeTools(deps),
     ...issueDraftTools(deps),

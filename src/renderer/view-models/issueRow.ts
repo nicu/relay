@@ -8,6 +8,7 @@ import type { RelatedView } from '../presenters/IssueRailPresenter';
 import { syncMarkView } from './syncStatus';
 import { formatPoints } from '../../shared/epic';
 import { formatAge } from '../../shared/format';
+import { QUIET_DAYS } from '../../shared/projects';
 import {
   epicView,
   issueTypeKind,
@@ -152,6 +153,30 @@ export function unclaimedGroup(
       marker: { kind: 'dot', tone: 'info' },
       issues: issues.map((issue) => toViewItem(issue, now)),
       detail: `no assignee and no epic · oldest ${formatAge(oldest, now)}`,
+    },
+  ];
+}
+
+/**
+ * A project's Gone quiet, pinned under Unclaimed: its open issues nobody has
+ * updated for over 60 working days, whoever holds them, `untouched 60+
+ * working days · oldest 8mo` (the least recently updated); none when there
+ * are none. Its id names the project, so it folds per project.
+ */
+export function quietGroup(
+  projectKey: string,
+  issues: readonly Issue[],
+  now: number,
+): IssueViewGroup[] {
+  if (issues.length === 0) return [];
+  const oldest = Math.min(...issues.map((issue) => issue.updatedAt));
+  return [
+    {
+      id: `quiet:${projectKey}`,
+      title: 'Gone quiet',
+      marker: { kind: 'dot', tone: 'muted' },
+      issues: issues.map((issue) => toViewItem(issue, now)),
+      detail: `untouched ${QUIET_DAYS}+ working days · oldest ${formatAge(oldest, now)}`,
     },
   ];
 }

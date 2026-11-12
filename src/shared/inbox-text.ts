@@ -160,7 +160,8 @@ export function checkText(check: InboxCheck) {
 
 /** A check's rule name, for items that arrive without `rule`. */
 export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
-  stale: 'In progress, no update for 3 working days',
+  // Both no-update built-ins: In progress (`stale`) and To do (`quiet`).
+  stale: 'No update for 3 working days in progress, or 60 to do',
   underLogged: 'Workday under its hours',
   summary: 'Summary',
   standup: 'Standup in Inbox',

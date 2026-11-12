@@ -152,6 +152,24 @@ export const BUILT_IN_RULES: Rule[] = [
     options: DEFAULT_OPTIONS,
   },
   {
+    id: 'builtin-quiet',
+    builtIn: 'quiet',
+    name: 'To do, no update for 60 working days',
+    enabled: true,
+    when: { kind: 'state' },
+    event: NONE,
+    if: {
+      match: 'all',
+      conditions: [
+        { field: 'statusCategory', op: 'is', value: ['new'] },
+        { field: 'assignee', op: 'is', value: [ME] },
+        { field: 'noUpdateDays', op: 'moreThan', value: 60 },
+      ],
+    },
+    then: [{ do: 'needs_me', reason: 'No update for 60 working days' }],
+    options: DEFAULT_OPTIONS,
+  },
+  {
     id: 'builtin-underlogged',
     builtIn: 'underLogged',
     name: 'Workday under its hours',

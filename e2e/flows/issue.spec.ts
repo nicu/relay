@@ -230,6 +230,34 @@ test('a project pins what nobody has picked up, and it leaves once taken', async
   await expect(issueRow(page, 'NW-220')).toBeVisible();
 });
 
+test('a project pins what nobody has updated in 60 working days, and it leaves once picked up', async ({
+  page,
+}) => {
+  await ready(page);
+  await page
+    .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
+    .click();
+  await page.getByTestId('view-mode-switch-list').click();
+  const quiet = page.locator(
+    '[data-testid="group-header"]:has-text("Gone quiet")',
+  );
+  // Tom's, untouched for four months: pinned whoever holds it.
+  await expect(quiet).toBeVisible();
+  await expect(quiet.getByTestId('group-header-detail')).toContainText(
+    'untouched 60+ working days · oldest',
+  );
+  await expect(page.getByTestId('issue-row').first()).toHaveAttribute(
+    'data-issue-key',
+    'NW-150',
+  );
+
+  // Picked up: back in its status group.
+  await issueRow(page, 'NW-150').click();
+  await press(page, 'Alt+Shift+A');
+  await expect(quiet).toHaveCount(0);
+  await expect(issueRow(page, 'NW-150')).toBeVisible();
+});
+
 test('an issue picked in a list marks its tab in the sidebar', async ({
   page,
 }) => {

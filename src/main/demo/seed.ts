@@ -99,6 +99,8 @@ interface DemoIssue {
   description: string;
   /** Days ago it was created. */
   created: number;
+  /** Days ago it was last updated; else within the last hours. */
+  updated?: number;
   /** Days from now it's due (the Calendar's chips); none when not given. */
   due?: number;
   /** Its fix versions' names (an epic's and a project's Releases). */
@@ -264,6 +266,19 @@ const ISSUES: DemoIssue[] = [
     created: 9,
     description:
       'Feature flags, help centre screenshots, release notes and the staged rollout plan for 4.2.',
+  },
+  {
+    // Untouched for four months: the project page's Gone quiet.
+    key: 'NW-150',
+    summary: 'Return labels for damaged parcels',
+    type: 'Task',
+    epic: null,
+    status: 'todo',
+    assignee: TOM,
+    created: 160,
+    updated: 120,
+    description:
+      'A customer reporting a damaged parcel gets a prepaid return label by email, with the carrier the order shipped with.',
   },
 ];
 
@@ -483,7 +498,11 @@ function rawIssue(issue: DemoIssue, index: number, now: number) {
         name,
       })),
       created: new Date(now - issue.created * DAY).toISOString(),
-      updated: new Date(now - index * 3_600_000).toISOString(),
+      updated: new Date(
+        issue.updated === undefined
+          ? now - index * 3_600_000
+          : now - issue.updated * DAY,
+      ).toISOString(),
       ...(issue.due === undefined
         ? {}
         : { duedate: isoDate(new Date(now + issue.due * DAY)) }),

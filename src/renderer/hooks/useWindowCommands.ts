@@ -8,7 +8,7 @@ import { useAssistantCommands } from './useAssistantCommands';
 import { useIssueOpenCommands } from './useIssueOpenCommands';
 import { useMoveOldFilters } from './useIssueFilters';
 import { useIssueWriteCommands } from './useIssueWriteCommands';
-import type { useNavigation } from './useNavigation';
+import type { Navigation } from './useNavigation';
 import { useSkillCommands } from './useSkillCommands';
 import { useRuleCommands } from './useRuleCommands';
 import { useTabCommands } from './useTabCommands';
@@ -27,7 +27,7 @@ export function useWindowCommands({
   shownIssue,
   dialogs,
 }: {
-  navigation: ReturnType<typeof useNavigation>;
+  navigation: Navigation;
   page: PageView;
   tabs: TabsView;
   assigned: Issue[] | undefined;
@@ -56,12 +56,7 @@ export function useWindowCommands({
     inboxItems,
     showInspector,
   });
-  useTabCommands({
-    navigation,
-    tabs,
-    activeIssue: page.activeIssue,
-    onEditGroup: dialogs.setEditingGroup,
-  });
+  useTabCommands({ navigation, activeIssue: page.activeIssue });
   useRuleCommands({
     navigation,
     inboxItems,

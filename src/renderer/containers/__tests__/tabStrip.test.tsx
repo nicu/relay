@@ -1,0 +1,156 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it } from 'vitest';
+import {
+  closeTabs,
+  EMPTY_TABS,
+  navigateTab,
+  openTab,
+  pageOf,
+  setPinned,
+  stepTab,
+  type TabsState,
+} from '../../../shared/tabs';
+import { renderApp } from '../../../test/render';
+import { useNavigation } from '../../hooks/useNavigation';
+import { useTabCommands } from '../../hooks/useTabCommands';
+import { useCommandHandler } from '../../hooks/useCommands';
+import { TitleBarContainer } from '../TitleBarContainer';
+
+// Main's tabs, as data/tabs.ts runs them: the same transitions, the store
+// set after each.
+let state: TabsState;
+let made = 0;
+function fakeMain() {
+  const bridge = globalThis.fakeBridge;
+  const publish = (next: TabsState) => {
+    state = next;
+    bridge.setStore('tabs', { ...state, issues: {} });
+  };
+  publish(EMPTY_TABS);
+  bridge.onCommand('tabs.open', ({ page }: { page: string }) => {
+    const id = `t${++made}`;
+    publish(openTab(state, { id, page }));
+    return { id };
+  });
+  bridge.onCommand(
+    'tabs.navigate',
+    ({ id, page }: { id: string; page: string }) =>
+      publish(navigateTab(state, id, page)),
+  );
+  bridge.onCommand('tabs.step', ({ id, by }: { id: string; by: 1 | -1 }) =>
+    publish(stepTab(state, id, by)),
+  );
+  bridge.onCommand('tabs.close', ({ ids }: { ids: string[] }) =>
+    publish(closeTabs(state, ids)),
+  );
+  bridge.onCommand('tabs.setPinned', (p: { id: string; pinned: boolean }) =>
+    publish(setPinned(state, p.id, p.pinned)),
+  );
+  return bridge;
+}
+
+let navigation: ReturnType<typeof useNavigation>;
+function Window() {
+  navigation = useNavigation({ page: 'needs-me', home: 'needs-me' });
+  useTabCommands({ navigation, activeIssue: null });
+  useCommandHandler('nav.back', navigation.back);
+  useCommandHandler('nav.forward', navigation.forward);
+  useCommandHandler('tabs.new', navigation.newTab);
+  return (
+    <>
+      <TitleBarContainer sidebarMode="full" navigation={navigation} />
+      <output data-testid="shown">{navigation.activeId}</output>
+    </>
+  );
+}
+
+const shown = () => screen.getByTestId('shown').textContent;
+const stripTabs = () =>
+  screen
+    .queryAllByTestId('strip-tab')
+    .map((tab) => tab.getAttribute('aria-label'));
+
+beforeEach(() => {
+  made = 0;
+});
+
+it('starts on a tab of its own, and browses it with back and forward', async () => {
+  fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
+
+  act(() => navigation.go('my-work'));
+  await waitFor(() => expect(shown()).toBe('my-work'));
+  expect(stripTabs()).toEqual(['My work']);
+
+  fireEvent.click(screen.getByTestId('history-nav-back'));
+  await waitFor(() => expect(shown()).toBe('needs-me'));
+  fireEvent.click(screen.getByTestId('history-nav-forward'));
+  await waitFor(() => expect(shown()).toBe('my-work'));
+});
+
+it('keeps each tab’s history its own', async () => {
+  fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  act(() => navigation.go('week'));
+  await waitFor(() => expect(shown()).toBe('week'));
+
+  // + : a new tab on the Open to page, shown.
+  fireEvent.click(screen.getByTestId('tab-strip-new'));
+  await waitFor(() => expect(stripTabs()).toEqual(['Timesheet', 'Inbox']));
+  expect(shown()).toBe('needs-me');
+  expect(screen.getByTestId('history-nav-back')).toBeDisabled();
+
+  // Back on the first tab: its back goes where it was.
+  fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[0]);
+  await waitFor(() => expect(shown()).toBe('week'));
+  fireEvent.click(screen.getByTestId('history-nav-back'));
+  await waitFor(() => expect(shown()).toBe('needs-me'));
+  expect(state.tabs.map(pageOf)).toEqual(['needs-me', 'needs-me']);
+});
+
+it('shows the tab beside one that closes, and a pinned one first, icon only', async () => {
+  fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  await act(() => navigation.openTab('activity'));
+  await act(() => navigation.openTab('rules'));
+  await waitFor(() => expect(stripTabs()).toHaveLength(3));
+
+  // Pin Rules: it leads the strip, labelled as pinned.
+  act(() => {
+    globalThis.fakeBridge.setStore('tabs', {
+      ...(state = setPinned(state, 't3', true)),
+      issues: {},
+    });
+  });
+  await waitFor(() =>
+    expect(stripTabs()).toEqual(['Rules (pinned)', 'Inbox', 'Activity']),
+  );
+
+  // Close the shown one (Rules) from its menu's command: the next shows.
+  fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[1]);
+  await waitFor(() => expect(shown()).toBe('needs-me'));
+  fireEvent.click(
+    screen.getAllByTestId('strip-tab')[1].querySelector('button')!,
+  );
+  await waitFor(() =>
+    expect(stripTabs()).toEqual(['Rules (pinned)', 'Activity']),
+  );
+  expect(shown()).toBe('activity');
+});
+
+it('opens a tab when the last one closes', async () => {
+  fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  act(() => navigation.go('week'));
+  await waitFor(() => expect(shown()).toBe('week'));
+  fireEvent.click(
+    screen.getAllByTestId('strip-tab')[0].querySelector('button')!,
+  );
+  // A fresh one on the Open to page.
+  await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
+  expect(shown()).toBe('needs-me');
+});

@@ -12,7 +12,9 @@ import styles from './IssueLink.module.css';
 export interface IssueLinkActions {
   /** Click: open inside the app. */
   onOpen: () => void;
-  /** ⌘/Ctrl-click: open in the browser. */
+  /** ⌘/Ctrl-click, middle-click: open in a new tab. */
+  onOpenInTab: () => void;
+  /** ⇧⌘/⇧Ctrl-click: open in the browser. */
   onOpenExternal: () => void;
   /**
    * Right-click, the Menu key or ⇧F10; `at` is set for the keyboard. Return
@@ -50,10 +52,20 @@ export function IssueLink({
   lead,
   face = 'key',
   onOpen,
+  onOpenInTab,
   onOpenExternal,
   onMenu,
   children,
 }: IssueLinkProps) {
+  const openAs = (event: {
+    metaKey: boolean;
+    ctrlKey: boolean;
+    shiftKey: boolean;
+  }) => {
+    if (!(event.metaKey || event.ctrlKey)) onOpen();
+    else if (event.shiftKey) onOpenExternal();
+    else onOpenInTab();
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = (at?: { x: number; y: number }) => {
     const shown = onMenu(at);
@@ -80,13 +92,21 @@ export function IssueLink({
       aria-haspopup="menu"
       aria-expanded={menuOpen || undefined}
       draggable={false}
-      onMouseDown={(event) => event.button === 0 && event.stopPropagation()}
+      onMouseDown={(event) => {
+        if (event.button === 0 || event.button === 1) event.stopPropagation();
+        // No autoscroll on a middle-click.
+        if (event.button === 1) event.preventDefault();
+      }}
       onClick={(event: MouseEvent) => {
         event.preventDefault();
         event.stopPropagation();
-        if (event.button !== 0) return;
-        if (event.metaKey || event.ctrlKey) onOpenExternal();
-        else onOpen();
+        if (event.button === 0) openAs(event);
+      }}
+      onAuxClick={(event: MouseEvent) => {
+        if (event.button !== 1) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onOpenInTab();
       }}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -101,8 +121,7 @@ export function IssueLink({
         } else if (event.key === 'Enter') {
           event.preventDefault();
           event.stopPropagation();
-          if (event.metaKey || event.ctrlKey) onOpenExternal();
-          else onOpen();
+          openAs(event);
         }
       }}
     >

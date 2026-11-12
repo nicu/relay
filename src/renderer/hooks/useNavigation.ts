@@ -1,109 +1,187 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PAGE_NAMES } from '../../shared/pages';
+import type { PlaceHistory } from '../../shared/place';
+import {
+  EMPTY_TABS,
+  neighbourOf,
+  pageOf,
+  tabShowing,
+  type Tab,
+  type TabsView,
+} from '../../shared/tabs';
 import type { NavListItem } from '../presenters/NavListPresenter';
+import { runCommand } from './useCommands';
+import { readStore, useStore } from './useStore';
 
 // The fixed destinations. Other pages (an epic: `epic:ONE-12`) are reached by
 // id; `sidebarPages` picks the ones the sidebar lists, containers add counts.
 const NAV_ITEMS: NavListItem[] = [
-  { id: 'needs-me', label: 'Inbox', icon: 'inbox' },
-  { id: 'my-work', label: 'My work', icon: 'my-work' },
-  { id: 'week', label: 'Timesheet', icon: 'calendar' },
-  { id: 'activity', label: 'Activity', icon: 'history' },
-  { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
-  { id: 'rules', label: 'Rules', icon: 'flow' },
-  { id: 'skills', label: 'Skills', icon: 'skill' },
-  { id: 'triage', label: 'Triage', icon: 'triage' },
-  { id: 'errors', label: 'Errors', icon: 'warning' },
-];
+  'needs-me',
+  'my-work',
+  'week',
+  'activity',
+  'assistant',
+  'rules',
+  'skills',
+  'triage',
+  'errors',
+].map((id) => ({
+  id,
+  label: PAGE_NAMES[id].title,
+  icon: PAGE_NAMES[id].icon as NavListItem['icon'],
+}));
 
-interface History {
-  stack: string[];
-  index: number;
+/** How many tab ids the window remembers visiting, newest first. */
+const VISITED_KEPT = 10;
+
+export interface NavigationStart {
+  /** The page the window opens on ("Open to", or where it was). */
+  page: string;
+  /** The tab it showed last time ("Where you left off"). */
+  tab?: string | null;
+  /** Back and forward kept from before tabs held them, for a first tab. */
+  history?: PlaceHistory | null;
+  /** The "Open to" page: a new tab's (⌘T), and when no tab is left. */
+  home: string;
 }
 
 /**
- * In-window navigation with back/forward history, starting on `initialId`
- * (the "Open to" setting) or Inbox, or on a history kept from before (a
- * reload or restart, "Where you left off") when it ends on that page.
+ * The window's tabs and the one it shows (docs/commands.md › Tabs). Each tab
+ * keeps its own back / forward history in main (store `tabs`); the window
+ * picks which tab shows. `go` browses the shown tab, `openTab` makes a new
+ * one, `show` switches. The window starts on its last tab, else a tab
+ * showing the page it opens on, else a new one.
  */
-export function useNavigation(
-  initialId: string = NAV_ITEMS[0].id,
-  restored?: History | null,
-) {
-  const [history, setHistory] = useState<History>(() =>
-    restored && restored.stack[restored.index] === initialId
-      ? restored
-      : { stack: [initialId], index: 0 },
-  );
-  const activeId = history.stack[history.index];
+export function useNavigation(start: NavigationStart) {
+  const view =
+    (useStore('tabs') as TabsView | undefined) ??
+    ({ ...EMPTY_TABS, issues: {} } as TabsView);
+  const [activeTab, setActiveTab] = useState<string | null>(() => {
+    const tabs = readStore('tabs')?.tabs ?? [];
+    if (start.tab && tabs.some((t) => t.id === start.tab)) return start.tab;
+    return tabShowing({ tabs, recent: [] }, start.page)?.id ?? null;
+  });
+  const tab = view.tabs.find((t) => t.id === activeTab);
+  // Until the first tab exists, the page it'll show.
+  const [pending, setPending] = useState(start.page);
+  const activeId = tab ? pageOf(tab) : pending;
 
-  const go = useCallback((id: string) => {
-    setHistory(({ stack, index }) =>
-      stack[index] === id
-        ? { stack, index }
-        : { stack: [...stack.slice(0, index + 1), id], index: index + 1 },
+  /** A new tab on `page`, shown here. */
+  const openTab = useCallback(
+    async (page: string, options: { quiet?: boolean } = {}) => {
+      setPending(page);
+      const made = await runCommand('tabs.open', { page, ...options });
+      if (made) setActiveTab(made.id);
+      return made?.id;
+    },
+    [],
+  );
+
+  // No tab to show (a fresh start, or every tab closed): one on the page
+  // asked for. Once, until it's made.
+  const making = useRef(false);
+  const first = useRef(true);
+  useEffect(() => {
+    // A shown tab that just closed is the next effect's: its neighbour shows.
+    if (activeTab !== null || making.current) return;
+    making.current = true;
+    const history = first.current ? start.history : null;
+    first.current = false;
+    void runCommand('tabs.open', {
+      page: pending,
+      quiet: true,
+      ...(history ? { history } : {}),
+    }).then((made) => {
+      making.current = false;
+      if (made) setActiveTab(made.id);
+    });
+  }, [activeTab, pending, start.history]);
+
+  // The shown tab closed (here, from ⌘K or MCP): the one beside it shows.
+  const previous = useRef<Tab[]>(view.tabs);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = view.tabs;
+    if (!activeTab || view.tabs.some((t) => t.id === activeTab)) return;
+    const left = new Set(view.tabs.map((t) => t.id));
+    const closing = new Set(
+      before.map((t) => t.id).filter((id) => !left.has(id)),
     );
-  }, []);
+    const next = neighbourOf(before, activeTab, closing);
+    if (next) setActiveTab(next);
+    else {
+      setPending(start.home);
+      setActiveTab(null);
+    }
+  }, [view.tabs, activeTab, start.home]);
+
+  // The tabs shown lately, newest first (keep-alive keeps the first few).
+  const [visited, setVisited] = useState<string[]>([]);
+  useEffect(() => {
+    if (!tab) return;
+    setVisited((was) =>
+      was[0] === tab.id
+        ? was
+        : [tab.id, ...was.filter((id) => id !== tab.id)].slice(0, VISITED_KEPT),
+    );
+  }, [tab]);
+  // A closed tab is forgotten.
+  const open = useMemo(() => new Set(view.tabs.map((t) => t.id)), [view.tabs]);
+  const recentTabs = useMemo(
+    () => visited.filter((id) => open.has(id)),
+    [visited, open],
+  );
+
+  const go = useCallback(
+    (page: string) => {
+      if (!tab) {
+        setPending(page);
+        return;
+      }
+      if (pageOf(tab) !== page)
+        void runCommand('tabs.navigate', { id: tab.id, page });
+    },
+    [tab],
+  );
 
   const back = useCallback(() => {
-    setHistory((current) => ({
-      ...current,
-      index: Math.max(0, current.index - 1),
-    }));
-  }, []);
-
-  /**
-   * Drops pages from the history (closed tabs). Showing one of them goes back
-   * to the nearest earlier page left; with none, to `fallback`.
-   */
-  const remove = useCallback((ids: string[], fallback?: string) => {
-    const gone = new Set(ids);
-    setHistory(({ stack, index }) => {
-      const kept = stack.filter((id) => !gone.has(id));
-      // No two equal pages in a row once the ones between are gone.
-      const compact = kept.filter((id, i) => i === 0 || kept[i - 1] !== id);
-      const before = stack
-        .slice(0, index + 1)
-        .filter((id) => !gone.has(id))
-        .filter((id, i, all) => i === 0 || all[i - 1] !== id).length;
-      let next = {
-        stack: compact.length > 0 ? compact : [NAV_ITEMS[0].id],
-        index: Math.max(0, before - 1),
-      };
-      if (gone.has(stack[index]) && before === 0 && fallback) {
-        next = { stack: [fallback, ...compact], index: 0 };
-      }
-      return next;
-    });
-  }, []);
-
-  /** A page's id changed (a new issue got its Jira key): the history follows. */
-  const rename = useCallback((from: string, to: string) => {
-    setHistory(({ stack, index }) => ({
-      stack: stack.map((id) => (id === from ? to : id)),
-      index,
-    }));
-  }, []);
+    if (tab && tab.index > 0)
+      void runCommand('tabs.step', { id: tab.id, by: -1 });
+  }, [tab]);
 
   const forward = useCallback(() => {
-    setHistory((current) => ({
-      ...current,
-      index: Math.min(current.stack.length - 1, current.index + 1),
-    }));
-  }, []);
+    if (tab && tab.index < tab.history.length - 1)
+      void runCommand('tabs.step', { id: tab.id, by: 1 });
+  }, [tab]);
+
+  /** Shows a tab here; a tab already showing `page` stands for it. */
+  const show = useCallback((id: string) => setActiveTab(id), []);
+
+  /** A new tab on the "Open to" page (⌘T, the strip's +). */
+  const newTab = useCallback(
+    () => void openTab(start.home),
+    [openTab, start.home],
+  );
 
   return {
     items: NAV_ITEMS,
     activeId,
     /** The fixed destination being shown, if it is one. */
     active: NAV_ITEMS.find((item) => item.id === activeId),
+    /** The tabs (store `tabs`) and the one shown here. */
+    tabs: view,
+    activeTab: tab ?? null,
+    /** Open tabs shown lately, newest first. */
+    recentTabs,
     go,
     back,
     forward,
-    remove,
-    rename,
-    canGoBack: history.index > 0,
-    canGoForward: history.index < history.stack.length - 1,
-    /** Back and forward as they stand, for keeping across restarts. */
-    history,
+    show,
+    openTab,
+    newTab,
+    canGoBack: !!tab && tab.index > 0,
+    canGoForward: !!tab && tab.index < tab.history.length - 1,
   };
 }
+
+export type Navigation = ReturnType<typeof useNavigation>;

@@ -6,6 +6,7 @@ import { LinkedTextPresenter } from '../LinkedTextPresenter';
 const linkFor = () => ({
   href: '#',
   onOpen: () => undefined,
+  onOpenInTab: () => undefined,
   onOpenExternal: () => undefined,
   onMenu: () => undefined,
 });

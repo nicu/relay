@@ -1,5 +1,14 @@
-import { triageEmpty, untaken, type PageView } from '../../shared/pages';
+import { Activity, useCallback } from 'react';
+import {
+  pageView,
+  triageEmpty,
+  untaken,
+  type PageView,
+} from '../../shared/pages';
+import { pageOf, type Tab, type TabsView } from '../../shared/tabs';
 import { useStore } from '../hooks/useStore';
+import { useTabSnapshots } from '../hooks/useTabSnapshots';
+import { keptTabs } from '../view-models/keepAlive';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
@@ -23,13 +32,65 @@ const MY_WORK_EMPTY = {
   detail: 'Issues assigned to you in Jira show up here.',
 };
 
-/** The page router: the main area for the page shown. */
+/**
+ * The main area: the shown tab's page, and the tabs shown just before it
+ * kept mounted but hidden in `<Activity>` (preference `tabsKeptAlive`: no
+ * effects, no renders while hidden), so going back to one is instant. A tab
+ * not kept comes back from its snapshot (`useTabSnapshots`).
+ */
 export function WindowMainContainer({
+  page,
+  label,
+  tabs,
+  activeTab,
+  recentTabs,
+  keptAlive,
+  typeOf,
+}: {
+  page: PageView;
+  /** The shown page's name, for one without a screen yet. */
+  label: string;
+  tabs: TabsView;
+  activeTab: Tab | null;
+  /** Open tabs shown lately, newest first. */
+  recentTabs: readonly string[];
+  keptAlive: number;
+  typeOf: (key: string) => string | undefined;
+}) {
+  const root = useCallback(
+    () => document.querySelector('[data-testid="window-frame-main"]'),
+    [],
+  );
+  useTabSnapshots(
+    activeTab?.id ?? null,
+    tabs.tabs.map((t) => t.id),
+    root,
+  );
+  if (!activeTab || keptAlive <= 1) {
+    return <PageContainer key={activeTab?.id} page={page} label={label} />;
+  }
+  return keptTabs(activeTab.id, recentTabs, keptAlive).map((id) => {
+    const tab = tabs.tabs.find((t) => t.id === id);
+    if (!tab) return null;
+    const shown = id === activeTab.id;
+    return (
+      <Activity key={id} mode={shown ? 'visible' : 'hidden'}>
+        <PageContainer
+          page={shown ? page : pageView(pageOf(tab), typeOf)}
+          label={label}
+        />
+      </Activity>
+    );
+  });
+}
+
+/** The page router: one page by its id. */
+function PageContainer({
   page,
   label,
 }: {
   page: PageView;
-  /** The shown page's name, for one without a screen yet. */
+  /** The page's name, for one without a screen yet. */
   label: string;
 }) {
   const { id, pageIssue, projectKey } = page;

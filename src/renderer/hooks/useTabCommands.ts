@@ -1,127 +1,70 @@
-import { useEffect, useRef } from 'react';
-import {
-  issueOfPage,
-  issuePage,
-  neighbourOf,
-  type IssueTab,
-  type TabsView,
-} from '../../shared/tabs';
+import { useEffect } from 'react';
+import { pageOf, tabShowing } from '../../shared/tabs';
 import { runCommand, useCommandHandler } from './useCommands';
-import type { useNavigation } from './useNavigation';
-import { readStore, useStore } from './useStore';
+import type { Navigation } from './useNavigation';
+import { readStore } from './useStore';
 import { openIssueLinks } from './useTabs';
 
 /**
- * The window's tab handlers (⌘W, next / previous, a group's commands), and
- * the history kept in step with the tabs: main hears the page shown, undo
- * revisits pages, closed tabs leave the history. `onEditGroup` opens a
- * group's editor.
+ * The window's tab handlers (⌥⌘W, next / previous, pin, an issue's links),
+ * and main told which page and tab show: undo returns to them, tab commands
+ * without an id act on the tab.
  */
 export function useTabCommands({
   navigation,
-  tabs,
   activeIssue,
-  onEditGroup,
 }: {
-  navigation: ReturnType<typeof useNavigation>;
-  tabs: TabsView;
+  navigation: Navigation;
   activeIssue: string | null;
-  onEditGroup: (id: string) => void;
 }) {
-  // Only with a tab shown, so ⌘K doesn't offer it otherwise; the window
-  // has its own command (⌘W).
+  const { activeTab, tabs } = navigation;
   useCommandHandler(
     'tabs.closeActive',
     () => {
-      if (activeIssue) void runCommand('tabs.close', { keys: [activeIssue] });
+      if (activeTab) void runCommand('tabs.close', { ids: [activeTab.id] });
     },
-    !!activeIssue,
+    !!activeTab,
   );
   const stepTab = (step: 1 | -1) => {
-    const keys = tabs.tabs.map((tab) => tab.key);
-    if (keys.length === 0) return;
-    const index = activeIssue ? keys.indexOf(activeIssue) : -1;
-    const edge = step === 1 ? 0 : keys.length - 1;
-    const next = index < 0 ? edge : (index + step + keys.length) % keys.length;
-    navigation.go(issuePage(keys[next]));
+    const ids = tabs.tabs.map((tab) => tab.id);
+    if (ids.length === 0) return;
+    const index = activeTab ? ids.indexOf(activeTab.id) : -1;
+    const edge = step === 1 ? 0 : ids.length - 1;
+    const next = index < 0 ? edge : (index + step + ids.length) % ids.length;
+    navigation.show(ids[next]);
   };
   useCommandHandler('tabs.next', () => stepTab(1));
   useCommandHandler('tabs.previous', () => stepTab(-1));
-  // Group commands without an id act on the shown tab's group.
-  const groupOf = (id?: string) =>
-    id ?? tabs.tabs.find((t) => t.key === activeIssue)?.groupId;
-  useCommandHandler('tabs.editGroup', (params) => {
-    const id = groupOf(params?.id);
-    if (id) onEditGroup(id);
-  });
-  useCommandHandler('tabs.newInGroup', (params) => {
-    const id = groupOf(params?.id);
-    if (id) void runCommand('view.quickOpen', { groupId: id });
-  });
-  useCommandHandler('tabs.openGroupLinks', (params) => {
-    const id = groupOf(params?.id);
-    if (!id) return;
-    void openIssueLinks(
-      tabs.tabs.filter((t) => t.groupId === id).map((t) => t.key),
-    );
-  });
+  useCommandHandler(
+    'tabs.togglePin',
+    () => {
+      if (activeTab)
+        void runCommand('tabs.setPinned', {
+          id: activeTab.id,
+          pinned: !activeTab.pinned,
+        });
+    },
+    !!activeTab,
+  );
   useCommandHandler('issue.openLinks', (params) => {
     const key = params?.key ?? activeIssue;
     if (key) void openIssueLinks([key]);
   });
-  // Main knows the page shown: undo returns to it, and tab commands that
-  // name no tab (⌘K, MCP) act on the one shown. Back and forward go with
-  // it, so a reload or restart keeps them ("Where you left off").
+  // Main knows the page and tab shown: undo returns to them, and tab
+  // commands that name no tab (⌘K, MCP) act on it; a restart opens it
+  // again ("Where you left off").
   useEffect(() => {
     void runCommand('nav.shown', {
       page: navigation.activeId,
-      history: navigation.history,
+      tab: activeTab?.id ?? null,
     });
-  }, [navigation.activeId, navigation.history]);
-  // Undo / redo, back to where the step was made. A tab closed since is
-  // gone: its step just undoes where you are.
+  }, [navigation.activeId, activeTab?.id]);
+  // Undo / redo, back to where the step was made: the tab showing it (one
+  // an undo just reopened), else this tab goes there.
   useCommandHandler('nav.revisit', ({ page }) => {
-    const key = issueOfPage(page);
-    if (
-      key &&
-      key !== readStore('issues.preview') &&
-      !readStore('issues.tabs').tabs.some((t) => t.key === key)
-    ) {
-      return;
-    }
-    navigation.go(page);
+    if (activeTab && pageOf(activeTab) === page) return;
+    const showing = tabShowing(readStore('tabs'), page);
+    if (showing) navigation.show(showing.id);
+    else navigation.go(page);
   });
-
-  // A closed tab leaves the history; closing the one shown goes back to the
-  // page before it, else (none left) to the tab beside it.
-  const previousTabs = useRef<IssueTab[]>(tabs.tabs);
-  const { remove } = navigation;
-  useEffect(() => {
-    const before = previousTabs.current;
-    previousTabs.current = tabs.tabs;
-    const left = new Set(tabs.tabs.map((tab) => tab.key));
-    const closed = before.filter((tab) => !left.has(tab.key));
-    if (closed.length === 0) return;
-    const closing = new Set(closed.map((tab) => tab.key));
-    const next =
-      activeIssue && closing.has(activeIssue)
-        ? neighbourOf(before, activeIssue, closing)
-        : null;
-    remove(
-      closed.map((tab) => issuePage(tab.key)),
-      next ? issuePage(next) : undefined,
-    );
-  }, [tabs.tabs, activeIssue, remove]);
-
-  // A preview replaced or closed leaves the history like a closed tab; one
-  // kept in a tab stays.
-  const preview = useStore('issues.preview');
-  const previousPreview = useRef(preview);
-  useEffect(() => {
-    const before = previousPreview.current;
-    previousPreview.current = preview;
-    if (!before || before === preview) return;
-    if (tabs.tabs.some((tab) => tab.key === before)) return;
-    remove([issuePage(before)]);
-  }, [preview, tabs.tabs, remove]);
 }

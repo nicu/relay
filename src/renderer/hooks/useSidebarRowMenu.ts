@@ -14,11 +14,11 @@ const foldEntries = (row: SidebarRow): MenuEntry[] =>
     .map((action) => ({ label: action.label, run: action.onClick }));
 
 /**
- * A sidebar row's menu: a page's, a tab's, a group's, a project's, or a
- * section heading's. Each that folds has Collapse All and Expand All.
+ * A sidebar row's menu: a page's, a pinned tab's, a project's, or a section
+ * heading's. Each that folds has Collapse All and Expand All.
  */
 export function useSidebarRowMenu(projects: ProjectNavItem[]) {
-  const { tabMenu, groupMenu } = useTabs();
+  const { tabMenu } = useTabs();
   const navMenu = useNavMenu();
   const openMenu = useContextMenu();
 
@@ -26,8 +26,7 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
     if (row.kind === 'nav') void navMenu(row.item.id, row.item.label, at);
     const folds = foldEntries(row);
     if (row.kind === 'heading' && folds.length > 0) void openMenu(folds, at);
-    if (row.kind === 'issue') void tabMenu(row.key, at);
-    if (row.kind === 'group') void groupMenu(row.id, at, folds);
+    if (row.kind === 'issue' || row.kind === 'tab') void tabMenu(row.tabId, at);
     if (row.kind !== 'project') return;
     const project = projects.find((p) => p.key === row.key);
     if (!project) return;

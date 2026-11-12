@@ -49,7 +49,6 @@ interface IssuePageHeaderPresenterProps {
     logTime?: string;
     attach?: string;
     copyLink?: string;
-    openInTab?: string;
     openInJira?: string;
   };
   onTogglePin: () => void;
@@ -58,8 +57,6 @@ interface IssuePageHeaderPresenterProps {
   /** Attach files from disk. */
   onAttach?: () => void;
   onCopyLink: () => void;
-  /** A preview's page: keep it in a tab. */
-  onOpenInTab?: () => void;
   onOpenInJira: () => void;
   /** An epic's page: New issue, last. */
   controls?: IssueViewControls;
@@ -89,7 +86,6 @@ export function IssuePageHeaderPresenter({
   onLogTime,
   onAttach,
   onCopyLink,
-  onOpenInTab,
   onOpenInJira,
   controls,
   draft,
@@ -146,16 +142,6 @@ export function IssuePageHeaderPresenter({
             onClick={onCopyLink}
           />
           <Divider vertical />
-          {onOpenInTab && (
-            <ToolButton
-              size="header"
-              testId="issue-page-header-open-in-tab"
-              icon="arrow-up-right"
-              label="Open in tab"
-              shortcut={shortcuts.openInTab}
-              onClick={onOpenInTab}
-            />
-          )}
           <ToolButton
             size="header"
             testId="issue-page-header-open-in-browser"

@@ -238,3 +238,4 @@ export { StrengthMark } from './StrengthMark';
 export { InsetCard } from './InsetCard';
 export { SourceIcon } from './SourceIcon';
 export { FloatWindow } from './FloatWindow';
+export { StripTab, type StripTabDrag } from './StripTab';

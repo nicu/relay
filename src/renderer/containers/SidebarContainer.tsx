@@ -5,7 +5,6 @@ import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSidebarFolds } from '../hooks/useSidebarFolds';
 import { useSidebarRowMenu } from '../hooks/useSidebarRowMenu';
-import { useTabDrag } from '../hooks/useTabDrag';
 import { useTabs } from '../hooks/useTabs';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
@@ -26,6 +25,8 @@ import {
   sidebarRowKey,
   sidebarRowView,
   sidebarTree,
+  tabOfRow,
+  tabRowKey,
   withFoldToggles,
 } from '../view-models/sidebar';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
@@ -37,6 +38,8 @@ interface SidebarContainerProps {
   projects: ProjectNavItem[];
   showEpics: boolean;
   activeId: string;
+  /** The tab this window shows: its pinned row is the selected one. */
+  activeTab: string | null;
   /**
    * What the page has selected (an issue, an epic) or shows: its other rows
    * here are marked (an issue's tab, an epic's row).
@@ -45,23 +48,26 @@ interface SidebarContainerProps {
   /** The collapsed rail: icons only. */
   compact: boolean;
   onNavigate: (page: string) => void;
+  /** A pinned row: shows its tab. */
+  onShowTab: (id: string) => void;
 }
 
 /**
- * The sidebar as one virtual tree (docs/ui-structure.md › Sidebar and issue
- * tabs): the pages, then Pinned and Open issues (open ones in their groups),
- * then Epics, under their projects when there are several. Sections, groups
- * and projects fold. Issues drag between them: beside another, into a group
- * or another issue (a new group), onto Pinned or Open.
+ * The sidebar as one virtual tree (docs/ui-structure.md › Sidebar and tabs):
+ * the pages, then Pinned (the pinned tabs), then Epics, under their projects
+ * when there are several. Sections and projects fold. A page's row shows its
+ * page in the window's tab; a pinned row shows its tab.
  */
 export function SidebarContainer({
   navItems,
   projects,
   showEpics,
   activeId,
+  activeTab,
   selectedItems = [],
   compact,
   onNavigate,
+  onShowTab,
 }: SidebarContainerProps) {
   const { view } = useTabs();
   const { platform, keymap, shortcutFor } = usePlatform();
@@ -69,10 +75,6 @@ export function SidebarContainer({
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
   const rowMenu = useSidebarRowMenu(projects);
-  const { dragFor, hintFor } = useTabDrag({
-    tabs: view.tabs,
-    disabled: compact,
-  });
 
   const tree = useMemo(
     () =>
@@ -81,11 +83,10 @@ export function SidebarContainer({
         tabs: view,
         projects,
         showEpics,
-        onCloseAll: () => void runCommand('tabs.closeAll', undefined),
       }),
     [navItems, view, showEpics, projects],
   );
-  const folds = useSidebarFolds(view, projects, tree);
+  const folds = useSidebarFolds(projects, tree);
   // Each section's fold toggle, by what's folded under it.
   const roots = useMemo(
     () =>
@@ -99,13 +100,22 @@ export function SidebarContainer({
       ),
     [tree, folds.expanded],
   );
-  const selection = useMemo(() => new Set([activeId]), [activeId]);
+  // The page shown, and its tab's pinned row.
+  const selection = useMemo(
+    () => new Set([activeId, ...(activeTab ? [tabRowKey(activeTab)] : [])]),
+    [activeId, activeTab],
+  );
   const marked = useMemo(
-    () => markedRows(selectedItems),
+    () => markedRows(selectedItems, view),
     // Its items, not the array they come in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedItems.join(' ')],
+    [selectedItems.join(' '), view.tabs],
   );
+  const pick = (key: string) => {
+    const tab = tabOfRow(key);
+    if (tab) onShowTab(tab);
+    else onNavigate(key);
+  };
   const closeLabel = `Close  ${shortcutFor('tabs.closeActive') ?? ''}`.trim();
   const headingSize = compact ? railHeadingHeight : headingHeight;
 
@@ -124,10 +134,10 @@ export function SidebarContainer({
           // letter typed with the sidebar focused would leave Inbox.
           selection={selection}
           onSelectionChange={(next) => {
-            const [id] = next;
-            if (id && id !== activeId) onNavigate(id);
+            const id = [...next].find((key) => !selection.has(key));
+            if (id) pick(id);
           }}
-          onActivate={(keys) => keys[0] && onNavigate(keys[0])}
+          onActivate={(keys) => keys[0] && pick(keys[0])}
           onItemContextMenu={rowMenu}
           // The shown page keeps its keys (⌥U, ⌥→) with the sidebar focused,
           // but for what the sidebar's own do.
@@ -155,14 +165,9 @@ export function SidebarContainer({
                 focused={state.focused}
                 compact={compact}
                 issue={issue}
-                onCloseTab={(key) =>
-                  void runCommand('tabs.close', { keys: [key] })
+                onCloseTab={(id) =>
+                  void runCommand('tabs.close', { ids: [id] })
                 }
-                onCloseGroup={(id) =>
-                  void runCommand('tabs.closeGroup', { id })
-                }
-                drag={dragFor(row, sidebarRowKey(row))}
-                dropHint={hintFor(sidebarRowKey(row))}
               />
             );
           }}

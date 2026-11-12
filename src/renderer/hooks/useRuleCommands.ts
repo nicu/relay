@@ -3,7 +3,7 @@ import { ruleForIssue } from '../../shared/rules/factory';
 import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
 import { useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
-import type { useNavigation } from './useNavigation';
+import type { Navigation } from './useNavigation';
 import { selectRule } from './useRulesCursor';
 
 /**
@@ -22,7 +22,7 @@ export function useRuleCommands({
   shownIssue,
   onDraft,
 }: {
-  navigation: ReturnType<typeof useNavigation>;
+  navigation: Navigation;
   inboxItems: InboxItem[] | undefined;
   showInspector: () => void;
   onFromEvent: (event: InboxEvent) => void;

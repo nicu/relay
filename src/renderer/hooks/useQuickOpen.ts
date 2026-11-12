@@ -15,7 +15,7 @@ import { useIssueSearch } from '../data/useIssueSearch';
 import {
   browseSections,
   quickOpenNote,
-  quickOpenPlaceholder,
+  QUICK_OPEN_PLACEHOLDER,
   searchSections,
   type QuickOpenRow,
 } from '../view-models/quickOpen';
@@ -26,7 +26,8 @@ import { useNow } from './useNow';
 import { usePaletteRows, usePaletteSheet } from './usePaletteSheet';
 import { useEffectiveKeymap, usePlatform } from './usePlatform';
 import { useQuickOpenPills } from './useQuickOpenPills';
-import { useTabs } from './useTabs';
+import { useTabsView } from './useTabs';
+import { issueTabs, recentIssues } from '../../shared/tabs';
 
 /**
  * ⌘P's state, rows and keys. `standalone` is the spotlight's window: always
@@ -37,14 +38,13 @@ export function useQuickOpen(standalone: boolean) {
   const { platform } = usePlatform();
   const keymap = useEffectiveKeymap();
   const now = useNow();
-  const { view } = useTabs();
+  const view = useTabsView();
   const palette = usePaletteSheet();
   // In the spotlight, closing puts the window away.
   const sheet = standalone
     ? { ...palette, close: () => void runCommand('spotlight.hide', undefined) }
     : palette;
   const { open, close, setActiveId } = sheet;
-  const [groupId, setGroupId] = useState<string>();
   const [query, setQuery] = useState('');
   const clearActive = () => setActiveId(undefined);
   const pills = useQuickOpenPills({ query, setQuery, clearActive });
@@ -61,15 +61,14 @@ export function useQuickOpen(standalone: boolean) {
   const words = hasSearchOperators(needle) ? searchFreeText(needle) : needle;
   const jira = useJiraTextSearch(needle, open && !operators);
 
-  const show = (group?: string) => {
-    setGroupId(group);
+  const show = () => {
     setQuery('');
     pills.reset();
     sheet.show();
   };
   useCommandHandler(
     'view.quickOpen',
-    (params) => (open ? close() : show(params?.groupId)),
+    () => (open ? close() : show()),
     !standalone,
   );
   // The spotlight: shown from the start, and empty and focused each time
@@ -94,16 +93,17 @@ export function useQuickOpen(standalone: boolean) {
   );
 
   const tabs = useMemo(
-    () => new Map(view.tabs.map((tab) => [tab.key, tab])),
-    [view.tabs],
+    () => new Map(issueTabs(view).map((tab) => [tab.key, tab])),
+    [view],
   );
+  const recent = useMemo(() => recentIssues(view), [view]);
   const recentAt = useMemo(
-    () => new Map(view.recent.map((r) => [r.key, r.at])),
-    [view.recent],
+    () => new Map(recent.map((r) => [r.key, r.at])),
+    [recent],
   );
   // The project a bare number belongs to: the last issue opened, else yours.
   const project =
-    view.issues[view.recent[0]?.key ?? '']?.projectKey ??
+    view.issues[recent[0]?.key ?? '']?.projectKey ??
     assigned.data?.[0]?.projectKey;
 
   const context = { tabs, recentAt, words, now };
@@ -147,7 +147,7 @@ export function useQuickOpen(standalone: boolean) {
       void runCommand('settings.open', { section: 'search' });
       return;
     }
-    runPaletteCalls([openIssueCall(row.key, how, { standalone, groupId })]);
+    runPaletteCalls([openIssueCall(row.key, how, { standalone })]);
   };
 
   // The app's own keys for these: Open in browser (⌘↵), Open in tab (⌘T,
@@ -192,7 +192,7 @@ export function useQuickOpen(standalone: boolean) {
     sections: visible,
     activeId: pills.cursor ? undefined : active?.id,
     note: quickOpenNote(needle, project),
-    placeholder: quickOpenPlaceholder(groupId, view.groups),
+    placeholder: QUICK_OPEN_PLACEHOLDER,
     onQueryChange: (next: string) => {
       setQuery(next);
       pills.leave();

@@ -9,7 +9,7 @@ import {
   searchIssueResults,
   type TabFilter,
 } from '../../shared/quick-open';
-import type { IssueTab, TabGroup, TabsView } from '../../shared/tabs';
+import type { IssueTab, TabsView } from '../../shared/tabs';
 import { matchIn } from '../../shared/text-match';
 import { epicView } from '../../shared/workflow';
 import type {
@@ -194,11 +194,4 @@ export function quickOpenNote(needle: string, project: string | undefined) {
   return project ? `Type 2318 to jump to ${project}-2318` : undefined;
 }
 
-export function quickOpenPlaceholder(
-  groupId: string | undefined,
-  groups: readonly TabGroup[],
-) {
-  if (!groupId) return 'Go to issue…';
-  const name = groups.find((group) => group.id === groupId)?.name;
-  return `Open an issue in “${name ?? 'the group'}”…`;
-}
+export const QUICK_OPEN_PLACEHOLDER = 'Go to issue…';

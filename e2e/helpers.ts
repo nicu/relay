@@ -15,6 +15,14 @@ export async function press(page: Page, keys: string) {
   await page.keyboard.press(keys.replace('Mod', mac ? 'Meta' : 'Control'));
 }
 
+/** ⌘ or Ctrl, as a click's modifier: the app's platform's. */
+export async function modKey(page: Page): Promise<'Meta' | 'Control'> {
+  const mac =
+    (await page.evaluate(() => document.documentElement.dataset.platform)) ===
+    'macos';
+  return mac ? 'Meta' : 'Control';
+}
+
 /** The pages, by their shortcut (`keymap.ts`), and what shows when they have. */
 const PAGES = {
   inbox: ['Mod+1', 'inbox-header'],
@@ -89,6 +97,14 @@ export async function openIssue(page: Page, key: string) {
   await issueRow(page, key).dblclick();
   await expect(page.getByTestId('issue-page-header-key')).toHaveText(key);
 }
+
+/** A tab of the title bar's strip, by the words it shows. */
+export const stripTab = (page: Page, text: string | RegExp) =>
+  page.getByTestId('strip-tab').filter({ hasText: text });
+
+/** The tab the window shows. */
+export const shownTab = (page: Page) =>
+  page.locator('[data-testid="strip-tab"][aria-selected="true"]');
 
 /** Picks a row of the menu showing. */
 export const pick = (page: Page, item: string) =>

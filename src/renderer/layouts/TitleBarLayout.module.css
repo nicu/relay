@@ -2,37 +2,35 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--sp-8);
   -webkit-app-region: drag;
 }
 
-.bar :is(button, input, label) {
+.bar :is(button, input, label, [role='tab']) {
   -webkit-app-region: no-drag;
 }
 
+/* Each platform's own row height (the native controls' metric). */
 .macos {
   height: var(--titlebar-h-macos);
-  padding-right: var(--sp-8);
 }
 
 .windows {
   height: var(--titlebar-h-windows);
-  padding-right: 0;
 }
 
 .linux {
   height: var(--titlebar-h-linux);
-  padding-right: var(--sp-8);
 }
 
+/* As wide as the sidebar, its toggle at the sidebar's edge; the traffic
+   lights (or the ≡ menu) at its start. */
 .lead {
   display: flex;
   flex: 0 0 var(--sidebar-size, var(--sidebar-w));
   align-self: stretch;
   align-items: center;
   gap: var(--sp-8);
-  /* Right: the sidebar toggle's icon ends where the sidebar's counts do
-     (sidebar 8 + row 8 = 9 + the button's (30 - 16) / 2 around its icon). */
+  /* Right: the sidebar toggle's icon ends where the sidebar's counts do. */
   padding: 0 var(--sp-8) 0 var(--sp-12);
 }
 
@@ -50,36 +48,20 @@
   margin-left: auto;
 }
 
-/* History | search | status. The outer columns always share what's left
-   equally, so the search stays put however wide the status gets; too
-   narrow for that, they keep their content and the centring gives way.
-   The search is the one track that gives: it shrinks to nothing before the
-   history, the status or the sidebar toggle is pushed under the captions. */
+/* Recently viewed, back and forward, then the strip; the space after it
+   is the drag region, never less than a little (the strip scrolls first). */
 .middle {
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns:
-    minmax(max-content, 1fr)
-    minmax(0, var(--titlebar-search-max-w))
-    minmax(max-content, 1fr);
+  align-self: stretch;
   align-items: center;
   gap: var(--sp-8);
   min-width: 0;
+  padding-right: var(--sp-32);
 }
 
 .history {
   display: flex;
-  justify-self: start;
-}
-
-.search {
-  display: flex;
-  min-width: 0;
-}
-
-.status {
-  display: flex;
-  justify-self: end;
+  flex: none;
   align-items: center;
-  gap: var(--sp-4);
 }

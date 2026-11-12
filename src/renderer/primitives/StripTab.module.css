@@ -1,0 +1,101 @@
+.tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 var(--tab-max-w);
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: var(--tab-min-w);
+  height: var(--tab-h);
+  padding: 0 var(--sp-4) 0 var(--sp-8);
+  border-radius: var(--radius-xl);
+  color: var(--muted);
+  font-size: var(--text-base);
+  cursor: default;
+  user-select: none;
+  -webkit-app-region: no-drag;
+}
+
+.tab:hover {
+  background: var(--hover);
+}
+
+.active,
+.active:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.tab:focus-visible {
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: calc(-1 * var(--focus-ring));
+}
+
+.pinned {
+  flex: none;
+  justify-content: center;
+  width: var(--tab-pinned-w);
+  min-width: 0;
+  padding: 0;
+}
+
+.lead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tab-close);
+  height: var(--tab-close);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.tab:hover .close,
+.close:focus-visible {
+  opacity: 1;
+}
+
+.close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.dragging {
+  opacity: 0.5;
+}
+
+/* Where a dragged tab lands: a bar at this tab's edge. */
+.before::before,
+.after::after {
+  position: absolute;
+  top: var(--sp-4);
+  bottom: var(--sp-4);
+  width: var(--sel-bar);
+  border-radius: var(--radius-round);
+  background: var(--sel);
+  content: '';
+}
+
+.before::before {
+  left: 0;
+}
+
+.after::after {
+  right: 0;
+}

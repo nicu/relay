@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { ToolButton } from '../primitives';
 import styles from './HistoryNavPresenter.module.css';
 
@@ -6,18 +7,38 @@ interface HistoryNavPresenterProps {
   canGoForward: boolean;
   onBack: () => void;
   onForward: () => void;
-  shortcuts: { back?: string; forward?: string };
+  /** The clock before them: Recently viewed, open or not. */
+  recent?: {
+    open: boolean;
+    buttonRef: Ref<HTMLButtonElement>;
+    onOpen: () => void;
+  };
+  shortcuts: { back?: string; forward?: string; recent?: string };
 }
 
+/** Recently viewed, then back and forward in the shown tab. */
 export function HistoryNavPresenter({
   canGoBack,
   canGoForward,
   onBack,
   onForward,
+  recent,
   shortcuts,
 }: HistoryNavPresenterProps) {
   return (
     <div className={styles.history}>
+      {recent && (
+        <ToolButton
+          testId="history-nav-recent"
+          icon="clock"
+          label="Recently viewed"
+          shortcut={shortcuts.recent}
+          popup
+          expanded={recent.open}
+          buttonRef={recent.buttonRef}
+          onClick={recent.onOpen}
+        />
+      )}
       <ToolButton
         testId="history-nav-back"
         icon="back"

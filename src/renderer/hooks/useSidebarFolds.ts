@@ -1,5 +1,4 @@
 import { useMemo, type MouseEvent } from 'react';
-import type { TabsView } from '../../shared/tabs';
 import type { TreeNode } from '../../shared/tree';
 import type {
   ProjectNavItem,
@@ -10,19 +9,13 @@ import {
   foldAllUnder,
   foldsAll,
   foldsFrom,
-  foldsHolding,
   sidebarExpanded,
 } from '../view-models/sidebar';
-import { runCommand, useCommandHandler } from './useCommands';
+import { useCommandHandler } from './useCommands';
 import { usePersistentState } from './usePersistentState';
-import { readStore } from './useStore';
 
-/**
- * What's folded in the sidebar's tree: sections and projects per window, a
- * group's fold in the tabs store.
- */
+/** What's folded in the sidebar's tree: sections and projects, per window. */
 export function useSidebarFolds(
-  view: TabsView,
   projects: ProjectNavItem[],
   roots: readonly TreeNode<SidebarRow>[],
 ) {
@@ -35,34 +28,16 @@ export function useSidebarFolds(
     [],
   );
 
-  // After an undo: unfold the sections and groups holding the tabs it
-  // brought back, so they're in view.
-  useCommandHandler('tabs.reveal', ({ keys }) => {
-    // Read now: the undo's change may not have rendered yet.
-    const { sections, groups } = foldsHolding(readStore('issues.tabs'), keys);
-    setFolded((current) => current.filter((id) => !sections.includes(id)));
-    for (const { id } of groups) {
-      void runCommand('tabs.updateGroup', { id, collapsed: false });
-    }
-  });
-
   const expanded = useMemo(
     () =>
-      sidebarExpanded(
-        { sections: folded, projects: foldedProjects },
-        view.groups,
-        projects,
-      ),
-    [folded, view.groups, projects, foldedProjects],
+      sidebarExpanded({ sections: folded, projects: foldedProjects }, projects),
+    [folded, projects, foldedProjects],
   );
 
   const onExpandedChange = (next: ReadonlySet<string>) => {
-    const folds = foldsFrom(next, view.groups, projects);
+    const folds = foldsFrom(next, projects);
     setFolded(folds.sections);
     setFoldedProjects(folds.projects);
-    for (const group of folds.groups) {
-      void runCommand('tabs.updateGroup', group);
-    }
   };
 
   // Collapse All and Expand All, on a row or every section: the rows' own

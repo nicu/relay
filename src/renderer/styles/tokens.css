@@ -177,6 +177,16 @@
   --traffic-gap: 8px;
   --caption-w: 46px;
   --round-caption: 24px;
+  /* The title bar's tab strip (docs/plans/shell-redesign.md › Tabs): a
+     tab's height, the widths it shrinks between (then the strip scrolls),
+     a pinned tab's (icon only), and its × on hover. */
+  --tab-h: 28px;
+  --tab-max-w: 220px;
+  --tab-min-w: 96px;
+  --tab-pinned-w: 32px;
+  --tab-close: 20px;
+  /* The page area below the row: an inset card on --desk. */
+  --page-inset: var(--sp-8);
   --light-close: #ee6a5f;
   --light-minimize: #f5be4f;
   --light-zoom: #62c554;

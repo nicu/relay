@@ -4,7 +4,6 @@ import { useIssueList } from '../data/useIssueList';
 import { ChatPageKeys, ChatPanelKey } from '../hooks/useChatPanelKey';
 import { keyScope } from '../../shared/assistant-chat';
 import { useStore } from '../hooks/useStore';
-import { useTabs } from '../hooks/useTabs';
 import { useWindowChatControl } from '../hooks/useWindowChatControl';
 import { useWindowCommands } from '../hooks/useWindowCommands';
 import { useWindowDialogs } from '../hooks/useWindowDialogs';
@@ -28,11 +27,8 @@ import { WindowMainContainer } from './WindowMainContainer';
 /** The window: its page, side regions, dialogs and window-wide commands. */
 export function WindowFrameContainer() {
   const { navigation, prefs, assistantOn } = useWindowPage();
-  const tabs = useTabs();
-  const page = pageView(
-    navigation.activeId,
-    (key) => tabs.view.issues[key]?.type,
-  );
+  const typeOf = (key: string) => navigation.tabs.issues[key]?.type;
+  const page = pageView(navigation.activeId, typeOf);
   const selection = useWindowSelection(page);
   const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
   const { inboxUnread } = selection;
@@ -45,7 +41,7 @@ export function WindowFrameContainer() {
   useWindowCommands({
     navigation,
     page,
-    tabs: tabs.view,
+    tabs: navigation.tabs,
     assigned: assigned.data,
     inboxItems,
     showInspector,
@@ -100,9 +96,7 @@ export function WindowFrameContainer() {
           titleBar={
             <TitleBarContainer
               sidebarMode={sidebarMode}
-              inspectorOpen={inspectorOpen}
-              canGoBack={navigation.canGoBack}
-              canGoForward={navigation.canGoForward}
+              navigation={navigation}
             />
           }
           sidebar={
@@ -111,15 +105,22 @@ export function WindowFrameContainer() {
               projects={projects}
               showEpics={prefs.sidebarEpics}
               activeId={navigation.activeId}
+              activeTab={navigation.activeTab?.id ?? null}
               selectedItems={selection.selectedItems}
               compact={sidebarMode === 'rail'}
               onNavigate={navigation.go}
+              onShowTab={navigation.show}
             />
           }
           main={
             <WindowMainContainer
               page={page}
               label={navigation.active?.label ?? ''}
+              tabs={navigation.tabs}
+              activeTab={navigation.activeTab}
+              recentTabs={navigation.recentTabs}
+              keptAlive={prefs.tabsKeptAlive}
+              typeOf={typeOf}
             />
           }
           sidebarWidth={sidebarMode === 'full' ? sidebarWidth.size : undefined}

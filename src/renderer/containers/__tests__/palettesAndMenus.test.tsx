@@ -154,6 +154,27 @@ describe('a menu', () => {
     expect(ran).toBe(true);
   });
 
+  it('closes an open submenu when its menu scrolls', async () => {
+    renderApp(<MenuHostContainer />);
+    const closed = show([
+      item('Move', { submenu: () => [item('To Do')] }),
+      item('Other'),
+    ]);
+    await screen.findByText('Move');
+    key('ArrowDown');
+    key('ArrowRight');
+    await shows('To Do');
+    // The first level's rows (the popover's top layer hides them from roles).
+    const parent = document.querySelector('[role="listbox"]')!;
+    fireEvent.scroll(parent);
+    await waitFor(() =>
+      expect(screen.queryByText('To Do')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('Move')).toBeInTheDocument();
+    key('Escape');
+    await closed;
+  });
+
   it('clears a search on Esc before closing', async () => {
     renderApp(<MenuHostContainer />);
     const closed = show([item('Alpha'), item('Beta')]);

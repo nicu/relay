@@ -49,8 +49,8 @@ let floating = 0;
 /** Space between the panel and its anchor, and kept from the window's edges. */
 const GAP = 4;
 const EDGE = 8;
-/** A submenu overlaps its parent menu's edge by a little, as native ones do. */
-const SIDE_GAP = -2;
+/** A submenu stands just clear of its parent menu's edge: borders never cross. */
+const SIDE_GAP = 4;
 /** And lifts by the menu's inset, so its first row lines up with its parent row. */
 const SIDE_LIFT = 5;
 
@@ -132,10 +132,11 @@ export function Floating({
     // its anchor when the anchor itself changes: this effect runs again).
     let kept: { left: number; top: number } | null = null;
     // A submenu is part of its menu: it always keeps beside its row, which
-    // moves when the menu changes size (a row's summary growing).
+    // moves when the menu changes size (a row's summary growing; watched
+    // below, not every frame: its menu scrolling closes it).
     const first = anchorRef.current;
-    const following =
-      follow || (first !== 'sheet' && 'element' in first && !!first.side);
+    const side = first !== 'sheet' && 'element' in first && !!first.side;
+    const following = follow || side;
     const place = () => {
       const at = anchorRef.current;
       if (at === 'sheet') return;
@@ -168,13 +169,17 @@ export function Floating({
       if ('element' in at) {
         const rect = at.element.getBoundingClientRect();
         if (at.side) {
-          // Beside the row, its first row level with it; flipped left, then
+          // Beside the row, its first row level with it, clear of the menu
+          // the row is in (not of the row, inset in it); flipped left, then
           // slid up, when the window ends.
-          const right = rect.right + SIDE_GAP;
+          const menu =
+            at.element.closest('[data-float-panel]')?.getBoundingClientRect() ??
+            rect;
+          const right = menu.right + SIDE_GAP;
           left =
             right + width <= room.w - EDGE
               ? right
-              : rect.left - SIDE_GAP - width;
+              : menu.left - SIDE_GAP - width;
           const top = Math.min(rect.top - SIDE_LIFT, room.h - EDGE - height);
           element.style.left = `${Math.max(EDGE, Math.min(left, room.w - EDGE - width))}px`;
           element.style.top = `${Math.max(EDGE, top)}px`;
@@ -212,11 +217,17 @@ export function Floating({
     const observer = new ResizeObserver(place);
     observer.observe(element);
     const at = anchorRef.current;
-    if (at !== 'sheet' && 'element' in at) observer.observe(at.element);
+    if (at !== 'sheet' && 'element' in at) {
+      observer.observe(at.element);
+      // A submenu: its menu changing size moves its row.
+      const menu = side && at.element.closest('[data-float-panel]');
+      if (menu) observer.observe(menu);
+    }
     window.addEventListener('resize', place);
-    // Following: where its anchor is, each frame, placed again when it moved.
+    // Following its anchor wherever it goes (`follow`): where it is, each
+    // frame, placed again when it moved.
     let frame = 0;
-    if (following && at !== 'sheet' && 'element' in at) {
+    if (follow && at !== 'sheet' && 'element' in at) {
       let last = '';
       const watch = () => {
         const rect = at.element.getBoundingClientRect();
@@ -290,6 +301,7 @@ export function Floating({
       <div
         {...testAttrs(testId)}
         ref={setPanel}
+        data-float-panel
         role="dialog"
         aria-label={label}
         className={[styles.panel, sheet && styles.sheet, className]

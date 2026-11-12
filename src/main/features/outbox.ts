@@ -257,35 +257,38 @@ export function registerOutbox(
       if (waiting) return { state: 'waiting', moves: [] };
       const stored = data.issueDetails.transitionSet(key);
       const forNow = stored?.from === issue.status.id ? stored : null;
-      if (forNow && Date.now() - forNow.syncedAt < TRANSITIONS_FRESH)
+      const client = jira.client();
+      const read = async () => {
+        if (!client || !net.isOnline()) return null;
+        try {
+          const fresh = await fetchTransitions(client, key);
+          data.issueDetails.replaceExtras(
+            key,
+            { transitions: fresh },
+            Date.now(),
+          );
+          return fresh;
+        } catch (error) {
+          if (!isOfflineError(error))
+            console.warn(`[jira] ${key}: transitions not read`, error);
+          return null;
+        }
+      };
+      // Stored for the status it's in: the menu opens with those at once,
+      // and older ones are read again from Jira behind it, for next time.
+      if (forNow) {
+        if (Date.now() - forNow.syncedAt >= TRANSITIONS_FRESH) void read();
         return {
           state: 'ready',
           moves: ordered(forNow.moves.map((m) => m.to)),
         };
-      const client = jira.client();
-      if (client && net.isOnline()) {
-        try {
-          const read = await fetchTransitions(client, key);
-          data.issueDetails.replaceExtras(
-            key,
-            { transitions: read },
-            Date.now(),
-          );
-          if (read.from === issue.status.id || !read.from)
-            return {
-              state: 'ready',
-              moves: ordered(read.moves.map((m) => m.to)),
-            };
-        } catch (error) {
-          if (!isOfflineError(error))
-            console.warn(`[jira] ${key}: transitions not read`, error);
-        }
       }
-      // Read before, for the status it's in: better than nothing.
-      if (forNow)
+      // None for this status: Jira's, waited for.
+      const fresh = await read();
+      if (fresh && (fresh.from === issue.status.id || !fresh.from))
         return {
           state: 'ready',
-          moves: ordered(forNow.moves.map((m) => m.to)),
+          moves: ordered(fresh.moves.map((m) => m.to)),
         };
       return { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
     },

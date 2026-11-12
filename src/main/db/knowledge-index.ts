@@ -10,8 +10,11 @@ import { makePrivate, type Database } from './database';
 import { PROJECTION_TABLES } from './knowledge';
 import schema from './knowledge-index.sql?raw';
 
-/** The schema's version (`user_version`); bump it when the schema changes. */
-const INDEX_SCHEMA = 4;
+/**
+ * The schema's version (`user_version`); bump it when the schema changes
+ * (5: a passage's search row shares its rowid, so a run writes only what changed).
+ */
+const INDEX_SCHEMA = 5;
 
 /** Tables earlier schemas had, dropped from an index made by them. */
 const EARLIER_TABLES = [
@@ -25,6 +28,9 @@ const EARLIER_TABLES = [
   'knowledge_code_origins',
 ];
 
+/** Bytes an emptied WAL keeps. */
+const WAL_LIMIT = 64 * 1024 * 1024;
+
 /** How long a connection waits for another's write before failing. */
 const BUSY_MS = 10_000;
 
@@ -37,6 +43,8 @@ export function openKnowledgeIndex(file: string): Database {
   const index = new DatabaseSync(file);
   index.exec('PRAGMA journal_mode = WAL');
   index.exec(`PRAGMA busy_timeout = ${BUSY_MS}`);
+  // An emptied WAL shrinks back to this, not to the largest run's size.
+  index.exec(`PRAGMA journal_size_limit = ${WAL_LIMIT}`);
   makePrivate(file);
   const { user_version: version } = index
     .prepare('PRAGMA user_version')

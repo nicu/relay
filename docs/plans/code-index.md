@@ -2,7 +2,7 @@
 
 **What the code says, as facts**: for the linked repositories at HEAD, every function, class, method and type with its signature, doc comment and lines; the imports between files; the calls between symbols, resolved through imports, declared types and DI registrations; the HTTP routes each service serves and the calls that reach them from any repository; and the commands code runs. Each edge says how it was found, so a reader knows what to trust.
 
-It's for the Assistant and MCP clients first: small tools with short answers, so the Built-in local model can follow a route through three services as well as Claude can, offline. A diagrams page will draw from the same graph (§5).
+It's for the Assistant and MCP clients first: small tools with short answers, so the Built-in local model can follow a route through three services as well as Claude can, offline. Code diagrams drawn from the same graph were tried (Nov 11–12) and dropped: on real repositories they listed files rather than explaining how anything works.
 
 Nothing is guessed. A parser reads files, pure rules link them; no model decides what code means.
 
@@ -112,7 +112,7 @@ The registry's `codeGraph { repo?, pathPrefix?, around?, depth? }` returns a `Co
 
 ## 6. Screens
 
-None of its own yet; diagrams draw from it ([code-diagrams.md](code-diagrams.md): ⌘K › Diagram…, an epic's rail). Indexing is a row of the title bar's sync list while it runs (_Parsing shop · 120 of 900_), as product knowledge's; ⌘K has **Index Code**. A failed repository is in the Errors page (source Sync, `code-index`).
+None of its own yet. Indexing is a row of the title bar's sync list while it runs (_Parsing shop · 120 of 900_), as product knowledge's; ⌘K has **Index Code**. A failed repository is in the Errors page (source Sync, `code-index`).
 
 ---
 
@@ -140,7 +140,6 @@ None of its own yet; diagrams draw from it ([code-diagrams.md](code-diagrams.md)
 
 ## 9. Later
 
-- **Diagrams**: started in [code-diagrams.md](code-diagrams.md) (module maps, routes, a route's sequence, services, an epic's code; Mermaid and a page). A Code page of its own is still to come.
 - **More detectors**: Express mounts, gRPC, message queues (publish → subscribe by topic), EF Core / SQL (data access as I/O), React Router routes; plugins adding their own.
 - **Product knowledge's links on symbols**: the issues whose commits changed a symbol's lines.
 - **tsconfig paths** and C# namespaces for exact resolution; more languages (Python, Go) by grammar plus a small extraction table.

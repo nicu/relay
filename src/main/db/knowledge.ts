@@ -105,6 +105,18 @@ export function searchExpression(terms: readonly string[]): string | null {
   return quoted.length ? quoted.join(' OR ') : null;
 }
 
+/**
+ * Folds the WAL into the index and empties it after a run, so it never
+ * grows with runs: a reader still busy then just leaves it for the next.
+ */
+function checkpoint(index: Database) {
+  try {
+    index.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch {
+    // Busy: the next run's checkpoint takes it.
+  }
+}
+
 /** The index's reads and writes, on the index's own connection. */
 function indexStatements(index: Database) {
   const prepare = (sql: string) => index.prepare(sql);
@@ -137,7 +149,14 @@ function indexStatements(index: Database) {
       `INSERT INTO knowledge_passages (id, item_id, kind, written_at, passage) VALUES (?, ?, ?, ?, ?)`,
     ),
     insertSearch: prepare(
-      `INSERT INTO knowledge_passage_search (passage_id, text, heading) VALUES (?, ?, ?)`,
+      `INSERT INTO knowledge_passage_search (rowid, passage_id, text, heading) VALUES (?, ?, ?, ?)`,
+    ),
+    selectStoredPassages: prepare(
+      `SELECT rowid, id, passage FROM knowledge_passages`,
+    ),
+    deletePassage: prepare(`DELETE FROM knowledge_passages WHERE rowid = ?`),
+    deleteSearch: prepare(
+      `DELETE FROM knowledge_passage_search WHERE rowid = ?`,
     ),
     insertRun: prepare(
       `INSERT INTO knowledge_runs
@@ -148,7 +167,7 @@ function indexStatements(index: Database) {
       `SELECT * FROM knowledge_runs ORDER BY id DESC LIMIT 1`,
     ),
     selectAllPassages: prepare(
-      `SELECT passage FROM knowledge_passages ORDER BY rowid`,
+      `SELECT passage FROM knowledge_passages ORDER BY id`,
     ),
     selectPassages: prepare(
       `SELECT id, passage FROM knowledge_passages
@@ -302,25 +321,42 @@ export function createKnowledgeRepository(
       }));
     },
 
+    // Only what changed is written: a run rewriting every passage wrote
+    // ~200 MB to the WAL each time, for the few passages a sync changes.
+    // A passage's search row shares its rowid, so either goes in one step.
     writeProjection(set, run) {
       const s = onIndex();
-      return transaction(s.index, () => {
-        for (const table of PROJECTION_TABLES)
-          s.index.exec(`DELETE FROM ${table}`);
+      const written = transaction(s.index, () => {
+        const stored = new Map(
+          rowsOf<{ rowid: number; id: string; passage: string }>(
+            s.selectStoredPassages.all(),
+          ).map((row) => [row.id, row]),
+        );
+        const remove = (rowid: number) => {
+          s.deletePassage.run(rowid);
+          s.deleteSearch.run(rowid);
+        };
         for (const passage of set.passages) {
-          s.insertPassage.run(
+          const json = JSON.stringify(passage);
+          const old = stored.get(passage.id);
+          stored.delete(passage.id);
+          if (old?.passage === json) continue;
+          if (old) remove(old.rowid);
+          const { lastInsertRowid } = s.insertPassage.run(
             passage.id,
             passage.itemId,
             passage.kind,
             passage.writtenAt,
-            JSON.stringify(passage),
+            json,
           );
           s.insertSearch.run(
+            lastInsertRowid,
             passage.id,
             passage.text,
             passage.headingPath.join(' › '),
           );
         }
+        for (const gone of stored.values()) remove(gone.rowid);
         const counts = { passages: set.passages.length };
         const { lastInsertRowid } = s.insertRun.run(
           run.logHash,
@@ -332,6 +368,8 @@ export function createKnowledgeRepository(
         );
         return { ...run, id: Number(lastInsertRowid), counts };
       });
+      checkpoint(s.index);
+      return written;
     },
 
     lastRun() {

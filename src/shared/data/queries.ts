@@ -49,7 +49,6 @@ import type {
   CodeTraceResult,
 } from '../code/api';
 import type { CodeGraph } from '../code/types';
-import type { DiagramModel, DiagramSpec } from '../code/diagram';
 import type { DocSearchHit } from '../knowledge/api';
 import type { DocRead, DocSources } from '../docs/reads';
 import type { IssueDocs } from '../docs/model';
@@ -269,12 +268,6 @@ export interface QueryMap {
     CodeGraph
   >;
   /**
-   * A diagram of the code (docs/plans/code-diagrams.md): a view spec drawn
-   * over the code index, an epic's from the files product knowledge says
-   * its commits changed, with knowledge's overlays when asked.
-   */
-  codeDiagram: Spec<{ spec: DiagramSpec }, DiagramModel>;
-  /**
    * Doc passages that match words (docs/plans/doc-sources.md), best first,
    * at most `k`; only these docs' (by id, their address), when given.
    */
@@ -361,7 +354,6 @@ export const QUERY_TOPICS: {
   codeRoutes: () => topics.code(),
   codeFlow: () => topics.code(),
   codeGraph: () => topics.code(),
-  codeDiagram: () => topics.code(),
   knowledgeDocSearch: () => topics.knowledge(),
   docSources: () => topics.knowledge(),
   issueDocs: ({ key }) => topics.issue(key),

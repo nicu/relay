@@ -1,6 +1,5 @@
 import type { MouseEvent } from 'react';
 import type { RichNode } from '../../shared/rich-text';
-import { useDiagramCodeBlocks } from '../hooks/useDiagramCodeBlocks';
 import { ConversationMessagePresenter } from '../presenters/ConversationMessagePresenter';
 import type { IssueRefView } from '../presenters/IssueKeyPresenter';
 import { TextEditPresenter } from '../presenters/TextEditPresenter';
@@ -57,7 +56,6 @@ function HeldEntry({
 }
 
 /** One row of a thread: its message, and the containers it holds. */
-
 export function ConversationEntryContainer({
   entry,
   shape,
@@ -96,10 +94,8 @@ export function ConversationEntryContainer({
     conversationId && HELD_KINDS.has(entry.kind) ? (
       <HeldEntry entry={entry} conversationId={conversationId} />
     ) : undefined;
-  const renderCodeBlock = useDiagramCodeBlocks();
   return (
     <ConversationMessagePresenter
-      renderCodeBlock={renderCodeBlock}
       shape={shape}
       focused={focused}
       page={page}

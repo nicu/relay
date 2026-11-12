@@ -99,7 +99,7 @@ The Product page (Search and Topics, Nov 5) was dropped the same day: its topics
 
 - **Commits must name the key.** A commit that names no issue links to nothing; a typo'd key links to nothing (or to the wrong issue, if it exists).
 - **The default branch only**, first-parent: work on unmerged branches isn't seen.
-- **Every index run rebuilds the passages**; links are rebuilt per run on read. Fast at the sizes seen so far (tens of thousands of items); incremental indexing is the fix if it isn't.
+- **Every index run projects every passage, but writes only what changed**: a passage whose JSON is unchanged keeps its row, and its FTS row shares its rowid, so a changed one is replaced in place. Rewriting all of them (206k passages from ~75k items on a real account) wrote ~200 MB to the WAL per run, and with no size limit the WAL grew to 7 GB; now a run truncates the WAL after it (`wal_checkpoint(TRUNCATE)`, `journal_size_limit` 64 MB). Links are rebuilt per run on read.
 - **Deleted** comments, versions and components stay as their last version; a deleted tag stays in the log.
 
 ---

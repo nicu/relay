@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeNameWords, topicWords } from './words';
+import { codeNameWords } from './words';
 
 describe('codeNameWords', () => {
   it('keeps a number with the word after it, and splits acronyms from words', () => {
@@ -22,13 +22,5 @@ describe('codeNameWords', () => {
       'orders',
       'service',
     ]);
-  });
-});
-
-describe('topicWords', () => {
-  it('drops words that name no code, unless nothing else is left', () => {
-    expect(topicWords('how the 3DS handling works')).toEqual(['3ds']);
-    expect(topicWords('Invoice total')).toEqual(['invoice', 'total']);
-    expect(topicWords('the handling')).toEqual(['the', 'handling']);
   });
 });

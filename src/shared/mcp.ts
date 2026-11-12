@@ -183,7 +183,6 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'code_trace',
       'code_routes',
       'code_flow',
-      'code_diagram',
     ],
   },
   {

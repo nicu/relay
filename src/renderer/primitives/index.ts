@@ -16,13 +16,6 @@ export { Chip } from './Chip';
 export { Composer } from './Composer';
 export { ChangeCount, DiffText } from './DiffText';
 export { Disclosure } from './Disclosure';
-export {
-  DiagramCanvas,
-  type CanvasEdge,
-  type CanvasGroup,
-  type CanvasLayout,
-  type CanvasNode,
-} from './DiagramCanvas';
 export { Divider } from './Divider';
 export { EmptyArt } from './EmptyArt';
 export { EventBlock } from './EventBlock';

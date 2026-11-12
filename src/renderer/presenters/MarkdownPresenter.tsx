@@ -32,14 +32,6 @@ import { LinkedTextPresenter } from './LinkedTextPresenter';
 
 /** Draws an embedded file, named by its file name. */
 export type RenderAttachment = (name: string, block: boolean) => ReactNode;
-/**
- * Draws a fenced code block another way (a diagram Relay wrote, with Open
- * diagram); undefined draws it as code.
- */
-export type RenderCodeBlock = (
-  language: string,
-  text: string,
-) => ReactNode | undefined;
 
 /** An embedded file: drawn by the caller, else a quiet chip. */
 export function embeddedFile(
@@ -131,7 +123,6 @@ interface MarkdownPresenterProps {
   issueRef?: (key: string) => IssueRefView | undefined;
   /** Show the host after every web link: text a model wrote. */
   revealLinkTargets?: boolean;
-  renderCodeBlock?: RenderCodeBlock;
   boxed?: boolean;
   /** What this text is (`comment-body`); `prose` without it. */
   testId?: TestId;
@@ -149,7 +140,6 @@ export function MarkdownPresenter({
   renderAttachment,
   issueRef,
   revealLinkTargets,
-  renderCodeBlock,
   boxed,
   testId,
 }: MarkdownPresenterProps) {
@@ -223,16 +213,12 @@ export function MarkdownPresenter({
             {inline(node.children)}
           </ProseHeading>
         );
-      case 'code': {
-        const drawn = renderCodeBlock?.(node.language, node.text);
-        return drawn !== undefined ? (
-          <Fragment key={index}>{drawn}</Fragment>
-        ) : (
+      case 'code':
+        return (
           <ProseCodeBlock key={index} language={node.language}>
             {node.text}
           </ProseCodeBlock>
         );
-      }
       case 'quote':
         return <ProseQuote key={index}>{node.blocks.map(block)}</ProseQuote>;
       case 'rule':

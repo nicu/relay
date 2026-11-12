@@ -1,8 +1,9 @@
 -- Product knowledge's index (docs/plans/product-knowledge.md §3), in its own
 -- file beside the app's database (db/knowledge-index.ts): the passages of
--- issues, comments, commits and docs, for search, replaced whole by each
--- index run, so it can always be rebuilt. Only product knowledge's utility
--- processes open it, so a run's long write never holds the app's database.
+-- issues, comments, commits and docs, for search, made again from the log by
+-- each index run (only what changed is written), so it can always be rebuilt.
+-- Only product knowledge's utility processes open it, so a run's long write
+-- never holds the app's database.
 
 CREATE TABLE knowledge_passages (
   id         TEXT PRIMARY KEY,

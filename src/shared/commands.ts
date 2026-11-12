@@ -74,7 +74,6 @@ import type { TabGroupColor } from './tabs';
 import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
 import type { Person } from './data/models';
-import type { DiagramSpec } from './code/diagram';
 import type { DocScope } from './docs/model';
 import type { DocsFetched } from './docs/reads';
 import type { CaptureContext } from './capture';
@@ -1240,20 +1239,6 @@ export interface CommandMap {
   'code.reindex': Spec<{ force?: boolean } | undefined>;
   /** Ends the code index's utility processes, so code.db can be removed. */
   'code.stop': Spec;
-  /**
-   * A diagram of the code (docs/plans/code-diagrams.md): with a view spec,
-   * its page (`diagram:{…}`); without one, a menu of what can be drawn
-   * (the shown epic's code, each repository's modules and routes, the
-   * services, a route's sequence).
-   */
-  'diagram.open': Spec<{ spec?: DiagramSpec } | undefined>;
-  /** The shown diagram one level deeper or shallower (folders, calls, import steps). */
-  'diagram.deeper': Spec;
-  'diagram.shallower': Spec;
-  /** The shown diagram as Mermaid, copied, for Jira, Confluence or GitHub. */
-  'diagram.copyMermaid': Spec;
-  /** Lays product knowledge over the shown diagram (issues, recent commits), or takes it off. */
-  'diagram.toggleOverlays': Spec;
   /**
    * Stops Relay's data process (the read worker, docs/data-layer.md › Read
    * worker), so the database file can go; windows read from main after.
@@ -3143,38 +3128,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'code.stop': { host: 'main', title: 'Stop the Code Index' },
-  'diagram.open': {
-    host: 'window',
-    title: 'Diagram…',
-    palette: {
-      section: 'go',
-      keywords:
-        'code diagram mermaid modules routes sequence services architecture',
-    },
-  },
-  'diagram.deeper': {
-    host: 'window',
-    title: 'Diagram One Level Deeper',
-    palette: { section: 'view', keywords: 'expand depth' },
-  },
-  'diagram.shallower': {
-    host: 'window',
-    title: 'Diagram One Level Shallower',
-    palette: { section: 'view', keywords: 'collapse depth' },
-  },
-  'diagram.copyMermaid': {
-    host: 'window',
-    title: 'Copy Diagram as Mermaid',
-    palette: {
-      section: 'view',
-      keywords: 'mermaid export jira confluence github',
-    },
-  },
-  'diagram.toggleOverlays': {
-    host: 'window',
-    title: 'Show Issues and Commits on Diagram',
-    palette: { section: 'view', keywords: 'overlay knowledge' },
-  },
   'reads.stop': { host: 'main', title: 'Stop the Data Process' },
   'knowledge.openFile': { host: 'window', title: 'What Changed This File' },
   'docs.add': { host: 'main', title: 'Add Doc' },

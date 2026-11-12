@@ -537,19 +537,6 @@
   --timeline-bar-h: 16px;
   --timeline-bar-pad: 4px;
   --timeline-today-w: 2px;
-  /* Code diagrams (docs/plans/code-diagrams.md): a node's text line, the
-     space inside a node or group and between nodes, the width the layout
-     gives one character of a node's text, and its lines' strokes (a call
-     leaving the process heavier). */
-  --diagram-line-h: 16px;
-  --diagram-pad: var(--sp-8);
-  --diagram-gap: var(--sp-24);
-  --diagram-char-w: calc(var(--text-meta) * 0.62);
-  --diagram-edge-w: 1px;
-  --diagram-edge-out-w: 2px;
-  /* A line found only by a name: dashed. A label's halo keeps it legible over lines. */
-  --diagram-dash: 4px 3px;
-  --diagram-halo: 3px;
   /* The Roadmap's epic capsules: the rest beyond done faded, the stripes of
      a hatched fill, the pace's dotted line and end dot, the target's tick. */
   --timeline-bar-rest: 0.45;

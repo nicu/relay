@@ -119,6 +119,43 @@ describe('an index run', () => {
     expect(upgraded.run().rebuilt).toBe(true);
   });
 
+  it('writes only the passages that changed, and search follows them', () => {
+    const { index, repository, indexer } = setup();
+    repository.appendItems(FIXTURE_ITEMS, 1);
+    indexer.run();
+    const rowids = () =>
+      new Map(
+        (
+          index.prepare('SELECT rowid, id FROM knowledge_passages').all() as {
+            rowid: number;
+            id: string;
+          }[]
+        ).map((row) => [row.id, row.rowid]),
+      );
+    const before = rowids();
+
+    repository.appendItems(
+      [issue({ key: 'TRV-48', summary: 'Zeppelin boarding passes' })],
+      2,
+    );
+    indexer.run();
+
+    const expected = project(repository.projectedItems(), FIXTURE_EXTRACTORS);
+    expect(repository.readProjection()).toEqual(expected);
+    const after = rowids();
+    const kept = [...after].filter(([id, rowid]) => before.get(id) === rowid);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(after.size - kept.length).toBeLessThan(after.size / 2);
+    const found = repository.passagesByIds(
+      repository.searchPassages('"zeppelin"', 10),
+    );
+    expect(found.map((one) => one.itemId)).toEqual(['jira:TRV-48']);
+    const searchRows = index
+      .prepare('SELECT count(*) AS n FROM knowledge_passage_search')
+      .get() as { n: number };
+    expect(searchRows.n).toBe(after.size);
+  });
+
   it('makes passages searchable, best match first, and reads them back by id', () => {
     const { repository, indexer } = setup();
     repository.appendItems(FIXTURE_ITEMS, 1);

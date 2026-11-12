@@ -23,18 +23,7 @@ import {
   trace,
   type WalkOptions,
 } from '../../shared/code/graph';
-import {
-  buildDiagram,
-  isCallable,
-  MAX_TOPIC_SEEDS,
-  topicSeeds,
-  type DiagramModel,
-  type DiagramSource,
-  type DiagramSpec,
-  type FocusFile,
-} from '../../shared/code/diagram';
 import { normalizePath, verbOf } from '../../shared/code/routes';
-import { topicWords } from '../../shared/code/words';
 import type {
   CodeEdge,
   CodeGraph,
@@ -48,8 +37,6 @@ import type { CodeIndexRepository } from '../db/code-index';
 const SEARCH_HITS = 12;
 const MAX_LINKED = 15;
 const MAX_READ_LINES = 150;
-/** Most nodes of a kind a diagram reads (a large repository's files). */
-const DIAGRAM_NODES = 20_000;
 const FORWARD: EdgeKind[] = [
   'handles',
   'calls',
@@ -288,74 +275,6 @@ export function createCodeQueries(
     },
 
     /**
-     * A diagram (docs/plans/code-diagrams.md) of a spec over the index: a
-     * sequence's root found as the other tools find names; an epic's files
-     * given by the caller, who read them from product knowledge.
-     */
-    codeDiagram({
-      spec,
-      focus,
-    }: {
-      spec: DiagramSpec;
-      focus?: FocusFile[];
-    }): DiagramModel {
-      const source: DiagramSource = {
-        ...graph,
-        nodesOfKind: (kind, repo) =>
-          repository.nodesOfKind(kind, repo, DIAGRAM_NODES),
-      };
-      const outgoing = (node: CodeNode) =>
-        graph
-          .out(node.id)
-          .filter((edge) => edge.kind === 'calls' || edge.kind === 'requests')
-          .length;
-      const seedsFor = (text: string) =>
-        topicSeeds(
-          topicWords(text),
-          (query, limit) => repository.search(query, limit),
-          MAX_TOPIC_SEEDS,
-          outgoing,
-        );
-      const uniqueName = (name: string) =>
-        repository.symbolsNamed(name).length === 1;
-      if (spec.kind === 'topic')
-        return buildDiagram(source, spec, {
-          seeds: spec.root ? seedsFor(spec.root) : [],
-          uniqueName,
-        });
-      if (spec.kind === 'sequence' && spec.root) {
-        // A route or a function that calls something starts a sequence;
-        // words that name neither (a type, "3ds") draw the code about them.
-        const asked = spec.root.trim().replace(/\(\)$/, '');
-        const names = (node: CodeNode) =>
-          node.id === asked ||
-          node.label === asked ||
-          node.label.split('.').pop() === asked;
-        const found = find(spec.root);
-        const root =
-          found.find((node) => node.kind === 'route') ??
-          found.find(
-            (node) => names(node) && isCallable(node) && outgoing(node) > 0,
-          );
-        const seeds = root ? [] : seedsFor(spec.root);
-        // Nothing named like it either: the sequence says so itself.
-        if (!root && !seeds.length) return buildDiagram(source, spec, {});
-        if (!root)
-          return buildDiagram(
-            source,
-            { ...spec, kind: 'topic', depth: undefined },
-            {
-              seeds,
-              uniqueName,
-              note: `“${spec.root}” isn’t a route or a function that calls anything, so this is the code about it.`,
-            },
-          );
-        return buildDiagram(source, spec, { root });
-      }
-      return buildDiagram(source, spec, focus ? { focus } : {});
-    },
-
-    /**
      * A graph for a diagram: around a node (`around`, `depth` steps either
      * way), else filtered (a repository, a folder); at most 2,000 nodes.
      */
@@ -407,13 +326,10 @@ export const CODE_QUERIES: readonly CodeQueryName[] = [
   'codeGraph',
 ];
 
-/**
- * The registry's code queries (`codeSearch`…), as the query registry names
- * them; `codeDiagram` reads product knowledge too (diagram-queries.ts).
- */
+/** The registry's code queries (`codeSearch`…), as the query registry names them. */
 export type RegistryCodeQueries = Pick<
   Queries,
-  Exclude<Extract<QueryName, `code${string}`>, 'codeDiagram'>
+  Extract<QueryName, `code${string}`>
 >;
 
 /**

@@ -7,7 +7,6 @@ import { runCommand, useCommandHandler } from './useCommands';
 import { setActivityView, showStandup } from './useActivityCursor';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
-import { useDiagramOpen } from './useDiagramCommands';
 import { useKnowledgeCommands } from './useKnowledgeCommands';
 import { useRememberSelection } from './useRememberSelection';
 import { readStore, useStore } from './useStore';
@@ -90,7 +89,6 @@ export function useWindowPage() {
     if (!onPage) navigation.go(page);
   });
   useKnowledgeCommands();
-  useDiagramOpen(navigation.go, navigation.activeId);
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 

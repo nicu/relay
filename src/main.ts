@@ -58,7 +58,6 @@ import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
 import { registerCodeIndex } from './main/features/code-index';
-import { createDiagramQueries } from './main/code/diagram-queries';
 import { registerDocs } from './main/features/docs';
 import { createDocQueries } from './main/data/doc-queries';
 import { createDocRepository } from './main/db/docs';
@@ -291,11 +290,6 @@ function startApp() {
       ...knowledge.queries,
       // Answered by the code index's utility process.
       ...code.queries,
-      ...createDiagramQueries({
-        ask: code.ask,
-        knowledge: knowledge.queries,
-        now: Date.now,
-      }),
       ...createMentionQueries({
         mentions: data.mentions,
         richTextFields: data.richTextFields,

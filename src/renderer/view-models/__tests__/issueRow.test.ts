@@ -9,10 +9,12 @@ import { relatedOf } from '../assistantContext';
 import {
   issueRowBase,
   relatedView,
+  quietGroup,
   toViewItem,
   unclaimedGroup,
 } from '../issueRow';
-import { unclaimed } from '../../../shared/projects';
+import { goneQuiet, unclaimed } from '../../../shared/projects';
+import { WORK_WEEK } from '../../../shared/calendar';
 import { issueRowFields } from '../paletteIssueRows';
 
 const status = MockIssueStatus({ name: 'Ready to test - DEV' });
@@ -122,5 +124,95 @@ describe('unclaimed', () => {
     expect(group.issues.map((item) => item.issueKey)).toEqual(['NW-1', 'NW-2']);
     expect(group.detail).toBe('no assignee and no epic · oldest 3d');
     expect(unclaimedGroup('NW', [], now)).toEqual([]);
+  });
+});
+
+describe('gone quiet', () => {
+  const open = MockIssueStatus({ category: 'new' });
+  // Wednesday 4 Nov 2026, noon.
+  const now = new Date(2026, 10, 4, 12).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  const calendar = { workingDays: WORK_WEEK, daysOff: [] };
+  const issue = (over = {}) =>
+    MockIssue({
+      type: 'Story',
+      status: open,
+      assigneeId: 'sam',
+      epic: { key: 'A-1', summary: 'E' },
+      parent: undefined,
+      // 13 weeks: 65 working days.
+      updatedAt: now - 91 * day,
+      ...over,
+    });
+
+  it('takes open work nobody has updated in over 60 working days, whoever has it', () => {
+    expect(goneQuiet(issue(), now, calendar)).toBe(true);
+    expect(goneQuiet(issue({ assigneeId: undefined }), now, calendar)).toBe(
+      true,
+    );
+    // 12 weeks: 60 working days, not more.
+    expect(goneQuiet(issue({ updatedAt: now - 84 * day }), now, calendar)).toBe(
+      false,
+    );
+    expect(goneQuiet(issue({ type: 'Epic' }), now, calendar)).toBe(false);
+    expect(
+      goneQuiet(
+        issue({ status: MockIssueStatus({ category: 'done' }) }),
+        now,
+        calendar,
+      ),
+    ).toBe(false);
+  });
+
+  it('lets go of one picked up: a status or assignee change on its way to Jira', () => {
+    const pending = { pending: true };
+    expect(
+      goneQuiet(issue({ pending: { assignee: pending } }), now, calendar),
+    ).toBe(false);
+    expect(
+      goneQuiet(issue({ pending: { status: pending } }), now, calendar),
+    ).toBe(false);
+    // Refused by Jira: nothing changed after all.
+    expect(
+      goneQuiet(
+        issue({ pending: { assignee: { syncError: 'No' } } }),
+        now,
+        calendar,
+      ),
+    ).toBe(true);
+  });
+
+  it('leaves Unclaimed’s to Unclaimed', () => {
+    const nobody = issue({ assigneeId: undefined, epic: undefined });
+    expect(unclaimed(nobody)).toBe(true);
+    expect(goneQuiet(nobody, now, calendar)).toBe(false);
+  });
+
+  it('counts working days on the rules’ calendar: days off aren’t quiet', () => {
+    // 64 working days, 5 of them off: 59.
+    const updatedAt = now - 90 * day;
+    expect(goneQuiet(issue({ updatedAt }), now, calendar)).toBe(true);
+    const daysOff = [{ start: '2026-10-05', end: '2026-10-09' }];
+    expect(goneQuiet(issue({ updatedAt }), now, { ...calendar, daysOff })).toBe(
+      false,
+    );
+  });
+
+  it('pins them in a group of the project’s own, with the least recently updated’s age', () => {
+    const [group] = quietGroup(
+      'NW',
+      [
+        issue({ key: 'NW-1', updatedAt: now - 100 * day }),
+        issue({ key: 'NW-2', updatedAt: now - 240 * day }),
+      ],
+      now,
+    );
+    expect(group.id).toBe('quiet:NW');
+    expect(group.title).toBe('Gone quiet');
+    expect(group.issues.map((item) => item.issueKey)).toEqual(['NW-1', 'NW-2']);
+    expect(group.detail).toMatch(
+      /^untouched 60\+ working days · oldest \d+mo$/,
+    );
+    expect(quietGroup('NW', [], now)).toEqual([]);
   });
 });

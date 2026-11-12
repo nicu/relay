@@ -128,12 +128,12 @@ test('built-in rules cannot be deleted', async ({ page }) => {
 test('the list filters by what rules do', async ({ page }) => {
   await ready(page);
   await show(page, 'rules');
-  await expect(page.getByTestId('rule-row')).toHaveCount(9);
+  await expect(page.getByTestId('rule-row')).toHaveCount(10);
   await page.getByTestId('list-page-header-filter-hide').click();
   await expect(rule(page, 'Mentioned me')).toHaveCount(0);
   await expect(rule(page, 'My own change clears the item')).toBeVisible();
   await page.getByTestId('list-page-header-filter-all').click();
-  await expect(page.getByTestId('rule-row')).toHaveCount(9);
+  await expect(page.getByTestId('rule-row')).toHaveCount(10);
 });
 
 test('approving a rule’s move makes the move', async ({ page, folder }) => {

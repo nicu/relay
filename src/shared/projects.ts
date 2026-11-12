@@ -1,6 +1,7 @@
 // Jira projects: the ones the user can browse, and the ones they follow
 // (docs/plans/projects.md).
 
+import { DAY_MS, workingDaysBetween, type WorkCalendar } from './calendar';
 import type { Issue, IssueRef } from './data/models';
 import type { EpicChild, ProjectEpic, ProjectPage } from './data/queries';
 import { epicProgress, epicReleases } from './epic';
@@ -170,3 +171,26 @@ export const unclaimed = (issue: Issue) =>
   !issue.parent &&
   issue.status.category !== 'done' &&
   issueTypeKind(issue.type) !== 'epic';
+
+/**
+ * Working days without an update after which open work has gone quiet: the
+ * project page's Gone quiet, as the `quiet` built-in rule counts your own.
+ */
+export const QUIET_DAYS = 60;
+
+/**
+ * Work in a project that has gone quiet: open, not an epic, not Unclaimed,
+ * whoever holds it, with no update for more than `QUIET_DAYS` working days
+ * (rules' _No update for_, on the same calendar). A status or assignee
+ * change on its way to Jira is an update: picked up, it leaves at once. Its
+ * page pins them under Unclaimed, in Gone quiet.
+ */
+export const goneQuiet = (issue: Issue, now: number, calendar: WorkCalendar) =>
+  issue.status.category !== 'done' &&
+  issueTypeKind(issue.type) !== 'epic' &&
+  !unclaimed(issue) &&
+  !issue.pending?.status?.pending &&
+  !issue.pending?.assignee?.pending &&
+  // Fewer calendar days can't hold that many working days: skip the count.
+  now - issue.updatedAt > QUIET_DAYS * DAY_MS &&
+  workingDaysBetween(issue.updatedAt, now, calendar) > QUIET_DAYS;

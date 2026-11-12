@@ -384,7 +384,11 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     let check: InboxCheck | undefined;
     if (match.keys) {
       check = { rule: 'summary', keys: match.keys };
-    } else if (rule.builtIn === 'stale' && issue) {
+    } else if (
+      (rule.builtIn === 'stale' || rule.builtIn === 'quiet') &&
+      issue
+    ) {
+      // No update for N working days: how many, whichever built-in says so.
       check = {
         rule: 'stale',
         days: Math.floor(

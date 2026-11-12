@@ -96,12 +96,12 @@ interface IssuesPageContainerProps {
     rows: TimelineRows,
   ) => ReactNode;
   /**
-   * Issues pinned over the list's groups in one of their own (a project's
-   * Unclaimed): those `holds` takes leave their groups; on the board they
-   * stay in their columns.
+   * Issues pinned over the list's groups in groups of their own (a
+   * project's Unclaimed and Gone quiet): those `holds` takes, as of `now`,
+   * leave their groups; on the board they stay in their columns.
    */
   pinned?: {
-    holds: (issue: Issue) => boolean;
+    holds: (issue: Issue, now: number) => boolean;
     group: (issues: Issue[], now: number) => IssueViewGroup[];
   };
   /** The view it opens in until one is chosen (`list`). */
@@ -341,8 +341,8 @@ export function IssuesViewContainer({
   const groups = useMemo<IssueViewGroup[]>(() => {
     // Pinned apart in the list; the board keeps every card in its column.
     const pin = pinned && shownMode === 'list' ? pinned : undefined;
-    const held = pin ? rest.filter(pin.holds) : [];
-    const others = pin ? rest.filter((issue) => !pin.holds(issue)) : rest;
+    const held = pin ? rest.filter((issue) => pin.holds(issue, now)) : [];
+    const others = pin ? rest.filter((issue) => !pin.holds(issue, now)) : rest;
     // A row as every list draws it, its pill where the view gives one.
     const item = (issue: Issue) => {
       const tag = tagOf?.(issue);

@@ -1112,6 +1112,44 @@ describe('built-ins', () => {
     expect(ids).toEqual(BUILT_IN_RULES.map((r) => r.builtIn));
   });
 
+  it('a new one lands after the one it follows: To do, quiet after In progress, stale', () => {
+    const world = createWorld();
+    const without = BUILT_IN_RULES.filter((r) => r.builtIn !== 'quiet');
+    world.rules.replaceAll(without);
+    world.service.ensureBuiltIns();
+    const ids = world.rules.list().map((r) => r.builtIn);
+    expect(ids.indexOf('quiet')).toBe(ids.indexOf('stale') + 1);
+    expect(ids).toEqual(BUILT_IN_RULES.map((r) => r.builtIn));
+  });
+
+  it('To do, no update for 60 working days: in Inbox with how long', () => {
+    const world = createWorld();
+    const TO_DO = { id: '1', name: 'To Do', category: 'new' } as const;
+    // Wed 11 Mar 2026 less 120 days: 86 working days; 30 days: 21.
+    world.issue('PAY-1', { status: TO_DO, updatedAt: NOW - 120 * DAY });
+    world.issue('PAY-2', { status: TO_DO, updatedAt: NOW - 30 * DAY });
+    world.issue('PAY-3', {
+      status: TO_DO,
+      assignee: OTHER.id,
+      updatedAt: NOW - 120 * DAY,
+    });
+    world.rules.replaceAll(BUILT_IN_RULES.filter((r) => r.builtIn === 'quiet'));
+    sync(world);
+    expect(world.holding('builtin-quiet')).toEqual(['PAY-1']);
+    const { items } = buildInbox({
+      ...world.service.inboxInputs(),
+      requests: [],
+    });
+    expect(items).toMatchObject([
+      {
+        id: 'rule:builtin-quiet:PAY-1',
+        group: 'check',
+        check: { rule: 'stale', days: 86 },
+        rule: { name: 'To do, no update for 60 working days' },
+      },
+    ]);
+  });
+
   it('upgrades each once, and keeps what the user edited', () => {
     const world = createWorld();
     world.service.ensureBuiltIns();

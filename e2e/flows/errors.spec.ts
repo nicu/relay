@@ -172,7 +172,9 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     await press(next, 'Mod+K');
     await next.getByTestId('command-palette-input').fill('Copy Error Details');
     await expect(
-      next.locator('[data-item-id="palette:errors.copySelected"]'),
+      next.locator(
+        '[data-testid="palette-item"][data-item-id="palette:errors.copySelected"]',
+      ),
     ).toBeVisible();
   } finally {
     await again.close();

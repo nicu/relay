@@ -99,7 +99,8 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
   await undo(page, 'Close Timesheet');
   await expect(stripTab(page, 'Timesheet')).toHaveCount(1);
 
-  // Close all keeps the pinned tab; Recently viewed opens a page in it.
+  // Close all keeps the pinned tab; Recently viewed opens a page beside it
+  // (a pinned tab keeps its page).
   await press(page, 'Mod+K');
   await page.keyboard.type('Close All Tabs');
   await page.keyboard.press('Enter');
@@ -108,7 +109,8 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
   await expect(page.getByTestId('menu-item-timesheet')).toBeVisible();
   await pick(page, 'timesheet');
   await expect(page.getByTestId('week-header')).toBeVisible();
-  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+  await expect(page.getByTestId('strip-tab')).toHaveCount(2);
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Timesheet');
 
   // A new tab on Rules, then a restart: the tabs, their order and the one
   // shown come back.

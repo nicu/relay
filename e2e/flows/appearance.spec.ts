@@ -30,6 +30,10 @@ const rgbOf = (
     return Array.from(pixel.getImageData(0, 0, 1, 1).data.slice(0, 3));
   }, property);
 
+/** A theme's card in Settings › Appearance. */
+const themeCard = (page: Page, id: 'dark' | 'light') =>
+  page.locator(`[data-testid="settings-theme"][data-theme-id="${id}"]`);
+
 async function openAppearance(page: Page) {
   await press(page, 'Mod+,');
   await page
@@ -53,7 +57,7 @@ test('a background picked for each mode colours every surface, the window too, a
 }) => {
   await ready(page);
   await openAppearance(page);
-  await page.getByTestId('theme-card-dark').click();
+  await themeCard(page, 'dark').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // Graphite, as Dark always was.
@@ -79,17 +83,18 @@ test('a background picked for each mode colours every surface, the window too, a
     )
     .toBe(true);
 
-  // Any colour, typed.
+  // Any colour, typed (Dark's deepest tone, within its cap: --bg-dark-lr
+  // keeps a dark background at or under 0.1 lightness).
   const field = page.getByRole('textbox', { name: 'Dark background colour' });
-  await field.fill('#0B1A2E');
+  await field.fill('#091628');
   await field.blur();
-  await expect.poll(() => token(page, '--desk')).toBe('#0b1a2e');
+  await expect.poll(() => token(page, '--desk')).toBe('#091628');
   await expect(
     page.getByTestId('background-picker-dark-custom'),
   ).toHaveAttribute('aria-checked', 'true');
 
   // Light keeps its own: Cream's page.
-  await page.getByTestId('theme-card-light').click();
+  await themeCard(page, 'light').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect.poll(() => token(page, '--area')).toBe('#fbfbfc');
   await page.getByTestId('background-picker-light-cream').click();
@@ -107,8 +112,8 @@ test('a background picked for each mode colours every surface, the window too, a
     await expect(next.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect.poll(() => token(next, '--area')).toBe('#fbf8f1');
     await openAppearance(next);
-    await next.getByTestId('theme-card-dark').click();
-    await expect.poll(() => token(next, '--desk')).toBe('#0b1a2e');
+    await themeCard(next, 'dark').click();
+    await expect.poll(() => token(next, '--desk')).toBe('#091628');
   } finally {
     await again.close();
   }
@@ -119,7 +124,7 @@ test('contrast spreads the surfaces, and a custom frame takes its own colours, i
 }) => {
   await ready(page);
   await openAppearance(page);
-  await page.getByTestId('theme-card-dark').click();
+  await themeCard(page, 'dark').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // Contrast up: the page's surfaces stand further from the desk.

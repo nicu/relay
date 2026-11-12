@@ -98,9 +98,12 @@ export async function openIssue(page: Page, key: string) {
   await expect(page.getByTestId('issue-page-header-key')).toHaveText(key);
 }
 
-/** A tab of the title bar's strip, by the words it shows. */
+/**
+ * A tab of the title bar's strip, by its name (a pinned tab shows only its
+ * icon, so not by the words it shows).
+ */
 export const stripTab = (page: Page, text: string | RegExp) =>
-  page.getByTestId('strip-tab').filter({ hasText: text });
+  page.getByTestId('strip-tab').and(page.getByRole('tab', { name: text }));
 
 /** The tab the window shows. */
 export const shownTab = (page: Page) =>

@@ -474,7 +474,10 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await allSent(page);
   await expect(row).toHaveAttribute('data-issue-key', 'NW-222');
   await expect(row.getByTestId('issue-row-key')).toHaveText('NW-222');
-  await expect(page.getByTestId('tab-strip')).toContainText('NW-222');
+  // The tab's history follows it to Jira's key: back is NW-222's page.
+  await page.getByTestId('history-nav-back').click();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-222');
+  await show(page, 'myWork');
   await row.click();
   await expect(comment(page, 'Worth a look')).toBeVisible();
   expect(thread(jira, 'NW-222')).toEqual(['Worth a look']);

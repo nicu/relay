@@ -99,6 +99,7 @@ export function StripTab({
       {!pinned && (
         <button
           type="button"
+          data-testid="strip-tab-close"
           className={styles.close}
           aria-label={closeLabel}
           title={closeLabel}

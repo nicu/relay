@@ -131,7 +131,7 @@ test('on the rail the footer is one dot, its badges stacked above it', async ({
   await expect(page.getByTestId('window-frame-sidebar')).toHaveClass(/rail/);
   const dot = status(page);
   // The dot alone: its label is read by assistive tech only.
-  await expect(dot).toHaveAccessibleName(/Synced/);
+  await expect(dot).toHaveAccessibleName(/Everything is in Jira/);
   expect((await box(dot)).width).toBeLessThan(
     (await box(page.getByTestId('window-frame-sidebar'))).width,
   );

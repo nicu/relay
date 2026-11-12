@@ -5,7 +5,10 @@ import styles from './Surface.module.css';
 
 export type SurfaceTone =
   | 'desk'
+  /** The frame's own parts (title row, sidebar, status bar): its palette too. */
   | 'frame'
+  /** Around the page's card: the frame's colour alone, the page's palette kept. */
+  | 'ground'
   | 'win'
   | 'side'
   | 'area'

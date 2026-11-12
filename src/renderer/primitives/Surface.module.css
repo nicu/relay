@@ -7,7 +7,8 @@
 }
 
 /* The window's frame: the title row, the sidebar, the status bar. */
-.frame {
+.frame,
+.ground {
   background: var(--frame);
 }
 

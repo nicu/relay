@@ -79,7 +79,7 @@ export function IssueBoardContainer({
   const handles = useRef<(VirtualListHandle | null)[]>([]);
   const linkFor = useIssueLinks();
   const cardGuess = useTokenPx('--list-row-h') * 2.5;
-  const gap = useTokenPx('--sp-4');
+  const gap = useTokenPx('--board-card-gap');
   const paddingStart = useTokenPx('--sp-4');
   const paddingEnd = useTokenPx('--sp-12');
 

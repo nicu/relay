@@ -77,7 +77,7 @@ export function WindowFrameLayout({
       style={sizes as CSSProperties}
     >
       {titleBar}
-      <Surface tone="frame" className={styles.body}>
+      <Surface tone="ground" className={styles.body}>
         <Surface
           testId="window-frame-sidebar"
           as="nav"

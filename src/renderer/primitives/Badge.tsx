@@ -15,7 +15,7 @@ export function Badge({ testId, count, compact }: BadgeProps) {
       {...testAttrs(testId)}
       className={compact ? `${styles.badge} ${styles.compact}` : styles.badge}
     >
-      {count}
+      <span className={styles.digits}>{count}</span>
     </span>
   );
 }

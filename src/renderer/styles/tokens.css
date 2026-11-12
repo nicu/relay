@@ -96,8 +96,9 @@
   --event-pad-y: 0px;
   /* First guess at an event or comment row before it is measured (virtual threads). */
   --event-intrinsic-h: 72px;
-  /* Board cards. */
+  /* Board cards: their padding, and the space between two in a column. */
   --tile-pad-y: 8px;
+  --board-card-gap: 8px;
   --tool-w: 28px;
   --tool-h: 28px;
   --field-h: 28px;

@@ -87,7 +87,7 @@ export function resolveWindowFrame(
 }
 
 /**
- * --desk and --text as tokens.css derives them from the mode's background,
+ * The frame (--side) and --text as tokens.css derives them from the mode's background,
  * so the very first frame (before the renderer reports its real colours)
  * already matches the theme: the title bar's row and the window around the
  * page's inset card sit on the desk, so resizing shows its colour too.
@@ -98,8 +98,8 @@ export function firstPaintColors(
 ) {
   const mode = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
   const ramp = backgroundRamp(mode, backgrounds[mode]);
-  // A custom frame's colour (`frameBackground`), else --desk.
-  const frame = frames?.[mode] || oklchToHex(ramp.desk);
+  // A custom frame's colour (`frameBackground`), else the sidebar's tone.
+  const frame = frames?.[mode] || oklchToHex(ramp.side);
   return {
     surface: frame,
     symbol: oklchToHex(ramp.text),
@@ -151,7 +151,7 @@ export function windowFrameOptions(
   return {
     ...base,
     titleBarStyle: 'hidden',
-    // The row's own height and the window's --desk: the buttons sit in the
+    // The row's own height and the window's frame: the buttons sit in the
     // row, no line under it (the page below is an inset card).
     titleBarOverlay: {
       color: colors.surface,

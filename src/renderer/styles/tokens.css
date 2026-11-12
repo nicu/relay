@@ -198,7 +198,7 @@
   --tab-close: 16px;
   /* A tab not shown: its icon fades back with its name. */
   --tab-faded-opacity: 0.7;
-  /* The page area below the row: an inset card on --desk, with a faint
+  /* The page area below the row: an inset card on the frame, with a faint
      ring and a soft shadow, as Linear's. */
   --page-inset: var(--sp-8);
   /* The card's ring and a shown tab's: faint and translucent, so it sits
@@ -1083,13 +1083,14 @@
 
 :root[data-theme='dark'] {
   --bg-lr: var(--bg-dark-lr);
-  /* The window's frame: the deepest tone, unless custom (below). */
-  --frame: var(--desk);
+  /* The window's frame: the sidebar's tone, as Settings' swatches draw
+     each background, unless custom (below). */
+  --frame: var(--side);
 }
 
 :root[data-theme='light'] {
   --bg-lr: var(--bg-light-lr);
-  --frame: var(--desk);
+  --frame: var(--side);
 }
 
 :root[data-theme='light'] {

@@ -59,7 +59,7 @@ function inkOn(hex: string) {
 function applyChrome() {
   window.relay.window.setChrome({
     themeSource: shownPreference,
-    // The title bar's row sits on --desk: Windows' buttons take its colour.
+    // The title bar's row is the frame: Windows' buttons take its colour.
     surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--frame'),
     symbol:
       tints > 0 ? tokenHex('--viewer-ink') : (frameInk ?? tokenHex('--text')),

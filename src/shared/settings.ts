@@ -126,7 +126,7 @@ export interface Preferences {
    * The window's frame (the title row, the sidebar, the status bar, around
    * the page's card) in colours of its own: `frameBackground`, its accent
    * `frameAccent` and `frameContrast`, its text and icons following its
-   * background. Off: the frame is the background's deepest tone.
+   * background. Off: the frame is the sidebar's tone of the background.
    */
   customFrame: boolean;
   frameBackground: string;

@@ -788,7 +788,8 @@
   /* The status bar under the page and side panel: its height, its chat
      tabs' widest, and its side padding. */
   --status-bar-h: 30px;
-  --status-bar-pad: 0 4px;
+  /* None at its sides: its first and last controls line up with the card's edges above. */
+  --status-bar-pad: 0;
   --status-tab-max-w: 180px;
   --status-tab-h: 22px;
   /* Assistant page: history and context columns, the chat's measure (page). */

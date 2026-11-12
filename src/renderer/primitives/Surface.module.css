@@ -38,6 +38,13 @@
   box-shadow: var(--frame-shadow);
 }
 
+/* A tab switch cross-fades the card (view transition `page`, set by its
+   layout): its snapshot keeps the card's corners. */
+::view-transition-group(page) {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
 .top {
   border-top: var(--hairline) solid var(--edge);
 }

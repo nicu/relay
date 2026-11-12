@@ -177,6 +177,18 @@ describe('tabs', () => {
     expect(pages()).toEqual(['week']);
   });
 
+  it('pins several tabs, each after the pinned ones', () => {
+    const { tabs, state, idOf } = setup();
+    for (const page of ['a', 'b', 'c']) tabs.open({ page }, headless);
+    tabs.setPinned({ id: idOf('b') }, true, inWindow);
+    tabs.setPinned({ id: idOf('c') }, true, inWindow);
+    expect(state().tabs.map((t) => [pageOf(t), t.pinned])).toEqual([
+      ['b', true],
+      ['c', true],
+      ['a', false],
+    ]);
+  });
+
   it('pins an issue no tab shows in a new pinned tab', () => {
     const { tabs, state } = setup();
     tabs.setPinned({ key: 'NW-3' }, true, headless);

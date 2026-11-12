@@ -142,10 +142,18 @@ export function useNavigation(start: NavigationStart) {
         setPending(page);
         return;
       }
-      if (pageOf(tab) !== page)
-        void runCommand('tabs.navigate', { id: tab.id, page });
+      if (pageOf(tab) === page) return;
+      // A pinned tab keeps its page: another shows there, in an unpinned
+      // tab already showing it, else a new one.
+      if (tab.pinned) {
+        const showing = view.tabs.find((t) => !t.pinned && pageOf(t) === page);
+        if (showing) crossFade(() => setActiveTab(showing.id));
+        else void openTab(page, { quiet: true });
+        return;
+      }
+      void runCommand('tabs.navigate', { id: tab.id, page });
     },
-    [tab],
+    [tab, view.tabs, openTab],
   );
 
   const back = useCallback(() => {

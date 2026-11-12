@@ -54,6 +54,8 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  /* Switching tabs cross-fades the card (`crossFade`), its corners kept. */
+  view-transition-name: page;
 }
 
 .main {
@@ -63,8 +65,6 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  /* Switching tabs cross-fades the page (`crossFade`). */
-  view-transition-name: page;
 }
 
 ::view-transition-old(page) {
@@ -75,7 +75,7 @@
   animation: var(--dur) var(--ease-out) both page-in;
 }
 
-::view-transition-group(*) {
+::view-transition-group(page) {
   animation-duration: var(--dur);
   animation-timing-function: var(--ease-out);
 }

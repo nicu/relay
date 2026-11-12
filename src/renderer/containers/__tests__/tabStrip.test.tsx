@@ -13,7 +13,7 @@ import {
 import { renderApp } from '../../../test/render';
 import { useNavigation } from '../../hooks/useNavigation';
 import { useTabCommands } from '../../hooks/useTabCommands';
-import { useCommandHandler } from '../../hooks/useCommands';
+import { runCommand, useCommandHandler } from '../../hooks/useCommands';
 import { TitleBarContainer } from '../TitleBarContainer';
 
 // Main's tabs, as data/tabs.ts runs them: the same transitions, the store
@@ -170,4 +170,47 @@ it('opens one tab at a time when the store arrives after the answer', async () =
   await new Promise((done) => setTimeout(done, 100));
   expect(stripTabs()).toEqual(['Inbox', 'Inbox']);
   expect(state.tabs).toHaveLength(2);
+});
+
+it('pins one tab, then another', async () => {
+  fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  await act(() => navigation.openTab('activity'));
+  await waitFor(() => expect(shown()).toBe('activity'));
+  act(() => void runCommand('tabs.togglePin', undefined));
+  await waitFor(() =>
+    expect(stripTabs()).toEqual(['Activity (pinned)', 'Inbox']),
+  );
+  fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[1]);
+  await waitFor(() => expect(shown()).toBe('needs-me'));
+  act(() => void runCommand('tabs.togglePin', undefined));
+  await waitFor(() =>
+    expect(stripTabs()).toEqual(['Activity (pinned)', 'Inbox (pinned)']),
+  );
+});
+
+it('keeps a pinned tab on its page: browsing from it shows another tab', async () => {
+  fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
+  await waitFor(() =>
+    expect(screen.getByTestId('strip-tab')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    ),
+  );
+  act(() => void runCommand('tabs.togglePin', undefined));
+  await waitFor(() => expect(stripTabs()).toEqual(['Inbox (pinned)']));
+  act(() => navigation.go('my-work'));
+  await waitFor(() =>
+    expect(stripTabs()).toEqual(['Inbox (pinned)', 'My work']),
+  );
+  expect(shown()).toBe('my-work');
+  // Back on the pinned tab, the same page again: the tab showing it.
+  fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[0]);
+  await waitFor(() => expect(shown()).toBe('needs-me'));
+  act(() => navigation.go('my-work'));
+  await waitFor(() => expect(shown()).toBe('my-work'));
+  expect(stripTabs()).toHaveLength(2);
 });

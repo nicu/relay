@@ -10,7 +10,7 @@
   margin: 0 calc(-1 * var(--panel-pad-x));
   /* The first tab's label lines up with the column's text. */
   padding: 0 calc(var(--panel-pad-x) - var(--sp-4));
-  border-bottom: var(--hairline) solid var(--edge);
+  border-bottom: var(--hairline) solid var(--line);
   background: var(--side);
 }
 

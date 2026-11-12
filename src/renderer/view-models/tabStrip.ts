@@ -32,8 +32,11 @@ export function stripTabs(
   return view.tabs.map((tab) => {
     const title = titleOf(pageOf(tab), view, projects);
     const type = title.issueKey ? issueTypeView(title.type) : undefined;
+    // An epic reads the same opened from its key or from the sidebar: its
+    // name (its page is the epic page either way).
+    const epic = title.kind === 'Epic' || type?.kind === 'epic';
     const label =
-      title.issueKey && title.kind !== 'Epic'
+      title.issueKey && !epic
         ? `${shownKey(title.issueKey)} ${title.title === title.issueKey ? '' : title.title}`.trim()
         : title.title;
     return {

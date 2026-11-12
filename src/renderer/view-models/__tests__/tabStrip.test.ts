@@ -18,6 +18,7 @@ const view: TabsView = {
     tab('c', 'epic:ONE-5'),
     tab('d', 'project:PAY'),
     tab('e', 'search:diagram'),
+    tab('f', 'issue:ONE-5'),
   ],
   recent: [
     { page: 'issue:ONE-12', at: 3 },
@@ -42,6 +43,8 @@ describe('the strip’s tabs', () => {
       ['Offline sync', false, false],
       ['Payments', false, false],
       ['Search: diagram', false, false],
+      // The same epic from its key: its name, as from the sidebar.
+      ['Offline sync', false, false],
     ]);
   });
 
@@ -58,6 +61,7 @@ describe('the strip’s tabs', () => {
       'Epic · Offline sync',
       'Project · Payments',
       'Search: diagram',
+      'ONE-5 · Offline sync',
     ]);
   });
 });

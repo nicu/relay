@@ -76,12 +76,11 @@
   color: var(--sel-ink);
 }
 
-/* The title bar's row keeps its buttons quiet, as Linear's: on is a
-   brighter glyph, never a tinted box. */
+/* The title bar's row keeps its buttons quiet: on looks as off. */
 .bar[aria-pressed='true'],
 .bar[aria-pressed='true']:hover:not(:disabled) {
   background: transparent;
-  color: var(--text);
+  color: var(--muted);
 }
 
 .bar[aria-pressed='true']:hover:not(:disabled) {

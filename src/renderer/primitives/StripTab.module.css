@@ -1,8 +1,11 @@
 .tab {
   position: relative;
   display: flex;
-  flex: 0 1 var(--tab-max-w);
+  /* One width whatever its label (the strip never shifts as a tab's page
+     changes); narrower only when they don't all fit. */
+  flex: 0 1 auto;
   align-items: center;
+  width: var(--tab-max-w);
   gap: var(--sp-4);
   min-width: var(--tab-min-w);
   height: var(--tab-h);

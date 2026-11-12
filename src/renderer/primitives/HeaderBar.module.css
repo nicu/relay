@@ -5,7 +5,7 @@
   gap: var(--sp-8);
   height: var(--view-header-h);
   padding: 0 var(--sp-12) 0 var(--list-pad-l);
-  border-bottom: var(--hairline) solid var(--edge);
+  border-bottom: var(--hairline) solid var(--line);
   /* A narrow view shortens its buttons; titles never wrap. */
   white-space: nowrap;
 }

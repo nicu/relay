@@ -66,7 +66,6 @@ export function StripTab({
       role="tab"
       aria-selected={active}
       aria-label={pinned ? `${label} (pinned)` : label}
-      tabIndex={active ? 0 : -1}
       title={tooltip ?? label}
       className={className}
       draggable={!!drag}

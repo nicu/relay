@@ -193,9 +193,8 @@
   /* The page area below the row: an inset card on --desk, with a faint
      ring and a soft shadow, as Linear's. */
   --page-inset: var(--sp-8);
-  /* Lines that only part regions (a page's header, a panel's tabs, list
-     rows, the side panel's edge): faint and translucent, so they sit on
-     any surface the same, as Linear's. Grids keep --line. */
+  /* The card's ring and a shown tab's: faint and translucent, so it sits
+     on any surface the same. Lines inside the page stay --line / --sep. */
   --edge: color-mix(in oklch, var(--text) 12%, transparent);
   --frame-shadow:
     0 0 0 var(--hairline) var(--edge), 0 1px 2px rgb(0 0 0 / 0.1),

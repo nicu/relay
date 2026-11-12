@@ -1,15 +1,18 @@
 import { Icon, StatusButton } from '../primitives';
 
 /**
- * The title bar's change sets waiting for review, before the errors and
- * drawn as they are, in the neutral tone: `N to review`; opens the review
- * on the oldest (docs/plans/change-sets.md).
+ * The title bar's count of what waits for review (change sets, MCP
+ * requests), before the errors and drawn as they are, in the neutral tone:
+ * `N to review`; opens the review on the oldest (docs/plans/change-sets.md).
  */
 export function ReviewStatusPresenter({
   count,
+  title,
   onOpen,
 }: {
   count: number;
+  /** What waits, by kind: "2 proposed change sets, 1 MCP request · Review". */
+  title: string;
   onOpen: () => void;
 }) {
   const label = `${count} to review`;
@@ -19,7 +22,7 @@ export function ReviewStatusPresenter({
       lead={<Icon name="check-circle" size="sm" />}
       label={label}
       labels={[label]}
-      title={`${count} proposed ${count === 1 ? 'change set' : 'change sets'} · Review`}
+      title={title}
       onClick={onOpen}
     />
   );

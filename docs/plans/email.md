@@ -52,7 +52,7 @@ Mail as a source beside Jira, to close the gap of conversations that happen outs
 
 ## Proposals
 
-- A rule action **Propose…** turns what a mail implies into a change waiting for the user, stored with the Jira asks (`rule_asks`, the action's JSON carrying `propose { … }`) and shown in Inbox's Asks first, as MCP requests are:
+- A rule action **Propose…** turns what a mail implies into a change waiting for the user, stored with the Jira asks (`rule_asks`, the action's JSON carrying `propose { … }`) and shown in Inbox's Asks first, as a rule's Jira asks are:
   - **Create issue**: made as a draft issue (`D-…`, docs/data-layer.md › Draft issues) in the project, type and epic the rule names or the references point to; **Approve** publishes it, **Edit** opens the draft, **Dismiss** discards it.
   - **Comment** on the issue the thread references (tier 1 or a confirmed link only).
   - **Link** the thread to a tier 2 or 3 suggestion.

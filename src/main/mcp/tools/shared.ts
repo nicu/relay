@@ -184,8 +184,9 @@ export function requireWriteMode(deps: McpToolDeps, caller: McpCaller) {
 
 /**
  * A write in the approval set: with "Ask before write tools" on, it is stored
- * as a request (an "Asks first" item in Inbox) and the tool returns at
- * once; otherwise it runs now. Either way, the same call.
+ * as a request waiting in Relay's review (the title bar's `N to review`, with
+ * the change sets; never Inbox) and the tool returns at once; otherwise it
+ * runs now. Either way, the same call.
  */
 export async function writeOrAsk(
   deps: McpToolDeps,
@@ -209,11 +210,11 @@ export async function writeOrAsk(
     summary: input.summary,
     at: (deps.now ?? Date.now)(),
   });
-  deps.sync.changed([topics.inbox()]);
+  deps.sync.changed([topics.requests()]);
   return ok({
     status: 'pending',
     requestId: request.id,
-    message: `Nothing changed yet: ${input.summary} waits for the user's approval in Inbox. Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
+    message: `Nothing changed yet: ${input.summary} waits for the user's approval in Relay's review ("N to review" in its title bar). Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
   });
 }
 

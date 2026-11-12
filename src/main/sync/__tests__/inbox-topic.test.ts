@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testDatabase } from '../../../test/db';
 import { openDatabase } from '../../db/database';
-import { createMcpRequestRepository } from '../../db/mcp-requests';
+import { createRulesRepository, type RuleAsk } from '../../db/rules';
 import { createInboxRepository } from '../../db/inbox';
 import { createIssueRepository, type IssueRow } from '../../db/issues';
 import { keepMentioned } from '../topics/inbox';
@@ -20,6 +20,17 @@ vi.mock('electron', () => {
 });
 
 const inboxTopic = topics.inbox();
+
+/** An Assistant draft a rule asked for: an Inbox item with no issue. */
+const draftAsk = (id: string): RuleAsk => ({
+  id: `ask:${id}`,
+  ruleId: 'r',
+  issueKey: '',
+  action: { do: 'assistant', skillId: 's', skillName: 'Draft' } as never,
+  review: { conversationId: `c-${id}` },
+  createdAt: Date.now(),
+  resolvedAt: null,
+});
 
 const issueRow = (key: string) =>
   ({
@@ -165,19 +176,11 @@ describe('the inbox’s items', () => {
       const before = inbox.shown();
       expect(inbox.shown()).toBe(before);
       const other = openDatabase(file);
-      createMcpRequestRepository(other).create({
-        id: 'r2',
-        clientId: 'claude',
-        clientLabel: 'Claude',
-        tool: 'issue_comment',
-        args: {},
-        call: { mutation: 'issueCommentAdd', params: {} } as never,
-        summary: 'Comment on NW-1',
-        at: Date.now(),
-      });
+      createRulesRepository(other).addAsk(draftAsk('a2'));
       other.close();
       // No announcement, no wait: the next read builds it again.
       expect(inbox.shown()).not.toBe(before);
+      expect(inbox.shown().items.map((item) => item.id)).toEqual(['ask:a2']);
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
@@ -189,19 +192,11 @@ describe('the inbox’s items', () => {
       const { inbox } = setup();
       const before = inbox.shown();
       // Written without an announcement, as the demo's seed writes.
-      inbox.requests.create({
-        id: 'r1',
-        clientId: 'claude',
-        clientLabel: 'Claude',
-        tool: 'issue_comment',
-        args: {},
-        call: { mutation: 'issueCommentAdd', params: {} } as never,
-        summary: 'Comment on NW-1',
-        at: Date.now(),
-      });
+      inbox.rules.addAsk(draftAsk('a1'));
       expect(inbox.shown()).toBe(before);
       vi.advanceTimersByTime(SHOWN_FOR);
       expect(inbox.shown()).not.toBe(before);
+      expect(inbox.shown().items.map((item) => item.id)).toEqual(['ask:a1']);
     } finally {
       vi.useRealTimers();
     }
@@ -226,6 +221,33 @@ describe('the inbox’s items', () => {
       expect(inbox.changeSets.pending()).toHaveLength(1);
       expect(built.items).toEqual([]);
       expect(badgeCount(built, 'needs_me')).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never hold an MCP request waiting for approval, nor count it', () => {
+    vi.useFakeTimers();
+    try {
+      const { inbox } = setup();
+      // Reviewed with the change sets (docs/mcp-server.md), not in Inbox.
+      inbox.requests.create({
+        id: 'r1',
+        clientId: 'claude',
+        clientLabel: 'Claude',
+        tool: 'add_comment',
+        args: {},
+        call: { mutation: 'issueCommentAdd', params: {} } as never,
+        summary: 'Comment on NW-1',
+        at: Date.now(),
+      });
+      vi.advanceTimersByTime(SHOWN_FOR);
+      const built = inbox.shown();
+      expect(inbox.requests.pending()).toHaveLength(1);
+      expect(built.items).toEqual([]);
+      expect(badgeCount(built, 'needs_me')).toBe(0);
+      expect(badgeCount(built, 'unread')).toBe(0);
+      expect(inbox.refreshItems()).toBe(false);
     } finally {
       vi.useRealTimers();
     }

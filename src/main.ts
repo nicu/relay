@@ -27,6 +27,7 @@ import { createFieldSuggestionQueries } from './main/data/field-suggestion-queri
 import { createActivityQueries } from './main/data/activity-queries';
 import { createErrorQueries } from './main/data/error-queries';
 import { createChangeSetQueries } from './main/data/change-sets';
+import { createMcpRequestQueries } from './main/data/mcp-mutations';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { withFeedDaysOff } from './shared/calendar';
@@ -294,6 +295,10 @@ function startApp() {
       ...createChangeSetQueries({ repo: inbox.changeSets }),
       // An epic's decision record (docs/plans/decision-record.md).
       ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
+      ...createMcpRequestQueries({
+        requests: inbox.requests,
+        rules: () => inbox.rules.list(),
+      }),
       // Doc sources (docs/plans/doc-sources.md).
       ...createDocQueries({
         docs: createDocRepository(db),

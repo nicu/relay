@@ -50,6 +50,7 @@ import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
+import type { PendingMcpRequest } from '../mcp';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -273,6 +274,12 @@ export interface QueryMap {
    * its rail's Decisions and MCP's `decisions_list`. Local only.
    */
   decisions: Spec<{ epicKey: string }, Decision[]>;
+  /**
+   * MCP clients' writes waiting for approval, oldest first
+   * (docs/mcp-server.md › Modes and approval): reviewed with the change sets,
+   * in the same dialog and the title bar's `N to review`; never Inbox.
+   */
+  mcpRequests: Spec<Record<string, never>, PendingMcpRequest[]>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -327,6 +334,7 @@ export const QUERY_TOPICS: {
   errors: () => topics.errors(),
   changeSets: () => topics.changes(),
   decisions: () => topics.decisions(),
+  mcpRequests: () => topics.requests(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

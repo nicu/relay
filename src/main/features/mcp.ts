@@ -336,8 +336,8 @@ export function registerMcp(
   commands.handle('mcp.removeClient', ({ id }) => {
     clients.remove(id);
     publish();
-    // Its requests can't be checked any more; they leave Inbox.
-    if (requests.denyClient(id, Date.now()) > 0) changed([topics.inbox()]);
+    // Its requests can't be checked any more; they leave the review.
+    if (requests.denyClient(id, Date.now()) > 0) changed([topics.requests()]);
   });
 
   return {

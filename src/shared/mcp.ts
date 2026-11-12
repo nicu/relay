@@ -221,7 +221,10 @@ export interface McpStatus {
 
 export type McpRequestStatus = 'pending' | 'approved' | 'denied' | 'expired';
 
-/** A write a client asked for, waiting for the user (an "Asks first" item). */
+/**
+ * A write a client asked for, waiting for the user in Relay's review (the
+ * title bar's `N to review`, beside the change sets), never Inbox.
+ */
 export interface McpRequest {
   id: string;
   clientId: string;
@@ -240,6 +243,45 @@ export interface McpRequest {
 
 /** Requests expire after this long. */
 export const MCP_REQUEST_TTL = 24 * 60 * 60 * 1000;
+
+/** A request waiting for review, as its dialog shows it (query `mcpRequests`). */
+export interface PendingMcpRequest {
+  id: string;
+  clientLabel: string;
+  tool: string;
+  summary: string;
+  createdAt: number;
+  /** The tool's input as the client sent it, as JSON. */
+  args?: unknown;
+  /** `rules_import` / `rules_save`: names of the rules it would replace ("Blocked (built-in)"). */
+  replaces?: string[];
+}
+
+/** A request's sentence: "Claude Code wants to turn off rule “Blocked”". */
+export function mcpRequestText(
+  request: Pick<PendingMcpRequest, 'clientLabel' | 'summary'>,
+) {
+  const { clientLabel, summary } = request;
+  return `${clientLabel} wants to ${summary.charAt(0).toLowerCase()}${summary.slice(1)}`;
+}
+
+/** Who asks, and that nothing changes before the user approves. */
+export function mcpRequestNote(clientLabel: string) {
+  return `An MCP request from ${clientLabel}: nothing changes until you approve it, and you can undo an approval.`;
+}
+
+/** A request's arguments, pretty-printed; none without them. */
+export const mcpRequestArgsJson = (args: unknown) =>
+  args === undefined
+    ? undefined
+    : (JSON.stringify(args, null, 2) ?? String(args));
+
+/** A replaced rule as written in the warning: “Blocked” (built-in). */
+export function replacedLabel(label: string) {
+  if (label.startsWith('“')) return label;
+  const builtIn = /^(.*) \(built-in\)$/.exec(label);
+  return builtIn ? `“${builtIn[1]}” (built-in)` : `“${label}”`;
+}
 
 /** The text Settings copies for a client: a command or a JSON entry. */
 export function mcpConfigSnippet(input: {

@@ -72,7 +72,8 @@ export type Topic =
   | 'knowledge'
   | 'errors'
   | 'changes'
-  | 'decisions';
+  | 'decisions'
+  | 'requests';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -124,6 +125,12 @@ export const topics = {
    * written by main.
    */
   decisions: (): Topic => 'decisions',
+  /**
+   * MCP clients' writes waiting for approval (docs/mcp-server.md › Modes and
+   * approval): the review dialog with the change sets, and the title bar's
+   * `N to review` (local only).
+   */
+  requests: (): Topic => 'requests',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

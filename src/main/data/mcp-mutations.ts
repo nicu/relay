@@ -1,11 +1,14 @@
 // MCP approval requests (docs/mcp-server.md › Modes and approval). A write tool
-// in the approval set doesn't run: it stores the call it resolved to. Approve
-// runs that call as the user's action (undoable when the underlying mutation
-// is); Deny discards it. The same `performMcpCall` runs a tool's write directly
-// when approval is off, so both paths share one implementation.
+// in the approval set doesn't run: it stores the call it resolved to, and the
+// request waits in Relay's review (query `mcpRequests`: the review dialog and
+// the title bar's `N to review`, never Inbox). Approve runs that call as the
+// user's action (undoable when the underlying mutation is); Deny discards it.
+// The same `performMcpCall` runs a tool's write directly when approval is off,
+// so both paths share one implementation.
 
 import type { CommandBus } from '../core/commands';
-import { MCP_REQUEST_TTL } from '../../shared/mcp';
+import { MCP_REQUEST_TTL, type PendingMcpRequest } from '../../shared/mcp';
+import type { Rule } from '../../shared/rules/model';
 import { paramsOfCommand } from '../../shared/commands';
 import {
   mutationTopics,
@@ -19,6 +22,7 @@ import type {
   StoredMcpRequest,
 } from '../db/mcp-requests';
 import { runMutation, type MutationImpl, type Mutations } from './mutations';
+import type { Queries } from './queries';
 import type { UndoPlan } from './undo';
 
 export interface McpCallDeps {
@@ -143,7 +147,7 @@ export function createMcpMutations(
         const revert = inner.capture();
         return () => {
           revert();
-          // The request waits again, so the item comes back with the undo.
+          // The request waits again, back in the review with the undo.
           if (before) requests.restore(before);
         };
       },
@@ -154,7 +158,8 @@ export function createMcpMutations(
           result: { status: 'done', message: `Done: ${request.summary}.` },
         });
       },
-      afterUndo: { id: 'inbox.reveal', params: { ids: [`request:${id}`] } },
+      // Waiting again: its review opens on it, as a change set's does.
+      afterUndo: { id: 'changes.review', params: { id } },
       release: () => inner.release?.(),
     };
   };
@@ -169,6 +174,53 @@ export function createMcpMutations(
         waiting(id);
         requests.decide(id, 'denied', now());
       },
+    },
+  };
+}
+
+/**
+ * The existing rules an import or save would replace, by name (built-ins
+ * flagged), read from the stored call's rules.
+ */
+function replacing(
+  request: StoredMcpRequest,
+  rules: Rule[],
+): { replaces?: string[] } {
+  const { call } = request;
+  if (!('mutation' in call) || call.mutation !== 'rulesImport') return {};
+  const incoming = (call.params as { rules?: { id?: unknown }[] }).rules ?? [];
+  const ids = new Set(incoming.map((rule) => rule.id));
+  const replaces = rules
+    .filter((rule) => ids.has(rule.id))
+    .map((rule) => (rule.builtIn ? `${rule.name} (built-in)` : rule.name));
+  return replaces.length ? { replaces } : {};
+}
+
+/**
+ * The requests waiting for review, oldest first: query `mcpRequests`, read
+ * with the change sets by the review dialog and the title bar's `N to
+ * review`. Never Inbox, which holds Jira issues.
+ */
+export function createMcpRequestQueries({
+  requests,
+  rules,
+}: {
+  requests: Pick<McpRequestRepository, 'pending'>;
+  rules: () => Rule[];
+}): Pick<Queries, 'mcpRequests'> {
+  return {
+    mcpRequests: () => {
+      const all = rules();
+      const data: PendingMcpRequest[] = requests.pending().map((request) => ({
+        id: request.id,
+        clientLabel: request.clientLabel,
+        tool: request.tool,
+        summary: request.summary,
+        createdAt: request.createdAt,
+        args: request.args,
+        ...replacing(request, all),
+      }));
+      return { data, syncedAt: null };
     },
   };
 }

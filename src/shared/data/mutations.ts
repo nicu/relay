@@ -463,8 +463,8 @@ export const MUTATION_TOPICS: {
   worklogDraftsDiscard: [topics.drafts()],
   worklogDraftsMove: [topics.drafts()],
   worklogDraftsAdd: [topics.drafts()],
-  mcpRequestApprove: [topics.inbox(), topics.rules()],
-  mcpRequestDeny: [topics.inbox()],
+  mcpRequestApprove: [topics.requests(), topics.inbox(), topics.rules()],
+  mcpRequestDeny: [topics.requests()],
   changeSetDismiss: [topics.changes()],
   changeSetApply: ({ calls }) => [
     topics.changes(),

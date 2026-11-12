@@ -29,7 +29,6 @@ import {
   type PlaceholderName,
 } from '../../shared/rules/text';
 import type { ItemState, StoredEvent } from '../db/inbox';
-import type { StoredMcpRequest } from '../db/mcp-requests';
 import type { EventLevel, RuleAsk, RuleMatch } from '../db/rules';
 import type { WorkContext } from '../rules/facts';
 
@@ -69,8 +68,6 @@ export interface InboxInputs {
   logged: Map<string, number>;
   /** Working days and hours: the stale item's days, `{hours}` in reasons. */
   work: WorkContext;
-  /** MCP clients' writes waiting for approval (pending ones only). */
-  requests?: StoredMcpRequest[];
   now: number;
 }
 
@@ -139,24 +136,6 @@ function inboxRule(
       ? fillPlaceholders(reason, values).trim() || rule.name
       : reason,
   };
-}
-
-/**
- * The existing rules an import or save would replace, by name (built-ins
- * flagged), read from the stored call's rules.
- */
-function replacing(
-  request: StoredMcpRequest,
-  rules: Rule[],
-): { replaces?: string[] } {
-  const { call } = request;
-  if (!('mutation' in call) || call.mutation !== 'rulesImport') return {};
-  const incoming = (call.params as { rules?: { id?: unknown }[] }).rules ?? [];
-  const ids = new Set(incoming.map((rule) => rule.id));
-  const replaces = rules
-    .filter((rule) => ids.has(rule.id))
-    .map((rule) => (rule.builtIn ? `${rule.name} (built-in)` : rule.name));
-  return replaces.length ? { replaces } : {};
 }
 
 /** Stored events grouped by issue, with their levels. */
@@ -249,12 +228,10 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
   );
 
   const place = (item: InboxItem, signature: number, all: InboxEvent[]) => {
-    // A pending request always shows: nothing but a decision clears it.
-    const state = item.request ? undefined : states.get(item.id);
+    const state = states.get(item.id);
     signatures.set(item.id, signature);
     labels.set(item.id, {
       label:
-        item.request?.clientLabel ??
         item.issue?.key ??
         (item.ask?.review
           ? 'Assistant'
@@ -265,10 +242,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         ? `${item.headline.actor?.name ?? ''} ${eventText(item.headline, item.issue?.type)}`.trim()
         : item.check
           ? checkText(item.check)
-          : (item.request?.summary ??
-            item.ask?.text ??
-            item.rule?.reason ??
-            ''),
+          : (item.ask?.text ?? item.rule?.reason ?? ''),
     });
     if (
       state?.clearedThrough !== null &&
@@ -454,32 +428,6 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         readThrough: 0,
       },
       ask.createdAt,
-      [],
-    );
-  }
-
-  // MCP clients' writes waiting for the user ("Asks first").
-  for (const request of input.requests ?? []) {
-    if (request.status !== 'pending') continue;
-    place(
-      {
-        id: `request:${request.id}`,
-        group: 'ask',
-        events: [],
-        request: {
-          id: request.id,
-          clientLabel: request.clientLabel,
-          tool: request.tool,
-          summary: request.summary,
-          args: request.args,
-          ...replacing(request, input.rules),
-        },
-        at: request.createdAt,
-        unread: false,
-        unreadFrom: 0,
-        readThrough: 0,
-      },
-      request.createdAt,
       [],
     );
   }

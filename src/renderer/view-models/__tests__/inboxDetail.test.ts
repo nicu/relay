@@ -11,15 +11,12 @@ import {
 } from '../../../test/mocks/inbox.mock';
 import {
   itemActions,
-  requestView,
   snoozeConditionOptions,
   type ItemHandlers,
 } from '../inboxDetail';
 
 const handlers = (over: Partial<ItemHandlers> = {}): ItemHandlers => ({
   assistantOn: true,
-  approveRequest: vi.fn(),
-  denyRequest: vi.fn(),
   approveAsk: vi.fn(),
   openConversation: vi.fn(),
   done: vi.fn(),
@@ -30,23 +27,8 @@ const handlers = (over: Partial<ItemHandlers> = {}): ItemHandlers => ({
   ...over,
 });
 const labels = (actions: { label: string }[]) => actions.map((a) => a.label);
-const request = {
-  id: 'q',
-  clientLabel: 'Claude',
-  tool: 'jira_comment',
-  summary: 'Comment on PAY-1',
-};
 
 describe('itemActions', () => {
-  it('approves or denies an MCP request', () => {
-    const on = handlers();
-    const [approve, deny] = itemActions(MockInboxItem({ request }), on);
-    approve.onClick();
-    deny.onClick();
-    expect(on.approveRequest).toHaveBeenCalledWith('q');
-    expect(on.denyRequest).toHaveBeenCalledWith('q');
-  });
-
   it('approves a rule’s ask for its issue', () => {
     const on = handlers();
     const item = MockInboxItem({
@@ -93,16 +75,5 @@ describe('snoozeConditionOptions', () => {
     expect(first.id).toBe('by:ana');
     first.onSelect();
     expect(picked).toEqual([{ kind: 'commentBy', actor }]);
-  });
-});
-
-describe('requestView', () => {
-  it('has no details without arguments, and nothing it replaces', () => {
-    expect(requestView(request)).toMatchObject({
-      clientLabel: 'Claude',
-      replaces: [],
-      rules: [],
-      argsJson: undefined,
-    });
   });
 });

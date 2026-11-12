@@ -45,7 +45,7 @@ const DRAFT_ROLE = `The issue this is for is a draft, shown below: it is only in
 
 /** What a general conversation may change (Settings › Assistant › Changes). */
 const READ_ONLY = `You can't change Jira; suggest changes in words (a rule as a card) and the user decides.`;
-const READ_WRITE = `When the user asks, you may change Jira with the write tools (status, assignee, fields, comments, worklogs, Inbox). A change may wait for the user's approval in Inbox: when a tool says so, tell them. Suggest rules as a card.`;
+const READ_WRITE = `When the user asks, you may change Jira with the write tools (status, assignee, fields, comments, worklogs, Inbox). A change may wait for the user's approval in Relay's review (the title bar's "N to review"): when a tool says so, tell them. Suggest rules as a card.`;
 
 /** Issue drafts: local until published, so every conversation may make them. */
 const ISSUE_DRAFTS = `When the user asks for issues to be made (from a conversation, a list, a comment), make them as drafts: create_issue_draft once per issue with its fields in that one call (\`fields\`, \`assignee\` or \`assignToMe\`), then set_fields (several fields at once, never one set_field per field), assign_issue and add_comment on its D- key (D-1, D-2: drafts can name each other by it) for anything else (priority, labels, points, sprint, reporter, testing instructions…). Where they go: see "Drafts here". Links between issues (blocks, relates to) can't be made yet: write them in the description ("Blocked by D-1") and say so. Drafts stay in Relay, in My work's Drafts, until the user publishes them; they need no approval and change nothing in Jira. Say which drafts you made, with their keys and titles.`;

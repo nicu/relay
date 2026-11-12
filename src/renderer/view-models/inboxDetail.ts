@@ -1,19 +1,13 @@
-// The Inbox panel's item: its own actions, its snooze conditions and its MCP
-// request, as presenters and menus take them.
+// The Inbox panel's item: its own actions and its snooze conditions, as
+// presenters and menus take them.
 
 import type {
   InboxItem,
   InboxReview,
   SnoozeCondition,
 } from '../../shared/data/inbox';
-import {
-  conditionId,
-  requestArgsJson,
-  snoozeConditions,
-} from '../../shared/inbox-notes';
-import { replacedLabel, snoozeText } from '../../shared/inbox-text';
-import { requestRules } from '../../shared/rules/normalize';
-import { ruleSentence } from '../../shared/rules/text';
+import { conditionId, snoozeConditions } from '../../shared/inbox-notes';
+import { snoozeText } from '../../shared/inbox-text';
 import type { ReasonAction } from '../presenters/IssueReasonPresenter';
 import type { SnoozeOption } from './snoozeMenu';
 
@@ -21,8 +15,6 @@ import type { SnoozeOption } from './snoozeMenu';
 export interface ItemHandlers {
   /** A model is set up, so a draft's conversation can open. */
   assistantOn: boolean;
-  approveRequest: (id: string) => void;
-  denyRequest: (id: string) => void;
   approveAsk: (id: string, key: string | undefined) => void;
   openConversation: (review: InboxReview) => void;
   done: () => void;
@@ -35,20 +27,13 @@ export interface ItemHandlers {
 }
 
 /**
- * The item's own actions, for asks, requests and checks. Commenting and
+ * The item's own actions, for asks and checks. Commenting and
  * changing status live in the composer.
  */
 export function itemActions(
   item: InboxItem,
   handlers: ItemHandlers,
 ): ReasonAction[] {
-  if (item.request) {
-    const { id } = item.request;
-    return [
-      { label: 'Approve', onClick: () => handlers.approveRequest(id) },
-      { label: 'Deny', onClick: () => handlers.denyRequest(id) },
-    ];
-  }
   const done = { label: 'Done', shortcut: 'E', onClick: handlers.done };
   const review = item.ask?.review;
   if (review) {
@@ -104,16 +89,3 @@ export const snoozeConditionOptions = (
     label: snoozeText(condition),
     onSelect: () => pick(condition),
   }));
-
-/** What an MCP request's panel shows of it. */
-export const requestView = (request: NonNullable<InboxItem['request']>) => ({
-  clientLabel: request.clientLabel,
-  tool: request.tool,
-  summary: request.summary,
-  replaces: (request.replaces ?? []).map(replacedLabel),
-  rules: requestRules(request.args).map((rule) => ({
-    name: rule.name,
-    tokens: ruleSentence(rule),
-  })),
-  argsJson: requestArgsJson(request.args),
-});

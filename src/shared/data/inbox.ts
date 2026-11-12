@@ -184,17 +184,6 @@ export interface InboxItem {
   rule?: InboxRule;
   /** Set on `ask:` items. */
   ask?: InboxAsk;
-  /** Set on `request:<id>` items: an MCP client's write waiting for approval. */
-  request?: {
-    id: string;
-    clientLabel: string;
-    tool: string;
-    summary: string;
-    /** The tool's input as the client sent it, as JSON. */
-    args?: unknown;
-    /** `rules_import` / `rules_save`: names of the rules it would replace ("Blocked (built-in)"). */
-    replaces?: string[];
-  };
   /** Time of the row's headline (or the check). */
   at: number;
   unread: boolean;

@@ -6,7 +6,6 @@ import { useAttachToIssue } from '../data/useAttachFiles';
 import { readDecisions } from '../data/useDecisions';
 import { readIssueDetails } from '../data/useIssueDetails';
 import { selectedText } from '../lib/selectedText';
-import { usePendingChangeSets } from '../data/useChangeSets';
 import type { ChangeSetReviewRequest } from '../containers/ChangeSetReviewContainer';
 import type { DecisionRequest } from '../containers/DecisionDialogContainer';
 import type { MoveRequest } from '../containers/MoveIssueContainer';
@@ -15,6 +14,7 @@ import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
 import type { SettingsRequest } from '../containers/SettingsContainer';
 import { pickFiles } from './pickFiles';
 import { runCommand, useCommandHandler } from './useCommands';
+import { useReviewQueue } from './useReviewQueue';
 
 /**
  * What the window has open over its page, and the commands that open it: a
@@ -74,13 +74,14 @@ export function useWindowDialogs({
       if (files.length > 0) void attachToIssue(key, files);
     });
   });
-  // Proposed changes to review (docs/plans/change-sets.md): the set asked
-  // for (a skill run here, an undo), else the oldest waiting, stepping on.
-  const pendingSets = usePendingChangeSets().data;
+  // What waits for review (docs/plans/change-sets.md): change sets and MCP
+  // requests. The one asked for (a skill run here, an undo), else the oldest
+  // waiting, stepping on.
+  const waiting = useReviewQueue().items;
   useCommandHandler('changes.review', (params) => {
-    const id = params?.id ?? pendingSets?.[0]?.id;
+    const id = params?.id ?? waiting[0]?.id;
     if (!id) {
-      void runCommand('app.toast', { message: 'No changes wait for review.' });
+      void runCommand('app.toast', { message: 'Nothing waits for review.' });
       return;
     }
     setChangeReview({ id, queue: !params?.id });

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { overallSync } from '../../shared/data/sync';
-import { usePendingChangeSets } from '../data/useChangeSets';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
+import { useReviewQueue } from '../hooks/useReviewQueue';
 import { useKnowledgeStatus } from '../hooks/useKnowledgeStatus';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -20,6 +20,7 @@ import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { OutboxPopoverPresenter } from '../presenters/OutboxPopoverPresenter';
 import { fetchHeading, fetchProgress } from '../view-models/fetchEverything';
 import { knowledgeSyncStep } from '../view-models/knowledge';
+import { reviewStatusTitle } from '../view-models/review';
 import {
   outboxHeading,
   outboxRows,
@@ -51,7 +52,7 @@ export function TitleBarContainer({
   const { timeFormat } = useStore('app.preferences');
   const failures = useSyncFailures();
   const errors = useStore('errors.unseen');
-  const toReview = usePendingChangeSets().data?.length ?? 0;
+  const toReview = useReviewQueue().items;
   const status = syncStatusView(
     overallSync(syncState, fetchAll.running, outbox, failures.length),
   );
@@ -132,11 +133,13 @@ export function TitleBarContainer({
       }
       status={
         <>
-          {/* Change sets waiting for review (MCP's, a skill's run in
-              another window): opens the oldest. */}
-          {toReview > 0 && (
+          {/* What waits for review: change sets (MCP's, a skill's run in
+              another window) and MCP clients' writes asking for approval.
+              Opens the oldest. */}
+          {toReview.length > 0 && (
             <ReviewStatusPresenter
-              count={toReview}
+              count={toReview.length}
+              title={reviewStatusTitle(toReview)}
               onOpen={() => void runCommand('changes.review', undefined)}
             />
           )}

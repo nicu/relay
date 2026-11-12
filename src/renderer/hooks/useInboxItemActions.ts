@@ -1,7 +1,6 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import { itemActions } from '../view-models/inboxDetail';
 import { assistantReady, runCommand } from './useCommands';
-import type { McpRequestDecision } from './useMcpRequestDecision';
 
 /** Approves what a rule asked; a move that wants more opens its dialog. */
 async function approveAsk(id: string, key: string | undefined) {
@@ -23,14 +22,9 @@ async function approveAsk(id: string, key: string | undefined) {
 }
 
 /** The buttons of an Inbox item's reason, wired to their commands. */
-export function useInboxItemActions(
-  item: InboxItem,
-  decision: McpRequestDecision,
-) {
+export function useInboxItemActions(item: InboxItem) {
   return itemActions(item, {
     assistantOn: assistantReady(),
-    approveRequest: decision.approve,
-    denyRequest: decision.deny,
     approveAsk: (id, key) => void approveAsk(id, key),
     openConversation: ({ conversationId }) =>
       void runCommand('assistant.showConversation', { id: conversationId }),

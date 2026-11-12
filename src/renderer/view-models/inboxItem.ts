@@ -43,7 +43,6 @@ export function itemKind(item: InboxItem): {
 
 /** What stands in a row's key column. */
 function rowKey(item: InboxItem, general: boolean, summary: boolean) {
-  if (item.request) return 'MCP';
   if (general) return 'Assistant';
   if (summary) return 'Summary';
   if (item.check?.rule === 'standup') return 'Standup';
@@ -58,7 +57,7 @@ export function itemRow(item: InboxItem, now: number) {
   const summary = item.check?.rule === 'summary';
   return {
     issueKey: rowKey(item, general, summary),
-    type: item.request || general ? undefined : issueTypeView(item.issue?.type),
+    type: general ? undefined : issueTypeView(item.issue?.type),
     title: itemTitle(item),
     actor: item.headline && !item.ask ? eventActor(item.headline) : undefined,
     text: itemText(item),

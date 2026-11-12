@@ -36,13 +36,6 @@ const ids = z
 export function writeTools(deps: McpToolDeps): McpToolDef[] {
   /** The ids that are in Inbox (listed or snoozed); throws when none are. */
   const known = (wanted: string[]) => {
-    // Approval requests are the user's to decide; a client can't clear them.
-    const requests = wanted.filter((id) => id.startsWith('request:'));
-    if (requests.length) {
-      throw new Error(
-        `${requests.join(', ')} ${requests.length === 1 ? 'is an approval request' : 'are approval requests'}; only the user can approve or deny ${requests.length === 1 ? 'it' : 'them'} in Inbox. Check one with get_request.`,
-      );
-    }
     const { items, snoozed } = read(deps, 'inbox', {}).data;
     const present = new Set([...items, ...snoozed].map((item) => item.id));
     const found = [...new Set(wanted)].filter((id) => present.has(id));

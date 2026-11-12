@@ -10,7 +10,7 @@
   margin: 0 calc(-1 * var(--panel-pad-x));
   /* The first tab's label lines up with the column's text. */
   padding: 0 calc(var(--panel-pad-x) - var(--sp-4));
-  border-bottom: var(--hairline) solid var(--line);
+  border-bottom: var(--hairline) solid var(--edge);
   background: var(--side);
 }
 
@@ -172,6 +172,12 @@
 
 .status .tab {
   max-width: var(--status-tab-max-w);
+  height: var(--status-tab-h);
+  font-size: var(--text-meta);
+}
+
+.status .on {
+  box-shadow: var(--tab-on-shadow);
 }
 
 /* Its tabs sit at the bar's end; too many, they scroll from there. */

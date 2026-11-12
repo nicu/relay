@@ -95,7 +95,7 @@ export function WindowFrameLayout({
           <div className={styles.resizer}>{sidebarResizer}</div>
         )}
         <div className={styles.work}>
-          <Surface tone="area" rounded className={styles.panes}>
+          <Surface tone="area" rounded framed className={styles.panes}>
             <Surface
               testId="window-frame-main"
               as="main"

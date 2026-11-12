@@ -76,6 +76,22 @@
   color: var(--sel-ink);
 }
 
+/* The title bar's row keeps its buttons quiet, as Linear's: on is a
+   brighter glyph, never a tinted box. */
+.bar[aria-pressed='true'],
+.bar[aria-pressed='true']:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+.bar[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.bar:hover:not(:disabled) {
+  background: var(--hover);
+}
+
 .enter {
   animation: enter var(--dur) var(--ease-out);
 }
@@ -88,6 +104,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The title bar's row keeps its buttons quiet, as Linear's: on is a
+   brighter glyph, never a tinted box. */
+  .bar[aria-pressed='true'],
+  .bar[aria-pressed='true']:hover:not(:disabled) {
+    background: transparent;
+    color: var(--text);
+  }
+
+  .bar[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  .bar:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
   .enter {
     animation: none;
   }

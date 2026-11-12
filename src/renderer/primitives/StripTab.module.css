@@ -22,6 +22,7 @@
 .active,
 .active:hover {
   background: var(--widget);
+  box-shadow: var(--tab-on-shadow);
   color: var(--text);
 }
 

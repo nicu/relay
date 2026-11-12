@@ -24,6 +24,8 @@ interface SurfaceProps {
   as?: 'div' | 'header' | 'nav' | 'main' | 'aside' | 'section' | 'footer';
   /** Its corners rounded (`--radius-card`): a band in a panel. */
   rounded?: boolean;
+  /** Raised off the desk: a faint ring and a soft shadow (the page's card). */
+  framed?: boolean;
   /** Arrangement class supplied by a Layout. */
   className?: string;
   label?: string;
@@ -46,6 +48,7 @@ export function Surface({
   edgeTone = 'sep',
   as: Tag = 'div',
   rounded,
+  framed,
   className,
   label,
   drop,
@@ -60,6 +63,7 @@ export function Surface({
     edge && styles[edge],
     edge && edgeTone === 'line' && styles.lineEdge,
     rounded && styles.rounded,
+    framed && styles.framed,
     dropHint && styles.dropHint,
     dropOff && styles.dropOff,
     className,

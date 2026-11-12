@@ -7,7 +7,7 @@
   gap: var(--sp-8);
   height: var(--filter-bar-h);
   padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
-  border-bottom: var(--hairline) solid var(--line);
+  border-bottom: var(--hairline) solid var(--edge);
   background: var(--area);
   color: var(--muted);
   font-size: var(--text-small);

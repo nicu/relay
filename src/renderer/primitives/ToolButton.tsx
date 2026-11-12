@@ -41,6 +41,7 @@ const SIZE_CLASS = {
 
 function glyphSize(size: keyof typeof SIZE_CLASS, icon: IconName) {
   if (size === 'sm') return 'sm';
+  if (size === 'bar') return 'row';
   if (size === 'header' || size === 'chat' || size === 'round') return 'header';
   return icon === 'menu' ? 'md' : 'lg';
 }

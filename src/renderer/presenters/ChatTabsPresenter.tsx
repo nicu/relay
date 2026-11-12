@@ -59,7 +59,7 @@ export function ChatTabsPresenter({
       <span className={styles.tools}>
         <ToolButton
           testId="status-bar-assistant"
-          size="header"
+          size="bar"
           icon="sparkle"
           label="New chat"
           shortcut={newShortcut}
@@ -68,7 +68,7 @@ export function ChatTabsPresenter({
         />
         <ToolButton
           testId="status-bar-history"
-          size="header"
+          size="bar"
           icon="history"
           label="Chats"
           popup
@@ -78,7 +78,7 @@ export function ChatTabsPresenter({
         />
         <ToolButton
           testId="status-bar-skills"
-          size="header"
+          size="bar"
           icon="skill"
           label="Skills"
           onClick={onSkills}

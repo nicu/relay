@@ -33,17 +33,22 @@
   border-radius: var(--radius-card);
 }
 
+/* The page's card on the window's desk: a faint ring, a soft shadow. */
+.framed {
+  box-shadow: var(--frame-shadow);
+}
+
 .top {
-  border-top: var(--hairline) solid var(--sep);
+  border-top: var(--hairline) solid var(--edge);
 }
 .right {
-  border-right: var(--hairline) solid var(--sep);
+  border-right: var(--hairline) solid var(--edge);
 }
 .bottom {
-  border-bottom: var(--hairline) solid var(--sep);
+  border-bottom: var(--hairline) solid var(--edge);
 }
 .left {
-  border-left: var(--hairline) solid var(--sep);
+  border-left: var(--hairline) solid var(--edge);
 }
 
 .lineEdge {

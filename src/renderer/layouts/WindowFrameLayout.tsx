@@ -40,9 +40,11 @@ interface WindowFrameLayoutProps {
  * Every screen, on the window's --desk:
  *                 ┌──── title bar: controls · tabs ────┐
  *                 │ nav ╭─────── main ───┬ inspector ╮ │
- *                 │     ├──────── status bar ────────┤ │
- *                 └─────╰────────────────────────────╯─┘
- * The sidebar sits on the desk with no line; the page area is an inset card.
+ *                 │     ╰────────────────────────────╯ │
+ *                 │           status bar               │
+ *                 └────────────────────────────────────┘
+ * The sidebar and the status bar sit on the desk with no line; the page and
+ * its side panel are an inset card.
  */
 export function WindowFrameLayout({
   sidebarMode,
@@ -92,8 +94,8 @@ export function WindowFrameLayout({
         {sidebarMode === 'full' && sidebarResizer && (
           <div className={styles.resizer}>{sidebarResizer}</div>
         )}
-        <Surface tone="area" rounded className={styles.work}>
-          <div className={styles.panes}>
+        <div className={styles.work}>
+          <Surface tone="area" rounded className={styles.panes}>
             <Surface
               testId="window-frame-main"
               as="main"
@@ -146,9 +148,10 @@ export function WindowFrameLayout({
               </Surface>
             )}
             {overlay}
-          </div>
+          </Surface>
+          {/* On the desk under the card, as part of the window's frame. */}
           {statusBar}
-        </Surface>
+        </div>
       </Surface>
     </div>
   );

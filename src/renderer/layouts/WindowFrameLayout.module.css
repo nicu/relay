@@ -42,17 +42,18 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  /* An inset card on the desk: its corners clip the page and panel. */
-  margin: 0 var(--page-inset) var(--page-inset) 0;
-  overflow: hidden;
+  margin-right: var(--page-inset);
 }
 
-/* The page and the side panel; the floating chat sits over them. */
+/* The page and the side panel, an inset card on the desk (its corners clip
+   them); the floating chat sits over them. The status bar is under it, on
+   the desk. */
 .panes {
   position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 .main {

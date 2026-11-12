@@ -6,6 +6,7 @@ import {
   type Ref,
 } from 'react';
 import { keptSpot } from './floatingPlace';
+import { leaveCopy } from './presence';
 import { testAttrs, type TestId } from './testId';
 import styles from './Floating.module.css';
 
@@ -60,7 +61,8 @@ const SIDE_LIFT = 5;
  * moving only to stay inside the window; one that `follow`s its anchor
  * places itself again whenever the anchor moves or the panel or window
  * change size. A press outside it, or the window losing focus,
- * dismisses it; the keyboard is its content's (Esc included).
+ * dismisses it; the keyboard is its content's (Esc included). It fades in
+ * rising a little, and fades out faster once its caller removes it.
  */
 export function Floating({
   testId,
@@ -111,6 +113,8 @@ export function Floating({
       .querySelector<HTMLElement>('[data-autofocus]')
       ?.focus({ preventScroll: true });
     return () => {
+      // It fades out as a copy: the real one goes now.
+      leaveCopy([element], styles.leaving, { topLayer: true });
       if (element.matches(':popover-open')) element.hidePopover();
       floating -= 1;
       if (floating === 0) delete document.documentElement.dataset.floating;

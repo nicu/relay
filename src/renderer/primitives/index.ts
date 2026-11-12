@@ -68,6 +68,7 @@ export {
   menuAnchor,
   type MenuPoint,
 } from './menuAnchor';
+export { Fold } from './Fold';
 export { holdFocus } from './focusReturn';
 export {
   leaveCopy,

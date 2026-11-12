@@ -81,6 +81,17 @@
   line-height: 1.5;
 }
 
+/* Its copy fading out where it was (leaveCopy). */
+.leaving {
+  animation: fade-out var(--dur-fast) var(--ease-in-out) forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Slides up into place (reduced motion: fades). */
 @keyframes enter {
   from {

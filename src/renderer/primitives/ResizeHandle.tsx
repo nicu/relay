@@ -53,6 +53,8 @@ export function ResizeHandle({
       ]
         .filter(Boolean)
         .join(' ')}
+      // Being dragged: what it sizes follows the pointer, unanimated.
+      data-active={active || undefined}
       role="separator"
       aria-orientation={orientation}
       aria-label={label}

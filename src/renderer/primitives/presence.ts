@@ -87,14 +87,16 @@ const NAMING = ['id', 'data-testid', 'data-autofocus', 'autofocus'];
  * animation. `topLayer`: the copy is a popover shown in the top layer, as
  * the original was. `pin`: it keeps its spot fixed in the window, its
  * place in the page leaving with it (a toast in its strip). None with
- * reduced motion, and none when it didn't really leave (StrictMode's
- * second run, a move).
+ * reduced motion or where nothing animates (jsdom), and none when it
+ * didn't really leave (StrictMode's second run, a move).
  */
 export function leaveCopy(
   elements: readonly (Element | null)[],
   className: string,
   { topLayer = false, pin = false }: { topLayer?: boolean; pin?: boolean } = {},
 ): void {
+  // Nothing to play where there are no animations (jsdom) or no motion.
+  if (typeof Element.prototype.getAnimations !== 'function') return;
   if (motionReduced()) return;
   const copies: { original: Element; copy: HTMLElement }[] = [];
   for (const original of elements) {
@@ -136,7 +138,12 @@ export function leaveCopy(
     for (const { original, copy } of copies) {
       if (original.isConnected) continue;
       document.body.append(copy);
-      if (topLayer && copy.hasAttribute('popover')) copy.showPopover();
+      try {
+        if (topLayer && copy.hasAttribute('popover')) copy.showPopover();
+      } catch {
+        copy.remove();
+        continue;
+      }
       for (const scrolled of [
         copy,
         ...copy.querySelectorAll<HTMLElement>('[data-scroll-top]'),

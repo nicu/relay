@@ -354,6 +354,10 @@ Relay's data process ("Relay Data", a utility process) answers windows' heavy re
 
 Proposed operations waiting for review (table `change_sets`, migration 0042, local only): docs/plans/change-sets.md. Pending ones are query `changeSets` (topic `changes`, oldest first), read by the review dialog and the title bar's `N to review`; never Inbox. Applying runs mutation `changeSetApply`: each operation's own mutation (comments, fields, moves and links through the outbox; new issues as drafts), recorded from a window as one undo step that also puts the set back and opens its review again (`afterUndo: changes.review`).
 
+### Decision record (`src/main/db/decisions.ts`)
+
+An epic's decisions (table `decisions`, migration 0044, local only, never Jira): docs/plans/decision-record.md. Query `decisions { epicKey }` (topic `decisions`, newest first), answered by the read worker too. Mutations `decisionAdd` (the caller's id; from a comment, who and when default to its author and time), `decisionEdit` and `decisionRemove`, each undoable by putting the row back or taking it away; a change set's `addDecision` applies through `decisionAdd`, inside the set's one step.
+
 ### Undo (`src/main/data/undo.ts`)
 
 The undo stack and its commands are described in [commands.md](commands.md#undo-and-redo); this is how a mutation takes part.
@@ -364,7 +368,7 @@ The undo stack and its commands are described in [commands.md](commands.md#undo-
 - `runMutation(mutations, name, params, topics, record?)`: MCP and background work call it without `record`, so their writes are never recorded.
 - `Write` (`createWrite`, `data/mutations.ts`) is a write as any caller makes it: the mutation runs and what it touched is announced. `data:mutate` uses it (recording unless the renderer sent `undoable: false`), and so do main commands (`features/write-commands.ts`, recording when the command came from a window). `write.all` makes several writes together (a change to a selection, docs/commands.md › Several issues at once): each that can't be made says why, and the plans of those that change something are one step (`combinePlans`: each captures, each applies, undo reverts newest first).
 - Reads and refreshes are never recorded.
-- Undoable today: every inbox mutation (`inboxMarkRead`, `inboxMarkUnread`, `inboxMarkAll`, `inboxClear`, `inboxClearAll`, `inboxSnooze`, `inboxWake`), Jira writes through the outbox (`issueCommentAdd`, `issueTransition`, `issueAssign`; Outbox › Undo), and links added in the app (`issueLinkAdd`, whose plan makes the link's id once so redo puts back the same row; `issueLinkRemove`, which snapshots the row).
+- Undoable today: every inbox mutation (`inboxMarkRead`, `inboxMarkUnread`, `inboxMarkAll`, `inboxClear`, `inboxClearAll`, `inboxSnooze`, `inboxWake`), Jira writes through the outbox (`issueCommentAdd`, `issueTransition`, `issueAssign`; Outbox › Undo), and links added in the app (`issueLinkAdd`, whose plan makes the link's id once so redo puts back the same row; `issueLinkRemove`, which snapshots the row), and an epic's decisions (`decisionAdd`, `decisionEdit`, `decisionRemove`).
 - A mutation's topics are fixed, or computed from its params (`issueLinkAdd` touches `issue:KEY`; `mutationTopics`).
 
 ## Shared contract (`src/shared/data/`)

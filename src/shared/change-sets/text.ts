@@ -46,11 +46,14 @@ export function opLabel(op: ChangeOp): string {
       return `Link ${op.issueKey} to ${op.otherKey} (${op.type})`;
     case 'addKnowledge':
       return `Note: ${op.title}`;
+    case 'addDecision':
+      return `Record a decision on ${op.epicKey ?? op.issueKey ?? 'its epic'}`;
   }
 }
 
 /** The issue a row stands under; none for a new issue or a note. */
 export function opIssueKey(op: ChangeOp): string | undefined {
+  if (op.kind === 'addDecision') return op.epicKey ?? op.issueKey;
   return op.kind === 'comment' || op.kind === 'setField' || op.kind === 'link'
     ? op.issueKey
     : undefined;
@@ -72,6 +75,7 @@ export function opText(op: ChangeOp): string | null {
     case 'link':
       return null;
     case 'addKnowledge':
+    case 'addDecision':
       return op.text;
   }
 }
@@ -105,6 +109,7 @@ export function withText(op: ChangeOp, text: string): ChangeOp {
     case 'link':
       return op;
     case 'addKnowledge':
+    case 'addDecision':
       return { ...op, text };
   }
 }

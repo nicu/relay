@@ -175,6 +175,10 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     ],
   },
   {
+    title: 'Decision record',
+    tools: ['decisions_list', 'decisions_add'],
+  },
+  {
     title: 'App',
     tools: [
       'get_sync_status',

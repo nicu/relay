@@ -26,6 +26,9 @@ import { createWorklogRepository } from '../../db/worklogs';
 import { Outbox } from '../../sync/outbox';
 import { createMcpToolset } from '../tools';
 import { createErrorQueries } from '../../data/error-queries';
+import { createDecisionMutations } from '../../data/decision-mutations';
+import { createDecisionQueries } from '../../data/decision-queries';
+import { createDecisionRepository } from '../../db/decisions';
 import { createErrorLog } from '../../errors/log';
 import type { McpCaller } from '../types';
 
@@ -117,8 +120,10 @@ export function toolHarness(options: Options = {}) {
     resetBuiltIn: (rule: unknown) => rule,
   } as never;
   const errors = createErrorLog(db, { now: () => NOW });
+  const decisions = createDecisionRepository(db);
   const queries = {
     ...createErrorQueries({ errors: errors.repository }),
+    ...createDecisionQueries({ decisions }),
     ...createQueries({
       issues,
       search: createSearchRepository(db, { me: () => ME.id } as never),
@@ -204,6 +209,12 @@ export function toolHarness(options: Options = {}) {
       stepMinutes: () => 1,
     }),
     ...createRuleMutations({ rules, statuses, service }),
+    ...createDecisionMutations({
+      decisions,
+      comment: (key, id) =>
+        issueDetails.comments(key).find((one) => one.id === id) ?? null,
+      now: () => NOW,
+    }),
   } as unknown as Mutations;
   Object.assign(
     mutations,
@@ -316,6 +327,7 @@ export function toolHarness(options: Options = {}) {
     rules,
     ran,
     errors,
+    decisions,
   };
 }
 

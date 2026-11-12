@@ -19,7 +19,7 @@ import {
   type ChangeSetOutcome,
   type ProposeResult,
 } from '../../shared/change-sets/model';
-import { normalizeOps } from '../../shared/change-sets/normalize';
+import { locateQuote, normalizeOps } from '../../shared/change-sets/normalize';
 import { keysInText, markDuplicates } from '../../shared/change-sets/skill';
 import { withText } from '../../shared/change-sets/text';
 import type { CommandParams } from '../../shared/commands';
@@ -32,6 +32,11 @@ import { fieldChange, sameName } from '../../shared/issue-choices';
 import { issueKeyProject } from '../../shared/issue-key';
 import { moveMissing } from '../../shared/move';
 import { isDraftIssueKey } from '../../shared/new-issue';
+import {
+  decisionEpicOf,
+  newDecisionId,
+  type DecisionSource,
+} from '../../shared/decisions';
 import type { CommandBus } from '../core/commands';
 import type { ChangeSetRepository } from '../db/change-sets';
 import type { Write, WriteCall } from './mutations';
@@ -43,6 +48,7 @@ export const PROPOSABLE: readonly ChangeOpKind[] = [
   'comment',
   'setField',
   'link',
+  'addDecision',
 ];
 
 export interface ChangeSetDeps {
@@ -109,6 +115,22 @@ export function createChangeSets(deps: ChangeSetDeps) {
     return { kinds: PROPOSABLE, issues, projects };
   };
 
+  /**
+   * A decision's epic, from the issue it was made on (the one the set ran
+   * on when it names none), never the proposer's word for it: an epic the
+   * issue isn't in would widen what the set touches. Only with neither (an
+   * MCP client naming an epic) is the epic its own target.
+   */
+  const withEpic = (op: ChangeOp, issueKey?: string): ChangeOp => {
+    if (op.kind !== 'addDecision') return op;
+    const key = op.issueKey ?? issueKey;
+    if (!key) return op;
+    const issue = runQuery(queries, 'issueFields', { key }).data?.issue;
+    const { epicKey: _given, ...rest } = op;
+    const epicKey = issue ? decisionEpicOf(issue) : null;
+    return { ...rest, issueKey: key, ...(epicKey ? { epicKey } : {}) };
+  };
+
   const propose = (
     params: CommandParams<'changes.propose'> & {
       /** Issues besides the source's own it may touch (those the model saw). */
@@ -117,19 +139,20 @@ export function createChangeSets(deps: ChangeSetDeps) {
   ): ProposeResult => {
     const sourceText = params.sourceText?.trim() || undefined;
     const read = normalizeOps(params.ops, sourceText);
-    const checked = checkOps(read.ops, scopeOf(read.ops, params));
+    const ops = read.ops.map((op) => withEpic(op, params.source.issueKey));
+    const checked = checkOps(ops, scopeOf(ops, params));
     const rejected = [...read.rejected, ...checked.rejected];
     // Renumbered, so ids read op-1, op-2… as shown.
-    const ops = markDuplicates(checked.ops, like).map((op, index) => ({
+    const kept = markDuplicates(checked.ops, like).map((op, index) => ({
       ...op,
       id: `op-${index + 1}`,
     }));
-    if (ops.length === 0) return { id: null, count: 0, ops, rejected };
+    if (kept.length === 0) return { id: null, count: 0, ops: kept, rejected };
     const set: ChangeSet = {
       id: newChangeSetId(),
       source: params.source,
       ...(sourceText ? { sourceText } : {}),
-      ops,
+      ops: kept,
       rejected,
       status: 'pending',
       createdAt: now(),
@@ -137,7 +160,7 @@ export function createChangeSets(deps: ChangeSetDeps) {
     };
     repo.create(set);
     deps.changed([changes]);
-    return { id: set.id, count: ops.length, ops, rejected };
+    return { id: set.id, count: kept.length, ops: kept, rejected };
   };
 
   /** A status by name: the move its workflow makes there, if it asks for nothing more. */
@@ -260,7 +283,44 @@ export function createChangeSets(deps: ChangeSetDeps) {
       }
       case 'addKnowledge':
         return { error: 'Product knowledge takes no notes yet.' };
+      case 'addDecision': {
+        if (!op.epicKey) return { error: `${op.issueKey} is in no epic.` };
+        return {
+          call: {
+            mutation: 'decisionAdd',
+            params: {
+              id: newDecisionId(),
+              epicKey: op.epicKey,
+              text: op.text,
+              source: decisionSource(op),
+            },
+          },
+        };
+      }
     }
+  };
+
+  /**
+   * Where a proposed decision was made: the comment named, else the one
+   * on its issue that holds its quote, else the issue; who and when then
+   * come from that comment (`decisionAdd`).
+   */
+  const decisionSource = (
+    op: Extract<ChangeOp, { kind: 'addDecision' }>,
+  ): DecisionSource | null => {
+    const issueKey = op.issueKey;
+    if (!issueKey) return null;
+    const comments =
+      runQuery(queries, 'issueDetails', { key: issueKey }).data?.comments ?? [];
+    const quote = op.evidence?.quote;
+    const comment =
+      comments.find((one) => one.id === op.commentId) ??
+      (quote
+        ? comments.find((one) => locateQuote(one.body, quote) !== null)
+        : undefined);
+    return comment
+      ? { kind: 'comment', issueKey, commentId: comment.id }
+      : { kind: 'issue', issueKey };
   };
 
   /** The set if it still waits; otherwise a sentence the UI can show. */

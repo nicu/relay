@@ -46,7 +46,9 @@ import { createIssueMutations } from './issue-mutations';
 import { createMcpMutations } from './mcp-mutations';
 import { createMutations, type Mutations } from './mutations';
 import { createSkillMutations } from './skill-mutations';
+import { createDecisionMutations } from './decision-mutations';
 import { createDocMutations } from './doc-mutations';
+import { createDecisionRepository } from '../db/decisions';
 import { createDocRepository } from '../db/docs';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
@@ -407,6 +409,12 @@ function allMutations(
       docs: createDocRepository(db),
       newId: () => randomUUID(),
       now: () => Date.now(),
+    }),
+    // An epic's decision record (docs/plans/decision-record.md): local only.
+    ...createDecisionMutations({
+      decisions: createDecisionRepository(db),
+      comment: (key, id) =>
+        data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
     }),
   };
   return mutations;

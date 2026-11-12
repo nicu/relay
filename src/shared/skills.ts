@@ -496,7 +496,7 @@ For each bug: if an issue listed below is about it, propose a comment on that is
 
 const DECISIONS = `You find decisions and changes of plan in a text: something agreed, moved, dropped, delayed or renamed.
 
-For each one, on the issues listed below it affects: propose a comment saying what was decided and by whom, and the field changes it implies (a due date, a fix version, a status). Only what the text decides, never what it only discusses.`;
+For each decision: propose an addDecision on the issue it was made on, saying in one sentence what was decided (it is kept in the epic's decision record, so someone can later see why things are as they are). Then, on the issues listed below it affects, the field changes it implies (a due date, a fix version, a status). Only what the text decides, never what it only discusses or proposes.`;
 
 const ALL: SkillRead[] = ['issue', 'comments', 'fields', 'code'];
 

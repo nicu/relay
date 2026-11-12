@@ -11,12 +11,14 @@ import { ok, tool, type McpToolDeps } from './shared';
 const op = z
   .object({
     kind: z
-      .enum(['createIssue', 'comment', 'setField', 'link'])
+      .enum(['createIssue', 'comment', 'setField', 'link', 'addDecision'])
       .describe('What it does.'),
     issueKey: z
       .string()
       .optional()
-      .describe('comment, setField, link: the issue it changes (PAY-12).'),
+      .describe(
+        'comment, setField, link: the issue it changes (PAY-12); addDecision: the issue it was decided on (its epic keeps it).',
+      ),
     projectKey: z
       .string()
       .optional()
@@ -43,6 +45,14 @@ const op = z
       .optional()
       .describe('setField: the new value (a day as YYYY-MM-DD; null clears).'),
     otherKey: z.string().optional().describe('link: the other issue.'),
+    text: z
+      .string()
+      .optional()
+      .describe('addDecision: what was decided, in a sentence.'),
+    commentId: z
+      .string()
+      .optional()
+      .describe('addDecision: the comment it was decided in, when known.'),
     quote: z
       .string()
       .optional()
@@ -57,7 +67,7 @@ export function changeSetTools(deps: McpToolDeps): McpToolDef[] {
       name: 'changes_propose',
       mode: 'write',
       description:
-        "Proposes Jira changes for the user to review in Relay instead of making them: new issues (as drafts), comments, field changes (status, fix versions, due date, labels, priority…) and links, each with the words of sourceText that justify it. They wait in Relay's review as one change set (the title bar shows `N to review`; not in Inbox); the user opens it, ticks, edits and applies them (one undo step) or dismisses them, and nothing is written before. Use it for changes drawn from text you were given (an email, a chat, meeting notes). Issues must be stored in Relay; what can't be proposed comes back in `rejected` with why.",
+        "Proposes Jira changes for the user to review in Relay instead of making them: new issues (as drafts), comments, field changes (status, fix versions, due date, labels, priority…), links and decisions (kept in an epic's decision record in Relay, never Jira), each with the words of sourceText that justify it. They wait in Relay's review as one change set (the title bar shows `N to review`; not in Inbox); the user opens it, ticks, edits and applies them (one undo step) or dismisses them, and nothing is written before. Use it for changes drawn from text you were given (an email, a chat, meeting notes). Issues must be stored in Relay; what can't be proposed comes back in `rejected` with why.",
       input: {
         ops: z.array(op).min(1).max(50).describe('The changes, in order.'),
         sourceText: z

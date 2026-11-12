@@ -71,7 +71,8 @@ export type Topic =
   | 'standup'
   | 'knowledge'
   | 'errors'
-  | 'changes';
+  | 'changes'
+  | 'decisions';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -118,6 +119,11 @@ export const topics = {
    * dialog and the title bar's `N to review` (local only).
    */
   changes: (): Topic => 'changes',
+  /**
+   * Epics' decision records (docs/plans/decision-record.md): local only,
+   * written by main.
+   */
+  decisions: (): Topic => 'decisions',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

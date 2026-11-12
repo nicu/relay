@@ -9,6 +9,7 @@ import {
   type WorkerQueryName,
 } from '../../shared/data/read-worker';
 import type { Database } from '../db/database';
+import { createDecisionRepository } from '../db/decisions';
 import { createInboxRepository } from '../db/inbox';
 import { createIssueDetailsRepository } from '../db/issue-details';
 import { createIssueLinkRepository } from '../db/issue-links';
@@ -22,6 +23,7 @@ import { createSettings } from '../db/settings';
 import { createStatusRepository } from '../db/statuses';
 import { createSyncStateRepository } from '../db/sync-state';
 import { createWorklogRepository } from '../db/worklogs';
+import { createDecisionQueries } from '../data/decision-queries';
 import { createQueries, type Queries } from '../data/queries';
 import {
   findRichTextFields,
@@ -95,8 +97,13 @@ export function createWorkerQueries(
     attachmentCache: mainOnly('attachmentCache'),
     clearSizes: mainOnly('clearSizes'),
   });
+  // Besides main's core registry, the decision record's own read.
+  const all = {
+    ...core,
+    ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
+  };
   return Object.fromEntries(
-    WORKER_QUERIES.map((name) => [name, core[name]]),
+    WORKER_QUERIES.map((name) => [name, all[name]]),
   ) as Pick<Queries, WorkerQueryName>;
 }
 

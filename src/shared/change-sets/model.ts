@@ -9,7 +9,8 @@ export type ChangeOpKind =
   | 'comment'
   | 'setField'
   | 'link'
-  | 'addKnowledge';
+  | 'addKnowledge'
+  | 'addDecision';
 
 export const CHANGE_OP_KINDS: readonly ChangeOpKind[] = [
   'createIssue',
@@ -17,6 +18,7 @@ export const CHANGE_OP_KINDS: readonly ChangeOpKind[] = [
   'setField',
   'link',
   'addKnowledge',
+  'addDecision',
 ];
 
 /**
@@ -96,6 +98,21 @@ export type ChangeOp = OpBase &
         type: string;
       }
     | { kind: 'addKnowledge'; title: string; text: string }
+    | {
+        /**
+         * A decision kept in an epic's decision record, in Relay only
+         * (docs/plans/decision-record.md).
+         */
+        kind: 'addDecision';
+        /** The issue it was decided on: its source, and where its epic comes from. */
+        issueKey?: string;
+        /** The epic it's recorded on: `issueKey`'s epic (or itself), filled when proposed. */
+        epicKey?: string;
+        /** The comment it was decided in, when the proposer knows it. */
+        commentId?: string;
+        /** What was decided, in a sentence. */
+        text: string;
+      }
   );
 
 export type ChangeOpOf<K extends ChangeOpKind> = Extract<ChangeOp, { kind: K }>;

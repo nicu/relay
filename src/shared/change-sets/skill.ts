@@ -9,7 +9,14 @@ import { issueKeysIn } from '../issue-key';
 import { CHANGE_FIELDS, type ChangeOp } from './model';
 
 /** Kinds a skill's answer may hold (`none`: nothing to do). */
-const ANSWER_KINDS = ['createIssue', 'comment', 'setField', 'link', 'none'];
+const ANSWER_KINDS = [
+  'createIssue',
+  'comment',
+  'setField',
+  'link',
+  'addDecision',
+  'none',
+];
 
 /** Most operations one answer may hold: small models ramble past it. */
 export const ANSWER_MAX_OPS = 12;
@@ -29,7 +36,11 @@ export const CHANGE_SET_SCHEMA: Record<string, unknown> = {
         type: 'object',
         properties: {
           kind: { enum: ANSWER_KINDS },
-          issue: { type: 'string', description: 'The issue key it changes.' },
+          issue: {
+            type: 'string',
+            description:
+              'The issue key it changes; addDecision: the issue it was decided on.',
+          },
           project: {
             type: 'string',
             description: 'createIssue: the project key.',
@@ -47,7 +58,8 @@ export const CHANGE_SET_SCHEMA: Record<string, unknown> = {
           text: {
             type: 'string',
             maxLength: 2000,
-            description: 'comment: its words; createIssue: the description.',
+            description:
+              'comment: its words; createIssue: the description; addDecision: what was decided, in a sentence.',
           },
           field: { enum: [...CHANGE_FIELDS] },
           value: { type: 'string', description: 'setField: the new value.' },
@@ -109,6 +121,7 @@ export function changeSetRequest(request: ChangeSetRequest): string {
     '- comment: issue, text',
     `- setField: issue, field (${CHANGE_FIELDS.join(', ')}), value (a day as YYYY-MM-DD; lists comma-separated)`,
     '- link: issue, other, type (the link type: Blocks or Relates)',
+    "- addDecision: issue (where it was decided), text (what was decided, in one sentence): kept in the issue's epic's decision record, in Relay only",
     'Every op has "quote": the exact words of the text that justify it, copied, not reworded.',
     'Nothing to do: {"ops": []}.',
     '',

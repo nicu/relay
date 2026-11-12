@@ -29,6 +29,7 @@ const KIND_WORDS: Record<ChangeOpKind, string> = {
   setField: 'Field changes',
   link: 'Links',
   addKnowledge: 'Notes in product knowledge',
+  addDecision: 'Decisions',
 };
 
 /** Why a field's value can't be set; null when it can. */
@@ -83,6 +84,10 @@ export function opIssues(op: ChangeOp): string[] {
       return op.epicKey ? [op.epicKey] : [];
     case 'addKnowledge':
       return [];
+    case 'addDecision':
+      // Its epic comes from the issue it was made on; only an epic named
+      // alone is a target of its own.
+      return op.issueKey ? [op.issueKey] : op.epicKey ? [op.epicKey] : [];
   }
 }
 
@@ -108,6 +113,9 @@ export function opProblem(op: ChangeOp, scope: ChangeScope): string | null {
         : null;
     case 'setField':
       return valueProblem(op);
+    case 'addDecision':
+      if (!op.epicKey) return `${op.issueKey ?? 'Its issue'} is in no epic.`;
+      return isIssueKey(op.epicKey) ? null : `${op.epicKey} isn't an epic.`;
     default:
       return null;
   }

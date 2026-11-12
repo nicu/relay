@@ -52,6 +52,9 @@ const KIND_ALIASES: Record<string, ChangeOpKind> = {
   link: 'link',
   addknowledge: 'addKnowledge',
   knowledge: 'addKnowledge',
+  adddecision: 'addDecision',
+  decision: 'addDecision',
+  'decision.add': 'addDecision',
 };
 
 const FIELD_ALIASES: Record<string, ChangeField> = {
@@ -203,6 +206,21 @@ function opBody(raw: Loose, kind: ChangeOpKind): OpBody | string {
       const title = text(raw.title ?? raw.summary, SUMMARY_MAX);
       if (!body || !title) return 'A note needs a title and words.';
       return { kind, title, text: body };
+    }
+    case 'addDecision': {
+      const body = text(raw.text ?? raw.body ?? raw.summary, BODY_MAX);
+      const epicKey = upperKey(raw.epicKey ?? raw.epic);
+      const commentId = text(raw.commentId ?? raw.comment, 40);
+      if (!body) return 'A decision needs words.';
+      if (!issueKey && !epicKey)
+        return 'A decision needs the issue it was made on, or its epic.';
+      return {
+        kind,
+        ...(issueKey ? { issueKey } : {}),
+        ...(epicKey ? { epicKey } : {}),
+        ...(commentId ? { commentId } : {}),
+        text: body,
+      };
     }
   }
 }

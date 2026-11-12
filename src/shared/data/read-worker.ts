@@ -26,6 +26,7 @@ export const WORKER_QUERIES = [
   'worklogs',
   'projectStatuses',
   'issueTimes',
+  'decisions',
 ] as const satisfies readonly QueryName[];
 
 export type WorkerQueryName = (typeof WORKER_QUERIES)[number];

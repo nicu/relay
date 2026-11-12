@@ -1,4 +1,5 @@
 import type { Face, Person } from './models';
+import type { DecisionSource } from '../decisions';
 // The write registry: each mutation's params and the topics it changes. Main
 // implements every entry (src/main/data/mutations.ts); renderers call them by
 // name through write hooks. Inbox mutations are local-only state: they never
@@ -323,6 +324,30 @@ export interface MutationMap {
     refused: { opId: string; error: string }[];
   }>;
 
+  // An epic's decision record (local only, undoable; docs/plans/decision-record.md)
+  /**
+   * Records a decision on an epic. `id` is the caller's (made once, so redo
+   * puts back the same row). From a comment, who and when default to its
+   * author and time; else when defaults to now.
+   */
+  decisionAdd: Spec<{
+    id?: string;
+    epicKey: string;
+    text: string;
+    /** Epoch ms. */
+    decidedAt?: number;
+    decidedBy?: Person | null;
+    source?: DecisionSource | null;
+  }>;
+  /** Changes a decision's text, date or who decided; what's left out stays. */
+  decisionEdit: Spec<{
+    id: string;
+    text?: string;
+    decidedAt?: number;
+    decidedBy?: Person | null;
+  }>;
+  decisionRemove: Spec<{ id: string }>;
+
   // Assistant skills (local only, undoable; docs/assistant.md)
   /** Adds a skill (its id made by the caller) at the end of the list. */
   skillCreate: Spec<{ skill: Skill }>;
@@ -447,6 +472,9 @@ export const MUTATION_TOPICS: {
       mutationTopics(call.mutation, call.params as never),
     ),
   ],
+  decisionAdd: [topics.decisions()],
+  decisionEdit: [topics.decisions()],
+  decisionRemove: [topics.decisions()],
   skillCreate: [topics.skills()],
   skillSave: [topics.skills()],
   skillDelete: [topics.skills()],

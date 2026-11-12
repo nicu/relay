@@ -24,6 +24,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.comment': 'comment',
   'comment.reply': 'comment',
   'comment.edit': 'pencil',
+  'decisions.record': 'circle-check-big',
   'issue.editDescription': 'pencil',
   'issue.changePriority': 'sliders',
   'issue.changeEpic': 'branch',

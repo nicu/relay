@@ -92,6 +92,8 @@ const TOOLS = [
   'docs_for',
   'docs_search',
   'docs_read',
+  'decisions_list',
+  'decisions_add',
   'changes_propose',
 ];
 
@@ -128,6 +130,8 @@ describe('the toolset', () => {
       rules_save: 'write',
       knowledge_issue_code: 'read',
       changes_propose: 'write',
+      decisions_list: 'read',
+      decisions_add: 'local',
     });
   });
 });

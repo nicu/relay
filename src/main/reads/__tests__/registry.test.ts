@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WORKER_QUERIES } from '../../../shared/data/read-worker';
 import { openDatabase, openReadConnection } from '../../db/database';
+import { createDecisionRepository } from '../../db/decisions';
 import { createIssueRepository } from '../../db/issues';
 import { toIssueRow } from '../../jira/issues';
 import { issueDto } from '../../sync/__tests__/issue-data-harness';
@@ -33,6 +34,15 @@ function opened() {
       issueDto('NW-2'),
     ].flatMap((dto) => toIssueRow(dto) ?? []),
   );
+  createDecisionRepository(main).put({
+    id: 'decision-1',
+    epicKey: 'NW-9',
+    text: 'Suppliers upload price lists as CSV only.',
+    decidedAt: 2,
+    decidedBy: { id: 'ana', name: 'Ana' },
+    source: { kind: 'comment', issueKey: 'NW-1', commentId: '10' },
+    createdAt: 3,
+  });
   const read = openReadConnection(file);
   return { main, issues, read };
 }
@@ -52,6 +62,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   worklogs: { week: '2026-W45' },
   projectStatuses: {},
   issueTimes: { keys: ['NW-1', 'NW-2'] },
+  decisions: { epicKey: 'NW-9' },
 };
 
 describe('the read worker’s queries', () => {

@@ -282,3 +282,98 @@ describe('skill helpers', () => {
     expect(request.endsWith(SOURCE)).toBe(true);
   });
 });
+
+describe('decisions (addDecision)', () => {
+  it('reads a decision, by its own name or decision.add, flat or typed', () => {
+    const { ops, rejected } = normalizeOps(
+      [
+        {
+          kind: 'addDecision',
+          issue: 'pay-12',
+          text: 'Push the Payments release to 2.4.',
+          quote: 'we decided to push the Payments release to 2.4',
+        },
+        { kind: 'decision.add', epicKey: 'PAY-1', body: 'Ship in v2.' },
+        { kind: 'addDecision', text: 'Nowhere to keep it.' },
+        { kind: 'addDecision', issue: 'PAY-12' },
+      ],
+      SOURCE,
+    );
+    expect(ops).toEqual([
+      {
+        id: 'op-1',
+        kind: 'addDecision',
+        issueKey: 'PAY-12',
+        text: 'Push the Payments release to 2.4.',
+        evidence: {
+          quote: 'we decided to push the Payments release to 2.4',
+          start: SOURCE.indexOf('we decided'),
+          end:
+            SOURCE.indexOf('we decided') +
+            'we decided to push the Payments release to 2.4'.length,
+        },
+      },
+      {
+        id: 'op-2',
+        kind: 'addDecision',
+        epicKey: 'PAY-1',
+        text: 'Ship in v2.',
+      },
+    ]);
+    expect(rejected.map((r) => r.reason)).toEqual([
+      'A decision needs the issue it was made on, or its epic.',
+      'A decision needs words.',
+    ]);
+  });
+
+  it('is checked on the issue it was made on, and needs an epic', () => {
+    const decision = (o: Partial<ChangeOp>) =>
+      ({ id: 'op-1', kind: 'addDecision', text: 'x', ...o }) as ChangeOp;
+    const { ops, rejected } = checkOps(
+      [
+        decision({ issueKey: 'PAY-12', epicKey: 'PAY-1' }),
+        decision({ issueKey: 'PAY-7' }),
+        decision({ issueKey: 'OPS-1', epicKey: 'OPS-9' }),
+        decision({ epicKey: 'PAY-2' }),
+      ],
+      scope({ kinds: ['addDecision'] }),
+    );
+    expect(ops.map((op) => op.kind === 'addDecision' && op.epicKey)).toEqual([
+      'PAY-1',
+    ]);
+    expect(rejected.map((r) => r.reason)).toEqual([
+      'PAY-7 is in no epic.',
+      "OPS-1 isn't in scope.",
+      "PAY-2 isn't in scope.",
+    ]);
+    // Not allowed where the scope leaves decisions out.
+    expect(
+      checkOps([decision({ issueKey: 'PAY-12', epicKey: 'PAY-1' })], scope())
+        .rejected[0].reason,
+    ).toBe("Decisions can't be proposed here.");
+  });
+
+  it('reads as a line, under its epic, its words edited', () => {
+    const op = {
+      id: 'op-1',
+      kind: 'addDecision',
+      issueKey: 'PAY-12',
+      epicKey: 'PAY-1',
+      text: 'Ship in v2.',
+    } as ChangeOp;
+    expect(opLabel(op)).toBe('Record a decision on PAY-1');
+    expect(opText(op)).toBe('Ship in v2.');
+    expect(withText(op, 'Ship in v3.')).toMatchObject({ text: 'Ship in v3.' });
+  });
+
+  it('is in the answer a skill asks for', () => {
+    const request = changeSetRequest({
+      prompt: 'Find decisions.',
+      issueKey: 'PAY-12',
+      candidates: [],
+      projects: ['PAY'],
+      today: '2026-11-12',
+    });
+    expect(request).toContain('- addDecision: issue (where it was decided)');
+  });
+});

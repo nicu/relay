@@ -57,7 +57,10 @@ import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
 import { registerDocs } from './main/features/docs';
+import { registerDecisions } from './main/features/decisions';
+import { createDecisionQueries } from './main/data/decision-queries';
 import { createDocQueries } from './main/data/doc-queries';
+import { createDecisionRepository } from './main/db/decisions';
 import { createDocRepository } from './main/db/docs';
 import { createKnowledgeRepository } from './main/db/knowledge';
 import { installAppMenu } from './main/menu';
@@ -289,6 +292,8 @@ function startApp() {
       }),
       ...createErrorQueries({ errors: context.errors.repository }),
       ...createChangeSetQueries({ repo: inbox.changeSets }),
+      // An epic's decision record (docs/plans/decision-record.md).
+      ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
       // Doc sources (docs/plans/doc-sources.md).
       ...createDocQueries({
         docs: createDocRepository(db),
@@ -336,6 +341,7 @@ function startApp() {
       jira,
       changed: (touched) => data.sync.changed(touched),
     });
+    registerDecisions(context, { write });
     const changeSets = registerChangeSets(context, {
       write,
       queries,

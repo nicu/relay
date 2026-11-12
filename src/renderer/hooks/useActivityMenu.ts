@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { COMMANDS } from '../../shared/commands';
+import { selectedText } from '../lib/selectedText';
 import type { MenuPoint } from '../primitives';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -20,9 +21,10 @@ export const ownCommentEntries = (key: string, id: string): MenuEntry[] => [
 
 /**
  * Opens a thread entry's menu: opening it in the browser and copying its
- * link (to the comment, when it is one), Reply on a comment, then the
- * caller's entries (Inbox's). The same menu from a right-click, its ⋯ and
- * ⇧F10 on the list's cursor.
+ * link (to the comment, when it is one), Reply and Record as Decision on a
+ * comment (on the text selected as the menu opens, else the whole
+ * comment), then the caller's entries (Inbox's). The same menu from a
+ * right-click, its ⋯ and ⇧F10 on the list's cursor.
  */
 export function useActivityMenu() {
   const entriesFor = useIssueEntries();
@@ -36,6 +38,8 @@ export function useActivityMenu() {
       at?: MenuPoint,
     ) => {
       const issue = entriesFor(issueKey, { commentId });
+      // The selection as the menu opens: a decision is recorded from it.
+      const text = selectedText();
       const reply: MenuEntry[] =
         issueKey && commentId
           ? [
@@ -47,6 +51,15 @@ export function useActivityMenu() {
                   void runCommand('comment.reply', {
                     key: issueKey,
                     id: commentId,
+                  }),
+              },
+              {
+                label: COMMANDS['decisions.record'].title,
+                run: () =>
+                  void runCommand('decisions.record', {
+                    key: issueKey,
+                    commentId,
+                    ...(text ? { text } : {}),
                   }),
               },
             ]

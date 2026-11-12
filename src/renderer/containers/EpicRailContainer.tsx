@@ -14,6 +14,7 @@ import {
 } from '../presenters/IssueRailPresenter';
 import { Loader } from '../primitives';
 import { epicFieldViews, releaseView } from '../view-models/issueRail';
+import { EpicDecisionsContainer } from './EpicDecisionsContainer';
 import { IssueRailSectionsContainer } from './IssueRailSectionsContainer';
 import { RailListContainer } from './RailListContainer';
 
@@ -35,7 +36,7 @@ export function EpicRailContainer({ issueKey }: { issueKey: string }) {
 
 /**
  * An epic's rail: its issues' releases (a click shows that release's issues
- * on the epic's page), then its own fields.
+ * on the epic's page), its decision record, then its own fields.
  */
 export function EpicRail({
   issueKey,
@@ -69,32 +70,35 @@ export function EpicRail({
         now,
       )}
       lead={
-        <IssueReleasesPresenter
-          count={releases.length}
-          list={
-            <RailListContainer<ReleaseView>
-              items={releases}
-              getKey={(release) => release.name}
-              getLabel={(release) => release.name}
-              label="Releases"
-              selected={shownReleases}
-              renderItem={(release, state) => (
-                <ReleaseRowPresenter
-                  release={release}
-                  focused={state.focused}
-                  selected={state.selected}
-                  interactive
-                />
-              )}
-              onOpen={(release) =>
-                void runCommand('issues.showRelease', {
-                  page: epicPage(issueKey),
-                  name: release.name,
-                })
-              }
-            />
-          }
-        />
+        <>
+          <IssueReleasesPresenter
+            count={releases.length}
+            list={
+              <RailListContainer<ReleaseView>
+                items={releases}
+                getKey={(release) => release.name}
+                getLabel={(release) => release.name}
+                label="Releases"
+                selected={shownReleases}
+                renderItem={(release, state) => (
+                  <ReleaseRowPresenter
+                    release={release}
+                    focused={state.focused}
+                    selected={state.selected}
+                    interactive
+                  />
+                )}
+                onOpen={(release) =>
+                  void runCommand('issues.showRelease', {
+                    page: epicPage(issueKey),
+                    name: release.name,
+                  })
+                }
+              />
+            }
+          />
+          <EpicDecisionsContainer epicKey={issueKey} />
+        </>
       }
     />
   );

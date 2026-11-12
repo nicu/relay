@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { projectOfShown, type PageView } from '../../shared/pages';
 import type { LogTimeRequest } from '../../shared/worklog-form';
+import { decisionDraft } from '../../shared/decisions';
 import { useAttachToIssue } from '../data/useAttachFiles';
+import { readDecisions } from '../data/useDecisions';
+import { readIssueDetails } from '../data/useIssueDetails';
+import { selectedText } from '../lib/selectedText';
 import { usePendingChangeSets } from '../data/useChangeSets';
 import type { ChangeSetReviewRequest } from '../containers/ChangeSetReviewContainer';
+import type { DecisionRequest } from '../containers/DecisionDialogContainer';
 import type { MoveRequest } from '../containers/MoveIssueContainer';
 import type { NewIssueRequest } from '../containers/NewIssueContainer';
 import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
@@ -33,6 +38,7 @@ export function useWindowDialogs({
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const [changeReview, setChangeReview] =
     useState<ChangeSetReviewRequest | null>(null);
+  const [decision, setDecision] = useState<DecisionRequest | null>(null);
 
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('timesheet.editDraft', ({ draft }) =>
@@ -79,6 +85,40 @@ export function useWindowDialogs({
     }
     setChangeReview({ id, queue: !params?.id });
   });
+  // A decision to record (docs/plans/decision-record.md), prefilled from
+  // the issue and comment asked for and the text given, else selected now.
+  useCommandHandler('decisions.record', ({ key, commentId, text }) => {
+    const picked = text ?? selectedText();
+    void readIssueDetails(key).then((details) => {
+      const comment = commentId
+        ? details?.comments.find((one) => one.id === commentId)
+        : undefined;
+      const draft = details
+        ? decisionDraft({
+            issue: details.issue,
+            comment,
+            text: picked,
+            now: Date.now(),
+          })
+        : { error: `${key} isn’t stored.` };
+      if ('error' in draft) {
+        void runCommand('app.toast', { message: draft.error });
+        return;
+      }
+      setDecision({ mode: 'add', draft });
+    });
+  });
+  // One of an epic's decisions, to edit.
+  useCommandHandler('decisions.openEditor', ({ epicKey, id }) => {
+    void readDecisions(epicKey).then((decisions) => {
+      const found = decisions.find((one) => one.id === id);
+      if (found) setDecision({ mode: 'edit', decision: found });
+      else
+        void runCommand('app.toast', {
+          message: 'That decision no longer exists.',
+        });
+    });
+  });
   // The Settings modal, over whatever this window shows.
   useCommandHandler('settings.open', (params) =>
     setSettings({ section: params?.section, row: params?.row }),
@@ -94,6 +134,7 @@ export function useWindowDialogs({
     newIssue,
     editingGroup,
     changeReview,
+    decision,
     setSettings,
     setRuleDraft,
     setRecheck,
@@ -102,6 +143,7 @@ export function useWindowDialogs({
     setNewIssue,
     setEditingGroup,
     setChangeReview,
+    setDecision,
   };
 }
 

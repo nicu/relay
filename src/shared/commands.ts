@@ -76,6 +76,7 @@ import type { ThemePreference } from './window-frame';
 import type { Person } from './data/models';
 import type { DocScope } from './docs/model';
 import type { DocsFetched } from './docs/reads';
+import type { DecisionSource } from './decisions';
 
 /**
  * Where a command's handler runs.
@@ -1199,6 +1200,40 @@ export interface CommandMap {
   'docs.addToIssue': Spec;
   /** Starts adding a doc to the shown issue's project (its rail's Docs). */
   'docs.addToProject': Spec;
+  // An epic's decision record (docs/plans/decision-record.md): Relay only.
+  /**
+   * Records a decision on an epic: its text, when (epoch ms; default the
+   * source comment's time, else now), who (default the comment's author)
+   * and where it was made. From a window, an undo step. Returns its id.
+   */
+  'decisions.add': Spec<
+    {
+      epicKey: string;
+      text: string;
+      decidedAt?: number;
+      decidedBy?: Person | null;
+      source?: DecisionSource | null;
+    },
+    { id: string }
+  >;
+  /** Changes a decision's text, date or who decided (an undo step from a window). */
+  'decisions.edit': Spec<{
+    id: string;
+    text?: string;
+    decidedAt?: number;
+    decidedBy?: Person | null;
+  }>;
+  /** Removes a decision (an undo step from a window). */
+  'decisions.remove': Spec<{ id: string }>;
+  /**
+   * Opens the decision dialog prefilled from an issue (its epic, or itself
+   * when it's one) and, with `commentId`, that comment: `text` (else the
+   * selection, else the comment's words), its author and time. Saving runs
+   * `decisions.add`.
+   */
+  'decisions.record': Spec<{ key: string; commentId?: string; text?: string }>;
+  /** Opens one of an epic's decisions in the decision dialog; saving runs `decisions.edit`. */
+  'decisions.openEditor': Spec<{ epicKey: string; id: string }>;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C), ⌘L or ⇧⌘J: runs it on the
    * issue the window shows, its page's or its open panel's.
@@ -2996,6 +3031,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Add Doc to Project…',
     palette: { section: 'tabs', keywords: 'documentation spec link' },
   },
+  'decisions.add': { host: 'main', title: 'Record Decision' },
+  'decisions.edit': { host: 'main', title: 'Edit Decision' },
+  'decisions.remove': { host: 'main', title: 'Remove Decision' },
+  'decisions.record': {
+    host: 'window',
+    title: 'Record as Decision…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Record a decision from {key}…',
+      keywords: 'decision record why decided agreed log adr',
+    },
+  },
+  'decisions.openEditor': { host: 'window', title: 'Edit Decision…' },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },
   'nav.rememberSelection': { host: 'main', title: 'Remember Selection' },

@@ -49,6 +49,7 @@ import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
+import type { Decision } from '../decisions';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -267,6 +268,11 @@ export interface QueryMap {
    * the review dialog's and the title bar's `N to review`.
    */
   changeSets: Spec<Record<string, never>, ChangeSet[]>;
+  /**
+   * An epic's decision record, newest first (docs/plans/decision-record.md):
+   * its rail's Decisions and MCP's `decisions_list`. Local only.
+   */
+  decisions: Spec<{ epicKey: string }, Decision[]>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -320,6 +326,7 @@ export const QUERY_TOPICS: {
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
   changeSets: () => topics.changes(),
+  decisions: () => topics.decisions(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

@@ -35,6 +35,7 @@ import {
   devRowIcon,
   fieldActionTitle,
 } from '../view-models/issueRail';
+import type { DecisionRowView } from '../view-models/decisions';
 import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './IssueRailPresenter.module.css';
 
@@ -729,5 +730,72 @@ export function IssueDocsPresenter({
         </RailHint>
       )}
     </RailSection>
+  );
+}
+
+/**
+ * Decisions (docs/plans/decision-record.md): an epic's decision record,
+ * newest first, as a (virtual) list of `DecisionRowPresenter`s; + records
+ * one. With none, a hint on how to record one.
+ */
+export function IssueDecisionsPresenter({
+  count,
+  list,
+  onAdd,
+}: {
+  count: number;
+  list: ReactNode;
+  onAdd: () => void;
+}) {
+  return (
+    <RailSection
+      testId="issue-decisions"
+      title="Decisions"
+      count={count}
+      actions={[{ label: 'Record decision', icon: 'plus', onClick: onAdd }]}
+    >
+      {list}
+      {count === 0 && (
+        <RailHint testId="issue-decisions-hint">
+          <Text variant="meta">
+            Why it is like this: right-click a comment (or text selected in one)
+            and pick Record as Decision, or + to write one. Kept in Relay, not
+            Jira.
+          </Text>
+        </RailHint>
+      )}
+    </RailSection>
+  );
+}
+
+/** One decision: who decided, what, and `12 Nov · Ana Pop`. */
+export function DecisionRowPresenter({
+  decision,
+  focused,
+}: {
+  decision: DecisionRowView;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      testId={{ id: 'decision-row', 'data-decision-id': decision.id }}
+      lead={
+        decision.by ? (
+          <Avatar
+            testId="decision-row-avatar"
+            name={decision.by.name}
+            src={decision.by.avatarUrl}
+            size="xs"
+          />
+        ) : (
+          <Icon name="circle-check-big" size="sm" />
+        )
+      }
+      label={decision.text}
+      meta={decision.meta}
+      title={decision.title}
+      interactive={decision.opens}
+      focused={focused}
+    />
   );
 }

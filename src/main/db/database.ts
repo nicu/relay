@@ -43,6 +43,7 @@ import errorLog from './migrations/0037_error_log.sql?raw';
 import issueMentions from './migrations/0037_issue_mentions.sql?raw';
 import changeSets from './migrations/0042_change_sets.sql?raw';
 import dropCaptures from './migrations/0043_drop_captures.sql?raw';
+import decisions from './migrations/0044_decisions.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -139,6 +140,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0040_doc_sources', step: docSources },
   { name: '0042_change_sets', step: changeSets },
   { name: '0043_drop_captures', step: dropCaptures },
+  { name: '0044_decisions', step: decisions },
 ];
 
 export type Database = DatabaseSync;

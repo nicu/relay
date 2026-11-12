@@ -46,6 +46,7 @@ const KIND_WORDS: Record<ChangeOp['kind'], string> = {
   setField: 'field',
   link: 'link',
   addKnowledge: 'note',
+  addDecision: 'decision',
 };
 
 const TEXT_LABELS: Record<ChangeOp['kind'], string> = {
@@ -54,6 +55,7 @@ const TEXT_LABELS: Record<ChangeOp['kind'], string> = {
   setField: 'Value',
   link: '',
   addKnowledge: 'Note',
+  addDecision: 'Decision',
 };
 
 export const isChecked = (
@@ -91,7 +93,10 @@ export function changeSetRows(
             text: {
               label: TEXT_LABELS[op.kind],
               value: state.edits[op.id] ?? text,
-              multiline: op.kind === 'comment' || op.kind === 'addKnowledge',
+              multiline:
+                op.kind === 'comment' ||
+                op.kind === 'addKnowledge' ||
+                op.kind === 'addDecision',
             },
           }
         : {}),

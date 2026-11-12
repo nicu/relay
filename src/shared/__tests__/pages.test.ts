@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MockInboxIssue, MockInboxItem } from '../../test/mocks/inbox.mock';
 import { MockIssue, MockIssueRef } from '../../test/mocks/models.mock';
 import {
+  activityViewOf,
   currentPage,
+  listViewOf,
   hasSwitchedPanel,
   pageScope,
   pageView,
@@ -215,5 +217,14 @@ describe('panelKind', () => {
     for (const id of ['needs-me', 'rules', 'skills', 'errors', 'assistant']) {
       expect(panelKind(page(id))).toBeNull();
     }
+  });
+});
+
+describe('Standup', () => {
+  it('is a page drawn on its own, its list the Activity page’s', () => {
+    expect(currentPage('standup')).toBe('standup');
+    expect(activityViewOf('standup')).toBe('standup');
+    expect(listViewOf('standup')).toBe('activity');
+    expect(listViewOf('my-work')).toBe('my-work');
   });
 });

@@ -345,3 +345,11 @@ export function pageTitle(
 /** The Activity page's view a page shows: Standup's or Activity's; null for another page. */
 export const activityViewOf = (page: string): 'activity' | 'standup' | null =>
   page === 'activity' || page === 'standup' ? page : null;
+
+/**
+ * The list view a page's issue cursor is kept under: its id, but the
+ * Standup page's list is the Activity page's (`activity`: its filters and
+ * display are kept under that too).
+ */
+export const listViewOf = (page: string) =>
+  page === 'standup' ? 'activity' : page;

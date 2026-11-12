@@ -2,7 +2,7 @@
 
 Several Jira accounts are signed in, the way Linear's workspaces are, and the switcher moves between them **in place, without a relaunch**. The app shows one account at a time in its one window. Only the shown account is open: its database, sync, rules, knowledge and notifications run, and the others stay closed until switched to, for performance (background sync for the others can come later). Tabs, history, view state, preferences that are about the site or its notifications, rules, Inbox, undo and MCP access belong to their account. Nothing merges across accounts. This is decision 7 of docs/plans/shell-redesign.md, stream F, and the canvas's Account switcher board is the visual spec.
 
-Status: **plan, reviewed once (Nov 12), for a second review.** Nothing is implemented yet.
+Status: **plan, approved (Nov 12), to implement later.** Nothing is implemented yet.
 
 ## Where it starts
 
@@ -92,7 +92,7 @@ These assume a single account today:
 ### 7. Signing in, out and away
 
 - **Add account…** (switcher, ⌘K, `accounts.add { method?: 'oauth' | 'token' }`) shows the setup page in the window in **adding** mode, with the same two methods:
-  - **OAuth**: after the exchange, Atlassian lists the sites the sign-in reaches. Setup shows them, the first ticked, and each ticked site becomes an account on the same grant (open question 2). A site already signed in only switches to it.
+  - **OAuth**: after the exchange, Atlassian lists the sites the sign-in reaches. Setup shows them, the first ticked, and each ticked site becomes an account on the same grant. A site already signed in only switches to it.
   - **API token**: site, email and token, verified as today.
   
   On success, the registry gains the account, its folder and secret are made, and `accounts.switchTo` shows it. Setup's site steps (projects to follow, …) then run for it. **No relaunch.** Cancelling returns to the account that was shown.
@@ -204,7 +204,7 @@ Each phase leaves the app working, with `npm run typecheck`, `npm run lint`, uni
 
 - Background sync for accounts not shown, with notifications naming their site. Its scheduling (staggered intervals, one knowledge indexer at a time) is sketched in this plan's first version, in git history.
 
-## Open questions
+## Settled in review
 
-1. **Switching away with writes waiting**: keep them queued for that account (proposed, with `2 waiting` in the switcher), or ask before switching?
-2. **One OAuth sign-in reaching several sites**: list them all at sign-in with only the chosen one ticked (proposed), or add only the chosen one and offer the rest later from Add account?
+- **Writes waiting at a switch** stay queued in their account, pushed when it is shown again. The switcher shows `2 waiting` on it, and the switch never asks.
+- **One OAuth sign-in reaching several sites**: sign-in lists every site it reaches, with the chosen one ticked, and each ticked site becomes an account on the same grant.

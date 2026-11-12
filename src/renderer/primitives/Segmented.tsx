@@ -42,7 +42,14 @@ export function Segmented<V extends string>({
   return (
     <div
       {...testAttrs(target)}
-      className={fill ? `${styles.group} ${styles.fill}` : styles.group}
+      // One option is no choice: it reads as a title, not a switch.
+      className={[
+        styles.group,
+        fill && styles.fill,
+        options.length === 1 && styles.single,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       role="radiogroup"
       aria-label={label}
     >

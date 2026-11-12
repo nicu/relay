@@ -39,6 +39,22 @@
   color: var(--text);
 }
 
+/* A single option: a title (its lead and name), no well, no raised pill. */
+.single {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.single .on {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  cursor: default;
+}
+
 .fill {
   display: flex;
   width: 100%;

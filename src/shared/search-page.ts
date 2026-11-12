@@ -94,7 +94,10 @@ export const needleOf = (word: string) =>
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Every place a word of `words` is in `text`, marked; one run when none is. */
-export function markWords(text: string, words: readonly string[]): ExcerptRun[] {
+export function markWords(
+  text: string,
+  words: readonly string[],
+): ExcerptRun[] {
   const needles = [...new Set(words.map(needleOf).filter(Boolean))]
     // The longest first, so `price list` wins over `price`.
     .sort((a, b) => b.length - a.length)
@@ -135,7 +138,10 @@ export function matchLine(
     if (score > (best?.score ?? 0)) best = { line: flat, score };
   }
   if (!best) return null;
-  return { line: markWords(around(best.line, words), words), score: best.score };
+  return {
+    line: markWords(around(best.line, words), words),
+    score: best.score,
+  };
 }
 
 /** `line` cut to LINE_WORDS words around the first word of `words` in it. */
@@ -313,7 +319,10 @@ function sectionsOf(text: string): { heading: string | null; text: string }[] {
   };
   const flush = () => {
     if (current.heading || current.lines.some((line) => line.trim()))
-      sections.push({ heading: current.heading, text: current.lines.join('\n') });
+      sections.push({
+        heading: current.heading,
+        text: current.lines.join('\n'),
+      });
   };
   for (const line of text.split('\n')) {
     const heading = /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
@@ -376,7 +385,14 @@ export function docHits(
   const decided = decisions.flatMap((decision): DecisionSearchMatch[] => {
     const match = matchLine(decision.text, words);
     return match
-      ? [{ decision, line: match.line, score: match.score, at: decision.decidedAt }]
+      ? [
+          {
+            decision,
+            line: match.line,
+            score: match.score,
+            at: decision.decidedAt,
+          },
+        ]
       : [];
   });
   return {

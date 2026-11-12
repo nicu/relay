@@ -143,6 +143,10 @@ export function useQuickOpen(standalone: boolean) {
       return;
     }
     close();
+    if (row.advanced !== undefined) {
+      void runCommand('search.open', { query: row.advanced });
+      return;
+    }
     if (row.operators) {
       void runCommand('settings.open', { section: 'search' });
       return;

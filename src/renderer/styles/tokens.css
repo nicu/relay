@@ -275,6 +275,13 @@
   --bar-h: 4px;
   --summary-target-gap: 4px;
 
+  /* The Search page: a found issue's line under its row (where else it
+     matched) starts at the list's gutter; a found comment, commit or doc is
+     a two-line entry, as Inbox's rows are. */
+  --search-match-h: 20px;
+  --search-match-indent: var(--list-pad-l);
+  --search-hit-h: var(--inbox-row-h);
+
   /* Inbox */
   --inbox-row-h: 50px;
   /* The row's lead slot (unread dot / checkbox) and its type icon. */

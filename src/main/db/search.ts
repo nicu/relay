@@ -450,25 +450,21 @@ export function createSearchRepository(
         author_avatar: string | null;
         body_md: string;
         created_at: number;
-      }>(selectTexts.comments.all(list)).map(
-        (row): StoredComment => ({
-          id: row.id,
-          issueKey: row.issue_key,
-          ...(row.author_id
-            ? {
-                author: {
-                  id: row.author_id,
-                  name: row.author_name ?? row.author_id,
-                  ...(row.author_avatar
-                    ? { avatarUrl: row.author_avatar }
-                    : {}),
-                },
-              }
-            : {}),
-          body: row.body_md,
-          createdAt: row.created_at,
-        }),
-      );
+      }>(selectTexts.comments.all(list)).map((row): StoredComment => ({
+        id: row.id,
+        issueKey: row.issue_key,
+        ...(row.author_id
+          ? {
+              author: {
+                id: row.author_id,
+                name: row.author_name ?? row.author_id,
+                ...(row.author_avatar ? { avatarUrl: row.author_avatar } : {}),
+              },
+            }
+          : {}),
+        body: row.body_md,
+        createdAt: row.created_at,
+      }));
       const descriptions = rowsOf<{
         key: string;
         description_md: string;

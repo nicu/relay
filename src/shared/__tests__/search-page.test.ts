@@ -170,7 +170,12 @@ describe('docHits', () => {
           text: '# Intro\nThe sync engine.\n## Sync\nThe sync diagram shows it.',
           fetchedAt: 1,
         },
-        { docId: 'https://docs/b', title: 'Other', text: 'Nothing.', fetchedAt: 2 },
+        {
+          docId: 'https://docs/b',
+          title: 'Other',
+          text: 'Nothing.',
+          fetchedAt: 2,
+        },
       ],
       [decision],
       10,

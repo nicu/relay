@@ -73,7 +73,12 @@ export function createSearchPageQueries(deps: {
         });
       const max = limitOf(limit);
       return {
-        data: docHits(text, docs, deps.decisions.holding(words.map(needleOf), MAX), max),
+        data: docHits(
+          text,
+          docs,
+          deps.decisions.holding(words.map(needleOf), MAX),
+          max,
+        ),
         syncedAt: null,
         // A decision recorded or edited changes what it finds.
         dependsOn: [topics.decisions()],

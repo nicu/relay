@@ -6,6 +6,7 @@ import type { InboxItem } from './data/inbox';
 import type { Issue } from './data/models';
 import { issueKeyProject } from './issue-key';
 import { isNewIssueKey } from './new-issue';
+import { searchQueryOfPage } from './search-page';
 import { issueOfPage } from './tabs';
 import { issueTypeKind } from './workflow';
 
@@ -34,6 +35,8 @@ export interface PageView {
   issuesPage: boolean;
   /** `pageIssue` is an epic. */
   epicPage: boolean;
+  /** The Search page's query (`search:diagram`): '' empty, null another page. */
+  searchQuery: string | null;
 }
 
 /** `typeOf`: a tab's stored issue type, which tells its epic pages. */
@@ -54,6 +57,7 @@ export function pageView(
     epicPage:
       epicKey !== null ||
       (activeIssue !== null && issueTypeKind(typeOf(activeIssue)) === 'epic'),
+    searchQuery: searchQueryOfPage(id),
   };
 }
 
@@ -73,7 +77,10 @@ const DETAIL_PAGES = new Set([
  * Timesheet's issue, the Rules page's rule editor) shows it as My work's.
  */
 export function panelVariant(page: PageView): 'detail' | 'panel' {
-  return DETAIL_PAGES.has(page.id) || page.issuesPage || page.pageIssue
+  return DETAIL_PAGES.has(page.id) ||
+    page.issuesPage ||
+    page.pageIssue ||
+    page.searchQuery !== null
     ? 'detail'
     : 'panel';
 }
@@ -124,7 +131,8 @@ export function currentPage(page: string): string {
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||
     keyAfter(EPIC_PAGE, moved) !== null ||
-    keyAfter(PROJECT_PAGE, moved) !== null;
+    keyAfter(PROJECT_PAGE, moved) !== null ||
+    searchQueryOfPage(moved) !== null;
   return drawn ? moved : 'needs-me';
 }
 

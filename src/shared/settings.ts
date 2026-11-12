@@ -27,6 +27,12 @@ import {
   WORK_WEEK,
   type DayOff,
 } from './calendar';
+import {
+  backgroundsFromSurfaces,
+  DEFAULT_BACKGROUND,
+  normalizeHex,
+  type BackgroundMode,
+} from './background';
 import type { CommandId, PlainCommandId } from './commands';
 import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
@@ -105,10 +111,12 @@ export interface Preferences {
    */
   seed: string;
   /**
-   * The theme's surfaces and text: neutral greys, or leaning to the colour's
-   * hue, warmed or as it is (tokens.css › Light and Dark).
+   * Dark's background (`#rrggbb`): every surface of Dark steps lighter from
+   * it, on its hue and chroma (tokens.css, shared/background.ts).
    */
-  surfaces: 'neutral' | 'warm' | 'tinted';
+  darkBackground: string;
+  /** Light's background (`#rrggbb`): the page; Light's surfaces step darker. */
+  lightBackground: string;
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
   fontSize: 12 | 14;
@@ -257,7 +265,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   daysOff: [],
   autoUpdate: true,
   seed: '#5e6ad2',
-  surfaces: 'neutral',
+  darkBackground: DEFAULT_BACKGROUND.dark,
+  lightBackground: DEFAULT_BACKGROUND.light,
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
@@ -468,6 +477,12 @@ const days = (value: unknown, fallback: number[]) =>
 /** Coerces untrusted input (stored JSON, IPC params) into valid preferences. */
 export function normalizePreferences(value: unknown): Preferences {
   const v = (value ?? {}) as Partial<Record<PreferenceKey, unknown>>;
+  // `surfaces` (neutral, warm or tinted; before backgrounds) reads as the
+  // backgrounds that look like it, until they're saved in its place.
+  const before = backgroundsFromSurfaces(
+    (value as { surfaces?: unknown } | null)?.surfaces,
+    normalizeHex(v.seed) ?? DEFAULT_PREFERENCES.seed,
+  );
   const d = DEFAULT_PREFERENCES;
   const quiet = (v.quietHours ?? {}) as Partial<Preferences['quietHours']>;
   const digest = (v.digest ?? {}) as Partial<Preferences['digest']>;
@@ -531,11 +546,9 @@ export function normalizePreferences(value: unknown): Preferences {
       : d.workingDays,
     daysOff: normalizeDaysOff(v.daysOff),
     autoUpdate: bool(v.autoUpdate, d.autoUpdate),
-    seed:
-      typeof v.seed === 'string' && /^#[0-9a-f]{6}$/i.test(v.seed)
-        ? v.seed.toLowerCase()
-        : d.seed,
-    surfaces: oneOf(v.surfaces, ['neutral', 'warm', 'tinted'], d.surfaces),
+    seed: normalizeHex(v.seed) ?? d.seed,
+    darkBackground: normalizeHex(v.darkBackground) ?? before.dark,
+    lightBackground: normalizeHex(v.lightBackground) ?? before.light,
     clay: bool(v.clay, d.clay),
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
@@ -700,6 +713,8 @@ export type SettingControl =
   | { type: 'themes' }
   /** The theme's colour (preference `seed`): presets and any colour. */
   | { type: 'seed' }
+  /** A mode's background (`darkBackground`, `lightBackground`): presets and any colour. */
+  | { type: 'background'; mode: BackgroundMode }
   /** The Jira account card. */
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
@@ -1023,24 +1038,24 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Colour',
             paletteLabel: 'Theme colour',
             description:
-              'Selection, primary buttons and highlights, as picked: light colours take dark text. With tinted surfaces, the hue everything leans to.',
+              'Selection, primary buttons and highlights, as picked: light colours take dark text.',
             control: { type: 'seed' },
           },
           {
-            id: 'appearance.surfaces',
-            label: 'Surfaces',
-            paletteLabel: 'Theme surfaces',
+            id: 'appearance.darkBackground',
+            label: 'Dark background',
+            paletteLabel: 'Theme dark background',
             description:
-              'Neutral greys, or leaning to the colour: Warm turns it toward cream, Tinted keeps it and tints statuses and labels too.',
-            control: {
-              type: 'segmented',
-              pref: 'surfaces',
-              options: [
-                { label: 'Neutral', value: 'neutral' },
-                { label: 'Warm', value: 'warm' },
-                { label: 'Tinted', value: 'tinted' },
-              ],
-            },
+              'Dark’s deepest tone, from pure black up: sidebars, pages and cards step lighter from it.',
+            control: { type: 'background', mode: 'dark' },
+          },
+          {
+            id: 'appearance.lightBackground',
+            label: 'Light background',
+            paletteLabel: 'Theme light background',
+            description:
+              'Light’s page, from white down: the sidebar and panels step darker from it.',
+            control: { type: 'background', mode: 'light' },
           },
           {
             id: 'appearance.clay',

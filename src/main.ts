@@ -185,6 +185,15 @@ function startApp() {
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
         framePreview: DEMO_FRAME,
+        backgrounds: () => {
+          const prefs = context.stores.get('app.preferences');
+          return (
+            prefs && {
+              dark: prefs.darkBackground,
+              light: prefs.lightBackground,
+            }
+          );
+        },
       }),
       db,
       settings,

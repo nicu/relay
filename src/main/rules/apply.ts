@@ -67,8 +67,7 @@ export function applyEffects(
         e.kind === 'snooze' || e.kind === 'markRead' ? [e.itemId] : [],
       ),
     );
-    const runId = rules.logRun(result);
-    const hits = [];
+    rules.logRun(result);
     const asks: RuleAsk[] = [];
     for (const effect of effects) {
       switch (effect.kind) {
@@ -110,17 +109,8 @@ export function applyEffects(
         case 'assistant':
           drafts.push(effect.request);
           break;
-        case 'hit':
-          hits.push({
-            ruleId: effect.ruleId,
-            subject: effect.subject,
-            eventId: effect.eventId ?? null,
-            at,
-          });
-          break;
       }
     }
-    if (hits.length > 0) rules.addHits(hits, runId);
     // A state rule asks again when its match was lost (Clear data, an ask
     // kept without its check): an open ask for it stands.
     for (const ask of newAsks(rules, asks)) rules.addAsk(ask);

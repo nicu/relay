@@ -60,7 +60,7 @@ export function clearDataSizes(
     searched,
     seen: sum('issue_seen'),
     needsMe: sum('inbox_state', 'rule_matches'),
-    history: sum('rule_runs', 'rule_hits', 'rule_asks', 'notifications'),
+    history: sum('rule_runs', 'rule_asks', 'notifications'),
     rules: sum('rules'),
     tabs:
       (

@@ -131,7 +131,6 @@ describe('a dry run and an applied run', () => {
     expect(world.rules.matches()).toEqual([]);
     expect(world.rules.asks()).toEqual([]);
     expect(world.runLog()).toEqual([]);
-    expect(world.hits()).toEqual([]);
     expect(world.shown).toEqual([]);
 
     applied(world);
@@ -210,9 +209,6 @@ describe('a change rule on an event', () => {
           ruleId: 'status',
         },
       ],
-    ]);
-    expect(world.hits()).toEqual([
-      { rule_id: 'status', subject: 'PAY-1', event_id: moved.id },
     ]);
   });
 
@@ -353,9 +349,6 @@ describe('a state rule', () => {
     expect(world.shown.flat().map((n) => n.title)).toEqual([
       'PAY-1 in In Review',
     ]);
-    expect(world.hits()).toEqual([
-      { rule_id: 'review', subject: 'PAY-1', event_id: null },
-    ]);
   });
 
   it('stays quiet while it keeps holding', () => {
@@ -364,7 +357,6 @@ describe('a state rule', () => {
     world.clock.now += HOUR;
     const again = sync(world);
     expect(world.shown).toHaveLength(1);
-    expect(world.hits()).toHaveLength(1);
     expect(again?.subjects[0].rules[0].actions[1]).toMatchObject({
       do: 'notify',
       status: 'skipped',
@@ -1011,7 +1003,6 @@ describe('after a sync', () => {
     expect(world.level(comment.id)).toBe('needs_me');
     expect(world.shown).toEqual([]);
     expect(world.runLog()).toEqual([]);
-    expect(world.hits()).toEqual([]);
   });
 
   it('events gone from the store are left out', () => {

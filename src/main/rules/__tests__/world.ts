@@ -274,14 +274,6 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
       db
         .prepare('SELECT trigger, source, dry_run FROM rule_runs ORDER BY id')
         .all() as { trigger: string; source: string; dry_run: number }[],
-    hits: () =>
-      db
-        .prepare('SELECT rule_id, subject, event_id FROM rule_hits ORDER BY id')
-        .all() as {
-        rule_id: string;
-        subject: string;
-        event_id: string | null;
-      }[],
     level: (id: string) => rules.levels().get(id)?.level,
     /** Subjects a rule's item holds for. */
     holding: (ruleId: string) =>

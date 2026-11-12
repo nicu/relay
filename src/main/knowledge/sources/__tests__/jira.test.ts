@@ -316,10 +316,13 @@ describe('the Jira knowledge source', () => {
     });
     jira.state.versions[1] = { ...jira.state.versions[1], released: true };
     expect(await sync()).toEqual({ appended: 2 });
+    // New versions; the log keeps the latest only.
+    expect(log.itemVersions('jira:PAY-1')).toMatchObject([
+      { version: 2, item: { content: { summary: 'Renamed' } } },
+    ]);
     expect(
-      log.itemVersions('jira:PAY-1').map((one) => one.item.content),
-    ).toMatchObject([{ summary: 'Issue 1' }, { summary: 'Renamed' }]);
-    expect(log.itemVersions('jira:version/PAY/2.5.0')).toHaveLength(2);
+      log.itemVersions('jira:version/PAY/2.5.0').map((one) => one.version),
+    ).toEqual([2]);
 
     // Past the overlap, an unchanged issue isn't read again.
     expect(await sync()).toEqual({ appended: 0 });
@@ -350,11 +353,10 @@ describe('the Jira knowledge source', () => {
     await sync();
 
     const versions = log.itemVersions('jira:PAY-7#comment/10012');
-    expect(versions.map((one) => one.item.occurredAt)).toEqual([
-      START,
-      START + 10 * HOUR,
+    expect(versions.map((one) => [one.version, one.item.occurredAt])).toEqual([
+      [2, START + 10 * HOUR],
     ]);
-    expect(versions[1].item.content).toEqual({
+    expect(versions[0].item.content).toEqual({
       issueKey: 'PAY-7',
       body: adf('Email the policy too.'),
     });

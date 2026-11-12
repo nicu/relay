@@ -40,8 +40,7 @@ export type Effect =
   | { kind: 'snooze'; itemId: string; until: number }
   | { kind: 'markRead'; itemId: string; through: number }
   | { kind: 'ask'; ask: RuleAsk }
-  | { kind: 'assistant'; request: AssistantRequest }
-  | { kind: 'hit'; ruleId: string; subject: string; eventId?: string };
+  | { kind: 'assistant'; request: AssistantRequest };
 
 /** A notification to show; the feature decides how (one, or a summary). */
 export interface PendingNotification {

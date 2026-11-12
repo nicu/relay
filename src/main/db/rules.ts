@@ -24,13 +24,6 @@ export interface RuleMatch {
   keys?: string[];
 }
 
-export interface RuleHit {
-  ruleId: string;
-  subject: string;
-  eventId: string | null;
-  at: number;
-}
-
 /**
  * An Ask the Assistant item's draft: the conversation it waits in. Stored
  * with the action (the `action` column's JSON, under `review`).
@@ -98,7 +91,6 @@ export interface RulesRepository {
   runs(limit: number): RunLogEntry[];
   /** The newest applied runs this rule matched in, newest first. */
   ruleRuns(ruleId: string, limit: number): RuleRunEntry[];
-  addHits(hits: RuleHit[], runId: number): void;
 
   asks(): RuleAsk[];
   /** The asks still waiting (not resolved), oldest first. */
@@ -213,9 +205,6 @@ export function createRulesRepository(db: Database): RulesRepository {
   const selectRuleRuns = db.prepare(
     `SELECT id, at, trigger, source, dry_run, result FROM rule_runs
      WHERE dry_run = 0 AND instr(result, ?) > 0 ORDER BY id DESC LIMIT ?`,
-  );
-  const insertHit = db.prepare(
-    'INSERT INTO rule_hits (rule_id, subject, event_id, at, run_id) VALUES (?, ?, ?, ?, ?)',
   );
 
   const selectAsks = db.prepare('SELECT * FROM rule_asks ORDER BY created_at');
@@ -446,13 +435,6 @@ export function createRulesRepository(db: Database): RulesRepository {
         };
       });
     },
-    addHits(hits, runId) {
-      transaction(db, () => {
-        for (const hit of hits) {
-          insertHit.run(hit.ruleId, hit.subject, hit.eventId, hit.at, runId);
-        }
-      });
-    },
 
     asks: readAsks,
     openAsks() {
@@ -490,7 +472,6 @@ export function createRulesRepository(db: Database): RulesRepository {
     prune(before) {
       transaction(db, () => {
         db.prepare('DELETE FROM rule_runs WHERE at < ?').run(before);
-        db.prepare('DELETE FROM rule_hits WHERE at < ?').run(before);
         db.prepare(
           'DELETE FROM rule_asks WHERE resolved_at IS NOT NULL AND resolved_at < ?',
         ).run(before);
@@ -505,7 +486,6 @@ export function createRulesRepository(db: Database): RulesRepository {
         db.exec('DELETE FROM event_levels');
         db.exec('DELETE FROM rule_matches');
         db.exec('DELETE FROM rule_runs');
-        db.exec('DELETE FROM rule_hits');
         db.exec('DELETE FROM rule_asks');
       });
     },

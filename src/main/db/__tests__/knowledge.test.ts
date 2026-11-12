@@ -8,6 +8,7 @@ import {
   FIXTURE_ITEMS,
   issue,
 } from '../../../test/knowledge/fixture';
+import { docSnapshotItem } from '../../docs/snapshots';
 import { createKnowledgeIndexer } from '../../knowledge/indexer';
 import { createKnowledgeRepository } from '../knowledge';
 
@@ -36,14 +37,27 @@ describe('the knowledge log', () => {
       repository
         .itemVersions('jira:TRV-48')
         .map((one) => [one.version, one.ingestedAt]),
-    ).toEqual([
-      [1, 1],
-      [2, 3],
-    ]);
+    ).toEqual([[2, 3]]);
     const latest = repository
       .latestItems()
       .find((item) => item.id === 'jira:TRV-48');
     expect(latest).toEqual(renamed);
+  });
+
+  it('keeps the latest version only, but every version of a doc', () => {
+    const { repository } = setup();
+    const doc = (markdown: string, at: number) =>
+      docSnapshotItem('https://docs.example.com/spec', 'Spec', markdown, at);
+    repository.appendItems([doc('# One', 1)], 1);
+    repository.appendItems([doc('# Two', 2)], 2);
+    expect(
+      repository
+        .itemVersions(doc('', 0).id)
+        .map((one) => [one.version, one.ingestedAt]),
+    ).toEqual([
+      [1, 1],
+      [2, 2],
+    ]);
   });
 });
 
@@ -154,6 +168,22 @@ describe('an index run', () => {
       .prepare('SELECT count(*) AS n FROM knowledge_passage_search')
       .get() as { n: number };
     expect(searchRows.n).toBe(after.size);
+  });
+
+  it('keeps only the latest run, its id still growing', () => {
+    const { index, repository, indexer } = setup();
+    repository.appendItems(FIXTURE_ITEMS, 1);
+    const first = indexer.run().run;
+    repository.appendItems([issue({ key: 'TRV-48', summary: 'Changed' })], 2);
+    const second = indexer.run().run;
+    expect(second.id).toBeGreaterThan(first.id);
+    expect(
+      index
+        .prepare('SELECT id FROM knowledge_runs')
+        .all()
+        .map((row) => ({ ...row })),
+    ).toEqual([{ id: second.id }]);
+    expect(repository.lastRun()?.id).toBe(second.id);
   });
 
   it('makes passages searchable, best match first, and reads them back by id', () => {

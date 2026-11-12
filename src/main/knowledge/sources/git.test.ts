@@ -185,9 +185,9 @@ describe('git ingest', () => {
     expect(commitOf(three)!.content.firstTag).toBe('release-1.1.0');
     expect(commitOf(one)!.content.firstTag).toBe('v1.0.0');
     const id = `git:relay-web@${two.slice(0, 12)}`;
-    expect(log.itemVersions(id).map((v) => v.item.content)).toMatchObject([
-      { firstTag: null },
-      { firstTag: 'release-1.1.0' },
+    // A new version; the log keeps the latest only.
+    expect(log.itemVersions(id)).toMatchObject([
+      { version: 2, item: { content: { firstTag: 'release-1.1.0' } } },
     ]);
   });
 
@@ -224,7 +224,7 @@ describe('git ingest', () => {
     const gone = item<'git.file'>('git:relay-web#HEAD/docs/guide.md')!;
     expect(gone.content).toMatchObject({ text: '', blob: '', deleted: true });
     expect(gone.occurredAt).toBe(START + 2 * DAY);
-    expect(log.itemVersions(gone.id)).toHaveLength(2);
+    expect(log.itemVersions(gone.id).map((v) => v.version)).toEqual([2]);
     expect(item<'git.tree'>('git:relay-web#tree')!.content.paths).toEqual([
       'src/a.ts',
     ]);

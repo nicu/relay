@@ -200,15 +200,16 @@ describe('what a run looks at', () => {
   });
 
   it('a preview keeps the effects of a dry run', () => {
-    const rule = rules[0];
-    const dry = run([rule], { trigger: 'change', dryRun: true });
+    // A state rule's `holds` is kept only by a preview.
+    const rule = rules[1];
+    const dry = run([rule], { trigger: 'sync', dryRun: true });
     const preview = run([rule], {
-      trigger: 'change',
+      trigger: 'sync',
       dryRun: true,
       keepEffects: true,
     });
-    expect(dry.effects.map((e) => e.kind)).toEqual(['level']);
-    expect(preview.effects.map((e) => e.kind)).toEqual(['hit', 'level']);
+    expect(dry.effects.map((e) => e.kind)).toEqual([]);
+    expect(preview.effects.map((e) => e.kind)).toEqual(['holds']);
     expect(preview.result.dryRun).toBe(true);
   });
 

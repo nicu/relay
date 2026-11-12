@@ -179,6 +179,45 @@ describe('migrations, recorded by name', () => {
     db.close();
   });
 
+  it('drops data nothing reads: rule hits, and old versions but a doc’s', () => {
+    const file = fileDb();
+    const old = new DatabaseSync(file);
+    migrate(old, MIGRATIONS.slice(0, names.indexOf('0045_drop_unread_data')));
+    old
+      .prepare(
+        'INSERT INTO rule_hits (rule_id, subject, event_id, at, run_id) VALUES (?, ?, NULL, 0, 1)',
+      )
+      .run('status', 'PAY-1');
+    const item = old.prepare(
+      `INSERT INTO knowledge_items (id, version, source, kind, occurred_at, ingested_at, hash, item)
+       VALUES (?, ?, 'x', ?, 0, 0, '', '{}')`,
+    );
+    item.run('jira:ONE-1', 1, 'jira.issue');
+    item.run('jira:ONE-1', 2, 'jira.issue');
+    item.run('doc:https://docs.example.com', 1, 'doc.page');
+    item.run('doc:https://docs.example.com', 2, 'doc.page');
+    old.close();
+
+    const db = openDatabase(file);
+
+    expect(
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE name LIKE 'rule_hits%'")
+        .all(),
+    ).toEqual([]);
+    expect(
+      db
+        .prepare('SELECT id, version FROM knowledge_items ORDER BY id, version')
+        .all()
+        .map((row) => ({ ...row })),
+    ).toEqual([
+      { id: 'doc:https://docs.example.com', version: 1 },
+      { id: 'doc:https://docs.example.com', version: 2 },
+      { id: 'jira:ONE-1', version: 2 },
+    ]);
+    db.close();
+  });
+
   it('says which migration failed, and that another build opened it', () => {
     const db = new DatabaseSync(':memory:');
     migrate(db, [

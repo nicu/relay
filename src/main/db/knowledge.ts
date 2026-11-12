@@ -194,6 +194,11 @@ export function createKnowledgeRepository(
   const latestHash = db.prepare(
     `SELECT version, hash FROM knowledge_items WHERE id = ? ORDER BY version DESC LIMIT 1`,
   );
+  // Only docs read an item's earlier versions (doc-queries: what a doc said
+  // before); everything else reads the latest, so its older ones go.
+  const dropOlder = db.prepare(
+    `DELETE FROM knowledge_items WHERE id = ? AND version < ? AND kind != 'doc.page'`,
+  );
   const insertItem = db.prepare(
     `INSERT INTO knowledge_items (id, version, source, kind, occurred_at, ingested_at, hash, item)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -260,6 +265,7 @@ export function createKnowledgeRepository(
             hash,
             JSON.stringify(item),
           );
+          dropOlder.run(item.id, (latest?.version ?? 0) + 1);
           appended++;
         }
         return appended;
@@ -366,6 +372,11 @@ export function createKnowledgeRepository(
           run.finishedAt,
           JSON.stringify(counts),
         );
+        // Only the latest run is read (`lastRun`): earlier ones go, after
+        // it's written, so ids keep growing (readers cache by run id).
+        s.index
+          .prepare('DELETE FROM knowledge_runs WHERE id < ?')
+          .run(lastInsertRowid);
         return { ...run, id: Number(lastInsertRowid), counts };
       });
       checkpoint(s.index);

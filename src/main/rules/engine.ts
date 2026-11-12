@@ -144,7 +144,6 @@ function act(
     values: placeholders(subject, rule, run.input.work),
     levels,
   });
-  if (!held) run.emit({ kind: 'hit', ruleId: rule.id, subject: key, eventId });
   return subject.kind === 'event' && rule.options.stopOnMatch;
 }
 
@@ -301,7 +300,6 @@ function runSummary(run: Run, rule: Rule) {
     count,
     values: { count: String(keys.length), keys: keys.join(', ') },
   });
-  run.emit({ kind: 'hit', ruleId: rule.id, subject: keys.join(', ') });
   run.subjects.push({
     subject: timer ? rule.name : keys.join(', '),
     title: timer ? rule.name : `${rule.name} · ${count}`,

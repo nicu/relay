@@ -5,6 +5,7 @@ import {
   type WebContents,
 } from 'electron';
 import type { WindowFrameInfo, WindowKind } from '../../shared/window-frame';
+import type { Preferences } from '../../shared/settings';
 import {
   resolveWindowFrame,
   windowFrameOptions,
@@ -57,16 +58,22 @@ export class WindowManager {
       icon?: string;
       /** Another platform's frame from the start (demo mode's guide shots). */
       framePreview?: FramePreview;
+      /** Linux's frame (preference `windowFrame`), read when a window is made. */
+      windowFrame?: () => Preferences['windowFrame'] | undefined;
     },
   ) {
     this.icon = options.icon;
-    this.frame = resolveWindowFrame(options.framePreview);
+    this.frame = resolveWindowFrame(
+      options.framePreview,
+      options.windowFrame?.(),
+    );
   }
 
   frameInfo(contents: WebContents): WindowFrameInfo {
     return { ...this.frame, kind: this.kinds.get(contents) ?? 'main' };
   }
 
+  /** The frame the main window has (Linux's follows `windowFrame`). */
   get framePreview(): FramePreview {
     return this.frame.captions === 'frame'
       ? 'linux-native'
@@ -101,7 +108,7 @@ export class WindowManager {
 
   /** Dev only: frame options are fixed at construction, so re-create in place. */
   previewFrame(preview: FramePreview) {
-    this.frame = resolveWindowFrame(preview);
+    this.frame = resolveWindowFrame(preview, this.options.windowFrame?.());
     for (const [kind, old] of this.windows) {
       if (old.isDestroyed()) continue;
       this.create(kind, old.getBounds());

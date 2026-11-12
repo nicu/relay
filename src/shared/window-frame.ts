@@ -19,11 +19,35 @@ export type CaptionMode = 'overlay' | 'drawn' | 'frame';
  */
 export type WindowKind = 'main' | 'setup' | 'spotlight';
 
+/** Which end of the row drawn window buttons sit at (GNOME's button layout). */
+export type CaptionsSide = 'start' | 'end';
+
 export interface WindowFrameInfo {
   platform: Platform;
   captions: CaptionMode;
+  /** Drawn buttons' end of the row; `end` everywhere but a left-handed GNOME. */
+  captionsSide?: CaptionsSide;
   kind: WindowKind;
 }
+
+/**
+ * The side GNOME's `button-layout` (`appmenu:minimize,maximize,close`) puts
+ * the close button on: before the colon is the start of the title bar.
+ */
+export function captionsSideOf(
+  layout: string | null | undefined,
+): CaptionsSide {
+  const [start = ''] = (layout ?? '').replace(/['"\s]/g, '').split(':');
+  return start.split(',').includes('close') ? 'start' : 'end';
+}
+
+/** Tiling window managers draw no title bar of ours: the system frame suits them. */
+const TILING =
+  /i3|sway|hyprland|bspwm|awesome|dwm|qtile|river|xmonad|niri|herbstluft/i;
+
+/** Whether `XDG_CURRENT_DESKTOP` / `XDG_SESSION_DESKTOP` name a tiling window manager. */
+export const isTilingDesktop = (desktop: string | undefined) =>
+  !!desktop && TILING.test(desktop);
 
 export interface WindowState {
   maximized: boolean;

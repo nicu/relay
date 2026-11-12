@@ -4,3 +4,9 @@
   gap: var(--sp-8);
   padding-left: var(--sp-4);
 }
+
+/* At the row's start: close, minimise, maximise, as GNOME draws them there. */
+.closeFirst {
+  flex-direction: row-reverse;
+  padding: 0 var(--sp-4) 0 var(--sp-12);
+}

@@ -49,9 +49,10 @@ function tokenHex(name: string) {
 function applyChrome() {
   window.relay.window.setChrome({
     themeSource: shownPreference,
-    surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--side'),
+    // The title bar's row sits on --desk: Windows' buttons take its colour.
+    surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--desk'),
     symbol: tints > 0 ? tokenHex('--viewer-ink') : tokenHex('--text'),
-    background: tokenHex('--area'),
+    background: tokenHex('--desk'),
   });
 }
 

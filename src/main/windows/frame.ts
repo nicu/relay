@@ -1,8 +1,13 @@
+import { execFileSync } from 'node:child_process';
 import { nativeTheme, type BrowserWindowConstructorOptions } from 'electron';
-import type {
-  Platform,
-  WindowFrameInfo,
-  WindowKind,
+import type { Preferences } from '../../shared/settings';
+import {
+  captionsSideOf,
+  isTilingDesktop,
+  type CaptionsSide,
+  type Platform,
+  type WindowFrameInfo,
+  type WindowKind,
 } from '../../shared/window-frame';
 
 /** How a window is framed; the same for every window of the app. */
@@ -16,14 +21,11 @@ const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
   spotlight: { macos: 0, windows: 0, linux: 0 },
 };
 
-/** The title bar's bottom border (tokens.css --hairline). */
-const TITLE_BAR_HAIRLINE = 1;
-
-// Mirrors --side / --text / --area from tokens.css so the very first frame
-// (before the renderer reports its real colours) already matches the theme.
+// Mirrors --desk / --text from tokens.css so the very first frame (before
+// the renderer reports its real colours) already matches the theme.
 const FIRST_PAINT = {
-  dark: { surface: '#232325', symbol: '#E8E8EA', background: '#29292B' },
-  light: { surface: '#F1F1F3', symbol: '#1B1B1F', background: '#FBFBFC' },
+  dark: { surface: '#141416', symbol: '#E8E8EA', background: '#141416' },
+  light: { surface: '#DCDCDF', symbol: '#1B1B1F', background: '#DCDCDF' },
 };
 
 function hostPlatform(): Platform {
@@ -36,10 +38,32 @@ function hostPlatform(): Platform {
 export type FramePreview = Platform | 'linux-native';
 
 /**
- * Resolves which platform frame to render: the host's, unless the Developer
- * menu previews another.
+ * Which end GNOME puts the window buttons at (its `button-layout`); the end
+ * when it can't be read (another desktop, no gsettings).
  */
-export function resolveWindowFrame(preview?: FramePreview): FrameStyle {
+function gnomeCaptionsSide(): CaptionsSide {
+  try {
+    const layout = execFileSync(
+      'gsettings',
+      ['get', 'org.gnome.desktop.wm.preferences', 'button-layout'],
+      { encoding: 'utf8', timeout: 500, stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    return captionsSideOf(layout);
+  } catch {
+    return 'end';
+  }
+}
+
+/**
+ * Resolves which platform frame to render: the host's, unless the Developer
+ * menu previews another. On Linux, preference `windowFrame`: the app's own
+ * row with drawn buttons, or the system's frame (the default under a tiling
+ * window manager).
+ */
+export function resolveWindowFrame(
+  preview?: FramePreview,
+  windowFrame: Preferences['windowFrame'] = 'auto',
+): FrameStyle {
   const host = hostPlatform();
   if (preview === 'linux-native') {
     return { platform: 'linux', captions: 'frame' };
@@ -47,6 +71,15 @@ export function resolveWindowFrame(preview?: FramePreview): FrameStyle {
   const platform = preview ?? host;
   if (platform === host && platform !== 'linux') {
     return { platform, captions: 'overlay' };
+  }
+  if (platform === 'linux' && host === 'linux' && !preview) {
+    const desktop =
+      process.env.XDG_CURRENT_DESKTOP ?? process.env.XDG_SESSION_DESKTOP;
+    const system =
+      windowFrame === 'system' ||
+      (windowFrame === 'auto' && isTilingDesktop(desktop));
+    if (system) return { platform, captions: 'frame' };
+    return { platform, captions: 'drawn', captionsSide: gnomeCaptionsSide() };
   }
   return { platform, captions: 'drawn' };
 }
@@ -97,12 +130,12 @@ export function windowFrameOptions(
   return {
     ...base,
     titleBarStyle: 'hidden',
+    // The row's own height and the window's --desk: the buttons sit in the
+    // row, no line under it (the page below is an inset card).
     titleBarOverlay: {
       color: colors.surface,
       symbolColor: colors.symbol,
-      // The title bar's bottom hairline is inside its height: the caption
-      // buttons stop above it, so it runs on under them.
-      height: height - TITLE_BAR_HAIRLINE,
+      height,
     },
   };
 }

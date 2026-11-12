@@ -185,6 +185,7 @@ function startApp() {
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
         framePreview: DEMO_FRAME,
+        windowFrame: () => settings.get('app.preferences')?.windowFrame,
       }),
       db,
       settings,

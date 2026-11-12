@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { data, READER, toolHarness } from '../../mcp/__tests__/harness';
 import { createChangeSetRepository } from '../../db/change-sets';
 import { createChangeSetMutations } from '../change-set-mutations';
-import { createChangeSets } from '../change-sets';
+import { createChangeSetQueries, createChangeSets } from '../change-sets';
 import { createWrite, type Mutations } from '../mutations';
 import type { UndoPlan } from '../undo';
-import { buildInbox } from '../inbox';
 
 // Proposing, applying (one undo step, through the outbox) and dismissing
 // change sets, on a real database with the app's mutations.
@@ -60,7 +59,7 @@ const comment = {
 };
 
 describe('proposing', () => {
-  it('keeps what its source may touch, and shows in Inbox', () => {
+  it('keeps what its source may touch, waiting for review', () => {
     const t = setup();
     const result = t.changeSets.propose({
       source: { kind: 'skill', label: 'Extract tickets', issueKey: 'NW-2' },
@@ -84,25 +83,10 @@ describe('proposing', () => {
     ]);
     const set = t.repo.get(result.id ?? '');
     expect(set?.ops[0].evidence?.start).toBe(SOURCE.indexOf('NW-1 needs'));
-    expect(t.changed.at(-1)).toEqual(['inbox']);
-
-    const inbox = buildInbox({
-      events: [],
-      levels: new Map(),
-      states: new Map(),
-      issues: new Map(),
-      rules: [],
-      matches: [],
-      asks: [],
-      logged: new Map(),
-      work: {} as never,
-      changeSets: t.repo.pending(),
-      now: 0,
-    });
-    expect(inbox.items.map((item) => item.id)).toEqual([
-      `changes:${result.id}`,
-    ]);
-    expect(inbox.items[0].group).toBe('ask');
+    // Its own topic, never Inbox's: its dialog and the title bar read it.
+    expect(t.changed.at(-1)).toEqual(['changes']);
+    const waiting = createChangeSetQueries({ repo: t.repo }).changeSets({});
+    expect(waiting.data.map((s) => s.id)).toEqual([result.id]);
   });
 
   it('proposes nothing when nothing survives', () => {
@@ -157,7 +141,11 @@ describe('applying', () => {
       'Export crashes',
     );
 
-    // Undo: the comment goes and the set waits in Inbox again.
+    // Undo: the comment goes and the set waits again, its review reopened.
+    expect(t.steps[0].plan.afterUndo).toEqual({
+      id: 'changes.review',
+      params: { id },
+    });
     t.steps[0].revert();
     expect(t.repo.get(id ?? '')?.status).toBe('pending');
     // The draft it made goes too.
@@ -218,6 +206,11 @@ describe('dismissing', () => {
     });
     t.changeSets.dismiss(id ?? '', true);
     expect(t.repo.get(id ?? '')?.status).toBe('dismissed');
+    expect(t.repo.pending()).toEqual([]);
+    expect(t.steps[0].plan.afterUndo).toEqual({
+      id: 'changes.review',
+      params: { id },
+    });
     t.steps[0].revert();
     expect(t.repo.get(id ?? '')?.status).toBe('pending');
   });

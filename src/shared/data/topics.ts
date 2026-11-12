@@ -70,7 +70,8 @@ export type Topic =
   | 'drafts'
   | 'standup'
   | 'knowledge'
-  | 'errors';
+  | 'errors'
+  | 'changes';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -112,6 +113,11 @@ export const topics = {
   knowledge: (): Topic => 'knowledge',
   /** The error log (local only): written by `context.errors`. */
   errors: (): Topic => 'errors',
+  /**
+   * Change sets waiting for review (docs/plans/change-sets.md): their
+   * dialog and the title bar's `N to review` (local only).
+   */
+  changes: (): Topic => 'changes',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

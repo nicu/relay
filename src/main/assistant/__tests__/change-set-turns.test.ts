@@ -64,7 +64,7 @@ describe('a change-set skill’s turn', () => {
       answer:
         '```json\n{"ops":[{"kind":"comment","issue":"PAY-7","text":"Seen again","quote":"The export crashes"}]}\n```',
     });
-    expect(said).toMatch(/^Proposed 1 change for review in Inbox/);
+    expect(said).toMatch(/^Proposed 1 change for review:/);
     expect(calls[0]).toMatchObject({
       source: { kind: 'skill', label: 'Possible bugs', issueKey: 'PAY-12' },
       sourceText: TEXT,

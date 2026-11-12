@@ -1,7 +1,7 @@
 // A skill whose result is a change set (target `changeSet`,
 // docs/plans/change-sets.md): what its turn asks the model, with the
 // issues it may name, and what becomes of the answer: proposed, checked,
-// for review in Inbox. The same issues bound what the model is shown and
+// for review in its dialog. The same issues bound what the model is shown and
 // what its answer may touch.
 
 import { isoDate } from '../../shared/calendar';

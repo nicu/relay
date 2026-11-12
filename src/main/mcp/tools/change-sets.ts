@@ -57,7 +57,7 @@ export function changeSetTools(deps: McpToolDeps): McpToolDef[] {
       name: 'changes_propose',
       mode: 'write',
       description:
-        "Proposes Jira changes for the user to review in Relay instead of making them: new issues (as drafts), comments, field changes (status, fix versions, due date, labels, priority…) and links, each with the words of sourceText that justify it. They show in Relay's Inbox as one change set; the user ticks, edits and applies them (one undo step) or dismisses them, and nothing is written before. Use it for changes drawn from text you were given (an email, a chat, meeting notes). Issues must be stored in Relay; what can't be proposed comes back in `rejected` with why.",
+        "Proposes Jira changes for the user to review in Relay instead of making them: new issues (as drafts), comments, field changes (status, fix versions, due date, labels, priority…) and links, each with the words of sourceText that justify it. They wait in Relay's review as one change set (the title bar shows `N to review`; not in Inbox); the user opens it, ticks, edits and applies them (one undo step) or dismisses them, and nothing is written before. Use it for changes drawn from text you were given (an email, a chat, meeting notes). Issues must be stored in Relay; what can't be proposed comes back in `rejected` with why.",
       input: {
         ops: z.array(op).min(1).max(50).describe('The changes, in order.'),
         sourceText: z
@@ -92,7 +92,7 @@ export function changeSetTools(deps: McpToolDeps): McpToolDef[] {
           count: result.count,
           ops: result.ops,
           rejected: result.rejected,
-          note: "Waiting in Relay's Inbox for the user to review; nothing is written until they apply it.",
+          note: "Waiting in Relay's review (the title bar's `N to review`) for the user; nothing is written until they apply it.",
         });
       },
     }),

@@ -67,7 +67,7 @@ export interface InboxData {
   notifications: NotificationRepository;
   /** MCP approval requests; pending ones are "Asks first" items. */
   requests: McpRequestRepository;
-  /** Change sets; pending ones are "Asks first" items (docs/plans/change-sets.md). */
+  /** Change sets proposed for review in their dialog, not Inbox (docs/plans/change-sets.md). */
   changeSets: ChangeSetRepository;
   /** Set by the rules feature: shows a run's notifications. */
   setNotifier(notify: (batch: PendingNotification[]) => void): void;
@@ -181,7 +181,6 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     buildInbox({
       ...rulesService.inboxInputs(),
       requests: requests.pending(),
-      changeSets: changeSets.pending(),
     });
 
   const { syncQuietly } = registerInboxTopic({

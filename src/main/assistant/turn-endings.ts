@@ -113,7 +113,7 @@ export function createTurnEndings(deps: {
           }
         : undefined;
     const { proposal } = frame;
-    // A change set's answer goes to Inbox for review; the chat says so.
+    // A change set's answer goes to its review; the chat says so.
     const request = repo.message(job.requestId);
     const text =
       job.skill && isChangeSetSkill(job.skill) && deps.proposeChanges

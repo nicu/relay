@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { projectOfShown, type PageView } from '../../shared/pages';
 import type { LogTimeRequest } from '../../shared/worklog-form';
 import { useAttachToIssue } from '../data/useAttachFiles';
+import { usePendingChangeSets } from '../data/useChangeSets';
+import type { ChangeSetReviewRequest } from '../containers/ChangeSetReviewContainer';
 import type { MoveRequest } from '../containers/MoveIssueContainer';
 import type { NewIssueRequest } from '../containers/NewIssueContainer';
 import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
 import type { SettingsRequest } from '../containers/SettingsContainer';
 import { pickFiles } from './pickFiles';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
 
 /**
  * What the window has open over its page, and the commands that open it: a
@@ -29,6 +31,8 @@ export function useWindowDialogs({
   const [move, setMove] = useState<MoveRequest | null>(null);
   const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
+  const [changeReview, setChangeReview] =
+    useState<ChangeSetReviewRequest | null>(null);
 
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('timesheet.editDraft', ({ draft }) =>
@@ -64,6 +68,17 @@ export function useWindowDialogs({
       if (files.length > 0) void attachToIssue(key, files);
     });
   });
+  // Proposed changes to review (docs/plans/change-sets.md): the set asked
+  // for (a skill run here, an undo), else the oldest waiting, stepping on.
+  const pendingSets = usePendingChangeSets().data;
+  useCommandHandler('changes.review', (params) => {
+    const id = params?.id ?? pendingSets?.[0]?.id;
+    if (!id) {
+      void runCommand('app.toast', { message: 'No changes wait for review.' });
+      return;
+    }
+    setChangeReview({ id, queue: !params?.id });
+  });
   // The Settings modal, over whatever this window shows.
   useCommandHandler('settings.open', (params) =>
     setSettings({ section: params?.section, row: params?.row }),
@@ -78,6 +93,7 @@ export function useWindowDialogs({
     move,
     newIssue,
     editingGroup,
+    changeReview,
     setSettings,
     setRuleDraft,
     setRecheck,
@@ -85,6 +101,7 @@ export function useWindowDialogs({
     setMove,
     setNewIssue,
     setEditingGroup,
+    setChangeReview,
   };
 }
 

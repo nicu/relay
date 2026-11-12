@@ -1,7 +1,6 @@
 // Fixed sentences for inbox events and checks. Deterministic, so the list
 // reads the same with or without an assistant, online or offline.
 
-import { changeSetLine, changeSetText } from './change-sets/text';
 import { formatDuration, parseIsoDate } from './calendar';
 import type {
   InboxCheck,
@@ -204,7 +203,6 @@ export function replacedLabel(label: string) {
 /** What an item's row says: the request, the ask, the headline event, the check, or the rule. */
 export function itemText(item: InboxItem) {
   if (item.request) return requestText(item.request);
-  if (item.changeSet) return changeSetLine(item.changeSet);
   if (item.ask) return item.ask.text;
   if (item.headline) return eventText(item.headline, item.issue?.type);
   if (item.check) return checkText(item.check);
@@ -233,7 +231,6 @@ export function itemTitle(item: InboxItem): string {
     return `Standup for ${formatDay(parseIsoDate(day))}`;
   return (
     item.request?.summary ??
-    (item.changeSet && changeSetText(item.changeSet)) ??
     item.issue?.summary ??
     (general
       ? (general.title ?? general.issueKey ?? 'Assistant')

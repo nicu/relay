@@ -48,6 +48,7 @@ import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
+import type { ChangeSet } from '../change-sets/model';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -261,6 +262,11 @@ export interface QueryMap {
    * last happened, a page at a time: by source, since a time, about an issue.
    */
   errors: Spec<ErrorsQuery, ErrorsPage>;
+  /**
+   * Change sets waiting for review, oldest first (docs/plans/change-sets.md):
+   * the review dialog's and the title bar's `N to review`.
+   */
+  changeSets: Spec<Record<string, never>, ChangeSet[]>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -313,6 +319,7 @@ export const QUERY_TOPICS: {
   docRead: () => topics.knowledge(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
+  changeSets: () => topics.changes(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

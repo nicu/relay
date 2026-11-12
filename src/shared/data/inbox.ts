@@ -3,7 +3,6 @@
 // with what happened (see inbox-text.ts). Assistants may add their own layer
 // on top, but never change these items.
 
-import type { ChangeSet } from '../change-sets/model';
 import type { Level } from '../rules/run';
 import type { IssueSummary, Person } from './models';
 
@@ -196,11 +195,6 @@ export interface InboxItem {
     /** `rules_import` / `rules_save`: names of the rules it would replace ("Blocked (built-in)"). */
     replaces?: string[];
   };
-  /**
-   * Set on `changes:<id>` items: operations proposed for review (an MCP
-   * client's, a skill's), applied only by the user (docs/plans/change-sets.md).
-   */
-  changeSet?: ChangeSet;
   /** Time of the row's headline (or the check). */
   at: number;
   unread: boolean;

@@ -26,6 +26,7 @@ import { createMentionQueries } from './main/data/mention-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
 import { createErrorQueries } from './main/data/error-queries';
+import { createChangeSetQueries } from './main/data/change-sets';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { withFeedDaysOff } from './shared/calendar';
@@ -287,6 +288,7 @@ function startApp() {
         issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
       }),
       ...createErrorQueries({ errors: context.errors.repository }),
+      ...createChangeSetQueries({ repo: inbox.changeSets }),
       // Doc sources (docs/plans/doc-sources.md).
       ...createDocQueries({
         docs: createDocRepository(db),

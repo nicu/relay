@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { overallSync } from '../../shared/data/sync';
+import { usePendingChangeSets } from '../data/useChangeSets';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
@@ -13,6 +14,7 @@ import { AppMenuPresenter } from '../presenters/AppMenuPresenter';
 import { CommandSearchPresenter } from '../presenters/CommandSearchPresenter';
 import { ErrorsStatusPresenter } from '../presenters/ErrorsStatusPresenter';
 import { HistoryNavPresenter } from '../presenters/HistoryNavPresenter';
+import { ReviewStatusPresenter } from '../presenters/ReviewStatusPresenter';
 import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { OutboxPopoverPresenter } from '../presenters/OutboxPopoverPresenter';
@@ -49,6 +51,7 @@ export function TitleBarContainer({
   const { timeFormat } = useStore('app.preferences');
   const failures = useSyncFailures();
   const errors = useStore('errors.unseen');
+  const toReview = usePendingChangeSets().data?.length ?? 0;
   const status = syncStatusView(
     overallSync(syncState, fetchAll.running, outbox, failures.length),
   );
@@ -129,6 +132,14 @@ export function TitleBarContainer({
       }
       status={
         <>
+          {/* Change sets waiting for review (MCP's, a skill's run in
+              another window): opens the oldest. */}
+          {toReview > 0 && (
+            <ReviewStatusPresenter
+              count={toReview}
+              onOpen={() => void runCommand('changes.review', undefined)}
+            />
+          )}
           {/* Every error the app recorded since the Errors page showed, beside
               the sync status: what's wrong reads in one place. */}
           {errors > 0 && (

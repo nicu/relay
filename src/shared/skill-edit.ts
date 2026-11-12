@@ -50,7 +50,7 @@ export function targetNote(skill: Pick<Skill, 'scope' | 'target'>) {
     return 'A general skill answers in its conversation; it reads Relay’s data instead of one issue.';
   }
   if (skill.target.kind === 'changeSet') {
-    return 'Changes to review in Inbox: the answer is JSON operations, and nothing reaches Jira until you apply them.';
+    return 'Changes to review in their own dialog: the answer is JSON operations, and nothing reaches Jira until you apply them.';
   }
   return skill.target.kind === 'note'
     ? undefined

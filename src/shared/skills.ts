@@ -36,7 +36,7 @@ export type SkillTarget =
   /** Only a message in the conversation; nothing to post. */
   | { kind: 'note' }
   /**
-   * A change set for review in Inbox (docs/plans/change-sets.md): the
+   * A change set for review in its dialog (docs/plans/change-sets.md): the
    * answer is JSON operations, checked and kept until the user applies them.
    */
   | { kind: 'changeSet' };
@@ -66,7 +66,7 @@ export function resolveTarget(
   target: SkillTarget,
   fields: readonly RichTextField[],
 ): DraftTarget {
-  // A change set is no draft: it goes to Inbox as proposals.
+  // A change set is no draft: it goes to its review as proposals.
   if (target.kind === 'changeSet') return { kind: 'note' };
   if (target.kind !== 'namedField') return target;
   const field = fieldNamed(fields, target.fieldName);

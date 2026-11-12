@@ -7,13 +7,14 @@ import {
 } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import type { ChangeSet } from '../../../shared/change-sets/model';
-import { MockInbox, MockInboxItem } from '../../../test/mocks/inbox.mock';
+import { pageView } from '../../../shared/pages';
 import { renderApp } from '../../../test/render';
-import { setInboxCursor } from '../../hooks/useInboxCursor';
-import { InboxDetailContainer } from '../InboxDetailContainer';
-import { InboxPageContainer } from '../InboxPageContainer';
+import { useWindowDialogs } from '../../hooks/useWindowDialogs';
+import { ChangeSetReviewContainer } from '../ChangeSetReviewContainer';
+import { TitleBarContainer } from '../TitleBarContainer';
 
-// A change set proposed for review, in Inbox: tick, edit, apply.
+// Change sets proposed for review, in their own dialog (not Inbox): the
+// title bar's `N to review` opens the oldest; tick, edit, apply or dismiss.
 
 const SOURCE = 'Ana: the export crashes on an empty list. PAY-12 moves to 2.4.';
 
@@ -56,34 +57,77 @@ const SET: ChangeSet = {
   decidedAt: null,
 };
 
+const LATER: ChangeSet = {
+  id: 'changes-2',
+  source: { kind: 'skill', label: 'Possible bugs', issueKey: 'PAY-3' },
+  ops: [{ id: 'op-1', kind: 'comment', issueKey: 'PAY-3', body: 'A bug.' }],
+  rejected: [],
+  status: 'pending',
+  createdAt: 2,
+  decidedAt: null,
+};
+
+let pending: ChangeSet[] = [];
+
 beforeEach(() => {
-  setInboxCursor({ current: null, picked: new Set(), anchor: null });
+  pending = [SET, LATER];
 });
 
-async function renderReview() {
-  globalThis.fakeBridge.answer(
-    'inbox',
-    MockInbox({
-      items: [
-        MockInboxItem({
-          id: 'changes:changes-1',
-          group: 'ask',
-          unread: false,
-          changeSet: SET,
-        }),
-      ],
-      snoozed: [],
-      clearedToday: [],
-    }),
-  );
-  const rendered = renderApp(
+function Window() {
+  const dialogs = useWindowDialogs({
+    page: pageView('inbox', () => undefined),
+    listIssue: null,
+    shownIssue: () => null,
+  });
+  return (
     <>
-      <InboxPageContainer />
-      <InboxDetailContainer />
-    </>,
+      <TitleBarContainer
+        sidebarMode="full"
+        inspectorOpen={false}
+        canGoBack={false}
+        canGoForward={false}
+      />
+      {/* As WindowDialogsContainer draws it (its other dialogs left out). */}
+      {dialogs.changeReview && (
+        <ChangeSetReviewContainer
+          key={dialogs.changeReview.id}
+          request={dialogs.changeReview}
+          onStep={(id, decided) =>
+            dialogs.setChangeReview({ id, queue: true, decided })
+          }
+          onClose={() => dialogs.setChangeReview(null)}
+        />
+      )}
+    </>
   );
-  const review = await screen.findByTestId('change-set');
-  return { ...rendered, review };
+}
+
+function renderWindow() {
+  const bridge = globalThis.fakeBridge;
+  // The title bar's other statuses: nothing waiting, no errors.
+  bridge.setStore('outbox', { entries: [] } as never);
+  bridge.setStore('errors.unseen', 0);
+  bridge.answer('changeSets', () => pending);
+  bridge.onCommand('changes.apply', () => {
+    pending = pending.filter((set) => set.id !== SET.id);
+    return {
+      applied: ['op-1', 'op-2'],
+      unchanged: [],
+      refused: [],
+      created: {},
+    };
+  });
+  bridge.onCommand('changes.dismiss', ({ id }: { id: string }) => {
+    pending = pending.filter((set) => set.id !== id);
+  });
+  return renderApp(<Window />);
+}
+
+/** Opens the review as the title bar's `N to review` does. */
+async function openFromTitleBar() {
+  const status = await screen.findByTestId('review-status');
+  act(() => fireEvent.click(status));
+  return screen.findByTestId('change-set');
 }
 
 const op = (review: HTMLElement, id: string) =>
@@ -91,8 +135,31 @@ const op = (review: HTMLElement, id: string) =>
     `[data-testid="change-set-op"][data-op="${id}"]`,
   )!;
 
-it('shows each op with its evidence, and starts what looks wrong unticked', async () => {
-  const { review } = await renderReview();
+const decided = (bridge: typeof globalThis.fakeBridge) =>
+  bridge.calls.filter(
+    (call) =>
+      call.kind === 'command' &&
+      (call.name === 'changes.apply' || call.name === 'changes.dismiss'),
+  );
+
+it('shows how many wait in the title bar, and hides with none', async () => {
+  const { bridge } = renderWindow();
+  const status = await screen.findByTestId('review-status');
+  expect(status.textContent).toContain('2 to review');
+  pending = [];
+  act(() => bridge.changed(['changes']));
+  await waitFor(() => expect(screen.queryByTestId('review-status')).toBeNull());
+});
+
+it('opens the oldest with each op’s evidence, and starts what looks wrong unticked', async () => {
+  renderWindow();
+  const review = await openFromTitleBar();
+  expect(screen.getByTestId('change-set-dialog-title').textContent).toBe(
+    'Claude Code proposes 3 changes',
+  );
+  expect(screen.getByTestId('change-set-dialog-meta').textContent).toBe(
+    '1 of 2',
+  );
   expect(op(review, 'op-1').dataset.checked).toBe('true');
   // A likely duplicate, and a quote that isn't in the text, wait to be ticked.
   expect(op(review, 'op-2').dataset.checked).toBe('false');
@@ -109,8 +176,9 @@ it('shows each op with its evidence, and starts what looks wrong unticked', asyn
   );
 });
 
-it('applies the ticked ops, as edited', async () => {
-  const { bridge, review } = await renderReview();
+it('applies the ticked ops, as edited, then steps to the next set', async () => {
+  const { bridge } = renderWindow();
+  const review = await openFromTitleBar();
   fireEvent.change(within(op(review, 'op-1')).getByTestId('change-set-text'), {
     target: { value: 'Moved to 2.4, says Ana.' },
   });
@@ -132,16 +200,79 @@ it('applies the ticked ops, as edited', async () => {
       },
     }),
   );
-});
-
-it('dismisses from ⌘K’s row for the open item', async () => {
-  const { bridge } = await renderReview();
-  act(() => bridge.dispatch('changes.dismissShown'));
+  // Opened from the title bar: the next one waiting shows.
+  await waitFor(() =>
+    expect(screen.getByTestId('change-set-dialog-title').textContent).toBe(
+      'Possible bugs proposes 1 change from PAY-3',
+    ),
+  );
+  act(() => fireEvent.click(screen.getByTestId('change-set-dismiss')));
   await waitFor(() =>
     expect(bridge.calls).toContainEqual({
       kind: 'command',
       name: 'changes.dismiss',
-      params: { id: 'changes-1' },
+      params: { id: 'changes-2' },
     }),
   );
+  // None left: it closes.
+  await waitFor(() =>
+    expect(screen.queryByTestId('change-set-dialog')).toBeNull(),
+  );
+});
+
+it('opens on the set a skill run here proposed; ↵ applies it and closes', async () => {
+  const { bridge } = renderWindow();
+  await screen.findByTestId('review-status');
+  // What main runs in the window a change-set skill ran from.
+  act(() => bridge.dispatch('changes.review', { id: 'changes-1' }));
+  const review = await screen.findByTestId('change-set');
+  act(() => {
+    fireEvent.keyDown(
+      within(op(review, 'op-1')).getByTestId('change-set-row-open'),
+      { key: 'Enter' },
+    );
+  });
+  await waitFor(() =>
+    expect(decided(bridge)).toEqual([
+      {
+        kind: 'command',
+        name: 'changes.apply',
+        params: { id: 'changes-1', opIds: ['op-1'], edits: {} },
+      },
+    ]),
+  );
+  // Opened on one set: it closes, though another waits.
+  await waitFor(() =>
+    expect(screen.queryByTestId('change-set-dialog')).toBeNull(),
+  );
+});
+
+it('closes on Esc without deciding, the set still waiting', async () => {
+  const { bridge } = renderWindow();
+  await openFromTitleBar();
+  act(() => {
+    fireEvent.keyDown(window, { key: 'Escape' });
+  });
+  await waitFor(() =>
+    expect(screen.queryByTestId('change-set-dialog')).toBeNull(),
+  );
+  expect(decided(bridge)).toEqual([]);
+  expect(screen.getByTestId('review-status').textContent).toContain(
+    '2 to review',
+  );
+});
+
+it('keeps the set open, saying why, when nothing of it could be written', async () => {
+  const { bridge } = renderWindow();
+  bridge.onCommand('changes.apply', () => ({
+    applied: [],
+    unchanged: [],
+    refused: [{ opId: 'op-1', error: 'PAY-12 isn’t stored.' }],
+    created: {},
+  }));
+  await openFromTitleBar();
+  act(() => fireEvent.click(screen.getByTestId('change-set-apply')));
+  const error = await screen.findByTestId('change-set-error');
+  expect(error.textContent).toBe('PAY-12 isn’t stored.');
+  expect(screen.getByTestId('change-set-dialog')).toBeTruthy();
 });

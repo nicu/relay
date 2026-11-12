@@ -12,6 +12,8 @@ interface WindowFrameLayoutProps {
    * that brings its own header and footer.
    */
   inspectorVariant?: 'panel' | 'detail';
+  /** The right panel's tone against the page (preference `panelTone`). */
+  inspectorTone?: 'side' | 'area' | 'region';
   titleBar: ReactNode;
   sidebar: ReactNode;
   main: ReactNode;
@@ -50,6 +52,7 @@ export function WindowFrameLayout({
   sidebarMode,
   inspectorOpen,
   inspectorVariant = 'panel',
+  inspectorTone = 'area',
   titleBar,
   sidebar,
   main,
@@ -129,7 +132,7 @@ export function WindowFrameLayout({
               <Surface
                 testId="window-frame-inspector"
                 as="aside"
-                tone="side"
+                tone={inspectorTone}
                 edge="left"
                 label="Inspector"
                 className={styles.inspector}

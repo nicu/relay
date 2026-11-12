@@ -26,6 +26,13 @@ import { WindowInspectorContainer } from './WindowInspectorContainer';
 import { WindowChatOverlayContainer } from './WindowChatOverlayContainer';
 import { WindowMainContainer } from './WindowMainContainer';
 
+/** The right panel's surface for each choice of `panelTone`. */
+const PANEL_TONES = {
+  darker: 'side',
+  same: 'area',
+  lighter: 'region',
+} as const;
+
 /** The window: its page, side regions, dialogs and window-wide commands. */
 export function WindowFrameContainer() {
   const { navigation, prefs, assistantOn } = useWindowPage();
@@ -149,6 +156,7 @@ export function WindowFrameContainer() {
             // Stay above the bulk bar, and above the Assistant page's ask box.
             toastRaised={selection.inboxPicking || page.id === 'assistant'}
             inspectorVariant={panels.inspectorVariant}
+            inspectorTone={PANEL_TONES[prefs.panelTone]}
             inspectorWidth={inspectorWidth.size}
             inspectorResizer={
               <ResizeHandle

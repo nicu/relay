@@ -129,6 +129,8 @@ export interface Preferences {
    * background. Off: the frame is the sidebar's tone of the background.
    */
   customFrame: boolean;
+  /** The right panel against the page: a step darker, the same, or lighter. */
+  panelTone: 'darker' | 'same' | 'lighter';
   frameBackground: string;
   frameAccent: string;
   frameContrast: number;
@@ -289,6 +291,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lightBackground: DEFAULT_BACKGROUND.light,
   contrast: DEFAULT_CONTRAST,
   customFrame: false,
+  panelTone: 'same',
   frameBackground: '#26272b',
   frameAccent: '#5e6ad2',
   frameContrast: DEFAULT_CONTRAST,
@@ -581,6 +584,11 @@ export function normalizePreferences(value: unknown): Preferences {
     darkBackground: normalizeHex(v.darkBackground) ?? before.dark,
     lightBackground: normalizeHex(v.lightBackground) ?? before.light,
     contrast: level(v.contrast, d.contrast),
+    panelTone: oneOf(
+      v.panelTone,
+      ['darker', 'same', 'lighter'] as const,
+      d.panelTone,
+    ),
     // A frame colour saved per mode (`darkFrame`, before the custom frame)
     // turns it on with that colour.
     customFrame: bool(
@@ -1123,6 +1131,22 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'How far sidebars, pages, cards and lines stand from the background, and quieter text with them.',
             control: { type: 'slider', pref: 'contrast' },
+          },
+          {
+            id: 'appearance.panelTone',
+            label: 'Right panel',
+            paletteLabel: 'Theme right panel',
+            description:
+              'The panel beside the page: a step darker, the same, or a step lighter.',
+            control: {
+              type: 'segmented',
+              pref: 'panelTone',
+              options: [
+                { label: 'Darker', value: 'darker' },
+                { label: 'Same', value: 'same' },
+                { label: 'Lighter', value: 'lighter' },
+              ],
+            },
           },
           {
             id: 'appearance.customFrame',

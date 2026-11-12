@@ -132,8 +132,8 @@ export function Floating({
     // its anchor when the anchor itself changes: this effect runs again).
     let kept: { left: number; top: number } | null = null;
     // A submenu is part of its menu: it always keeps beside its row, which
-    // moves when the menu changes size (a row's summary growing; watched
-    // below, not every frame: its menu scrolling closes it).
+    // moves when the menu changes size (a row's summary growing) or scrolls
+    // (watched below, not every frame).
     const first = anchorRef.current;
     const side = first !== 'sheet' && 'element' in first && !!first.side;
     const following = follow || side;
@@ -217,11 +217,28 @@ export function Floating({
     const observer = new ResizeObserver(place);
     observer.observe(element);
     const at = anchorRef.current;
+    // A submenu: its menu changing size moves its row, and its menu's rows
+    // scrolling take it along with its row, until the row is even partly
+    // out of view: then it closes. Only while it's open, only on a scroll.
+    let menu: Element | null = null;
+    const onMenuScroll = (event: Event) => {
+      if (at === 'sheet' || !('element' in at)) return;
+      const view = (event.target as Element).getBoundingClientRect();
+      const row = at.element.getBoundingClientRect();
+      if (row.top < view.top || row.bottom > view.bottom) dismiss.current();
+      else place();
+    };
     if (at !== 'sheet' && 'element' in at) {
       observer.observe(at.element);
-      // A submenu: its menu changing size moves its row.
-      const menu = side && at.element.closest('[data-float-panel]');
-      if (menu) observer.observe(menu);
+      menu = side ? at.element.closest('[data-float-panel]') : null;
+      if (menu) {
+        observer.observe(menu);
+        // Capturing: a scroll doesn't bubble up from the menu's rows.
+        menu.addEventListener('scroll', onMenuScroll, {
+          capture: true,
+          passive: true,
+        });
+      }
     }
     window.addEventListener('resize', place);
     // Following its anchor wherever it goes (`follow`): where it is, each
@@ -240,6 +257,7 @@ export function Floating({
     }
     return () => {
       observer.disconnect();
+      menu?.removeEventListener('scroll', onMenuScroll, { capture: true });
       window.removeEventListener('resize', place);
       cancelAnimationFrame(frame);
     };

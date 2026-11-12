@@ -154,7 +154,7 @@ describe('a menu', () => {
     expect(ran).toBe(true);
   });
 
-  it('closes an open submenu when its menu scrolls', async () => {
+  it('keeps a submenu by its row as its menu scrolls, and closes it once the row is partly hidden', async () => {
     renderApp(<MenuHostContainer />);
     const closed = show([
       item('Move', { submenu: () => [item('To Do')] }),
@@ -165,8 +165,30 @@ describe('a menu', () => {
     key('ArrowRight');
     await shows('To Do');
     // The first level's rows (the popover's top layer hides them from roles).
-    const parent = document.querySelector('[role="listbox"]')!;
-    fireEvent.scroll(parent);
+    const list = document.querySelector('[role="listbox"]')!;
+    const row = screen.getByText('Move').closest('[role="option"]')!;
+    const at = (element: Element, top: number, bottom: number) =>
+      Object.defineProperty(element, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({
+          top,
+          bottom,
+          left: 0,
+          right: 100,
+          width: 100,
+          height: bottom - top,
+        }),
+      });
+    at(list, 0, 200);
+
+    // Still in view: it stays.
+    at(row, 40, 70);
+    fireEvent.scroll(list);
+    expect(screen.getByText('To Do')).toBeInTheDocument();
+
+    // Partly above the rows' top: it closes, the menu stays.
+    at(row, -10, 20);
+    fireEvent.scroll(list);
     await waitFor(() =>
       expect(screen.queryByText('To Do')).not.toBeInTheDocument(),
     );

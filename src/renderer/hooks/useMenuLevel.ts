@@ -105,20 +105,6 @@ export function useMenuLevel({
       document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
   }, [at, first, lastRow]);
 
-  // Its rows scrolling close the open submenu, rather than leave it
-  // floating at the window's edge: one passive listener, only while a
-  // submenu is open, gone after the first scroll.
-  const closeSubs = useRef(onCloseSubs);
-  closeSubs.current = onCloseSubs;
-  const hasSub = !!open;
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list || !hasSub) return;
-    const onScroll = () => closeSubs.current();
-    list.addEventListener('scroll', onScroll, { passive: true, once: true });
-    return () => list.removeEventListener('scroll', onScroll);
-  }, [hasSub]);
-
   // A row's submenu opens as soon as the pointer is on it, and another row
   // swaps or closes the open one (`useMenuHover` says when).
   const whenResting = useMenuHover(!!open);

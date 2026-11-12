@@ -352,7 +352,7 @@ Relay's data process ("Relay Data", a utility process) answers windows' heavy re
 
 ### Change sets (`src/main/db/change-sets.ts`)
 
-Proposed operations waiting for review (table `change_sets`, migration 0042, local only): docs/plans/change-sets.md. A pending one is an Inbox item (`changes:<id>`). Applying runs mutation `changeSetApply`: each operation's own mutation (comments, fields, moves and links through the outbox; new issues as drafts), recorded from a window as one undo step that also puts the set back.
+Proposed operations waiting for review (table `change_sets`, migration 0042, local only): docs/plans/change-sets.md. Pending ones are query `changeSets` (topic `changes`, oldest first), read by the review dialog and the title bar's `N to review`; never Inbox. Applying runs mutation `changeSetApply`: each operation's own mutation (comments, fields, moves and links through the outbox; new issues as drafts), recorded from a window as one undo step that also puts the set back and opens its review again (`afterUndo: changes.review`).
 
 ### Undo (`src/main/data/undo.ts`)
 

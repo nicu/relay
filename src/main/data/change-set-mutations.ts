@@ -1,14 +1,13 @@
 // Change sets' writes (docs/plans/change-sets.md). Applying one runs each
 // operation as its own mutation (the outbox for Jira, drafts held locally)
 // and marks the set applied with how each went; recorded, it is one undo
-// step made of the operations' own plans, which also puts the set back in
-// Inbox. Dismissing is local only and undoable. `changes.apply`
+// step made of the operations' own plans, which also puts the set back
+// waiting, its review open again. Dismissing is local only and undoable. `changes.apply`
 // (data/change-sets.ts) resolves operations to the calls applied here.
 
-import {
-  changeSetItemId,
-  type ChangeSet,
-  type ChangeSetOutcome,
+import type {
+  ChangeSet,
+  ChangeSetOutcome,
 } from '../../shared/change-sets/model';
 import { changesCount } from '../../shared/change-sets/text';
 import type {
@@ -162,7 +161,7 @@ export function createChangeSetMutations(deps: {
         const revert = combined.capture();
         return () => {
           revert();
-          // The set waits again, so the item comes back with the undo.
+          // The set waits again, so its review comes back with the undo.
           if (before) changeSets.restore(before);
         };
       },
@@ -170,7 +169,8 @@ export function createChangeSetMutations(deps: {
         combined.apply();
         settle(set, outcome);
       },
-      afterUndo: { id: 'inbox.reveal', params: { ids: [changeSetItemId(id)] } },
+      // Back where it was decided: its review opens again.
+      afterUndo: { id: 'changes.review', params: { id } },
     };
   };
 
@@ -195,10 +195,7 @@ export function createChangeSetMutations(deps: {
           apply: () => {
             changeSets.decide(id, 'dismissed', now());
           },
-          afterUndo: {
-            id: 'inbox.reveal',
-            params: { ids: [changeSetItemId(id)] },
-          },
+          afterUndo: { id: 'changes.review', params: { id } },
         };
       },
     },

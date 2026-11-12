@@ -8,7 +8,7 @@ import {
   rejectedRows,
   type ChangeSetReviewState,
 } from '../view-models/changeSetReview';
-import { runCommand, useCommandHandler } from './useCommands';
+import { runCommand } from './useCommands';
 
 const EMPTY: ChangeSetReviewState = { toggled: new Set(), edits: {} };
 
@@ -16,13 +16,17 @@ const messageOf = (error: unknown) =>
   cleanIpcError(error instanceof Error ? error.message : String(error));
 
 /**
- * Reviewing the shown change set (docs/plans/change-sets.md): which
- * operations are ticked and their edited text, kept per set while it
+ * Reviewing the change set its dialog shows (docs/plans/change-sets.md):
+ * which operations are ticked and their edited text, kept per set while it
  * shows; Apply runs `changes.apply` with them (one undo step), Dismiss
- * `changes.dismiss`. The open item's ⌘K rows (`changes.applyShown`,
- * `changes.dismissShown`) run the same.
+ * `changes.dismiss`, each with the set's id. `onDecided` follows a
+ * decision that went through (the dialog closes, or steps to the next set);
+ * one that failed keeps the set, saying why.
  */
-export function useChangeSetReview(set: ChangeSet | undefined) {
+export function useChangeSetReview(
+  set: ChangeSet | undefined,
+  onDecided: (id: string) => void,
+) {
   const [review, setReview] = useState<{
     id: string;
     state: ChangeSetReviewState;
@@ -44,22 +48,32 @@ export function useChangeSetReview(set: ChangeSet | undefined) {
 
   const apply = () => {
     if (!set) return;
+    const { id } = set;
     runCommand('changes.apply', applyParams(set, state)).then((outcome) => {
-      if (!outcome || outcome.refused.length === 0) return;
-      const refused = outcome.refused.map((r) => r.error).join(' · ');
+      const refused = outcome?.refused ?? [];
+      // Nothing written: the set still waits, and says why.
+      if (outcome && outcome.applied.length + outcome.unchanged.length === 0) {
+        fail(
+          new Error(
+            refused.map((r) => r.error).join(' · ') ||
+              'Nothing could be applied.',
+          ),
+        );
+        return;
+      }
+      onDecided(id);
+      if (refused.length === 0) return;
       void runCommand('app.toast', {
-        message: `Applied ${changesCount(outcome.applied.length)}; ${outcome.refused.length} couldn’t be: ${refused}`,
+        message: `Applied ${changesCount(outcome?.applied.length ?? 0)}; ${refused.length} couldn’t be: ${refused.map((r) => r.error).join(' · ')}`,
       });
     }, fail);
   };
 
   const dismiss = () => {
     if (!set) return;
-    runCommand('changes.dismiss', { id: set.id }).catch(fail);
+    const { id } = set;
+    runCommand('changes.dismiss', { id }).then(() => onDecided(id), fail);
   };
-
-  useCommandHandler('changes.applyShown', apply, !!set);
-  useCommandHandler('changes.dismissShown', dismiss, !!set);
 
   if (!set) return null;
   const rows = changeSetRows(set, state);

@@ -159,19 +159,12 @@ export function startsTicked(op: ChangeOp, hasSource: boolean): boolean {
 export const changesCount = (count: number) =>
   `${count} ${count === 1 ? 'change' : 'changes'}`;
 
-/** The Inbox row's line: "Claude Code proposes 3 changes". */
+/** The review's title: "Claude Code proposes 3 changes". */
 export function changeSetText(set: Pick<ChangeSet, 'source' | 'ops'>): string {
   return `${set.source.label} proposes ${changesCount(set.ops.length)}${set.source.issueKey ? ` from ${set.source.issueKey}` : ''}`;
 }
 
-/** The Inbox row's second line: its operations, the first few. */
-export function changeSetLine(set: Pick<ChangeSet, 'ops'>): string {
-  const shown = set.ops.slice(0, 3).map(opLabel);
-  const more = set.ops.length - shown.length;
-  return [...shown, ...(more > 0 ? [`${more} more`] : [])].join(' · ');
-}
-
-/** What the item says it asks, and what happens if you do nothing. */
+/** What the review says it asks, and what happens if you do nothing. */
 export function changeSetNote(source: ChangeSetSource): string {
   const who =
     source.kind === 'mcp'
@@ -188,7 +181,7 @@ export function changeSetAnswer(result: ProposeResult): string {
   const lines: string[] = [];
   if (result.id) {
     lines.push(
-      `Proposed ${changesCount(result.count)} for review in Inbox:`,
+      `Proposed ${changesCount(result.count)} for review:`,
       '',
       ...ops.map((op) => `- ${opLabel(op)}`),
     );

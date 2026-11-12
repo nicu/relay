@@ -11,7 +11,6 @@ import {
   requestArgsJson,
   snoozeConditions,
 } from '../../shared/inbox-notes';
-import { changesCount } from '../../shared/change-sets/text';
 import { replacedLabel, snoozeText } from '../../shared/inbox-text';
 import { requestRules } from '../../shared/rules/normalize';
 import { ruleSentence } from '../../shared/rules/text';
@@ -33,8 +32,6 @@ export interface ItemHandlers {
   showStandup: (day: string) => void;
   /** A standup item's notes on the clipboard (`standup.copy`). */
   copyStandup: (day: string) => void;
-  /** A change set's review: how many operations are ticked, and its two buttons. */
-  changeSet?: { chosen: number; apply: () => void; dismiss: () => void };
 }
 
 /**
@@ -50,18 +47,6 @@ export function itemActions(
     return [
       { label: 'Approve', onClick: () => handlers.approveRequest(id) },
       { label: 'Deny', onClick: () => handlers.denyRequest(id) },
-    ];
-  }
-  if (item.changeSet) {
-    const review = handlers.changeSet;
-    if (!review) return [];
-    return [
-      {
-        label: `Apply ${changesCount(review.chosen)}`,
-        disabled: review.chosen === 0,
-        onClick: review.apply,
-      },
-      { label: 'Dismiss', onClick: review.dismiss },
     ];
   }
   const done = { label: 'Done', shortcut: 'E', onClick: handlers.done };

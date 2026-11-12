@@ -111,7 +111,7 @@ export interface RejectedOp {
 export interface ChangeSetSource {
   /** `mcp`: an MCP client; `skill`: a skill run; `assistant`: a chat. */
   kind: 'mcp' | 'skill' | 'assistant';
-  /** Shown on the Inbox row: "Claude Code", "Extract tickets". */
+  /** Shown in its review: "Claude Code", "Extract tickets". */
   label: string;
   /** The issue it was run on, when it was. */
   issueKey?: string;
@@ -157,6 +157,3 @@ export interface ProposeResult {
 }
 
 export const newChangeSetId = () => `changes-${crypto.randomUUID()}`;
-
-/** The Inbox item of a pending change set. */
-export const changeSetItemId = (id: string) => `changes:${id}`;

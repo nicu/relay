@@ -1,4 +1,5 @@
 import type { WindowDialogs } from '../hooks/useWindowDialogs';
+import { ChangeSetReviewContainer } from './ChangeSetReviewContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
 import { LogTimeContainer } from './LogTimeContainer';
 import { MoveIssueContainer } from './MoveIssueContainer';
@@ -15,7 +16,7 @@ export function WindowDialogsContainer({
   dialogs: WindowDialogs;
 }) {
   const { newIssue, logTime, move, recheck, ruleDraft } = dialogs;
-  const { editingGroup, settings } = dialogs;
+  const { editingGroup, settings, changeReview } = dialogs;
   return (
     <>
       {newIssue && (
@@ -35,6 +36,16 @@ export function WindowDialogsContainer({
           key={`${move.key}:${move.statusId}`}
           request={move}
           onClose={() => dialogs.setMove(null)}
+        />
+      )}
+      {changeReview && (
+        <ChangeSetReviewContainer
+          key={changeReview.id}
+          request={changeReview}
+          onStep={(id, decided) =>
+            dialogs.setChangeReview({ id, queue: true, decided })
+          }
+          onClose={() => dialogs.setChangeReview(null)}
         />
       )}
       {recheck && (

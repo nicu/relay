@@ -1,5 +1,6 @@
 // Change sets in main (docs/plans/change-sets.md): proposing one (normalize,
 // check against what its source may touch, mark likely duplicates, store),
+// reading those waiting for review (query `changeSets`),
 // applying the operations the user kept (each its own write, through the
 // outbox; from a window one undo step) and dismissing it. Electron-free:
 // features/change-sets.ts gives it its commands.
@@ -64,7 +65,7 @@ const messageOf = (error: unknown) =>
 export function createChangeSets(deps: ChangeSetDeps) {
   const { repo, write, queries, commands } = deps;
   const now = deps.now ?? Date.now;
-  const inbox = topics.inbox();
+  const changes = topics.changes();
 
   /** Whether the app holds the issue (a draft too). */
   const stored = (key: string) =>
@@ -135,7 +136,7 @@ export function createChangeSets(deps: ChangeSetDeps) {
       decidedAt: null,
     };
     repo.create(set);
-    deps.changed([inbox]);
+    deps.changed([changes]);
     return { id: set.id, count: ops.length, ops, rejected };
   };
 
@@ -333,3 +334,14 @@ export function createChangeSets(deps: ChangeSetDeps) {
 }
 
 export type ChangeSets = ReturnType<typeof createChangeSets>;
+
+/** The sets waiting for review, oldest first: query `changeSets`. */
+export function createChangeSetQueries({
+  repo,
+}: {
+  repo: Pick<ChangeSetRepository, 'pending'>;
+}): Pick<Queries, 'changeSets'> {
+  return {
+    changeSets: () => ({ data: repo.pending(), syncedAt: null }),
+  };
+}

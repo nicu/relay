@@ -9,7 +9,8 @@
 // finishing.
 
 import path from 'node:path';
-import { utilityProcess } from 'electron';
+import { BrowserWindow, utilityProcess } from 'electron';
+import type { TurnOrigin } from '../../shared/assistant';
 import type { Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { Mutations, RecordUndo } from '../data/mutations';
@@ -42,8 +43,41 @@ export function registerConversations(
   stores.define('assistant.turns', {});
 
   const { queries, mcpTools } = deps;
+
+  // The window a skill last ran from in the app, by conversation: a change
+  // set its answer proposes opens for review there (`changes.review`),
+  // while that window is the one in front (or none of the app's is).
+  // Elsewhere nothing pops up: the title bar's `N to review` shows it.
+  const ranFrom = new Map<string, number>();
+  const noteWindow = (
+    conversationId: string | undefined,
+    window: BrowserWindow | null,
+    origin: TurnOrigin | undefined,
+  ) => {
+    if (!conversationId || !window) return;
+    if (origin && origin.kind !== 'app') return;
+    ranFrom.set(conversationId, window.id);
+  };
+  const proposeChanges: ProposeChanges | undefined = deps.proposeChanges
+    ? (params) => {
+        const result = deps.proposeChanges!(params);
+        const conversationId = params.source.conversationId;
+        const windowId = conversationId
+          ? ranFrom.get(conversationId)
+          : undefined;
+        if (!result.id || windowId === undefined) return result;
+        const window = BrowserWindow.fromId(windowId);
+        const front = BrowserWindow.getFocusedWindow();
+        if (window && !window.isDestroyed() && (!front || front === window)) {
+          void commands.run('changes.review', { id: result.id }, window);
+        }
+        return result;
+      }
+    : undefined;
+
   const engine = createConversationEngine({
     ...deps,
+    proposeChanges,
     db: context.db,
     turnsCell: {
       get: () => stores.get('assistant.turns'),
@@ -67,12 +101,25 @@ export function registerConversations(
     engine;
 
   commands.handle('agents.logHandoff', (params) => chats.logHandoff(params));
-  commands.handle('assistant.startConversation', (params) =>
-    asks.start(params),
-  );
+  commands.handle('assistant.startConversation', (params, { window }) => {
+    const started = asks.start(params);
+    if (params.skillId) {
+      noteWindow(started.conversationId, window, params.origin);
+    }
+    return started;
+  });
   commands.handle('assistant.send', (params) => asks.send(params));
-  commands.handle('assistant.runSkill', (params) => asks.runSkill(params));
-  commands.handle('assistant.regenerate', (params) => asks.regenerate(params));
+  commands.handle('assistant.runSkill', (params, { window }) => {
+    const ran = asks.runSkill(params);
+    noteWindow(ran.conversationId, window, params.origin);
+    return ran;
+  });
+  commands.handle('assistant.regenerate', (params, { window }) => {
+    const ran = asks.regenerate(params);
+    const turn = stores.get('assistant.turns')[ran.turnId];
+    noteWindow(turn?.conversationId, window, turn?.origin);
+    return ran;
+  });
   commands.handle('assistant.generateField', (params) => generateField(params));
   commands.handle('assistant.stop', ({ conversationId }) =>
     runner.stopConversation(conversationId),

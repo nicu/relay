@@ -678,8 +678,9 @@ export interface CommandMap {
   /**
    * Proposes operations for review: normalized, checked against what the
    * source may touch (`scope`: `source`, the issue it ran on and those its
-   * text names; `known`, any stored issue), kept as a change set that
-   * shows in Inbox. Writes nothing else. Returns its id (none when no
+   * text names; `known`, any stored issue), kept as a change set waiting
+   * for review (its dialog, the title bar's `N to review`; never Inbox).
+   * Writes nothing else. Returns its id (none when no
    * operation survived) and what was turned down, with why.
    */
   'changes.propose': Spec<
@@ -695,7 +696,8 @@ export interface CommandMap {
    * Applies a change set's operations (`opIds`, default all), each edited
    * as `edits` says (by op id: the text the review shows), each as the
    * user's own write (outbox, drafts): from a window, one undo step that
-   * also puts the set back in Inbox. Returns how each went.
+   * also puts the set back waiting, its review open again. Returns how
+   * each went.
    */
   'changes.apply': Spec<
     { id: string; opIds?: string[]; edits?: Record<string, string> },
@@ -703,10 +705,12 @@ export interface CommandMap {
   >;
   /** Dismisses a change set: nothing of it is written (undoable from a window). */
   'changes.dismiss': Spec<{ id: string }>;
-  /** The open Inbox item's change set: its ticked operations, as edited. */
-  'changes.applyShown': Spec;
-  /** The open Inbox item's change set, dismissed. */
-  'changes.dismissShown': Spec;
+  /**
+   * Opens the review dialog on a change set waiting for review (`id`; it
+   * closes once decided), else on the oldest, stepping to the next after
+   * each decision. Deciding is `changes.apply` / `changes.dismiss`.
+   */
+  'changes.review': Spec<{ id?: string } | undefined>;
   'issues.moveAsks': Spec<
     { key: string; statusId: string },
     {
@@ -2406,22 +2410,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'changes.propose': { host: 'main', title: 'Propose Changes' },
   'changes.apply': { host: 'main', title: 'Apply Changes' },
   'changes.dismiss': { host: 'main', title: 'Dismiss Changes' },
-  'changes.applyShown': {
+  'changes.review': {
     host: 'window',
-    title: 'Apply Proposed Changes',
+    title: 'Review Proposed Changes',
     palette: {
-      appliesTo: 'inboxItem',
-      single: true,
-      keywords: 'change set review accept proposal',
-    },
-  },
-  'changes.dismissShown': {
-    host: 'window',
-    title: 'Dismiss Proposed Changes',
-    palette: {
-      appliesTo: 'inboxItem',
-      single: true,
-      keywords: 'change set review reject proposal',
+      section: 'app',
+      keywords: 'change set changes proposal apply dismiss to review',
     },
   },
   'issues.versionChoices': { host: 'main', title: 'Version Choices' },

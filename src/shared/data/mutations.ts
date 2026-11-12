@@ -314,7 +314,7 @@ export interface MutationMap {
    * Applies a change set: each of `calls` (an operation resolved to a
    * write, `changes.apply` does it) as its own mutation, the set marked
    * applied with how each went. Recorded, one undo step that also puts the
-   * set back in Inbox; drafts it made are discarded by the undo.
+   * set back waiting for review; drafts it made are discarded by the undo.
    */
   changeSetApply: Spec<{
     id: string;
@@ -440,9 +440,9 @@ export const MUTATION_TOPICS: {
   worklogDraftsAdd: [topics.drafts()],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
-  changeSetDismiss: [topics.inbox()],
+  changeSetDismiss: [topics.changes()],
   changeSetApply: ({ calls }) => [
-    topics.inbox(),
+    topics.changes(),
     ...calls.flatMap((call) =>
       mutationTopics(call.mutation, call.params as never),
     ),

@@ -1,0 +1,6 @@
+/* The note, then the review under it. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}

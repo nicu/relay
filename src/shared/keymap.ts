@@ -38,6 +38,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'knowledge.sync': 'Mod+Alt+K',
   'timesheet.generate': 'Mod+Shift+G',
   'standup.copy': 'Mod+Shift+S',
+  // Proposed changes waiting for review (the title bar's `N to review`).
+  'changes.review': 'Mod+Alt+A',
   'view.quickOpen': 'Mod+P',
   // ⌘W closes the window, as in any Mac app; a tab has ⌥⌘W.
   'window.close': 'Mod+W',

@@ -207,6 +207,30 @@ describe('the inbox’s items', () => {
     }
   });
 
+  it('never hold a change set waiting for review, nor count it', () => {
+    vi.useFakeTimers();
+    try {
+      const { inbox } = setup();
+      // Reviewed in its own dialog (docs/plans/change-sets.md), not Inbox.
+      inbox.changeSets.create({
+        id: 'changes-1',
+        source: { kind: 'mcp', label: 'Claude Code' },
+        ops: [{ id: 'op-1', kind: 'comment', issueKey: 'NW-1', body: 'Hi' }],
+        rejected: [],
+        status: 'pending',
+        createdAt: Date.now(),
+        decidedAt: null,
+      });
+      vi.advanceTimersByTime(SHOWN_FOR);
+      const built = inbox.shown();
+      expect(inbox.changeSets.pending()).toHaveLength(1);
+      expect(built.items).toEqual([]);
+      expect(badgeCount(built, 'needs_me')).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('say when what Inbox shows hasn’t moved', () => {
     const { inbox } = setup();
     expect(inbox.refreshItems()).toBe(false);

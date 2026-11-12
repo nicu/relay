@@ -204,14 +204,15 @@
      ring and a soft shadow, as Linear's. */
   --page-inset: var(--sp-8);
   /* The card's ring and a shown tab's: faint and translucent, so it sits
-     on any surface the same. Lines inside the page stay --line / --sep. */
-  --edge: color-mix(in oklch, var(--text) 12%, transparent);
+     on any surface the same. Lines inside the page stay --line / --sep.
+     (Not --edge: that is a chip's own edge, a whole box-shadow.) */
+  --ring: color-mix(in oklch, var(--text) 12%, transparent);
   --frame-shadow:
-    0 0 0 var(--hairline) var(--edge), 0 1px 2px rgb(0 0 0 / 0.1),
+    0 0 0 var(--hairline) var(--ring), 0 1px 2px rgb(0 0 0 / 0.1),
     0 4px 16px rgb(0 0 0 / 0.14);
   /* The shown tab's pill, in the strip and the status bar. */
   --tab-on-shadow:
-    inset 0 0 0 var(--hairline) var(--edge), 0 1px 2px rgb(0 0 0 / 0.12);
+    inset 0 0 0 var(--hairline) var(--ring), 0 1px 2px rgb(0 0 0 / 0.12);
   --light-close: #ee6a5f;
   --light-minimize: #f5be4f;
   --light-zoom: #62c554;
@@ -1955,9 +1956,9 @@
   );
   --sep: var(--line);
   --wline: var(--line);
-  --edge: color-mix(in oklch, var(--text) 14%, transparent);
+  --ring: color-mix(in oklch, var(--text) 14%, transparent);
   --tab-on-shadow:
-    inset 0 0 0 var(--hairline) var(--edge), 0 1px 2px rgb(0 0 0 / 0.12);
+    inset 0 0 0 var(--hairline) var(--ring), 0 1px 2px rgb(0 0 0 / 0.12);
   --side: var(--frame-bg);
   --inset: var(--hover);
   --seed: var(--frame-accent);

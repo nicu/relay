@@ -239,6 +239,20 @@ describe('tokens.css', () => {
     }
   });
 
+  it('declares each custom property once per rule (a second would win silently)', () => {
+    const source = readFileSync(
+      path.join(__dirname, '../../renderer/styles/tokens.css'),
+      'utf8',
+    ).replace(/\/\*[\s\S]*?\*\//g, '');
+    // Each innermost rule's own declarations.
+    const blocks = source.match(/\{[^{}]*\}/g) ?? [];
+    for (const block of blocks) {
+      const names = [...block.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
+      const twice = names.filter((n, i) => names.indexOf(n) !== i);
+      expect(twice, block.slice(0, 60)).toEqual([]);
+    }
+  });
+
   it('keeps the background where the ramp clamps it', () => {
     expect(css).toContain(`--bg-dark-lr:oklch(fromvar(--bg-dark)clamp(0,`);
     expect(css).toContain(`,${ANCHOR.dark.lrMax})ch);`);

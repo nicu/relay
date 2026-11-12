@@ -69,6 +69,12 @@ export {
   type MenuPoint,
 } from './menuAnchor';
 export { holdFocus } from './focusReturn';
+export {
+  leaveCopy,
+  motionReduced,
+  usePresence,
+  type Presence,
+} from './presence';
 export { MonthCell } from './MonthCell';
 export { NavHeading } from './NavHeading';
 export { NavRow } from './NavRow';

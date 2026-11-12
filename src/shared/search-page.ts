@@ -86,7 +86,7 @@ export function searchWords(query: string): string[] {
  * What a word matches in text: itself, and its stem without a plural's
  * `s` (`diagrams` finds `diagram`), as search's stemming would.
  */
-const needleOf = (word: string) =>
+export const needleOf = (word: string) =>
   word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
     ? word.slice(0, -1)
     : word;

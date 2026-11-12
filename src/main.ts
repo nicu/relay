@@ -60,6 +60,7 @@ import { registerKnowledge } from './main/features/knowledge';
 import { registerDocs } from './main/features/docs';
 import { registerDecisions } from './main/features/decisions';
 import { createDecisionQueries } from './main/data/decision-queries';
+import { createSearchPageQueries } from './main/data/search-queries';
 import { createDocQueries } from './main/data/doc-queries';
 import { createDecisionRepository } from './main/db/decisions';
 import { createDocRepository } from './main/db/docs';
@@ -295,6 +296,12 @@ function startApp() {
       ...createChangeSetQueries({ repo: inbox.changeSets }),
       // An epic's decision record (docs/plans/decision-record.md).
       ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
+      // The Search page's comments, docs and decisions.
+      ...createSearchPageQueries({
+        search: data.search,
+        log: createKnowledgeRepository(db),
+        decisions: createDecisionRepository(db),
+      }),
       ...createMcpRequestQueries({
         requests: inbox.requests,
         rules: () => inbox.rules.list(),

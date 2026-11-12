@@ -50,6 +50,7 @@ import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
+import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import { topics, type IssueListView, type Topic } from './topics';
 
@@ -140,6 +141,18 @@ export interface QueryMap {
    * typed first, then the newest: a menu's field (`#`), fast as you type.
    */
   findIssues: Spec<{ text: string; limit?: number }, Issue[]>;
+  /**
+   * The Search page's Comments: stored comments and descriptions holding
+   * the words of `text`, on the issues its operators let through, each with
+   * the line holding the most of them, marked; most words first, then the
+   * newest (`shared/search-page.ts`).
+   */
+  searchComments: Spec<{ text: string; limit?: number }, CommentSearchHit[]>;
+  /**
+   * The Search page's Docs: fetched docs (each once, at its best section)
+   * and decision records holding the words of `text`, best first.
+   */
+  searchDocs: Spec<{ text: string; limit?: number }, DocsSearchResult>;
   /**
    * Stored comments, newest first, by who wrote them (`author`) and who
    * they @-mention (`mentions`), kept apart; in an epic or project, since a
@@ -301,6 +314,8 @@ export const QUERY_TOPICS: {
   standupIssues: () => topics.standup(),
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
+  searchComments: () => topics.search(),
+  searchDocs: () => topics.knowledge(),
   comments: () => topics.search(),
   rules: () => topics.rules(),
   ruleRuns: () => topics.rules(),

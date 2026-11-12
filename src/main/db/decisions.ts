@@ -9,6 +9,11 @@ export interface DecisionRepository {
   /** An epic's decisions, newest first (by when decided, then recorded). */
   ofEpic(epicKey: string): Decision[];
   get(id: string): Decision | null;
+  /**
+   * Decisions whose text holds any of `needles` (lower case), newest first,
+   * at most `limit`: the Search page's Docs and decisions (`searchDocs`).
+   */
+  holding(needles: readonly string[], limit: number): Decision[];
   /** Adds a decision, or writes one back as it was (edit, undo, redo). */
   put(decision: Decision): void;
   remove(id: string): void;
@@ -93,6 +98,18 @@ export function createDecisionRepository(db: Database): DecisionRepository {
     get(id) {
       const row = selectOne.get(id) as Row | undefined;
       return row ? fromRow(row) : null;
+    },
+    holding(needles, limit) {
+      if (needles.length === 0) return [];
+      const any = needles.map(() => 'instr(lower(text), ?) > 0').join(' OR ');
+      return rowsOf<Row>(
+        db
+          .prepare(
+            `SELECT * FROM decisions WHERE ${any}
+              ORDER BY decided_at DESC, created_at DESC, id LIMIT ?`,
+          )
+          .all(...needles, limit),
+      ).map(fromRow);
     },
     put(decision) {
       const { source } = decision;

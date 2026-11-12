@@ -98,8 +98,10 @@ export function firstPaintColors(
 ) {
   const mode = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
   const ramp = backgroundRamp(mode, backgrounds[mode]);
-  // A custom frame's colour (`frameBackground`), else the sidebar's tone.
-  const frame = frames?.[mode] || oklchToHex(ramp.side);
+  // A custom frame's colour (`frameBackground`), else a step under the
+  // sidebar's tone (tokens.css --frame, at the default contrast).
+  const frame =
+    frames?.[mode] || oklchToHex({ ...ramp.side, l: ramp.side.l - 0.02 });
   return {
     surface: frame,
     symbol: oklchToHex(ramp.text),

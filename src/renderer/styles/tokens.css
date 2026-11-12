@@ -1086,14 +1086,15 @@
 
 :root[data-theme='dark'] {
   --bg-lr: var(--bg-dark-lr);
-  /* The window's frame: the sidebar's tone, as Settings' swatches draw
-     each background, unless custom (below). */
-  --frame: var(--side);
+  /* The window's frame: a step under the sidebar's tone (as Settings'
+     swatches draw each background), so the right panel's Darker still
+     reads above it; unless custom (below). */
+  --frame: oklch(from var(--side) calc(l - 0.02 * var(--k)) c h);
 }
 
 :root[data-theme='light'] {
   --bg-lr: var(--bg-light-lr);
-  --frame: var(--side);
+  --frame: oklch(from var(--side) calc(l - 0.02 * var(--k)) c h);
 }
 
 :root[data-theme='light'] {

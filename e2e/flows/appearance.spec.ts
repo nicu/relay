@@ -71,10 +71,11 @@ test('a background picked for each mode colours every surface, the window too, a
   const area = await token(page, '--area');
   expect(side < graphiteSide).toBe(true);
   expect(area > side).toBe(true);
-  // The window's own background is its frame's: the sidebar's tone.
+  // The window's own background is its frame's.
+  const frame = await token(page, '--frame');
   await expect
     .poll(async () =>
-      (await windowBackground(app)).some((hex) => hex.endsWith(side.slice(1))),
+      (await windowBackground(app)).some((hex) => hex.endsWith(frame.slice(1))),
     )
     .toBe(true);
 

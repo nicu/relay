@@ -63,6 +63,8 @@ export class WindowManager {
       windowFrame?: () => Preferences['windowFrame'] | undefined;
       /** The backgrounds picked, for a new window's first paint. */
       backgrounds?: () => Backgrounds | undefined;
+      /** The window frame's colours picked, if any, for its first paint. */
+      frames?: () => Partial<Backgrounds> | undefined;
     },
   ) {
     this.icon = options.icon;
@@ -126,7 +128,12 @@ export class WindowManager {
       ...KIND_OPTIONS[kind],
       ...bounds,
       icon: this.icon,
-      ...windowFrameOptions(this.frame, kind, this.options.backgrounds?.()),
+      ...windowFrameOptions(
+        this.frame,
+        kind,
+        this.options.backgrounds?.(),
+        this.options.frames?.(),
+      ),
       webPreferences: {
         preload: this.options.preloadPath,
         // Electron's defaults, said so a change of them never loosens a

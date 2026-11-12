@@ -56,7 +56,8 @@ export function SeedPicker({
   const paint = (colour: string): CSSProperties =>
     preview
       ? ({ [`--bg-${preview}`]: colour } as CSSProperties)
-      : { background: colour };
+      : // '' is Automatic: the window's frame as derived (`--desk`).
+        { background: colour || 'var(--desk)' };
   const inside = preview && (
     <>
       <span className={styles.side} />

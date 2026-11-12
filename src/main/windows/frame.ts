@@ -94,13 +94,16 @@ export function resolveWindowFrame(
  */
 export function firstPaintColors(
   backgrounds: Backgrounds = DEFAULT_BACKGROUND,
+  frames?: Partial<Backgrounds>,
 ) {
   const mode = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
   const ramp = backgroundRamp(mode, backgrounds[mode]);
+  // The window's frame, as picked (`darkFrame`, `lightFrame`), else --desk.
+  const frame = frames?.[mode] || oklchToHex(ramp.desk);
   return {
-    surface: oklchToHex(ramp.desk),
+    surface: frame,
     symbol: oklchToHex(ramp.text),
-    background: oklchToHex(ramp.desk),
+    background: frame,
   };
 }
 
@@ -108,6 +111,7 @@ export function windowFrameOptions(
   frame: FrameStyle,
   kind: WindowKind,
   backgrounds?: Backgrounds,
+  frames?: Partial<Backgrounds>,
 ): BrowserWindowConstructorOptions {
   // The spotlight: no frame, and the system's frosted glass behind it where
   // there is one (macOS vibrancy, Windows 11 acrylic; by the real OS, not a
@@ -123,7 +127,7 @@ export function windowFrameOptions(
     return { ...clear, transparent: true };
   }
   const height = TITLE_BAR_HEIGHT[kind][frame.platform];
-  const colors = firstPaintColors(backgrounds);
+  const colors = firstPaintColors(backgrounds, frames);
   const base: BrowserWindowConstructorOptions = {
     backgroundColor: colors.background,
   };

@@ -175,6 +175,30 @@ export const BACKGROUND_PRESETS: Record<BackgroundMode, BackgroundPreset[]> = {
   ],
 };
 
+/**
+ * The window's frame per mode (preferences `darkFrame`, `lightFrame`: the
+ * title row, the sidebar, the status bar, around the page's card). ''
+ * (Automatic) is the background's deepest tone, `--desk`.
+ */
+export const FRAME_PRESETS: Record<BackgroundMode, BackgroundPreset[]> = {
+  dark: [
+    { name: 'Automatic', value: '' },
+    { name: 'Charcoal', value: '#18181b' },
+    { name: 'Graphite', value: '#1f1f22' },
+    { name: 'Slate', value: '#26272b' },
+    { name: 'Ink', value: '#161b26' },
+    { name: 'Plum', value: '#1f1722' },
+  ],
+  light: [
+    { name: 'Automatic', value: '' },
+    { name: 'Fog', value: '#ebebee' },
+    { name: 'Stone', value: '#e2e2e6' },
+    { name: 'Linen', value: '#efebe3' },
+    { name: 'Sky', value: '#e6edf6' },
+    { name: 'Sage', value: '#e7ece4' },
+  ],
+};
+
 export const DEFAULT_BACKGROUND: Record<BackgroundMode, string> = {
   dark: '#121213',
   light: '#fbfbfc',

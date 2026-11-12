@@ -5,6 +5,7 @@ import styles from './Surface.module.css';
 
 export type SurfaceTone =
   | 'desk'
+  | 'frame'
   | 'win'
   | 'side'
   | 'area'

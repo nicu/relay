@@ -5,6 +5,11 @@
 .desk {
   background: var(--desk);
 }
+
+/* The window's frame (preferences darkFrame / lightFrame, else --desk). */
+.frame {
+  background: var(--frame);
+}
 .win {
   background: var(--win);
 }

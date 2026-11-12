@@ -1049,10 +1049,13 @@
 
 :root[data-theme='dark'] {
   --bg-lr: var(--bg-dark-lr);
+  /* The window's frame (preference `darkFrame`), else the deepest tone. */
+  --frame: var(--frame-dark, var(--desk));
 }
 
 :root[data-theme='light'] {
   --bg-lr: var(--bg-light-lr);
+  --frame: var(--frame-light, var(--desk));
 }
 
 :root[data-theme='light'] {

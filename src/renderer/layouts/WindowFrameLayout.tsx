@@ -77,11 +77,11 @@ export function WindowFrameLayout({
       style={sizes as CSSProperties}
     >
       {titleBar}
-      <Surface tone="desk" className={styles.body}>
+      <Surface tone="frame" className={styles.body}>
         <Surface
           testId="window-frame-sidebar"
           as="nav"
-          tone="desk"
+          tone="frame"
           label="Primary"
           className={
             sidebarMode === 'rail'

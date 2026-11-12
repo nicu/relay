@@ -43,7 +43,7 @@ export function TitleBarLayout({
     <Surface
       testId="title-bar"
       as="header"
-      tone="desk"
+      tone="frame"
       className={`${styles.bar} ${styles[platform]}`}
     >
       {leadCaptions}

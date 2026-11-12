@@ -116,6 +116,13 @@ export interface Preferences {
   darkBackground: string;
   /** Light's background (`#rrggbb`): the page; Light's surfaces step darker. */
   lightBackground: string;
+  /**
+   * The window's frame in each mode (`#rrggbb`): the title row, the
+   * sidebar, the status bar and around the page's card. '': Automatic, the
+   * background's deepest tone (`--desk`).
+   */
+  darkFrame: string;
+  lightFrame: string;
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
   fontSize: 12 | 14;
@@ -271,6 +278,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   seed: '#5e6ad2',
   darkBackground: DEFAULT_BACKGROUND.dark,
   lightBackground: DEFAULT_BACKGROUND.light,
+  darkFrame: '',
+  lightFrame: '',
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
@@ -553,6 +562,8 @@ export function normalizePreferences(value: unknown): Preferences {
     seed: normalizeHex(v.seed) ?? d.seed,
     darkBackground: normalizeHex(v.darkBackground) ?? before.dark,
     lightBackground: normalizeHex(v.lightBackground) ?? before.light,
+    darkFrame: normalizeHex(v.darkFrame) ?? '',
+    lightFrame: normalizeHex(v.lightFrame) ?? '',
     clay: bool(v.clay, d.clay),
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
@@ -719,7 +730,7 @@ export type SettingControl =
   /** The theme's colour (preference `seed`): presets and any colour. */
   | { type: 'seed' }
   /** A mode's background (`darkBackground`, `lightBackground`): presets and any colour. */
-  | { type: 'background'; mode: BackgroundMode }
+  | { type: 'background'; mode: BackgroundMode; part?: 'frame' }
   /** The Jira account card. */
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
@@ -1062,12 +1073,28 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'background', mode: 'dark' },
           },
           {
+            id: 'appearance.darkFrame',
+            label: 'Dark window frame',
+            paletteLabel: 'Theme dark window frame',
+            description:
+              'The title row, sidebar and status bar around the page. Automatic: the background’s deepest tone.',
+            control: { type: 'background', mode: 'dark', part: 'frame' },
+          },
+          {
             id: 'appearance.lightBackground',
             label: 'Light background',
             paletteLabel: 'Theme light background',
             description:
               'Light’s page, from white down: the sidebar and panels step darker from it.',
             control: { type: 'background', mode: 'light' },
+          },
+          {
+            id: 'appearance.lightFrame',
+            label: 'Light window frame',
+            paletteLabel: 'Theme light window frame',
+            description:
+              'The title row, sidebar and status bar around the page. Automatic: a step darker than the page.',
+            control: { type: 'background', mode: 'light', part: 'frame' },
           },
           {
             id: 'appearance.clay',

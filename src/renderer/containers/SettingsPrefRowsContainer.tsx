@@ -1,4 +1,8 @@
-import { BACKGROUND_PRESETS, parseHex } from '../../shared/background';
+import {
+  BACKGROUND_PRESETS,
+  FRAME_PRESETS,
+  parseHex,
+} from '../../shared/background';
 import type { PreferenceKey, Preferences } from '../../shared/settings';
 import { runCommand } from '../hooks/useCommands';
 import { setPref } from '../hooks/settingsCommands';
@@ -65,7 +69,8 @@ export function SettingsBackgroundRowContainer(
   props: SettingsRowOf<'background'>,
 ) {
   const { row, control, prefs } = props;
-  const pref = BACKGROUND_PREF[control.mode];
+  const frame = control.part === 'frame';
+  const pref = (frame ? FRAME_PREF : BACKGROUND_PREF)[control.mode];
   const pick = (value: string) => void setPref(pref, value);
   return (
     <SettingsRowPresenter {...props}>
@@ -73,8 +78,8 @@ export function SettingsBackgroundRowContainer(
         testId={`background-picker-${control.mode}`}
         label={row.label}
         value={prefs[pref]}
-        presets={BACKGROUND_PRESETS[control.mode]}
-        preview={control.mode}
+        presets={(frame ? FRAME_PRESETS : BACKGROUND_PRESETS)[control.mode]}
+        preview={frame ? undefined : control.mode}
         onChange={pick}
       />
       <SettingsTextContainer
@@ -95,6 +100,8 @@ const BACKGROUND_PREF = {
   dark: 'darkBackground',
   light: 'lightBackground',
 } as const;
+
+const FRAME_PREF = { dark: 'darkFrame', light: 'lightFrame' } as const;
 
 /** One of a preference's values, from a switch. */
 export function SettingsSegmentedRowContainer(

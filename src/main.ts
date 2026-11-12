@@ -189,6 +189,10 @@ function startApp() {
         icon: devIcon,
         framePreview: DEMO_FRAME,
         windowFrame: () => settings.get('app.preferences')?.windowFrame,
+        frames: () => {
+          const prefs = context.stores.get('app.preferences');
+          return prefs && { dark: prefs.darkFrame, light: prefs.lightFrame };
+        },
         backgrounds: () => {
           const prefs = context.stores.get('app.preferences');
           return (

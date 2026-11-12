@@ -19,7 +19,7 @@ export function StatusBarLayout({
     <Surface
       testId="status-bar"
       as="footer"
-      tone="desk"
+      tone="frame"
       label="Status bar"
       className={styles.bar}
     >

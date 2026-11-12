@@ -51,9 +51,9 @@ function applyChrome() {
   window.relay.window.setChrome({
     themeSource: shownPreference,
     // The title bar's row sits on --desk: Windows' buttons take its colour.
-    surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--desk'),
+    surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--frame'),
     symbol: tints > 0 ? tokenHex('--viewer-ink') : tokenHex('--text'),
-    background: tokenHex('--desk'),
+    background: tokenHex('--frame'),
   });
 }
 
@@ -65,7 +65,7 @@ function applyChrome() {
 export function useTheme() {
   const { theme, preference } = useResolvedTheme();
   // Can be undefined while the window's first store read is refused.
-  const { seed, darkBackground, lightBackground, clay } =
+  const { seed, darkBackground, lightBackground, darkFrame, lightFrame, clay } =
     useStore('app.preferences') ?? DEFAULT_PREFERENCES;
 
   useLayoutEffect(() => {
@@ -74,10 +74,27 @@ export function useTheme() {
     root.style.setProperty('--seed', seed);
     root.style.setProperty('--bg-dark', darkBackground);
     root.style.setProperty('--bg-light', lightBackground);
+    // The window's frame per mode; none set: tokens.css derives it.
+    for (const [name, value] of [
+      ['--frame-dark', darkFrame],
+      ['--frame-light', lightFrame],
+    ] as const) {
+      if (value) root.style.setProperty(name, value);
+      else root.style.removeProperty(name);
+    }
     root.dataset.clay = clay ? 'on' : 'off';
     shownPreference = preference;
     applyChrome();
-  }, [theme, preference, seed, darkBackground, lightBackground, clay]);
+  }, [
+    theme,
+    preference,
+    seed,
+    darkBackground,
+    lightBackground,
+    darkFrame,
+    lightFrame,
+    clay,
+  ]);
 
   return { theme, preference };
 }

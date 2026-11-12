@@ -145,6 +145,7 @@ export function windowFrameOptions(
       titleBarStyle: 'hiddenInset',
       // Exposes the real traffic-light bounds to CSS as env(titlebar-area-x).
       titleBarOverlay: true,
+      // x: tokens.css --traffic-x, which the row's reserve for them reads.
       trafficLightPosition: { x: 14, y: (height - light) / 2 },
     };
   }

@@ -179,6 +179,8 @@
   --titlebar-tool-h: 24px;
   --titlebar-h-dialog: 40px;
   --traffic-light: 12px;
+  /* The lights' left inset (main's trafficLightPosition.x, windows/frame.ts). */
+  --traffic-x: 14px;
   --traffic-gap: 8px;
   --caption-w: 46px;
   --round-caption: 24px;

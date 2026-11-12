@@ -29,6 +29,8 @@ export interface QuickOpenRow extends QuickOpenRowView {
   operators?: true;
   /** A pill it puts on (Look for … in Comments). */
   pill?: string;
+  /** Go to advanced search: the Search page on this query (`search.open`). */
+  advanced?: string;
 }
 
 export interface QuickOpenSection extends QuickOpenSectionView {
@@ -185,7 +187,29 @@ export function searchSections(
     },
     ...(completing ? [] : [operatorSection]),
     { id: 'where', title: 'Look for', rows: lookForRows(query, input.pills) },
+    // The spotlight shows issues only: the page is the main window's.
+    ...(input.standalone || !query.trim()
+      ? []
+      : [
+          {
+            id: 'advanced',
+            title: 'Search',
+            rows: [advancedRow(query.trim())],
+          },
+        ]),
   ];
+}
+
+/** Go to advanced search: comments, code and docs too, on the Search page. */
+function advancedRow(query: string): QuickOpenRow {
+  return {
+    id: 'advanced',
+    key: '',
+    icon: 'search',
+    label: 'Go to advanced search',
+    meta: `“${query}” in comments, code and docs too`,
+    advanced: query,
+  };
 }
 
 /** The key bar's tip: operators while searching, else the number jump. */

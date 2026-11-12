@@ -24,7 +24,7 @@ test('secrets never reach the renderer', async ({ page }) => {
       'jira.connection',
       'mcp.status',
       'calendar.feed',
-      'issues.tabs',
+      'tabs',
     ];
     return JSON.stringify({
       stores: ids.map((id) => stores.get(id)),

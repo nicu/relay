@@ -54,12 +54,14 @@ import { registerUndo } from './main/features/undo';
 import { registerCalendarFeed } from './main/features/calendar-feed';
 import { registerUpdates } from './main/features/updates';
 import { registerSpotlight } from './main/features/spotlight';
+import { registerSearch } from './main/features/search';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
 import { registerDocs } from './main/features/docs';
 import { registerDecisions } from './main/features/decisions';
 import { createDecisionQueries } from './main/data/decision-queries';
+import { createSearchPageQueries } from './main/data/search-queries';
 import { createDocQueries } from './main/data/doc-queries';
 import { createDecisionRepository } from './main/db/decisions';
 import { createDocRepository } from './main/db/docs';
@@ -79,6 +81,7 @@ import {
   prepareDemo,
 } from './main/demo';
 import { seedDemo } from './main/demo/seed';
+import { demoJiraText } from './main/demo/remote';
 import { registerAgents } from './main/features/agents';
 import { registerStandup } from './main/features/standup';
 import { systemOutbound } from './main/outbound/system';
@@ -186,6 +189,15 @@ function startApp() {
         icon: devIcon,
         framePreview: DEMO_FRAME,
         windowFrame: () => settings.get('app.preferences')?.windowFrame,
+        backgrounds: () => {
+          const prefs = context.stores.get('app.preferences');
+          return (
+            prefs && {
+              dark: prefs.darkBackground,
+              light: prefs.lightBackground,
+            }
+          );
+        },
       }),
       db,
       settings,
@@ -214,7 +226,13 @@ function startApp() {
     const preferences = registerSettings(context, { dbFile });
     const jira = registerJiraConnection(context);
     const load = registerLoadLog(context);
-    const data = registerIssues(context, jira, load.announced);
+    const data = registerIssues(
+      context,
+      jira,
+      load.announced,
+      // Offline, the demo's Search Jira finds its issues stored nowhere yet.
+      DEMO_DIR && !DEMO_JIRA ? demoJiraText : undefined,
+    );
     load.watch(data.sync);
     registerIndexing({
       sync: data.sync,
@@ -247,6 +265,7 @@ function startApp() {
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     registerSpotlight(context);
+    registerSearch(context);
     const activity = registerActivity(context, jira, data);
     const knowledge = registerKnowledge(context, jira, data, dbFile);
     app.on('will-quit', () => knowledge.stop());
@@ -296,6 +315,12 @@ function startApp() {
       ...createChangeSetQueries({ repo: inbox.changeSets }),
       // An epic's decision record (docs/plans/decision-record.md).
       ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
+      // The Search page's comments, docs and decisions.
+      ...createSearchPageQueries({
+        search: data.search,
+        log: createKnowledgeRepository(db),
+        decisions: createDecisionRepository(db),
+      }),
       ...createMcpRequestQueries({
         requests: inbox.requests,
         rules: () => inbox.rules.list(),

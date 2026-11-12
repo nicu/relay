@@ -10,6 +10,7 @@ import {
   type TabsView,
 } from '../../shared/tabs';
 import type { NavListItem } from '../presenters/NavListPresenter';
+import { crossFade } from '../primitives';
 import { runCommand } from './useCommands';
 import { readStore, useStore } from './useStore';
 
@@ -155,7 +156,11 @@ export function useNavigation(start: NavigationStart) {
   }, [tab]);
 
   /** Shows a tab here; a tab already showing `page` stands for it. */
-  const show = useCallback((id: string) => setActiveTab(id), []);
+  // Another tab cross-fades in (none under reduced motion).
+  const show = useCallback(
+    (id: string) => crossFade(() => setActiveTab(id)),
+    [],
+  );
 
   /** A new tab on the "Open to" page (⌘T, the strip's +). */
   const newTab = useCallback(

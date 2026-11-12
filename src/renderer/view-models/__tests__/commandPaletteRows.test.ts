@@ -165,11 +165,23 @@ describe('commandPaletteRows', () => {
     expect(ids(after)).toContain('palette:lookup');
   });
 
-  it('leaves only issues and operators with operators typed', () => {
+  it('leaves only issues, operators and the Search page with operators typed', () => {
     const rows = commandPaletteRows(input({ query: 'is:', done: true }));
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((row) => row.section === 'operators')).toBe(true);
+    expect(
+      rows.every((row) => ['operators', 'search'].includes(row.section)),
+    ).toBe(true);
     expect(ids(rows)).toContain('palette:operators');
+  });
+
+  it('offers the Search page on what was typed', () => {
+    const rows = commandPaletteRows(input({ query: 'sync diagram' }));
+    const search = rows.find((row) => row.id === 'palette:search');
+    expect(search?.label).toBe('Search for “sync diagram”');
+    expect(search?.action).toEqual({
+      kind: 'run',
+      calls: [{ id: 'search.open', params: { query: 'sync diagram' } }],
+    });
   });
 
   it('completes an operator in place, leading the list', () => {

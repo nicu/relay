@@ -39,6 +39,22 @@
   padding-left: var(--sp-8);
 }
 
+/* It slides with the sidebar folding to the rail and back; a drag of the
+   sidebar's edge moves it at once. */
+.lead {
+  transition: flex-basis var(--dur-slow) var(--ease-in-out);
+}
+
+:global(:root:has([role='separator'][data-active])) .lead {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead {
+    transition: none;
+  }
+}
+
 .leadRail {
   flex: 0 0 auto;
 }

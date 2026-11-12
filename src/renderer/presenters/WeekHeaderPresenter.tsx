@@ -14,6 +14,10 @@ import {
   CalendarRangePresenter,
   CalendarStepperPresenter,
 } from './CalendarStepperPresenter';
+import {
+  headerPanelToggle,
+  type PanelToggleView,
+} from './PanelTogglePresenter';
 
 interface WeekHeaderPresenterProps {
   title: string;
@@ -43,6 +47,8 @@ interface WeekHeaderPresenterProps {
   /** What plugins add here (slot `timesheet.header`): tool buttons, folding first. */
   pluginActions?: PluginActionView[];
   onPluginAction?: (command: string) => void;
+  /** The right panel's toggle, last: when the page's panel hides. */
+  panelToggle?: PanelToggleView;
 }
 
 /**
@@ -70,6 +76,7 @@ export function WeekHeaderPresenter({
   pluginActions = [],
   onPluginAction,
   views,
+  panelToggle,
 }: WeekHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -122,6 +129,7 @@ export function WeekHeaderPresenter({
               onChange={views.onChange}
             />
           )}
+          {headerPanelToggle(panelToggle)}
         </>
       }
     >

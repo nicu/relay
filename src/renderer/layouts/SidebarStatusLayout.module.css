@@ -1,0 +1,11 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* The rail: one column, the badges over the status's dot. */
+.rail {
+  flex-direction: column-reverse;
+}

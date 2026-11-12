@@ -17,11 +17,13 @@ const view: TabsView = {
     tab('b', 'issue:ONE-12'),
     tab('c', 'epic:ONE-5'),
     tab('d', 'project:PAY'),
+    tab('e', 'search:diagram'),
   ],
   recent: [
     { page: 'issue:ONE-12', at: 3 },
     { page: 'my-work', at: 2 },
     { page: 'project:PAY', at: 1 },
+    { page: 'search:diagram', at: 0 },
   ],
   issues: {
     'ONE-12': MockIssue({ key: 'ONE-12', summary: 'Login', type: 'Bug' }),
@@ -39,6 +41,7 @@ describe('the strip’s tabs', () => {
       ['ONE-12 Login', true, false],
       ['Offline sync', false, false],
       ['Payments', false, false],
+      ['Search: diagram', false, false],
     ]);
   });
 
@@ -54,6 +57,7 @@ describe('the strip’s tabs', () => {
       'ONE-12 · Login',
       'Epic · Offline sync',
       'Project · Payments',
+      'Search: diagram',
     ]);
   });
 });
@@ -66,6 +70,7 @@ describe('Recently viewed', () => {
       ['ONE-12', 'Login'],
       ['View', 'My work'],
       ['Project', 'Payments'],
+      ['Search', 'Search: diagram'],
     ]);
   });
 });

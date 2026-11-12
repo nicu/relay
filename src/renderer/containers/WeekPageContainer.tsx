@@ -1,6 +1,7 @@
 import { addDays, isoDate, rangeDaysOn } from '../../shared/calendar';
 import { gridKey, weekTitle } from '../../shared/week-view';
 import { useWorklogDrafts, useWorklogsInView } from '../data/useWorklogs';
+import { usePanelToggle } from '../hooks/usePanelToggle';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
@@ -21,6 +22,7 @@ import { WeekCalendarContainer } from './WeekCalendarContainer';
 /** The user's worklogs on a calendar, by day, week or month. */
 export function WeekPageContainer() {
   const [cursor] = useWeekCursor();
+  const panelToggle = usePanelToggle();
   const { range, date } = cursor;
   const { weekStartsOn, workingDays } = useCalendarPrefs();
   const worklogs = useWorklogsInView(range, date, weekStartsOn, workingDays);
@@ -95,6 +97,7 @@ export function WeekPageContainer() {
       header={
         <WeekHeaderPresenter
           title={title}
+          panelToggle={panelToggle}
           range={range}
           {...stepper}
           showDisplay

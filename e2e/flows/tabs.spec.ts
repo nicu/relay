@@ -22,7 +22,7 @@ import {
 const back = (page: Page) => page.getByTestId('history-nav-back');
 const forward = (page: Page) => page.getByTestId('history-nav-forward');
 
-test('pages, issues and epics in tabs, each with its own back and forward', async ({
+test('pages, issues, epics and a search in tabs, each with its own back and forward', async ({
   page,
 }) => {
   await ready(page);
@@ -40,6 +40,17 @@ test('pages, issues and epics in tabs, each with its own back and forward', asyn
   await expect(back(page)).toBeDisabled();
   await openEpic(page, 'NW-100');
   await expect(back(page)).toBeEnabled();
+
+  // A search in that tab: named after its query, back goes to the epic.
+  await press(page, 'Mod+Shift+K');
+  await page.getByTestId('search-query').fill('price');
+  await page.keyboard.press('Enter');
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Search: price');
+  await back(page).click();
+  await expect(shownTab(page)).not.toHaveAttribute(
+    'aria-label',
+    'Search: price',
+  );
 
   // ⌘-click on an issue key: a new tab, shown.
   await show(page, 'myWork');

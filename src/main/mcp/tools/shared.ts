@@ -214,7 +214,7 @@ export async function writeOrAsk(
   return ok({
     status: 'pending',
     requestId: request.id,
-    message: `Nothing changed yet: ${input.summary} waits for the user's approval in Relay's review ("N to review" in its title bar). Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
+    message: `Nothing changed yet: ${input.summary} waits for the user's approval in Relay's review ("N to review" at the foot of its sidebar). Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
   });
 }
 

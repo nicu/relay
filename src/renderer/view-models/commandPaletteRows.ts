@@ -243,7 +243,28 @@ export function lookupRow(
   };
 }
 
-/** What a typed query adds: stored issues, the lookup, search operators. */
+/** Search for “…”: the Search page on what was typed (`search.open`). */
+export function searchPageRow(
+  typed: string,
+  keysFor: CommandPaletteInput['keysFor'],
+): CommandPaletteRow {
+  return {
+    id: 'palette:search',
+    section: 'search',
+    context: '',
+    icon: 'search',
+    label: `Search for “${typed}”`,
+    meta: 'Issues, comments, code and docs',
+    keys: keysFor('search.open'),
+    global: false,
+    action: run('search.open', { query: typed }),
+  };
+}
+
+/**
+ * What a typed query adds: stored issues, the lookup, the Search page,
+ * search operators.
+ */
 function searchRows({
   query,
   read,
@@ -251,6 +272,7 @@ function searchRows({
   done,
   lookup,
   offline,
+  keysFor,
 }: CommandPaletteInput): CommandPaletteRow[] {
   const rows: CommandPaletteRow[] = issues.map((issue) => ({
     ...issueRowFields(issue),
@@ -267,6 +289,8 @@ function searchRows({
   if (done && issues.length === 0 && !read.operators) {
     rows.push(lookupRow(query.trim(), lookup, offline));
   }
+  // Everything the query finds, every kind, on a page of its own.
+  rows.push(searchPageRow(query.trim(), keysFor));
   const first = isCompletingOperator(query);
   for (const row of operatorRows(query, read.operators)) {
     const { id, complete, ...drawn } = row;

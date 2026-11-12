@@ -52,7 +52,7 @@ export interface SyncFailureRowView {
 }
 
 /**
- * The changes not in Jira yet, under the title bar's status: what the state
+ * The changes not in Jira yet, over the sync status: what the state
  * means, each change (open it, retry it, discard it), what failed to sync
  * (try it again, dismiss it), and Try now. While Fetch Everything runs it
  * leads with that run's progress, and Stop.
@@ -86,7 +86,7 @@ export function OutboxPopoverPresenter({
   steps?: FetchStepView[];
   rows: OutboxRowView[];
   failures: SyncFailureRowView[];
-  /** Under the title bar's status, right-aligned with it. */
+  /** Where it opens: over the sidebar's status, lined up with it. */
   anchor: FloatingAnchor;
   popoverRef?: Ref<HTMLDivElement>;
   onOpen: (issueKey: string) => void;

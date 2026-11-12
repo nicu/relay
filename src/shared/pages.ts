@@ -6,6 +6,7 @@ import type { InboxItem } from './data/inbox';
 import type { Issue } from './data/models';
 import { issueKeyProject } from './issue-key';
 import { isNewIssueKey } from './new-issue';
+import { searchPageLabel, searchQueryOfPage } from './search-page';
 import { issueOfPage } from './tabs';
 import { issueTypeKind } from './workflow';
 
@@ -34,6 +35,8 @@ export interface PageView {
   issuesPage: boolean;
   /** `pageIssue` is an epic. */
   epicPage: boolean;
+  /** The Search page's query (`search:diagram`): '' empty, null another page. */
+  searchQuery: string | null;
 }
 
 /** `typeOf`: a tab's stored issue type, which tells its epic pages. */
@@ -54,6 +57,7 @@ export function pageView(
     epicPage:
       epicKey !== null ||
       (activeIssue !== null && issueTypeKind(typeOf(activeIssue)) === 'epic'),
+    searchQuery: searchQueryOfPage(id),
   };
 }
 
@@ -73,7 +77,10 @@ const DETAIL_PAGES = new Set([
  * Timesheet's issue, the Rules page's rule editor) shows it as My work's.
  */
 export function panelVariant(page: PageView): 'detail' | 'panel' {
-  return DETAIL_PAGES.has(page.id) || page.issuesPage || page.pageIssue
+  return DETAIL_PAGES.has(page.id) ||
+    page.issuesPage ||
+    page.pageIssue ||
+    page.searchQuery !== null
     ? 'detail'
     : 'panel';
 }
@@ -86,6 +93,35 @@ export function panelVariant(page: PageView): 'detail' | 'panel' {
 export function panelWidthKind(page: PageView) {
   if (page.pageIssue && !page.epicPage) return 'issue';
   return page.id === 'assistant' ? 'assistant' : panelVariant(page);
+}
+
+/**
+ * The pages whose right panel the user can hide, by kind: each kind keeps
+ * whether its panel is open, and its toolbar ends in the toggle. The other
+ * pages' panels are what the page is about (Inbox's item, the rule being
+ * edited) and always show.
+ */
+export type PanelKind =
+  | 'my-work'
+  | 'triage'
+  | 'project'
+  | 'epic'
+  | 'issue'
+  | 'week'
+  | 'activity';
+
+export function panelKind(page: PageView): PanelKind | null {
+  if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
+  if (page.projectKey) return 'project';
+  switch (page.id) {
+    case 'my-work':
+    case 'triage':
+    case 'week':
+    case 'activity':
+      return page.id;
+    default:
+      return null;
+  }
 }
 
 /** The right panel can show the Assistant here (`SidePanelSwitchContainer`). */
@@ -124,7 +160,8 @@ export function currentPage(page: string): string {
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||
     keyAfter(EPIC_PAGE, moved) !== null ||
-    keyAfter(PROJECT_PAGE, moved) !== null;
+    keyAfter(PROJECT_PAGE, moved) !== null ||
+    searchQueryOfPage(moved) !== null;
   return drawn ? moved : 'needs-me';
 }
 
@@ -251,7 +288,7 @@ export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
 
 /** What a page is called in a tab and in Recently viewed. */
 export interface PageTitle {
-  /** `Epic`, `Project`, an issue's key, `View` for a fixed page. */
+  /** `Epic`, `Project`, `Search`, an issue's key, `View` for a fixed page. */
   kind: string;
   title: string;
   /** The icon of a page that isn't an issue's (an issue shows its type). */
@@ -270,6 +307,10 @@ export function pageTitle(
 ): PageTitle {
   const fixed = PAGE_NAMES[page];
   if (fixed) return { kind: 'View', ...fixed };
+  // A search's tab is `Search: diagram`; Recently viewed keeps each query.
+  const query = searchQueryOfPage(page);
+  if (query !== null)
+    return { kind: 'Search', title: searchPageLabel(query), icon: 'search' };
   const key = issueOfPage(page);
   if (key) {
     return {

@@ -2,7 +2,9 @@ import type { Issue } from '../../shared/data/models';
 import { topics } from '../../shared/data/topics';
 import { draftKey, draftNumber, isLocalIssueKey } from '../../shared/new-issue';
 import { keepWindow } from '../../shared/settings';
-import type { IssueRepository } from '../db/issues';
+import type { IssueRepository, IssueRow } from '../db/issues';
+import { searchFreeText } from '../../shared/issue-search';
+import { SEARCH_JIRA_LIMIT, SEARCH_JIRA_MAX } from '../../shared/search-page';
 import type { PeopleRepository } from '../db/people';
 import type { Settings } from '../db/settings';
 import {
@@ -29,6 +31,8 @@ const JQL_OFFLINE = 'Jira is offline; use search_issues for the local cache.';
 const TEXT_LIMIT = 8;
 const TEXT_MAX = 50;
 const TEXT_OFFLINE = 'Jira is offline; only stored issues can be searched.';
+const SEARCH_OFFLINE =
+  'Jira is offline, so Search Jira can’t run; stored issues are still searched.';
 
 /** At least 1, at most `max`, and `fallback` for what isn't a number. */
 export const clampLimit = (
@@ -52,6 +56,8 @@ interface IssueReadsDeps {
     stop: () => boolean,
   ) => Promise<number>;
   storeExtras: (key: string, options?: { force?: boolean }) => Promise<void>;
+  /** Stands in for Jira's text search (the offline demo's). */
+  jiraText?: (text: string, limit: number) => IssueRow[];
 }
 
 export type IssueReads = ReturnType<typeof createIssueReads>;
@@ -135,6 +141,46 @@ export function createIssueReads(deps: IssueReadsDeps) {
       );
       const found = issues.byKeys(keys);
       return keys.flatMap((key) => found.get(key) ?? []);
+    },
+
+    /**
+     * The Search page's Search Jira (`search.jira`): Jira's text search
+     * (`text ~`) on the query's plain words (its operators are the local
+     * search's), newest first. Each issue found is stored as one looked up
+     * by key is (the `searched` list, kept a while), so it is searchable
+     * and opens at once; their keys, in Jira's order. Online only.
+     */
+    async searchJira(query: string, limit?: number) {
+      const words = searchFreeText(query).trim();
+      if (!words) return { keys: [] };
+      const max = clampLimit(limit, SEARCH_JIRA_LIMIT, SEARCH_JIRA_MAX);
+      let rows: IssueRow[];
+      if (deps.jiraText) rows = deps.jiraText(words, max);
+      else {
+        const jira = client();
+        if (!jira) throw new Error('Not connected to Jira.');
+        if (!online()) throw new Error(SEARCH_OFFLINE);
+        await site.loadFields(jira);
+        try {
+          rows = await searchJiraText(
+            jira,
+            words,
+            max,
+            site.extraIssueFields(),
+          );
+        } catch (error) {
+          if (isOfflineError(error)) throw new Error(SEARCH_OFFLINE);
+          // Text Jira refuses outright (only reserved words): nothing.
+          if (jqlSyntaxError(error) !== null) return { keys: [] };
+          throw error;
+        }
+      }
+      const now = Date.now();
+      for (const row of rows) issues.addAt('searched', row, now);
+      expireSearched(now);
+      // The `searched` list is among the rows' topics.
+      sync.changed([...ISSUE_ROW_TOPICS, topics.search()]);
+      return { keys: rows.map((row) => row.key) };
     },
 
     /**

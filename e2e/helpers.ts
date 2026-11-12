@@ -116,8 +116,12 @@ export async function choose(page: Page, chip: Locator, item: string) {
   await pick(page, item);
 }
 
-/** How many changes wait for Jira, as the title bar says. */
-export const waiting = (page: Page) => page.getByTestId('sync-status-count');
+/** The sidebar's footer: the sync status, the errors and review badges. */
+export const sidebarStatus = (page: Page) => page.getByTestId('sidebar-status');
+
+/** How many changes wait for Jira, as the sidebar's footer says. */
+export const waiting = (page: Page) =>
+  sidebarStatus(page).getByTestId('sync-status-count');
 
 export const openEpic = async (page: Page, id: string) => {
   await page.locator(`[data-testid="sidebar-epic"]`).first().waitFor();

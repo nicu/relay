@@ -25,6 +25,11 @@
   color: var(--text);
 }
 
+/* Its pill slides to the tab shown next (a tab switch's View Transition). */
+.active {
+  view-transition-name: shown-tab;
+}
+
 .tab:focus-visible {
   outline: var(--focus-ring) solid var(--sel);
   outline-offset: calc(-1 * var(--focus-ring));

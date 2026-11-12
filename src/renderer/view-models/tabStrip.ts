@@ -40,7 +40,9 @@ export function stripTabs(
       id: tab.id,
       label,
       tooltip:
-        title.kind === 'View' ? title.title : `${title.kind} · ${title.title}`,
+        title.kind === 'View' || title.kind === 'Search'
+          ? title.title
+          : `${title.kind} · ${title.title}`,
       lead: type ? { type } : { icon: title.icon as IconName },
       pinned: tab.pinned,
       active: tab.id === activeTab,

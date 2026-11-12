@@ -1,3 +1,4 @@
+import { usePanelToggle } from '../hooks/usePanelToggle';
 import { usePlatform } from '../hooks/usePlatform';
 import { filterIssues, type IssueFilters } from '../../shared/issue-filters';
 import type { WorkedOn } from '../../shared/worked-on';
@@ -197,6 +198,7 @@ export function IssuesViewContainer({
   more,
 }: IssuesViewContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
+  const panelToggle = usePanelToggle();
   const list = read;
   // Drafts first, in their own group, whoever they're for.
   const drafts = useIssueList('drafts');
@@ -562,6 +564,7 @@ export function IssuesViewContainer({
   const header = ownHeader ?? (
     <IssuesViewHeaderPresenter
       title={title}
+      panelToggle={panelToggle}
       count={list.data ? issues.length : undefined}
       controls={{
         onNewIssue: () => void runCommand('issue.create', newIssue),

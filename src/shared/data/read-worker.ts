@@ -20,6 +20,8 @@ export const WORKER_QUERIES = [
   'projectPage',
   'searchIssues',
   'findIssues',
+  'searchComments',
+  'searchDocs',
   'comments',
   'person',
   'people',

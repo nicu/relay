@@ -9,6 +9,12 @@ import {
   type WindowFrameInfo,
   type WindowKind,
 } from '../../shared/window-frame';
+import {
+  backgroundRamp,
+  DEFAULT_BACKGROUND,
+  oklchToHex,
+  type BackgroundMode,
+} from '../../shared/background';
 
 /** How a window is framed; the same for every window of the app. */
 export type FrameStyle = Omit<WindowFrameInfo, 'kind'>;
@@ -21,12 +27,8 @@ const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
   spotlight: { macos: 0, windows: 0, linux: 0 },
 };
 
-// Mirrors --desk / --text from tokens.css so the very first frame (before
-// the renderer reports its real colours) already matches the theme.
-const FIRST_PAINT = {
-  dark: { surface: '#141416', symbol: '#E8E8EA', background: '#141416' },
-  light: { surface: '#DCDCDF', symbol: '#1B1B1F', background: '#DCDCDF' },
-};
+/** Each mode's background (preferences `darkBackground`, `lightBackground`). */
+export type Backgrounds = Record<BackgroundMode, string>;
 
 function hostPlatform(): Platform {
   if (process.platform === 'darwin') return 'macos';
@@ -84,13 +86,28 @@ export function resolveWindowFrame(
   return { platform, captions: 'drawn' };
 }
 
-export function firstPaintColors() {
-  return nativeTheme.shouldUseDarkColors ? FIRST_PAINT.dark : FIRST_PAINT.light;
+/**
+ * --desk and --text as tokens.css derives them from the mode's background,
+ * so the very first frame (before the renderer reports its real colours)
+ * already matches the theme: the title bar's row and the window around the
+ * page's inset card sit on the desk, so resizing shows its colour too.
+ */
+export function firstPaintColors(
+  backgrounds: Backgrounds = DEFAULT_BACKGROUND,
+) {
+  const mode = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+  const ramp = backgroundRamp(mode, backgrounds[mode]);
+  return {
+    surface: oklchToHex(ramp.desk),
+    symbol: oklchToHex(ramp.text),
+    background: oklchToHex(ramp.desk),
+  };
 }
 
 export function windowFrameOptions(
   frame: FrameStyle,
   kind: WindowKind,
+  backgrounds?: Backgrounds,
 ): BrowserWindowConstructorOptions {
   // The spotlight: no frame, and the system's frosted glass behind it where
   // there is one (macOS vibrancy, Windows 11 acrylic; by the real OS, not a
@@ -106,7 +123,7 @@ export function windowFrameOptions(
     return { ...clear, transparent: true };
   }
   const height = TITLE_BAR_HEIGHT[kind][frame.platform];
-  const colors = firstPaintColors();
+  const colors = firstPaintColors(backgrounds);
   const base: BrowserWindowConstructorOptions = {
     backgroundColor: colors.background,
   };

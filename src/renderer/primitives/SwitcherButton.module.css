@@ -1,0 +1,41 @@
+.button {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  height: var(--row-h);
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--radius-row);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-row);
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+
+.button:hover,
+.button[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.compact {
+  flex: none;
+  justify-content: center;
+  padding: 0;
+  width: var(--row-h);
+}
+
+.label {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--faint);
+}

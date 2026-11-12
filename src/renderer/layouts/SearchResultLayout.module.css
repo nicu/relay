@@ -1,0 +1,18 @@
+.result {
+  display: grid;
+  grid-template-rows: var(--list-row-h) minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+}
+
+.row {
+  min-width: 0;
+}
+
+/* Lined up with the row's title: past its status and key. */
+.line {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0 var(--list-pad-r) 0 var(--search-match-indent);
+}

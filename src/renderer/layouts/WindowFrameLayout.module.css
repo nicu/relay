@@ -22,6 +22,16 @@
   overflow: hidden;
 }
 
+/* Folding to the rail and back slides its width; a drag's edge follows
+   the pointer at once. */
+.sidebar {
+  transition: flex-basis var(--dur-slow) var(--ease-in-out);
+}
+
+.body:has(> .resizer [data-active]) > .sidebar {
+  transition: none;
+}
+
 .rail {
   flex-basis: var(--rail-w);
 }
@@ -52,6 +62,33 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  /* Switching tabs cross-fades the page (`crossFade`). */
+  view-transition-name: page;
+}
+
+::view-transition-old(page) {
+  animation: var(--dur-fast) var(--ease-out) both page-out;
+}
+
+::view-transition-new(page) {
+  animation: var(--dur) var(--ease-out) both page-in;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--dur);
+  animation-timing-function: var(--ease-out);
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .inspector {
@@ -62,6 +99,8 @@
   min-width: 0;
   min-height: 0;
   max-width: calc(100% - var(--main-min-w));
+  /* Opening, it slides in from the window's edge. */
+  animation: slide-in var(--dur-slow) var(--ease-out);
 }
 
 .inspector:has(> .detail) {
@@ -112,4 +151,27 @@
 
 .raised {
   bottom: calc(var(--toast-bottom) + var(--toast-raise));
+}
+
+@keyframes slide-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+/* Reduced motion: the panel only fades in, and the sidebar folds at once. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+
+  .inspector {
+    animation-name: fade-in;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }

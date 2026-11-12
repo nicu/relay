@@ -9,6 +9,7 @@ import type { Preferences } from '../../shared/settings';
 import {
   resolveWindowFrame,
   windowFrameOptions,
+  type Backgrounds,
   type FramePreview,
   type FrameStyle,
 } from './frame';
@@ -60,6 +61,8 @@ export class WindowManager {
       framePreview?: FramePreview;
       /** Linux's frame (preference `windowFrame`), read when a window is made. */
       windowFrame?: () => Preferences['windowFrame'] | undefined;
+      /** The backgrounds picked, for a new window's first paint. */
+      backgrounds?: () => Backgrounds | undefined;
     },
   ) {
     this.icon = options.icon;
@@ -123,7 +126,7 @@ export class WindowManager {
       ...KIND_OPTIONS[kind],
       ...bounds,
       icon: this.icon,
-      ...windowFrameOptions(this.frame, kind),
+      ...windowFrameOptions(this.frame, kind, this.options.backgrounds?.()),
       webPreferences: {
         preload: this.options.preloadPath,
         // Electron's defaults, said so a change of them never loosens a

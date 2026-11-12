@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  arrivedRows,
   cursorOnFocus,
   rowEndingAfter,
   rowLayout,
@@ -195,5 +196,23 @@ describe('sidewaysScrollBy', () => {
 
   it('keeps a column wider than the view at its left edge', () => {
     expect(sidewaysScrollBy(area, { left: 200, right: 900 })).toBe(100);
+  });
+});
+
+describe('arrivedRows', () => {
+  const before = new Set(['a', 'b', 'c']);
+
+  it('marks the rows in view that weren’t in the list before', () => {
+    expect([...arrivedRows(before, ['a', 'new', 'b'])]).toEqual(['new']);
+  });
+
+  it('marks none on the first fill, or when nothing joined', () => {
+    expect(arrivedRows(null, ['a']).size).toBe(0);
+    expect(arrivedRows(new Set(), ['a']).size).toBe(0);
+    expect(arrivedRows(before, ['a', 'b']).size).toBe(0);
+  });
+
+  it('marks none when every row in view is new (another list, a filter)', () => {
+    expect(arrivedRows(before, ['x', 'y']).size).toBe(0);
   });
 });

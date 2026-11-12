@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
+import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import type { ThemePreference } from '../../shared/window-frame';
 import { useStore } from './useStore';
 
@@ -56,15 +57,27 @@ function applyChrome() {
   });
 }
 
-/** Resolves the theme, applies it to <html> and tints the native chrome to match. */
+/**
+ * Resolves the theme, applies it to <html> with what colours it (the
+ * colour, each mode's background, Clay: tokens.css derives every colour
+ * from them) and tints the native chrome to match.
+ */
 export function useTheme() {
   const { theme, preference } = useResolvedTheme();
+  // Can be undefined while the window's first store read is refused.
+  const { seed, darkBackground, lightBackground, clay } =
+    useStore('app.preferences') ?? DEFAULT_PREFERENCES;
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.style.setProperty('--seed', seed);
+    root.style.setProperty('--bg-dark', darkBackground);
+    root.style.setProperty('--bg-light', lightBackground);
+    root.dataset.clay = clay ? 'on' : 'off';
     shownPreference = preference;
     applyChrome();
-  }, [theme, preference]);
+  }, [theme, preference, seed, darkBackground, lightBackground, clay]);
 
   return { theme, preference };
 }

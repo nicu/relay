@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './app';
-import { press } from './helpers';
+import { issueRow, press } from './helpers';
 
 // Budgets for the seeded data on a developer's machine: what a user would
 // feel as slow, not a benchmark. Raise one only for a reason.
@@ -11,6 +11,8 @@ const NODE_GROWTH = 500;
 const TAB_SWITCH_MS = 500;
 /** Twenty tabs open, on pages of every kind, beside one. */
 const TWENTY_TABS_MB = 24;
+/** From a query typed to its first issue row on the Search page. */
+const SEARCH_FIRST_MS = 500;
 
 const PAGES = [1, 2, 3, 4, 5, 6, 7];
 
@@ -39,6 +41,27 @@ test('switching pages stays quick', async ({ page }) => {
   }
   console.log('page switches (ms):', times.join(' '));
   expect(Math.max(...times)).toBeLessThan(PAGE_SWITCH_MS);
+});
+
+test('search shows its first results quickly', async ({ page }) => {
+  await expect(page.getByText('My work').first()).toBeVisible();
+  await press(page, 'Mod+Shift+K');
+  const field = page.getByTestId('search-query');
+  await expect(field).toBeVisible();
+  const times: number[] = [];
+  // Each query finds an issue the one before it didn't.
+  for (const [query, key] of [
+    ['lead times', 'NW-121'],
+    ['error states', 'NW-118'],
+    ['import', 'NW-112'],
+  ]) {
+    const started = Date.now();
+    await field.fill(query);
+    await expect(issueRow(page, key)).toBeVisible();
+    times.push(Date.now() - started);
+  }
+  console.log('search first results (ms):', times.join(' '));
+  expect(Math.max(...times)).toBeLessThan(SEARCH_FIRST_MS);
 });
 
 test('walking the pages again and again holds nothing back', async ({

@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Icon } from './Icon';
+import { leaveCopy } from './presence';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Toast.module.css';
 
@@ -6,7 +8,8 @@ import styles from './Toast.module.css';
  * A transient message on the pop surface with at most one action. Announced
  * politely; its buttons never take focus from where the user is working.
  * With `onDismiss` it stays until closed: its message wraps, whole, and ×
- * closes it.
+ * closes it. It slides up into place, and fades out where it was once
+ * it's taken away or replaced.
  */
 export function Toast({
   testId,
@@ -25,9 +28,15 @@ export function Toast({
   onDismiss?: () => void;
 }) {
   const target = testId ?? 'toast';
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    return () => leaveCopy([element], styles.leaving, { pin: true });
+  }, []);
   return (
     <div
       {...testAttrs(target)}
+      ref={ref}
       className={`${styles.toast}${onDismiss ? ` ${styles.sticky}` : ''}`}
       role="status"
       aria-live="polite"

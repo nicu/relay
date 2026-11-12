@@ -5,7 +5,7 @@ const NO_PARAMS = {};
 
 /**
  * Change sets waiting for review, oldest first (docs/plans/change-sets.md):
- * the review dialog's, and the title bar's `N to review`.
+ * the review dialog's, and the sidebar's `N to review`.
  */
 export function usePendingChangeSets(): ReadResult<ChangeSet[]> {
   return useDataQuery('changeSets', NO_PARAMS);

@@ -66,7 +66,7 @@ export function clearDataSizes(
       (
         db
           .prepare(
-            `SELECT length(value) AS bytes FROM settings WHERE key = 'issues.tabs'`,
+            `SELECT length(value) AS bytes FROM settings WHERE key = 'tabs'`,
           )
           .get() as { bytes: number | null } | undefined
       )?.bytes ?? 0,

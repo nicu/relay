@@ -6,6 +6,7 @@ import {
   type Ref,
 } from 'react';
 import { keptSpot } from './floatingPlace';
+import { leaveCopy } from './presence';
 import { testAttrs, type TestId } from './testId';
 import styles from './Floating.module.css';
 
@@ -14,9 +15,11 @@ export type FloatingAnchor =
   /**
    * Under an element (a menu button, a chip), measured live; over it when
    * there's no room below. `side`: beside it instead, to its right (left
-   * when there's no room), top-aligned (a submenu by its row).
+   * when there's no room), top-aligned (a submenu by its row). `up`: over
+   * it first, under it only when there's no room above (the sidebar's
+   * footer).
    */
-  | { element: Element; align?: 'start' | 'end'; side?: boolean }
+  | { element: Element; align?: 'start' | 'end'; side?: boolean; up?: boolean }
   /**
    * At a point in window coordinates (a context menu at the pointer);
    * `top`: where it ends above, when it opens upwards (a caret's line).
@@ -60,7 +63,8 @@ const SIDE_LIFT = 5;
  * moving only to stay inside the window; one that `follow`s its anchor
  * places itself again whenever the anchor moves or the panel or window
  * change size. A press outside it, or the window losing focus,
- * dismisses it; the keyboard is its content's (Esc included).
+ * dismisses it; the keyboard is its content's (Esc included). It fades in
+ * rising a little, and fades out faster once its caller removes it.
  */
 export function Floating({
   testId,
@@ -111,6 +115,8 @@ export function Floating({
       .querySelector<HTMLElement>('[data-autofocus]')
       ?.focus({ preventScroll: true });
     return () => {
+      // It fades out as a copy: the real one goes now.
+      leaveCopy([element], styles.leaving, { topLayer: true });
       if (element.matches(':popover-open')) element.hidePopover();
       floating -= 1;
       if (floating === 0) delete document.documentElement.dataset.floating;
@@ -188,7 +194,8 @@ export function Floating({
       const roomBelow = room.h - EDGE - below;
       const roomAbove = above - EDGE;
       let top: number;
-      if (height <= roomBelow) top = below;
+      if ('element' in at && at.up && height <= roomAbove) top = above - height;
+      else if (height <= roomBelow) top = below;
       else if (height <= roomAbove) top = above - height;
       else if (roomBelow >= roomAbove) {
         top = below;

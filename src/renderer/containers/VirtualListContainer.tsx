@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
+import { useArrivedRows } from '../hooks/useArrivedRows';
 import {
   useVirtualList,
   type VirtualListHandle,
@@ -74,6 +75,11 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
     stateOf,
   } = list;
   const { focusedKey } = navigation;
+  const arrived = useArrivedRows(
+    items,
+    props.getKey,
+    virtual.items.map((row) => row.key),
+  );
 
   const rows: VirtualRowSlot[] = virtual.items.map(
     ({ index, key, start, size }) => {
@@ -84,6 +90,7 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
         id: virtualRowId(listId, key),
         start,
         height: measure ? undefined : size,
+        arrived: arrived.has(key),
         measureRef: measure ? virtual.measureRef : undefined,
         aria: { ...aria, selected: selection.has(key) },
         onMouseDown: mouseDown(index),

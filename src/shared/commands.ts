@@ -1014,6 +1014,26 @@ export interface CommandMap {
    */
   'issues.textSearch': Spec<{ text: string; limit?: number }, Issue[]>;
 
+  // The Search page (docs/plans/shell-redesign.md › 5, docs/ui-structure.md ›
+  // Search).
+  /**
+   * Shows the Search page in the main window, on `query` (focusing its
+   * field when it shows already); opens the window if needed. MCP and
+   * plugins run it too.
+   */
+  'search.open': Spec<{ query?: string } | undefined>;
+  /** The window's side of `search.open`: shows or focuses its Search page. */
+  'search.show': Spec<{ query?: string } | undefined>;
+  /**
+   * Online only: Jira's text search (`text ~`) on the query's plain words;
+   * stores each issue found as one looked up by key (the `searched` list)
+   * and returns their keys, newest first (default 20, at most 50). A
+   * failure goes to the Errors page and is thrown.
+   */
+  'search.jira': Spec<{ query: string; limit?: number }, { keys: string[] }>;
+  /** The Search page's Search Jira, on its query: its button and ⌘K. */
+  'search.searchJiraShown': Spec;
+
   // Tabs (main; docs/commands.md › Tabs). Each changes the `tabs` store;
   // the window decides what to show after. Without an id they act on the
   // tab the main window shows (`nav.shown`).
@@ -2810,6 +2830,21 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'week.setDisplay': { host: 'main', title: 'Timesheet View Options' },
   'inbox.setDisplay': { host: 'main', title: 'Inbox View Options' },
   'issues.textSearch': { host: 'main', title: 'Search Jira' },
+  'search.open': {
+    host: 'main',
+    title: 'Search',
+    palette: {
+      section: 'go',
+      keywords: 'find search page issues comments code commits docs decisions',
+    },
+  },
+  'search.show': { host: 'window', title: 'Show Search' },
+  'search.jira': { host: 'main', title: 'Search Jira' },
+  'search.searchJiraShown': {
+    host: 'window',
+    title: 'Search Jira for This Query',
+    palette: { section: 'go', keywords: 'remote text not stored' },
+  },
 
   'view.toggleSidebar': {
     host: 'window',

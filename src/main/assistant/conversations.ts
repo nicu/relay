@@ -47,7 +47,7 @@ export function registerConversations(
   // The window a skill last ran from in the app, by conversation: a change
   // set its answer proposes opens for review there (`changes.review`),
   // while that window is the one in front (or none of the app's is).
-  // Elsewhere nothing pops up: the title bar's `N to review` shows it.
+  // Elsewhere nothing pops up: the sidebar's `N to review` shows it.
   const ranFrom = new Map<string, number>();
   const noteWindow = (
     conversationId: string | undefined,

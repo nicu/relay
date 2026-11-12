@@ -42,7 +42,7 @@ async function menuRows(page: Page) {
 }
 
 test.describe('an issue', () => {
-  test('its row is one component on My work, Triage, a project and an epic', async ({
+  test('its row is one component on My work, Triage, a project, an epic and Search', async ({
     page,
     folder,
   }) => {
@@ -90,6 +90,10 @@ test.describe('an issue', () => {
       'Standup',
       page.getByTestId('list-issues').getByTestId('issue-row').first(),
     );
+    // What the Search page found (matched in its summary: no line under it).
+    await press(page, 'Mod+Shift+K');
+    await page.getByTestId('search-query').fill('lead times');
+    await read('Search', issueRow(page, 'NW-121'));
 
     for (const { place, parts } of seen) {
       expect(parts, place).toEqual(

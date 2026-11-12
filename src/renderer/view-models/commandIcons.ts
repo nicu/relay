@@ -83,6 +83,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'inbox.toggleRead': 'dot-hollow',
   'issue.open': 'arrow-up-right',
   'view.quickOpen': 'search',
+  'search.open': 'search',
+  'search.searchJiraShown': 'search',
   'tabs.closeAll': 'close',
   'tabs.closeActive': 'close',
   'tabs.next': 'forward',

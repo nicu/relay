@@ -42,6 +42,18 @@
   background: var(--hover);
 }
 
+.round {
+  width: var(--side-round-button);
+  height: var(--side-round-button);
+  border-radius: var(--radius-round);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.round:hover:not(:disabled) {
+  background: var(--widget);
+}
+
 .button[aria-expanded='true'] {
   background: var(--widget);
   color: var(--text);
@@ -59,7 +71,7 @@
 }
 
 .enter {
-  animation: enter var(--dur-base) ease-out;
+  animation: enter var(--dur) var(--ease-out);
 }
 
 @keyframes enter {

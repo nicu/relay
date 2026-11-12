@@ -8,10 +8,7 @@ import { useSidebarRowMenu } from '../hooks/useSidebarRowMenu';
 import { useTabs } from '../hooks/useTabs';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
-import {
-  NavListPresenter,
-  type NavListItem,
-} from '../presenters/NavListPresenter';
+import type { NavListItem } from '../presenters/NavListPresenter';
 import {
   SidebarRowPresenter,
   type ProjectNavItem,
@@ -29,6 +26,8 @@ import {
   tabRowKey,
   withFoldToggles,
 } from '../view-models/sidebar';
+import { SidebarHeaderContainer } from './SidebarHeaderContainer';
+import { SidebarStatusContainer } from './SidebarStatusContainer';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
 interface SidebarContainerProps {
@@ -121,6 +120,7 @@ export function SidebarContainer({
 
   return (
     <SidebarLayout
+      header={<SidebarHeaderContainer compact={compact} />}
       tree={
         <VirtualTreeContainer<SidebarRow>
           stickyParents={!compact}
@@ -173,21 +173,7 @@ export function SidebarContainer({
           }}
         />
       }
-      footer={
-        <NavListPresenter
-          items={[
-            {
-              id: 'settings',
-              label: 'Settings',
-              icon: 'cog',
-              shortcut: shortcutFor('settings.open'),
-            },
-          ]}
-          activeId=""
-          compact={compact}
-          onSelect={() => void runCommand('settings.open', undefined)}
-        />
-      }
+      footer={<SidebarStatusContainer compact={compact} />}
     />
   );
 }

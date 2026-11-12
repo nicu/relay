@@ -1,0 +1,48 @@
+/* A one-row grid whose row grows from 0fr to its content's height. */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Clipped only while it moves, so focus rings show once it's open. */
+.entering > .body,
+.leaving > .body {
+  overflow: hidden;
+}
+
+.entering {
+  animation: open var(--dur-slow) var(--ease-in-out);
+}
+
+.leaving {
+  animation: close var(--dur) var(--ease-in-out) forwards;
+}
+
+@keyframes open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes close {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: nothing changes height, it only fades. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes open {
+    from {
+      opacity: 0;
+    }
+  }
+}

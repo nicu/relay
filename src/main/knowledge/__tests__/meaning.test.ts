@@ -117,9 +117,19 @@ describe('search by meaning', () => {
     );
     repository.appendItems(k.build(), NOW + 1);
     expect(indexer.run().rebuilt).toBe(true);
-    const again = await embedPassages({ repository, cache, embedder });
+    const progress: { done: number; total: number }[] = [];
+    const again = await embedPassages({
+      repository,
+      cache,
+      embedder,
+      onProgress: ({ done, total }) => progress.push({ done, total }),
+    });
     expect(again.embedded).toBe(1);
     expect(embedded).toEqual(['Customers want their money back sooner.']);
+    // A run that goes on from earlier ones counts what they read, of every
+    // passage: Settings shows how much search by meaning covers.
+    const all = repository.readProjection().passages.length;
+    expect(progress).toEqual([{ done: all - 1, total: all }]);
   });
 
   it('finds a passage by meaning that shares no word with the search, fused with word matches', async () => {

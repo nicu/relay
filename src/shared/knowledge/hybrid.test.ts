@@ -101,7 +101,7 @@ describe('hybrid search', () => {
       'Finds passages by meaning as well as words: 1,200 passages read. Nothing leaves this computer.',
     );
     expect(meaningLine({ embedded: 10, total: 1200 })).toBe(
-      'Reading passages: 10 passages of 1,200.',
+      'Reading passages: 10 passages of 1,200. Search uses the ones read; reading goes on while Relay is open.',
     );
   });
 });

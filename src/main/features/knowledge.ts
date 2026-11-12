@@ -173,7 +173,8 @@ export function registerKnowledge(
     let running: Promise<void> | null = null;
     let again = false;
     const once = async () => {
-      if (!searchModel(context)) {
+      const model = searchModel(context);
+      if (!model) {
         status({ meaning: null });
         return;
       }
@@ -192,8 +193,16 @@ export function registerKnowledge(
         const result = (await builder.call(
           files(),
           { kind: 'embed' },
+          // Each batch: how much of the index search by meaning covers now,
+          // so Settings shows it while reading, not only once it's done.
           ({ label, done, total }) =>
-            status({ phase: 'indexing', label, done, total }),
+            status({
+              phase: 'indexing',
+              label,
+              done,
+              total,
+              meaning: { model: model.id, embedded: done, total },
+            }),
         )) as EmbedResult | null;
         status({
           ...after(),

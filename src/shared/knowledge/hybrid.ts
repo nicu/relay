@@ -167,5 +167,5 @@ export function meaningLine(
     return 'Finds passages by meaning as well as words once it has read them.';
   return meaning.embedded >= meaning.total
     ? `Finds passages by meaning as well as words: ${counted(meaning.total, 'passage')} read. Nothing leaves this computer.`
-    : `Reading passages: ${counted(meaning.embedded, 'passage')} of ${meaning.total.toLocaleString()}.`;
+    : `Reading passages: ${counted(meaning.embedded, 'passage')} of ${meaning.total.toLocaleString()}. Search uses the ones read; reading goes on while Relay is open.`;
 }

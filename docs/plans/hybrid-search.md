@@ -76,7 +76,7 @@ Electron 44's `node:sqlite` (Node 24.22, SQLite 3.53) has `allowExtension` and `
 
 ## 5. Screens
 
-- **Settings › Model › Search › Search by meaning**: the same row as a Built-in model's Status: `Not downloaded · 35 MB` with Download, `Downloading 42%` with Pause, `Paused at 42%` with Resume and Remove, `Ready` with Remove, or why it failed with Try again. Once ready, its line says how much it has read: _Finds passages by meaning as well as words: 3,120 passages read. Nothing leaves this computer._ It shows whatever the Assistant's provider, Off included.
+- **Settings › Model › Search › Search by meaning**: the same row as a Built-in model's Status: `Not downloaded · 35 MB` with Download, `Downloading 42%` with Pause, `Paused at 42%` with Resume and Remove, `Ready` with Remove, or why it failed with Try again. Once ready, its line says how much it has read: _Finds passages by meaning as well as words: 3,120 passages read. Nothing leaves this computer._ While reading, it counts every passage read so far, earlier runs included, and updates each batch: _Reading passages: 109,312 passages of 206,386. Search uses the ones read; reading goes on while Relay is open._ A run stopped by quitting goes on from there at the next start (a real index of 206k passages takes more than one sitting). It shows whatever the Assistant's provider, Off included.
 - **⌘K**: Download Search Model, Remove Search Model (App section).
 - **Indexing** shows in the title bar's sync list as product knowledge's does: _Reading passages for search by meaning · 640 of 3,120_.
 - **⌘K › Commits, docs and files** gets the fused hits with no change to its rows; a hit found by meaning alone has no words marked.

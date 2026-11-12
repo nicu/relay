@@ -70,10 +70,13 @@ export async function embedPassages({
   const textOf = new Map(passages.map((one) => [one.key, one.text]));
   const missing = cache.missing(model, [...textOf.keys()]);
   const label = 'Reading passages for search by meaning';
+  // Progress is of every passage, not this run's: a run stopped by a quit
+  // goes on from what earlier runs read, and says so.
+  const read = passages.length - missing.length;
   let embedded = 0;
   for (let i = 0; i < missing.length; i += BATCH) {
     if (signal?.aborted) break;
-    onProgress?.({ label, done: embedded, total: missing.length });
+    onProgress?.({ label, done: read + embedded, total: passages.length });
     const keys = missing.slice(i, i + BATCH);
     const vectors = await embedder.embed(
       keys.map((key) => textOf.get(key) ?? ''),

@@ -1972,12 +1972,12 @@
   color: var(--text);
 }
 
-/* The right panel a clear step from the page (preference panelTone), not
-   another surface's tone: darker reads apart from the frame, lighter from
-   the page; Contrast spreads them. */
+/* The right panel a step from the page (preference panelTone): darker the
+   old side panel's step (about the sidebar's tone), lighter a little more,
+   so it reads; Contrast spreads both. */
 :root {
-  --panel-darker: oklch(from var(--area) calc(l - 0.055 * var(--k)) c h);
+  --panel-darker: oklch(from var(--area) calc(l - 0.025 * var(--k)) c h);
   --panel-lighter: oklch(
-    from var(--area) min(1, calc(l + 0.055 * var(--k))) c h
+    from var(--area) min(1, calc(l + 0.04 * var(--k))) c h
   );
 }

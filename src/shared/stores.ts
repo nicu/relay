@@ -21,7 +21,6 @@ import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
 import type { UpdateStatus } from './updates';
-import type { CodeIndexStatus } from './code/types';
 import type { KnowledgeStatus } from './knowledge/api';
 
 /**
@@ -132,8 +131,6 @@ export interface StoreMap {
   'assistant.models': ModelDownloads;
   /** Product knowledge's indexing, for the sync indicator and the Product page. */
   'knowledge.status': KnowledgeStatus;
-  /** The code index's run (docs/plans/code-index.md), a row of the title bar's sync list. */
-  'code.status': CodeIndexStatus;
   /** Errors recorded since the Errors page last showed (docs/data-layer.md › Error log). */
   'errors.unseen': number;
 }

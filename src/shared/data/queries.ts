@@ -39,16 +39,6 @@ import type {
   Topic as KnowledgeTopic,
   TopicPage,
 } from '../knowledge/api';
-import type {
-  Ambiguous,
-  CodeFlowResult,
-  CodeReadResult,
-  CodeRouteRef,
-  CodeSearchResult,
-  CodeSymbolResult,
-  CodeTraceResult,
-} from '../code/api';
-import type { CodeGraph } from '../code/types';
 import type { DocSearchHit } from '../knowledge/api';
 import type { DocRead, DocSources } from '../docs/reads';
 import type { IssueDocs } from '../docs/model';
@@ -58,7 +48,6 @@ import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
-import type { Capture, CaptureSummary } from '../capture';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -245,28 +234,6 @@ export interface QueryMap {
     { text: string; kinds?: SearchHit['kind'][]; mode?: 'auto' | 'words' },
     SearchResult
   >;
-  // The code index (docs/plans/code-index.md): facts parsed from the
-  // linked repositories. A name several symbols have answers `Ambiguous`.
-  /** Symbols whose name, signature or doc has the words. */
-  codeSearch: Spec<{ query: string; repo?: string }, CodeSearchResult>;
-  /** A symbol (by id, name, `repo/path:line`, a route or command) with its callers and callees. */
-  codeSymbol: Spec<{ id: string }, CodeSymbolResult | Ambiguous | null>;
-  /** Just that symbol's lines, as indexed. */
-  codeRead: Spec<{ symbol: string }, CodeReadResult | Ambiguous | null>;
-  /** What a symbol reaches (`callees`) or what reaches it (`callers`), as a tree. */
-  codeTrace: Spec<
-    { from: string; direction?: 'callees' | 'callers'; depth?: number },
-    CodeTraceResult | Ambiguous | null
-  >;
-  /** HTTP routes with their handlers and the calls reaching them. */
-  codeRoutes: Spec<{ repo?: string }, CodeRouteRef[]>;
-  /** A route through its handler, calls and DI to what it calls out to. */
-  codeFlow: Spec<{ route: string }, CodeFlowResult | Ambiguous | null>;
-  /** Nodes and edges for a diagram: around a node, or a repository or folder. */
-  codeGraph: Spec<
-    { repo?: string; pathPrefix?: string; around?: string; depth?: number },
-    CodeGraph
-  >;
   /**
    * Doc passages that match words (docs/plans/doc-sources.md), best first,
    * at most `k`; only these docs' (by id, their address), when given.
@@ -294,13 +261,6 @@ export interface QueryMap {
    * last happened, a page at a time: by source, since a time, about an issue.
    */
   errors: Spec<ErrorsQuery, ErrorsPage>;
-  /**
-   * Captures (docs/plans/capture.md), newest first; with `issueKey`, those
-   * linked to it (an issue's rail).
-   */
-  captures: Spec<{ issueKey?: string; limit?: number }, CaptureSummary[]>;
-  /** One capture in full (plain text only); null when it's gone. */
-  capture: Spec<{ id: string }, Capture | null>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -347,21 +307,12 @@ export const QUERY_TOPICS: {
   knowledgeTopics: () => topics.knowledge(),
   knowledgeTopic: () => topics.knowledge(),
   knowledgeSearch: () => topics.knowledge(),
-  codeSearch: () => topics.code(),
-  codeSymbol: () => topics.code(),
-  codeRead: () => topics.code(),
-  codeTrace: () => topics.code(),
-  codeRoutes: () => topics.code(),
-  codeFlow: () => topics.code(),
-  codeGraph: () => topics.code(),
   knowledgeDocSearch: () => topics.knowledge(),
   docSources: () => topics.knowledge(),
   issueDocs: ({ key }) => topics.issue(key),
   docRead: () => topics.knowledge(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
-  captures: () => topics.captures(),
-  capture: () => topics.captures(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

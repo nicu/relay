@@ -362,24 +362,6 @@ export interface MutationMap {
   messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
   /** Dismisses an answer's rule card, or brings a dismissed one back. */
   messageRuleState: Spec<{ id: string; state: 'proposed' | 'dismissed' }>;
-
-  // Captures (docs/plans/capture.md): local only, undoable
-  /**
-   * Keeps a fragment as a capture under `id` (the caller's `cap-<uuid>`):
-   * its plain text, else its HTML read to text, else an .eml file's
-   * message; what it is read from it. `issueKey`: the issue it's about.
-   */
-  captureCreate: Spec<{
-    id: string;
-    text?: string;
-    html?: string;
-    eml?: string;
-    issueKey?: string | null;
-  }>;
-  /** Links a capture to an issue (its epic and project with it), or unlinks it (null). */
-  captureLink: Spec<{ id: string; key: string | null }>;
-  /** Deletes captures; undo brings them back. */
-  captureDelete: Spec<{ ids: string[] }>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -479,9 +461,6 @@ export const MUTATION_TOPICS: {
   messageDraftState: [topics.conversations()],
   messageRuleState: [topics.conversations()],
   messageDelete: [topics.conversations()],
-  captureCreate: [topics.captures(), topics.inbox()],
-  captureLink: [topics.captures(), topics.inbox()],
-  captureDelete: [topics.captures(), topics.inbox()],
 };
 
 /** The topics a mutation with these params touches. */

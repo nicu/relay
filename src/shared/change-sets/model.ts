@@ -109,8 +109,8 @@ export interface RejectedOp {
 
 /** Who proposed a change set. */
 export interface ChangeSetSource {
-  /** `mcp`: an MCP client; `skill`: a skill run; `assistant`: a chat; `capture`: captured text. */
-  kind: 'mcp' | 'skill' | 'assistant' | 'capture';
+  /** `mcp`: an MCP client; `skill`: a skill run; `assistant`: a chat. */
+  kind: 'mcp' | 'skill' | 'assistant';
   /** Shown on the Inbox row: "Claude Code", "Extract tickets". */
   label: string;
   /** The issue it was run on, when it was. */

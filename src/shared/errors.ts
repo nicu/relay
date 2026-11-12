@@ -13,7 +13,6 @@ export const ERROR_SOURCES = [
   'outbound',
   'rules',
   'auth',
-  'capture',
 ] as const;
 
 export type ErrorSource = (typeof ERROR_SOURCES)[number];
@@ -28,7 +27,6 @@ export const ERROR_SOURCE_LABELS: Record<ErrorSource, string> = {
   outbound: 'Link',
   rules: 'Rules',
   auth: 'Sign-in',
-  capture: 'Capture',
 };
 
 /**

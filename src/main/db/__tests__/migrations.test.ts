@@ -137,6 +137,48 @@ describe('migrations, recorded by name', () => {
     db.close();
   });
 
+  it('drops captures from a database that ran 0041_captures', () => {
+    const file = fileDb();
+    const old = new DatabaseSync(file);
+    const at = names.indexOf('0042_change_sets');
+    migrate(old, [
+      ...MIGRATIONS.slice(0, at),
+      {
+        name: '0041_captures',
+        step: `CREATE TABLE captures (id TEXT PRIMARY KEY, text TEXT NOT NULL) STRICT;
+               CREATE INDEX captures_created ON captures (text);`,
+      },
+      ...MIGRATIONS.slice(at, names.indexOf('0043_drop_captures')),
+    ]);
+    const item = old.prepare(
+      `INSERT INTO knowledge_items (id, version, source, kind, occurred_at, ingested_at, hash, item)
+       VALUES (?, 1, ?, ?, 0, 0, '', '{}')`,
+    );
+    item.run('capture:1', 'capture', 'capture');
+    item.run('jira:ONE-1', 'jira', 'jira.issue');
+    old
+      .prepare(
+        "INSERT INTO error_log (at, last_at, source, message) VALUES (0, 0, ?, 'x')",
+      )
+      .run('capture');
+    old.close();
+
+    const db = openDatabase(file);
+
+    const tables = (
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE name LIKE 'captures%'")
+        .all() as { name: string }[]
+    ).map((row) => row.name);
+    expect(tables).toEqual([]);
+    expect(
+      db.prepare('SELECT id FROM knowledge_items ORDER BY id').all(),
+    ).toEqual([{ id: 'jira:ONE-1' }]);
+    expect(db.prepare('SELECT source FROM error_log').all()).toEqual([]);
+    expect(recorded(db)).toContain('0041_captures');
+    db.close();
+  });
+
   it('says which migration failed, and that another build opened it', () => {
     const db = new DatabaseSync(':memory:');
     migrate(db, [

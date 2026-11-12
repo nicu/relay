@@ -296,16 +296,10 @@ function searchRows({
  * changed it, a fetched doc its page).
  */
 const FOUND_FILES = 5;
-/** What a found passage is, over its quote. */
-const FOUND_LABELS: Partial<Record<string, string>> = {
-  commit: 'Commit message',
-  capture: 'Capture',
-};
 const FOUND_HITS = 8;
 
-/** What a found passage opens: a capture, a commit, a file's history, a fetched doc's page. */
+/** What a found passage opens: a commit, a file's history, a fetched doc's page. */
 function foundAction(source: SourceRef): CommandPaletteRow['action'] {
-  if (source.captureId) return run('capture.show', { id: source.captureId });
   if (source.repo && source.sha) {
     return run('activity.openCommit', { repo: source.repo, sha: source.sha });
   }
@@ -344,7 +338,7 @@ function foundRows({ found }: CommandPaletteInput): CommandPaletteRow[] {
         icon: view.sourceIcon,
         label: source.label,
         excerpt: {
-          label: FOUND_LABELS[hit.kind] ?? 'Doc',
+          label: hit.kind === 'commit' ? 'Commit message' : 'Doc',
           runs: view.runs,
         },
         meta: view.meta,

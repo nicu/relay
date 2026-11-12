@@ -39,7 +39,7 @@ rules_list and rules_get read the saved rules.`;
 
 const ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work: the issues they tag in the chat, shown below, and whatever else they ask about. Read more with the tools: they answer from what Relay holds, and some reach Jira.`;
 
-const CODE_TOOLS = `Code tools read the linked repositories; every path starts with the repository's name (web/src/app.ts). The code_ tools answer from an index of definitions, calls, routes and DI: code_search finds a function or class by words, code_symbol shows its callers and callees, code_read reads just its body, code_trace and code_flow follow calls (a route's flow across services).`;
+const CODE_TOOLS = `Code tools read the linked repositories; every path starts with the repository's name (web/src/app.ts).`;
 
 const DRAFT_ROLE = `The issue this is for is a draft, shown below: it is only in Relay, not in Jira, until the user publishes it, and has no code yet. When asked to fill or change it, do it with the tools, never only in words: set_fields for several fields in one call (set_field for one) — the title, description, labels, due date, priority, points, epic, sprint, start date, reporter, fix versions and rich-text fields (Testing instructions…), assign_issue for the assignee (find_people for someone's account id, or "me"), add_comment for a comment. On a draft they apply at once, need no approval and change nothing in Jira. Say what you set, briefly.`;
 
@@ -143,7 +143,7 @@ export function builtinInstructions({
           `Tools: get_issue reads an issue the message doesn't show; search_issues and list_issues find issues; list_comments and list_epic_issues read more of one; get_activity and get_worklogs say what the user did. create_issue_draft makes an issue as a draft, once per issue with its fields (it goes in the epic or project the chat is about unless the user says otherwise); drafts stay in Relay until the user publishes them. Call a tool only when the answer needs it.`,
           ...(withCode
             ? [
-                `Code tools read the linked repositories (every path starts with the repository's name, web/src/app.ts): search for text (a regular expression), list_files, read_file, outline for a file's functions, git_log for recent commits (optionally of one path), git_show for one commit, git_diff for what a branch changed. To find where something is done, search first, then read_file the matches. code_search finds a function or class by words and gives its id; code_symbol (callers, callees), code_read (just its body) and code_flow (what a route does) take that id.`,
+                `Code tools read the linked repositories (every path starts with the repository's name, web/src/app.ts): search for text (a regular expression), list_files, read_file, outline for a file's functions, git_log for recent commits (optionally of one path), git_show for one commit, git_diff for what a branch changed. To find where something is done, search first, then read_file the matches.`,
               ]
             : []),
         ]

@@ -6,14 +6,12 @@ import type { StatusCategory } from './types';
 
 /** Where something came from, enough to name it and open it. */
 export interface SourceRef {
-  kind: 'issue' | 'comment' | 'commit' | 'doc' | 'release' | 'capture';
+  kind: 'issue' | 'comment' | 'commit' | 'doc' | 'release';
   /** `TRV-52 · Acceptance criteria`, `9c1d2e0 · relay-web`, `payments.md · 3DS`. */
   label: string;
   issueKey?: string;
   /** A Jira comment's id, to open it on its issue. */
   commentId?: string;
-  /** A capture's id (docs/plans/capture.md), to show it. */
-  captureId?: string;
   repo?: string;
   sha?: string;
   path?: string;
@@ -162,14 +160,7 @@ export interface TopicPage {
 /** A passage that matched a search, with where it came from. */
 export interface SearchHit {
   id: string;
-  kind:
-    | 'summary'
-    | 'spec'
-    | 'comment'
-    | 'commit'
-    | 'doc'
-    | 'code-comment'
-    | 'capture';
+  kind: 'summary' | 'spec' | 'comment' | 'commit' | 'doc' | 'code-comment';
   quote: string;
   /** Words in `quote` that matched: [start, end) pairs. */
   highlight: [number, number][];

@@ -1,4 +1,3 @@
-import { captureIdOf } from '../../shared/capture';
 import type { InboxItem } from '../../shared/data/inbox';
 import { itemActions, type ItemHandlers } from '../view-models/inboxDetail';
 import { assistantReady, runCommand } from './useCommands';
@@ -46,15 +45,5 @@ export function useInboxItemActions(
     openWeek: () => void runCommand('nav.open', { page: 'week' }),
     showStandup: (date) => void runCommand('standup.show', { date }),
     copyStandup: (date) => void runCommand('standup.copy', { date }),
-    commentOn: (key) => {
-      const id = captureIdOf(item.id);
-      if (!id) return;
-      void runCommand('capture.comment', { id, key }).catch((error: unknown) =>
-        runCommand('app.toast', {
-          message: error instanceof Error ? error.message : String(error),
-        }),
-      );
-    },
-    captureCommand: (id) => void runCommand(id, undefined),
   });
 }

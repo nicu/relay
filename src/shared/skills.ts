@@ -14,7 +14,7 @@ import {
 
 /**
  * What a skill gives the model besides its prompt. `text`: the text it
- * runs on (a selection in an issue, a captured fragment), when given.
+ * runs on (a selection in an issue), when given.
  */
 export type SkillRead = 'issue' | 'comments' | 'fields' | 'code' | 'text';
 

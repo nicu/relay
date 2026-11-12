@@ -76,22 +76,22 @@ export function createKnowledgeIndexer({
   };
 }
 
-export interface BackgroundIndexer<R = IndexResult> {
+export interface BackgroundIndexer {
   /**
    * Runs `index` (the utility process's run). One at a time: asked again
    * while running, it runs once more after (the log or corrections may
    * have moved), and both callers get that run.
    */
-  run(): Promise<R>;
+  run(): Promise<IndexResult>;
 }
 
-/** The app's indexer (features/knowledge.ts, and the code index's), over a utility process. */
-export function createBackgroundIndexer<R = IndexResult>(
-  index: () => Promise<R>,
-): BackgroundIndexer<R> {
-  let running: Promise<R> | null = null;
-  let again: Promise<R> | null = null;
-  const run = (): Promise<R> => {
+/** The app's indexer (features/knowledge.ts), over the utility process. */
+export function createBackgroundIndexer(
+  index: () => Promise<IndexResult>,
+): BackgroundIndexer {
+  let running: Promise<IndexResult> | null = null;
+  let again: Promise<IndexResult> | null = null;
+  const run = (): Promise<IndexResult> => {
     if (!running) {
       running = index().finally(() => {
         running = null;

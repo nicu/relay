@@ -70,9 +70,7 @@ export type Topic =
   | 'drafts'
   | 'standup'
   | 'knowledge'
-  | 'code'
-  | 'errors'
-  | 'captures';
+  | 'errors';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -112,12 +110,8 @@ export const topics = {
    * statements, answers. Changes with each index run and correction.
    */
   knowledge: (): Topic => 'knowledge',
-  /** The code index (docs/plans/code-index.md): changes with each index run. */
-  code: (): Topic => 'code',
   /** The error log (local only): written by `context.errors`. */
   errors: (): Topic => 'errors',
-  /** Captures (docs/plans/capture.md): fragments sent to Relay (local only). */
-  captures: (): Topic => 'captures',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

@@ -3,10 +3,7 @@ import { overallSync } from '../../shared/data/sync';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
-import {
-  useCodeIndexStatus,
-  useKnowledgeStatus,
-} from '../hooks/useKnowledgeStatus';
+import { useKnowledgeStatus } from '../hooks/useKnowledgeStatus';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useWindowControls } from '../hooks/useWindowControls';
@@ -59,11 +56,8 @@ export function TitleBarContainer({
   const listed = waiting + failures.length;
   // Product knowledge's indexing is one more row of the same list.
   const knowledgeStep = knowledgeSyncStep(useKnowledgeStatus());
-  // And the code index's (docs/plans/code-index.md).
-  const codeStep = knowledgeSyncStep(useCodeIndexStatus(), 'Code index');
   // Fetch Everything's progress opens from the status too, on every page.
-  const openable =
-    listed > 0 || fetchAll.running || !!knowledgeStep || !!codeStep;
+  const openable = listed > 0 || fetchAll.running || !!knowledgeStep;
 
   // The changes not in Jira and what failed to sync, and Fetch Everything's
   // progress, under the status; it closes once they're all done.
@@ -87,7 +81,6 @@ export function TitleBarContainer({
   const steps = [
     ...(fetchAll.running ? fetchHeading(fetchAll).steps : []),
     ...(knowledgeStep ? [knowledgeStep] : []),
-    ...(codeStep ? [codeStep] : []),
   ];
 
   // macOS: traffic lights sit over the sidebar column (hidden in fullscreen).

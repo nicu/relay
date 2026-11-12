@@ -175,17 +175,6 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     ],
   },
   {
-    title: 'Code index',
-    tools: [
-      'code_search',
-      'code_symbol',
-      'code_read',
-      'code_trace',
-      'code_routes',
-      'code_flow',
-    ],
-  },
-  {
     title: 'App',
     tools: [
       'get_sync_status',

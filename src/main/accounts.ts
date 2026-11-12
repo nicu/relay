@@ -16,8 +16,6 @@ const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
 /** Product knowledge's index, beside the database (db/knowledge-index.ts). */
 export const KNOWLEDGE_FILE = 'knowledge.db';
-/** The code index (docs/plans/code-index.md), beside the app's database. */
-export const CODE_FILE = 'code.db';
 /** Search by meaning's embeddings cache, beside the database (db/embeddings.ts). */
 export const EMBEDDINGS_FILE = 'embeddings.db';
 
@@ -146,10 +144,6 @@ export function openAccounts(userData: string): Accounts {
         KNOWLEDGE_FILE,
         `${KNOWLEDGE_FILE}-wal`,
         `${KNOWLEDGE_FILE}-shm`,
-        // The code index (db/code-index.ts): facts parsed from repositories.
-        CODE_FILE,
-        `${CODE_FILE}-wal`,
-        `${CODE_FILE}-shm`,
         // Search by meaning's vectors of that text (db/embeddings.ts).
         EMBEDDINGS_FILE,
         `${EMBEDDINGS_FILE}-wal`,

@@ -76,7 +76,6 @@ import type { ThemePreference } from './window-frame';
 import type { Person } from './data/models';
 import type { DocScope } from './docs/model';
 import type { DocsFetched } from './docs/reads';
-import type { CaptureContext } from './capture';
 
 /**
  * Where a command's handler runs.
@@ -337,8 +336,8 @@ export interface CommandMap {
       conversationId?: string;
       issueKey?: string;
       /**
-       * The text it runs on (a selection in the issue, a captured
-       * fragment), quoted in its request; a change-set skill reads it.
+       * The text it runs on (a selection in the issue), quoted in its
+       * request; a change-set skill reads it.
        */
       text?: string;
       scope?: WorkScope | ConversationScope;
@@ -1107,71 +1106,6 @@ export interface CommandMap {
   /** The spotlight's palette is this tall: its window (and glass) follows. */
   'spotlight.resize': Spec<{ height: number }>;
 
-  // Capture (docs/plans/capture.md): a fragment of an email or a chat, sent
-  // to Relay, and what is made of it. Each action takes a capture's id and
-  // explicit targets, so MCP, skills and plugins run them as the window does.
-  /**
-   * Keeps what the clipboard holds (its text, or its HTML read to text) as
-   * a capture and shows it in the main window's Inbox (the global shortcut,
-   * preference `captureShortcut`; ⌘K; ⌘V on Inbox); null when it holds no
-   * words.
-   */
-  'capture.fromClipboard': Spec<undefined, { id: string } | null>;
-  /**
-   * Keeps a fragment as a capture: plain text, HTML (read to text in main)
-   * or an .eml file's content; `issueKey` links it. Null without words.
-   */
-  'capture.create': Spec<
-    { text?: string; html?: string; eml?: string; issueKey?: string },
-    { id: string } | null
-  >;
-  /** Shows a capture: Inbox, its item open. */
-  'capture.show': Spec<{ id: string }>;
-  /** Comments on an issue with the capture, quoted under who said it and when. */
-  'capture.comment': Spec<{ id: string; key: string }, { key: string }>;
-  /**
-   * A draft issue (`D-…`, held until published) from the capture: its
-   * subject or first words as the title, the capture quoted as the
-   * description, in `projectKey` (else its context's) as `type` (else Task).
-   */
-  'capture.newDraft': Spec<
-    { id: string; projectKey?: string; type?: string; epicKey?: string },
-    { key: string }
-  >;
-  /** Links the capture to an issue (local only), or unlinks it (null). */
-  'capture.link': Spec<{ id: string; key: string | null }>;
-  /**
-   * Adds the capture to product knowledge's log as a passage source of
-   * kind `capture`, scoped to its issue, so search finds it.
-   */
-  'capture.saveToKnowledge': Spec<{ id: string }, { itemId: string }>;
-  'capture.delete': Spec<{ ids: string[] }>;
-  /**
-   * The seam for skills and agents: a capture's text and context in the
-   * shape a skill reads (`CaptureContext`, shared/capture.ts); null when gone.
-   */
-  'capture.context': Spec<{ id: string }, CaptureContext | null>;
-  /**
-   * Runs a skill on a capture (Extract tickets, Possible bugs, Decisions…):
-   * the capture's context is the text it reads, on the issue it's linked
-   * to or the only one it names (`captureSkillIssue`). A change-set skill's
-   * answer lands in Inbox for review. Returns where it runs; null when the
-   * capture is gone.
-   */
-  'capture.runSkill': Spec<
-    { id: string; skillId: string },
-    { conversationId: string; turnId: string } | null
-  >;
-  // On Inbox's open capture: choose what's needed, then run the command
-  // above (a row's menu does the same for its row).
-  'capture.commentOnIssue': Spec;
-  /** A menu of the skills that read text, then `capture.runSkill`. */
-  'capture.extract': Spec;
-  'capture.linkToIssue': Spec;
-  'capture.draftIssue': Spec;
-  'capture.addToKnowledge': Spec;
-  'capture.deleteOpen': Spec;
-
   // Window UI
   'view.toggleSidebar': Spec;
   /**
@@ -1231,14 +1165,6 @@ export interface CommandMap {
    * the index's file can be removed (`settings.removeAllData`).
    */
   'knowledge.stop': Spec;
-  /**
-   * Indexes the linked repositories' code at HEAD (docs/plans/code-index.md):
-   * only files whose blob changed are parsed again; `force` runs even when
-   * no repository moved.
-   */
-  'code.reindex': Spec<{ force?: boolean } | undefined>;
-  /** Ends the code index's utility processes, so code.db can be removed. */
-  'code.stop': Spec;
   /**
    * Stops Relay's data process (the read worker, docs/data-layer.md › Read
    * worker), so the database file can go; windows read from main after.
@@ -1919,68 +1845,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'spotlight.openIssue': { host: 'main', title: 'Open Issue' },
   'spotlight.shown': { host: 'window', title: 'Search Shown' },
   'spotlight.resize': { host: 'main', title: 'Fit Search' },
-  'capture.fromClipboard': {
-    host: 'main',
-    title: 'Capture Clipboard',
-    palette: {
-      section: 'inbox',
-      keywords: 'paste email mail teams slack chat message fragment',
-    },
-  },
-  'capture.create': { host: 'main', title: 'Capture Text' },
-  'capture.show': { host: 'window', title: 'Show Capture' },
-  'capture.comment': { host: 'main', title: 'Comment with Capture' },
-  'capture.newDraft': { host: 'main', title: 'New Issue Draft from Capture' },
-  'capture.link': { host: 'main', title: 'Link Capture' },
-  'capture.saveToKnowledge': {
-    host: 'main',
-    title: 'Save Capture to Knowledge',
-  },
-  'capture.delete': { host: 'main', title: 'Delete Capture' },
-  'capture.context': { host: 'main', title: 'Capture Context' },
-  'capture.runSkill': { host: 'main', title: 'Run Skill on Capture' },
-  'capture.extract': {
-    host: 'window',
-    title: 'Extract from Capture…',
-    palette: {
-      appliesTo: 'inboxItem',
-      single: true,
-      keywords: 'skill tickets bugs decisions changes review',
-    },
-  },
-  'capture.commentOnIssue': {
-    host: 'window',
-    title: 'Comment on Issue…',
-    palette: {
-      appliesTo: 'inboxItem',
-      single: true,
-      keywords: 'capture quote',
-    },
-  },
-  'capture.linkToIssue': {
-    host: 'window',
-    title: 'Link Capture to Issue…',
-    palette: { appliesTo: 'inboxItem', single: true },
-  },
-  'capture.draftIssue': {
-    host: 'window',
-    title: 'New Issue Draft from Capture',
-    palette: {
-      appliesTo: 'inboxItem',
-      single: true,
-      keywords: 'create ticket',
-    },
-  },
-  'capture.addToKnowledge': {
-    host: 'window',
-    title: 'Save Capture to Knowledge',
-    palette: { appliesTo: 'inboxItem', single: true, keywords: 'search index' },
-  },
-  'capture.deleteOpen': {
-    host: 'window',
-    title: 'Delete Capture',
-    palette: { appliesTo: 'inboxItem', single: true },
-  },
   'issue.copyKey': {
     host: 'main',
     title: 'Copy Key',
@@ -3119,15 +2983,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'knowledge.stop': { host: 'main', title: 'Stop Product Knowledge' },
-  'code.reindex': {
-    host: 'main',
-    title: 'Index Code',
-    palette: {
-      section: 'app',
-      keywords: 'code index repositories symbols routes reindex',
-    },
-  },
-  'code.stop': { host: 'main', title: 'Stop the Code Index' },
   'reads.stop': { host: 'main', title: 'Stop the Data Process' },
   'knowledge.openFile': { host: 'window', title: 'What Changed This File' },
   'docs.add': { host: 'main', title: 'Add Doc' },

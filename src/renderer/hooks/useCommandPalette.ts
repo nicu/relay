@@ -36,7 +36,7 @@ import { useStore } from './useStore';
 /** How long typing pauses before ⌘K searches commits, docs and files (ms). */
 const FOUND_PAUSE = 150;
 /** What ⌘K finds beyond issues: their text is the Issues section's already. */
-const FOUND_KINDS: SearchHit['kind'][] = ['commit', 'doc', 'capture'];
+const FOUND_KINDS: SearchHit['kind'][] = ['commit', 'doc'];
 
 /**
  * ⌘K's state, rows and keys. The rows come from the catalog and the page's

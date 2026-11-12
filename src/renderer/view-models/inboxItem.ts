@@ -3,7 +3,6 @@
 // detail panel.
 
 import type { InboxGroup, InboxItem } from '../../shared/data/inbox';
-import { SOURCE_LABELS } from '../../shared/capture';
 import { formatAge } from '../../shared/format';
 import { groupInboxItems } from '../../shared/inbox-items';
 import { issueTypeView } from './issueRow';
@@ -17,7 +16,6 @@ import type { IconName, IconTone } from '../primitives';
 
 export const GROUP_ICONS: Record<InboxGroup, IconName> = {
   ask: 'check-circle',
-  capture: 'capture',
   status: 'status-change',
   comment: 'comment',
   assign: 'person',
@@ -46,7 +44,6 @@ export function itemKind(item: InboxItem): {
 /** What stands in a row's key column. */
 function rowKey(item: InboxItem, general: boolean, summary: boolean) {
   if (item.request) return 'MCP';
-  if (item.capture && !item.issue) return SOURCE_LABELS[item.capture.source];
   if (item.changeSet && !item.issue) return 'Changes';
   if (general) return 'Assistant';
   if (summary) return 'Summary';
@@ -63,10 +60,7 @@ export function itemRow(item: InboxItem, now: number) {
   return {
     issueKey: rowKey(item, general, summary),
     type:
-      item.request ||
-      general ||
-      (item.capture && !item.issue) ||
-      (item.changeSet && !item.issue)
+      item.request || general || (item.changeSet && !item.issue)
         ? undefined
         : issueTypeView(item.issue?.type),
     title: itemTitle(item),

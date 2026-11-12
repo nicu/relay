@@ -17,17 +17,6 @@ const basename = (path: string) => path.split('/').pop() ?? path;
 
 /** Where a passage came from, as its chip names it: `PAY-7 · Acceptance criteria`, `9c1d2e0 · relay-web`. */
 export function passageSource(passage: Passage): SourceRef {
-  const capture = /^capture:(.+)$/.exec(passage.itemId);
-  if (capture) {
-    const title = passage.headingPath[0] ?? passage.text;
-    const key = passage.context.issue?.key;
-    return {
-      kind: 'capture',
-      label: key ? `${key} · Capture · ${title}` : `Capture · ${title}`,
-      captureId: capture[1],
-      ...(key ? { issueKey: key } : {}),
-    };
-  }
   const comment = /^jira:([^#]+)#comment\/(.+)$/.exec(passage.itemId);
   if (comment) {
     return {

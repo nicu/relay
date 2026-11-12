@@ -24,7 +24,6 @@ import recipes from './migrations/0021_recipes.sql?raw';
 import skills from './migrations/0038_skills.sql?raw';
 import issuePeople from './migrations/0039_issue_people.sql?raw';
 import docSources from './migrations/0040_doc_sources.sql?raw';
-import captures from './migrations/0041_captures.sql?raw';
 import conversations from './migrations/0022_conversations.sql?raw';
 import issueFields from './migrations/0023_issue_fields.sql?raw';
 import repoQuestions from './migrations/0025_repo_questions.sql?raw';
@@ -43,6 +42,7 @@ import knowledgeDocsOnly from './migrations/0036_knowledge_docs_only.sql?raw';
 import errorLog from './migrations/0037_error_log.sql?raw';
 import issueMentions from './migrations/0037_issue_mentions.sql?raw';
 import changeSets from './migrations/0042_change_sets.sql?raw';
+import dropCaptures from './migrations/0043_drop_captures.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -137,8 +137,8 @@ export const MIGRATIONS: Migration[] = [
   { name: '0038_skills', step: skills },
   { name: '0039_issue_people', step: issuePeople },
   { name: '0040_doc_sources', step: docSources },
-  { name: '0041_captures', step: captures },
   { name: '0042_change_sets', step: changeSets },
+  { name: '0043_drop_captures', step: dropCaptures },
 ];
 
 export type Database = DatabaseSync;

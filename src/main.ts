@@ -26,8 +26,6 @@ import { createMentionQueries } from './main/data/mention-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
 import { createErrorQueries } from './main/data/error-queries';
-import { createCaptureQueries } from './main/data/capture-queries';
-import { createCaptureRepository } from './main/db/captures';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { withFeedDaysOff } from './shared/calendar';
@@ -57,13 +55,10 @@ import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
-import { registerCodeIndex } from './main/features/code-index';
 import { registerDocs } from './main/features/docs';
 import { createDocQueries } from './main/data/doc-queries';
 import { createDocRepository } from './main/db/docs';
 import { createKnowledgeRepository } from './main/db/knowledge';
-import { registerCapture, systemClipboard } from './main/features/capture';
-import { demoClipboard } from './main/demo/captures';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -249,8 +244,6 @@ function startApp() {
     const activity = registerActivity(context, jira, data);
     const knowledge = registerKnowledge(context, jira, data, dbFile);
     app.on('will-quit', () => knowledge.stop());
-    const code = registerCodeIndex(context, data.sync, dbFile);
-    app.on('will-quit', () => code.stop());
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
@@ -288,8 +281,6 @@ function startApp() {
       ...createFieldSuggestionQueries({ db }),
       // Answered by product knowledge's utility process.
       ...knowledge.queries,
-      // Answered by the code index's utility process.
-      ...code.queries,
       ...createMentionQueries({
         mentions: data.mentions,
         richTextFields: data.richTextFields,
@@ -302,7 +293,6 @@ function startApp() {
         log: createKnowledgeRepository(db),
         details: (key) => coreQueries.issueDetails({ key }).data,
       }),
-      ...createCaptureQueries({ captures: createCaptureRepository(db) }),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,
@@ -344,11 +334,6 @@ function startApp() {
       jira,
       changed: (touched) => data.sync.changed(touched),
     });
-    registerCapture(context, {
-      write,
-      changed: (touched) => data.sync.changed(touched),
-      clipboard: DEMO_DIR ? demoClipboard : systemClipboard,
-    });
     const changeSets = registerChangeSets(context, {
       write,
       queries,
@@ -366,7 +351,6 @@ function startApp() {
       online: () => net.isOnline(),
     });
     registerAssistant(context, {
-      codeIndexFile: code.file,
       queries,
       mutations: inbox.mutations,
       record: undo.record,

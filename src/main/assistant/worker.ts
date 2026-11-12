@@ -33,7 +33,6 @@ import type {
   TurnToolCall,
 } from './protocol';
 import { createCodeTools, findIssueCode } from './tools';
-import { CODE_INDEX_ENV, createCodeIndexTools } from './tools/code-index';
 import { resolveRepos, type ResolvedRepos } from './tools/resolve';
 import { stopAll, stopSignal } from './tools/run';
 import { demoAllows, guardFetch } from '../demo/network';
@@ -218,13 +217,9 @@ async function runTurn(turn: StartTurn) {
     // The tools that read the linked repositories, and asking for one.
     const codeToolNames = new Set<string>(['ask_for_repository']);
     if (resolved && resolved.repos.length > 0) {
-      const codeTools = {
-        ...createCodeTools(resolved.repos, (file) => {
-          if (!files.includes(file)) files.push(file);
-        }),
-        // The code index's facts (docs/plans/code-index.md), when it's built.
-        ...createCodeIndexTools(process.env[CODE_INDEX_ENV]),
-      };
+      const codeTools = createCodeTools(resolved.repos, (file) => {
+        if (!files.includes(file)) files.push(file);
+      });
       for (const name of Object.keys(codeTools)) codeToolNames.add(name);
       Object.assign(tools, codeTools);
     }
@@ -645,30 +640,6 @@ function describeCall(tool: string, input: unknown) {
     }
     case 'git_diff':
       return path ? `Changes to ${path}` : 'Reading the changes';
-    case 'code_search': {
-      const query = arg('query');
-      return query
-        ? `Looking up ${query} in the code index`
-        : 'Searching the code index';
-    }
-    case 'code_symbol':
-    case 'code_read':
-    case 'code_trace': {
-      const name = arg('id', 'symbol', 'from')?.split('#').pop();
-      const verb =
-        tool === 'code_read'
-          ? 'Reading'
-          : tool === 'code_trace'
-            ? 'Tracing'
-            : 'Looking at';
-      return name ? `${verb} ${name}` : `${verb} a symbol`;
-    }
-    case 'code_routes':
-      return 'Listing the routes';
-    case 'code_flow': {
-      const route = arg('route');
-      return route ? `Following ${route}` : 'Following a route';
-    }
     case 'get_issue': {
       const key = arg('key');
       return key ? `Reading ${key}` : 'Reading an issue';

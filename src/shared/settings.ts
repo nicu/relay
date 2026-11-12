@@ -56,16 +56,6 @@ export interface Preferences {
     | 'Alt+Space'
     | 'Control+Space'
     | 'Shift+CommandOrControl+Space';
-  /**
-   * The global shortcut that captures the clipboard into Relay (a fragment
-   * of an email or a chat, docs/plans/capture.md), as an Electron
-   * accelerator; `off`: none.
-   */
-  captureShortcut:
-    | 'off'
-    | 'Alt+Shift+Space'
-    | 'Control+Shift+Space'
-    | 'Alt+Shift+CommandOrControl+C';
   /** `last`: where the window was when the app last closed. */
   openTo: 'last' | 'needs-me' | 'my-work' | 'week' | 'rules';
   showInMenuBar: boolean;
@@ -245,7 +235,6 @@ export const keepWindow = (prefs: Pick<Preferences, 'keepDays'>) =>
 export const DEFAULT_PREFERENCES: Preferences = {
   openAtLogin: false,
   spotlightShortcut: 'Alt+Space',
-  captureShortcut: 'Alt+Shift+Space',
   openTo: 'last',
   showInMenuBar: false,
   dockBadge: 'unread',
@@ -496,16 +485,6 @@ export function normalizePreferences(value: unknown): Preferences {
       v.spotlightShortcut,
       ['off', 'Alt+Space', 'Control+Space', 'Shift+CommandOrControl+Space'],
       d.spotlightShortcut,
-    ),
-    captureShortcut: oneOf(
-      v.captureShortcut,
-      [
-        'off',
-        'Alt+Shift+Space',
-        'Control+Shift+Space',
-        'Alt+Shift+CommandOrControl+C',
-      ],
-      d.captureShortcut,
     ),
     openTo: oneOf(
       // The Rules page was called Flow.
@@ -880,23 +859,6 @@ export const SETTINGS: SettingsSection[] = [
                 { label: '⌥Space', value: 'Alt+Space' },
                 { label: '⌃Space', value: 'Control+Space' },
                 { label: '⇧⌘Space', value: 'Shift+CommandOrControl+Space' },
-              ],
-            },
-          },
-          {
-            id: 'general.captureShortcut',
-            label: 'Capture from anywhere',
-            paletteLabel: 'Global capture shortcut',
-            description:
-              'Sends what you copied (an email, a Teams or Slack message) to Relay’s Inbox, while Relay runs.',
-            control: {
-              type: 'segmented',
-              pref: 'captureShortcut',
-              options: [
-                { label: 'Off', value: 'off' },
-                { label: '⌥⇧Space', value: 'Alt+Shift+Space' },
-                { label: '⌃⇧Space', value: 'Control+Shift+Space' },
-                { label: '⌥⇧⌘C', value: 'Alt+Shift+CommandOrControl+C' },
               ],
             },
           },

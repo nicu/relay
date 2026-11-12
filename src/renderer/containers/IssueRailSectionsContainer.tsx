@@ -11,7 +11,6 @@ import {
   type FieldView,
 } from '../presenters/IssueRailPresenter';
 import { RailFoldsContext } from '../primitives';
-import { IssueCapturesContainer } from './IssueCapturesContainer';
 import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueConnectionsContainer } from './IssueConnectionsContainer';
 import { IssueDocsContainer } from './IssueDocsContainer';
@@ -20,7 +19,7 @@ import { RailListContainer } from './RailListContainer';
 
 /**
  * The sections: what leads (an epic's Releases), Details, Development, Code,
- * Docs (docs/plans/doc-sources.md), Captures (emails and chats linked here), Connections (what Relay finds), and Linked work (Jira's) when asked for. Each folds from its
+ * Docs (docs/plans/doc-sources.md), Connections (what Relay finds), and Linked work (Jira's) when asked for. Each folds from its
  * heading, and stays as it was left (`useRailFolds`).
  */
 export function IssueRailSectionsContainer({
@@ -67,7 +66,6 @@ export function IssueRailSectionsContainer({
           issueKey={issueKey}
           data={data}
         />
-        <IssueCapturesContainer issueKey={issueKey} />
         <IssueConnectionsContainer
           key={issueKey}
           issueKey={issueKey}

@@ -2,8 +2,6 @@ import { useRef } from 'react';
 import { anyUnread } from '../../shared/inbox-items';
 import { inboxPaletteSelection, itemsOf } from '../../shared/inbox-selection';
 import { inboxEmptyDetail } from '../../shared/inbox-notes';
-import { useCaptureItemCommands } from '../hooks/useCaptureCommands';
-import { useCaptureDrop } from '../hooks/useCaptureDrop';
 import { runCommand } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useInboxDisplayMenu } from '../hooks/useInboxDisplayMenu';
@@ -55,18 +53,10 @@ export function InboxPageContainer() {
   const triage = useInboxTriage({ all, order, currentItem, picks });
   const { runOn } = triage;
   useInboxReveal(all);
-  const captureActions = useCaptureItemCommands(currentItem);
-  const rowMenu = useInboxRowMenu({
-    all,
-    picked,
-    runOn,
-    actions,
-    captureActions,
-  });
+  const rowMenu = useInboxRowMenu({ all, picked, runOn, actions });
   const keys = useInboxListKeys({ order, picks, triage, actions });
   const shortcuts = useInboxShortcuts();
   const viewRef = useRef<HTMLDivElement>(null);
-  useCaptureDrop(viewRef);
 
   const header = (
     <InboxHeaderPresenter

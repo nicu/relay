@@ -13,6 +13,7 @@ import { IssueTimesTimelineContainer } from './IssueTimesTimelineContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
 import { SkillsPageContainer } from './SkillsPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
+import { SearchPageContainer } from './SearchPageContainer';
 import { WeekPageContainer } from './WeekPageContainer';
 
 // Named gaps: filled by real screens later.
@@ -77,6 +78,8 @@ export function WindowMainContainer({
   if (id === 'week') return <WeekPageContainer />;
   if (id === 'activity') return <ActivityPageContainer />;
   if (id === 'errors') return <ErrorsPageContainer />;
+  if (page.searchQuery !== null)
+    return <SearchPageContainer query={page.searchQuery} />;
   if (id === 'rules') return <RulesPageContainer />;
   if (id === 'assistant') return <AssistantPageContainer />;
   if (id === 'skills') return <SkillsPageContainer />;

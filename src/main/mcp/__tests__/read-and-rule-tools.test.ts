@@ -54,6 +54,64 @@ describe('reading issues', () => {
   });
 });
 
+describe('search', () => {
+  it('finds every kind at once, the words in bold', async () => {
+    const { addIssue, call, catchUpSearch, decisions } = toolHarness();
+    addIssue(
+      'NW-1',
+      { summary: 'Sync diagram for the docs' },
+      {
+        comments: [
+          {
+            id: '7',
+            issue_key: 'NW-1',
+            author_id: 'priya',
+            author_name: 'Priya Nair',
+            author_avatar: null,
+            body_md: 'The diagram is out of date.',
+            body_adf: null,
+            created_at: NOW - 1000,
+            updated_at: NOW - 1000,
+          },
+        ],
+      },
+    );
+    decisions.put({
+      id: 'decision-1',
+      epicKey: 'NW-9',
+      text: 'Keep one diagram per doc.',
+      decidedAt: NOW,
+      decidedBy: null,
+      source: null,
+      createdAt: NOW,
+    });
+    catchUpSearch();
+    const answer = data(await call('search', { text: 'diagram' }, READER));
+    expect(answer).toMatchObject({
+      issues: [{ key: 'NW-1' }],
+      comments: [
+        {
+          issue: { key: 'NW-1' },
+          place: 'comment',
+          author: 'Priya Nair',
+          line: 'The **diagram** is out of date.',
+        },
+      ],
+      code: {},
+      docs: [],
+      decisions: [{ id: 'decision-1', line: 'Keep one **diagram** per doc.' }],
+    });
+  });
+
+  it('gives only the kinds asked', async () => {
+    const { call } = toolHarness();
+    const answer = data(
+      await call('search', { text: 'diagram', kinds: ['issues'] }, READER),
+    );
+    expect(Object.keys(answer)).toEqual(['issues']);
+  });
+});
+
 describe('jql_search', () => {
   it('stays off until the user allows it', async () => {
     const { call } = toolHarness();

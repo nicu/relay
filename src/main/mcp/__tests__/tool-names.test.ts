@@ -12,6 +12,7 @@ const TOOLS = [
   'get_issue',
   'get_comments',
   'list_comments',
+  'search',
   'get_inbox',
   'get_worklogs',
   'get_notifications',

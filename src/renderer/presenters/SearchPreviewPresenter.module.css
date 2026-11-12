@@ -1,0 +1,11 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}

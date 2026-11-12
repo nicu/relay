@@ -134,8 +134,9 @@ describe('⌘K', () => {
       recent: [],
       selectionTitle: '',
     });
-    expect(sections.map((one) => one.id)).toEqual(['found']);
-    expect(sections[0].title).toBe('Commits, docs and files');
+    // The Search page's row, then what product knowledge found.
+    expect(sections.map((one) => one.id)).toEqual(['search', 'found']);
+    expect(sections[1].title).toBe('Commits, docs and files');
   });
 });
 

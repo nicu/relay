@@ -12,6 +12,7 @@ import { useWindowDialogs } from '../hooks/useWindowDialogs';
 import { useWindowPage } from '../hooks/useWindowPage';
 import { useWindowPanels } from '../hooks/useWindowPanels';
 import { useWindowSelection } from '../hooks/useWindowSelection';
+import { useSearchShow } from '../hooks/useSearchShow';
 import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
 import { ResizeHandle } from '../primitives';
 import { sidebarPages } from '../view-models/windowPage';
@@ -57,6 +58,7 @@ export function WindowFrameContainer() {
     shownIssue,
     dialogs,
   });
+  useSearchShow(navigation.activeId);
   const chatShown = useWindowChatControl({ page, inboxItem, assistantOn });
   // What the side panel shows: the chat's Chats menu lists the chats about it.
   const panelKey = scope?.key ?? null;

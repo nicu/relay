@@ -7,6 +7,7 @@ import { WORKER_QUERIES } from '../../../shared/data/read-worker';
 import { openDatabase, openReadConnection } from '../../db/database';
 import { createDecisionRepository } from '../../db/decisions';
 import { createIssueRepository } from '../../db/issues';
+import { createSearchRepository } from '../../db/search';
 import { toIssueRow } from '../../jira/issues';
 import { issueDto } from '../../sync/__tests__/issue-data-harness';
 import { createWorkerQueries, DEFAULT_READ_CONTEXT } from '../registry';
@@ -56,6 +57,8 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   projectPage: { key: 'NW' },
   searchIssues: { text: 'NW-1' },
   findIssues: { text: 'NW' },
+  searchComments: { text: 'NW' },
+  searchDocs: { text: 'price lists' },
   comments: {},
   person: { id: 'ana' },
   people: {},
@@ -86,6 +89,39 @@ describe('the read worker’s queries', () => {
     issues.replaceList('assigned', [toIssueRow(issueDto('NW-3'))!]);
     expect(keys()).toEqual(['NW-3']);
     expect(worker.people({}).data.map((p) => p.name)).toEqual([]);
+  });
+
+  it('find comments, descriptions and decisions for the Search page', () => {
+    const { main, read } = opened();
+    main
+      .prepare(
+        `INSERT INTO issue_comments (id, issue_key, author_id, author_name,
+           body_md, created_at, updated_at)
+         VALUES ('10', 'NW-1', 'ana', 'Ana', 'The sync diagram is wrong.', 5, 5)`,
+      )
+      .run();
+    main
+      .prepare(
+        `INSERT INTO issue_details (key, description_md, synced_at)
+         VALUES ('NW-2', 'Draw the sync flow.', 1)`,
+      )
+      .run();
+    createSearchRepository(main, {
+      me: () => null,
+      richTextFields: () => [],
+      now: () => 0,
+    }).catchUp();
+    const worker = createWorkerQueries(read, () => DEFAULT_READ_CONTEXT);
+    const hits = worker.searchComments({ text: 'sync' }).data;
+    // One word each: the newer first (the description's issue was updated
+    // after the comment was written).
+    expect(hits.map((hit) => [hit.id, hit.issue.key])).toEqual([
+      ['description:NW-2', 'NW-2'],
+      ['comment:10', 'NW-1'],
+    ]);
+    expect(hits[1].author?.name).toBe('Ana');
+    const docs = worker.searchDocs({ text: 'price lists' }).data;
+    expect(docs.decisions.map((d) => d.decision.id)).toEqual(['decision-1']);
   });
 
   it('can’t write', () => {

@@ -1,15 +1,9 @@
-import {
-  IssueTypeIcon,
-  SideRow,
-  type IconName,
-  type SideRowAction,
-} from '../primitives';
-import type { IssueRowBase } from '../view-models/issueRow';
+import { SideRow, type IconName, type SideRowAction } from '../primitives';
 import type { SidebarRowView } from '../view-models/sidebar';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
 
-export type SidebarSection = 'pinned' | 'epics';
+export type SidebarSection = 'epics';
 
 /** A project in the sidebar's Epics: its epics, and whether it's followed. */
 export interface ProjectNavItem {
@@ -30,10 +24,6 @@ export type SidebarRow =
       count?: number;
       actions?: readonly SideRowAction[];
     }
-  /** A pinned tab on an issue, drawn as today's issue rows. */
-  | { kind: 'issue'; key: string; tabId: string }
-  /** A pinned tab on any other page. */
-  | { kind: 'tab'; tabId: string; label: string; icon: IconName }
   | {
       kind: 'project';
       key: string;
@@ -53,16 +43,9 @@ interface SidebarRowPresenterProps {
   focused: boolean;
   /** The collapsed rail: icons only. */
   compact: boolean;
-  /** An issue row's stored issue (absent until synced). */
-  issue?: IssueRowBase;
-  /** A pinned tab's × on hover: closes it. */
-  onCloseTab: (tabId: string) => void;
 }
 
-/**
- * One sidebar row: a page, a section heading, a pinned tab, a project or an
- * epic.
- */
+/** One sidebar row: a page, a section heading, a project or an epic. */
 export function SidebarRowPresenter({
   row,
   view,
@@ -70,8 +53,6 @@ export function SidebarRowPresenter({
   marked,
   focused,
   compact,
-  issue,
-  onCloseTab,
 }: SidebarRowPresenterProps) {
   switch (row.kind) {
     case 'nav':
@@ -97,39 +78,6 @@ export function SidebarRowPresenter({
           actions={row.actions}
           focused={focused}
           compact={compact}
-        />
-      );
-    case 'issue':
-      return (
-        <SideRow
-          testId="sidebar-issue"
-          kind="issue"
-          status={issue?.status}
-          issueKey={row.key}
-          keyLead={
-            issue?.type && (
-              <IssueTypeIcon kind={issue.type.kind} label={issue.type.name} />
-            )
-          }
-          {...view}
-          active={selected}
-          marked={marked}
-          focused={focused}
-          compact={compact}
-          onClose={() => onCloseTab(row.tabId)}
-        />
-      );
-    case 'tab':
-      return (
-        <SideRow
-          testId={{ id: 'sidebar-tab', 'data-tab-id': row.tabId }}
-          kind="nav"
-          icon={row.icon}
-          {...view}
-          active={selected}
-          focused={focused}
-          compact={compact}
-          onClose={() => onCloseTab(row.tabId)}
         />
       );
     case 'project':

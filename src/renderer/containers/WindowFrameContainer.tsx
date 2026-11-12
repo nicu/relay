@@ -120,11 +120,9 @@ export function WindowFrameContainer() {
                 projects={projects}
                 showEpics={prefs.sidebarEpics}
                 activeId={navigation.activeId}
-                activeTab={navigation.activeTab?.id ?? null}
                 selectedItems={selection.selectedItems}
                 compact={sidebarMode === 'rail'}
                 onNavigate={navigation.go}
-                onShowTab={navigation.show}
               />
             }
             main={

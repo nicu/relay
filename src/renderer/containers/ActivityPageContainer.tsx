@@ -4,7 +4,7 @@ import { formatDay } from '../../shared/format';
 import { viewCommandForKeyPress } from '../../shared/keymap';
 import { ACTIVITY_WEEKS, useActivityWeeks } from '../data/useActivity';
 import { usePanelToggle } from '../hooks/usePanelToggle';
-import { useActivityCursor, useActivityView } from '../hooks/useActivityCursor';
+import { useActivityCursor } from '../hooks/useActivityCursor';
 import { StandupViewContainer } from './StandupViewContainer';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -48,9 +48,13 @@ const VIEWS: SegmentedOption<ActivityView>[] = [
  * scans git and reads Jira in the background; what is stored shows
  * meanwhile.
  */
-export function ActivityPageContainer() {
+export function ActivityPageContainer({
+  view: shownView,
+}: {
+  /** Its view, from the page shown (`activity` or `standup`). */
+  view: ActivityView;
+}) {
   const [cursor, setCursor] = useActivityCursor();
-  const [shownView] = useActivityView();
   const panelToggle = usePanelToggle();
   const { weekStartsOn, workingDays } = useCalendarPrefs();
   const { platform, keymap } = usePlatform();

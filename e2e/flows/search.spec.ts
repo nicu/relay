@@ -105,9 +105,7 @@ test('↵ opens a result here, ⌘↵ in a new tab', async ({ page }) => {
   // ⌘↵: the issue opens in a tab of its own; the search stays.
   await issueRow(page, 'NW-121').click();
   await press(page, 'Mod+Enter');
-  await expect(
-    page.getByTestId('sidebar-issue').filter({ hasText: 'NW-121' }),
-  ).toBeVisible();
+  await expect(page.getByTestId('tab-strip')).toContainText('NW-121');
   await expect(field).toHaveValue('lead times');
 
   // ↵: it shows here, and back comes to the search.

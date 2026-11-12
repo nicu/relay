@@ -5,7 +5,6 @@ import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSidebarFolds } from '../hooks/useSidebarFolds';
 import { useSidebarRowMenu } from '../hooks/useSidebarRowMenu';
-import { useTabs } from '../hooks/useTabs';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
 import type { NavListItem } from '../presenters/NavListPresenter';
@@ -14,7 +13,6 @@ import {
   type ProjectNavItem,
   type SidebarRow,
 } from '../presenters/SidebarRowPresenter';
-import { issueRowBase } from '../view-models/issueRow';
 import {
   arrowsFold,
   isPageRow,
@@ -22,8 +20,6 @@ import {
   sidebarRowKey,
   sidebarRowView,
   sidebarTree,
-  tabOfRow,
-  tabRowKey,
   withFoldToggles,
 } from '../view-models/sidebar';
 import { SidebarHeaderContainer } from './SidebarHeaderContainer';
@@ -37,39 +33,32 @@ interface SidebarContainerProps {
   projects: ProjectNavItem[];
   showEpics: boolean;
   activeId: string;
-  /** The tab this window shows: its pinned row is the selected one. */
-  activeTab: string | null;
   /**
-   * What the page has selected (an issue, an epic) or shows: its other rows
-   * here are marked (an issue's tab, an epic's row).
+   * What the page has selected (an issue, an epic) or shows: its rows here
+   * are marked (an epic's, a project's).
    */
   selectedItems?: readonly (string | null | undefined)[];
   /** The collapsed rail: icons only. */
   compact: boolean;
   onNavigate: (page: string) => void;
-  /** A pinned row: shows its tab. */
-  onShowTab: (id: string) => void;
 }
 
 /**
  * The sidebar as one virtual tree (docs/ui-structure.md › Sidebar and tabs):
- * the pages, then Pinned (the pinned tabs), then Epics, under their projects
- * when there are several. Sections and projects fold. A page's row shows its
- * page in the window's tab; a pinned row shows its tab.
+ * the pages, then Epics, under their projects when there are several. The
+ * tabs are the title bar's strip. Sections and projects fold. A page's row
+ * shows its page in the window's tab.
  */
 export function SidebarContainer({
   navItems,
   projects,
   showEpics,
   activeId,
-  activeTab,
   selectedItems = [],
   compact,
   onNavigate,
-  onShowTab,
 }: SidebarContainerProps) {
-  const { view } = useTabs();
-  const { platform, keymap, shortcutFor } = usePlatform();
+  const { platform, keymap } = usePlatform();
   const rowHeight = useTokenPx('--row-h');
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
@@ -79,11 +68,10 @@ export function SidebarContainer({
     () =>
       sidebarTree({
         navItems,
-        tabs: view,
         projects,
         showEpics,
       }),
-    [navItems, view, showEpics, projects],
+    [navItems, showEpics, projects],
   );
   const folds = useSidebarFolds(projects, tree);
   // Each section's fold toggle, by what's folded under it.
@@ -99,23 +87,20 @@ export function SidebarContainer({
       ),
     [tree, folds.expanded],
   );
-  // The page shown, and its tab's pinned row.
+  // The page shown (Standup is the Activity page's view: its row).
   const selection = useMemo(
-    () => new Set([activeId, ...(activeTab ? [tabRowKey(activeTab)] : [])]),
-    [activeId, activeTab],
+    () => new Set([activeId === 'standup' ? 'activity' : activeId]),
+    [activeId],
   );
   const marked = useMemo(
-    () => markedRows(selectedItems, view),
+    () => markedRows(selectedItems),
     // Its items, not the array they come in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedItems.join(' '), view.tabs],
+    [selectedItems.join(' ')],
   );
   const pick = (key: string) => {
-    const tab = tabOfRow(key);
-    if (tab) onShowTab(tab);
-    else onNavigate(key);
+    if (key !== activeId) onNavigate(key);
   };
-  const closeLabel = `Close  ${shortcutFor('tabs.closeActive') ?? ''}`.trim();
   const headingSize = compact ? railHeadingHeight : headingHeight;
 
   return (
@@ -147,30 +132,16 @@ export function SidebarContainer({
             return forwardToPage(event.nativeEvent);
           }}
           label="Sidebar"
-          renderItem={(row, state) => {
-            const issue =
-              row.kind === 'issue' && view.issues[row.key]
-                ? issueRowBase(view.issues[row.key])
-                : undefined;
-            return (
-              <SidebarRowPresenter
-                row={row}
-                view={sidebarRowView(row, {
-                  expanded: state.expanded,
-                  issue,
-                  closeLabel,
-                })}
-                selected={state.selected}
-                marked={marked.has(sidebarRowKey(row))}
-                focused={state.focused}
-                compact={compact}
-                issue={issue}
-                onCloseTab={(id) =>
-                  void runCommand('tabs.close', { ids: [id] })
-                }
-              />
-            );
-          }}
+          renderItem={(row, state) => (
+            <SidebarRowPresenter
+              row={row}
+              view={sidebarRowView(row, { expanded: state.expanded })}
+              selected={state.selected}
+              marked={marked.has(sidebarRowKey(row))}
+              focused={state.focused}
+              compact={compact}
+            />
+          )}
         />
       }
       footer={<SidebarStatusContainer compact={compact} />}

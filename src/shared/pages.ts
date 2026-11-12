@@ -66,6 +66,7 @@ const DETAIL_PAGES = new Set([
   'needs-me',
   'week',
   'activity',
+  'standup',
   'errors',
   'rules',
   'assistant',
@@ -119,6 +120,9 @@ export function panelKind(page: PageView): PanelKind | null {
     case 'week':
     case 'activity':
       return page.id;
+    // The Activity page on its Standup view: Activity's panel.
+    case 'standup':
+      return 'activity';
     default:
       return null;
   }
@@ -141,6 +145,8 @@ const FIXED_PAGES = new Set([
   'my-work',
   'week',
   'activity',
+  // The Activity page on its Standup view: a page of its own, so a tab keeps it.
+  'standup',
   'rules',
   'skills',
   'assistant',
@@ -279,6 +285,7 @@ export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
   'my-work': { title: 'My work', icon: 'my-work' },
   week: { title: 'Timesheet', icon: 'calendar' },
   activity: { title: 'Activity', icon: 'history' },
+  standup: { title: 'Standup', icon: 'list' },
   assistant: { title: 'Assistant', icon: 'sparkle' },
   rules: { title: 'Rules', icon: 'flow' },
   skills: { title: 'Skills', icon: 'skill' },
@@ -334,3 +341,7 @@ export function pageTitle(
     return { kind: 'Project', title: known.project || project, icon: 'board' };
   return { kind: 'View', title: page, icon: 'list' };
 }
+
+/** The Activity page's view a page shows: Standup's or Activity's; null for another page. */
+export const activityViewOf = (page: string): 'activity' | 'standup' | null =>
+  page === 'activity' || page === 'standup' ? page : null;

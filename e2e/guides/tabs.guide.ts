@@ -28,7 +28,6 @@ test('the strip, Recently viewed, a pinned tab, ⌘P’s Pinned', async ({
   await openEpic(page, 'NW-100');
   await quiet(page);
   await shot('tabs/strip', page.getByTestId('title-bar'));
-  await shot('tabs/sidebar', page.getByTestId('window-frame-sidebar'));
 
   // Recently viewed: any page, newest first.
   await page.getByTestId('history-nav-recent').click();

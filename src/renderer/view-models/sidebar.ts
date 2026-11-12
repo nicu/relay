@@ -1,16 +1,9 @@
 // The sidebar as a tree: its rows' keys, the projects with their epics, the
-// pages, Pinned and Projects sections, what's folded, and each row's words.
+// pages and Projects section, what's folded, and each row's words.
 
 import { plural } from '../../shared/format';
-import { shownKey } from '../../shared/new-issue';
-import { epicPage, pageTitle, PROJECT_PAGE } from '../../shared/pages';
+import { epicPage, PROJECT_PAGE } from '../../shared/pages';
 import { projectEpics } from '../../shared/projects';
-import {
-  issueOfPage,
-  issuePage,
-  pageOf,
-  type TabsView,
-} from '../../shared/tabs';
 import { expandedAfter, type TreeNode } from '../../shared/tree';
 import { epicView } from '../../shared/workflow';
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
@@ -20,41 +13,26 @@ import type {
   SidebarRow,
   SidebarSection,
 } from '../presenters/SidebarRowPresenter';
-import type { IconName, SideRowAction } from '../primitives';
-import type { IssueRowBase } from './issueRow';
+import type { SideRowAction } from '../primitives';
 
-const SECTIONS: SidebarSection[] = ['pinned', 'epics'];
+const SECTIONS: SidebarSection[] = ['epics'];
 
 const sectionKey = (id: SidebarSection) => `section:${id}`;
 const projectKey = (key: string) => `project:${key}`;
-/** A pinned tab's row: picking it shows that tab. */
-export const TAB_ROW = 'tab:';
-export const tabRowKey = (id: string) => TAB_ROW + id;
-export const tabOfRow = (key: string) =>
-  key.startsWith(TAB_ROW) ? key.slice(TAB_ROW.length) : null;
 
 /** A row's key in the tree. */
 /**
- * The rows that stand for what the page has selected or shows (a pinned
- * issue's tab, an epic's row, a project's), so the sidebar marks them: an
- * issue or epic by its key, a project by its page.
+ * The rows that stand for what the page has selected or shows (an epic's
+ * row, a project's), so the sidebar marks them: an epic by its key, a
+ * project by its page.
  */
-export function markedRows(
-  items: readonly (string | null | undefined)[],
-  tabs?: Pick<TabsView, 'tabs'>,
-) {
+export function markedRows(items: readonly (string | null | undefined)[]) {
   const rows = new Set<string>();
   for (const item of items) {
     if (!item) continue;
     if (item.startsWith(PROJECT_PAGE))
       rows.add(projectKey(item.slice(PROJECT_PAGE.length)));
-    else {
-      rows.add(epicPage(item));
-      for (const tab of tabs?.tabs ?? []) {
-        if (tab.pinned && pageOf(tab) === issuePage(item))
-          rows.add(tabRowKey(tab.id));
-      }
-    }
+    else rows.add(epicPage(item));
   }
   return rows;
 }
@@ -66,9 +44,6 @@ export const sidebarRowKey = (row: SidebarRow) => {
       return row.item.id;
     case 'heading':
       return sectionKey(row.id);
-    case 'issue':
-    case 'tab':
-      return tabRowKey(row.tabId);
     case 'project':
       return projectKey(row.key);
   }
@@ -86,22 +61,6 @@ export function projectNavItems(
       count: mine,
     })),
   }));
-}
-
-/** A pinned tab as a sidebar row: an issue's as today's issue rows, else its page's. */
-function pinnedRow(view: TabsView, tab: TabsView['tabs'][number]): SidebarRow {
-  const page = pageOf(tab);
-  const key = issueOfPage(page);
-  if (key) return { kind: 'issue', key, tabId: tab.id };
-  const title = pageTitle(page, {
-    issue: view.issues[page.slice(page.indexOf(':') + 1)],
-  });
-  return {
-    kind: 'tab',
-    tabId: tab.id,
-    label: title.title,
-    icon: title.icon as IconName,
-  };
 }
 
 /**
@@ -200,18 +159,13 @@ export function foldAllUnder(
   return next;
 }
 
-/**
- * The pages, then Pinned (the pinned tabs; the strip shows the rest) and
- * each project with its epics.
- */
+/** The pages, then each project with its epics (the tabs are the strip's). */
 export function sidebarTree({
   navItems,
-  tabs,
   projects,
   showEpics,
 }: {
   navItems: NavListItem[];
-  tabs: TabsView;
   projects: ProjectNavItem[];
   showEpics: boolean;
 }): TreeNode<SidebarRow>[] {
@@ -219,17 +173,6 @@ export function sidebarTree({
     key: item.id,
     item: { kind: 'nav', item },
   }));
-  const pinned = tabs.tabs.filter((tab) => tab.pinned);
-  if (pinned.length > 0) {
-    nodes.push({
-      key: sectionKey('pinned'),
-      item: { kind: 'heading', id: 'pinned', label: 'Pinned', icon: 'star' },
-      children: pinned.map((tab) => ({
-        key: tabRowKey(tab.id),
-        item: pinnedRow(tabs, tab),
-      })),
-    });
-  }
   // Each project, followed or holding your issues' epics, with its epics.
   if (showEpics && projects.length > 0) {
     nodes.push({
@@ -290,11 +233,9 @@ export const arrowsFold = (key: string, row: SidebarRow | undefined) =>
   (key === 'ArrowLeft' || key === 'ArrowRight') &&
   !!row &&
   row.kind !== 'nav' &&
-  row.kind !== 'issue' &&
-  row.kind !== 'tab' &&
   row.kind !== 'epic';
 
-/** Picking a row shows its page (a pinned row, its tab); headings only fold. */
+/** Picking a row shows its page; headings only fold. */
 export const isPageRow = (row: SidebarRow) => row.kind !== 'heading';
 
 /** A row's words and counts, as `SideRow` takes them. */
@@ -305,23 +246,12 @@ export interface SidebarRowView {
   trailing?: number | string;
   /** Unset: it has nothing to fold. */
   expanded?: boolean;
-  closeLabel?: string;
 }
 
 /** What one row says, for the sidebar's state. */
 export function sidebarRowView(
   row: SidebarRow,
-  {
-    expanded,
-    issue,
-    closeLabel,
-  }: {
-    expanded: boolean;
-    /** An issue row's stored issue (absent until synced). */
-    issue?: IssueRowBase;
-    /** An issue row's × on hover. */
-    closeLabel: string;
-  },
+  { expanded }: { expanded: boolean },
 ): SidebarRowView {
   switch (row.kind) {
     case 'nav':
@@ -332,16 +262,6 @@ export function sidebarRowView(
       };
     case 'heading':
       return { label: row.label, trailing: row.count, expanded };
-    case 'issue':
-      return {
-        label: issue?.summary ?? row.key,
-        tooltip: issue
-          ? `${shownKey(row.key)} · ${issue.summary} · ${issue.statusName}`
-          : shownKey(row.key),
-        closeLabel,
-      };
-    case 'tab':
-      return { label: row.label, closeLabel };
     case 'project':
       return {
         label: row.name,

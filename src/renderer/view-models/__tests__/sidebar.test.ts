@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssueRef } from '../../../test/mocks/models.mock';
-import type { Tab, TabsView } from '../../../shared/tabs';
 import type {
   ProjectNavItem,
   SidebarRow,
@@ -20,13 +19,6 @@ import {
 } from '../sidebar';
 
 const epic = (key: string, summary = key) => MockIssueRef({ key, summary });
-const tab = (id: string, page: string, pinned: boolean): Tab => ({
-  id,
-  history: [page],
-  index: 0,
-  pinned,
-});
-const tabsView = (tabs: Tab[]): TabsView => ({ tabs, recent: [], issues: {} });
 const project = (key: string): ProjectNavItem => ({
   key,
   name: key,
@@ -53,7 +45,6 @@ describe('sidebarTree', () => {
   const tree = (over = {}) =>
     sidebarTree({
       navItems: [],
-      tabs: tabsView([]),
       projects: [],
       showEpics: true,
       ...over,
@@ -61,24 +52,6 @@ describe('sidebarTree', () => {
 
   it('shows only the sections with something in them', () => {
     expect(tree()).toEqual([]);
-  });
-
-  it('lists the pinned tabs in Pinned, and no other tab', () => {
-    const tabs = tabsView([
-      tab('t1', 'issue:A-1', true),
-      tab('t2', 'my-work', true),
-      tab('t3', 'issue:A-2', false),
-    ]);
-    const [pinned, ...rest] = tree({ tabs });
-    expect(rest).toEqual([]);
-    expect(pinned.item).toMatchObject({ id: 'pinned', icon: 'star' });
-    expect(pinned.children?.map((node) => [node.key, node.item])).toEqual([
-      ['tab:t1', { kind: 'issue', key: 'A-1', tabId: 't1' }],
-      [
-        'tab:t2',
-        { kind: 'tab', tabId: 't2', label: 'My work', icon: 'my-work' },
-      ],
-    ]);
   });
 
   const withEpic: ProjectNavItem = {
@@ -148,20 +121,18 @@ describe('folds', () => {
 
   it('round-trips what the user folded', () => {
     const expanded = sidebarExpanded(
-      { sections: ['pinned'], projects: ['OPS'] },
+      { sections: ['epics'], projects: ['OPS'] },
       projects,
     );
     expect(foldsFrom(expanded, projects)).toEqual({
-      sections: ['pinned'],
+      sections: ['epics'],
       projects: ['OPS'],
     });
   });
 
   describe('collapse and expand all', () => {
-    const tabs = tabsView([tab('t1', 'issue:A-1', true)]);
     const roots = sidebarTree({
       navItems: [],
-      tabs,
       projects: [
         {
           ...project('PAY'),
@@ -174,12 +145,7 @@ describe('folds', () => {
       ],
       showEpics: true,
     });
-    const all = new Set([
-      'section:pinned',
-      'section:epics',
-      'project:PAY',
-      'project:OPS',
-    ]);
+    const all = new Set(['section:epics', 'project:PAY', 'project:OPS']);
     const folds = (expanded: Set<string>) =>
       [...all].filter((key) => !expanded.has(key));
 
@@ -207,9 +173,9 @@ describe('folds', () => {
 
     it('unfolds a row and everything under it', () => {
       const none = new Set<string>();
-      expect(folds(foldAllUnder(roots, none, true, 'section:epics'))).toEqual([
-        'section:pinned',
-      ]);
+      expect(folds(foldAllUnder(roots, none, true, 'section:epics'))).toEqual(
+        [],
+      );
     });
 
     it('without a row, acts on every section', () => {
@@ -238,14 +204,11 @@ describe('rows', () => {
   it('keys a row by what it opens', () => {
     expect(sidebarRowKey(nav)).toBe('my-work');
     expect(sidebarRowKey(projectRow)).toBe('project:PAY');
-    expect(sidebarRowKey({ kind: 'issue', key: 'A-1', tabId: 't1' })).toBe(
-      'tab:t1',
-    );
   });
 
   it('lets only pages be picked', () => {
     expect(isPageRow(nav)).toBe(true);
-    expect(isPageRow({ kind: 'heading', id: 'pinned', label: 'Pinned' })).toBe(
+    expect(isPageRow({ kind: 'heading', id: 'epics', label: 'Projects' })).toBe(
       false,
     );
   });
@@ -272,23 +235,12 @@ describe('rows', () => {
     const empty: SidebarRow = { ...projectRow, count: 0 };
     expect(sidebarRowView(empty, facts).expanded).toBeUndefined();
   });
-
-  it('labels an unsynced tab by its key', () => {
-    const row: SidebarRow = { kind: 'issue', key: 'A-1', tabId: 't1' };
-    expect(sidebarRowView(row, facts)).toMatchObject({
-      label: 'A-1',
-      tooltip: 'A-1',
-      closeLabel: 'Close',
-    });
-  });
 });
 
 describe('markedRows', () => {
-  it('marks the rows an item stands for: its epic row and pinned tab', () => {
-    const tabs = tabsView([tab('t1', 'issue:NW-100', true)]);
-    expect([...markedRows(['NW-100', null, undefined], tabs)]).toEqual([
+  it('marks the rows an item stands for: its epic row', () => {
+    expect([...markedRows(['NW-100', null, undefined])]).toEqual([
       'epic:NW-100',
-      'tab:t1',
     ]);
   });
 

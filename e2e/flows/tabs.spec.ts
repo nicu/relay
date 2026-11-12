@@ -84,16 +84,13 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
   await press(page, 'Mod+T');
   await openIssue(page, 'NW-118');
 
-  // Pinned: first in the strip, icon only, and in the sidebar's Pinned.
+  // Pinned: first in the strip, icon only.
   await press(page, 'Mod+Alt+P');
   await expect(toast(page)).toHaveText('Pinned NW-118');
   await expect(page.getByTestId('strip-tab').first()).toHaveAttribute(
     'data-pinned',
     'true',
   );
-  await expect(
-    page.locator('[data-testid="sidebar-issue"][data-issue-key="NW-118"]'),
-  ).toBeVisible();
 
   // Closed from its menu, then back with ⌘Z.
   await stripTab(page, 'Timesheet').click({ button: 'right' });
@@ -176,4 +173,39 @@ test('a tab dragged lands where it’s dropped', async ({ page }) => {
     'aria-label',
     'Timesheet',
   );
+});
+
+test('a pinned Standup is Standup again after a restart', async ({
+  page,
+  app,
+  folder,
+}) => {
+  await ready(page);
+  await show(page, 'activity');
+  await page.getByRole('radio', { name: 'Standup' }).click();
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Standup');
+  await press(page, 'Mod+Alt+P');
+  await expect(shownTab(page)).toHaveAttribute(
+    'aria-label',
+    'Standup (pinned)',
+  );
+  await app.close();
+  const again = await electron.launch({
+    args: ['.vite/build/main.cjs'],
+    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder },
+  });
+  try {
+    const next = await mainWindow(again);
+    next.setDefaultTimeout(10_000);
+    await expect(shownTab(next)).toHaveAttribute(
+      'aria-label',
+      'Standup (pinned)',
+    );
+    await expect(next.getByRole('radio', { name: 'Standup' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  } finally {
+    await again.close();
+  }
 });

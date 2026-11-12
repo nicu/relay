@@ -261,28 +261,6 @@ test('a project pins what nobody has updated in 60 working days, and it leaves o
   await expect(issueRow(page, 'NW-150')).toBeVisible();
 });
 
-test('an issue picked in a list marks its pinned tab in the sidebar', async ({
-  page,
-}) => {
-  await ready(page);
-  await show(page, 'myWork');
-  // NW-118 in a tab of its own, pinned: the sidebar's Pinned lists it.
-  await issueRow(page, 'NW-118').click();
-  await press(page, 'Mod+Shift+T');
-  await expect(shownTab(page)).toContainText('NW-118');
-  await press(page, 'Mod+Alt+P');
-  const tab = page.locator(
-    '[data-testid="sidebar-issue"][data-issue-key="NW-118"]',
-  );
-  await expect(tab).toBeVisible();
-  // Back on My work's tab: another issue picked, its row isn't marked.
-  await stripTab(page, 'My work').click();
-  await issueRow(page, 'NW-121').click();
-  await expect(tab).not.toHaveAttribute('data-marked', 'true');
-  await issueRow(page, 'NW-118').click();
-  await expect(tab).toHaveAttribute('data-marked', 'true');
-});
-
 test('one toggle folds every project and unfolds them, after a reload too', async ({
   page,
 }) => {
@@ -588,9 +566,6 @@ test('open in a tab, pin, close the tab', async ({ page }) => {
     'aria-pressed',
     'true',
   );
-  await expect(page.getByTestId('sidebar-heading-label')).toContainText([
-    'Pinned',
-  ]);
   await expect(tab).toHaveAttribute('data-pinned', 'true');
 
   await press(page, 'Mod+W');

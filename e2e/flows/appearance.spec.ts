@@ -27,7 +27,7 @@ const rgbOf = (
     const pixel = document.createElement('canvas').getContext('2d')!;
     pixel.fillStyle = getComputedStyle(el)[property];
     pixel.fillRect(0, 0, 1, 1);
-    return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    return Array.from(pixel.getImageData(0, 0, 1, 1).data.slice(0, 3));
   }, property);
 
 async function openAppearance(page: Page) {

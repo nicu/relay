@@ -4,7 +4,7 @@ import { currentPage, EPIC_PAGE, isAssistantPage } from '../../shared/pages';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage } from '../../shared/tabs';
 import { runCommand, useCommandHandler } from './useCommands';
-import { setActivityView, showStandup } from './useActivityCursor';
+import { showStandup } from './useActivityCursor';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
 import { useKnowledgeCommands } from './useKnowledgeCommands';
@@ -58,15 +58,14 @@ export function useWindowPage() {
   useCommandHandler('nav.triage', () => navigation.go('triage'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.activity', () => navigation.go('activity'));
-  // The Activity page on its Standup view, at the day asked.
+  // The Activity page on its Standup view (page `standup`, so a tab keeps
+  // it), at the day asked.
   useCommandHandler('standup.show', (params) => {
     showStandup(params?.date);
-    navigation.go('activity');
+    navigation.go('standup');
   });
-  useCommandHandler('activity.setView', ({ view }) => {
-    setActivityView(view);
-    navigation.go('activity');
-  });
+  useCommandHandler('activity.setView', ({ view }) => navigation.go(view));
+
   useCommandHandler('nav.errors', () => navigation.go('errors'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));

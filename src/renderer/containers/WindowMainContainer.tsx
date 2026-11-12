@@ -1,5 +1,6 @@
 import { Activity, useCallback } from 'react';
 import {
+  activityViewOf,
   pageView,
   triageEmpty,
   untaken,
@@ -137,7 +138,8 @@ function PageContainer({
     );
   }
   if (id === 'week') return <WeekPageContainer />;
-  if (id === 'activity') return <ActivityPageContainer />;
+  const activityView = activityViewOf(id);
+  if (activityView) return <ActivityPageContainer view={activityView} />;
   if (id === 'errors') return <ErrorsPageContainer />;
   if (page.searchQuery !== null)
     return <SearchPageContainer query={page.searchQuery} />;

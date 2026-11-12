@@ -304,7 +304,6 @@
   --find-field-w: 220px;
   --toast-raise: calc(var(--control-h) + 2 * var(--sp-4) + var(--sp-8));
   --toast-max-w: 480px;
-  --toast-in: 140ms;
   --menu-w: 264px;
   --empty-log-w: 400px;
   --quote-pad: 8px 8px;
@@ -636,9 +635,23 @@
   /* A timesheet draft beside logged time: a little faded until picked. */
   --draft-opacity: 0.75;
 
-  /* Motion: short state changes (a chevron turning, a switch sliding). */
-  --dur-fast: 120ms;
-  --dur-base: 150ms;
+  /*
+   * Motion (docs/ui-structure.md › Motion). Three durations: `--dur-fast`
+   * for what leaves (a menu fading out) and tiny state changes, `--dur` for
+   * what arrives (a menu, a dialog, a chevron turning), `--dur-slow` for
+   * what moves across the window (a panel sliding in, the sidebar folding,
+   * a toast). Arrivals ease out; what moves in place eases in and out.
+   * How far things travel: a float rises, a dialog grows from a little
+   * smaller, a toast slides up. Reduced motion (below) keeps the fade only.
+   */
+  --dur-fast: 80ms;
+  --dur: 120ms;
+  --dur-slow: 180ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-rise: 4px;
+  --motion-scale: 0.98;
+  --motion-slide: 8px;
   /* A resize handle's line waits this long under the pointer. */
   --dur-hover-delay: 80ms;
   --spin-period: 0.9s;
@@ -764,6 +777,17 @@
   --z-dialog-panel: 41;
   --z-popover: 40;
   --z-viewer: 50;
+}
+
+/* Reduced motion: nothing travels, and every fade is the short one. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: var(--dur-fast);
+    --dur-slow: var(--dur-fast);
+    --motion-rise: 0px;
+    --motion-scale: 1;
+    --motion-slide: 0px;
+  }
 }
 
 :root[data-font-size='14'] {

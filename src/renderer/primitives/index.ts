@@ -73,7 +73,6 @@ export { Fold } from './Fold';
 export { holdFocus } from './focusReturn';
 export {
   leaveCopy,
-  crossFade,
   motionReduced,
   usePresence,
   type Presence,

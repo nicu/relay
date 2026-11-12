@@ -10,7 +10,6 @@ import {
   type TabsView,
 } from '../../shared/tabs';
 import type { NavListItem } from '../presenters/NavListPresenter';
-import { crossFade } from '../primitives';
 import { runCommand } from './useCommands';
 import { readStore, useStore } from './useStore';
 
@@ -147,7 +146,7 @@ export function useNavigation(start: NavigationStart) {
       // tab already showing it, else a new one.
       if (tab.pinned) {
         const showing = view.tabs.find((t) => !t.pinned && pageOf(t) === page);
-        if (showing) crossFade(() => setActiveTab(showing.id));
+        if (showing) setActiveTab(showing.id);
         else void openTab(page, { quiet: true });
         return;
       }
@@ -167,11 +166,8 @@ export function useNavigation(start: NavigationStart) {
   }, [tab]);
 
   /** Shows a tab here; a tab already showing `page` stands for it. */
-  // Another tab cross-fades in (none under reduced motion).
-  const show = useCallback(
-    (id: string) => crossFade(() => setActiveTab(id)),
-    [],
-  );
+  // At once: no transition, the app is fast enough to need none.
+  const show = useCallback((id: string) => setActiveTab(id), []);
 
   /** A new tab on the "Open to" page (⌘T, the strip's +). */
   const newTab = useCallback(

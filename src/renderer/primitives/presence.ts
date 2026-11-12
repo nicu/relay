@@ -3,7 +3,6 @@
 // removes (a menu, a dialog, a toast).
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 
 /** Where something that comes and goes is: arriving, there, leaving, gone. */
 export type Presence = 'entering' | 'shown' | 'leaving' | 'gone';
@@ -156,21 +155,4 @@ export function leaveCopy(
       void animationsDone(copy, true).then(() => copy.remove());
     }
   });
-}
-
-/**
- * Runs a state change as a View Transition (a tab switch: the page
- * cross-fades and the shown tab's pill slides, by their
- * `view-transition-name`s), the change flushed inside it. Reduced motion,
- * or no View Transitions: it just runs.
- */
-export function crossFade(change: () => void) {
-  const doc = document as Document & {
-    startViewTransition?: (update: () => void) => unknown;
-  };
-  if (motionReduced() || typeof doc.startViewTransition !== 'function') {
-    change();
-    return;
-  }
-  doc.startViewTransition(() => flushSync(change));
 }

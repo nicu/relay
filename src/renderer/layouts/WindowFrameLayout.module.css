@@ -54,8 +54,6 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  /* Switching tabs cross-fades the card (`crossFade`), its corners kept. */
-  view-transition-name: page;
 }
 
 .main {
@@ -65,31 +63,6 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-}
-
-::view-transition-old(page) {
-  animation: var(--dur-fast) var(--ease-out) both page-out;
-}
-
-::view-transition-new(page) {
-  animation: var(--dur) var(--ease-out) both page-in;
-}
-
-::view-transition-group(page) {
-  animation-duration: var(--dur);
-  animation-timing-function: var(--ease-out);
-}
-
-@keyframes page-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes page-in {
-  from {
-    opacity: 0;
-  }
 }
 
 .inspector {

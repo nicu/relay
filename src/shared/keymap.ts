@@ -23,6 +23,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'view.toggleSidebar': 'Mod+\\',
   'view.toggleInspector': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
+  // The Search page (the sidebar's Search): issues, comments, code, docs.
+  'search.open': 'Mod+Shift+K',
   'settings.open': 'Mod+,',
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',

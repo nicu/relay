@@ -54,6 +54,7 @@ import { registerUndo } from './main/features/undo';
 import { registerCalendarFeed } from './main/features/calendar-feed';
 import { registerUpdates } from './main/features/updates';
 import { registerSpotlight } from './main/features/spotlight';
+import { registerSearch } from './main/features/search';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerKnowledge } from './main/features/knowledge';
@@ -80,6 +81,7 @@ import {
   prepareDemo,
 } from './main/demo';
 import { seedDemo } from './main/demo/seed';
+import { demoJiraText } from './main/demo/remote';
 import { registerAgents } from './main/features/agents';
 import { registerStandup } from './main/features/standup';
 import { systemOutbound } from './main/outbound/system';
@@ -214,7 +216,13 @@ function startApp() {
     const preferences = registerSettings(context, { dbFile });
     const jira = registerJiraConnection(context);
     const load = registerLoadLog(context);
-    const data = registerIssues(context, jira, load.announced);
+    const data = registerIssues(
+      context,
+      jira,
+      load.announced,
+      // Offline, the demo's Search Jira finds its issues stored nowhere yet.
+      DEMO_DIR && !DEMO_JIRA ? demoJiraText : undefined,
+    );
     load.watch(data.sync);
     registerIndexing({
       sync: data.sync,
@@ -247,6 +255,7 @@ function startApp() {
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     registerSpotlight(context);
+    registerSearch(context);
     const activity = registerActivity(context, jira, data);
     const knowledge = registerKnowledge(context, jira, data, dbFile);
     app.on('will-quit', () => knowledge.stop());

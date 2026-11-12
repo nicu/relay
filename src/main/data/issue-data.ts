@@ -43,6 +43,7 @@ import { registerListTopics } from '../sync/topics/lists';
 import { registerSiteTopic } from '../sync/topics/site';
 import { registerWorklogTopics } from '../sync/topics/worklogs';
 import { createIssueReads, type IssueReads } from './issue-reads';
+import type { IssueRow } from '../db/issues';
 
 /** The local data and its sync, for features built on top (the inbox). */
 export interface IssueData {
@@ -141,6 +142,11 @@ export interface IssueDataDeps {
   client: ClientSource;
   /** Whether Jira may be reachable, and how clients hear of changes. */
   host: SyncHost;
+  /**
+   * Stands in for Jira's text search (`search.jira`): the offline demo's
+   * issues stored nowhere yet (demo/remote.ts).
+   */
+  jiraText?: (text: string, limit: number) => IssueRow[];
 }
 
 /** The data, and what the commands on it call. */
@@ -160,6 +166,7 @@ export function createIssueData({
   stores,
   client,
   host,
+  jiraText,
 }: IssueDataDeps): ComposedIssueData {
   const issues = createIssueRepository(db);
   const issueDetails = createIssueDetailsRepository(db);
@@ -239,6 +246,7 @@ export function createIssueData({
     site,
     storeDetails,
     storeExtras,
+    jiraText,
   });
   reads.expireSearched(Date.now());
 

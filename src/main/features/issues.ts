@@ -4,11 +4,18 @@ import { parseTopic, type Topic } from '../../shared/data/topics';
 import { issueUrl } from '../../shared/jira-connection';
 import type { AppContext } from '../core/context';
 import { errorRefs, type ErrorLog } from '../errors/log';
-import { createIssueData, type IssueData } from '../data/issue-data';
+import {
+  createIssueData,
+  type IssueData,
+  type IssueDataDeps,
+} from '../data/issue-data';
 import { coalesceTopics } from '../sync/announce';
 import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
 import { registerIssueDisplay } from './issue-display';
+
+/** Search Jira's failures, kept as one entry on the Errors page. */
+const SEARCH_JIRA_REF = 'search:jira';
 import type { JiraService } from './jira-connection';
 
 export type { IssueData } from '../data/issue-data';
@@ -64,6 +71,8 @@ export function registerIssues(
   jira: JiraService,
   /** Each `data:changed` sent to the windows (the load log). */
   onAnnounce?: (changed: Topic[]) => void,
+  /** The offline demo's stand-in for Jira's text search (demo/remote.ts). */
+  jiraText?: IssueDataDeps['jiraText'],
 ): IssueData {
   const { commands, stores, settings, db } = context;
   const { data, reads, site } = createIssueData({
@@ -72,6 +81,7 @@ export function registerIssues(
     stores,
     client: () => jira.client(),
     host: windowsHost(context.errors, onAnnounce),
+    jiraText,
   });
   const { sync } = data;
 
@@ -82,6 +92,23 @@ export function registerIssues(
     reads.textSearch(text, limit),
   );
   commands.handle('issues.lookup', ({ key }) => reads.lookup(key));
+  // The Search page's Search Jira: a failure (offline, Jira refusing) is
+  // kept on the Errors page, then thrown to the caller.
+  commands.handle('search.jira', async ({ query, limit }) => {
+    try {
+      const found = await reads.searchJira(query, limit);
+      context.errors.resolve(SEARCH_JIRA_REF, 'succeeded');
+      return found;
+    } catch (error) {
+      context.errors.record({
+        source: 'sync',
+        command: 'search.jira',
+        message: error instanceof Error ? error.message : String(error),
+        ref: SEARCH_JIRA_REF,
+      });
+      throw error;
+    }
+  });
   commands.handle('issue.refresh', ({ key }) => reads.refreshIssue(key));
   commands.handle('people.search', ({ query, limit }) =>
     reads.searchPeople(query, limit),

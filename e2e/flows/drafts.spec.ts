@@ -84,6 +84,11 @@ test('drag a draft to an earlier time and its edge to make it longer; undo each'
 
   await dragBy(page, block, 0, -hour, 4);
   await expect(toast(page)).toHaveText(`Moved draft on ${key}`);
+  // Moved, it's pinned: its label says so once the data has it.
+  await expect(block.getByTestId('worklog-block')).toHaveAttribute(
+    'data-pinned',
+    'true',
+  );
   await expect(block).not.toHaveAttribute('aria-label', label ?? '');
 
   const moved = await block.getAttribute('aria-label');
@@ -140,7 +145,7 @@ test('with Auto-fit on, a draft made shorter gives its time to its day’s other
   );
   await expect.poll(labels).not.toEqual(before);
 
-  await undo(page, /^Resize draft on/);
+  await undo(page, 'Resize draft on');
   await expect.poll(labels).toEqual(before);
 });
 
@@ -150,9 +155,11 @@ test('a draft sized by its time on the month: its edge makes it longer', async (
   await ready(page);
   await draftsThisWeek(page);
   await page.getByTestId('week-header-range-month').click();
+  // A chip tall enough to have an edge (a short one keeps its body to press).
   const chip = page
     .getByTestId('month-chip')
     .filter({ has: drafts(page) })
+    .filter({ has: page.getByTestId('month-chip-resize') })
     .first();
   const key = await chip
     .getByTestId('worklog-block')

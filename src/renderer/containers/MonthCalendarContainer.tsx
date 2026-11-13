@@ -88,6 +88,7 @@ export function MonthCalendarContainer({
   const gapPx = useTokenPx('--month-chip-gap');
   const headerPx = useTokenPx('--month-cell-header-h');
   const insetPx = useTokenPx('--block-inset');
+  const resizeHitPx = useTokenPx('--resize-hit');
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
   const rowsHeight = useElementHeight(rowsRef);
@@ -173,6 +174,15 @@ export function MonthCalendarContainer({
   const slots: MonthDaySlot[] = plans.map((plan) => {
     const day = parseIsoDate(plan.date);
     const off = dayOffName(plan.date, daysOff);
+    // About how tall a chip is drawn: its share of the cell under the
+    // header, the day's hours (its total, when more; a day off, its total).
+    const chipsPx = rowHeight - headerPx - insetPx;
+    const units =
+      plan.worklogs.reduce((sum, w) => sum + w.seconds, 0) +
+      (off === null ? spareOf(plan) : 0);
+    // Room for its edge and still for a press on its body: three edges' worth.
+    const resizable = (seconds: number) =>
+      units > 0 && (chipsPx * seconds) / units >= 3 * resizeHitPx;
     return {
       id: plan.date,
       today: plan.date === today,
@@ -203,7 +213,7 @@ export function MonthCalendarContainer({
           dragging: drag.dragging === worklog.id,
           onPointerDown: (event: PointerEvent<HTMLElement>) =>
             drag.onMoveStart(worklog, event),
-          ...(proportional
+          ...(proportional && resizable(worklog.seconds)
             ? {
                 resize: (
                   <ResizeHandle

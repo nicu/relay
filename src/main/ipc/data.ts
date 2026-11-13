@@ -20,6 +20,7 @@ import type { SyncEngine } from '../sync/engine';
 import { isParams } from '../core/ipc-params';
 import { assertAppSender } from '../windows/app-url';
 import { isLeftBehind } from '../windows/left-behind';
+import { KnowledgeStopped } from '../knowledge/projector';
 
 /**
  * Routes the renderer's data channels to the query and mutation registries and
@@ -51,13 +52,24 @@ export function registerDataIpc(
 
   ipcMain.handle(
     DATA_IPC.read,
-    (event, query: unknown, raw: unknown, options: unknown) => {
+    async (event, query: unknown, raw: unknown, options: unknown) => {
       assertAppSender(event);
       if (!isQueryName(query))
         throw new Error(`Unknown query: ${String(query)}`);
       if (!isParams(raw))
         throw new Error(`${query}: params must be an object.`);
-      return read(query, paramsOfQuery(query, raw), options);
+      // A page an account switch left behind reloads on the next account:
+      // nothing it reads now is its to show.
+      if (isLeftBehind(event.sender)) return null;
+      try {
+        return await read(query, paramsOfQuery(query, raw), options);
+      } catch (error) {
+        // A read under way as its account closed (its knowledge process
+        // stopped on purpose): answered empty, not a failure.
+        if (isLeftBehind(event.sender) || error instanceof KnowledgeStopped)
+          return null;
+        throw error;
+      }
     },
   );
 

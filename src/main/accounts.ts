@@ -12,6 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { isEqual } from '../shared/equal';
 
@@ -44,10 +45,21 @@ export const ownerKey = (siteUrl: string, accountId: string) =>
   `${siteUrl} ${accountId}`;
 
 /**
- * An OAuth sign-in's grant: one Atlassian user, which may reach several
- * sites. Its refresh token rotates, so every account on it shares one.
+ * An OAuth sign-in's grant: what one approval in the browser reaches. Its
+ * refresh token rotates, so the accounts it signed in share one. Each sign-in
+ * is a grant of its own, even for the same Atlassian user: Atlassian's
+ * approval names the site it is for, so a later sign-in's token may not reach
+ * the sites of an earlier one, and must never replace its token.
  */
-export const oauthGrant = (accountId: string) => `oauth:${accountId}`;
+export const newOAuthGrant = (accountId: string) =>
+  `oauth:${accountId}:${randomUUID()}`;
+
+/**
+ * The grant builds before one-per-sign-in gave an account: its user's id.
+ * Only read, for accounts signed in before (whoever signed in last on it
+ * holds its token).
+ */
+export const legacyOAuthGrant = (accountId: string) => `oauth:${accountId}`;
 
 /** One account, as the registry keeps it. */
 export interface AccountEntry {
@@ -62,7 +74,7 @@ export interface AccountEntry {
   email?: string;
   /** Whether its credentials are stored; its data stays either way. */
   signedIn: boolean;
-  /** Its OAuth grant (`oauthGrant`); none for an API token. */
+  /** Its OAuth grant (`newOAuthGrant`); none for an API token. */
   grant?: string;
 }
 

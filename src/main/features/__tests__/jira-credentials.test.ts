@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createScope } from '../../account/scope';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { oauthGrant, openAccounts, ownerKey } from '../../accounts';
+import { legacyOAuthGrant, openAccounts, ownerKey } from '../../accounts';
 import { CommandBus } from '../../core/commands';
 import type { AppContext } from '../../core/context';
 import { StoreHub } from '../../core/stores';
@@ -21,8 +21,17 @@ const site = { name: 'Northwind', url: 'https://northwind.atlassian.net' };
 const account = { id: 'acc-1', name: 'Ana', email: 'ana@northwind.test' };
 const owner = ownerKey(site.url, account.id);
 
+// A browser sign-in, when a test gives one (`browser.signIn`).
+const browser = vi.hoisted(() => ({
+  signIn: null as null | {
+    site: { name: string; url: string; cloudId: string };
+    account: { id: string; name: string; email: string };
+    refreshToken: string;
+  },
+}));
+
 vi.mock('../../jira', () => ({
-  oauthConfigured: () => false,
+  oauthConfigured: () => browser.signIn !== null,
   createTokenClient: () => ({}),
   createOAuthClient: () => ({}),
   createOAuthSession: () => ({}),
@@ -30,12 +39,18 @@ vi.mock('../../jira', () => ({
   verifyApiToken: async () => ({ site, account, client: {} }),
   toJiraAuthError: (thrown: unknown) => thrown,
   startSignIn: async () => {
-    throw new Error('No browser sign-in in this test.');
+    if (!browser.signIn) throw new Error('No browser sign-in in this test.');
+    return {
+      url: 'https://auth.example/authorize',
+      result: Promise.resolve({ ...browser.signIn, client: {} }),
+      cancel: () => undefined,
+    };
   },
 }));
 
 const made: string[] = [];
 afterEach(() => {
+  browser.signIn = null;
   for (const dir of made.splice(0))
     rmSync(dir, { recursive: true, force: true });
 });
@@ -66,6 +81,11 @@ function setUp(
   const secrets = memorySecrets(options.secrets);
   const commands = new CommandBus();
   commands.handle('setup.afterConnect', () => undefined);
+  commands.handle('app.openExternal', () => undefined);
+  const switched: string[] = [];
+  commands.handle('accounts.switchTo', ({ account }) => {
+    switched.push(account);
+  });
   const stores = new StoreHub();
   registerJiraConnection({
     commands,
@@ -80,7 +100,7 @@ function setUp(
     windows: { open: () => undefined, close: () => undefined },
     scope: createScope(),
   } as unknown as AppContext);
-  return { accounts, secrets, commands, stores, stored };
+  return { accounts, secrets, commands, stores, stored, switched };
 }
 
 describe('Jira credentials per account', () => {
@@ -148,7 +168,7 @@ describe('Jira credentials per account', () => {
   });
 
   it('keeps an OAuth grant’s token while another account signed in on it', async () => {
-    const grant = oauthGrant(account.id);
+    const grant = legacyOAuthGrant(account.id);
     const sibling = ownerKey('https://acme.atlassian.net', account.id);
     const { secrets, commands, accounts } = setUp({
       secrets: [[`jira.refreshToken@${grant}`, 'r-1']],
@@ -179,5 +199,45 @@ describe('Jira credentials per account', () => {
     });
     await again.commands.run('jira.disconnect', undefined, null);
     expect(again.secrets.names()).toEqual([]);
+  });
+
+  it('gives each browser sign-in its own grant, so a second site never takes the first’s token', async () => {
+    // Northwind, signed in through the browser before each sign-in had its
+    // own grant: its token is under its user's.
+    const legacy = legacyOAuthGrant(account.id);
+    const { accounts, secrets, commands, switched } = setUp({
+      secrets: [[`jira.refreshToken@${legacy}`, 'r-northwind']],
+      settings: {
+        'jira.site': { ...site, cloudId: 'cloud-1' },
+        'jira.account': account,
+        'jira.auth': 'oauth',
+      },
+    });
+    expect(accounts.list()[0]).toMatchObject({ key: owner, grant: legacy });
+
+    // Add account: the same Atlassian user approves Acme in the browser.
+    const acme = {
+      name: 'Acme',
+      url: 'https://acme.atlassian.net',
+      cloudId: 'cloud-2',
+    };
+    browser.signIn = { site: acme, account, refreshToken: 'r-acme' };
+    await commands.run('jira.signIn', undefined, null);
+
+    const acmeOwner = ownerKey(acme.url, account.id);
+    expect(switched).toEqual([acmeOwner]);
+    const acmeGrant = accounts
+      .list()
+      .find((entry) => entry.key === acmeOwner)?.grant;
+    expect(acmeGrant).toMatch(new RegExp(`^oauth:${account.id}:`));
+    expect(acmeGrant).not.toBe(legacy);
+    // Northwind keeps its grant and its token; Acme has its own.
+    expect(accounts.list().find((entry) => entry.key === owner)?.grant).toBe(
+      legacy,
+    );
+    expect(secrets.get(`jira.refreshToken@${legacy}`)).toBe('r-northwind');
+    expect(secrets.get(`jira.refreshToken@${acmeGrant}` as SecretName)).toBe(
+      'r-acme',
+    );
   });
 });

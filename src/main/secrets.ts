@@ -46,7 +46,7 @@ export type SecretName =
 /** Where an account's API token is kept. */
 export const apiTokenSecret = (owner: string): SecretName =>
   `jira.apiToken@${owner}`;
-/** Where an OAuth grant's refresh token is kept (`oauthGrant`, accounts.ts). */
+/** Where an OAuth grant's refresh token is kept (`newOAuthGrant`, accounts.ts). */
 export const refreshTokenSecret = (grant: string): SecretName =>
   `jira.refreshToken@${grant}`;
 

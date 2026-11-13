@@ -1,6 +1,6 @@
 import type { JiraConnection } from '../../shared/jira-connection';
 import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
-import { oauthGrant, ownerKey } from '../accounts';
+import { legacyOAuthGrant, newOAuthGrant, ownerKey } from '../accounts';
 import type { AppContext } from '../core/context';
 import { openDatabase } from '../db/database';
 import { createSettings } from '../db/settings';
@@ -81,6 +81,13 @@ export function registerJiraConnection(context: AppContext): JiraService {
       }),
     );
 
+  // The grant an account signed in through the browser holds its token
+  // under: its own, from its sign-in (accounts.ts › newOAuthGrant), or, for
+  // one signed in before each sign-in had its own, its user's.
+  const grantOf = (owner: string, accountId: string) =>
+    accounts.list().find((entry) => entry.key === owner)?.grant ??
+    legacyOAuthGrant(accountId);
+
   // The registry's view of the open account (accounts.ts): what the
   // switcher shows of it, and whether its credentials are stored.
   const describe = (state: JiraConnection) => {
@@ -96,7 +103,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       signedIn: connected,
       ...(connected
         ? {
-            grant: state.via === 'oauth' ? oauthGrant(account.id) : null,
+            grant: state.via === 'oauth' ? grantOf(owner, account.id) : null,
           }
         : {}),
     });
@@ -107,7 +114,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     const account = settings.get('jira.account');
     if (!site || !account) return start();
     if (settings.get('jira.auth') === 'oauth') {
-      const grant = oauthGrant(account.id);
+      const grant = grantOf(ownerKey(site.url, account.id), account.id);
       const refreshToken = scopedSecret(
         secrets,
         refreshTokenSecret(grant),
@@ -255,7 +262,8 @@ export function registerJiraConnection(context: AppContext): JiraService {
       const result = await signIn.result;
       signIn = null;
       if (current !== attempt) return;
-      grant = oauthGrant(result.account.id);
+      // A grant of its own: never the token another sign-in's accounts use.
+      grant = newOAuthGrant(result.account.id);
       secrets.set(refreshTokenSecret(grant), rotated ?? result.refreshToken);
       if (
         !adopt(result, { grant }, (target) => {
@@ -342,7 +350,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       const owner = ownerKey(site.url, account.id);
       secrets.delete(apiTokenSecret(owner));
       // A grant's token goes with the last account signed in on it.
-      const grant = oauthGrant(account.id);
+      const grant = grantOf(owner, account.id);
       const sharing = accounts
         .list()
         .some(

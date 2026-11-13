@@ -20,7 +20,7 @@ import { registerSpotlight } from './main/features/spotlight';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
-import { createSecrets } from './main/secrets';
+import { createSecrets, moveSharedSecrets } from './main/secrets';
 import { DEMO_DIR, DEMO_FRAME, demoSecrets, prepareDemo } from './main/demo';
 import { systemOutbound } from './main/outbound/system';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
@@ -173,6 +173,12 @@ function startApp() {
     // The open account and every feature on its data; another one opens in
     // its place on a switch (docs/plans/multi-account.md › Switching).
     let account = openAccount(base);
+    // The Assistant keys and calendar feed every account shared before:
+    // each account's now (secrets.ts), the shared copy gone.
+    moveSharedSecrets(
+      secrets,
+      base.accounts.list().map((entry) => entry.key),
+    );
     if (DEMO_DIR && demoAccountCount() === 2)
       seedAcmeAccount(base.accounts, base.secrets);
     // The app's own features read the open account's database, settings and
@@ -257,12 +263,17 @@ function startApp() {
     };
     const switchTo = (owner: string | null) =>
       queued(async () => {
+        settleSwitch();
+        // Asked twice (Switch Now while sending ends too): once is enough.
+        if (owner !== null && owner === base.accounts.shown()) return;
         const previous = base.accounts.shown();
         leaveWindowsBehind();
         account.close();
         reopen(owner, previous);
       });
-    registerAccounts(context, {
+    // The switch asked about or sending, if any (features/accounts.ts).
+    let settleSwitch = () => {};
+    ({ settle: settleSwitch } = registerAccounts(context, {
       // Deferred: the command that asked runs in the account closing.
       switchTo: (owner) => setImmediate(() => switchTo(owner)),
       add: () =>
@@ -294,7 +305,7 @@ function startApp() {
               ref: 'accounts:remove',
             });
         }),
-    });
+    }));
     // What is the app's alone, whichever account is open.
     registerUpdates(context);
     registerSpotlight(context);

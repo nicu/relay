@@ -199,6 +199,7 @@ export function registerOutbox(
 
   commands.handle('outbox.retry', ({ id }) => outbox.retry(id));
   commands.handle('outbox.retryAll', () => outbox.retryAll());
+  commands.handle('outbox.sendNow', () => outbox.kick({ now: true }));
   commands.handle('outbox.keepMine', ({ id }) => outbox.keepMine(id));
 
   // Push on (re)connect, on focus and back online; backoff has its own timer.

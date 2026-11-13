@@ -203,6 +203,11 @@ export interface CommandMap {
   >;
   /** Leaves the shown account as it is: the switch asked about doesn't happen. */
   'accounts.cancelSwitch': Spec;
+  /**
+   * Sends what waits for Jira now, backed-off changes too; refused and
+   * conflicting ones stay as they are (Wait Until Sent).
+   */
+  'outbox.sendNow': Spec;
   /** The switcher's first to ninth account, in its order. */
   'accounts.switch1': Spec;
   'accounts.switch2': Spec;
@@ -1786,6 +1791,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'jira.disconnect': { host: 'main', title: 'Disconnect from Jira' },
   'accounts.switchTo': { host: 'main', title: 'Switch Account' },
   'accounts.cancelSwitch': { host: 'main', title: 'Cancel Switching Account' },
+  'outbox.sendNow': { host: 'main', title: 'Send Waiting Changes Now' },
   'accounts.switch1': { host: 'main', title: 'Switch to Account 1' },
   'accounts.switch2': { host: 'main', title: 'Switch to Account 2' },
   'accounts.switch3': { host: 'main', title: 'Switch to Account 3' },

@@ -86,6 +86,46 @@ describe('Preferences, app-wide and per account', () => {
 });
 
 describe('app.db', () => {
+  it('turns a v1 install’s warm surfaces into the backgrounds that look like it', () => {
+    const app = appDatabase().settings;
+    const account = createSettings(testDatabase());
+    // Stored before backgrounds existed: no background colours in it.
+    const {
+      darkBackground: _dark,
+      lightBackground: _light,
+      ...before
+    } = DEFAULT_PREFERENCES;
+    account.set('app.preferences', {
+      ...before,
+      surfaces: 'warm',
+    } as unknown as typeof DEFAULT_PREFERENCES);
+    adoptAppSettings(app, account);
+    const kept = app.get('app.preferences') ?? {};
+    expect(kept.darkBackground).toBeDefined();
+    expect(kept.darkBackground).not.toBe(DEFAULT_PREFERENCES.darkBackground);
+  });
+
+  it('keeps a v1 install’s look and repositories as where every account starts', () => {
+    const app = appDatabase().settings;
+    const account = createSettings(testDatabase());
+    account.set('app.preferences', {
+      ...DEFAULT_PREFERENCES,
+      seed: '#d9485f',
+      frameOpacity: 0,
+      repositories: [{ id: 'r', name: 'relay', path: '/code/relay' }],
+    });
+    adoptAppSettings(app, account);
+    const merged = mergePreferences(
+      app.get('app.preferences'),
+      withoutOnceAppWide(
+        preferencesIn('account', account.get('app.preferences')),
+      ),
+    );
+    expect(merged.seed).toBe('#d9485f');
+    expect(merged.frameOpacity).toBe(0);
+    expect(merged.repositories).toHaveLength(1);
+  });
+
   it('starts from the account open when it is made, and keeps what it has after', () => {
     const app = appDatabase().settings;
     const account = createSettings(testDatabase());

@@ -425,48 +425,64 @@ export function registerMcp(
   },
 ): McpFeature {
   const { stores, db, accounts } = context;
-  const key = accounts.shown();
-  if (!key) return { removeClients: () => {} };
+  // Its clients are the account's: known once it has signed in, which an
+  // account opened to sign in for the first time does only while open.
+  const start = (key: string) => {
+    const legacy = rowsOf<LegacyMcpClient>(
+      db.prepare('SELECT * FROM mcp_clients').all(),
+    );
+    if (legacy.length > 0) {
+      host.clients.adopt(legacy, key);
+      db.prepare('DELETE FROM mcp_clients').run();
+    }
 
-  const legacy = rowsOf<LegacyMcpClient>(
-    db.prepare('SELECT * FROM mcp_clients').all(),
-  );
-  if (legacy.length > 0) {
-    host.clients.adopt(legacy, key);
-    db.prepare('DELETE FROM mcp_clients').run();
-  }
-
-  // A call that fails goes in the error log, so the user (and `get_errors`)
-  // can read later what an outside app tried and why it didn't work.
-  const loggedTools = toolset.tools().map((tool) => ({
-    ...tool,
-    async run(...call: Parameters<typeof tool.run>) {
-      const result = await tool.run(...call);
-      if (!result.ok) {
-        context.errors.record({
-          source: 'mcp',
-          command: tool.name,
-          message: result.error,
-          details: { extra: { client: call[1].client.label } },
-        });
-      }
-      return result;
-    },
-  }));
-
-  const prefs = () => stores.get('app.preferences');
-  context.scope.add(
-    host.attach({
-      key,
-      toolset: { tools: () => loggedTools },
-      mode: () => prefs().mcpMode,
-      disabledTools: () => new Set(prefs().mcpDisabledTools),
-      clientRemoved: (id) => {
-        if (requests.denyClient(id, Date.now()) > 0)
-          changed([topics.requests()]);
+    // A call that fails goes in the error log, so the user (and `get_errors`)
+    // can read later what an outside app tried and why it didn't work.
+    const loggedTools = toolset.tools().map((tool) => ({
+      ...tool,
+      async run(...call: Parameters<typeof tool.run>) {
+        const result = await tool.run(...call);
+        if (!result.ok) {
+          context.errors.record({
+            source: 'mcp',
+            command: tool.name,
+            message: result.error,
+            details: { extra: { client: call[1].client.label } },
+          });
+        }
+        return result;
       },
-    }),
-  );
+    }));
 
-  return { removeClients: () => host.clients.removeAccount(key) };
+    const prefs = () => stores.get('app.preferences');
+    context.scope.add(
+      host.attach({
+        key,
+        toolset: { tools: () => loggedTools },
+        mode: () => prefs().mcpMode,
+        disabledTools: () => new Set(prefs().mcpDisabledTools),
+        clientRemoved: (id) => {
+          if (requests.denyClient(id, Date.now()) > 0)
+            changed([topics.requests()]);
+        },
+      }),
+    );
+  };
+  let started: string | null = accounts.shown();
+  if (started) start(started);
+  else
+    context.scope.add(
+      accounts.onChange(() => {
+        const now = accounts.shown();
+        if (started || !now || context.scope.closed) return;
+        started = now;
+        start(now);
+      }),
+    );
+
+  return {
+    removeClients: () => {
+      if (started) host.clients.removeAccount(started);
+    },
+  };
 }

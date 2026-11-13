@@ -73,7 +73,7 @@ import { demoJiraText } from '../demo/remote';
 import { registerAgents } from '../features/agents';
 import { registerStandup } from '../features/standup';
 import { registerAssistant } from '../features/assistant';
-import { accountSecrets, seedAccountSecrets } from '../secrets';
+import { accountSecrets } from '../secrets';
 
 /** What the app holds whichever account is open. */
 export type AppBase = Omit<AppContext, 'db' | 'settings' | 'errors'>;
@@ -122,17 +122,11 @@ export function openAccount(base: AppBase): AccountContext {
   // database, so the next try (main.ts › reopen) starts clean.
   try {
     // Its own Assistant keys and calendar feed (secrets.ts), named by the
-    // account (its folder's, while one is being added), starting once from
-    // the ones every account shared before.
-    const shownOwner = accounts.shown();
-    const secretsOf = shownOwner ?? path.basename(accounts.dataDir);
-    if (shownOwner && !settings.get('secrets.seeded')) {
-      seedAccountSecrets(base.secrets, shownOwner);
-      settings.set('secrets.seeded', true);
-    }
+    // account; one signing in for the first time is named once it has.
+    const folder = path.basename(accounts.dataDir);
     const context: AppContext = {
       ...base,
-      secrets: accountSecrets(base.secrets, secretsOf),
+      secrets: accountSecrets(base.secrets, () => accounts.shown() ?? folder),
       commands: base.commands.scoped(scope),
       stores: base.stores.scoped(scope),
       scope,

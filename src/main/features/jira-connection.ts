@@ -245,7 +245,13 @@ export function registerJiraConnection(context: AppContext): JiraService {
       otherSettings.set('jira.site', found.site);
       otherSettings.set('jira.account', found.account);
       other.close();
-      void commands.run('accounts.switchTo', { account: owner });
+      // Signing in is the user's choice of account: the one shown keeps
+      // what waits for Jira for next time, nothing asked (the setup window
+      // has no dialog for it).
+      void commands.run('accounts.switchTo', {
+        account: owner,
+        waiting: 'queue',
+      });
       return false;
     }
     keep(settings);
@@ -439,7 +445,11 @@ export function registerJiraConnection(context: AppContext): JiraService {
       .list()
       .find((entry) => entry.signedIn && entry.key !== accounts.shown());
     if (next) {
-      void commands.run('accounts.switchTo', { account: next.key });
+      // Signed out: its changes wait for it to sign in again.
+      void commands.run('accounts.switchTo', {
+        account: next.key,
+        waiting: 'queue',
+      });
       return;
     }
     windows.open('setup');

@@ -1,6 +1,10 @@
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { normalizePreferences, preferencesIn } from '../../shared/settings';
+import {
+  normalizePreferences,
+  ONCE_APP_WIDE,
+  preferencesIn,
+} from '../../shared/settings';
 import appSettings from './app-migrations/0001_app_settings.sql?raw';
 import mcpClients from './app-migrations/0002_mcp_clients.sql?raw';
 import { makePrivate, migrate, type Database } from './database';
@@ -42,11 +46,30 @@ export function adoptAppSettings(app: Settings, account: Settings) {
   if (app.get('app.theme') === undefined && theme !== undefined)
     app.set('app.theme', theme);
   const legacy = account.get('app.preferences');
-  if (app.get('app.preferences') === undefined && legacy !== undefined)
-    app.set(
-      'app.preferences',
-      preferencesIn('app', normalizePreferences(legacy)),
+  if (app.get('app.preferences') === undefined && legacy !== undefined) {
+    // And what was app-wide then and is each account's now (the look,
+    // repositories, the Assistant): kept here as stored, where every
+    // account without its own starts (mergePreferences).
+    // Read as normalized: an old `surfaces` (warm, tinted) becomes the
+    // backgrounds that look like it. Only what was stored, or so derived.
+    const stored = (legacy ?? {}) as Record<string, unknown>;
+    const normalized = normalizePreferences(legacy);
+    const kept = new Set<string>(Object.keys(stored));
+    if (Object.hasOwn(stored, 'surfaces')) {
+      kept.add('darkBackground');
+      kept.add('lightBackground');
+    }
+    const once = Object.fromEntries(
+      ONCE_APP_WIDE.filter((key) => kept.has(key)).map((key) => [
+        key,
+        normalized[key],
+      ]),
     );
+    app.set('app.preferences', {
+      ...once,
+      ...preferencesIn('app', normalized),
+    });
+  }
   const announced = account.get('updates.announced');
   if (app.get('updates.announced') === undefined && announced !== undefined)
     app.set('updates.announced', announced);

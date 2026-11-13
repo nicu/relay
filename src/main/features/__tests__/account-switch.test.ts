@@ -59,7 +59,7 @@ function setUp(outbox: OutboxStatus) {
   const stores = new StoreHub();
   stores.define('outbox', outbox);
   const retried = vi.fn();
-  commands.handle('outbox.retryAll', retried);
+  commands.handle('outbox.sendNow', retried);
   const switched: (string | null)[] = [];
   registerAccounts({ commands, stores, accounts } as unknown as AppContext, {
     switchTo: (owner) => void switched.push(owner),
@@ -81,6 +81,13 @@ describe('what waits to reach Jira at a switch', () => {
         ),
       ),
     ).toBe(2);
+  });
+
+  it('leaves out what waits behind a refused change on the same issue', () => {
+    const other = { ...entry(3, 'queued'), issueKey: 'NW-2' };
+    expect(
+      waitingToSend(status(entry(1, 'failed'), entry(2, 'queued'), other)),
+    ).toBe(1);
   });
 
   it('is sent once none is left, and stuck offline or signed out', () => {

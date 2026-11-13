@@ -84,7 +84,11 @@ export function registerAccounts(
     waiting?: SwitchWaiting,
   ): { asks: { waiting: number } } | undefined => {
     const known = accounts.list().find((entry) => entry.key === account);
-    if (!known) throw new Error('No such account.');
+    if (!known) {
+      // Removed meanwhile: whatever asked about it is moot.
+      settle();
+      throw new Error('No such account.');
+    }
     if (known.key === accounts.shown()) {
       settle();
       return undefined;
@@ -129,7 +133,8 @@ export function registerAccounts(
     watching = stores.subscribe((id) => {
       if (id === 'outbox') check();
     });
-    void commands.run('outbox.retryAll', undefined);
+    // Now, backed-off ones too; refused and conflicting ones wait for the user.
+    void commands.run('outbox.sendNow', undefined);
     check();
     return undefined;
   };
@@ -144,6 +149,15 @@ export function registerAccounts(
       if (target && !target.shown) switchTo(target.key);
     }),
   );
-  commands.handle('accounts.add', () => session.add());
-  commands.handle('accounts.removeShown', () => session.removeShown());
+  commands.handle('accounts.add', () => {
+    settle();
+    session.add();
+  });
+  commands.handle('accounts.removeShown', () => {
+    settle();
+    session.removeShown();
+  });
+  // A switch made another way (signing in, a closed sign-in going back)
+  // ends any asked about or sending.
+  return { settle };
 }

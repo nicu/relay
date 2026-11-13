@@ -21,6 +21,8 @@ import type { Database } from './database';
 /** Every non-secret setting the app persists, with its type. */
 export interface SettingsMap {
   'app.theme': ThemePreference;
+  /** Light, dark or the system's, as this account shows it (features/app.ts). */
+  'account.theme': ThemePreference;
   /** The next draft issue's number (`D-<n>`, shared/new-issue.ts): never reused. */
   'drafts.next': number;
   /**
@@ -74,8 +76,6 @@ export interface SettingsMap {
   'issues.tabs': unknown;
   /** Where the main window was: page, open item (shared/place.ts). */
   'app.place': Place;
-  /** The Assistant's keys and the calendar feed copied in from the app's, once (secrets.ts). */
-  'secrets.seeded': boolean;
   'week.display': WeekDisplay;
   /** The calendar feed's out-of-office days as last read, and when. */
   'calendar.feed': { daysOff: FeedDayOff[]; readAt: number };

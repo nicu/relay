@@ -63,11 +63,15 @@ const isAccountSecret = (name: SecretName): name is AccountSecret =>
 /**
  * The secrets as an account sees them: its own Assistant keys and calendar
  * feed under `<name>@<account>`, the rest (Jira credentials, already named
- * per account; MCP clients, app-wide) as they are.
+ * per account; MCP clients, app-wide) as they are. `account` is read on each
+ * use: an account signed in for the first time is named only then.
  */
-export function accountSecrets(secrets: Secrets, account: string): Secrets {
+export function accountSecrets(
+  secrets: Secrets,
+  account: () => string,
+): Secrets {
   const named = (name: SecretName): SecretName =>
-    isAccountSecret(name) ? `${name}@${account}` : name;
+    isAccountSecret(name) ? `${name}@${account()}` : name;
   return {
     get: (name) => secrets.get(named(name)),
     set: (name, value) => secrets.set(named(name), value),
@@ -77,14 +81,21 @@ export function accountSecrets(secrets: Secrets, account: string): Secrets {
 
 /**
  * Before each account had its own, one Assistant key and feed served every
- * account: each account starts with a copy, once (`seeded`, then its own:
- * removing it in one account leaves the others').
+ * account: each account known then gets a copy, and the shared one goes, so
+ * an account added later never starts with another's key or calendar.
  */
-export function seedAccountSecrets(secrets: Secrets, account: string): void {
+export function moveSharedSecrets(
+  secrets: Secrets,
+  accounts: readonly string[],
+): void {
   for (const name of ACCOUNT_SECRETS) {
     const shared = secrets.get(name);
-    const own: SecretName = `${name}@${account}`;
-    if (shared !== null && secrets.get(own) === null) secrets.set(own, shared);
+    if (shared === null) continue;
+    for (const account of accounts) {
+      const own: SecretName = `${name}@${account}`;
+      if (secrets.get(own) === null) secrets.set(own, shared);
+    }
+    secrets.delete(name);
   }
 }
 

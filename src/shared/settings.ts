@@ -613,7 +613,7 @@ export function preferencesIn(
  * look, repositories and commit emails, its Assistant): an account's copy
  * from before accounts doesn't hold them as they are now, app.db does.
  */
-const ONCE_APP_WIDE: readonly PreferenceKey[] = [
+export const ONCE_APP_WIDE: readonly PreferenceKey[] = [
   'seed',
   'darkBackground',
   'lightBackground',

@@ -20,10 +20,11 @@ export function registerAppFeature({
   scope,
 }: AppContext) {
   // Light, dark or the system's: each account's (it's part of its look),
-  // starting from the app-wide one kept before.
+  // starting from the app-wide one kept before. Its own key: the account's
+  // `app.theme` is a copy from before app.db, older than app.db's.
   stores.define(
     'app.theme',
-    normalizeTheme(settings.get('app.theme')) ?? migrateTheme(appSettings),
+    normalizeTheme(settings.get('account.theme')) ?? migrateTheme(appSettings),
   );
 
   // Trackpad back / forward (macOS: System Settings › Trackpad › Swipe
@@ -62,7 +63,7 @@ export function registerAppFeature({
   commands.handle('nav.rememberSelection', (selection) => remember(selection));
 
   commands.handle('app.setTheme', ({ theme }) => {
-    settings.set('app.theme', theme);
+    settings.set('account.theme', theme);
     stores.set('app.theme', theme);
   });
 

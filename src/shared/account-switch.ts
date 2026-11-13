@@ -29,11 +29,21 @@ export interface AccountSwitching {
   stuck?: string;
 }
 
-/** Changes on their way to Jira: queued or being sent, a draft's never. */
-export const waitingToSend = (status: OutboxStatus) =>
-  status.entries.filter(
-    (entry) => entry.state === 'queued' || entry.state === 'pushing',
-  ).length;
+/**
+ * Changes that can go to Jira now: an issue's changes go in order, so only
+ * those before its first refused or conflicting one (which waits for the
+ * user) count; a draft's never do.
+ */
+export function waitingToSend(status: OutboxStatus): number {
+  const blocked = new Set<string>();
+  let count = 0;
+  for (const entry of status.entries) {
+    if (blocked.has(entry.issueKey)) continue;
+    if (entry.state === 'queued' || entry.state === 'pushing') count++;
+    else blocked.add(entry.issueKey);
+  }
+  return count;
+}
 
 /**
  * Where sending stands: all sent; still going; or stuck, with why (what's

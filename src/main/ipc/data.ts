@@ -19,6 +19,7 @@ import { runQuery, type Queries } from '../data/queries';
 import type { SyncEngine } from '../sync/engine';
 import { isParams } from '../core/ipc-params';
 import { assertAppSender } from '../windows/app-url';
+import { isLeftBehind } from '../windows/left-behind';
 
 /**
  * Routes the renderer's data channels to the query and mutation registries and
@@ -70,6 +71,8 @@ export function registerDataIpc(
       if (!isParams(raw) || !isParams(options)) {
         throw new Error(`${mutation}: params must be an object.`);
       }
+      // Written from a page an account switch left behind: not this account's.
+      if (isLeftBehind(event.sender)) return;
       const undoable = (options as MutateOptions | undefined)?.undoable;
       write(mutation, paramsOfMutation(mutation, raw), {
         record: undoable !== false,

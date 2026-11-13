@@ -3,6 +3,7 @@ import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerBusIpc } from './main/core/bus-ipc';
+import { leaveBehind } from './main/windows/left-behind';
 import { CommandBus } from './main/core/commands';
 import { StoreHub } from './main/core/stores';
 import { openAccounts } from './main/accounts';
@@ -195,7 +196,16 @@ function startApp() {
         }
       });
     };
+    // Until they reload on the next account, the windows' pages act on
+    // nothing (windows/left-behind.ts).
+    const leaveWindowsBehind = () => {
+      for (const kind of ['main', 'setup', 'spotlight'] as const) {
+        const shown = windows.get(kind);
+        if (shown && !shown.isDestroyed()) leaveBehind(shown.webContents);
+      }
+    };
     const switchTo = (owner: string | null) => {
+      leaveWindowsBehind();
       account.close();
       reopen(owner);
     };
@@ -210,6 +220,7 @@ function startApp() {
       // Remove all data: its folder goes once nothing holds it open.
       removeShown: () =>
         setImmediate(() => {
+          leaveWindowsBehind();
           account.close();
           base.accounts.removeCurrent();
           const next = base.accounts.list().find((entry) => entry.signedIn);

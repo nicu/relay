@@ -3,6 +3,7 @@ import { BUS_IPC } from '../../shared/bridge';
 import { COMMANDS, isCommandId, paramsOfCommand } from '../../shared/commands';
 import type { StoreId } from '../../shared/stores';
 import { assertAppSender, isAppUrl } from '../windows/app-url';
+import { isLeftBehind } from '../windows/left-behind';
 import type { CommandBus } from './commands';
 import { askFromWindow, refusedFromWindow, type WindowAsk } from './ipc-params';
 import type { StoreHub } from './stores';
@@ -33,6 +34,8 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
     if (!isCommandId(id) || COMMANDS[id].host !== 'main') {
       throw new Error(`Unknown main command: ${String(id)}`);
     }
+    // A page an account switch left behind acts on the next account: dropped.
+    if (isLeftBehind(event.sender)) return undefined;
     const refused = refusedFromWindow(id, params);
     if (refused) throw new Error(refused);
     const window = BrowserWindow.fromWebContents(event.sender);

@@ -512,9 +512,11 @@ const days = (value: unknown, fallback: number[]) =>
 /**
  * Where each preference is kept (docs/plans/multi-account.md › Preferences):
  * `app` in userData/app.db, the same whichever account is shown (how the
- * app looks and runs, the user's own code); `account` in the account's
- * database (what is about its site, its work, its notifications, and what
- * may reach its data). The `app.preferences` store is both, merged.
+ * app runs: login, shortcuts, the MCP port, the Assistant's models);
+ * `account` in the account's database (what is about its site, its work,
+ * its notifications, what may reach its data, its repositories, and how it
+ * looks, so each account can be told apart at a glance). The
+ * `app.preferences` store is both, merged.
  */
 export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   openAtLogin: 'app',
@@ -540,18 +542,18 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   workingDays: 'account',
   daysOff: 'account',
   autoUpdate: 'app',
-  seed: 'app',
-  darkBackground: 'app',
-  lightBackground: 'app',
-  contrast: 'app',
-  customFrame: 'app',
-  panelTone: 'app',
-  frameBackground: 'app',
-  frameAccent: 'app',
-  frameContrast: 'app',
-  frameOpacity: 'app',
-  clay: 'app',
-  fontSize: 'app',
+  seed: 'account',
+  darkBackground: 'account',
+  lightBackground: 'account',
+  contrast: 'account',
+  customFrame: 'account',
+  panelTone: 'account',
+  frameBackground: 'account',
+  frameAccent: 'account',
+  frameContrast: 'account',
+  frameOpacity: 'account',
+  clay: 'account',
+  fontSize: 'account',
   sidebarEpics: 'account',
   tabsKeptAlive: 'app',
   windowFrame: 'app',
@@ -581,7 +583,7 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   claudeCodeIn: 'account',
   composerSendTo: 'account',
   assistant: 'app',
-  repositories: 'app',
+  repositories: 'account',
   commitEmails: 'app',
   projectRepos: 'account',
   quickActions: 'account',
@@ -611,6 +613,9 @@ export function preferencesIn(
  */
 export const mergePreferences = (app: unknown, account: unknown) =>
   normalizePreferences({
+    // Kept app-wide before they were each account's (the look, the
+    // repositories): an account without its own starts from those.
+    ...preferencesIn('account', app),
     ...preferencesIn('app', app),
     ...preferencesIn('account', account),
   });

@@ -33,23 +33,36 @@ describe('Preferences, app-wide and per account', () => {
     );
   });
 
-  it('takes the app’s looks and the account’s notifications, each from its own part', () => {
+  it('takes how the app runs from the app, and each account’s own look and notifications', () => {
     const merged = mergePreferences(
       // A stale copy of an account preference in the app's part loses.
-      { fontSize: 14, sound: 'off', repositories: [] },
+      { timeFormat: '12h', fontSize: 14, sound: 'off' },
       { sound: 'subtle', syncEveryMinutes: 30, fontSize: 12 },
     );
-    expect(merged.fontSize).toBe(14);
+    expect(merged.timeFormat).toBe('12h');
+    expect(merged.fontSize).toBe(12);
     expect(merged.sound).toBe('subtle');
     expect(merged.syncEveryMinutes).toBe(30);
+  });
+
+  it('starts an account without its own look from the one the app kept before', () => {
+    const merged = mergePreferences(
+      { fontSize: 14, darkBackground: '#000000' },
+      { sound: 'subtle' },
+    );
+    expect(merged.fontSize).toBe(14);
+    expect(merged.darkBackground).toBe('#000000');
   });
 
   it('splits a whole set into its two parts', () => {
     const app = preferencesIn('app', DEFAULT_PREFERENCES);
     const account = preferencesIn('account', DEFAULT_PREFERENCES);
-    expect(Object.keys(app)).toContain('darkBackground');
+    expect(Object.keys(app)).toContain('shortcuts');
     expect(Object.keys(app)).not.toContain('quietHours');
     expect(Object.keys(account)).toContain('quietHours');
+    // Each account's look and code are its own.
+    expect(Object.keys(account)).toContain('darkBackground');
+    expect(Object.keys(account)).toContain('repositories');
     expect({ ...app, ...account }).toEqual(DEFAULT_PREFERENCES);
   });
 
@@ -66,7 +79,7 @@ describe('app.db', () => {
     account.set('app.theme', 'dark');
     account.set('app.preferences', {
       ...DEFAULT_PREFERENCES,
-      fontSize: 14,
+      timeFormat: '12h',
       sound: 'off',
     });
     account.set('updates.announced', '1.2.0');
@@ -74,7 +87,7 @@ describe('app.db', () => {
     adoptAppSettings(app, account);
 
     expect(app.get('app.theme')).toBe('dark');
-    expect(app.get('app.preferences')?.fontSize).toBe(14);
+    expect(app.get('app.preferences')?.timeFormat).toBe('12h');
     // An account's own preference stays out of the app's part.
     expect(app.get('app.preferences')).not.toHaveProperty('sound');
     expect(app.get('updates.announced')).toBe('1.2.0');

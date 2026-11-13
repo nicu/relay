@@ -914,14 +914,10 @@ export function seedDemo(
     { docs: createDocRepository(db), log: createKnowledgeRepository(db) },
     now,
   );
-  // The holiday is this account's; the repository is the app's, as the
-  // user's own code (PREFERENCE_SCOPE).
+  // The holiday and the repository are this account's (PREFERENCE_SCOPE).
   settings.set('account.preferences', {
     ...settings.get('account.preferences'),
     daysOff: normalizeDaysOff([{ start: holiday, end: holiday }]),
-  });
-  context.appSettings.set('app.preferences', {
-    ...context.appSettings.get('app.preferences'),
     repositories: repo
       ? [{ id: 'repo-northwind', name: 'northwind', path: repoDir }]
       : [],

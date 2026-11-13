@@ -104,6 +104,7 @@ function setUp(
   const switched: string[] = [];
   commands.handle('accounts.switchTo', ({ account }) => {
     switched.push(account);
+    return undefined;
   });
   const stores = new StoreHub();
   registerJiraConnection({

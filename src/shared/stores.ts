@@ -2,6 +2,7 @@
 // window. Read it with `useStore(id)`; change it only through commands.
 // See docs/commands.md.
 
+import type { AccountSwitching } from './account-switch';
 import type { ActivityScan } from './activity';
 import type { FiltersByView } from './issue-filters';
 import type { AssistantTurn } from './assistant';
@@ -130,6 +131,8 @@ export interface StoreMap {
   'errors.unseen': number;
   /** Every Jira account the app knows, in the switcher's order. */
   accounts: AccountView[];
+  /** A switch asking what to do with changes not in Jira yet, or sending them. */
+  'accounts.switching': AccountSwitching | null;
 }
 
 /** An account as the switcher shows it (docs/plans/multi-account.md). */
@@ -185,4 +188,5 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'knowledge.status': 'account',
   'errors.unseen': 'account',
   accounts: 'app',
+  'accounts.switching': 'app',
 };

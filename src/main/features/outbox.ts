@@ -216,9 +216,9 @@ export function registerOutbox(
     if (stores.get('outbox').entries.length > 0) outbox.kick();
   });
   if (settings.get('jira.account')) outbox.kick();
-  // Its account closed: nothing more goes out (a switch waits for the push
-  // under way first, AccountContext.settle).
-  context.scope.add(() => void outbox.stop());
+  // Its account closed: nothing more goes out (what's waiting goes the next
+  // time it's shown, or before the switch if the user chose to wait).
+  context.scope.add(() => outbox.stop());
 
   // The status menu's moves (`issues.transitions`): the issue's own, as read
   // for its status within TRANSITIONS_FRESH, else read now; none guessed.

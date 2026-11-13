@@ -1,3 +1,9 @@
+import { net } from 'electron';
+import {
+  sendingState,
+  waitingToSend,
+  type SwitchWaiting,
+} from '../../shared/account-switch';
 import type { AccountEntry } from '../accounts';
 import type { AppContext } from '../core/context';
 import type { AccountView } from '../../shared/stores';
@@ -57,16 +63,85 @@ export function registerAccounts(
   stores.define('accounts', views());
   accounts.onChange(() => stores.set('accounts', views()));
 
-  commands.handle('accounts.switchTo', ({ account }) => {
+  // A switch asked about or sending (shared/account-switch.ts): the
+  // window's dialog shows it; the outbox it watches is the shown account's.
+  stores.define('accounts.switching', null);
+  let watching: (() => void) | null = null;
+  const settle = () => {
+    watching?.();
+    watching = null;
+    stores.set('accounts.switching', null);
+  };
+  const go = (to: string) => {
+    settle();
+    session.switchTo(to);
+  };
+  const nameOf = (key: string | null) =>
+    stores.get('accounts').find((view) => view.key === key)?.name ?? '';
+
+  const switchTo = (
+    account: string,
+    waiting?: SwitchWaiting,
+  ): { asks: { waiting: number } } | undefined => {
     const known = accounts.list().find((entry) => entry.key === account);
     if (!known) throw new Error('No such account.');
-    if (known.key === accounts.shown()) return;
-    session.switchTo(known.key);
-  });
+    if (known.key === accounts.shown()) {
+      settle();
+      return undefined;
+    }
+    const outbox = stores.get('outbox');
+    const left = waitingToSend(outbox);
+    // Every change is in the database already: queued, it goes out the
+    // next time this account is shown.
+    if (left === 0 || waiting === 'queue') {
+      go(known.key);
+      return undefined;
+    }
+    const asked = {
+      to: known.key,
+      toName: nameOf(known.key),
+      fromName: nameOf(accounts.shown()),
+      waiting: left,
+    };
+    if (waiting !== 'send') {
+      settle();
+      stores.set('accounts.switching', { ...asked, sending: false });
+      return { asks: { waiting: left } };
+    }
+    // Send now (backed-off ones too), then switch once none is left.
+    settle();
+    stores.set('accounts.switching', { ...asked, sending: true });
+    const check = () => {
+      const now = stores.get('outbox');
+      const state = sendingState(now, net.isOnline());
+      if (state.state === 'sent') return go(known.key);
+      stores.set('accounts.switching', {
+        ...asked,
+        waiting: waitingToSend(now),
+        sending: state.state === 'sending',
+        ...(state.state === 'stuck' ? { stuck: state.why } : {}),
+      });
+      if (state.state === 'stuck') {
+        watching?.();
+        watching = null;
+      }
+    };
+    watching = stores.subscribe((id) => {
+      if (id === 'outbox') check();
+    });
+    void commands.run('outbox.retryAll', undefined);
+    check();
+    return undefined;
+  };
+
+  commands.handle('accounts.switchTo', ({ account, waiting }) =>
+    switchTo(account, waiting),
+  );
+  commands.handle('accounts.cancelSwitch', settle);
   NTH.forEach((id, index) =>
     commands.handle(id, () => {
       const target = switchable(stores.get('accounts'))[index];
-      if (target && !target.shown) session.switchTo(target.key);
+      if (target && !target.shown) switchTo(target.key);
     }),
   );
   commands.handle('accounts.add', () => session.add());

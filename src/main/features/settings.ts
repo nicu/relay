@@ -91,7 +91,12 @@ export function registerSettings(
   // Each preference where it's kept (PREFERENCE_SCOPE): the app's in
   // app.db, this account's in its database.
   const save = (prefs: Preferences) => {
-    appSettings.set('app.preferences', preferencesIn('app', prefs));
+    appSettings.set('app.preferences', {
+      // What app.db held of those now each account's stays, as where an
+      // account that has none of its own yet starts.
+      ...preferencesIn('account', appSettings.get('app.preferences')),
+      ...preferencesIn('app', prefs),
+    });
     settings.set('account.preferences', preferencesIn('account', prefs));
     stores.set('app.preferences', prefs);
   };

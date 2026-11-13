@@ -352,7 +352,7 @@ export class Outbox {
 
   /** Its account is closing (outbox-worker.ts › stop). */
   stop() {
-    return this.worker.stop();
+    this.worker.stop();
   }
 
   /** What every window shows: each waiting change and whether pushing waits. */

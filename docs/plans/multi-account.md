@@ -35,11 +35,15 @@ These assume a single account today:
 
 ### 2. Switching in place
 
-`accounts.switchTo { account }` (main command) does the following, in order:
+`accounts.switchTo { account, waiting? }` (main command) does the following, in order:
 
-1. The window shows a switching state (`accounts.switching` in the `accounts` store; stream B's switcher shows it).
+1. **Changes not in Jira yet ask first** (`shared/account-switch.ts`). Every change is saved in the account's database as it's made, so a switch never loses one. With some queued or being sent and no `waiting`, the command switches nothing: it returns `asks: { waiting }` and sets the `accounts.switching` store, which the window shows as a dialog, like an app asking before it quits (`AccountSwitchContainer` on `ConfirmPresenter`):
+   - **Switch Now** (the default, `waiting: 'queue'`): they stay in that account's database and go out the next time it's shown.
+   - **Wait Until Sent** (`waiting: 'send'`): sends them now (backed-off ones too), shows how many are left, and switches once none is; offline or signed out, it asks again saying why. Switch Now still switches meanwhile.
+   - **Cancel** (`accounts.cancelSwitch`): stays.
+     No fixed wait: a push under way as the account closes writes nothing when it ends (its database is closing), so its op stays as being sent and the account looks for it in Jira before sending it again when it opens (`resetPushing`, uncertain). ⇧⌥⌘1…9 and ⌘K ask the same way.
 2. It ends the current account's work:
-   - The outbox gets one push attempt, at most 3 s, and whatever is left stays queued in that account's database for next time. The switcher shows `2 waiting` on that account.
+   - The outbox stops: nothing more is pushed or retried.
    - Running jobs are cancelled: Fetch everything, an Assistant turn, knowledge indexing, and a rules run.
    - The current context then closes.
 3. `openAccount(target)` runs, the account's stores are loaded from its settings, and the read worker reopens on its file (decision 4).
@@ -70,11 +74,13 @@ These assume a single account today:
 ### 5. Preferences: app-wide and per account
 
 - `userData/app.db` is new (`db/app-database.ts`, with its own migrations in `db/app-migrations/`). It holds `app.theme`, the app-wide preferences, `updates.announced`, the app's error log and MCP clients (decision 9).
-- **App-wide**: how the app looks and runs.
-  - Look: theme, `seed`, `surfaces`, `clay`, `fontSize`.
-  - Running: `openAtLogin`, `spotlightShortcut`, `showInMenuBar`, `shortcuts`, `autoUpdate`, `crashReports`.
-  - Shared resources: `assistant` (provider and model), `builtinKeepLoadedMinutes`, `mcpPort`.
-  - The user's own: `repositories` and `commitEmails` (the user's own code), and `timeFormat` and `weekStartsOn`.
+- **Nothing is shared between accounts but how the app runs.** Each account keeps its own look, repositories, chats and window state; what stays app-wide is what can only be one thing on the computer.
+- **App-wide**: how the app runs.
+  - Running: `openAtLogin`, `spotlightShortcut`, `showInMenuBar`, `shortcuts`, `autoUpdate`, `crashReports`, `windowFrame`, `tabsKeptAlive`.
+  - Shared resources: `assistant` (provider and model), `builtinKeepLoadedMinutes` (the model files are on disk once), `mcpPort` (one port), MCP clients.
+  - The user's own: `commitEmails`, `timeFormat` and `weekStartsOn`.
+- **Per account, its look** (so accounts can be told apart at a glance, when someone customizes one): light / dark (`app.theme` in the account's database), `seed`, `darkBackground`, `lightBackground`, `contrast`, the custom frame's colours, `clay`, `fontSize`. And its `repositories`: each account's code is its own. An account with none of its own yet starts from what app.db kept before they moved (`mergePreferences`).
+- **Window state, per account**: everything a window keeps in its storage (folds, filters, panel sizes and open panels, view modes, the Timesheet's range, the Assistant's chat tabs) is under the shown account's key (`renderer/hooks/accountStorage.ts`); a value kept before is where each account starts, and chat tabs, which name one account's conversations, go to the first account that opens.
 - **Per account** (`account.preferences`, in the account's database): what is about the site, its work or its notifications.
   - Site ids: `testField`, `testTemplate`, `projectRepos`, `draftExcluded`, `draftIgnoredFields`.
   - Notifications: `notifyFor`, `sound`, `quietHours`, `digest`, `dockBadge`.
@@ -215,5 +221,5 @@ Each phase leaves the app working, with `npm run typecheck`, `npm run lint`, uni
 
 ## Settled in review
 
-- **Writes waiting at a switch** stay queued in their account, pushed when it is shown again. The switcher shows `2 waiting` on it, and the switch never asks.
+- **Writes waiting at a switch** ask first (decision 2): Switch Now keeps them queued in their account, pushed when it's shown again; Wait Until Sent sends them, then switches. No fixed wait.
 - **One OAuth sign-in reaching several sites**: sign-in lists every site it reaches, with the chosen one ticked, and each ticked site becomes an account on the same grant.

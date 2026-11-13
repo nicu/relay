@@ -1,5 +1,6 @@
 import { isoDate, type CalendarRange } from '../../shared/calendar';
 import { createLocalStore, useLocalStore } from './localStore';
+import { readAccountItem, writeAccountItem } from './accountStorage';
 
 export interface WeekCursor {
   range: CalendarRange;
@@ -11,7 +12,7 @@ const RANGE_KEY = 'relay.week.range';
 
 function readRange(): CalendarRange {
   try {
-    const stored = localStorage.getItem(RANGE_KEY);
+    const stored = readAccountItem(RANGE_KEY);
     return stored === 'day' || stored === 'month' ? stored : 'week';
   } catch {
     return 'week';
@@ -28,7 +29,7 @@ function set(next: Partial<WeekCursor>) {
   cursor.set({ ...cursor.get(), ...next });
   if (next.range) {
     try {
-      localStorage.setItem(RANGE_KEY, next.range);
+      writeAccountItem(RANGE_KEY, next.range);
     } catch {
       // Storage unavailable: keep it for this session only.
     }

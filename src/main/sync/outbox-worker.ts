@@ -52,15 +52,16 @@ export class OutboxWorker {
   }
 
   /**
-   * Its account is closing: pushes nothing more and lets the push under way
-   * finish (resolved once it has), so its answer is stored before the
-   * database closes and isn't sent twice when the account opens again.
+   * Its account is closing: nothing more is pushed or scheduled. A push
+   * under way writes nothing when it ends: its op stays as being sent, and
+   * the account looks in Jira for it before sending it again when it opens
+   * (`resetPushing`, uncertain). Waiting for changes to reach Jira is the
+   * user's choice, asked before the switch (shared/account-switch.ts).
    */
-  stop(): Promise<void> {
+  stop() {
     this.stopped = true;
     this.paused = true;
     clearTimeout(this.timer);
-    return this.draining ?? Promise.resolve();
   }
 
   isUncertain(id: number) {
@@ -158,11 +159,15 @@ export class OutboxWorker {
             ? await kind.adopt(client, op)
             : false;
         if (!adopted) await kind.push(client, op);
+        // Its account closed meanwhile: the op stays as being sent, and
+        // the account looks in Jira before sending it again (uncertain).
+        if (this.stopped) return;
         this.uncertain.delete(op.id);
         pushed = true;
         this.deps.finished?.(op, 'succeeded');
         this.deps.changed([key], touched);
       } catch (error) {
+        if (this.stopped) return;
         this.failed(op, error);
         this.deps.changed([key], touched);
         break;

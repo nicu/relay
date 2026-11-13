@@ -2,7 +2,8 @@ import { Button, Dialog, Text } from '../primitives';
 
 /**
  * A yes/no question ("Delete rule?") with Cancel and a confirm button; with
- * no confirm, a note closed by its one button (`cancelLabel`: OK).
+ * no confirm, a note closed by its one button (`cancelLabel`: OK). An
+ * `alternative` is a second way to go on, between them ("Wait Until Sent").
  */
 export function ConfirmPresenter({
   title,
@@ -11,6 +12,7 @@ export function ConfirmPresenter({
   cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
+  alternative,
 }: {
   title: string;
   detail: string;
@@ -18,6 +20,7 @@ export function ConfirmPresenter({
   cancelLabel?: string;
   onConfirm?: () => void;
   onCancel: () => void;
+  alternative?: { label: string; onClick: () => void };
 }) {
   return (
     <Dialog
@@ -33,6 +36,15 @@ export function ConfirmPresenter({
           >
             {cancelLabel}
           </Button>
+          {alternative && (
+            <Button
+              testId="confirm-alternative"
+              variant="flat"
+              onClick={alternative.onClick}
+            >
+              {alternative.label}
+            </Button>
+          )}
           {onConfirm && (
             <Button
               testId="confirm-accept"

@@ -101,9 +101,6 @@ export function liveContext(
  * and registers every feature that reads or writes its data: what main.ts
  * did at startup for the one account it held.
  */
-/** How long a switch waits for a change being sent to Jira. */
-const SETTLE_MS = 3_000;
-
 export function openAccount(base: AppBase): AccountContext {
   const { accounts } = base;
   const dbFile = accounts.dbFile;
@@ -340,13 +337,6 @@ export function openAccount(base: AppBase): AccountContext {
       ...context,
       dbFile,
       dataDir: accounts.dataDir,
-      settle: () =>
-        Promise.race([
-          outbox.stop().catch(() => undefined),
-          new Promise<void>((resolve) =>
-            setTimeout(resolve, SETTLE_MS).unref(),
-          ),
-        ]),
       close() {
         scope.close();
         // After its processes: they hold the file open.

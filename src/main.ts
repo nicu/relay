@@ -242,8 +242,6 @@ function startApp() {
       queued(async () => {
         const previous = base.accounts.shown();
         leaveWindowsBehind();
-        // The change being sent to Jira finishes first (at most 3 s).
-        await account.settle();
         account.close();
         reopen(owner, previous);
       });
@@ -259,7 +257,6 @@ function startApp() {
       removeShown: () =>
         void queued(async () => {
           leaveWindowsBehind();
-          await account.settle();
           account.close();
           let failure: unknown = null;
           try {

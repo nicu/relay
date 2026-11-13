@@ -1,4 +1,5 @@
 import type { WindowDialogs } from '../hooks/useWindowDialogs';
+import { AccountSwitchContainer } from './AccountSwitchContainer';
 import { ChangeSetReviewContainer } from './ChangeSetReviewContainer';
 import { DecisionDialogContainer } from './DecisionDialogContainer';
 import { LogTimeContainer } from './LogTimeContainer';
@@ -70,6 +71,8 @@ export function WindowDialogsContainer({
         />
       )}
       <QuickOpenContainer />
+      {/* A switch of account asking about changes not in Jira yet. */}
+      <AccountSwitchContainer />
       {settings && (
         <SettingsContainer
           request={settings}

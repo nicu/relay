@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { SwitchWaiting } from './account-switch';
 import type { ActivityView } from './activity';
 import {
   CALENDAR_BY,
@@ -189,8 +190,19 @@ export interface CommandMap {
 
   // Accounts (docs/plans/multi-account.md): several Jira accounts signed
   // in, the app showing one, switched in place.
-  /** Shows `account` (its key, `ownerKey`) in the app's window. */
-  'accounts.switchTo': Spec<{ account: string }>;
+  /**
+   * Shows `account` (its key, `ownerKey`) in the app's window. With changes
+   * not in Jira yet and no `waiting`, it doesn't switch: it asks (`asks`,
+   * and the `accounts.switching` store the window's dialog shows). `queue`
+   * switches now, the changes sent the next time this account is shown;
+   * `send` sends them, then switches (shared/account-switch.ts).
+   */
+  'accounts.switchTo': Spec<
+    { account: string; waiting?: SwitchWaiting },
+    { asks: { waiting: number } } | undefined
+  >;
+  /** Leaves the shown account as it is: the switch asked about doesn't happen. */
+  'accounts.cancelSwitch': Spec;
   /** The switcher's first to ninth account, in its order. */
   'accounts.switch1': Spec;
   'accounts.switch2': Spec;
@@ -1773,6 +1785,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'jira.reconnect': { host: 'main', title: 'Reconnect to Jira…' },
   'jira.disconnect': { host: 'main', title: 'Disconnect from Jira' },
   'accounts.switchTo': { host: 'main', title: 'Switch Account' },
+  'accounts.cancelSwitch': { host: 'main', title: 'Cancel Switching Account' },
   'accounts.switch1': { host: 'main', title: 'Switch to Account 1' },
   'accounts.switch2': { host: 'main', title: 'Switch to Account 2' },
   'accounts.switch3': { host: 'main', title: 'Switch to Account 3' },

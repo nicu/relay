@@ -19,7 +19,12 @@ export function registerAppFeature({
   errors,
   scope,
 }: AppContext) {
-  stores.define('app.theme', migrateTheme(appSettings));
+  // Light, dark or the system's: each account's (it's part of its look),
+  // starting from the app-wide one kept before.
+  stores.define(
+    'app.theme',
+    normalizeTheme(settings.get('app.theme')) ?? migrateTheme(appSettings),
+  );
 
   // Trackpad back / forward (macOS: System Settings › Trackpad › Swipe
   // between pages, set to three fingers, or two or three): the same
@@ -57,7 +62,7 @@ export function registerAppFeature({
   commands.handle('nav.rememberSelection', (selection) => remember(selection));
 
   commands.handle('app.setTheme', ({ theme }) => {
-    appSettings.set('app.theme', theme);
+    settings.set('app.theme', theme);
     stores.set('app.theme', theme);
   });
 
@@ -185,6 +190,12 @@ const OLD_THEMES: Record<
   dynamic: { theme: 'light' },
   'dynamic-dark': { theme: 'dark' },
 };
+
+/** A stored light / dark / system choice, else none. */
+const normalizeTheme = (stored: unknown): ThemePreference | null =>
+  stored === 'system' || stored === 'light' || stored === 'dark'
+    ? stored
+    : null;
 
 function migrateTheme(settings: Settings): ThemePreference {
   const stored: string = settings.get('app.theme') ?? 'system';

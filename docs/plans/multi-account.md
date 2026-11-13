@@ -2,7 +2,7 @@
 
 Several Jira accounts are signed in, the way Linear's workspaces are, and the switcher moves between them **in place, without a relaunch**. The app shows one account at a time in its one window. Only the shown account is open: its database, sync, rules, knowledge and notifications run, and the others stay closed until switched to, for performance (background sync for the others can come later). Tabs, history, view state, preferences that are about the site or its notifications, rules, Inbox, undo and MCP access belong to their account. Nothing merges across accounts. This is decision 7 of docs/plans/shell-redesign.md, stream F, and the canvas's Account switcher board is the visual spec.
 
-Status: **approved (Nov 12). Phases 1a, 1, 2 and 3 done; phase 4 (MCP per account, notifications naming their site) next.** Accounts have no keyboard shortcuts by default (Switch to Account 1…9 can be given one in Settings › Keyboard shortcuts): ⌘1… may go to tabs instead. The switcher shows each account's host, not its sync state or unread count: those need its folder open. Built differently from decision 1's split in one way: a feature isn't split into `registerXxx(app)` and `startXxx(account)`. An account's features register as they always have, through a context whose commands, stores, listeners, timers, IPC and protocol handlers belong to the account's **scope** (`account/scope.ts`, `CommandBus.scoped`, `StoreHub.scoped`); closing the scope stops all of it, and the next account registers them again. A switch then reloads the window, which starts every page, store mirror and read port on the new account. Same outcome, without touching every feature's signature.
+Status: **approved (Nov 12). Phases 1a, 1, 2 and 3 done; phase 4's MCP part done (each client bound to the account it was added in, the server kept across switches: docs/mcp-server.md › Accounts); notifications naming their site next.** Accounts have no keyboard shortcuts by default (Switch to Account 1…9 can be given one in Settings › Keyboard shortcuts): ⌘1… may go to tabs instead. The switcher shows each account's host, not its sync state or unread count: those need its folder open. Built differently from decision 1's split in one way: a feature isn't split into `registerXxx(app)` and `startXxx(account)`. An account's features register as they always have, through a context whose commands, stores, listeners, timers, IPC and protocol handlers belong to the account's **scope** (`account/scope.ts`, `CommandBus.scoped`, `StoreHub.scoped`); closing the scope stops all of it, and the next account registers them again. A switch then reloads the window, which starts every page, store mirror and read port on the new account. Same outcome, without touching every feature's signature.
 
 ## Where it starts
 
@@ -127,12 +127,7 @@ These assume a single account today:
 
 ### 9. MCP, plugins, the Assistant, notifications
 
-- **MCP**: one server, port and `mcp.json`. A client's token is app-wide, and its **access is per account**:
-  - `mcp_clients` in `app.db` gains `access: { [accountKey]: 'off' | 'read' | 'read-write' }`.
-  - The account's `mcpMode` is that account's ceiling.
-  - A new client starts `off` on every account except the shown one, where it gets what the user approves.
-
-  Tools act on the shown account and take an optional `account`: naming any other account is refused with `"acme.atlassian.net isn't open in Relay; switch to it first"`. A new tool, `list_accounts`, returns each account's site, whether it is shown, and this client's access there. Each result names its site. A pending request lives in the shown account's database and is reviewed there.
+- **MCP** (built, docs/mcp-server.md › Accounts; redesigned in review, Nov 13: "bind to one"): one server, port and `mcp.json`, kept across switches, with the open account's tools swapped in. MCP clients don't know about accounts: **each client is bound to the account shown when it was added** (`mcp_clients` in `app.db`, its `account` and one `access`). Its calls run only while Relay shows that account; otherwise they're refused naming both sites ("Relay is showing personal.atlassian.net; this client is for work.atlassian.net. Switch to it in Relay first."). Settings › MCP lists the shown account's clients; the same app added in two accounts is two clients with two tokens, and each config names the server after its site (`relay-work`). Tools take no account argument and there is no `list_accounts`. Existing clients bind to the account whose database held them; Remove all data removes the account's clients and tokens. A pending request lives in the shown account's database and is reviewed there.
 
 - **Plugins**: one host per plugin. Bridge calls run on the shown account, and each account's `pluginAccess` decides.
 - **Assistant**: conversations, skills and drafts are in the account's database. API keys, the model and repositories are app-wide. A turn running at a switch is cancelled.
@@ -209,9 +204,9 @@ Each phase leaves the app working, with `npm run typecheck`, `npm run lint`, uni
 
 ### Phase 4: MCP, plugins, notifications, docs
 
-- MCP's per-account access, `account` and `list_accounts`. Plugins on each account's grant. Notifications naming their site.
+- MCP clients bound to one account each (done). Plugins on each account's grant. Notifications naming their site.
 - **Tests**:
-  - e2e: MCP over HTTP in demo (a client with `read` on the first account and `off` on acme is refused after a switch; `account` naming the hidden account is refused; `list_accounts`);
+  - e2e: MCP over HTTP in demo (a client added in the first account runs there, and is refused after a switch to Acme naming both sites; a client added in Acme runs there);
   - e2e: a notification records its site as subtitle with two accounts, and none with one.
 - Docs: data-layer › Accounts (rewritten), commands (account in the context, store scopes), mcp-server, plugins, security (slugged URLs, scoped secrets), auth-broker (one session per grant), rules (preferences per account), and shell-redesign's decision 7 marked done.
 

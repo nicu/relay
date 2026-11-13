@@ -89,6 +89,8 @@ const callerOf = (prefs: Preferences): McpCaller => ({
     id: 'relay-assistant',
     kind: 'other',
     label: 'Relay Assistant',
+    // The open account's own, never bound elsewhere (`local` below).
+    account: '',
     access: prefs.assistantAccess,
     createdAt: 0,
     lastUsedAt: null,

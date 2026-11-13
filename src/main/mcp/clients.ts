@@ -17,14 +17,18 @@ import type { SecretName, Secrets } from '../secrets';
 const USED_WRITE_MS = 60 * 1000;
 
 /**
- * MCP clients (docs/mcp-server.md): rows in `mcp_clients`, one token each in
- * the OS credential store. Tokens are cached in memory as digests, so a
- * request never waits on the keychain.
+ * MCP clients (docs/mcp-server.md › Accounts): rows in app.db's
+ * `mcp_clients`, one token each in the OS credential store. Each belongs to
+ * one Jira account, the one shown when it was added, and reaches it only.
+ * Tokens are cached in memory as digests, so a request never waits on the
+ * keychain.
  */
 export interface McpClients {
+  /** The account shown's clients, oldest first. */
   list(): McpClient[];
+  /** Any client, whichever account it belongs to. */
   get(id: string): McpClient | undefined;
-  /** Creates a client and its token. */
+  /** Creates a client of the account shown, and its token. */
   add(kind: McpClientKind, label: string): { client: McpClient; token: string };
   rename(id: string, label: string): void;
   /** What the client may do, within the server's mode. */
@@ -34,8 +38,14 @@ export interface McpClients {
   /** A new token; the old one stops working at once. */
   regenerate(id: string): string;
   remove(id: string): void;
-  /** Every client and its secret (remove all data). */
-  removeAll(): void;
+  /** An account's clients and their tokens (its data removed). */
+  removeAccount(account: string): void;
+  /**
+   * Clients an account's own database held, from before clients were the
+   * app's: each keeps its id, token and access, and belongs to that account.
+   * Returns how many it took.
+   */
+  adopt(legacy: LegacyMcpClient[], account: string): number;
   /** The client this bearer token belongs to, compared in constant time. */
   authenticate(token: string): McpClient | null;
   /** What the client reported in `initialize`. Returns whether it changed. */
@@ -46,6 +56,7 @@ export interface McpClients {
 
 interface Row {
   id: string;
+  account: string;
   kind: string;
   label: string;
   access: string;
@@ -55,13 +66,17 @@ interface Row {
   reported_version: string | null;
 }
 
+/** A client as an account's database kept it before clients were the app's. */
+export type LegacyMcpClient = Omit<Row, 'account'>;
+
 const KINDS = MCP_CLIENT_KINDS.map((entry) => entry.kind);
+const kindOf = (kind: string): McpClientKind =>
+  KINDS.includes(kind as McpClientKind) ? (kind as McpClientKind) : 'other';
 
 const toClient = (row: Row): McpClient => ({
   id: row.id,
-  kind: KINDS.includes(row.kind as McpClientKind)
-    ? (row.kind as McpClientKind)
-    : 'other',
+  account: row.account,
+  kind: kindOf(row.kind),
   label: row.label,
   // Anything unexpected reads as the narrower access.
   access: row.access === 'read-write' ? 'read-write' : 'read',
@@ -77,11 +92,19 @@ const digest = (token: string) => createHash('sha256').update(token).digest();
 
 const newToken = () => randomBytes(32).toString('base64url');
 
-export function createMcpClients(db: Database, secrets: Secrets): McpClients {
+export function createMcpClients(
+  db: Database,
+  secrets: Secrets,
+  /** The account shown (its key); null while none is signed in. */
+  shown: () => string | null,
+): McpClients {
   const selectAll = db.prepare('SELECT * FROM mcp_clients ORDER BY created_at');
+  const selectOf = db.prepare(
+    'SELECT * FROM mcp_clients WHERE account = ? ORDER BY created_at',
+  );
   const selectOne = db.prepare('SELECT * FROM mcp_clients WHERE id = ?');
   const insert = db.prepare(
-    'INSERT INTO mcp_clients (id, kind, label, created_at) VALUES (?, ?, ?, ?)',
+    'INSERT INTO mcp_clients (id, account, kind, label, access, created_at, last_used_at, reported_name, reported_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   );
   const updateLabel = db.prepare(
     'UPDATE mcp_clients SET label = ? WHERE id = ?',
@@ -98,14 +121,19 @@ export function createMcpClients(db: Database, secrets: Secrets): McpClients {
   const deleteOne = db.prepare('DELETE FROM mcp_clients WHERE id = ?');
 
   const rows = () => rowsOf<Row>(selectAll.all()).map(toClient);
+  const shownRows = () => {
+    const account = shown();
+    return account ? rowsOf<Row>(selectOf.all(account)).map(toClient) : [];
+  };
+  const loadDigest = (id: string) => {
+    const token = secrets.get(secretName(id));
+    if (token) digests.set(id, digest(token));
+  };
 
   // Token digests by client id; a client whose secret can't be read (locked
   // keychain) has none and can't authenticate.
   const digests = new Map<string, Buffer>();
-  for (const client of rows()) {
-    const token = secrets.get(secretName(client.id));
-    if (token) digests.set(client.id, digest(token));
-  }
+  for (const client of rows()) loadDigest(client.id);
 
   // The last `lastUsedAt` written per client, and the newer one in memory.
   const written = new Map<string, number>();
@@ -145,13 +173,25 @@ export function createMcpClients(db: Database, secrets: Secrets): McpClients {
   };
 
   return {
-    list: () => rows().map(withUsed),
+    list: () => shownRows().map(withUsed),
     get,
 
     add(kind, label) {
+      const account = shown();
+      if (!account) throw new Error('Sign in to a Jira account first.');
       const id = randomUUID();
       const token = storeToken(id);
-      insert.run(id, kind, label, Date.now());
+      insert.run(
+        id,
+        account,
+        kind,
+        label,
+        'read',
+        Date.now(),
+        null,
+        null,
+        null,
+      );
       return { client: existing(id), token };
     },
 
@@ -177,8 +217,31 @@ export function createMcpClients(db: Database, secrets: Secrets): McpClients {
 
     remove,
 
-    removeAll() {
-      for (const client of rows()) remove(client.id);
+    removeAccount(account) {
+      for (const client of rows())
+        if (client.account === account) remove(client.id);
+    },
+
+    adopt(legacy, account) {
+      let taken = 0;
+      for (const old of legacy) {
+        // Already the app's (the same database adopted before): kept.
+        if (selectOne.get(old.id)) continue;
+        insert.run(
+          old.id,
+          account,
+          kindOf(old.kind),
+          old.label,
+          old.access === 'read-write' ? 'read-write' : 'read',
+          old.created_at,
+          old.last_used_at,
+          old.reported_name,
+          old.reported_version,
+        );
+        loadDigest(old.id);
+        taken++;
+      }
+      return taken;
     },
 
     authenticate(token) {

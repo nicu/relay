@@ -330,6 +330,7 @@ export function openAccount(base: AppBase): AccountContext {
     registerAgents(context, { queries });
     registerStandup(context, { queries });
     const mcp = registerMcp(context, {
+      host: context.mcp,
       toolset: mcpTools,
       requests: inbox.requests,
       changed: (changed) => data.sync.changed(changed),

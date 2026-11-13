@@ -25,7 +25,8 @@ const MAX_BATCH = 20;
 
 export interface McpHttpOptions {
   port: number;
-  mode: McpServeMode;
+  /** Read per request when a function (the shown account's, which a switch changes). */
+  mode: McpServeMode | (() => McpServeMode);
   toolset: McpToolset;
   /** Tools switched off in Settings: not listed, so not callable. Read per request. */
   disabledTools?(): ReadonlySet<string>;
@@ -250,8 +251,9 @@ export function startMcpHttpServer(
       { capabilities: { tools: {} } },
     );
     // Writes need both the server and this client to be read-write.
-    const canWrite =
-      options.mode === 'read-write' && client.access === 'read-write';
+    const mode =
+      typeof options.mode === 'function' ? options.mode() : options.mode;
+    const canWrite = mode === 'read-write' && client.access === 'read-write';
     const disabled = options.disabledTools?.() ?? new Set<string>();
     const tools = options.toolset
       .tools()

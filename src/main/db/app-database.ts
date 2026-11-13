@@ -2,6 +2,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { normalizePreferences, preferencesIn } from '../../shared/settings';
 import appSettings from './app-migrations/0001_app_settings.sql?raw';
+import mcpClients from './app-migrations/0002_mcp_clients.sql?raw';
 import { makePrivate, migrate, type Database } from './database';
 import { createSettings, type Settings } from './settings';
 
@@ -11,6 +12,7 @@ export const APP_DB_FILE = 'app.db';
 /** app.db's migrations: its own list, numbered apart from an account's. */
 export const APP_MIGRATIONS = [
   { name: '0001_app_settings', step: appSettings },
+  { name: '0002_mcp_clients', step: mcpClients },
 ];
 
 /**

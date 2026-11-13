@@ -24,9 +24,19 @@ The app exposes its data and actions to LLM apps (Claude Code, Claude Desktop, C
   - The port file is `{ port, pid, key }`, readable by the user only (mode `0600`): `pid` is the app's main process and `key` a fresh random secret per listen. Main removes it when the server stops or the app quits, and on startup when its `pid` no longer runs (a crash).
   - Before the token leaves, the bridge checks that `pid` still runs (`process.kill(pid, 0)`) and that the server knows `key`: it posts a random nonce to `/proof` (header `x-relay-nonce`, no token) and expects `x-relay-proof: HMAC-SHA256(key, nonce)` back, once per port file. A process that took the port of an app that crashed fails the check and never sees the token; the bridge says so instead of sending it.
 
+## Accounts
+
+Relay may hold several Jira accounts and shows one at a time (docs/plans/multi-account.md); only the shown one is open. MCP clients don't know about accounts: **each client belongs to exactly one**.
+
+- **The server is the app's** (`registerMcpServer`, `features/mcp.ts`): one port, one port file, whichever account is shown. The open account attaches its tools to it (`registerMcp`), and a switch swaps them without restarting the server. It listens while the shown account's `mcpMode` isn't `off`, reads that mode on every request, and restarts only when the port changes.
+- **A client is bound to the account shown when it was added**: `mcp_clients` is in `userData/app.db`, each row with its `account` (key) and one `access`. Its calls run only while Relay shows that account; otherwise every call is refused, naming both sites: `Relay is showing personal.atlassian.net; this client is for work.atlassian.net. Switch to it in Relay first.` Between a switch's close and open, a call hears that no account is open. No call ever runs against an account other than the client's own.
+- **Settings › MCP lists and manages the shown account's clients only**; adding one binds it to the shown account. The same app can be added in two accounts: two clients, each with its own token. A client's config names the server after its site (`mcpServerName`: `relay-work` for work.atlassian.net), so the AI app's config shows which account it reaches.
+- Tools are the same for every account; none takes an account.
+- **Migration**: the clients an account's own database held (before clients were the app's) move to app.db on its first open, bound to it with their token and access. **Remove all data** removes that account's clients and their tokens.
+
 ## Clients and security
 
-- **One token per client.** Settings › MCP & integrations › **Add client** picks Claude Code, Claude Desktop, Codex / ChatGPT, Cursor or Other. The pick decides the config snippet and is the client's label, which can be renamed.
+- **One token per client**, which belongs to one account (see Accounts). Settings › MCP & integrations › **Add client** picks Claude Code, Claude Desktop, Codex / ChatGPT, Cursor or Other. The pick decides the config snippet and is the client's label, which can be renamed.
   - Main generates 32 random bytes per client and keeps them in the OS credential store; SQLite holds only the client row (id, kind, label, created, last used, and the `clientInfo` name and version it reported).
   - A token leaves main only as the result of an explicit user action, and only to the clipboard, never to a window: `mcp.copyConfig` (the config snippet) and `mcp.revealToken` (the token alone). Either is cleared from the clipboard after a minute if it's still there.
   - Each client can be revoked or have its token regenerated on its own.

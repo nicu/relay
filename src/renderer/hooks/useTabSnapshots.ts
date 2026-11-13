@@ -27,6 +27,17 @@ interface Snapshot {
 /** One window's snapshots, by tab id; a closed tab's go. */
 const snapshots = new Map<string, Snapshot>();
 
+/**
+ * A draft got its Jira key: the tabs not shown now find it under the new
+ * one when they show again (the shown one's cursor follows in useWindowPage).
+ */
+export function renameInSnapshots(from: string, to: string) {
+  for (const [tab, saved] of snapshots) {
+    if (saved.issue.key === from)
+      snapshots.set(tab, { ...saved, issue: { ...saved.issue, key: to } });
+  }
+}
+
 /** The lists a page scrolls (`VirtualListLayout`'s viewports, `data-page-keys`). */
 const scrollersIn = (root: Element | null) =>
   root ? [...root.querySelectorAll<HTMLElement>('[data-page-keys]')] : [];
@@ -85,10 +96,19 @@ export function useTabSnapshots(
   // lists' scroll once they've laid out.
   useLayoutEffect(() => {
     if (!shown || restored.current === shown) return;
+    // The window's first tab keeps what it opened on (Where you left off).
+    const first = restored.current === null;
     restored.current = shown;
     restoring.current = false;
     const saved = snapshots.get(shown);
-    if (!saved) return;
+    if (!saved) {
+      // A new tab: nothing of the tab before it selected.
+      if (!first) {
+        setIssueCursor({ view: null, key: null });
+        setInboxCursor({ current: null });
+      }
+      return;
+    }
     setIssueCursor(saved.issue);
     setInboxCursor({ current: saved.inbox });
     const frame = requestAnimationFrame(() => {

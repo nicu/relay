@@ -207,6 +207,9 @@ describe('panelKind', () => {
     expect(panelKind(page('triage'))).toBe('triage');
     expect(panelKind(page('week'))).toBe('week');
     expect(panelKind(page('activity'))).toBe('activity');
+    // Every search's preview is one kind, kept like the others.
+    expect(panelKind(page('search:diagram'))).toBe('search');
+    expect(panelKind(page('search'))).toBe('search');
     expect(panelKind(page('project:PAY'))).toBe('project');
     expect(panelKind(page('issue:ONE-12', 'Story'))).toBe('issue');
     expect(panelKind(page('issue:ONE-5', 'Epic'))).toBe('epic');

@@ -91,10 +91,15 @@ export function useNavigation(start: NavigationStart) {
       page: pending,
       quiet: true,
       ...(history ? { history } : {}),
-    }).then((made) => {
-      making.current = false;
-      if (made) setActiveTab(made.id);
-    });
+    })
+      .then((made) => {
+        if (made) setActiveTab(made.id);
+      })
+      // Refused (main between accounts): the next render tries again.
+      .catch(() => undefined)
+      .finally(() => {
+        making.current = false;
+      });
   }, [activeTab, pending, start.history]);
 
   // The shown tab closed (here, from ⌘K or MCP): the one beside it shows.
@@ -139,6 +144,10 @@ export function useNavigation(start: NavigationStart) {
     (page: string) => {
       if (!tab) {
         setPending(page);
+        // A tab main has made but the store hasn't brought yet: it goes
+        // there, so the click isn't lost when the tab arrives.
+        if (activeTab)
+          void runCommand('tabs.navigate', { id: activeTab, page });
         return;
       }
       if (pageOf(tab) === page) return;
@@ -152,7 +161,7 @@ export function useNavigation(start: NavigationStart) {
       }
       void runCommand('tabs.navigate', { id: tab.id, page });
     },
-    [tab, view.tabs, openTab],
+    [tab, activeTab, view.tabs, openTab],
   );
 
   const back = useCallback(() => {

@@ -20,41 +20,18 @@ import {
   type SearchRow,
 } from '../view-models/searchPage';
 import type { VirtualListHandle } from './useVirtualList';
-import { runCommand, useCommandHandler } from './useCommands';
+import { runCommand } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { useIssueRowMenu } from './useIssueRowMenu';
 import { useNow } from './useNow';
 import { usePaletteContext } from './usePaletteContext';
 import { usePersistentState } from './usePersistentState';
-import { usePlatform } from './usePlatform';
 import { selectSearchRow, useSearchCursor } from './useSearchCursor';
 import { useSearchFound, useSearchJira } from './useSearchFound';
-import { readAccountItem } from './accountStorage';
+import { usePanelToggle } from './usePanelToggle';
+import { readStore } from './useStore';
 
 const OPERATORS_HINT = 'is:open  project:  from:me  …';
-
-/** Whether the window's right panel shows: read as the window keeps it. */
-function initialPanel() {
-  try {
-    const raw = readAccountItem('relay.inspector');
-    return raw === null ? true : (JSON.parse(raw) as boolean);
-  } catch {
-    return true;
-  }
-}
-
-/**
- * The window's right panel, shown or not, for the page's toggle: it
- * follows the same commands the window's panel does, so the two agree
- * (each page's own panel state comes with the panel toggles' stream,
- * docs/plans/shell-redesign.md › 2).
- */
-function usePreviewShown() {
-  const [shown, setShown] = useState(initialPanel);
-  useCommandHandler('view.toggleInspector', () => setShown((open) => !open));
-  useCommandHandler('view.showInspector', () => setShown(true));
-  return shown;
-}
 
 /**
  * The Search page (docs/ui-structure.md › Search): its query (the page id's,
@@ -63,7 +40,6 @@ function usePreviewShown() {
  * the row selected (the preview panel's), and its keys and menus.
  */
 export function useSearchPage(pageQuery: string) {
-  const { shortcutFor } = usePlatform();
   const now = useNow();
   const [typed, setTyped] = useState(pageQuery);
   // Back, forward or a new search shown: its query (not on mount, where it
@@ -84,7 +60,10 @@ export function useSearchPage(pageQuery: string) {
   );
   const { settled, found, loading } = useSearchFound(typed);
   const { jira, search } = useSearchJira(settled, true);
-  const previewShown = usePreviewShown();
+  // The preview is the window's right panel, kept per page kind as every
+  // page's (useWindowPanels, shared/pages.ts › panelKind).
+  const panel = usePanelToggle();
+  const previewShown = panel?.open ?? true;
 
   const nodes = useMemo(
     () => searchNodes({ query: settled, chip, found, jira, now }),
@@ -141,7 +120,12 @@ export function useSearchPage(pageQuery: string) {
       search();
       return;
     }
-    commit();
+    // The query typed becomes the page's (back finds it), except in a
+    // pinned tab: that keeps its page, so it would open a tab of its own
+    // beside the one the row opens in.
+    const place = readStore('app.place');
+    const shownTab = readStore('tabs')?.tabs.find((t) => t.id === place?.tab);
+    if (!shownTab?.pinned) commit();
     const call = openCall(row, how);
     if (call) void runCommand(call.id, call.params as never);
   };
@@ -218,13 +202,13 @@ export function useSearchPage(pageQuery: string) {
     expanded,
     selection,
     previewShown,
-    previewShortcut: shortcutFor('view.toggleInspector'),
+    previewShortcut: panel?.shortcut,
     fieldRef,
     listRef,
     onQueryChange: setTyped,
     onFieldKey,
     onChoose: (id: string) => setChip(id as SearchChip),
-    onTogglePreview: () => void runCommand('view.toggleInspector', undefined),
+    onTogglePreview: () => panel?.onToggle(),
     onOperators: () => void runCommand('settings.open', { section: 'search' }),
     onExpandedChange: (next: ReadonlySet<string>) =>
       setFolded(nodes.map((n) => n.key).filter((key) => !next.has(key))),

@@ -10,6 +10,7 @@ import { useNavigation } from './useNavigation';
 import { useKnowledgeCommands } from './useKnowledgeCommands';
 import { useRememberSelection } from './useRememberSelection';
 import { readStore, useStore } from './useStore';
+import { renameInSnapshots } from './useTabSnapshots';
 
 /**
  * The window's page: where it opens, the pages that follow an issue's new
@@ -48,6 +49,7 @@ export function useWindowPage() {
       if (seq <= renamedSeen.current || to === null) continue;
       const cursor = readIssueCursor();
       if (cursor.key === from) setIssueCursor({ ...cursor, key: to });
+      renameInSnapshots(from, to);
     }
     renamedSeen.current = renamed.seq;
   }, [renamed]);

@@ -20,6 +20,8 @@ export function Fold({
   return (
     <div
       ref={ref}
+      // Closing: out of reach (no clicks, focus or tests finding it).
+      inert={state === 'leaving'}
       className={
         state === 'shown' ? styles.fold : `${styles.fold} ${styles[state]}`
       }

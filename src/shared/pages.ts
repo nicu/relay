@@ -109,10 +109,13 @@ export type PanelKind =
   | 'epic'
   | 'issue'
   | 'week'
-  | 'activity';
+  | 'activity'
+  | 'search';
 
 export function panelKind(page: PageView): PanelKind | null {
   if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
+  // A search's preview: one state for every search.
+  if (page.searchQuery !== null) return 'search';
   if (page.projectKey) return 'project';
   switch (page.id) {
     case 'my-work':

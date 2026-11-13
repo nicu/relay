@@ -331,6 +331,8 @@ export interface WorklogDraft {
   reason: string;
   /** The signals it was made from (a carried one's: its day's), with their weights. */
   evidence: DraftEvidence[];
+  /** Moved or resized by the user: kept when generating again, and by Auto-fit Drafts. */
+  pinned?: boolean;
 }
 
 /** Whether a calendar entry is a draft rather than logged time. */

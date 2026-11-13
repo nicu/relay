@@ -3,8 +3,24 @@ import {
   dayAcross,
   DROP_SETTLE_MS,
   dropReleaseAt,
+  pxPerHour,
   WRITTEN_SETTLE_MS,
 } from '../useBlockDrag';
+
+describe('how tall an hour is for a block’s edge', () => {
+  it('is the time grid’s hour where there is one', () => {
+    expect(pxPerHour(48, 200, 3600)).toBe(48);
+  });
+
+  it('is the block’s own height for its time without one (a month chip sized by its time)', () => {
+    expect(pxPerHour(undefined, 60, 2 * 3600)).toBe(30);
+  });
+
+  it('is unknown with neither, so the edge does nothing', () => {
+    expect(pxPerHour(undefined, undefined, 3600)).toBeNull();
+    expect(pxPerHour(undefined, 60, 0)).toBeNull();
+  });
+});
 
 describe('a dropped block’s hold', () => {
   it('waits a while for its data after the drop', () => {

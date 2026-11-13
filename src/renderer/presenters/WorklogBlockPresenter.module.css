@@ -28,7 +28,8 @@
 }
 
 .swatch,
-.type {
+.type,
+.pin {
   display: inline-flex;
   flex: none;
 }

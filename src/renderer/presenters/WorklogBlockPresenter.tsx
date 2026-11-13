@@ -1,5 +1,6 @@
 import type { EpicTone } from '../../shared/workflow';
 import {
+  Icon,
   IssueTypeIcon,
   Swatch,
   SyncMark,
@@ -28,6 +29,8 @@ interface WorklogBlockPresenterProps {
   mark?: SyncMarkView;
   /** A timesheet draft, not logged time. */
   draft?: boolean;
+  /** A draft the user set: generating again and Auto-fit leave it be. */
+  pinned?: boolean;
 }
 
 /**
@@ -47,7 +50,13 @@ export function WorklogBlockPresenter({
   focused,
   mark,
   draft,
+  pinned,
 }: WorklogBlockPresenterProps) {
+  const pin = pinned && (
+    <span className={styles.pin}>
+      <Icon name="pin" size="xs" />
+    </span>
+  );
   const syncMark = mark && (
     <SyncMark testId="worklog-block-mark" {...mark} size="xs" />
   );
@@ -68,6 +77,7 @@ export function WorklogBlockPresenter({
         id: 'worklog-block',
         'data-issue-key': issueKey,
         ...(draft ? { 'data-draft': 'true' } : {}),
+        ...(pinned ? { 'data-pinned': 'true' } : {}),
       }}
       tone={epicTone}
       compact={compact}
@@ -91,6 +101,7 @@ export function WorklogBlockPresenter({
             </Text>
           </span>
           <span className={styles.end}>
+            {pin}
             {syncMark}
             {duration !== undefined && (
               <Text testId="worklog-block-duration" variant="blockMeta">
@@ -109,6 +120,7 @@ export function WorklogBlockPresenter({
                 {issueKey}
               </Text>
             </span>
+            {pin}
             {syncMark}
           </span>
           <span className={styles.clamped}>

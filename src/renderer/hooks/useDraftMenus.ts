@@ -3,6 +3,7 @@ import type { WorklogDraft } from '../../shared/data/models';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
+import { useStore } from './useStore';
 
 const counted = (n: number) => `${n} ${n === 1 ? 'Draft' : 'Drafts'}`;
 
@@ -13,6 +14,7 @@ const counted = (n: number) => `${n} ${n === 1 ? 'Draft' : 'Drafts'}`;
  */
 export function useDraftMenus() {
   const { acceleratorFor } = usePlatform();
+  const { autoFitDrafts } = useStore('app.preferences');
 
   /** The header's Drafts menu: `generateLabel` names what it generates for. */
   const rangeEntries = useCallback(
@@ -39,8 +41,15 @@ export function useDraftMenus() {
         enabled: shown > 0,
         run: () => void runCommand('timesheet.discardAllDrafts', undefined),
       },
+      { separator: true },
+      {
+        label: 'Auto-fit Drafts',
+        accelerator: acceleratorFor('timesheet.toggleAutoFit'),
+        checked: autoFitDrafts,
+        run: () => void runCommand('timesheet.toggleAutoFit', undefined),
+      },
     ],
-    [acceleratorFor],
+    [acceleratorFor, autoFitDrafts],
   );
 
   /** A draft's right-click menu: it, then every draft on its day. */
@@ -59,6 +68,19 @@ export function useDraftMenus() {
           label: 'Edit…',
           run: () => void runCommand('timesheet.editDraft', { draft }),
         },
+        draft.pinned
+          ? {
+              label: 'Unpin',
+              accelerator: acceleratorFor('timesheet.unpinDrafts'),
+              run: () =>
+                void runCommand('timesheet.unpinDrafts', { ids: [draft.id] }),
+            }
+          : {
+              label: 'Pin',
+              accelerator: acceleratorFor('timesheet.pinDrafts'),
+              run: () =>
+                void runCommand('timesheet.pinDrafts', { ids: [draft.id] }),
+            },
         {
           label: 'Discard',
           accelerator: acceleratorFor('worklog.delete'),

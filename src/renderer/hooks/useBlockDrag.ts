@@ -97,12 +97,26 @@ export function dayAt(x: number, y: number) {
 }
 
 /**
+ * How tall an hour of `entry` is drawn: the grid's hour, else its block's
+ * height for its time (a month chip sized by its time); null when unknown.
+ */
+export function pxPerHour(
+  hourPx: number | undefined,
+  blockPx: number | undefined,
+  seconds: number,
+) {
+  if (hourPx) return hourPx;
+  if (!blockPx || seconds <= 0) return null;
+  return blockPx / (seconds / 3600);
+}
+
+/**
  * Dragging the Timesheet's blocks: a block's body moves it to another time
  * and day, its bottom edge changes its length, both in worklog steps. While
  * dragged (and once dropped, until its new times arrive) the block is drawn
  * at `timesOf`; the drop runs `worklog.move` or `worklog.resize`, an undo
  * step. `dayOnly`: start times aren't drawn (stacked, the month), so a move
- * changes only the day.
+ * changes only the day; lengths still are, so the edge still resizes.
  */
 export function useBlockDrag({
   entries,
@@ -149,7 +163,20 @@ export function useBlockDrag({
     const from = { x: event.clientX, y: event.clientY };
     const home = dayAt(from.x, from.y);
     if (!home) return;
+    // An hour's height for the edge: the grid's, else the block's own
+    // (a month chip as tall as its time).
+    const scale =
+      mode === 'resize'
+        ? pxPerHour(
+            hourPx,
+            event.currentTarget
+              .closest('[data-block-key]')
+              ?.getBoundingClientRect().height,
+            entry.seconds,
+          )
+        : null;
     if (mode === 'resize') {
+      if (!scale) return;
       // The edge's own press: the block under it doesn't start a move.
       event.preventDefault();
       event.stopPropagation();
@@ -166,13 +193,12 @@ export function useBlockDrag({
       const dy = move.clientY - from.y;
       if (!live && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       live = true;
-      const hours = hourPx && !dayOnly ? dy / hourPx : 0;
       times =
         mode === 'resize'
-          ? resizedEntry(original, { hours, stepMinutes })
+          ? resizedEntry(original, { hours: dy / (scale ?? 1), stepMinutes })
           : movedEntry(original, {
               day: dayAt(move.clientX, move.clientY) ?? home,
-              hours,
+              hours: hourPx && !dayOnly ? dy / hourPx : 0,
               stepMinutes,
             });
       setDrag({ id: entry.id, times, dropped: false });

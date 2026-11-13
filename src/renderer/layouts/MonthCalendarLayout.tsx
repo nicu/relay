@@ -26,6 +26,8 @@ export interface MonthChipSlot {
   /** Being dragged. */
   dragging?: boolean;
   content: ReactNode;
+  /** Its bottom edge's drag handle (a chip sized by its time). */
+  resize?: ReactNode;
 }
 
 export interface MonthDaySlot {
@@ -154,6 +156,7 @@ export function MonthCalendarLayout({
                   onContextMenu={chip.onContextMenu}
                 >
                   {chip.content}
+                  {chip.resize}
                 </div>
               ))}
               {!!day.spare && (

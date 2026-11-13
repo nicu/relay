@@ -79,6 +79,12 @@ export interface Preferences {
    */
   worklogStepMinutes: 1 | 5 | 10 | 15 | 30;
   /**
+   * Auto-fit Drafts: a timesheet draft moved or resized, the day's drafts
+   * the user hasn't set share what's left of its hours again
+   * (shared/timesheet.ts › fitDay).
+   */
+  autoFitDrafts: boolean;
+  /**
    * A Built-in model stays loaded in the Assistant's process this many
    * minutes after an answer, so the next one starts at once; 0 unloads it
    * after each answer.
@@ -279,6 +285,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   workingHours: { start: '09:00', end: '18:00' },
   breakMinutes: 60,
   worklogStepMinutes: 15,
+  autoFitDrafts: false,
   builtinKeepLoadedMinutes: 10,
   weightCommit: SIGNAL_WEIGHTS.commit,
   weightComment: SIGNAL_WEIGHTS.comment,
@@ -530,6 +537,7 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   workingHours: 'account',
   breakMinutes: 'account',
   worklogStepMinutes: 'account',
+  autoFitDrafts: 'account',
   builtinKeepLoadedMinutes: 'app',
   weightCommit: 'account',
   weightComment: 'account',
@@ -708,6 +716,7 @@ export function normalizePreferences(value: unknown): Preferences {
       [1, 5, 10, 15, 30] as const,
       d.worklogStepMinutes,
     ),
+    autoFitDrafts: bool(v.autoFitDrafts, d.autoFitDrafts),
     builtinKeepLoadedMinutes: oneOf(
       v.builtinKeepLoadedMinutes,
       [0, 2, 5, 10, 30, 60] as const,
@@ -1618,6 +1627,13 @@ export const SETTINGS: SettingsSection[] = [
                 { label: '30 min', value: 30 },
               ],
             },
+          },
+          {
+            id: 'timesheet.autoFitDrafts',
+            label: 'Auto-fit drafts',
+            description:
+              'Moving or resizing a draft shares what’s left of its day among the drafts you haven’t changed. Drafts you changed stay as they are, even when you generate again.',
+            control: { type: 'toggle', pref: 'autoFitDrafts' },
           },
           {
             id: 'timesheet.draftExcluded',

@@ -21,8 +21,8 @@ import { draftLanes } from '../view-models/timesheetDraft';
  * A timesheet draft over its issue in the Timesheet's side panel
  * (reference/why-draft/new), as Inbox says why an item is there: `Drafted
  * because: 1 commit, 4 status moves`, and Signals, a menu of what it rests
- * on (its summary on top, then each signal with its weight); Accept, Edit…
- * and Discard under it.
+ * on (its summary on top, then each signal with its weight); Accept, Edit…,
+ * Pin or Unpin, and Discard under it.
  */
 export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   const { shortcutFor } = usePlatform();
@@ -116,6 +116,17 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
           label: 'Edit…',
           onClick: () => void runCommand('timesheet.editDraft', { draft }),
         },
+        draft.pinned
+          ? {
+              label: 'Unpin',
+              shortcut: shortcutFor('timesheet.unpinDrafts'),
+              onClick: () => void runCommand('timesheet.unpinDrafts', ids),
+            }
+          : {
+              label: 'Pin',
+              shortcut: shortcutFor('timesheet.pinDrafts'),
+              onClick: () => void runCommand('timesheet.pinDrafts', ids),
+            },
         {
           label: 'Discard',
           shortcut: shortcutFor('worklog.delete'),

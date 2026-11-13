@@ -31,6 +31,7 @@ export function useWeekDrafts({
   const { rangeEntries } = useDraftMenus();
   const accept = useMutation('worklogDraftsAccept');
   const discard = useMutation('worklogDraftsDiscard');
+  const pin = useMutation('worklogDraftsPin');
   const picked = drafts.filter((d) => selection.has(d.id));
   const shown = draftsOn(drafts, dates);
   const idsOf = (list: WorklogDraft[]) => list.map((d) => d.id);
@@ -68,6 +69,18 @@ export function useWeekDrafts({
     'timesheet.discardDrafts',
     (params) => discardIds(params?.ids ?? idsOf(picked)),
     picked.length > 0,
+  );
+  const pinIds = (ids: string[], pinned: boolean) =>
+    void report(pinned ? 'pin' : 'unpin', pin.run({ ids, pinned }));
+  useCommandHandler(
+    'timesheet.pinDrafts',
+    (params) => pinIds(params?.ids ?? idsOf(picked), true),
+    picked.some((d) => !d.pinned),
+  );
+  useCommandHandler(
+    'timesheet.unpinDrafts',
+    (params) => pinIds(params?.ids ?? idsOf(picked), false),
+    picked.some((d) => d.pinned),
   );
   useCommandHandler(
     'timesheet.acceptAllDrafts',

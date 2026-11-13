@@ -146,6 +146,8 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
         startedAt: new Date(d.startedAt).toISOString(),
         seconds: d.seconds,
         carried: d.carried,
+        // Set by the user: generating again keeps it as it is.
+        ...(d.pinned ? { pinned: true } : {}),
         reason: d.reason,
         signals: d.evidence.length,
       })),

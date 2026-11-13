@@ -25,6 +25,7 @@ import {
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
+import { ResizeHandle } from '../primitives';
 import { syncMarkView } from '../view-models/syncStatus';
 import { issueTypeView } from '../view-models/issueRow';
 
@@ -109,7 +110,8 @@ export function MonthCalendarContainer({
     () => [...worklogs, ...drafts],
     [worklogs, drafts],
   );
-  // A chip drags to another day, its time of day kept.
+  // A chip drags to another day, its time of day kept; sized by its time,
+  // its bottom edge changes how long it runs.
   const drag = useBlockDrag({ entries, dayOnly: true });
   const { timesOf } = drag;
 
@@ -201,6 +203,26 @@ export function MonthCalendarContainer({
           dragging: drag.dragging === worklog.id,
           onPointerDown: (event: PointerEvent<HTMLElement>) =>
             drag.onMoveStart(worklog, event),
+          ...(proportional
+            ? {
+                resize: (
+                  <ResizeHandle
+                    testId="month-chip-resize"
+                    label={`Change how long ${worklog.issueKey} runs`}
+                    orientation="horizontal"
+                    edge="end"
+                    // In minutes: a chip's height is its share of the day.
+                    value={worklog.seconds / 60}
+                    min={0}
+                    max={24 * 60}
+                    active={drag.dragging === worklog.id}
+                    onPointerDown={(event) =>
+                      drag.onResizeStart(worklog, event)
+                    }
+                  />
+                ),
+              }
+            : {}),
           onMouseDown: (event: MouseEvent) =>
             navigation.onPointerDown(index, event),
           onDoubleClick: () => navigation.onDoubleClick(index),
@@ -213,7 +235,7 @@ export function MonthCalendarContainer({
         if (isWorklogDraft(worklog))
           return {
             ...handlers,
-            label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
+            label: `${worklog.pinned ? 'Pinned draft' : 'Draft'}: ${worklog.issueKey} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
             content: (
               <WorklogBlockPresenter
                 issueKey={worklog.issueKey}
@@ -226,6 +248,7 @@ export function MonthCalendarContainer({
                 selected={selection.has(worklog.id)}
                 focused={grid.active && focusedKey === worklog.id}
                 draft
+                pinned={worklog.pinned}
               />
             ),
           };

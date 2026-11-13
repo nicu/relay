@@ -19,12 +19,17 @@ import {
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import {
   draftRules,
+  fitDay,
   generateDrafts,
   loggedByDay,
   weighedSignalIds,
 } from '../../shared/timesheet';
 import type { IssueRepository } from '../db/issues';
-import type { DraftRun, WorklogDraftRepository } from '../db/worklog-drafts';
+import type {
+  DraftRow,
+  DraftRun,
+  WorklogDraftRepository,
+} from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
 import type { Queries } from './queries';
 import type { MutationImpl } from './mutations';
@@ -117,7 +122,9 @@ export function createDraftMutations(deps: {
       signals: [],
       logged: {},
     };
-    if (days.length === 0) return { rows: [], run };
+    // Drafts the user set stay as they are; the rest of each day is shared out around them.
+    const kept = deps.drafts.range(from, to).filter((draft) => draft.pinned);
+    if (days.length === 0) return { rows: kept, made: 0, run };
     const prefs = deps.preferences();
     // Only this site's issues make time: a commit in a repository shared
     // with another site names its keys (PAY-995), which Activity still shows.
@@ -146,6 +153,7 @@ export function createDraftMutations(deps: {
       stepMinutes: prefs.worklogStepMinutes,
       signals,
       logged,
+      kept,
       canCarry: (key) => {
         const issue = deps.issues.byKeys([key]).get(key);
         return (
@@ -158,7 +166,11 @@ export function createDraftMutations(deps: {
     run.signals = weighedSignalIds(signals, from, last, rules);
     run.logged = loggedByDay(logged, from, last);
     return {
-      rows: plans.map((plan) => ({ ...plan, id: `draft-${randomUUID()}` })),
+      rows: [
+        ...kept,
+        ...plans.map((plan) => ({ ...plan, id: `draft-${randomUUID()}` })),
+      ],
+      made: plans.length,
       run,
     };
   };
@@ -166,11 +178,11 @@ export function createDraftMutations(deps: {
   const plan = (
     params: MutationParams<'worklogDraftsGenerate'>,
   ): UndoPlan | null => {
-    const { rows, run } = generated(params);
+    const { rows, made, run } = generated(params);
     const what = rangeLabel(params.from, params.to);
     return {
       label: `Generate Timesheet Drafts for ${what}`,
-      done: `Made ${rows.length} timesheet ${rows.length === 1 ? 'draft' : 'drafts'} for ${what}`,
+      done: `Made ${made} timesheet ${made === 1 ? 'draft' : 'drafts'} for ${what}`,
       capture: () => {
         const before = deps.drafts.range(params.from, params.to);
         const runs = deps.drafts.runs(params.from, params.to);
@@ -260,8 +272,67 @@ export function createDraftMutations(deps: {
           seconds === undefined
             ? row.seconds
             : roundToStep(seconds, deps.preferences().worklogStepMinutes),
+        // The user set it: Auto-fit and generating again leave it be.
+        pinned: true,
       };
     });
+
+  /** The drafts among `ids` whose pin changes, as they'd be stored. */
+  const pinnedAs = (ids: readonly string[], pinned: boolean) =>
+    deps.drafts
+      .byIds(ids)
+      .filter((row) => !!row.pinned !== pinned)
+      .map((row) => {
+        const { pinned: _was, ...rest } = row;
+        return pinned ? { ...rest, pinned: true } : rest;
+      });
+
+  /**
+   * With Auto-fit Drafts on, what `after` (drafts the user just moved or
+   * resized, `before` as they were) does to the other drafts of the days
+   * they leave and reach: those not set by the user fitted again (`fitDay`),
+   * stored as they'd be, and those left no time.
+   */
+  const refitted = (before: DraftRow[], after: DraftRow[]) => {
+    const prefs = deps.preferences();
+    const put: DraftRow[] = [];
+    const gone: DraftRow[] = [];
+    if (!prefs.autoFitDrafts) return { put, gone };
+    const changed = new Set(after.map((row) => row.id));
+    const days = [...new Set([...before, ...after].map((row) => row.day))];
+    for (const day of days) {
+      const others = deps.drafts
+        .range(day, addDays(day, 1))
+        .filter((row) => !changed.has(row.id));
+      const fits = fitDay({
+        day,
+        drafts: [...others, ...after.filter((row) => row.day === day)],
+        logged: deps.worklogs.week(startOfWeek(day)),
+        dayHours: workingHoursPerDay({
+          workingHours: prefs.workingHours,
+          breakMinutes: prefs.breakMinutes,
+        }),
+        stepMinutes: prefs.worklogStepMinutes,
+        workFrom: clockHours(prefs.workingHours.start),
+      });
+      for (const fit of fits) {
+        const row = others.find((one) => one.id === fit.id);
+        if (!row) continue;
+        if (fit.seconds === 0) gone.push(row);
+        else
+          put.push({ ...row, startedAt: fit.startedAt, seconds: fit.seconds });
+      }
+    }
+    return { put, gone };
+  };
+  /** Stores a move and what it fits. */
+  const storeMove = (
+    after: DraftRow[],
+    fit: { put: DraftRow[]; gone: DraftRow[] },
+  ) => {
+    deps.drafts.put([...after, ...fit.put]);
+    deps.drafts.remove(fit.gone.map((row) => row.id));
+  };
 
   return {
     worklogDraftsAccept: {
@@ -317,15 +388,48 @@ export function createDraftMutations(deps: {
       },
     },
     worklogDraftsMove: {
-      run: (params) => deps.drafts.put(moved(params)),
+      run: (params) => {
+        const before = deps.drafts.byIds([params.id]);
+        const after = moved(params);
+        storeMove(after, refitted(before, after));
+      },
       undoable: (params) => {
         const before = deps.drafts.byIds([params.id]);
         const after = moved(params);
         if (after.length === 0) return null;
+        const fit = refitted(before, after);
+        const others = fit.put.length + fit.gone.length;
         const what = params.seconds === undefined ? 'Move' : 'Resize';
+        const fitted =
+          others > 0
+            ? `; fitted ${others} other ${others === 1 ? 'draft' : 'drafts'}`
+            : '';
         return {
           label: `${what} draft on ${after[0].issueKey}`,
-          done: `${what === 'Move' ? 'Moved' : 'Resized'} draft on ${after[0].issueKey}`,
+          done: `${what === 'Move' ? 'Moved' : 'Resized'} draft on ${after[0].issueKey}${fitted}`,
+          capture: () => {
+            const was = deps.drafts.byIds(
+              [...fit.put, ...fit.gone].map((row) => row.id),
+            );
+            return () => deps.drafts.put([...before, ...was]);
+          },
+          apply: () => storeMove(after, fit),
+        };
+      },
+    },
+    worklogDraftsPin: {
+      run: ({ ids, pinned }) => deps.drafts.put(pinnedAs(ids, pinned)),
+      undoable: ({ ids, pinned }) => {
+        const before = deps.drafts.byIds(ids);
+        const after = pinnedAs(ids, pinned);
+        if (after.length === 0) return null;
+        const what =
+          after.length === 1
+            ? `draft on ${after[0].issueKey}`
+            : counted(after.length);
+        return {
+          label: `${pinned ? 'Pin' : 'Unpin'} ${what}`,
+          done: `${pinned ? 'Pinned' : 'Unpinned'} ${what}`,
           capture: () => () => deps.drafts.put(before),
           apply: () => deps.drafts.put(after),
         };

@@ -160,6 +160,11 @@ export interface DraftPlan {
   reason: string;
   /** The signals it was made from (a carried one's: its day's), oldest first. */
   evidence: DraftEvidence[];
+  /**
+   * Set by the user (moved or resized): generating again keeps it as it is,
+   * and re-fitting a day (`fitDay`) works around it.
+   */
+  pinned?: boolean;
 }
 
 /** One signal behind a draft, with the weight it got. */
@@ -216,6 +221,11 @@ export interface DraftInput {
   signals: readonly ActivitySignal[];
   /** What is already logged on those days. */
   logged: readonly { startedAt: number; seconds: number }[];
+  /**
+   * Drafts the user set (pinned), kept as they are: their time is taken as
+   * logged, and their issue gets no other draft that day.
+   */
+  kept?: readonly { issueKey: string; startedAt: number; seconds: number }[];
   /** Whether an issue may be carried: still the user's, not done. */
   canCarry: (key: string) => boolean;
   /** Weights, ignored fields and excluded issues (`DEFAULT_DRAFT_RULES`). */
@@ -322,6 +332,14 @@ export function shareSteps(
     kept.splice(lightest, 1);
   }
 }
+
+/** Entries as time intervals (ms), by start. */
+const intervals = (
+  entries: readonly { startedAt: number; seconds: number }[],
+) =>
+  entries
+    .map((w) => ({ start: w.startedAt, end: w.startedAt + w.seconds * 1000 }))
+    .sort((a, b) => a.start - b.start);
 
 /** The first start from `cursor` (ms) where `seconds` fit between `busy` intervals. */
 function nextFree(
@@ -434,12 +452,11 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
     }
 
     const midnight = dayStart(day);
-    const busy = input.logged
-      .filter(
-        (w) => w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS,
-      )
-      .map((w) => ({ start: w.startedAt, end: w.startedAt + w.seconds * 1000 }))
-      .sort((a, b) => a.start - b.start);
+    const inDay = (w: { startedAt: number }) =>
+      w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS;
+    const kept = (input.kept ?? []).filter(inDay);
+    const keptKeys = new Set(kept.map((k) => k.issueKey));
+    const busy = intervals([...input.logged.filter(inDay), ...kept]);
     const logged = busy.reduce((sum, b) => sum + (b.end - b.start) / 1000, 0);
     const steps = Math.floor(Math.max(0, dayCapacity - logged) / step);
     if (steps < minSteps) {
@@ -457,15 +474,16 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
           evidence: issue.evidence,
         }));
     later();
-    if (picked.length === 0) continue;
+    const fresh = picked.filter((issue) => !keptKeys.has(issue.key));
+    if (fresh.length === 0) continue;
 
     const shares = shareSteps(
-      picked.map((p) => p.weight),
+      fresh.map((p) => p.weight),
       steps,
       minSteps,
     );
     let cursor = midnight + input.workFrom * HOUR_MS;
-    picked.forEach((issue, index) => {
+    fresh.forEach((issue, index) => {
       const seconds = shares[index] * step;
       if (seconds === 0) return;
       const startedAt = nextFree(cursor, seconds, busy);
@@ -482,6 +500,101 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
     });
   }
   return drafts;
+}
+
+/** A draft as re-fitting a day sees it. */
+export interface FitDraft {
+  id: string;
+  startedAt: number;
+  seconds: number;
+  pinned?: boolean;
+}
+
+/**
+ * A day's drafts fitted again after the user changed one (Auto-fit Drafts).
+ * The drafts the user set (`pinned`) and what is logged stay; between them
+ * the day's free stretches run from the start of the work day, the last one
+ * open. Each other draft keeps to the stretch it starts in (or the next):
+ * a stretch between two fixed blocks is filled by its drafts, the last one
+ * gets what is left of the day's hours. Drafts share a stretch by their
+ * lengths now, in worklog steps (one at least), one after another in their
+ * order; one left without a step goes (`seconds: 0`). A stretch too short
+ * for its drafts passes the latest on to the next. Answers the unpinned
+ * drafts whose times change.
+ */
+export function fitDay(input: {
+  day: string;
+  drafts: readonly FitDraft[];
+  logged: readonly { startedAt: number; seconds: number }[];
+  /** Hours in a working day (working hours less the break). */
+  dayHours: number;
+  stepMinutes: number;
+  /** The work day's start, in hours from midnight. */
+  workFrom: number;
+}): { id: string; startedAt: number; seconds: number }[] {
+  const step = Math.max(1, input.stepMinutes) * 60;
+  const capacity = Math.round((input.dayHours * 3600) / step) * step;
+  const midnight = dayStart(input.day);
+  const inDay = (w: { startedAt: number }) =>
+    w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS;
+  const loose = input.drafts
+    .filter((d) => !d.pinned && inDay(d))
+    .sort((a, b) => a.startedAt - b.startedAt);
+  if (loose.length === 0) return [];
+  const busy = intervals([
+    ...input.logged.filter(inDay),
+    ...input.drafts.filter((d) => d.pinned && inDay(d)),
+  ]);
+  const used = busy.reduce((sum, b) => sum + (b.end - b.start) / 1000, 0);
+  let left = Math.floor(Math.max(0, capacity - used) / step);
+
+  // The free stretches from the work day's start, the last one open.
+  const gaps: { start: number; end: number }[] = [];
+  let cursor = midnight + input.workFrom * HOUR_MS;
+  for (const interval of busy) {
+    if (interval.end <= cursor) continue;
+    if (interval.start > cursor)
+      gaps.push({ start: cursor, end: interval.start });
+    cursor = Math.max(cursor, interval.end);
+  }
+  gaps.push({ start: cursor, end: Infinity });
+  const lists = gaps.map((): FitDraft[] => []);
+  for (const draft of loose)
+    lists[gaps.findIndex((gap) => draft.startedAt < gap.end)].push(draft);
+
+  const fitted: { id: string; startedAt: number; seconds: number }[] = [];
+  gaps.forEach((gap, index) => {
+    const list = lists[index];
+    const open = index === gaps.length - 1;
+    const room = open
+      ? left
+      : Math.min(left, Math.floor((gap.end - gap.start) / 1000 / step));
+    while (!open && list.length > room) lists[index + 1].unshift(list.pop()!);
+    if (list.length === 0) return;
+    const shares =
+      room === 0
+        ? list.map(() => 0)
+        : shareSteps(
+            list.map((d) => Math.max(1, d.seconds)),
+            room,
+            1,
+          );
+    let at = gap.start;
+    list.forEach((draft, j) => {
+      const seconds = shares[j] * step;
+      fitted.push({
+        id: draft.id,
+        startedAt: seconds === 0 ? draft.startedAt : at,
+        seconds,
+      });
+      at += seconds * 1000;
+      left -= shares[j];
+    });
+  });
+  return fitted.filter((next) => {
+    const was = loose.find((d) => d.id === next.id)!;
+    return next.startedAt !== was.startedAt || next.seconds !== was.seconds;
+  });
 }
 
 /** The ids of the signals a generation weighs on the days from `from` up to `to`. */

@@ -169,6 +169,7 @@ export function createActivityQueries(deps: {
             carried: row.carried,
             reason: row.reason,
             evidence: row.evidence,
+            ...(row.pinned ? { pinned: true } : {}),
           };
         }),
         syncedAt: null,

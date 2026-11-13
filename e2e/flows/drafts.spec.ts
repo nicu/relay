@@ -3,6 +3,7 @@ import { expect, test } from '../app';
 import {
   dragBy,
   hourHeight,
+  pick,
   press,
   ready,
   show,
@@ -96,4 +97,108 @@ test('drag a draft to an earlier time and its edge to make it longer; undo each'
   await expect(block).toHaveAttribute('aria-label', moved ?? '');
   await undo(page, `Move draft on ${key}`);
   await expect(block).toHaveAttribute('aria-label', label ?? '');
+});
+
+/** The day (week grid) with the most drafts, and its draft blocks. */
+async function busiestDay(page: Page) {
+  const day = await page.getByTestId('week-day').evaluateAll(
+    (days) =>
+      days
+        .map((one) => ({
+          day: one.getAttribute('data-day'),
+          drafts: one.querySelectorAll('[data-draft="true"]').length,
+        }))
+        .sort((a, b) => b.drafts - a.drafts)[0],
+  );
+  return page.locator(
+    `[data-testid="week-day"][data-day="${day.day}"] [data-testid="week-block"]:has([data-draft="true"])`,
+  );
+}
+
+test('with Auto-fit on, a draft made shorter gives its time to its day’s other drafts; undo puts them back', async ({
+  page,
+}) => {
+  await ready(page);
+  await draftsThisWeek(page);
+  await page.getByTestId('week-header-drafts').click();
+  await pick(page, 'auto-fit-drafts');
+
+  const day = await busiestDay(page);
+  test.skip((await day.count()) < 2, 'No day with two drafts this week.');
+  const labels = () => day.evaluateAll((all) => all.map((b) => b.ariaLabel));
+  const before = await labels();
+  const first = day.first();
+  const box = await first.boundingBox();
+  const hour = await hourHeight(page);
+  if (!box) throw new Error('The draft isn’t drawn.');
+
+  // Its edge up by up to an hour, one step left at least.
+  const up = -Math.min(hour, box.height - hour / 4);
+  await dragBy(page, first.getByTestId('week-block-resize'), 0, up);
+  await expect(toast(page)).toHaveText(
+    /^Resized draft on \S+; fitted \d+ other drafts?$/,
+  );
+  await expect.poll(labels).not.toEqual(before);
+
+  await undo(page, /^Resize draft on/);
+  await expect.poll(labels).toEqual(before);
+});
+
+test('a draft sized by its time on the month: its edge makes it longer', async ({
+  page,
+}) => {
+  await ready(page);
+  await draftsThisWeek(page);
+  await page.getByTestId('week-header-range-month').click();
+  const chip = page
+    .getByTestId('month-chip')
+    .filter({ has: drafts(page) })
+    .first();
+  const key = await chip
+    .getByTestId('worklog-block')
+    .getAttribute('data-issue-key');
+  const label = await chip.getAttribute('aria-label');
+  const box = await chip.boundingBox();
+  if (!box) throw new Error('The chip isn’t drawn.');
+
+  await dragBy(page, chip.getByTestId('month-chip-resize'), 0, box.height);
+  await expect(toast(page)).toHaveText(`Resized draft on ${key}`);
+  await expect(chip).not.toHaveAttribute('aria-label', label ?? '');
+  await undo(page, `Resize draft on ${key}`);
+  await expect(chip).toHaveAttribute('aria-label', label ?? '');
+});
+
+test('a resized draft is pinned; its menu unpins it, and undo pins it back', async ({
+  page,
+}) => {
+  await ready(page);
+  await draftsThisWeek(page);
+  const slot = page
+    .getByTestId('week-block')
+    .filter({ has: drafts(page) })
+    .first();
+  const id = await slot.getAttribute('data-block-key');
+  const block = page.locator(
+    `[data-testid="week-block"][data-block-key="${id}"]`,
+  );
+  const draft = block.getByTestId('worklog-block');
+  const key = await draft.getAttribute('data-issue-key');
+  await expect(draft).not.toHaveAttribute('data-pinned', 'true');
+
+  await dragBy(
+    page,
+    block.getByTestId('week-block-resize'),
+    0,
+    await hourHeight(page),
+  );
+  await expect(toast(page)).toHaveText(`Resized draft on ${key}`);
+  await expect(draft).toHaveAttribute('data-pinned', 'true');
+
+  await block.click({ button: 'right' });
+  await pick(page, 'unpin');
+  await expect(toast(page)).toHaveText(`Unpinned draft on ${key}`);
+  await expect(draft).not.toHaveAttribute('data-pinned', 'true');
+
+  await undo(page, `Unpin draft on ${key}`);
+  await expect(draft).toHaveAttribute('data-pinned', 'true');
 });

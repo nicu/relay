@@ -902,12 +902,24 @@ export interface CommandMap {
   'timesheet.draftSignals': Spec;
   /** The Timesheet's Drafts menu: generate, accept or discard what it shows. */
   'timesheet.draftsMenu': Spec;
+  /**
+   * Auto-fit Drafts on or off (preference `autoFitDrafts`): a draft moved or
+   * resized, its day's other unchanged drafts fill what's left of it.
+   */
+  'timesheet.toggleAutoFit': Spec;
   /** Opens a draft in the Log time dialog: its issue, time and start, to accept as changed. */
   'timesheet.editDraft': Spec<{ draft: WorklogDraft }>;
   /** Logs drafts as worklogs: these, else the Timesheet's selected ones (A). */
   'timesheet.acceptDrafts': Spec<{ ids: string[] } | undefined>;
   /** Drops drafts: these, else the Timesheet's selected ones (⌫). */
   'timesheet.discardDrafts': Spec<{ ids: string[] } | undefined>;
+  /**
+   * Pins drafts, these else the selected ones: generating again and
+   * Auto-fit Drafts leave them as they are (a move or resize pins too).
+   */
+  'timesheet.pinDrafts': Spec<{ ids: string[] } | undefined>;
+  /** Unpins drafts, these else the selected ones: generating again and Auto-fit may change them again. */
+  'timesheet.unpinDrafts': Spec<{ ids: string[] } | undefined>;
   /** Every draft the Timesheet shows (the day, week or month), logged (⇧A). */
   'timesheet.acceptAllDrafts': Spec;
   /** Every draft the Timesheet shows, dropped (⇧⌫). */
@@ -2728,6 +2740,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'timesheet generate accept discard',
     },
   },
+  'timesheet.toggleAutoFit': {
+    host: 'main',
+    title: 'Auto-fit Drafts',
+    palette: {
+      section: 'calendar',
+      title: 'Turn Auto-fit Drafts On / Off',
+      keywords: 'timesheet resize fill gap day pinned',
+    },
+  },
   'timesheet.acceptDrafts': {
     host: 'window',
     title: 'Accept Drafts',
@@ -2737,6 +2758,22 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Discard Drafts',
     palette: { section: 'calendar', keysOf: 'worklog.delete' },
+  },
+  'timesheet.pinDrafts': {
+    host: 'window',
+    title: 'Pin Drafts',
+    palette: {
+      section: 'calendar',
+      keywords: 'timesheet keep lock auto-fit generate',
+    },
+  },
+  'timesheet.unpinDrafts': {
+    host: 'window',
+    title: 'Unpin Drafts',
+    palette: {
+      section: 'calendar',
+      keywords: 'timesheet release unlock auto-fit generate',
+    },
   },
   'timesheet.acceptAllDrafts': {
     host: 'window',

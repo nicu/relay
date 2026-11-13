@@ -258,7 +258,7 @@ export function WeekCalendarContainer({
           return {
             ...geometry,
             ...handlers,
-            label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
+            label: `${worklog.pinned ? 'Pinned draft' : 'Draft'}: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
             content: (
               <WorklogBlockPresenter
                 issueKey={worklog.issueKey}
@@ -270,6 +270,7 @@ export function WeekCalendarContainer({
                 selected={selection.has(worklog.id)}
                 focused={grid.active && focusedKey === worklog.id}
                 draft
+                pinned={worklog.pinned}
               />
             ),
           };

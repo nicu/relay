@@ -284,6 +284,11 @@ export interface MutationMap {
    * Moves a draft to a new start (its day with it), or changes how long it
    * runs, its length rounded to the worklog step. Local only, undoable.
    */
+  /**
+   * Pins drafts (generating again and Auto-fit leave them as they are) or
+   * unpins them (both may change them again). Local only, undoable.
+   */
+  worklogDraftsPin: Spec<{ ids: string[]; pinned: boolean }>;
   worklogDraftsMove: Spec<{
     id: string;
     startedAt?: number;
@@ -462,6 +467,7 @@ export const MUTATION_TOPICS: {
   worklogDraftsAccept: [topics.drafts()],
   worklogDraftsDiscard: [topics.drafts()],
   worklogDraftsMove: [topics.drafts()],
+  worklogDraftsPin: [topics.drafts()],
   worklogDraftsAdd: [topics.drafts()],
   mcpRequestApprove: [topics.requests(), topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.requests()],

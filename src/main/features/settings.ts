@@ -148,6 +148,15 @@ export function registerSettings(
     ),
   );
 
+  commands.handle('timesheet.toggleAutoFit', () =>
+    save(
+      normalize({
+        ...stores.get('app.preferences'),
+        autoFitDrafts: !stores.get('app.preferences').autoFitDrafts,
+      }),
+    ),
+  );
+
   commands.handle('settings.reset', async () => {
     save(DEFAULT_PREFERENCES);
     await commands.run('app.setTheme', { theme: 'system' });

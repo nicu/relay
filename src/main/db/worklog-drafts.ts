@@ -15,6 +15,7 @@ interface StoredDraft {
   carried: number;
   reason: string;
   evidence: string;
+  pinned: number;
 }
 
 /**
@@ -66,6 +67,7 @@ const toRow = (row: StoredDraft): DraftRow => ({
   carried: row.carried === 1,
   reason: row.reason,
   evidence: JSON.parse(row.evidence) as DraftRow['evidence'],
+  ...(row.pinned === 1 ? { pinned: true } : {}),
 });
 
 export function createWorklogDraftRepository(
@@ -98,8 +100,8 @@ export function createWorklogDraftRepository(
     );
   const removeOne = db.prepare('DELETE FROM worklog_drafts WHERE id = ?');
   const insert = db.prepare(
-    `INSERT OR REPLACE INTO worklog_drafts (id, day, issue_key, started_at, seconds, carried, reason, evidence)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR REPLACE INTO worklog_drafts (id, day, issue_key, started_at, seconds, carried, reason, evidence, pinned)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const write = (row: DraftRow) =>
     insert.run(
@@ -111,6 +113,7 @@ export function createWorklogDraftRepository(
       row.carried ? 1 : 0,
       row.reason,
       JSON.stringify(row.evidence),
+      row.pinned ? 1 : 0,
     );
   return {
     range(from, to) {

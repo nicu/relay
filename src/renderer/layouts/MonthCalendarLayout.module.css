@@ -48,6 +48,8 @@
 }
 
 .chip {
+  /* Its resize edge sits inside its bottom. */
+  position: relative;
   flex: none;
   height: var(--month-chip-h);
   scroll-margin-top: var(--month-weekday-h);

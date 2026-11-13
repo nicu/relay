@@ -35,10 +35,10 @@ test('the switcher shows each account, and switching shows the other’s issues,
   await expect(issueRow(page, 'ACME-1')).toBeVisible();
   await expect(northwindRow(page)).toHaveCount(0);
 
-  // Back to the first account, Northwind, as it was left.
+  // Back to the first account, Northwind, as it was left: on My work, not
+  // Inbox, so `ready` (an Inbox row) isn't what to wait for.
   await pickAccount(page, 'northwind-demo');
   await expect(switcher(page)).toContainText('northwind-demo');
-  await ready(page);
   await show(page, 'myWork');
   await expect(northwindRow(page)).toBeVisible();
   await expect(issueRow(page, 'ACME-1')).toHaveCount(0);

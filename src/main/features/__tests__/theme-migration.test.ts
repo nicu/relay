@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+import { createScope } from '../../account/scope';
 import { CommandBus } from '../../core/commands';
 import type { AppContext } from '../../core/context';
 import { StoreHub } from '../../core/stores';
@@ -29,6 +30,7 @@ function start(stored: Record<string, unknown>) {
       get: (key: string) => settings.get(key),
       set: (key: string, value: unknown) => settings.set(key, value),
     },
+    scope: createScope(),
   } as unknown as AppContext);
   return { theme: stores.get('app.theme'), settings };
 }

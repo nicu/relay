@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createScope } from '../../account/scope';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppContext } from '../../core/context';
 import { registerRules } from '../../features/rules';
@@ -46,6 +47,7 @@ function launch(lastScheduled: Record<string, number>) {
       get: () => world.prefs,
       subscribe: () => undefined,
     },
+    scope: createScope(),
   } as unknown as AppContext;
   const data = {
     sync: {

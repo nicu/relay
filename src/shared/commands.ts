@@ -187,6 +187,28 @@ export interface CommandMap {
   'jira.reconnect': Spec;
   'jira.disconnect': Spec;
 
+  // Accounts (docs/plans/multi-account.md): several Jira accounts signed
+  // in, the app showing one, switched in place.
+  /** Shows `account` (its key, `ownerKey`) in the app's window. */
+  'accounts.switchTo': Spec<{ account: string }>;
+  /** The switcher's first to ninth account, in its order. */
+  'accounts.switch1': Spec;
+  'accounts.switch2': Spec;
+  'accounts.switch3': Spec;
+  'accounts.switch4': Spec;
+  'accounts.switch5': Spec;
+  'accounts.switch6': Spec;
+  'accounts.switch7': Spec;
+  'accounts.switch8': Spec;
+  'accounts.switch9': Spec;
+  /** Signs in to another Jira account, in the setup window; Cancel goes back. */
+  'accounts.add': Spec;
+  /**
+   * Closes the shown account and deletes its folder and registry entry (its
+   * credentials are already gone: Remove all data), then shows another.
+   */
+  'accounts.removeShown': Spec;
+
   // Issues
   /** The issue's Jira page, or with `commentId` that comment on it. */
   'issue.openInBrowser': Spec<{ key: string; commentId?: string }>;
@@ -1750,6 +1772,25 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'jira.backToStart': { host: 'main', title: 'Back' },
   'jira.reconnect': { host: 'main', title: 'Reconnect to Jira…' },
   'jira.disconnect': { host: 'main', title: 'Disconnect from Jira' },
+  'accounts.switchTo': { host: 'main', title: 'Switch Account' },
+  'accounts.switch1': { host: 'main', title: 'Switch to Account 1' },
+  'accounts.switch2': { host: 'main', title: 'Switch to Account 2' },
+  'accounts.switch3': { host: 'main', title: 'Switch to Account 3' },
+  'accounts.switch4': { host: 'main', title: 'Switch to Account 4' },
+  'accounts.switch5': { host: 'main', title: 'Switch to Account 5' },
+  'accounts.switch6': { host: 'main', title: 'Switch to Account 6' },
+  'accounts.switch7': { host: 'main', title: 'Switch to Account 7' },
+  'accounts.switch8': { host: 'main', title: 'Switch to Account 8' },
+  'accounts.switch9': { host: 'main', title: 'Switch to Account 9' },
+  'accounts.removeShown': { host: 'main', title: 'Remove Account Data' },
+  'accounts.add': {
+    host: 'main',
+    title: 'Add Jira Account…',
+    palette: {
+      section: 'app',
+      keywords: 'account workspace site sign in another switch',
+    },
+  },
 
   'issue.openInBrowser': {
     host: 'main',

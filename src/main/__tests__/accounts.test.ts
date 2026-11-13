@@ -182,3 +182,37 @@ describe('The registry, version 2', () => {
     expect(readRegistry({ dirs: { [work]: 3 } }).accounts).toEqual([]);
   });
 });
+
+describe('Switching the open folder', () => {
+  it('opens another account’s folder in place, and a free one to add an account', () => {
+    const userData = userDataWith({
+      current: work,
+      dirs: { [work]: '.', [side]: 'accounts/side' },
+    });
+    const accounts = openAccounts(userData);
+    const heard: (string | null)[] = [];
+    accounts.onChange(() => heard.push(accounts.shown()));
+
+    accounts.show(side);
+    expect(accounts.dataDir).toBe(path.resolve(userData, 'accounts/side'));
+    expect(accounts.dbFile).toBe(
+      path.resolve(userData, 'accounts/side/relay.db'),
+    );
+    expect(stored(userData).lastShown).toBe(side);
+
+    accounts.show(null);
+    expect(accounts.dataDir).toBe(path.resolve(userData, 'accounts/unowned'));
+    expect(accounts.shown()).toBeNull();
+    expect(heard).toEqual([side, null]);
+  });
+
+  it('claims the free folder for the account signed in there, and the next one gets another', () => {
+    const userData = userDataWith({ current: work, dirs: { [work]: '.' } });
+    const accounts = openAccounts(userData);
+    accounts.show(null);
+    expect(accounts.prepare(side).here).toBe(true);
+
+    accounts.show(null);
+    expect(accounts.dataDir).toBe(path.resolve(userData, 'accounts/unowned-2'));
+  });
+});

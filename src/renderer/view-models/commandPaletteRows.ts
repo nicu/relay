@@ -29,6 +29,7 @@ import type { UndoState } from '../../shared/undo';
 import type { PaletteRowView } from '../presenters/CommandPalettePresenter';
 import { skillIcon } from './conversationEntries';
 import type { PluginPaletteEntry } from './plugins';
+import type { AccountView } from '../../shared/stores';
 import { commandIcon } from './commandIcons';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
@@ -68,6 +69,8 @@ export interface CommandPaletteInput {
   skills: readonly Skill[];
   /** Plugin commands a shown slot offers (`pluginPaletteEntries`). */
   plugins?: readonly PluginPaletteEntry[];
+  /** Every account the app knows (the `accounts` store). */
+  accounts?: readonly AccountView[];
   hasRepositories: boolean;
   /** The stored issues matching the query; `done` once they're in. */
   issues: readonly IssueSearchResult[];
@@ -194,6 +197,52 @@ function pluginRows({
       context: entry.context,
     }),
   }));
+}
+
+/** The ⇧⌥⌘ digit of each account (`accounts.switch1`…9), by its key. */
+const ACCOUNT_KEYS = [
+  'accounts.switch1',
+  'accounts.switch2',
+  'accounts.switch3',
+  'accounts.switch4',
+  'accounts.switch5',
+  'accounts.switch6',
+  'accounts.switch7',
+  'accounts.switch8',
+  'accounts.switch9',
+] as const;
+
+/**
+ * Switch to each account the window doesn't show (docs/plans/multi-account.md):
+ * a signed-in one with its ⇧⌥⌘ digit, a signed-out one to sign in again.
+ */
+export function accountRows({
+  accounts = [],
+  keysFor,
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  if (!canRun('accounts.switchTo') || accounts.length < 2) return [];
+  const signedIn = accounts.filter((account) => account.signedIn);
+  return accounts
+    .filter((account) => !account.shown)
+    .map((account) => {
+      const nth = signedIn.indexOf(account);
+      return {
+        id: `palette:account:${account.key}`,
+        section: 'app',
+        context: `${PALETTE_SECTIONS.app} account workspace site ${account.host} ${account.email ?? ''}`,
+        icon: commandIcon('accounts.switchTo'),
+        label: account.signedIn
+          ? `Switch to ${account.name}`
+          : `Sign in to ${account.name}`,
+        keys:
+          nth >= 0 && nth < ACCOUNT_KEYS.length
+            ? keysFor(ACCOUNT_KEYS[nth])
+            : [],
+        global: true,
+        action: run('accounts.switchTo', { account: account.key }),
+      };
+    });
 }
 
 /** Offers to look what was typed up in Jira, as a key, and says how it went. */
@@ -381,7 +430,12 @@ export function commandPaletteRows(
     // Operators make the query an issue search only.
     ...(read.operators
       ? []
-      : [...catalogRows(input), ...skillRows(input), ...pluginRows(input)]),
+      : [
+          ...catalogRows(input),
+          ...skillRows(input),
+          ...pluginRows(input),
+          ...accountRows(input),
+        ]),
     ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),
     ...foundRows(input),
   ];

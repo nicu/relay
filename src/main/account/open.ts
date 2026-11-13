@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { AppContext } from '../core/context';
 import type { AccountContext } from './context';
 import { adoptAppSettings } from '../db/app-database';
+import { createScope } from './scope';
 import { ownerKey } from '../accounts';
 import { openDatabase } from '../db/database';
 import { clearDataSizes } from '../db/storage';
@@ -77,6 +78,25 @@ import { registerAssistant } from '../features/assistant';
 export type AppBase = Omit<AppContext, 'db' | 'settings' | 'errors'>;
 
 /**
+ * The app's context for what the app registers once (updates, spotlight,
+ * the menu): its database, settings and error log are the open account's,
+ * read at each use, so they follow a switch.
+ */
+export function liveContext(
+  base: AppBase,
+  current: () => AccountContext,
+): AppContext {
+  return Object.defineProperties(
+    { ...base },
+    {
+      db: { get: () => current().db, enumerable: true },
+      settings: { get: () => current().settings, enumerable: true },
+      errors: { get: () => current().errors, enumerable: true },
+    },
+  ) as AppContext;
+}
+
+/**
  * Opens the account whose folder `accounts` names (src/main/accounts.ts)
  * and registers every feature that reads or writes its data: what main.ts
  * did at startup for the one account it held.
@@ -95,14 +115,22 @@ export function openAccount(base: AppBase): AccountContext {
   }
   // What app.db holds came from the first account opened with it.
   adoptAppSettings(base.appSettings, settings);
+  // Everything this account starts, stopped when it closes.
+  const scope = createScope();
   const context: AppContext = {
     ...base,
+    commands: base.commands.scoped(scope),
+    stores: base.stores.scoped(scope),
+    scope,
     db,
     settings,
     errors: createErrorLog(db),
   };
 
-  if (DEMO_DIR) seedDemo(context, DEMO_DIR, DEMO_JIRA);
+  // The demo's Northwind, in the first folder only: not in one opened to
+  // add an account.
+  if (DEMO_DIR && (accounts.shown() !== null || accounts.list().length === 0))
+    seedDemo(context, DEMO_DIR, DEMO_JIRA);
   // Feature modules register their commands and stores. Add new ones here.
   registerAppFeature(context);
   // Before the features that read the preferences at startup.
@@ -149,7 +177,7 @@ export function openAccount(base: AppBase): AccountContext {
   registerSearch(context);
   const activity = registerActivity(context, jira, data);
   const knowledge = registerKnowledge(context, jira, data, dbFile);
-  app.on('will-quit', () => knowledge.stop());
+  scope.on(app, 'will-quit', () => void knowledge.stop());
   const undo = registerUndo(context, data.sync);
   const tabs = registerTabs(context, data, undo.record);
   registerFilters(context, undo.record);
@@ -232,7 +260,7 @@ export function openAccount(base: AppBase): AccountContext {
   const write = createWrite(inbox.mutations, undo.record, (touched) =>
     data.sync.changed(touched),
   );
-  registerDataIpc(queries, write, data.sync, load.read);
+  scope.add(registerDataIpc(queries, write, data.sync, load.read));
   // The heavy reads, off main: windows ask the data process directly.
   registerReadWorker(context, {
     dbFile,
@@ -285,7 +313,24 @@ export function openAccount(base: AppBase): AccountContext {
     requests: inbox.requests,
     changed: (changed) => data.sync.changed(changed),
   });
-  preferences.attachData({ data, inbox, mcp, attachments, avatars, tabs });
+  preferences.attachData({
+    data,
+    inbox,
+    mcp,
+    attachments,
+    avatars,
+    tabs,
+    jira,
+  });
 
-  return { ...context, dbFile, dataDir: accounts.dataDir };
+  return {
+    ...context,
+    dbFile,
+    dataDir: accounts.dataDir,
+    close() {
+      scope.close();
+      // After its processes: they hold the file open.
+      db.close();
+    },
+  };
 }

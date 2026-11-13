@@ -17,20 +17,25 @@ export function registerAppFeature({
   appSettings,
   outbound,
   errors,
+  scope,
 }: AppContext) {
   stores.define('app.theme', migrateTheme(appSettings));
 
   // Trackpad back / forward (macOS: System Settings › Trackpad › Swipe
   // between pages, set to three fingers, or two or three): the same
   // commands as ⌘[ and ⌘]. The mouse's side buttons are the renderer's.
-  app.on('browser-window-created', (_event, win) => {
-    win.on('swipe', (_swipe, direction) => {
-      if (direction === 'left') void commands.run('nav.back', undefined, win);
-      if (direction === 'right') {
-        void commands.run('nav.forward', undefined, win);
-      }
-    });
-  });
+  scope.on(
+    app,
+    'browser-window-created',
+    (_event: unknown, win: Electron.BrowserWindow) => {
+      win.on('swipe', (_swipe, direction) => {
+        if (direction === 'left') void commands.run('nav.back', undefined, win);
+        if (direction === 'right') {
+          void commands.run('nav.forward', undefined, win);
+        }
+      });
+    },
+  );
   stores.define('app.page', null);
   // Where the main window was, per account: the next launch reopens there.
   const place = normalizePlace(settings.get('app.place'));

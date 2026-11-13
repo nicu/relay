@@ -206,7 +206,9 @@ export function registerOutbox(
     if (id !== 'jira.connection') return;
     if ((value as { status: string }).status === 'connected') outbox.resume();
   });
-  app.on('browser-window-focus', () => outbox.kick({ now: true }));
+  context.scope.on(app, 'browser-window-focus', () =>
+    outbox.kick({ now: true }),
+  );
   sync.onOnline(() => outbox.kick({ now: true }));
   // With no window to report `online`: a sync that got through means Jira
   // is reachable again.

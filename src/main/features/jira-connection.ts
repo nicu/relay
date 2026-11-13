@@ -1,6 +1,5 @@
 import type { JiraConnection } from '../../shared/jira-connection';
 import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
-import { app } from 'electron';
 import { oauthGrant, ownerKey } from '../accounts';
 import type { AppContext } from '../core/context';
 import { openDatabase } from '../db/database';
@@ -25,6 +24,11 @@ import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 export interface JiraService {
   /** The live client while connected, otherwise null. */
   client(): JiraClient | null;
+  /**
+   * Forgets the account's credentials and site setup, keeping its data
+   * (`jira.disconnect` without choosing what the window shows next).
+   */
+  signOut(): void;
 }
 
 /**
@@ -170,8 +174,8 @@ export function registerJiraConnection(context: AppContext): JiraService {
 
   /**
    * Signed in (either way): settings for this account, or, when another
-   * account's data is open, its own folder and a relaunch into it
-   * (src/main/accounts.ts). False when the app is relaunching.
+   * account's data is open, its own folder, shown in its place
+   * (docs/plans/multi-account.md › Switching). False when it switches.
    */
   const adopt = (
     found: { site: JiraSite; account: JiraAccount },
@@ -193,9 +197,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       otherSettings.set('jira.site', found.site);
       otherSettings.set('jira.account', found.account);
       other.close();
-      accounts.select(owner);
-      context.outbound.relaunch();
-      app.exit(0);
+      void commands.run('accounts.switchTo', { account: owner });
       return false;
     }
     keep(settings);
@@ -330,7 +332,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     },
   );
 
-  commands.handle('jira.disconnect', () => {
+  const signOut = () => {
     attempt++;
     stopSignIn();
     client = null;
@@ -370,9 +372,21 @@ export function registerJiraConnection(context: AppContext): JiraService {
       settings.delete(kept);
     // Site and email stay as the form's defaults for reconnecting.
     set(start());
+  };
+
+  commands.handle('jira.disconnect', () => {
+    signOut();
+    // Another account still signed in takes the window; its data stays.
+    const next = accounts
+      .list()
+      .find((entry) => entry.signedIn && entry.key !== accounts.shown());
+    if (next) {
+      void commands.run('accounts.switchTo', { account: next.key });
+      return;
+    }
     windows.open('setup');
     windows.close('main');
   });
 
-  return { client: () => client };
+  return { client: () => client, signOut };
 }

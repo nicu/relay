@@ -34,7 +34,7 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 export function registerPlugins(
-  { commands, stores, outbound, errors: errorLog }: AppContext,
+  { commands, stores, outbound, errors: errorLog, scope }: AppContext,
   deps: { queries: Queries; write: Write },
 ) {
   const manifests: PluginManifest[] = [];
@@ -200,9 +200,10 @@ export function registerPlugins(
       stores.set('plugins.list', next);
   });
 
-  return {
-    stop: () => {
-      for (const host of hosts.values()) host.stop();
-    },
+  const stop = () => {
+    for (const host of hosts.values()) host.stop();
   };
+  // A plugin's calls reach the account that started it.
+  scope.add(stop);
+  return { stop };
 }

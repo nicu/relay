@@ -7,4 +7,6 @@ import type { AppContext } from '../core/context';
 export interface AccountContext extends AppContext {
   dbFile: string;
   dataDir: string;
+  /** Stops everything it started, then closes its database. */
+  close(): void;
 }

@@ -2,6 +2,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createScope } from '../../account/scope';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { oauthGrant, openAccounts, ownerKey } from '../../accounts';
 import { CommandBus } from '../../core/commands';
@@ -77,6 +78,7 @@ function setUp(
     secrets,
     accounts,
     windows: { open: () => undefined, close: () => undefined },
+    scope: createScope(),
   } as unknown as AppContext);
   return { accounts, secrets, commands, stores, stored };
 }

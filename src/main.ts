@@ -6,8 +6,11 @@ import { registerBusIpc } from './main/core/bus-ipc';
 import { CommandBus } from './main/core/commands';
 import { StoreHub } from './main/core/stores';
 import { openAccounts } from './main/accounts';
-import { openAccount, type AppBase } from './main/account/open';
+import { liveContext, openAccount, type AppBase } from './main/account/open';
+import { registerAccounts } from './main/features/accounts';
+import { demoAccountCount, seedAcmeAccount } from './main/demo/accounts';
 import { openAppDatabase } from './main/db/app-database';
+import { appScope } from './main/account/scope';
 import { registerImageSchemes } from './main/features/attachments';
 import { openedAtLogin } from './main/features/settings';
 import { registerUpdates } from './main/features/updates';
@@ -86,8 +89,7 @@ function startApp() {
     // Every window and view, kept on the app's pages; the links they try to
     // leave by go to `app.openExternal` (no window opens before `context`).
     hardenEveryContents(
-      (url, from) =>
-        void context.commands.run('app.openExternal', { url }, from),
+      (url, from) => void base.commands.run('app.openExternal', { url }, from),
     );
     serveAppBundle();
     // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
@@ -132,6 +134,8 @@ function startApp() {
         },
       }),
       appSettings: appData.settings,
+      // The app's own: it never closes.
+      scope: appScope(),
       secrets: DEMO_DIR ? demoSecrets() : createSecrets(),
       accounts,
       outbound: systemOutbound(DEMO_DIR !== null),
@@ -148,32 +152,86 @@ function startApp() {
               env: { ELECTRON_RUN_AS_NODE: '1' },
             },
     };
-    // The open account and every feature on its data.
-    const context = openAccount(base);
+    // The open account and every feature on its data; another one opens in
+    // its place on a switch (docs/plans/multi-account.md › Switching).
+    let account = openAccount(base);
+    if (DEMO_DIR && demoAccountCount() === 2)
+      seedAcmeAccount(base.accounts, base.secrets);
+    // The app's own features read the open account's database, settings and
+    // error log through this, whichever account that is now.
+    const context = liveContext(base, () => account);
+    const { windows } = base;
+
+    const connectedNow = () =>
+      base.stores.get('jira.connection').status === 'connected';
+    const openStartWindow = () =>
+      windows.open(connectedNow() ? 'main' : 'setup');
+
+    // Adding an account: the one to go back to if its sign-in is closed.
+    let returnTo: string | null = null;
+    const reopen = (owner: string | null) => {
+      base.accounts.show(owner);
+      account = openAccount(base);
+      // Every page starts again on the account now open: its stores, its
+      // data, its tabs.
+      for (const kind of ['main', 'setup', 'spotlight'] as const) {
+        const shown = windows.get(kind);
+        if (shown && !shown.isDestroyed()) shown.webContents.reload();
+      }
+      if (connectedNow()) {
+        returnTo = null;
+        windows.open('main');
+        windows.close('setup');
+        return;
+      }
+      windows.open('setup');
+      windows.close('main');
+      // Closing an account's sign-in while adding it goes back.
+      windows.get('setup')?.once('closed', () => {
+        const back = returnTo;
+        if (back && base.accounts.shown() === null) {
+          returnTo = null;
+          switchTo(back);
+        }
+      });
+    };
+    const switchTo = (owner: string | null) => {
+      account.close();
+      reopen(owner);
+    };
+    registerAccounts(context, {
+      // Deferred: the command that asked runs in the account closing.
+      switchTo: (owner) => setImmediate(() => switchTo(owner)),
+      add: () =>
+        setImmediate(() => {
+          returnTo = base.accounts.shown() ?? returnTo;
+          switchTo(null);
+        }),
+      // Remove all data: its folder goes once nothing holds it open.
+      removeShown: () =>
+        setImmediate(() => {
+          account.close();
+          base.accounts.removeCurrent();
+          const next = base.accounts.list().find((entry) => entry.signedIn);
+          reopen(next?.key ?? null);
+        }),
+    });
     // What is the app's alone, whichever account is open.
     registerUpdates(context);
     registerSpotlight(context);
 
-    registerBusIpc(context.commands, context.stores);
-    registerWindowIpc((contents) => context.windows.frameInfo(contents));
+    registerBusIpc(base.commands, base.stores);
+    registerWindowIpc((contents) => windows.frameInfo(contents));
     installAppMenu(context, { develop: !app.isPackaged });
 
-    const openStartWindow = () => {
-      const connected =
-        context.stores.get('jira.connection').status === 'connected';
-      context.windows.open(connected ? 'main' : 'setup');
-    };
     // Opened at login while connected: stay in the background (the Dock icon
     // opens a window).
-    const connected =
-      context.stores.get('jira.connection').status === 'connected';
-    if (!connected || !openedAtLogin()) openStartWindow();
+    if (!connectedNow() || !openedAtLogin()) openStartWindow();
 
     // On macOS, re-open a window when the Dock icon is clicked and none are
     // open (the hidden spotlight doesn't count).
     app.on('activate', () => {
-      if (!context.windows.get('main') && !context.windows.get('setup'))
-        openStartWindow();
+      if (!windows.get('main') && !windows.get('setup')) openStartWindow();
     });
     // Launched again: show this one's window instead.
     app.on('second-instance', () => openStartWindow());

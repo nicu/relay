@@ -139,5 +139,5 @@ export function registerCalendarFeed(context: AppContext) {
   });
 
   void refresh();
-  setInterval(() => void refresh(), REFRESH_MS).unref();
+  context.scope.interval(() => void refresh(), REFRESH_MS).unref();
 }

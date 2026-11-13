@@ -128,6 +128,23 @@ export interface StoreMap {
   'knowledge.status': KnowledgeStatus;
   /** Errors recorded since the Errors page last showed (docs/data-layer.md › Error log). */
   'errors.unseen': number;
+  /** Every Jira account the app knows, in the switcher's order. */
+  accounts: AccountView[];
+}
+
+/** An account as the switcher shows it (docs/plans/multi-account.md). */
+export interface AccountView {
+  /** Its key (`ownerKey`): what `accounts.switchTo` takes. */
+  key: string;
+  /** Its site's name, else its address. */
+  name: string;
+  /** `northwind.atlassian.net` */
+  host: string;
+  email?: string;
+  /** Its credentials are stored; a signed-out one signs in when chosen. */
+  signedIn: boolean;
+  /** The account the window shows. */
+  shown: boolean;
 }
 
 export type StoreId = keyof StoreMap;
@@ -167,4 +184,5 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'assistant.models': 'account',
   'knowledge.status': 'account',
   'errors.unseen': 'account',
+  accounts: 'app',
 };

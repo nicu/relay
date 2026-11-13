@@ -68,6 +68,7 @@ export function useCommandPalette() {
   const offline = useSyncStatus().state === 'offline';
   const undo = useStore('app.undo');
   const plugins = useStore('plugins.list');
+  const accounts = useStore('accounts');
   const slots = useShownSlots();
   const { lookup, runLookup, clearLookup } = usePaletteLookup(close);
 
@@ -89,6 +90,7 @@ export function useCommandPalette() {
         undo,
         skills: skills ?? [],
         plugins: pluginPaletteEntries(plugins, slots),
+        accounts,
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,
         issues: search.data ?? [],
         found: foundText && foundText === query.trim() ? found.data : undefined,

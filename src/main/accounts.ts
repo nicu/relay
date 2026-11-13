@@ -160,8 +160,18 @@ const withLegacy = (
 
 export interface Accounts {
   /** The open account's folder: its database and attachment images. */
-  dataDir: string;
-  dbFile: string;
+  readonly dataDir: string;
+  readonly dbFile: string;
+  /** The open account's key; null for a folder nobody owns yet. */
+  shown(): string | null;
+  /**
+   * Makes `owner`'s folder the open one, now and at the next launch; null:
+   * a folder nobody owns, for an account being added. The caller closes
+   * the open account first and opens this one after.
+   */
+  show(owner: string | null): void;
+  /** Calls `listener` after every change to the registry. */
+  onChange(listener: () => void): () => void;
   /** Every account the registry knows, in the order they were added. */
   list(): AccountEntry[];
   /** Records that the open folder is `owner`'s, if no one owns it yet. */
@@ -201,8 +211,11 @@ export function openAccounts(userData: string): Accounts {
     // First launch with accounts: the data so far lives in userData itself.
   }
   let state = readRegistry(raw);
-  const save = () =>
+  const listeners = new Set<() => void>();
+  const save = () => {
     writeFileSync(file, JSON.stringify(state, null, 2), { mode: 0o600 });
+    for (const listener of listeners) listener();
+  };
   const update = (next: Omit<RegistryFile, 'current' | 'dirs'>) => {
     state = withLegacy(next);
     save();
@@ -212,16 +225,21 @@ export function openAccounts(userData: string): Accounts {
 
   const entryOf = (owner: string) =>
     state.accounts.find((entry) => entry.key === owner);
-  // No account open (first launch, after Remove all data): userData itself
-  // while nobody owns it, else a fresh folder of its own.
-  const unowned = state.accounts.some((entry) => entry.dir === '.')
-    ? path.join('accounts', 'unowned')
-    : '.';
-  const openDir = state.lastShown
-    ? (entryOf(state.lastShown)?.dir ?? folderFor(state.lastShown))
-    : unowned;
+  // No account open (first launch, after Remove all data, adding one):
+  // userData itself while nobody owns it, else a folder nobody owns.
+  const unowned = () => {
+    const taken = new Set(state.accounts.map((entry) => entry.dir));
+    if (!taken.has('.')) return '.';
+    for (let n = 1; ; n++) {
+      const dir = path.join('accounts', n === 1 ? 'unowned' : `unowned-${n}`);
+      if (!taken.has(dir)) return dir;
+    }
+  };
+  const dirOf = (owner: string | null) =>
+    owner ? (entryOf(owner)?.dir ?? folderFor(owner)) : unowned();
   const absolute = (dir: string) => path.resolve(userData, dir);
-  const dataDir = absolute(openDir);
+  let openDir = dirOf(state.lastShown);
+  let dataDir = absolute(openDir);
   makePrivateDir(userData);
   makePrivateDir(dataDir);
 
@@ -234,8 +252,23 @@ export function openAccounts(userData: string): Accounts {
         ];
 
   const accounts: Accounts = {
-    dataDir,
-    dbFile: dbIn(dataDir),
+    get dataDir() {
+      return dataDir;
+    },
+    get dbFile() {
+      return dbIn(dataDir);
+    },
+    shown: () => state.lastShown,
+    show(owner) {
+      openDir = dirOf(owner);
+      dataDir = absolute(openDir);
+      makePrivateDir(dataDir);
+      update({ ...state, lastShown: owner });
+    },
+    onChange(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
     list: () => state.accounts.map((entry) => ({ ...entry })),
     claim(owner) {
       if (state.lastShown) return;

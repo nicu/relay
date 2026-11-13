@@ -16,6 +16,7 @@ import type { InboxFeature } from './inbox';
 import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
 import type { TabsFeature } from './tabs';
+import type { JiraService } from './jira-connection';
 import { createActivityRepository } from '../db/activity';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { createConversationsRepository } from '../db/conversations';
@@ -40,6 +41,7 @@ export interface SettingsFeature {
     attachments: AttachmentsFeature;
     avatars: AvatarsFeature;
     tabs: TabsFeature;
+    jira: JiraService;
   }): void;
 }
 
@@ -152,7 +154,7 @@ export function registerSettings(
   });
 
   return {
-    attachData({ data, inbox, mcp, attachments, avatars, tabs }) {
+    attachData({ data, inbox, mcp, attachments, avatars, tabs, jira }) {
       const { sync } = data;
 
       // The modal's live values follow what they're computed from.
@@ -258,17 +260,15 @@ export function registerSettings(
 
       // This account's folder goes entirely (database, images); other
       // accounts' folders stay. The app relaunches as a fresh install.
+      // The account's folder goes, and its registry entry; the app shows
+      // another account signed in, else starts like a fresh install, in
+      // place (docs/plans/multi-account.md › Signing in, out and away).
       commands.handle('settings.removeAllData', async () => {
-        await commands.run('jira.disconnect', undefined);
+        jira.signOut();
         // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeAllClients();
-        // Their processes hold the database and the knowledge index open.
-        await commands.run('knowledge.stop', undefined);
-        await commands.run('reads.stop', undefined);
-        context.db.close();
-        context.accounts.removeCurrent();
-        context.outbound.relaunch();
-        app.exit(0);
+        // Closing the account stops the processes holding its files open.
+        await commands.run('accounts.removeShown', undefined);
       });
     },
   };

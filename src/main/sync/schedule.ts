@@ -55,6 +55,10 @@ export function startSyncSchedule({
 
   return {
     refresh,
+    /** No more background refreshes (the account closed). */
+    stop() {
+      clearInterval(interval);
+    },
     /** Back from sleep, when Settings says to sync then. */
     resumed() {
       if (stores.get('app.preferences').syncOnWake) {

@@ -1,4 +1,5 @@
 import type { Accounts } from '../accounts';
+import type { Scope } from '../account/scope';
 import type { Database } from '../db/database';
 import type { ErrorLog } from '../errors/log';
 import type { Outbound } from '../outbound/outbound';
@@ -11,6 +12,12 @@ import type { StoreHub } from './stores';
 /** What every feature module receives at startup. */
 export interface AppContext {
   commands: CommandBus;
+  /**
+   * What this context started (listeners, timers, IPC and protocol
+   * handlers, processes): an account's stops when it closes, the app's
+   * never does (docs/plans/multi-account.md › Switching in place).
+   */
+  scope: Scope;
   stores: StoreHub;
   windows: WindowManager;
   /** The one SQLite connection; only repositories write SQL against it. */

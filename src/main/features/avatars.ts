@@ -72,6 +72,7 @@ export function registerAvatars(context: AppContext): AvatarsFeature {
     }
   };
 
+  context.scope.add(() => protocol.unhandle(AVATAR_SCHEME));
   protocol.handle(AVATAR_SCHEME, async (request) => {
     if (request.method !== 'GET') return refuse(405);
     const url = parseAvatarUrl(request.url);

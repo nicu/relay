@@ -255,3 +255,44 @@ describe('selectionChip', () => {
     ).toMatchObject({ issueKey: 'APP-1', text: 'Login fails' });
   });
 });
+
+describe('Switching accounts from ⌘K', () => {
+  const account = (key: string, extra: object = {}) => ({
+    key,
+    name: key,
+    host: `${key.toLowerCase()}.atlassian.net`,
+    signedIn: true,
+    shown: false,
+    ...extra,
+  });
+
+  it('offers every account but the shown one, a signed-out one to sign in', () => {
+    const rows = commandPaletteRows(
+      input({
+        accounts: [
+          account('Northwind', { shown: true }),
+          account('Acme'),
+          account('Initech', { signedIn: false }),
+        ],
+        keysFor: (id) => [id],
+      }),
+    ).filter((row) => row.id.startsWith('palette:account:'));
+    expect(rows.map((row) => [row.label, row.keys])).toEqual([
+      ['Switch to Acme', ['accounts.switch2']],
+      ['Sign in to Initech', []],
+    ]);
+    expect(rows[0].action).toEqual({
+      kind: 'run',
+      calls: [{ id: 'accounts.switchTo', params: { account: 'Acme' } }],
+    });
+  });
+
+  it('offers none with one account', () => {
+    const rows = commandPaletteRows(
+      input({ accounts: [account('Northwind', { shown: true })] }),
+    );
+    expect(ids(rows).some((id) => id.startsWith('palette:account:'))).toBe(
+      false,
+    );
+  });
+});

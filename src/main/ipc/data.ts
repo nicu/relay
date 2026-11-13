@@ -87,4 +87,16 @@ export function registerDataIpc(
     assertAppSender(event);
     return sync.status();
   });
+
+  // Gone with the account (docs/plans/multi-account.md): the next one's
+  // handlers take the same channels.
+  return () => {
+    for (const channel of [
+      DATA_IPC.read,
+      DATA_IPC.mutate,
+      DATA_IPC.refresh,
+      DATA_IPC.syncStatusGet,
+    ])
+      ipcMain.removeHandler(channel);
+  };
 }

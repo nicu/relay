@@ -27,6 +27,7 @@ import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
 import { hardenEveryContents } from './main/windows/harden';
 import { WindowManager } from './main/windows/manager';
+import { registerBuiltinModels } from './main/assistant/builtin-models';
 
 // `Relay --mcp-bridge`: the MCP stdio bridge for Claude Desktop
 // (docs/mcp-server.md). Packaged builds disable the RunAsNode fuse, so the
@@ -309,6 +310,11 @@ function startApp() {
     // What is the app's alone, whichever account is open.
     registerUpdates(context);
     registerSpotlight(context);
+    // The Built-in models are files on this computer, one set for every
+    // account: their store lasts across switches, so an account opening
+    // never reads them as gone (and search by meaning never drops its
+    // vectors for it).
+    registerBuiltinModels(context);
 
     registerBusIpc(base.commands, base.stores);
     registerWindowIpc((contents) => windows.frameInfo(contents));

@@ -17,7 +17,11 @@ import {
   createKnowledgeIndexer,
   type IndexResult,
 } from '../indexer';
-import { createKnowledgeWorker, type WorkerProcess } from '../projector';
+import {
+  createKnowledgeWorker,
+  KnowledgeStopped,
+  type WorkerProcess,
+} from '../projector';
 import type {
   FromKnowledgeWorker,
   KnowledgeCall,
@@ -99,6 +103,14 @@ function setup() {
 }
 
 describe('the background indexer', () => {
+  it('fails a call under way with KnowledgeStopped when stopped on purpose', async () => {
+    const { repository, client } = setup();
+    repository.appendItems(FIXTURE_ITEMS, 1);
+    const call = client.call(FILES, { kind: 'index' });
+    void client.stop();
+    await expect(call).rejects.toBeInstanceOf(KnowledgeStopped);
+  });
+
   it('indexes in the worker, saying how far it is, and stores the set the projection makes', async () => {
     const { repository, indexer, client, progress } = setup();
     repository.appendItems(FIXTURE_ITEMS, 1);

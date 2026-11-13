@@ -34,6 +34,17 @@ export interface KnowledgeWorker {
   stop(): Promise<void>;
 }
 
+/**
+ * What a call fails with when the process was stopped on purpose (its
+ * account closing, Remove all data): nothing went wrong, so it's no error.
+ */
+export class KnowledgeStopped extends Error {
+  constructor() {
+    super('Product knowledge stopped');
+    this.name = 'KnowledgeStopped';
+  }
+}
+
 const IDLE_MS = 60_000;
 /** Longest `stop` waits for the process to exit. */
 const EXIT_MS = 5_000;
@@ -54,8 +65,9 @@ export function createKnowledgeWorker(
     }
   >();
 
-  const failAll = (message: string) => {
-    for (const { reject } of waiting.values()) reject(new Error(message));
+  const failAll = (message: string | Error) => {
+    for (const { reject } of waiting.values())
+      reject(typeof message === 'string' ? new Error(message) : message);
     waiting.clear();
   };
 
@@ -77,7 +89,7 @@ export function createKnowledgeWorker(
         ]).finally(() => clearTimeout(late))
       : Promise.resolve();
     current?.kill();
-    failAll('Product knowledge stopped');
+    failAll(new KnowledgeStopped());
     return gone;
   };
 

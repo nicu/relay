@@ -44,6 +44,7 @@ import {
 } from '../knowledge/sources/jira';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
+import { KnowledgeStopped } from '../knowledge/projector';
 
 /** The first sync after start: late enough not to slow the app's own. */
 const FIRST_SYNC_MS = 30_000;
@@ -216,6 +217,8 @@ export function registerKnowledge(
           data.sync.changed([topics.knowledge()]);
       } catch (error) {
         status(after());
+        // Stopped on purpose (its account closing): nothing went wrong.
+        if (error instanceof KnowledgeStopped) return;
         context.errors.record({
           source: 'sync',
           command: 'search by meaning',
@@ -255,14 +258,15 @@ export function registerKnowledge(
       status({ meaning: null });
       void builder
         .call(files(), { kind: 'forgetVectors' })
-        .catch((error: unknown) =>
+        .catch((error: unknown) => {
+          if (error instanceof KnowledgeStopped) return;
           context.errors.record({
             source: 'sync',
             command: 'search by meaning',
             message: `Search by meaning couldn’t drop its vectors: ${messageOf(error)}`,
             ref: 'knowledge:embed',
-          }),
-        );
+          });
+        });
     }
     data.sync.changed([topics.knowledge()]);
   });

@@ -184,7 +184,8 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'issues.renamed': 'account',
   outbox: 'account',
   'assistant.turns': 'account',
-  'assistant.models': 'account',
+  // The Built-in models' files are the computer's, whichever account shows.
+  'assistant.models': 'app',
   'knowledge.status': 'account',
   'errors.unseen': 'account',
   accounts: 'app',

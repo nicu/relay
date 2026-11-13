@@ -1,5 +1,4 @@
 import type { AppContext } from '../core/context';
-import { registerBuiltinModels } from '../assistant/builtin-models';
 import {
   registerConversations,
   type ConversationDeps,
@@ -16,7 +15,6 @@ import { registerAssistantSettings } from '../assistant/settings';
  * `assistant.turns`.
  */
 export function registerAssistant(context: AppContext, deps: ConversationDeps) {
-  registerBuiltinModels(context);
   registerAssistantSettings(context);
   registerRepositories(context);
   registerSkills(context, deps);

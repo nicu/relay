@@ -31,8 +31,6 @@ import { useSearchFound, useSearchJira } from './useSearchFound';
 import { usePanelToggle } from './usePanelToggle';
 import { readStore } from './useStore';
 
-const OPERATORS_HINT = 'is:open  project:  from:me  …';
-
 /**
  * The Search page (docs/ui-structure.md › Search): its query (the page id's,
  * then what's typed; ↵ makes it the page's, so back and Recently viewed
@@ -195,7 +193,6 @@ export function useSearchPage(pageQuery: string) {
     query: typed,
     settled,
     loading,
-    hint: OPERATORS_HINT,
     chips,
     chip,
     nodes,
@@ -209,7 +206,6 @@ export function useSearchPage(pageQuery: string) {
     onFieldKey,
     onChoose: (id: string) => setChip(id as SearchChip),
     onTogglePreview: () => panel?.onToggle(),
-    onOperators: () => void runCommand('settings.open', { section: 'search' }),
     onExpandedChange: (next: ReadonlySet<string>) =>
       setFolded(nodes.map((n) => n.key).filter((key) => !next.has(key))),
     onSelectionChange: (next: ReadonlySet<string>) => {

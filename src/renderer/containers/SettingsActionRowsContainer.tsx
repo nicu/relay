@@ -28,22 +28,6 @@ export function SettingsShortcutsRowContainer(
   );
 }
 
-/** The Search page's reference: it fills its page; a search hit points there. */
-export function SettingsOperatorsRowContainer(
-  props: SettingsRowOf<'search-operators'>,
-) {
-  const { searching, onShowSection } = props;
-  return (
-    <SettingsRowPresenter {...props}>
-      {searching && (
-        <SettingsActionsPresenter
-          actions={[{ label: 'Show', onClick: () => onShowSection('search') }]}
-        />
-      )}
-    </SettingsRowPresenter>
-  );
-}
-
 /** Opens the Licenses page. */
 export function SettingsLicensesRowContainer(props: SettingsRowOf<'licenses'>) {
   return (

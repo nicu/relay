@@ -171,7 +171,12 @@ describe('commandPaletteRows', () => {
     expect(
       rows.every((row) => ['operators', 'search'].includes(row.section)),
     ).toBe(true);
-    expect(ids(rows)).toContain('palette:operators');
+    expect(ids(rows)).toContain('palette:operator:is:open');
+    expect(
+      rows.every(
+        (row) => row.action.kind !== 'run' || row.id === 'palette:search',
+      ),
+    ).toBe(true);
   });
 
   it('offers the Search page on what was typed', () => {

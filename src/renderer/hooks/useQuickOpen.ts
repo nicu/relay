@@ -147,10 +147,6 @@ export function useQuickOpen(standalone: boolean) {
       void runCommand('search.open', { query: row.advanced });
       return;
     }
-    if (row.operators) {
-      void runCommand('settings.open', { section: 'search' });
-      return;
-    }
     runPaletteCalls([openIssueCall(row.key, how, { standalone })]);
   };
 

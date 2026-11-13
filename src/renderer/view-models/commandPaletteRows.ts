@@ -341,7 +341,7 @@ function searchRows({
   // Everything the query finds, every kind, on a page of its own.
   rows.push(searchPageRow(query.trim(), keysFor));
   const first = isCompletingOperator(query);
-  for (const row of operatorRows(query, read.operators)) {
+  for (const row of operatorRows(query)) {
     const { id, complete, ...drawn } = row;
     rows.push({
       ...drawn,
@@ -351,11 +351,8 @@ function searchRows({
       keys: [],
       global: false,
       first,
-      stay: complete !== undefined,
-      action:
-        complete !== undefined
-          ? { kind: 'complete', query: complete }
-          : run('settings.open', { section: 'search' }),
+      stay: true,
+      action: { kind: 'complete', query: complete },
     });
   }
   return rows;

@@ -36,7 +36,6 @@ import {
   type SettingsBarePage,
 } from '../view-models/settingsPage';
 import { LicensesContainer } from './LicensesContainer';
-import { SearchOperatorsContainer } from './SearchOperatorsContainer';
 import {
   SettingsConfirmContainer,
   type SettingsConfirm,
@@ -48,7 +47,6 @@ export type { SettingsRequest };
 
 const BARE_PAGES: Record<SettingsBarePage, ComponentType> = {
   shortcuts: ShortcutsEditorContainer,
-  search: SearchOperatorsContainer,
   licenses: LicensesContainer,
 };
 

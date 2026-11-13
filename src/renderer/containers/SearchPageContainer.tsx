@@ -20,10 +20,8 @@ export function SearchPageContainer({ query }: { query: string }) {
         <SearchHeaderPresenter
           fieldRef={page.fieldRef}
           query={page.query}
-          hint={page.hint}
           onQueryChange={page.onQueryChange}
           onKeyDown={page.onFieldKey}
-          onOperators={page.onOperators}
         />
       }
       toolbar={

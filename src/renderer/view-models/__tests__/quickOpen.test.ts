@@ -185,16 +185,6 @@ describe('searchSections', () => {
     expect(typing.indexOf('operators')).toBeGreaterThan(typing.indexOf('jira'));
   });
 
-  it('offers All search operators… only where Settings can show', () => {
-    const ids = (standalone: boolean) =>
-      section(
-        searchSections(search({ query: 'is:', standalone }), context()),
-        'operators',
-      ).map((r) => r.id);
-    expect(ids(false)).toContain('operators');
-    expect(ids(true)).not.toContain('operators');
-  });
-
   it('turns plain words into what they could be', () => {
     const sections = searchSections(search({ query: 'ana' }), context());
     expect(section(sections, 'where')).toEqual(

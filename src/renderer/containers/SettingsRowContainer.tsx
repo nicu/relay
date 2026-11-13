@@ -12,7 +12,6 @@ import {
   SettingsDangerRowContainer,
   SettingsLicensesRowContainer,
   SettingsLinkRowContainer,
-  SettingsOperatorsRowContainer,
   SettingsShortcutsRowContainer,
   SettingsValueRowContainer,
 } from './SettingsActionRowsContainer';
@@ -79,7 +78,6 @@ const ROWS: {
   repos: SettingsReposRowContainer,
   projects: SettingsProjectsRowContainer,
   shortcuts: SettingsShortcutsRowContainer,
-  'search-operators': SettingsOperatorsRowContainer,
   licenses: SettingsLicensesRowContainer,
   button: SettingsButtonRowContainer,
   buttons: SettingsButtonsRowContainer,

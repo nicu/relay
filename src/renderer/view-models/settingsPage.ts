@@ -347,7 +347,6 @@ const SECTION_ICONS: Record<SettingsSectionId, IconName> = {
   appearance: 'contrast',
   notifications: 'bell',
   keyboard: 'keyboard',
-  search: 'search',
   advanced: 'gear',
   jira: 'sync',
   projects: 'board',
@@ -394,7 +393,7 @@ export function activeSection(section: SettingsSectionId, searching: boolean) {
 }
 
 /** A page that fills itself instead of listing rows. */
-export type SettingsBarePage = 'shortcuts' | 'search' | 'licenses';
+export type SettingsBarePage = 'shortcuts' | 'licenses';
 
 /** A group of the page: its rows on a card, or a page of its own. */
 export type SettingsGroupView = Omit<SettingsPageGroup, 'rows' | 'bare'> &
@@ -427,7 +426,6 @@ export function searchPage(
 
 const BARE_PAGES: Partial<Record<SettingsSectionId, SettingsBarePage>> = {
   keyboard: 'shortcuts',
-  search: 'search',
   licenses: 'licenses',
 };
 

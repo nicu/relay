@@ -888,7 +888,6 @@ export type SettingsSectionId =
   | 'appearance'
   | 'notifications'
   | 'keyboard'
-  | 'search'
   | 'advanced'
   | 'jira'
   | 'projects'
@@ -940,7 +939,6 @@ export type SettingControl =
   /** The keymap editor: every bindable command, grouped. */
   | { type: 'shortcuts' }
   /** The search operators reference (shared/issue-search.ts). */
-  | { type: 'search-operators' }
   /** Shows the Licenses page (the open-source packages Relay ships with). */
   | { type: 'licenses' }
   /** The MCP server's state (store `mcp.status`): listening, port, error. */
@@ -1062,7 +1060,6 @@ export const SETTINGS_NAV: {
       'appearance',
       'notifications',
       'keyboard',
-      'search',
       'advanced',
     ],
   },
@@ -1464,27 +1461,6 @@ export const SETTINGS: SettingsSection[] = [
             paletteLabel: 'Keyboard shortcuts',
             label: 'Shortcuts',
             control: { type: 'shortcuts' },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'search',
-    title: 'Search',
-    description:
-      'Narrow issue searches in ⌘K, ⌘P and MCP with operators, like Gmail. Click an example to try it.',
-    groups: [
-      {
-        title: '',
-        rows: [
-          {
-            id: 'search.operators',
-            paletteLabel: 'Search operators',
-            label: 'Search operators',
-            description:
-              'comment:, from:, field:, is:open, has:attachment, updated:>7d…',
-            control: { type: 'search-operators' },
           },
         ],
       },

@@ -25,8 +25,6 @@ export interface QuickOpenRow extends QuickOpenRowView {
   key: string;
   /** A search operator's row: the query it completes to, staying open. */
   complete?: string;
-  /** All search operators…: Settings › Search. */
-  operators?: true;
   /** A pill it puts on (Look for … in Comments). */
   pill?: string;
   /** Go to advanced search: the Search page on this query (`search.open`). */
@@ -159,17 +157,10 @@ export function searchSections(
     'issue' in jump ? issueRow(jump.issue, 'jump', context) : jumpRow(jump.key),
   );
   // The operator or value being typed, completed in place, as in ⌘K.
-  // Settings opens in the main window, out of the spotlight's sight.
   const operatorSection: QuickOpenSection = {
     id: 'operators',
     title: 'Search operators',
-    rows: operatorRows(query, operators, !input.standalone).map(
-      ({ complete, ...row }): QuickOpenRow => ({
-        ...row,
-        key: '',
-        ...(complete === undefined ? { operators: true } : { complete }),
-      }),
-    ),
+    rows: operatorRows(query).map((row): QuickOpenRow => ({ ...row, key: '' })),
   };
   const completing = isCompletingOperator(query);
   return [

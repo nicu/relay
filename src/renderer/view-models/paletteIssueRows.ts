@@ -24,33 +24,17 @@ export interface OperatorRow {
   icon: 'filter' | 'info';
   label: string;
   meta?: string;
-  /** The query it completes to; none for All search operators…. */
-  complete?: string;
+  /** The query it completes to. */
+  complete: string;
 }
 
-/**
- * The operator or value being typed, completed in place, then every
- * operator, explained in Settings › Search (`offerAll`: Settings can show).
- */
-export function operatorRows(
-  query: string,
-  operators: boolean,
-  offerAll = true,
-): OperatorRow[] {
-  const suggestions = searchSuggestions(query);
-  const rows: OperatorRow[] = suggestions.map((suggestion) => ({
+/** The operator or value being typed, completed in place. */
+export function operatorRows(query: string): OperatorRow[] {
+  return searchSuggestions(query).map((suggestion) => ({
     id: `operator:${suggestion.label}`,
     icon: 'filter',
     label: suggestion.label,
     meta: suggestion.hint,
     complete: suggestion.query,
   }));
-  if ((suggestions.length > 0 || operators) && offerAll) {
-    rows.push({
-      id: 'operators',
-      icon: 'info',
-      label: 'All search operators…',
-    });
-  }
-  return rows;
 }

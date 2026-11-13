@@ -4,7 +4,7 @@
 //
 // This file is the reference: SEARCH_OPERATORS below says what each
 // operator finds, how its value reads and gives examples, and the palette's
-// suggestions, Settings › Search and the MCP tool's description are all
+// suggestions, the website's reference and the MCP tool's description are all
 // drawn from it. How they become SQL: `planSearch` (main/db/search-plan.ts);
 // the design and timings: docs/data-layer.md › Search.
 //
@@ -48,7 +48,7 @@ export type SearchOperatorName =
   | 'due'
   | 'resolved';
 
-/** The groups Settings › Search lists operators in, in order. */
+/** The groups the operator reference lists operators in, in order. */
 export const SEARCH_GROUPS = {
   words: {
     title: 'Words',
@@ -80,9 +80,9 @@ export interface SearchOperatorSpec {
   hint: string;
   /** How it's written (`from:person`). */
   syntax: string;
-  /** What it finds, in full: Settings › Search. */
+  /** What it finds, in full: the website's reference. */
   detail: string;
-  /** Queries to try; Settings › Search runs them in ⌘K. */
+  /** Queries to try, shown in the reference. */
   examples: string[];
   /** Values it takes, when it's a fixed set (`is:`, `has:`). */
   values?: readonly string[];

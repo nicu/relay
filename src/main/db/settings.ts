@@ -74,6 +74,8 @@ export interface SettingsMap {
   'issues.tabs': unknown;
   /** Where the main window was: page, open item (shared/place.ts). */
   'app.place': Place;
+  /** The Assistant's keys and the calendar feed copied in from the app's, once (secrets.ts). */
+  'secrets.seeded': boolean;
   'week.display': WeekDisplay;
   /** The calendar feed's out-of-office days as last read, and when. */
   'calendar.feed': { daysOff: FeedDayOff[]; readAt: number };

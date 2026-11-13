@@ -512,10 +512,11 @@ const days = (value: unknown, fallback: number[]) =>
 /**
  * Where each preference is kept (docs/plans/multi-account.md › Preferences):
  * `app` in userData/app.db, the same whichever account is shown (how the
- * app runs: login, shortcuts, the MCP port, the Assistant's models);
+ * app runs: login, shortcuts, the MCP port, how long a model stays loaded);
  * `account` in the account's database (what is about its site, its work,
- * its notifications, what may reach its data, its repositories, and how it
- * looks, so each account can be told apart at a glance). The
+ * its notifications, what may reach its data, its repositories and commit
+ * emails, its Assistant, and how it looks, so each account can be told
+ * apart at a glance). The
  * `app.preferences` store is both, merged.
  */
 export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
@@ -582,9 +583,9 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   agentDefault: 'account',
   claudeCodeIn: 'account',
   composerSendTo: 'account',
-  assistant: 'app',
+  assistant: 'account',
   repositories: 'account',
-  commitEmails: 'app',
+  commitEmails: 'account',
   projectRepos: 'account',
   quickActions: 'account',
   useCode: 'account',

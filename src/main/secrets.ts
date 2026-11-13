@@ -41,7 +41,57 @@ export type SecretName =
   /** The Assistant's OpenAI API key. */
   | 'assistant.apiKey.openai'
   /** The calendar feed's private URL: whoever has it reads the calendar. */
-  | 'calendar.feedUrl';
+  | 'calendar.feedUrl'
+  /** One of those, an account's own (`accountSecrets`). */
+  | `${AccountSecret}@${string}`;
+
+/**
+ * Secrets each account has its own of (docs/plans/multi-account.md ›
+ * Preferences): the Assistant's keys (a company may require its own) and
+ * the calendar feed (whose days off are that job's).
+ */
+const ACCOUNT_SECRETS = [
+  'assistant.apiKey',
+  'assistant.apiKey.anthropic',
+  'assistant.apiKey.openai',
+  'calendar.feedUrl',
+] as const;
+type AccountSecret = (typeof ACCOUNT_SECRETS)[number];
+const isAccountSecret = (name: SecretName): name is AccountSecret =>
+  (ACCOUNT_SECRETS as readonly string[]).includes(name);
+
+/**
+ * The secrets as an account sees them: its own Assistant keys and calendar
+ * feed under `<name>@<account>`, the rest (Jira credentials, already named
+ * per account; MCP clients, app-wide) as they are.
+ */
+export function accountSecrets(secrets: Secrets, account: string): Secrets {
+  const named = (name: SecretName): SecretName =>
+    isAccountSecret(name) ? `${name}@${account}` : name;
+  return {
+    get: (name) => secrets.get(named(name)),
+    set: (name, value) => secrets.set(named(name), value),
+    delete: (name) => secrets.delete(named(name)),
+  };
+}
+
+/**
+ * Before each account had its own, one Assistant key and feed served every
+ * account: each account starts with a copy, once (`seeded`, then its own:
+ * removing it in one account leaves the others').
+ */
+export function seedAccountSecrets(secrets: Secrets, account: string): void {
+  for (const name of ACCOUNT_SECRETS) {
+    const shared = secrets.get(name);
+    const own: SecretName = `${name}@${account}`;
+    if (shared !== null && secrets.get(own) === null) secrets.set(own, shared);
+  }
+}
+
+/** Forgets an account's own secrets (Remove all data). */
+export function deleteAccountSecrets(secrets: Secrets): void {
+  for (const name of ACCOUNT_SECRETS) secrets.delete(name);
+}
 
 /** Where an account's API token is kept. */
 export const apiTokenSecret = (owner: string): SecretName =>

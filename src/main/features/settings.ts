@@ -20,6 +20,7 @@ import type { JiraService } from './jira-connection';
 import { createActivityRepository } from '../db/activity';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { createConversationsRepository } from '../db/conversations';
+import { deleteAccountSecrets } from '../secrets';
 
 /**
  * Started by the login item (macOS): open no window until the Dock icon is
@@ -272,6 +273,8 @@ export function registerSettings(
         jira.signOut();
         // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeAllClients();
+        // So do its Assistant keys and calendar feed (secrets.ts).
+        deleteAccountSecrets(context.secrets);
         // Their processes hold the database and the knowledge index open:
         // stopped and waited for, since closing the account doesn't wait and
         // Windows won't delete a file a process still has open.

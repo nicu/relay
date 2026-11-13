@@ -39,3 +39,12 @@ export function useInboxCursor() {
 export function setInboxCursor(next: Partial<InboxCursor>) {
   set(next);
 }
+
+/** The cursor now, outside a component (a tab's snapshot). */
+export function readInboxCursor(): InboxCursor {
+  return cursor.get();
+}
+
+/** Hears every change of the cursor (a tab's snapshot follows it). */
+export const subscribeInboxCursor = (listener: () => void) =>
+  cursor.subscribe(listener);

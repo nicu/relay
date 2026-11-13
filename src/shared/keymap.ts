@@ -21,11 +21,16 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'app.undo': 'Mod+Z',
   'app.redo': 'Mod+Shift+Z',
   'view.toggleSidebar': 'Mod+\\',
+  'view.toggleSidebarClosed': 'Mod+Alt+Shift+\\',
   'view.toggleInspector': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
+  // The Search page (the sidebar's Search): issues, comments, code, docs.
+  'search.open': 'Mod+Shift+K',
   'settings.open': 'Mod+,',
+  // Back and forward in the shown tab; Recently viewed, any page.
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',
+  'nav.recent': 'Mod+Shift+H',
   // The pages: the sidebar's in its order, then the ones reached elsewhere.
   'nav.inbox': 'Mod+1',
   'nav.myWork': 'Mod+2',
@@ -41,12 +46,13 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // Proposed changes waiting for review (the title bar's `N to review`).
   'changes.review': 'Mod+Alt+A',
   'view.quickOpen': 'Mod+P',
-  // ⌘W closes the window, as in any Mac app; a tab has ⌥⌘W.
-  'window.close': 'Mod+W',
-  'tabs.closeActive': 'Mod+Alt+W',
+  // ⌘W closes the shown tab, as in a browser; ⇧⌘W the window.
+  'window.close': 'Mod+Shift+W',
+  'tabs.closeActive': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
-  'issue.openInTab': 'Mod+T',
+  'tabs.new': 'Mod+T',
+  'issue.openInTab': 'Mod+Shift+T',
   // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
   // conversation on the Assistant page).
   'issue.create': 'Mod+N',

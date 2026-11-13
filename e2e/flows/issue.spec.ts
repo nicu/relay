@@ -7,6 +7,8 @@ import {
   issuePriority,
   issueRow,
   issueStatus,
+  shownTab,
+  stripTab,
   openIssue,
   palette,
   pick,
@@ -59,7 +61,8 @@ test('a click peeks at an issue, a double click opens its page', async ({
 
   await issueRow(page, 'NW-118').dblclick();
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
-  await expect(page.getByTestId('sidebar-issue')).toContainText('NW-118');
+  // In the window's tab, which now shows it.
+  await expect(shownTab(page)).toContainText('NW-118');
   await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(page.getByTestId('issue-rail')).toBeVisible();
 });
@@ -256,22 +259,6 @@ test('a project pins what nobody has updated in 60 working days, and it leaves o
   await press(page, 'Alt+Shift+A');
   await expect(quiet).toHaveCount(0);
   await expect(issueRow(page, 'NW-150')).toBeVisible();
-});
-
-test('an issue picked in a list marks its tab in the sidebar', async ({
-  page,
-}) => {
-  await ready(page);
-  await openIssue(page, 'NW-118');
-  await show(page, 'myWork');
-  const tab = page.locator(
-    '[data-testid="sidebar-issue"][data-issue-key="NW-118"]',
-  );
-  // Another issue picked: its tab isn't marked.
-  await issueRow(page, 'NW-121').click();
-  await expect(tab).not.toHaveAttribute('data-marked', 'true');
-  await issueRow(page, 'NW-118').click();
-  await expect(tab).toHaveAttribute('data-marked', 'true');
 });
 
 test('one toggle folds every project and unfolds them, after a reload too', async ({
@@ -563,13 +550,14 @@ test('reply to a comment from its hover button', async ({ page }) => {
 test('open in a tab, pin, close the tab', async ({ page }) => {
   await ready(page);
   await show(page, 'myWork');
-  await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
+  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
 
   await issueRow(page, 'NW-118').click();
   await page.getByTestId('detail-header-open-in-tab').click();
 
-  const tab = page.getByTestId('sidebar-issue');
-  await expect(tab).toContainText('NW-118');
+  const tab = stripTab(page, 'NW-118');
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('strip-tab')).toHaveCount(2);
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
 
   await page.getByTestId('issue-page-header-pin').click();
@@ -578,18 +566,16 @@ test('open in a tab, pin, close the tab', async ({ page }) => {
     'aria-pressed',
     'true',
   );
-  await expect(page.getByTestId('sidebar-heading-label')).toContainText([
-    'Pinned',
-  ]);
+  await expect(tab).toHaveAttribute('data-pinned', 'true');
 
-  await press(page, 'Mod+Alt+W');
+  await press(page, 'Mod+W');
   await expect(toast(page)).toHaveText('Closed NW-118');
   await expect(tab).toHaveCount(0);
   await expect(page.getByTestId('issue-page-header')).toHaveCount(0);
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
 
   await undo(page, 'Close NW-118');
-  await expect(tab).toContainText('NW-118');
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
 });
 

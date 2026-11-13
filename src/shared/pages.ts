@@ -6,6 +6,7 @@ import type { InboxItem } from './data/inbox';
 import type { Issue } from './data/models';
 import { issueKeyProject } from './issue-key';
 import { isNewIssueKey } from './new-issue';
+import { searchPageLabel, searchQueryOfPage } from './search-page';
 import { issueOfPage } from './tabs';
 import { issueTypeKind } from './workflow';
 
@@ -34,6 +35,8 @@ export interface PageView {
   issuesPage: boolean;
   /** `pageIssue` is an epic. */
   epicPage: boolean;
+  /** The Search page's query (`search:diagram`): '' empty, null another page. */
+  searchQuery: string | null;
 }
 
 /** `typeOf`: a tab's stored issue type, which tells its epic pages. */
@@ -54,6 +57,7 @@ export function pageView(
     epicPage:
       epicKey !== null ||
       (activeIssue !== null && issueTypeKind(typeOf(activeIssue)) === 'epic'),
+    searchQuery: searchQueryOfPage(id),
   };
 }
 
@@ -62,6 +66,7 @@ const DETAIL_PAGES = new Set([
   'needs-me',
   'week',
   'activity',
+  'standup',
   'errors',
   'rules',
   'assistant',
@@ -73,7 +78,10 @@ const DETAIL_PAGES = new Set([
  * Timesheet's issue, the Rules page's rule editor) shows it as My work's.
  */
 export function panelVariant(page: PageView): 'detail' | 'panel' {
-  return DETAIL_PAGES.has(page.id) || page.issuesPage || page.pageIssue
+  return DETAIL_PAGES.has(page.id) ||
+    page.issuesPage ||
+    page.pageIssue ||
+    page.searchQuery !== null
     ? 'detail'
     : 'panel';
 }
@@ -86,6 +94,38 @@ export function panelVariant(page: PageView): 'detail' | 'panel' {
 export function panelWidthKind(page: PageView) {
   if (page.pageIssue && !page.epicPage) return 'issue';
   return page.id === 'assistant' ? 'assistant' : panelVariant(page);
+}
+
+/**
+ * The pages whose right panel the user can hide, by kind: each kind keeps
+ * whether its panel is open, and its toolbar ends in the toggle. The other
+ * pages' panels are what the page is about (Inbox's item, the rule being
+ * edited) and always show.
+ */
+export type PanelKind =
+  | 'my-work'
+  | 'triage'
+  | 'project'
+  | 'epic'
+  | 'issue'
+  | 'week'
+  | 'activity';
+
+export function panelKind(page: PageView): PanelKind | null {
+  if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
+  if (page.projectKey) return 'project';
+  switch (page.id) {
+    case 'my-work':
+    case 'triage':
+    case 'week':
+    case 'activity':
+      return page.id;
+    // The Activity page on its Standup view: Activity's panel.
+    case 'standup':
+      return 'activity';
+    default:
+      return null;
+  }
 }
 
 /** The right panel can show the Assistant here (`SidePanelSwitchContainer`). */
@@ -105,6 +145,8 @@ const FIXED_PAGES = new Set([
   'my-work',
   'week',
   'activity',
+  // The Activity page on its Standup view: a page of its own, so a tab keeps it.
+  'standup',
   'rules',
   'skills',
   'assistant',
@@ -124,7 +166,8 @@ export function currentPage(page: string): string {
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||
     keyAfter(EPIC_PAGE, moved) !== null ||
-    keyAfter(PROJECT_PAGE, moved) !== null;
+    keyAfter(PROJECT_PAGE, moved) !== null ||
+    searchQueryOfPage(moved) !== null;
   return drawn ? moved : 'needs-me';
 }
 
@@ -235,3 +278,78 @@ export function pageScope(
   if (page.issuesPage && listIssue) return { kind: 'issue', key: listIssue };
   return page.projectKey ? projectScope(page.projectKey) : null;
 }
+
+/** The fixed pages' names and icons, as the sidebar and the tabs show them. */
+export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
+  'needs-me': { title: 'Inbox', icon: 'inbox' },
+  'my-work': { title: 'My work', icon: 'my-work' },
+  week: { title: 'Timesheet', icon: 'calendar' },
+  activity: { title: 'Activity', icon: 'history' },
+  standup: { title: 'Standup', icon: 'list' },
+  assistant: { title: 'Assistant', icon: 'sparkle' },
+  rules: { title: 'Rules', icon: 'flow' },
+  skills: { title: 'Skills', icon: 'skill' },
+  triage: { title: 'Triage', icon: 'triage' },
+  errors: { title: 'Errors', icon: 'warning' },
+};
+
+/** What a page is called in a tab and in Recently viewed. */
+export interface PageTitle {
+  /** `Epic`, `Project`, `Search`, an issue's key, `View` for a fixed page. */
+  kind: string;
+  title: string;
+  /** The icon of a page that isn't an issue's (an issue shows its type). */
+  icon: string;
+  /** The issue the page shows, if any. */
+  issueKey?: string;
+}
+
+/**
+ * A page's title from its id, and the issue or project it shows when known
+ * (`issue`: the stored row; `project`: the project's name).
+ */
+export function pageTitle(
+  page: string,
+  known: { issue?: Pick<Issue, 'summary'>; project?: string } = {},
+): PageTitle {
+  const fixed = PAGE_NAMES[page];
+  if (fixed) return { kind: 'View', ...fixed };
+  // A search's tab is `Search: diagram`; Recently viewed keeps each query.
+  const query = searchQueryOfPage(page);
+  if (query !== null)
+    return { kind: 'Search', title: searchPageLabel(query), icon: 'search' };
+  const key = issueOfPage(page);
+  if (key) {
+    return {
+      kind: key,
+      title: known.issue?.summary || key,
+      icon: 'type-task',
+      issueKey: key,
+    };
+  }
+  const epic = keyAfter(EPIC_PAGE, page);
+  if (epic) {
+    return {
+      kind: 'Epic',
+      title: known.issue?.summary || epic,
+      icon: 'type-epic',
+      issueKey: epic,
+    };
+  }
+  const project = keyAfter(PROJECT_PAGE, page);
+  if (project)
+    return { kind: 'Project', title: known.project || project, icon: 'board' };
+  return { kind: 'View', title: page, icon: 'list' };
+}
+
+/** The Activity page's view a page shows: Standup's or Activity's; null for another page. */
+export const activityViewOf = (page: string): 'activity' | 'standup' | null =>
+  page === 'activity' || page === 'standup' ? page : null;
+
+/**
+ * The list view a page's issue cursor is kept under: its id, but the
+ * Standup page's list is the Activity page's (`activity`: its filters and
+ * display are kept under that too).
+ */
+export const listViewOf = (page: string) =>
+  page === 'standup' ? 'activity' : page;

@@ -3,14 +3,15 @@ import { useEffect, useState } from 'react';
 import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useSyncStatus } from '../data/useSyncStatus';
+import { usePanelToggle } from '../hooks/usePanelToggle';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { draftActions } from '../hooks/useIssueTools';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePlatform } from '../hooks/usePlatform';
-import { useStore } from '../hooks/useStore';
-import { useTabs } from '../hooks/useTabs';
+import { useTabsView } from '../hooks/useTabs';
+import { issueTabs } from '../../shared/tabs';
 import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import { Loader } from '../primitives';
@@ -30,16 +31,15 @@ export function IssuePageContainer({ issueKey }: { issueKey: string }) {
 
 function IssuePage({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
-  const { view } = useTabs();
+  const view = useTabsView();
   const { shortcutFor } = usePlatform();
-  // In the preview slot ("Open issues in preview"): no tab yet.
-  const preview = useStore('issues.preview') === issueKey;
-  const openInTab = () => void runCommand('issue.openInTab', { key: issueKey });
   const issue = details.data?.issue;
   const epic = issue?.epic;
   const project = issue?.projectKey ?? issueKey.split('-')[0];
   const linkFor = useIssueLinks();
-  const pinned = view.tabs.some((tab) => tab.key === issueKey && tab.pinned);
+  const pinned = issueTabs(view).some(
+    (tab) => tab.key === issueKey && tab.pinned,
+  );
   const isEpic = issueTypeKind(issue?.type) === 'epic';
 
   // The command palette offers issue commands for this issue (an epic's
@@ -110,10 +110,12 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     );
   }, [missing, lookup, issueKey]);
 
+  const panelToggle = usePanelToggle();
   // An epic's page adds New issue.
   const headerFor = (controls?: IssueViewControls) => (
     <IssuePageHeaderPresenter
       controls={controls}
+      panelToggle={panelToggle}
       project={{
         key: project,
         onOpen: () => {
@@ -156,14 +158,13 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         logTime: shortcutFor('worklog.log'),
         attach: shortcutFor('issue.attachFile'),
         copyLink: shortcutFor('issue.copyLink'),
-        openInTab: shortcutFor('issue.openInTab'),
         openInJira: shortcutFor('issue.openInBrowser'),
       }}
+      // The issue, as the star shows it: any tab on it pinned is pinned.
       onTogglePin={() =>
         void runCommand('tabs.setPinned', { key: issueKey, pinned: !pinned })
       }
       onCopyLink={() => void runCommand('issue.copyLink', { key: issueKey })}
-      onOpenInTab={preview ? openInTab : undefined}
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })
       }

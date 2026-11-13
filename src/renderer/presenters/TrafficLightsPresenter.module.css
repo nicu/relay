@@ -3,15 +3,15 @@
   gap: var(--traffic-gap);
 }
 
-/* env(titlebar-area-x) is where the free title bar starts, after the native
-   lights; subtract the lead column's own left padding. */
+/* The native lights' room: where we place them (--traffic-x, main's
+   trafficLightPosition) plus their three dots, less the lead column's own
+   left padding. Not env(titlebar-area-x): Electron recomputes it while the
+   window resizes, and for a frame or two it is 0, so everything after the
+   lights jumped left and back. */
 .reserve {
   flex: none;
   width: calc(
-    env(
-        titlebar-area-x,
-        calc(var(--traffic-light) * 3 + var(--traffic-gap) * 2 + var(--sp-12))
-      ) -
+    var(--traffic-x) + var(--traffic-light) * 3 + var(--traffic-gap) * 2 -
       var(--sp-12)
   );
 }

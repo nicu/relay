@@ -44,7 +44,13 @@ export const test = base.extend<{
   switches: async ({}, use) => use([]),
   app: async ({ folder, env, switches }, use) => {
     const app = await electron.launch({
-      args: ['.vite/build/main.cjs', ...switches],
+      // Motion reduced, as a user can ask for: nothing slides or waits to
+      // leave, so what a step closed is gone when the next one looks.
+      args: [
+        '.vite/build/main.cjs',
+        '--force-prefers-reduced-motion',
+        ...switches,
+      ],
       // Offline unless a test brings its own Jira.
       env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
     });
@@ -54,6 +60,9 @@ export const test = base.extend<{
   },
   page: async ({ app }, use) => {
     const page = await mainWindow(app);
+    // The switch above reduces motion in every window; this holds for the
+    // main one even where it's not honoured.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     // A control that isn't there in this long isn't coming.
     page.setDefaultTimeout(10_000);
     await use(page);

@@ -24,6 +24,8 @@ import { createStatusRepository } from '../db/statuses';
 import { createSyncStateRepository } from '../db/sync-state';
 import { createWorklogRepository } from '../db/worklogs';
 import { createDecisionQueries } from '../data/decision-queries';
+import { createKnowledgeRepository } from '../db/knowledge';
+import { createSearchPageQueries } from '../data/search-queries';
 import { createQueries, type Queries } from '../data/queries';
 import {
   findRichTextFields,
@@ -60,13 +62,15 @@ export function createWorkerQueries(
   // The site's fields as main keeps them (`jira.fields`, sync/site-data.ts).
   const fields = () => settings.get('jira.fields') ?? [];
   const storyPointFields = () => findStoryPointsFields(fields());
+  const search = createSearchRepository(db, {
+    me: () => settings.get('jira.account') ?? null,
+    richTextFields: () => findRichTextFields(fields()),
+    now: () => Date.now(),
+  });
+  const decisions = createDecisionRepository(db);
   const core = createQueries({
     issues,
-    search: createSearchRepository(db, {
-      me: () => settings.get('jira.account') ?? null,
-      richTextFields: () => findRichTextFields(fields()),
-      now: () => Date.now(),
-    }),
+    search,
     issueDetails: createIssueDetailsRepository(db),
     outbox: waitingMarkers(createOutboxRepository(db)),
     issueLinks: createIssueLinkRepository(db),
@@ -97,10 +101,16 @@ export function createWorkerQueries(
     attachmentCache: mainOnly('attachmentCache'),
     clearSizes: mainOnly('clearSizes'),
   });
-  // Besides main's core registry, the decision record's own read.
+  // Besides main's core registry, the decision record's own read and the
+  // Search page's.
   const all = {
     ...core,
-    ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
+    ...createDecisionQueries({ decisions }),
+    ...createSearchPageQueries({
+      search,
+      log: createKnowledgeRepository(db),
+      decisions,
+    }),
   };
   return Object.fromEntries(
     WORKER_QUERIES.map((name) => [name, all[name]]),

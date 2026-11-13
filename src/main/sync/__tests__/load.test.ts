@@ -22,8 +22,8 @@ describe('createLoadMeter', () => {
     meter.read('issueList', 6);
     meter.read('inbox', 1);
     meter.read('projectPage', 40, 'worker');
-    meter.store('issues.tabs');
-    meter.store('issues.tabs');
+    meter.store('tabs');
+    meter.store('tabs');
     meter.listened(30);
     meter.listened(4);
     expect(meter.report(2, { max: 120, p99: 40, busy: 300 })).toBe(
@@ -32,7 +32,7 @@ describe('createLoadMeter', () => {
         ' (issueList 2× 10 ms, max 6.0 ms; inbox 1× 1.0 ms, max 1.0 ms)' +
         ' + 1 reads, 40 ms in the worker (projectPage 1× 40 ms, max 40 ms)' +
         ' | listeners 34 ms' +
-        ' | stores: issues.tabs 2×' +
+        ' | stores: tabs 2×' +
         ' | main busy 300 ms (other: Jira parsing, mapping, writes ~255 ms)' +
         ' | stalled up to 120 ms, p99 40 ms',
     );

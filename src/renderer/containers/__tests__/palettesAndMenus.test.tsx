@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { MockIssueSearchResult } from '../../../test/mocks/models.mock';
 import { renderApp } from '../../../test/render';
 import { requestMenu } from '../../hooks/menuHost';
@@ -51,6 +51,28 @@ describe('⌘K', () => {
     expect(bridge.calls.map((call) => call.name)).toContain(
       'inbox.markAllRead',
     );
+  });
+
+  it('lights a row under the pointer where it is; the keys bring theirs into view', async () => {
+    const { bridge } = renderApp(<CommandPaletteContainer />);
+    bridge.answer('searchIssues', []);
+    const input = await open(bridge);
+    type(input, '> ');
+    await waitFor(() =>
+      expect(screen.getAllByTestId('palette-item').length).toBeGreaterThan(2),
+    );
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
+    scrolled.mockClear();
+    const rows = screen.getAllByTestId('palette-item');
+    expect(rows.length).toBeGreaterThan(1);
+    fireEvent.mouseMove(rows[1]);
+    await waitFor(() =>
+      expect(rows[1]).toHaveAttribute('aria-selected', 'true'),
+    );
+    expect(scrolled).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    scrolled.mockRestore();
   });
 
   it('lists the issues a query finds', async () => {
@@ -152,6 +174,49 @@ describe('a menu', () => {
     key('Enter');
     await closed;
     expect(ran).toBe(true);
+  });
+
+  it('keeps a submenu by its row as its menu scrolls, and closes it once the row is partly hidden', async () => {
+    renderApp(<MenuHostContainer />);
+    const closed = show([
+      item('Move', { submenu: () => [item('To Do')] }),
+      item('Other'),
+    ]);
+    await screen.findByText('Move');
+    key('ArrowDown');
+    key('ArrowRight');
+    await shows('To Do');
+    // The first level's rows (the popover's top layer hides them from roles).
+    const list = document.querySelector('[role="listbox"]')!;
+    const row = screen.getByText('Move').closest('[role="option"]')!;
+    const at = (element: Element, top: number, bottom: number) =>
+      Object.defineProperty(element, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => ({
+          top,
+          bottom,
+          left: 0,
+          right: 100,
+          width: 100,
+          height: bottom - top,
+        }),
+      });
+    at(list, 0, 200);
+
+    // Still in view: it stays.
+    at(row, 40, 70);
+    fireEvent.scroll(list);
+    expect(screen.getByText('To Do')).toBeInTheDocument();
+
+    // Partly above the rows' top: it closes, the menu stays.
+    at(row, -10, 20);
+    fireEvent.scroll(list);
+    await waitFor(() =>
+      expect(screen.queryByText('To Do')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('Move')).toBeInTheDocument();
+    key('Escape');
+    await closed;
   });
 
   it('clears a search on Esc before closing', async () => {

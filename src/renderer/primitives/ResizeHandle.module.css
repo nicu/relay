@@ -29,7 +29,7 @@
   margin: auto;
   background: var(--sel);
   opacity: 0;
-  transition: opacity var(--dur-fast) ease var(--dur-hover-delay);
+  transition: opacity var(--dur) var(--ease-out) var(--dur-hover-delay);
   content: '';
 }
 

@@ -120,6 +120,11 @@ export function EpicPageContainer({
             target: details.dueDate ? epicDay(details.dueDate, now) : undefined,
             fixVersions: details.fixVersions,
             size: epic.data ? epicSize(all, progress) : undefined,
+            // Its status and lead change as an issue's do, from its chips.
+            onStatus: () =>
+              void runCommand('issue.changeStatus', { key: issueKey }),
+            onAssignee: () =>
+              void runCommand('issue.changeAssignee', { key: issueKey }),
           })}
         />
       }

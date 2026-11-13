@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './SeedPicker.module.css';
 
@@ -19,26 +20,50 @@ const PRESETS = [
   { name: 'Slate', value: '#5b6b7a' },
 ];
 
+/** A colour to pick: its name and `#rrggbb`. */
+export type SeedPreset = { name: string; value: string };
+
 /**
- * The theme's colour (preference `seed`): a swatch per
- * preset, then any colour from the system's picker. The swatches show the
- * colours themselves, so they're the one place a primitive paints a value
- * it's given.
+ * A colour of the theme: a swatch per preset, then any colour from the
+ * system's picker. The theme's colour (preference `seed`) by default; with
+ * `preview`, a mode's background (`darkBackground`, `lightBackground`),
+ * each swatch a small sidebar and page in that mode drawn from it
+ * (tokens.css derives them again under `data-bg-preview`). The swatches show
+ * the colours themselves, so they're the one place a primitive paints a
+ * value it's given.
  */
 export function SeedPicker({
   testId,
   label,
   value,
+  presets = PRESETS,
+  preview,
   onChange,
 }: {
   testId?: TestId;
   label: string;
   /** `#rrggbb`. */
   value: string;
+  presets?: readonly SeedPreset[];
+  /** Draw each colour as this mode's background. */
+  preview?: 'dark' | 'light';
   onChange: (value: string) => void;
 }) {
   const target = testId ?? 'seed-picker';
-  const custom = !PRESETS.some((preset) => preset.value === value);
+  const custom = !presets.some((preset) => preset.value === value);
+  const kind = preview ? `${styles.swatch} ${styles[preview]}` : styles.swatch;
+  // A background swatch redraws its mode's preview from its own colour.
+  const paint = (colour: string): CSSProperties =>
+    preview
+      ? ({ [`--bg-${preview}`]: colour } as CSSProperties)
+      : // '' is Automatic: the window's frame as derived (`--desk`).
+        { background: colour || 'var(--desk)' };
+  const inside = preview && (
+    <>
+      <span className={styles.side} />
+      <span className={styles.page} />
+    </>
+  );
   return (
     <div
       {...testAttrs(target)}
@@ -46,7 +71,7 @@ export function SeedPicker({
       role="radiogroup"
       aria-label={label}
     >
-      {PRESETS.map((preset) => (
+      {presets.map((preset) => (
         <button
           {...testAttrs(testPart(target, preset.name))}
           key={preset.value}
@@ -55,19 +80,25 @@ export function SeedPicker({
           aria-checked={preset.value === value}
           aria-label={preset.name}
           title={preset.name}
-          className={styles.swatch}
-          style={{ background: preset.value }}
+          className={kind}
+          data-bg-preview={preview}
+          style={paint(preset.value)}
           onClick={() => onChange(preset.value)}
-        />
+        >
+          {inside}
+        </button>
       ))}
       <label
         {...testAttrs(testPart(target, 'custom'))}
-        className={`${styles.swatch} ${styles.custom}`}
+        className={`${kind} ${styles.custom}`}
         title="Any colour"
         aria-checked={custom}
         role="radio"
-        style={custom ? { background: value } : undefined}
+        data-bg-preview={preview}
+        data-picked={custom || undefined}
+        style={custom ? paint(value) : undefined}
       >
+        {custom && inside}
         <input
           {...testAttrs(testPart(target, 'custom-input'))}
           type="color"

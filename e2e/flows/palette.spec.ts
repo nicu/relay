@@ -8,7 +8,6 @@ import {
   ready,
   show,
   toast,
-  undo,
 } from '../helpers';
 
 test('Ctrl+K runs a command', async ({ page }) => {
@@ -125,14 +124,15 @@ test('Ctrl+P lists what was opened last first', async ({ page }) => {
     'NW-121',
   );
   await press(page, 'Escape');
-  await undo(page, 'NW-121');
 });
 
 test('Ctrl+P’s Pinned and In tabs list their issues with nothing typed', async ({
   page,
 }) => {
   await ready(page);
+  // Each in a tab of its own: opening browses the tab shown.
   await openIssue(page, 'NW-118');
+  await press(page, 'Mod+T');
   await openIssue(page, 'NW-121');
   await page.getByTestId('issue-page-header-pin').click();
   await expect(toast(page)).toHaveText('Pinned NW-121');

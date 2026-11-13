@@ -5,7 +5,10 @@ import { TrafficLightsPresenter } from '../presenters/TrafficLightsPresenter';
 import { WindowsCaptionsPresenter } from '../presenters/WindowsCaptionsPresenter';
 
 interface WindowCaptionsContainerProps {
-  /** `lead`: macOS traffic lights; `trailing`: Windows or GNOME buttons. */
+  /**
+   * `lead`: macOS traffic lights, or GNOME's buttons when its layout puts
+   * them at the start; `trailing`: Windows' or GNOME's at the end.
+   */
   side: 'lead' | 'trailing';
   /** A fixed-size dialog window: never maximized, no maximize button. */
   dialog?: boolean;
@@ -20,7 +23,7 @@ export function WindowCaptionsContainer({
   side,
   dialog = false,
 }: WindowCaptionsContainerProps) {
-  const { platform, captions } = usePlatform();
+  const { platform, captions, captionsSide = 'end' } = usePlatform();
   const controls = useWindowControls();
   if (captions === 'frame') return null;
   const ghost = captions === 'overlay';
@@ -31,6 +34,16 @@ export function WindowCaptionsContainer({
     onClose: controls.close,
   };
 
+  const gnomeAt = captionsSide === 'start' ? 'lead' : 'trailing';
+  if (platform === 'linux') {
+    return side === gnomeAt ? (
+      <GnomeCaptionsPresenter
+        dialog={dialog}
+        closeFirst={captionsSide === 'start'}
+        {...actions}
+      />
+    ) : null;
+  }
   if (side === 'lead') {
     // Hidden in fullscreen, where macOS shows its own.
     if (platform !== 'macos' || (!dialog && controls.fullscreen)) return null;
@@ -44,9 +57,6 @@ export function WindowCaptionsContainer({
         {...actions}
       />
     );
-  }
-  if (platform === 'linux') {
-    return <GnomeCaptionsPresenter dialog={dialog} {...actions} />;
   }
   return null;
 }

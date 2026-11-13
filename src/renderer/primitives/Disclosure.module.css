@@ -3,9 +3,16 @@
   flex: none;
   /* Its ink, from what it sits on (a selected sidebar row's). */
   color: var(--disclosure-ink, var(--faint));
-  transition: transform var(--dur-fast);
+  transition: transform var(--dur) var(--ease-out);
 }
 
 .open {
   transform: rotate(90deg);
+}
+
+/* Reduced motion: it points the new way at once. */
+@media (prefers-reduced-motion: reduce) {
+  .disclosure {
+    transition: none;
+  }
 }

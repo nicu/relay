@@ -182,8 +182,9 @@ export function installAppMenu(
             ? item('jira.disconnect', undefined)
             : item('app.openSetupWindow', undefined),
           { type: 'separator' },
+          item('tabs.new', undefined),
           item('tabs.closeActive', undefined),
-          // A command, so its key is the keymap's (⌘W) and can be changed.
+          // A command, so its key is the keymap's (⇧⌘W) and can be changed.
           item('window.close', undefined),
           ...(isMac ? [] : [{ role: 'quit' } as MenuItemConstructorOptions]),
         ],
@@ -235,6 +236,7 @@ export function installAppMenu(
         label: 'View',
         submenu: [
           item('view.toggleSidebar', undefined),
+          item('view.toggleSidebarClosed', undefined),
           item('view.toggleInspector', undefined),
           item('assistant.toggleSidebar', undefined),
           item('assistant.toggleHistory', undefined, {
@@ -342,6 +344,7 @@ export function installAppMenu(
           { type: 'separator' },
           item('nav.back', undefined),
           item('nav.forward', undefined),
+          item('nav.recent', undefined),
           { type: 'separator' },
           item('tabs.next', undefined),
           item('tabs.previous', undefined),

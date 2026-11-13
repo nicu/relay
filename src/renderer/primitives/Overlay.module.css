@@ -1,10 +1,13 @@
 .scrim {
   position: fixed;
   inset: 0;
+  animation: fade-in var(--dur) var(--ease-out);
 }
 
+/* Grows from a little smaller (`scale`, free of the panel's own placing). */
 .panel {
   position: fixed;
+  animation: grow-in var(--dur) var(--ease-out);
 }
 
 .scrim.sheet {
@@ -23,4 +26,29 @@
 
 .panel.dialog {
   z-index: var(--z-dialog-panel);
+}
+
+/* Their copies fading out once it's closed (leaveCopy). */
+.scrim.leaving,
+.panel.leaving {
+  animation: fade-out var(--dur-fast) var(--ease-in-out) forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow-in {
+  from {
+    opacity: 0;
+    scale: var(--motion-scale);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }

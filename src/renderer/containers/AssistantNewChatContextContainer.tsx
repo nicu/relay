@@ -2,7 +2,8 @@ import type { Issue } from '../../shared/data/models';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueRowMenu } from '../hooks/useIssueRowMenu';
 import { useNewChatScope } from '../hooks/useNewChatScope';
-import { useTabs } from '../hooks/useTabs';
+import { useTabsView } from '../hooks/useTabs';
+import { recentIssues } from '../../shared/tabs';
 import { AssistantContextLayout } from '../layouts/AssistantContextLayout';
 import {
   AssistantContextHeaderPresenter,
@@ -22,9 +23,9 @@ import { RailListContainer } from './RailListContainer';
 /** A new chat's context: its scope, and the recently open issues to tag. */
 export function AssistantNewChatContextContainer() {
   const [{ about, week }] = useNewChatScope();
-  const { view: tabs } = useTabs();
+  const tabs = useTabsView();
   const rowMenu = useIssueRowMenu();
-  const recent = tabs.recent
+  const recent = recentIssues(tabs)
     .map((r) => tabs.issues[r.key])
     .filter((issue): issue is Issue => !!issue)
     .slice(0, RECENT_MAX)

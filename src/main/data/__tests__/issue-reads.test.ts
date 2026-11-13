@@ -111,6 +111,35 @@ describe('text search', () => {
   });
 });
 
+describe('Search Jira', () => {
+  it('keeps what it finds as a lookup does, and returns the keys', async () => {
+    const { reads, jira, keys, announced } = issueHarness();
+    jira.answers.search = (jql) => {
+      // The query's words alone: operators are the local search's.
+      expect(jql).toContain('text ~ "sync diagram*"');
+      return [issueDto('NW-7'), issueDto('NW-3')];
+    };
+    expect(await reads.searchJira('sync project:NW diagram')).toEqual({
+      keys: ['NW-7', 'NW-3'],
+    });
+    expect(keys('searched').sort()).toEqual(['NW-3', 'NW-7']);
+    expect(announced.flat()).toContain(topics.search());
+  });
+
+  it('asks nothing for operators alone', async () => {
+    const { reads, jira } = issueHarness();
+    expect(await reads.searchJira('is:open')).toEqual({ keys: [] });
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+  });
+
+  it('refuses offline, with no request', async () => {
+    const { reads, jira, net } = issueHarness();
+    net.online = false;
+    await expect(reads.searchJira('sync')).rejects.toThrow(/offline/);
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+  });
+});
+
 describe('one issue on demand', () => {
   it('leaves a draft alone', async () => {
     const { reads, jira } = issueHarness();

@@ -1,0 +1,20 @@
+.text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+/* As the page draws a find match (::highlight(find-match)). */
+.hit {
+  border-radius: var(--radius-kbd);
+  background: var(--find-match-bg);
+  color: var(--text);
+}

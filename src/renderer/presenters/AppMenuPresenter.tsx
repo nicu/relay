@@ -1,4 +1,4 @@
-import { AppMark, MenuButton } from '../primitives';
+import { MenuButton } from '../primitives';
 import styles from './AppMenuPresenter.module.css';
 
 interface AppMenuPresenterProps {
@@ -13,7 +13,6 @@ export function AppMenuPresenter({
 }: AppMenuPresenterProps) {
   return (
     <span className={styles.menu}>
-      <AppMark />
       <MenuButton
         testId="app-menu-button"
         icon="menu"

@@ -56,8 +56,11 @@ test('the standup is a view of the Activity page, as My work draws issues', asyn
   await press(page, 'Mod+Shift+S');
   await expect(toast(page)).toHaveText(/^Copied standup for /);
 
-  // The page keeps its view; its switch goes back to the activity.
+  // ⌘4 is the Activity page (Standup is a page of its own); its switch
+  // goes to Standup and back.
   await press(page, 'Mod+4');
+  await expect(page.getByTestId('activity-page')).toBeVisible();
+  await page.getByTestId('week-header-views-standup').click();
   await expect(list.getByTestId('issue-row').first()).toBeVisible();
   await page.getByTestId('week-header-views-activity').click();
   await expect(page.getByTestId('activity-page')).toBeVisible();

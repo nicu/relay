@@ -195,7 +195,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_request',
       mode: 'read',
       description:
-        'The state of a write that waits for approval (the `requestId` a write tool returned with `status: "pending"`): `pending` while it waits in Relay\'s review ("N to review" in its title bar), then `approved` (with its `result`, or an `error`), `denied` or `expired` (after 24 hours).',
+        'The state of a write that waits for approval (the `requestId` a write tool returned with `status: "pending"`): `pending` while it waits in Relay\'s review ("N to review" at the foot of its sidebar), then `approved` (with its `result`, or an `error`), `denied` or `expired` (after 24 hours).',
       input: {
         id: z.string().min(1).describe('The requestId.'),
       },

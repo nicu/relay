@@ -2,12 +2,20 @@ import type { ReactNode } from 'react';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './StatusButton.module.css';
 
+/** How a status draws: see `StatusButton`'s `shape`. */
+export type StatusShape = 'inline' | 'row' | 'badge' | 'dot';
+
 /**
- * The title bar's sync status: a lead (a dot, or an icon that may spin), a
- * label, and a count pill. Every label it can show shares one cell, so it is
- * as wide as the longest and never shifts what's beside it. A button when it
- * opens something; `tone` `strong` while offline, `fail` once Jira refused a
- * change.
+ * The sync status and its neighbours: a lead (a dot, or an icon that may
+ * spin), a label, and a count pill. Every label it can show shares one cell,
+ * so it is as wide as the longest and never shifts what's beside it. A
+ * button when it opens something; `tone` `strong` while offline, `fail`
+ * once Jira refused a change.
+ *
+ * `shape`: `inline` as above; `row` fills its row, the label truncating
+ * (the sidebar's footer); `badge` a pill of the lead and the count, its
+ * label read only by assistive tech (`tone` `fail` tints it, `accent` too);
+ * `dot` the lead alone (the sidebar's rail).
  */
 export function StatusButton({
   testId,
@@ -16,7 +24,9 @@ export function StatusButton({
   label,
   labels,
   count,
+  countNoun,
   tone = 'normal',
+  shape = 'inline',
   pressed,
   title,
   onClick,
@@ -27,15 +37,23 @@ export function StatusButton({
   label: string;
   labels: readonly string[];
   count?: number;
-  tone?: 'normal' | 'strong' | 'fail';
+  /**
+   * `row`: the count said in the sentence after the label, with this word
+   * (`Offline · 3 waiting`) in place of the pill.
+   */
+  countNoun?: string;
+  tone?: 'normal' | 'strong' | 'fail' | 'accent';
+  shape?: StatusShape;
   /** Its popover is open. */
   pressed?: boolean;
   title?: string;
   onClick?: () => void;
 }) {
   const target = testId ?? 'status-button';
+  const counted = count !== undefined && count > 0;
   const className = [
     styles.status,
+    shape !== 'inline' && styles[shape],
     tone !== 'normal' && styles[tone],
     pressed && styles.pressed,
     onClick && styles.pressable,
@@ -47,8 +65,14 @@ export function StatusButton({
       <span className={spin ? `${styles.lead} ${styles.spin}` : styles.lead}>
         {lead}
       </span>
-      <span className={styles.labels}>
-        {labels.map((text) => (
+      <span
+        className={
+          shape === 'badge' || shape === 'dot'
+            ? `${styles.labels} ${styles.unseen}`
+            : styles.labels
+        }
+      >
+        {(shape === 'inline' ? labels : [label]).map((text) => (
           <span
             {...testAttrs(
               text === label ? testPart(target, 'label') : undefined,
@@ -58,10 +82,17 @@ export function StatusButton({
             aria-hidden={text === label ? undefined : true}
           >
             {text}
+            {shape === 'row' && counted && (
+              <>
+                {' · '}
+                <span {...testAttrs(testPart(target, 'count'))}>{count}</span>
+                {countNoun && ` ${countNoun}`}
+              </>
+            )}
           </span>
         ))}
       </span>
-      {count !== undefined && count > 0 && (
+      {shape !== 'row' && shape !== 'dot' && counted && (
         <span
           {...testAttrs(testPart(target, 'count'))}
           className={styles.count}

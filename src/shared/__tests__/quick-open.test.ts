@@ -12,8 +12,8 @@ import {
 } from '../quick-open';
 
 describe('passesTabFilter', () => {
-  const tab = { key: 'APP-1', pinned: false };
-  const pinned = { key: 'APP-1', pinned: true };
+  const tab = { key: 'APP-1', id: 't1', pinned: false };
+  const pinned = { key: 'APP-1', id: 't1', pinned: true };
 
   it('shows everything on all', () => {
     expect(passesTabFilter('all', undefined)).toBe(true);
@@ -66,12 +66,12 @@ describe('typedKeyJump', () => {
 });
 
 describe('openIssueCall', () => {
-  const window = { standalone: false, groupId: 'g1' };
+  const window = { standalone: false };
 
-  it('opens the issue in its group', () => {
+  it('opens the issue in the window', () => {
     expect(openIssueCall('APP-1', 'show', window)).toEqual({
       id: 'issue.open',
-      params: { key: 'APP-1', groupId: 'g1' },
+      params: { key: 'APP-1' },
     });
   });
 
@@ -100,7 +100,7 @@ describe('browseIssues', () => {
     const shown = browseIssues(
       {
         tabs: [],
-        recent: [{ key: 'A-1' }] as never,
+        recent: [{ page: 'issue:A-1', at: 1 }],
         issues: { 'A-1': recent },
       },
       [recent, mine, closed],
@@ -113,20 +113,28 @@ describe('browseIssues', () => {
   const a3 = MockIssue({ key: 'A-3', status: open });
   const a4 = MockIssue({ key: 'A-4', status: open });
   const view = {
-    // The sidebar's order: pinned first.
+    // The strip's order: pinned first; a page that isn't an issue's is
+    // left out.
     tabs: [
       { key: 'A-2', pinned: true },
       { key: 'A-1', pinned: true },
       { key: 'A-3', pinned: false },
-    ],
+      { page: 'my-work', pinned: false },
+    ].map(({ key, page, pinned }, i) => ({
+      id: `t${i}`,
+      history: [page ?? `issue:${key}`],
+      index: 0,
+      pinned,
+    })),
     recent: [
-      { key: 'A-4', at: 2 },
-      { key: 'A-2', at: 1 },
-    ] as never,
+      { page: 'issue:A-4', at: 2 },
+      { page: 'week', at: 2 },
+      { page: 'issue:A-2', at: 1 },
+    ],
     issues: { 'A-1': a1, 'A-2': a2, 'A-3': a3, 'A-4': a4 },
   };
 
-  it('with In tabs, lists every tab in the sidebar’s order, not Recent or My work', () => {
+  it('with In tabs, lists every issue tab in the strip’s order, not Recent or My work', () => {
     expect(browseIssues(view, [a4], { filter: 'open' })).toEqual({
       kind: 'tabs',
       filter: 'open',
@@ -220,7 +228,7 @@ describe('searchIssueResults', () => {
     const other = MockIssue({ key: 'A-2' });
     const { best } = results({
       filter: 'open',
-      tabs: new Map([['A-1', { key: 'A-1', pinned: false }]]),
+      tabs: new Map([['A-1', { key: 'A-1', id: 't1', pinned: false }]]),
       found: [tabbed, other],
     });
     expect(best.map((i) => i.key)).toEqual(['A-1']);

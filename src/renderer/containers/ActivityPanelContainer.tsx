@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useActivityCursor, useActivityView } from '../hooks/useActivityCursor';
+import { useActivityCursor } from '../hooks/useActivityCursor';
+import type { ActivityView } from '../../shared/activity';
 import { StandupPanelContainer } from './StandupPanelContainer';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { Icon } from '../primitives';
@@ -16,12 +17,14 @@ import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
  * panel: why it's there in its reason bar.
  */
 export function ActivityPanelContainer({
+  view,
   listIssue,
 }: {
+  /** The Activity page's view, from the page shown. */
+  view: ActivityView;
   /** The issue the Standup view's list has picked. */
   listIssue: string | null;
 }) {
-  const [view] = useActivityView();
   if (view === 'standup') return <StandupPanelContainer issueKey={listIssue} />;
   return <ActivityDayPanelContainer />;
 }

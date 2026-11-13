@@ -1,13 +1,10 @@
 // The sidebar as a tree: its rows' keys, the projects with their epics, the
-// pages, Pinned, Open and Projects sections, what's folded, and each row's
-// words.
+// pages and Projects section, what's folded, and each row's words.
 
 import { plural } from '../../shared/format';
-import { shownKey } from '../../shared/new-issue';
 import { epicPage, PROJECT_PAGE } from '../../shared/pages';
 import { projectEpics } from '../../shared/projects';
-import { issuePage, type TabsView } from '../../shared/tabs';
-import { expandedAfter, groupKey, type TreeNode } from '../../shared/tree';
+import { expandedAfter, type TreeNode } from '../../shared/tree';
 import { epicView } from '../../shared/workflow';
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
 import type { NavListItem } from '../presenters/NavListPresenter';
@@ -17,18 +14,17 @@ import type {
   SidebarSection,
 } from '../presenters/SidebarRowPresenter';
 import type { SideRowAction } from '../primitives';
-import type { IssueRowBase } from './issueRow';
 
-const SECTIONS: SidebarSection[] = ['pinned', 'open', 'epics'];
+const SECTIONS: SidebarSection[] = ['epics'];
 
 const sectionKey = (id: SidebarSection) => `section:${id}`;
 const projectKey = (key: string) => `project:${key}`;
 
 /** A row's key in the tree. */
 /**
- * The rows that stand for what the page has selected or shows (an issue's
- * tab, an epic's row, a project's), so the sidebar marks them: an issue or
- * epic by its key, a project by its page.
+ * The rows that stand for what the page has selected or shows (an epic's
+ * row, a project's), so the sidebar marks them: an epic by its key, a
+ * project by its page.
  */
 export function markedRows(items: readonly (string | null | undefined)[]) {
   const rows = new Set<string>();
@@ -36,10 +32,7 @@ export function markedRows(items: readonly (string | null | undefined)[]) {
     if (!item) continue;
     if (item.startsWith(PROJECT_PAGE))
       rows.add(projectKey(item.slice(PROJECT_PAGE.length)));
-    else {
-      rows.add(issuePage(item));
-      rows.add(epicPage(item));
-    }
+    else rows.add(epicPage(item));
   }
   return rows;
 }
@@ -51,10 +44,6 @@ export const sidebarRowKey = (row: SidebarRow) => {
       return row.item.id;
     case 'heading':
       return sectionKey(row.id);
-    case 'group':
-      return groupKey(row.id);
-    case 'issue':
-      return issuePage(row.key);
     case 'project':
       return projectKey(row.key);
   }
@@ -72,43 +61,6 @@ export function projectNavItems(
       count: mine,
     })),
   }));
-}
-
-/** The tabs, as sidebar rows: ungrouped ones, and groups holding theirs. */
-function tabNodes(view: TabsView): TreeNode<SidebarRow>[] {
-  const nodes: TreeNode<SidebarRow>[] = [];
-  const seen = new Set<string>();
-  for (const tab of view.tabs) {
-    if (tab.pinned) continue;
-    const group = tab.groupId
-      ? view.groups.find((g) => g.id === tab.groupId)
-      : undefined;
-    if (!group) {
-      nodes.push({
-        key: issuePage(tab.key),
-        item: { kind: 'issue', key: tab.key, nested: false },
-      });
-      continue;
-    }
-    if (seen.has(group.id)) continue;
-    seen.add(group.id);
-    const members = view.tabs.filter((t) => t.groupId === group.id);
-    nodes.push({
-      key: groupKey(group.id),
-      item: {
-        kind: 'group',
-        id: group.id,
-        name: group.name,
-        tone: group.color,
-        count: members.length,
-      },
-      children: members.map((t) => ({
-        key: issuePage(t.key),
-        item: { kind: 'issue', key: t.key, nested: true },
-      })),
-    });
-  }
-  return nodes;
 }
 
 /**
@@ -207,49 +159,20 @@ export function foldAllUnder(
   return next;
 }
 
-/** The pages, then Pinned, Open and each project with its epics. */
+/** The pages, then each project with its epics (the tabs are the strip's). */
 export function sidebarTree({
   navItems,
-  tabs,
   projects,
   showEpics,
-  onCloseAll,
 }: {
   navItems: NavListItem[];
-  tabs: TabsView;
   projects: ProjectNavItem[];
   showEpics: boolean;
-  onCloseAll: () => void;
 }): TreeNode<SidebarRow>[] {
   const nodes: TreeNode<SidebarRow>[] = navItems.map((item) => ({
     key: item.id,
     item: { kind: 'nav', item },
   }));
-  const pinned = tabs.tabs.filter((tab) => tab.pinned);
-  if (pinned.length > 0) {
-    nodes.push({
-      key: sectionKey('pinned'),
-      item: { kind: 'heading', id: 'pinned', label: 'Pinned', icon: 'star' },
-      children: pinned.map((tab) => ({
-        key: issuePage(tab.key),
-        item: { kind: 'issue', key: tab.key, nested: false },
-      })),
-    });
-  }
-  const open = tabs.tabs.filter((tab) => !tab.pinned);
-  if (open.length > 0) {
-    nodes.push({
-      key: sectionKey('open'),
-      item: {
-        kind: 'heading',
-        id: 'open',
-        label: 'Open',
-        count: open.length,
-        actions: [{ label: 'Close all', onClick: onCloseAll }],
-      },
-      children: tabNodes(tabs),
-    });
-  }
   // Each project, followed or holding your issues' epics, with its epics.
   if (showEpics && projects.length > 0) {
     nodes.push({
@@ -273,7 +196,7 @@ export function sidebarTree({
   return nodes;
 }
 
-/** What the user has folded (a group's fold is in the tabs store). */
+/** What the user has folded. */
 export interface SidebarFolds {
   sections: readonly SidebarSection[];
   projects: readonly string[];
@@ -282,22 +205,19 @@ export interface SidebarFolds {
 /** The tree's unfolded rows. */
 export function sidebarExpanded(
   folds: SidebarFolds,
-  groups: TabsView['groups'],
   projects: readonly ProjectNavItem[],
 ) {
   return new Set([
     ...SECTIONS.filter((id) => !folds.sections.includes(id)).map(sectionKey),
-    ...groups.filter((g) => !g.collapsed).map((g) => groupKey(g.id)),
     ...projects
       .filter((p) => !folds.projects.includes(p.key))
       .map((p) => projectKey(p.key)),
   ]);
 }
 
-/** The tree's unfolded rows as what's folded, and the groups that changed. */
+/** The tree's unfolded rows as what's folded. */
 export function foldsFrom(
   expanded: ReadonlySet<string>,
-  groups: TabsView['groups'],
   projects: readonly ProjectNavItem[],
 ) {
   return {
@@ -305,27 +225,6 @@ export function foldsFrom(
     projects: projects
       .filter((p) => !expanded.has(projectKey(p.key)))
       .map((p) => p.key),
-    groups: groups.flatMap((group) => {
-      const collapsed = !expanded.has(groupKey(group.id));
-      return collapsed === group.collapsed ? [] : [{ id: group.id, collapsed }];
-    }),
-  };
-}
-
-/** What to unfold to bring these tabs into view. */
-export function foldsHolding(
-  tabs: Pick<TabsView, 'tabs' | 'groups'>,
-  keys: readonly string[],
-) {
-  const shown = tabs.tabs.filter((tab) => keys.includes(tab.key));
-  return {
-    sections: shown.map((tab): SidebarSection =>
-      tab.pinned ? 'pinned' : 'open',
-    ),
-    groups: tabs.groups.filter(
-      (group) =>
-        group.collapsed && shown.some((tab) => tab.groupId === group.id),
-    ),
   };
 }
 
@@ -334,12 +233,10 @@ export const arrowsFold = (key: string, row: SidebarRow | undefined) =>
   (key === 'ArrowLeft' || key === 'ArrowRight') &&
   !!row &&
   row.kind !== 'nav' &&
-  row.kind !== 'issue' &&
   row.kind !== 'epic';
 
-/** Picking a row shows its page; headings and groups only fold. */
-export const isPageRow = (row: SidebarRow) =>
-  row.kind !== 'heading' && row.kind !== 'group';
+/** Picking a row shows its page; headings only fold. */
+export const isPageRow = (row: SidebarRow) => row.kind !== 'heading';
 
 /** A row's words and counts, as `SideRow` takes them. */
 export interface SidebarRowView {
@@ -349,23 +246,12 @@ export interface SidebarRowView {
   trailing?: number | string;
   /** Unset: it has nothing to fold. */
   expanded?: boolean;
-  closeLabel?: string;
 }
 
 /** What one row says, for the sidebar's state. */
 export function sidebarRowView(
   row: SidebarRow,
-  {
-    expanded,
-    issue,
-    closeLabel,
-  }: {
-    expanded: boolean;
-    /** An issue row's stored issue (absent until synced). */
-    issue?: IssueRowBase;
-    /** An issue row's × on hover. */
-    closeLabel: string;
-  },
+  { expanded }: { expanded: boolean },
 ): SidebarRowView {
   switch (row.kind) {
     case 'nav':
@@ -376,23 +262,6 @@ export function sidebarRowView(
       };
     case 'heading':
       return { label: row.label, trailing: row.count, expanded };
-    case 'group':
-      return {
-        label: row.name,
-        tooltip: `${row.name} · ${plural(row.count, 'tab')}`,
-        // Always, open or folded; its × takes its place on hover.
-        trailing: String(row.count),
-        expanded,
-        closeLabel: `Close ${row.name}`,
-      };
-    case 'issue':
-      return {
-        label: issue?.summary ?? row.key,
-        tooltip: issue
-          ? `${shownKey(row.key)} · ${issue.summary} · ${issue.statusName}`
-          : shownKey(row.key),
-        closeLabel,
-      };
     case 'project':
       return {
         label: row.name,

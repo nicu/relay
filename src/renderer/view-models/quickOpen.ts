@@ -9,7 +9,7 @@ import {
   searchIssueResults,
   type TabFilter,
 } from '../../shared/quick-open';
-import type { IssueTab, TabGroup, TabsView } from '../../shared/tabs';
+import type { IssueTab, TabsView } from '../../shared/tabs';
 import { matchIn } from '../../shared/text-match';
 import { epicView } from '../../shared/workflow';
 import type {
@@ -29,6 +29,8 @@ export interface QuickOpenRow extends QuickOpenRowView {
   operators?: true;
   /** A pill it puts on (Look for … in Comments). */
   pill?: string;
+  /** Go to advanced search: the Search page on this query (`search.open`). */
+  advanced?: string;
 }
 
 export interface QuickOpenSection extends QuickOpenSectionView {
@@ -185,7 +187,29 @@ export function searchSections(
     },
     ...(completing ? [] : [operatorSection]),
     { id: 'where', title: 'Look for', rows: lookForRows(query, input.pills) },
+    // The spotlight shows issues only: the page is the main window's.
+    ...(input.standalone || !query.trim()
+      ? []
+      : [
+          {
+            id: 'advanced',
+            title: 'Search',
+            rows: [advancedRow(query.trim())],
+          },
+        ]),
   ];
+}
+
+/** Go to advanced search: comments, code and docs too, on the Search page. */
+function advancedRow(query: string): QuickOpenRow {
+  return {
+    id: 'advanced',
+    key: '',
+    icon: 'search',
+    label: 'Go to advanced search',
+    meta: `“${query}” in comments, code and docs too`,
+    advanced: query,
+  };
 }
 
 /** The key bar's tip: operators while searching, else the number jump. */
@@ -194,11 +218,4 @@ export function quickOpenNote(needle: string, project: string | undefined) {
   return project ? `Type 2318 to jump to ${project}-2318` : undefined;
 }
 
-export function quickOpenPlaceholder(
-  groupId: string | undefined,
-  groups: readonly TabGroup[],
-) {
-  if (!groupId) return 'Go to issue…';
-  const name = groups.find((group) => group.id === groupId)?.name;
-  return `Open an issue in “${name ?? 'the group'}”…`;
-}
+export const QUICK_OPEN_PLACEHOLDER = 'Go to issue…';

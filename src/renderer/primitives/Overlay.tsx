@@ -1,4 +1,11 @@
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { leaveCopy } from './presence';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Overlay.module.css';
 
@@ -7,7 +14,9 @@ import styles from './Overlay.module.css';
  * fixed panel (`role="dialog"`) above it. `level` picks the stacking and the
  * scrim: `sheet` (large sheets, the darker sheet scrim) sits under `dialog`
  * (dialogs and the palette). The composing primitive places and draws the
- * panel with `className`; focus and Esc stay with it.
+ * panel with `className`; focus and Esc stay with it. The scrim fades in
+ * and the panel grows from a little smaller; both fade out faster once its
+ * caller removes it.
  */
 export function Overlay({
   testId,
@@ -30,16 +39,28 @@ export function Overlay({
   onDismiss: () => void;
   children: ReactNode;
 }) {
+  const scrim = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const parts = [scrim.current, panel.current];
+    return () => leaveCopy(parts, styles.leaving);
+  }, []);
+  const setPanel = (element: HTMLDivElement | null) => {
+    panel.current = element;
+    if (typeof panelRef === 'function') panelRef(element);
+    else if (panelRef) panelRef.current = element;
+  };
   return (
     <>
       <div
         {...testAttrs(testPart(testId, 'scrim'))}
+        ref={scrim}
         className={`${styles.scrim} ${styles[level]}`}
         onMouseDown={onDismiss}
       />
       <div
         {...testAttrs(testId)}
-        ref={panelRef}
+        ref={setPanel}
         className={`${styles.panel} ${styles[level]} ${className}`}
         role="dialog"
         aria-modal="true"

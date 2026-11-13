@@ -6,6 +6,7 @@ import {
   type Ref,
 } from 'react';
 import { keptSpot } from './floatingPlace';
+import { leaveCopy } from './presence';
 import { testAttrs, type TestId } from './testId';
 import styles from './Floating.module.css';
 
@@ -14,9 +15,11 @@ export type FloatingAnchor =
   /**
    * Under an element (a menu button, a chip), measured live; over it when
    * there's no room below. `side`: beside it instead, to its right (left
-   * when there's no room), top-aligned (a submenu by its row).
+   * when there's no room), top-aligned (a submenu by its row). `up`: over
+   * it first, under it only when there's no room above (the sidebar's
+   * footer).
    */
-  | { element: Element; align?: 'start' | 'end'; side?: boolean }
+  | { element: Element; align?: 'start' | 'end'; side?: boolean; up?: boolean }
   /**
    * At a point in window coordinates (a context menu at the pointer);
    * `top`: where it ends above, when it opens upwards (a caret's line).
@@ -46,8 +49,8 @@ let floating = 0;
 /** Space between the panel and its anchor, and kept from the window's edges. */
 const GAP = 4;
 const EDGE = 8;
-/** A submenu overlaps its parent menu's edge by a little, as native ones do. */
-const SIDE_GAP = -2;
+/** A submenu stands just clear of its parent menu's edge: borders never cross. */
+const SIDE_GAP = 4;
 /** And lifts by the menu's inset, so its first row lines up with its parent row. */
 const SIDE_LIFT = 5;
 
@@ -60,7 +63,8 @@ const SIDE_LIFT = 5;
  * moving only to stay inside the window; one that `follow`s its anchor
  * places itself again whenever the anchor moves or the panel or window
  * change size. A press outside it, or the window losing focus,
- * dismisses it; the keyboard is its content's (Esc included).
+ * dismisses it; the keyboard is its content's (Esc included). It fades in
+ * rising a little, and fades out faster once its caller removes it.
  */
 export function Floating({
   testId,
@@ -111,6 +115,8 @@ export function Floating({
       .querySelector<HTMLElement>('[data-autofocus]')
       ?.focus({ preventScroll: true });
     return () => {
+      // It fades out as a copy: the real one goes now.
+      leaveCopy([element], styles.leaving, { topLayer: true });
       if (element.matches(':popover-open')) element.hidePopover();
       floating -= 1;
       if (floating === 0) delete document.documentElement.dataset.floating;
@@ -126,10 +132,11 @@ export function Floating({
     // its anchor when the anchor itself changes: this effect runs again).
     let kept: { left: number; top: number } | null = null;
     // A submenu is part of its menu: it always keeps beside its row, which
-    // moves when the menu changes size (a row's summary growing).
+    // moves when the menu changes size (a row's summary growing) or scrolls
+    // (watched below, not every frame).
     const first = anchorRef.current;
-    const following =
-      follow || (first !== 'sheet' && 'element' in first && !!first.side);
+    const side = first !== 'sheet' && 'element' in first && !!first.side;
+    const following = follow || side;
     const place = () => {
       const at = anchorRef.current;
       if (at === 'sheet') return;
@@ -162,13 +169,17 @@ export function Floating({
       if ('element' in at) {
         const rect = at.element.getBoundingClientRect();
         if (at.side) {
-          // Beside the row, its first row level with it; flipped left, then
+          // Beside the row, its first row level with it, clear of the menu
+          // the row is in (not of the row, inset in it); flipped left, then
           // slid up, when the window ends.
-          const right = rect.right + SIDE_GAP;
+          const menu =
+            at.element.closest('[data-float-panel]')?.getBoundingClientRect() ??
+            rect;
+          const right = menu.right + SIDE_GAP;
           left =
             right + width <= room.w - EDGE
               ? right
-              : rect.left - SIDE_GAP - width;
+              : menu.left - SIDE_GAP - width;
           const top = Math.min(rect.top - SIDE_LIFT, room.h - EDGE - height);
           element.style.left = `${Math.max(EDGE, Math.min(left, room.w - EDGE - width))}px`;
           element.style.top = `${Math.max(EDGE, top)}px`;
@@ -188,7 +199,8 @@ export function Floating({
       const roomBelow = room.h - EDGE - below;
       const roomAbove = above - EDGE;
       let top: number;
-      if (height <= roomBelow) top = below;
+      if ('element' in at && at.up && height <= roomAbove) top = above - height;
+      else if (height <= roomBelow) top = below;
       else if (height <= roomAbove) top = above - height;
       else if (roomBelow >= roomAbove) {
         top = below;
@@ -205,11 +217,34 @@ export function Floating({
     const observer = new ResizeObserver(place);
     observer.observe(element);
     const at = anchorRef.current;
-    if (at !== 'sheet' && 'element' in at) observer.observe(at.element);
+    // A submenu: its menu changing size moves its row, and its menu's rows
+    // scrolling take it along with its row, until the row is even partly
+    // out of view: then it closes. Only while it's open, only on a scroll.
+    let menu: Element | null = null;
+    const onMenuScroll = (event: Event) => {
+      if (at === 'sheet' || !('element' in at)) return;
+      const view = (event.target as Element).getBoundingClientRect();
+      const row = at.element.getBoundingClientRect();
+      if (row.top < view.top || row.bottom > view.bottom) dismiss.current();
+      else place();
+    };
+    if (at !== 'sheet' && 'element' in at) {
+      observer.observe(at.element);
+      menu = side ? at.element.closest('[data-float-panel]') : null;
+      if (menu) {
+        observer.observe(menu);
+        // Capturing: a scroll doesn't bubble up from the menu's rows.
+        menu.addEventListener('scroll', onMenuScroll, {
+          capture: true,
+          passive: true,
+        });
+      }
+    }
     window.addEventListener('resize', place);
-    // Following: where its anchor is, each frame, placed again when it moved.
+    // Following its anchor wherever it goes (`follow`): where it is, each
+    // frame, placed again when it moved.
     let frame = 0;
-    if (following && at !== 'sheet' && 'element' in at) {
+    if (follow && at !== 'sheet' && 'element' in at) {
       let last = '';
       const watch = () => {
         const rect = at.element.getBoundingClientRect();
@@ -222,6 +257,7 @@ export function Floating({
     }
     return () => {
       observer.disconnect();
+      menu?.removeEventListener('scroll', onMenuScroll, { capture: true });
       window.removeEventListener('resize', place);
       cancelAnimationFrame(frame);
     };
@@ -283,6 +319,7 @@ export function Floating({
       <div
         {...testAttrs(testId)}
         ref={setPanel}
+        data-float-panel
         role="dialog"
         aria-label={label}
         className={[styles.panel, sheet && styles.sheet, className]

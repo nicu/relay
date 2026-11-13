@@ -12,7 +12,10 @@ import { pageView } from '../../../shared/pages';
 import { renderApp } from '../../../test/render';
 import { useWindowDialogs } from '../../hooks/useWindowDialogs';
 import { ChangeSetReviewContainer } from '../ChangeSetReviewContainer';
-import { TitleBarContainer } from '../TitleBarContainer';
+import { runCommand } from '../../hooks/useCommands';
+import { useReviewQueue } from '../../hooks/useReviewQueue';
+import { ReviewStatusPresenter } from '../../presenters/ReviewStatusPresenter';
+import { reviewStatusTitle } from '../../view-models/review';
 
 // Change sets proposed for review, in their own dialog (not Inbox): the
 // title bar's `N to review` opens the oldest; tick, edit, apply or dismiss.
@@ -93,14 +96,18 @@ function Window() {
     listIssue: null,
     shownIssue: () => null,
   });
+  const toReview = useReviewQueue().items;
   return (
     <>
-      <TitleBarContainer
-        sidebarMode="full"
-        inspectorOpen={false}
-        canGoBack={false}
-        canGoForward={false}
-      />
+      {/* The `N to review` count, as the window draws it (the sidebar's
+          footer; it was the title bar's). */}
+      {toReview.length > 0 && (
+        <ReviewStatusPresenter
+          count={toReview.length}
+          title={reviewStatusTitle(toReview)}
+          onOpen={() => void runCommand('changes.review', undefined)}
+        />
+      )}
       {/* As WindowDialogsContainer draws it (its other dialogs left out). */}
       {dialogs.changeReview && (
         <ChangeSetReviewContainer

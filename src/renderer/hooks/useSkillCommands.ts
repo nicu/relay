@@ -1,5 +1,5 @@
 import { useCommandHandler } from './useCommands';
-import type { useNavigation } from './useNavigation';
+import type { Navigation } from './useNavigation';
 import { selectSkill } from './useSkillsCursor';
 
 /**
@@ -11,7 +11,7 @@ export function useSkillCommands({
   navigation,
   showInspector,
 }: {
-  navigation: ReturnType<typeof useNavigation>;
+  navigation: Navigation;
   showInspector: () => void;
 }) {
   useCommandHandler('skills.edit', ({ id }) => {

@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Disclosure } from './Disclosure';
+import { Fold } from './Fold';
 import { Icon, type IconName } from './Icon';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import { Text } from './Text';
@@ -149,7 +150,7 @@ export function RailSection({
           </span>
         </div>
       )}
-      {!folded && children}
+      <Fold open={!folded}>{children}</Fold>
       {footer}
     </section>
   );

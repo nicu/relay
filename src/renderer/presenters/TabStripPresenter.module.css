@@ -1,0 +1,24 @@
+/* The strip and its +, taking what the row leaves; empty space after them
+   drags the window (the row's region), so they never cover it all. */
+.row {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.strip {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}

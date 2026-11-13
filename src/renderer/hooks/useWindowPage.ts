@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { assistantSetUp } from '../../shared/assistant';
 import { currentPage, EPIC_PAGE, isAssistantPage } from '../../shared/pages';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage } from '../../shared/tabs';
 import { runCommand, useCommandHandler } from './useCommands';
-import { setActivityView, showStandup } from './useActivityCursor';
+import { showStandup } from './useActivityCursor';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
 import { useKnowledgeCommands } from './useKnowledgeCommands';
@@ -20,31 +20,32 @@ export function useWindowPage() {
   const prefs =
     (useStore('app.preferences') as Preferences | undefined) ??
     DEFAULT_PREFERENCES;
-  // Read once: the window opens on the "Open to" page, or where it was,
-  // with back and forward as they were.
-  const place = prefs.openTo === 'last' ? readStore('app.place') : null;
-  const navigation = useNavigation(
-    prefs.openTo === 'last'
-      ? currentPage(place?.page ?? 'needs-me')
-      : prefs.openTo,
-    place?.history && {
-      stack: place.history.stack.map(currentPage),
-      index: place.history.index,
-    },
-  );
+  // Read once: the window opens on its last tab, else a tab on the "Open
+  // to" page (or where it was).
+  const [start] = useState(() => {
+    const home = prefs.openTo === 'last' ? 'needs-me' : prefs.openTo;
+    const place = prefs.openTo === 'last' ? readStore('app.place') : null;
+    return {
+      home,
+      page: place ? currentPage(place.page) : home,
+      tab: place?.tab,
+      history: place?.history && {
+        stack: place.history.stack.map(currentPage),
+        index: place.history.index,
+      },
+    };
+  });
+  const navigation = useNavigation(start);
   useRememberSelection(prefs.openTo === 'last');
 
-  // An issue created in the app got its Jira key: its page and selection
-  // follow (its tab moves in main); a draft discarded: they go.
+  // An issue created in the app got its Jira key: its selection follows
+  // (its pages in the tabs move in main).
   const renamed = useStore('issues.renamed');
   // Those before this window opened aren't its to apply.
   const renamedSeen = useRef(renamed.seq);
   useEffect(() => {
     for (const { seq, from, to } of renamed.recent) {
-      if (seq <= renamedSeen.current) continue;
-      // Gone (a draft discarded): its page leaves the history.
-      if (to === null) navigation.remove([issuePage(from)]);
-      else navigation.rename(issuePage(from), issuePage(to));
+      if (seq <= renamedSeen.current || to === null) continue;
       const cursor = readIssueCursor();
       if (cursor.key === from) setIssueCursor({ ...cursor, key: to });
     }
@@ -57,15 +58,14 @@ export function useWindowPage() {
   useCommandHandler('nav.triage', () => navigation.go('triage'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.activity', () => navigation.go('activity'));
-  // The Activity page on its Standup view, at the day asked.
+  // The Activity page on its Standup view (page `standup`, so a tab keeps
+  // it), at the day asked.
   useCommandHandler('standup.show', (params) => {
     showStandup(params?.date);
-    navigation.go('activity');
+    navigation.go('standup');
   });
-  useCommandHandler('activity.setView', ({ view }) => {
-    setActivityView(view);
-    navigation.go('activity');
-  });
+  useCommandHandler('activity.setView', ({ view }) => navigation.go(view));
+
   useCommandHandler('nav.errors', () => navigation.go('errors'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
@@ -91,6 +91,8 @@ export function useWindowPage() {
   useKnowledgeCommands();
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
+  useCommandHandler('tabs.new', navigation.newTab);
+  useCommandHandler('tabs.show', ({ id }) => navigation.show(id));
 
   // No model set up: no Assistant anywhere (its pages, its side panel). Its
   // pages close when the model goes (or a restored place names one).

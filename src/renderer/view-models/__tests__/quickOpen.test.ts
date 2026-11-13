@@ -8,7 +8,6 @@ import {
 import {
   browseSections,
   quickOpenNote,
-  quickOpenPlaceholder,
   searchSections,
   type IssueRowContext,
   type SearchSectionsInput,
@@ -17,10 +16,17 @@ import { NO_PILLS } from '../../../shared/issue-search';
 
 const view = (overrides: Partial<TabsView> = {}): TabsView => ({
   tabs: [],
-  groups: [],
   recent: [],
   issues: {},
   ...overrides,
+});
+
+/** A tab on an issue's page. */
+const tab = (key: string, pinned: boolean) => ({
+  id: `t-${key}`,
+  history: [`issue:${key}`],
+  index: 0,
+  pinned,
 });
 
 const context = (
@@ -64,7 +70,7 @@ describe('browseSections', () => {
     });
     const sections = browseSections(
       view({
-        recent: [{ key: 'APP-1', at: 1 }],
+        recent: [{ page: 'issue:APP-1', at: 1 }],
         issues: { 'APP-1': recent },
       }),
       [recent, assigned],
@@ -78,11 +84,8 @@ describe('browseSections', () => {
     const pinned = MockIssue({ key: 'APP-1' });
     const open = MockIssue({ key: 'APP-2' });
     const shown = view({
-      tabs: [
-        { key: 'APP-1', pinned: true },
-        { key: 'APP-2', pinned: false },
-      ],
-      recent: [{ key: 'APP-2', at: 1 }],
+      tabs: [tab('APP-1', true), tab('APP-2', false)],
+      recent: [{ page: 'issue:APP-2', at: 1 }],
       issues: { 'APP-1': pinned, 'APP-2': open },
     });
     const pinnedOnly = browseSections(shown, [open], context(), {
@@ -112,10 +115,13 @@ describe('browseSections', () => {
   it('marks tabs and says when each was opened', () => {
     const issue = MockIssue({ key: 'APP-1' });
     const [recent] = browseSections(
-      view({ recent: [{ key: 'APP-1', at: 1 }], issues: { 'APP-1': issue } }),
+      view({
+        recent: [{ page: 'issue:APP-1', at: 1 }],
+        issues: { 'APP-1': issue },
+      }),
       [],
       context({
-        tabs: new Map([['APP-1', { key: 'APP-1', pinned: true }]]),
+        tabs: new Map([['APP-1', { key: 'APP-1', id: 't', pinned: true }]]),
         recentAt: new Map([['APP-1', 1]]),
       }),
     );
@@ -132,7 +138,9 @@ describe('searchSections', () => {
     const hidden = MockIssueSearchResult({ key: 'APP-2' });
     const sections = searchSections(
       search({ found: [kept, hidden], filter: 'open' }),
-      context({ tabs: new Map([['APP-1', { key: 'APP-1', pinned: false }]]) }),
+      context({
+        tabs: new Map([['APP-1', { key: 'APP-1', id: 't', pinned: false }]]),
+      }),
     );
     expect(section(sections, 'best').map((r) => r.key)).toEqual(['APP-1']);
   });
@@ -221,24 +229,5 @@ describe('quickOpenNote', () => {
     expect(quickOpenNote('', 'ONE')).toBe('Type 2318 to jump to ONE-2318');
     expect(quickOpenNote('', undefined)).toBeUndefined();
     expect(quickOpenNote('login', 'ONE')).toMatch(/^Narrow issues/);
-  });
-});
-
-describe('quickOpenPlaceholder', () => {
-  const group = {
-    id: 'g1',
-    name: 'Release',
-    color: 'blue',
-    collapsed: false,
-  } as never;
-
-  it('names the group an issue will open in', () => {
-    expect(quickOpenPlaceholder('g1', [group])).toBe(
-      'Open an issue in “Release”…',
-    );
-    expect(quickOpenPlaceholder('gone', [group])).toBe(
-      'Open an issue in “the group”…',
-    );
-    expect(quickOpenPlaceholder(undefined, [group])).toBe('Go to issue…');
   });
 });

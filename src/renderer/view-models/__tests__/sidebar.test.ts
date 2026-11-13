@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssueRef } from '../../../test/mocks/models.mock';
-import {
-  MockIssueTab,
-  MockTabGroup,
-  MockTabsView,
-} from '../../../test/mocks/src/shared/tabs.mock';
 import type {
   ProjectNavItem,
   SidebarRow,
@@ -14,7 +9,6 @@ import {
   arrowsFold,
   foldAllUnder,
   foldsFrom,
-  foldsHolding,
   isPageRow,
   projectNavItems,
   sidebarExpanded,
@@ -51,49 +45,13 @@ describe('sidebarTree', () => {
   const tree = (over = {}) =>
     sidebarTree({
       navItems: [],
-      tabs: MockTabsView({ tabs: [], groups: [] }),
       projects: [],
       showEpics: true,
-      onCloseAll: () => undefined,
       ...over,
     });
 
   it('shows only the sections with something in them', () => {
     expect(tree()).toEqual([]);
-  });
-
-  it('holds grouped tabs in one group row, once', () => {
-    const group = MockTabGroup({ id: 'g', name: 'Release' });
-    const tabs = MockTabsView({
-      groups: [group],
-      tabs: [
-        MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' }),
-        MockIssueTab({ key: 'A-2', pinned: false }),
-        MockIssueTab({ key: 'A-3', pinned: false, groupId: 'g' }),
-      ],
-    });
-    const [open] = tree({ tabs });
-    expect(open.children?.map((node) => node.key)).toEqual([
-      'group:g',
-      'issue:A-2',
-    ]);
-    expect(open.children?.[0].children?.map((node) => node.key)).toEqual([
-      'issue:A-1',
-      'issue:A-3',
-    ]);
-  });
-
-  it('puts pinned tabs in Pinned, not Open', () => {
-    const tabs = MockTabsView({
-      groups: [],
-      tabs: [
-        MockIssueTab({ key: 'A-1', pinned: true }),
-        MockIssueTab({ key: 'A-2', pinned: false }),
-      ],
-    });
-    const [pinned, open] = tree({ tabs });
-    expect(pinned.item).toMatchObject({ id: 'pinned', icon: 'star' });
-    expect(open.children?.map((node) => node.key)).toEqual(['issue:A-2']);
   });
 
   const withEpic: ProjectNavItem = {
@@ -135,16 +93,6 @@ describe('sidebarTree', () => {
       ]);
     });
 
-    it('leaves Open with its Close all only, and a group with none', () => {
-      const tabs = MockTabsView({
-        groups: [MockTabGroup({ id: 'g' })],
-        tabs: [MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' })],
-      });
-      const [open] = toggles(tree({ tabs }), ['group:g']);
-      expect(actionsOf(open)).toEqual([undefined]);
-      expect(actionsOf(open.children?.[0])).toBeUndefined();
-    });
-
     it('runs on its own section', () => {
       const calls: [string, boolean][] = [];
       const [heading] = toggles(
@@ -169,40 +117,22 @@ describe('sidebarTree', () => {
 });
 
 describe('folds', () => {
-  const groups = [
-    MockTabGroup({ id: 'a', collapsed: false }),
-    MockTabGroup({ id: 'b', collapsed: true }),
-  ];
   const projects = [project('PAY'), project('OPS')];
 
   it('round-trips what the user folded', () => {
     const expanded = sidebarExpanded(
-      { sections: ['pinned'], projects: ['OPS'] },
-      groups,
+      { sections: ['epics'], projects: ['OPS'] },
       projects,
     );
-    expect(foldsFrom(expanded, groups, projects)).toEqual({
-      sections: ['pinned'],
+    expect(foldsFrom(expanded, projects)).toEqual({
+      sections: ['epics'],
       projects: ['OPS'],
-      groups: [],
     });
-  });
-
-  it('reports only the groups that changed', () => {
-    const expanded = new Set(['group:a', 'group:b']);
-    expect(foldsFrom(expanded, groups, projects).groups).toEqual([
-      { id: 'b', collapsed: false },
-    ]);
   });
 
   describe('collapse and expand all', () => {
-    const tabs = MockTabsView({
-      groups: [MockTabGroup({ id: 'g' })],
-      tabs: [MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' })],
-    });
     const roots = sidebarTree({
       navItems: [],
-      tabs,
       projects: [
         {
           ...project('PAY'),
@@ -214,15 +144,8 @@ describe('folds', () => {
         },
       ],
       showEpics: true,
-      onCloseAll: () => undefined,
     });
-    const all = new Set([
-      'section:open',
-      'group:g',
-      'section:epics',
-      'project:PAY',
-      'project:OPS',
-    ]);
+    const all = new Set(['section:epics', 'project:PAY', 'project:OPS']);
     const folds = (expanded: Set<string>) =>
       [...all].filter((key) => !expanded.has(key));
 
@@ -250,34 +173,18 @@ describe('folds', () => {
 
     it('unfolds a row and everything under it', () => {
       const none = new Set<string>();
-      expect(folds(foldAllUnder(roots, none, true, 'section:epics'))).toEqual([
-        'section:open',
-        'group:g',
-      ]);
+      expect(folds(foldAllUnder(roots, none, true, 'section:epics'))).toEqual(
+        [],
+      );
     });
 
     it('without a row, acts on every section', () => {
       expect(folds(foldAllUnder(roots, all, false))).toEqual([
-        'group:g',
         'project:PAY',
         'project:OPS',
       ]);
       expect(folds(foldAllUnder(roots, new Set(), true))).toEqual([]);
     });
-  });
-
-  it('unfolds what holds the tabs an undo brought back', () => {
-    const tabs = {
-      groups,
-      tabs: [
-        MockIssueTab({ key: 'A-1', pinned: true }),
-        MockIssueTab({ key: 'A-2', pinned: false, groupId: 'b' }),
-        MockIssueTab({ key: 'A-3', pinned: false, groupId: 'a' }),
-      ],
-    };
-    const { sections, groups: closed } = foldsHolding(tabs, ['A-1', 'A-2']);
-    expect(sections).toEqual(['pinned', 'open']);
-    expect(closed.map((group) => group.id)).toEqual(['b']);
   });
 });
 
@@ -297,14 +204,11 @@ describe('rows', () => {
   it('keys a row by what it opens', () => {
     expect(sidebarRowKey(nav)).toBe('my-work');
     expect(sidebarRowKey(projectRow)).toBe('project:PAY');
-    expect(sidebarRowKey({ kind: 'issue', key: 'A-1', nested: false })).toBe(
-      'issue:A-1',
-    );
   });
 
   it('lets only pages be picked', () => {
     expect(isPageRow(nav)).toBe(true);
-    expect(isPageRow({ kind: 'heading', id: 'open', label: 'Open' })).toBe(
+    expect(isPageRow({ kind: 'heading', id: 'epics', label: 'Projects' })).toBe(
       false,
     );
   });
@@ -331,36 +235,11 @@ describe('rows', () => {
     const empty: SidebarRow = { ...projectRow, count: 0 };
     expect(sidebarRowView(empty, facts).expanded).toBeUndefined();
   });
-
-  it('labels an unsynced tab by its key', () => {
-    const row: SidebarRow = { kind: 'issue', key: 'A-1', nested: false };
-    expect(sidebarRowView(row, facts)).toMatchObject({
-      label: 'A-1',
-      tooltip: 'A-1',
-      closeLabel: 'Close',
-    });
-  });
-
-  it('counts a folded group’s tabs in its tooltip', () => {
-    const row: SidebarRow = {
-      kind: 'group',
-      id: 'g',
-      name: 'Release',
-      tone: 1,
-      count: 1,
-    };
-    expect(sidebarRowView(row, facts)).toMatchObject({
-      tooltip: 'Release · 1 tab',
-      trailing: '1',
-      closeLabel: 'Close Release',
-    });
-  });
 });
 
 describe('markedRows', () => {
-  it('marks the rows an item stands for: its tab and its epic row', () => {
+  it('marks the rows an item stands for: its epic row', () => {
     expect([...markedRows(['NW-100', null, undefined])]).toEqual([
-      'issue:NW-100',
       'epic:NW-100',
     ]);
   });

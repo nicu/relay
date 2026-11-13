@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { ready, undo } from '../helpers';
+import { ready, sidebarStatus, undo } from '../helpers';
 
 // Proposed changes are reviewed in a dialog of their own, never in Inbox
 // (docs/plans/change-sets.md). Proposed from elsewhere (an MCP client),
@@ -24,8 +24,7 @@ const propose = (page: Page) =>
     }),
   );
 
-const status = (page: Page) =>
-  page.getByTestId('title-bar-status').getByTestId('review-status');
+const status = (page: Page) => sidebarStatus(page).getByTestId('review-status');
 const dialog = (page: Page) => page.getByTestId('change-set-dialog');
 
 test('changes proposed from elsewhere wait in the title bar, out of Inbox; ↵ applies them, undo brings their review back', async ({

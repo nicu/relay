@@ -29,8 +29,10 @@ body {
   user-select: none;
 }
 
-/* The spotlight's window is see-through around its palette. */
-:root[data-window='spotlight'] body {
+/* The spotlight's window is see-through around its palette, and a main
+   window under a glass frame (the page's card stays solid). */
+:root[data-window='spotlight'] body,
+:root[data-glass='on'] body {
   background: transparent;
 }
 

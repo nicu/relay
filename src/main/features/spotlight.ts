@@ -10,7 +10,7 @@ const MIN_HEIGHT = 60;
 const MAX_HEIGHT = 640;
 
 /** Resolves once a window's page has loaded and its handlers mounted. */
-const ready = (win: BrowserWindow) =>
+export const ready = (win: BrowserWindow) =>
   new Promise<void>((resolve) => {
     const settle = () => setTimeout(resolve, MOUNT_MS);
     if (win.webContents.isLoading())

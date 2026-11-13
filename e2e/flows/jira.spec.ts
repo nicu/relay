@@ -11,10 +11,10 @@ import {
   choose,
   inboxRow,
   issueAssignee,
-  openEpic,
   issuePriority,
   issueRow,
   issueStatus,
+  openEpic,
   openIssue,
   palette,
   pick,
@@ -23,6 +23,7 @@ import {
   redo,
   ruleAsks,
   show,
+  sidebarStatus,
   toast,
   undo,
   waiting,
@@ -432,8 +433,8 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await expect(comment(page, 'Worth a look')).toBeVisible();
   await expect(waiting(page)).toHaveText('2');
 
-  await page.getByTestId('sync-status').click();
-  const change = page
+  await sidebarStatus(page).getByTestId('sync-status').click();
+  const change = sidebarStatus(page)
     .getByTestId('outbox-change')
     .filter({ hasNotText: 'Worth a look' })
     .first();
@@ -473,7 +474,10 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await allSent(page);
   await expect(row).toHaveAttribute('data-issue-key', 'NW-222');
   await expect(row.getByTestId('issue-row-key')).toHaveText('NW-222');
-  await expect(page.getByTestId('sidebar-issue')).toContainText('NW-222');
+  // The tab's history follows it to Jira's key: back is NW-222's page.
+  await page.getByTestId('history-nav-back').click();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-222');
+  await show(page, 'myWork');
   await row.click();
   await expect(comment(page, 'Worth a look')).toBeVisible();
   expect(thread(jira, 'NW-222')).toEqual(['Worth a look']);
@@ -495,13 +499,13 @@ test('a change Jira refuses shows Not saved, in Jira’s words', async ({
   const refused = await jira.request({ method: 'PUT', path });
   expect(refused.body).toEqual({ fields: { priority: { id: '4' } } });
   expect(refused.status).toBe(400);
-  const status = page.getByTestId('sync-status');
+  const status = sidebarStatus(page).getByTestId('sync-status');
   await expect(status).toHaveAttribute('title', '1 change refused by Jira');
   await status.click();
-  await expect(page.getByTestId('outbox-popover-title')).toHaveText(
-    'Not saved',
-  );
-  await expect(page.getByTestId('outbox-change')).toContainText(
+  await expect(
+    sidebarStatus(page).getByTestId('outbox-popover-title'),
+  ).toHaveText('Not saved');
+  await expect(sidebarStatus(page).getByTestId('outbox-change')).toContainText(
     'Priority is locked while the release is frozen.',
   );
   await expect(toast(page)).toContainText('Jira refused a change on NW-118');
@@ -562,8 +566,8 @@ test('a comment whose answer was lost, then edited, is one comment in Jira', asy
   await page.getByTestId('text-edit-save').click();
   await expect(comment(page, 'Design signed off the copy')).toBeVisible();
 
-  await page.getByTestId('sync-status').click();
-  await page.getByTestId('outbox-popover-try-now').click();
+  await sidebarStatus(page).getByTestId('sync-status').click();
+  await sidebarStatus(page).getByTestId('outbox-popover-try-now').click();
   // It looks before sending again, and finds the one Jira took.
   await jira.request({
     method: 'GET',
@@ -647,13 +651,13 @@ test('turned away for too many requests, a change waits and goes on Try now', as
   expect(limited.status).toBe(429);
   await expect(waiting(page)).toHaveText('1');
   // Waiting, not refused.
-  await expect(page.getByTestId('sync-status')).toHaveAttribute(
+  await expect(sidebarStatus(page).getByTestId('sync-status')).toHaveAttribute(
     'title',
     'Sending 1 change to Jira',
   );
 
-  await page.getByTestId('sync-status').click();
-  await page.getByTestId('outbox-popover-try-now').click();
+  await sidebarStatus(page).getByTestId('sync-status').click();
+  await sidebarStatus(page).getByTestId('outbox-popover-try-now').click();
   const sent = await jira.request({ method: 'PUT', path }, 2);
   expect(sent.body).toEqual({ accountId: 'demo-sam' });
   expect(sent.status).toBe(204);

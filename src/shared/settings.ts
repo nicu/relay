@@ -27,10 +27,16 @@ import {
   WORK_WEEK,
   type DayOff,
 } from './calendar';
+import {
+  backgroundsFromSurfaces,
+  DEFAULT_BACKGROUND,
+  normalizeHex,
+  type BackgroundMode,
+  DEFAULT_CONTRAST,
+} from './background';
 import type { CommandId, PlainCommandId } from './commands';
 import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
-import type { TabsGroupBy } from './tabs';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
 /** "HH:MM", local time. */
@@ -105,21 +111,51 @@ export interface Preferences {
    */
   seed: string;
   /**
-   * The theme's surfaces and text: neutral greys, or leaning to the colour's
-   * hue, warmed or as it is (tokens.css › Light and Dark).
+   * Dark's background (`#rrggbb`): every surface of Dark steps lighter from
+   * it, on its hue and chroma (tokens.css, shared/background.ts).
    */
-  surfaces: 'neutral' | 'warm' | 'tinted';
+  darkBackground: string;
+  /** Light's background (`#rrggbb`): the page; Light's surfaces step darker. */
+  lightBackground: string;
+  /**
+   * How far surfaces step from the background, and quieter text from it
+   * (0 to 100; 50: Graphite's and Paper's own steps). tokens.css `--k`.
+   */
+  contrast: number;
+  /**
+   * The window's frame (the title row, the sidebar, the status bar, around
+   * the page's card) in colours of its own: `frameBackground`, its accent
+   * `frameAccent` and `frameContrast`, its text and icons following its
+   * background. Off: the frame is the sidebar's tone of the background.
+   */
+  customFrame: boolean;
+  /** The right panel against the page: a step darker, the same, or lighter. */
+  panelTone: 'darker' | 'same' | 'lighter';
+  frameBackground: string;
+  frameAccent: string;
+  frameContrast: number;
+  /**
+   * How opaque the window's frame is (0 to 100; 100: solid). Below it, the
+   * system's frosted glass shows through the frame's tint (macOS vibrancy,
+   * Windows 11 acrylic; `glassSupported`), the page's card staying solid.
+   */
+  frameOpacity: number;
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
   fontSize: 12 | 14;
   sidebarEpics: boolean;
   /**
-   * Tabs nobody placed by hand gather in a group of their issue's epic or
-   * status, made on demand, and follow it when it changes.
+   * How many recently shown tabs stay mounted, hidden, so going back to one
+   * is instant (1 to 10; 1: only the shown one). The rest restore from a
+   * snapshot (docs/ui-structure.md › Tabs).
    */
-  tabsGroupBy: TabsGroupBy;
-  /** Opening an issue previews it in one slot, no tab, until "Open in tab". */
-  issuePreview: boolean;
+  tabsKeptAlive: number;
+  /**
+   * Linux's window frame: `auto` (the app's own row with drawn buttons, the
+   * system's frame under a tiling window manager), `app` or `system`.
+   * Read when a window is made.
+   */
+  windowFrame: 'auto' | 'app' | 'system';
   /** Comments and Activity run oldest first (newest first by default, as Jira). */
   threadOldestFirst: boolean;
   /** An issue's Worklogs tab lists only the user's own (its total still counts everyone's). */
@@ -257,12 +293,20 @@ export const DEFAULT_PREFERENCES: Preferences = {
   daysOff: [],
   autoUpdate: true,
   seed: '#5e6ad2',
-  surfaces: 'neutral',
+  darkBackground: DEFAULT_BACKGROUND.dark,
+  lightBackground: DEFAULT_BACKGROUND.light,
+  contrast: DEFAULT_CONTRAST,
+  customFrame: false,
+  panelTone: 'same',
+  frameBackground: '#26272b',
+  frameAccent: '#5e6ad2',
+  frameContrast: DEFAULT_CONTRAST,
+  frameOpacity: 100,
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
-  tabsGroupBy: 'epic',
-  issuePreview: false,
+  tabsKeptAlive: 1,
+  windowFrame: 'auto',
   threadOldestFirst: false,
   worklogsMineOnly: true,
   notifyFor: 'inbox',
@@ -466,8 +510,20 @@ const days = (value: unknown, fallback: number[]) =>
     : fallback;
 
 /** Coerces untrusted input (stored JSON, IPC params) into valid preferences. */
+/** A 0 to 100 level (a contrast), whole, else the default. */
+const level = (value: unknown, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(100, Math.max(0, Math.round(value)))
+    : fallback;
+
 export function normalizePreferences(value: unknown): Preferences {
   const v = (value ?? {}) as Partial<Record<PreferenceKey, unknown>>;
+  // `surfaces` (neutral, warm or tinted; before backgrounds) reads as the
+  // backgrounds that look like it, until they're saved in its place.
+  const before = backgroundsFromSurfaces(
+    (value as { surfaces?: unknown } | null)?.surfaces,
+    normalizeHex(v.seed) ?? DEFAULT_PREFERENCES.seed,
+  );
   const d = DEFAULT_PREFERENCES;
   const quiet = (v.quietHours ?? {}) as Partial<Preferences['quietHours']>;
   const digest = (v.digest ?? {}) as Partial<Preferences['digest']>;
@@ -531,24 +587,42 @@ export function normalizePreferences(value: unknown): Preferences {
       : d.workingDays,
     daysOff: normalizeDaysOff(v.daysOff),
     autoUpdate: bool(v.autoUpdate, d.autoUpdate),
-    seed:
-      typeof v.seed === 'string' && /^#[0-9a-f]{6}$/i.test(v.seed)
-        ? v.seed.toLowerCase()
-        : d.seed,
-    surfaces: oneOf(v.surfaces, ['neutral', 'warm', 'tinted'], d.surfaces),
+    seed: normalizeHex(v.seed) ?? d.seed,
+    darkBackground: normalizeHex(v.darkBackground) ?? before.dark,
+    lightBackground: normalizeHex(v.lightBackground) ?? before.light,
+    contrast: level(v.contrast, d.contrast),
+    panelTone: oneOf(
+      v.panelTone,
+      ['darker', 'same', 'lighter'] as const,
+      d.panelTone,
+    ),
+    // A frame colour saved per mode (`darkFrame`, before the custom frame)
+    // turns it on with that colour.
+    customFrame: bool(
+      v.customFrame,
+      !!normalizeHex((value as { darkFrame?: unknown } | null)?.darkFrame),
+    ),
+    frameBackground:
+      normalizeHex(v.frameBackground) ??
+      normalizeHex((value as { darkFrame?: unknown } | null)?.darkFrame) ??
+      d.frameBackground,
+    frameAccent:
+      normalizeHex(v.frameAccent) ?? normalizeHex(v.seed) ?? d.frameAccent,
+    frameContrast: level(v.frameContrast, d.frameContrast),
+    frameOpacity: level(v.frameOpacity, d.frameOpacity),
     clay: bool(v.clay, d.clay),
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
-    // `tabsGroupByEpic: false` (before Group tabs by) reads as None.
-    tabsGroupBy: oneOf(
-      v.tabsGroupBy,
-      ['none', 'epic', 'status'] as const,
-      (value as { tabsGroupByEpic?: unknown } | null)?.tabsGroupByEpic === false
-        ? 'none'
-        : d.tabsGroupBy,
+    tabsKeptAlive:
+      typeof v.tabsKeptAlive === 'number' && Number.isFinite(v.tabsKeptAlive)
+        ? Math.min(10, Math.max(1, Math.round(v.tabsKeptAlive)))
+        : d.tabsKeptAlive,
+    windowFrame: oneOf(
+      v.windowFrame,
+      ['auto', 'app', 'system'] as const,
+      d.windowFrame,
     ),
-    issuePreview: bool(v.issuePreview, d.issuePreview),
     threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
     worklogsMineOnly: bool(v.worklogsMineOnly, d.worklogsMineOnly),
     // `notifications: false` (before Notify for) reads as Nothing.
@@ -661,6 +735,7 @@ export type SettingsSectionId =
   | 'notifications'
   | 'keyboard'
   | 'search'
+  | 'advanced'
   | 'jira'
   | 'projects'
   | 'flow'
@@ -699,7 +774,13 @@ export type SettingControl =
   /** The theme cards (store `app.theme`). */
   | { type: 'themes' }
   /** The theme's colour (preference `seed`): presets and any colour. */
-  | { type: 'seed' }
+  | { type: 'seed'; pref?: 'seed' | 'frameAccent' }
+  /** A mode's background (`darkBackground`, `lightBackground`): presets and any colour. */
+  | { type: 'background'; mode: BackgroundMode }
+  /** The custom window frame's colour (preference `frameBackground`). */
+  | { type: 'frame' }
+  /** A 0 to 100 level by dragging (a contrast). */
+  | { type: 'slider'; pref: 'contrast' | 'frameContrast' | 'frameOpacity' }
   /** The Jira account card. */
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
@@ -795,6 +876,11 @@ export interface SettingRow {
   control: SettingControl;
   /** False: the feature doesn't exist yet; shown disabled, "Coming soon". */
   available?: false;
+  /**
+   * Shown only while this switch is on (a custom frame's colours), or
+   * `glass`: only where the window can show the system's frosted glass.
+   */
+  shownWhen?: 'customFrame' | 'glass';
 }
 
 export interface SettingsGroup {
@@ -817,7 +903,14 @@ export const SETTINGS_NAV: {
 }[] = [
   {
     name: 'App',
-    sections: ['general', 'appearance', 'notifications', 'keyboard', 'search'],
+    sections: [
+      'general',
+      'appearance',
+      'notifications',
+      'keyboard',
+      'search',
+      'advanced',
+    ],
   },
   {
     name: 'Jira',
@@ -1023,24 +1116,87 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Colour',
             paletteLabel: 'Theme colour',
             description:
-              'Selection, primary buttons and highlights, as picked: light colours take dark text. With tinted surfaces, the hue everything leans to.',
+              'Selection, primary buttons and highlights, as picked: light colours take dark text.',
             control: { type: 'seed' },
           },
           {
-            id: 'appearance.surfaces',
-            label: 'Surfaces',
-            paletteLabel: 'Theme surfaces',
+            id: 'appearance.darkBackground',
+            label: 'Dark background',
+            paletteLabel: 'Theme dark background',
             description:
-              'Neutral greys, or leaning to the colour: Warm turns it toward cream, Tinted keeps it and tints statuses and labels too.',
+              'Dark’s deepest tone, from pure black up: sidebars, pages and cards step lighter from it.',
+            control: { type: 'background', mode: 'dark' },
+          },
+          {
+            id: 'appearance.lightBackground',
+            label: 'Light background',
+            paletteLabel: 'Theme light background',
+            description:
+              'Light’s page, from white down: the sidebar and panels step darker from it.',
+            control: { type: 'background', mode: 'light' },
+          },
+          {
+            id: 'appearance.contrast',
+            label: 'Contrast',
+            paletteLabel: 'Theme contrast',
+            description:
+              'How far sidebars, pages, cards and lines stand from the background, and quieter text with them.',
+            control: { type: 'slider', pref: 'contrast' },
+          },
+          {
+            id: 'appearance.panelTone',
+            label: 'Right panel',
+            paletteLabel: 'Theme right panel',
+            description:
+              'The panel beside the page: a step darker, the same, or a step lighter.',
             control: {
               type: 'segmented',
-              pref: 'surfaces',
+              pref: 'panelTone',
               options: [
-                { label: 'Neutral', value: 'neutral' },
-                { label: 'Warm', value: 'warm' },
-                { label: 'Tinted', value: 'tinted' },
+                { label: 'Darker', value: 'darker' },
+                { label: 'Same', value: 'same' },
+                { label: 'Lighter', value: 'lighter' },
               ],
             },
+          },
+          {
+            id: 'appearance.customFrame',
+            label: 'Custom window frame',
+            paletteLabel: 'Theme custom window frame',
+            description:
+              'The title row, sidebar and status bar in colours of their own; their text and icons follow.',
+            control: { type: 'toggle', pref: 'customFrame' },
+          },
+          {
+            id: 'appearance.frameBackground',
+            label: 'Frame background',
+            paletteLabel: 'Theme frame background',
+            control: { type: 'frame' },
+            shownWhen: 'customFrame',
+          },
+          {
+            id: 'appearance.frameAccent',
+            label: 'Frame accent',
+            paletteLabel: 'Theme frame accent',
+            description: 'The selected row and the shown tab in the frame.',
+            control: { type: 'seed', pref: 'frameAccent' },
+            shownWhen: 'customFrame',
+          },
+          {
+            id: 'appearance.frameContrast',
+            label: 'Frame contrast',
+            paletteLabel: 'Theme frame contrast',
+            control: { type: 'slider', pref: 'frameContrast' },
+            shownWhen: 'customFrame',
+          },
+          {
+            id: 'appearance.frameOpacity',
+            label: 'Frame opacity',
+            paletteLabel: 'Theme frame opacity',
+            description:
+              'Below full, the title row, sidebar and status bar turn to tinted frosted glass over what’s behind the window.',
+            control: { type: 'slider', pref: 'frameOpacity' },
+            shownWhen: 'glass',
           },
           {
             id: 'appearance.clay',
@@ -1071,28 +1227,6 @@ export const SETTINGS: SettingsSection[] = [
             id: 'appearance.sidebarEpics',
             label: 'Show projects and epics in the sidebar',
             control: { type: 'toggle', pref: 'sidebarEpics' },
-          },
-          {
-            id: 'appearance.tabsGroupBy',
-            label: 'Group tabs by',
-            description:
-              'Each tab sits in its issue’s group and moves when the issue does. Tabs you move yourself stay where you put them.',
-            control: {
-              type: 'select',
-              pref: 'tabsGroupBy',
-              options: [
-                { label: 'Epic', value: 'epic' },
-                { label: 'Status', value: 'status' },
-                { label: 'None', value: 'none' },
-              ],
-            },
-          },
-          {
-            id: 'appearance.issuePreview',
-            label: 'Open issues in preview',
-            description:
-              'An opened issue shows without a tab, and the next one takes its place. Open in tab keeps it.',
-            control: { type: 'toggle', pref: 'issuePreview' },
           },
         ],
       },
@@ -1197,6 +1331,52 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'comment:, from:, field:, is:open, has:attachment, updated:>7d…',
             control: { type: 'search-operators' },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'advanced',
+    title: 'Advanced',
+    description: 'How the window keeps pages and draws its frame.',
+    groups: [
+      {
+        title: 'Tabs',
+        rows: [
+          {
+            id: 'advanced.tabsKeptAlive',
+            label: 'Tabs kept ready',
+            description:
+              'Recently shown tabs stay loaded, so going back to one is instant; the rest reload where you left them. More uses more memory.',
+            control: {
+              type: 'select',
+              pref: 'tabsKeptAlive',
+              options: [1, 2, 3, 5, 10].map((n) => ({
+                label: n === 1 ? 'Only the shown tab' : `${n} tabs`,
+                value: n,
+              })),
+            },
+          },
+        ],
+      },
+      {
+        title: 'Window',
+        rows: [
+          {
+            id: 'advanced.windowFrame',
+            label: 'Window frame on Linux',
+            description:
+              'Relay’s own row holds the tabs and the window buttons; the system’s frame adds its title bar above it. Applies to new windows.',
+            control: {
+              type: 'select',
+              pref: 'windowFrame',
+              options: [
+                { label: 'Automatic', value: 'auto' },
+                { label: 'Relay’s', value: 'app' },
+                { label: 'The system’s', value: 'system' },
+              ],
+            },
           },
         ],
       },
@@ -2143,7 +2323,7 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   {
     id: 'tabs',
     label: 'Tabs and pins',
-    description: 'Open and pinned tabs, their groups, and recent issues.',
+    description: 'Open and pinned tabs, and recently viewed pages.',
     kind: 'yours',
   },
   {

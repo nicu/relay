@@ -20,6 +20,7 @@ export { Divider } from './Divider';
 export { EmptyArt } from './EmptyArt';
 export { EventBlock } from './EventBlock';
 export { EvidenceQuote } from './EvidenceQuote';
+export { MarkedText } from './MarkedText';
 export { Dot, type DotTone } from './Dot';
 export {
   FloatingBar,
@@ -68,7 +69,14 @@ export {
   menuAnchor,
   type MenuPoint,
 } from './menuAnchor';
+export { Fold } from './Fold';
 export { holdFocus } from './focusReturn';
+export {
+  leaveCopy,
+  motionReduced,
+  usePresence,
+  type Presence,
+} from './presence';
 export { MonthCell } from './MonthCell';
 export { NavHeading } from './NavHeading';
 export { NavRow } from './NavRow';
@@ -134,7 +142,7 @@ export {
   type MentionListState,
   type RichTextEditorHandle,
 } from './RichTextEditor';
-export { StatusButton } from './StatusButton';
+export { StatusButton, type StatusShape } from './StatusButton';
 export { ChangeRow } from './ChangeRow';
 export { Text, type TextVariant } from './Text';
 export { ThreadEntryFrame } from './ThreadEntryFrame';
@@ -150,6 +158,8 @@ export { TimeColumn } from './TimeColumn';
 export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';
 export { ToolButton } from './ToolButton';
+export { SiteMark } from './SiteMark';
+export { SwitcherButton } from './SwitcherButton';
 export { TrafficLight } from './TrafficLight';
 export { Viewer, type ViewerZoom } from './Viewer';
 export { WorklogBlock } from './WorklogBlock';
@@ -238,3 +248,5 @@ export { StrengthMark } from './StrengthMark';
 export { InsetCard } from './InsetCard';
 export { SourceIcon } from './SourceIcon';
 export { FloatWindow } from './FloatWindow';
+export { StripTab, type StripTabDrag } from './StripTab';
+export { Slider } from './Slider';

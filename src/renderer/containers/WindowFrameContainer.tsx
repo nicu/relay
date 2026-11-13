@@ -1,16 +1,17 @@
 import { useMemo } from 'react';
 import { pageView } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
+import { PanelToggle } from '../hooks/usePanelToggle';
 import { ChatPageKeys, ChatPanelKey } from '../hooks/useChatPanelKey';
 import { keyScope } from '../../shared/assistant-chat';
 import { useStore } from '../hooks/useStore';
-import { useTabs } from '../hooks/useTabs';
 import { useWindowChatControl } from '../hooks/useWindowChatControl';
 import { useWindowCommands } from '../hooks/useWindowCommands';
 import { useWindowDialogs } from '../hooks/useWindowDialogs';
 import { useWindowPage } from '../hooks/useWindowPage';
 import { useWindowPanels } from '../hooks/useWindowPanels';
 import { useWindowSelection } from '../hooks/useWindowSelection';
+import { useSearchShow } from '../hooks/useSearchShow';
 import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
 import { ResizeHandle } from '../primitives';
 import { sidebarPages } from '../view-models/windowPage';
@@ -25,33 +26,42 @@ import { WindowInspectorContainer } from './WindowInspectorContainer';
 import { WindowChatOverlayContainer } from './WindowChatOverlayContainer';
 import { WindowMainContainer } from './WindowMainContainer';
 
+/** The right panel's surface for each choice of `panelTone`. */
+const PANEL_TONES = {
+  darker: 'panel-darker',
+  same: 'area',
+  lighter: 'panel-lighter',
+} as const;
+
 /** The window: its page, side regions, dialogs and window-wide commands. */
 export function WindowFrameContainer() {
   const { navigation, prefs, assistantOn } = useWindowPage();
-  const tabs = useTabs();
-  const page = pageView(
-    navigation.activeId,
-    (key) => tabs.view.issues[key]?.type,
-  );
+  const typeOf = (key: string) => navigation.tabs.issues[key]?.type;
+  const page = pageView(navigation.activeId, typeOf);
   const selection = useWindowSelection(page);
   const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
   const { inboxUnread } = selection;
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
   const panels = useWindowPanels(page);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
-  const { inspectorOpen, showInspector } = panels;
+  const { inspectorOpen, inspectorToggles, showInspector } = panels;
+  const panelToggle = useMemo(
+    () => ({ toggles: inspectorToggles, open: inspectorOpen }),
+    [inspectorToggles, inspectorOpen],
+  );
 
   const assigned = useIssueList('assigned');
   useWindowCommands({
     navigation,
     page,
-    tabs: tabs.view,
+    tabs: navigation.tabs,
     assigned: assigned.data,
     inboxItems,
     showInspector,
     shownIssue,
     dialogs,
   });
+  useSearchShow(navigation.activeId);
   const chatShown = useWindowChatControl({ page, inboxItem, assistantOn });
   // What the side panel shows: the chat's Chats menu lists the chats about it.
   const panelKey = scope?.key ?? null;
@@ -94,65 +104,73 @@ export function WindowFrameContainer() {
   return (
     <ChatPanelKey.Provider value={panelKey}>
       <ChatPageKeys.Provider value={pageKeys}>
-        <WindowFrameLayout
-          sidebarMode={sidebarMode}
-          inspectorOpen={inspectorOpen}
-          titleBar={
-            <TitleBarContainer
-              sidebarMode={sidebarMode}
-              inspectorOpen={inspectorOpen}
-              canGoBack={navigation.canGoBack}
-              canGoForward={navigation.canGoForward}
-            />
-          }
-          sidebar={
-            <SidebarContainer
-              navItems={navItems}
-              projects={projects}
-              showEpics={prefs.sidebarEpics}
-              activeId={navigation.activeId}
-              selectedItems={selection.selectedItems}
-              compact={sidebarMode === 'rail'}
-              onNavigate={navigation.go}
-            />
-          }
-          main={
-            <WindowMainContainer
-              page={page}
-              label={navigation.active?.label ?? ''}
-            />
-          }
-          sidebarWidth={sidebarMode === 'full' ? sidebarWidth.size : undefined}
-          sidebarResizer={
-            <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
-          }
-          overlay={chatShown && <WindowChatOverlayContainer />}
-          statusBar={
-            <StatusBarContainer
-              assistantOn={assistantOn}
-              chatShown={chatShown}
-            />
-          }
-          find={<FindInPageContainer />}
-          toast={<ToastContainer />}
-          // Stay above the bulk bar, and above the Assistant page's ask box.
-          toastRaised={selection.inboxPicking || page.id === 'assistant'}
-          inspectorVariant={panels.inspectorVariant}
-          inspectorWidth={inspectorWidth.size}
-          inspectorResizer={
-            <ResizeHandle
-              label="Resize side panel"
-              {...inspectorWidth.handle}
-            />
-          }
-          inspector={
-            <WindowInspectorContainer
-              page={page}
-              inboxItemId={inboxItem?.id ?? null}
-              listIssue={listIssue}
-            />
-          }
-        />
+        <PanelToggle.Provider value={panelToggle}>
+          <WindowFrameLayout
+            sidebarMode={sidebarMode}
+            inspectorOpen={inspectorOpen}
+            titleBar={
+              <TitleBarContainer
+                sidebarMode={sidebarMode}
+                navigation={navigation}
+              />
+            }
+            sidebar={
+              <SidebarContainer
+                navItems={navItems}
+                projects={projects}
+                showEpics={prefs.sidebarEpics}
+                activeId={navigation.activeId}
+                selectedItems={selection.selectedItems}
+                compact={sidebarMode === 'rail'}
+                onNavigate={navigation.go}
+              />
+            }
+            main={
+              <WindowMainContainer
+                page={page}
+                label={navigation.active?.label ?? ''}
+                tabs={navigation.tabs}
+                activeTab={navigation.activeTab}
+                recentTabs={navigation.recentTabs}
+                keptAlive={prefs.tabsKeptAlive}
+                typeOf={typeOf}
+              />
+            }
+            sidebarWidth={
+              sidebarMode === 'full' ? sidebarWidth.size : undefined
+            }
+            sidebarResizer={
+              <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
+            }
+            overlay={chatShown && <WindowChatOverlayContainer />}
+            statusBar={
+              <StatusBarContainer
+                assistantOn={assistantOn}
+                chatShown={chatShown}
+              />
+            }
+            find={<FindInPageContainer />}
+            toast={<ToastContainer />}
+            // Stay above the bulk bar, and above the Assistant page's ask box.
+            toastRaised={selection.inboxPicking || page.id === 'assistant'}
+            inspectorVariant={panels.inspectorVariant}
+            inspectorTone={PANEL_TONES[prefs.panelTone]}
+            inspectorWidth={inspectorWidth.size}
+            inspectorResizer={
+              <ResizeHandle
+                label="Resize side panel"
+                {...inspectorWidth.handle}
+              />
+            }
+            inspector={
+              <WindowInspectorContainer
+                page={page}
+                inboxItemId={inboxItem?.id ?? null}
+                listIssue={listIssue}
+              />
+            }
+          />
+        </PanelToggle.Provider>
         <WindowDialogsContainer dialogs={dialogs} />
       </ChatPageKeys.Provider>
     </ChatPanelKey.Provider>

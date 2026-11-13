@@ -20,6 +20,10 @@ import {
   DraftActionsPresenter,
   type DraftActions,
 } from './DraftActionsPresenter';
+import {
+  headerPanelToggle,
+  type PanelToggleView,
+} from './PanelTogglePresenter';
 import styles from './IssuePageHeaderPresenter.module.css';
 
 type IssueLink = IssueLinkActions & { href: string };
@@ -49,7 +53,6 @@ interface IssuePageHeaderPresenterProps {
     logTime?: string;
     attach?: string;
     copyLink?: string;
-    openInTab?: string;
     openInJira?: string;
   };
   onTogglePin: () => void;
@@ -58,13 +61,13 @@ interface IssuePageHeaderPresenterProps {
   /** Attach files from disk. */
   onAttach?: () => void;
   onCopyLink: () => void;
-  /** A preview's page: keep it in a tab. */
-  onOpenInTab?: () => void;
   onOpenInJira: () => void;
   /** An epic's page: New issue, last. */
   controls?: IssueViewControls;
   /** A draft: Discard and Publish first (nothing of it is in Jira yet). */
   draft?: DraftActions;
+  /** The right panel's toggle, last: when the page's panel hides. */
+  panelToggle?: PanelToggleView;
 }
 
 /**
@@ -89,10 +92,10 @@ export function IssuePageHeaderPresenter({
   onLogTime,
   onAttach,
   onCopyLink,
-  onOpenInTab,
   onOpenInJira,
   controls,
   draft,
+  panelToggle,
 }: IssuePageHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -146,16 +149,6 @@ export function IssuePageHeaderPresenter({
             onClick={onCopyLink}
           />
           <Divider vertical />
-          {onOpenInTab && (
-            <ToolButton
-              size="header"
-              testId="issue-page-header-open-in-tab"
-              icon="arrow-up-right"
-              label="Open in tab"
-              shortcut={shortcuts.openInTab}
-              onClick={onOpenInTab}
-            />
-          )}
           <ToolButton
             size="header"
             testId="issue-page-header-open-in-browser"
@@ -171,6 +164,7 @@ export function IssuePageHeaderPresenter({
               {IssueViewControlsPresenter(controls)}
             </>
           )}
+          {headerPanelToggle(panelToggle)}
         </>
       }
     >

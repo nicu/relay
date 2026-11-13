@@ -1,17 +1,9 @@
-import type { EpicTone } from '../../shared/workflow';
-import {
-  IssueTypeIcon,
-  SideRow,
-  type IconName,
-  type SideRowAction,
-  type SideRowDrag,
-} from '../primitives';
-import type { IssueRowBase } from '../view-models/issueRow';
+import { SideRow, type IconName, type SideRowAction } from '../primitives';
 import type { SidebarRowView } from '../view-models/sidebar';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
 
-export type SidebarSection = 'pinned' | 'open' | 'epics';
+export type SidebarSection = 'epics';
 
 /** A project in the sidebar's Epics: its epics, and whether it's followed. */
 export interface ProjectNavItem {
@@ -20,9 +12,6 @@ export interface ProjectNavItem {
   followed: boolean;
   epics: EpicNavItem[];
 }
-
-/** Where a dragged tab lands on a row: beside it, or into it. */
-export type DropZone = 'before' | 'after' | 'into';
 
 /** One row of the sidebar's tree. */
 export type SidebarRow =
@@ -35,15 +24,6 @@ export type SidebarRow =
       count?: number;
       actions?: readonly SideRowAction[];
     }
-  | {
-      kind: 'group';
-      id: string;
-      name: string;
-      tone: EpicTone;
-      count: number;
-      actions?: readonly SideRowAction[];
-    }
-  | { kind: 'issue'; key: string; nested: boolean }
   | {
       kind: 'project';
       key: string;
@@ -63,19 +43,9 @@ interface SidebarRowPresenterProps {
   focused: boolean;
   /** The collapsed rail: icons only. */
   compact: boolean;
-  /** An issue row's stored issue (absent until synced). */
-  issue?: IssueRowBase;
-  onCloseTab: (key: string) => void;
-  /** A tab group's × on hover: closes its tabs. */
-  onCloseGroup: (id: string) => void;
-  drag?: SideRowDrag;
-  dropHint?: DropZone;
 }
 
-/**
- * One sidebar row: a page, a section heading, a tab group, a tab, a project
- * or an epic.
- */
+/** One sidebar row: a page, a section heading, a project or an epic. */
 export function SidebarRowPresenter({
   row,
   view,
@@ -83,11 +53,6 @@ export function SidebarRowPresenter({
   marked,
   focused,
   compact,
-  issue,
-  onCloseTab,
-  onCloseGroup,
-  drag,
-  dropHint,
 }: SidebarRowPresenterProps) {
   switch (row.kind) {
     case 'nav':
@@ -113,47 +78,6 @@ export function SidebarRowPresenter({
           actions={row.actions}
           focused={focused}
           compact={compact}
-          drag={drag}
-          dropHint={dropHint}
-        />
-      );
-    case 'group':
-      return (
-        <SideRow
-          testId={{ id: 'sidebar-group', 'data-group-id': row.id }}
-          kind="group"
-          swatch={row.tone}
-          {...view}
-          focused={focused}
-          compact={compact}
-          anchor={row.id}
-          actions={row.actions}
-          onClose={() => onCloseGroup(row.id)}
-          drag={drag}
-          dropHint={dropHint}
-        />
-      );
-    case 'issue':
-      return (
-        <SideRow
-          testId="sidebar-issue"
-          kind="issue"
-          status={issue?.status}
-          issueKey={row.key}
-          keyLead={
-            issue?.type && (
-              <IssueTypeIcon kind={issue.type.kind} label={issue.type.name} />
-            )
-          }
-          {...view}
-          nested={row.nested}
-          active={selected}
-          marked={marked}
-          focused={focused}
-          compact={compact}
-          onClose={() => onCloseTab(row.key)}
-          drag={drag}
-          dropHint={dropHint}
         />
       );
     case 'project':

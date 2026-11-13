@@ -122,7 +122,7 @@ export function useCommandPalette() {
     perform(row.action);
   };
 
-  const { active, onKeyDown } = usePaletteRows(sheet, flat, {
+  const { active, onKeyDown, hover } = usePaletteRows(sheet, flat, {
     exactModifiers: true,
     onEnter: runRow,
     onKey: (event) => {
@@ -149,7 +149,7 @@ export function useCommandPalette() {
       setActiveId(undefined);
     },
     onKeyDown,
-    onHover: setActiveId,
+    onHover: hover,
     onRun: (id: string) => {
       const row = flat.find((candidate) => candidate.id === id);
       if (row) runRow(row);

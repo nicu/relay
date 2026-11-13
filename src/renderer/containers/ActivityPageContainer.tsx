@@ -3,7 +3,8 @@ import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
 import { formatDay } from '../../shared/format';
 import { viewCommandForKeyPress } from '../../shared/keymap';
 import { ACTIVITY_WEEKS, useActivityWeeks } from '../data/useActivity';
-import { useActivityCursor, useActivityView } from '../hooks/useActivityCursor';
+import { usePanelToggle } from '../hooks/usePanelToggle';
+import { useActivityCursor } from '../hooks/useActivityCursor';
 import { StandupViewContainer } from './StandupViewContainer';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -47,9 +48,14 @@ const VIEWS: SegmentedOption<ActivityView>[] = [
  * scans git and reads Jira in the background; what is stored shows
  * meanwhile.
  */
-export function ActivityPageContainer() {
+export function ActivityPageContainer({
+  view: shownView,
+}: {
+  /** Its view, from the page shown (`activity` or `standup`). */
+  view: ActivityView;
+}) {
   const [cursor, setCursor] = useActivityCursor();
-  const [shownView] = useActivityView();
+  const panelToggle = usePanelToggle();
   const { weekStartsOn, workingDays } = useCalendarPrefs();
   const { platform, keymap } = usePlatform();
   const today = isoDate(new Date(useNow()));
@@ -145,6 +151,7 @@ export function ActivityPageContainer() {
 
   const header = (
     <WeekHeaderPresenter
+      panelToggle={panelToggle}
       title={formatDay(parseIsoDate(cursor.day))}
       previousLabel="Previous day"
       nextLabel="Next day"

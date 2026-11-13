@@ -28,6 +28,12 @@
   color: var(--faint);
 }
 
+/* The title bar's row: compact, as Linear's. */
+.bar {
+  width: var(--titlebar-tool-w);
+  height: var(--titlebar-tool-h);
+}
+
 .header {
   width: var(--header-button-w);
   height: var(--header-button-h);
@@ -40,6 +46,18 @@
 
 .chat:hover:not(:disabled) {
   background: var(--hover);
+}
+
+.round {
+  width: var(--side-round-button);
+  height: var(--side-round-button);
+  border-radius: var(--radius-round);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.round:hover:not(:disabled) {
+  background: var(--widget);
 }
 
 .button[aria-expanded='true'] {
@@ -58,8 +76,35 @@
   color: var(--sel-ink);
 }
 
+/* The title bar's row keeps its buttons quiet: on looks as off. */
+.bar[aria-pressed='true'],
+.bar[aria-pressed='true']:hover:not(:disabled) {
+  background: transparent;
+  color: var(--muted);
+}
+
+.bar[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* A panel's toggle (`quiet`) elsewhere: on shows as a neutral fill, not
+   the accent. */
+.quiet:not(.bar)[aria-pressed='true'] {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.quiet:not(.bar)[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--widget-hi);
+  color: var(--text);
+}
+
+.bar:hover:not(:disabled) {
+  background: var(--hover);
+}
+
 .enter {
-  animation: enter var(--dur-base) ease-out;
+  animation: enter var(--dur) var(--ease-out);
 }
 
 @keyframes enter {
@@ -70,6 +115,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The title bar's row keeps its buttons quiet, as Linear's: on is a
+   brighter glyph, never a tinted box. */
+  .bar[aria-pressed='true'],
+  .bar[aria-pressed='true']:hover:not(:disabled) {
+    background: transparent;
+    color: var(--text);
+  }
+
+  .bar[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  .bar:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
   .enter {
     animation: none;
   }

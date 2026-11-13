@@ -5,6 +5,8 @@ interface GnomeCaptionsPresenterProps {
   maximized: boolean;
   /** GNOME dialogs show only close. */
   dialog?: boolean;
+  /** At the row's start (a left-handed button layout): close comes first. */
+  closeFirst?: boolean;
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onClose: () => void;
@@ -13,12 +15,18 @@ interface GnomeCaptionsPresenterProps {
 export function GnomeCaptionsPresenter({
   maximized,
   dialog = false,
+  closeFirst = false,
   onMinimize,
   onToggleMaximize,
   onClose,
 }: GnomeCaptionsPresenterProps) {
   return (
-    <div data-testid="gnome-captions" className={styles.captions}>
+    <div
+      data-testid="gnome-captions"
+      className={
+        closeFirst ? `${styles.captions} ${styles.closeFirst}` : styles.captions
+      }
+    >
       {!dialog && (
         <>
           <RoundButton

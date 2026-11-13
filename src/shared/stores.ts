@@ -91,13 +91,8 @@ export interface StoreMap {
     failed?: Partial<Record<FetchPhase, number>>;
     error?: string;
   };
-  /** Open issue tabs, their groups and pins, recent issues (shared/tabs.ts). */
-  'issues.tabs': TabsView;
-  /**
-   * The issue in the preview slot (preference `issuePreview`): its page
-   * shows without a tab until "Open in tab"; the next preview replaces it.
-   */
-  'issues.preview': string | null;
+  /** The account's tabs, each a page with its history, and recent pages (shared/tabs.ts). */
+  tabs: TabsView;
   'week.display': WeekDisplay;
   /** The Activity page's git scan (docs/plans/activity.md). */
   'activity.scan': ActivityScan;

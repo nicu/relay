@@ -6,6 +6,8 @@ import {
   ready,
   redo,
   show,
+  sidebarStatus,
+  stripTab,
   toast,
   undo,
   waiting,
@@ -73,13 +75,18 @@ test('discarding a waiting new issue takes its comment, and undo brings both bac
   await expect(page.getByTestId('comment-body')).toContainText('Worth a look');
   await expect(waiting(page)).toHaveText('2');
 
-  await page.getByTestId('sync-status').click();
-  const change = page
+  await sidebarStatus(page).getByTestId('sync-status').click();
+  const change = sidebarStatus(page)
     .getByTestId('outbox-change')
     .filter({ hasNotText: 'Worth a look' })
     .first();
-  await change.hover();
-  await change.getByRole('button', { name: 'Discard' }).click();
+  // Hovered once the list has settled over the status.
+  await expect(async () => {
+    await change.hover();
+    await change
+      .getByRole('button', { name: 'Discard' })
+      .click({ timeout: 1000 });
+  }).toPass();
 
   await expect(toast(page)).toContainText(
     'Discarded new issue “Empty price list copy” and 1 comment',
@@ -173,7 +180,8 @@ test('discard a draft, and undo', async ({ page }) => {
     'Discarded draft “Empty price list copy”',
   );
   await expect(page.getByTestId('issue-page-header-key')).toHaveCount(0);
-  await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
+  // Its page leaves the tabs.
+  await expect(stripTab(page, 'Empty price list copy')).toHaveCount(0);
   await show(page, 'myWork');
   await expect(drafts(page)).toHaveCount(0);
 
@@ -207,8 +215,8 @@ test('a draft selected on My work discards from its side panel, a published issu
     'Discarded draft “Empty price list copy”',
   );
   await expect(drafts(page)).toHaveCount(0);
-  // Its tab closes with it.
-  await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
+  // Its page leaves the tabs with it.
+  await expect(stripTab(page, 'Empty price list copy')).toHaveCount(0);
 
   await undo(page, 'Empty price list copy');
   await show(page, 'myWork');

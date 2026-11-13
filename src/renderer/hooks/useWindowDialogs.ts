@@ -35,7 +35,6 @@ export function useWindowDialogs({
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
   const [move, setMove] = useState<MoveRequest | null>(null);
   const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
-  const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const [changeReview, setChangeReview] =
     useState<ChangeSetReviewRequest | null>(null);
   const [decision, setDecision] = useState<DecisionRequest | null>(null);
@@ -133,7 +132,6 @@ export function useWindowDialogs({
     logTime,
     move,
     newIssue,
-    editingGroup,
     changeReview,
     decision,
     setSettings,
@@ -142,7 +140,6 @@ export function useWindowDialogs({
     setLogTime,
     setMove,
     setNewIssue,
-    setEditingGroup,
     setChangeReview,
     setDecision,
   };

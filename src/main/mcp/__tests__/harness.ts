@@ -29,6 +29,8 @@ import { createErrorQueries } from '../../data/error-queries';
 import { createDecisionMutations } from '../../data/decision-mutations';
 import { createDecisionQueries } from '../../data/decision-queries';
 import { createDecisionRepository } from '../../db/decisions';
+import { createKnowledgeRepository } from '../../db/knowledge';
+import { createSearchPageQueries } from '../../data/search-queries';
 import { createErrorLog } from '../../errors/log';
 import type { McpCaller } from '../types';
 
@@ -121,12 +123,23 @@ export function toolHarness(options: Options = {}) {
   } as never;
   const errors = createErrorLog(db, { now: () => NOW });
   const decisions = createDecisionRepository(db);
+  const search = createSearchRepository(db, { me: () => ME.id } as never);
   const queries = {
     ...createErrorQueries({ errors: errors.repository }),
     ...createDecisionQueries({ decisions }),
+    ...createSearchPageQueries({
+      search,
+      log: createKnowledgeRepository(db),
+      decisions,
+    }),
+    // Product knowledge's index isn't built here: it finds nothing.
+    knowledgeSearch: async () => ({
+      data: { hits: [], files: [] },
+      syncedAt: null,
+    }),
     ...createQueries({
       issues,
-      search: createSearchRepository(db, { me: () => ME.id } as never),
+      search,
       issueDetails,
       outbox,
       issueLinks,
@@ -331,6 +344,8 @@ export function toolHarness(options: Options = {}) {
     ran,
     errors,
     decisions,
+    /** Full-text search's index, caught up (main's indexing job does it). */
+    catchUpSearch: () => search.catchUp(),
   };
 }
 

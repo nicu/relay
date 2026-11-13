@@ -15,6 +15,7 @@ export function SettingsTextContainer({
   value,
   placeholder,
   confirm,
+  variant = 'control',
   onSave,
 }: {
   label: string;
@@ -22,6 +23,8 @@ export function SettingsTextContainer({
   placeholder?: string;
   /** The button that saves, instead of saving while typing. */
   confirm?: string;
+  /** `number`: narrow, for a short value (a colour's hex). */
+  variant?: 'control' | 'number';
   onSave: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
@@ -79,7 +82,7 @@ export function SettingsTextContainer({
 
   return (
     <InlineInput
-      variant="control"
+      variant={variant}
       label={label}
       value={draft}
       placeholder={placeholder}

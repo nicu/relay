@@ -17,6 +17,7 @@
 .scrim {
   background: var(--scrim);
   pointer-events: auto;
+  animation: fade-in var(--dur) var(--ease-out);
 }
 
 /* The panel: placed by script (left, top, and max-height when short of
@@ -29,6 +30,8 @@
   flex-direction: column;
   min-height: 0;
   pointer-events: auto;
+  /* Fades in, rising a little (`translate`, free of any transform). */
+  animation: rise-in var(--dur) var(--ease-out);
 }
 
 /* Near the top of the window, centred by auto margins (a translate's
@@ -38,4 +41,33 @@
   right: 0;
   left: 0;
   margin-inline: auto;
+}
+
+/* Its copy fading out once it's closed (leaveCopy): the whole layer, the
+   scrim with it; the panel doesn't play its way in again. */
+.leaving {
+  animation: fade-out var(--dur-fast) var(--ease-in-out) forwards;
+}
+
+.leaving > .panel {
+  animation: none;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-rise);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }

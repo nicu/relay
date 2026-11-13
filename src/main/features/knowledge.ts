@@ -5,7 +5,7 @@
 // answering run in utility processes (.vite/build/knowledge-worker.cjs)
 // that own the index, in its own file: indexing only when the log, the
 // extractors or the corrections changed, its queries answered there. `knowledge.status`
-// says where it stands, for the title bar's sync popover and the Product
+// says where it stands, for the sidebar's sync popover and the Product
 // page. It syncs a little after start, then every few hours. With search's
 // embedding model downloaded, each index run is followed by embedding the
 // passages the cache hasn't read (docs/plans/hybrid-search.md), and
@@ -116,7 +116,7 @@ export function registerKnowledge(
   const queries = workerKnowledgeQueries((query, params) =>
     reader.call(files(), { kind: 'query', query, params }),
   );
-  // What the last run made, for the title bar until the next one.
+  // What the last run made, for the sidebar's status until the next one.
   void (
     reader.call(files(), { kind: 'lastRun' }) as Promise<KnowledgeRun | null>
   )
@@ -293,7 +293,7 @@ export function registerKnowledge(
         try {
           await jiraSource.sync({ projects, onProgress: progress('jira') });
         } catch (error) {
-          // Offline isn't a failure (the title bar already says it): what's
+          // Offline isn't a failure (the sidebar already says it): what's
           // in the log still indexes, git needs no network, and the next
           // sync goes on from the cursor.
           if (!(error instanceof JiraKnowledgeOffline)) {

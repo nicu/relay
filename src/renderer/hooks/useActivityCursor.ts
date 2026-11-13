@@ -1,5 +1,5 @@
 import { isoDate } from '../../shared/calendar';
-import type { ActivityBucket, ActivityView } from '../../shared/activity';
+import type { ActivityBucket } from '../../shared/activity';
 import { createLocalStore, useLocalStore } from './localStore';
 
 export interface ActivityCursor {
@@ -20,19 +20,7 @@ export function useActivityCursor() {
   return [useLocalStore(cursor), cursor.set] as const;
 }
 
-// Kept while the window lives: the view last chosen shows again.
-const view = createLocalStore<ActivityView>('activity');
-
-/** What the Activity page shows (its header's switch, `activity.setView`). */
-export function useActivityView() {
-  return [useLocalStore(view), view.set] as const;
-}
-
-/** Shows the Activity page's view (`activity.setView`). */
-export const setActivityView = (next: ActivityView) => view.set(next);
-
-/** A day's standup on the Activity page (`standup.show`): today by default. */
+/** A day's standup (`standup.show`, then page `standup`): today by default. */
 export function showStandup(day = isoDate(new Date())) {
   cursor.set({ day, picked: null });
-  view.set('standup');
 }

@@ -112,10 +112,10 @@
   cursor: default;
 }
 
-/* The row under the pointer or the keys: the accent, as every menu and
-   picker draws it (PickerItem). The pointer moves the active row, so there's
+/* The row under the pointer or the keys: the accent, in the palettes and
+   every menu alike, as pickers draw it (PickerItem). The pointer moves the active row, so there's
    no separate hover. */
-.item.active:not(.menuItem) {
+.item.active {
   /* The key's face (Text issueKey) takes its colour from this. */
   --key-ink: var(--on-row-active);
   /* Type and status glyphs (IssueTypeIcon, StatusIcon) too. */
@@ -128,7 +128,7 @@
   color: var(--on-row-active);
 }
 
-.item.active:not(.menuItem)
+.item.active
   :where(
     .lead,
     .meta,
@@ -143,16 +143,11 @@
   color: var(--on-row-active);
 }
 
-.item.active:not(.menuItem) .aside > * {
+.item.active .aside > * {
   color: inherit;
 }
 
 /* A chosen row (checked): a neutral tint; the accent marks the cursor. */
-/* A menu's lit row: a neutral fill, its parts in their own colours. */
-.item.menuItem.active {
-  background-color: var(--menu-row-active);
-}
-
 .item.chosen:not(.active) {
   background-color: var(--row-chosen);
 }

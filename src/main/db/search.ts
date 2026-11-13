@@ -9,6 +9,7 @@ import type {
 import { formatDuration } from '../../shared/calendar';
 import { EXCERPT_WORDS, excerptOf } from '../../shared/excerpt';
 import { parseSearch } from '../../shared/issue-search';
+import type { StoredComment } from '../../shared/search-page';
 import { rowsOf, transaction, type Database } from './database';
 import { issueSelect, toIssue, type IssueFactRow } from './issues';
 import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
@@ -105,6 +106,15 @@ export interface SearchRepository {
    * `mentions` someone named in the text (as `mentions:`), never its writer.
    */
   comments(filter: CommentFilter): FoundComments;
+  /**
+   * These issues' stored comments and descriptions, as written: the Search
+   * page finds the line in them holding the words (`searchComments`).
+   * A description's time is its issue's last update.
+   */
+  texts(keys: readonly string[]): {
+    comments: StoredComment[];
+    descriptions: { key: string; text: string; at: number }[];
+  };
   /**
    * Rebuilds the index rows of up to `limit` issues whose content changed
    * (`issue_search_dirty`; all of them without one); how many it rebuilt.
@@ -226,6 +236,23 @@ export function createSearchRepository(
       finders.set(words, statement);
     }
     return statement;
+  };
+
+  // The Search page's lines: these issues' comments and descriptions.
+  const selectTexts = {
+    comments: db.prepare(
+      `SELECT c.id, c.issue_key, c.author_id, c.author_name, c.author_avatar,
+              c.body_md, c.created_at
+         FROM issue_comments c
+        WHERE c.issue_key IN (SELECT value FROM json_each(?))
+        ORDER BY c.created_at DESC, c.id`,
+    ),
+    descriptions: db.prepare(
+      `SELECT d.key, d.description_md, i.updated_at
+         FROM issue_details d JOIN issues i ON i.key = d.key
+        WHERE d.key IN (SELECT value FROM json_each(?))
+          AND d.description_md != ''`,
+    ),
   };
 
   const catchUp = (limit = -1) => {
@@ -411,6 +438,43 @@ export function createSearchRepository(
       return rowsOf<IssueFactRow>(finder(words.length).all(params)).map(
         toIssue,
       );
+    },
+    texts(keys) {
+      if (keys.length === 0) return { comments: [], descriptions: [] };
+      const list = JSON.stringify(keys);
+      const comments = rowsOf<{
+        id: string;
+        issue_key: string;
+        author_id: string | null;
+        author_name: string | null;
+        author_avatar: string | null;
+        body_md: string;
+        created_at: number;
+      }>(selectTexts.comments.all(list)).map((row): StoredComment => ({
+        id: row.id,
+        issueKey: row.issue_key,
+        ...(row.author_id
+          ? {
+              author: {
+                id: row.author_id,
+                name: row.author_name ?? row.author_id,
+                ...(row.author_avatar ? { avatarUrl: row.author_avatar } : {}),
+              },
+            }
+          : {}),
+        body: row.body_md,
+        createdAt: row.created_at,
+      }));
+      const descriptions = rowsOf<{
+        key: string;
+        description_md: string;
+        updated_at: number;
+      }>(selectTexts.descriptions.all(list)).map((row) => ({
+        key: row.key,
+        text: row.description_md,
+        at: row.updated_at,
+      }));
+      return { comments, descriptions };
     },
     comments(filter) {
       const me = context.me();

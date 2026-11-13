@@ -12,14 +12,17 @@ interface ToolButtonProps {
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   pressed?: boolean;
+  /** On is a neutral fill, not the accent (a panel's toggle); in the title row (`bar`), on looks as off. */
+  quiet?: boolean;
   /** `pin`: the icon in the pinned colour (a pinned issue's star). */
   tone?: 'pin';
   /**
    * `md`: 30×28 (title bar, toolbars). `header`: 28×26 (a panel header's
    * actions). `sm`: a 20×18 inline button (an event's ⋯ menu). `chat`:
-   * 26×24, an Assistant answer's footer tools.
+   * 26×24, an Assistant answer's footer tools. `round`: a row-tall circle
+   * on a soft fill (the sidebar header's Search and New issue).
    */
-  size?: 'md' | 'header' | 'sm' | 'chat';
+  size?: 'md' | 'header' | 'sm' | 'chat' | 'round' | 'bar';
   /** For buttons that open a menu. */
   popup?: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -34,11 +37,14 @@ const SIZE_CLASS = {
   header: `${styles.button} ${styles.header}`,
   sm: `${styles.button} ${styles.sm}`,
   chat: `${styles.button} ${styles.chat}`,
+  round: `${styles.button} ${styles.round}`,
+  bar: `${styles.button} ${styles.bar}`,
 };
 
 function glyphSize(size: keyof typeof SIZE_CLASS, icon: IconName) {
   if (size === 'sm') return 'sm';
-  if (size === 'header' || size === 'chat') return 'header';
+  if (size === 'bar') return 'row';
+  if (size === 'header' || size === 'chat' || size === 'round') return 'header';
   return icon === 'menu' ? 'md' : 'lg';
 }
 
@@ -51,6 +57,7 @@ export function ToolButton({
   onClick,
   disabled,
   pressed,
+  quiet,
   tone,
   size = 'md',
   popup,
@@ -61,6 +68,7 @@ export function ToolButton({
   const className = [
     SIZE_CLASS[size],
     tone && styles[tone],
+    quiet && styles.quiet,
     enter && styles.enter,
   ]
     .filter(Boolean)

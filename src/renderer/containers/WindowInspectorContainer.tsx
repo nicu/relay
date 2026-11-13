@@ -1,4 +1,4 @@
-import type { PageView } from '../../shared/pages';
+import { activityViewOf, type PageView } from '../../shared/pages';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { ErrorsPanelContainer } from './ErrorsPanelContainer';
@@ -10,6 +10,7 @@ import { IssueRailContainer } from './IssueRailContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
+import { SearchPanelContainer } from './SearchPanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
 
@@ -71,9 +72,11 @@ export function WindowInspectorContainer({
     );
   }
   if (id === 'week') return <WeekPanelContainer />;
-  if (id === 'activity')
-    return <ActivityPanelContainer listIssue={listIssue} />;
+  const activityView = activityViewOf(id);
+  if (activityView)
+    return <ActivityPanelContainer view={activityView} listIssue={listIssue} />;
   if (id === 'errors') return <ErrorsPanelContainer />;
+  if (page.searchQuery !== null) return <SearchPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'skills') return <SkillEditorContainer />;

@@ -140,7 +140,8 @@ describe('Settings', () => {
 
 describe('every kind of row', () => {
   const props = {
-    prefs: { ...DEFAULT_PREFERENCES, assistant },
+    // A custom frame on, so its rows (shown only then) draw too.
+    prefs: { ...DEFAULT_PREFERENCES, assistant, customFrame: true },
     info: INFO,
     now: Date.UTC(2026, 9, 5),
     flash: false,
@@ -167,6 +168,18 @@ describe('every kind of row', () => {
       expectEveryControlHasTestId(container);
     },
   );
+
+  it('hides a custom frame’s colours while it’s off', () => {
+    const row = rows.find((r) => r.id === 'appearance.frameAccent')!;
+    const { container } = renderApp(
+      <SettingsRowContainer
+        row={row}
+        {...props}
+        prefs={{ ...props.prefs, customFrame: false }}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
 
   it('shows Show only for search hits on a page of its own', () => {
     const row = rows.find((r) => r.control.type === 'shortcuts')!;

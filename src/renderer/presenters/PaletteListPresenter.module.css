@@ -1,9 +1,9 @@
+/* Scrolls as a menu's rows do: no scrollbar, the end with more fades. */
 .list {
+  composes: scrollBlock from '../primitives/scrollStrip.module.css';
   flex: 1 1 auto;
   min-height: 0;
   max-height: var(--palette-list-max-h);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
   padding: var(--sp-4);
 }
 

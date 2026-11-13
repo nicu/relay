@@ -15,6 +15,14 @@ export async function press(page: Page, keys: string) {
   await page.keyboard.press(keys.replace('Mod', mac ? 'Meta' : 'Control'));
 }
 
+/** ⌘ or Ctrl, as a click's modifier: the app's platform's. */
+export async function modKey(page: Page): Promise<'Meta' | 'Control'> {
+  const mac =
+    (await page.evaluate(() => document.documentElement.dataset.platform)) ===
+    'macos';
+  return mac ? 'Meta' : 'Control';
+}
+
 /** The pages, by their shortcut (`keymap.ts`), and what shows when they have. */
 const PAGES = {
   inbox: ['Mod+1', 'inbox-header'],
@@ -90,6 +98,17 @@ export async function openIssue(page: Page, key: string) {
   await expect(page.getByTestId('issue-page-header-key')).toHaveText(key);
 }
 
+/**
+ * A tab of the title bar's strip, by its name (a pinned tab shows only its
+ * icon, so not by the words it shows).
+ */
+export const stripTab = (page: Page, text: string | RegExp) =>
+  page.getByTestId('strip-tab').and(page.getByRole('tab', { name: text }));
+
+/** The tab the window shows. */
+export const shownTab = (page: Page) =>
+  page.locator('[data-testid="strip-tab"][aria-selected="true"]');
+
 /** Picks a row of the menu showing. */
 export const pick = (page: Page, item: string) =>
   page.getByTestId(`menu-item-${item}`).click();
@@ -100,8 +119,12 @@ export async function choose(page: Page, chip: Locator, item: string) {
   await pick(page, item);
 }
 
-/** How many changes wait for Jira, as the title bar says. */
-export const waiting = (page: Page) => page.getByTestId('sync-status-count');
+/** The sidebar's footer: the sync status, the errors and review badges. */
+export const sidebarStatus = (page: Page) => page.getByTestId('sidebar-status');
+
+/** How many changes wait for Jira, as the sidebar's footer says. */
+export const waiting = (page: Page) =>
+  sidebarStatus(page).getByTestId('sync-status-count');
 
 export const openEpic = async (page: Page, id: string) => {
   await page.locator(`[data-testid="sidebar-epic"]`).first().waitFor();

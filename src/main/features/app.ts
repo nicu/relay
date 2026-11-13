@@ -4,9 +4,9 @@ import { checkLink, type LinkConcern } from '../outbound/links';
 import { redactUrl } from '../../shared/errors';
 import type { Settings } from '../db/settings';
 import type { Preferences } from '../../shared/settings';
-import { normalizeHistory, normalizePlace } from '../../shared/place';
+import { normalizePlace } from '../../shared/place';
 import type { ThemePreference } from '../../shared/window-frame';
-import { isEqual } from '../../shared/equal';
+import { backgroundsFromSurfaces } from '../../shared/background';
 
 /** App-level commands: windows, theme, links, clipboard. */
 export function registerAppFeature({
@@ -40,15 +40,13 @@ export function registerAppFeature({
     settings.set('app.place', merged);
     stores.set('app.place', merged);
   };
-  // The page shown, and back and forward (kept for "Where you left off").
-  commands.handle('nav.shown', ({ page, history }) => {
+  // The page and tab shown (kept for "Where you left off").
+  commands.handle('nav.shown', ({ page, tab }) => {
     stores.set('app.page', page);
-    const kept = history ? normalizeHistory(history) : undefined;
     const current = stores.get('app.place');
-    const same =
-      current?.page === page && isEqual(current?.history ?? null, kept ?? null);
-    if (!same)
-      remember({ page, ...(kept !== undefined ? { history: kept } : {}) });
+    if (current?.page === page && (tab === undefined || current?.tab === tab))
+      return;
+    remember({ page, ...(tab !== undefined ? { tab } : {}) });
   });
   commands.handle('nav.rememberSelection', (selection) => remember(selection));
 
@@ -129,15 +127,19 @@ const ASK: Record<LinkConcern, string> = {
 
 /**
  * The fixed themes before there was one (Graphite, Paper, Clay, Clay Dark,
- * Dynamic): each becomes Light or Dark with the colour, surfaces and Clay
- * that look most like it, its Mint or Emerald accent as the colour. Read
- * once, before the preferences load; Light, Dark and System pass through.
+ * Dynamic): each becomes Light or Dark with the colour, backgrounds and
+ * Clay that look most like it (Clay's cream as the warm surfaces gave it),
+ * its Mint or Emerald accent as the colour. Read once, before the
+ * preferences load; Light, Dark and System pass through. (`surfaces`
+ * itself, from the one theme before backgrounds, is read as backgrounds by
+ * `normalizePreferences`.)
  */
 const OLD_THEMES: Record<
   string,
   {
     theme: Exclude<ThemePreference, 'system'>;
-    looks?: Pick<Preferences, 'surfaces' | 'clay'> & {
+    looks?: Pick<Preferences, 'clay'> & {
+      surfaces: 'neutral' | 'warm';
       seed: Record<string, string>;
     };
   }
@@ -188,11 +190,15 @@ function migrateTheme(settings: Settings): ThemePreference {
   if (old?.looks) {
     const { accent, ...prefs } = (settings.get('app.preferences') ??
       {}) as Partial<Preferences> & { accent?: string };
-    const { seed, ...looks } = old.looks;
+    const { seed: seeds, surfaces, clay } = old.looks;
+    const seed = seeds[accent ?? 'indigo'] ?? seeds.indigo;
+    const backgrounds = backgroundsFromSurfaces(surfaces, seed);
     settings.set('app.preferences', {
       ...prefs,
-      ...looks,
-      seed: seed[accent ?? 'indigo'] ?? seed.indigo,
+      clay,
+      seed,
+      darkBackground: backgrounds.dark,
+      lightBackground: backgrounds.light,
     } as Preferences);
   }
   settings.set('app.theme', theme);

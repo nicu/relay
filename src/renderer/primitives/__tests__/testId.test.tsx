@@ -224,6 +224,7 @@ describe('primitives', () => {
           issueKey="ONE-1"
           href=""
           onOpen={noop}
+          onOpenInTab={noop}
           onOpenExternal={noop}
           onMenu={noop}
         />

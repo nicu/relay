@@ -348,6 +348,7 @@ const SECTION_ICONS: Record<SettingsSectionId, IconName> = {
   notifications: 'bell',
   keyboard: 'keyboard',
   search: 'search',
+  advanced: 'gear',
   jira: 'sync',
   projects: 'board',
   flow: 'flow',

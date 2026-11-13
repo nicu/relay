@@ -3,6 +3,10 @@ import {
   IssueViewControlsPresenter,
   type IssueViewControls,
 } from './IssueViewControlsPresenter';
+import {
+  headerPanelToggle,
+  type PanelToggleView,
+} from './PanelTogglePresenter';
 
 interface IssuesViewHeaderPresenterProps {
   title: string;
@@ -11,6 +15,8 @@ interface IssuesViewHeaderPresenterProps {
   controls?: IssueViewControls;
   /** A quiet line before the actions ("Fetching details 40 / 120"). */
   status?: string;
+  /** The right panel's toggle, last: when the page's panel hides. */
+  panelToggle?: PanelToggleView;
 }
 
 /**
@@ -22,6 +28,7 @@ export function IssuesViewHeaderPresenter({
   count,
   controls,
   status,
+  panelToggle,
 }: IssuesViewHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -36,6 +43,7 @@ export function IssuesViewHeaderPresenter({
           )}
           {/* Called, not mounted: its fragment's buttons fold one by one. */}
           {controls && IssueViewControlsPresenter(controls)}
+          {headerPanelToggle(panelToggle)}
         </>
       }
     >

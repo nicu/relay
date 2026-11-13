@@ -1,0 +1,9 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.rail {
+  flex-direction: column;
+}

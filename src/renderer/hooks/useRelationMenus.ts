@@ -73,7 +73,7 @@ export function useRelationMenus() {
     ]);
     const pool = relationPool(
       siblings,
-      candidateIssues(readStore('issues.tabs'), assigned),
+      candidateIssues(readStore('tabs'), assigned),
     );
     const pick = (choice: Choice) => (issue: Issue) =>
       void add.run({

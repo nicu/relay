@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Surface } from '../primitives';
 import styles from './WindowFrameLayout.module.css';
 
-export type SidebarMode = 'full' | 'rail';
+/** `hidden`: closed entirely, the page's card reaching the window's left. */
+export type SidebarMode = 'full' | 'rail' | 'hidden';
 
 interface WindowFrameLayoutProps {
   sidebarMode: SidebarMode;
@@ -12,6 +13,8 @@ interface WindowFrameLayoutProps {
    * that brings its own header and footer.
    */
   inspectorVariant?: 'panel' | 'detail';
+  /** The right panel's tone against the page (preference `panelTone`). */
+  inspectorTone?: 'panel-darker' | 'area' | 'panel-lighter';
   titleBar: ReactNode;
   sidebar: ReactNode;
   main: ReactNode;
@@ -37,15 +40,20 @@ interface WindowFrameLayoutProps {
 }
 
 /**
- * Every screen:   ┌──────────── title bar ────────────┐
- *                 │ nav │       main       │ inspector │
- *                 │     ├──────── status bar ──────────┤
- *                 └─────┴──────────────────────────────┘
+ * Every screen, on the window's --desk:
+ *                 ┌──── title bar: controls · tabs ────┐
+ *                 │ nav ╭─────── main ───┬ inspector ╮ │
+ *                 │     ╰────────────────────────────╯ │
+ *                 │           status bar               │
+ *                 └────────────────────────────────────┘
+ * The sidebar and the status bar sit on the desk with no line; the page and
+ * its side panel are an inset card.
  */
 export function WindowFrameLayout({
   sidebarMode,
   inspectorOpen,
   inspectorVariant = 'panel',
+  inspectorTone = 'area',
   titleBar,
   sidebar,
   main,
@@ -73,26 +81,34 @@ export function WindowFrameLayout({
       style={sizes as CSSProperties}
     >
       {titleBar}
-      <div className={styles.body}>
-        <Surface
-          testId="window-frame-sidebar"
-          as="nav"
-          tone="side"
-          edge="right"
-          label="Primary"
-          className={
-            sidebarMode === 'rail'
-              ? `${styles.sidebar} ${styles.rail}`
-              : styles.sidebar
-          }
-        >
-          {sidebar}
-        </Surface>
+      <Surface
+        tone="ground"
+        className={
+          sidebarMode === 'hidden'
+            ? `${styles.body} ${styles.sidebarHidden}`
+            : styles.body
+        }
+      >
+        {sidebarMode !== 'hidden' && (
+          <Surface
+            testId="window-frame-sidebar"
+            as="nav"
+            tone="frame"
+            label="Primary"
+            className={
+              sidebarMode === 'rail'
+                ? `${styles.sidebar} ${styles.rail}`
+                : styles.sidebar
+            }
+          >
+            {sidebar}
+          </Surface>
+        )}
         {sidebarMode === 'full' && sidebarResizer && (
           <div className={styles.resizer}>{sidebarResizer}</div>
         )}
         <div className={styles.work}>
-          <div className={styles.panes}>
+          <Surface tone="area" rounded framed className={styles.panes}>
             <Surface
               testId="window-frame-main"
               as="main"
@@ -126,7 +142,7 @@ export function WindowFrameLayout({
               <Surface
                 testId="window-frame-inspector"
                 as="aside"
-                tone="side"
+                tone={inspectorTone}
                 edge="left"
                 label="Inspector"
                 className={styles.inspector}
@@ -145,10 +161,11 @@ export function WindowFrameLayout({
               </Surface>
             )}
             {overlay}
-          </div>
+          </Surface>
+          {/* On the desk under the card, as part of the window's frame. */}
           {statusBar}
         </div>
-      </div>
+      </Surface>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import type { IssueDisplayState } from '../../shared/issue-display';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 import type { Place } from '../../shared/place';
 import type { Preferences } from '../../shared/settings';
-import type { TabsState } from '../../shared/tabs';
+import type { TabsByOwner } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
 import type { IssueLinkType } from '../../shared/data/models';
@@ -61,7 +61,10 @@ export interface SettingsMap {
   'issues.display': IssueDisplayState;
   /** Each issue view's filters (store `issues.filters`). */
   'issues.filters': FiltersByView;
-  'issues.tabs': TabsState;
+  /** Each account's tabs (shared/tabs.ts), by `ownerKey`. */
+  tabs: TabsByOwner;
+  /** Issue tabs as saved before tabs held any page: migrated once, then gone. */
+  'issues.tabs': unknown;
   /** Where the main window was: page, open item (shared/place.ts). */
   'app.place': Place;
   'week.display': WeekDisplay;

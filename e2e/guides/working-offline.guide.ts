@@ -5,7 +5,15 @@
 
 import type { ElectronApplication, Page } from '@playwright/test';
 import { goOffline } from '../fake-jira';
-import { choose, issuePriority, openIssue, ready, show } from '../helpers';
+import {
+  choose,
+  issuePriority,
+  openIssue,
+  ready,
+  show,
+  sidebarStatus,
+  waiting,
+} from '../helpers';
 import { expect, test } from './shots';
 
 /** Toasts go by themselves; the shots are of what's under them. */
@@ -70,15 +78,15 @@ test('changes made offline, marked until Jira has them', async ({
   await page.getByTestId('worklog-fields-duration').fill('1h 30m');
   await page.getByTestId('worklog-fields-comment').fill('Unknown-product copy');
   await page.getByTestId('log-time-submit').click();
-  await expect(page.getByTestId('sync-status-count')).toHaveText('3');
+  await expect(waiting(page)).toHaveText('3');
   await toastsGone(page);
   await page.mouse.move(0, 0);
   await shot('sync/pending');
   await shot('sync/pending-comment', comment);
 
   // The title bar's list: what waits, in order.
-  await page.getByTestId('sync-status').click();
-  const list = page.getByTestId('outbox-popover');
+  await sidebarStatus(page).getByTestId('sync-status').click();
+  const list = sidebarStatus(page).getByTestId('outbox-popover');
   await expect(list.getByTestId('outbox-change')).toHaveCount(3);
   await shot('sync/pending-list', list);
   await page.keyboard.press('Escape');
@@ -117,7 +125,7 @@ test('files attached while offline', async ({ app, page, shot }) => {
   await expect(
     tiles.filter({ hasText: 'unknown-product.png' }).locator('img'),
   ).toBeVisible();
-  await expect(page.getByTestId('sync-status-count')).toHaveText('2');
+  await expect(waiting(page)).toHaveText('2');
   await toastsGone(page);
   await page.mouse.move(0, 0);
   await shot('offline/attachments');
@@ -178,8 +186,8 @@ test('Fetch Everything, under way', async ({ app, page, shot }) => {
   await page.getByTestId('issue-view-controls-display').click();
   await page.getByTestId('menu-item-sync').hover();
   await page.getByTestId('menu-item-fetch-everything').click();
-  await page.getByTestId('sync-status').click();
-  const list = page.getByTestId('outbox-popover');
+  await sidebarStatus(page).getByTestId('sync-status').click();
+  const list = sidebarStatus(page).getByTestId('outbox-popover');
   await expect(list.getByTestId('outbox-popover-title')).toHaveText(
     'Fetching everything',
   );
@@ -187,7 +195,10 @@ test('Fetch Everything, under way', async ({ app, page, shot }) => {
   await page.mouse.move(0, 0);
   await shot('offline/fetch-everything', list);
   await releaseDetails(app);
-  await expect(page.getByTestId('sync-status')).toContainText('Synced', {
-    timeout: 30_000,
-  });
+  await expect(sidebarStatus(page).getByTestId('sync-status')).toContainText(
+    'Synced',
+    {
+      timeout: 30_000,
+    },
+  );
 });

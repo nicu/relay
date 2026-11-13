@@ -95,7 +95,7 @@
 
 /* Back from the ⋯: slides in. */
 .back {
-  animation: back var(--dur-base) ease-out;
+  animation: back var(--dur) var(--ease-out);
 }
 
 @keyframes back {

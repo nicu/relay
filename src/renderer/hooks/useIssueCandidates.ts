@@ -1,12 +1,12 @@
 import { createElement, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
-import type { TabsView } from '../../shared/tabs';
+import { recentIssues, type TabsView } from '../../shared/tabs';
 import { epicTone, issueTypeKind } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { findIssuesOnce } from '../data/useIssueSearch';
 import { IssueTypeIcon } from '../primitives';
 import type { MenuEntry } from './useContextMenu';
-import { useTabs } from './useTabs';
+import { useTabsView } from './useTabs';
 
 /** The `#` menu's field, as the other menus' (`Find someone…`). */
 export const ISSUE_SEARCH = 'Find an issue…';
@@ -48,7 +48,7 @@ export function candidateIssues(tabs: TabsView, assigned: readonly Issue[]) {
     seen.add(issue.key);
     list.push(issue);
   };
-  for (const recent of tabs.recent) add(tabs.issues[recent.key]);
+  for (const recent of recentIssues(tabs)) add(tabs.issues[recent.key]);
   for (const issue of assigned) {
     if (issue.status.category !== 'done') add(issue);
   }
@@ -61,7 +61,7 @@ export function candidateIssues(tabs: TabsView, assigned: readonly Issue[]) {
  * (`find`). Each is a menu row with its type icon and key.
  */
 export function useIssueCandidates() {
-  const { view: tabs } = useTabs();
+  const tabs = useTabsView();
   const assigned = useIssueList('assigned').data;
   const issues = useMemo(
     () => candidateIssues(tabs, assigned ?? []),

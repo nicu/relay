@@ -14,6 +14,13 @@
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-strong);
   line-height: 1;
+  min-width: var(--badge-h);
+}
+
+/* The digits' own box, cap height to baseline, so they sit in the pill's
+   middle whatever the font's ascent and descent. */
+.digits {
+  text-box: trim-both cap alphabetic;
 }
 
 .compact {

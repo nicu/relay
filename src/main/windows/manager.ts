@@ -5,9 +5,11 @@ import {
   type WebContents,
 } from 'electron';
 import type { WindowFrameInfo, WindowKind } from '../../shared/window-frame';
+import type { Preferences } from '../../shared/settings';
 import {
   resolveWindowFrame,
   windowFrameOptions,
+  type Backgrounds,
   type FramePreview,
   type FrameStyle,
 } from './frame';
@@ -57,16 +59,26 @@ export class WindowManager {
       icon?: string;
       /** Another platform's frame from the start (demo mode's guide shots). */
       framePreview?: FramePreview;
+      /** Linux's frame (preference `windowFrame`), read when a window is made. */
+      windowFrame?: () => Preferences['windowFrame'] | undefined;
+      /** The backgrounds picked, for a new window's first paint. */
+      backgrounds?: () => Backgrounds | undefined;
+      /** The window frame's colours picked, if any, for its first paint. */
+      frames?: () => Partial<Backgrounds> | undefined;
     },
   ) {
     this.icon = options.icon;
-    this.frame = resolveWindowFrame(options.framePreview);
+    this.frame = resolveWindowFrame(
+      options.framePreview,
+      options.windowFrame?.(),
+    );
   }
 
   frameInfo(contents: WebContents): WindowFrameInfo {
     return { ...this.frame, kind: this.kinds.get(contents) ?? 'main' };
   }
 
+  /** The frame the main window has (Linux's follows `windowFrame`). */
   get framePreview(): FramePreview {
     return this.frame.captions === 'frame'
       ? 'linux-native'
@@ -101,7 +113,7 @@ export class WindowManager {
 
   /** Dev only: frame options are fixed at construction, so re-create in place. */
   previewFrame(preview: FramePreview) {
-    this.frame = resolveWindowFrame(preview);
+    this.frame = resolveWindowFrame(preview, this.options.windowFrame?.());
     for (const [kind, old] of this.windows) {
       if (old.isDestroyed()) continue;
       this.create(kind, old.getBounds());
@@ -116,7 +128,12 @@ export class WindowManager {
       ...KIND_OPTIONS[kind],
       ...bounds,
       icon: this.icon,
-      ...windowFrameOptions(this.frame, kind),
+      ...windowFrameOptions(
+        this.frame,
+        kind,
+        this.options.backgrounds?.(),
+        this.options.frames?.(),
+      ),
       webPreferences: {
         preload: this.options.preloadPath,
         // Electron's defaults, said so a change of them never loosens a

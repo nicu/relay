@@ -5,6 +5,27 @@
 .desk {
   background: var(--desk);
 }
+
+/* The window's frame: the title row, the sidebar, the status bar. */
+.panel-darker {
+  background: var(--panel-darker);
+}
+
+.panel-lighter {
+  background: var(--panel-lighter);
+}
+
+.frame,
+.ground {
+  background: var(--frame-fill);
+}
+
+/* A see-through frame paints once: the sidebar and the status bar sit on
+   the ground, so they let its tint through rather than doubling it. */
+.ground .frame {
+  background: transparent;
+}
+
 .win {
   background: var(--win);
 }
@@ -31,6 +52,11 @@
 
 .rounded {
   border-radius: var(--radius-card);
+}
+
+/* The page's card on the window's desk: a faint ring, a soft shadow. */
+.framed {
+  box-shadow: var(--frame-shadow);
 }
 
 .top {

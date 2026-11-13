@@ -1,5 +1,10 @@
+import { hexToOklch } from '../../shared/background';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
-import type { ThemePreference } from '../../shared/window-frame';
+import { DEFAULT_PREFERENCES } from '../../shared/settings';
+import {
+  glassSupported,
+  type ThemePreference,
+} from '../../shared/window-frame';
 import { useStore } from './useStore';
 
 export type Theme = Exclude<ThemePreference, 'system'>;
@@ -26,6 +31,8 @@ export function useResolvedTheme() {
 // fills the window (the attachment viewer).
 let shownPreference: ThemePreference = 'system';
 let tints = 0;
+/** The frame is see-through over the system's glass (`frameOpacity`). */
+let glass = false;
 
 // Electron parses only hex, rgb() and hsl(), while the tokens are relative
 // oklch(): a probe resolves the var() and calc(), a pixel turns it into hex.
@@ -46,24 +53,90 @@ function tokenHex(name: string) {
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** A custom frame's caption ink (its text: dark on light, light on dark). */
+let frameInk: string | null = null;
+
+/**
+ * Text on a colour, as tokens.css's frame text: dark on light, light on
+ * dark. Over glass, on the colour at `opacity` over the glass's own tone
+ * (tokens.css --frame-seen, --glass-under).
+ */
+function inkOn(hex: string, opacity: number, theme: Theme) {
+  const glassL = theme === 'dark' ? 0.26 : 0.94;
+  const l = hexToOklch(hex).l * opacity + glassL * (1 - opacity);
+  return l > 0.62 ? '#1b1b1f' : '#e8e8ea';
+}
+
 function applyChrome() {
   window.relay.window.setChrome({
     themeSource: shownPreference,
-    surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--side'),
-    symbol: tints > 0 ? tokenHex('--viewer-ink') : tokenHex('--text'),
-    background: tokenHex('--area'),
+    // The title bar's row is the frame: Windows' buttons take its colour.
+    surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--frame'),
+    symbol:
+      tints > 0 ? tokenHex('--viewer-ink') : (frameInk ?? tokenHex('--text')),
+    background: tokenHex('--frame'),
+    // The dark viewer covers the window: no glass behind it then.
+    glass: glass && tints === 0,
   });
 }
 
-/** Resolves the theme, applies it to <html> and tints the native chrome to match. */
+/**
+ * Resolves the theme, applies it to <html> with what colours it (the
+ * colour, each mode's background, Clay: tokens.css derives every colour
+ * from them) and tints the native chrome to match.
+ */
 export function useTheme() {
   const { theme, preference } = useResolvedTheme();
+  // Can be undefined while the window's first store read is refused.
+  const {
+    seed,
+    darkBackground,
+    lightBackground,
+    contrast,
+    customFrame,
+    frameBackground,
+    frameAccent,
+    frameContrast,
+    frameOpacity,
+    clay,
+  } = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.style.setProperty('--seed', seed);
+    root.style.setProperty('--bg-dark', darkBackground);
+    root.style.setProperty('--bg-light', lightBackground);
+    root.style.setProperty('--contrast', String(contrast));
+    // A custom frame: its colours (tokens.css, Surface's `frame`).
+    root.dataset.frame = customFrame ? 'custom' : 'auto';
+    root.style.setProperty('--frame-bg', frameBackground);
+    root.style.setProperty('--frame-accent', frameAccent);
+    root.style.setProperty('--frame-contrast', String(frameContrast));
+    // Below full opacity the frame turns to glass, where the host has it.
+    glass = frameOpacity < 100 && glassSupported(window.relay.frame);
+    frameInk = customFrame
+      ? inkOn(frameBackground, glass ? frameOpacity / 100 : 1, theme)
+      : null;
+    root.dataset.glass = glass ? 'on' : 'off';
+    root.style.setProperty('--frame-opacity', String(frameOpacity / 100));
+    root.dataset.clay = clay ? 'on' : 'off';
     shownPreference = preference;
     applyChrome();
-  }, [theme, preference]);
+  }, [
+    theme,
+    preference,
+    seed,
+    darkBackground,
+    lightBackground,
+    contrast,
+    customFrame,
+    frameBackground,
+    frameAccent,
+    frameContrast,
+    frameOpacity,
+    clay,
+  ]);
 
   return { theme, preference };
 }

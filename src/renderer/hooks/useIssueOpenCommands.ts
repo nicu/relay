@@ -1,21 +1,18 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
 import { afterPublish } from '../../shared/new-issue';
-import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage, type TabsView } from '../../shared/tabs';
 import { readIssueFields } from '../data/useIssueDetails';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
 import { epicCursorView, useIssueCursor } from './useIssueCursor';
-import type { useNavigation } from './useNavigation';
-import { useStore } from './useStore';
+import type { Navigation } from './useNavigation';
 
 /**
- * The window's handlers for opening an issue: `issue.open` (its tab),
- * `issue.peek` (a list's panel), `issue.openInTab` and `tabs.togglePin` on
- * the issue shown. With "Open issues in preview" on, `issue.open` shows an
- * issue without a tab in the preview slot; `issue.openInTab` makes the tab. `pageIssue` is the issue whose page shows (its tab, or an
- * epic's page in place), `pageEpic` that issue when it is an epic;
+ * The window's handlers for opening an issue: `issue.open` (its page, in
+ * this tab or a new one), `issue.peek` (a list's panel) and
+ * `issue.openInTab` on the issue shown. `pageIssue` is the issue whose page
+ * shows (an issue's, or an epic's), `pageEpic` that issue when it is an epic;
  * `issuesPage` says the page's right panel shows the open issue;
  * `showInspector` opens that panel.
  */
@@ -30,7 +27,7 @@ export function useIssueOpenCommands({
   inboxItems,
   showInspector,
 }: {
-  navigation: ReturnType<typeof useNavigation>;
+  navigation: Navigation;
   tabs: TabsView;
   activeIssue: string | null;
   pageIssue: string | null;
@@ -42,25 +39,15 @@ export function useIssueOpenCommands({
 }) {
   const [inboxCursor, setInboxCursor] = useInboxCursor();
   const [issueCursor, setIssueCursor] = useIssueCursor();
-  const prefs =
-    (useStore('app.preferences') as Preferences | undefined) ??
-    DEFAULT_PREFERENCES;
-  const preview = useStore('issues.preview');
 
-  // An issue's page, in its tab (or the preview slot). One the app doesn't
+  // An issue's page, in this tab or (`tab`) a new one. One the app doesn't
   // hold is looked up in Jira first (and kept a while); one Jira
   // doesn't have opens there. The epic of an issue it holds is known to
   // exist: its page fetches it.
-  useCommandHandler('issue.open', ({ key, groupId, tab, reveal }) => {
-    const previewing =
-      prefs.issuePreview &&
-      !tab &&
-      !groupId &&
-      !tabs.tabs.some((t) => t.key === key);
-    const showIssue = (key: string, groupId?: string) => {
-      if (previewing) void runCommand('tabs.preview', { key });
-      else void runCommand('tabs.open', { key, groupId, reveal });
-      navigation.go(issuePage(key));
+  useCommandHandler('issue.open', ({ key, tab, reveal }) => {
+    const showIssue = (key: string) => {
+      if (tab) void navigation.openTab(issuePage(key), { quiet: reveal });
+      else navigation.go(issuePage(key));
     };
     const held = (i: Issue) => i.key === key || i.epic?.key === key;
     const known =
@@ -68,13 +55,13 @@ export function useIssueOpenCommands({
       Object.values(tabs.issues).some((i) => i.epic?.key === key) ||
       assigned?.some(held) ||
       inboxItems?.some((i) => i.issue?.key === key);
-    if (known) return showIssue(key, groupId);
+    if (known) return showIssue(key);
     void readIssueFields(key).then(async (details) => {
-      if (details) return showIssue(key, groupId);
+      if (details) return showIssue(key);
       const found = await runCommand('issues.lookup', { key }).catch(
         () => undefined,
       );
-      if (found?.found) showIssue(found.key, groupId);
+      if (found?.found) showIssue(found.key);
       else void runCommand('issue.openInBrowser', { key });
     });
   });
@@ -105,7 +92,7 @@ export function useIssueOpenCommands({
   };
   useCommandHandler('issue.openInTab', (params) => {
     const key = params?.key ?? shownIssue();
-    if (key && (key !== activeIssue || key === preview))
+    if (key && key !== activeIssue)
       void runCommand('issue.open', { key, tab: true });
   });
   // ⌘↵ / ⇧⌘C outside a list, ⌘L and ⇧⌘J anywhere: on the issue shown.
@@ -113,13 +100,6 @@ export function useIssueOpenCommands({
     const key = shownIssue();
     if (key) void runCommand(id, { key });
   });
-  useCommandHandler('tabs.togglePin', () => {
-    const key = shownIssue();
-    if (!key) return;
-    const pinned = tabs.tabs.some((t) => t.key === key && t.pinned);
-    void runCommand('tabs.setPinned', { key, pinned: !pinned });
-  });
-
   // Peek: the issue panel of the list on show (My work, an epic's issues),
   // else its Inbox item, else My work's panel; else its own page.
   useCommandHandler('issue.peek', ({ key }) => {

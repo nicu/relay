@@ -39,3 +39,7 @@ export function setIssueCursor(next: IssueCursor) {
 export function readIssueCursor(): IssueCursor {
   return cursor.get();
 }
+
+/** Hears every change of the cursor (a tab's snapshot follows it). */
+export const subscribeIssueCursor = (listener: () => void) =>
+  cursor.subscribe(listener);

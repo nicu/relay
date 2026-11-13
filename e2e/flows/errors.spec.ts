@@ -5,7 +5,14 @@ import {
 } from '@playwright/test';
 import { mainWindow } from '../app';
 import { expect, test, type FakeJira } from '../fake-jira';
-import { palette, press, ready, show, showErrors } from '../helpers';
+import {
+  palette,
+  press,
+  ready,
+  show,
+  showErrors,
+  sidebarStatus,
+} from '../helpers';
 
 const API = '/rest/api/3';
 
@@ -88,11 +95,9 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
   await failedSync(page, jira);
   await crashedPlugin(app, page);
 
-  // The title bar warns of them, beside the sync status, until the page
-  // shows, and opens it.
-  const warning = page
-    .getByTestId('title-bar-status')
-    .getByTestId('errors-status');
+  // The sidebar's footer warns of them, beside the sync status, until the
+  // page shows, and opens it.
+  const warning = sidebarStatus(page).getByTestId('errors-status');
   await expect(warning.getByTestId('errors-status-count')).toHaveText('3');
   await warning.click();
   await expect(page.getByTestId('list-page-header-heading')).toHaveText(
@@ -167,7 +172,9 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     await press(next, 'Mod+K');
     await next.getByTestId('command-palette-input').fill('Copy Error Details');
     await expect(
-      next.locator('[data-item-id="palette:errors.copySelected"]'),
+      next.locator(
+        '[data-testid="palette-item"][data-item-id="palette:errors.copySelected"]',
+      ),
     ).toBeVisible();
   } finally {
     await again.close();

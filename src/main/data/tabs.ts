@@ -2,38 +2,37 @@ import { randomUUID } from 'node:crypto';
 import { parseTopic } from '../../shared/data/topics';
 import { isEqual } from '../../shared/equal';
 import { isLocalIssueKey } from '../../shared/new-issue';
+import { EPIC_PAGE, pageTitle } from '../../shared/pages';
 import {
-  closeGroup,
   closeTabs,
-  autoGroupOf,
   EMPTY_TABS,
-  groupTabs,
+  forgetPages,
   issueOfPage,
-  moveGroup,
+  issuePage,
+  migrateTabs,
   moveTab,
+  navigateTab,
   normalizeTabs,
   openTab,
-  regroup,
+  pageOf,
+  renamePage,
   revertChange,
   sameTabs,
+  setIssuePinned,
   setPinned,
+  stepTab,
+  tabShowing,
   touchRecent,
-  touchedTabs,
-  ungroup,
-  ungroupTabs,
-  updateGroup,
-  type AutoGroup,
-  type TabGroup,
+  type NewTab,
+  type TabsByOwner,
   type TabsState,
 } from '../../shared/tabs';
+import { ownerKey } from '../accounts';
 import type { CommandContext } from '../core/commands';
 import type { Settings } from '../db/settings';
 import type { Stores } from '../sync/deps';
 import type { IssueData } from './issue-data';
 import type { RecordUndo } from './mutations';
-
-/** A sidebar Epics row's page: the epic shown in place, no tab. */
-const EPIC_PAGE = 'epic:';
 
 /** Who ran a change: a window's run is the user's, an undo step. */
 export type TabsOrigin = Pick<CommandContext, 'window'>;
@@ -46,93 +45,102 @@ interface TabsDeps {
 }
 
 /** `ONE-12`, or `3 tabs`. */
-const tabsPhrase = (keys: string[]) =>
-  keys.length === 1 ? keys[0] : `${keys.length} tabs`;
+const tabsPhrase = (names: string[]) =>
+  names.length === 1 ? names[0] : `${names.length} tabs`;
 
-/**
- * Issue tabs (docs/commands.md › Issue tabs): the `issues.tabs` store, saved
- * in settings, and the verbs on it. The store carries each tab's and recent
- * issue's stored row, refreshed whenever synced data changes.
- *
- * Changes the user makes in the app (a window ran the command) go on the undo
- * stack, opening a new tab too; MCP's don't. Without a key or group id, a verb
- * acts on the tab the window shows and its group.
- */
-export function createTabs(deps: TabsDeps) {
-  const held = tabsState(deps);
-  return { ...tabVerbs(deps, held), ...groupVerbs(deps, held) };
+/** The account whose tabs these are (`ownerKey`); '' before sign-in. */
+function ownerOf(settings: Settings) {
+  const site = settings.get('jira.site');
+  const account = settings.get('jira.account');
+  return site && account ? ownerKey(site.url, account.id) : '';
 }
 
-/** The tabs as they stand, what they keep stored, and how they change. */
-function tabsState({ data, settings, stores, record }: TabsDeps) {
-  let state = normalizeTabs(settings.get('issues.tabs'));
+/**
+ * The account's saved tabs: from `tabs` (per account), else made once from
+ * the issue tabs saved before (`issues.tabs`), else from before sign-in.
+ */
+function loadTabs(settings: Settings, owner: string): TabsState {
+  const all = (settings.get('tabs') ?? {}) as TabsByOwner;
+  if (all[owner]) return normalizeTabs(all[owner]);
+  const legacy = settings.get('issues.tabs');
+  if (legacy !== undefined) {
+    const migrated = migrateTabs(legacy, randomUUID);
+    settings.set('tabs', { ...all, [owner]: migrated });
+    settings.delete('issues.tabs');
+    return migrated;
+  }
+  return all[''] ? normalizeTabs(all['']) : EMPTY_TABS;
+}
+
+/**
+ * Tabs (docs/commands.md › Tabs): the `tabs` store, saved in settings per
+ * account, and the verbs on it. The store carries the stored row of every
+ * issue its pages show, refreshed whenever synced data changes.
+ *
+ * Opening, closing, pinning and moving from a window are undo steps; MCP's
+ * aren't, nor is browsing within a tab. Without an id, a verb acts on the tab
+ * the window shows (`nav.shown`).
+ */
+export function createTabs({ data, settings, stores, record }: TabsDeps) {
+  let state = loadTabs(settings, ownerOf(settings));
   // Tabs of drafts or new issues no longer stored (discarded before their
   // tabs closed with them) go: Jira never had them.
   {
+    const pages = [
+      ...state.tabs.flatMap((tab) => tab.history),
+      ...state.recent.map((r) => r.page),
+    ];
     const local = [
-      ...state.tabs.map((tab) => tab.key),
-      ...state.recent.map((entry) => entry.key),
+      ...new Set(pages.map(issueOfPage).filter((k) => k !== null)),
     ].filter(isLocalIssueKey);
     const stored = data.issues.byKeys(local);
-    const gone = new Set(local.filter((key) => !stored.has(key)));
-    if (gone.size > 0) {
-      state = {
-        ...closeTabs(state, [...gone]),
-        recent: state.recent.filter((entry) => !gone.has(entry.key)),
-      };
-      settings.set('issues.tabs', state);
-    }
+    const gone = local.filter((key) => !stored.has(key)).map(issuePage);
+    if (gone.length > 0) state = forgetPages(state, gone);
   }
-  // The preview slot (preference `issuePreview`): an issue shown without a
-  // tab. In memory only; a tab for it (opened, pinned) empties it.
-  let preview: string | null = null;
-  // The tab the main window shows (its page, `nav.shown`), for commands
-  // without a key.
-  let shown: string | null = null;
+  // The tab the main window shows (`nav.shown`, kept in `app.place`), for
+  // verbs without an id.
+  let shown: string | null = stores.get('app.place')?.tab ?? null;
   stores.subscribe((id) => {
-    if (id === 'app.page') shown = issueOfPage(stores.get('app.page') ?? '');
+    if (id === 'app.place') shown = stores.get('app.place')?.tab ?? null;
   });
 
-  const withIssues = (next: TabsState) => {
-    const keys = [
-      ...new Set([
-        ...next.tabs.map((tab) => tab.key),
-        ...next.recent.map((r) => r.key),
-      ]),
-    ];
-    return { ...next, issues: Object.fromEntries(data.issues.byKeys(keys)) };
-  };
+  const issueKeysOf = (next: TabsState) => [
+    ...new Set(
+      [
+        ...next.tabs.flatMap((tab) => tab.history),
+        ...next.recent.map((r) => r.page),
+      ]
+        .map(issueOfPage)
+        .filter((key): key is string => key !== null),
+    ),
+  ];
+  const withIssues = (next: TabsState) => ({
+    ...next,
+    issues: Object.fromEntries(data.issues.byKeys(issueKeysOf(next))),
+  });
 
   // Epics whose page can be shown besides tabs: the one shown in place
-  // (page `epic:KEY`, from a sidebar Epics row) and every epic the sidebar
-  // lists (those of the user's assigned issues, and the followed projects').
-  const reachableEpics = () => {
-    const page = stores.get('app.page') ?? '';
-    return [
-      ...(page.startsWith(EPIC_PAGE) ? [page.slice(EPIC_PAGE.length)] : []),
-      ...data.issues.epicKeys('assigned', 'epics'),
-    ];
-  };
+  // (page `epic:KEY`) and every epic the sidebar lists.
+  const reachableEpics = () => [
+    ...state.tabs
+      .map(pageOf)
+      .filter((page) => page.startsWith(EPIC_PAGE))
+      .map((page) => page.slice(EPIC_PAGE.length)),
+    ...data.issues.epicKeys('assigned', 'epics'),
+  ];
 
-  // Open and recent issues stay stored even once no other list holds them
-  // (a ⌘P result from Jira, an issue that left My work). So do the epics
-  // whose page can be shown, and their issues; other epics' issues go.
-  const heldKeys = () =>
-    new Set([
-      ...state.tabs.map((tab) => tab.key),
-      ...state.recent.map((r) => r.key),
-      ...(preview ? [preview] : []),
-      ...reachableEpics(),
-    ]);
+  // Issues the tabs and recent pages show stay stored even once no other
+  // list holds them (a ⌘P result from Jira, an issue that left My work). So
+  // do the epics whose page can be shown, and their issues.
+  const heldKeys = () => new Set([...issueKeysOf(state), ...reachableEpics()]);
   const keepStored = () => {
     const keys = [...heldKeys()];
     data.issues.keep('tabs', keys);
     data.keepEpicLists(keys);
   };
   keepStored();
-  // An issue fetched on its own may be one the tabs hold but no list had
-  // (its row was cleared): take it back in before a list change prunes it.
-  // Only then: most issue reads are of issues the list already has.
+  // An issue fetched on its own may be one the tabs hold but no list had:
+  // take it back in before a list change prunes it.
   data.sync.onChanged((changed) => {
     const fetched = changed.flatMap((topic) => {
       const parts = parseTopic(topic);
@@ -145,24 +153,36 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
       keepStored();
   });
 
-  stores.define('issues.tabs', withIssues(state));
-  stores.define('issues.preview', preview);
-  const setPreview = (key: string | null) => {
-    if (key === preview) return;
-    preview = key;
-    keepStored();
-    stores.set('issues.preview', preview);
-  };
+  stores.define('tabs', withIssues(state));
+  /** What decides which issues stay stored: the pages the tabs hold. */
+  const heldPages = (s: TabsState) =>
+    issueKeysOf(s).join(' ') + ' ' + s.tabs.map(pageOf).join(' ');
   const save = (next: TabsState) => {
     if (next === state) return;
+    const held = heldPages(state) !== heldPages(next);
     state = next;
-    settings.set('issues.tabs', state);
-    keepStored();
-    stores.set('issues.tabs', withIssues(state));
-    // After the tabs: windows see the tab before the slot empties.
-    if (preview && state.tabs.some((tab) => tab.key === preview)) {
-      setPreview(null);
-    }
+    // Saved under the signed-in account; tabs from before sign-in move to it.
+    const { ['']: _anonymous, ...accounts } = (settings.get('tabs') ??
+      {}) as TabsByOwner;
+    settings.set('tabs', { ...accounts, [ownerOf(settings)]: state });
+    if (held) keepStored();
+    stores.set('tabs', withIssues(state));
+  };
+
+  // A sync, a lookup or a write may bring a tab's issue in or change its
+  // row. Sent only when it did: most changes during a sync are others'.
+  data.sync.onChanged(() => {
+    const next = withIssues(state);
+    if (!isEqual(next, stores.get('tabs'))) stores.set('tabs', next);
+  });
+
+  /** A tab's name for undo's labels: its page's title. */
+  const nameOf = (id: string, s: TabsState = state) => {
+    const tab = s.tabs.find((t) => t.id === id);
+    if (!tab) return 'tab';
+    const page = pageOf(tab);
+    const key = issueOfPage(page);
+    return key ?? pageTitle(page).title;
   };
 
   /**
@@ -180,24 +200,11 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
       save(first);
       return;
     }
-    // Undo shows what came back: the tab that was shown, if it closed; else
-    // the tabs it touched, their section and group unfolded.
-    const closed = state.tabs
-      .map((tab) => tab.key)
-      .filter((key) => !first.tabs.some((tab) => tab.key === key));
-    const afterUndo =
-      shown && closed.includes(shown)
-        ? { id: 'issue.open' as const, params: { key: shown, reveal: true } }
-        : {
-            id: 'tabs.reveal' as const,
-            params: { keys: [...touchedTabs(state, first)] },
-          };
     // The latest apply's result, which its revert takes back.
     let after = first;
     record(
       {
         ...words,
-        afterUndo,
         // Only what this change touched goes back; tabs opened since stay.
         capture: () => {
           const before = state;
@@ -212,171 +219,92 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
     );
   };
 
-  const groupBy = () => stores.get('app.preferences').tabsGroupBy;
-  const issueOf = (key: string) => data.issues.byKeys([key]).get(key);
-  /** The automatic group a new tab of `key` joins ("Group tabs by"). */
-  const autoOf = (key: string) => {
-    const issue = issueOf(key);
-    return issue ? autoGroupOf(issue, groupBy()) : null;
-  };
-  /**
-   * "Group tabs by", kept live: tabs nobody placed follow their issue's epic
-   * or status into its group (not an undo step).
-   */
-  const keepGrouped = () => {
-    const by = groupBy();
-    if (by === 'none') return;
-    const issues = data.issues.byKeys(state.tabs.map((tab) => tab.key));
-    const groups = new Map<string, AutoGroup | null>(
-      [...issues].map(([key, issue]) => [key, autoGroupOf(issue, by)]),
+  /** The tabs named, else the one shown. */
+  const idsOr = (ids?: string[]) => (ids?.length ? ids : shown ? [shown] : []);
+  /** The tabs showing these issues. */
+  const idsOfIssues = (keys: string[]) =>
+    keys.flatMap((key) =>
+      state.tabs.filter((t) => pageOf(t) === issuePage(key)).map((t) => t.id),
     );
-    save(regroup(state, groups, randomUUID));
-  };
-  let grouping = groupBy();
-  stores.subscribe((id) => {
-    if (id !== 'app.preferences' || groupBy() === grouping) return;
-    grouping = groupBy();
-    keepGrouped();
-  });
-  keepGrouped();
 
-  // A sync, a lookup or a write may bring a tab's issue in or change its
-  // row, its epic or its status. Sent only when it did: each set goes to
-  // every window, and most changes during a sync are other issues'.
-  data.sync.onChanged(() => {
-    const before = state;
-    keepGrouped();
-    if (state !== before) return;
-    const next = withIssues(state);
-    if (!isEqual(next, stores.get('issues.tabs'))) {
-      stores.set('issues.tabs', next);
-    }
-  });
+  const touch = (page: string) => save(touchRecent(state, page, Date.now()));
 
   return {
     now: () => state,
-    preview: () => preview,
-    shown: () => shown,
-    setPreview,
-    save,
-    change,
-    keysOr: (keys?: string[]) => (keys?.length ? keys : shown ? [shown] : []),
-    groupOf: (id?: string): TabGroup | undefined =>
-      state.groups.find(
-        (g) =>
-          g.id === (id ?? state.tabs.find((t) => t.key === shown)?.groupId),
-      ),
-    autoOf,
-  };
-}
 
-type Held = ReturnType<typeof tabsState>;
-
-/** Tabs one at a time: opening, closing, pinning, moving. */
-function tabVerbs({ stores }: TabsDeps, held: Held) {
-  const { now, preview, shown, setPreview, save, change, keysOr } = held;
-  const { autoOf } = held;
-
-  // "Open issues in preview" turned off: the preview shown becomes a tab.
-  stores.subscribe((id) => {
-    const slot = preview();
-    if (id !== 'app.preferences' || !slot) return;
-    if (stores.get('app.preferences').issuePreview) return;
-    save(openTab(now(), slot, { newId: randomUUID, auto: autoOf(slot) }));
-  });
-
-  return {
     /**
-     * A new tab is an undo step (undo closes it, back on the page it was
-     * opened from); switching to an open one only moves it up in Recent.
+     * A new tab on `page`: an undo step from a window (undo closes it), not
+     * when `quiet` (the window's first tab). Returns its id.
      */
-    open(key: string, groupId: string | undefined, origin: TabsOrigin) {
-      // A new epic group's id is made once, so redo makes the same group.
-      const newId = randomUUID();
-      change(origin, { label: `Open ${key}`, done: `Opened ${key}` }, (s) =>
-        openTab(s, key, {
-          newId: () => newId,
-          auto: autoOf(key),
-          groupId,
-        }),
+    open(
+      tab: Omit<NewTab, 'id'> & { quiet?: boolean },
+      origin: TabsOrigin,
+    ): { id: string } {
+      const id = randomUUID();
+      const name = issueOfPage(tab.page) ?? pageTitle(tab.page).title;
+      change(
+        tab.quiet ? { window: null } : origin,
+        { label: `Open ${name}`, done: `Opened ${name}` },
+        (s) => openTab(s, { ...tab, id }),
       );
-      save(touchRecent(now(), key, Date.now()));
+      touch(tab.page);
+      return { id };
     },
 
-    visit(key: string) {
-      save(touchRecent(now(), key, Date.now()));
+    /** Browsing within a tab: never an undo step. */
+    navigate(id: string, page: string) {
+      save(touchRecent(navigateTab(state, id, page), page, Date.now()));
     },
 
-    /** Not an undo step: the next preview replaces it, "Open in tab" keeps it. */
-    showPreview(key: string) {
-      if (!now().tabs.some((tab) => tab.key === key)) setPreview(key);
-      save(touchRecent(now(), key, Date.now()));
+    step(id: string, by: 1 | -1) {
+      const next = stepTab(state, id, by);
+      const tab = next.tabs.find((t) => t.id === id);
+      save(tab ? touchRecent(next, pageOf(tab), Date.now()) : next);
     },
+
+    /** A page seen without browsing to it (a peek): first in Recent. */
+    visit: touch,
 
     /**
-     * An issue created in the app got its Jira key: its tab, recent entry
-     * and preview move to it (not an undo step).
+     * An issue created in the app got its Jira key: its pages follow (not an
+     * undo step).
      */
     renameIssue(from: string, to: string) {
-      const rename = (key: string) => (key === from ? to : key);
-      if (preview() === from) setPreview(to);
-      const state = now();
-      save({
-        ...state,
-        tabs: state.tabs.map((tab) => ({ ...tab, key: rename(tab.key) })),
-        recent: state.recent.map((entry) => ({
-          ...entry,
-          key: rename(entry.key),
-        })),
-      });
+      save(renamePage(state, issuePage(from), issuePage(to)));
     },
 
     /**
-     * An issue gone for good (a draft discarded): its tab and its recent
-     * entry go quietly; undoing the discard opens it again.
+     * Issues gone for good (a draft discarded): their pages leave every
+     * tab and Recent quietly; a tab left with none closes.
      */
     forget(keys: string[]) {
-      const gone = new Set(keys);
-      const slot = preview();
-      if (slot && gone.has(slot)) setPreview(null);
-      const state = now();
-      if (
-        !state.tabs.some((tab) => gone.has(tab.key)) &&
-        !state.recent.some((entry) => gone.has(entry.key))
-      )
-        return;
-      const closed = closeTabs(state, keys);
-      save({
-        ...closed,
-        recent: closed.recent.filter((entry) => !gone.has(entry.key)),
-      });
+      save(forgetPages(state, keys.map(issuePage)));
     },
 
-    close(asked: string[] | undefined, origin: TabsOrigin) {
-      let keys = keysOr(asked);
-      // Closing the preview empties its slot (⌘W on it); not an undo step.
-      const closed = preview();
-      if (closed && keys.includes(closed)) {
-        setPreview(null);
-        keys = keys.filter((key) => key !== closed);
-      }
-      if (keys.length === 0) return;
-      const what = tabsPhrase(keys);
+    close(
+      asked: { ids?: string[]; keys?: string[] } | undefined,
+      origin: TabsOrigin,
+    ) {
+      const ids = asked?.keys?.length
+        ? idsOfIssues(asked.keys)
+        : idsOr(asked?.ids);
+      if (ids.length === 0) return;
+      const what = tabsPhrase(ids.map((id) => nameOf(id)));
       change(origin, { label: `Close ${what}`, done: `Closed ${what}` }, (s) =>
-        closeTabs(s, keys),
+        closeTabs(s, ids),
       );
     },
 
     closeOthers(asked: string | undefined, origin: TabsOrigin) {
-      const key = asked ?? shown();
-      if (!key) return;
+      const id = asked ?? shown;
+      if (!id) return;
       change(
         origin,
         { label: 'Close other tabs', done: 'Closed other tabs' },
         (s) =>
           closeTabs(
             s,
-            s.tabs.filter((t) => !t.pinned && t.key !== key).map((t) => t.key),
+            s.tabs.filter((t) => !t.pinned && t.id !== id).map((t) => t.id),
           ),
       );
     },
@@ -388,168 +316,58 @@ function tabVerbs({ stores }: TabsDeps, held: Held) {
         (s) =>
           closeTabs(
             s,
-            s.tabs.filter((t) => !t.pinned).map((t) => t.key),
+            s.tabs.filter((t) => !t.pinned).map((t) => t.id),
           ),
       );
     },
 
-    setPinned(key: string, pinned: boolean, origin: TabsOrigin) {
-      const verb = pinned ? 'Pin' : 'Unpin';
+    /**
+     * Pins or unpins a tab: the one named; an issue's (`setIssuePinned`:
+     * unpinning, every tab on it; pinning, the shown one on it, else a new
+     * tab when none shows it); else the one shown.
+     */
+    setPinned(
+      asked: { id?: string; key?: string },
+      pinned: boolean,
+      origin: TabsOrigin,
+    ) {
+      let id = asked.id ?? (asked.key ? undefined : (shown ?? undefined));
+      const page = asked.key ? issuePage(asked.key) : undefined;
+      if (!id && page) id = tabShowing(state, page)?.id;
+      const newId = randomUUID();
+      const name = asked.key ?? (id ? nameOf(id) : 'tab');
       change(
         origin,
         {
-          label: `${verb} ${key}`,
-          done: `${pinned ? 'Pinned' : 'Unpinned'} ${key}`,
+          label: `${pinned ? 'Pin' : 'Unpin'} ${name}`,
+          done: `${pinned ? 'Pinned' : 'Unpinned'} ${name}`,
         },
         (s) => {
-          const open = s.tabs.some((tab) => tab.key === key)
-            ? s
-            : openTab(s, key, { newId: randomUUID });
-          return setPinned(open, key, pinned);
+          if (asked.id && s.tabs.some((t) => t.id === asked.id))
+            return setPinned(s, asked.id, pinned);
+          // An issue: every tab on it, as its page's star shows it.
+          if (asked.key) {
+            const next = setIssuePinned(s, asked.key, pinned, shown);
+            if (next) return next;
+            return pinned && page
+              ? openTab(s, { id: newId, page, pinned: true })
+              : s;
+          }
+          return id ? setPinned(s, id, pinned) : s;
         },
       );
     },
 
-    move(key: string, drop: Parameters<typeof moveTab>[2], origin: TabsOrigin) {
-      change(origin, { label: `Move ${key}`, done: `Moved ${key}` }, (s) =>
-        moveTab(s, key, drop),
+    move(id: string, before: string | null | undefined, origin: TabsOrigin) {
+      const name = nameOf(id);
+      change(origin, { label: `Move ${name}`, done: `Moved ${name}` }, (s) =>
+        moveTab(s, id, before),
       );
     },
 
-    /** Closes every tab, pinned too, with its groups and recent issues (Clear data). */
+    /** Closes every tab, pinned too, with the recent pages (Clear data). */
     clear() {
-      setPreview(null);
       save(EMPTY_TABS);
-    },
-  };
-}
-
-/** Groups of tabs: making them, changing them, undoing them. */
-function groupVerbs({ data }: TabsDeps, held: Held) {
-  const { now, save, change, keysOr, groupOf } = held;
-
-  return {
-    group(
-      params: { keys?: string[]; groupId?: string; name?: string } | undefined,
-      origin: TabsOrigin,
-    ) {
-      const keys = keysOr(params?.keys);
-      if (keys.length === 0) return;
-      const what = tabsPhrase(keys);
-      const target = params?.groupId ? groupOf(params.groupId) : undefined;
-      if (target) {
-        change(
-          origin,
-          {
-            label: `Add ${what} to “${target.name}”`,
-            done: `Added ${what} to “${target.name}”`,
-          },
-          (s) => groupTabs(s, keys, { groupId: target.id }),
-        );
-        return;
-      }
-      // A new group takes the tabs' shared epic as its name, else "Group".
-      // Its id is made once, so redo makes the same group.
-      const epics = new Set(
-        [...data.issues.byKeys(keys).values()].map(
-          (issue) => issue.epic?.summary || issue.epic?.key,
-        ),
-      );
-      const shared = epics.size === 1 ? [...epics][0] : undefined;
-      const name = params?.name?.trim() || shared || 'Group';
-      const newId = randomUUID();
-      change(
-        origin,
-        { label: `Group ${what}`, done: `Grouped ${what} as “${name}”` },
-        (s) => groupTabs(s, keys, { newId, name }),
-      );
-    },
-
-    ungroup(asked: string[] | undefined, origin: TabsOrigin) {
-      const keys = keysOr(asked);
-      if (keys.length === 0) return;
-      const what = tabsPhrase(keys);
-      change(
-        origin,
-        {
-          label: `Take ${what} out of the group`,
-          done: `Took ${what} out of the group`,
-        },
-        (s) => ungroupTabs(s, keys),
-      );
-    },
-
-    moveGroup(
-      id: string,
-      before: Parameters<typeof moveGroup>[2],
-      origin: TabsOrigin,
-    ) {
-      const group = groupOf(id);
-      if (!group) return;
-      change(
-        origin,
-        { label: `Move “${group.name}”`, done: `Moved “${group.name}”` },
-        (s) => moveGroup(s, group.id, before),
-      );
-    },
-
-    updateGroup(
-      id: string | undefined,
-      asked: { name?: string; color?: TabGroup['color']; collapsed?: boolean },
-      origin: TabsOrigin,
-    ) {
-      const group = groupOf(id);
-      if (!group) return;
-      const name = asked.name?.trim();
-      const edit = {
-        ...(name ? { name } : {}),
-        ...(asked.color !== undefined ? { color: asked.color } : {}),
-      };
-      // Folding is a view of the group: never an undo step.
-      if (asked.collapsed !== undefined) {
-        save(updateGroup(now(), group.id, { collapsed: asked.collapsed }));
-      }
-      if (Object.keys(edit).length === 0) return;
-      change(
-        origin,
-        edit.name
-          ? {
-              label: `Rename “${group.name}” to “${edit.name}”`,
-              done: `Renamed “${group.name}” to “${edit.name}”`,
-            }
-          : {
-              label: `Change the colour of “${group.name}”`,
-              done: `Changed the colour of “${group.name}”`,
-            },
-        (s) => updateGroup(s, group.id, edit),
-      );
-    },
-
-    toggleGroup(id: string | undefined) {
-      const group = groupOf(id);
-      if (group) {
-        save(updateGroup(now(), group.id, { collapsed: !group.collapsed }));
-      }
-    },
-
-    dissolveGroup(id: string | undefined, origin: TabsOrigin) {
-      const group = groupOf(id);
-      if (!group) return;
-      change(
-        origin,
-        { label: `Ungroup “${group.name}”`, done: `Ungrouped “${group.name}”` },
-        (s) => ungroup(s, group.id),
-      );
-    },
-
-    closeGroup(id: string | undefined, origin: TabsOrigin) {
-      const group = groupOf(id);
-      if (!group) return;
-      change(
-        origin,
-        { label: `Close “${group.name}”`, done: `Closed “${group.name}”` },
-        (s) => closeGroup(s, group.id),
-      );
     },
   };
 }

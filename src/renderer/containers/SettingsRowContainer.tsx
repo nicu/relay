@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { SettingControl } from '../../shared/settings';
+import { glassSupported } from '../../shared/window-frame';
 import type {
   SettingsRowOf,
   SettingsRowProps,
@@ -30,6 +31,9 @@ import { SettingsAssistantRowContainer } from './SettingsAssistantRowContainer';
 import {
   SettingsFieldPickerRowContainer,
   SettingsNumberRowContainer,
+  SettingsBackgroundRowContainer,
+  SettingsFrameRowContainer,
+  SettingsSliderRowContainer,
   SettingsSeedRowContainer,
   SettingsSegmentedRowContainer,
   SettingsSelectRowContainer,
@@ -52,6 +56,9 @@ const ROWS: {
   toggle: SettingsToggleRowContainer,
   select: SettingsSelectRowContainer,
   seed: SettingsSeedRowContainer,
+  background: SettingsBackgroundRowContainer,
+  frame: SettingsFrameRowContainer,
+  slider: SettingsSliderRowContainer,
   segmented: SettingsSegmentedRowContainer,
   text: SettingsTextRowContainer,
   number: SettingsNumberRowContainer,
@@ -89,6 +96,11 @@ const ROWS: {
  */
 export function SettingsRowContainer(props: Omit<SettingsRowProps, 'control'>) {
   const control = props.row.control;
+  // A custom frame's colours only while it's on.
+  const when = props.row.shownWhen;
+  if (when === 'glass') {
+    if (!glassSupported(window.relay.frame)) return null;
+  } else if (when && !props.prefs[when]) return null;
   const Row = ROWS[control.type] as ComponentType<SettingsRowProps>;
   return <Row {...props} control={control} />;
 }

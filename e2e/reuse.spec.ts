@@ -42,7 +42,7 @@ async function menuRows(page: Page) {
 }
 
 test.describe('an issue', () => {
-  test('its row is one component on My work, Triage, a project and an epic', async ({
+  test('its row is one component on My work, Triage, a project, an epic and Search', async ({
     page,
     folder,
   }) => {
@@ -90,6 +90,10 @@ test.describe('an issue', () => {
       'Standup',
       page.getByTestId('list-issues').getByTestId('issue-row').first(),
     );
+    // What the Search page found (matched in its summary: no line under it).
+    await press(page, 'Mod+Shift+K');
+    await page.getByTestId('search-query').fill('lead times');
+    await read('Search', issueRow(page, 'NW-121'));
 
     for (const { place, parts } of seen) {
       expect(parts, place).toEqual(
@@ -128,15 +132,8 @@ test.describe('an issue', () => {
     const icons = [
       await look(page.getByTestId('inbox-detail-status-icon').first()),
     ];
-    // The sidebar draws its glyphs a step larger (--side-icon): the same
-    // component, its own size.
-    let sidebar: Awaited<ReturnType<typeof look>> | undefined;
     await show(page, 'myWork');
     icons.push(await look(page.getByTestId('issue-row-status').first()));
-    await openIssue(page, 'NW-118');
-    sidebar = await look(
-      page.getByTestId('sidebar-issue').getByTestId('status-icon'),
-    );
     await openEpic(page, 'NW-100');
     await page.getByTestId('view-mode-switch-board').click();
     icons.push(await look(page.getByTestId('issue-card-status').first()));
@@ -152,10 +149,6 @@ test.describe('an issue', () => {
       height,
     }));
     for (const icon of parts) expect(icon).toEqual(parts[0]);
-    expect({ tag: sidebar.tag, component: sidebar.component }).toEqual({
-      tag: parts[0].tag,
-      component: parts[0].component,
-    });
   });
 
   test('its key is one component on rows, cards and search', async ({
@@ -284,6 +277,20 @@ test.describe('an issue', () => {
     await press(page, 'Alt+S');
     expect(await menuRows(page)).toEqual(fromChip);
   });
+
+  test('an epic’s status chip opens its status menu', async ({ page }) => {
+    await ready(page);
+    await show(page, 'myWork');
+    await openEpic(page, 'NW-100');
+    await page.getByTestId('epic-page').getByTestId('issue-status').click();
+    // Its statuses, the one it's in checked.
+    expect((await menuRows(page)).length).toBeGreaterThan(1);
+    await expect(
+      page.locator('[role="menuitemcheckbox"][aria-checked="true"]'),
+    ).toHaveCount(1);
+    await press(page, 'Escape');
+    await expect(page.locator('[data-testid^="menu-item-"]')).toHaveCount(0);
+  });
 });
 
 test.describe('a menu', () => {
@@ -308,7 +315,7 @@ test.describe('a menu', () => {
     const board = await opened(issueCard(page, 'NW-118'));
 
     expect(myWork.rows).toContain('menu-item-status');
-    expect(myWork.rows).toContain('menu-item-open-in-tab');
+    expect(myWork.rows).toContain('menu-item-open-in-new-tab');
     expect(epic).toEqual(myWork);
     expect(board).toEqual(myWork);
     // Inbox has the same rows, then its own.
@@ -342,7 +349,7 @@ test.describe('a menu', () => {
     expect(await look(timelineRow)).toEqual(epicRow);
   });
 
-  test('a tab in the sidebar has the rows of an issue', async ({ page }) => {
+  test('an issue’s tab has the rows of an issue', async ({ page }) => {
     await ready(page);
     await show(page, 'myWork');
     await issueRow(page, 'NW-118').click({ button: 'right' });
@@ -350,7 +357,9 @@ test.describe('a menu', () => {
     await press(page, 'Escape');
 
     await openIssue(page, 'NW-118');
-    await page.getByTestId('sidebar-issue').click({ button: 'right' });
+    await page
+      .locator('[data-testid="strip-tab"][aria-selected="true"]')
+      .click({ button: 'right' });
     expect(await menuRows(page)).toEqual(expect.arrayContaining(rows));
   });
 
@@ -406,7 +415,7 @@ test.describe('a menu', () => {
       });
       // Its menu is an issue's, as a calendar block's is.
       await chip.click({ button: 'right' });
-      await expect(page.getByTestId('menu-item-open-in-tab')).toBeVisible();
+      await expect(page.getByTestId('menu-item-open-in-new-tab')).toBeVisible();
       await press(page, 'Escape');
     }
     // The Timesheet's month sizes a chip by its time; an issue's is one line.

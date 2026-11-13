@@ -5,8 +5,15 @@ import styles from './Surface.module.css';
 
 export type SurfaceTone =
   | 'desk'
+  /** The frame's own parts (title row, sidebar, status bar): its palette too. */
+  | 'frame'
+  /** Around the page's card: the frame's colour alone, the page's palette kept. */
+  | 'ground'
   | 'win'
   | 'side'
+  /** The right panel a step darker or lighter than the page (`panelTone`). */
+  | 'panel-darker'
+  | 'panel-lighter'
   | 'area'
   | 'region'
   | 'card'
@@ -24,6 +31,8 @@ interface SurfaceProps {
   as?: 'div' | 'header' | 'nav' | 'main' | 'aside' | 'section' | 'footer';
   /** Its corners rounded (`--radius-card`): a band in a panel. */
   rounded?: boolean;
+  /** Raised off the desk: a faint ring and a soft shadow (the page's card). */
+  framed?: boolean;
   /** Arrangement class supplied by a Layout. */
   className?: string;
   label?: string;
@@ -46,6 +55,7 @@ export function Surface({
   edgeTone = 'sep',
   as: Tag = 'div',
   rounded,
+  framed,
   className,
   label,
   drop,
@@ -60,6 +70,7 @@ export function Surface({
     edge && styles[edge],
     edge && edgeTone === 'line' && styles.lineEdge,
     rounded && styles.rounded,
+    framed && styles.framed,
     dropHint && styles.dropHint,
     dropOff && styles.dropOff,
     className,
@@ -72,6 +83,8 @@ export function Surface({
       className={classes}
       aria-label={label}
       data-find-region={findable || undefined}
+      // A custom frame's palette applies under it (tokens.css).
+      data-frame-surface={tone === 'frame' || undefined}
       {...drop}
     >
       {children}

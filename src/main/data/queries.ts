@@ -30,6 +30,7 @@ import type { InboxRepository, StoredEvent } from '../db/inbox';
 import { issueTimes, type IssueTimes } from '../../shared/issue-times';
 import type { DocQueryName } from './doc-queries';
 import type { KnowledgeQueryName } from './knowledge-queries';
+import type { SearchPageQueryName } from './search-queries';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueLinkRepository } from '../db/issue-links';
 import type { IssueRepository } from '../db/issues';
@@ -109,6 +110,7 @@ export type CoreQueries = Omit<
   | 'changeSets'
   | 'decisions'
   | 'mcpRequests'
+  | SearchPageQueryName
   | DocQueryName
   | LaterQueryName
 >;

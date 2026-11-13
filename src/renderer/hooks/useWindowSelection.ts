@@ -1,4 +1,4 @@
-import { pageScope, type PageView } from '../../shared/pages';
+import { pageScope, type PageView, listViewOf } from '../../shared/pages';
 import { useInbox } from '../data/useInbox';
 import { useInboxCursor } from './useInboxCursor';
 import { useRulesCursor } from './useRulesCursor';
@@ -21,7 +21,9 @@ export function useWindowSelection(page: PageView) {
   const inboxItem = onInbox
     ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
     : undefined;
-  const listIssue = issueCursor.view === page.id ? issueCursor.key : null;
+  // The list's cursor, under the view the page's list keeps it.
+  const listView = listViewOf(page.id);
+  const listIssue = issueCursor.view === listView ? issueCursor.key : null;
   const epicIssue =
     page.pageIssue && issueCursor.view === epicCursorView(page.pageIssue)
       ? issueCursor.key
@@ -31,7 +33,7 @@ export function useWindowSelection(page: PageView) {
   // Inbox's open item.
   const shownIssue = () =>
     page.pageIssue ??
-    (issueCursor.view === page.id ||
+    (issueCursor.view === listView ||
     (page.id === 'week' && issueCursor.view === WEEK_CURSOR_VIEW)
       ? issueCursor.key
       : null) ??

@@ -172,6 +172,58 @@ it('opens one tab at a time when the store arrives after the answer', async () =
   expect(state.tabs).toHaveLength(2);
 });
 
+it('a page picked while a new tab is being made shows in the new tab, not the one left', async () => {
+  const bridge = fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
+  act(() => navigation.go('week'));
+  await waitFor(() => expect(stripTabs()).toEqual(['Timesheet']));
+
+  // Main takes a moment to make the tab (⌘T, then ⌘2 at once).
+  bridge.onCommand('tabs.open', ({ page }: { page: string }) => {
+    const id = `t${++made}`;
+    return new Promise((done) =>
+      setTimeout(() => {
+        act(() => bridge.setStore('tabs', { ...state, issues: {} }));
+        state = openTab(state, { id, page });
+        act(() => bridge.setStore('tabs', { ...state, issues: {} }));
+        done({ id });
+      }, 20),
+    );
+  });
+  act(() => navigation.newTab());
+  act(() => navigation.go('my-work'));
+
+  await waitFor(() => expect(stripTabs()).toEqual(['Timesheet', 'My work']));
+  expect(shown()).toBe('my-work');
+});
+
+it('a page picked as the new tab arrives, before the window draws it, shows in the new tab', async () => {
+  const bridge = fakeMain();
+  renderApp(<Window />);
+  await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
+  act(() => navigation.go('week'));
+  await waitFor(() => expect(stripTabs()).toEqual(['Timesheet']));
+
+  let answered!: () => void;
+  const answer = new Promise<void>((done) => (answered = done));
+  bridge.onCommand('tabs.open', ({ page }: { page: string }) => {
+    const id = `t${++made}`;
+    state = openTab(state, { id, page });
+    act(() => bridge.setStore('tabs', { ...state, issues: {} }));
+    setTimeout(answered);
+    return { id };
+  });
+  // The key's handler is the last render's: its tab is still Timesheet.
+  const go = navigation.go;
+  act(() => navigation.newTab());
+  await answer;
+  act(() => go('my-work'));
+
+  await waitFor(() => expect(stripTabs()).toEqual(['Timesheet', 'My work']));
+  expect(shown()).toBe('my-work');
+});
+
 it('pins one tab, then another', async () => {
   fakeMain();
   renderApp(<Window />);

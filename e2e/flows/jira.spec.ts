@@ -438,8 +438,14 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
     .getByTestId('outbox-change')
     .filter({ hasNotText: 'Worth a look' })
     .first();
-  await change.hover();
-  await change.getByRole('button', { name: 'Discard' }).click();
+  // Its actions show on hover; the popover settles as its rows arrive and
+  // can move the row from under the pointer, so hover until they show.
+  const discard = change.getByRole('button', { name: 'Discard' });
+  await expect(async () => {
+    await change.hover();
+    await expect(discard).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await discard.click();
   await expect(toast(page)).toContainText(
     'Discarded new issue “Empty price list copy” and 1 comment',
   );

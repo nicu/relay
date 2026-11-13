@@ -37,7 +37,17 @@ export const errorRefs = {
 
 export function createErrorLog(
   db: Database,
-  { now = Date.now }: { now?: () => number } = {},
+  {
+    now = Date.now,
+    closed = () => false,
+  }: {
+    now?: () => number;
+    /**
+     * Whether its account has closed (a switch): work that finishes after
+     * that has nowhere to go and is dropped quietly, not a second error.
+     */
+    closed?: () => boolean;
+  } = {},
 ): ErrorLog {
   const repository = createErrorLogRepository(db);
   const listeners = new Set<() => void>();
@@ -52,6 +62,7 @@ export function createErrorLog(
   };
   return {
     record(error) {
+      if (closed()) return null;
       try {
         const id = repository.add(redactError(error), now());
         changed();
@@ -63,6 +74,7 @@ export function createErrorLog(
       }
     },
     resolve(ref, resolution) {
+      if (closed()) return;
       try {
         if (repository.resolve(ref, resolution, now()) > 0) changed();
       } catch (failure) {

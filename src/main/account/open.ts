@@ -124,7 +124,8 @@ export function openAccount(base: AppBase): AccountContext {
     scope,
     db,
     settings,
-    errors: createErrorLog(db),
+    // Late work from this account, once it has closed, records nothing.
+    errors: createErrorLog(db, { closed: () => scope.closed }),
   };
 
   // The demo's Northwind, in the first folder only: not in one opened to

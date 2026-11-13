@@ -23,7 +23,9 @@ function start(stored: Record<string, unknown>) {
     commands: new CommandBus(),
     stores,
     windows: {},
-    settings: {
+    settings: { get: () => undefined, set: () => undefined },
+    // The theme is the app's (app.db), whichever account is open.
+    appSettings: {
       get: (key: string) => settings.get(key),
       set: (key: string, value: unknown) => settings.set(key, value),
     },

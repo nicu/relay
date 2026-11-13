@@ -82,7 +82,7 @@ function methodFor(asset: ReleaseAsset | undefined): UpdateMethod {
  * what was found; nothing downloads until `updates.download`.
  */
 export function registerUpdates(context: AppContext) {
-  const { commands, stores, settings, outbound } = context;
+  const { commands, stores, appSettings, outbound } = context;
   const version = app.getVersion();
   stores.define('app.update', {
     state: 'idle',
@@ -187,8 +187,8 @@ export function registerUpdates(context: AppContext) {
       checkedAt,
     });
     // Found by a timer: said once per version, not at every launch.
-    if (manual || settings.get('updates.announced') !== latest) {
-      settings.set('updates.announced', latest);
+    if (manual || appSettings.get('updates.announced') !== latest) {
+      appSettings.set('updates.announced', latest);
       toast(`Relay ${latest} is available.`, true);
     }
   };

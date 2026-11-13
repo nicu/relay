@@ -509,6 +509,112 @@ const days = (value: unknown, fallback: number[]) =>
       ].sort()
     : fallback;
 
+/**
+ * Where each preference is kept (docs/plans/multi-account.md › Preferences):
+ * `app` in userData/app.db, the same whichever account is shown (how the
+ * app looks and runs, the user's own code); `account` in the account's
+ * database (what is about its site, its work, its notifications, and what
+ * may reach its data). The `app.preferences` store is both, merged.
+ */
+export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
+  openAtLogin: 'app',
+  spotlightShortcut: 'app',
+  openTo: 'account',
+  showInMenuBar: 'app',
+  dockBadge: 'account',
+  weekStartsOn: 'app',
+  timeFormat: 'app',
+  workingHours: 'account',
+  breakMinutes: 'account',
+  worklogStepMinutes: 'account',
+  builtinKeepLoadedMinutes: 'app',
+  weightCommit: 'account',
+  weightComment: 'account',
+  weightStatus: 'account',
+  weightCreated: 'account',
+  weightAssigned: 'account',
+  weightHandoff: 'account',
+  weightField: 'account',
+  draftIgnoredFields: 'account',
+  draftExcluded: 'account',
+  workingDays: 'account',
+  daysOff: 'account',
+  autoUpdate: 'app',
+  seed: 'app',
+  darkBackground: 'app',
+  lightBackground: 'app',
+  contrast: 'app',
+  customFrame: 'app',
+  panelTone: 'app',
+  frameBackground: 'app',
+  frameAccent: 'app',
+  frameContrast: 'app',
+  frameOpacity: 'app',
+  clay: 'app',
+  fontSize: 'app',
+  sidebarEpics: 'account',
+  tabsKeptAlive: 'app',
+  windowFrame: 'app',
+  threadOldestFirst: 'account',
+  worklogsMineOnly: 'account',
+  notifyFor: 'account',
+  sound: 'account',
+  quietHours: 'account',
+  digest: 'account',
+  shortcuts: 'app',
+  syncEveryMinutes: 'account',
+  syncOnWake: 'account',
+  keepDays: 'account',
+  rulesRunAfterSync: 'account',
+  testField: 'account',
+  testTemplate: 'account',
+  cacheAttachments: 'account',
+  attachmentsMaxMB: 'account',
+  crashReports: 'app',
+  mcpMode: 'account',
+  mcpPort: 'app',
+  mcpAskBeforeWrite: 'account',
+  mcpAllowJql: 'account',
+  mcpDisabledTools: 'account',
+  pluginAccess: 'account',
+  agentDefault: 'account',
+  claudeCodeIn: 'account',
+  composerSendTo: 'account',
+  assistant: 'app',
+  repositories: 'app',
+  commitEmails: 'app',
+  projectRepos: 'account',
+  quickActions: 'account',
+  useCode: 'account',
+  assistantAccess: 'account',
+  assistantAskBeforeWrite: 'account',
+};
+
+/** The preferences kept in one place (`PREFERENCE_SCOPE`), from any set. */
+export function preferencesIn(
+  scope: 'app' | 'account',
+  value: unknown,
+): Partial<Preferences> {
+  if (!value || typeof value !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([key]) =>
+        Object.hasOwn(PREFERENCE_SCOPE, key) &&
+        PREFERENCE_SCOPE[key as PreferenceKey] === scope,
+    ),
+  ) as Partial<Preferences>;
+}
+
+/**
+ * The preferences an account sees: the app's, then its own over them. Each
+ * part keeps only its own keys, so a stale copy of the other's can't win.
+ */
+export const mergePreferences = (app: unknown, account: unknown) =>
+  normalizePreferences({
+    ...preferencesIn('app', app),
+    ...preferencesIn('account', account),
+  });
+
 /** Coerces untrusted input (stored JSON, IPC params) into valid preferences. */
 /** A 0 to 100 level (a contrast), whole, else the default. */
 const level = (value: unknown, fallback: number) =>

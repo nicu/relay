@@ -131,3 +131,40 @@ export interface StoreMap {
 }
 
 export type StoreId = keyof StoreMap;
+
+/**
+ * Whose each store is (docs/plans/multi-account.md › Commands and stores):
+ * `app`, the same whichever account is shown; `account`, the open
+ * account's, made again when another one opens.
+ */
+export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
+  'app.theme': 'app',
+  'app.page': 'account',
+  'app.place': 'account',
+  'app.preferences': 'account',
+  'mcp.status': 'account',
+  'plugins.list': 'account',
+  'calendar.feed': 'account',
+  'jira.connection': 'account',
+  'jira.projects': 'account',
+  'jira.projectList': 'account',
+  'projects.followed': 'account',
+  'setup.flow': 'account',
+  'jira.siteFields': 'account',
+  'issues.display': 'account',
+  'issues.filters': 'account',
+  'issues.fetchEverything': 'account',
+  tabs: 'account',
+  'week.display': 'account',
+  'activity.scan': 'account',
+  'inbox.display': 'account',
+  'app.undo': 'account',
+  'app.update': 'app',
+  'app.toast': 'account',
+  'issues.renamed': 'account',
+  outbox: 'account',
+  'assistant.turns': 'account',
+  'assistant.models': 'account',
+  'knowledge.status': 'account',
+  'errors.unseen': 'account',
+};

@@ -15,7 +15,13 @@ export interface AppContext {
   windows: WindowManager;
   /** The one SQLite connection; only repositories write SQL against it. */
   db: Database;
+  /** The open account's own settings, in its database. */
   settings: Settings;
+  /**
+   * The app's settings, in userData/app.db: the same whichever account is
+   * shown (the theme, app-wide preferences; docs/plans/multi-account.md).
+   */
+  appSettings: Settings;
   secrets: Secrets;
   /** Per-account storage: the open account's folder, switching accounts. */
   accounts: Accounts;

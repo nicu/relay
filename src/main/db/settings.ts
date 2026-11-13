@@ -23,7 +23,14 @@ export interface SettingsMap {
   'app.theme': ThemePreference;
   /** The next draft issue's number (`D-<n>`, shared/new-issue.ts): never reused. */
   'drafts.next': number;
-  'app.preferences': Preferences;
+  /**
+   * The app-wide preferences, in userData/app.db (`PREFERENCE_SCOPE`). An
+   * account's database may still hold the whole set from before accounts
+   * kept their own: read once to fill `account.preferences`.
+   */
+  'app.preferences': Partial<Preferences>;
+  /** This account's own preferences (`PREFERENCE_SCOPE`), in its database. */
+  'account.preferences': Partial<Preferences>;
   'jira.email': string;
   /** How the app signs in: the browser (OAuth) or an API token (absent: token). */
   'jira.auth': 'oauth' | 'token';

@@ -4,7 +4,9 @@ import { COMMANDS } from '../../shared/commands';
 import {
   CLEAR_DATA,
   DEFAULT_PREFERENCES,
+  mergePreferences,
   normalizePreferences,
+  preferencesIn,
   type Preferences,
 } from '../../shared/settings';
 import type { AppContext } from '../core/context';
@@ -65,17 +67,30 @@ export function registerSettings(
   context: AppContext,
   options: { dbFile: string },
 ): SettingsFeature {
-  const { commands, stores, settings, outbound } = context;
+  const { commands, stores, settings, appSettings, outbound } = context;
 
-  const loaded = normalize(settings.get('app.preferences'));
+  // This account's own preferences; one stored before accounts kept their
+  // own takes its part of the whole set the database held then.
+  const own =
+    settings.get('account.preferences') ??
+    preferencesIn(
+      'account',
+      normalizePreferences(settings.get('app.preferences')),
+    );
+  const loaded = normalize(
+    mergePreferences(appSettings.get('app.preferences'), own),
+  );
   // "Where you left off" became the default after Inbox was: installs
   // that never recorded a place yet (never chose otherwise since) move to it.
   if (!settings.get('app.place') && loaded.openTo === 'needs-me') {
     loaded.openTo = 'last';
   }
   stores.define('app.preferences', loaded);
+  // Each preference where it's kept (PREFERENCE_SCOPE): the app's in
+  // app.db, this account's in its database.
   const save = (prefs: Preferences) => {
-    settings.set('app.preferences', prefs);
+    appSettings.set('app.preferences', preferencesIn('app', prefs));
+    settings.set('account.preferences', preferencesIn('account', prefs));
     stores.set('app.preferences', prefs);
   };
 

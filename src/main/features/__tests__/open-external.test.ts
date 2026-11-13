@@ -35,6 +35,10 @@ function setUp() {
       get: (key: string) => stored.get(key),
       set: (key: string, value: unknown) => stored.set(key, value),
     },
+    appSettings: {
+      get: (key: string) => stored.get(key),
+      set: (key: string, value: unknown) => stored.set(key, value),
+    },
     outbound,
     errors,
   } as unknown as AppContext);

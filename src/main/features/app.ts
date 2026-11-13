@@ -14,10 +14,11 @@ export function registerAppFeature({
   stores,
   windows,
   settings,
+  appSettings,
   outbound,
   errors,
 }: AppContext) {
-  stores.define('app.theme', migrateTheme(settings));
+  stores.define('app.theme', migrateTheme(appSettings));
 
   // Trackpad back / forward (macOS: System Settings › Trackpad › Swipe
   // between pages, set to three fingers, or two or three): the same
@@ -51,7 +52,7 @@ export function registerAppFeature({
   commands.handle('nav.rememberSelection', (selection) => remember(selection));
 
   commands.handle('app.setTheme', ({ theme }) => {
-    settings.set('app.theme', theme);
+    appSettings.set('app.theme', theme);
     stores.set('app.theme', theme);
   });
 

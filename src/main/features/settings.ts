@@ -7,6 +7,7 @@ import {
   mergePreferences,
   normalizePreferences,
   preferencesIn,
+  withoutOnceAppWide,
   type Preferences,
 } from '../../shared/settings';
 import type { AppContext } from '../core/context';
@@ -73,12 +74,14 @@ export function registerSettings(
   const { commands, stores, settings, appSettings, outbound } = context;
 
   // This account's own preferences; one stored before accounts kept their
-  // own takes its part of the whole set the database held then.
+  // own takes, of the whole set the database held then, what it stored
+  // (no defaults filling the rest) and was this account's then: the look,
+  // repositories and Assistant were the app's until they became each
+  // account's, so they come from app.db (mergePreferences), as they are now.
   const own =
     settings.get('account.preferences') ??
-    preferencesIn(
-      'account',
-      normalizePreferences(settings.get('app.preferences')),
+    withoutOnceAppWide(
+      preferencesIn('account', settings.get('app.preferences')),
     );
   const loaded = normalize(
     mergePreferences(appSettings.get('app.preferences'), own),

@@ -8,7 +8,7 @@ import {
   accountSwitcherView,
 } from '../view-models/accountSwitcher';
 
-/** ⇧⌥⌘1…9: the switcher's signed-in accounts, in order. */
+/** Switch to Account 1…9 (no keys by default): the switcher's signed-in accounts, in order. */
 const SWITCH_COMMANDS = [
   'accounts.switch1',
   'accounts.switch2',

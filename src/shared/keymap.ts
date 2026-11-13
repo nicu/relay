@@ -40,16 +40,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.rules': 'Mod+6',
   'nav.skills': 'Mod+7',
   'nav.triage': 'Mod+8',
-  // The switcher's accounts, in its order (⌥⌘1 and ⌥⌘2 are the panel's).
-  'accounts.switch1': 'Mod+Alt+Shift+1',
-  'accounts.switch2': 'Mod+Alt+Shift+2',
-  'accounts.switch3': 'Mod+Alt+Shift+3',
-  'accounts.switch4': 'Mod+Alt+Shift+4',
-  'accounts.switch5': 'Mod+Alt+Shift+5',
-  'accounts.switch6': 'Mod+Alt+Shift+6',
-  'accounts.switch7': 'Mod+Alt+Shift+7',
-  'accounts.switch8': 'Mod+Alt+Shift+8',
-  'accounts.switch9': 'Mod+Alt+Shift+9',
+  // Accounts have no keys of their own (Switch to Account 1…9 can be given
+  // one in Settings › Keyboard shortcuts): ⌘1… may go to tabs.
   'knowledge.sync': 'Mod+Alt+K',
   'timesheet.generate': 'Mod+Shift+G',
   'standup.copy': 'Mod+Shift+S',

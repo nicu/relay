@@ -609,6 +609,39 @@ export function preferencesIn(
 }
 
 /**
+ * The preferences that were app-wide before each account had its own (its
+ * look, repositories and commit emails, its Assistant): an account's copy
+ * from before accounts doesn't hold them as they are now, app.db does.
+ */
+const ONCE_APP_WIDE: readonly PreferenceKey[] = [
+  'seed',
+  'darkBackground',
+  'lightBackground',
+  'contrast',
+  'customFrame',
+  'panelTone',
+  'frameBackground',
+  'frameAccent',
+  'frameContrast',
+  'frameOpacity',
+  'clay',
+  'fontSize',
+  'repositories',
+  'commitEmails',
+  'assistant',
+];
+
+/** `prefs` without what was app-wide until each account had its own. */
+export const withoutOnceAppWide = (
+  prefs: Partial<Preferences>,
+): Partial<Preferences> =>
+  Object.fromEntries(
+    Object.entries(prefs).filter(
+      ([key]) => !ONCE_APP_WIDE.includes(key as PreferenceKey),
+    ),
+  ) as Partial<Preferences>;
+
+/**
  * The preferences an account sees: the app's, then its own over them. Each
  * part keeps only its own keys, so a stale copy of the other's can't win.
  */

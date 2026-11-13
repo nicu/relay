@@ -127,12 +127,7 @@ These assume a single account today:
 
 ### 9. MCP, plugins, the Assistant, notifications
 
-- **MCP**: one server, port and `mcp.json`. A client's token is app-wide, and its **access is per account**:
-  - `mcp_clients` in `app.db` gains `access: { [accountKey]: 'off' | 'read' | 'read-write' }`.
-  - The account's `mcpMode` is that account's ceiling.
-  - A new client starts `off` on every account except the shown one, where it gets what the user approves.
-
-  Tools act on the shown account and take an optional `account`: naming any other account is refused with `"acme.atlassian.net isn't open in Relay; switch to it first"`. A new tool, `list_accounts`, returns each account's site, whether it is shown, and this client's access there. Each result names its site. A pending request lives in the shown account's database and is reviewed there.
+- **MCP** (built, docs/mcp-server.md › Accounts; redesigned in review, Nov 13: "bind to one"): one server, port and `mcp.json`, kept across switches, with the open account's tools swapped in. MCP clients don't know about accounts: **each client is bound to the account shown when it was added** (`mcp_clients` in `app.db`, its `account` and one `access`). Its calls run only while Relay shows that account; otherwise they're refused naming both sites ("Relay is showing personal.atlassian.net; this client is for work.atlassian.net. Switch to it in Relay first."). Settings › MCP lists the shown account's clients; the same app added in two accounts is two clients with two tokens, and each config names the server after its site (`relay-work`). Tools take no account argument and there is no `list_accounts`. Existing clients bind to the account whose database held them; Remove all data removes the account's clients and tokens. A pending request lives in the shown account's database and is reviewed there.
 
 - **Plugins**: one host per plugin. Bridge calls run on the shown account, and each account's `pluginAccess` decides.
 - **Assistant**: conversations, skills and drafts are in the account's database. API keys, the model and repositories are app-wide. A turn running at a switch is cancelled.
@@ -209,9 +204,9 @@ Each phase leaves the app working, with `npm run typecheck`, `npm run lint`, uni
 
 ### Phase 4: MCP, plugins, notifications, docs
 
-- MCP's per-account access, `account` and `list_accounts`. Plugins on each account's grant. Notifications naming their site.
+- MCP clients bound to one account each (done). Plugins on each account's grant. Notifications naming their site.
 - **Tests**:
-  - e2e: MCP over HTTP in demo (a client with `read` on the first account and `off` on acme is refused after a switch; `account` naming the hidden account is refused; `list_accounts`);
+  - e2e: MCP over HTTP in demo (a client added in the first account runs there, and is refused after a switch to Acme naming both sites; a client added in Acme runs there);
   - e2e: a notification records its site as subtitle with two accounts, and none with one.
 - Docs: data-layer › Accounts (rewritten), commands (account in the context, store scopes), mcp-server, plugins, security (slugged URLs, scoped secrets), auth-broker (one session per grant), rules (preferences per account), and shell-redesign's decision 7 marked done.
 

@@ -58,10 +58,19 @@ const memorySecrets = (): Secrets => {
   };
 };
 
+/** A tool that answers with its arguments. */
+const echoTool: McpToolDef = {
+  name: 'get_issue',
+  description: 'An issue.',
+  mode: 'read',
+  input: {},
+  run: async (args) => ({ ok: true, data: args }),
+};
+
 const WORK = 'https://work.atlassian.net acc-1';
 const SIDE = 'https://side.atlassian.net acc-2';
 
-/** The app's MCP host, Work shown with MCP off (so nothing listens), Side signed in too. */
+/** The app's MCP host, Work shown with MCP off (so nothing listens), Side signed in too, and a client of Work. */
 function setUp() {
   userData.dir = mkdtempSync(path.join(tmpdir(), 'relay-mcp-host-'));
   made.push(userData.dir);
@@ -87,16 +96,9 @@ function setUp() {
     mcpBridge: () => ({ command: 'relay', args: [] }),
     scope: createScope(),
   });
-  const echo: McpToolDef = {
-    name: 'get_issue',
-    description: 'An issue.',
-    mode: 'read',
-    input: {},
-    run: async (args) => ({ ok: true, data: args }),
-  };
   const detach = host.attach({
     key: WORK,
-    toolset: { tools: () => [echo] },
+    toolset: { tools: () => [echoTool] },
     mode: () => 'off',
     disabledTools: () => new Set(),
     clientRemoved: () => {},
@@ -111,81 +113,53 @@ function setUp() {
   return { host, accounts, client, caller, tool, detach };
 }
 
-describe('MCP across accounts', () => {
-  it('lists every account, the shown one, and this client’s access in each', async () => {
-    const { tool, caller } = setUp();
-    const result = await tool('list_accounts').run({}, caller());
-    expect(result).toEqual({
-      ok: true,
-      data: [
-        {
-          site: 'Work',
-          host: 'work.atlassian.net',
-          shown: true,
-          signedIn: true,
-          access: 'read',
-        },
-        {
-          site: 'Side',
-          host: 'side.atlassian.net',
-          shown: false,
-          signedIn: true,
-          access: 'off',
-        },
-      ],
-    });
-  });
-
-  it('runs a tool on the shown account, named or not, without passing `account` on', async () => {
+describe('MCP clients bound to their account', () => {
+  it('runs a call for a client of the account shown', async () => {
     const { tool, caller } = setUp();
     expect(await tool('get_issue').run({ key: 'W-1' }, caller())).toEqual({
       ok: true,
       data: { key: 'W-1' },
     });
-    for (const name of [
-      'work.atlassian.net',
-      'Work',
-      'https://work.atlassian.net/',
-    ])
-      expect(
-        await tool('get_issue').run({ key: 'W-1', account: name }, caller()),
-      ).toEqual({ ok: true, data: { key: 'W-1' } });
-    expect(Object.keys(tool('get_issue').input)).toContain('account');
+    // The tools are as they were: no argument for an account.
+    expect(Object.keys(tool('get_issue').input)).toEqual([]);
+    expect(tool('list_accounts')).toBeUndefined();
   });
 
-  it('refuses an account that isn’t open, and one it doesn’t know', async () => {
-    const { tool, caller } = setUp();
-    expect(
-      await tool('get_issue').run({ account: 'side.atlassian.net' }, caller()),
-    ).toEqual({
+  it('refuses a call while another account is shown, naming both sites', async () => {
+    const { host, accounts, tool, caller, detach } = setUp();
+    detach();
+    accounts.show(SIDE);
+    host.attach({
+      key: SIDE,
+      toolset: { tools: () => [echoTool] },
+      mode: () => 'off',
+      disabledTools: () => new Set(),
+      clientRemoved: () => {},
+    });
+    expect(await tool('get_issue').run({ key: 'S-1' }, caller())).toEqual({
       ok: false,
       error:
-        "side.atlassian.net isn't open in Relay, which shows work.atlassian.net now. Switch to it in Relay first.",
-    });
-    expect(
-      await tool('get_issue').run({ account: 'nowhere' }, caller()),
-    ).toEqual({
-      ok: false,
-      error: 'Relay has no Jira account "nowhere"; list_accounts lists them.',
+        'Relay is showing side.atlassian.net; this client is for work.atlassian.net. Switch to it in Relay first.',
     });
   });
 
-  it('refuses a client the shown account gives no access', async () => {
-    const { host, tool, caller, client } = setUp();
-    host.clients.setAccess(client.id, 'off');
-    const result = await tool('get_issue').run({}, caller());
-    expect(result).toMatchObject({ ok: false });
+  it('refuses a call while no account is open', async () => {
+    const { host, detach, caller } = setUp();
+    const tools = host.toolset.tools();
+    detach();
+    expect(host.toolset.tools()).toEqual([]);
+    const result = await tools[0].run({}, caller());
     expect(!result.ok && result.error).toMatch(
-      /may not reach work\.atlassian\.net/,
+      /^Relay has no Jira account open now/,
     );
   });
 
-  it('serves only list_accounts while no account is open', () => {
-    const { host, detach } = setUp();
+  it('lists only the shown account’s clients in Settings', () => {
+    const { host, accounts, detach, client } = setUp();
+    expect(host.clients.list().map((each) => each.id)).toEqual([client.id]);
     detach();
-    expect(host.toolset.tools().map((each) => each.name)).toEqual([
-      'list_accounts',
-    ]);
+    accounts.show(SIDE);
+    expect(host.clients.list()).toEqual([]);
   });
 });
 

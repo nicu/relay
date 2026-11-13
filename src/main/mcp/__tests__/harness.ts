@@ -42,6 +42,7 @@ const client = (id: string, canWrite: boolean): McpCaller => ({
     id,
     kind: 'other',
     label: id,
+    account: 'https://northwind.atlassian.net me-1',
     access: canWrite ? 'read-write' : 'read',
     createdAt: 0,
     lastUsedAt: null,

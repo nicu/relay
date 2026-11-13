@@ -5,13 +5,13 @@ import { app, clipboard } from 'electron';
 import {
   MCP_CLIENT_KINDS,
   mcpConfigSnippet,
+  mcpServerName,
   type McpClient,
   type McpStatus,
   type McpToolInfo,
 } from '../../shared/mcp';
 import { TOAST_MS } from '../../shared/undo';
 import { topics, type Topic } from '../../shared/data/topics';
-import { z } from 'zod';
 import type { AppContext } from '../core/context';
 import type { CommandBus } from '../core/commands';
 import type { StoreHub } from '../core/stores';
@@ -41,13 +41,9 @@ import type {
 } from '../mcp/types';
 
 export interface McpFeature {
-  /** No client may reach this account any more (remove all data). */
-  forgetAccount(): void;
+  /** This account's clients and their tokens go (remove all data). */
+  removeClients(): void;
 }
-
-/** The tools' optional `account` argument (docs/plans/multi-account.md › MCP). */
-const ACCOUNT_ARGUMENT =
-  'The Jira site to act on (its host, `acme.atlassian.net`, or name); only the one Relay shows is open. Leave it out for that one. `list_accounts` lists them.';
 
 const LABEL_MAX = 60;
 /** A copied token leaves the clipboard after this long. */
@@ -87,8 +83,9 @@ function summaryOf(description: string) {
 }
 
 /**
- * The MCP server (docs/mcp-server.md), the app's: one port, one port file,
- * one set of clients (app.db), whichever account is shown. The open account
+ * The MCP server (docs/mcp-server.md › Accounts), the app's: one port, one
+ * port file, whichever account is shown. Each client belongs to one account
+ * (app.db) and its calls run only while Relay shows it. The open account
  * attaches its tools (`registerMcp`); a switch swaps them without restarting
  * the server, which stops only while the shown account's mode is `off` and
  * restarts only when the port changes. Publishes `mcp.status` and handles
@@ -120,80 +117,47 @@ export function registerMcpServer({
 
   let attached: McpAccount | null = null;
 
-  const views = () =>
-    accounts.list().map((entry) => accountView(entry, accounts.shown()));
-
-  /** Each Jira account, and what this client may do in it. */
-  const listAccounts: McpToolDef = {
-    name: 'list_accounts',
-    description:
-      "Every Jira site Relay is signed in to, which one it shows (the only one open: tools act on it), and what this client may do in each (`off`, `read`, `read-write`). Pass a site's host as `account` to say which site a call is meant for.",
-    mode: 'read',
-    input: {},
-    run: async (_args, caller) => ({
-      ok: true,
-      data: views().map((view) => ({
-        site: view.name,
-        host: view.host,
-        shown: view.shown,
-        signedIn: view.signedIn,
-        access: clients.accessIn(caller.client.id, view.key),
-      })),
-    }),
+  /** A site's host, from an account's key or the registry. */
+  const hostOf = (key: string) => {
+    const entry = accounts.list().find((each) => each.key === key);
+    return entry
+      ? accountView(entry, accounts.shown()).host
+      : key.split(' ')[0];
   };
 
   /**
-   * Why a call can't run in the shown account, or null: it names another
-   * account (only the shown one is open), or this client may not reach it.
+   * Why a call can't run, or null: a client reaches the account it belongs
+   * to only, and only while Relay shows it (docs/mcp-server.md › Accounts).
    */
-  const refusal = (named: unknown, caller: McpCaller): string | null => {
-    const all = views();
-    const shown = all.find((view) => view.shown);
-    if (!shown || !attached) return 'No Jira account is open in Relay now.';
-    if (typeof named === 'string' && named.trim()) {
-      const wanted = named
-        .trim()
-        .toLowerCase()
-        .replace(/^https?:\/\//, '');
-      const match = all.find((view) =>
-        [view.key, view.host, view.name, view.host.split('.')[0]]
-          .map((name) => name.toLowerCase())
-          .includes(wanted.replace(/\/.*$/, '')),
-      );
-      if (!match)
-        return `Relay has no Jira account "${named.trim()}"; list_accounts lists them.`;
-      if (!match.shown)
-        return `${match.host} isn't open in Relay, which shows ${shown.host} now. Switch to it in Relay first.`;
-    }
-    if (!caller.local && caller.client.access === 'off')
-      return `This client may not reach ${shown.host}: allow it in Relay's Settings › MCP while ${shown.name} is shown.`;
+  const refusal = (caller: McpCaller): string | null => {
+    if (caller.local) return null;
+    const own = caller.client.account;
+    if (!accounts.list().some((entry) => entry.key === own))
+      return 'This client’s Jira account is no longer in Relay. Add a client in Settings › MCP for the account you want.';
+    const shown = attached?.key ?? accounts.shown();
+    if (!attached || !shown)
+      return `Relay has no Jira account open now. Open ${hostOf(own)} in Relay first.`;
+    if (shown !== own)
+      return `Relay is showing ${hostOf(shown)}; this client is for ${hostOf(own)}. Switch to it in Relay first.`;
     return null;
   };
 
-  /** A tool of the shown account, with `account` to name the site it means. */
-  const withAccount = (tool: McpToolDef): McpToolDef => ({
+  /** A tool of the open account, run only for a client of that account. */
+  const bound = (tool: McpToolDef): McpToolDef => ({
     ...tool,
-    input: {
-      ...tool.input,
-      account: z.string().optional().describe(ACCOUNT_ARGUMENT),
-    },
     async run(args, caller) {
-      const { account, ...rest } = args;
-      const refused = refusal(account, caller);
+      const refused = refusal(caller);
       if (refused) return { ok: false, error: refused };
-      return tool.run(rest, caller);
+      return tool.run(args, caller);
     },
   });
 
   const toolset: McpToolset = {
-    tools: () => [
-      listAccounts,
-      ...(attached?.toolset.tools() ?? []).map(withAccount),
-    ],
+    tools: () => (attached?.toolset.tools() ?? []).map(bound),
   };
 
   const toolInfo = (): McpToolInfo[] =>
-    [listAccounts, ...(attached?.toolset.tools() ?? [])].map((tool) => ({
+    (attached?.toolset.tools() ?? []).map((tool) => ({
       name: tool.name,
       mode: tool.mode,
       summary: summaryOf(tool.description),
@@ -355,6 +319,8 @@ export function registerMcpServer({
         kind: client.kind,
         port: prefs().mcpPort,
         token,
+        // Named after its site: the AI app's config shows which it reaches.
+        name: mcpServerName(hostOf(client.account)),
         bridge: client.kind === 'claude-desktop' ? mcpBridge() : undefined,
       }),
       message,
@@ -440,7 +406,7 @@ export function registerMcpServer({
  * The open account's part of MCP (docs/plans/multi-account.md › MCP): its
  * tools, logged to its error log when a call fails, attached to the app's
  * server while it is open. Clients its own database held from before they
- * were the app's move to the app's, with their access here.
+ * were the app's move to the app's, as this account's.
  */
 export function registerMcp(
   context: AppContext,
@@ -460,7 +426,7 @@ export function registerMcp(
 ): McpFeature {
   const { stores, db, accounts } = context;
   const key = accounts.shown();
-  if (!key) return { forgetAccount: () => {} };
+  if (!key) return { removeClients: () => {} };
 
   const legacy = rowsOf<LegacyMcpClient>(
     db.prepare('SELECT * FROM mcp_clients').all(),
@@ -502,5 +468,5 @@ export function registerMcp(
     }),
   );
 
-  return { forgetAccount: () => host.clients.forgetAccount(key) };
+  return { removeClients: () => host.clients.removeAccount(key) };
 }

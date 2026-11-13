@@ -17,38 +17,35 @@ import type { SecretName, Secrets } from '../secrets';
 const USED_WRITE_MS = 60 * 1000;
 
 /**
- * MCP clients (docs/mcp-server.md): rows in app.db's `mcp_clients`, one
- * token each in the OS credential store, the app's whichever account is
- * shown. What a client may do is each account's own
- * (docs/plans/multi-account.md › MCP): a client read here carries its
- * access in the account shown. Tokens are cached in memory as digests, so a
- * request never waits on the keychain.
+ * MCP clients (docs/mcp-server.md › Accounts): rows in app.db's
+ * `mcp_clients`, one token each in the OS credential store. Each belongs to
+ * one Jira account, the one shown when it was added, and reaches it only.
+ * Tokens are cached in memory as digests, so a request never waits on the
+ * keychain.
  */
 export interface McpClients {
+  /** The account shown's clients, oldest first. */
   list(): McpClient[];
+  /** Any client, whichever account it belongs to. */
   get(id: string): McpClient | undefined;
-  /** Creates a client and its token, read-only in the account shown. */
+  /** Creates a client of the account shown, and its token. */
   add(kind: McpClientKind, label: string): { client: McpClient; token: string };
   rename(id: string, label: string): void;
-  /** What the client may do in the account shown, within its mode. */
+  /** What the client may do, within the server's mode. */
   setAccess(id: string, access: McpClientAccess): void;
-  /** What the client may do in `account`: `off` where it was never allowed. */
-  accessIn(id: string, account: string): McpClientAccess;
-  /**
-   * Clients an account's own database held, from before clients were the
-   * app's: each keeps its token, with its access in that account. Returns
-   * how many it took.
-   */
-  adopt(legacy: LegacyMcpClient[], account: string): number;
-  /** No client may reach `account` any more (its data removed). */
-  forgetAccount(account: string): void;
   /** The client's token, for an explicit user action only. */
   token(id: string): string | null;
   /** A new token; the old one stops working at once. */
   regenerate(id: string): string;
   remove(id: string): void;
-  /** Every client and its secret (remove all data). */
-  removeAll(): void;
+  /** An account's clients and their tokens (its data removed). */
+  removeAccount(account: string): void;
+  /**
+   * Clients an account's own database held, from before clients were the
+   * app's: each keeps its id, token and access, and belongs to that account.
+   * Returns how many it took.
+   */
+  adopt(legacy: LegacyMcpClient[], account: string): number;
   /** The client this bearer token belongs to, compared in constant time. */
   authenticate(token: string): McpClient | null;
   /** What the client reported in `initialize`. Returns whether it changed. */
@@ -59,9 +56,9 @@ export interface McpClients {
 
 interface Row {
   id: string;
+  account: string;
   kind: string;
   label: string;
-  /** JSON: access by account key. */
   access: string;
   created_at: number;
   last_used_at: number | null;
@@ -70,40 +67,19 @@ interface Row {
 }
 
 /** A client as an account's database kept it before clients were the app's. */
-export interface LegacyMcpClient extends Omit<Row, 'access'> {
-  /** `read` or `read-write`. */
-  access: string;
-}
+export type LegacyMcpClient = Omit<Row, 'account'>;
 
 const KINDS = MCP_CLIENT_KINDS.map((entry) => entry.kind);
+const kindOf = (kind: string): McpClientKind =>
+  KINDS.includes(kind as McpClientKind) ? (kind as McpClientKind) : 'other';
 
-// Anything unexpected reads as the narrower access.
-const accessOf = (value: unknown): McpClientAccess =>
-  value === 'read-write' ? 'read-write' : value === 'read' ? 'read' : 'off';
-
-/** A row's access by account, keeping only what reads as access. */
-function accessMap(json: string): Record<string, McpClientAccess> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
-    return {};
-  }
-  if (!parsed || typeof parsed !== 'object') return {};
-  return Object.fromEntries(
-    Object.entries(parsed)
-      .map(([account, access]) => [account, accessOf(access)] as const)
-      .filter(([, access]) => access !== 'off'),
-  );
-}
-
-const toClient = (row: Row, shown: string | null): McpClient => ({
+const toClient = (row: Row): McpClient => ({
   id: row.id,
-  kind: KINDS.includes(row.kind as McpClientKind)
-    ? (row.kind as McpClientKind)
-    : 'other',
+  account: row.account,
+  kind: kindOf(row.kind),
   label: row.label,
-  access: shown ? (accessMap(row.access)[shown] ?? 'off') : 'off',
+  // Anything unexpected reads as the narrower access.
+  access: row.access === 'read-write' ? 'read-write' : 'read',
   createdAt: row.created_at,
   lastUsedAt: row.last_used_at,
   reportedName: row.reported_name,
@@ -123,9 +99,12 @@ export function createMcpClients(
   shown: () => string | null,
 ): McpClients {
   const selectAll = db.prepare('SELECT * FROM mcp_clients ORDER BY created_at');
+  const selectOf = db.prepare(
+    'SELECT * FROM mcp_clients WHERE account = ? ORDER BY created_at',
+  );
   const selectOne = db.prepare('SELECT * FROM mcp_clients WHERE id = ?');
   const insert = db.prepare(
-    'INSERT INTO mcp_clients (id, kind, label, access, created_at, last_used_at, reported_name, reported_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO mcp_clients (id, account, kind, label, access, created_at, last_used_at, reported_name, reported_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   );
   const updateLabel = db.prepare(
     'UPDATE mcp_clients SET label = ? WHERE id = ?',
@@ -141,11 +120,11 @@ export function createMcpClients(
   );
   const deleteOne = db.prepare('DELETE FROM mcp_clients WHERE id = ?');
 
-  const rawRows = () => rowsOf<Row>(selectAll.all());
-  const rows = () => rawRows().map((row) => toClient(row, shown()));
-  const rawRow = (id: string) => selectOne.get(id) as Row | undefined;
-  const writeAccess = (id: string, access: Record<string, McpClientAccess>) =>
-    updateAccess.run(JSON.stringify(access), id);
+  const rows = () => rowsOf<Row>(selectAll.all()).map(toClient);
+  const shownRows = () => {
+    const account = shown();
+    return account ? rowsOf<Row>(selectOf.all(account)).map(toClient) : [];
+  };
   const loadDigest = (id: string) => {
     const token = secrets.get(secretName(id));
     if (token) digests.set(id, digest(token));
@@ -168,8 +147,8 @@ export function createMcpClients(
   };
 
   const get = (id: string) => {
-    const row = rawRow(id);
-    return row ? withUsed(toClient(row, shown())) : undefined;
+    const row = selectOne.get(id) as Row | undefined;
+    return row ? withUsed(toClient(row)) : undefined;
   };
 
   const existing = (id: string) => {
@@ -194,18 +173,20 @@ export function createMcpClients(
   };
 
   return {
-    list: () => rows().map(withUsed),
+    list: () => shownRows().map(withUsed),
     get,
 
     add(kind, label) {
+      const account = shown();
+      if (!account) throw new Error('Sign in to a Jira account first.');
       const id = randomUUID();
       const token = storeToken(id);
-      const account = shown();
       insert.run(
         id,
+        account,
         kind,
         label,
-        JSON.stringify(account ? { [account]: 'read' } : {}),
+        'read',
         Date.now(),
         null,
         null,
@@ -221,54 +202,7 @@ export function createMcpClients(
 
     setAccess(id, access) {
       existing(id);
-      const account = shown();
-      if (!account) throw new Error('No account is open to give access to.');
-      const next = { ...accessMap(rawRow(id)?.access ?? '{}') };
-      const value = accessOf(access);
-      if (value === 'off') delete next[account];
-      else next[account] = value;
-      writeAccess(id, next);
-    },
-
-    accessIn(id, account) {
-      return accessMap(rawRow(id)?.access ?? '{}')[account] ?? 'off';
-    },
-
-    adopt(legacy, account) {
-      let taken = 0;
-      for (const old of legacy) {
-        const known = rawRow(old.id);
-        const access =
-          accessOf(old.access) === 'read-write' ? 'read-write' : 'read';
-        if (known) {
-          const map = accessMap(known.access);
-          if (map[account]) continue;
-          writeAccess(old.id, { ...map, [account]: access });
-        } else {
-          insert.run(
-            old.id,
-            KINDS.includes(old.kind as McpClientKind) ? old.kind : 'other',
-            old.label,
-            JSON.stringify({ [account]: access }),
-            old.created_at,
-            old.last_used_at,
-            old.reported_name,
-            old.reported_version,
-          );
-          loadDigest(old.id);
-        }
-        taken++;
-      }
-      return taken;
-    },
-
-    forgetAccount(account) {
-      for (const row of rawRows()) {
-        const map = accessMap(row.access);
-        if (!(account in map)) continue;
-        delete map[account];
-        writeAccess(row.id, map);
-      }
+      updateAccess.run(access === 'read-write' ? 'read-write' : 'read', id);
     },
 
     token(id) {
@@ -283,8 +217,31 @@ export function createMcpClients(
 
     remove,
 
-    removeAll() {
-      for (const client of rows()) remove(client.id);
+    removeAccount(account) {
+      for (const client of rows())
+        if (client.account === account) remove(client.id);
+    },
+
+    adopt(legacy, account) {
+      let taken = 0;
+      for (const old of legacy) {
+        // Already the app's (the same database adopted before): kept.
+        if (selectOne.get(old.id)) continue;
+        insert.run(
+          old.id,
+          account,
+          kindOf(old.kind),
+          old.label,
+          old.access === 'read-write' ? 'read-write' : 'read',
+          old.created_at,
+          old.last_used_at,
+          old.reported_name,
+          old.reported_version,
+        );
+        loadDigest(old.id);
+        taken++;
+      }
+      return taken;
     },
 
     authenticate(token) {

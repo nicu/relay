@@ -18,20 +18,22 @@ export const MCP_CLIENT_KINDS: { kind: McpClientKind; label: string }[] = [
 ];
 
 /**
- * What one client may do in one account, within that account's MCP mode: a
- * read-write client is read-only while the mode is. A client's token is the
- * app's; its access is each account's own (docs/plans/multi-account.md ›
- * MCP): a new client starts read-only in the account shown, and `off` in
- * every other until allowed there.
+ * What one client may do in its account, within that account's MCP mode: a
+ * read-write client is read-only while the mode is. New clients start
+ * read-only.
  */
-export type McpClientAccess = 'off' | 'read' | 'read-write';
+export type McpClientAccess = 'read' | 'read-write';
 
 /** A client allowed to call the server; its token lives in the OS credential store. */
 export interface McpClient {
   id: string;
   kind: McpClientKind;
   label: string;
-  /** What it may do in the account shown. */
+  /**
+   * The Jira account it belongs to (its key), the one shown when it was
+   * added: it reaches that account only (docs/mcp-server.md › Accounts).
+   */
+  account: string;
   access: McpClientAccess;
   createdAt: number;
   lastUsedAt: number | null;
@@ -175,7 +177,6 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   {
     title: 'App',
     tools: [
-      'list_accounts',
       'get_sync_status',
       'get_errors',
       'refresh',
@@ -278,11 +279,28 @@ export function replacedLabel(label: string) {
   return builtIn ? `“${builtIn[1]}” (built-in)` : `“${label}”`;
 }
 
+/**
+ * The name a client's config gives Relay's server: `relay-work` for
+ * work.atlassian.net, so the AI app shows which account it reaches; `relay`
+ * for a site without one.
+ */
+export function mcpServerName(host: string | undefined) {
+  const first = (host ?? '')
+    .replace(/^https?:\/\//, '')
+    .split(/[.:/]/)[0]
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return first ? `relay-${first}` : 'relay';
+}
+
 /** The text Settings copies for a client: a command or a JSON entry. */
 export function mcpConfigSnippet(input: {
   kind: McpClientKind;
   port: number;
   token: string;
+  /** The server entry's name (`mcpServerName`); `relay` when absent. */
+  name?: string;
   /**
    * Claude Desktop: how to run the bridge (the app binary and script path),
    * and any env it needs besides the token (dev: ELECTRON_RUN_AS_NODE).
@@ -290,14 +308,15 @@ export function mcpConfigSnippet(input: {
   bridge?: { command: string; args: string[]; env?: Record<string, string> };
 }): string {
   const url = `http://127.0.0.1:${input.port}/mcp`;
+  const name = input.name ?? 'relay';
   switch (input.kind) {
     case 'claude-code':
-      return `claude mcp add --transport http relay ${url} --header "Authorization: Bearer ${input.token}"`;
+      return `claude mcp add --transport http ${name} ${url} --header "Authorization: Bearer ${input.token}"`;
     case 'claude-desktop':
       return JSON.stringify(
         {
           mcpServers: {
-            relay: {
+            [name]: {
               command: input.bridge?.command ?? 'Relay',
               args: input.bridge?.args ?? [],
               env: {
@@ -315,7 +334,7 @@ export function mcpConfigSnippet(input: {
       // the ChatGPT desktop app. A static header: an app started from the
       // desktop may not see the shell's environment variables.
       return [
-        '[mcp_servers.relay]',
+        `[mcp_servers.${name}]`,
         `url = "${url}"`,
         `http_headers = { Authorization = "Bearer ${input.token}" }`,
       ].join('\n');
@@ -324,7 +343,7 @@ export function mcpConfigSnippet(input: {
       return JSON.stringify(
         {
           mcpServers: {
-            relay: {
+            [name]: {
               url,
               headers: { Authorization: `Bearer ${input.token}` },
             },

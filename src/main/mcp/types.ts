@@ -65,7 +65,7 @@ export interface McpAccount {
 /** The app's MCP server, which the open account attaches its tools to. */
 export interface McpHost {
   clients: McpClients;
-  /** What the server serves now: `list_accounts`, and the open account's tools. */
+  /** What the server serves now: the open account's tools, for its clients. */
   toolset: McpToolset;
   /** Serves `account`'s tools until the returned detach runs. */
   attach(account: McpAccount): () => void;

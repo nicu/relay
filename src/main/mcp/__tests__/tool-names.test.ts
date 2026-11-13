@@ -100,10 +100,8 @@ describe('the toolset', () => {
   });
 
   it('files every grouped tool under a tool that exists', () => {
-    // The server's own, before the open account's (features/mcp.ts).
-    const served = ['list_accounts', ...TOOLS];
     const grouped = MCP_TOOL_GROUPS.flatMap((group) => group.tools);
-    expect(grouped.filter((name) => !served.includes(name))).toEqual([]);
+    expect(grouped.filter((name) => !TOOLS.includes(name))).toEqual([]);
   });
 
   it('keeps who gets a tool: read, local to every reader, write', () => {

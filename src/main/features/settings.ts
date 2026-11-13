@@ -272,7 +272,7 @@ export function registerSettings(
       commands.handle('settings.removeAllData', async () => {
         jira.signOut();
         // MCP clients' tokens live in the keychain, not the folder.
-        mcp.removeAllClients();
+        mcp.forgetAccount();
         // So do its Assistant keys and calendar feed (secrets.ts).
         deleteAccountSecrets(context.secrets);
         // Their processes hold the database and the knowledge index open:

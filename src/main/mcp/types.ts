@@ -4,6 +4,8 @@
 
 import type { ZodRawShape } from 'zod';
 import type { McpClient } from '../../shared/mcp';
+import type { Preferences } from '../../shared/settings';
+import type { McpClients } from './clients';
 
 /** Who is calling: the authenticated client. */
 export interface McpCaller {
@@ -44,4 +46,27 @@ export interface McpToolDef {
 /** What the server shell needs from the tools module. */
 export interface McpToolset {
   tools(): McpToolDef[];
+}
+
+/** What the open account gives the app's MCP server: its tools and its mode. */
+export interface McpAccount {
+  /** Its key (`ownerKey`). */
+  key: string;
+  /** Its tools, on its data. */
+  toolset: McpToolset;
+  /** Its MCP mode: `off` stops the server while it is shown. */
+  mode(): Preferences['mcpMode'];
+  /** Its tools switched off in Settings. */
+  disabledTools(): ReadonlySet<string>;
+  /** A client is gone: its waiting requests in this account are denied. */
+  clientRemoved(id: string): void;
+}
+
+/** The app's MCP server, which the open account attaches its tools to. */
+export interface McpHost {
+  clients: McpClients;
+  /** What the server serves now: `list_accounts`, and the open account's tools. */
+  toolset: McpToolset;
+  /** Serves `account`'s tools until the returned detach runs. */
+  attach(account: McpAccount): () => void;
 }

@@ -18,16 +18,20 @@ export const MCP_CLIENT_KINDS: { kind: McpClientKind; label: string }[] = [
 ];
 
 /**
- * What one client may do, within the server's mode: a read-write client is
- * read-only while the server is. New clients start read-only.
+ * What one client may do in one account, within that account's MCP mode: a
+ * read-write client is read-only while the mode is. A client's token is the
+ * app's; its access is each account's own (docs/plans/multi-account.md ›
+ * MCP): a new client starts read-only in the account shown, and `off` in
+ * every other until allowed there.
  */
-export type McpClientAccess = 'read' | 'read-write';
+export type McpClientAccess = 'off' | 'read' | 'read-write';
 
 /** A client allowed to call the server; its token lives in the OS credential store. */
 export interface McpClient {
   id: string;
   kind: McpClientKind;
   label: string;
+  /** What it may do in the account shown. */
   access: McpClientAccess;
   createdAt: number;
   lastUsedAt: number | null;
@@ -171,6 +175,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   {
     title: 'App',
     tools: [
+      'list_accounts',
       'get_sync_status',
       'get_errors',
       'refresh',

@@ -1,4 +1,5 @@
 import type { Accounts } from '../accounts';
+import type { McpHost } from '../mcp/types';
 import type { Scope } from '../account/scope';
 import type { Database } from '../db/database';
 import type { ErrorLog } from '../errors/log';
@@ -42,6 +43,11 @@ export interface AppContext {
    * what failed here, redacted, for the Errors page and `get_errors`.
    */
   errors: ErrorLog;
+  /**
+   * The app's MCP server: the open account attaches its tools to it
+   * (features/mcp.ts, docs/plans/multi-account.md › MCP).
+   */
+  mcp: McpHost;
   /** How an MCP client runs the stdio bridge: the app binary and its args. */
   mcpBridge(): {
     command: string;

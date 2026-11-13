@@ -9,6 +9,7 @@ import { StoreHub } from './main/core/stores';
 import { openAccounts } from './main/accounts';
 import { liveContext, openAccount, type AppBase } from './main/account/open';
 import { registerAccounts } from './main/features/accounts';
+import { registerMcpServer } from './main/features/mcp';
 import { demoAccountCount, seedAcmeAccount } from './main/demo/accounts';
 import { openAppDatabase } from './main/db/app-database';
 import { appScope } from './main/account/scope';
@@ -109,9 +110,35 @@ function startApp() {
     // app.db: what is the app's whichever account is shown (the theme,
     // app-wide preferences; docs/plans/multi-account.md).
     const appData = openAppDatabase(app.getPath('userData'));
+    const commands = new CommandBus();
+    const stores = new StoreHub();
+    const secrets = DEMO_DIR ? demoSecrets() : createSecrets();
+    const scope = appScope();
+    // Dev: the bridge script under the plain Electron binary (its RunAsNode
+    // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
+    const mcpBridge = () =>
+      app.isPackaged
+        ? { command: process.execPath, args: [BRIDGE_FLAG] }
+        : {
+            command: process.execPath,
+            args: [path.join(__dirname, 'mcp-bridge.cjs')],
+            // The dev Electron binary still honours this; packaged ones
+            // are fused and run `--mcp-bridge` instead.
+            env: { ELECTRON_RUN_AS_NODE: '1' },
+          };
+    // The MCP server is the app's: each open account attaches its tools.
+    const mcp = registerMcpServer({
+      commands,
+      stores,
+      secrets,
+      accounts,
+      db: appData.db,
+      mcpBridge,
+      scope,
+    });
     const base: AppBase = {
-      commands: new CommandBus(),
-      stores: new StoreHub(),
+      commands,
+      stores,
       windows: new WindowManager({
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
@@ -136,22 +163,12 @@ function startApp() {
       }),
       appSettings: appData.settings,
       // The app's own: it never closes.
-      scope: appScope(),
-      secrets: DEMO_DIR ? demoSecrets() : createSecrets(),
+      scope,
+      secrets,
       accounts,
       outbound: systemOutbound(DEMO_DIR !== null),
-      // Dev: the bridge script under the plain Electron binary (its RunAsNode
-      // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
-      mcpBridge: () =>
-        app.isPackaged
-          ? { command: process.execPath, args: [BRIDGE_FLAG] }
-          : {
-              command: process.execPath,
-              args: [path.join(__dirname, 'mcp-bridge.cjs')],
-              // The dev Electron binary still honours this; packaged ones
-              // are fused and run `--mcp-bridge` instead.
-              env: { ELECTRON_RUN_AS_NODE: '1' },
-            },
+      mcp,
+      mcpBridge,
     };
     // The open account and every feature on its data; another one opens in
     // its place on a switch (docs/plans/multi-account.md › Switching).

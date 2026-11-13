@@ -162,7 +162,7 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'app.page': 'account',
   'app.place': 'account',
   'app.preferences': 'account',
-  'mcp.status': 'account',
+  'mcp.status': 'app',
   'plugins.list': 'account',
   'calendar.feed': 'account',
   'jira.connection': 'account',

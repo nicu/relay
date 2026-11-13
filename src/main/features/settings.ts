@@ -267,7 +267,11 @@ export function registerSettings(
         jira.signOut();
         // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeAllClients();
-        // Closing the account stops the processes holding its files open.
+        // Their processes hold the database and the knowledge index open:
+        // stopped and waited for, since closing the account doesn't wait and
+        // Windows won't delete a file a process still has open.
+        await commands.run('knowledge.stop', undefined);
+        await commands.run('reads.stop', undefined);
         await commands.run('accounts.removeShown', undefined);
       });
     },

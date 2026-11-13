@@ -105,11 +105,16 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     changed,
   });
 
-  onConversationsRemoved((ids) => {
+  const stopRemoved = onConversationsRemoved((ids) => {
     for (const id of ids) runner.stopConversation(id);
   });
 
   return {
+    /** Its account closed: its turns and workers stop, its listener goes. */
+    stop() {
+      stopRemoved();
+      runner.stopAll();
+    },
     repo,
     turns,
     chats,

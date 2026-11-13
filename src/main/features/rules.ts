@@ -193,6 +193,8 @@ function recheckOnWorklogs(
   registerWorklogRecheck({
     sync,
     recheck: () => {
+      // Due as its account closed: its rules and database are gone.
+      if (context.scope.closed) return false;
       const before = holdingNow();
       rulesService.recheckState();
       return holdingNow() !== before;
@@ -328,6 +330,8 @@ function startScheduler(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const wake = () => {
     clearTimeout(timer);
+    // Queued as its account closed: its rules and database are gone.
+    if (context.scope.closed) return;
     tick();
     notifications.releaseHeld();
     const now = Date.now();

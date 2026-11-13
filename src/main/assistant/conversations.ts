@@ -96,6 +96,8 @@ export function registerConversations(
       commands.run('settings.set', { key: 'projectRepos', value }),
     linkRepository: () => commands.run('assistant.addRepository', undefined),
   });
+  // Its account closed: no turn or model worker outlives it.
+  context.scope.add(() => engine.stop());
 
   const { asks, chats, drafts, generateField, questions, runner, targets } =
     engine;

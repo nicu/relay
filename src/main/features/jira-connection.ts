@@ -83,6 +83,8 @@ export function registerJiraConnection(context: AppContext): JiraService {
   // stays, every account on that grant is signed out, and the setup window
   // asks to connect again.
   const expired = (grant: string | null) => (error: JiraAuthError) => {
+    // A refresh under way as its account closed: not this account's to end.
+    if (context.scope.closed) return;
     console.warn(
       'Jira refused the refresh token:',
       error.cause ?? error.message,
@@ -105,15 +107,26 @@ export function registerJiraConnection(context: AppContext): JiraService {
         refreshToken,
         onRefreshToken: (next) => secrets.set(refreshTokenSecret(grant), next),
         onExpired: expired(grant),
+        closed: () => context.scope.closed,
       }),
     );
 
   // The grant an account signed in through the browser holds its token
   // under: its own, from its sign-in (accounts.ts › newOAuthGrant), or, for
-  // one signed in before each sign-in had its own, its user's.
-  const grantOf = (owner: string, accountId: string) =>
-    accounts.list().find((entry) => entry.key === owner)?.grant ??
-    legacyOAuthGrant(accountId);
+  // one signed in before each sign-in had its own, its user's. That one
+  // belongs to the account that took it first: another site of the same
+  // user, never signed in on it, must sign in for a grant of its own
+  // (null), or it would use a token Atlassian gave for another site.
+  const grantOf = (owner: string, accountId: string): string | null => {
+    const entries = accounts.list();
+    const own = entries.find((entry) => entry.key === owner)?.grant;
+    if (own) return own;
+    const legacy = legacyOAuthGrant(accountId);
+    const taken = entries.some(
+      (entry) => entry.key !== owner && entry.grant === legacy,
+    );
+    return taken ? null : legacy;
+  };
 
   // The registry's view of the open account (accounts.ts): what the
   // switcher shows of it, and whether its credentials are stored.
@@ -142,6 +155,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     if (!site || !account) return start();
     if (settings.get('jira.auth') === 'oauth') {
       const grant = grantOf(ownerKey(site.url, account.id), account.id);
+      if (!grant) return start();
       const refreshToken = scopedSecret(
         secrets,
         refreshTokenSecret(grant),
@@ -283,6 +297,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
           else rotated = next;
         },
         onExpired: (error) => expired(grant)(error),
+        closed: () => context.scope.closed,
         pickSite: (sites) =>
           chooseSignInSite(sites, settings.get('jira.site'), (site) =>
             accounts
@@ -384,13 +399,15 @@ export function registerJiraConnection(context: AppContext): JiraService {
       secrets.delete(apiTokenSecret(owner));
       // A grant's token goes with the last account signed in on it.
       const grant = grantOf(owner, account.id);
-      const sharing = accounts
-        .list()
-        .some(
-          (entry) =>
-            entry.key !== owner && entry.signedIn && entry.grant === grant,
-        );
-      if (!sharing) secrets.delete(refreshTokenSecret(grant));
+      const sharing =
+        !grant ||
+        accounts
+          .list()
+          .some(
+            (entry) =>
+              entry.key !== owner && entry.signedIn && entry.grant === grant,
+          );
+      if (grant && !sharing) secrets.delete(refreshTokenSecret(grant));
       accounts.describe(owner, { signedIn: false, grant: null });
     }
     // Kept under one name before accounts had their own.
@@ -427,6 +444,13 @@ export function registerJiraConnection(context: AppContext): JiraService {
     }
     windows.open('setup');
     windows.close('main');
+  });
+
+  // Its account closed: no client for late work, no sign-in waiting.
+  context.scope.add(() => {
+    attempt++;
+    stopSignIn();
+    client = null;
   });
 
   return { client: () => client, signOut };

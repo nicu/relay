@@ -101,6 +101,9 @@ export function liveContext(
  * and registers every feature that reads or writes its data: what main.ts
  * did at startup for the one account it held.
  */
+/** How long a switch waits for a change being sent to Jira. */
+const SETTLE_MS = 3_000;
+
 export function openAccount(base: AppBase): AccountContext {
   const { accounts } = base;
   const dbFile = accounts.dbFile;
@@ -117,227 +120,242 @@ export function openAccount(base: AppBase): AccountContext {
   adoptAppSettings(base.appSettings, settings);
   // Everything this account starts, stopped when it closes.
   const scope = createScope();
-  const context: AppContext = {
-    ...base,
-    commands: base.commands.scoped(scope),
-    stores: base.stores.scoped(scope),
-    scope,
-    db,
-    settings,
-    // Late work from this account, once it has closed, records nothing.
-    errors: createErrorLog(db, { closed: () => scope.closed }),
-  };
+  // A feature failing to start closes what started before it, and the
+  // database, so the next try (main.ts › reopen) starts clean.
+  try {
+    const context: AppContext = {
+      ...base,
+      commands: base.commands.scoped(scope),
+      stores: base.stores.scoped(scope),
+      scope,
+      db,
+      settings,
+      // Late work from this account, once it has closed, records nothing.
+      errors: createErrorLog(db, { closed: () => scope.closed }),
+    };
 
-  // The demo's Northwind, in the first folder only: not in one opened to
-  // add an account.
-  if (DEMO_DIR && (accounts.shown() !== null || accounts.list().length === 0))
-    seedDemo(context, DEMO_DIR, DEMO_JIRA);
-  // Feature modules register their commands and stores. Add new ones here.
-  registerAppFeature(context);
-  // Before the features that read the preferences at startup.
-  const preferences = registerSettings(context, { dbFile });
-  const jira = registerJiraConnection(context);
-  const load = registerLoadLog(context);
-  const data = registerIssues(
-    context,
-    jira,
-    load.announced,
-    // Offline, the demo's Search Jira finds its issues stored nowhere yet.
-    DEMO_DIR && !DEMO_JIRA ? demoJiraText : undefined,
-  );
-  load.watch(data.sync);
-  registerIndexing({
-    sync: data.sync,
-    search: data.search,
-    mentions: data.mentions,
-    errors: context.errors,
-    // A chunk queued as the account closes finds its database closed: it
-    // runs only while the account is open.
-    schedule: (work) =>
-      void setImmediate(() => {
-        if (!scope.closed) work();
-      }),
-  });
-  registerErrors(context, {
-    changed: (changed) => data.sync.changed(changed),
-  });
-  // Files added in the app, on disk until Jira has them.
-  const pendingFiles = createPendingFiles(
-    path.join(accounts.dataDir, 'attachments'),
-  );
-  // Undo steps don't outlive the app: the bytes they kept go too.
-  pendingFiles.sweepUndo();
-  const attachments = registerAttachments(context, {
-    jira,
-    issueDetails: data.issueDetails,
-    changed: (changed) => data.sync.changed(changed),
-    pendingFiles,
-  });
-  const avatars = registerAvatars(context);
-  registerOffline(context, { jira, data, attachments, avatars });
-  const outbox = registerOutbox(context, jira, data, pendingFiles);
-  // Before the rules and drafts, which read its days off.
-  registerCalendarFeed(context);
-  const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
-  registerRules(context, jira, data, inbox);
-  registerWeek(context);
-  registerSearch(context);
-  const activity = registerActivity(context, jira, data);
-  const knowledge = registerKnowledge(context, jira, data, dbFile);
-  scope.on(app, 'will-quit', () => void knowledge.stop());
-  const undo = registerUndo(context, data.sync);
-  const tabs = registerTabs(context, data, undo.record);
-  registerFilters(context, undo.record);
-  registerSetup(context, registerProjects(context, jira, undo.record));
-  const coreQueries = createQueries({
-    ...data,
-    outbox,
-    inbox: inbox.shown,
-    inboxEvents: inbox.inbox,
-    rules: inbox.rules,
-    rulesService: inbox.rulesService,
-    statuses: inbox.statuses,
-    notifications: inbox.notifications,
-    customFields: data.customFields,
-    keepFor: () => keepWindow(context.stores.get('app.preferences')),
-    about: {
-      version: app.getVersion(),
-      // No build stamp yet: the main bundle's own file time stands in.
-      buildDate: statSync(__filename).mtime.toISOString(),
-      dbFile,
-    },
-    attachmentCache: attachments.cacheStats,
-    clearSizes: () =>
-      clearDataSizes(
-        db,
-        attachments.cacheStats().bytes + avatars.cacheStats().bytes,
-      ),
-  });
-  // The Assistant's reads (docs/assistant.md), from their own files.
-  const queries: Queries = {
-    ...coreQueries,
-    ...createSkillQueries({ db }),
-    ...createConversationQueries({ db }),
-    ...createFieldQueries({ data, outbox }),
-    ...createFieldSuggestionQueries({ db }),
-    // Answered by product knowledge's utility process.
-    ...knowledge.queries,
-    ...createMentionQueries({
-      mentions: data.mentions,
-      richTextFields: data.richTextFields,
-      issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
-    }),
-    ...createErrorQueries({ errors: context.errors.repository }),
-    ...createChangeSetQueries({ repo: inbox.changeSets }),
-    // An epic's decision record (docs/plans/decision-record.md).
-    ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
-    // The Search page's comments, docs and decisions.
-    ...createSearchPageQueries({
+    // The demo's Northwind, in the first folder only: not in one opened to
+    // add an account.
+    if (DEMO_DIR && (accounts.shown() !== null || accounts.list().length === 0))
+      seedDemo(context, DEMO_DIR, DEMO_JIRA);
+    // Feature modules register their commands and stores. Add new ones here.
+    registerAppFeature(context);
+    // Before the features that read the preferences at startup.
+    const preferences = registerSettings(context, { dbFile });
+    const jira = registerJiraConnection(context);
+    const load = registerLoadLog(context);
+    const data = registerIssues(
+      context,
+      jira,
+      load.announced,
+      // Offline, the demo's Search Jira finds its issues stored nowhere yet.
+      DEMO_DIR && !DEMO_JIRA ? demoJiraText : undefined,
+    );
+    load.watch(data.sync);
+    registerIndexing({
+      sync: data.sync,
       search: data.search,
-      log: createKnowledgeRepository(db),
-      decisions: createDecisionRepository(db),
-    }),
-    ...createMcpRequestQueries({
-      requests: inbox.requests,
-      rules: () => inbox.rules.list(),
-    }),
-    // Doc sources (docs/plans/doc-sources.md).
-    ...createDocQueries({
-      docs: createDocRepository(db),
-      log: createKnowledgeRepository(db),
-      details: (key) => coreQueries.issueDetails({ key }).data,
-    }),
-    ...createActivityQueries({
-      activity: activity.activity,
-      issues: data.issues,
-      worklogs: data.worklogs,
-      syncState: data.syncState,
-      repositories: () => context.stores.get('app.preferences').repositories,
-      projects: () => context.stores.get('jira.projects'),
-      drafts: createWorklogDraftRepository(db),
-      preferences: () => context.stores.get('app.preferences'),
-      calendar: () =>
-        withFeedDaysOff(
-          context.stores.get('app.preferences'),
-          context.stores.get('calendar.feed').daysOff,
+      mentions: data.mentions,
+      errors: context.errors,
+      // A chunk queued as the account closes finds its database closed: it
+      // runs only while the account is open.
+      schedule: (work) =>
+        void setImmediate(() => {
+          if (!scope.closed) work();
+        }),
+    });
+    registerErrors(context, {
+      changed: (changed) => data.sync.changed(changed),
+    });
+    // Files added in the app, on disk until Jira has them.
+    const pendingFiles = createPendingFiles(
+      path.join(accounts.dataDir, 'attachments'),
+    );
+    // Undo steps don't outlive the app: the bytes they kept go too.
+    pendingFiles.sweepUndo();
+    const attachments = registerAttachments(context, {
+      jira,
+      issueDetails: data.issueDetails,
+      changed: (changed) => data.sync.changed(changed),
+      pendingFiles,
+    });
+    const avatars = registerAvatars(context);
+    registerOffline(context, { jira, data, attachments, avatars });
+    const outbox = registerOutbox(context, jira, data, pendingFiles);
+    // Before the rules and drafts, which read its days off.
+    registerCalendarFeed(context);
+    const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
+    registerRules(context, jira, data, inbox);
+    registerWeek(context);
+    registerSearch(context);
+    const activity = registerActivity(context, jira, data);
+    const knowledge = registerKnowledge(context, jira, data, dbFile);
+    scope.on(app, 'will-quit', () => void knowledge.stop());
+    const undo = registerUndo(context, data.sync);
+    const tabs = registerTabs(context, data, undo.record);
+    registerFilters(context, undo.record);
+    registerSetup(context, registerProjects(context, jira, undo.record));
+    const coreQueries = createQueries({
+      ...data,
+      outbox,
+      inbox: inbox.shown,
+      inboxEvents: inbox.inbox,
+      rules: inbox.rules,
+      rulesService: inbox.rulesService,
+      statuses: inbox.statuses,
+      notifications: inbox.notifications,
+      customFields: data.customFields,
+      keepFor: () => keepWindow(context.stores.get('app.preferences')),
+      about: {
+        version: app.getVersion(),
+        // No build stamp yet: the main bundle's own file time stands in.
+        buildDate: statSync(__filename).mtime.toISOString(),
+        dbFile,
+      },
+      attachmentCache: attachments.cacheStats,
+      clearSizes: () =>
+        clearDataSizes(
+          db,
+          attachments.cacheStats().bytes + avatars.cacheStats().bytes,
         ),
-      me: () => settings.get('jira.account')?.id ?? null,
-    }),
-  };
-  const write = createWrite(inbox.mutations, undo.record, (touched) =>
-    data.sync.changed(touched),
-  );
-  scope.add(registerDataIpc(queries, write, data.sync, load.read));
-  // The heavy reads, off main: windows ask the data process directly.
-  registerReadWorker(context, {
-    dbFile,
-    sync: data.sync,
-    took: load.readInWorker,
-  });
-  registerWriteCommands(
-    context,
-    write,
-    queries,
-    inbox.rules,
-    (touched) => data.sync.changed(touched),
-    outbox,
-  );
-  registerDocs(context, {
-    write,
-    queries,
-    jira,
-    changed: (touched) => data.sync.changed(touched),
-  });
-  registerDecisions(context, { write });
-  const changeSets = registerChangeSets(context, {
-    write,
-    queries,
-    repo: inbox.changeSets,
-    changed: (touched) => data.sync.changed(touched),
-  });
-  registerPlugins(context, { queries, write });
-  const mcpTools = createMcpToolset({
-    queries,
-    mutations: inbox.mutations,
-    commands: context.commands,
-    stores: context.stores,
-    sync: data.sync,
-    requests: inbox.requests,
-    online: () => net.isOnline(),
-  });
-  registerAssistant(context, {
-    queries,
-    mutations: inbox.mutations,
-    record: undo.record,
-    changed: (changed) => data.sync.changed(changed),
-    mcpTools,
-    proposeChanges: changeSets.propose,
-  });
-  registerAgents(context, { queries });
-  registerStandup(context, { queries });
-  const mcp = registerMcp(context, {
-    toolset: mcpTools,
-    requests: inbox.requests,
-    changed: (changed) => data.sync.changed(changed),
-  });
-  preferences.attachData({
-    data,
-    inbox,
-    mcp,
-    attachments,
-    avatars,
-    tabs,
-    jira,
-  });
+    });
+    // The Assistant's reads (docs/assistant.md), from their own files.
+    const queries: Queries = {
+      ...coreQueries,
+      ...createSkillQueries({ db }),
+      ...createConversationQueries({ db }),
+      ...createFieldQueries({ data, outbox }),
+      ...createFieldSuggestionQueries({ db }),
+      // Answered by product knowledge's utility process.
+      ...knowledge.queries,
+      ...createMentionQueries({
+        mentions: data.mentions,
+        richTextFields: data.richTextFields,
+        issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
+      }),
+      ...createErrorQueries({ errors: context.errors.repository }),
+      ...createChangeSetQueries({ repo: inbox.changeSets }),
+      // An epic's decision record (docs/plans/decision-record.md).
+      ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
+      // The Search page's comments, docs and decisions.
+      ...createSearchPageQueries({
+        search: data.search,
+        log: createKnowledgeRepository(db),
+        decisions: createDecisionRepository(db),
+      }),
+      ...createMcpRequestQueries({
+        requests: inbox.requests,
+        rules: () => inbox.rules.list(),
+      }),
+      // Doc sources (docs/plans/doc-sources.md).
+      ...createDocQueries({
+        docs: createDocRepository(db),
+        log: createKnowledgeRepository(db),
+        details: (key) => coreQueries.issueDetails({ key }).data,
+      }),
+      ...createActivityQueries({
+        activity: activity.activity,
+        issues: data.issues,
+        worklogs: data.worklogs,
+        syncState: data.syncState,
+        repositories: () => context.stores.get('app.preferences').repositories,
+        projects: () => context.stores.get('jira.projects'),
+        drafts: createWorklogDraftRepository(db),
+        preferences: () => context.stores.get('app.preferences'),
+        calendar: () =>
+          withFeedDaysOff(
+            context.stores.get('app.preferences'),
+            context.stores.get('calendar.feed').daysOff,
+          ),
+        me: () => settings.get('jira.account')?.id ?? null,
+      }),
+    };
+    const write = createWrite(inbox.mutations, undo.record, (touched) =>
+      data.sync.changed(touched),
+    );
+    scope.add(registerDataIpc(queries, write, data.sync, load.read));
+    // The heavy reads, off main: windows ask the data process directly.
+    registerReadWorker(context, {
+      dbFile,
+      sync: data.sync,
+      took: load.readInWorker,
+    });
+    registerWriteCommands(
+      context,
+      write,
+      queries,
+      inbox.rules,
+      (touched) => data.sync.changed(touched),
+      outbox,
+    );
+    registerDocs(context, {
+      write,
+      queries,
+      jira,
+      changed: (touched) => data.sync.changed(touched),
+    });
+    registerDecisions(context, { write });
+    const changeSets = registerChangeSets(context, {
+      write,
+      queries,
+      repo: inbox.changeSets,
+      changed: (touched) => data.sync.changed(touched),
+    });
+    registerPlugins(context, { queries, write });
+    const mcpTools = createMcpToolset({
+      queries,
+      mutations: inbox.mutations,
+      commands: context.commands,
+      stores: context.stores,
+      sync: data.sync,
+      requests: inbox.requests,
+      online: () => net.isOnline(),
+    });
+    registerAssistant(context, {
+      queries,
+      mutations: inbox.mutations,
+      record: undo.record,
+      changed: (changed) => data.sync.changed(changed),
+      mcpTools,
+      proposeChanges: changeSets.propose,
+    });
+    registerAgents(context, { queries });
+    registerStandup(context, { queries });
+    const mcp = registerMcp(context, {
+      toolset: mcpTools,
+      requests: inbox.requests,
+      changed: (changed) => data.sync.changed(changed),
+    });
+    preferences.attachData({
+      data,
+      inbox,
+      mcp,
+      attachments,
+      avatars,
+      tabs,
+      jira,
+    });
 
-  return {
-    ...context,
-    dbFile,
-    dataDir: accounts.dataDir,
-    close() {
-      scope.close();
-      // After its processes: they hold the file open.
-      db.close();
-    },
-  };
+    return {
+      ...context,
+      dbFile,
+      dataDir: accounts.dataDir,
+      settle: () =>
+        Promise.race([
+          outbox.stop().catch(() => undefined),
+          new Promise<void>((resolve) =>
+            setTimeout(resolve, SETTLE_MS).unref(),
+          ),
+        ]),
+      close() {
+        scope.close();
+        // After its processes: they hold the file open.
+        db.close();
+      },
+    };
+  } catch (error) {
+    scope.close();
+    db.close();
+    throw error;
+  }
 }

@@ -126,6 +126,12 @@ export function createOAuthSession(options: {
   onExpired?: (error: JiraAuthError) => void;
   /** Overrides `REFRESH_RETRY_MS` (tests). */
   retryDelaysMs?: readonly number[];
+  /**
+   * Its account has closed (a switch): no token is handed out or refreshed,
+   * so a late request can't rotate the token the account uses when it opens
+   * again, nor sign it out.
+   */
+  closed?: () => boolean;
 }): OAuthSession {
   const retryDelays = options.retryDelaysMs ?? REFRESH_RETRY_MS;
   let refreshToken = options.refreshToken;
@@ -175,6 +181,10 @@ export function createOAuthSession(options: {
 
   return {
     accessToken() {
+      if (options.closed?.())
+        return Promise.reject(
+          new JiraAuthError('cancelled', 'This account is no longer open.'),
+        );
       if (unsaved) save();
       if (current && current.expiresAt - EXPIRY_MARGIN_MS > Date.now())
         return Promise.resolve(current.token);
@@ -232,6 +242,8 @@ export async function startSignIn(options: {
   onRefreshToken: (refreshToken: string) => void;
   /** The refresh token was later refused: sign in again. */
   onExpired?: (error: JiraAuthError) => void;
+  /** Its account has closed (`createOAuthSession`'s `closed`). */
+  closed?: () => boolean;
   /**
    * Which of the Jira sites the approval reaches to sign in to (in
    * Atlassian's order); the first when not given. Throwing a
@@ -282,6 +294,7 @@ export async function startSignIn(options: {
         ...tokens,
         onRefreshToken: options.onRefreshToken,
         onExpired: options.onExpired,
+        closed: options.closed,
       });
       const client = createOAuthClient(site.cloudId, session);
       const account = await fetchAccount(tokens.accessToken, client);

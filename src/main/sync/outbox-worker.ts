@@ -32,6 +32,8 @@ export class OutboxWorker {
   private readonly uncertain = new Set<number>();
   /** Pushing waits for sign-in. */
   paused = false;
+  /** Its account closed: nothing more is pushed or scheduled. */
+  private stopped = false;
   private draining: Promise<void> | null = null;
   private again = false;
   private urgent = false;
@@ -49,6 +51,18 @@ export class OutboxWorker {
     }
   }
 
+  /**
+   * Its account is closing: pushes nothing more and lets the push under way
+   * finish (resolved once it has), so its answer is stored before the
+   * database closes and isn't sent twice when the account opens again.
+   */
+  stop(): Promise<void> {
+    this.stopped = true;
+    this.paused = true;
+    clearTimeout(this.timer);
+    return this.draining ?? Promise.resolve();
+  }
+
   isUncertain(id: number) {
     return this.uncertain.has(id);
   }
@@ -63,6 +77,7 @@ export class OutboxWorker {
    * also those backing off, since the connection may be back (focus, online).
    */
   kick({ now = false }: { now?: boolean } = {}) {
+    if (this.stopped) return;
     if (now) this.urgent = true;
     if (this.draining) {
       this.again = true;
@@ -87,6 +102,7 @@ export class OutboxWorker {
   /** Wakes again when the next backed-off op is due. */
   private schedule() {
     clearTimeout(this.timer);
+    if (this.stopped) return;
     const now = this.engine.now();
     const next = this.deps.outbox.nextDue(now);
     if (next === null) return;

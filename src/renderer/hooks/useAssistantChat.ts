@@ -6,15 +6,39 @@ import {
   type AssistantChatState,
 } from '../../shared/assistant-chat';
 import { createLocalStore, useLocalStore } from './localStore';
+import { readStore } from './useStore';
 
 export type { AssistantScope } from '../../shared/pages';
 export { ruleScope, scopeIssueOf } from '../../shared/pages';
 
-/** The status bar's chat tabs, kept across launches. */
-const TABS_KEY = 'relay.assistant.tabs';
+/** Where the chat tabs were kept before each account had its own. */
+const LEGACY_TABS_KEY = 'relay.assistant.tabs';
+
+/**
+ * The status bar's chat tabs, kept across launches, per account: they name
+ * its conversations. Read as the page loads, and a switch reloads it.
+ */
+const TABS_KEY = `${LEGACY_TABS_KEY}@${shownAccount()}`;
+
+function shownAccount() {
+  try {
+    return (
+      (readStore('accounts') ?? []).find((account) => account.shown)?.key ?? ''
+    );
+  } catch {
+    // No app around it (a test): one set of tabs.
+    return '';
+  }
+}
 
 function storedTabs(): string[] {
   try {
+    // The tabs kept before go to the first account that opens since.
+    const legacy = localStorage.getItem(LEGACY_TABS_KEY);
+    if (legacy !== null && localStorage.getItem(TABS_KEY) === null) {
+      localStorage.setItem(TABS_KEY, legacy);
+    }
+    localStorage.removeItem(LEGACY_TABS_KEY);
     const stored: unknown = JSON.parse(localStorage.getItem(TABS_KEY) ?? '[]');
     return Array.isArray(stored)
       ? stored.filter((id): id is string => typeof id === 'string')

@@ -89,11 +89,13 @@ function setUp(
   options: {
     secrets?: [SecretName, string][];
     settings?: Record<string, unknown>;
+    /** Another folder's registry to open on (two accounts in one userData). */
+    accounts?: ReturnType<typeof openAccounts>;
   } = {},
 ) {
   const userData = mkdtempSync(path.join(tmpdir(), 'relay-credentials-'));
   made.push(userData);
-  const accounts = openAccounts(userData);
+  const accounts = options.accounts ?? openAccounts(userData);
   const stored = new Map(Object.entries(options.settings ?? {}));
   const secrets = memorySecrets(options.secrets);
   const commands = new CommandBus();
@@ -306,5 +308,30 @@ describe('Jira credentials per account', () => {
     expect(state.status === 'start' && state.error).toMatch(
       /doesn’t reach Northwind/,
     );
+  });
+
+  it('leaves the old shared grant to the account that took it: another site of the same user signs in for its own', async () => {
+    const legacy = legacyOAuthGrant(account.id);
+    // Acme took the user-keyed grant before each sign-in had its own.
+    const acmeOwner = ownerKey('https://acme.atlassian.net', account.id);
+    const userData = setUp({
+      secrets: [[`jira.refreshToken@${legacy}`, 'r-acme']],
+    });
+    userData.accounts.prepare(acmeOwner);
+    userData.accounts.describe(acmeOwner, { signedIn: true, grant: legacy });
+
+    // Northwind, same user, opens on the same registry: it isn't signed in
+    // on that grant, so it doesn't take Acme's token.
+    const northwind = setUp({
+      secrets: [[`jira.refreshToken@${legacy}`, 'r-acme']],
+      settings: {
+        'jira.site': { ...site, cloudId: 'cloud-1' },
+        'jira.account': account,
+        'jira.auth': 'oauth',
+      },
+      accounts: userData.accounts,
+    });
+    expect(northwind.stores.get('jira.connection').status).toBe('start');
+    expect(northwind.secrets.get(`jira.refreshToken@${legacy}`)).toBe('r-acme');
   });
 });

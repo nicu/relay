@@ -170,9 +170,34 @@ function startApp() {
 
     // Adding an account: the one to go back to if its sign-in is closed.
     let returnTo: string | null = null;
-    const reopen = (owner: string | null) => {
-      base.accounts.show(owner);
-      account = openAccount(base);
+    // The account asked for; if it can't open (a damaged database, a
+    // feature failing to start), the one shown before, else an empty folder
+    // to sign in on, so the app is never left with none.
+    const openFirst = (owners: (string | null)[]) => {
+      let failure: unknown;
+      for (const owner of owners) {
+        try {
+          base.accounts.show(owner);
+          return { opened: openAccount(base), owner };
+        } catch (error) {
+          console.error('[accounts] could not open', owner, error);
+          failure ??= error;
+        }
+      }
+      throw failure;
+    };
+    const reopen = (owner: string | null, previous: string | null = null) => {
+      const tried = [...new Set([owner, previous, null])];
+      const { opened, owner: shown } = openFirst(tried);
+      account = opened;
+      if (shown !== owner) {
+        account.errors.record({
+          source: 'auth',
+          command: 'switch account',
+          message: `That account couldn’t open, so Relay shows ${shown ? 'the one before' : 'sign-in'} instead.`,
+          ref: 'accounts:open',
+        });
+      }
       // Every page starts again on the account now open: its stores, its
       // data, its tabs.
       for (const kind of ['main', 'setup', 'spotlight'] as const) {
@@ -204,11 +229,24 @@ function startApp() {
         if (shown && !shown.isDestroyed()) leaveBehind(shown.webContents);
       }
     };
-    const switchTo = (owner: string | null) => {
-      leaveWindowsBehind();
-      account.close();
-      reopen(owner);
+    // One change of account at a time: one asked while another runs waits
+    // for it, and a failed one doesn't stop the next.
+    let switching: Promise<void> = Promise.resolve();
+    const queued = (run: () => Promise<void>) => {
+      switching = switching.then(run).catch((error) => {
+        console.error('[accounts] switch failed', error);
+      });
+      return switching;
     };
+    const switchTo = (owner: string | null) =>
+      queued(async () => {
+        const previous = base.accounts.shown();
+        leaveWindowsBehind();
+        // The change being sent to Jira finishes first (at most 3 s).
+        await account.settle();
+        account.close();
+        reopen(owner, previous);
+      });
     registerAccounts(context, {
       // Deferred: the command that asked runs in the account closing.
       switchTo: (owner) => setImmediate(() => switchTo(owner)),
@@ -219,12 +257,28 @@ function startApp() {
         }),
       // Remove all data: its folder goes once nothing holds it open.
       removeShown: () =>
-        setImmediate(() => {
+        void queued(async () => {
           leaveWindowsBehind();
+          await account.settle();
           account.close();
-          base.accounts.removeCurrent();
+          let failure: unknown = null;
+          try {
+            base.accounts.removeCurrent();
+          } catch (error) {
+            // A file still held open: what's left stays, and an account
+            // opens all the same.
+            failure = error;
+            console.error('[accounts] data not all removed', error);
+          }
           const next = base.accounts.list().find((entry) => entry.signedIn);
           reopen(next?.key ?? null);
+          if (failure)
+            account.errors.record({
+              source: 'auth',
+              command: 'remove all data',
+              message: `Some of that account’s data couldn’t be removed: ${failure instanceof Error ? failure.message : String(failure)}`,
+              ref: 'accounts:remove',
+            });
         }),
     });
     // What is the app's alone, whichever account is open.

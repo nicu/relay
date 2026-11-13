@@ -193,6 +193,8 @@ function recheckOnWorklogs(
   registerWorklogRecheck({
     sync,
     recheck: () => {
+      // Due as its account closed: its rules and database are gone.
+      if (context.scope.closed) return false;
       const before = holdingNow();
       rulesService.recheckState();
       return holdingNow() !== before;
@@ -328,6 +330,8 @@ function startScheduler(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const wake = () => {
     clearTimeout(timer);
+    // Queued as its account closed: its rules and database are gone.
+    if (context.scope.closed) return;
     tick();
     notifications.releaseHeld();
     const now = Date.now();
@@ -340,8 +344,9 @@ function startScheduler(
   // Not yet: a slot missed while closed may start a skill, and the features
   // that run them (the Assistant) register after this one.
   setImmediate(wake);
-  powerMonitor.on('resume', wake);
-  powerMonitor.on('unlock-screen', wake);
+  context.scope.on(powerMonitor, 'resume', wake);
+  context.scope.on(powerMonitor, 'unlock-screen', wake);
+  context.scope.add(() => clearTimeout(timer));
   // Deferred: a scheduled run itself announces `rules`.
   sync.onChanged((changed) => {
     if (changed.includes(topics.rules())) setImmediate(wake);

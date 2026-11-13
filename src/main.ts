@@ -1,91 +1,27 @@
-import { app, net } from 'electron';
-import { existsSync, rmSync, statSync } from 'node:fs';
+import { app } from 'electron';
+import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerBusIpc } from './main/core/bus-ipc';
+import { leaveBehind } from './main/windows/left-behind';
 import { CommandBus } from './main/core/commands';
-import type { AppContext } from './main/core/context';
 import { StoreHub } from './main/core/stores';
-import { openAccounts, ownerKey } from './main/accounts';
-import { openDatabase } from './main/db/database';
-import { clearDataSizes } from './main/db/storage';
-import { createSettings } from './main/db/settings';
-import { registerAppFeature } from './main/features/app';
-import {
-  registerAttachments,
-  registerImageSchemes,
-} from './main/features/attachments';
-import { registerAvatars } from './main/features/avatars';
-import { registerInbox } from './main/features/inbox';
-import { registerIssues } from './main/features/issues';
-import { createQueries, type Queries } from './main/data/queries';
-import { createSkillQueries } from './main/data/skill-queries';
-import { createConversationQueries } from './main/data/conversation-queries';
-import { createFieldQueries } from './main/data/field-queries';
-import { createMentionQueries } from './main/data/mention-queries';
-import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
-import { createActivityQueries } from './main/data/activity-queries';
-import { createErrorQueries } from './main/data/error-queries';
-import { createChangeSetQueries } from './main/data/change-sets';
-import { createMcpRequestQueries } from './main/data/mcp-mutations';
-import { createWorklogDraftRepository } from './main/db/worklog-drafts';
-import { keepWindow } from './shared/settings';
-import { withFeedDaysOff } from './shared/calendar';
-import { registerDataIpc } from './main/ipc/data';
-import { createWrite } from './main/data/mutations';
-import { registerWriteCommands } from './main/features/write-commands';
-import { registerChangeSets } from './main/features/change-sets';
-import { registerJiraConnection } from './main/features/jira-connection';
-import { registerMcp } from './main/features/mcp';
-import { registerPlugins } from './main/features/plugins';
-import { registerOffline } from './main/features/offline';
-import { registerLoadLog } from './main/features/load-log';
-import { registerIndexing } from './main/features/indexing';
-import { registerReadWorker } from './main/features/read-worker';
-import { registerOutbox } from './main/features/outbox';
-import { createPendingFiles } from './main/sync/pending-files';
-import { registerRules } from './main/features/rules';
-import { openedAtLogin, registerSettings } from './main/features/settings';
-import { registerTabs } from './main/features/tabs';
-import { registerFilters } from './main/features/filters';
-import { registerProjects } from './main/features/projects';
-import { registerSetup } from './main/features/setup';
-import { registerUndo } from './main/features/undo';
-import { registerCalendarFeed } from './main/features/calendar-feed';
+import { openAccounts } from './main/accounts';
+import { liveContext, openAccount, type AppBase } from './main/account/open';
+import { registerAccounts } from './main/features/accounts';
+import { demoAccountCount, seedAcmeAccount } from './main/demo/accounts';
+import { openAppDatabase } from './main/db/app-database';
+import { appScope } from './main/account/scope';
+import { registerImageSchemes } from './main/features/attachments';
+import { openedAtLogin } from './main/features/settings';
 import { registerUpdates } from './main/features/updates';
 import { registerSpotlight } from './main/features/spotlight';
-import { registerSearch } from './main/features/search';
-import { registerWeek } from './main/features/week';
-import { registerActivity } from './main/features/activity';
-import { registerKnowledge } from './main/features/knowledge';
-import { registerDocs } from './main/features/docs';
-import { registerDecisions } from './main/features/decisions';
-import { createDecisionQueries } from './main/data/decision-queries';
-import { createSearchPageQueries } from './main/data/search-queries';
-import { createDocQueries } from './main/data/doc-queries';
-import { createDecisionRepository } from './main/db/decisions';
-import { createDocRepository } from './main/db/docs';
-import { createKnowledgeRepository } from './main/db/knowledge';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
-import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
-import { createErrorLog } from './main/errors/log';
-import { registerErrors } from './main/features/errors';
-import {
-  DEMO_DIR,
-  DEMO_FRAME,
-  DEMO_JIRA,
-  demoSecrets,
-  prepareDemo,
-} from './main/demo';
-import { seedDemo } from './main/demo/seed';
-import { demoJiraText } from './main/demo/remote';
-import { registerAgents } from './main/features/agents';
-import { registerStandup } from './main/features/standup';
+import { DEMO_DIR, DEMO_FRAME, demoSecrets, prepareDemo } from './main/demo';
 import { systemOutbound } from './main/outbound/system';
-import { registerAssistant } from './main/features/assistant';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
 import { hardenEveryContents } from './main/windows/harden';
@@ -154,8 +90,7 @@ function startApp() {
     // Every window and view, kept on the app's pages; the links they try to
     // leave by go to `app.openExternal` (no window opens before `context`).
     hardenEveryContents(
-      (url, from) =>
-        void context.commands.run('app.openExternal', { url }, from),
+      (url, from) => void base.commands.run('app.openExternal', { url }, from),
     );
     serveAppBundle();
     // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
@@ -171,33 +106,26 @@ function startApp() {
       recursive: true,
       force: true,
     });
-    const dbFile = accounts.dbFile;
-    const db = openDatabase(dbFile);
-    const settings = createSettings(db);
-    const owner = {
-      site: settings.get('jira.site'),
-      account: settings.get('jira.account'),
-    };
-    if (owner.site && owner.account) {
-      accounts.claim(ownerKey(owner.site.url, owner.account.id));
-    }
-    const context: AppContext = {
+    // app.db: what is the app's whichever account is shown (the theme,
+    // app-wide preferences; docs/plans/multi-account.md).
+    const appData = openAppDatabase(app.getPath('userData'));
+    const base: AppBase = {
       commands: new CommandBus(),
       stores: new StoreHub(),
       windows: new WindowManager({
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
         framePreview: DEMO_FRAME,
-        windowFrame: () => settings.get('app.preferences')?.windowFrame,
+        windowFrame: () => appData.settings.get('app.preferences')?.windowFrame,
         // A custom frame's colour, in either mode.
         frames: () => {
-          const prefs = context.stores.get('app.preferences');
+          const prefs = base.stores.get('app.preferences');
           return prefs?.customFrame
             ? { dark: prefs.frameBackground, light: prefs.frameBackground }
             : undefined;
         },
         backgrounds: () => {
-          const prefs = context.stores.get('app.preferences');
+          const prefs = base.stores.get('app.preferences');
           return (
             prefs && {
               dark: prefs.darkBackground,
@@ -206,12 +134,12 @@ function startApp() {
           );
         },
       }),
-      db,
-      settings,
+      appSettings: appData.settings,
+      // The app's own: it never closes.
+      scope: appScope(),
       secrets: DEMO_DIR ? demoSecrets() : createSecrets(),
       accounts,
       outbound: systemOutbound(DEMO_DIR !== null),
-      errors: createErrorLog(db),
       // Dev: the bridge script under the plain Electron binary (its RunAsNode
       // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
       mcpBridge: () =>
@@ -225,214 +153,147 @@ function startApp() {
               env: { ELECTRON_RUN_AS_NODE: '1' },
             },
     };
+    // The open account and every feature on its data; another one opens in
+    // its place on a switch (docs/plans/multi-account.md › Switching).
+    let account = openAccount(base);
+    if (DEMO_DIR && demoAccountCount() === 2)
+      seedAcmeAccount(base.accounts, base.secrets);
+    // The app's own features read the open account's database, settings and
+    // error log through this, whichever account that is now.
+    const context = liveContext(base, () => account);
+    const { windows } = base;
 
-    if (DEMO_DIR) seedDemo(context, DEMO_DIR, DEMO_JIRA);
-    // Feature modules register their commands and stores. Add new ones here.
-    registerAppFeature(context);
-    // Before the features that read the preferences at startup.
-    const preferences = registerSettings(context, { dbFile });
-    const jira = registerJiraConnection(context);
-    const load = registerLoadLog(context);
-    const data = registerIssues(
-      context,
-      jira,
-      load.announced,
-      // Offline, the demo's Search Jira finds its issues stored nowhere yet.
-      DEMO_DIR && !DEMO_JIRA ? demoJiraText : undefined,
-    );
-    load.watch(data.sync);
-    registerIndexing({
-      sync: data.sync,
-      search: data.search,
-      mentions: data.mentions,
-      errors: context.errors,
-    });
-    registerErrors(context, {
-      changed: (changed) => data.sync.changed(changed),
-    });
-    // Files added in the app, on disk until Jira has them.
-    const pendingFiles = createPendingFiles(
-      path.join(accounts.dataDir, 'attachments'),
-    );
-    // Undo steps don't outlive the app: the bytes they kept go too.
-    pendingFiles.sweepUndo();
-    const attachments = registerAttachments(context, {
-      jira,
-      issueDetails: data.issueDetails,
-      changed: (changed) => data.sync.changed(changed),
-      pendingFiles,
-    });
-    const avatars = registerAvatars(context);
-    registerOffline(context, { jira, data, attachments, avatars });
-    const outbox = registerOutbox(context, jira, data, pendingFiles);
-    // Before the rules and drafts, which read its days off.
-    registerCalendarFeed(context);
-    registerUpdates(context);
-    const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
-    registerRules(context, jira, data, inbox);
-    registerWeek(context);
-    registerSpotlight(context);
-    registerSearch(context);
-    const activity = registerActivity(context, jira, data);
-    const knowledge = registerKnowledge(context, jira, data, dbFile);
-    app.on('will-quit', () => knowledge.stop());
-    const undo = registerUndo(context, data.sync);
-    const tabs = registerTabs(context, data, undo.record);
-    registerFilters(context, undo.record);
-    registerSetup(context, registerProjects(context, jira, undo.record));
-    const coreQueries = createQueries({
-      ...data,
-      outbox,
-      inbox: inbox.shown,
-      inboxEvents: inbox.inbox,
-      rules: inbox.rules,
-      rulesService: inbox.rulesService,
-      statuses: inbox.statuses,
-      notifications: inbox.notifications,
-      customFields: data.customFields,
-      keepFor: () => keepWindow(context.stores.get('app.preferences')),
-      about: {
-        version: app.getVersion(),
-        // No build stamp yet: the main bundle's own file time stands in.
-        buildDate: statSync(__filename).mtime.toISOString(),
-        dbFile,
-      },
-      attachmentCache: attachments.cacheStats,
-      clearSizes: () =>
-        clearDataSizes(
-          db,
-          attachments.cacheStats().bytes + avatars.cacheStats().bytes,
-        ),
-    });
-    // The Assistant's reads (docs/assistant.md), from their own files.
-    const queries: Queries = {
-      ...coreQueries,
-      ...createSkillQueries({ db }),
-      ...createConversationQueries({ db }),
-      ...createFieldQueries({ data, outbox }),
-      ...createFieldSuggestionQueries({ db }),
-      // Answered by product knowledge's utility process.
-      ...knowledge.queries,
-      ...createMentionQueries({
-        mentions: data.mentions,
-        richTextFields: data.richTextFields,
-        issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
-      }),
-      ...createErrorQueries({ errors: context.errors.repository }),
-      ...createChangeSetQueries({ repo: inbox.changeSets }),
-      // An epic's decision record (docs/plans/decision-record.md).
-      ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
-      // The Search page's comments, docs and decisions.
-      ...createSearchPageQueries({
-        search: data.search,
-        log: createKnowledgeRepository(db),
-        decisions: createDecisionRepository(db),
-      }),
-      ...createMcpRequestQueries({
-        requests: inbox.requests,
-        rules: () => inbox.rules.list(),
-      }),
-      // Doc sources (docs/plans/doc-sources.md).
-      ...createDocQueries({
-        docs: createDocRepository(db),
-        log: createKnowledgeRepository(db),
-        details: (key) => coreQueries.issueDetails({ key }).data,
-      }),
-      ...createActivityQueries({
-        activity: activity.activity,
-        issues: data.issues,
-        worklogs: data.worklogs,
-        syncState: data.syncState,
-        repositories: () => context.stores.get('app.preferences').repositories,
-        projects: () => context.stores.get('jira.projects'),
-        drafts: createWorklogDraftRepository(db),
-        preferences: () => context.stores.get('app.preferences'),
-        calendar: () =>
-          withFeedDaysOff(
-            context.stores.get('app.preferences'),
-            context.stores.get('calendar.feed').daysOff,
-          ),
-        me: () => settings.get('jira.account')?.id ?? null,
-      }),
+    const connectedNow = () =>
+      base.stores.get('jira.connection').status === 'connected';
+    const openStartWindow = () =>
+      windows.open(connectedNow() ? 'main' : 'setup');
+
+    // Adding an account: the one to go back to if its sign-in is closed.
+    let returnTo: string | null = null;
+    // The account asked for; if it can't open (a damaged database, a
+    // feature failing to start), the one shown before, else an empty folder
+    // to sign in on, so the app is never left with none.
+    const openFirst = (owners: (string | null)[]) => {
+      let failure: unknown;
+      for (const owner of owners) {
+        try {
+          base.accounts.show(owner);
+          return { opened: openAccount(base), owner };
+        } catch (error) {
+          console.error('[accounts] could not open', owner, error);
+          failure ??= error;
+        }
+      }
+      throw failure;
     };
-    const write = createWrite(inbox.mutations, undo.record, (touched) =>
-      data.sync.changed(touched),
-    );
-    registerDataIpc(queries, write, data.sync, load.read);
-    // The heavy reads, off main: windows ask the data process directly.
-    registerReadWorker(context, {
-      dbFile,
-      sync: data.sync,
-      took: load.readInWorker,
+    const reopen = (owner: string | null, previous: string | null = null) => {
+      const tried = [...new Set([owner, previous, null])];
+      const { opened, owner: shown } = openFirst(tried);
+      account = opened;
+      if (shown !== owner) {
+        account.errors.record({
+          source: 'auth',
+          command: 'switch account',
+          message: `That account couldn’t open, so Relay shows ${shown ? 'the one before' : 'sign-in'} instead.`,
+          ref: 'accounts:open',
+        });
+      }
+      // Every page starts again on the account now open: its stores, its
+      // data, its tabs.
+      for (const kind of ['main', 'setup', 'spotlight'] as const) {
+        const shown = windows.get(kind);
+        if (shown && !shown.isDestroyed()) shown.webContents.reload();
+      }
+      if (connectedNow()) {
+        returnTo = null;
+        windows.open('main');
+        windows.close('setup');
+        return;
+      }
+      windows.open('setup');
+      windows.close('main');
+      // Closing an account's sign-in while adding it goes back.
+      windows.get('setup')?.once('closed', () => {
+        const back = returnTo;
+        if (back && base.accounts.shown() === null) {
+          returnTo = null;
+          switchTo(back);
+        }
+      });
+    };
+    // Until they reload on the next account, the windows' pages act on
+    // nothing (windows/left-behind.ts).
+    const leaveWindowsBehind = () => {
+      for (const kind of ['main', 'setup', 'spotlight'] as const) {
+        const shown = windows.get(kind);
+        if (shown && !shown.isDestroyed()) leaveBehind(shown.webContents);
+      }
+    };
+    // One change of account at a time: one asked while another runs waits
+    // for it, and a failed one doesn't stop the next.
+    let switching: Promise<void> = Promise.resolve();
+    const queued = (run: () => Promise<void>) => {
+      switching = switching.then(run).catch((error) => {
+        console.error('[accounts] switch failed', error);
+      });
+      return switching;
+    };
+    const switchTo = (owner: string | null) =>
+      queued(async () => {
+        const previous = base.accounts.shown();
+        leaveWindowsBehind();
+        account.close();
+        reopen(owner, previous);
+      });
+    registerAccounts(context, {
+      // Deferred: the command that asked runs in the account closing.
+      switchTo: (owner) => setImmediate(() => switchTo(owner)),
+      add: () =>
+        setImmediate(() => {
+          returnTo = base.accounts.shown() ?? returnTo;
+          switchTo(null);
+        }),
+      // Remove all data: its folder goes once nothing holds it open.
+      removeShown: () =>
+        void queued(async () => {
+          leaveWindowsBehind();
+          account.close();
+          let failure: unknown = null;
+          try {
+            base.accounts.removeCurrent();
+          } catch (error) {
+            // A file still held open: what's left stays, and an account
+            // opens all the same.
+            failure = error;
+            console.error('[accounts] data not all removed', error);
+          }
+          const next = base.accounts.list().find((entry) => entry.signedIn);
+          reopen(next?.key ?? null);
+          if (failure)
+            account.errors.record({
+              source: 'auth',
+              command: 'remove all data',
+              message: `Some of that account’s data couldn’t be removed: ${failure instanceof Error ? failure.message : String(failure)}`,
+              ref: 'accounts:remove',
+            });
+        }),
     });
-    registerWriteCommands(
-      context,
-      write,
-      queries,
-      inbox.rules,
-      (touched) => data.sync.changed(touched),
-      outbox,
-    );
-    registerDocs(context, {
-      write,
-      queries,
-      jira,
-      changed: (touched) => data.sync.changed(touched),
-    });
-    registerDecisions(context, { write });
-    const changeSets = registerChangeSets(context, {
-      write,
-      queries,
-      repo: inbox.changeSets,
-      changed: (touched) => data.sync.changed(touched),
-    });
-    registerPlugins(context, { queries, write });
-    const mcpTools = createMcpToolset({
-      queries,
-      mutations: inbox.mutations,
-      commands: context.commands,
-      stores: context.stores,
-      sync: data.sync,
-      requests: inbox.requests,
-      online: () => net.isOnline(),
-    });
-    registerAssistant(context, {
-      queries,
-      mutations: inbox.mutations,
-      record: undo.record,
-      changed: (changed) => data.sync.changed(changed),
-      mcpTools,
-      proposeChanges: changeSets.propose,
-    });
-    registerAgents(context, { queries });
-    registerStandup(context, { queries });
-    const mcp = registerMcp(context, {
-      toolset: mcpTools,
-      requests: inbox.requests,
-      changed: (changed) => data.sync.changed(changed),
-    });
-    preferences.attachData({ data, inbox, mcp, attachments, avatars, tabs });
+    // What is the app's alone, whichever account is open.
+    registerUpdates(context);
+    registerSpotlight(context);
 
-    registerBusIpc(context.commands, context.stores);
-    registerWindowIpc((contents) => context.windows.frameInfo(contents));
+    registerBusIpc(base.commands, base.stores);
+    registerWindowIpc((contents) => windows.frameInfo(contents));
     installAppMenu(context, { develop: !app.isPackaged });
 
-    const openStartWindow = () => {
-      const connected =
-        context.stores.get('jira.connection').status === 'connected';
-      context.windows.open(connected ? 'main' : 'setup');
-    };
     // Opened at login while connected: stay in the background (the Dock icon
     // opens a window).
-    const connected =
-      context.stores.get('jira.connection').status === 'connected';
-    if (!connected || !openedAtLogin()) openStartWindow();
+    if (!connectedNow() || !openedAtLogin()) openStartWindow();
 
     // On macOS, re-open a window when the Dock icon is clicked and none are
     // open (the hidden spotlight doesn't count).
     app.on('activate', () => {
-      if (!context.windows.get('main') && !context.windows.get('setup'))
-        openStartWindow();
+      if (!windows.get('main') && !windows.get('setup')) openStartWindow();
     });
     // Launched again: show this one's window instead.
     app.on('second-instance', () => openStartWindow());

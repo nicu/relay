@@ -129,6 +129,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.changeStatus': 'status-change',
   'issues.fetchEverything': 'sync',
   'app.setTheme': 'system',
+  'accounts.switchTo': 'lucide:arrow-left-right',
+  'accounts.add': 'lucide:user-plus',
   'app.undo': 'back',
   'app.redo': 'forward',
   'rules.new': 'plus',

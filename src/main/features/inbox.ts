@@ -47,9 +47,12 @@ export function registerInbox(
       ),
   });
 
-  setInterval(() => inbox.requests.expire(Date.now()), REQUEST_EXPIRY_CHECK);
+  context.scope.interval(
+    () => inbox.requests.expire(Date.now()),
+    REQUEST_EXPIRY_CHECK,
+  );
   // Snoozes run out with time alone: re-announce the inbox when they do.
-  setInterval(() => {
+  context.scope.interval(() => {
     if (inbox.refreshItems()) sync.changed([topics.inbox()]);
   }, 60_000);
 

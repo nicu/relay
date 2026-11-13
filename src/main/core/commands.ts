@@ -1,4 +1,5 @@
 import { BrowserWindow } from 'electron';
+import type { Scope } from '../account/scope';
 import { BUS_IPC } from '../../shared/bridge';
 import {
   COMMANDS,
@@ -32,6 +33,23 @@ export class CommandBus {
     }
     if (this.handlers.has(id)) throw new Error(`${id} already has a handler.`);
     this.handlers.set(id, handler);
+  }
+
+  /**
+   * The same bus, whose handlers registered through it go when `scope`
+   * closes: an account's features, made again for the next one opened.
+   */
+  scoped(scope: Scope): CommandBus {
+    const handle: CommandBus['handle'] = (id, handler) => {
+      this.handle(id, handler);
+      scope.add(() => {
+        if (this.handlers.get(id) === handler) this.handlers.delete(id);
+      });
+    };
+    // Work of a closed account finishing late runs nothing in the next one.
+    const run: CommandBus['run'] = async (id, params, from) =>
+      scope.closed ? undefined : this.run(id, params, from);
+    return Object.assign(Object.create(this) as CommandBus, { handle, run });
   }
 
   async run<K extends CommandId>(

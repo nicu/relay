@@ -90,7 +90,8 @@ export function registerAttachments(
     prefs,
     changed: () => changed([topics.settings()]),
   });
-  app.on('will-quit', cache.dropTemp);
+  context.scope.on(app, 'will-quit', cache.dropTemp);
+  context.scope.add(cache.dropTemp);
   const server = createAttachmentServer({
     client: () => jira.client(),
     online: () => net.isOnline(),
@@ -100,6 +101,7 @@ export function registerAttachments(
     pendingFiles,
   });
   protocol.handle(ATTACHMENT_SCHEME, server.handle);
+  context.scope.add(() => protocol.unhandle(ATTACHMENT_SCHEME));
 
   // The limits apply soon after launch and whenever they change.
   let limits = '';
@@ -113,7 +115,7 @@ export function registerAttachments(
   stores.subscribe((id) => {
     if (id === 'app.preferences') applyLimits();
   });
-  setTimeout(applyLimits, PRUNE_DELAY);
+  context.scope.timeout(applyLimits, PRUNE_DELAY);
 
   commands.handle('attachments.openInJira', async ({ id }) => {
     const site = settings.get('jira.site');

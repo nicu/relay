@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createScope } from '../../account/scope';
 import { CommandBus } from '../../core/commands';
 import type { AppContext } from '../../core/context';
 import { StoreHub } from '../../core/stores';
@@ -35,8 +36,13 @@ function setUp() {
       get: (key: string) => stored.get(key),
       set: (key: string, value: unknown) => stored.set(key, value),
     },
+    appSettings: {
+      get: (key: string) => stored.get(key),
+      set: (key: string, value: unknown) => stored.set(key, value),
+    },
     outbound,
     errors,
+    scope: createScope(),
   } as unknown as AppContext);
   const open = (url: string) => commands.run('app.openExternal', { url }, null);
   const opened = () => outbound.records().map((entry) => entry.target);

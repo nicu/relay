@@ -350,6 +350,11 @@ export class Outbox {
     this.kick();
   }
 
+  /** Its account is closing (outbox-worker.ts › stop). */
+  stop() {
+    this.worker.stop();
+  }
+
   /** What every window shows: each waiting change and whether pushing waits. */
   status(): OutboxStatus {
     // A draft's changes aren't waiting for Jira: they wait for Publish.

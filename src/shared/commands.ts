@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { SwitchWaiting } from './account-switch';
 import type { ActivityView } from './activity';
 import {
   CALENDAR_BY,
@@ -186,6 +187,39 @@ export interface CommandMap {
    */
   'jira.reconnect': Spec;
   'jira.disconnect': Spec;
+
+  // Accounts (docs/plans/multi-account.md): several Jira accounts signed
+  // in, the app showing one, switched in place.
+  /**
+   * Shows `account` (its key, `ownerKey`) in the app's window. With changes
+   * not in Jira yet and no `waiting`, it doesn't switch: it asks (`asks`,
+   * and the `accounts.switching` store the window's dialog shows). `queue`
+   * switches now, the changes sent the next time this account is shown;
+   * `send` sends them, then switches (shared/account-switch.ts).
+   */
+  'accounts.switchTo': Spec<
+    { account: string; waiting?: SwitchWaiting },
+    { asks: { waiting: number } } | undefined
+  >;
+  /** Leaves the shown account as it is: the switch asked about doesn't happen. */
+  'accounts.cancelSwitch': Spec;
+  /** The switcher's first to ninth account, in its order. */
+  'accounts.switch1': Spec;
+  'accounts.switch2': Spec;
+  'accounts.switch3': Spec;
+  'accounts.switch4': Spec;
+  'accounts.switch5': Spec;
+  'accounts.switch6': Spec;
+  'accounts.switch7': Spec;
+  'accounts.switch8': Spec;
+  'accounts.switch9': Spec;
+  /** Signs in to another Jira account, in the setup window; Cancel goes back. */
+  'accounts.add': Spec;
+  /**
+   * Closes the shown account and deletes its folder and registry entry (its
+   * credentials are already gone: Remove all data), then shows another.
+   */
+  'accounts.removeShown': Spec;
 
   // Issues
   /** The issue's Jira page, or with `commentId` that comment on it. */
@@ -1750,6 +1784,26 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'jira.backToStart': { host: 'main', title: 'Back' },
   'jira.reconnect': { host: 'main', title: 'Reconnect to Jira…' },
   'jira.disconnect': { host: 'main', title: 'Disconnect from Jira' },
+  'accounts.switchTo': { host: 'main', title: 'Switch Account' },
+  'accounts.cancelSwitch': { host: 'main', title: 'Cancel Switching Account' },
+  'accounts.switch1': { host: 'main', title: 'Switch to Account 1' },
+  'accounts.switch2': { host: 'main', title: 'Switch to Account 2' },
+  'accounts.switch3': { host: 'main', title: 'Switch to Account 3' },
+  'accounts.switch4': { host: 'main', title: 'Switch to Account 4' },
+  'accounts.switch5': { host: 'main', title: 'Switch to Account 5' },
+  'accounts.switch6': { host: 'main', title: 'Switch to Account 6' },
+  'accounts.switch7': { host: 'main', title: 'Switch to Account 7' },
+  'accounts.switch8': { host: 'main', title: 'Switch to Account 8' },
+  'accounts.switch9': { host: 'main', title: 'Switch to Account 9' },
+  'accounts.removeShown': { host: 'main', title: 'Remove Account Data' },
+  'accounts.add': {
+    host: 'main',
+    title: 'Add Jira Account…',
+    palette: {
+      section: 'app',
+      keywords: 'account workspace site sign in another switch',
+    },
+  },
 
   'issue.openInBrowser': {
     host: 'main',

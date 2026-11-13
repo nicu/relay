@@ -186,6 +186,13 @@ export function registerMcp(
         },
         log,
       });
+      // Its account closed while it started: another account's server
+      // takes the port, and the port file is theirs.
+      if (context.scope.closed) {
+        void server.close();
+        server = null;
+        return false;
+      }
       writePortFile({ port: server.port, pid: process.pid, key });
       publish({ listening: true, port: server.port, error: undefined });
       return true;
@@ -201,6 +208,7 @@ export function registerMcp(
   let retryDelay = RETRY_FIRST;
 
   const apply = () => {
+    if (context.scope.closed) return;
     const { mcpMode: mode, mcpPort: port } = prefs();
     if (mode === running.mode && port === running.port) return;
     if (retry) clearTimeout(retry);
@@ -219,7 +227,7 @@ export function registerMcp(
       }
       // Not running after all: a later apply (or the retry) tries again,
       // as long as the preferences still want it on.
-      if (running !== wanted) return;
+      if (running !== wanted || context.scope.closed) return;
       running = { mode: 'off', port: 0 };
       retry = setTimeout(() => {
         retry = null;
@@ -236,12 +244,15 @@ export function registerMcp(
 
   // The port file must not outlive the app: a stale one points the bridge at
   // a dead port (it then says to open the app, which is still right).
-  app.on('will-quit', () => {
+  const close = () => {
     if (retry) clearTimeout(retry);
     removePortFile();
     void server?.close();
     server = null;
-  });
+  };
+  context.scope.on(app, 'will-quit', close);
+  // Another account opening starts its own server on the same port.
+  context.scope.add(close);
 
   // ---- Clients ------------------------------------------------------------
 

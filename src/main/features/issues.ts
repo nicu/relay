@@ -167,8 +167,9 @@ export function registerIssues(
   });
 
   const schedule = startSyncSchedule({ sync, stores });
-  app.on('browser-window-focus', schedule.refresh);
-  powerMonitor.on('resume', schedule.resumed);
+  context.scope.on(app, 'browser-window-focus', schedule.refresh);
+  context.scope.on(powerMonitor, 'resume', schedule.resumed);
+  context.scope.add(schedule.stop);
   commands.handle('app.wentOnline', () => sync.wentOnline());
 
   return data;

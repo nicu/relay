@@ -1,29 +1,61 @@
 import type { JiraConnection } from '../../shared/jira-connection';
 import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
-import { app } from 'electron';
-import { ownerKey } from '../accounts';
+import { legacyOAuthGrant, newOAuthGrant, ownerKey } from '../accounts';
 import type { AppContext } from '../core/context';
 import { openDatabase } from '../db/database';
 import { createSettings } from '../db/settings';
+import { apiTokenSecret, refreshTokenSecret, scopedSecret } from '../secrets';
 import {
   createOAuthClient,
   createOAuthSession,
   createTokenClient,
   normalizeSiteUrl,
   oauthConfigured,
+  JiraAuthError,
   startSignIn,
   toJiraAuthError,
   verifyApiToken,
-  type JiraAuthError,
   type JiraClient,
   type SignIn,
 } from '../jira';
-import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
+import {
+  siteHost,
+  type JiraAccount,
+  type JiraSite,
+} from '../../shared/jira-connection';
 
 /** What other main-process modules (sync, MCP) use to reach Jira. */
 export interface JiraService {
   /** The live client while connected, otherwise null. */
   client(): JiraClient | null;
+  /**
+   * Forgets the account's credentials and site setup, keeping its data
+   * (`jira.disconnect` without choosing what the window shows next).
+   */
+  signOut(): void;
+}
+
+/**
+ * Which of the sites a browser approval reaches to sign in to. A folder that
+ * had an account signs that one back in, and only that one: a sign-in that
+ * doesn't reach it says so rather than signing in to another site. A new
+ * folder (Add account) takes a site no account is signed in to yet, else the
+ * first.
+ */
+export function chooseSignInSite<T extends JiraSite>(
+  sites: T[],
+  had: JiraSite | undefined,
+  signedIn: (site: T) => boolean,
+): T {
+  if (had) {
+    const same = sites.find((site) => site.url === had.url);
+    if (same) return same;
+    throw new JiraAuthError(
+      'no-site',
+      `This sign-in doesn’t reach ${had.name || siteHost(had.url, had.url)}. Sign in again and pick ${siteHost(had.url, had.url)} on Atlassian’s page.`,
+    );
+  }
+  return sites.find((site) => !signedIn(site)) ?? sites[0];
 }
 
 /**
@@ -48,40 +80,97 @@ export function registerJiraConnection(context: AppContext): JiraService {
   });
 
   // A refresh token refused later (revoked, or unused too long): the data
-  // stays, and the setup window asks to connect again.
-  const expired = (error: JiraAuthError) => {
+  // stays, every account on that grant is signed out, and the setup window
+  // asks to connect again.
+  const expired = (grant: string | null) => (error: JiraAuthError) => {
+    // A refresh under way as its account closed: not this account's to end.
+    if (context.scope.closed) return;
     console.warn(
       'Jira refused the refresh token:',
       error.cause ?? error.message,
     );
     attempt++;
     client = null;
-    secrets.delete('jira.refreshToken');
+    if (grant) {
+      secrets.delete(refreshTokenSecret(grant));
+      for (const entry of accounts.list())
+        if (entry.grant === grant)
+          accounts.describe(entry.key, { signedIn: false });
+    }
     set(start('Your Jira sign-in expired. Connect again.'));
     windows.open('setup');
   };
-  const oauthClient = (cloudId: string, refreshToken: string) =>
+  const oauthClient = (cloudId: string, refreshToken: string, grant: string) =>
     createOAuthClient(
       cloudId,
       createOAuthSession({
         refreshToken,
-        onRefreshToken: (next) => secrets.set('jira.refreshToken', next),
-        onExpired: expired,
+        onRefreshToken: (next) => secrets.set(refreshTokenSecret(grant), next),
+        onExpired: expired(grant),
+        closed: () => context.scope.closed,
       }),
     );
+
+  // The grant an account signed in through the browser holds its token
+  // under: its own, from its sign-in (accounts.ts › newOAuthGrant), or, for
+  // one signed in before each sign-in had its own, its user's. That one
+  // belongs to the account that took it first: another site of the same
+  // user, never signed in on it, must sign in for a grant of its own
+  // (null), or it would use a token Atlassian gave for another site.
+  const grantOf = (owner: string, accountId: string): string | null => {
+    const entries = accounts.list();
+    const own = entries.find((entry) => entry.key === owner)?.grant;
+    if (own) return own;
+    const legacy = legacyOAuthGrant(accountId);
+    const taken = entries.some(
+      (entry) => entry.key !== owner && entry.grant === legacy,
+    );
+    return taken ? null : legacy;
+  };
+
+  // The registry's view of the open account (accounts.ts): what the
+  // switcher shows of it, and whether its credentials are stored.
+  const describe = (state: JiraConnection) => {
+    const site = settings.get('jira.site');
+    const account = settings.get('jira.account');
+    if (!site || !account) return;
+    const owner = ownerKey(site.url, account.id);
+    accounts.claim(owner);
+    const connected = state.status === 'connected';
+    accounts.describe(owner, {
+      site: { name: site.name, url: site.url },
+      email: account.email ?? settings.get('jira.email'),
+      signedIn: connected,
+      ...(connected
+        ? {
+            grant: state.via === 'oauth' ? grantOf(owner, account.id) : null,
+          }
+        : {}),
+    });
+  };
 
   function initialState(): JiraConnection {
     const site = settings.get('jira.site');
     const account = settings.get('jira.account');
     if (!site || !account) return start();
     if (settings.get('jira.auth') === 'oauth') {
-      const refreshToken = secrets.get('jira.refreshToken');
+      const grant = grantOf(ownerKey(site.url, account.id), account.id);
+      if (!grant) return start();
+      const refreshToken = scopedSecret(
+        secrets,
+        refreshTokenSecret(grant),
+        'jira.refreshToken',
+      );
       if (!refreshToken || !site.cloudId) return start();
-      client = oauthClient(site.cloudId, refreshToken);
+      client = oauthClient(site.cloudId, refreshToken, grant);
       return { status: 'connected', site, account, via: 'oauth' };
     }
     const email = settings.get('jira.email');
-    const apiToken = secrets.get('jira.apiToken');
+    const apiToken = scopedSecret(
+      secrets,
+      apiTokenSecret(ownerKey(site.url, account.id)),
+      'jira.apiToken',
+    );
     if (!email || !apiToken) return start();
     client = createTokenClient({ siteUrl: site.url, email, apiToken });
     // Accounts kept by earlier versions have no email: the one signed in with.
@@ -93,7 +182,9 @@ export function registerJiraConnection(context: AppContext): JiraService {
     };
   }
 
-  stores.define('jira.connection', initialState());
+  const initial = initialState();
+  stores.define('jira.connection', initial);
+  describe(initial);
 
   const draft = () => {
     const site = settings.get('jira.site');
@@ -131,15 +222,22 @@ export function registerJiraConnection(context: AppContext): JiraService {
 
   /**
    * Signed in (either way): settings for this account, or, when another
-   * account's data is open, its own folder and a relaunch into it
-   * (src/main/accounts.ts). False when the app is relaunching.
+   * account's data is open, its own folder, shown in its place
+   * (docs/plans/multi-account.md › Switching). False when it switches.
    */
   const adopt = (
     found: { site: JiraSite; account: JiraAccount },
+    via: { grant: string | null; email?: string },
     keep: (target: ReturnType<typeof createSettings>) => void,
   ) => {
     const owner = ownerKey(found.site.url, found.account.id);
     const where = accounts.prepare(owner);
+    accounts.describe(owner, {
+      site: { name: found.site.name, url: found.site.url },
+      email: found.account.email ?? via.email,
+      signedIn: true,
+      grant: via.grant,
+    });
     if (!where.here) {
       const other = openDatabase(where.dbFile);
       const otherSettings = createSettings(other);
@@ -147,9 +245,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       otherSettings.set('jira.site', found.site);
       otherSettings.set('jira.account', found.account);
       other.close();
-      accounts.select(owner);
-      context.outbound.relaunch();
-      app.exit(0);
+      void commands.run('accounts.switchTo', { account: owner });
       return false;
     }
     keep(settings);
@@ -187,22 +283,38 @@ export function registerJiraConnection(context: AppContext): JiraService {
       set(start('Browser sign-in isn’t set up in this build.'));
       return;
     }
+    // Whose the tokens are is known once Atlassian names the account: a
+    // token rotated before that waits for it.
+    let grant: string | null = null;
+    let rotated: string | null = null;
     try {
       signIn = await startSignIn({
         onApproved: () => {
           if (current === attempt) set({ status: 'verifying' });
         },
-        onRefreshToken: (next) => secrets.set('jira.refreshToken', next),
-        onExpired: expired,
+        onRefreshToken: (next) => {
+          if (grant) secrets.set(refreshTokenSecret(grant), next);
+          else rotated = next;
+        },
+        onExpired: (error) => expired(grant)(error),
+        closed: () => context.scope.closed,
+        pickSite: (sites) =>
+          chooseSignInSite(sites, settings.get('jira.site'), (site) =>
+            accounts
+              .list()
+              .some((entry) => entry.signedIn && entry.site?.url === site.url),
+          ),
       });
       set({ status: 'browser' });
       await commands.run('app.openExternal', { url: signIn.url });
       const result = await signIn.result;
       signIn = null;
       if (current !== attempt) return;
-      secrets.set('jira.refreshToken', result.refreshToken);
+      // A grant of its own: never the token another sign-in's accounts use.
+      grant = newOAuthGrant(result.account.id);
+      secrets.set(refreshTokenSecret(grant), rotated ?? result.refreshToken);
       if (
-        !adopt(result, (target) => {
+        !adopt(result, { grant }, (target) => {
           target.set('jira.auth', 'oauth');
           target.delete('jira.email');
         })
@@ -253,9 +365,12 @@ export function registerJiraConnection(context: AppContext): JiraService {
         });
         if (current !== attempt) return;
 
-        secrets.set('jira.apiToken', apiToken.trim());
+        secrets.set(
+          apiTokenSecret(ownerKey(result.site.url, result.account.id)),
+          apiToken.trim(),
+        );
         if (
-          !adopt(result, (target) => {
+          !adopt(result, { grant: null, email: entered.email }, (target) => {
             target.set('jira.auth', 'token');
             target.set('jira.email', entered.email);
           })
@@ -273,10 +388,29 @@ export function registerJiraConnection(context: AppContext): JiraService {
     },
   );
 
-  commands.handle('jira.disconnect', () => {
+  const signOut = () => {
     attempt++;
     stopSignIn();
     client = null;
+    const site = settings.get('jira.site');
+    const account = settings.get('jira.account');
+    if (site && account) {
+      const owner = ownerKey(site.url, account.id);
+      secrets.delete(apiTokenSecret(owner));
+      // A grant's token goes with the last account signed in on it.
+      const grant = grantOf(owner, account.id);
+      const sharing =
+        !grant ||
+        accounts
+          .list()
+          .some(
+            (entry) =>
+              entry.key !== owner && entry.signedIn && entry.grant === grant,
+          );
+      if (grant && !sharing) secrets.delete(refreshTokenSecret(grant));
+      accounts.describe(owner, { signedIn: false, grant: null });
+    }
+    // Kept under one name before accounts had their own.
     secrets.delete('jira.apiToken');
     secrets.delete('jira.refreshToken');
     settings.delete('jira.account');
@@ -296,9 +430,28 @@ export function registerJiraConnection(context: AppContext): JiraService {
       settings.delete(kept);
     // Site and email stay as the form's defaults for reconnecting.
     set(start());
+  };
+
+  commands.handle('jira.disconnect', () => {
+    signOut();
+    // Another account still signed in takes the window; its data stays.
+    const next = accounts
+      .list()
+      .find((entry) => entry.signedIn && entry.key !== accounts.shown());
+    if (next) {
+      void commands.run('accounts.switchTo', { account: next.key });
+      return;
+    }
     windows.open('setup');
     windows.close('main');
   });
 
-  return { client: () => client };
+  // Its account closed: no client for late work, no sign-in waiting.
+  context.scope.add(() => {
+    attempt++;
+    stopSignIn();
+    client = null;
+  });
+
+  return { client: () => client, signOut };
 }

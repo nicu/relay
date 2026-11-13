@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
+import { readAccountItem, writeAccountItem } from './accountStorage';
 
 function read<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = readAccountItem(key);
     return raw === null ? fallback : (JSON.parse(raw) as T);
   } catch {
     return fallback;
@@ -10,7 +11,8 @@ function read<T>(key: string, fallback: T): T {
 }
 
 /**
- * useState that survives reloads; scoped to this window's renderer storage.
+ * useState that survives reloads; scoped to this window's renderer storage
+ * and the shown account (accountStorage.ts).
  * A new `key` reads that key's value (one width per panel variant).
  */
 export function usePersistentState<T>(key: string, fallback: T) {
@@ -34,7 +36,7 @@ export function usePersistentState<T>(key: string, fallback: T) {
             ? (next as (previous: T) => T)(current)
             : next;
         try {
-          localStorage.setItem(key, JSON.stringify(resolved));
+          writeAccountItem(key, JSON.stringify(resolved));
         } catch {
           // Storage unavailable: keep the in-memory value.
         }

@@ -1,6 +1,6 @@
 # Shell redesign
 
-The window's frame works the way Linear's does. The title bar is a strip of tabs, and every tab is a page with its own history. The sidebar holds the account switcher, search and New issue at the top, and the sync status at the bottom. Each page has its own toggle for its right panel. Dark can be pure black, or any background the user picks. Motion is smooth throughout. Search gets a page of its own. Several Jira accounts are signed in at once, and each window shows one of them.
+The window's frame works the way Linear's does. The title bar is a strip of tabs, and every tab is a page with its own history. The sidebar holds the account switcher, search and New issue at the top, and the sync status at the bottom. Each page has its own toggle for its right panel. Dark can be pure black, or any background the user picks. Motion is smooth throughout. Search gets a page of its own. Several Jira accounts are signed in, and the window switches between them.
 
 Visual spec: the canvas [Relay shell redesign](https://claude.ai/artifact/5EsLTem44CX3UD7syMnYtp) (Shell, Account switcher, Sidebar footer, Search page, Appearance, and the motion note). Its values go through tokens, as `reference/` does. Its issue rows are placeholders (below).
 
@@ -69,9 +69,8 @@ One row at the top holds the window controls and the tabs. There is no separate 
 
 ### 7. Multi-account
 
-- It behaves like Linear's workspaces. Several Jira accounts are signed in at once, each with its own folder (database, attachments; `main/accounts.ts` already keeps one per account) and its own sync. A **window shows one account**, and the switcher (⌥⌘1…9, ⌘K "Switch to …") changes that window only. Tabs, history, view state, rules, Inbox and notifications belong to their account. A notification names its site. Nothing merges across accounts. Two windows can show two accounts. "Open account in new window" is in the switcher.
-- Main becomes account-scoped: an `AccountContext` (database, Jira client, outbox, sync, rules engine, knowledge index, read worker) per signed-in account, made on sign-in and closed on sign-out. Queries, mutations and commands carry the window's account. Stores that hold account data are keyed by account, and app-wide stores (preferences, window state) are not. MCP takes an optional `account` (default: the account shown in the last focused window). Credentials are kept per account in the secrets store.
-- This is the largest part. Its own plan (`docs/plans/multi-account.md`) comes first and decides: how commands and IPC carry the account, the store keys, the read worker per account, sync scheduling across accounts, what demo mode seeds, and migrating today's single account.
+- It behaves like Linear's workspaces. Several Jira accounts are signed in, each with its own folder (database, attachments; `main/accounts.ts` already keeps one per account). The switcher (⌥⌘1…9, ⌘K "Switch to …") moves the app's one window between them **in place**, without a relaunch. Only the shown account is open and syncing; the others stay closed until shown (background sync is for later). Tabs, history, view state, per-account preferences, rules, Inbox, undo and MCP access belong to their account. Nothing merges across accounts.
+- Main keeps one app-wide context (preferences that are about the app, theme, MCP server) and one `AccountContext` for the shown account, opened and closed on each switch. The plan is `docs/plans/multi-account.md`.
 - Until it lands, the switcher shows the one account plus Add account… and Sign out. Tabs are already stored per account (decision 1).
 
 ## Workstreams

@@ -2,6 +2,7 @@
 // window. Read it with `useStore(id)`; change it only through commands.
 // See docs/commands.md.
 
+import type { AccountSwitching } from './account-switch';
 import type { ActivityScan } from './activity';
 import type { FiltersByView } from './issue-filters';
 import type { AssistantTurn } from './assistant';
@@ -128,6 +129,64 @@ export interface StoreMap {
   'knowledge.status': KnowledgeStatus;
   /** Errors recorded since the Errors page last showed (docs/data-layer.md › Error log). */
   'errors.unseen': number;
+  /** Every Jira account the app knows, in the switcher's order. */
+  accounts: AccountView[];
+  /** A switch asking what to do with changes not in Jira yet, or sending them. */
+  'accounts.switching': AccountSwitching | null;
+}
+
+/** An account as the switcher shows it (docs/plans/multi-account.md). */
+export interface AccountView {
+  /** Its key (`ownerKey`): what `accounts.switchTo` takes. */
+  key: string;
+  /** Its site's name, else its address. */
+  name: string;
+  /** `northwind.atlassian.net` */
+  host: string;
+  email?: string;
+  /** Its credentials are stored; a signed-out one signs in when chosen. */
+  signedIn: boolean;
+  /** The account the window shows. */
+  shown: boolean;
 }
 
 export type StoreId = keyof StoreMap;
+
+/**
+ * Whose each store is (docs/plans/multi-account.md › Commands and stores):
+ * `app`, the same whichever account is shown; `account`, the open
+ * account's, made again when another one opens.
+ */
+export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
+  'app.theme': 'app',
+  'app.page': 'account',
+  'app.place': 'account',
+  'app.preferences': 'account',
+  'mcp.status': 'account',
+  'plugins.list': 'account',
+  'calendar.feed': 'account',
+  'jira.connection': 'account',
+  'jira.projects': 'account',
+  'jira.projectList': 'account',
+  'projects.followed': 'account',
+  'setup.flow': 'account',
+  'jira.siteFields': 'account',
+  'issues.display': 'account',
+  'issues.filters': 'account',
+  'issues.fetchEverything': 'account',
+  tabs: 'account',
+  'week.display': 'account',
+  'activity.scan': 'account',
+  'inbox.display': 'account',
+  'app.undo': 'account',
+  'app.update': 'app',
+  'app.toast': 'account',
+  'issues.renamed': 'account',
+  outbox: 'account',
+  'assistant.turns': 'account',
+  'assistant.models': 'account',
+  'knowledge.status': 'account',
+  'errors.unseen': 'account',
+  accounts: 'app',
+  'accounts.switching': 'app',
+};

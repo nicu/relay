@@ -80,13 +80,21 @@ export function registerReadWorker(
     },
   });
 
-  app.on('web-contents-created', (_event, contents) => {
-    contents.on('did-finish-load', () => connect(contents));
-  });
+  // Each page loaded, now and later (a window reloaded on a switch too).
+  const watch = (contents: WebContents) =>
+    context.scope.on(contents, 'did-finish-load', () => connect(contents));
+  webContents.getAllWebContents().forEach(watch);
+  context.scope.on(
+    app,
+    'web-contents-created',
+    (_event: unknown, contents: WebContents) => watch(contents),
+  );
   stores.subscribe((id) => {
     if (id === 'app.preferences') worker.setContext(contextNow());
   });
-  app.on('will-quit', () => worker.stop());
+  context.scope.on(app, 'will-quit', () => worker.stop());
+  // The worker holds the account's database open.
+  context.scope.add(() => worker.stop());
   // Before the database goes (Remove all data): it holds the file open.
   context.commands.handle('reads.stop', () => worker.stop());
   worker.start();

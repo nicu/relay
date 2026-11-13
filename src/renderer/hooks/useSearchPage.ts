@@ -29,13 +29,14 @@ import { usePersistentState } from './usePersistentState';
 import { usePlatform } from './usePlatform';
 import { selectSearchRow, useSearchCursor } from './useSearchCursor';
 import { useSearchFound, useSearchJira } from './useSearchFound';
+import { readAccountItem } from './accountStorage';
 
 const OPERATORS_HINT = 'is:open  project:  from:me  …';
 
 /** Whether the window's right panel shows: read as the window keeps it. */
 function initialPanel() {
   try {
-    const raw = localStorage.getItem('relay.inspector');
+    const raw = readAccountItem('relay.inspector');
     return raw === null ? true : (JSON.parse(raw) as boolean);
   } catch {
     return true;

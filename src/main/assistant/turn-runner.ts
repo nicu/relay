@@ -406,5 +406,20 @@ export function createTurnRunner(deps: {
     if (running) running.proposal = proposal;
   };
 
-  return { enqueue, stopConversation, activeTurn, propose };
+  /**
+   * Its account closed: the turn running and any waiting go, the parked
+   * model's worker too, with nothing written (the turns live with the
+   * account's windows, which start again).
+   */
+  const stopAll = () => {
+    queue.splice(0);
+    if (running) {
+      clearTimeout(running.timer);
+      stopWorker(running.child);
+      running = null;
+    }
+    unpark();
+  };
+
+  return { enqueue, stopConversation, activeTurn, propose, stopAll };
 }

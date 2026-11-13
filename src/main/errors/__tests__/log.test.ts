@@ -120,4 +120,20 @@ describe('the error log on a real schema', () => {
       'a',
     ]);
   });
+
+  it('drops what late work records once its account has closed, quietly', () => {
+    const db = testDatabase();
+    let closed = false;
+    const errors = createErrorLog(db, { closed: () => closed });
+    errors.record({ source: 'sync', message: 'while open' });
+    closed = true;
+    db.close();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(
+      errors.record({ source: 'sync', message: 'after the switch' }),
+    ).toBeNull();
+    errors.resolve(errorRefs.sync('inbox'), 'succeeded');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });

@@ -4,7 +4,9 @@ import { COMMANDS } from '../../shared/commands';
 import {
   CLEAR_DATA,
   DEFAULT_PREFERENCES,
+  mergePreferences,
   normalizePreferences,
+  preferencesIn,
   type Preferences,
 } from '../../shared/settings';
 import type { AppContext } from '../core/context';
@@ -14,9 +16,11 @@ import type { InboxFeature } from './inbox';
 import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
 import type { TabsFeature } from './tabs';
+import type { JiraService } from './jira-connection';
 import { createActivityRepository } from '../db/activity';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { createConversationsRepository } from '../db/conversations';
+import { deleteAccountSecrets } from '../secrets';
 
 /**
  * Started by the login item (macOS): open no window until the Dock icon is
@@ -38,6 +42,7 @@ export interface SettingsFeature {
     attachments: AttachmentsFeature;
     avatars: AvatarsFeature;
     tabs: TabsFeature;
+    jira: JiraService;
   }): void;
 }
 
@@ -65,17 +70,35 @@ export function registerSettings(
   context: AppContext,
   options: { dbFile: string },
 ): SettingsFeature {
-  const { commands, stores, settings, outbound } = context;
+  const { commands, stores, settings, appSettings, outbound } = context;
 
-  const loaded = normalize(settings.get('app.preferences'));
+  // This account's own preferences; one stored before accounts kept their
+  // own takes its part of the whole set the database held then.
+  const own =
+    settings.get('account.preferences') ??
+    preferencesIn(
+      'account',
+      normalizePreferences(settings.get('app.preferences')),
+    );
+  const loaded = normalize(
+    mergePreferences(appSettings.get('app.preferences'), own),
+  );
   // "Where you left off" became the default after Inbox was: installs
   // that never recorded a place yet (never chose otherwise since) move to it.
   if (!settings.get('app.place') && loaded.openTo === 'needs-me') {
     loaded.openTo = 'last';
   }
   stores.define('app.preferences', loaded);
+  // Each preference where it's kept (PREFERENCE_SCOPE): the app's in
+  // app.db, this account's in its database.
   const save = (prefs: Preferences) => {
-    settings.set('app.preferences', prefs);
+    appSettings.set('app.preferences', {
+      // What app.db held of those now each account's stays, as where an
+      // account that has none of its own yet starts.
+      ...preferencesIn('account', appSettings.get('app.preferences')),
+      ...preferencesIn('app', prefs),
+    });
+    settings.set('account.preferences', preferencesIn('account', prefs));
     stores.set('app.preferences', prefs);
   };
 
@@ -137,7 +160,7 @@ export function registerSettings(
   });
 
   return {
-    attachData({ data, inbox, mcp, attachments, avatars, tabs }) {
+    attachData({ data, inbox, mcp, attachments, avatars, tabs, jira }) {
       const { sync } = data;
 
       // The modal's live values follow what they're computed from.
@@ -243,17 +266,21 @@ export function registerSettings(
 
       // This account's folder goes entirely (database, images); other
       // accounts' folders stay. The app relaunches as a fresh install.
+      // The account's folder goes, and its registry entry; the app shows
+      // another account signed in, else starts like a fresh install, in
+      // place (docs/plans/multi-account.md › Signing in, out and away).
       commands.handle('settings.removeAllData', async () => {
-        await commands.run('jira.disconnect', undefined);
+        jira.signOut();
         // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeAllClients();
-        // Their processes hold the database and the knowledge index open.
+        // So do its Assistant keys and calendar feed (secrets.ts).
+        deleteAccountSecrets(context.secrets);
+        // Their processes hold the database and the knowledge index open:
+        // stopped and waited for, since closing the account doesn't wait and
+        // Windows won't delete a file a process still has open.
         await commands.run('knowledge.stop', undefined);
         await commands.run('reads.stop', undefined);
-        context.db.close();
-        context.accounts.removeCurrent();
-        context.outbound.relaunch();
-        app.exit(0);
+        await commands.run('accounts.removeShown', undefined);
       });
     },
   };

@@ -14,7 +14,7 @@ import type { AppContext } from '../core/context';
 const PRUNE_EVERY = 60 * 60_000;
 
 export function registerErrors(
-  { commands, stores, errors }: AppContext,
+  { commands, stores, errors, scope }: AppContext,
   { changed }: { changed: (topics: Topic[]) => void },
 ) {
   const { repository } = errors;
@@ -31,7 +31,7 @@ export function registerErrors(
     if (repository.prune(before) > 0) errors.changed();
   };
   prune();
-  setInterval(prune, PRUNE_EVERY).unref();
+  scope.interval(prune, PRUNE_EVERY).unref();
 
   commands.handle('errors.copy', async ({ id }) => {
     const entry = repository.get(id);

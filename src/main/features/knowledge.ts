@@ -341,12 +341,14 @@ export function registerKnowledge(
     commands.run('assistant.removeModel', { id: DEFAULT_EMBEDDING_MODEL }),
   );
 
-  setTimeout(() => void sync(false).catch(() => {}), FIRST_SYNC_MS);
-  setInterval(() => void sync(false).catch(() => {}), SYNC_EVERY_MS);
+  context.scope.timeout(() => void sync(false).catch(() => {}), FIRST_SYNC_MS);
+  context.scope.interval(() => void sync(false).catch(() => {}), SYNC_EVERY_MS);
 
   const stop = async () => {
     await Promise.all([builder.stop(), reader.stop()]);
   };
+  // Its processes hold the account's files open.
+  context.scope.add(() => void stop());
   commands.handle('knowledge.stop', stop);
 
   return { queries, stop };

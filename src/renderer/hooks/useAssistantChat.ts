@@ -6,16 +6,21 @@ import {
   type AssistantChatState,
 } from '../../shared/assistant-chat';
 import { createLocalStore, useLocalStore } from './localStore';
+import { readAccountItem, writeAccountItem } from './accountStorage';
 
 export type { AssistantScope } from '../../shared/pages';
 export { ruleScope, scopeIssueOf } from '../../shared/pages';
 
-/** The status bar's chat tabs, kept across launches. */
+/** The status bar's chat tabs, kept across launches: they name the shown
+ * account's conversations (accountStorage.ts). */
 const TABS_KEY = 'relay.assistant.tabs';
 
 function storedTabs(): string[] {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(TABS_KEY) ?? '[]');
+    // The tabs kept before go to the first account that opens since.
+    const stored: unknown = JSON.parse(
+      readAccountItem(TABS_KEY, { moveOld: true }) ?? '[]',
+    );
     return Array.isArray(stored)
       ? stored.filter((id): id is string => typeof id === 'string')
       : [];
@@ -48,7 +53,7 @@ export function updateAssistantChat(
     typeof next === 'function' ? next(current) : { ...current, ...next };
   if (value.tabs !== current.tabs) {
     try {
-      localStorage.setItem(TABS_KEY, JSON.stringify(value.tabs));
+      writeAccountItem(TABS_KEY, JSON.stringify(value.tabs));
     } catch {
       // Storage unavailable: the tabs last this session.
     }

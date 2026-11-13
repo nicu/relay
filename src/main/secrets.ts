@@ -18,10 +18,20 @@ const VAULT = 'vault';
 const PART_CHARS = process.platform === 'win32' ? 1000 : Infinity;
 const PARTS = 'relay-parts:';
 
-/** The Jira API token, and one token per MCP client (docs/mcp-server.md). */
+/**
+ * Jira credentials, one per account (docs/plans/multi-account.md ›
+ * Credentials), and one token per MCP client (docs/mcp-server.md).
+ */
 export type SecretName =
+  /** An account's Atlassian API token: `apiTokenSecret(owner)`. */
+  | `jira.apiToken@${string}`
+  /**
+   * An OAuth grant's current refresh token (rotated on every refresh),
+   * shared by every account on it: `refreshTokenSecret(grant)`.
+   */
+  | `jira.refreshToken@${string}`
+  /** Before accounts had their own: the one stored, moved on first read. */
   | 'jira.apiToken'
-  /** OAuth sign-in: the current refresh token (rotated on every refresh). */
   | 'jira.refreshToken'
   | `mcp.client.${string}`
   /** The Assistant's OpenAI-compatible endpoint key, when it needs one. */
@@ -31,7 +41,83 @@ export type SecretName =
   /** The Assistant's OpenAI API key. */
   | 'assistant.apiKey.openai'
   /** The calendar feed's private URL: whoever has it reads the calendar. */
-  | 'calendar.feedUrl';
+  | 'calendar.feedUrl'
+  /** One of those, an account's own (`accountSecrets`). */
+  | `${AccountSecret}@${string}`;
+
+/**
+ * Secrets each account has its own of (docs/plans/multi-account.md ›
+ * Preferences): the Assistant's keys (a company may require its own) and
+ * the calendar feed (whose days off are that job's).
+ */
+const ACCOUNT_SECRETS = [
+  'assistant.apiKey',
+  'assistant.apiKey.anthropic',
+  'assistant.apiKey.openai',
+  'calendar.feedUrl',
+] as const;
+type AccountSecret = (typeof ACCOUNT_SECRETS)[number];
+const isAccountSecret = (name: SecretName): name is AccountSecret =>
+  (ACCOUNT_SECRETS as readonly string[]).includes(name);
+
+/**
+ * The secrets as an account sees them: its own Assistant keys and calendar
+ * feed under `<name>@<account>`, the rest (Jira credentials, already named
+ * per account; MCP clients, app-wide) as they are.
+ */
+export function accountSecrets(secrets: Secrets, account: string): Secrets {
+  const named = (name: SecretName): SecretName =>
+    isAccountSecret(name) ? `${name}@${account}` : name;
+  return {
+    get: (name) => secrets.get(named(name)),
+    set: (name, value) => secrets.set(named(name), value),
+    delete: (name) => secrets.delete(named(name)),
+  };
+}
+
+/**
+ * Before each account had its own, one Assistant key and feed served every
+ * account: each account starts with a copy, once (`seeded`, then its own:
+ * removing it in one account leaves the others').
+ */
+export function seedAccountSecrets(secrets: Secrets, account: string): void {
+  for (const name of ACCOUNT_SECRETS) {
+    const shared = secrets.get(name);
+    const own: SecretName = `${name}@${account}`;
+    if (shared !== null && secrets.get(own) === null) secrets.set(own, shared);
+  }
+}
+
+/** Forgets an account's own secrets (Remove all data). */
+export function deleteAccountSecrets(secrets: Secrets): void {
+  for (const name of ACCOUNT_SECRETS) secrets.delete(name);
+}
+
+/** Where an account's API token is kept. */
+export const apiTokenSecret = (owner: string): SecretName =>
+  `jira.apiToken@${owner}`;
+/** Where an OAuth grant's refresh token is kept (`newOAuthGrant`, accounts.ts). */
+export const refreshTokenSecret = (grant: string): SecretName =>
+  `jira.refreshToken@${grant}`;
+
+/**
+ * A credential under its account's name. One kept under the flat name, from
+ * before accounts had their own, moves there on the first read: it belongs
+ * to whoever was signed in then, the account asking now.
+ */
+export function scopedSecret(
+  secrets: Secrets,
+  scoped: SecretName,
+  flat: 'jira.apiToken' | 'jira.refreshToken',
+): string | null {
+  const value = secrets.get(scoped);
+  if (value !== null) return value;
+  const legacy = secrets.get(flat);
+  if (legacy === null) return null;
+  secrets.set(scoped, legacy);
+  secrets.delete(flat);
+  return legacy;
+}
 
 export interface Secrets {
   get(name: SecretName): string | null;

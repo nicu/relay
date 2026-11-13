@@ -8,6 +8,19 @@ import {
   accountSwitcherView,
 } from '../view-models/accountSwitcher';
 
+/** ⇧⌥⌘1…9: the switcher's signed-in accounts, in order. */
+const SWITCH_COMMANDS = [
+  'accounts.switch1',
+  'accounts.switch2',
+  'accounts.switch3',
+  'accounts.switch4',
+  'accounts.switch5',
+  'accounts.switch6',
+  'accounts.switch7',
+  'accounts.switch8',
+  'accounts.switch9',
+] as const;
+
 /**
  * The sidebar's header (docs/ui-structure.md › Sidebar): the account
  * switcher, Search and New issue.
@@ -15,6 +28,8 @@ import {
 export function SidebarHeaderContainer({ compact }: { compact: boolean }) {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const account = accountSwitcherView(useStore('jira.connection'));
+  // Every account the app knows (docs/plans/multi-account.md).
+  const accounts = useStore('accounts');
   const menu = useMenuButton();
   return (
     <SidebarHeaderPresenter
@@ -35,8 +50,15 @@ export function SidebarHeaderContainer({ compact }: { compact: boolean }) {
                   row: 'jira.account',
                 }),
               signOut: () => void runCommand('jira.disconnect', undefined),
+              switchTo: (key) =>
+                void runCommand('accounts.switchTo', { account: key }),
+              add: () => void runCommand('accounts.add', undefined),
             },
-            { settings: acceleratorFor('settings.open') },
+            {
+              settings: acceleratorFor('settings.open'),
+              nth: SWITCH_COMMANDS.map((id) => acceleratorFor(id)),
+            },
+            accounts,
           ),
           { label: 'Account' },
         )

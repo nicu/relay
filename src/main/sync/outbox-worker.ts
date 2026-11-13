@@ -32,6 +32,8 @@ export class OutboxWorker {
   private readonly uncertain = new Set<number>();
   /** Pushing waits for sign-in. */
   paused = false;
+  /** Its account closed: nothing more is pushed or scheduled. */
+  private stopped = false;
   private draining: Promise<void> | null = null;
   private again = false;
   private urgent = false;
@@ -49,6 +51,19 @@ export class OutboxWorker {
     }
   }
 
+  /**
+   * Its account is closing: nothing more is pushed or scheduled. A push
+   * under way writes nothing when it ends: its op stays as being sent, and
+   * the account looks in Jira for it before sending it again when it opens
+   * (`resetPushing`, uncertain). Waiting for changes to reach Jira is the
+   * user's choice, asked before the switch (shared/account-switch.ts).
+   */
+  stop() {
+    this.stopped = true;
+    this.paused = true;
+    clearTimeout(this.timer);
+  }
+
   isUncertain(id: number) {
     return this.uncertain.has(id);
   }
@@ -63,6 +78,7 @@ export class OutboxWorker {
    * also those backing off, since the connection may be back (focus, online).
    */
   kick({ now = false }: { now?: boolean } = {}) {
+    if (this.stopped) return;
     if (now) this.urgent = true;
     if (this.draining) {
       this.again = true;
@@ -87,6 +103,7 @@ export class OutboxWorker {
   /** Wakes again when the next backed-off op is due. */
   private schedule() {
     clearTimeout(this.timer);
+    if (this.stopped) return;
     const now = this.engine.now();
     const next = this.deps.outbox.nextDue(now);
     if (next === null) return;
@@ -142,11 +159,15 @@ export class OutboxWorker {
             ? await kind.adopt(client, op)
             : false;
         if (!adopted) await kind.push(client, op);
+        // Its account closed meanwhile: the op stays as being sent, and
+        // the account looks in Jira before sending it again (uncertain).
+        if (this.stopped) return;
         this.uncertain.delete(op.id);
         pushed = true;
         this.deps.finished?.(op, 'succeeded');
         this.deps.changed([key], touched);
       } catch (error) {
+        if (this.stopped) return;
         this.failed(op, error);
         this.deps.changed([key], touched);
         break;

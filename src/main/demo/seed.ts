@@ -20,7 +20,6 @@ import {
 import { epicList, projectList } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
 import type { IssueDevelopment } from '../../shared/data/models';
-import { normalizePreferences } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import { createActivityRepository } from '../db/activity';
 import { createInboxRepository, type StoredEvent } from '../db/inbox';
@@ -915,16 +914,14 @@ export function seedDemo(
     { docs: createDocRepository(db), log: createKnowledgeRepository(db) },
     now,
   );
-  settings.set(
-    'app.preferences',
-    normalizePreferences({
-      ...settings.get('app.preferences'),
-      daysOff: normalizeDaysOff([{ start: holiday, end: holiday }]),
-      repositories: repo
-        ? [{ id: 'repo-northwind', name: 'northwind', path: repoDir }]
-        : [],
-    }),
-  );
+  // The holiday and the repository are this account's (PREFERENCE_SCOPE).
+  settings.set('account.preferences', {
+    ...settings.get('account.preferences'),
+    daysOff: normalizeDaysOff([{ start: holiday, end: holiday }]),
+    repositories: repo
+      ? [{ id: 'repo-northwind', name: 'northwind', path: repoDir }]
+      : [],
+  });
   seedErrors(context, now);
 }
 

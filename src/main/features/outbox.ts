@@ -206,7 +206,9 @@ export function registerOutbox(
     if (id !== 'jira.connection') return;
     if ((value as { status: string }).status === 'connected') outbox.resume();
   });
-  app.on('browser-window-focus', () => outbox.kick({ now: true }));
+  context.scope.on(app, 'browser-window-focus', () =>
+    outbox.kick({ now: true }),
+  );
   sync.onOnline(() => outbox.kick({ now: true }));
   // With no window to report `online`: a sync that got through means Jira
   // is reachable again.
@@ -214,6 +216,9 @@ export function registerOutbox(
     if (stores.get('outbox').entries.length > 0) outbox.kick();
   });
   if (settings.get('jira.account')) outbox.kick();
+  // Its account closed: nothing more goes out (what's waiting goes the next
+  // time it's shown, or before the switch if the user chose to wait).
+  context.scope.add(() => outbox.stop());
 
   // The status menu's moves (`issues.transitions`): the issue's own, as read
   // for its status within TRANSITIONS_FRESH, else read now; none guessed.

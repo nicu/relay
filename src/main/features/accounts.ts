@@ -25,7 +25,7 @@ export function accountView(
   };
 }
 
-/** The accounts ⇧⌥⌘1…9 reach: the signed-in ones, in the switcher's order. */
+/** The accounts Switch to Account 1…9 reach: the signed-in ones, in the switcher's order. */
 export const switchable = (views: readonly AccountView[]) =>
   views.filter((view) => view.signedIn);
 

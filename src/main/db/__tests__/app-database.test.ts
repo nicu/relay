@@ -9,6 +9,7 @@ import {
   mergePreferences,
   PREFERENCE_SCOPE,
   preferencesIn,
+  withoutOnceAppWide,
 } from '../../../shared/settings';
 import { STORE_SCOPE } from '../../../shared/stores';
 import { adoptAppSettings, openAppDatabase } from '../app-database';
@@ -43,6 +44,18 @@ describe('Preferences, app-wide and per account', () => {
     expect(merged.fontSize).toBe(12);
     expect(merged.sound).toBe('subtle');
     expect(merged.syncEveryMinutes).toBe(30);
+  });
+
+  it('takes an old copy’s own settings but never its look, nor defaults for what it lacks', () => {
+    // An account with only the whole set kept before accounts (no frame
+    // opacity in it, an old colour): the look is the app's, as it is now.
+    const own = withoutOnceAppWide(
+      preferencesIn('account', { seed: '#111111', sound: 'off' }),
+    );
+    const merged = mergePreferences({ frameOpacity: 0, seed: '#d9485f' }, own);
+    expect(merged.frameOpacity).toBe(0);
+    expect(merged.seed).toBe('#d9485f');
+    expect(merged.sound).toBe('off');
   });
 
   it('starts an account without its own look from the one the app kept before', () => {

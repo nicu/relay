@@ -1,6 +1,6 @@
 import { _electron as electron, type Page } from '@playwright/test';
 import { expect, mainWindow, test } from '../app';
-import { issueRow, palette, press, ready, show } from '../helpers';
+import { issueRow, palette, ready, show } from '../helpers';
 
 // Two demo accounts (docs/plans/multi-account.md › Demo mode): Northwind,
 // shown first, and Acme, signed in with its own three issues.
@@ -35,8 +35,8 @@ test('the switcher shows each account, and switching shows the other’s issues,
   await expect(issueRow(page, 'ACME-1')).toBeVisible();
   await expect(northwindRow(page)).toHaveCount(0);
 
-  // ⇧⌥⌘1: the first account, Northwind, as it was left.
-  await press(page, 'Mod+Alt+Shift+1');
+  // Back to the first account, Northwind, as it was left.
+  await pickAccount(page, 'northwind-demo');
   await expect(switcher(page)).toContainText('northwind-demo');
   await ready(page);
   await show(page, 'myWork');

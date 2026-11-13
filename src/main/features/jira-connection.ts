@@ -11,14 +11,18 @@ import {
   createTokenClient,
   normalizeSiteUrl,
   oauthConfigured,
+  JiraAuthError,
   startSignIn,
   toJiraAuthError,
   verifyApiToken,
-  type JiraAuthError,
   type JiraClient,
   type SignIn,
 } from '../jira';
-import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
+import {
+  siteHost,
+  type JiraAccount,
+  type JiraSite,
+} from '../../shared/jira-connection';
 
 /** What other main-process modules (sync, MCP) use to reach Jira. */
 export interface JiraService {
@@ -29,6 +33,29 @@ export interface JiraService {
    * (`jira.disconnect` without choosing what the window shows next).
    */
   signOut(): void;
+}
+
+/**
+ * Which of the sites a browser approval reaches to sign in to. A folder that
+ * had an account signs that one back in, and only that one: a sign-in that
+ * doesn't reach it says so rather than signing in to another site. A new
+ * folder (Add account) takes a site no account is signed in to yet, else the
+ * first.
+ */
+export function chooseSignInSite<T extends JiraSite>(
+  sites: T[],
+  had: JiraSite | undefined,
+  signedIn: (site: T) => boolean,
+): T {
+  if (had) {
+    const same = sites.find((site) => site.url === had.url);
+    if (same) return same;
+    throw new JiraAuthError(
+      'no-site',
+      `This sign-in doesn’t reach ${had.name || siteHost(had.url, had.url)}. Sign in again and pick ${siteHost(had.url, had.url)} on Atlassian’s page.`,
+    );
+  }
+  return sites.find((site) => !signedIn(site)) ?? sites[0];
 }
 
 /**
@@ -256,6 +283,12 @@ export function registerJiraConnection(context: AppContext): JiraService {
           else rotated = next;
         },
         onExpired: (error) => expired(grant)(error),
+        pickSite: (sites) =>
+          chooseSignInSite(sites, settings.get('jira.site'), (site) =>
+            accounts
+              .list()
+              .some((entry) => entry.signedIn && entry.site?.url === site.url),
+          ),
       });
       set({ status: 'browser' });
       await commands.run('app.openExternal', { url: signIn.url });

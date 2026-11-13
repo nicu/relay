@@ -210,6 +210,9 @@ export interface SignInResult {
   client: JiraClient;
 }
 
+/** A Jira site an approval reaches: its cloud id is always known. */
+export type ReachedSite = JiraSite & { cloudId: string };
+
 export interface SignIn {
   /** Atlassian's consent page; open it in the system browser. */
   url: string;
@@ -229,6 +232,12 @@ export async function startSignIn(options: {
   onRefreshToken: (refreshToken: string) => void;
   /** The refresh token was later refused: sign in again. */
   onExpired?: (error: JiraAuthError) => void;
+  /**
+   * Which of the Jira sites the approval reaches to sign in to (in
+   * Atlassian's order); the first when not given. Throwing a
+   * `JiraAuthError` ends the sign-in with its message.
+   */
+  pickSite?: (sites: ReachedSite[]) => ReachedSite;
 }): Promise<SignIn> {
   const state = randomBytes(16).toString('hex');
   const listener = await listenForCallback({
@@ -255,26 +264,26 @@ export async function startSignIn(options: {
         redirect_uri: JIRA_CALLBACK_URL,
       });
       const resources = await getAccessibleResources(tokens.accessToken);
-      const resource = resources.find((entry) =>
-        entry.scopes.some((scope) => scope.includes('jira')),
-      );
-      if (!resource) {
+      const sites: ReachedSite[] = resources
+        .filter((entry) => entry.scopes.some((scope) => scope.includes('jira')))
+        .map((entry) => ({
+          cloudId: entry.id,
+          name: entry.name,
+          url: entry.url,
+        }));
+      if (sites.length === 0) {
         throw new JiraAuthError(
           'no-site',
           'This Atlassian account has no Jira site the app can reach.',
         );
       }
-      const site: JiraSite = {
-        cloudId: resource.id,
-        name: resource.name,
-        url: resource.url,
-      };
+      const site = options.pickSite ? options.pickSite(sites) : sites[0];
       const session = createOAuthSession({
         ...tokens,
         onRefreshToken: options.onRefreshToken,
         onExpired: options.onExpired,
       });
-      const client = createOAuthClient(resource.id, session);
+      const client = createOAuthClient(site.cloudId, session);
       const account = await fetchAccount(tokens.accessToken, client);
       return { site, account, refreshToken: tokens.refreshToken, client };
     } catch (error) {

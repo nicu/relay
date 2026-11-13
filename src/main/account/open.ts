@@ -150,6 +150,12 @@ export function openAccount(base: AppBase): AccountContext {
     search: data.search,
     mentions: data.mentions,
     errors: context.errors,
+    // A chunk queued as the account closes finds its database closed: it
+    // runs only while the account is open.
+    schedule: (work) =>
+      void setImmediate(() => {
+        if (!scope.closed) work();
+      }),
   });
   registerErrors(context, {
     changed: (changed) => data.sync.changed(changed),

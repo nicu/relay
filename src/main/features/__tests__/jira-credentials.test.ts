@@ -24,7 +24,8 @@ const owner = ownerKey(site.url, account.id);
 // A browser sign-in, when a test gives one (`browser.signIn`).
 const browser = vi.hoisted(() => ({
   signIn: null as null | {
-    site: { name: string; url: string; cloudId: string };
+    /** What the approval reaches, in Atlassian's order. */
+    sites: { name: string; url: string; cloudId: string }[];
     account: { id: string; name: string; email: string };
     refreshToken: string;
   },
@@ -38,11 +39,27 @@ vi.mock('../../jira', () => ({
   normalizeSiteUrl: (entered: string) => `https://${entered}`,
   verifyApiToken: async () => ({ site, account, client: {} }),
   toJiraAuthError: (thrown: unknown) => thrown,
-  startSignIn: async () => {
-    if (!browser.signIn) throw new Error('No browser sign-in in this test.');
+  JiraAuthError: class extends Error {
+    constructor(
+      readonly code: string,
+      message: string,
+    ) {
+      super(message);
+    }
+  },
+  startSignIn: async (options: { pickSite?: <T>(sites: T[]) => T }) => {
+    const given = browser.signIn;
+    if (!given) throw new Error('No browser sign-in in this test.');
+    const result = (async () => {
+      const site = options.pickSite
+        ? options.pickSite(given.sites)
+        : given.sites[0];
+      return { ...given, site, client: {} };
+    })();
+    result.catch(() => undefined);
     return {
       url: 'https://auth.example/authorize',
-      result: Promise.resolve({ ...browser.signIn, client: {} }),
+      result,
       cancel: () => undefined,
     };
   },
@@ -203,17 +220,14 @@ describe('Jira credentials per account', () => {
 
   it('gives each browser sign-in its own grant, so a second site never takes the first’s token', async () => {
     // Northwind, signed in through the browser before each sign-in had its
-    // own grant: its token is under its user's.
+    // own grant: its token is under its user's. Add account opens an empty
+    // folder, so this one holds no account yet.
     const legacy = legacyOAuthGrant(account.id);
     const { accounts, secrets, commands, switched } = setUp({
       secrets: [[`jira.refreshToken@${legacy}`, 'r-northwind']],
-      settings: {
-        'jira.site': { ...site, cloudId: 'cloud-1' },
-        'jira.account': account,
-        'jira.auth': 'oauth',
-      },
     });
-    expect(accounts.list()[0]).toMatchObject({ key: owner, grant: legacy });
+    accounts.prepare(owner);
+    accounts.describe(owner, { signedIn: true, grant: legacy, site });
 
     // Add account: the same Atlassian user approves Acme in the browser.
     const acme = {
@@ -221,7 +235,12 @@ describe('Jira credentials per account', () => {
       url: 'https://acme.atlassian.net',
       cloudId: 'cloud-2',
     };
-    browser.signIn = { site: acme, account, refreshToken: 'r-acme' };
+    // Northwind first: Add account takes the site not signed in yet.
+    browser.signIn = {
+      sites: [{ ...site, cloudId: 'cloud-1' }, acme],
+      account,
+      refreshToken: 'r-acme',
+    };
     await commands.run('jira.signIn', undefined, null);
 
     const acmeOwner = ownerKey(acme.url, account.id);
@@ -238,6 +257,54 @@ describe('Jira credentials per account', () => {
     expect(secrets.get(`jira.refreshToken@${legacy}`)).toBe('r-northwind');
     expect(secrets.get(`jira.refreshToken@${acmeGrant}` as SecretName)).toBe(
       'r-acme',
+    );
+  });
+
+  it('signs a signed-out account back in to its own site, even when the approval reaches another first', async () => {
+    const { accounts, secrets, commands, stores, switched } = setUp({
+      settings: { 'jira.site': { ...site, cloudId: 'cloud-1' } },
+    });
+    const acme = {
+      name: 'Acme',
+      url: 'https://acme.atlassian.net',
+      cloudId: 'cloud-2',
+    };
+    browser.signIn = {
+      sites: [acme, { ...site, cloudId: 'cloud-1' }],
+      account,
+      refreshToken: 'r-northwind',
+    };
+    await commands.run('jira.signIn', undefined, null);
+
+    expect(switched).toEqual([]);
+    expect(stores.get('jira.connection')).toMatchObject({
+      status: 'connected',
+      site: { url: site.url },
+    });
+    const grant = accounts.list().find((entry) => entry.key === owner)?.grant;
+    expect(secrets.get(`jira.refreshToken@${grant}` as SecretName)).toBe(
+      'r-northwind',
+    );
+  });
+
+  it('says so when the approval doesn’t reach the account’s own site', async () => {
+    const { commands, stores, switched } = setUp({
+      settings: { 'jira.site': { ...site, cloudId: 'cloud-1' } },
+    });
+    browser.signIn = {
+      sites: [
+        { name: 'Acme', url: 'https://acme.atlassian.net', cloudId: 'cloud-2' },
+      ],
+      account,
+      refreshToken: 'r-acme',
+    };
+    await commands.run('jira.signIn', undefined, null);
+
+    expect(switched).toEqual([]);
+    const state = stores.get('jira.connection');
+    expect(state.status).toBe('start');
+    expect(state.status === 'start' && state.error).toMatch(
+      /doesn’t reach Northwind/,
     );
   });
 });

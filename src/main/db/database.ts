@@ -46,6 +46,7 @@ import dropCaptures from './migrations/0043_drop_captures.sql?raw';
 import decisions from './migrations/0044_decisions.sql?raw';
 import dropUnreadData from './migrations/0045_drop_unread_data.sql?raw';
 import draftPinned from './migrations/0046_draft_pinned.sql?raw';
+import releaseNotes from './migrations/0047_release_notes.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -145,6 +146,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0044_decisions', step: decisions },
   { name: '0045_drop_unread_data', step: dropUnreadData },
   { name: '0046_draft_pinned', step: draftPinned },
+  { name: '0047_release_notes', step: releaseNotes },
 ];
 
 export type Database = DatabaseSync;

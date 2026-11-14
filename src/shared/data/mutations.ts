@@ -388,6 +388,15 @@ export interface MutationMap {
   messageDraftEdit: Spec<{ id: string; text: string }>;
   /** Removes an answer from its conversation (a plain answer's Discard). */
   messageDelete: Spec<{ id: string }>;
+
+  // A release's notes (local only, undoable; release readiness)
+  /** Sets one line of a release's notes; null puts the issue's summary back. */
+  releaseNoteEdit: Spec<{
+    project: string;
+    release: string;
+    key: string;
+    text: string | null;
+  }>;
   /** Discards a draft, or brings a discarded one back (`draft`). */
   messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
   /** Dismisses an answer's rule card, or brings a dismissed one back. */
@@ -495,6 +504,7 @@ export const MUTATION_TOPICS: {
   messageDraftState: [topics.conversations()],
   messageRuleState: [topics.conversations()],
   messageDelete: [topics.conversations()],
+  releaseNoteEdit: [topics.releases()],
 };
 
 /** The topics a mutation with these params touches. */

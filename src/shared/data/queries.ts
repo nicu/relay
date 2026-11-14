@@ -50,6 +50,10 @@ import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
+import type {
+  ReleaseNotesGroup,
+  ReleaseReadiness,
+} from '../release-readiness';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import { topics, type IssueListView, type Topic } from './topics';
@@ -293,6 +297,21 @@ export interface QueryMap {
    * in the same dialog and the title bar's `N to review`; never Inbox.
    */
   mcpRequests: Spec<Record<string, never>, PendingMcpRequest[]>;
+  /**
+   * A release's readiness (a fix version of a project): what's still open,
+   * done but not in its git tag, in the tag but not in the release, and its
+   * notes draft as edited here (`shared/release-readiness.ts`).
+   */
+  releaseReadiness: Spec<
+    { project: string; release: string },
+    ReleaseReadinessPage
+  >;
+}
+
+/** A release's readiness and its notes draft. */
+export interface ReleaseReadinessPage {
+  readiness: ReleaseReadiness;
+  notes: ReleaseNotesGroup[];
 }
 
 export type QueryName = keyof QueryMap;
@@ -350,6 +369,7 @@ export const QUERY_TOPICS: {
   changeSets: () => topics.changes(),
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),
+  releaseReadiness: ({ project }) => topics.list(projectList(project)),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

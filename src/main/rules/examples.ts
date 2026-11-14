@@ -622,6 +622,41 @@ function force(
     case 'testInstructions':
       issue.testInstructions = wantEmpty ? 'unfilled' : 'filled';
       return;
+    case 'releaseAtRisk': {
+      if (typeof row.value !== 'number') return;
+      const { release: _release, ...rest } = issue.evidence ?? {};
+      issue.evidence = want
+        ? {
+            ...rest,
+            release: {
+              name: 'Next release',
+              daysLeft: Math.max(0, Math.round(amount(row, want))),
+              evidence: { text: 'Still open', keys: [issue.key] },
+            },
+          }
+        : rest;
+      return;
+    }
+    case 'mergedNotMoved':
+    case 'doneNotMerged': {
+      const value = row.value === true;
+      const holds =
+        row.op === 'isNot' ? (want ? !value : value) : want ? value : !value;
+      const { [row.field]: _was, ...rest } = issue.evidence ?? {};
+      issue.evidence = holds
+        ? {
+            ...rest,
+            [row.field]: {
+              text:
+                row.field === 'mergedNotMoved'
+                  ? 'Branch merged to main · still In Progress'
+                  : 'Done, but its commits are on a branch not merged',
+              keys: [issue.key],
+            },
+          }
+        : rest;
+      return;
+    }
     case 'loggedTime': {
       const hours =
         row.value === WORKDAY ? ctx.work.hoursPerDay : (row.value as number);

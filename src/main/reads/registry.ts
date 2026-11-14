@@ -26,6 +26,8 @@ import { createWorklogRepository } from '../db/worklogs';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { createSearchPageQueries } from '../data/search-queries';
+import { createReleaseQueries } from '../data/release-queries';
+import { createReleaseNotesRepository } from '../db/release-notes';
 import { createQueries, type Queries } from '../data/queries';
 import {
   findRichTextFields,
@@ -105,6 +107,13 @@ export function createWorkerQueries(
   // Search page's.
   const all = {
     ...core,
+    ...createReleaseQueries({
+      projectPage: core.projectPage,
+      issues,
+      log: createKnowledgeRepository(db),
+      notes: createReleaseNotesRepository(db),
+        openVersions: (project) => settings.get('jira.versions')?.[project] ?? [],
+    }),
     ...createDecisionQueries({ decisions }),
     ...createSearchPageQueries({
       search,

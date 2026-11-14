@@ -66,6 +66,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   projectStatuses: {},
   issueTimes: { keys: ['NW-1', 'NW-2'] },
   decisions: { epicKey: 'NW-9' },
+  releaseReadiness: { project: 'NW', release: '4.2' },
 };
 
 describe('the read worker’s queries', () => {

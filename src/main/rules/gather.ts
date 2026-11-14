@@ -2,13 +2,19 @@
 // events, workdays, what already holds, and what Inbox is built from. Reads
 // only.
 
-import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
+import {
+  addDays,
+  isoDate,
+  startOfWeek,
+  type WorkCalendar,
+} from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import type { ProjectStatuses } from '../../shared/data/rules';
 import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import type { Standup } from '../../shared/standup';
+import type { IssueEvidence } from '../../shared/release-readiness';
 import type { InboxInputs } from '../data/inbox';
 import type { InboxRepository, StoredEvent } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
@@ -54,6 +60,14 @@ export interface GatherDeps {
   now: () => number;
   /** A day's standup notes (query `standup`), for the standup action. */
   standup?: (date: string) => Standup;
+  /**
+   * What git and the releases prove about these issues, by key (release
+   * readiness): the git rule conditions' facts.
+   */
+  evidence?: (
+    issues: readonly IssueFacts[],
+    at: { now: number; calendar: WorkCalendar },
+  ) => Map<string, IssueEvidence>;
 }
 
 /** Stored events and the facts of every issue they or the involved set touch. */
@@ -146,6 +160,17 @@ export function createGather(deps: GatherDeps) {
     for (const [key, row] of rows) {
       facts.set(key, issueFacts(row.issue, row.raw, context));
     }
+    return withEvidence(facts);
+  };
+
+  /** Each issue's evidence, where there is any. */
+  const withEvidence = (facts: Map<string, IssueFacts>) => {
+    if (!deps.evidence || facts.size === 0) return facts;
+    const at = { now: now(), calendar: work().calendar };
+    for (const [key, evidence] of deps.evidence([...facts.values()], at)) {
+      const issue = facts.get(key);
+      if (issue) facts.set(key, { ...issue, evidence });
+    }
     return facts;
   };
 
@@ -161,9 +186,11 @@ export function createGather(deps: GatherDeps) {
       template: null,
       editedTests: new Set(),
     };
+    const others = new Map<string, IssueFacts>();
     for (const [key, issue] of issues.byKeys(missing)) {
-      facts.set(key, issueFacts(issue, {}, bare));
+      others.set(key, issueFacts(issue, {}, bare));
     }
+    for (const [key, issue] of withEvidence(others)) facts.set(key, issue);
     return { all, facts };
   };
 

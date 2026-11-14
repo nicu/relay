@@ -47,6 +47,10 @@ import { createMcpMutations } from './mcp-mutations';
 import { createMutations, type Mutations } from './mutations';
 import { createSkillMutations } from './skill-mutations';
 import { createDecisionMutations } from './decision-mutations';
+import { createReleaseMutations } from './release-mutations';
+import { createRuleEvidence } from '../rules/evidence';
+import { createKnowledgeRepository } from '../db/knowledge';
+import { createReleaseNotesRepository } from '../db/release-notes';
 import { createDocMutations } from './doc-mutations';
 import { createDecisionRepository } from '../db/decisions';
 import { createDocRepository } from '../db/docs';
@@ -171,6 +175,8 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     preferences: deps.preferences,
     notify: (batch) => notifier(batch),
     standup: (date) => activity.standup({ date }).data,
+    // Git and releases (release readiness): the git rule conditions.
+    evidence: createRuleEvidence(createKnowledgeRepository(db)),
   });
   rulesService.ensureBuiltIns();
   settings.set(
@@ -411,6 +417,10 @@ function allMutations(
       decisions: createDecisionRepository(db),
       comment: (key, id) =>
         data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
+    }),
+    // A release's notes as edited here (release readiness): local only.
+    ...createReleaseMutations({
+      notes: createReleaseNotesRepository(db),
     }),
   };
   return mutations;

@@ -177,6 +177,12 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
         'issue.dueDateLater': 'Alt+ArrowRight',
       }
     : {}),
+  // A project's shown release (release readiness): its selected issues to
+  // the next release or into this one, reopen one, copy its notes.
+  'release.moveSelectedToNext': 'Mod+Alt+V',
+  'release.addSelected': 'Mod+Alt+Shift+V',
+  'release.reopenSelected': 'Mod+Alt+Shift+R',
+  'release.copyShownNotes': 'Mod+Alt+Shift+N',
 };
 
 /**

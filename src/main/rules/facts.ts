@@ -12,6 +12,7 @@ import {
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
 import type { Preferences } from '../../shared/settings';
 import type { Standup } from '../../shared/standup';
+import type { IssueEvidence } from '../../shared/release-readiness';
 import type { StoredEvent } from '../db/inbox';
 import { adfText, isEmptyField } from '../../shared/adf';
 
@@ -33,6 +34,8 @@ export interface IssueFacts {
   updatedAt: number;
   /** `unknown` when the site has no testing instructions field. */
   testInstructions: 'filled' | 'unfilled' | 'unknown';
+  /** What git and the releases prove about it (release readiness); none: nothing. */
+  evidence?: IssueEvidence;
 }
 
 export interface DayFacts {

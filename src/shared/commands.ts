@@ -1612,6 +1612,49 @@ export interface CommandMap {
   'errors.copySelected': Spec;
   /** Drops the selected errors from the log (`errors.delete`). */
   'errors.deleteSelected': Spec;
+
+  // Release readiness (shared/release-readiness.ts): a project's release
+  // against its git tags. `main` ones take explicit targets; the window's
+  // act on the project page's shown release and selection.
+  /**
+   * Moves issues from a release to the one after it (`nextRelease`), as
+   * `issue.editListMany` does; `to`: null when there's none.
+   */
+  'release.moveToNext': Spec<
+    { keys: string[]; project: string; release: string },
+    { to: string | null; outcome: BatchOutcome | null }
+  >;
+  /** Adds a release to issues' fix versions (each keeps what it has). */
+  'release.addIssues': Spec<{ keys: string[]; release: string }, BatchOutcome>;
+  /**
+   * Moves a done issue back to work: the first In progress status its
+   * workflow leads to, else To do (`reopenTarget`), through `issue.move`.
+   * `to`: null with `reason` when there's no way back from here.
+   */
+  'release.reopen': Spec<
+    { key: string },
+    { to: IssueStatus | null; outcome: MoveOutcome | null; reason?: string }
+  >;
+  /** Copies a release's notes draft as Markdown; returns the text. */
+  'release.copyNotes': Spec<
+    { project: string; release: string },
+    { text: string }
+  >;
+  /** Sets one line of a release's notes (local only); null or empty: the summary again. */
+  'release.editNote': Spec<{
+    project: string;
+    release: string;
+    key: string;
+    text: string | null;
+  }>;
+  /** The shown release's selected issues to the next release. */
+  'release.moveSelectedToNext': Spec<SelectionField>;
+  /** The selected issues into the shown release. */
+  'release.addSelected': Spec<SelectionField>;
+  /** The selected done issue back to work (`release.reopen`). */
+  'release.reopenSelected': Spec<{ key: string }>;
+  /** Copies the shown release's notes (`release.copyNotes`). */
+  'release.copyShownNotes': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -3539,6 +3582,46 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Delete Error',
     palette: { appliesTo: 'error', keywords: 'remove clear dismiss forget' },
+  },
+  'release.moveToNext': { host: 'main', title: 'Move to Next Release' },
+  'release.addIssues': { host: 'main', title: 'Add to Release' },
+  'release.reopen': { host: 'main', title: 'Reopen' },
+  'release.copyNotes': { host: 'main', title: 'Copy Release Notes' },
+  'release.editNote': { host: 'main', title: 'Edit Release Note' },
+  'release.moveSelectedToNext': {
+    host: 'window',
+    title: 'Move to Next Release',
+    palette: {
+      appliesTo: 'issue',
+      many: true,
+      keywords: 'release fix version postpone slip next later readiness',
+    },
+  },
+  'release.addSelected': {
+    host: 'window',
+    title: 'Add to This Release',
+    palette: {
+      appliesTo: 'issue',
+      many: true,
+      keywords: 'release fix version tag include readiness',
+    },
+  },
+  'release.reopenSelected': {
+    host: 'window',
+    title: 'Reopen',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      keywords: 'release reopen not merged undone back to work readiness',
+    },
+  },
+  'release.copyShownNotes': {
+    host: 'window',
+    title: 'Copy Release Notes',
+    palette: {
+      section: 'view',
+      keywords: 'release notes changelog copy markdown clipboard readiness',
+    },
   },
 };
 

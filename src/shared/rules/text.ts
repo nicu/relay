@@ -179,6 +179,22 @@ function rowTokens(row: ConditionRow): RuleToken[] {
       return [
         words(row.value === !negated ? 'a working day' : 'not a working day'),
       ];
+    case 'mergedNotMoved':
+      return [
+        words(
+          row.value === !negated
+            ? 'its branch is merged and it’s still in progress'
+            : 'not merged-but-in-progress',
+        ),
+      ];
+    case 'doneNotMerged':
+      return [
+        words(
+          row.value === !negated
+            ? 'it’s done and its commits aren’t merged'
+            : 'not done-but-unmerged',
+        ),
+      ];
   }
   if (spec.kind === 'filled') {
     return [

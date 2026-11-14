@@ -73,7 +73,8 @@ export type Topic =
   | 'errors'
   | 'changes'
   | 'decisions'
-  | 'requests';
+  | 'requests'
+  | 'releases';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -131,6 +132,8 @@ export const topics = {
    * `N to review` (local only).
    */
   requests: (): Topic => 'requests',
+  /** Release notes as edited here (local only): the release readiness page's. */
+  releases: (): Topic => 'releases',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

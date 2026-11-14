@@ -87,15 +87,12 @@
   background: var(--hover);
 }
 
-/* A panel's toggle (`quiet`) elsewhere: on shows as a neutral fill, not
-   the accent. */
-.quiet:not(.bar)[aria-pressed='true'] {
-  background: var(--widget);
-  color: var(--text);
-}
-
+/* A panel's toggle (`quiet`) elsewhere: on sits in a well, as a segmented
+   group's track (Segmented's `.group`), not the accent or a raised fill. */
+.quiet:not(.bar)[aria-pressed='true'],
 .quiet:not(.bar)[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--widget-hi);
+  background: var(--inset);
+  box-shadow: var(--well);
   color: var(--text);
 }
 

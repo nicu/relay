@@ -12,6 +12,7 @@ import {
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
 import type { Preferences } from '../../shared/settings';
 import type { Standup } from '../../shared/standup';
+import type { IssueEvidence as GitEvidence } from '../../shared/release-readiness';
 import type { StoredEvent } from '../db/inbox';
 import { adfText, isEmptyField } from '../../shared/adf';
 import type { Blocker } from '../../shared/blocker-evidence';
@@ -54,6 +55,8 @@ export interface IssueFacts {
   regressionOf?: string[];
   /** Whom it waits on and how quiet they've been (shared/waiting.ts). */
   waiting?: { name: string; quietDays: number };
+  /** What git and the releases prove about it (release readiness); none: nothing. */
+  git?: GitEvidence;
 }
 
 export interface DayFacts {

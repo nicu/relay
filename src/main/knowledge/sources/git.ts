@@ -23,6 +23,9 @@
 // - release tags (`releaseName`), as `git:<repo>#tag/<name>`;
 // - every path at the branch's tip, as one `git:<repo>#tree` item, so a
 //   file a commit changed is known to be there still or not;
+// - its branches and release candidates (`git:<repo>#refs`, `refs.ts`):
+//   each branch's own commits and whether it's merged, the newest
+//   pre-release tag of a release not tagged yet and what it holds;
 // - the docs knowledge reads (`git-files.ts`) at the tip
 //   (`git:<repo>#HEAD/<path>`), only those whose blob changed; one gone gets
 //   a version with `deleted: true`.
@@ -45,6 +48,7 @@ import type { KnowledgeRepository } from '../../db/knowledge';
 import { mapLimit } from '../../jira/worklogs';
 import { isBinary, isExcluded, MAX_FILE_BYTES, readsFile } from './git-files';
 import { gitLines, gitRecords, readBlobs } from './git-stream';
+import { readRefs } from './git-refs';
 
 /** Where each repository's cursor lives: a `SyncStateRepository` fits. */
 export interface GitSourceState {
@@ -567,6 +571,24 @@ async function syncRepo(
       occurredAt: tipDate,
       author: null,
       content: { repo: name, paths },
+    },
+  ]);
+  // Branches and release candidates: where work sits that isn't merged.
+  append([
+    {
+      id: `git:${name}#refs`,
+      source: 'git',
+      kind: 'git.refs',
+      // Not an event: a new version only when the refs themselves change.
+      occurredAt: 0,
+      author: null,
+      content: await readRefs(
+        path,
+        name,
+        head,
+        tags.map((tag) => tag.sha),
+        signal,
+      ),
     },
   ]);
   const files: Record<string, string> = {};

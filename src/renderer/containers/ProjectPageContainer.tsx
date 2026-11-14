@@ -12,6 +12,7 @@ import {
 } from '../../shared/projects';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
+import { useShownRelease } from '../hooks/useShownRelease';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useStore } from '../hooks/useStore';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
@@ -45,21 +46,35 @@ export function ProjectPageContainer({
   // Its open issues nobody has picked up, pinned over the list, then those
   // nobody has updated in 60 working days (rules' calendar: days off too).
   const { workingDays, daysOff } = useCalendarPrefs();
+  // One release shown (the Release filter): its readiness, pinned first.
+  const shownRelease = useShownRelease({
+    pageId,
+    projectKey,
+    issues: page?.issues,
+    now,
+  });
+  const readiness = shownRelease.pinned;
   const pinned = useMemo(() => {
     const calendar = { workingDays, daysOff };
+    const flagged = (issue: Issue) => !!readiness?.keys.has(issue.key);
     return {
       holds: (issue: Issue, now: number) =>
-        unclaimed(issue) || goneQuiet(issue, now, calendar),
-      group: (issues: Issue[], now: number) => [
-        ...unclaimedGroup(projectKey, issues.filter(unclaimed), now),
-        ...quietGroup(
-          projectKey,
-          issues.filter((issue) => !unclaimed(issue)),
-          now,
-        ),
-      ],
+        flagged(issue) || unclaimed(issue) || goneQuiet(issue, now, calendar),
+      group: (issues: Issue[], now: number) => {
+        const rest = issues.filter((issue) => !flagged(issue));
+        return [
+          ...(readiness ? readiness.group(issues, now) : []),
+          ...unclaimedGroup(projectKey, rest.filter(unclaimed), now),
+          ...quietGroup(
+            projectKey,
+            rest.filter((issue) => !unclaimed(issue)),
+            now,
+          ),
+        ];
+      },
+      ...(readiness && { also: readiness.also }),
     };
-  }, [projectKey, workingDays, daysOff]);
+  }, [projectKey, workingDays, daysOff, readiness]);
   const newIssue = useMemo(() => ({ projectKey }), [projectKey]);
   // A Release filter reaches the epics' issues done before the keep window.
   const more = useCallback(
@@ -90,7 +105,10 @@ export function ProjectPageContainer({
           <EpicHeadPresenter
             title={name}
             project
-            summary={page ? projectFigures(page, { atRisk, now }) : ''}
+            summary={
+              shownRelease.head ??
+              (page ? projectFigures(page, { atRisk, now }) : '')
+            }
             linkFor={linkFor}
           />
         ),

@@ -68,6 +68,9 @@ import { registerEvidence } from '../features/evidence';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createSearchPageQueries } from '../data/search-queries';
 import { createBugQueries, knowledgeLogStamp } from '../data/bug-queries';
+import { registerReleases } from '../features/releases';
+import { createReleaseQueries } from '../data/release-queries';
+import { createReleaseNotesRepository } from '../db/release-notes';
 import { createDocQueries } from '../data/doc-queries';
 import { createDecisionRepository } from '../db/decisions';
 import { createDocRepository } from '../db/docs';
@@ -345,6 +348,15 @@ export function openAccount(base: AppBase): AccountContext {
           ),
         me: () => settings.get('jira.account')?.id ?? null,
       }),
+      // Release readiness: the project's issues against the git tags.
+      ...createReleaseQueries({
+        projectPage: coreQueries.projectPage,
+        issues: data.issues,
+        log: createKnowledgeRepository(db),
+        notes: createReleaseNotesRepository(db),
+        openVersions: (project) =>
+          settings.get('jira.versions')?.[project] ?? [],
+      }),
     };
     const write = createWrite(inbox.mutations, undo.record, (touched) =>
       data.sync.changed(touched),
@@ -380,6 +392,7 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerTriage(context, { write, queries });
+    registerReleases(context, { write, queries });
     const changeSets = registerChangeSets(context, {
       write,
       queries,

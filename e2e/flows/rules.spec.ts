@@ -22,7 +22,7 @@ const enabled = (row: ReturnType<typeof rule>) =>
 test('open a rule and read it', async ({ page }) => {
   await ready(page);
   await show(page, 'rules');
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('11');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('14');
 
   await rule(page, 'Mentioned me').click();
 
@@ -83,7 +83,7 @@ test('create a rule, and see it in the list', async ({ page }) => {
   await page.getByTestId('list-page-header-new').click();
 
   await expect(toast(page)).toHaveText('Added “New rule”');
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('12');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('15');
   await expect(editor(page)).toHaveValue('New rule');
 
   await editor(page).fill('Comments on my work');
@@ -110,12 +110,12 @@ test('delete a rule, and undo', async ({ page }) => {
   if (await confirm.isVisible()) await confirm.click();
 
   await expect(rule(page, 'New rule')).toHaveCount(0);
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('11');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('14');
 
   await undo(page, 'New rule');
 
   await expect(rule(page, 'New rule')).toBeVisible();
-  await expect(page.getByTestId('list-page-header-count')).toHaveText('12');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('15');
 });
 
 test('built-in rules cannot be deleted', async ({ page }) => {
@@ -128,12 +128,12 @@ test('built-in rules cannot be deleted', async ({ page }) => {
 test('the list filters by what rules do', async ({ page }) => {
   await ready(page);
   await show(page, 'rules');
-  await expect(page.getByTestId('rule-row')).toHaveCount(11);
+  await expect(page.getByTestId('rule-row')).toHaveCount(14);
   await page.getByTestId('list-page-header-filter-hide').click();
   await expect(rule(page, 'Mentioned me')).toHaveCount(0);
   await expect(rule(page, 'My own change clears the item')).toBeVisible();
   await page.getByTestId('list-page-header-filter-all').click();
-  await expect(page.getByTestId('rule-row')).toHaveCount(11);
+  await expect(page.getByTestId('rule-row')).toHaveCount(14);
 });
 
 test('approving a rule’s move makes the move', async ({ page, folder }) => {
@@ -175,9 +175,10 @@ test('approving a rule’s move makes the move', async ({ page, folder }) => {
   await expect(
     page.locator('[data-testid="issue-row"][data-issue-key="NW-220"]'),
   ).toBeVisible();
+  // In progress holds NW-210 too (release readiness's demo issue).
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '3',
-    '3',
+    '4',
     '1',
     '1',
   ]);

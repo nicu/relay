@@ -293,6 +293,36 @@ const ISSUES: DemoIssue[] = [
     description:
       'Since Monday a supplier whose price list import fails gets the email meant for another supplier.',
   },
+  {
+    // Release readiness (4.2): done in Jira, its commits on a branch that
+    // isn't merged (src/main/demo/knowledge.ts).
+    key: 'NW-199',
+    fixVersions: ['4.2'],
+    summary: 'Stock lock released after a cancelled order',
+    type: 'Bug',
+    epic: 'NW-200',
+    status: 'done',
+    assignee: TOM,
+    created: 11,
+    updated: 4,
+    description:
+      'Cancelling an order keeps its stock reserved until the nightly job runs; the lock should go with the order.',
+  },
+  {
+    // Release readiness: in 4.3, yet its merged branch is in 4.2's
+    // candidate tag; still In Progress though its branch is merged.
+    key: 'NW-210',
+    fixVersions: ['4.3'],
+    summary: 'Carrier webhook retries',
+    type: 'Story',
+    epic: 'NW-200',
+    status: 'progress',
+    assignee: ME,
+    created: 8,
+    updated: 1,
+    description:
+      'A carrier webhook that fails is retried with backoff, so a shipment never misses its tracking update.',
+  },
 ];
 
 const HOUR = 3600;
@@ -490,7 +520,11 @@ const user = (person: Person) => ({
 });
 
 /** The releases' ids, as the e2e fake Jira gives them. */
-const VERSION_IDS: Record<string, string> = { '4.1': '10200', '4.2': '10201' };
+const VERSION_IDS: Record<string, string> = {
+  '4.1': '10200',
+  '4.2': '10201',
+  '4.3': '10202',
+};
 
 /**
  * What blocks what, `[blocker, blocked]`: the user's NW-204 holds up Tom's
@@ -963,6 +997,13 @@ export function seedDemo(
   }
   settings.set('jira.priorities', PRIORITIES);
   settings.set('jira.issueTypes', ISSUE_TYPES);
+  // The project's open releases, as the fix versions menu reads them.
+  settings.set('jira.versions', {
+    NW: ['4.2', '4.3'].map((name) => ({
+      versionId: VERSION_IDS[name],
+      name,
+    })),
+  });
 
   // Preferences: the holiday, and the repository Activity scans.
   const repoDir = path.join(demoDir, 'repos', 'northwind');

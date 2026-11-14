@@ -320,6 +320,21 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       const days = issue.waiting.quietDays;
       return compare(days, `${issue.waiting.name}: ${idleText(days)}`);
     }
+    case 'releaseAtRisk': {
+      // Flagged in a release that many working days away; none: no row holds.
+      const risk = issue.git?.release;
+      if (!risk) return undefined;
+      return compare(
+        risk.daysLeft,
+        `${risk.name} in ${risk.daysLeft} working ${risk.daysLeft === 1 ? 'day' : 'days'}: ${risk.evidence.text}`,
+      );
+    }
+    case 'mergedNotMoved':
+    case 'doneNotMerged': {
+      const found = issue.git?.[row.field];
+      const fact = boolFact(!!found)!;
+      return { test: fact.test, text: found ? found.text : 'no' };
+    }
     case 'testInstructions':
       if (issue.testInstructions === 'unknown') return undefined;
       return {

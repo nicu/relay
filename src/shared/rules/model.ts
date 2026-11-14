@@ -116,7 +116,11 @@ export type FieldKey =
   | 'blockerDone'
   | 'waitingOnTeam'
   // Evidence on the issue's code (docs/plans/product-knowledge.md › 10)
-  | 'possibleRegression';
+  | 'possibleRegression'
+  // Evidence from git and releases (shared/release-readiness.ts)
+  | 'releaseAtRisk'
+  | 'mergedNotMoved'
+  | 'doneNotMerged';
 
 export type Op =
   | 'is'
@@ -565,6 +569,28 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     kind: 'days',
     scope: 'issue',
     ops: ['moreThan', 'lessThan'],
+  },
+  // Its release is due within N working days and it's flagged there: still
+  // open, done but not in the git tag, or in the tag but not the release.
+  releaseAtRisk: {
+    label: 'Release at risk within',
+    kind: 'days',
+    scope: 'issue',
+    ops: ['lessThan'],
+  },
+  // A branch named for it is merged to the default branch while it's in progress.
+  mergedNotMoved: {
+    label: 'Merged, not moved',
+    kind: 'boolean',
+    scope: 'issue',
+    ops: ['is', 'isNot'],
+  },
+  // Done, with its commits on a branch that isn't merged.
+  doneNotMerged: {
+    label: 'Done, not merged',
+    kind: 'boolean',
+    scope: 'issue',
+    ops: ['is', 'isNot'],
   },
 };
 

@@ -51,6 +51,7 @@ import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
+import type { ReleaseNotesGroup, ReleaseReadiness } from '../release-readiness';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import type { BounceBacks, BugHotspots, BugRangeKind } from '../bug-evidence';
@@ -355,6 +356,21 @@ export interface QueryMap {
    * on nobody.
    */
   waitingOn: Spec<{ key: string }, WaitingOn | null>;
+  /**
+   * A release's readiness (a fix version of a project): what's still open,
+   * done but not in its git tag, in the tag but not in the release, and its
+   * notes draft as edited here (`shared/release-readiness.ts`).
+   */
+  releaseReadiness: Spec<
+    { project: string; release: string },
+    ReleaseReadinessPage
+  >;
+}
+
+/** A release's readiness and its notes draft. */
+export interface ReleaseReadinessPage {
+  readiness: ReleaseReadiness;
+  notes: ReleaseNotesGroup[];
 }
 
 export type QueryName = keyof QueryMap;
@@ -422,6 +438,7 @@ export const QUERY_TOPICS: {
   knowledgeLastCommits: () => topics.knowledge(),
   triageSuggestions: () => topics.list('triage'),
   waitingOn: () => topics.inbox(),
+  releaseReadiness: ({ project }) => topics.list(projectList(project)),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

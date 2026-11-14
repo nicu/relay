@@ -116,6 +116,7 @@ export type CoreQueries = Omit<
   | 'changeSets'
   | 'decisions'
   | 'mcpRequests'
+  | 'releaseReadiness'
   | SearchPageQueryName
   | DocQueryName
   | LaterQueryName

@@ -23,6 +23,7 @@ import { RailFoldsContext } from '../primitives';
 import { releaseView } from '../view-models/issueRail';
 import { issueTypeView } from '../view-models/issueRow';
 import { RailListContainer } from './RailListContainer';
+import { ReleaseNotesContainer } from './ReleaseNotesContainer';
 
 /**
  * A project's rail, as an epic's (`EpicRail`): its epics projected past
@@ -103,6 +104,12 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
             />
           }
         />
+        {shownReleases?.length === 1 && (
+          <ReleaseNotesContainer
+            projectKey={projectKey}
+            release={shownReleases[0]}
+          />
+        )}
         <IssueFieldsPresenter
           fields={[
             { label: 'Key', value: projectKey },

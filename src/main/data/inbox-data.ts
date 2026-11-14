@@ -52,6 +52,10 @@ import { createWaitingReader, type WaitingReader } from './waiting';
 import { createTriageRepository } from '../db/triage';
 import { workContext } from '../rules/facts';
 import type { AuthorLastCommit } from '../../shared/knowledge/api';
+import { createReleaseMutations } from './release-mutations';
+import { createRuleEvidence } from '../rules/evidence';
+import { createKnowledgeRepository } from '../db/knowledge';
+import { createReleaseNotesRepository } from '../db/release-notes';
 import { createDocMutations } from './doc-mutations';
 import { createDecisionRepository } from '../db/decisions';
 import { createEvidenceRepository } from '../db/evidence';
@@ -221,6 +225,8 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     notify: (batch) => notifier(batch),
     standup: (date) => activity.standup({ date }).data,
     regressions: regressions.get,
+    // Git and releases (release readiness): the git rule conditions.
+    gitEvidence: createRuleEvidence(createKnowledgeRepository(db)),
   });
   rulesService.ensureBuiltIns();
   settings.set(
@@ -471,6 +477,10 @@ function allMutations(
     }),
     // Evidence turned down (docs/plans/product-knowledge.md › 10): local only.
     ...createEvidenceMutations({ evidence: createEvidenceRepository(db) }),
+    // A release's notes as edited here (release readiness): local only.
+    ...createReleaseMutations({
+      notes: createReleaseNotesRepository(db),
+    }),
   };
   return mutations;
 }

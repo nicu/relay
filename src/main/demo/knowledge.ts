@@ -577,7 +577,100 @@ export const invoiceTotal = (lines: number[]) =>
   Math.round(lines.reduce((sum, line) => sum + line, 0) * 100) / 100;
 `,
   });
+  seedReleaseCandidate(dir, now);
   return true;
+}
+
+/**
+ * Release readiness for 4.2 (board 2 of the evidence mocks), by Tom so the
+ * user's Activity stays theirs: NW-210's branch merged to main though the
+ * issue is still In Progress and in 4.3; the candidate tag `v4.2.0-rc1`
+ * cut after it; then NW-199's fix on a branch that was never merged,
+ * though the issue is Done in 4.2.
+ */
+function seedReleaseCandidate(dir: string, now: number) {
+  const tom = {
+    GIT_AUTHOR_NAME: 'Tom Becker',
+    GIT_AUTHOR_EMAIL: 'tom@northwind.example',
+    GIT_COMMITTER_NAME: 'Tom Becker',
+    GIT_COMMITTER_EMAIL: 'tom@northwind.example',
+  };
+  const git = (args: string[], at: number) =>
+    spawnSync('git', args, {
+      cwd: dir,
+      env: {
+        ...process.env,
+        ...tom,
+        GIT_AUTHOR_DATE: new Date(at).toISOString(),
+        GIT_COMMITTER_DATE: new Date(at).toISOString(),
+      },
+      encoding: 'utf8',
+    });
+  const write = (file: string, content: string) => {
+    mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    writeFileSync(path.join(dir, file), content);
+  };
+  const merged = now - 4 * DAY;
+  git(['checkout', '-q', '-b', 'nw-210-carrier-retries', 'main'], merged);
+  write(
+    'src/orders/CarrierWebhook.ts',
+    `/** Retries a carrier webhook that failed, with backoff. */
+export const WEBHOOK_RETRIES = [60, 300, 1800];
+`,
+  );
+  git(['add', '.'], merged);
+  git(
+    ['commit', '-q', '-m', 'NW-210 Retry carrier webhooks with backoff'],
+    merged,
+  );
+  git(['checkout', '-q', 'main'], merged);
+  git(
+    [
+      'merge',
+      '--no-ff',
+      '-q',
+      '-m',
+      "Merge branch 'nw-210-carrier-retries'",
+      'nw-210-carrier-retries',
+    ],
+    merged + 60_000,
+  );
+  git(
+    ['tag', '-a', 'v4.2.0-rc1', '-m', 'Northwind 4.2.0, first candidate'],
+    now - 3 * DAY,
+  );
+  const fixed = now - 2 * DAY;
+  git(['checkout', '-q', '-b', 'nw-199-stock-lock', 'main'], fixed);
+  write(
+    'src/orders/StockLock.ts',
+    `/** Lets go of an order's reserved stock as it's cancelled. */
+export function releaseStock(order: { id: string }) {
+  return { released: order.id };
+}
+`,
+  );
+  git(['add', '.'], fixed);
+  git(
+    [
+      'commit',
+      '-q',
+      '-m',
+      'NW-199 Release the stock lock when an order is cancelled',
+    ],
+    fixed,
+  );
+  write(
+    'src/orders/StockLock.test.ts',
+    `import { releaseStock } from './StockLock';
+releaseStock({ id: 'NW-1001' });
+`,
+  );
+  git(['add', '.'], fixed + 3_600_000);
+  git(
+    ['commit', '-q', '-m', 'NW-199 Cover the cancel path'],
+    fixed + 3_600_000,
+  );
+  git(['checkout', '-q', 'main'], fixed);
 }
 
 /** Logs the demo's Jira side. */

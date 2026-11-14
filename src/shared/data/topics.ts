@@ -75,7 +75,8 @@ export type Topic =
   | 'decisions'
   | 'requests'
   | 'handover'
-  | 'triage';
+  | 'triage'
+  | 'releases';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -143,6 +144,8 @@ export const topics = {
    * local only, written by main.
    */
   triage: (): Topic => 'triage',
+  /** Release notes as edited here (local only): the release readiness page's. */
+  releases: (): Topic => 'releases',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

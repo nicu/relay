@@ -136,6 +136,58 @@ export interface DocPageContent {
   contentHash: string;
 }
 
+/**
+ * A repository's branches and pre-release tags as last read
+ * (`git:<repo>#refs`, docs/plans/git-status.md): which branch work sits
+ * where, and what a release candidate holds, for release readiness and the
+ * git rule conditions. Only branches other than the base ones.
+ */
+export interface GitRefsContent {
+  repo: string;
+  /** The default branch's name (`main`). */
+  base: string;
+  branches: GitBranchRef[];
+  /**
+   * The newest pre-release tag (`v2.4.0-rc2`) of each release not tagged
+   * yet, with the commits it holds that no release tag does.
+   */
+  candidates: GitCandidateTag[];
+}
+
+/** One branch, local or only on a remote, as git last showed it. */
+export interface GitBranchRef {
+  /** Without `refs/heads/` or the remote: `nw-210-vault`. */
+  name: string;
+  /** Only on a remote (`origin/…`): no local branch of that name. */
+  remote: boolean;
+  sha: string;
+  /** Its tip's commit date (epoch ms). */
+  at: number;
+  /** Its tip is an ancestor of the default branch. */
+  merged: boolean;
+  /** Its upstream is gone (`[gone]`): the remote deleted it. */
+  gone: boolean;
+  /** Its own commits, not on the default branch, newest first (at most 50). */
+  commits: GitBranchCommit[];
+}
+
+export interface GitBranchCommit {
+  sha: string;
+  subject: string;
+  at: number;
+  author: IdentityRef | null;
+}
+
+export interface GitCandidateTag {
+  name: string;
+  /** The release it leads to, as `releaseName` reads it (`2.4.0`). */
+  release: string;
+  sha: string;
+  at: number;
+  /** Its commits no release tag holds, newest first. */
+  commits: string[];
+}
+
 /** What each kind of item holds. */
 export interface ItemContentMap {
   'jira.issue': JiraIssueContent;
@@ -148,6 +200,7 @@ export interface ItemContentMap {
   'git.file': GitFileContent;
   'git.tree': GitTreeContent;
   'doc.page': DocPageContent;
+  'git.refs': GitRefsContent;
 }
 
 export type ItemKind = keyof ItemContentMap;

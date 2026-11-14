@@ -8,6 +8,8 @@ import {
   backgroundsFromSurfaces,
   contrast,
   DEFAULT_BACKGROUND,
+  FRAME_STEP,
+  frameStep,
   hexToOklch,
   oklchToHex,
   oklchToRgb,
@@ -261,6 +263,28 @@ describe('tokens.css', () => {
     );
     expect(css).toContain(`--bg-dark:${DEFAULT_BACKGROUND.dark};`);
     expect(css).toContain(`--bg-light:${DEFAULT_BACKGROUND.light};`);
+  });
+});
+
+describe('the window frame', () => {
+  it('is the sidebar’s own tone, as the old Graphite drew it, and a step under it while the right panel is Darker', () => {
+    const graphite = backgroundRamp('dark', '#121213');
+    const frame = (tone: 'darker' | 'same' | 'lighter') =>
+      oklchToHex({ ...graphite.side, l: graphite.side.l - frameStep(tone) });
+    expect(frame('same')).toBe('#232325');
+    expect(frame('lighter')).toBe('#232325');
+    expect(frame('darker')).toBe('#1e1e20');
+  });
+
+  it('takes its step from tokens.css’s --frame-step, none by default', () => {
+    const css = readFileSync(
+      path.join(__dirname, '../../renderer/styles/tokens.css'),
+      'utf8',
+    ).replace(/\s+/g, '');
+    expect(css).toContain(
+      '--frame:oklch(fromvar(--side)calc(l-var(--frame-step,0)*var(--k))ch);',
+    );
+    expect(FRAME_STEP).toBe(0.02);
   });
 });
 

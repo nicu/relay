@@ -65,6 +65,8 @@ export class WindowManager {
       backgrounds?: () => Backgrounds | undefined;
       /** The window frame's colours picked, if any, for its first paint. */
       frames?: () => Partial<Backgrounds> | undefined;
+      /** The right panel's tone, which sets the frame's step (`frameStep`). */
+      panelTone?: () => Preferences['panelTone'] | undefined;
     },
   ) {
     this.icon = options.icon;
@@ -133,6 +135,7 @@ export class WindowManager {
         kind,
         this.options.backgrounds?.(),
         this.options.frames?.(),
+        this.options.panelTone?.(),
       ),
       webPreferences: {
         preload: this.options.preloadPath,

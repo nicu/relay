@@ -152,6 +152,7 @@ function startApp() {
             ? { dark: prefs.frameBackground, light: prefs.frameBackground }
             : undefined;
         },
+        panelTone: () => base.stores.get('app.preferences')?.panelTone,
         backgrounds: () => {
           const prefs = base.stores.get('app.preferences');
           return (

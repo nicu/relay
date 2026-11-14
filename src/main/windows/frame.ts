@@ -5,7 +5,7 @@ import {
   type BrowserWindow,
   type BrowserWindowConstructorOptions,
 } from 'electron';
-import type { Preferences } from '../../shared/settings';
+import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import {
   captionsSideOf,
   isTilingDesktop,
@@ -17,6 +17,7 @@ import {
 import {
   backgroundRamp,
   DEFAULT_BACKGROUND,
+  frameStep,
   oklchToHex,
   type BackgroundMode,
 } from '../../shared/background';
@@ -111,13 +112,16 @@ export function resolveWindowFrame(
 export function firstPaintColors(
   backgrounds: Backgrounds = DEFAULT_BACKGROUND,
   frames?: Partial<Backgrounds>,
+  panelTone: Preferences['panelTone'] = DEFAULT_PREFERENCES.panelTone,
 ) {
   const mode = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
   const ramp = backgroundRamp(mode, backgrounds[mode]);
-  // A custom frame's colour (`frameBackground`), else a step under the
-  // sidebar's tone (tokens.css --frame, at the default contrast).
+  // A custom frame's colour (`frameBackground`), else the sidebar's tone,
+  // a step under it while the right panel is Darker (tokens.css --frame, at
+  // the default contrast).
   const frame =
-    frames?.[mode] || oklchToHex({ ...ramp.side, l: ramp.side.l - 0.02 });
+    frames?.[mode] ||
+    oklchToHex({ ...ramp.side, l: ramp.side.l - frameStep(panelTone) });
   return {
     surface: frame,
     symbol: oklchToHex(ramp.text),
@@ -150,6 +154,7 @@ export function windowFrameOptions(
   kind: WindowKind,
   backgrounds?: Backgrounds,
   frames?: Partial<Backgrounds>,
+  panelTone?: Preferences['panelTone'],
 ): BrowserWindowConstructorOptions {
   // The spotlight: no frame, and the system's frosted glass behind it where
   // there is one (macOS vibrancy, Windows 11 acrylic; by the real OS, not a
@@ -165,7 +170,7 @@ export function windowFrameOptions(
     return { ...clear, transparent: true };
   }
   const height = TITLE_BAR_HEIGHT[kind][frame.platform];
-  const colors = firstPaintColors(backgrounds, frames);
+  const colors = firstPaintColors(backgrounds, frames, panelTone);
   const base: BrowserWindowConstructorOptions = {
     backgroundColor: colors.background,
   };

@@ -1092,15 +1092,20 @@
 
 :root[data-theme='dark'] {
   --bg-lr: var(--bg-dark-lr);
-  /* The window's frame: a step under the sidebar's tone (as Settings'
-     swatches draw each background), so the right panel's Darker still
-     reads above it; unless custom (below). */
-  --frame: oklch(from var(--side) calc(l - 0.02 * var(--k)) c h);
+  /* The window's frame: the sidebar's own tone, or a step under it while
+     the right panel is Darker, so the panel still reads above it
+     (--frame-step from useTheme: shared/background.ts frameStep); unless
+     custom (below). */
+  --frame: oklch(
+    from var(--side) calc(l - var(--frame-step, 0) * var(--k)) c h
+  );
 }
 
 :root[data-theme='light'] {
   --bg-lr: var(--bg-light-lr);
-  --frame: oklch(from var(--side) calc(l - 0.02 * var(--k)) c h);
+  --frame: oklch(
+    from var(--side) calc(l - var(--frame-step, 0) * var(--k)) c h
+  );
 }
 
 :root[data-theme='light'] {

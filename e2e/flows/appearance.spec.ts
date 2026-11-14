@@ -66,6 +66,21 @@ test('a background picked for each mode colours every surface, the window too, a
   ).toHaveAttribute('aria-checked', 'true');
   await expect.poll(() => token(page, '--desk')).toBe('#121213');
   const graphiteSide = await token(page, '--side');
+  // The old Graphite's look: its title row and sidebar one tone.
+  expect(graphiteSide).toBe('#232325');
+  await expect.poll(() => token(page, '--frame')).toBe('#232325');
+  // The right panel Darker: the frame a step under, so the panel reads
+  // above it; Same again: the sidebar's tone.
+  await page
+    .getByRole('radiogroup', { name: 'Right panel' })
+    .getByRole('radio', { name: 'Darker' })
+    .click();
+  await expect.poll(() => token(page, '--frame')).toBe('#1e1e20');
+  await page
+    .getByRole('radiogroup', { name: 'Right panel' })
+    .getByRole('radio', { name: 'Same' })
+    .click();
+  await expect.poll(() => token(page, '--frame')).toBe('#232325');
 
   // Pure black: the desk is black, and everything above it darker than on
   // Graphite, still apart from each other.
@@ -75,6 +90,8 @@ test('a background picked for each mode colours every surface, the window too, a
   const area = await token(page, '--area');
   expect(side < graphiteSide).toBe(true);
   expect(area > side).toBe(true);
+  // Any background: the frame is its sidebar's tone.
+  expect(await token(page, '--frame')).toBe(side);
   // The window's own background is its frame's.
   const frame = await token(page, '--frame');
   await expect

@@ -1,4 +1,4 @@
-import { hexToOklch } from '../../shared/background';
+import { frameStep, hexToOklch } from '../../shared/background';
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import {
@@ -98,6 +98,7 @@ export function useTheme() {
     frameAccent,
     frameContrast,
     frameOpacity,
+    panelTone,
     clay,
   } = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
 
@@ -108,6 +109,7 @@ export function useTheme() {
     root.style.setProperty('--bg-dark', darkBackground);
     root.style.setProperty('--bg-light', lightBackground);
     root.style.setProperty('--contrast', String(contrast));
+    root.style.setProperty('--frame-step', String(frameStep(panelTone)));
     // A custom frame: its colours (tokens.css, Surface's `frame`).
     root.dataset.frame = customFrame ? 'custom' : 'auto';
     root.style.setProperty('--frame-bg', frameBackground);
@@ -135,6 +137,7 @@ export function useTheme() {
     frameAccent,
     frameContrast,
     frameOpacity,
+    panelTone,
     clay,
   ]);
 

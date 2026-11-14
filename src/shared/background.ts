@@ -207,6 +207,19 @@ export const FRAME_PRESETS: BackgroundPreset[] = [
   { name: 'Sage', value: '#a9c4a2' },
 ];
 
+/**
+ * How far the window's frame (title row, sidebar, status bar) sits under
+ * the sidebar's tone, in OKLab's `L` at the default contrast (tokens.css
+ * `--frame-step`): none, so it is the sidebar's own tone as the old
+ * Graphite drew it, unless the right panel is Darker (preference
+ * `panelTone`), which would match it: then a step under, so the panel
+ * reads above it.
+ */
+export const FRAME_STEP = 0.02;
+
+export const frameStep = (panelTone: 'darker' | 'same' | 'lighter') =>
+  panelTone === 'darker' ? FRAME_STEP : 0;
+
 export const DEFAULT_BACKGROUND: Record<BackgroundMode, string> = {
   dark: '#121213',
   light: '#fbfbfc',

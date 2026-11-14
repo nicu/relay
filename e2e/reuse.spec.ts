@@ -259,6 +259,32 @@ test.describe('an issue', () => {
     expect(place.height).toBe(dev.height);
   });
 
+  test('an issue in the rail’s evidence is Linked work’s row', async ({
+    page,
+  }) => {
+    // NW-250's possible regression and closed work (docs/plans/
+    // product-knowledge.md › 10), once Sync has indexed the demo.
+    await ready(page);
+    await press(page, 'Mod+Alt+K');
+    await openIssue(page, 'NW-250');
+    const regression = page
+      .getByTestId('issue-regression')
+      .locator('[data-testid="related-row"][data-issue-key="NW-247"]');
+    await expect(regression).toBeVisible({ timeout: 60_000 });
+    const closed = page
+      .getByTestId('issue-closed-work')
+      .locator('[data-testid="related-row"][data-issue-key="NW-248"]');
+    const before = await look(regression);
+    expect(await look(closed)).toEqual(before);
+    // Linked, the same row is Linked work's.
+    await page.getByTestId('issue-regression-link').click();
+    const related = page
+      .getByTestId('issue-related')
+      .locator('[data-testid="related-row"][data-issue-key="NW-247"]');
+    await expect(related).toBeVisible();
+    expect(await look(related)).toEqual(before);
+  });
+
   test('every way to its status menu shows the same menu', async ({ page }) => {
     await ready(page);
     await openIssue(page, 'NW-118');

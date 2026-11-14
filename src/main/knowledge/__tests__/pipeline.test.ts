@@ -25,6 +25,8 @@ const NOW = Date.parse('2026-11-04T09:00:00Z');
 let dir: string;
 let items: SourceItem[];
 let queries: ReturnType<typeof createKnowledgeQueries>;
+let log: ReturnType<typeof createKnowledgeRepository>;
+const DAY = 86_400_000;
 
 beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'relay-knowledge-'));
@@ -39,7 +41,7 @@ beforeAll(async () => {
   expect(seedKnowledgeRepository(dir, NOW)).toBe(true);
 
   const db = testDatabase();
-  const log = createKnowledgeRepository(db, testKnowledgeIndex());
+  log = createKnowledgeRepository(db, testKnowledgeIndex());
   log.appendItems(demoKnowledgeItems(NOW), NOW);
   const { errors } = await createGitKnowledgeSource({
     log,
@@ -129,5 +131,41 @@ describe('product knowledge over the demo, end to end', () => {
     expect(knowledgeHash(project([...items].reverse(), extractors))).toBe(
       knowledgeHash(project(items, extractors)),
     );
+  });
+
+  it('reads the demo’s evidence: a possible regression, closed work, no tests', () => {
+    const dismissed = new Set<string>();
+    const evidence = createKnowledgeQueries({
+      repository: log,
+      evidence: {
+        // As the demo's issues are stored (src/main/demo/seed.ts).
+        createdAt: (keys) =>
+          new Map(
+            keys
+              .filter((key) => key === 'NW-250')
+              .map((key) => [key, NOW - 2 * DAY]),
+          ),
+        dismissed: () => dismissed,
+      },
+    });
+    const data = evidence.knowledgeIssueEvidence({ key: 'NW-250' }).data!;
+    expect(data.regressions.map((one) => one.cause.key)).toEqual(['NW-247']);
+    expect(data.regressions[0].evidence.text).toBe(
+      `Same component (Suppliers) and files: NW-247 changed src/emails/send.ts, src/suppliers/emails.ts. Shipped in 4.1.1 on ${new Date(NOW - 8 * DAY).toISOString().slice(0, 10)}; NW-250 was created 6 days later.`,
+    );
+    expect(data.closedWork?.issues.map((one) => one.issue.key)).toEqual([
+      'NW-247',
+      'NW-248',
+    ]);
+    expect(data.tests).toEqual({ commits: 1, files: 2, testFiles: [] });
+    expect(
+      evidence.knowledgeRegressions({ keys: ['NW-250', 'NW-245', 'NW-118'] })
+        .data,
+    ).toEqual({ 'NW-250': ['NW-247'] });
+
+    dismissed.add('NW-247');
+    expect(
+      evidence.knowledgeIssueEvidence({ key: 'NW-250' }).data!.regressions,
+    ).toEqual([]);
   });
 });

@@ -113,7 +113,9 @@ export type FieldKey =
   // Evidence on the issue (rules/evidence.ts)
   | 'bounceBack'
   | 'blockerDone'
-  | 'waitingOnTeam';
+  | 'waitingOnTeam'
+  // Evidence on the issue's code (docs/plans/product-knowledge.md › 10)
+  | 'possibleRegression';
 
 export type Op =
   | 'is'
@@ -522,6 +524,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
   // Today is the last working day before a day off (shared/handover.ts).
   beforeDayOff: {
     label: 'Day before a day off',
+    kind: 'boolean',
+    scope: 'issue',
+    ops: ['is', 'isNot'],
+  },
+  possibleRegression: {
+    label: 'Possible regression',
     kind: 'boolean',
     scope: 'issue',
     ops: ['is', 'isNot'],

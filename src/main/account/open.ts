@@ -59,6 +59,7 @@ import { registerActivity } from '../features/activity';
 import { registerKnowledge } from '../features/knowledge';
 import { registerDocs } from '../features/docs';
 import { registerDecisions } from '../features/decisions';
+import { registerEvidence } from '../features/evidence';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createSearchPageQueries } from '../data/search-queries';
 import { createBugQueries, knowledgeLogStamp } from '../data/bug-queries';
@@ -321,6 +322,14 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerDecisions(context, { write });
+    // Evidence on issues' code (docs/plans/product-knowledge.md › 10).
+    registerEvidence(context, {
+      write,
+      queries,
+      data,
+      inbox,
+      changed: (touched) => data.sync.changed(touched),
+    });
     const changeSets = registerChangeSets(context, {
       write,
       queries,

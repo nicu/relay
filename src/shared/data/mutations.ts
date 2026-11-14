@@ -392,6 +392,10 @@ export interface MutationMap {
   messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
   /** Dismisses an answer's rule card, or brings a dismissed one back. */
   messageRuleState: Spec<{ id: string; state: 'proposed' | 'dismissed' }>;
+
+  // Evidence turned down (local only, undoable; docs/plans/product-knowledge.md › 10)
+  /** Marks `otherKey` Not related as a possible regression of `key`: it isn't suggested again. */
+  regressionDismiss: Spec<{ key: string; otherKey: string }>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -495,6 +499,7 @@ export const MUTATION_TOPICS: {
   messageDraftState: [topics.conversations()],
   messageRuleState: [topics.conversations()],
   messageDelete: [topics.conversations()],
+  regressionDismiss: [topics.knowledge()],
 };
 
 /** The topics a mutation with these params touches. */

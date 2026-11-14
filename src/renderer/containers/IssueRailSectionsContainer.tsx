@@ -14,11 +14,13 @@ import { RailFoldsContext } from '../primitives';
 import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueConnectionsContainer } from './IssueConnectionsContainer';
 import { IssueDocsContainer } from './IssueDocsContainer';
+import { IssueEvidenceContainer } from './IssueEvidenceContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { RailListContainer } from './RailListContainer';
 
 /**
- * The sections: what leads (an epic's Releases), Details, Development, Code,
+ * The sections: what leads (an epic's Releases), the evidence on its code
+ * (a possible regression, closed work it may affect), Details, Development, Code,
  * Docs (docs/plans/doc-sources.md), Connections (what Relay finds), and Linked work (Jira's) when asked for. Each folds from its
  * heading, and stays as it was left (`useRailFolds`).
  */
@@ -42,6 +44,7 @@ export function IssueRailSectionsContainer({
     <RailFoldsContext.Provider value={folds}>
       <IssueRailLayout>
         {lead}
+        <IssueEvidenceContainer issueKey={issueKey} related={data.related} />
         {fields.length > 0 && <IssueFieldsPresenter fields={fields} />}
         <IssueDevelopmentPresenter
           state={dev.state}

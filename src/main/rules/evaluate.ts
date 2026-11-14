@@ -304,6 +304,15 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       }
       return compare(found.days, found.evidence.text);
     }
+    case 'possibleRegression': {
+      if (!issue.regressionOf) return undefined;
+      const causes = issue.regressionOf;
+      const yes = causes.length > 0;
+      return {
+        text: yes ? `yes, of ${causes.join(', ')}` : 'no',
+        test: (r) => (r.op === 'isNot' ? yes !== r.value : yes === r.value),
+      };
+    }
     case 'testInstructions':
       if (issue.testInstructions === 'unknown') return undefined;
       return {

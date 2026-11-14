@@ -20,6 +20,11 @@ import {
   type LinkIndex,
 } from '../../shared/knowledge/links';
 import { tokens } from '../../shared/knowledge/words';
+import {
+  issueEvidence,
+  possibleRegressions,
+  type RegressionFacts,
+} from '../../shared/knowledge/evidence';
 import { hybridRanking } from '../../shared/knowledge/hybrid';
 import { SEARCH_HITS, searchResult } from '../../shared/knowledge/search';
 import type { DocSearchHit, SearchResult } from '../../shared/knowledge/api';
@@ -46,6 +51,8 @@ export const KNOWLEDGE_QUERIES = [
   'knowledgeTopic',
   'knowledgeSearch',
   'knowledgeDocSearch',
+  'knowledgeIssueEvidence',
+  'knowledgeRegressions',
 ] as const satisfies readonly KnowledgeQueryName[];
 
 /**
@@ -85,6 +92,20 @@ const LINK_KINDS: readonly ItemKind[] = [
 
 export interface KnowledgeQueryDeps {
   repository: KnowledgeRepository;
+  /**
+   * What evidence reads beside the log (relay.db's issues and dismissals):
+   * none, and no issue has a creation date, so none is a possible
+   * regression.
+   */
+  evidence?: EvidenceFactsSource;
+}
+
+/** What evidence reads beside the log. */
+export interface EvidenceFactsSource {
+  /** When each of these stored issues was created. */
+  createdAt(keys: string[]): Map<string, number>;
+  /** The possible regressions marked Not related on an issue. */
+  dismissed(key: string): Set<string>;
 }
 
 /** Knowledge's queries, and search fused with the nearest passages by meaning. */
@@ -179,7 +200,33 @@ export function createKnowledgeQueries(
     },
     knowledgeSearch: (params) => search(params, null),
     hybridSearch: search,
+    knowledgeIssueEvidence: ({ key }) =>
+      snapshot((index) => issueEvidence(index, key, factsOf([key]).get(key)!)),
+    knowledgeRegressions: ({ keys }) =>
+      snapshot((index) => {
+        const facts = factsOf(keys);
+        const out: Record<string, string[]> = {};
+        for (const key of keys) {
+          const causes = possibleRegressions(index, key, facts.get(key)!);
+          if (causes.length) out[key] = causes.map((one) => one.cause.key);
+        }
+        return out;
+      }),
   };
+
+  /** The facts each issue's evidence reads beside the log. */
+  function factsOf(keys: string[]): Map<string, RegressionFacts> {
+    const created = deps.evidence?.createdAt(keys) ?? new Map();
+    return new Map(
+      keys.map((key) => [
+        key,
+        {
+          createdAt: created.get(key) ?? null,
+          exclude: deps.evidence?.dismissed(key) ?? new Set(),
+        },
+      ]),
+    );
+  }
 
   /** Full-text search's passages, fused with `nearest` when there are vectors. */
   function search(

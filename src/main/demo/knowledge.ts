@@ -13,7 +13,7 @@
 // repository is read by the real git source on the first sync.
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type {
   IdentityRef,
@@ -360,6 +360,39 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
         p('Invoices with more than 40 lines round each line first.'),
       ),
     }),
+    // Evidence on code (docs/plans/product-knowledge.md › 10): NW-250, a
+    // Suppliers bug created two days ago, changes the emails NW-247 (closed,
+    // Suppliers) changed and shipped in 4.1.1 eight days ago: a possible
+    // regression. NW-248 (closed, Orders) changed the shared sender too:
+    // closed work to retest, no regression (another component).
+    version('4.1.1', ago(8), true),
+    issue('NW-247', 'Retry failed supplier emails', {
+      status: 'done',
+      fixVersions: ['4.1.1'],
+      components: ['Suppliers'],
+      at: ago(9),
+      description: doc(
+        p('A failed supplier email is sent again an hour later.'),
+      ),
+    }),
+    issue('NW-248', 'Order confirmation email', {
+      status: 'done',
+      components: ['Orders'],
+      at: ago(20),
+      description: doc(p('Customers get an email when their order is placed.')),
+    }),
+    issue('NW-250', 'Failed import emails go to the wrong supplier', {
+      issueType: 'Bug',
+      status: 'progress',
+      components: ['Suppliers'],
+      at: ago(1),
+      author: TOM,
+      description: doc(
+        p(
+          'Since Monday a supplier whose price list import fails gets the email meant for another supplier.',
+        ),
+      ),
+    }),
   ];
 }
 
@@ -462,11 +495,55 @@ export function reportLine(row: number, reason: string) {
 `,
   );
   git(['add', '.']);
-  const shown =
+  if (
     git(
       ['commit', '-q', '-m', 'NW-118 Show the row number of each import error'],
       now - 5 * DAY,
-    ).status === 0;
+    ).status !== 0
+  )
+    return false;
+  // The emails (demoKnowledgeItems' evidence): NW-248 and NW-247 changed the
+  // shared sender, NW-250's fix changes it again, and no test.
+  const change = (file: string, line: string) => {
+    const at = path.join(dir, file);
+    mkdirSync(path.dirname(at), { recursive: true });
+    writeFileSync(
+      at,
+      `${existsSync(at) ? readFileSync(at, 'utf8') : ''}${line}\n`,
+    );
+  };
+  const commit = (message: string, at: number) => {
+    git(['add', '.']);
+    return git(['commit', '-q', '-m', message], at).status === 0;
+  };
+  change(
+    'src/emails/send.ts',
+    'export const send = (to: string) => mailer.send(to);',
+  );
+  if (!commit('NW-248 Send the order confirmation email', now - 20 * DAY))
+    return false;
+  change(
+    'src/emails/send.ts',
+    'export const retry = (to: string) => later(send, to);',
+  );
+  change(
+    'src/suppliers/emails.ts',
+    'export const failed = (supplier: Supplier) => retry(supplier.email);',
+  );
+  if (!commit('NW-247 Retry failed supplier emails', now - 10 * DAY))
+    return false;
+  change(
+    'src/emails/send.ts',
+    '// One address per send: retries keep their own.',
+  );
+  change(
+    'src/suppliers/emails.ts',
+    'export const failedFor = (upload: Upload) => failed(upload.supplier);',
+  );
+  if (
+    !commit('NW-250 Send a failed import email to its own supplier', now - DAY)
+  )
+    return false;
   // Two bug fixes in the order totals (the Bugs view's hot spot), by Tom:
   // not the user's commits, so Activity and drafts don't count them.
   const tom = {
@@ -500,7 +577,7 @@ export const invoiceTotal = (lines: number[]) =>
   Math.round(lines.reduce((sum, line) => sum + line, 0) * 100) / 100;
 `,
   });
-  return shown;
+  return true;
 }
 
 /** Logs the demo's Jira side. */

@@ -264,3 +264,43 @@ describe('the day before a day off', () => {
     expect(effects).toEqual([{ kind: 'holds', ruleId: 'off', subjects: [] }]);
   });
 });
+
+describe('Possible regression (product knowledge’s evidence)', () => {
+  const regression: ConditionRow = {
+    field: 'possibleRegression',
+    op: 'is',
+    value: true,
+  };
+  const rule = stateRule({ id: 'r', when: [regression], then: [INBOX] });
+  const matched = (facts: Partial<IssueFacts>) =>
+    run([rule], {
+      trigger: 'sync',
+      issues: [{ ...issue, ...facts }],
+    }).result.subjects.flatMap((s) => s.rules.map((r) => r.ruleId));
+
+  it('holds for a bug with a possible regression, while it has one', () => {
+    expect(matched({ regressionOf: ['PAY-0'] })).toEqual(['r']);
+    expect(matched({ regressionOf: [] })).toEqual([]);
+    // Not read yet: no answer, so no match.
+    expect(matched({})).toEqual([]);
+  });
+
+  it('says what it saw, and reads “is not” the other way', () => {
+    const seen = run([rule], {
+      trigger: 'sync',
+      issues: [{ ...issue, regressionOf: ['PAY-0'] }],
+    }).result.subjects[0].rules[0];
+    expect(JSON.stringify(seen)).toContain('yes, of PAY-0');
+    const not = stateRule({
+      id: 'n',
+      when: [{ ...regression, op: 'isNot' }],
+      then: [INBOX],
+    });
+    expect(
+      run([not], {
+        trigger: 'sync',
+        issues: [{ ...issue, regressionOf: [] }],
+      }).result.subjects.flatMap((s) => s.rules.map((r) => r.ruleId)),
+    ).toEqual(['n']);
+  });
+});

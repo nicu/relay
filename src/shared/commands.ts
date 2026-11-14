@@ -601,8 +601,11 @@ export interface CommandMap {
   'issue.editSuggestion': Spec<{ key: string; field?: FieldTarget }>;
   'issue.discardSuggestion': Spec<{ key: string; field?: FieldTarget }>;
   'issue.showSuggestion': Spec<{ key: string; field?: FieldTarget }>;
-  /** Puts the cursor in the issue's comment box, where the issue is shown. */
-  'issue.comment': Spec<{ key: string }>;
+  /**
+   * Puts the cursor in the issue's comment box, where the issue is shown;
+   * with `text` (Markdown), drafts it there first, to edit and send.
+   */
+  'issue.comment': Spec<{ key: string; text?: string }>;
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
   'issue.changeStatus': Spec<SelectionField>;
   /**
@@ -1651,6 +1654,28 @@ export interface CommandMap {
   'issues.showBugs': Spec;
   /** How far back the Bugs view counts: 30 or 90 days, or since the last release. */
   'bugs.setRange': Spec<{ range: BugRangeKind }>;
+
+  // Evidence on an issue's code (docs/plans/product-knowledge.md › 10)
+  /**
+   * Links a bug to an issue it may be a regression of: the site's "is caused
+   * by", else Relates (`regressionLink`), through the outbox and undo.
+   */
+  'evidence.linkRegression': Spec<
+    { key: string; cause: string },
+    { type: string; label: string }
+  >;
+  /** Marks a possible regression Not related: kept locally, undoable, never suggested again. */
+  'evidence.dismissRegression': Spec<{ key: string; cause: string }>;
+  /** Copies the closed issues an issue's commits may affect, one a line; how many. */
+  'evidence.copyRetestList': Spec<{ key: string }, { count: number }>;
+  /** The shown issue's possible regression, linked (`evidence.linkRegression`). */
+  'issue.linkRegression': Spec<{ key: string } | undefined>;
+  /** The shown issue's possible regression, Not related (`evidence.dismissRegression`). */
+  'issue.dismissRegression': Spec<{ key: string } | undefined>;
+  /** The shown issue's retest list, copied (`evidence.copyRetestList`). */
+  'issue.copyRetestList': Spec<{ key: string } | undefined>;
+  /** A comment asking QA to retest the shown issue's closed work, drafted in its comment box. */
+  'issue.commentForQa': Spec<{ key: string } | undefined>;
 }
 
 /** One rule of an import file, against the current list. */
@@ -3627,6 +3652,52 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         { title: 'Bugs: Last 90 Days', params: { range: '90d' } },
         { title: 'Bugs: Since the Last Release', params: { range: 'release' } },
       ],
+    },
+  },
+  'evidence.linkRegression': {
+    host: 'main',
+    title: 'Link Possible Regression',
+  },
+  'evidence.dismissRegression': { host: 'main', title: 'Not Related' },
+  'evidence.copyRetestList': { host: 'main', title: 'Copy Retest List' },
+  'issue.linkRegression': {
+    host: 'window',
+    title: 'Link Possible Regression',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Link {key} to what it may be a regression of',
+      keywords: 'regression caused by cause evidence bug',
+    },
+  },
+  'issue.dismissRegression': {
+    host: 'window',
+    title: 'Not a Regression',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Not related: {key} isn’t a regression of it',
+      keywords: 'regression dismiss evidence unrelated',
+    },
+  },
+  'issue.copyRetestList': {
+    host: 'window',
+    title: 'Copy Retest List',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Copy the retest list of {key}',
+      keywords: 'qa retest closed work affect files evidence',
+    },
+  },
+  'issue.commentForQa': {
+    host: 'window',
+    title: 'Comment for QA…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Comment for QA on {key}…',
+      keywords: 'qa retest closed work affect evidence',
     },
   },
 };

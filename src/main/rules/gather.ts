@@ -81,6 +81,11 @@ export interface GatherDeps {
   now: () => number;
   /** A day's standup notes (query `standup`), for the standup action. */
   standup?: (date: string) => Standup;
+  /**
+   * Each bug's possible regressions, by key (product knowledge's evidence,
+   * kept fresh by the evidence feature): the Possible regression field's.
+   */
+  regressions?: () => ReadonlyMap<string, readonly string[]>;
 }
 
 /** Stored events and the facts of every issue they or the involved set touch. */
@@ -171,11 +176,14 @@ export function createGather(deps: GatherDeps) {
     };
     const facts = new Map<string, IssueFacts>();
     const evidence = evidenceOf(rows, events);
+    const regressions = deps.regressions?.();
     for (const [key, row] of rows) {
-      facts.set(key, {
+      const issue = {
         ...issueFacts(row.issue, row.raw, context),
         evidence: evidence(row),
-      });
+      };
+      if (regressions) issue.regressionOf = [...(regressions.get(key) ?? [])];
+      facts.set(key, issue);
     }
     return facts;
   };

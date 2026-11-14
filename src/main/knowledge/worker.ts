@@ -12,6 +12,7 @@
 import { embeddingModel } from '../../shared/builtin-models';
 import { createKnowledgeQueries } from '../data/knowledge-queries';
 import { createEmbeddingsCache, openEmbeddings } from '../db/embeddings';
+import { createEvidenceFacts } from '../db/evidence';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { openKnowledgeIndex, openKnowledgeLog } from '../db/knowledge-index';
 import { createLlamaEmbedder, type Embedder } from './embedder';
@@ -42,11 +43,19 @@ let open: {
 function opened(files: KnowledgeFiles) {
   const key = `${files.log}\n${files.index}`;
   if (open?.key === key) return open;
+  const log = openKnowledgeLog(files.log);
   const repository = createKnowledgeRepository(
-    openKnowledgeLog(files.log),
+    log,
     openKnowledgeIndex(files.index),
   );
-  open = { key, repository, queries: createKnowledgeQueries({ repository }) };
+  open = {
+    key,
+    repository,
+    queries: createKnowledgeQueries({
+      repository,
+      evidence: createEvidenceFacts(log),
+    }),
+  };
   return open;
 }
 

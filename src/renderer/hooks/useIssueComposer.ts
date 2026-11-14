@@ -12,6 +12,7 @@ import {
   isEmptyAdf,
   type RichNode,
 } from '../../shared/rich-text';
+import { markdownAdf } from '../../shared/markdown-adf';
 import { useAttachFiles } from '../data/useAttachFiles';
 import { useMutation } from '../data/useMutation';
 import type { RichTextEditorHandle } from '../primitives';
@@ -93,9 +94,15 @@ export function useIssueComposer({
     void addComment.run({ key: issueKey, body: replyAdf });
   };
 
-  useCommandHandler('issue.comment', ({ key }) => {
+  useCommandHandler('issue.comment', ({ key, text }) => {
     if (key !== issueKey) return;
     onShowComments();
+    // A drafted comment (Comment for QA…): in the box, to edit and send.
+    if (text !== undefined) {
+      const doc = adfToEditor(markdownAdf(text));
+      setDraft({ key: issueKey, doc });
+      editor.current?.setContent(doc);
+    }
     if (editor.current) editor.current.focus();
     else setFocusWanted(true);
   });

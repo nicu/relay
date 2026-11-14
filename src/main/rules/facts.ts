@@ -47,6 +47,11 @@ export interface IssueFacts {
    * read (no condition holds on it).
    */
   evidence?: IssueEvidence;
+  /**
+   * The closed issues it may be a regression of (product knowledge's
+   * evidence, `possibleRegressions`); none known when not read.
+   */
+  regressionOf?: string[];
 }
 
 export interface DayFacts {

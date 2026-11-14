@@ -74,7 +74,8 @@ export type Topic =
   | 'changes'
   | 'decisions'
   | 'requests'
-  | 'handover';
+  | 'handover'
+  | 'triage';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -137,6 +138,11 @@ export const topics = {
    * user's issues, their events, the working days and product knowledge.
    */
   handover: (): Topic => 'handover',
+  /**
+   * Triage's dismissed suggestions (docs/plans/triage-suggestions.md):
+   * local only, written by main.
+   */
+  triage: (): Topic => 'triage',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

@@ -81,7 +81,12 @@ export type QueryAnswer<Q extends QueryName> = Q extends LaterQueryName
   : Snapshot<QueryResult<Q>>;
 
 /** The queries answered later: knowledge's, and those reading it. */
-export type LaterQueryName = KnowledgeQueryName | 'issueMentions' | 'handover';
+export type LaterQueryName =
+  | KnowledgeQueryName
+  | 'issueMentions'
+  | 'handover'
+  | 'triageSuggestions'
+  | 'waitingOn';
 
 /**
  * The Assistant's queries, implemented in their own files

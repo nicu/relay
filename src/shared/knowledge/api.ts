@@ -198,3 +198,27 @@ export interface DocSearchHit {
   /** When the version it's from was fetched (epoch ms). */
   fetchedAt: number;
 }
+
+/** Who committed to some issues' files (`fileAuthors`). */
+export interface FileAuthors {
+  /** How many files were counted. */
+  files: number;
+  /** Most commits first. */
+  authors: {
+    name: string | null;
+    email: string | null;
+    commits: number;
+    /** Their newest commit there, epoch ms. */
+    lastAt: number;
+    /** The file they changed most of those (its path), and how often. */
+    topFile: string;
+    topFileCommits: number;
+  }[];
+}
+
+/** An author's newest commit anywhere in the log. */
+export interface AuthorLastCommit {
+  name: string | null;
+  email: string | null;
+  at: number;
+}

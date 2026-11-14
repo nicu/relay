@@ -5,6 +5,7 @@
 // one feature module. See docs/commands.md.
 
 import type { BugRangeKind } from './bug-evidence';
+import type { TriageKind } from './triage/suggest';
 import type { SwitchWaiting } from './account-switch';
 import type { ActivityView } from './activity';
 import {
@@ -1676,6 +1677,46 @@ export interface CommandMap {
   'issue.copyRetestList': Spec<{ key: string } | undefined>;
   /** A comment asking QA to retest the shown issue's closed work, drafted in its comment box. */
   'issue.commentForQa': Spec<{ key: string } | undefined>;
+  /**
+   * Accepts one of an issue's triage suggestions
+   * (docs/plans/triage-suggestions.md): runs the real verb with its value
+   * (the epic change, the assignment, a Duplicate link), so the outbox,
+   * offline and undo are theirs. `value` makes sure it's still the one
+   * suggested; without it, whatever is suggested now.
+   */
+  'triage.accept': Spec<
+    { key: string; kind: TriageKind; value?: string },
+    TriageAccepted
+  >;
+  /**
+   * Accepts every Epic and Assignee suggestion of these issues, one undo
+   * step (Same words stays the user's).
+   */
+  'triage.acceptAll': Spec<{ keys: string[] }, TriageAccepted>;
+  /** Dismisses a suggestion: that value never returns for that issue; undoable. */
+  'triage.dismiss': Spec<{ key: string; kind: TriageKind; value?: string }>;
+  /** Accepts an issue's suggested epic (⇧⌥E on a Triage row). */
+  'triage.acceptEpic': Spec<{ key: string }, TriageAccepted>;
+  /** Accepts an issue's suggested assignee (⇧⌥O on a Triage row). */
+  'triage.acceptAssignee': Spec<{ key: string }, TriageAccepted>;
+  /**
+   * Accepts the Epic and Assignee suggestions of the row, or of the
+   * selection (`keys`), one undo step (⌥Y).
+   */
+  'triage.acceptSuggestions': Spec<
+    { key: string; keys?: string[] },
+    TriageAccepted
+  >;
+  /** Dismisses the row's Epic and Assignee suggestions (⇧⌥D). */
+  'triage.dismissSuggestions': Spec<{ key: string }>;
+  /** Accepts every suggestion on Triage's list, one undo step (⇧⌥Y; the page's). */
+  'triage.acceptAllShown': Spec;
+}
+
+/** What Accept made: each issue's changes, and what couldn't be. */
+export interface TriageAccepted {
+  accepted: { key: string; kind: TriageKind; value: string; label: string }[];
+  refused: { key: string; error: string }[];
 }
 
 /** One rule of an import file, against the current list. */
@@ -3699,6 +3740,51 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Comment for QA on {key}…',
       keywords: 'qa retest closed work affect evidence',
     },
+  },
+  'triage.accept': { host: 'main', title: 'Accept Suggestion' },
+  'triage.acceptAll': { host: 'main', title: 'Accept Suggestions' },
+  'triage.dismiss': { host: 'main', title: 'Dismiss Suggestion' },
+  'triage.acceptEpic': {
+    host: 'main',
+    title: 'Accept Suggested Epic',
+    palette: {
+      appliesTo: 'issue',
+      title: 'Accept suggested epic of {key}',
+      keywords: 'triage suggestion',
+    },
+  },
+  'triage.acceptAssignee': {
+    host: 'main',
+    title: 'Accept Suggested Assignee',
+    palette: {
+      appliesTo: 'issue',
+      title: 'Accept suggested assignee of {key}',
+      keywords: 'triage suggestion owner',
+    },
+  },
+  'triage.acceptSuggestions': {
+    host: 'main',
+    title: 'Accept Suggestions',
+    palette: {
+      appliesTo: 'issue',
+      many: true,
+      title: 'Accept suggestions for {key}',
+      keywords: 'triage suggested epic assignee',
+    },
+  },
+  'triage.dismissSuggestions': {
+    host: 'main',
+    title: 'Dismiss Suggestions',
+    palette: {
+      appliesTo: 'issue',
+      title: 'Dismiss suggestions for {key}',
+      keywords: 'triage suggested',
+    },
+  },
+  'triage.acceptAllShown': {
+    host: 'window',
+    title: 'Accept All Suggestions',
+    palette: { section: 'view', keywords: 'triage suggested epic assignee' },
   },
 };
 

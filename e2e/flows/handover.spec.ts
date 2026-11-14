@@ -76,7 +76,7 @@ test('before a day off, My work says who waits and the handover is posted as one
   );
 
   // Copy as one message, then Post: through the outbox, one undo step.
-  await press(page, 'Mod+Alt+Shift+C');
+  await press(page, 'Mod+Alt+Shift+H');
   await expect(toast(page)).toHaveText('Copied 2 handover comments');
   await page.getByTestId('handover-post').click();
   await expect(toast(page)).toContainText('Posted 2 handover comments');

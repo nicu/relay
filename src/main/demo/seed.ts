@@ -29,6 +29,7 @@ import { createSyncStateRepository } from '../db/sync-state';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { createStatusRepository } from '../db/statuses';
 import { seedKnowledgeLog, seedKnowledgeRepository } from './knowledge';
+import { seedEvidenceTriage } from './evidence-triage';
 import { DEMO_REMOTE_LINKS, seedDocs } from './docs';
 import { createDocRepository } from '../db/docs';
 import { createWorklogRepository, type WorklogRow } from '../db/worklogs';
@@ -986,6 +987,8 @@ export function seedDemo(
       : [],
   });
   seedErrors(context, now);
+  // Triage's suggestions and Inbox's Quiet reviewer: stored, on no page yet.
+  seedEvidenceTriage(db, now);
 }
 
 const HOUR_MS = 60 * 60_000;

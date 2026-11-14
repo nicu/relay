@@ -54,6 +54,13 @@ import type { Decision } from '../decisions';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import type { BounceBacks, BugHotspots, BugRangeKind } from '../bug-evidence';
+import type {
+  AuthorLastCommit,
+  FileAuthors,
+  RelatedIssue,
+} from '../knowledge/api';
+import type { TriageSuggestions } from '../triage/suggest';
+import type { WaitingOn } from '../waiting';
 import { topics, type IssueListView, type Topic } from './topics';
 import type { IssueEvidence } from '../knowledge/evidence';
 
@@ -326,6 +333,28 @@ export interface QueryMap {
    * their causes' keys by bug: what the rules' Possible regression reads.
    */
   knowledgeRegressions: Spec<{ keys: string[] }, Record<string, string[]>>;
+  /**
+   * Who committed to the files each group of issues' commits changed, most
+   * commits first (product knowledge): Triage's Assignee and Inbox's Who
+   * else knows this code.
+   */
+  knowledgeFileAuthors: Spec<{ groups: string[][] }, FileAuthors[]>;
+  /** The issues related to each of these by evidence (names, shared files). */
+  knowledgeRelated: Spec<{ keys: string[] }, Record<string, RelatedIssue[]>>;
+  /** Each commit author's newest commit, by their email, else their name. */
+  knowledgeLastCommits: Spec<Record<string, never>, AuthorLastCommit[]>;
+  /**
+   * What the stored record says about picking up each issue
+   * (docs/plans/triage-suggestions.md): its epic, assignee and issues with
+   * the same words, each with its evidence; dismissed values left out.
+   */
+  triageSuggestions: Spec<{ keys: string[] }, TriageSuggestions>;
+  /**
+   * Whom an issue waits on and how quiet they've been (Inbox's Quiet
+   * reviewer): the facts, and who else knows its code; null when it waits
+   * on nobody.
+   */
+  waitingOn: Spec<{ key: string }, WaitingOn | null>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -388,6 +417,11 @@ export const QUERY_TOPICS: {
   bounceBacks: () => topics.knowledge(),
   knowledgeIssueEvidence: () => topics.knowledge(),
   knowledgeRegressions: () => topics.knowledge(),
+  knowledgeFileAuthors: () => topics.knowledge(),
+  knowledgeRelated: () => topics.knowledge(),
+  knowledgeLastCommits: () => topics.knowledge(),
+  triageSuggestions: () => topics.list('triage'),
+  waitingOn: () => topics.inbox(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

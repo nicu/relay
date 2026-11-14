@@ -52,6 +52,8 @@ export interface IssueFacts {
    * evidence, `possibleRegressions`); none known when not read.
    */
   regressionOf?: string[];
+  /** Whom it waits on and how quiet they've been (shared/waiting.ts). */
+  waiting?: { name: string; quietDays: number };
 }
 
 export interface DayFacts {

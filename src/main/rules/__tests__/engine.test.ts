@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Action, ConditionRow, Rule } from '../../../shared/rules/model';
+import { builtInRule } from '../../../shared/rules/builtins';
 import { ACTION_LABELS } from '../../../shared/rules/text';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { StoredEvent } from '../../db/inbox';
@@ -302,5 +303,27 @@ describe('Possible regression (product knowledge’s evidence)', () => {
         issues: [{ ...issue, regressionOf: [] }],
       }).result.subjects.flatMap((s) => s.rules.map((r) => r.ruleId)),
     ).toEqual(['n']);
+  });
+});
+
+describe('Waiting on someone quiet', () => {
+  const quiet = builtInRule('quietReviewer')!;
+  const matched = (facts: IssueFacts) =>
+    run([quiet], { trigger: 'sync', issues: [facts], events: [] })
+      .result.subjects.filter((subject) =>
+        subject.rules.some((rule) => rule.matched),
+      )
+      .map((subject) => subject.subject);
+
+  it('holds for your issue waiting on someone quiet more than 3 working days', () => {
+    const waiting = { name: 'Ana Pop', quietDays: 4 };
+    expect(matched({ ...issue, waiting })).toEqual(['PAY-1']);
+  });
+
+  it('holds for nobody quiet enough, or waiting on nobody', () => {
+    expect(
+      matched({ ...issue, waiting: { name: 'Ana Pop', quietDays: 3 } }),
+    ).toEqual([]);
+    expect(matched(issue)).toEqual([]);
   });
 });

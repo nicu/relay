@@ -284,7 +284,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_issue',
       mode: 'read',
       description:
-        "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), and recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it. The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
+        "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it, and `suggestions`: Triage's suggested epic, assignee and same-words issues with their evidence (triage_suggestions). The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
       input: { key: issueKey },
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();
@@ -292,8 +292,16 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
         if (!snapshot) return fail(notStored(upper));
         const details = snapshot.data;
         if (!details) return fail(`${upper} isn't stored locally any more.`);
+        // Triage's suggestions with their evidence (triage_suggestions).
+        const suggestions = await Promise.resolve()
+          .then(() =>
+            runQuery(deps.queries, 'triageSuggestions', { keys: [upper] }),
+          )
+          .then((answer) => answer.data[upper] ?? [])
+          .catch(() => []);
         return ok({
           ...details,
+          suggestions,
           ...(details.detailsSyncedAt === null
             ? { note: notFetched(deps, 'get_issue') }
             : {}),

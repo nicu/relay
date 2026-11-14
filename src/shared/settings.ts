@@ -2381,7 +2381,8 @@ export type ClearDataTarget =
   | 'history'
   | 'rules'
   | 'tabs'
-  | 'conversations';
+  | 'conversations'
+  | 'triage';
 
 export interface ClearDataChoice {
   id: ClearDataTarget;
@@ -2479,6 +2480,12 @@ export const CLEAR_DATA: ClearDataChoice[] = [
     id: 'rules',
     label: 'Rules (reset to defaults)',
     description: 'Deletes the rules you made; the built-in ones come back.',
+    kind: 'yours',
+  },
+  {
+    id: 'triage',
+    label: 'Triage dismissals',
+    description: 'Suggestions you dismissed on Triage come back.',
     kind: 'yours',
   },
 ];

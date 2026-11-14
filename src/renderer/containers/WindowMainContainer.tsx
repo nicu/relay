@@ -1,13 +1,6 @@
 import { Activity, useCallback } from 'react';
-import {
-  activityViewOf,
-  pageView,
-  triageEmpty,
-  untaken,
-  type PageView,
-} from '../../shared/pages';
+import { activityViewOf, pageView, type PageView } from '../../shared/pages';
 import { pageOf, type Tab, type TabsView } from '../../shared/tabs';
-import { useStore } from '../hooks/useStore';
 import { useTabSnapshots } from '../hooks/useTabSnapshots';
 import { keptTabs } from '../view-models/keepAlive';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -18,12 +11,12 @@ import { AssistantPageContainer } from './AssistantPageContainer';
 import { ErrorsPageContainer } from './ErrorsPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
-import { IssuesPageContainer } from './IssuesPageContainer';
 import { MyWorkContainer } from './MyWorkContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
 import { SkillsPageContainer } from './SkillsPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
 import { SearchPageContainer } from './SearchPageContainer';
+import { TriagePageContainer } from './TriagePageContainer';
 import { WeekPageContainer } from './WeekPageContainer';
 
 // Named gaps: filled by real screens later.
@@ -91,25 +84,10 @@ function PageContainer({
   label: string;
 }) {
   const { id, pageIssue, projectKey } = page;
-  const followed = useStore('projects.followed');
 
   if (id === 'needs-me') return <InboxPageContainer />;
   if (id === 'my-work') return <MyWorkContainer key="my-work" />;
-  if (id === 'triage') {
-    return (
-      <IssuesPageContainer
-        key="triage"
-        viewId="triage"
-        title="Triage"
-        list="triage"
-        keep={untaken}
-        byProject
-        storageKey="relay.triage"
-        loading="Loading issues to pick up"
-        empty={triageEmpty(followed)}
-      />
-    );
-  }
+  if (id === 'triage') return <TriagePageContainer />;
   if (projectKey) {
     return (
       <ProjectPageContainer key={id} pageId={id} projectKey={projectKey} />

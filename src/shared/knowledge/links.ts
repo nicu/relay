@@ -12,6 +12,8 @@ import { issueKeysIn } from '../issue-key';
 import type {
   CodeIssues,
   CommitRef,
+  AuthorLastCommit,
+  FileAuthors,
   FileRef,
   IssueCode,
   IssueRef,
@@ -44,6 +46,8 @@ const DONE_NAME =
 interface Commit extends GitCommitContent {
   at: number;
   author: string | null;
+  /** The author's commit email, when git recorded one. */
+  email: string | null;
   /** The keys of known issues its message names. */
   keys: string[];
 }
@@ -140,6 +144,8 @@ export function buildLinkIndex(items: readonly SourceItem[]): LinkIndex {
         ...item.content,
         at: item.occurredAt,
         author: item.author?.name ?? null,
+        email:
+          item.author && item.author.kind !== 'jira' ? item.author.value : null,
         keys: known(`${item.content.subject}\n${item.content.body}`),
       });
     }
@@ -628,4 +634,101 @@ export function timeline(
     (a, b) =>
       b.at - a.at || byCodeUnits(a.kind, b.kind) || byCodeUnits(a.text, b.text),
   );
+}
+
+/** Most files a Who-knows count reads, the most changed first. */
+const MAX_AUTHOR_FILES = 40;
+
+/**
+ * Who committed to the files these issues' commits changed: every commit
+ * to those files (not shared ground many issues change), counted by author
+ * (their email, else their name), most commits first, with the file each
+ * changed most. Who knows that code, by the record alone.
+ */
+export function fileAuthors(
+  index: LinkIndex,
+  keys: readonly string[],
+): FileAuthors {
+  const files = filesOf(index, commitsOfAll(index, [...new Set(keys)]))
+    .filter((file) => file.issues <= HUB_ISSUES)
+    .slice(0, MAX_AUTHOR_FILES);
+  const authors = new Map<
+    string,
+    {
+      name: string | null;
+      email: string | null;
+      /** Each commit once, however many of the files it changed. */
+      commits: Set<string>;
+      lastAt: number;
+      byFile: Map<string, number>;
+    }
+  >();
+  for (const file of files) {
+    for (const commit of index.commitsOfFile.get(
+      fileKey(file.repo, file.path),
+    ) ?? []) {
+      const id = commit.email ?? commit.author;
+      if (!id) continue;
+      const one = authors.get(id) ?? {
+        name: commit.author,
+        email: commit.email,
+        commits: new Set<string>(),
+        lastAt: commit.at,
+        byFile: new Map<string, number>(),
+      };
+      one.commits.add(`${commit.repo}@${commit.sha}`);
+      one.lastAt = Math.max(one.lastAt, commit.at);
+      one.byFile.set(file.path, (one.byFile.get(file.path) ?? 0) + 1);
+      authors.set(id, one);
+    }
+  }
+  return {
+    files: files.length,
+    authors: [...authors.values()]
+      .map((one) => {
+        const [topFile, topFileCommits] = [...one.byFile].sort(
+          ([a, x], [b, y]) => y - x || byCodeUnits(a, b),
+        )[0];
+        return {
+          name: one.name,
+          email: one.email,
+          commits: one.commits.size,
+          lastAt: one.lastAt,
+          topFile,
+          topFileCommits,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.commits - a.commits ||
+          b.lastAt - a.lastAt ||
+          byCodeUnits(a.email ?? a.name ?? '', b.email ?? b.name ?? ''),
+      ),
+  };
+}
+
+/**
+ * The issues related to each of these by evidence (they name each other,
+ * or their commits changed the same files), strongest first, as an issue's
+ * Code lists them.
+ */
+export function relatedOfMany(
+  index: LinkIndex,
+  keys: readonly string[],
+): Record<string, RelatedIssue[]> {
+  return Object.fromEntries(
+    [...new Set(keys)].map((key) => [key, relatedTo(index, key)]),
+  );
+}
+
+/** Each author's newest commit, by their email, else their name. */
+export function lastCommits(index: LinkIndex): AuthorLastCommit[] {
+  const last = new Map<string, AuthorLastCommit>();
+  for (const commit of index.commits) {
+    const id = commit.email ?? commit.author;
+    if (!id || last.has(id)) continue;
+    // Commits are newest first: the first seen is the newest.
+    last.set(id, { name: commit.author, email: commit.email, at: commit.at });
+  }
+  return [...last.values()];
 }

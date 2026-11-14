@@ -13,6 +13,7 @@ import { SkillEditorContainer } from './SkillEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { SearchPanelContainer } from './SearchPanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
+import { TriageSuggestionsContainer } from './TriageSuggestionsContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
 
 // Named gap: filled by real screens later.
@@ -68,6 +69,12 @@ export function WindowInspectorContainer({
           <IssueInspectorContainer
             issueKey={listIssue}
             sideSwitch={sideSwitch}
+            // Triage: what the record suggests for picking it up.
+            reason={
+              id === 'triage' && listIssue ? (
+                <TriageSuggestionsContainer issueKey={listIssue} />
+              ) : undefined
+            }
           />
         )}
       />

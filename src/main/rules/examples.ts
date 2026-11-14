@@ -678,6 +678,12 @@ function force(
       issue.regressionOf = yes ? ['NW-1'] : [];
       return;
     }
+    case 'waitingQuietDays':
+      if (typeof row.value !== 'number') return;
+      issue.waiting = want
+        ? { name: 'A teammate', quietDays: row.value + 1 }
+        : undefined;
+      return;
     case 'loggedTime': {
       const hours =
         row.value === WORKDAY ? ctx.work.hoursPerDay : (row.value as number);

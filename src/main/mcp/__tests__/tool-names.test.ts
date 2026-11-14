@@ -94,6 +94,8 @@ const TOOLS = [
   'handover',
   'bug_hotspots',
   'bounce_backs',
+  'triage_suggestions',
+  'waiting_on',
 ];
 
 describe('the toolset', () => {

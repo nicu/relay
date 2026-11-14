@@ -104,6 +104,7 @@ export type FieldKey =
   | 'project'
   | 'noUpdateDays'
   | 'testInstructions'
+  | 'waitingQuietDays'
   // A workday
   | 'loggedTime'
   | 'workingDay'
@@ -503,6 +504,14 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     scope: 'issue',
     ops: ['isEmpty', 'isNotEmpty'],
   },
+  // In review with someone, or blocked by their issue, and they've had no
+  // Jira activity and no commit for N working days (shared/waiting.ts).
+  waitingQuietDays: {
+    label: 'Waiting on someone quiet for',
+    kind: 'days',
+    scope: 'issue',
+    ops: ['moreThan'],
+  },
   loggedTime: {
     label: 'Logged time',
     kind: 'duration',
@@ -614,7 +623,11 @@ export function fieldsFor(kind: WhenKind, block: ConditionBlock) {
   return (Object.keys(FIELDS) as FieldKey[]).filter(
     (key) =>
       FIELDS[key].scope === scope &&
-      !(kind === 'change' && block === 'if' && key === 'noUpdateDays'),
+      !(
+        kind === 'change' &&
+        block === 'if' &&
+        (key === 'noUpdateDays' || key === 'waitingQuietDays')
+      ),
   );
 }
 
@@ -653,7 +666,7 @@ export const DEFAULT_OPTIONS: RuleOptions = {
  */
 export const PLACEHOLDERS: Record<WhenKind, string[]> = {
   change: ['key', 'title', 'actor', 'status.from', 'status.to', 'lastComment'],
-  state: ['key', 'title', 'status'],
+  state: ['key', 'title', 'status', 'waitingOn', 'quietDays'],
   day: ['day', 'logged', 'hours'],
   summary: ['count', 'keys'],
 };

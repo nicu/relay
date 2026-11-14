@@ -71,5 +71,6 @@ export function clearDataSizes(
           .get() as { bytes: number | null } | undefined
       )?.bytes ?? 0,
     conversations: sum('conversations', 'conversation_messages'),
+    triage: sum('triage_dismissed'),
   };
 }

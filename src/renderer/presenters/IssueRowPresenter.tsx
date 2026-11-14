@@ -11,6 +11,7 @@ import {
   StatusIcon,
   SyncMark,
   Text,
+  ToneIcon,
   type SyncMarkView,
 } from '../primitives';
 import type { IssueRowTag, IssueTypeView } from '../view-models/issueRow';
@@ -48,6 +49,8 @@ export interface IssueSummaryProps {
   blocked?: string;
   /** One word for what happened to it (a standup's `Worked on`), a pill before its age. */
   tag?: IssueRowTag;
+  /** How many suggestions Triage has for it: `✦ 2` before its age. */
+  suggested?: number;
 }
 
 /**
@@ -74,6 +77,7 @@ export function IssueRowPresenter({
   assigneeMark,
   blocked,
   tag,
+  suggested,
 }: IssueSummaryProps) {
   return (
     <ListRow
@@ -145,6 +149,17 @@ export function IssueRowPresenter({
           <StatePill testId="issue-row-tag" tone={tag.tone}>
             {tag.label}
           </StatePill>
+        </span>
+      )}
+      {!!suggested && (
+        <span
+          className={styles.suggested}
+          title={`${suggested} ${suggested === 1 ? 'suggestion' : 'suggestions'}`}
+        >
+          <ToneIcon name="sparkle" tone="sel" size="sm" />
+          <Text testId="issue-row-suggested" variant="count">
+            {suggested}
+          </Text>
         </span>
       )}
       {age && (

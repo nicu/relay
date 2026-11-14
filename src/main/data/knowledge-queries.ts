@@ -14,6 +14,9 @@ import type {
 import {
   buildLinkIndex,
   codeIssues,
+  fileAuthors,
+  lastCommits,
+  relatedOfMany,
   issueCode,
   topicPage,
   topics,
@@ -53,6 +56,9 @@ export const KNOWLEDGE_QUERIES = [
   'knowledgeDocSearch',
   'knowledgeIssueEvidence',
   'knowledgeRegressions',
+  'knowledgeFileAuthors',
+  'knowledgeRelated',
+  'knowledgeLastCommits',
 ] as const satisfies readonly KnowledgeQueryName[];
 
 /**
@@ -166,6 +172,17 @@ export function createKnowledgeQueries(
     knowledgeCodeIssues: ({ repo, path }) =>
       snapshot((index) => codeIssues(index, repo ?? null, path)),
     knowledgeTopics: ({ filter }) => snapshot((index) => topics(index, filter)),
+    knowledgeFileAuthors: ({ groups }) =>
+      snapshot((index) =>
+        (Array.isArray(groups) ? groups : []).map((keys) =>
+          fileAuthors(index, Array.isArray(keys) ? keys : []),
+        ),
+      ),
+    knowledgeRelated: ({ keys }) =>
+      snapshot((index) =>
+        relatedOfMany(index, Array.isArray(keys) ? keys : []),
+      ),
+    knowledgeLastCommits: () => snapshot((index) => lastCommits(index)),
     knowledgeTopic: ({ id }) => snapshot((index) => topicPage(index, id)),
     knowledgeDocSearch: ({ text, docIds, k }) => {
       const match = searchExpression(tokens(text).map((one) => one.text));

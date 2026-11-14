@@ -21,6 +21,7 @@ import type { JiraService } from './jira-connection';
 import { createActivityRepository } from '../db/activity';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { createConversationsRepository } from '../db/conversations';
+import { createTriageRepository } from '../db/triage';
 import { deleteAccountSecrets } from '../secrets';
 
 /**
@@ -253,6 +254,11 @@ export function registerSettings(
           const conversations = createConversationsRepository(context.db);
           conversations.remove(conversations.all().map((c) => c.id));
           touched.add(topics.conversations());
+        }
+        if (what.has('triage')) {
+          createTriageRepository(context.db).clear();
+          touched.add(topics.triage());
+          touched.add(topics.list('triage'));
         }
         if (what.has('rules')) {
           // Back to the shipped set: built-ins return as new, the user's go.

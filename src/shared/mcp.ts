@@ -58,6 +58,8 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'get_issue',
       'get_mentions',
       'find_people',
+      'triage_suggestions',
+      'waiting_on',
     ],
   },
   {

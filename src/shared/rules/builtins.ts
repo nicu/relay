@@ -267,6 +267,30 @@ export const BUILT_IN_RULES: Rule[] = [
     then: [{ do: 'needs_me', reason: 'Other team' }],
     options: DEFAULT_OPTIONS,
   },
+  {
+    // In review with someone, or blocked by their issue, and they've been
+    // quiet in Jira and git (shared/waiting.ts): activity only.
+    id: 'builtin-quiet-reviewer',
+    builtIn: 'quietReviewer',
+    name: 'Waiting on someone quiet',
+    enabled: true,
+    when: { kind: 'state' },
+    event: NONE,
+    if: {
+      match: 'all',
+      conditions: [
+        { field: 'role', op: 'is', value: ['assignee', 'reporter'] },
+        { field: 'waitingQuietDays', op: 'moreThan', value: 3 },
+      ],
+    },
+    then: [
+      {
+        do: 'needs_me',
+        reason: 'Waiting on {waitingOn}, quiet for {quietDays} working days',
+      },
+    ],
+    options: DEFAULT_OPTIONS,
+  },
 ];
 
 /**

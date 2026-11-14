@@ -87,7 +87,9 @@ export type CheckRule =
   | 'summary'
   | 'standup'
   /** A state rule held on evidence: its line in `text`. */
-  | 'evidence';
+  | 'evidence'
+  /** Waiting on someone quiet (the `quietReviewer` built-in): `days` they've been quiet. */
+  | 'waiting';
 
 export interface InboxCheck {
   rule: CheckRule;
@@ -100,6 +102,8 @@ export interface InboxCheck {
   keys?: string[];
   /** `evidence`: what the rule found (`Reopened 2× · QA ↔ In Progress 3×`). */
   text?: string;
+  /** `waiting`: whom the issue waits on. */
+  who?: string;
 }
 
 /** List groups, in display order. */

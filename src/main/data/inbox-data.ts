@@ -47,6 +47,11 @@ import { createMcpMutations } from './mcp-mutations';
 import { createMutations, type Mutations } from './mutations';
 import { createSkillMutations } from './skill-mutations';
 import { createDecisionMutations } from './decision-mutations';
+import { createTriageMutations } from './triage-mutations';
+import { createWaitingReader, type WaitingReader } from './waiting';
+import { createTriageRepository } from '../db/triage';
+import { workContext } from '../rules/facts';
+import type { AuthorLastCommit } from '../../shared/knowledge/api';
 import { createDocMutations } from './doc-mutations';
 import { createDecisionRepository } from '../db/decisions';
 import { createEvidenceRepository } from '../db/evidence';
@@ -94,6 +99,13 @@ export interface InboxData {
     get(): ReadonlyMap<string, readonly string[]>;
     set(next: ReadonlyMap<string, readonly string[]>): void;
   };
+  /**
+   * Whom stored issues wait on (Inbox's Quiet reviewer; shared/waiting.ts),
+   * as rules read it.
+   */
+  waiting: WaitingReader;
+  /** Where the waiting read finds people's last commits (product knowledge). */
+  setCommitSource(read: () => readonly AuthorLastCommit[]): void;
 }
 
 interface InboxDataDeps {
@@ -175,8 +187,27 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
       regressionsNow = next;
     },
   };
+  // Whom issues wait on, and how quiet those people have been.
+  let commitSource: () => readonly AuthorLastCommit[] = () => [];
+  const waiting = createWaitingReader({
+    triage: createTriageRepository(db),
+    issues,
+    inbox,
+    people: () => data.people(),
+    me: () => settings.get('jira.account')?.id ?? null,
+    calendar: () => workContext(deps.preferences()).calendar,
+    now: () => Date.now(),
+    commits: () => commitSource(),
+  });
 
   const rulesService = createRulesService({
+    waiting: (keys) =>
+      new Map(
+        [...waiting(keys)].map(([key, one]) => [
+          key,
+          { name: one.person.name, quietDays: one.quietDays },
+        ]),
+      ),
     db,
     rules,
     inbox,
@@ -306,6 +337,10 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     setNotifier(notify) {
       notifier = notify;
     },
+    waiting,
+    setCommitSource(read) {
+      commitSource = read;
+    },
     syncQuietly,
     regressions,
     forgetClosedEvents() {
@@ -426,6 +461,8 @@ function allMutations(
       newId: () => randomUUID(),
       now: () => Date.now(),
     }),
+    // Triage's dismissed suggestions (docs/plans/triage-suggestions.md).
+    ...createTriageMutations({ triage: createTriageRepository(db) }),
     // An epic's decision record (docs/plans/decision-record.md): local only.
     ...createDecisionMutations({
       decisions: createDecisionRepository(db),

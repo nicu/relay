@@ -9,10 +9,7 @@ import { compact } from './knowledge';
 import { ok, read, tool, type McpToolDeps } from './shared';
 
 const input = {
-  project: z
-    .string()
-    .min(1)
-    .describe('Project key, e.g. NW.'),
+  project: z.string().min(1).describe('Project key, e.g. NW.'),
   range: z
     .enum(BUG_RANGES as [string, ...string[]])
     .optional()

@@ -124,7 +124,10 @@ export function createBugQueries(deps: {
       (log.releases.get(projectKey) ?? [])
         .filter((release) => release.at <= now)
         .sort((a, b) => b.at - a.at)[0] ?? null;
-    return { range: bugRange(kind, now, last), lastRelease: last?.name ?? null };
+    return {
+      range: bugRange(kind, now, last),
+      lastRelease: last?.name ?? null,
+    };
   };
 
   const isDone = (log: BugLog) => (name: string | null) =>

@@ -52,11 +52,7 @@ import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
-import type {
-  BounceBacks,
-  BugHotspots,
-  BugRangeKind,
-} from '../bug-evidence';
+import type { BounceBacks, BugHotspots, BugRangeKind } from '../bug-evidence';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -304,10 +300,7 @@ export interface QueryMap {
    * bugs created per component with how many were reopened
    * (`shared/bug-evidence.ts`). From product knowledge's log.
    */
-  bugHotspots: Spec<
-    { projectKey: string; range?: BugRangeKind },
-    BugHotspots
-  >;
+  bugHotspots: Spec<{ projectKey: string; range?: BugRangeKind }, BugHotspots>;
   /**
    * A project's issues that were reopened, or moved between the same two
    * statuses 3 or more times, over a range, the latest first.

@@ -111,7 +111,12 @@ describe('bugsByComponent', () => {
           reopened: 0,
         },
         { key: 'NW-4', components: [], createdAt: ago(3), reopened: 1 },
-        { key: 'NW-5', components: ['Ledger'], createdAt: ago(99), reopened: 1 },
+        {
+          key: 'NW-5',
+          components: ['Ledger'],
+          createdAt: ago(99),
+          reopened: 1,
+        },
       ],
       ago(30),
     );

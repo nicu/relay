@@ -49,7 +49,11 @@ describe('blockersDone', () => {
       ),
     ).toBeNull();
     expect(
-      blockersDone([{ key: 'A-1', projectKey: 'A', done: true }], NOW, calendar),
+      blockersDone(
+        [{ key: 'A-1', projectKey: 'A', done: true }],
+        NOW,
+        calendar,
+      ),
     ).toBeNull();
     expect(blockersDone([], NOW, calendar)).toBeNull();
   });

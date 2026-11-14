@@ -15,11 +15,34 @@ function setup() {
   const k = logBuilder();
   k.version('NW', '4.1.0', '2026-10-01', true);
   k.version('NW', '4.2.0', '2026-12-01', false);
-  k.issue({ key: 'NW-1', summary: 'Rounding', issueType: 'Bug', status: DONE, components: ['Ledger'] });
-  k.issue({ key: 'NW-2', summary: 'Ledger lock', issueType: 'Bug', status: PROGRESS, components: ['Ledger'] });
-  k.issue({ key: 'NW-3', summary: 'Old bug', issueType: 'Bug', status: DONE, components: ['Search'] });
+  k.issue({
+    key: 'NW-1',
+    summary: 'Rounding',
+    issueType: 'Bug',
+    status: DONE,
+    components: ['Ledger'],
+  });
+  k.issue({
+    key: 'NW-2',
+    summary: 'Ledger lock',
+    issueType: 'Bug',
+    status: PROGRESS,
+    components: ['Ledger'],
+  });
+  k.issue({
+    key: 'NW-3',
+    summary: 'Old bug',
+    issueType: 'Bug',
+    status: DONE,
+    components: ['Search'],
+  });
   k.issue({ key: 'NW-4', summary: 'A story', status: PROGRESS });
-  k.issue({ key: 'PAY-1', summary: 'Elsewhere', issueType: 'Bug', status: DONE });
+  k.issue({
+    key: 'PAY-1',
+    summary: 'Elsewhere',
+    issueType: 'Bug',
+    status: DONE,
+  });
   const fix = (sha: string, at: string, subject: string, paths: string[]) =>
     k.commit(
       {
@@ -36,14 +59,56 @@ function setup() {
   fix('a4', '2026-06-01', 'NW-3 old', ['src/ledger.ts']);
   fix('a5', '2026-10-27', 'PAY-1 elsewhere', ['src/ledger.ts']);
   k.changelog('NW-2', [
-    { id: '1', at: day('2026-10-21'), author: null, field: 'status', from: 'In Progress', to: 'Done' },
-    { id: '2', at: day('2026-10-22'), author: null, field: 'status', from: 'Done', to: 'In Progress' },
+    {
+      id: '1',
+      at: day('2026-10-21'),
+      author: null,
+      field: 'status',
+      from: 'In Progress',
+      to: 'Done',
+    },
+    {
+      id: '2',
+      at: day('2026-10-22'),
+      author: null,
+      field: 'status',
+      from: 'Done',
+      to: 'In Progress',
+    },
   ]);
   k.changelog('NW-4', [
-    { id: '3', at: day('2026-10-10'), author: null, field: 'status', from: 'In Progress', to: 'In Review' },
-    { id: '4', at: day('2026-10-11'), author: null, field: 'status', from: 'In Review', to: 'In Progress' },
-    { id: '5', at: day('2026-10-12'), author: null, field: 'status', from: 'In Progress', to: 'In Review' },
-    { id: '6', at: day('2026-10-13'), author: null, field: 'status', from: 'In Review', to: 'In Progress' },
+    {
+      id: '3',
+      at: day('2026-10-10'),
+      author: null,
+      field: 'status',
+      from: 'In Progress',
+      to: 'In Review',
+    },
+    {
+      id: '4',
+      at: day('2026-10-11'),
+      author: null,
+      field: 'status',
+      from: 'In Review',
+      to: 'In Progress',
+    },
+    {
+      id: '5',
+      at: day('2026-10-12'),
+      author: null,
+      field: 'status',
+      from: 'In Progress',
+      to: 'In Review',
+    },
+    {
+      id: '6',
+      at: day('2026-10-13'),
+      author: null,
+      field: 'status',
+      from: 'In Review',
+      to: 'In Progress',
+    },
   ]);
   const db = testDatabase();
   const log = createKnowledgeRepository(db);
@@ -77,9 +142,9 @@ describe('a project’s bug reads', () => {
     expect(data.files.map((f) => [f.path, f.bugs])).toEqual([
       ['src/round.ts', ['NW-1', 'NW-2']],
     ]);
-    expect(
-      data.components.map((c) => [c.name, c.created, c.reopened]),
-    ).toEqual([['Ledger', 2, 1]]);
+    expect(data.components.map((c) => [c.name, c.created, c.reopened])).toEqual(
+      [['Ledger', 2, 1]],
+    );
   });
 
   it('count since the last release', () => {
@@ -113,7 +178,14 @@ describe('a project’s bug reads', () => {
     );
     const k = logBuilder();
     k.changelog('NW-1', [
-      { id: '9', at: day('2026-11-01'), author: null, field: 'status', from: 'Done', to: 'To Do' },
+      {
+        id: '9',
+        at: day('2026-11-01'),
+        author: null,
+        field: 'status',
+        from: 'Done',
+        to: 'To Do',
+      },
     ]);
     log.appendItems(k.build(), NOW);
     expect(

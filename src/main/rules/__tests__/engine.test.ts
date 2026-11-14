@@ -235,3 +235,32 @@ describe('what a run looks at', () => {
     });
   });
 });
+
+describe('the day before a day off', () => {
+  const beforeDayOff: ConditionRow = {
+    field: 'beforeDayOff',
+    op: 'is',
+    value: true,
+  };
+  const rule = stateRule({ id: 'off', when: [beforeDayOff], then: [INBOX] });
+  // NOW is Wed 11 Mar 2026.
+  const offThursday = {
+    ...work,
+    calendar: {
+      ...work.calendar,
+      daysOff: [{ start: '2026-03-12', end: '2026-03-12' }],
+    },
+  };
+
+  it('holds on the last working day before one', () => {
+    const { effects } = run([rule], { trigger: 'sync', work: offThursday });
+    expect(effects).toEqual([
+      { kind: 'holds', ruleId: 'off', subjects: ['PAY-1'] },
+    ]);
+  });
+
+  it('holds on no other day', () => {
+    const { effects } = run([rule], { trigger: 'sync' });
+    expect(effects).toEqual([{ kind: 'holds', ruleId: 'off', subjects: [] }]);
+  });
+});

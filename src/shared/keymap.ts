@@ -177,6 +177,11 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
         'issue.dueDateLater': 'Alt+ArrowRight',
       }
     : {}),
+  // The handover before a day off: My work readied (⇧⌘D, D for day off),
+  // and the Handover pane's ticked comments posted or copied.
+  'handover.prepare': 'Mod+Shift+D',
+  'handover.postShown': 'Mod+Alt+Enter',
+  'handover.copyShown': 'Mod+Alt+Shift+C',
 };
 
 /**

@@ -19,7 +19,7 @@ import { ErrorsPageContainer } from './ErrorsPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
-import { IssueTimesTimelineContainer } from './IssueTimesTimelineContainer';
+import { MyWorkContainer } from './MyWorkContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
 import { SkillsPageContainer } from './SkillsPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
@@ -28,11 +28,6 @@ import { WeekPageContainer } from './WeekPageContainer';
 
 // Named gaps: filled by real screens later.
 const PLACEHOLDER = [0.62, 0.78, 0.54, 0.7];
-
-const MY_WORK_EMPTY = {
-  title: 'Nothing assigned to you',
-  detail: 'Issues assigned to you in Jira show up here.',
-};
 
 /**
  * The main area: the shown tab's page, and the tabs shown just before it
@@ -99,24 +94,7 @@ function PageContainer({
   const followed = useStore('projects.followed');
 
   if (id === 'needs-me') return <InboxPageContainer />;
-  if (id === 'my-work') {
-    return (
-      <IssuesPageContainer
-        key="my-work"
-        viewId="my-work"
-        title="My work"
-        list="assigned"
-        withDrafts
-        storageKey="relay.issues"
-        loading="Loading your issues"
-        empty={MY_WORK_EMPTY}
-        // How long each issue has been yours and in progress.
-        timeline={(list, _shown, rows) => (
-          <IssueTimesTimelineContainer list={list} rows={rows} />
-        )}
-      />
-    );
-  }
+  if (id === 'my-work') return <MyWorkContainer key="my-work" />;
   if (id === 'triage') {
     return (
       <IssuesPageContainer

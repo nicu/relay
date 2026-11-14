@@ -22,6 +22,7 @@ import { createQueries, type Queries } from '../data/queries';
 import { createSkillQueries } from '../data/skill-queries';
 import { createConversationQueries } from '../data/conversation-queries';
 import { createFieldQueries } from '../data/field-queries';
+import { createHandoverQueries } from '../data/handover-queries';
 import { createMentionQueries } from '../data/mention-queries';
 import { createFieldSuggestionQueries } from '../data/field-suggestion-queries';
 import { createActivityQueries } from '../data/activity-queries';
@@ -72,6 +73,7 @@ import { seedDemo } from '../demo/seed';
 import { demoJiraText } from '../demo/remote';
 import { registerAgents } from '../features/agents';
 import { registerStandup } from '../features/standup';
+import { registerHandover } from '../features/handover';
 import { registerAssistant } from '../features/assistant';
 import { accountSecrets } from '../secrets';
 
@@ -235,6 +237,19 @@ export function openAccount(base: AppBase): AccountContext {
         richTextFields: data.richTextFields,
         issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
       }),
+      // The handover before the user's own day off (shared/handover.ts).
+      ...createHandoverQueries({
+        issues: data.issues,
+        events: inbox.inbox,
+        details: data.issueDetails,
+        issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
+        calendar: () =>
+          withFeedDaysOff(
+            context.stores.get('app.preferences'),
+            context.stores.get('calendar.feed').daysOff,
+          ),
+        me: () => settings.get('jira.account')?.id ?? null,
+      }),
       ...createErrorQueries({ errors: context.errors.repository }),
       ...createChangeSetQueries({ repo: inbox.changeSets }),
       // An epic's decision record (docs/plans/decision-record.md).
@@ -323,6 +338,7 @@ export function openAccount(base: AppBase): AccountContext {
     });
     registerAgents(context, { queries });
     registerStandup(context, { queries });
+    registerHandover(context, { queries, write, outbox, sync: data.sync });
     const mcp = registerMcp(context, {
       host: context.mcp,
       toolset: mcpTools,

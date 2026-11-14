@@ -73,7 +73,8 @@ export type Topic =
   | 'errors'
   | 'changes'
   | 'decisions'
-  | 'requests';
+  | 'requests'
+  | 'handover';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -131,6 +132,11 @@ export const topics = {
    * `N to review` (local only).
    */
   requests: (): Topic => 'requests',
+  /**
+   * The handover before the user's own day off (shared/handover.ts): the
+   * user's issues, their events, the working days and product knowledge.
+   */
+  handover: (): Topic => 'handover',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

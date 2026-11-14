@@ -44,6 +44,7 @@ import type {
 } from './data/models';
 import type { MoveInput } from './move';
 import type { BatchMoveOutcome, BatchOutcome } from './batch';
+import type { HandoverComment } from './handover';
 import type { FieldEdit } from './data/mutations';
 import type { Face, LinkSide } from './data/models';
 import type { WeekDisplay } from './calendar';
@@ -1612,6 +1613,37 @@ export interface CommandMap {
   'errors.copySelected': Spec;
   /** Drops the selected errors from the log (`errors.delete`). */
   'errors.deleteSelected': Spec;
+  /**
+   * My work, readied for a handover before the user's own day off
+   * (shared/handover.ts): its Handover grouping (Others wait on you, Only
+   * you) and the Handover pane in its right panel, a comment per issue.
+   */
+  'handover.prepare': Spec;
+  /**
+   * Posts handover comments, each its issue's own write through the outbox,
+   * and hands the issues in `reassign` to someone else: from a window, all
+   * one undo step. What each came to, once Jira answered or they're on
+   * their way.
+   */
+  'handover.post': Spec<
+    {
+      comments: HandoverComment[];
+      reassign?: { key: string; accountId: string; name?: string }[];
+    },
+    BatchOutcome
+  >;
+  /**
+   * Copies handover comments as one message, each under its issue (the
+   * waiting issues' prefilled ones when none are given); returns the text.
+   */
+  'handover.copy': Spec<
+    { comments?: HandoverComment[]; date?: string } | undefined,
+    { text: string }
+  >;
+  /** The Handover pane's ticked comments, posted (`handover.post`). */
+  'handover.postShown': Spec;
+  /** The Handover pane's ticked comments, copied as one message (`handover.copy`). */
+  'handover.copyShown': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -3539,6 +3571,33 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Delete Error',
     palette: { appliesTo: 'error', keywords: 'remove clear dismiss forget' },
+  },
+  'handover.prepare': {
+    host: 'window',
+    title: 'Prepare Handover',
+    palette: {
+      section: 'calendar',
+      keywords: 'day off holiday vacation leave away waiting handover',
+    },
+  },
+  'handover.post': { host: 'main', title: 'Post Handover Comments' },
+  'handover.copy': {
+    host: 'main',
+    title: 'Copy Handover',
+    palette: {
+      section: 'calendar',
+      keywords: 'day off holiday vacation leave away waiting clipboard',
+    },
+  },
+  'handover.postShown': {
+    host: 'window',
+    title: 'Post Handover Comments',
+    palette: { section: 'calendar', keywords: 'day off handover comment send' },
+  },
+  'handover.copyShown': {
+    host: 'window',
+    title: 'Copy Handover as One Message',
+    palette: { section: 'calendar', keywords: 'day off handover clipboard' },
   },
 };
 

@@ -1,7 +1,12 @@
 // Condition evaluation: one rule against one subject, with a trace of every
 // row (✓/✗ and the value seen). Pure.
 
-import { formatDuration, workingDaysBetween } from '../../shared/calendar';
+import {
+  formatDuration,
+  isoDate,
+  workingDaysBetween,
+} from '../../shared/calendar';
+import { isDayBeforeDayOff } from '../../shared/handover';
 import { rolesOf, ROLE_LABELS } from '../../shared/involvement';
 import {
   FIELDS,
@@ -289,6 +294,10 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
             ? issue.testInstructions === 'unfilled'
             : issue.testInstructions === 'filled',
       };
+    case 'beforeDayOff':
+      // Today is the last working day before one or more days off (the
+      // handover's day, shared/handover.ts): the same for every issue.
+      return boolFact(isDayBeforeDayOff(isoDate(new Date(now)), work.calendar));
     default:
       return undefined;
   }

@@ -172,6 +172,8 @@ type IssuesViewContainerProps = Omit<IssuesPageContainerProps, 'list'> & {
   };
   /** A pill on an issue's row and card (a standup's `Worked on`). */
   tagOf?: (issue: Issue) => IssueRowTag | undefined;
+  /** Over the issues: a notice about them (My work's before a day off). */
+  notice?: ReactNode;
 };
 
 /** A view of issues, as a grouped list, a board or a calendar. */
@@ -182,6 +184,7 @@ export function IssuesViewContainer({
   header: ownHeader,
   ownGrouping,
   tagOf,
+  notice,
   withDrafts = false,
   keep,
   byProject = false,
@@ -592,5 +595,12 @@ export function IssuesViewContainer({
       />
     );
   }
-  return <IssuesViewLayout toolbar={toolbar} header={header} body={body} />;
+  return (
+    <IssuesViewLayout
+      toolbar={toolbar}
+      header={header}
+      notice={notice}
+      body={body}
+    />
+  );
 }

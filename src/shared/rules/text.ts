@@ -179,6 +179,14 @@ function rowTokens(row: ConditionRow): RuleToken[] {
       return [
         words(row.value === !negated ? 'a working day' : 'not a working day'),
       ];
+    case 'beforeDayOff':
+      return [
+        words(
+          row.value === !negated
+            ? 'the day before a day off'
+            : 'not the day before a day off',
+        ),
+      ];
   }
   if (spec.kind === 'filled') {
     return [

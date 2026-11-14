@@ -4,6 +4,7 @@
 
 import type { Activity } from '../activity';
 import type { Standup } from '../standup';
+import type { Handover } from '../handover';
 import type { TurnTiming } from '../assistant';
 import type { Inbox, InboxEvent } from './inbox';
 import type {
@@ -293,6 +294,12 @@ export interface QueryMap {
    * in the same dialog and the title bar's `N to review`; never Inbox.
    */
   mcpRequests: Spec<Record<string, never>, PendingMcpRequest[]>;
+  /**
+   * The handover before the user's own day off (shared/handover.ts): on the
+   * last working day before one, which of their open issues others wait on
+   * and why, and a comment for each. `date` defaults to today.
+   */
+  handover: Spec<{ date?: string } | undefined, Handover>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -350,6 +357,7 @@ export const QUERY_TOPICS: {
   changeSets: () => topics.changes(),
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),
+  handover: () => topics.handover(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

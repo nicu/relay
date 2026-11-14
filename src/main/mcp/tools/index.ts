@@ -26,6 +26,7 @@ import { searchTools } from './search';
 import { tabTools } from './tabs';
 import { worklogTools } from './worklogs';
 import { writeTools } from './write';
+import { handoverTools } from './handover';
 
 export type { McpToolDeps } from './shared';
 
@@ -58,6 +59,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...docTools(deps),
     ...decisionTools(deps),
     ...changeSetTools(deps),
+    ...handoverTools(deps),
   ];
   return { tools: () => tools };
 }

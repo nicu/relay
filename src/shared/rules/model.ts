@@ -107,7 +107,9 @@ export type FieldKey =
   // A workday
   | 'loggedTime'
   | 'workingDay'
-  | 'workingDaysAgo';
+  | 'workingDaysAgo'
+  // Today, before the user's own day off
+  | 'beforeDayOff';
 
 export type Op =
   | 'is'
@@ -512,6 +514,13 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     kind: 'number',
     scope: 'day',
     ops: ['lessThan', 'moreThan'],
+  },
+  // Today is the last working day before a day off (shared/handover.ts).
+  beforeDayOff: {
+    label: 'Day before a day off',
+    kind: 'boolean',
+    scope: 'issue',
+    ops: ['is', 'isNot'],
   },
 };
 

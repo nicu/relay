@@ -7,6 +7,7 @@ import { EpicPanelContainer } from './EpicPanelContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
+import { MyWorkPanelContainer } from './MyWorkPanelContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
@@ -57,6 +58,7 @@ export function WindowInspectorContainer({
       />
     );
   }
+  if (id === 'my-work') return <MyWorkPanelContainer listIssue={listIssue} />;
   if (issuesPage) {
     return (
       <SidePanelSwitchContainer

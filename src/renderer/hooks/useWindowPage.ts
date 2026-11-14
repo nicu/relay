@@ -5,6 +5,7 @@ import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage } from '../../shared/tabs';
 import { runCommand, useCommandHandler } from './useCommands';
 import { showStandup } from './useActivityCursor';
+import { askForHandover } from './useHandoverDrafts';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
 import { useKnowledgeCommands } from './useKnowledgeCommands';
@@ -67,6 +68,16 @@ export function useWindowPage() {
     navigation.go('standup');
   });
   useCommandHandler('activity.setView', ({ view }) => navigation.go(view));
+  // My work readied for a handover before a day off: its Handover grouping,
+  // and its panel open on the Handover pane (shared/handover.ts).
+  useCommandHandler('handover.prepare', () => {
+    askForHandover();
+    void runCommand('issues.setDisplay', {
+      view: 'my-work',
+      change: { grouping: 'handover' },
+    });
+    navigation.go('my-work');
+  });
 
   useCommandHandler('nav.errors', () => navigation.go('errors'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));

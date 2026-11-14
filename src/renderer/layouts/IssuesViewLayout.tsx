@@ -5,6 +5,8 @@ interface IssuesViewLayoutProps {
   header: ReactNode;
   /** Under the header, over the body: the filter bar. */
   toolbar?: ReactNode;
+  /** Over the body, under the toolbar: a notice about the view (a day off). */
+  notice?: ReactNode;
   body: ReactNode;
   /** The view itself, for measuring its width. */
   viewRef?: Ref<HTMLDivElement>;
@@ -17,6 +19,7 @@ interface IssuesViewLayoutProps {
 export function IssuesViewLayout({
   header,
   toolbar,
+  notice,
   body,
   viewRef,
 }: IssuesViewLayoutProps) {
@@ -28,6 +31,11 @@ export function IssuesViewLayout({
       {toolbar && (
         <div data-testid="issues-view-toolbar" className={styles.header}>
           {toolbar}
+        </div>
+      )}
+      {notice && (
+        <div data-testid="issues-view-notice" className={styles.notice}>
+          {notice}
         </div>
       )}
       <div data-testid="issues-view-body" className={styles.body}>

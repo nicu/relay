@@ -90,6 +90,7 @@ const TOOLS = [
   'decisions_list',
   'decisions_add',
   'changes_propose',
+  'handover',
 ];
 
 describe('the toolset', () => {
@@ -127,6 +128,7 @@ describe('the toolset', () => {
       changes_propose: 'write',
       decisions_list: 'read',
       decisions_add: 'local',
+      handover: 'read',
     });
   });
 });

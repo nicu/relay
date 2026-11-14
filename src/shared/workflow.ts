@@ -544,6 +544,7 @@ export function groupIssues<T extends Issue>(
     case 'none':
     // A view's own groups (Standup's) are the view's to make; without it, one.
     case 'standup':
+    case 'handover':
       return [
         { id: 'all', title: 'All issues', marker: NONE, issues: [...issues] },
       ];

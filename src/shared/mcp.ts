@@ -112,6 +112,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'add_timesheet_drafts',
       'accept_timesheet_drafts',
       'discard_timesheet_drafts',
+      'handover',
     ],
   },
   {

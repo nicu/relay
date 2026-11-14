@@ -280,6 +280,13 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       const days = workingDaysBetween(issue.updatedAt, now, work.calendar);
       return compare(days, idleText(days));
     }
+    case 'waitingQuietDays': {
+      // Whom it waits on, and their quiet days (shared/waiting.ts); waiting
+      // on nobody never matches.
+      if (!issue.waiting) return undefined;
+      const days = issue.waiting.quietDays;
+      return compare(days, `${issue.waiting.name}: ${idleText(days)}`);
+    }
     case 'testInstructions':
       if (issue.testInstructions === 'unknown') return undefined;
       return {

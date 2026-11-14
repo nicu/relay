@@ -81,9 +81,11 @@ export function triageRecord(
   extra: { components?: string[]; labels?: string[]; resolvedAt?: number } = {},
 ): TriageRecord {
   const done = issue.status.category === 'done';
-  const assignee =
+  const assignee: Person | undefined =
     issue.assignee ??
-    (issue.assigneeId ? { id: issue.assigneeId, name: issue.assigneeId } : undefined);
+    (issue.assigneeId
+      ? { id: issue.assigneeId, name: issue.assigneeId }
+      : undefined);
   return {
     key: issue.key,
     projectKey: issue.projectKey,
@@ -92,7 +94,15 @@ export function triageRecord(
     ...(done ? { doneAt: extra.resolvedAt ?? issue.updatedAt } : {}),
     createdAt: issue.createdAt,
     ...(issue.reporter ? { reporter: issue.reporter } : {}),
-    ...(assignee ? { assignee: { id: assignee.id, name: assignee.name, ...(assignee.avatarUrl ? { avatarUrl: assignee.avatarUrl } : {}) } } : {}),
+    ...(assignee
+      ? {
+          assignee: {
+            id: assignee.id,
+            name: assignee.name,
+            ...(assignee.avatarUrl ? { avatarUrl: assignee.avatarUrl } : {}),
+          },
+        }
+      : {}),
     ...(issue.epic ? { epicKey: issue.epic.key } : {}),
     components: extra.components ?? [],
     labels: extra.labels ?? [],
@@ -224,10 +234,7 @@ function suggestEpic(input: TriageInput): TriageSuggestion | null {
   if (issue.epicKey) return null;
   const open = new Map(input.openEpics.map((epic) => [epic.key, epic]));
   // Related issues in an open epic, by epic, each issue once (its closest tie).
-  const byEpic = new Map<
-    string,
-    { via: RelatedVia; issue: TriageRecord }[]
-  >();
+  const byEpic = new Map<string, { via: RelatedVia; issue: TriageRecord }[]>();
   const seen = new Set<string>();
   for (const one of input.related) {
     const epic = one.issue.epicKey;

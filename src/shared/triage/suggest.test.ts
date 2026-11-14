@@ -90,7 +90,10 @@ describe('suggestTriage: Epic', () => {
   it('suggests nothing on one weak source (a key named in text)', () => {
     const out = suggestTriage(
       input({
-        related: related('names', issue({ key: 'NW-188', epic: epic('NW-100') })),
+        related: related(
+          'names',
+          issue({ key: 'NW-188', epic: epic('NW-100') }),
+        ),
       }),
     );
     expect(out).toEqual([]);
@@ -129,7 +132,10 @@ describe('suggestTriage: Epic', () => {
         { components: ['Checkout API'] },
       ),
     );
-    const one = related('names', issue({ key: 'NW-188', epic: epic('NW-100') }));
+    const one = related(
+      'names',
+      issue({ key: 'NW-188', epic: epic('NW-100') }),
+    );
     const out = suggestTriage(input({ related: one, history }));
     expect(kinds(out)).toEqual(['epic:NW-100']);
     expect(out[0].evidence.map((e) => e.text)).toEqual([
@@ -143,7 +149,10 @@ describe('suggestTriage: Epic', () => {
   it('doesn’t suggest a value the user dismissed for this issue', () => {
     const out = suggestTriage(
       input({
-        related: related('link', issue({ key: 'NW-188', epic: epic('NW-100') })),
+        related: related(
+          'link',
+          issue({ key: 'NW-188', epic: epic('NW-100') }),
+        ),
         dismissed: [{ kind: 'epic', value: 'NW-100' }],
       }),
     );
@@ -158,7 +167,11 @@ describe('suggestTriage: Assignee', () => {
         related: related(
           'link',
           issue(
-            { key: 'NW-188', status: DONE, assignee: { ...BOGDAN, isMe: false } },
+            {
+              key: 'NW-188',
+              status: DONE,
+              assignee: { ...BOGDAN, isMe: false },
+            },
             { resolvedAt: NOW - 12 * DAY },
           ),
         ),
@@ -182,7 +195,11 @@ describe('suggestTriage: Assignee', () => {
         related: related(
           'link',
           issue(
-            { key: 'NW-188', status: DONE, assignee: { ...BOGDAN, isMe: false } },
+            {
+              key: 'NW-188',
+              status: DONE,
+              assignee: { ...BOGDAN, isMe: false },
+            },
             { resolvedAt: NOW - 40 * DAY },
           ),
         ),
@@ -207,7 +224,10 @@ describe('suggestTriage: Assignee', () => {
   it('never suggests the user on their own single source', () => {
     const out = suggestTriage(
       input({
-        related: related('link', issue({ key: 'NW-188', assignee: { ...ME, isMe: true } })),
+        related: related(
+          'link',
+          issue({ key: 'NW-188', assignee: { ...ME, isMe: true } }),
+        ),
       }),
     );
     expect(out).toEqual([]);
@@ -222,7 +242,12 @@ describe('suggestTriage: Assignee', () => {
 });
 
 describe('sameWords', () => {
-  const hit = (key: string, score: number, words: string[], over: Partial<Issue> = {}) => ({
+  const hit = (
+    key: string,
+    score: number,
+    words: string[],
+    over: Partial<Issue> = {},
+  ) => ({
     issue: issue({ key, summary: `${key} summary`, ...over }),
     score,
     words,

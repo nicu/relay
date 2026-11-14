@@ -66,7 +66,12 @@ export interface WaitingOn {
   /** The issue in review, or the blocker that's theirs. */
   issue: { key: string; summary: string };
   /** Open issues the issue in review blocks (Blocks what). */
-  blocks: { key: string; summary: string; mine: boolean; fixVersions: string[] }[];
+  blocks: {
+    key: string;
+    summary: string;
+    mine: boolean;
+    fixVersions: string[];
+  }[];
   /** When they were asked: it moved into review or to them, whichever is later. */
   askedAt?: number;
   last: PersonActivity;
@@ -142,13 +147,24 @@ export function waitingOn(input: WaitingInput): WaitingOn | null {
     const asked = askedAt(input, assignee.id);
     const quiet = quietDays(input.activity(assignee.id), asked, calendar, now);
     if (quiet !== null)
-      found = { person: assignee, why: 'review', on: issue, askedAt: asked, quiet };
+      found = {
+        person: assignee,
+        why: 'review',
+        on: issue,
+        askedAt: asked,
+        quiet,
+      };
   } else {
     for (const key of issue.blockedBy ?? []) {
       const blocker = others.get(key);
       const owner = blocker?.assignee;
       if (!isOpen(blocker) || !owner || owner.id === me) continue;
-      const quiet = quietDays(input.activity(owner.id), undefined, calendar, now);
+      const quiet = quietDays(
+        input.activity(owner.id),
+        undefined,
+        calendar,
+        now,
+      );
       if (quiet === null || (found && found.quiet >= quiet)) continue;
       found = { person: owner, why: 'blocker', on: blocker, quiet };
     }
@@ -214,7 +230,9 @@ export function lastActivityText(person: Person, last: PersonActivity) {
 export { shortDate as waitingDate };
 
 /** The Inbox reason: "Waiting on Ana Pop, quiet for 4 working days". */
-export const waitingReason = (waiting: Pick<WaitingOn, 'person' | 'quietDays'>) =>
+export const waitingReason = (
+  waiting: Pick<WaitingOn, 'person' | 'quietDays'>,
+) =>
   `Waiting on ${waiting.person.name}, quiet for ${waiting.quietDays} working ${
     waiting.quietDays === 1 ? 'day' : 'days'
   }`;

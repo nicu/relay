@@ -1,0 +1,27 @@
+/* The Quiet reviewer's facts, then who else knows the code, stacked. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}

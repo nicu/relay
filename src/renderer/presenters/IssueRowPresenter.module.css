@@ -38,3 +38,11 @@
   display: inline-flex;
   flex: none;
 }
+
+/* Triage's `✦ 2`: how many suggestions the issue has. */
+.suggested {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}

@@ -177,6 +177,13 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
         'issue.dueDateLater': 'Alt+ArrowRight',
       }
     : {}),
+  // Triage's view keys (TRIAGE_KEYS): a row's suggestions, or the
+  // selection's; ⇧⌥Y every row's.
+  'triage.acceptEpic': 'Alt+Shift+E',
+  'triage.acceptAssignee': 'Alt+Shift+O',
+  'triage.acceptSuggestions': 'Alt+Y',
+  'triage.dismissSuggestions': 'Alt+Shift+D',
+  'triage.acceptAllShown': 'Alt+Shift+Y',
 };
 
 /**
@@ -233,6 +240,19 @@ export const LIST_KEYS: readonly CommandId[] = [
 export const BOARD_KEYS: readonly CommandId[] = [
   'issue.moveToNextColumn',
   'issue.moveToPreviousColumn',
+];
+
+/**
+ * Triage's own view keys, while its list has focus: accept or dismiss the
+ * suggestions of the row under the cursor, or of the selection
+ * (docs/plans/triage-suggestions.md); ⇧⌥Y every row's.
+ */
+export const TRIAGE_KEYS: readonly CommandId[] = [
+  'triage.acceptEpic',
+  'triage.acceptAssignee',
+  'triage.acceptSuggestions',
+  'triage.dismissSuggestions',
+  'triage.acceptAllShown',
 ];
 
 /** A thread's view keys, while it has focus: the entry under the cursor. */
@@ -450,6 +470,7 @@ export function isViewKey(id: CommandId) {
   return (
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
     BOARD_KEYS.includes(id) ||
+    TRIAGE_KEYS.includes(id) ||
     THREAD_KEYS.includes(id) ||
     WEEK_KEYS.includes(id) ||
     CALENDAR_KEYS.includes(id)

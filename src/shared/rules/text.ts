@@ -381,7 +381,9 @@ export type PlaceholderName =
   | 'logged'
   | 'hours'
   | 'count'
-  | 'keys';
+  | 'keys'
+  | 'waitingOn'
+  | 'quietDays';
 
 /** The placeholders a rule's When fills, as a hint: "{key} {title}". */
 export const placeholderHint = (when: WhenKind) =>
@@ -396,7 +398,7 @@ export function fillPlaceholders(
   values: Partial<Record<PlaceholderName, string>>,
 ) {
   return text.replace(
-    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys)\}/g,
+    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys|waitingOn|quietDays)\}/g,
     (_, name: PlaceholderName) => values[name] ?? '',
   );
 }

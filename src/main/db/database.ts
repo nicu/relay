@@ -41,6 +41,7 @@ import knowledgeIndexFile from './migrations/0035_knowledge_index_file.sql?raw';
 import knowledgeDocsOnly from './migrations/0036_knowledge_docs_only.sql?raw';
 import errorLog from './migrations/0037_error_log.sql?raw';
 import issueMentions from './migrations/0037_issue_mentions.sql?raw';
+import triageDismissed from './migrations/0047_triage_dismissed.sql?raw';
 import changeSets from './migrations/0042_change_sets.sql?raw';
 import dropCaptures from './migrations/0043_drop_captures.sql?raw';
 import decisions from './migrations/0044_decisions.sql?raw';
@@ -145,6 +146,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0044_decisions', step: decisions },
   { name: '0045_drop_unread_data', step: dropUnreadData },
   { name: '0046_draft_pinned', step: draftPinned },
+  { name: '0047_triage_dismissed', step: triageDismissed },
 ];
 
 export type Database = DatabaseSync;

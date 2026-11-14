@@ -81,7 +81,13 @@ export function eventLevel(
 
 /** Rules that put an item in the inbox without anyone acting. */
 /** A built-in check, or a summary rule's slot (`summary`). */
-export type CheckRule = 'stale' | 'underLogged' | 'summary' | 'standup';
+export type CheckRule =
+  | 'stale'
+  | 'underLogged'
+  | 'summary'
+  | 'standup'
+  /** Waiting on someone quiet (the `quietReviewer` built-in): `days` they've been quiet. */
+  | 'waiting';
 
 export interface InboxCheck {
   rule: CheckRule;
@@ -92,6 +98,8 @@ export interface InboxCheck {
   seconds?: number;
   /** `summary`: the issues the rule's slot matched. */
   keys?: string[];
+  /** `waiting`: whom the issue waits on. */
+  who?: string;
 }
 
 /** List groups, in display order. */

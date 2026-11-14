@@ -90,6 +90,8 @@ const TOOLS = [
   'decisions_list',
   'decisions_add',
   'changes_propose',
+  'triage_suggestions',
+  'waiting_on',
 ];
 
 describe('the toolset', () => {

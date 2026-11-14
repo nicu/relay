@@ -18,10 +18,15 @@ const calendar = { workingDays: WORK_WEEK, daysOff: [] };
 const ANA = { id: 'ana', name: 'Ana Pop' };
 const ME = { id: 'me', name: 'Alex Morgan' };
 
-const REVIEW = MockIssueStatus({ name: 'In Review', category: 'indeterminate' });
+const REVIEW = MockIssueStatus({
+  name: 'In Review',
+  category: 'indeterminate',
+});
 const OPEN = MockIssueStatus({ name: 'To Do', category: 'new' });
 
-const waiting = (issue: Partial<Issue> & { blocks?: string[] }): WaitingIssue => {
+const waiting = (
+  issue: Partial<Issue> & { blocks?: string[] },
+): WaitingIssue => {
   const stored = MockIssue({ status: OPEN, ...issue });
   return {
     key: stored.key,
@@ -75,20 +80,29 @@ describe('waitingOn', () => {
     expect(out?.blocks).toEqual([
       { key: 'NW-221', summary: mine.summary, mine: true, fixVersions: [] },
     ]);
-    expect(waitingReason(out!)).toBe('Waiting on Ana Pop, quiet for 4 working days');
+    expect(waitingReason(out!)).toBe(
+      'Waiting on Ana Pop, quiet for 4 working days',
+    );
   });
 
   it('waits on the owner of an open blocker of yours', () => {
-    const blocker = waiting({ key: 'PLAT-88', assignee: { ...ANA, isMe: false } });
+    const blocker = waiting({
+      key: 'PLAT-88',
+      assignee: { ...ANA, isMe: false },
+    });
     const issue = waiting({
       key: 'NW-217',
       assignee: { ...ME, isMe: true },
       blockedBy: ['PLAT-88'],
     });
     const out = waitingOn(
-      input(issue, { ana: { transition: NOW - 2 * DAY } }, {
-        others: new Map([['PLAT-88', blocker]]),
-      }),
+      input(
+        issue,
+        { ana: { transition: NOW - 2 * DAY } },
+        {
+          others: new Map([['PLAT-88', blocker]]),
+        },
+      ),
     );
     expect(out?.why).toBe('blocker');
     expect(out?.issue.key).toBe('PLAT-88');
@@ -98,7 +112,10 @@ describe('waitingOn', () => {
   it('waits on nobody: your own review, or someone with no record at all', () => {
     const own = waiting({ status: REVIEW, assignee: { ...ME, isMe: true } });
     expect(waitingOn(input(own, {}))).toBeNull();
-    const unknown = waiting({ status: REVIEW, assignee: { ...ANA, isMe: false } });
+    const unknown = waiting({
+      status: REVIEW,
+      assignee: { ...ANA, isMe: false },
+    });
     expect(waitingOn(input(unknown, {}))).toBeNull();
   });
 });
@@ -113,7 +130,9 @@ describe('code authors', () => {
   const match = authorMatcher(people);
 
   it('matches by exact email, else exact display name', () => {
-    expect(match({ email: 'ANA@northwind.example', name: 'ana' })?.id).toBe('ana');
+    expect(match({ email: 'ANA@northwind.example', name: 'ana' })?.id).toBe(
+      'ana',
+    );
     expect(match({ name: ' bogdan  ionescu ' })?.id).toBe('bogdan');
     expect(match({ name: 'Bogdan' })).toBeNull();
   });
@@ -125,7 +144,12 @@ describe('code authors', () => {
   it('adds up one person’s identities, most commits first', () => {
     const out = matchAuthors(
       [
-        { name: 'Bogdan Ionescu', commits: 3, topFile: 'a.ts', topFileCommits: 2 },
+        {
+          name: 'Bogdan Ionescu',
+          commits: 3,
+          topFile: 'a.ts',
+          topFileCommits: 2,
+        },
         { email: 'ana@northwind.example', commits: 4 },
         { name: 'bogdan ionescu', email: 'b@home', commits: 2 },
         { name: 'Someone Else', commits: 9 },

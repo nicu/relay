@@ -33,6 +33,8 @@ export interface IssueFacts {
   updatedAt: number;
   /** `unknown` when the site has no testing instructions field. */
   testInstructions: 'filled' | 'unfilled' | 'unknown';
+  /** Whom it waits on and how quiet they've been (shared/waiting.ts). */
+  waiting?: { name: string; quietDays: number };
 }
 
 export interface DayFacts {

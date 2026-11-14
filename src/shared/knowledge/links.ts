@@ -145,9 +145,7 @@ export function buildLinkIndex(items: readonly SourceItem[]): LinkIndex {
         at: item.occurredAt,
         author: item.author?.name ?? null,
         email:
-          item.author && item.author.kind !== 'jira'
-            ? item.author.value
-            : null,
+          item.author && item.author.kind !== 'jira' ? item.author.value : null,
         keys: known(`${item.content.subject}\n${item.content.body}`),
       });
     }

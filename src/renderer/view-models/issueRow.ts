@@ -89,6 +89,8 @@ export interface IssueViewItem {
   blocked?: string;
   /** One word for what happened to it (a standup's `Worked on`), as a pill before its age. */
   tag?: IssueRowTag;
+  /** How many suggestions Triage has for it (`✦ 2`); none when 0. */
+  suggested?: number;
 }
 
 /** A row's pill: its words and its tone. */

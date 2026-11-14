@@ -1,5 +1,6 @@
 import type { Face, Person } from './models';
 import type { DecisionSource } from '../decisions';
+import type { TriageKind } from '../triage/suggest';
 // The write registry: each mutation's params and the topics it changes. Main
 // implements every entry (src/main/data/mutations.ts); renderers call them by
 // name through write hooks. Inbox mutations are local-only state: they never
@@ -353,6 +354,16 @@ export interface MutationMap {
   }>;
   decisionRemove: Spec<{ id: string }>;
 
+  // Triage's suggestions (local only, undoable; docs/plans/triage-suggestions.md)
+  /** Dismisses a suggestion: that value never returns for that issue. */
+  triageDismiss: Spec<{
+    key: string;
+    kind: TriageKind;
+    value: string;
+    /** What it read as ("Refunds v2"), for the toast and Settings. */
+    label?: string;
+  }>;
+
   // Assistant skills (local only, undoable; docs/assistant.md)
   /** Adds a skill (its id made by the caller) at the end of the list. */
   skillCreate: Spec<{ skill: Skill }>;
@@ -481,6 +492,7 @@ export const MUTATION_TOPICS: {
   decisionAdd: [topics.decisions()],
   decisionEdit: [topics.decisions()],
   decisionRemove: [topics.decisions()],
+  triageDismiss: [topics.triage(), topics.list('triage')],
   skillCreate: [topics.skills()],
   skillSave: [topics.skills()],
   skillDelete: [topics.skills()],

@@ -6,8 +6,19 @@ import { useIssueFilters } from '../hooks/useIssueFilters';
 import { usePeopleFilter } from '../hooks/usePeopleFilter';
 import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
-import { useMemo, type ComponentProps, type ReactNode } from 'react';
-import { COMMANDS, type CommandParams } from '../../shared/commands';
+import {
+  useMemo,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import {
+  COMMANDS,
+  type CommandId,
+  type CommandParams,
+} from '../../shared/commands';
+import { viewCommandForKeyPress } from '../../shared/keymap';
+import type { MenuEntry } from '../hooks/useContextMenu';
 import {
   groupIssues,
   statusColumns,
@@ -116,6 +127,22 @@ interface IssuesPageContainerProps {
    * epics' issues done before the keep window), shown with it, each once.
    */
   more?: (filters: IssueFilters) => readonly Issue[];
+  /** How many suggestions each row marks with `✦ N` (Triage's). */
+  suggestedOf?: (issue: Issue) => number | undefined;
+  /**
+   * The view's own keys, before the lists' (Triage's `TRIAGE_KEYS`): run
+   * with the row under the cursor and the selection.
+   */
+  ownKeys?: {
+    ids: readonly CommandId[];
+    run: (
+      id: CommandId,
+      focused: string | undefined,
+      selected: string[],
+    ) => void;
+  };
+  /** The view's own entries in a row's menu (Triage's Suggestions ▸). */
+  rowMenu?: (key: string) => MenuEntry[];
 }
 
 /** The list's props a Timeline's rows take: everything but what they show. */
@@ -196,8 +223,11 @@ export function IssuesViewContainer({
   newIssue,
   status,
   more,
+  suggestedOf,
+  ownKeys,
+  rowMenu,
 }: IssuesViewContainerProps) {
-  const { shortcutFor, acceleratorFor } = usePlatform();
+  const { shortcutFor, acceleratorFor, platform, keymap } = usePlatform();
   const panelToggle = usePanelToggle();
   const list = read;
   // Drafts first, in their own group, whoever they're for.
@@ -213,7 +243,23 @@ export function IssuesViewContainer({
   );
   const { selection, onSelectionChange, open } = useIssueSelection(viewId);
   // X, Space, ⌘↵, ⌘C and the row menu, as on every issue list.
-  const listKeys = useIssueListKeys({ selection, onSelectionChange, open });
+  const issueKeys = useIssueListKeys({ selection, onSelectionChange, open });
+  // The view's own keys and row menu entries before the lists'.
+  const listKeys = {
+    ...issueKeys,
+    onKeyDown: (event: KeyboardEvent, focused: string | undefined) => {
+      const own =
+        ownKeys && viewCommandForKeyPress(event, platform, ownKeys.ids, keymap);
+      if (own) {
+        event.preventDefault();
+        ownKeys.run(own, focused, [...selection]);
+        return true;
+      }
+      return issueKeys.onKeyDown(event, focused);
+    },
+    onIssueMenu: (key: string, at: { x: number; y: number } | undefined) =>
+      issueKeys.onIssueMenu(key, at, rowMenu?.(key)),
+  };
 
   const projects = useStore('jira.projectList');
   const severalProjects = useMemo(
@@ -348,7 +394,12 @@ export function IssuesViewContainer({
     // A row as every list draws it, its pill where the view gives one.
     const item = (issue: Issue) => {
       const tag = tagOf?.(issue);
-      return { ...toViewItem(issue, now), ...(tag ? { tag } : {}) };
+      const suggested = suggestedOf?.(issue);
+      return {
+        ...toViewItem(issue, now),
+        ...(tag ? { tag } : {}),
+        ...(suggested ? { suggested } : {}),
+      };
     };
     const byGrouping =
       ownGrouping && display.grouping === ownGrouping.value
@@ -376,6 +427,7 @@ export function IssuesViewContainer({
     shownMode,
     ownGrouping,
     tagOf,
+    suggestedOf,
     boardGroups,
   ]);
 

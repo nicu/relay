@@ -54,6 +54,17 @@ export interface GatherDeps {
   now: () => number;
   /** A day's standup notes (query `standup`), for the standup action. */
   standup?: (date: string) => Standup;
+  /**
+   * Whom each of these issues waits on and how quiet they've been
+   * (shared/waiting.ts): the Quiet reviewer condition and its reason.
+   */
+  waiting?: (keys: string[]) => Map<string, WaitingFact>;
+}
+
+/** Whom an issue waits on, as rules read it. */
+export interface WaitingFact {
+  name: string;
+  quietDays: number;
 }
 
 /** Stored events and the facts of every issue they or the involved set touch. */
@@ -146,6 +157,10 @@ export function createGather(deps: GatherDeps) {
     for (const [key, row] of rows) {
       facts.set(key, issueFacts(row.issue, row.raw, context));
     }
+    for (const [key, waiting] of deps.waiting?.([...rows.keys()]) ?? []) {
+      const fact = facts.get(key);
+      if (fact) fact.waiting = waiting;
+    }
     return facts;
   };
 
@@ -197,6 +212,7 @@ export function createGather(deps: GatherDeps) {
       logged: dayInputs().logged,
       work: work(),
       now: now(),
+      waiting: deps.waiting?.(matches.map((m) => m.subject)),
     };
   };
 

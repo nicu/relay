@@ -24,6 +24,7 @@ import { ruleReadTools } from './rule-reads';
 import type { McpToolDeps } from './shared';
 import { searchTools } from './search';
 import { tabTools } from './tabs';
+import { triageTools } from './triage';
 import { worklogTools } from './worklogs';
 import { writeTools } from './write';
 
@@ -58,6 +59,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...docTools(deps),
     ...decisionTools(deps),
     ...changeSetTools(deps),
+    ...triageTools(deps),
   ];
   return { tools: () => tools };
 }

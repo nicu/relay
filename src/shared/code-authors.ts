@@ -37,7 +37,10 @@ export function authorMatcher<P extends JiraPerson>(people: readonly P[]) {
     if (!name) continue;
     const seen = byName.get(name);
     // The same name on two accounts: it says nothing about who.
-    byName.set(name, seen === undefined || seen?.id === person.id ? person : null);
+    byName.set(
+      name,
+      seen === undefined || seen?.id === person.id ? person : null,
+    );
   }
   return (author: CodeAuthor): P | null => {
     const email = emailKey(author.email);

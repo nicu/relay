@@ -23,6 +23,11 @@ import { createSkillQueries } from '../data/skill-queries';
 import { createConversationQueries } from '../data/conversation-queries';
 import { createFieldQueries } from '../data/field-queries';
 import { createMentionQueries } from '../data/mention-queries';
+import { createTriageQueries } from '../data/triage-queries';
+import { topics } from '../../shared/data/topics';
+import { createCommitActivity } from '../data/waiting';
+import { createTriageRepository } from '../db/triage';
+import { registerTriage } from '../features/triage';
 import { createFieldSuggestionQueries } from '../data/field-suggestion-queries';
 import { createActivityQueries } from '../data/activity-queries';
 import { createErrorQueries } from '../data/error-queries';
@@ -193,6 +198,17 @@ export function openAccount(base: AppBase): AccountContext {
     const activity = registerActivity(context, jira, data);
     const knowledge = registerKnowledge(context, jira, data, dbFile);
     scope.on(app, 'will-quit', () => void knowledge.stop());
+    // People's last commits, for whom issues wait on (Quiet reviewer): read
+    // again whenever knowledge changes, kept for the rules' synchronous reads.
+    const commitActivity = createCommitActivity(() =>
+      knowledge.queries.knowledgeLastCommits({}),
+    );
+    inbox.setCommitSource(commitActivity.current);
+    void commitActivity.refresh();
+    data.sync.onChanged((changed) => {
+      if (changed.includes(topics.knowledge())) void commitActivity.refresh();
+    });
+    const triageRepository = createTriageRepository(db);
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
@@ -234,6 +250,31 @@ export function openAccount(base: AppBase): AccountContext {
         mentions: data.mentions,
         richTextFields: data.richTextFields,
         issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
+      }),
+      // Triage's suggestions and Inbox's Quiet reviewer
+      // (docs/plans/triage-suggestions.md).
+      ...createTriageQueries({
+        triage: triageRepository,
+        links: (keys) => triageRepository.links(keys),
+        mentions: (keys) => triageRepository.mentions(keys),
+        openEpics: () => {
+          const followed = new Set(context.stores.get('projects.followed'));
+          return data.issues
+            .list('epics')
+            .filter(
+              (epic) =>
+                epic.status.category !== 'done' &&
+                (followed.size === 0 || followed.has(epic.projectKey)),
+            )
+            .map((epic) => ({ key: epic.key, summary: epic.summary }));
+        },
+        people: () => data.people(),
+        me: () => settings.get('jira.account')?.id ?? null,
+        now: () => Date.now(),
+        related: (keys) => knowledge.queries.knowledgeRelated({ keys }),
+        fileAuthors: (groups) =>
+          knowledge.queries.knowledgeFileAuthors({ groups }),
+        waiting: inbox.waiting,
       }),
       ...createErrorQueries({ errors: context.errors.repository }),
       ...createChangeSetQueries({ repo: inbox.changeSets }),
@@ -297,6 +338,7 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerDecisions(context, { write });
+    registerTriage(context, { write, queries });
     const changeSets = registerChangeSets(context, {
       write,
       queries,

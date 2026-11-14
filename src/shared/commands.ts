@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { BugRangeKind } from './bug-evidence';
 import type { SwitchWaiting } from './account-switch';
 import type { ActivityView } from './activity';
 import {
@@ -1612,6 +1613,12 @@ export interface CommandMap {
   'errors.copySelected': Spec;
   /** Drops the selected errors from the log (`errors.delete`). */
   'errors.deleteSelected': Spec;
+
+  // A project's Bugs view (shared/bug-evidence.ts, board 6)
+  /** A project page's Bugs: where bug fixes land, by component, bounce-backs. */
+  'issues.showBugs': Spec;
+  /** How far back the Bugs view counts: 30 or 90 days, or since the last release. */
+  'bugs.setRange': Spec<{ range: BugRangeKind }>;
 }
 
 /** One rule of an import file, against the current list. */
@@ -3539,6 +3546,29 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Delete Error',
     palette: { appliesTo: 'error', keywords: 'remove clear dismiss forget' },
+  },
+  // Offered while a project's page shows (its handler mounts there).
+  'issues.showBugs': {
+    host: 'window',
+    title: 'As Bugs',
+    palette: {
+      section: 'view',
+      title: 'Show Bugs',
+      keywords: 'hot spots files components reopened bounce-backs',
+    },
+  },
+  'bugs.setRange': {
+    host: 'window',
+    title: 'Bugs Over',
+    palette: {
+      section: 'view',
+      keywords: 'bugs range hot spots bounce-backs',
+      entries: [
+        { title: 'Bugs: Last 30 Days', params: { range: '30d' } },
+        { title: 'Bugs: Last 90 Days', params: { range: '90d' } },
+        { title: 'Bugs: Since the Last Release', params: { range: 'release' } },
+      ],
+    },
   },
 };
 

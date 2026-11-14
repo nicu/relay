@@ -177,6 +177,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
         'issue.dueDateLater': 'Alt+ArrowRight',
       }
     : {}),
+  // A project page's Bugs view: ⌥⌘ + a view of the page, as List and Board.
+  'issues.showBugs': 'Mod+Alt+G',
 };
 
 /**

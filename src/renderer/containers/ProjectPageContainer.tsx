@@ -19,6 +19,7 @@ import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { epicProgressView } from '../view-models/epicPage';
 import { quietGroup, unclaimedGroup } from '../view-models/issueRow';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import { ProjectBugsContainer } from './ProjectBugsContainer';
 import { ProjectRoadmapContainer } from './ProjectRoadmapContainer';
 
 /**
@@ -110,6 +111,9 @@ export function ProjectPageContainer({
           list={list}
           shown={shown}
         />
+      )}
+      bugs={(list) => (
+        <ProjectBugsContainer projectKey={projectKey} list={list} />
       )}
     />
   );

@@ -1,6 +1,7 @@
 // Renderer-facing entity types. Main maps Jira DTOs and SQLite rows into these;
 // Jira-specific shapes (ADF, field ids) never reach this file.
 
+import type { NoTestsAsk } from '../knowledge/evidence';
 import type { SyncMarkers } from './outbox';
 import type { DraftEvidence } from '../timesheet';
 import type { Topic } from './topics';
@@ -61,6 +62,12 @@ export interface MoveField {
 export interface MoveAsks {
   fields: MoveField[];
   worklog: 'required' | 'optional' | null;
+  /**
+   * A move to testing whose commits changed no test file (product
+   * knowledge's evidence, `noTestsAsk`): made only with `withoutTests`
+   * (Move anyway).
+   */
+  noTests?: NoTestsAsk;
 }
 
 /**

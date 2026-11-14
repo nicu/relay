@@ -19,6 +19,7 @@ import { shownThreadTab } from '../view-models/issuePanel';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
+import { IssueEvidenceContainer } from './IssueEvidenceContainer';
 import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
@@ -148,7 +149,17 @@ function IssueWithDetails({
       onDropFiles={
         data ? (dropped) => void attachToIssue(issueKey, dropped) : undefined
       }
-      // On the page the rail has it.
+      // On the page the rail has these.
+      evidence={
+        !page &&
+        data && (
+          <IssueEvidenceContainer
+            issueKey={issueKey}
+            related={data.related}
+            panel
+          />
+        )
+      }
       related={
         !page &&
         data && (

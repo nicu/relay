@@ -171,6 +171,8 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
   /** Each day's standup notes; a day not here has nothing to report. */
   const standups = new Map<string, Standup>();
   let account: string | null = ME;
+  /** Each bug's possible regressions, as the evidence feature keeps them. */
+  const regressions = new Map<string, string[]>();
 
   const service = createRulesService({
     db,
@@ -185,6 +187,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     preferences: () => prefs,
     notify: (batch) => shown.push(batch),
     now: () => clock.now,
+    regressions: () => regressions,
     standup: (date) =>
       standups.get(date) ?? {
         date,
@@ -229,6 +232,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     shown,
     drafts,
     standups,
+    regressions,
     event,
     /** Signs out: rules don't run without an account. */
     signOut: () => {

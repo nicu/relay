@@ -53,6 +53,7 @@ import type { Decision } from '../decisions';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import { topics, type IssueListView, type Topic } from './topics';
+import type { IssueEvidence } from '../knowledge/evidence';
 
 export type { IssueListView };
 export type {
@@ -293,6 +294,18 @@ export interface QueryMap {
    * in the same dialog and the title bar's `N to review`; never Inbox.
    */
   mcpRequests: Spec<Record<string, never>, PendingMcpRequest[]>;
+  /**
+   * An issue's evidence from its code (docs/plans/product-knowledge.md ›
+   * 10): the closed issues a bug may be a regression of (less those marked
+   * Not related), the closed work its commits may affect, and whether they
+   * changed tests; null for an issue knowledge hasn't read.
+   */
+  knowledgeIssueEvidence: Spec<{ key: string }, IssueEvidence | null>;
+  /**
+   * The possible regressions of these issues (the bugs among them), as
+   * their causes' keys by bug: what the rules' Possible regression reads.
+   */
+  knowledgeRegressions: Spec<{ keys: string[] }, Record<string, string[]>>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -350,6 +363,8 @@ export const QUERY_TOPICS: {
   changeSets: () => topics.changes(),
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),
+  knowledgeIssueEvidence: () => topics.knowledge(),
+  knowledgeRegressions: () => topics.knowledge(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

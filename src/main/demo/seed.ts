@@ -279,6 +279,19 @@ const ISSUES: DemoIssue[] = [
     description:
       'A customer reporting a damaged parcel gets a prepaid return label by email, with the carrier the order shipped with.',
   },
+  {
+    // A possible regression of NW-247 (src/main/demo/knowledge.ts): its fix
+    // changes the emails NW-247 changed, shipped in 4.1.1 just before.
+    key: 'NW-250',
+    summary: 'Failed import emails go to the wrong supplier',
+    type: 'Bug',
+    epic: null,
+    status: 'progress',
+    assignee: ME,
+    created: 2,
+    description:
+      'Since Monday a supplier whose price list import fails gets the email meant for another supplier.',
+  },
 ];
 
 const HOUR = 3600;

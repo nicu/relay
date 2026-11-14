@@ -7,6 +7,8 @@ import type { MoveAsks, MoveFieldValue, MoveWorklog } from './data/models';
 export interface MoveInput {
   fields?: MoveFieldValue[];
   worklog?: MoveWorklog;
+  /** Move anyway, though its commits changed no test file (`MoveAsks.noTests`). */
+  withoutTests?: boolean;
 }
 
 const isEmpty = (value: string | string[]) =>
@@ -21,5 +23,7 @@ export function moveMissing(asks: MoveAsks, given: MoveInput = {}): string[] {
     })
     .map((field) => field.name);
   if (asks.worklog === 'required' && !given.worklog) missing.push('a worklog');
+  if (asks.noTests && !given.withoutTests)
+    missing.push('withoutTests (its commits changed no test files)');
   return missing;
 }

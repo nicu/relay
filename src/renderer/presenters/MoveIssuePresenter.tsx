@@ -31,6 +31,7 @@ export function MoveIssuePresenter({
   title,
   issueTitle,
   refusal,
+  noTests,
   fields,
   unfillable,
   worklog,
@@ -46,6 +47,11 @@ export function MoveIssuePresenter({
   issueTitle?: string;
   /** Why Jira turned the move down before, when it did. */
   refusal?: string;
+  /**
+   * Into testing, though its commits changed no test file: the evidence,
+   * and the move is Move anyway.
+   */
+  noTests?: string;
   fields: MoveFieldView[];
   /** The names of required fields only Jira can fill (a person, a cascade). */
   unfillable: string[];
@@ -87,7 +93,11 @@ export function MoveIssuePresenter({
             disabled={blocked}
             onClick={onSubmit}
           >
-            {worklog?.required ? 'Log work and move' : 'Move'}
+            {worklog?.required
+              ? 'Log work and move'
+              : noTests
+                ? 'Move anyway'
+                : 'Move'}
           </Button>
         </>
       }
@@ -96,6 +106,11 @@ export function MoveIssuePresenter({
         {refusal && (
           <Notice testId="move-issue-refusal" tone="warning">
             {refusal}
+          </Notice>
+        )}
+        {noTests && (
+          <Notice testId="move-issue-no-tests" tone="warning">
+            {noTests}
           </Notice>
         )}
         {blocked && (

@@ -49,6 +49,8 @@ import { createSkillMutations } from './skill-mutations';
 import { createDecisionMutations } from './decision-mutations';
 import { createDocMutations } from './doc-mutations';
 import { createDecisionRepository } from '../db/decisions';
+import { createEvidenceRepository } from '../db/evidence';
+import { createEvidenceMutations } from './evidence-mutations';
 import { createDocRepository } from '../db/docs';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
@@ -84,6 +86,14 @@ export interface InboxData {
    * its events and their rule decisions, however old, until it's cleared.
    */
   forgetClosedEvents(): void;
+  /**
+   * Each bug's possible regressions, as rules read them (Possible
+   * regression): kept fresh by the evidence feature, from product knowledge.
+   */
+  regressions: {
+    get(): ReadonlyMap<string, readonly string[]>;
+    set(next: ReadonlyMap<string, readonly string[]>): void;
+  };
 }
 
 interface InboxDataDeps {
@@ -158,6 +168,14 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     me: () => settings.get('jira.account')?.id ?? null,
   });
 
+  let regressionsNow: ReadonlyMap<string, readonly string[]> = new Map();
+  const regressions: InboxData['regressions'] = {
+    get: () => regressionsNow,
+    set: (next) => {
+      regressionsNow = next;
+    },
+  };
+
   const rulesService = createRulesService({
     db,
     rules,
@@ -171,6 +189,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     preferences: deps.preferences,
     notify: (batch) => notifier(batch),
     standup: (date) => activity.standup({ date }).data,
+    regressions: regressions.get,
   });
   rulesService.ensureBuiltIns();
   settings.set(
@@ -288,6 +307,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
       notifier = notify;
     },
     syncQuietly,
+    regressions,
     forgetClosedEvents() {
       // Every event is "old" here; levels go with deleted events (cascade).
       inbox.pruneEvents(
@@ -412,6 +432,8 @@ function allMutations(
       comment: (key, id) =>
         data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
     }),
+    // Evidence turned down (docs/plans/product-knowledge.md › 10): local only.
+    ...createEvidenceMutations({ evidence: createEvidenceRepository(db) }),
   };
   return mutations;
 }

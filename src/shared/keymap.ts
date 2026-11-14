@@ -177,6 +177,11 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
         'issue.dueDateLater': 'Alt+ArrowRight',
       }
     : {}),
+  // Evidence on the shown issue (docs/plans/product-knowledge.md › 10).
+  'issue.linkRegression': 'Mod+Alt+Shift+R',
+  'issue.dismissRegression': 'Mod+Alt+Shift+N',
+  'issue.copyRetestList': 'Mod+Alt+Shift+C',
+  'issue.commentForQa': 'Mod+Alt+Shift+Q',
 };
 
 /**

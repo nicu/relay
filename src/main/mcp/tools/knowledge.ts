@@ -135,5 +135,23 @@ export function knowledgeTools(deps: McpToolDeps): McpToolDef[] {
         return ok(compact(data));
       },
     }),
+    tool({
+      name: 'knowledge_issue_evidence',
+      mode: 'read',
+      description:
+        "Evidence from an issue's code, each fact with the evidence that makes it (`evidence.text`, and the keys, commits and files it rests on). `regressions`: for a bug, the closed issues it may be a regression of: same component, their commits changed the same files as the bug's, and they shipped (release or tag date, else resolved) at most 30 days before the bug was created; none on weaker evidence, and none the user marked Not related. `closedWork`: the closed issues whose commits changed the files this issue's commits change, newest first (what to retest). `tests`: how many of its commits' files are tests (`*.test.*`, `*.spec.*`, `__tests__/`, `e2e/`, `test/`). Nothing is inferred from wording.",
+      input: { key: z.string().min(1).describe('Issue key, e.g. PAY-12.') },
+      run: async ({ key }) => {
+        const upper = key.trim().toUpperCase();
+        const { data, syncedAt } = await read(deps, 'knowledgeIssueEvidence', {
+          key: upper,
+        });
+        if (!data)
+          throw new Error(
+            `${upper} isn't in product knowledge yet: it reads the followed projects. Sync, or check the key.`,
+          );
+        return ok({ ...(compact(data) as object), syncedAt });
+      },
+    }),
   ];
 }

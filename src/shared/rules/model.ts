@@ -107,7 +107,9 @@ export type FieldKey =
   // A workday
   | 'loggedTime'
   | 'workingDay'
-  | 'workingDaysAgo';
+  | 'workingDaysAgo'
+  // Evidence on the issue's code (docs/plans/product-knowledge.md › 10)
+  | 'possibleRegression';
 
 export type Op =
   | 'is'
@@ -512,6 +514,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     kind: 'number',
     scope: 'day',
     ops: ['lessThan', 'moreThan'],
+  },
+  possibleRegression: {
+    label: 'Possible regression',
+    kind: 'boolean',
+    scope: 'issue',
+    ops: ['is', 'isNot'],
   },
 };
 

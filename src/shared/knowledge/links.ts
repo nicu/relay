@@ -34,7 +34,7 @@ import type {
 } from './types';
 
 /** A file more issues than this changed is shared ground (a lockfile, a router), not a link. */
-const HUB_ISSUES = 20;
+export const HUB_ISSUES = 20;
 /** Most related issues an issue lists. */
 const MAX_RELATED = 15;
 /** Status names that mean done, where no issue shows a name's category. */

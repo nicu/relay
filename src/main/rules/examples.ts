@@ -622,6 +622,13 @@ function force(
     case 'testInstructions':
       issue.testInstructions = wantEmpty ? 'unfilled' : 'filled';
       return;
+    case 'possibleRegression': {
+      const value = row.value === true;
+      const yes =
+        row.op === 'isNot' ? (want ? !value : value) : want ? value : !value;
+      issue.regressionOf = yes ? ['NW-1'] : [];
+      return;
+    }
     case 'loggedTime': {
       const hours =
         row.value === WORKDAY ? ctx.work.hoursPerDay : (row.value as number);

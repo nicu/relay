@@ -33,6 +33,11 @@ export interface IssueFacts {
   updatedAt: number;
   /** `unknown` when the site has no testing instructions field. */
   testInstructions: 'filled' | 'unfilled' | 'unknown';
+  /**
+   * The closed issues it may be a regression of (product knowledge's
+   * evidence, `possibleRegressions`); none known when not read.
+   */
+  regressionOf?: string[];
 }
 
 export interface DayFacts {

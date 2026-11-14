@@ -13,6 +13,8 @@ import {
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-11-14T12:00:00Z');
 const ago = (days: number) => NOW - days * DAY;
+/** Midnight (UTC) `days` before today. */
+const daysBack = (days: number) => Math.floor(NOW / DAY) * DAY - days * DAY;
 
 const commit = (
   sha: string,
@@ -28,10 +30,10 @@ const isBug = (key: string) => bugs.has(key);
 describe('bugRange', () => {
   it('counts the last 30 or 90 days', () => {
     expect(bugRange('30d', NOW, null)).toMatchObject({
-      from: ago(30),
+      from: daysBack(30),
       label: 'last 30 days',
     });
-    expect(bugRange('90d', NOW, null).from).toBe(ago(90));
+    expect(bugRange('90d', NOW, null).from).toBe(daysBack(90));
   });
 
   it('counts since the last release, or 90 days without one', () => {
@@ -39,7 +41,7 @@ describe('bugRange', () => {
       bugRange('release', NOW, { name: '4.1.0', at: ago(40) }),
     ).toMatchObject({ from: ago(40), label: 'since 4.1.0', release: '4.1.0' });
     expect(bugRange('release', NOW, null)).toMatchObject({
-      from: ago(90),
+      from: daysBack(90),
       label: 'last 90 days, no release yet',
     });
   });

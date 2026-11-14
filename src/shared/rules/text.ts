@@ -179,6 +179,21 @@ function rowTokens(row: ConditionRow): RuleToken[] {
       return [
         words(row.value === !negated ? 'a working day' : 'not a working day'),
       ];
+    case 'bounceBack':
+      return [
+        words(
+          row.value === !negated ? 'it bounced back' : 'it didn’t bounce back',
+        ),
+      ];
+    case 'blockerDone':
+      // "its blockers are done, the last less than 2 working days ago"
+      return value
+        ? [
+            words(`its blockers are done, the last ${OP_LABELS[row.op]}`),
+            tok(value),
+            words('ago'),
+          ]
+        : [words('its blockers are done')];
   }
   if (spec.kind === 'filled') {
     return [

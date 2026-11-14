@@ -154,6 +154,8 @@ export function checkText(check: InboxCheck) {
     }
     case 'standup':
       return 'Yesterday, today and blockers, from your activity';
+    case 'evidence':
+      return check.text ?? '';
   }
 }
 
@@ -164,6 +166,7 @@ export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
   underLogged: 'Workday under its hours',
   summary: 'Summary',
   standup: 'Standup in Inbox',
+  evidence: 'Evidence',
 };
 
 export const GROUP_TITLES: Record<InboxGroup, string> = {

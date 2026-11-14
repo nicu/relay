@@ -46,7 +46,8 @@ export function bugRange(
   const days = kind === '30d' ? 30 : 90;
   return {
     kind,
-    from: now - days * DAY,
+    // Whole days (UTC), so the same day reads the same range.
+    from: Math.floor(now / DAY) * DAY - days * DAY,
     label:
       kind === 'release'
         ? `last ${days} days, no release yet`

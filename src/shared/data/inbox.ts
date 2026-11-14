@@ -81,7 +81,13 @@ export function eventLevel(
 
 /** Rules that put an item in the inbox without anyone acting. */
 /** A built-in check, or a summary rule's slot (`summary`). */
-export type CheckRule = 'stale' | 'underLogged' | 'summary' | 'standup';
+export type CheckRule =
+  | 'stale'
+  | 'underLogged'
+  | 'summary'
+  | 'standup'
+  /** A state rule held on evidence: its line in `text`. */
+  | 'evidence';
 
 export interface InboxCheck {
   rule: CheckRule;
@@ -90,8 +96,10 @@ export interface InboxCheck {
   /** `underLogged`: the day (ISO) and what was logged on it; `standup`: its day. */
   day?: string;
   seconds?: number;
-  /** `summary`: the issues the rule's slot matched. */
+  /** `summary`: the issues the rule's slot matched; `evidence`: those its evidence names. */
   keys?: string[];
+  /** `evidence`: what the rule found (`Reopened 2× · QA ↔ In Progress 3×`). */
+  text?: string;
 }
 
 /** List groups, in display order. */

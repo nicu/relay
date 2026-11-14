@@ -3,6 +3,7 @@
 // inputs always give the same list. Rules decide what is in it
 // (docs/rules.md); this only arranges what they decided.
 
+import type { Evidence } from '../../shared/evidence';
 import { dayStart, isoDate, workingDaysBetween } from '../../shared/calendar';
 import {
   eventLevel,
@@ -69,6 +70,11 @@ export interface InboxInputs {
   /** Working days and hours: the stale item's days, `{hours}` in reasons. */
   work: WorkContext;
   now: number;
+  /**
+   * The evidence a held state rule found on its issue (Bounce-back, Blocker
+   * done, Waiting on another team): its item's line. Null: none.
+   */
+  evidence?: (ruleId: string, issueKey: string) => Evidence | null;
 }
 
 /** Inbox as built from storage; the `inbox` query adds its `unread` count. */
@@ -348,6 +354,14 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
           workingDaysBetween(issue.updatedAt, now, input.work.calendar),
         ),
       };
+    } else if (
+      kind === 'state' &&
+      issue &&
+      input.evidence?.(rule.id, issue.key)
+    ) {
+      // Held on evidence: what it found, as the item's line.
+      const found = input.evidence(rule.id, issue.key)!;
+      check = { rule: 'evidence', text: found.text, keys: found.keys };
     } else if (rule.builtIn === 'underLogged') {
       check = {
         rule: 'underLogged',

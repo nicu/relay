@@ -18,12 +18,39 @@ import type { WorklogRepository } from '../db/worklogs';
 import {
   dayFacts,
   editedTestIssues,
+  issueEvidence,
   issueFacts,
   learnTemplate,
+  statusCategories,
   workContext,
   type FactsContext,
   type IssueFacts,
 } from './facts';
+import { hasEvidenceRows, ruleEvidence } from '../../shared/rules/evidence';
+import type { Rule } from '../../shared/rules/model';
+
+const DAY = 86_400_000;
+
+/** Stored events by issue key, each issue's in stored order. */
+function eventsByIssue(events: readonly StoredEvent[]) {
+  const map = new Map<string, StoredEvent[]>();
+  for (const event of events) {
+    const list = map.get(event.issueKey);
+    if (list) list.push(event);
+    else map.set(event.issueKey, [event]);
+  }
+  return map;
+}
+
+/** The keys of the issues an issue's payload says block it. */
+function blockerKeys(raw: unknown): string[] {
+  const links =
+    (raw as { fields?: { issuelinks?: { inwardIssue?: { key?: string } }[] } })
+      ?.fields?.issuelinks ?? [];
+  return links.flatMap((link) =>
+    link.inwardIssue?.key ? [link.inwardIssue.key] : [],
+  );
+}
 
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
@@ -143,10 +170,44 @@ export function createGather(deps: GatherDeps) {
       editedTests: editedTestIssues(events, testField),
     };
     const facts = new Map<string, IssueFacts>();
+    const evidence = evidenceOf(rows, events);
     for (const [key, row] of rows) {
-      facts.set(key, issueFacts(row.issue, row.raw, context));
+      facts.set(key, {
+        ...issueFacts(row.issue, row.raw, context),
+        evidence: evidence(row),
+      });
     }
     return facts;
+  };
+
+  /**
+   * What evidence conditions read for each of these issues: their stored
+   * status moves, their blockers as stored, how far back history reaches.
+   */
+  const evidenceOf = (
+    rows: Map<string, { issue: Issue; raw: unknown }>,
+    events: readonly StoredEvent[],
+  ) => {
+    const byIssue = eventsByIssue(events);
+    const blocking = [
+      ...new Set([...rows.values()].flatMap((row) => blockerKeys(row.raw))),
+    ];
+    const stored = issues.byKeys(blocking);
+    const context = {
+      categories: statusCategories([
+        ...[...rows.values()].map((row) => row.issue),
+        ...stored.values(),
+      ]),
+      stored,
+      seenSince: now() - deps.preferences().keepDays * DAY,
+    };
+    return (row: { issue: Issue; raw: unknown }) =>
+      issueEvidence(
+        row.issue,
+        row.raw,
+        byIssue.get(row.issue.key) ?? [],
+        context,
+      );
   };
 
   /** Built once per sync and shared by its steps. */
@@ -177,12 +238,63 @@ export function createGather(deps: GatherDeps) {
     return map;
   };
 
+  /**
+   * The evidence line of each held state rule's issue (Bounce-back, Blocker
+   * done, Waiting on another team), read for the issues those rules hold
+   * on only.
+   */
+  const evidenceLines = (
+    events: readonly StoredEvent[],
+    held: { rule: Rule; key: string }[],
+  ) => {
+    const keys = [...new Set(held.map((one) => one.key))];
+    if (keys.length === 0) return () => null;
+    const rows = new Map(
+      keys.flatMap((key) => {
+        const row = issues.row(key);
+        if (!row) return [];
+        const issue = issues.byKeys([key]).get(key);
+        return issue
+          ? [[key, { issue, raw: JSON.parse(row.raw) }] as const]
+          : [];
+      }),
+    );
+    const evidence = evidenceOf(rows, events);
+    const calendar = work().calendar;
+    const found = new Map(
+      held.flatMap(({ rule, key }) => {
+        const row = rows.get(key);
+        if (!row) return [];
+        const line = ruleEvidence(
+          rule,
+          { projectKey: row.issue.projectKey, evidence: evidence(row) },
+          now(),
+          calendar,
+        );
+        return line ? [[`${rule.id}|${key}`, line] as const] : [];
+      }),
+    );
+    return (ruleId: string, key: string) =>
+      found.get(`${ruleId}|${key}`) ?? null;
+  };
+
   /** What Inbox is built from now (features/inbox `current`). */
   const inboxInputs = (): InboxInputs => {
     const events = inbox.events();
     const matches = rules.activeMatches();
     const asks = rules.openAsks();
+    const list = rules.list();
+    const byId = new Map(list.map((rule) => [rule.id, rule]));
+    const held = matches.flatMap((match) => {
+      const rule = byId.get(match.ruleId);
+      return match.active &&
+        rule?.when.kind === 'state' &&
+        hasEvidenceRows(rule)
+        ? [{ rule, key: match.subject }]
+        : [];
+    });
     return {
+      evidence: evidenceLines(events, held),
       events,
       levels: rules.levels(),
       states: inbox.states(),
@@ -191,7 +303,7 @@ export function createGather(deps: GatherDeps) {
         ...matches.map((m) => m.subject),
         ...asks.map((a) => a.issueKey),
       ]),
-      rules: rules.list(),
+      rules: list,
       matches,
       asks,
       logged: dayInputs().logged,

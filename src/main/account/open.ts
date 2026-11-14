@@ -60,6 +60,7 @@ import { registerDocs } from '../features/docs';
 import { registerDecisions } from '../features/decisions';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createSearchPageQueries } from '../data/search-queries';
+import { createBugQueries, knowledgeLogStamp } from '../data/bug-queries';
 import { createDocQueries } from '../data/doc-queries';
 import { createDecisionRepository } from '../db/decisions';
 import { createDocRepository } from '../db/docs';
@@ -244,6 +245,13 @@ export function openAccount(base: AppBase): AccountContext {
         search: data.search,
         log: createKnowledgeRepository(db),
         decisions: createDecisionRepository(db),
+      }),
+      // A project's bugs (shared/bug-evidence.ts).
+      ...createBugQueries({
+        log: createKnowledgeRepository(db),
+        stamp: knowledgeLogStamp(db),
+        issues: data.issues,
+        now: () => Date.now(),
       }),
       ...createMcpRequestQueries({
         requests: inbox.requests,

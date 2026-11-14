@@ -343,3 +343,28 @@ export function byKey(a: string, b: string) {
   const [pb, nb] = b.split('-');
   return compare(pa, pb) || Number(na) - Number(nb) || compare(a, b);
 }
+
+// ── Reads (queries `bugHotspots`, `bounceBacks`) ──────────────────────
+
+/** A project's bug hot spots over a range (the Bugs view's two cards). */
+export interface BugHotspots {
+  range: BugRange;
+  /** The project's last release, when one is released. */
+  lastRelease: string | null;
+  files: FileHotspot[];
+  components: ComponentBugs[];
+}
+
+/** A bounce-back with what a row shows of its issue. */
+export interface BounceBackRow extends BounceBack {
+  summary: string;
+  type: string;
+  status: { name: string; category: 'new' | 'indeterminate' | 'done' };
+}
+
+/** A project's bounce-backs over a range, the latest first. */
+export interface BounceBacks {
+  range: BugRange;
+  lastRelease: string | null;
+  issues: BounceBackRow[];
+}

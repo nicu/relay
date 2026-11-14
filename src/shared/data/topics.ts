@@ -73,7 +73,8 @@ export type Topic =
   | 'errors'
   | 'changes'
   | 'decisions'
-  | 'requests';
+  | 'requests'
+  | 'triage';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -131,6 +132,11 @@ export const topics = {
    * `N to review` (local only).
    */
   requests: (): Topic => 'requests',
+  /**
+   * Triage's dismissed suggestions (docs/plans/triage-suggestions.md):
+   * local only, written by main.
+   */
+  triage: (): Topic => 'triage',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

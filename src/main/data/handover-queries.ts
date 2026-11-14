@@ -77,6 +77,8 @@ export function createHandoverQueries(deps: {
   /** Working days and days off, the calendar feed's too. */
   calendar: () => WorkCalendar;
   me: () => string | null;
+  /** Someone the app has seen, by account id: whose issue is held up. */
+  person: (id: string) => { id: string; name: string } | null;
 }): Pick<Queries, 'handover'> {
   return {
     handover: async (params) => {
@@ -86,9 +88,24 @@ export function createHandoverQueries(deps: {
         .list('assigned')
         .filter((issue) => issue.status.category !== 'done');
       const keys = issues.map((issue) => issue.key);
-      const blocked = deps.issues.byKeys([
-        ...new Set(issues.flatMap((issue) => issue.blocks ?? [])),
-      ]);
+      // What theirs block, each with its assignee's name as last seen.
+      const blocked = [
+        ...deps.issues
+          .byKeys([...new Set(issues.flatMap((issue) => issue.blocks ?? []))])
+          .values(),
+      ].map((issue) => {
+        const holder = issue.assigneeId && deps.person(issue.assigneeId);
+        return holder && !issue.assignee
+          ? {
+              ...issue,
+              assignee: {
+                id: holder.id,
+                name: holder.name,
+                isMe: holder.id === me,
+              },
+            }
+          : issue;
+      });
 
       const events: HandoverEvent[] = [];
       for (const event of deps.events.eventsOf(keys)) {
@@ -143,7 +160,7 @@ export function createHandoverQueries(deps: {
           calendar: deps.calendar(),
           me,
           issues,
-          blocked: [...blocked.values()],
+          blocked,
           events,
           code,
         }),

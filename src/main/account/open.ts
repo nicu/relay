@@ -249,6 +249,7 @@ export function openAccount(base: AppBase): AccountContext {
             context.stores.get('calendar.feed').daysOff,
           ),
         me: () => settings.get('jira.account')?.id ?? null,
+        person: (id) => data.person(id),
       }),
       ...createErrorQueries({ errors: context.errors.repository }),
       ...createChangeSetQueries({ repo: inbox.changeSets }),

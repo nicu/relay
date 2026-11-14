@@ -167,6 +167,8 @@ type IssuesViewContainerProps = Omit<IssuesPageContainerProps, 'list'> & {
    */
   ownGrouping?: {
     value: IssueGrouping;
+    /** Shown until another is picked (Standup's); false: only when picked (a handover's). */
+    preferred?: boolean;
     /** Its groups, each with a quiet line at its header's end if it has one. */
     groups: (issues: Issue[]) => (IssueGroup<Issue> & { detail?: string })[];
   };
@@ -250,7 +252,7 @@ export function IssuesViewContainer({
     ],
     ownGrouping ? [ownGrouping.value, ...SHARED_GROUPINGS] : undefined,
     () => yours,
-    ownGrouping?.value ??
+    (ownGrouping?.preferred !== false ? ownGrouping?.value : undefined) ??
       (byProject && severalProjects ? 'project' : undefined),
   );
   const { display } = view;

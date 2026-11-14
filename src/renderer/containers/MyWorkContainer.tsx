@@ -43,6 +43,8 @@ export function MyWorkContainer() {
       absent
         ? {
             value: 'handover' as const,
+            // Only once picked (Prepare handover, View › Grouping).
+            preferred: false,
             groups: (shown: Issue[]) => handoverGroups(absent, shown),
           }
         : undefined,

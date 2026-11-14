@@ -478,6 +478,36 @@ const user = (person: Person) => ({
 /** The releases' ids, as the e2e fake Jira gives them. */
 const VERSION_IDS: Record<string, string> = { '4.1': '10200', '4.2': '10201' };
 
+/**
+ * What blocks what, `[blocker, blocked]`: the user's NW-204 holds up Tom's
+ * NW-212, so someone waits on it before a day off (shared/handover.ts).
+ */
+const DEMO_BLOCKS: [string, string][] = [['NW-204', 'NW-212']];
+
+/** An issue's Blocks links, as Jira's `issuelinks` lists them. */
+function blockLinks(key: string) {
+  const type = {
+    id: '10000',
+    name: 'Blocks',
+    inward: 'is blocked by',
+    outward: 'blocks',
+  };
+  const linked = (other: string) => {
+    const issue = ISSUES.find((i) => i.key === other)!;
+    return {
+      key: other,
+      fields: { summary: issue.summary, status: STATUS[issue.status] },
+    };
+  };
+  return DEMO_BLOCKS.flatMap(([blocker, blocked], i): object[] => {
+    if (blocker === key)
+      return [{ id: `demo-link-${i}`, type, outwardIssue: linked(blocked) }];
+    if (blocked === key)
+      return [{ id: `demo-link-${i}`, type, inwardIssue: linked(blocker) }];
+    return [];
+  });
+}
+
 function rawIssue(issue: DemoIssue, index: number, now: number) {
   const epic = issue.epic ? EPICS[issue.epic] : null;
   return {
@@ -520,6 +550,9 @@ function rawIssue(issue: DemoIssue, index: number, now: number) {
           }
         : {}),
       description: adf(issue.description),
+      ...(DEMO_BLOCKS.some((link) => link.includes(issue.key))
+        ? { issuelinks: blockLinks(issue.key) }
+        : {}),
       comment: {
         startAt: 0,
         total: issue.comments?.length ?? 0,
@@ -710,6 +743,11 @@ export function seedDemo(
   ];
   settings.set('calendar.feed', { daysOff: vacation, readAt: now - 600_000 });
   const holiday = addDays(thisWeek, -25);
+  // A day off on the next weekday, so a weekday is the last working day
+  // before it: My work's handover (shared/handover.ts).
+  let dayOff = addDays(today, 1);
+  while ([0, 6].includes(parseIsoDate(dayOff).getDay()))
+    dayOff = addDays(dayOff, 1);
   const isOff = (day: string) =>
     day === holiday ||
     vacation.some((off) => off.start <= day && day <= off.end);
@@ -886,6 +924,15 @@ export function seedDemo(
     type: 'comment',
     body: 'Design is final, page "Supplier portal v3".',
   });
+  // Sam handed NW-112 over for review: someone waits on it before a day off.
+  event(inbox, hoursAgo(72), SAM, {
+    issueKey: 'NW-112',
+    type: 'assigned',
+    from: SAM.name,
+    to: ME.name,
+    fromId: SAM.id,
+    toId: ME.id,
+  });
   createInboxRepository(db).upsertEvents(inbox);
   syncState.markSynced(topics.inbox(), now);
 
@@ -917,7 +964,10 @@ export function seedDemo(
   // The holiday and the repository are this account's (PREFERENCE_SCOPE).
   settings.set('account.preferences', {
     ...settings.get('account.preferences'),
-    daysOff: normalizeDaysOff([{ start: holiday, end: holiday }]),
+    daysOff: normalizeDaysOff([
+      { start: holiday, end: holiday },
+      { start: dayOff, end: dayOff },
+    ]),
     repositories: repo
       ? [{ id: 'repo-northwind', name: 'northwind', path: repoDir }]
       : [],

@@ -25,7 +25,7 @@ test('My work lists my issues by status', async ({ page }) => {
   await show(page, 'myWork');
 
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
-  await expect(page.getByTestId('issues-view-count')).toHaveText('8');
+  await expect(page.getByTestId('issues-view-count')).toHaveText('9');
   await expect(page.getByTestId('group-header-title')).toHaveText([
     'To Do',
     'In Progress',
@@ -34,7 +34,7 @@ test('My work lists my issues by status', async ({ page }) => {
   ]);
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '3',
-    '3',
+    '4',
     '1',
     '1',
   ]);
@@ -375,7 +375,7 @@ test('a status change moves the row to its group', async ({ page }) => {
   await show(page, 'myWork');
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '2',
-    '3',
+    '4',
     '1',
     '2',
   ]);

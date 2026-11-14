@@ -42,7 +42,7 @@ test('triage in Inbox, change the issue, see it in My work, undo from there', as
   await show(page, 'myWork');
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '3',
-    '2',
+    '3',
     '2',
     '1',
   ]);

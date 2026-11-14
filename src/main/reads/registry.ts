@@ -26,6 +26,7 @@ import { createWorklogRepository } from '../db/worklogs';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { createSearchPageQueries } from '../data/search-queries';
+import { createBugQueries, knowledgeLogStamp } from '../data/bug-queries';
 import { createQueries, type Queries } from '../data/queries';
 import {
   findRichTextFields,
@@ -110,6 +111,13 @@ export function createWorkerQueries(
       search,
       log: createKnowledgeRepository(db),
       decisions,
+    }),
+    // A project's bugs (shared/bug-evidence.ts).
+    ...createBugQueries({
+      log: createKnowledgeRepository(db),
+      stamp: knowledgeLogStamp(db),
+      issues,
+      now: () => Date.now(),
     }),
   };
   return Object.fromEntries(

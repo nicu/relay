@@ -105,6 +105,11 @@ interface IssuesPageContainerProps {
     holds: (issue: Issue, now: number) => boolean;
     group: (issues: Issue[], now: number) => IssueViewGroup[];
   };
+  /**
+   * Its Bugs view (a project's page): drawn from the list's props, so its
+   * rows are the list's. The layout switch offers it.
+   */
+  bugs?: (list: TimelineListProps) => ReactNode;
   /** The view it opens in until one is chosen (`list`). */
   defaultMode?: IssuesViewMode;
   /** What New issue presets (a project's page: its project). */
@@ -196,6 +201,7 @@ export function IssuesViewContainer({
   empty,
   head,
   timeline,
+  bugs,
   pinned,
   defaultMode = 'list',
   newIssue,
@@ -269,10 +275,12 @@ export function IssuesViewContainer({
     () => setMode('timeline'),
     !!timeline,
   );
-  // A Timeline kept from a page that had one, on one that hasn't.
+  useCommandHandler('issues.showBugs', () => setMode('bugs'), !!bugs);
+  // A Timeline kept from a page that had one, on one that hasn't (Bugs too).
   // A Calendar kept from before it was hidden (CALENDAR_LAYOUT_SHOWN) too.
   const shownMode =
     (mode === 'timeline' && !timeline) ||
+    (mode === 'bugs' && !bugs) ||
     (mode === 'calendar' && !CALENDAR_LAYOUT_SHOWN)
       ? 'list'
       : mode;
@@ -419,6 +427,25 @@ export function IssuesViewContainer({
         tone="error"
       />
     );
+  } else if (shownMode === 'bugs' && bugs) {
+    // A project's bugs, its bounce-backs as the list's rows.
+    issuesView = bugs({
+      selection,
+      onSelectionChange,
+      collapsed,
+      onCollapsedChange: setCollapsed,
+      onActivate,
+      onIssueMenu: listKeys.onIssueMenu,
+      onKeyDown: listKeys.onKeyDown,
+      flat: false,
+      outerScroll: !!head,
+    });
+    body = (
+      <KeyedListLayout
+        list={issuesView}
+        onListMouseDown={listKeys.onRegionMouseDown}
+      />
+    );
   } else if (shownMode === 'timeline' && timeline) {
     // Its own rows (a project's epics) or the list's, narrowed by the same
     // filters.
@@ -539,6 +566,7 @@ export function IssuesViewContainer({
       mode: shownMode,
       timeline: !!timeline,
       calendar: CALENDAR_LAYOUT_SHOWN,
+      bugs: !!bugs,
       onChange: (next) => void runCommand(VIEW_MODE_COMMANDS[next], undefined),
     },
   };

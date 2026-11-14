@@ -27,6 +27,7 @@ export const VIEW_MODE_COMMANDS = {
   board: 'issues.showBoard',
   timeline: 'issues.showTimeline',
   calendar: 'issues.showCalendar',
+  bugs: 'issues.showBugs',
 } as const satisfies Record<IssuesViewMode, string>;
 
 /** The progress bar: to do is the track the others leave. */

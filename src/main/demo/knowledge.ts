@@ -6,7 +6,9 @@
 // - related issues: NW-118 changed the price list import NW-112 wrote (the
 //   same file); NW-245 names NW-112;
 // - topics: the Suppliers and Orders components, the price-list label;
-// - a timeline: NW-118 moved from 4.1.0 to 4.2.0.
+// - a timeline: NW-118 moved from 4.1.0 to 4.2.0;
+// - bugs: NW-215's and NW-221's fixes changed the order totals, and
+//   NW-215 was reopened before it was done again.
 // Jira items go straight into the log (the demo can't reach Jira); the
 // repository is read by the real git source on the first sync.
 
@@ -300,6 +302,64 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
       ALEX,
       ago(19),
     ),
+    // Bugs (the project page's Bugs view): two whose fixes changed the
+    // same file, and one of them reopened after it was first done.
+    issue('NW-215', 'Crash on an order with no shipments', {
+      issueType: 'Bug',
+      status: 'done',
+      components: ['Orders'],
+      at: ago(1),
+      author: TOM,
+      description: doc(
+        p('Opening an order whose shipments were all cancelled crashes.'),
+      ),
+    }),
+    {
+      id: 'jira:NW-215#changelog',
+      source: 'jira',
+      kind: 'jira.changelog',
+      occurredAt: ago(1),
+      author: null,
+      content: {
+        issueKey: 'NW-215',
+        entries: [
+          {
+            id: '9101',
+            at: ago(9),
+            author: ALEX,
+            field: 'status',
+            from: 'In Progress',
+            to: 'Done',
+          },
+          {
+            id: '9102',
+            at: ago(7),
+            author: TOM,
+            field: 'status',
+            from: 'Done',
+            to: 'In Progress',
+          },
+          {
+            id: '9103',
+            at: ago(1),
+            author: ALEX,
+            field: 'status',
+            from: 'In Progress',
+            to: 'Done',
+          },
+        ],
+      },
+    },
+    issue('NW-221', 'Supplier invoice totals off by a cent', {
+      issueType: 'Bug',
+      status: 'todo',
+      components: ['Suppliers'],
+      at: ago(0),
+      author: TOM,
+      description: doc(
+        p('Invoices with more than 40 lines round each line first.'),
+      ),
+    }),
   ];
 }
 
@@ -357,7 +417,11 @@ orders:
  * 4.1.0, the release before the latest commits. `false` when git failed.
  */
 export function seedKnowledgeRepository(dir: string, now: number): boolean {
-  const git = (args: string[], at?: number) =>
+  const git = (
+    args: string[],
+    at?: number,
+    author: Record<string, string> = {},
+  ) =>
     spawnSync('git', args, {
       cwd: dir,
       env: {
@@ -366,6 +430,7 @@ export function seedKnowledgeRepository(dir: string, now: number): boolean {
           GIT_AUTHOR_DATE: new Date(at).toISOString(),
           GIT_COMMITTER_DATE: new Date(at).toISOString(),
         }),
+        ...author,
       },
       encoding: 'utf8',
     });
@@ -397,12 +462,45 @@ export function reportLine(row: number, reason: string) {
 `,
   );
   git(['add', '.']);
-  return (
+  const shown =
     git(
       ['commit', '-q', '-m', 'NW-118 Show the row number of each import error'],
       now - 5 * DAY,
-    ).status === 0
-  );
+    ).status === 0;
+  // Two bug fixes in the order totals (the Bugs view's hot spot), by Tom:
+  // not the user's commits, so Activity and drafts don't count them.
+  const tom = {
+    GIT_AUTHOR_NAME: 'Tom Becker',
+    GIT_AUTHOR_EMAIL: 'tom@northwind.example',
+  };
+  const fix = (message: string, at: number, files: Record<string, string>) => {
+    for (const [file, content] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      writeFileSync(path.join(dir, file), content);
+    }
+    git(['add', '.']);
+    git(['commit', '-q', '-m', message], at, tom);
+  };
+  fix('NW-215 Read no shipment from an empty list', now - 4 * DAY, {
+    'src/orders/OrderTotals.ts': `/** An order's total, and its shipments' (none: zero). */
+export const shipmentsTotal = (order: Order) =>
+  order.shipments.reduce((sum, shipment) => sum + shipment.cost, 0);
+`,
+    'src/orders/TrackingBadge.tsx': `export const TrackingBadge = ({ order }: { order: Order }) =>
+  order.shipments[0] ? <Badge>{order.shipments[0].status}</Badge> : null;
+`,
+  });
+  fix('NW-221 Add invoice lines up before rounding', now - 2 * DAY, {
+    'src/orders/OrderTotals.ts': `/** An order's total, and its shipments' (none: zero). */
+export const shipmentsTotal = (order: Order) =>
+  order.shipments.reduce((sum, shipment) => sum + shipment.cost, 0);
+
+/** Lines added up first, then rounded once. */
+export const invoiceTotal = (lines: number[]) =>
+  Math.round(lines.reduce((sum, line) => sum + line, 0) * 100) / 100;
+`,
+  });
+  return shown;
 }
 
 /** Logs the demo's Jira side. */

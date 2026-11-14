@@ -91,6 +91,8 @@ const TOOLS = [
   'decisions_add',
   'changes_propose',
   'handover',
+  'bug_hotspots',
+  'bounce_backs',
 ];
 
 describe('the toolset', () => {

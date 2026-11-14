@@ -4,6 +4,7 @@
 // synthetic facts fed to the engine as a dry run; the service gathers the
 // stored issues, events, workdays and statuses.
 
+import type { IssueEvidence } from '../../shared/rules/evidence';
 import {
   addDays,
   dayStart,
@@ -286,6 +287,13 @@ function moveTo(d: Draft, issue: IssueFacts, madeUp: boolean) {
 /** A user list's account ids ("me" as `me`). */
 const idsOf = (users: UserRef[], me: string) =>
   users.map((u) => (u.id === 'me' ? me : u.id));
+
+/** An example issue's evidence to change: its own, else none found. */
+const exampleEvidence = (
+  evidence: IssueEvidence | undefined,
+  now: number,
+): IssueEvidence =>
+  evidence ?? { bounce: null, blockers: [], seenSince: now - 30 * 86_400_000 };
 
 /**
  * A number just past (`want`) or right at (`!want`) a more / less than; `v`
@@ -622,6 +630,47 @@ function force(
     case 'testInstructions':
       issue.testInstructions = wantEmpty ? 'unfilled' : 'filled';
       return;
+    case 'bounceBack': {
+      // Bounced: reopened once; else no move back.
+      const bounced = (row.op === 'isNot') !== (want === (row.value === true));
+      issue.evidence = {
+        ...exampleEvidence(issue.evidence, ctx.now),
+        bounce: bounced
+          ? {
+              key: issue.key,
+              reopened: 1,
+              pairs: [],
+              lastAt: ctx.now - 3_600_000,
+              evidence: { text: 'Reopened 1×', keys: [issue.key] },
+            }
+          : null,
+      };
+      return;
+    }
+    case 'blockerDone':
+    case 'waitingOnTeam': {
+      if (typeof row.value !== 'number') return;
+      const at = workingDaysBefore(
+        ctx.now,
+        amount(row, want),
+        ctx.work.calendar,
+      );
+      const other = row.field === 'waitingOnTeam';
+      const key = other ? 'OTHER-1' : `${issue.projectKey}-1`;
+      issue.evidence = {
+        ...exampleEvidence(issue.evidence, ctx.now),
+        blockers: [
+          {
+            key,
+            projectKey: key.split('-')[0],
+            done: !other,
+            movedAt: at,
+            ...(other ? {} : { doneAt: at }),
+          },
+        ],
+      };
+      return;
+    }
     case 'loggedTime': {
       const hours =
         row.value === WORKDAY ? ctx.work.hoursPerDay : (row.value as number);

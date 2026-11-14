@@ -53,6 +53,7 @@ import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
+import type { BounceBacks, BugHotspots, BugRangeKind } from '../bug-evidence';
 import { topics, type IssueListView, type Topic } from './topics';
 
 export type { IssueListView };
@@ -300,6 +301,18 @@ export interface QueryMap {
    * and why, and a comment for each. `date` defaults to today.
    */
   handover: Spec<{ date?: string } | undefined, Handover>;
+  /**
+   * A project's bug hot spots over a range (30 or 90 days, since its last
+   * release): files changed by commits naming a Bug, most bugs first, and
+   * bugs created per component with how many were reopened
+   * (`shared/bug-evidence.ts`). From product knowledge's log.
+   */
+  bugHotspots: Spec<{ projectKey: string; range?: BugRangeKind }, BugHotspots>;
+  /**
+   * A project's issues that were reopened, or moved between the same two
+   * statuses 3 or more times, over a range, the latest first.
+   */
+  bounceBacks: Spec<{ projectKey: string; range?: BugRangeKind }, BounceBacks>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -358,6 +371,8 @@ export const QUERY_TOPICS: {
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),
   handover: () => topics.handover(),
+  bugHotspots: () => topics.knowledge(),
+  bounceBacks: () => topics.knowledge(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

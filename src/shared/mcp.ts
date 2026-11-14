@@ -185,6 +185,10 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'get_request',
     ],
   },
+  {
+    title: 'Bugs',
+    tools: ['bug_hotspots', 'bounce_backs'],
+  },
 ];
 
 export const MCP_OTHER_GROUP = 'Other';

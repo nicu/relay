@@ -109,7 +109,11 @@ export type FieldKey =
   | 'workingDay'
   | 'workingDaysAgo'
   // Today, before the user's own day off
-  | 'beforeDayOff';
+  | 'beforeDayOff'
+  // Evidence on the issue (rules/evidence.ts)
+  | 'bounceBack'
+  | 'blockerDone'
+  | 'waitingOnTeam';
 
 export type Op =
   | 'is'
@@ -521,6 +525,29 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     kind: 'boolean',
     scope: 'issue',
     ops: ['is', 'isNot'],
+  },
+  // Evidence (rules/evidence.ts): reopened, or moved between the same two
+  // statuses 3+ times, in its stored history.
+  bounceBack: {
+    label: 'Bounced back',
+    kind: 'boolean',
+    scope: 'issue',
+    ops: ['is', 'isNot'],
+  },
+  // Every blocker done, the last within N working days: nothing else blocks it.
+  blockerDone: {
+    label: 'Last blocker done',
+    kind: 'days',
+    scope: 'issue',
+    ops: ['lessThan', 'moreThan'],
+  },
+  // Blocked by another project's issue whose status hasn't moved for N
+  // working days.
+  waitingOnTeam: {
+    label: 'Waiting on another team',
+    kind: 'days',
+    scope: 'issue',
+    ops: ['moreThan', 'lessThan'],
   },
 };
 

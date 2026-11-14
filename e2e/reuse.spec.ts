@@ -81,6 +81,9 @@ test.describe('an issue', () => {
     await read('Project', issueRow(page, 'NW-220'));
     // Pinned in Gone quiet, a group of the project's own.
     await read('Gone quiet', issueRow(page, 'NW-150'));
+    // A bounce-back on the project's Bugs view.
+    await page.getByTestId('view-mode-switch-bugs').click();
+    await read('Bugs', issueRow(page, 'NW-215'));
     await openEpic(page, 'NW-100');
     await read('Epic', issueRow(page, 'NW-121'));
     // A standup's issues, on the Activity page's Standup view.

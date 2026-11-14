@@ -182,6 +182,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'handover.prepare': 'Mod+Shift+D',
   'handover.postShown': 'Mod+Alt+Enter',
   'handover.copyShown': 'Mod+Alt+Shift+C',
+  // A project page's Bugs view: ⌥⌘ + a view of the page, as List and Board.
+  'issues.showBugs': 'Mod+Alt+G',
 };
 
 /**

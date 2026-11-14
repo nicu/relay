@@ -1,3 +1,4 @@
+import type { BugQueryName } from './bug-queries';
 import type { Person } from '../../shared/data/models';
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
@@ -113,6 +114,7 @@ export type CoreQueries = Omit<
   | SearchPageQueryName
   | DocQueryName
   | LaterQueryName
+  | BugQueryName
 >;
 
 export function createQueries(deps: {

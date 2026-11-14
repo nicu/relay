@@ -38,6 +38,21 @@ Product knowledge dropped inference because it wasn't reliable on real data: sha
 - **MCP**: `get_issue` gains `suggestions` (read), and a `triage_suggestions` tool for a list of keys, so an outside LLM app can do the judgement with the same evidence.
 - **Recomputed on read**, never stored: suggestions follow the data as it syncs. Only dismissals are kept.
 
+## Status (Nov 14)
+
+Phases 1–3 are built, and phase 4's MCP part. Where the code differs from the decisions above:
+
+- **Not a worker query.** `triageSuggestions { keys }` and `waitingOn { key }` are answered by main (`main/data/triage-queries.ts`), later: what relates issues by code and who wrote it lives in product knowledge's own process, which the read worker can't reach. Knowledge answers in one trip for all the keys (`knowledgeRelated`, `knowledgeFileAuthors { groups }`), and the rest is SQL in `db/triage.ts`.
+- **Assignable** is everyone seen as an assignee of the project's stored issues: `issues.createOptions` has no assignable list.
+- **Evidence** is the shared `Evidence` (`shared/evidence.ts`: `text`, `keys`, `commits`, `files`, `people`).
+- **Code authors → people** (`shared/code-authors.ts`): exact email (any case), else exact display name (any case, spaces collapsed) when one person has it. Jira people carry no email in the stored record yet, so names match today.
+- **Resolver** of the reporter's issues is their assignee once done: the stored record has no resolver.
+- **Open epics** are the `epics` list's and any stored open epic of a followed project.
+- **The user** is suggested only on two sources or more.
+- **Commands**: `triage.accept { key, kind, value? }`, `triage.acceptAll { keys }`, `triage.dismiss { key, kind, value? }` (main, explicit targets); for rows and ⌘K, `triage.acceptEpic` (⇧⌥E), `triage.acceptAssignee` (⇧⌥O), `triage.acceptSuggestions` (⌥Y, the selection's at once), `triage.dismissSuggestions` (⇧⌥D) and the page's `triage.acceptAllShown` (⇧⌥Y), Triage's view keys (`TRIAGE_KEYS`); the row menu's Suggestions ▸.
+- **Dismissals**: `triage_dismissed` (migration 0047), mutation `triageDismiss`, undoable; Clear data › Triage dismissals.
+- **Left**: the _Triage this issue_ skill and Ask the Assistant, the Unclaimed group's block, the New issue form's Same words, the header's Accept all button (⇧⌥Y and ⌘K have it), and the performance budget for 500 issues.
+
 ## Phases
 
 1. `suggestTriage` with Epic from links only, the query, the Suggested block on Triage, Accept and Dismiss. Small, and right by construction.

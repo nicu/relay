@@ -257,16 +257,24 @@ export function openAccount(base: AppBase): AccountContext {
         triage: triageRepository,
         links: (keys) => triageRepository.links(keys),
         mentions: (keys) => triageRepository.mentions(keys),
+        // The followed projects' open epics: the sidebar's, and any stored.
         openEpics: () => {
-          const followed = new Set(context.stores.get('projects.followed'));
-          return data.issues
+          const followed = context.stores.get('projects.followed');
+          const listed = data.issues
             .list('epics')
             .filter(
               (epic) =>
                 epic.status.category !== 'done' &&
-                (followed.size === 0 || followed.has(epic.projectKey)),
+                followed.includes(epic.projectKey),
             )
             .map((epic) => ({ key: epic.key, summary: epic.summary }));
+          const seen = new Set(listed.map((epic) => epic.key));
+          return [
+            ...listed,
+            ...triageRepository
+              .openEpics(followed)
+              .filter((epic) => !seen.has(epic.key)),
+          ];
         },
         people: () => data.people(),
         me: () => settings.get('jira.account')?.id ?? null,

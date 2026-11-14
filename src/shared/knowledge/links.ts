@@ -657,7 +657,8 @@ export function fileAuthors(
     {
       name: string | null;
       email: string | null;
-      commits: number;
+      /** Each commit once, however many of the files it changed. */
+      commits: Set<string>;
       lastAt: number;
       byFile: Map<string, number>;
     }
@@ -671,11 +672,11 @@ export function fileAuthors(
       const one = authors.get(id) ?? {
         name: commit.author,
         email: commit.email,
-        commits: 0,
+        commits: new Set<string>(),
         lastAt: commit.at,
         byFile: new Map<string, number>(),
       };
-      one.commits++;
+      one.commits.add(`${commit.repo}@${commit.sha}`);
       one.lastAt = Math.max(one.lastAt, commit.at);
       one.byFile.set(file.path, (one.byFile.get(file.path) ?? 0) + 1);
       authors.set(id, one);
@@ -691,7 +692,7 @@ export function fileAuthors(
         return {
           name: one.name,
           email: one.email,
-          commits: one.commits,
+          commits: one.commits.size,
           lastAt: one.lastAt,
           topFile,
           topFileCommits,

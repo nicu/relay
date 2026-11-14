@@ -36,6 +36,8 @@ export interface TriageRepository {
   assignees(projectKey: string): Person[];
   /** Each person's last comment, transition and edit in the stored record. */
   lastActivity(ids: readonly string[]): Map<string, PersonActivity>;
+  /** The stored open epics of these projects. */
+  openEpics(projects: readonly string[]): { key: string; summary: string }[];
   /** The keys of the issues each of these links in Jira (any link type). */
   links(keys: readonly string[]): Map<string, string[]>;
   /** The keys each issue's text names, and the issues whose text names it. */
@@ -193,7 +195,20 @@ export function createTriageRepository(db: Database): TriageRepository {
     return map;
   };
 
+  const selectOpenEpics = db.prepare(
+    `SELECT key, summary FROM issues
+      WHERE issue_type = 'Epic' AND status_category <> 'done'
+        AND project_key IN (SELECT value FROM json_each(?))
+      ORDER BY summary COLLATE NOCASE`,
+  );
+
   return {
+    openEpics(projects) {
+      if (projects.length === 0) return [];
+      return rowsOf<{ key: string; summary: string }>(
+        selectOpenEpics.all(JSON.stringify([...projects])),
+      );
+    },
     links(keys) {
       if (keys.length === 0) return new Map();
       return grouped(

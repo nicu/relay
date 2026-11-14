@@ -141,7 +141,7 @@ export function IssueRowPresenter({
         />
       )}
       {tag && (
-        <span className={styles.blocked}>
+        <span className={styles.blocked} title={tag.title}>
           <StatePill testId="issue-row-tag" tone={tag.tone}>
             {tag.label}
           </StatePill>

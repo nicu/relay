@@ -104,6 +104,11 @@ interface IssuesPageContainerProps {
   pinned?: {
     holds: (issue: Issue, now: number) => boolean;
     group: (issues: Issue[], now: number) => IssueViewGroup[];
+    /**
+     * Issues it pins though the filters leave them out (a release's: in its
+     * git tag, not in it).
+     */
+    also?: readonly Issue[];
   };
   /** The view it opens in until one is chosen (`list`). */
   defaultMode?: IssuesViewMode;
@@ -344,6 +349,9 @@ export function IssuesViewContainer({
     // Pinned apart in the list; the board keeps every card in its column.
     const pin = pinned && shownMode === 'list' ? pinned : undefined;
     const held = pin ? rest.filter((issue) => pin.holds(issue, now)) : [];
+    const heldKeys = new Set(held.map((issue) => issue.key));
+    for (const issue of pin?.also ?? [])
+      if (!heldKeys.has(issue.key)) held.push(issue);
     const others = pin ? rest.filter((issue) => !pin.holds(issue, now)) : rest;
     // A row as every list draws it, its pill where the view gives one.
     const item = (issue: Issue) => {

@@ -280,7 +280,8 @@ export function openAccount(base: AppBase): AccountContext {
         issues: data.issues,
         log: createKnowledgeRepository(db),
         notes: createReleaseNotesRepository(db),
-        openVersions: (project) => settings.get('jira.versions')?.[project] ?? [],
+        openVersions: (project) =>
+          settings.get('jira.versions')?.[project] ?? [],
       }),
     };
     const write = createWrite(inbox.mutations, undo.record, (touched) =>

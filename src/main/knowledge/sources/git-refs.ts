@@ -53,7 +53,11 @@ async function baseName(repo: string, signal?: AbortSignal) {
     );
     if (found.ok && found.stdout.trim()) return name;
   }
-  const current = await git(repo, ['rev-parse', '--abbrev-ref', 'HEAD'], signal);
+  const current = await git(
+    repo,
+    ['rev-parse', '--abbrev-ref', 'HEAD'],
+    signal,
+  );
   return current.ok ? current.stdout.trim() : 'HEAD';
 }
 
@@ -206,14 +210,10 @@ async function candidates(
       )
     )
       continue;
-    const commits = await gitLines(
-      path,
-      ['rev-list', '--stdin'],
-      {
-        signal,
-        input: `${[candidate.sha, ...releaseTagShas.map((sha) => `^${sha}`)].join('\n')}\n`,
-      },
-    );
+    const commits = await gitLines(path, ['rev-list', '--stdin'], {
+      signal,
+      input: `${[candidate.sha, ...releaseTagShas.map((sha) => `^${sha}`)].join('\n')}\n`,
+    });
     found.push({ ...candidate, commits });
   }
   return found;

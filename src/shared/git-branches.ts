@@ -8,10 +8,7 @@
 
 import type { Evidence } from './evidence';
 import { issueKeysIn } from './issue-key';
-import type {
-  GitBranchRef,
-  GitRefsContent,
-} from './knowledge/types';
+import type { GitBranchRef, GitRefsContent } from './knowledge/types';
 
 /** Branches that collect everyone's work: never an issue's branch. */
 export const BASE_BRANCHES = ['main', 'master', 'develop'];

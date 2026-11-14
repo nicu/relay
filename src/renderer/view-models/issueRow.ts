@@ -95,6 +95,8 @@ export interface IssueViewItem {
 export interface IssueRowTag {
   label: string;
   tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
+  /** Why, as its tooltip (release readiness: the evidence). */
+  title?: string;
 }
 
 export interface IssueViewGroup {

@@ -22,10 +22,7 @@ import {
   type MainlineCommit,
 } from './git-branches';
 import { issueKeysIn } from './issue-key';
-import {
-  compareReleaseNames,
-  releaseName,
-} from './knowledge/releases-names';
+import { compareReleaseNames, releaseName } from './knowledge/releases-names';
 import type { GitRefsContent } from './knowledge/types';
 
 /** An issue as readiness reads it. */
@@ -122,8 +119,10 @@ export function sameRelease(a: string, b: string) {
   return a.trim() === b.trim();
 }
 
-const inRelease = (issue: { fixVersions: readonly string[] }, release: string) =>
-  issue.fixVersions.some((name) => sameRelease(name, release));
+const inRelease = (
+  issue: { fixVersions: readonly string[] },
+  release: string,
+) => issue.fixVersions.some((name) => sameRelease(name, release));
 
 const short = (sha: string) => sha.slice(0, 7);
 
@@ -401,14 +400,15 @@ const plural = (n: number, one: string, many: string) =>
  */
 export function readinessSummary(readiness: ReleaseReadiness): string[] {
   const parts: string[] = [];
-  if (readiness.inTag > 0)
-    parts.push(`${readiness.inTag} done and in the tag`);
+  if (readiness.inTag > 0) parts.push(`${readiness.inTag} done and in the tag`);
   if (readiness.open.length > 0)
     parts.push(`${readiness.open.length} still open`);
   if (readiness.notInTag.length > 0)
     parts.push(`${readiness.notInTag.length} done, not in the tag`);
   if (readiness.notInRelease.length > 0)
-    parts.push(`${readiness.notInRelease.length} in the tag, not in the release`);
+    parts.push(
+      `${readiness.notInRelease.length} in the tag, not in the release`,
+    );
   if (readiness.noCode > 0)
     parts.push(plural(readiness.noCode, 'done, no commit', 'done, no commits'));
   return parts;

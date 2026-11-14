@@ -30,7 +30,8 @@ export function createReleaseMutations(deps: {
     releaseNoteEdit: {
       run: (params) => write(params, kept(params.text)),
       undoable: (params) => {
-        const before = notes.edits(params.project, params.release)[params.key] ?? null;
+        const before =
+          notes.edits(params.project, params.release)[params.key] ?? null;
         const after = kept(params.text);
         if (before === after) return null;
         return {

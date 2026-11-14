@@ -5,13 +5,13 @@
 // worker answers it too (WORKER_QUERIES).
 
 import type { Issue } from '../../shared/data/models';
-import type { QueryParams, ReleaseReadinessPage } from '../../shared/data/queries';
+import type {
+  QueryParams,
+  ReleaseReadinessPage,
+} from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
 import { issueKeysIn } from '../../shared/issue-key';
-import type {
-  GitRefsContent,
-  SourceItem,
-} from '../../shared/knowledge/types';
+import type { GitRefsContent, SourceItem } from '../../shared/knowledge/types';
 import {
   releaseNotes,
   releaseReadiness,
@@ -115,6 +115,24 @@ export function createReleaseQueries(deps: {
   const gitLog = cachedReleaseLog(deps.log);
   return {
     releaseReadiness: (params: QueryParams<'releaseReadiness'>) => {
+      // No release picked (a project page showing them all): nothing to read.
+      if (!params.release.trim()) {
+        return {
+          data: {
+            readiness: releaseReadiness({
+              project: params.project,
+              release: '',
+              issues: [],
+              versions: [],
+              commits: [],
+              refs: [],
+              now: now(),
+            }),
+            notes: [],
+          },
+          syncedAt: null,
+        };
+      }
       const page = deps.projectPage({ key: params.project });
       const own = page.data.issues.map(asReadiness);
       const { commits, refs, versions } = gitLog();

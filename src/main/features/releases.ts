@@ -60,7 +60,8 @@ export function registerReleases(
   );
 
   commands.handle('release.addIssues', async ({ keys, release }, origin) => {
-    const names = keys.length > 0 ? await versionNames(keys[0], origin.window) : [];
+    const names =
+      keys.length > 0 ? await versionNames(keys[0], origin.window) : [];
     const name = names.find((one) => sameRelease(one, release)) ?? release;
     const outcome = await commands.run(
       'issue.editListMany',
@@ -72,7 +73,8 @@ export function registerReleases(
 
   commands.handle('release.reopen', async ({ key }, origin) => {
     const issue = runQuery(queries, 'issueFields', { key }).data?.issue;
-    if (!issue) return { to: null, outcome: null, reason: `${key} isn't stored.` };
+    if (!issue)
+      return { to: null, outcome: null, reason: `${key} isn't stored.` };
     if (issue.status.category !== 'done')
       return { to: null, outcome: null, reason: `${key} isn't done.` };
     const { state, moves } = (await commands.run(

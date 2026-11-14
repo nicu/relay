@@ -112,7 +112,7 @@ export function createWorkerQueries(
       issues,
       log: createKnowledgeRepository(db),
       notes: createReleaseNotesRepository(db),
-        openVersions: (project) => settings.get('jira.versions')?.[project] ?? [],
+      openVersions: (project) => settings.get('jira.versions')?.[project] ?? [],
     }),
     ...createDecisionQueries({ decisions }),
     ...createSearchPageQueries({

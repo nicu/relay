@@ -50,10 +50,7 @@ import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
-import type {
-  ReleaseNotesGroup,
-  ReleaseReadiness,
-} from '../release-readiness';
+import type { ReleaseNotesGroup, ReleaseReadiness } from '../release-readiness';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import { topics, type IssueListView, type Topic } from './topics';

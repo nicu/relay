@@ -579,7 +579,8 @@ async function syncRepo(
       id: `git:${name}#refs`,
       source: 'git',
       kind: 'git.refs',
-      occurredAt: tipDate,
+      // Not an event: a new version only when the refs themselves change.
+      occurredAt: 0,
       author: null,
       content: await readRefs(
         path,

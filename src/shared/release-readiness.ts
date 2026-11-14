@@ -115,7 +115,14 @@ export interface ReleaseReadiness {
 export function sameRelease(a: string, b: string) {
   const left = releaseName(a);
   const right = releaseName(b);
-  if (left && right) return compareReleaseNames(left, right) === 0;
+  if (left && right) {
+    // `4.2` is `4.2.0`: missing parts are 0.
+    const l = left.split('.').map(Number);
+    const r = right.split('.').map(Number);
+    return Array.from({ length: Math.max(l.length, r.length) }).every(
+      (_, i) => (l[i] ?? 0) === (r[i] ?? 0),
+    );
+  }
   return a.trim() === b.trim();
 }
 

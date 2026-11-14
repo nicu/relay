@@ -279,6 +279,36 @@ const ISSUES: DemoIssue[] = [
     description:
       'A customer reporting a damaged parcel gets a prepaid return label by email, with the carrier the order shipped with.',
   },
+  {
+    // Release readiness (4.2): done in Jira, its commits on a branch that
+    // isn't merged (src/main/demo/knowledge.ts).
+    key: 'NW-199',
+    fixVersions: ['4.2'],
+    summary: 'Stock lock released after a cancelled order',
+    type: 'Bug',
+    epic: 'NW-200',
+    status: 'done',
+    assignee: TOM,
+    created: 11,
+    updated: 4,
+    description:
+      'Cancelling an order keeps its stock reserved until the nightly job runs; the lock should go with the order.',
+  },
+  {
+    // Release readiness: in 4.3, yet its merged branch is in 4.2's
+    // candidate tag; still In Progress though its branch is merged.
+    key: 'NW-210',
+    fixVersions: ['4.3'],
+    summary: 'Carrier webhook retries',
+    type: 'Story',
+    epic: 'NW-200',
+    status: 'progress',
+    assignee: ME,
+    created: 8,
+    updated: 1,
+    description:
+      'A carrier webhook that fails is retried with backoff, so a shipment never misses its tracking update.',
+  },
 ];
 
 const HOUR = 3600;
@@ -476,7 +506,11 @@ const user = (person: Person) => ({
 });
 
 /** The releases' ids, as the e2e fake Jira gives them. */
-const VERSION_IDS: Record<string, string> = { '4.1': '10200', '4.2': '10201' };
+const VERSION_IDS: Record<string, string> = {
+  '4.1': '10200',
+  '4.2': '10201',
+  '4.3': '10202',
+};
 
 function rawIssue(issue: DemoIssue, index: number, now: number) {
   const epic = issue.epic ? EPICS[issue.epic] : null;
@@ -902,6 +936,13 @@ export function seedDemo(
   }
   settings.set('jira.priorities', PRIORITIES);
   settings.set('jira.issueTypes', ISSUE_TYPES);
+  // The project's open releases, as the fix versions menu reads them.
+  settings.set('jira.versions', {
+    NW: ['4.2', '4.3'].map((name) => ({
+      versionId: VERSION_IDS[name],
+      name,
+    })),
+  });
 
   // Preferences: the holiday, and the repository Activity scans.
   const repoDir = path.join(demoDir, 'repos', 'northwind');

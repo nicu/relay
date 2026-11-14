@@ -84,6 +84,7 @@ const TOOLS = [
   'knowledge_topics',
   'knowledge_topic',
   'knowledge_search',
+  'release_readiness',
   'docs_for',
   'docs_search',
   'docs_read',

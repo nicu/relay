@@ -1,3 +1,4 @@
+import type { TreeNode } from '../../shared/tree';
 // How issues look in lists and on the board: the fields a row or card shows,
 // per the view's display options. Shared by every issue list view.
 
@@ -87,6 +88,8 @@ export interface IssueViewItem {
   assigneeMark?: SyncMarkView;
   /** What blocks it and isn't done: `Blocked by ONE-12, ONE-14`. */
   blocked?: string;
+  /** What it blocks that isn't done: a red pill (`Blocks ONE-20`, `Blocks 2`), all of them its tooltip. */
+  blocking?: { label: string; title: string };
   /** One word for what happened to it (a standup's `Worked on`), as a pill before its age. */
   tag?: IssueRowTag;
   /** How many suggestions Triage has for it (`✦ 2`); none when 0. */
@@ -99,6 +102,11 @@ export interface IssueRowTag {
   tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
   /** Why, as its tooltip (release readiness: the evidence). */
   title?: string;
+  /**
+   * Why, one reason per line: the row expands (the pill, or →) to show
+   * each as a row under it (Overlapping work's shared files).
+   */
+  reasons?: string[];
 }
 
 export interface IssueViewGroup {
@@ -135,6 +143,7 @@ export function toViewItem(
     statusMark: syncMarkView('status', issue.pending?.status),
     assigneeMark: syncMarkView('assignee', issue.pending?.assignee),
     blocked: issue.blockedBy && `Blocked by ${issue.blockedBy.join(', ')}`,
+    blocking: blockingView(issue.blocks),
   };
 }
 
@@ -201,4 +210,34 @@ export function draftsGroup(drafts: IssueViewItem[]): IssueViewGroup[] {
         },
       ]
     : [];
+}
+
+/** A row of an issue list: a group, an issue, or one of its reasons. */
+export type IssueListRow =
+  | { kind: 'group'; group: IssueViewGroup }
+  | { kind: 'issue'; issue: IssueViewItem }
+  | { kind: 'reason'; issueKey: string; text: string };
+
+/** An issue's node: its reasons (`tag.reasons`) its children, one per row. */
+export const issueNode = (issue: IssueViewItem): TreeNode<IssueListRow> => ({
+  key: issue.issueKey,
+  item: { kind: 'issue', issue },
+  ...(issue.tag?.reasons?.length && {
+    children: issue.tag.reasons.map((text, index) => ({
+      key: `${issue.issueKey}#reason-${index}`,
+      item: { kind: 'reason' as const, issueKey: issue.issueKey, text },
+    })),
+  }),
+});
+
+/** A row's Blocks pill: the one issue it blocks, else how many; none when none. */
+export function blockingView(
+  blocks: readonly string[] | undefined,
+): { label: string; title: string } | undefined {
+  if (!blocks?.length) return undefined;
+  return {
+    label:
+      blocks.length === 1 ? `Blocks ${blocks[0]}` : `Blocks ${blocks.length}`,
+    title: `Blocks ${blocks.join(', ')}`,
+  };
 }

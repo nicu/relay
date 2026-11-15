@@ -65,9 +65,8 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   worklogs: { week: '2026-W45' },
   projectStatuses: {},
   issueTimes: { keys: ['NW-1', 'NW-2'] },
+  issuesByKey: { keys: ['NW-1', 'NW-2'] },
   decisions: { epicKey: 'NW-9' },
-  bugHotspots: { projectKey: 'NW' },
-  bounceBacks: { projectKey: 'NW', range: '30d' },
   releaseReadiness: { project: 'NW', release: '4.2' },
 };
 

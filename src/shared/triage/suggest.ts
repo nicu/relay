@@ -6,6 +6,7 @@
 // two separate sources agreeing, and sources that disagree cancel out.
 // Pure: main, MCP and tests compute it the same way.
 
+import type { SimilarIssue } from './duplicates';
 import type { Evidence } from '../evidence';
 import type { Issue, Person, StatusCategory } from '../data/models';
 import type { PersonCommits } from '../code-authors';
@@ -110,14 +111,6 @@ export function triageRecord(
 }
 
 /** An issue the summary's words found (Relay's issue search, BM25). */
-export interface SameWordsHit {
-  issue: TriageRecord;
-  /** BM25 as SQLite gives it: lower (more negative) is better. */
-  score: number;
-  /** The query's words its summary holds, as written there. */
-  words: string[];
-}
-
 /** How a related issue is related. */
 export type RelatedVia = 'link' | 'names' | 'namedBy' | 'code';
 
@@ -136,24 +129,19 @@ export interface TriageInput {
   authors: readonly PersonCommits[];
   /** Whom it can be given to; empty when nobody is known yet (then anyone). */
   assignable: readonly Person[];
-  sameWords: readonly SameWordsHit[];
+  /** Issues that may report the same problem (shared/triage/duplicates.ts). */
+  similar: readonly SimilarIssue[];
   /** What the user dismissed for this issue. */
   dismissed: readonly Pick<TriageDismissal, 'kind' | 'value'>[];
 }
 
 const DAY = 86_400_000;
-/** How far back the reporter's history and Same words look. */
+/** How far back the reporter's history and Similar issues look. */
 export const HISTORY_DAYS = 90;
 /** A linked issue's assignee counts while it's open or done this recently. */
 export const LINKED_DONE_DAYS = 30;
 /** The reporter's history counts when this many agree, and more than half. */
 export const HISTORY_AT_LEAST = 3;
-/** Same words: at most this many issues. */
-export const SAME_WORDS_MAX = 3;
-/** Same words: a hit stays while its score is at least this share of the best. */
-export const SAME_WORDS_BAR = 0.5;
-/** Same words: a hit needs at least this many words in common. */
-export const SAME_WORDS_MIN_WORDS = 2;
 
 /** `A`, `A and B`, `A, B and C`. */
 export function listed(items: readonly string[]): string {
@@ -412,39 +400,25 @@ function suggestAssignee(input: TriageInput): TriageSuggestion | null {
 }
 
 /**
- * Issues the summary's words found: same project, open or done lately,
- * not linked already, with words enough in common, above a bar relative to
- * the best hit; a search, never a verdict.
+ * Issues that may report the same problem (shared/triage/duplicates.ts,
+ * scored already): open, or done within `HISTORY_DAYS`; a search, never a
+ * verdict. Kind `sameWords`, as dismissals keep it.
  */
 export function sameWords(input: TriageInput): TriageSuggestion[] {
-  const { issue, now } = input;
-  const linked = new Set(input.related.map((one) => one.issue.key));
-  const hits = input.sameWords.filter(
-    (hit) =>
-      hit.issue.key !== issue.key &&
-      hit.issue.projectKey === issue.projectKey &&
-      !linked.has(hit.issue.key) &&
-      hit.words.length >= SAME_WORDS_MIN_WORDS &&
-      (!isDone(hit.issue) ||
-        now - (hit.issue.doneAt ?? hit.issue.createdAt) <= HISTORY_DAYS * DAY),
-  );
-  const best = Math.min(0, ...hits.map((hit) => hit.score));
-  return hits
-    .filter((hit) => best < 0 && hit.score <= best * SAME_WORDS_BAR)
-    .sort((a, b) => a.score - b.score)
-    .slice(0, SAME_WORDS_MAX)
+  const { now } = input;
+  return input.similar
+    .filter(
+      (hit) =>
+        !isDone(hit.issue) ||
+        now - (hit.issue.doneAt ?? hit.issue.createdAt) <= HISTORY_DAYS * DAY,
+    )
     .map((hit) => ({
       kind: 'sameWords' as const,
       value: hit.issue.key,
       label: hit.issue.summary,
       words: hit.words,
       status: hit.issue.status,
-      evidence: [
-        {
-          text: `Same words: ${hit.words.map((word) => `“${word}”`).join(', ')}.`,
-          keys: [hit.issue.key],
-        },
-      ],
+      evidence: [hit.evidence],
     }));
 }
 

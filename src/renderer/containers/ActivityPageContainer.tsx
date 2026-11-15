@@ -5,7 +5,6 @@ import { viewCommandForKeyPress } from '../../shared/keymap';
 import { ACTIVITY_WEEKS, useActivityWeeks } from '../data/useActivity';
 import { usePanelToggle } from '../hooks/usePanelToggle';
 import { useActivityCursor } from '../hooks/useActivityCursor';
-import { StandupViewContainer } from './StandupViewContainer';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -18,13 +17,7 @@ import { ActivityLanesPresenter } from '../presenters/ActivityLanesPresenter';
 import { ActivityWeeksPresenter } from '../presenters/ActivityWeeksPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
-import {
-  GhostButton,
-  Loader,
-  Notice,
-  type SegmentedOption,
-} from '../primitives';
-import type { ActivityView } from '../../shared/activity';
+import { GhostButton, Loader, Notice } from '../primitives';
 import {
   lanesBySlot,
   slotAxis,
@@ -34,26 +27,15 @@ import {
 /** The Timesheet's stepping keys, which step the day here. */
 const DAY_KEYS = ['week.previous', 'week.next', 'week.today'] as const;
 
-/** The header's views. */
-const VIEWS: SegmentedOption<ActivityView>[] = [
-  { value: 'activity', label: 'Activity' },
-  { value: 'standup', label: 'Standup' },
-];
-
 /**
  * What the user did, from Jira and the linked repositories, as heatmaps
  * (docs/plans/activity.md): the weeks up to the shown day, per source, and
- * that day by half hour. Or, on its Standup view, the day's standup notes
- * (docs/plans/standup.md), a picked issue in the side panel. Showing it
+ * that day by half hour (the day's standup is My work's Standup view,
+ * `StandupViewContainer`). Showing it
  * scans git and reads Jira in the background; what is stored shows
  * meanwhile.
  */
-export function ActivityPageContainer({
-  view: shownView,
-}: {
-  /** Its view, from the page shown (`activity` or `standup`). */
-  view: ActivityView;
-}) {
+export function ActivityPageContainer() {
   const [cursor, setCursor] = useActivityCursor();
   const panelToggle = usePanelToggle();
   const { weekStartsOn, workingDays } = useCalendarPrefs();
@@ -158,19 +140,8 @@ export function ActivityPageContainer({
       onPrevious={() => void runCommand('week.previous', undefined)}
       onToday={() => void runCommand('week.today', undefined)}
       onNext={() => void runCommand('week.next', undefined)}
-      views={{
-        options: VIEWS,
-        value: shownView,
-        onChange: (next) =>
-          void runCommand('activity.setView', {
-            view: next as ActivityView,
-          }),
-      }}
     />
   );
-  // The standup: the day's issues as My work draws them, under this header.
-  if (shownView === 'standup')
-    return <StandupViewContainer date={cursor.day} header={header} />;
   return (
     <IssuesViewLayout
       header={header}

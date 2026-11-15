@@ -96,7 +96,20 @@ export function sidebarSyncView(
     lastSyncedAt,
     now,
     fetching,
-  }: { lastSyncedAt: number | null; now: number; fetching?: string },
+    syncing,
+    knowledge,
+  }: {
+    lastSyncedAt: number | null;
+    now: number;
+    fetching?: string;
+    /** What's syncing, worded (`syncingText`): the row says it while reading. */
+    syncing?: string;
+    /**
+     * Product knowledge reading Jira and the linked repositories, or
+     * indexing (`knowledgeSyncStep`): what the row says once Jira is synced.
+     */
+    knowledge?: { label: string; count: string } | null;
+  },
 ): SyncStatusView {
   const view = syncStatusView(sync);
   switch (sync.state) {
@@ -116,10 +129,22 @@ export function sidebarSyncView(
         countNoun: 'waiting',
       };
     case 'sending':
-      return { ...view, countNoun: 'waiting' };
+      return {
+        ...view,
+        // Reading, nothing to send: what it reads (`Syncing · 40 epics`).
+        ...(sync.waiting === 0 && syncing && { label: `Syncing · ${syncing}` }),
+        countNoun: 'waiting',
+      };
     case 'failed':
       return view;
     case 'synced':
+      if (knowledge)
+        return {
+          lead: { icon: 'syncing', spin: true },
+          label: [`Knowledge · ${knowledge.label}`, knowledge.count]
+            .filter(Boolean)
+            .join(' · '),
+        };
       return {
         ...view,
         label:
@@ -139,6 +164,18 @@ function offlineDetail({
     ? `${plural(waiting, 'change')} waiting to go to Jira`
     : 'Offline';
 }
+
+/** The list's heading while only product knowledge is syncing. */
+export const KNOWLEDGE_HEADING: {
+  icon: IconName;
+  title: string;
+  sentence: string;
+} = {
+  icon: 'syncing',
+  title: 'Updating product knowledge',
+  sentence:
+    'Reading Jira and your linked repositories, so code, links and search are current.',
+};
 
 /** The list's heading and sentence for the same state. */
 export function outboxHeading(

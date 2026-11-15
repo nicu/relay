@@ -33,6 +33,8 @@ export interface RulesServiceDeps extends Omit<GatherDeps, 'now'> {
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
   now?: () => number;
+  /** Main's time on each run, by kind (the load log's `rules …`). */
+  timed?: (name: string, ms: number) => void;
 }
 
 export type RulesService = ReturnType<typeof createRulesService>;
@@ -150,6 +152,23 @@ export function createRulesService(rawDeps: RulesServiceDeps) {
     });
   };
 
+  /** `fn`, its time on main's thread reported to the load log. */
+  function timedRun<A extends unknown[], R>(
+    name: string,
+    fn: (...args: A) => R,
+  ): (...args: A) => R {
+    const report = rawDeps.timed;
+    if (!report) return fn;
+    return (...args) => {
+      const start = performance.now();
+      try {
+        return fn(...args);
+      } finally {
+        report(name, performance.now() - start);
+      }
+    };
+  }
+
   return {
     ensureBuiltIns,
     upgradeBuiltIns,
@@ -161,11 +180,11 @@ export function createRulesService(rawDeps: RulesServiceDeps) {
     holding: gather.holding,
     inboxInputs: gather.inboxInputs,
     testInUse: gather.testInUse,
-    run,
+    run: timedRun('rules', run),
     backfill,
     resolveAsks,
-    afterSync,
-    recheckState: runner.recheckState,
+    afterSync: timedRun('rules after sync', afterSync),
+    recheckState: timedRun('rules recheck', runner.recheckState),
     examine,
     /** The level changes re-deciding stored changes would write, and what they move. */
     resortPlan,

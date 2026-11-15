@@ -22,6 +22,8 @@ export function registerLoadLog({ stores }: AppContext) {
     /** A read answered by the read worker (features/read-worker.ts). */
     readInWorker: (query: string, ms: number) =>
       meter.read(query, ms, 'worker'),
+    /** Other work on main's thread, by name (a rules run). */
+    worked: meter.worked,
     watch(sync: Pick<SyncEngine, 'onChanged' | 'timeListeners'>) {
       sync.onChanged(meter.committed);
       sync.timeListeners(meter.listened);

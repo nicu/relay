@@ -5,6 +5,7 @@ import {
   nextRelease,
   readinessSummary,
   releaseDaysLeft,
+  releaseIndex,
   releaseNotes,
   releaseNotesText,
   releaseReadiness,
@@ -290,5 +291,79 @@ describe('issuesEvidence', () => {
       'pay-4-ledger-lock',
     );
     expect(found.get('PAY-5')).toBeUndefined();
+  });
+
+  it('answers the same from an index built once, as each rules run reads it', () => {
+    const args = {
+      issues: input().issues.map((one) => ({ ...one, projectKey: 'PAY' })),
+      versions: new Map([['PAY', VERSIONS]]),
+      commits: COMMITS,
+      refs: REFS,
+      now: NOW,
+      calendar: WEEK,
+    };
+    const index = releaseIndex(COMMITS, REFS);
+    expect(issuesEvidence({ ...args, index })).toEqual(issuesEvidence(args));
+    expect(releaseReadiness({ ...input(), index })).toEqual(
+      releaseReadiness(input()),
+    );
+  });
+});
+
+describe('on a big repository', () => {
+  // Rules read this on main's thread after every sync (docs/data-layer.md ›
+  // Load log): reading every commit again for each branch and each release
+  // held the window for seconds. Far above what it takes, far below that.
+  it('builds its index once, and each rules run reads it quickly', () => {
+    const commits = Array.from({ length: 8000 }, (_, i) =>
+      commit(`c${i}`, `PAY-${i % 2000} Change ${i}`, NOW - i * 60_000),
+    );
+    const branches = Array.from({ length: 600 }, (_, i) => ({
+      name: `feature/pay-${5000 + i}-work`,
+      remote: true,
+      sha: `s${i}`.padEnd(40, '0'),
+      at: NOW - i * 3_600_000,
+      merged: i % 2 === 0,
+      gone: false,
+      commits:
+        i % 2 === 0
+          ? []
+          : [
+              {
+                sha: `b${i}`.padEnd(40, '0'),
+                subject: `PAY-${5000 + i} Work`,
+                at: NOW - i * 3_600_000,
+                author: null,
+              },
+            ],
+    }));
+    const refs: GitRefsContent[] = [
+      { repo: 'relay-web', base: 'main', branches, candidates: [] },
+    ];
+    const versions = Array.from({ length: 8 }, (_, i) => ({
+      name: `3.${i}.0`,
+      date: `2026-12-${String(i + 1).padStart(2, '0')}`,
+      released: false,
+    }));
+    const issues = Array.from({ length: 1000 }, (_, i) => ({
+      ...issue(`PAY-${i}`, PROGRESS, [`3.${i % 8}.0`]),
+      projectKey: 'PAY',
+    }));
+    const args = {
+      issues,
+      versions: new Map([['PAY', versions]]),
+      commits,
+      refs,
+      now: NOW,
+      calendar: WEEK,
+    };
+
+    let start = performance.now();
+    const index = releaseIndex(commits, refs);
+    expect(performance.now() - start).toBeLessThan(500);
+
+    start = performance.now();
+    issuesEvidence({ ...args, index });
+    expect(performance.now() - start).toBeLessThan(250);
   });
 });

@@ -13,7 +13,9 @@ import {
 // Release readiness on the demo (src/main/demo/knowledge.ts): Northwind's
 // 4.2 against its candidate tag v4.2.0-rc1, after product knowledge has
 // read the repository. NW-199 is Done but its commits sit on an unmerged
-// branch; NW-210's merged branch is in the tag though it's in 4.3.
+// branch; NW-210's merged branch is in the tag though it's in 4.3, as are
+// the fixes of NW-215 (in 4.1), NW-221 and NW-250 (no release): the Bugs
+// and possible regression demos' commits, made before the tag.
 
 const group = (page: Page, title: string) =>
   page.getByTestId('group-header').filter({
@@ -58,7 +60,13 @@ test('a release’s readiness: still open, done but not in its tag, in its tag b
   await issueRow(page, 'NW-210').click();
   await press(page, 'Mod+Alt+Shift+V');
   await expect(pill(page, 'NW-210')).toHaveText('open');
-  await expect(group(page, 'In the tag, not in the release')).toHaveCount(0);
+  // The tag still holds the fixes of NW-215, NW-221 (the Bugs demo) and
+  // NW-250 (the possible regression's), not NW-210's any more.
+  await expect(
+    group(page, 'In the tag, not in the release').getByTestId(
+      'group-header-count',
+    ),
+  ).toHaveText('3');
   await undo(page, /NW-210/);
   await expect(pill(page, 'NW-210')).toHaveText('in 4.3');
 
@@ -124,10 +132,16 @@ test('Merged, not moved reaches Inbox only through its rule', async ({
   await expect(merged('NW-118')).toHaveCount(0);
 
   await show(page, 'rules');
-  await page
-    .locator('[data-testid="rule-row"][data-rule-name="Merged, not moved"]')
-    .getByTestId('rule-row-enabled')
-    .click();
+  // Low in the list, below the fold: brought into view, then turned on.
+  const row = page.locator(
+    '[data-testid="rule-row"][data-rule-name="Merged, not moved"]',
+  );
+  await row.scrollIntoViewIfNeeded();
+  await row.getByTestId('rule-row-enabled').click();
+  await expect(row.getByTestId('rule-row-enabled')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await show(page, 'inbox');
   await expect(merged('NW-118')).toBeVisible();
 });

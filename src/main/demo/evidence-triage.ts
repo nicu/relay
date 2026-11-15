@@ -1,6 +1,6 @@
-// The demo's evidence for Triage's suggestions and Inbox's Quiet reviewer
+// The demo's evidence for Triage's suggestions
 // (docs/plans/triage-suggestions.md): a Refunds v2 epic and its issues,
-// two issues to pick up, one review waiting on a teammate, and the commits
+// two issues to pick up, one in review with a teammate, and the commits
 // that changed the refund code. Stored, and kept stored by the `jql` list
 // (the demo never runs a JQL search), but on no list a page shows: a flow
 // puts them on Triage or in Inbox's scope, so every other flow keeps the
@@ -12,9 +12,7 @@
 //   shares words with NW-311 (done) and NW-320: Same words.
 // - NW-313 (to pick up) links NW-302: the same epic and assignee.
 // - NW-312 (to pick up) has nothing that suggests anything.
-// - NW-320 is In Review with Ana Pop, who has done nothing in Jira or git
-//   for 8 days; it blocks NW-321, the user's. Bogdan and Tom committed to
-//   its files: Who else knows this code.
+// - NW-320 is In Review with Ana Pop; it blocks NW-321, the user's.
 
 import type { IdentityRef, SourceItem } from '../../shared/knowledge/types';
 import type { Database } from '../db/database';

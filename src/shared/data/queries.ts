@@ -54,14 +54,12 @@ import type { Decision } from '../decisions';
 import type { ReleaseNotesGroup, ReleaseReadiness } from '../release-readiness';
 import type { CommentSearchHit, DocsSearchResult } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
-import type { BounceBacks, BugHotspots, BugRangeKind } from '../bug-evidence';
 import type {
   AuthorLastCommit,
   FileAuthors,
   RelatedIssue,
 } from '../knowledge/api';
 import type { TriageSuggestions } from '../triage/suggest';
-import type { WaitingOn } from '../waiting';
 import { topics, type IssueListView, type Topic } from './topics';
 import type { IssueEvidence } from '../knowledge/evidence';
 
@@ -124,6 +122,11 @@ export interface QueryMap {
    * Timeline. From stored events only, so offline too.
    */
   issueTimes: Spec<{ keys: string[] }, Record<string, IssueTimes>>;
+  /**
+   * The stored issues of these keys, in no order (an issue's Overlapping
+   * work: the issues product knowledge found, drawn as every issue list).
+   */
+  issuesByKey: Spec<{ keys: string[] }, Issue[]>;
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
   worklogDrafts: Spec<{ from: string; to: string }, WorklogDraft[]>;
   /**
@@ -309,35 +312,22 @@ export interface QueryMap {
    * last working day before one, which of their open issues others wait on
    * and why, and a comment for each. `date` defaults to today.
    */
-  handover: Spec<{ date?: string } | undefined, Handover>;
-  /**
-   * A project's bug hot spots over a range (30 or 90 days, since its last
-   * release): files changed by commits naming a Bug, most bugs first, and
-   * bugs created per component with how many were reopened
-   * (`shared/bug-evidence.ts`). From product knowledge's log.
-   */
-  bugHotspots: Spec<{ projectKey: string; range?: BugRangeKind }, BugHotspots>;
-  /**
-   * A project's issues that were reopened, or moved between the same two
-   * statuses 3 or more times, over a range, the latest first.
-   */
-  bounceBacks: Spec<{ projectKey: string; range?: BugRangeKind }, BounceBacks>;
+  handover: Spec<
+    | {
+        date?: string;
+      }
+    | undefined,
+    Handover
+  >;
   /**
    * An issue's evidence from its code (docs/plans/product-knowledge.md ›
-   * 10): the closed issues a bug may be a regression of (less those marked
-   * Not related), the closed work its commits may affect, and whether they
-   * changed tests; null for an issue knowledge hasn't read.
+   * 10): the work its commits' files share (Overlapping work); null for
+   * an issue knowledge hasn't read.
    */
   knowledgeIssueEvidence: Spec<{ key: string }, IssueEvidence | null>;
   /**
-   * The possible regressions of these issues (the bugs among them), as
-   * their causes' keys by bug: what the rules' Possible regression reads.
-   */
-  knowledgeRegressions: Spec<{ keys: string[] }, Record<string, string[]>>;
-  /**
    * Who committed to the files each group of issues' commits changed, most
-   * commits first (product knowledge): Triage's Assignee and Inbox's Who
-   * else knows this code.
+   * commits first (product knowledge): Triage's Assignee.
    */
   knowledgeFileAuthors: Spec<{ groups: string[][] }, FileAuthors[]>;
   /** The issues related to each of these by evidence (names, shared files). */
@@ -350,12 +340,6 @@ export interface QueryMap {
    * the same words, each with its evidence; dismissed values left out.
    */
   triageSuggestions: Spec<{ keys: string[] }, TriageSuggestions>;
-  /**
-   * Whom an issue waits on and how quiet they've been (Inbox's Quiet
-   * reviewer): the facts, and who else knows its code; null when it waits
-   * on nobody.
-   */
-  waitingOn: Spec<{ key: string }, WaitingOn | null>;
   /**
    * A release's readiness (a fix version of a project): what's still open,
    * done but not in its git tag, in the tag but not in the release, and its
@@ -386,6 +370,7 @@ export const QUERY_TOPICS: {
   activity: () => topics.activity(),
   workedOn: () => topics.activity(),
   issueTimes: () => topics.activity(),
+  issuesByKey: () => topics.knowledge(),
   worklogDrafts: () => topics.drafts(),
   worklogDraftsStatus: () => topics.drafts(),
   standup: () => topics.standup(),
@@ -429,15 +414,11 @@ export const QUERY_TOPICS: {
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),
   handover: () => topics.handover(),
-  bugHotspots: () => topics.knowledge(),
-  bounceBacks: () => topics.knowledge(),
   knowledgeIssueEvidence: () => topics.knowledge(),
-  knowledgeRegressions: () => topics.knowledge(),
   knowledgeFileAuthors: () => topics.knowledge(),
   knowledgeRelated: () => topics.knowledge(),
   knowledgeLastCommits: () => topics.knowledge(),
   triageSuggestions: () => topics.list('triage'),
-  waitingOn: () => topics.inbox(),
   releaseReadiness: ({ project }) => topics.list(projectList(project)),
 };
 

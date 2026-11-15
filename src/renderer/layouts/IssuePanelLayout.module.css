@@ -26,8 +26,10 @@
 .tabbed {
   display: flex;
   flex-direction: column;
-  /* The thread's virtual list scrolls with the panel, under the tabs. */
+  /* The thread's virtual list scrolls with the panel, under the tabs, which
+     stick past the panel's top padding. */
   --virtual-sticky-top: var(--panel-tabs-h);
+  --virtual-sticky-pad: var(--panel-pad-top);
 }
 
 .body {

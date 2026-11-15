@@ -187,21 +187,6 @@ function rowTokens(row: ConditionRow): RuleToken[] {
             : 'not the day before a day off',
         ),
       ];
-    case 'bounceBack':
-      return [
-        words(
-          row.value === !negated ? 'it bounced back' : 'it didn’t bounce back',
-        ),
-      ];
-    case 'blockerDone':
-      // "its blockers are done, the last less than 2 working days ago"
-      return value
-        ? [
-            words(`its blockers are done, the last ${OP_LABELS[row.op]}`),
-            tok(value),
-            words('ago'),
-          ]
-        : [words('its blockers are done')];
     case 'mergedNotMoved':
       return [
         words(
@@ -420,9 +405,7 @@ export type PlaceholderName =
   | 'logged'
   | 'hours'
   | 'count'
-  | 'keys'
-  | 'waitingOn'
-  | 'quietDays';
+  | 'keys';
 
 /** The placeholders a rule's When fills, as a hint: "{key} {title}". */
 export const placeholderHint = (when: WhenKind) =>
@@ -437,7 +420,7 @@ export function fillPlaceholders(
   values: Partial<Record<PlaceholderName, string>>,
 ) {
   return text.replace(
-    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys|waitingOn|quietDays)\}/g,
+    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys)\}/g,
     (_, name: PlaceholderName) => values[name] ?? '',
   );
 }

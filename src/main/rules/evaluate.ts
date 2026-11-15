@@ -21,7 +21,6 @@ import {
   type UserRef,
   WORKDAY,
 } from '../../shared/rules/model';
-import { fieldEvidence } from '../../shared/rules/evidence';
 import type { ConditionTrace } from '../../shared/rules/run';
 import { valueText } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
@@ -285,40 +284,6 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       // Only time on working days counts: a weekend or a day off isn't idle.
       const days = workingDaysBetween(issue.updatedAt, now, work.calendar);
       return compare(days, idleText(days));
-    }
-    case 'bounceBack': {
-      // Reopened, or between the same two statuses 3+ times (its stored moves).
-      const found = fieldEvidence(row.field, issue, now, work.calendar);
-      return {
-        text: found?.evidence.text ?? 'no',
-        test: (r) => (r.op === 'isNot') !== (!!found === (r.value === true)),
-      };
-    }
-    case 'blockerDone':
-    case 'waitingOnTeam': {
-      // Working days since the last blocker moved to Done (nothing else
-      // blocks it), or that another project's blocker hasn't moved.
-      const found = fieldEvidence(row.field, issue, now, work.calendar);
-      if (found?.days === undefined) {
-        return { text: issue.evidence ? 'no' : '—', test: () => false };
-      }
-      return compare(found.days, found.evidence.text);
-    }
-    case 'possibleRegression': {
-      if (!issue.regressionOf) return undefined;
-      const causes = issue.regressionOf;
-      const yes = causes.length > 0;
-      return {
-        text: yes ? `yes, of ${causes.join(', ')}` : 'no',
-        test: (r) => (r.op === 'isNot' ? yes !== r.value : yes === r.value),
-      };
-    }
-    case 'waitingQuietDays': {
-      // Whom it waits on, and their quiet days (shared/waiting.ts); waiting
-      // on nobody never matches.
-      if (!issue.waiting) return undefined;
-      const days = issue.waiting.quietDays;
-      return compare(days, `${issue.waiting.name}: ${idleText(days)}`);
     }
     case 'releaseAtRisk': {
       // Flagged in a release that many working days away; none: no row holds.

@@ -1,10 +1,11 @@
 // Triage's Suggested block as rows (docs/plans/triage-suggestions.md): one
 // per Epic and Assignee suggestion, with its evidence sentences and the key
-// that accepts it, then the Same words issues, their matched words marked.
+// that accepts it, then the similar issues, the words both name strong.
 
 import type { Face } from '../../shared/data/models';
 import type { TriageKind, TriageSuggestion } from '../../shared/triage/suggest';
-import { statusKind, type StatusKind } from '../../shared/workflow';
+import { statusKind } from '../../shared/workflow';
+import type { RelatedView } from '../presenters/IssueRailPresenter';
 
 /** An Epic or Assignee suggestion as its row draws it. */
 export interface TriageSuggestionRow {
@@ -18,13 +19,11 @@ export interface TriageSuggestionRow {
   evidence: string[];
 }
 
-/** An issue the summary's words found, as its row draws it. */
+/** An issue the summary's words found, as an issue row (Connections'). */
 export interface SameWordsRow {
   key: string;
-  status: StatusKind;
-  statusName: string;
-  /** Its summary, the words both hold marked. */
-  runs: { text: string; hit?: boolean }[];
+  /** Its row: its summary with the words both hold strong. */
+  view: RelatedView;
 }
 
 export interface TriageBlockView {
@@ -62,9 +61,13 @@ export function triageBlockView(
       const status = one.status ?? { name: '', category: 'new' as const };
       sameWords.push({
         key: one.value,
-        status: statusKind({ id: '', ...status }),
-        statusName: status.name,
-        runs: markedRuns(one.label, one.words ?? []),
+        view: {
+          key: one.value,
+          summary: one.label,
+          status: statusKind({ id: '', ...status }),
+          runs: markedRuns(one.label, one.words ?? []),
+          why: one.evidence.map((evidence) => evidence.text).join('\n'),
+        },
       });
       continue;
     }

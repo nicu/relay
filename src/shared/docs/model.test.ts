@@ -144,21 +144,6 @@ describe('resolveDocs', () => {
     ]);
   });
 
-  it('offers links found in the text that aren’t docs yet', () => {
-    const docs = resolveDocs(
-      input({
-        links: [
-          link('text', 'https://docs.example.com/found'),
-          link('text', 'https://docs.example.com/csv'),
-          link('jira', 'https://docs.example.com/csv'),
-        ],
-      }),
-    );
-    expect(docs.found.map((one) => one.url)).toEqual([
-      'https://docs.example.com/found',
-    ]);
-  });
-
   it('gives an epic’s own docs the epic scope, and inherits no epic', () => {
     const docs = resolveDocs(
       input({

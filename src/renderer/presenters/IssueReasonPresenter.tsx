@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import { Button, Note, Text } from '../primitives';
 import styles from './IssueReasonPresenter.module.css';
+import {
+  LinkedTextPresenter,
+  type LinkedTextProps,
+} from './LinkedTextPresenter';
 
 export interface ReasonAction {
   label: string;
@@ -20,6 +24,9 @@ interface IssueReasonPresenterProps {
     lead?: string;
     onEdit?: () => void;
     end?: ReactNode;
+    /** Its issue keys as links (`Blocks PAY-991`), drawn as an answer's (`issueRef`). */
+    linkFor?: LinkedTextProps['linkFor'];
+    issueRef?: LinkedTextProps['issueRef'];
   };
   /** An ask: the Jira change a rule wants, and why the app can't make it. */
   ask?: { text: string; note: string };
@@ -44,7 +51,17 @@ export function IssueReasonPresenter({
           action={reason.onEdit && { label: 'Edit', onClick: reason.onEdit }}
           end={reason.end}
         >
-          {reason.lead ?? 'Here because:'} {reason.text}
+          {reason.lead ?? 'Here because:'}{' '}
+          {reason.linkFor ? (
+            <LinkedTextPresenter
+              text={reason.text}
+              linkFor={reason.linkFor}
+              issueRef={reason.issueRef}
+              variant="inline"
+            />
+          ) : (
+            reason.text
+          )}
         </Note>
       )}
       {ask && (

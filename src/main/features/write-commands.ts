@@ -16,7 +16,6 @@ import type { CommandParams } from '../../shared/commands';
 import type { OutboxKind } from '../../shared/data/outbox';
 import type {
   DraftPublishOutcome,
-  IssueStatus,
   MoveOutcome,
 } from '../../shared/data/models';
 import { topics, type Topic } from '../../shared/data/topics';
@@ -25,7 +24,6 @@ import { anyUnread } from '../../shared/inbox-items';
 import { otherSide } from '../../shared/issue-relations';
 import { defaultMentionLink } from '../../shared/mentions';
 import { moveMissing } from '../../shared/move';
-import { noTestsAsk, testChanges } from '../../shared/knowledge/evidence';
 import { ruleFieldValue } from '../../shared/rules/actions';
 import type { Action } from '../../shared/rules/model';
 import { isDraftIssueKey } from '../../shared/new-issue';
@@ -462,21 +460,6 @@ export function registerWriteCommands(
     },
   );
 
-  // What product knowledge says of a move into testing: its commits changed
-  // no test file (docs/plans/product-knowledge.md › 10). Unread, nothing.
-  const noTestsOf = async (key: string, to: IssueStatus) => {
-    try {
-      const code = (await queries.knowledgeIssueCode({ key })).data;
-      return noTestsAsk(
-        key,
-        code && testChanges(code.files, code.commits.length),
-        to,
-      );
-    } catch {
-      return null;
-    }
-  };
-
   // A move as Jira takes it: what its screen wants is asked of Jira first.
   // Nothing wanted (or Jira can't be asked): it goes to the outbox; else the
   // caller gets what to provide (a window opens its dialog).
@@ -489,7 +472,6 @@ export function registerWriteCommands(
       logFirst,
       checked,
       approves,
-      withoutTests,
     }: CommandParams<'issue.move'>,
     origin: CommandContext,
   ): Promise<MoveOutcome> => {
@@ -506,18 +488,8 @@ export function registerWriteCommands(
           (one) => one.id === statusId,
         ) ??
         null;
-      // Into testing with commits that changed no test: asked first.
-      const noTests = to && !withoutTests ? await noTestsOf(key, to) : null;
-      const asks =
-        read?.asks || noTests
-          ? {
-              ...(read?.asks ?? { fields: [], worklog: null }),
-              ...(noTests ? { noTests } : {}),
-            }
-          : null;
-      const missing = asks
-        ? moveMissing(asks, { fields, worklog, withoutTests })
-        : [];
+      const asks = read?.asks ?? null;
+      const missing = asks ? moveMissing(asks, { fields, worklog }) : [];
       if (to && asks && missing.length > 0) {
         return { state: 'asks', to, asks, missing };
       }

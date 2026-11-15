@@ -48,18 +48,13 @@ import { createMutations, type Mutations } from './mutations';
 import { createSkillMutations } from './skill-mutations';
 import { createDecisionMutations } from './decision-mutations';
 import { createTriageMutations } from './triage-mutations';
-import { createWaitingReader, type WaitingReader } from './waiting';
 import { createTriageRepository } from '../db/triage';
-import { workContext } from '../rules/facts';
-import type { AuthorLastCommit } from '../../shared/knowledge/api';
 import { createReleaseMutations } from './release-mutations';
 import { createRuleEvidence } from '../rules/evidence';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { createReleaseNotesRepository } from '../db/release-notes';
 import { createDocMutations } from './doc-mutations';
 import { createDecisionRepository } from '../db/decisions';
-import { createEvidenceRepository } from '../db/evidence';
-import { createEvidenceMutations } from './evidence-mutations';
 import { createDocRepository } from '../db/docs';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
@@ -95,21 +90,6 @@ export interface InboxData {
    * its events and their rule decisions, however old, until it's cleared.
    */
   forgetClosedEvents(): void;
-  /**
-   * Each bug's possible regressions, as rules read them (Possible
-   * regression): kept fresh by the evidence feature, from product knowledge.
-   */
-  regressions: {
-    get(): ReadonlyMap<string, readonly string[]>;
-    set(next: ReadonlyMap<string, readonly string[]>): void;
-  };
-  /**
-   * Whom stored issues wait on (Inbox's Quiet reviewer; shared/waiting.ts),
-   * as rules read it.
-   */
-  waiting: WaitingReader;
-  /** Where the waiting read finds people's last commits (product knowledge). */
-  setCommitSource(read: () => readonly AuthorLastCommit[]): void;
 }
 
 interface InboxDataDeps {
@@ -125,6 +105,8 @@ interface InboxDataDeps {
   preferences: () => Preferences;
   /** Inbox's items were read again: whatever shows their count follows. */
   onItems: (built: BuiltInbox) => void;
+  /** Main's time on each rules run, for the load log. */
+  timed?: (name: string, ms: number) => void;
 }
 
 /** What the dock's or taskbar's badge says: Inbox items, never all open issues. */
@@ -184,34 +166,8 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     me: () => settings.get('jira.account')?.id ?? null,
   });
 
-  let regressionsNow: ReadonlyMap<string, readonly string[]> = new Map();
-  const regressions: InboxData['regressions'] = {
-    get: () => regressionsNow,
-    set: (next) => {
-      regressionsNow = next;
-    },
-  };
-  // Whom issues wait on, and how quiet those people have been.
-  let commitSource: () => readonly AuthorLastCommit[] = () => [];
-  const waiting = createWaitingReader({
-    triage: createTriageRepository(db),
-    issues,
-    inbox,
-    people: () => data.people(),
-    me: () => settings.get('jira.account')?.id ?? null,
-    calendar: () => workContext(deps.preferences()).calendar,
-    now: () => Date.now(),
-    commits: () => commitSource(),
-  });
-
   const rulesService = createRulesService({
-    waiting: (keys) =>
-      new Map(
-        [...waiting(keys)].map(([key, one]) => [
-          key,
-          { name: one.person.name, quietDays: one.quietDays },
-        ]),
-      ),
+    timed: deps.timed,
     db,
     rules,
     inbox,
@@ -224,7 +180,6 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     preferences: deps.preferences,
     notify: (batch) => notifier(batch),
     standup: (date) => activity.standup({ date }).data,
-    regressions: regressions.get,
     // Git and releases (release readiness): the git rule conditions.
     gitEvidence: createRuleEvidence(createKnowledgeRepository(db)),
   });
@@ -343,12 +298,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     setNotifier(notify) {
       notifier = notify;
     },
-    waiting,
-    setCommitSource(read) {
-      commitSource = read;
-    },
     syncQuietly,
-    regressions,
     forgetClosedEvents() {
       // Every event is "old" here; levels go with deleted events (cascade).
       inbox.pruneEvents(
@@ -476,7 +426,6 @@ function allMutations(
         data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
     }),
     // Evidence turned down (docs/plans/product-knowledge.md › 10): local only.
-    ...createEvidenceMutations({ evidence: createEvidenceRepository(db) }),
     // A release's notes as edited here (release readiness): local only.
     ...createReleaseMutations({
       notes: createReleaseNotesRepository(db),

@@ -108,7 +108,6 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issues.showList': 'list',
   'issues.showBoard': 'board',
   'issues.showTimeline': 'timeline',
-  'issues.showBugs': 'type-bug',
   'issues.showCalendar': 'calendar',
   'issues.toggleCalendarEvents': 'calendar',
   'issue.dueDateEarlier': 'back',

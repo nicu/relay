@@ -19,6 +19,14 @@ import {
   type PanelToggleView,
 } from './PanelTogglePresenter';
 
+/** A header's views switch (`My work | Standup`), right-most; `testId` the same wherever it's drawn. */
+export interface HeaderViews {
+  options: SegmentedOption<string>[];
+  value: string;
+  onChange: (view: string) => void;
+  testId?: string;
+}
+
 interface WeekHeaderPresenterProps {
   title: string;
   /** The range switch; none on a page that steps by day only (Activity). */
@@ -39,11 +47,7 @@ interface WeekHeaderPresenterProps {
   draftsOpen?: boolean;
   draftsButtonRef?: Ref<HTMLButtonElement>;
   /** The page's views, right-most (Activity's `Signals | Standup`). */
-  views?: {
-    options: SegmentedOption<string>[];
-    value: string;
-    onChange: (view: string) => void;
-  };
+  views?: HeaderViews;
   /** What plugins add here (slot `timesheet.header`): tool buttons, folding first. */
   pluginActions?: PluginActionView[];
   onPluginAction?: (command: string) => void;
@@ -122,7 +126,7 @@ export function WeekHeaderPresenter({
           )}
           {views && (
             <Segmented
-              testId="week-header-views"
+              testId={views.testId ?? 'week-header-views'}
               label="View"
               options={views.options}
               value={views.value}

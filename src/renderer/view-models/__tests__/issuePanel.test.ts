@@ -63,6 +63,17 @@ describe('issueThreadTabs', () => {
     expect(activity.count).toBe(3);
     expect(worklogs.count).toBeUndefined();
   });
+
+  it('adds Overlapping work last, only when other work changed its files', () => {
+    expect(issueThreadTabs(counts).map((tab) => tab.value)).not.toContain(
+      'files',
+    );
+    expect(issueThreadTabs({ ...counts, sameFiles: 2 }).at(-1)).toEqual({
+      value: 'files',
+      label: 'Overlapping work',
+      count: 2,
+    });
+  });
 });
 
 describe('shownThreadTab', () => {

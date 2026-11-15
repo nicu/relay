@@ -70,13 +70,11 @@ export interface ResolvedDoc {
   snapshot: DocSnapshotInfo | null;
 }
 
-/** What an issue sees: its own docs, those it inherits, and links in its text that could be docs. */
+/** What an issue sees: its own docs, and those it inherits. */
 export interface IssueDocs {
   key: string;
   attached: ResolvedDoc[];
   inherited: ResolvedDoc[];
-  /** Links found in its description or comments, not docs yet: one click attaches them. */
-  found: { url: string; title: string; host: string }[];
 }
 
 /** File types a doc is read from; anything else is unsupported. */
@@ -182,7 +180,7 @@ export interface DocsInput {
     /** It is an epic itself: its docs are its issues' too. */
     isEpic: boolean;
   };
-  /** The issue's web links (Jira's, Relay's, and those found in its text). */
+  /** The issue's web links (Jira's and Relay's). */
   links: readonly IssueWebLink[];
   attachments: readonly Attachment[];
   /** The epic's web links; empty without one. */
@@ -195,8 +193,7 @@ export interface DocsInput {
  * The docs an issue sees (docs/plans/doc-sources.md › Rules): its own (web
  * links attached in Jira or added in Relay, and Markdown or text
  * attachments), its epic's, then its project's. A doc listed at several
- * levels shows once, at the nearest. Links found in its text that aren't
- * docs yet are `found`.
+ * levels shows once, at the nearest.
  */
 export function resolveDocs(input: DocsInput): IssueDocs {
   const { issue } = input;
@@ -226,9 +223,7 @@ export function resolveDocs(input: DocsInput): IssueDocs {
   };
   const linkDocs = (links: readonly IssueWebLink[], scope: DocScope) =>
     links.flatMap((link) =>
-      link.source === 'text'
-        ? []
-        : doc(link.url, link.title, link.source, scope, link.id),
+      doc(link.url, link.title, link.source, scope, link.id),
     );
 
   const own: DocScope = {
@@ -259,13 +254,7 @@ export function resolveDocs(input: DocsInput): IssueDocs {
         ),
       ),
   ];
-  const found = input.links.flatMap((link) => {
-    const url = normalizeDocUrl(link.url);
-    if (link.source !== 'text' || !url || seen.has(url)) return [];
-    seen.add(url);
-    return [{ url, title: link.title || docTitleOf(url), host: docHost(url) }];
-  });
-  return { key: issue.key, attached, inherited, found };
+  return { key: issue.key, attached, inherited };
 }
 
 /** Every doc an issue sees, nearest first. */

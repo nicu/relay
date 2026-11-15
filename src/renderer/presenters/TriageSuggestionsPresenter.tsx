@@ -1,9 +1,7 @@
+import type { ReactNode } from 'react';
 import {
   Avatar,
   Button,
-  IssueLink,
-  MarkedText,
-  StatusIcon,
   SuggestionBlock,
   Text,
   testAttrs,
@@ -23,14 +21,16 @@ interface TriageSuggestionsPresenterProps {
   shortcuts: Partial<Record<TriageSuggestionRow['kind'], string>>;
   onAccept: (row: TriageSuggestionRow) => void;
   onDismiss: (row: TriageSuggestionRow) => void;
-  onLinkDuplicate: (key: string) => void;
+  /** The issues with the same words: a list of issue rows (`RailListContainer`). */
+  sameWords: ReactNode;
 }
 
 /**
  * Triage's Suggested block, over the issue (docs/plans/triage-suggestions.md):
  * `✦ Suggested · from links, code and history`, a row per suggestion
  * (`Epic · Refunds v2`, its evidence, Accept and Dismiss), then the issues
- * with the same words, a search with Link as duplicate, never a verdict.
+ * with the same words as issue rows, a search, never a verdict: Link as
+ * duplicate on the row under the cursor and in its menu.
  */
 export function TriageSuggestionsPresenter({
   view,
@@ -38,7 +38,7 @@ export function TriageSuggestionsPresenter({
   shortcuts,
   onAccept,
   onDismiss,
-  onLinkDuplicate,
+  sameWords,
 }: TriageSuggestionsPresenterProps) {
   return (
     <SuggestionBlock
@@ -108,46 +108,13 @@ export function TriageSuggestionsPresenter({
           >
             <div className={styles.line}>
               <Text testId="triage-same-words-title" variant="rowTitle">
-                Same words
+                Similar issues
               </Text>
               <Text testId="triage-same-words-note" variant="detailFaint">
                 a search, not a verdict
               </Text>
             </div>
-            {view.sameWords.map((hit) => (
-              <div
-                key={hit.key}
-                className={styles.hit}
-                {...testAttrs({
-                  id: 'triage-same-words-hit',
-                  'data-issue-key': hit.key,
-                })}
-              >
-                <StatusIcon
-                  testId="triage-same-words-status"
-                  kind={hit.status}
-                  label={hit.statusName}
-                />
-                <IssueLink
-                  testId="triage-same-words-key"
-                  issueKey={hit.key}
-                  {...linkFor(hit.key)}
-                />
-                <span className={styles.title}>
-                  <MarkedText
-                    testId="triage-same-words-summary"
-                    runs={hit.runs}
-                  />
-                </span>
-                <Button
-                  testId="triage-link-duplicate"
-                  size="xs"
-                  onClick={() => onLinkDuplicate(hit.key)}
-                >
-                  Link as duplicate
-                </Button>
-              </div>
-            ))}
+            {sameWords}
           </div>
         )}
       </div>

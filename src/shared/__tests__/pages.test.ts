@@ -85,6 +85,7 @@ describe('currentPage', () => {
     expect(currentPage('notifications')).toBe('needs-me');
     expect(currentPage('flow')).toBe('rules');
     expect(currentPage('recipes')).toBe('skills');
+    expect(currentPage('handover')).toBe('my-work');
   });
 
   it('opens Inbox for a page no window draws any more', () => {

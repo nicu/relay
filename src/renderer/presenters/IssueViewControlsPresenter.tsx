@@ -28,8 +28,6 @@ export interface IssueViewControls {
     timeline?: boolean;
     /** Offers Calendar (My work, a project's or an epic's issues). */
     calendar?: boolean;
-    /** Offers Bugs (a project's page). */
-    bugs?: boolean;
   };
   /**
    * The Calendar's period, while it shows (`November 2026`): a menu to
@@ -90,7 +88,6 @@ export function IssueViewControlsPresenter({
           mode={layout.mode}
           timeline={layout.timeline}
           calendar={layout.calendar}
-          bugs={layout.bugs}
           onChange={layout.onChange}
         />
       )}

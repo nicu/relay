@@ -26,7 +26,6 @@ let dir: string;
 let items: SourceItem[];
 let queries: ReturnType<typeof createKnowledgeQueries>;
 let log: ReturnType<typeof createKnowledgeRepository>;
-const DAY = 86_400_000;
 
 beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'relay-knowledge-'));
@@ -133,39 +132,12 @@ describe('product knowledge over the demo, end to end', () => {
     );
   });
 
-  it('reads the demo’s evidence: a possible regression, closed work, no tests', () => {
-    const dismissed = new Set<string>();
-    const evidence = createKnowledgeQueries({
-      repository: log,
-      evidence: {
-        // As the demo's issues are stored (src/main/demo/seed.ts).
-        createdAt: (keys) =>
-          new Map(
-            keys
-              .filter((key) => key === 'NW-250')
-              .map((key) => [key, NOW - 2 * DAY]),
-          ),
-        dismissed: () => dismissed,
-      },
-    });
+  it('reads the demo’s evidence: the work on the same files', () => {
+    const evidence = createKnowledgeQueries({ repository: log });
     const data = evidence.knowledgeIssueEvidence({ key: 'NW-250' }).data!;
-    expect(data.regressions.map((one) => one.cause.key)).toEqual(['NW-247']);
-    expect(data.regressions[0].evidence.text).toBe(
-      `Same component (Suppliers) and files: NW-247 changed src/emails/send.ts, src/suppliers/emails.ts. Shipped in 4.1.1 on ${new Date(NOW - 8 * DAY).toISOString().slice(0, 10)}; NW-250 was created 6 days later.`,
-    );
-    expect(data.closedWork?.issues.map((one) => one.issue.key)).toEqual([
+    expect(data.sameFiles?.issues.map((one) => one.issue.key)).toEqual([
       'NW-247',
       'NW-248',
     ]);
-    expect(data.tests).toEqual({ commits: 1, files: 2, testFiles: [] });
-    expect(
-      evidence.knowledgeRegressions({ keys: ['NW-250', 'NW-245', 'NW-118'] })
-        .data,
-    ).toEqual({ 'NW-250': ['NW-247'] });
-
-    dismissed.add('NW-247');
-    expect(
-      evidence.knowledgeIssueEvidence({ key: 'NW-250' }).data!.regressions,
-    ).toEqual([]);
   });
 });

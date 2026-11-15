@@ -29,7 +29,13 @@ import { columnOf, EPIC_COLUMNS, statusKind } from './workflow';
 /** What a standup reads of an issue. */
 export type StandupIssue = Pick<
   Issue,
-  'key' | 'summary' | 'status' | 'assigneeId' | 'updatedAt' | 'blockedBy'
+  | 'key'
+  | 'summary'
+  | 'status'
+  | 'assigneeId'
+  | 'updatedAt'
+  | 'blockedBy'
+  | 'blocks'
 > &
   Partial<Pick<Issue, 'type'>>;
 
@@ -121,6 +127,8 @@ export interface StandupLine {
   said: string;
   /** Moved to Done on the day it's listed for. */
   done?: boolean;
+  /** What it blocks that isn't done, by key: others wait on it. */
+  blocks?: string[];
   /** Time logged on it that day. */
   seconds?: number;
   /** The signals behind it, oldest first (none for an issue only in progress). */
@@ -228,6 +236,10 @@ export function planStandup(input: StandupInput): Standup {
       summary: issue?.summary ?? '',
       ...(issue ? { status: issue.status, updatedAt: issue.updatedAt } : {}),
       ...(issue?.type ? { type: issue.type } : {}),
+      // Not when it's done: it blocks nobody any more.
+      ...(issue?.blocks?.length && issue.status.category !== 'done'
+        ? { blocks: issue.blocks }
+        : {}),
     };
   };
   const previous = previousWorkingDay(input.date, input.isWorkingDay);
@@ -401,7 +413,10 @@ export function standupPlaces(
   return places;
 }
 
-/** A line as text: `Worked on: PAY-12 Fix login · 2h`, `Blocked: PAY-3 Sync (Blocked by PAY-40)`. */
+/**
+ * A line as text: `Worked on: PAY-12 Fix login · 2h`, `Blocked: PAY-3 Sync
+ * (Blocked by PAY-40)`, `In progress: PAY-7 Export — blocks PAY-9`.
+ */
 export function standupLineText(line: StandupLine): string {
   const title = line.summary
     ? `${line.issueKey} ${line.summary}`
@@ -409,7 +424,10 @@ export function standupLineText(line: StandupLine): string {
   // A blocker says by what; the rest only what happened.
   const why = line.activity === 'blocked' && line.said ? ` (${line.said})` : '';
   const time = line.seconds ? ` · ${formatDuration(line.seconds)}` : '';
-  return `${ACTIVITY_LABELS[line.activity]}: ${title}${why}${time}`;
+  const blocks = line.blocks?.length
+    ? ` — blocks ${line.blocks.join(', ')}`
+    : '';
+  return `${ACTIVITY_LABELS[line.activity]}: ${title}${why}${time}${blocks}`;
 }
 
 /** The standup as Markdown, for copying, MCP and plugins. */

@@ -21,6 +21,8 @@ export {
 export { fetchIssueDevelopment } from './development';
 export {
   fetchEpicChildren,
+  fetchEpicsChildren,
+  EPICS_PER_SEARCH,
   fetchTriage,
   fetchProjectDone,
   fetchProjectIssues,

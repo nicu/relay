@@ -3,6 +3,7 @@ import { BUS_IPC, type AppBridge } from './shared/bridge';
 import type { CommandId } from './shared/commands';
 import { createPortReads, type ReadPort } from './shared/data/port-reads';
 import {
+  READ_PORT_ASK_CHANNEL,
   READ_PORT_CHANNEL,
   READ_PORT_LOST_CHANNEL,
 } from './shared/data/read-worker';
@@ -37,6 +38,7 @@ const read = createPortReads({
       listener(event.ports[0] as unknown as ReadPort | undefined),
     ),
   onLost: (listener) => ipcRenderer.on(READ_PORT_LOST_CHANNEL, listener),
+  askPort: () => ipcRenderer.send(READ_PORT_ASK_CHANNEL),
 });
 
 // Read synchronously so the first render already has the right frame.

@@ -30,7 +30,7 @@ import { RailTreeContainer } from './RailTreeContainer';
  * (`issueMentions`) or code (product knowledge) and not linked; → or the
  * chevron shows where (the words around the key, the commits naming both);
  * Link (Relates to; ⌄ for the other types) links it, through the outbox
- * and undo, and it moves to Linked work. Then the links found in its text
+ * and undo, and it moves to Linked work. Then the links added here
  * or added here (+). An issue or place opens its issue, a commit its
  * remote, a link the browser; an issue's menu is the issue's own plus Link.
  */

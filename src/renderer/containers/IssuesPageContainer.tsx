@@ -50,6 +50,8 @@ import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
+import type { HeaderViews } from '../presenters/WeekHeaderPresenter';
+import type { CalendarStepperProps } from '../presenters/CalendarStepperPresenter';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -121,11 +123,6 @@ interface IssuesPageContainerProps {
      */
     also?: readonly Issue[];
   };
-  /**
-   * Its Bugs view (a project's page): drawn from the list's props, so its
-   * rows are the list's. The layout switch offers it.
-   */
-  bugs?: (list: TimelineListProps) => ReactNode;
   /** The view it opens in until one is chosen (`list`). */
   defaultMode?: IssuesViewMode;
   /** What New issue presets (a project's page: its project). */
@@ -193,11 +190,8 @@ export function IssuesPageContainer({
 type IssuesViewContainerProps = Omit<IssuesPageContainerProps, 'list'> & {
   /** The issues it shows, as read. */
   read: ReadResult<Issue[]>;
-  /**
-   * The page's own header (the Activity page's day stepper and views): the
-   * View menu and layout switch go in the filter bar, as under a `head`.
-   */
-  header?: ReactNode;
+  /** A view of one day (Standup's): its day and stepper in the header. */
+  day?: { label: string; stepper: CalendarStepperProps };
   /**
    * A grouping only this view offers, and its groups, first in View ›
    * Grouping and shown until another is picked (Standup's sections).
@@ -213,6 +207,16 @@ type IssuesViewContainerProps = Omit<IssuesPageContainerProps, 'list'> & {
   tagOf?: (issue: Issue) => IssueRowTag | undefined;
   /** Over the issues: a notice about them (My work's before a day off). */
   notice?: ReactNode;
+  /**
+   * Inside another view (an issue's Overlapping work tab): no header, the
+   * View menu and layout switch in the filter bar, and the list in flow,
+   * scrolling with the view around it.
+   */
+  embedded?: boolean;
+  /** The grouping it opens with until one is picked (Status Group). */
+  preferredGrouping?: IssueGrouping;
+  /** Its header's views switch (My work's `My work | Standup`). */
+  views?: HeaderViews;
 };
 
 /** A view of issues, as a grouped list, a board or a calendar. */
@@ -220,10 +224,13 @@ export function IssuesViewContainer({
   viewId,
   title,
   read,
-  header: ownHeader,
+  day,
   ownGrouping,
   tagOf,
   notice,
+  embedded = false,
+  preferredGrouping,
+  views,
   withDrafts = false,
   keep,
   byProject = false,
@@ -233,7 +240,6 @@ export function IssuesViewContainer({
   empty,
   head,
   timeline,
-  bugs,
   pinned,
   defaultMode = 'list',
   newIssue,
@@ -257,7 +263,10 @@ export function IssuesViewContainer({
     `${storageKey}.collapsed`,
     [],
   );
-  const { selection, onSelectionChange, open } = useIssueSelection(viewId);
+  const { selection, onSelectionChange, open } = useIssueSelection(
+    viewId,
+    embedded,
+  );
   // X, Space, ⌘↵, ⌘C and the row menu, as on every issue list.
   const issueKeys = useIssueListKeys({ selection, onSelectionChange, open });
   // The view's own keys and row menu entries before the lists'.
@@ -310,7 +319,8 @@ export function IssuesViewContainer({
     ownGrouping ? [ownGrouping.value, ...SHARED_GROUPINGS] : undefined,
     () => yours,
     (ownGrouping?.preferred !== false ? ownGrouping?.value : undefined) ??
-      (byProject && severalProjects ? 'project' : undefined),
+      (byProject && severalProjects ? 'project' : undefined) ??
+      preferredGrouping,
   );
   const { display } = view;
 
@@ -326,12 +336,15 @@ export function IssuesViewContainer({
     () => setMode('timeline'),
     !!timeline,
   );
-  useCommandHandler('issues.showBugs', () => setMode('bugs'), !!bugs);
-  // A Timeline kept from a page that had one, on one that hasn't (Bugs too).
+  // A Timeline kept from a page that had one, on one that hasn't; a Bugs
+  // view kept from before it was removed.
   // A Calendar kept from before it was hidden (CALENDAR_LAYOUT_SHOWN) too.
+  // Inside another view (an issue's tab, often the narrow panel): a list
+  // always, whatever layout the page around it shows.
   const shownMode =
+    embedded ||
     (mode === 'timeline' && !timeline) ||
-    (mode === 'bugs' && !bugs) ||
+    (mode as string) === 'bugs' ||
     (mode === 'calendar' && !CALENDAR_LAYOUT_SHOWN)
       ? 'list'
       : mode;
@@ -487,25 +500,6 @@ export function IssuesViewContainer({
         tone="error"
       />
     );
-  } else if (shownMode === 'bugs' && bugs) {
-    // A project's bugs, its bounce-backs as the list's rows.
-    issuesView = bugs({
-      selection,
-      onSelectionChange,
-      collapsed,
-      onCollapsedChange: setCollapsed,
-      onActivate,
-      onIssueMenu: listKeys.onIssueMenu,
-      onKeyDown: listKeys.onKeyDown,
-      flat: false,
-      outerScroll: !!head,
-    });
-    body = (
-      <KeyedListLayout
-        list={issuesView}
-        onListMouseDown={listKeys.onRegionMouseDown}
-      />
-    );
   } else if (shownMode === 'timeline' && timeline) {
     // Its own rows (a project's epics) or the list's, narrowed by the same
     // filters.
@@ -601,8 +595,8 @@ export function IssuesViewContainer({
           onIssueMenu={listKeys.onIssueMenu}
           onKeyDown={listKeys.onKeyDown}
           flat={display.grouping === 'none'}
-          // Under a head, the list scrolls with the page.
-          outerScroll={!!head}
+          // Under a head, or inside another view, the list scrolls with it.
+          outerScroll={!!head || embedded}
         />
       );
     body = (
@@ -622,16 +616,18 @@ export function IssuesViewContainer({
       onToggle: view.toggleMenu,
     },
     calendar: shownMode === 'calendar' ? calendar.controls : undefined,
-    layout: {
-      mode: shownMode,
-      timeline: !!timeline,
-      calendar: CALENDAR_LAYOUT_SHOWN,
-      bugs: !!bugs,
-      onChange: (next) => void runCommand(VIEW_MODE_COMMANDS[next], undefined),
-    },
+    layout: embedded
+      ? undefined
+      : {
+          mode: shownMode,
+          timeline: !!timeline,
+          calendar: CALENDAR_LAYOUT_SHOWN,
+          onChange: (next) =>
+            void runCommand(VIEW_MODE_COMMANDS[next], undefined),
+        },
   };
 
-  const toolbar = (issues.length > 0 || !!head || !!ownHeader) && (
+  const toolbar = (issues.length > 0 || !!head || !!day) && (
     <IssueFilterBarContainer
       issues={yours}
       filters={filters.filters}
@@ -650,14 +646,16 @@ export function IssuesViewContainer({
       }
       total={issues.length}
       shown={draftIssues.length + rest.length}
-      controls={head || ownHeader ? viewControls : undefined}
+      controls={head || embedded ? viewControls : undefined}
     />
   );
 
-  const header = ownHeader ?? (
+  const header = (
     <IssuesViewHeaderPresenter
       title={title}
       panelToggle={panelToggle}
+      day={day}
+      views={views}
       count={list.data ? issues.length : undefined}
       controls={{
         onNewIssue: () => void runCommand('issue.create', newIssue),
@@ -688,9 +686,10 @@ export function IssuesViewContainer({
   return (
     <IssuesViewLayout
       toolbar={toolbar}
-      header={header}
+      header={embedded ? undefined : header}
       notice={notice}
       body={body}
+      flow={embedded}
     />
   );
 }

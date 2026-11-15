@@ -27,8 +27,8 @@ import type { JiraService } from './jira-connection';
 const DAY = 24 * 60 * 60 * 1000;
 /** Jira's search is by minute in the profile's zone: read a little early. */
 const OVERLAP = 60 * 60 * 1000;
-/** Repositories scanned at once. */
-const SCANS = 2;
+/** Repositories scanned at once: one, as git-commits' CONCURRENCY says. */
+const SCANS = 1;
 
 export function registerActivity(
   { commands, stores, settings, db }: AppContext,

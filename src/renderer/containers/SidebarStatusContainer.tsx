@@ -1,4 +1,4 @@
-import { overallSync } from '../../shared/data/sync';
+import { overallSync, syncingText } from '../../shared/data/sync';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
@@ -13,6 +13,7 @@ import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { fetchHeading, fetchProgress } from '../view-models/fetchEverything';
 import { reviewStatusTitle } from '../view-models/review';
 import {
+  KNOWLEDGE_HEADING,
   outboxHeading,
   outboxRows,
   sidebarSyncView,
@@ -46,11 +47,16 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
       fetching: fetchAll.running
         ? fetchProgress(fetchAll).toLowerCase()
         : undefined,
+      syncing: syncingText(sync.syncing) || undefined,
+      knowledge: popover.knowledgeStep,
     },
   );
+  // Fetch Everything's, else the changes' and failures', else knowledge's.
   const heading = fetchAll.running
     ? fetchHeading(fetchAll)
-    : outboxHeading(sync.state, outbox, failures.length);
+    : waiting + failures.length === 0 && popover.knowledgeStep
+      ? KNOWLEDGE_HEADING
+      : outboxHeading(sync.state, outbox, failures.length);
   const steps = [
     ...(fetchAll.running ? fetchHeading(fetchAll).steps : []),
     ...(popover.knowledgeStep ? [popover.knowledgeStep] : []),

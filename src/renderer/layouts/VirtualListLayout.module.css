@@ -43,7 +43,9 @@
 
 .stickyTrack {
   position: sticky;
-  top: var(--virtual-sticky-top);
+  /* Sticky offsets count from the scroller's padding edge, the covered
+     height from its top: less the scroller's top padding. */
+  top: calc(var(--virtual-sticky-top) - var(--virtual-sticky-pad));
   z-index: var(--z-sticky);
   height: 0;
 }

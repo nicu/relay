@@ -390,7 +390,7 @@ export interface LinkView {
   letter: string;
   /** What the row says beside the title instead of the host (a doc's scope and snapshot). */
   meta?: string;
-  /** Its own button (a link found in the text: Add as doc). */
+  /** Its own button, beside the title. */
   action?: RailItemAction;
 }
 
@@ -434,6 +434,10 @@ export interface RelatedView {
   sync?: SyncMarkView;
   /** Its own button at the end (a mention's Link). */
   action?: RailItemAction;
+  /** Its summary in pieces, the `hit` ones strong (the words a search matched). */
+  runs?: readonly RailRun[];
+  /** Its tooltip: why it's listed (a similar issue's reasons). */
+  why?: string;
 }
 
 /**
@@ -552,6 +556,8 @@ export function RelatedRowPresenter({
         )
       }
       label={item.summary}
+      runs={item.runs}
+      title={item.why}
       pill={
         item.sync && (
           <SyncMark
@@ -589,7 +595,7 @@ export interface MentionPlaceView {
  * Connections: what Relay finds that Jira doesn't hold, as a (virtual) tree:
  * the issues tied to this one by their text or its code and not linked
  * (`RelatedRowPresenter`s, each over where: `MentionRowPresenter`s and
- * `DevRowPresenter`s), then the web links found in its text or added here
+ * `DevRowPresenter`s), then the web links added here
  * (`LinkRowPresenter`s); Open all and + add one. Folded until opened.
  */
 export function IssueConnectionsPresenter({
@@ -672,7 +678,7 @@ export function MentionRowPresenter({
 /**
  * Docs (docs/plans/doc-sources.md): what the issue sees, as a (virtual)
  * list of group headings over `LinkRowPresenter`s: Attached, Inherited
- * (its epic's, its project's), Found in text; Refresh, + (this issue) and
+ * (its epic's, its project's); Refresh, + (this issue) and
  * the project's own add. Folded until opened; with none, a hint.
  */
 export function IssueDocsPresenter({

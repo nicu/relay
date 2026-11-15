@@ -23,6 +23,7 @@ import {
 import { readyEmbeddingModel } from '../assistant/builtin-models';
 import type { AppContext } from '../core/context';
 import { workerKnowledgeQueries } from '../data/knowledge-queries';
+import type { OffMainContext, OffMainRead } from '../knowledge/reads';
 import { embeddingsFile } from '../db/embeddings';
 import { createKnowledgeRepository, type KnowledgeRun } from '../db/knowledge';
 import { knowledgeIndexFile } from '../db/knowledge-index';
@@ -355,5 +356,11 @@ export function registerKnowledge(
   context.scope.add(() => void stop());
   commands.handle('knowledge.stop', stop);
 
-  return { queries, stop };
+  return {
+    queries,
+    stop,
+    /** A read moved off main's thread (knowledge/reads.ts), with main's context. */
+    read: (read: OffMainRead, params: unknown, context: OffMainContext) =>
+      reader.call(files(), { kind: 'read', read, params, context }),
+  };
 }

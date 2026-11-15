@@ -68,3 +68,41 @@ export function overallSync(
   if (state === 'error') return { state: 'failed', failures };
   return { state: 'synced' };
 }
+
+/** How each kind of topic is named, one and many, for what's syncing. */
+const TOPIC_NOUNS: [prefix: string, one: string, many: string][] = [
+  ['list:epic:', 'epic', 'epics'],
+  ['list:project-done:', 'project’s done issues', 'projects’ done issues'],
+  ['list:project:', 'project', 'projects'],
+  ['issue:', 'issue', 'issues'],
+  ['worklogs:', 'week of worklogs', 'weeks of worklogs'],
+  ['list:assigned', 'My work', 'My work'],
+  ['list:triage', 'Triage', 'Triage'],
+  ['list:epics', 'the epics', 'the epics'],
+  ['inbox', 'Inbox', 'Inbox'],
+  ['activity', 'Activity', 'Activity'],
+];
+
+/**
+ * What's syncing, in a few words (`40 epics, 12 projects, Inbox`): each
+ * kind of topic with how many, the most first, at most `max` kinds.
+ */
+export function syncingText(topics: readonly Topic[], max = 3): string {
+  const counts = new Map<string, { one: string; many: string; n: number }>();
+  for (const topic of topics) {
+    const [, one, many] = TOPIC_NOUNS.find(([prefix]) =>
+      topic.startsWith(prefix),
+    ) ?? ['', 'other', 'others'];
+    const entry = counts.get(many) ?? { one, many, n: 0 };
+    entry.n++;
+    counts.set(many, entry);
+  }
+  const named = (entry: { one: string; many: string; n: number }) =>
+    entry.one === entry.many
+      ? entry.one
+      : `${entry.n} ${entry.n === 1 ? entry.one : entry.many}`;
+  const kinds = [...counts.values()].sort((a, b) => b.n - a.n);
+  const shown = kinds.slice(0, max).map(named);
+  const rest = kinds.length - shown.length;
+  return [...shown, ...(rest > 0 ? [`${rest} more`] : [])].join(', ');
+}

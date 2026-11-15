@@ -104,19 +104,12 @@ export type FieldKey =
   | 'project'
   | 'noUpdateDays'
   | 'testInstructions'
-  | 'waitingQuietDays'
   // A workday
   | 'loggedTime'
   | 'workingDay'
   | 'workingDaysAgo'
   // Today, before the user's own day off
   | 'beforeDayOff'
-  // Evidence on the issue (rules/evidence.ts)
-  | 'bounceBack'
-  | 'blockerDone'
-  | 'waitingOnTeam'
-  // Evidence on the issue's code (docs/plans/product-knowledge.md › 10)
-  | 'possibleRegression'
   // Evidence from git and releases (shared/release-readiness.ts)
   | 'releaseAtRisk'
   | 'mergedNotMoved'
@@ -313,6 +306,17 @@ export function conditionRows(
   );
 }
 
+/** The conditions that read git and the releases (shared/release-readiness.ts). */
+const GIT_FIELDS: ReadonlySet<FieldKey> = new Set<FieldKey>([
+  'releaseAtRisk',
+  'mergedNotMoved',
+  'doneNotMerged',
+]);
+
+/** Whether a rule reads what git and the releases prove about issues. */
+export const readsGit = (rule: Pick<Rule, 'when' | 'event' | 'if'>) =>
+  conditionRows(rule).some((row) => GIT_FIELDS.has(row.field));
+
 /**
  * The issues a rule is for (docs/rules.md › Rules for specific issues): the
  * keys of its _Issue is_ rows at the top level of On issues where (If), when
@@ -508,14 +512,6 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     scope: 'issue',
     ops: ['isEmpty', 'isNotEmpty'],
   },
-  // In review with someone, or blocked by their issue, and they've had no
-  // Jira activity and no commit for N working days (shared/waiting.ts).
-  waitingQuietDays: {
-    label: 'Waiting on someone quiet for',
-    kind: 'days',
-    scope: 'issue',
-    ops: ['moreThan'],
-  },
   loggedTime: {
     label: 'Logged time',
     kind: 'duration',
@@ -540,35 +536,6 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     kind: 'boolean',
     scope: 'issue',
     ops: ['is', 'isNot'],
-  },
-  possibleRegression: {
-    label: 'Possible regression',
-    kind: 'boolean',
-    scope: 'issue',
-    ops: ['is', 'isNot'],
-  },
-  // Evidence (rules/evidence.ts): reopened, or moved between the same two
-  // statuses 3+ times, in its stored history.
-  bounceBack: {
-    label: 'Bounced back',
-    kind: 'boolean',
-    scope: 'issue',
-    ops: ['is', 'isNot'],
-  },
-  // Every blocker done, the last within N working days: nothing else blocks it.
-  blockerDone: {
-    label: 'Last blocker done',
-    kind: 'days',
-    scope: 'issue',
-    ops: ['lessThan', 'moreThan'],
-  },
-  // Blocked by another project's issue whose status hasn't moved for N
-  // working days.
-  waitingOnTeam: {
-    label: 'Waiting on another team',
-    kind: 'days',
-    scope: 'issue',
-    ops: ['moreThan', 'lessThan'],
   },
   // Its release is due within N working days and it's flagged there: still
   // open, done but not in the git tag, or in the tag but not the release.
@@ -649,11 +616,7 @@ export function fieldsFor(kind: WhenKind, block: ConditionBlock) {
   return (Object.keys(FIELDS) as FieldKey[]).filter(
     (key) =>
       FIELDS[key].scope === scope &&
-      !(
-        kind === 'change' &&
-        block === 'if' &&
-        (key === 'noUpdateDays' || key === 'waitingQuietDays')
-      ),
+      !(kind === 'change' && block === 'if' && key === 'noUpdateDays'),
   );
 }
 
@@ -692,7 +655,7 @@ export const DEFAULT_OPTIONS: RuleOptions = {
  */
 export const PLACEHOLDERS: Record<WhenKind, string[]> = {
   change: ['key', 'title', 'actor', 'status.from', 'status.to', 'lastComment'],
-  state: ['key', 'title', 'status', 'waitingOn', 'quietDays'],
+  state: ['key', 'title', 'status'],
   day: ['day', 'logged', 'hours'],
   summary: ['count', 'keys'],
 };

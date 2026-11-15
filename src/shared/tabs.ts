@@ -151,8 +151,15 @@ export function migrateTabs(value: unknown, newId: () => string): TabsState {
   return arrange({ tabs, recent: recent.slice(0, MAX_RECENT) });
 }
 
-/** Coerces stored JSON into valid state. */
-export function normalizeTabs(value: unknown): TabsState {
+/**
+ * Coerces stored JSON into valid state. `pageNow` moves a page that's gone
+ * to what replaced it (`currentPage`: the Handover page is My work), so a
+ * tab saved on one opens somewhere real.
+ */
+export function normalizeTabs(
+  value: unknown,
+  pageNow: (page: string) => string = (page) => page,
+): TabsState {
   const v = (value ?? {}) as Partial<TabsState>;
   const seen = new Set<string>();
   const tabs = (Array.isArray(v.tabs) ? v.tabs : []).flatMap((t) => {
@@ -163,14 +170,22 @@ export function normalizeTabs(value: unknown): TabsState {
         ? Math.min(Math.max(0, Math.floor(t.index)), t.history.length - 1)
         : t.history.length - 1;
     return [
-      { id: t.id, ...trimmed(t.history, index), pinned: t.pinned === true },
+      {
+        id: t.id,
+        ...trimmed(t.history.map(pageNow), index),
+        pinned: t.pinned === true,
+      },
     ];
   });
+  const kept = new Set<string>();
   const recent = (Array.isArray(v.recent) ? v.recent : [])
     .filter(
       (r): r is RecentPage =>
         !!r && typeof r.page === 'string' && typeof r.at === 'number',
     )
+    .map((r) => ({ ...r, page: pageNow(r.page) }))
+    // Two gone pages moved to one: kept once, the latest.
+    .filter((r) => !kept.has(r.page) && !!kept.add(r.page))
     .slice(0, MAX_RECENT);
   return arrange({ tabs, recent });
 }

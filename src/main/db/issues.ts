@@ -591,9 +591,11 @@ export function createIssueRepository(db: Database): IssueRepository {
     },
     expire(view, before, cap) {
       transaction(db, () => {
-        expireOld.run(view, before);
-        expireOver.run({ list: view, cap });
-        pruneOrphans.run();
+        const expired =
+          Number(expireOld.run(view, before).changes) +
+          Number(expireOver.run({ list: view, cap }).changes);
+        // Pruning reads every table for orphans: only when an entry went.
+        if (expired > 0) pruneOrphans.run();
       });
     },
     entries(view, keys) {

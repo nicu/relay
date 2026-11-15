@@ -28,6 +28,8 @@ export function registerInbox(
   data: IssueData,
   outbox: Outbox,
   files: PendingFileStore,
+  /** Main's time on each rules run, for the load log. */
+  timed?: (name: string, ms: number) => void,
 ): InboxFeature {
   const { db, settings, stores, commands } = context;
   const { sync } = data;
@@ -40,6 +42,7 @@ export function registerInbox(
     data,
     outbox,
     files,
+    timed,
     preferences: () => workPreferences(stores),
     onItems: (built) =>
       app.setBadgeCount(

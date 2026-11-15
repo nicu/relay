@@ -33,6 +33,11 @@ export interface WindowFrameInfo {
    * vibrancy, Windows 11 22H2's acrylic): preference `frameOpacity` applies.
    */
   glass?: boolean;
+  /**
+   * The demo's clock (RELAY_DEMO_NOW): main's "now" as the window opened;
+   * the window follows it (renderer/demoClock.ts). Absent: the real time.
+   */
+  demoNow?: number;
 }
 
 /** Whether this window's frame can turn to glass (its main windows only). */

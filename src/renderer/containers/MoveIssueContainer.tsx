@@ -142,7 +142,6 @@ export function MoveIssueContainer({
       ...(time && !withMove ? { logFirst: time } : {}),
       checked: true,
       approves: request.approves,
-      ...(asks.noTests ? { withoutTests: true } : {}),
     });
   };
 
@@ -188,7 +187,6 @@ export function MoveIssueContainer({
       title={`Move ${key} to ${target.name}`}
       issueTitle={details.data?.issue.summary}
       refusal={request.refusal}
-      noTests={asks.noTests?.evidence.text}
       fields={fieldViews}
       unfillable={unfillable}
       worklog={

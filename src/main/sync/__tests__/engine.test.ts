@@ -37,6 +37,16 @@ describe('SyncEngine', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('never asks Jira for an issue without a key', async () => {
+    const { sync } = setup();
+    const fetch = vi.fn(async () => undefined);
+    sync.registerFamily('issue:', () => fetch);
+    await sync.read('issue:' as Topic);
+    expect(fetch).not.toHaveBeenCalled();
+    await sync.read('issue:PAY-1' as Topic);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('announces a topic with what’s related, to clients and listeners', async () => {
     const { sync, host } = setup();
     const heard = vi.fn();

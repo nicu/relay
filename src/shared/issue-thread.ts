@@ -9,7 +9,11 @@ import { plural } from './format';
 import { commentIdOf } from './inbox-text';
 import { keyInText } from './new-issue';
 
-export type ThreadTab = 'comments' | 'activity' | 'worklogs';
+/**
+ * An issue's tabs; `files`: the work in progress or closed that changed the
+ * same files as its commits (product knowledge).
+ */
+export type ThreadTab = 'comments' | 'activity' | 'worklogs' | 'files';
 
 /** An Activity entry: a change from Jira's history, or the Assistant's work on a field. */
 export type ActivityItem =
@@ -45,13 +49,35 @@ export function threadFocus(event: InboxEvent | undefined) {
   return { comment, change: event && !comment ? event.id : null };
 }
 
-/** The tab it opens on: where its focus is, else `start`, else Comments. */
+/**
+ * The tab it opens on: where its focus is, else `start`, else the one last
+ * chosen on this issue (`remembered`), else Comments.
+ */
 export function openingTab(
   focus: ReturnType<typeof threadFocus>,
   start?: ThreadTab,
+  remembered?: ThreadTab,
 ): ThreadTab {
   if (focus.change) return 'activity';
-  return focus.comment ? 'comments' : (start ?? 'comments');
+  return focus.comment ? 'comments' : (start ?? remembered ?? 'comments');
+}
+
+/** How many issues' last tab are remembered. */
+export const REMEMBERED_TABS = 200;
+
+/**
+ * The tabs last chosen, by issue, with `key`'s now `tab`: newest last, the
+ * oldest forgotten past `max`.
+ */
+export function rememberTab(
+  tabs: Readonly<Record<string, ThreadTab>>,
+  key: string,
+  tab: ThreadTab,
+  max = REMEMBERED_TABS,
+): Record<string, ThreadTab> {
+  const entries = Object.entries(tabs).filter(([one]) => one !== key);
+  entries.push([key, tab]);
+  return Object.fromEntries(entries.slice(-max));
 }
 
 /** A comment counts as edited when it changed a minute or more after posting. */

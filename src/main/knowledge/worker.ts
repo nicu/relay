@@ -12,10 +12,10 @@
 import { embeddingModel } from '../../shared/builtin-models';
 import { createKnowledgeQueries } from '../data/knowledge-queries';
 import { createEmbeddingsCache, openEmbeddings } from '../db/embeddings';
-import { createEvidenceFacts } from '../db/evidence';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { openKnowledgeIndex, openKnowledgeLog } from '../db/knowledge-index';
 import { createLlamaEmbedder, type Embedder } from './embedder';
+import { createOffMainReads } from './reads';
 import { loadExtractors } from './extractors';
 import { createKnowledgeIndexer } from './indexer';
 import {
@@ -38,6 +38,7 @@ let open: {
   key: string;
   repository: ReturnType<typeof createKnowledgeRepository>;
   queries: ReturnType<typeof createKnowledgeQueries>;
+  reads: ReturnType<typeof createOffMainReads>;
 } | null = null;
 
 function opened(files: KnowledgeFiles) {
@@ -48,13 +49,14 @@ function opened(files: KnowledgeFiles) {
     log,
     openKnowledgeIndex(files.index),
   );
+  const queries = createKnowledgeQueries({
+    repository,
+  });
   open = {
     key,
     repository,
-    queries: createKnowledgeQueries({
-      repository,
-      evidence: createEvidenceFacts(log),
-    }),
+    queries,
+    reads: createOffMainReads(log, queries),
   };
   return open;
 }
@@ -106,7 +108,7 @@ function meaningOf(
 }
 
 async function answer({ id, files, call }: ToKnowledgeWorker) {
-  const { repository, queries } = opened(files);
+  const { repository, queries, reads } = opened(files);
   switch (call.kind) {
     case 'index':
       return createKnowledgeIndexer({
@@ -140,6 +142,13 @@ async function answer({ id, files, call }: ToKnowledgeWorker) {
         );
       }
       return (queries[call.query] as (params: unknown) => unknown)(call.params);
+    case 'read':
+      return reads.answer(
+        call.read,
+        call.params as never,
+        call.context,
+        meaningOf(files, repository)?.nearest ?? null,
+      );
   }
 }
 

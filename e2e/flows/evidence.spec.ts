@@ -1,125 +1,180 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import {
-  choose,
-  issueRow,
-  issueStatus,
-  openIssue,
-  palette,
-  press,
-  ready,
-  show,
-  toast,
-  undo,
-} from '../helpers';
+import { issueRow, openIssue, press, ready, show } from '../helpers';
 
-// Evidence on an issue's code (docs/plans/product-knowledge.md › 10) on the
-// demo (src/main/demo/knowledge.ts), once Sync (⌥⌘K) has indexed it: NW-250,
-// a Suppliers bug created two days ago, changes the emails NW-247 (closed,
-// Suppliers) changed and shipped in 4.1.1 eight days ago; NW-248 (closed,
-// Orders) changed the shared sender too. No commit of NW-250 changed a test.
+// An issue's Overlapping work (docs/plans/product-knowledge.md › 10) on the
+// demo (src/main/demo/knowledge.ts), once Sync (⌥⌘K) has indexed it: NW-250's
+// fix changes the emails NW-247 (closed) changed; NW-248 (closed) changed the
+// shared sender too.
 
-const rail = (page: Page) => page.getByTestId('issue-rail');
-const row = (within: Locator, key: string) =>
-  within.locator(`[data-testid="related-row"][data-issue-key="${key}"]`);
-
-/** NW-250's page, once its evidence shows. */
+/** NW-250's page, once its Overlapping work shows. */
 async function bugPage(page: Page) {
   await ready(page);
   await press(page, 'Mod+Alt+K');
   await openIssue(page, 'NW-250');
-  const regression = rail(page).getByTestId('issue-regression');
-  await expect(regression).toBeVisible({ timeout: 60_000 });
-  return regression;
+  await expect(page.getByTestId('issue-tabs-files')).toBeVisible({
+    timeout: 60_000,
+  });
 }
 
-test('a bug shows what it may be a regression of; Not related keeps it away until undone, Link links it', async ({
-  page,
-}) => {
-  const regression = await bugPage(page);
-  await expect(row(regression, 'NW-247')).toContainText(
-    'Retry failed supplier emails',
-  );
-  // Why: the component, the files, the release, and how soon after.
-  await expect(
-    regression.getByTestId('issue-regression-evidence-text'),
-  ).toHaveText(
-    /^Same component \(Suppliers\) and files: NW-247 changed src\/emails\/send\.ts, src\/suppliers\/emails\.ts\. Shipped in 4\.1\.1 on \d{4}-\d{2}-\d{2}; NW-250 was created 6 days later\.$/,
-  );
-  // NW-248 changed the sender too, but it's Orders': no regression of it.
-  await expect(row(regression, 'NW-248')).toHaveCount(0);
-
-  await regression.getByTestId('issue-regression-dismiss').click();
-  await expect(regression).toHaveCount(0);
-  await undo(page, 'Mark NW-247 not related to NW-250');
-  await expect(row(regression, 'NW-247')).toBeVisible();
-
-  // The demo's site has no "is caused by": Relates, as Linked work.
-  await expect(regression.getByTestId('issue-regression-link')).toHaveText(
-    'Link: relates to',
-  );
-  await regression.getByTestId('issue-regression-link').click();
-  await expect(regression).toHaveCount(0);
-  await expect(
-    row(rail(page).getByTestId('issue-related'), 'NW-247'),
-  ).toBeVisible();
-});
-
-test('closed work its commits may affect: newest first, a retest list, a comment for QA', async ({
+test('Overlapping work, the last tab: every issue list’s rows, grouped by status group, each with the file it shares', async ({
   page,
 }) => {
   await bugPage(page);
-  const closed = rail(page).getByTestId('issue-closed-work');
-  await expect(closed.getByTestId('related-row')).toHaveCount(2);
-  await expect(closed.getByTestId('related-row').first()).toHaveAttribute(
-    'data-issue-key',
-    'NW-247',
-  );
-  await expect(closed.getByTestId('related-row').last()).toHaveAttribute(
-    'data-issue-key',
-    'NW-248',
-  );
-
-  await closed.getByTestId('issue-closed-work-copy').click();
-  await expect(toast(page)).toHaveText('Copied 2 issues to retest');
-
-  await closed.getByTestId('issue-closed-work-comment').click();
-  const box = page.getByTestId('editor-comment');
-  await expect(box).toContainText('Please retest these closed issues');
-  await expect(box).toContainText('NW-248 Order confirmation email');
-
-  // ⌘K offers both on the issue shown.
-  await palette(page, 'retest list');
+  await expect(page.getByTestId('issue-tabs-files-count')).toHaveText('2');
+  await page.getByTestId('issue-tabs-files').click();
+  const thread = page.getByTestId('issue-thread');
+  // The shared issue view: its rows, its groups and its View menu.
+  await expect(thread.getByTestId('issue-row')).toHaveCount(2);
+  // NW-247 changed both files NW-250's commit changes: its pill names the
+  // rarer one (three issues changed send.ts, two emails.ts) and one more.
   await expect(
-    page
-      .getByTestId('palette-item')
-      .filter({ hasText: 'Copy the retest list of NW-250' }),
-  ).toBeVisible();
-  await press(page, 'Escape');
+    thread.locator('[data-testid="issue-row"][data-issue-key="NW-247"]'),
+  ).toContainText('emails.ts +1');
+  await expect(thread.getByTestId('issues-view-toolbar')).toBeVisible();
+  // The rail no longer has it, nor a retest list or a comment for QA.
+  // Both are closed work (NW-247 and NW-248, known to product knowledge
+  // though no list stores them): one group, by status group.
+  await expect(thread.getByTestId('group-header-title')).toHaveCount(1);
+  await expect(thread.getByTestId('group-header-title')).toContainText('Done');
 });
 
-test('moving to Done when its commits changed no test asks first; Move anyway moves it', async ({
+test('a row of the panel’s Overlapping work only selects: the panel keeps its issue', async ({
   page,
 }) => {
-  await bugPage(page);
-  await choose(page, issueStatus(page), 'done');
-  const dialog = page.getByTestId('move-issue');
-  await expect(dialog.getByTestId('move-issue-no-tests')).toHaveText(
-    'Its commit changed no test files (*.test.*, *.spec.*, __tests__/, e2e/, test/).',
-  );
-  await expect(issueStatus(page)).not.toHaveText('Done');
-  await dialog.getByTestId('move-issue-submit').click();
-  await expect(dialog).toHaveCount(0);
-  await expect(issueStatus(page)).toHaveText('Done');
-});
-
-test('My work’s panel shows the same evidence', async ({ page }) => {
   await bugPage(page);
   await show(page, 'myWork');
   await issueRow(page, 'NW-250').click();
   const panel = page.getByTestId('issue-panel');
+  await panel.getByTestId('issue-tabs-files').click();
+  const overlap = panel
+    .getByTestId('issue-thread')
+    .locator('[data-testid="issue-row"][data-issue-key="NW-247"]');
+  await overlap.click();
   await expect(
-    row(panel.getByTestId('issue-regression'), 'NW-247'),
-  ).toBeVisible();
-  await expect(panel.getByTestId('issue-closed-work')).toBeVisible();
+    panel.getByRole('treeitem').filter({
+      has: page.locator('[data-testid="issue-row"][data-issue-key="NW-247"]'),
+    }),
+  ).toHaveAttribute('aria-selected', 'true');
+  // My work's open issue, and so the panel, is still NW-250, its tab with it.
+  await expect(issueRow(page, 'NW-250')).toBeVisible();
+  await expect(
+    panel.getByTestId('issue-thread').getByTestId('issue-row'),
+  ).toHaveCount(2);
+});
+
+test('coming back to an issue shows the tab last chosen on it', async ({
+  page,
+}) => {
+  await bugPage(page);
+  await page.getByTestId('issue-tabs-files').click();
+  await openIssue(page, 'NW-118');
+  // Back past My work (where NW-118 was opened from) to NW-250.
+  await press(page, 'Mod+[');
+  await press(page, 'Mod+[');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-250');
+  await expect(
+    page.getByTestId('issue-thread').getByTestId('issue-row'),
+  ).toHaveCount(2);
+});
+
+/**
+ * Scrolls the thread's first group header past the tabs (room made below
+ * the thread first: the demo's list is short).
+ */
+function scrollPastHeader(page: Page, within: string | null) {
+  return page.evaluate((within) => {
+    const root = within
+      ? document.querySelector(`[data-testid="${within}"]`)!
+      : document;
+    const thread = root.querySelector('[data-testid="issue-thread"]')!;
+    const room = document.createElement('div');
+    room.style.cssText = 'height: 3000px; flex: none';
+    thread.parentElement!.appendChild(room);
+    let scroller = thread.parentElement;
+    while (
+      scroller &&
+      !(
+        /auto|scroll/.test(getComputedStyle(scroller).overflowY) &&
+        scroller.scrollHeight > scroller.clientHeight + 1
+      )
+    )
+      scroller = scroller.parentElement;
+    scroller!.dataset.probeScroller = 'true';
+    const top = scroller!.getBoundingClientRect().top;
+    const header = thread.querySelector('[data-testid="group-header"]')!;
+    scroller!.scrollTop += header.getBoundingClientRect().top - top + 40;
+  }, within);
+}
+
+/** How far the stuck header starts below where the tabs end (0: flush). */
+function headerGap(page: Page, within: string | null) {
+  return page.evaluate((within) => {
+    const root = within
+      ? document.querySelector(`[data-testid="${within}"]`)!
+      : document;
+    const scroller = root.querySelector('[data-probe-scroller]')!;
+    const top = scroller.getBoundingClientRect().top;
+    const tabsEnd =
+      root.querySelector('[data-testid="issue-tabs"]')!.getBoundingClientRect()
+        .bottom - top;
+    const starts = [
+      ...root.querySelectorAll(
+        '[data-testid="issue-thread"] [data-testid="group-header"]',
+      ),
+    ]
+      .map((one) => one.getBoundingClientRect().top - top)
+      .filter((at) => at >= 0);
+    return starts.length ? Math.round(Math.min(...starts) - tabsEnd) : null;
+  }, within);
+}
+
+test('Overlapping work’s group header sticks right under the tabs, nothing showing above it', async ({
+  page,
+}) => {
+  await bugPage(page);
+  await page.getByTestId('issue-tabs-files').click();
+  await page
+    .getByTestId('issue-thread')
+    .getByTestId('issue-row')
+    .first()
+    .waitFor();
+  await scrollPastHeader(page, null);
+  await expect.poll(() => headerGap(page, null)).toBe(0);
+
+  await show(page, 'myWork');
+  await issueRow(page, 'NW-250').click();
+  const panel = page.getByTestId('issue-panel');
+  await panel.getByTestId('issue-tabs-files').click();
+  await panel
+    .getByTestId('issue-thread')
+    .getByTestId('issue-row')
+    .first()
+    .waitFor();
+  await scrollPastHeader(page, 'issue-panel');
+  await expect.poll(() => headerGap(page, 'issue-panel')).toBe(0);
+});
+
+test('an Overlapping work row expands to one reason per row: each file both changed', async ({
+  page,
+}) => {
+  await bugPage(page);
+  await page.getByTestId('issue-tabs-files').click();
+  const thread = page.getByTestId('issue-thread');
+  const reasons = thread.locator(
+    '[data-testid="issue-row-reason"][data-issue-key="NW-247"]',
+  );
+  await expect(reasons).toHaveCount(0);
+  const toggle = thread
+    .locator('[data-testid="issue-row"][data-issue-key="NW-247"]')
+    .getByTestId('issue-row-reasons');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  // The rarer file first: only NW-247 and NW-250 changed emails.ts.
+  await expect(reasons).toHaveText([
+    'Both changed src/suppliers/emails.ts · no other issue did',
+    'Both changed src/emails/send.ts · 3 issues did',
+  ]);
+  await toggle.click();
+  await expect(reasons).toHaveCount(0);
 });

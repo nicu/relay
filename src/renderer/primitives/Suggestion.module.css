@@ -3,6 +3,8 @@
 .suggestion {
   display: flex;
   flex-direction: column;
+  /* Never wider than its column: a long line inside cuts or wraps. */
+  min-width: 0;
   margin: var(--suggestion-bleed);
   padding: var(--suggestion-pad);
   border-radius: var(--radius-xl);
@@ -14,6 +16,7 @@
 
 .suggestionHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-8);
   margin-bottom: var(--sp-4);
@@ -29,6 +32,7 @@
 
 .suggestionFoot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-4);
   margin-top: var(--sp-8);

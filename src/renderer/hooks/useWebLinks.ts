@@ -15,7 +15,7 @@ const openUrl = (url: string) => void runCommand('app.openExternal', { url });
 /**
  * Web links as rail rows: opening one, Open all, and a link's menu (Open in
  * browser, Copy link; Remove for one added here). Linked work draws Jira's,
- * Connections the ones found in the text or added here.
+ * Connections the ones added here.
  */
 export function useWebLinks(issueKey: string, links: readonly IssueWebLink[]) {
   const openMenu = useContextMenu();

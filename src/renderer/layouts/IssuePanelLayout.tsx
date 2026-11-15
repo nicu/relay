@@ -12,8 +12,6 @@ interface IssuePanelLayoutProps {
   description?: ReactNode;
   /** The issue's files, under the description. */
   attachments?: ReactNode;
-  /** Evidence on its code (a possible regression, closed work it may affect), above them. */
-  evidence?: ReactNode;
   /** Its parent, subtasks and linked issues, under the files. */
   related?: ReactNode;
   /** Its commits, files, releases and issues related by code, under them. */
@@ -32,7 +30,7 @@ interface IssuePanelLayoutProps {
 
 /**
  * The right panel for one issue: a header over a scroll of title, labels,
- * reason, description, attachments, evidence, related, code, tabs and the open tab.
+ * reason, description, attachments, related, code, tabs and the open tab.
  */
 export function IssuePanelLayout({
   header,
@@ -41,7 +39,6 @@ export function IssuePanelLayout({
   reason,
   description,
   attachments,
-  evidence,
   related,
   code,
   tabs,
@@ -82,7 +79,6 @@ export function IssuePanelLayout({
         {reason}
         {description}
         {attachments}
-        {evidence}
         {related}
         {code}
         {tabs ? (

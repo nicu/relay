@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { currentPage } from '../pages';
 import { HISTORY_KEPT } from '../place';
 import {
   closeTabs,
@@ -157,6 +158,25 @@ describe('saved tabs', () => {
       { id: 'a', history: ['x', 'y'], index: 1, pinned: false },
     ]);
     expect(state.recent).toEqual([{ page: 'x', at: 1 }]);
+  });
+
+  it('moves a page that’s gone to what replaced it, in tabs and recent pages', () => {
+    const state = normalizeTabs(
+      {
+        tabs: [{ id: 'a', history: ['triage', 'flow'], index: 1 }],
+        recent: [
+          { page: 'flow', at: 3 },
+          { page: 'rules', at: 2 },
+          { page: 'notifications', at: 1 },
+        ],
+      },
+      currentPage,
+    );
+    expect(state.tabs[0].history).toEqual(['triage', 'rules']);
+    expect(state.recent).toEqual([
+      { page: 'rules', at: 3 },
+      { page: 'needs-me', at: 1 },
+    ]);
   });
 
   it('migrates issue tabs: pins and order kept, groups and repeats gone', () => {

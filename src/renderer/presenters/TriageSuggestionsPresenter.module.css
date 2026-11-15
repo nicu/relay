@@ -16,19 +16,16 @@
 
 .line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-8);
   min-width: 0;
 }
 
+/* Holds a cut line of text (its own flex item, so the ellipsis applies);
+   in a narrow panel the buttons after it wrap under it. */
 .title {
-  flex: 1;
-  min-width: 0;
-}
-
-.hit {
   display: flex;
-  align-items: center;
-  gap: var(--sp-8);
+  flex: 1 1 var(--suggestion-title-min-w);
   min-width: 0;
 }

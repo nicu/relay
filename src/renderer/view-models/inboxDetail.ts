@@ -65,7 +65,7 @@ export function itemActions(
     const { day } = item.check;
     return [
       { label: 'Copy', onClick: () => handlers.copyStandup(day) },
-      { label: 'Open in Activity', onClick: () => handlers.showStandup(day) },
+      { label: 'Open in My work', onClick: () => handlers.showStandup(day) },
       done,
     ];
   }

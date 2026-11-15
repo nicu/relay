@@ -61,6 +61,8 @@ interface VirtualListLayoutProps {
   onFocus: FocusEventHandler;
   onBlur: FocusEventHandler;
   onMouseLeave: () => void;
+  /** Any press inside, before rows or controls stop it. */
+  onMouseDownCapture?: () => void;
   /** Takes focus when the float it's in opens (`Floating`, a picker's list). */
   autoFocus?: boolean;
 }
@@ -87,6 +89,7 @@ export function VirtualListLayout({
   onFocus,
   onBlur,
   onMouseLeave,
+  onMouseDownCapture,
 }: VirtualListLayoutProps) {
   return (
     <div
@@ -107,6 +110,7 @@ export function VirtualListLayout({
       onFocus={onFocus}
       onBlur={onBlur}
       onMouseLeave={onMouseLeave}
+      onMouseDownCapture={onMouseDownCapture}
     >
       {sticky && sticky.length > 0 && (
         <div className={styles.stickyTrack} aria-hidden="true">

@@ -1,9 +1,9 @@
-// Triage's suggestions and Inbox's Quiet reviewer, as queries
+// Triage's suggestions, as a query
 // (docs/plans/triage-suggestions.md): what is stored in relay.db (issues,
 // their links and the keys their text names, the reporter's history, the
 // issue search) and what product knowledge relates (code, its authors),
 // gathered and handed to the pure functions that decide
-// (shared/triage/suggest.ts, shared/waiting.ts). Answered by main, later:
+// (shared/triage/suggest.ts). Answered by main, later:
 // knowledge runs in its own process, so the read worker can't answer these.
 
 import type { Snapshot } from '../../shared/data/models';
@@ -11,29 +11,29 @@ import type { Person } from '../../shared/data/models';
 import { topics } from '../../shared/data/topics';
 import { matchAuthors } from '../../shared/code-authors';
 import type { FileAuthors, RelatedIssue } from '../../shared/knowledge/api';
-import { STOP_WORDS, stem, tokens } from '../../shared/knowledge/words';
 import {
   HISTORY_DAYS,
   suggestTriage,
   type RelatedVia,
-  type SameWordsHit,
   type TriageRecord,
   type TriageSuggestions,
 } from '../../shared/triage/suggest';
-import type { WaitingOn } from '../../shared/waiting';
 import type { TriageRepository } from '../db/triage';
 import type { Queries } from './queries';
-import type { WaitingReader } from './waiting';
+import { eachInSlices } from './slices';
+import {
+  NEIGHBOURS,
+  queryTerms,
+  similarIssues,
+  withMeaning,
+  type SimilarIssue,
+} from '../../shared/triage/duplicates';
 
-export type TriageQueries = Pick<Queries, 'triageSuggestions' | 'waitingOn'>;
+export type TriageQueries = Pick<Queries, 'triageSuggestions'>;
 
 const DAY = 86_400_000;
 /** Most issues one read suggests for: Triage's list at most. */
 const MAX_KEYS = 600;
-/** How many issues the summary's words find before the bar. */
-const SEARCH_HITS = 20;
-/** How many people Who else knows lists. */
-const OTHERS = 3;
 
 export interface TriageQueryDeps {
   triage: TriageRepository;
@@ -55,7 +55,19 @@ export interface TriageQueryDeps {
     keys: string[],
   ) => Promise<Snapshot<Record<string, RelatedIssue[]>>>;
   fileAuthors: (groups: string[][]) => Promise<Snapshot<FileAuthors[]>>;
-  waiting: WaitingReader;
+  /**
+   * With an embedding model (product knowledge's reader process): the issues
+   * whose summary is nearest a text in meaning, and the model's floor. None:
+   * words alone.
+   */
+  meaning?: () => {
+    issues(
+      text: string,
+      limit: number,
+      key?: string,
+    ): Promise<{ key: string; similarity: number }[]>;
+    minSimilarity: number;
+  } | null;
 }
 
 const keysOf = (value: unknown): string[] =>
@@ -63,34 +75,65 @@ const keysOf = (value: unknown): string[] =>
     ? value.filter((key): key is string => typeof key === 'string')
     : [];
 
-/** The words of a summary worth searching: no stop words, no one-letter ones. */
-export function summaryWords(summary: string): string[] {
-  const seen = new Set<string>();
-  return tokens(summary)
-    .map((token) => token.text.toLowerCase())
-    .filter((word) => word.length > 2 && !STOP_WORDS.has(word))
-    .filter((word) => !seen.has(stem(word)) && !!seen.add(stem(word)));
-}
-
-/** The words of `summary` (as written there) whose stem is one of `stems`. */
-function wordsIn(summary: string, stems: ReadonlySet<string>): string[] {
-  const found: string[] = [];
-  const seen = new Set<string>();
-  for (const token of tokens(summary)) {
-    const word = token.text.toLowerCase();
-    const root = stem(word);
-    if (stems.has(root) && !seen.has(root)) {
-      seen.add(root);
-      found.push(token.text);
-    }
-  }
-  return found;
-}
+/**
+ * How long the people commit authors are matched against are kept: reading
+ * them all takes a few hundred ms on a big site, too much for every read.
+ */
+const PEOPLE_KEPT_MS = 60_000;
 
 const unknown = <T>(read: Promise<Snapshot<T>>, fallback: T) =>
   read.then((snap) => snap.data).catch(() => fallback);
 
 export function createTriageQueries(deps: TriageQueryDeps): TriageQueries {
+  // An issue's similar issues, while nothing was written since.
+  // (and while meaning is as it was: a model added or removed reads again).
+  const similarKept = new Map<
+    string,
+    { version: number; meaning: boolean; similar: SimilarIssue[] }
+  >();
+  const similarOf = async (
+    issue: TriageRecord,
+    now: number,
+  ): Promise<SimilarIssue[]> => {
+    const version = deps.triage.version();
+    const meaning = deps.meaning?.() ?? null;
+    const kept = similarKept.get(issue.key);
+    if (kept?.version === version && kept.meaning === !!meaning)
+      return kept.similar;
+    const text = deps.triage.issueText(issue.key);
+    if (!text) return [];
+    const byWords = deps.triage.neighbours(queryTerms(text), NEIGHBOURS);
+    // A model that fails (a damaged file) leaves words working.
+    const hits = meaning
+      ? await meaning
+          .issues(text.summary, NEIGHBOURS, issue.key)
+          .catch(() => [])
+      : [];
+    const neighbours = withMeaning(byWords, hits, (keys) =>
+      deps.triage.texts(keys),
+    );
+    const similar = similarIssues({
+      issue,
+      text,
+      neighbours,
+      linked: new Set(deps.links([issue.key]).get(issue.key) ?? []),
+      now,
+      ...(meaning && hits.length > 0
+        ? { meaningFloor: meaning.minSimilarity }
+        : {}),
+    });
+    // A few issues at a time: Triage shows one.
+    if (similarKept.size > 50) similarKept.clear();
+    similarKept.set(issue.key, { version, meaning: !!meaning, similar });
+    return similar;
+  };
+  let kept: { at: number; people: Person[] } | null = null;
+  const people = () => {
+    const now = deps.now();
+    if (!kept || now - kept.at > PEOPLE_KEPT_MS)
+      kept = { at: now, people: deps.people() };
+    return kept.people;
+  };
   return {
     triageSuggestions: async ({ keys }) => {
       const asked = [...new Set(keysOf(keys))].slice(0, MAX_KEYS);
@@ -137,7 +180,7 @@ export function createTriageQueries(deps: TriageQueryDeps): TriageQueries {
         deps.fileAuthors(groups),
         [] as FileAuthors[],
       );
-      const people = deps.people();
+      const everyone = people();
       const me = deps.me();
       const openEpics = deps.openEpics();
       const dismissed = deps.triage.dismissed(present);
@@ -145,7 +188,14 @@ export function createTriageQueries(deps: TriageQueryDeps): TriageQueries {
       const assignable = new Map<string, Person[]>();
       const data: TriageSuggestions = {};
 
-      present.forEach((key, index) => {
+      // Similar issues: for the one issue open only (docs/plans/duplicates.md).
+      const openSimilar =
+        present.length === 1
+          ? await similarOf(records.get(present[0])!, now)
+          : [];
+      // In slices: hundreds of issues, each a search and its project's
+      // history, would hold main (and every window) for seconds.
+      await eachInSlices(present, (key, index) => {
         const issue = records.get(key)!;
         const project = issue.projectKey;
         if (!history.has(project)) {
@@ -155,23 +205,10 @@ export function createTriageQueries(deps: TriageQueryDeps): TriageQueries {
           );
           assignable.set(project, deps.triage.assignees(project));
         }
-        // Same words: the summary's words over every stored summary.
-        const words = summaryWords(issue.summary);
-        const stems = new Set(words.map(stem));
-        const matches = deps.triage.summaryMatches(words, SEARCH_HITS);
-        const found = deps.triage.records(matches.map((one) => one.key));
-        const sameWords: SameWordsHit[] = matches.flatMap((one) => {
-          const hit = found.get(one.key);
-          return hit
-            ? [
-                {
-                  issue: hit,
-                  score: one.score,
-                  words: wordsIn(hit.summary, stems),
-                },
-              ]
-            : [];
-        });
+        // Similar issues: only for the issue open in the panel (one key),
+        // never for every row of the list, and cached until the data
+        // changes (docs/plans/duplicates.md).
+        const similar = present.length === 1 ? openSimilar : [];
         const authors = authorsOf[index]?.authors ?? [];
         data[key] = suggestTriage({
           issue,
@@ -183,9 +220,9 @@ export function createTriageQueries(deps: TriageQueryDeps): TriageQueries {
           }),
           history: history.get(project) ?? [],
           openEpics,
-          authors: matchAuthors(authors, people),
+          authors: matchAuthors(authors, everyone),
           assignable: assignable.get(project) ?? [],
-          sameWords,
+          similar,
           dismissed: dismissed.filter((one) => one.key === key),
         });
       });
@@ -198,37 +235,6 @@ export function createTriageQueries(deps: TriageQueryDeps): TriageQueries {
           topics.knowledge(),
           topics.list('epics'),
         ],
-      };
-    },
-
-    waitingOn: async ({ key }) => {
-      const waiting = deps.waiting([key]).get(key) ?? null;
-      if (!waiting) {
-        return { data: null, syncedAt: null, dependsOn: [topics.knowledge()] };
-      }
-      // Who else knows its code: most commits to the files of the issue in
-      // review (or the blocker) and the issues it links.
-      const on = waiting.issue.key;
-      const group = [
-        ...new Set([
-          key,
-          on,
-          ...(deps.links([key, on]).get(key) ?? []),
-          ...(deps.links([on]).get(on) ?? []),
-        ]),
-      ];
-      const [authors] = await unknown(deps.fileAuthors([group]), []);
-      const me = deps.me();
-      const others = matchAuthors(authors?.authors ?? [], deps.people())
-        .filter(
-          (one) => one.person.id !== waiting.person.id && one.person.id !== me,
-        )
-        .slice(0, OTHERS);
-      const data: WaitingOn = { ...waiting, others };
-      return {
-        data,
-        syncedAt: null,
-        dependsOn: [topics.knowledge(), topics.issue(key)],
       };
     },
   };

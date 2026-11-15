@@ -42,7 +42,7 @@ async function menuRows(page: Page) {
 }
 
 test.describe('an issue', () => {
-  test('its row is one component on My work, Triage, a project, an epic and Search', async ({
+  test('its row is one component on My work, Triage, a project, an epic, Search and Overlapping work', async ({
     page,
     folder,
   }) => {
@@ -81,9 +81,6 @@ test.describe('an issue', () => {
     await read('Project', issueRow(page, 'NW-220'));
     // Pinned in Gone quiet, a group of the project's own.
     await read('Gone quiet', issueRow(page, 'NW-150'));
-    // A bounce-back on the project's Bugs view.
-    await page.getByTestId('view-mode-switch-bugs').click();
-    await read('Bugs', issueRow(page, 'NW-215'));
     await openEpic(page, 'NW-100');
     await read('Epic', issueRow(page, 'NW-121'));
     // A standup's issues, on the Activity page's Standup view.
@@ -97,6 +94,14 @@ test.describe('an issue', () => {
     await press(page, 'Mod+Shift+K');
     await page.getByTestId('search-query').fill('lead times');
     await read('Search', issueRow(page, 'NW-121'));
+    // An issue's Overlapping work, once Sync has read the demo's code.
+    await press(page, 'Mod+Alt+K');
+    await openIssue(page, 'NW-250');
+    await page.getByTestId('issue-tabs-files').click({ timeout: 60_000 });
+    await read(
+      'Overlapping work',
+      page.getByTestId('issue-thread').getByTestId('issue-row').first(),
+    );
 
     for (const { place, parts } of seen) {
       expect(parts, place).toEqual(
@@ -257,32 +262,6 @@ test.describe('an issue', () => {
     const dev = await look(page.getByTestId('dev-row').first());
     expect(place.component).toBe(dev.component);
     expect(place.height).toBe(dev.height);
-  });
-
-  test('an issue in the rail’s evidence is Linked work’s row', async ({
-    page,
-  }) => {
-    // NW-250's possible regression and closed work (docs/plans/
-    // product-knowledge.md › 10), once Sync has indexed the demo.
-    await ready(page);
-    await press(page, 'Mod+Alt+K');
-    await openIssue(page, 'NW-250');
-    const regression = page
-      .getByTestId('issue-regression')
-      .locator('[data-testid="related-row"][data-issue-key="NW-247"]');
-    await expect(regression).toBeVisible({ timeout: 60_000 });
-    const closed = page
-      .getByTestId('issue-closed-work')
-      .locator('[data-testid="related-row"][data-issue-key="NW-248"]');
-    const before = await look(regression);
-    expect(await look(closed)).toEqual(before);
-    // Linked, the same row is Linked work's.
-    await page.getByTestId('issue-regression-link').click();
-    const related = page
-      .getByTestId('issue-related')
-      .locator('[data-testid="related-row"][data-issue-key="NW-247"]');
-    await expect(related).toBeVisible();
-    expect(await look(related)).toEqual(before);
   });
 
   test('every way to its status menu shows the same menu', async ({ page }) => {

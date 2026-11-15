@@ -13,12 +13,18 @@ import { isEqual } from '../../shared/equal';
 /**
  * Built-ins can't be deleted: the list with any missing put back, each after
  * the built-in it follows in the shipped list (a new one lands among its
- * kin), else at the end. Null when none is.
+ * kin), else at the end; and one the app no longer ships (Bounce-back) taken
+ * out. Null when nothing changes.
  */
 export function withBuiltIns(rules: Rule[]): Rule[] | null {
-  const list = [...rules];
+  const shipped = new Set(BUILT_IN_RULES.map((rule) => rule.builtIn));
+  const list = rules.filter(
+    (rule) => !rule.builtIn || shipped.has(rule.builtIn),
+  );
+  const retired = list.length !== rules.length;
   const have = new Set(list.map((rule) => rule.builtIn).filter(Boolean));
-  if (BUILT_IN_RULES.every((rule) => have.has(rule.builtIn))) return null;
+  if (BUILT_IN_RULES.every((rule) => have.has(rule.builtIn)))
+    return retired ? list : null;
   for (const [index, rule] of BUILT_IN_RULES.entries()) {
     if (have.has(rule.builtIn)) continue;
     const before = BUILT_IN_RULES.slice(0, index)

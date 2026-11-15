@@ -4,10 +4,8 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
-import type { BugRangeKind } from './bug-evidence';
 import type { TriageKind } from './triage/suggest';
 import type { SwitchWaiting } from './account-switch';
-import type { ActivityView } from './activity';
 import {
   CALENDAR_BY,
   CALENDAR_LAYOUT_SHOWN,
@@ -49,6 +47,7 @@ import type { BatchMoveOutcome, BatchOutcome } from './batch';
 import type { HandoverComment } from './handover';
 import type { FieldEdit } from './data/mutations';
 import type { Face, LinkSide } from './data/models';
+import type { MyWorkView } from './pages';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
@@ -1029,12 +1028,12 @@ export interface CommandMap {
   /** A branch on its remote's site; its name copied without one. */
   'activity.openBranch': Spec<{ repo: string; branch: string }>;
   /**
-   * The Activity page at a day (today by default) on its Standup view: the
-   * day's standup notes (docs/plans/standup.md).
+   * My work's Standup view at a day (today by default): the day's standup
+   * notes (docs/plans/standup.md).
    */
   'standup.show': Spec<{ date?: string } | undefined>;
-  /** The Activity page's view: its activity, or the day's standup (its header's switch). */
-  'activity.setView': Spec<{ view: ActivityView }>;
+  /** My work's view: the user's issues, or the day's standup (its header's switch). */
+  'myWork.setView': Spec<{ view: MyWorkView }>;
   /** The selected standup issue's signals, in a menu from its reason bar. */
   'standup.signals': Spec;
   /**
@@ -1619,12 +1618,6 @@ export interface CommandMap {
   /** Drops the selected errors from the log (`errors.delete`). */
   'errors.deleteSelected': Spec;
   /**
-   * My work, readied for a handover before the user's own day off
-   * (shared/handover.ts): its Handover grouping (Others wait on you, Only
-   * you) and the Handover pane in its right panel, a comment per issue.
-   */
-  'handover.prepare': Spec;
-  /**
    * Posts handover comments, each its issue's own write through the outbox,
    * and hands the issues in `reassign` to someone else: from a window, all
    * one undo step. What each came to, once Jira answered or they're on
@@ -1645,38 +1638,6 @@ export interface CommandMap {
     { comments?: HandoverComment[]; date?: string } | undefined,
     { text: string }
   >;
-  /** The Handover pane's ticked comments, posted (`handover.post`). */
-  'handover.postShown': Spec;
-  /** The Handover pane's ticked comments, copied as one message (`handover.copy`). */
-  'handover.copyShown': Spec;
-
-  // A project's Bugs view (shared/bug-evidence.ts, board 6)
-  /** A project page's Bugs: where bug fixes land, by component, bounce-backs. */
-  'issues.showBugs': Spec;
-  /** How far back the Bugs view counts: 30 or 90 days, or since the last release. */
-  'bugs.setRange': Spec<{ range: BugRangeKind }>;
-
-  // Evidence on an issue's code (docs/plans/product-knowledge.md › 10)
-  /**
-   * Links a bug to an issue it may be a regression of: the site's "is caused
-   * by", else Relates (`regressionLink`), through the outbox and undo.
-   */
-  'evidence.linkRegression': Spec<
-    { key: string; cause: string },
-    { type: string; label: string }
-  >;
-  /** Marks a possible regression Not related: kept locally, undoable, never suggested again. */
-  'evidence.dismissRegression': Spec<{ key: string; cause: string }>;
-  /** Copies the closed issues an issue's commits may affect, one a line; how many. */
-  'evidence.copyRetestList': Spec<{ key: string }, { count: number }>;
-  /** The shown issue's possible regression, linked (`evidence.linkRegression`). */
-  'issue.linkRegression': Spec<{ key: string } | undefined>;
-  /** The shown issue's possible regression, Not related (`evidence.dismissRegression`). */
-  'issue.dismissRegression': Spec<{ key: string } | undefined>;
-  /** The shown issue's retest list, copied (`evidence.copyRetestList`). */
-  'issue.copyRetestList': Spec<{ key: string } | undefined>;
-  /** A comment asking QA to retest the shown issue's closed work, drafted in its comment box. */
-  'issue.commentForQa': Spec<{ key: string } | undefined>;
   /**
    * Accepts one of an issue's triage suggestions
    * (docs/plans/triage-suggestions.md): runs the real verb with its value
@@ -3014,15 +2975,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'standup daily notes yesterday today blockers activity',
     },
   },
-  'activity.setView': {
+  'myWork.setView': {
     host: 'window',
-    title: 'Activity View',
+    title: 'My Work View',
     palette: {
       section: 'view',
-      keywords: 'activity standup signals heatmap',
+      keywords: 'my work standup daily notes yesterday today',
       entries: [
-        { title: 'Activity View: Activity', params: { view: 'activity' } },
-        { title: 'Activity View: Standup', params: { view: 'standup' } },
+        { title: 'My Work View: My Work', params: { view: 'my-work' } },
+        { title: 'My Work View: Standup', params: { view: 'standup' } },
       ],
     },
   },
@@ -3688,14 +3649,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Delete Error',
     palette: { appliesTo: 'error', keywords: 'remove clear dismiss forget' },
   },
-  'handover.prepare': {
-    host: 'window',
-    title: 'Prepare Handover',
-    palette: {
-      section: 'calendar',
-      keywords: 'day off holiday vacation leave away waiting handover',
-    },
-  },
   'handover.post': { host: 'main', title: 'Post Handover Comments' },
   'handover.copy': {
     host: 'main',
@@ -3705,85 +3658,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'day off holiday vacation leave away waiting clipboard',
     },
   },
-  'handover.postShown': {
-    host: 'window',
-    title: 'Post Handover Comments',
-    palette: { section: 'calendar', keywords: 'day off handover comment send' },
-  },
-  'handover.copyShown': {
-    host: 'window',
-    title: 'Copy Handover as One Message',
-    palette: { section: 'calendar', keywords: 'day off handover clipboard' },
-  },
   // Offered while a project's page shows (its handler mounts there).
-  'issues.showBugs': {
-    host: 'window',
-    title: 'As Bugs',
-    palette: {
-      section: 'view',
-      title: 'Show Bugs',
-      keywords: 'hot spots files components reopened bounce-backs',
-    },
-  },
-  'bugs.setRange': {
-    host: 'window',
-    title: 'Bugs Over',
-    palette: {
-      section: 'view',
-      keywords: 'bugs range hot spots bounce-backs',
-      entries: [
-        { title: 'Bugs: Last 30 Days', params: { range: '30d' } },
-        { title: 'Bugs: Last 90 Days', params: { range: '90d' } },
-        { title: 'Bugs: Since the Last Release', params: { range: 'release' } },
-      ],
-    },
-  },
-  'evidence.linkRegression': {
-    host: 'main',
-    title: 'Link Possible Regression',
-  },
-  'evidence.dismissRegression': { host: 'main', title: 'Not Related' },
-  'evidence.copyRetestList': { host: 'main', title: 'Copy Retest List' },
-  'issue.linkRegression': {
-    host: 'window',
-    title: 'Link Possible Regression',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Link {key} to what it may be a regression of',
-      keywords: 'regression caused by cause evidence bug',
-    },
-  },
-  'issue.dismissRegression': {
-    host: 'window',
-    title: 'Not a Regression',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Not related: {key} isn’t a regression of it',
-      keywords: 'regression dismiss evidence unrelated',
-    },
-  },
-  'issue.copyRetestList': {
-    host: 'window',
-    title: 'Copy Retest List',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Copy the retest list of {key}',
-      keywords: 'qa retest closed work affect files evidence',
-    },
-  },
-  'issue.commentForQa': {
-    host: 'window',
-    title: 'Comment for QA…',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Comment for QA on {key}…',
-      keywords: 'qa retest closed work affect evidence',
-    },
-  },
   'triage.accept': { host: 'main', title: 'Accept Suggestion' },
   'triage.acceptAll': { host: 'main', title: 'Accept Suggestions' },
   'triage.dismiss': { host: 'main', title: 'Dismiss Suggestion' },

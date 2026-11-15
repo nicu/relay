@@ -12,13 +12,12 @@ Status: **first slice (Nov 11)**: web pages, Markdown and text attachments, loca
 
 ## 1. What it answers
 
-| Question                                              | Where                                         | From                                                                             |
-| ----------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------- |
-| What documentation applies to this issue?             | The rail's **Docs**; MCP `docs_for`           | Its own web links and text attachments, its epic's web links, its project's docs |
-| Where is X written in the docs?                       | ⌘K › Commits, docs and files; `docs_search`   | FTS over the snapshots' passages, best first, with heading path and version date |
-| What does the spec say about Y, exactly?              | `docs_read { docId, section }`                | The latest snapshot, whole or the section under a heading, with its outline      |
-| Is my copy current?                                   | A doc's row: `Fetched Mon, 3 Nov`, or why not | The doc's last fetch (`doc_fetches`) and its latest snapshot                     |
-| Which links in this issue's text are really its docs? | Docs › Found in text, one click to add        | Links found in the description and comments (the same ones Connections shows)    |
+| Question                                  | Where                                         | From                                                                             |
+| ----------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------- |
+| What documentation applies to this issue? | The rail's **Docs**; MCP `docs_for`           | Its own web links and text attachments, its epic's web links, its project's docs |
+| Where is X written in the docs?           | ⌘K › Commits, docs and files; `docs_search`   | FTS over the snapshots' passages, best first, with heading path and version date |
+| What does the spec say about Y, exactly?  | `docs_read { docId, section }`                | The latest snapshot, whole or the section under a heading, with its outline      |
+| Is my copy current?                       | A doc's row: `Fetched Mon, 3 Nov`, or why not | The doc's last fetch (`doc_fetches`) and its latest snapshot                     |
 
 ---
 
@@ -30,7 +29,6 @@ All pure, in `src/shared/docs/`, so main, MCP, the renderer and tests decide the
 - **Inheritance** (`resolveDocs`, `issueDocsOf`): an issue sees its own docs (**Attached**), then its epic's, then its project's (**Inherited**). An epic's own docs have the epic scope and it inherits no epic. A doc listed at several levels shows once, at the nearest.
 - **A doc's id is its address** (`normalizeDocUrl`): https/http with the fragment dropped and the host lower case, `file:///…` for a path, `jira-attachment:<id>`. No credentials in the address, no other schemes.
 - **What is read** (`docAddressKind`): web pages, Markdown and text. PDFs, Word, slides, images and archives are _unsupported_ (shown as Not readable).
-- **Found in text**: a link Jira's text holds that isn't a doc yet. Adding it makes it a local web link of the issue (or the project's, from its menu).
 
 ---
 
@@ -71,7 +69,7 @@ docs.add / docs.refresh ─► fetch (main) ────────────
 
 ## 5. Screens
 
-- **Rail › Docs**, after Code, in an issue's rail and an epic's, folded until opened like Connections. Groups: **Attached**, **Inherited**, **Found in text**, each a group heading over link rows (`LinkRowPresenter`, the same row as Connections and Linked work). A doc's row: its title (the snapshot's, once fetched), then where it's listed and how its copy stands: `Epic NW-100 · Fetched Mon, 3 Nov`, `This issue · Couldn’t fetch`, `Project NW · Not fetched`. A found link's row has its own **Add** button. A click opens a web doc in the browser; the menu: Open in browser, Copy link, Refresh, Add to project docs, Remove (for one added in Relay; a doc attached in Jira is removed there).
+- **Rail › Docs**, after Code, in an issue's rail and an epic's, folded until opened like Connections. Groups: **Attached** and **Inherited**, each a group heading over link rows (`LinkRowPresenter`, the same row as Connections and Linked work). A doc's row: its title (the snapshot's, once fetched), then where it's listed and how its copy stands: `Epic NW-100 · Fetched Mon, 3 Nov`, `This issue · Couldn’t fetch`, `Project NW · Not fetched`. A click opens a web doc in the browser; the menu: Open in browser, Copy link, Refresh, Add to project docs, Remove (for one added in Relay; a doc attached in Jira is removed there).
 - **Header actions**: ↻ Refresh (the docs this issue sees), 📎 Add to project, + Add doc. Each opens the same inline field as Connections' Add link; Enter adds and fetches.
 - **⌘K**: Add Doc to Issue…, Add Doc to Project…, Refresh Docs; doc passages show under Commits, docs and files, and open their page.
 
@@ -79,7 +77,7 @@ docs.add / docs.refresh ─► fetch (main) ────────────
 
 ## 6. Tests
 
-- `src/shared/docs/model.test.ts`: addresses, what is read, inheritance, the nearest scope winning, attachments, found links.
+- `src/shared/docs/model.test.ts`: addresses, what is read, inheritance, the nearest scope winning, attachments.
 - `src/shared/docs/html.test.ts`, `sections.test.ts`: the reducer on a real-shaped page; outline and sections, code fences skipped.
 - `src/main/docs/__tests__/docs.test.ts`: fetching (local hosts and redirects refused, error statuses, sign-in pages, PDFs, demo mode, local files only for project docs, attachments), snapshots kept once and redacted, a failed refresh keeping the copy, the index run and search by heading, `docRead` by section, project doc undo, the demo's docs searchable without fetching.
 - `src/main/mcp/__tests__/doc-tools.test.ts`: the three tools over the demo's docs, read mode, scopes.

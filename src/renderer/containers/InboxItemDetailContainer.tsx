@@ -16,7 +16,6 @@ import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { readToggleView } from '../view-models/inboxTree';
 import { itemRow } from '../view-models/inboxItem';
 import { IssuePanelContainer } from './IssuePanelContainer';
-import { QuietReviewerContainer } from './QuietReviewerContainer';
 import { StandupContainer } from './StandupContainer';
 
 /** One Inbox item in the right panel: what happened, and what to do. */
@@ -107,10 +106,6 @@ export function InboxItemDetailContainer({
           {item.check?.rule === 'standup' && item.check.day && (
             // A standup rule's item: the day's notes; a line peeks its issue.
             <StandupContainer date={item.check.day} />
-          )}
-          {item.check?.rule === 'waiting' && issue && (
-            // Waiting on someone quiet: the facts, and who else knows the code.
-            <QuietReviewerContainer issueKey={issue.key} />
           )}
         </>
       }

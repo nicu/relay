@@ -94,6 +94,34 @@ export async function fetchEpicChildren(
   );
 }
 
+/** Epics asked for in one search (`fetchEpicsChildren`). */
+export const EPICS_PER_SEARCH = 40;
+
+/**
+ * Every issue in each of these epics, in one search (`parent in (…)`),
+ * by epic: a project's Roadmap asks for dozens at once, and one search
+ * answers them all rather than one each. Each epic's oldest first, at most
+ * `EPIC_MAX`; an epic with no issues has an empty list.
+ */
+export async function fetchEpicsChildren(
+  client: JiraClient,
+  keys: readonly string[],
+  extraFields: string[] = [],
+): Promise<Map<string, IssueRow[]>> {
+  const rows = await searchJql(
+    client,
+    `parent in (${keys.map(jqlString).join(', ')}) ORDER BY created ASC`,
+    EPIC_MAX * keys.length,
+    extraFields,
+  );
+  const byEpic = new Map<string, IssueRow[]>(keys.map((key) => [key, []]));
+  for (const row of rows) {
+    const list = byEpic.get(row.parent_key ?? row.epic_key ?? '');
+    if (list && list.length < EPIC_MAX) list.push(row);
+  }
+  return byEpic;
+}
+
 /** At most this many issues on a project's page: the newest, and a stop. */
 const PROJECT_MAX = 500;
 

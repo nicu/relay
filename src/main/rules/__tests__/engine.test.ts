@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Action, ConditionRow, Rule } from '../../../shared/rules/model';
-import { builtInRule } from '../../../shared/rules/builtins';
 import { ACTION_LABELS } from '../../../shared/rules/text';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { StoredEvent } from '../../db/inbox';
@@ -263,67 +262,5 @@ describe('the day before a day off', () => {
   it('holds on no other day', () => {
     const { effects } = run([rule], { trigger: 'sync' });
     expect(effects).toEqual([{ kind: 'holds', ruleId: 'off', subjects: [] }]);
-  });
-});
-
-describe('Possible regression (product knowledge’s evidence)', () => {
-  const regression: ConditionRow = {
-    field: 'possibleRegression',
-    op: 'is',
-    value: true,
-  };
-  const rule = stateRule({ id: 'r', when: [regression], then: [INBOX] });
-  const matched = (facts: Partial<IssueFacts>) =>
-    run([rule], {
-      trigger: 'sync',
-      issues: [{ ...issue, ...facts }],
-    }).result.subjects.flatMap((s) => s.rules.map((r) => r.ruleId));
-
-  it('holds for a bug with a possible regression, while it has one', () => {
-    expect(matched({ regressionOf: ['PAY-0'] })).toEqual(['r']);
-    expect(matched({ regressionOf: [] })).toEqual([]);
-    // Not read yet: no answer, so no match.
-    expect(matched({})).toEqual([]);
-  });
-
-  it('says what it saw, and reads “is not” the other way', () => {
-    const seen = run([rule], {
-      trigger: 'sync',
-      issues: [{ ...issue, regressionOf: ['PAY-0'] }],
-    }).result.subjects[0].rules[0];
-    expect(JSON.stringify(seen)).toContain('yes, of PAY-0');
-    const not = stateRule({
-      id: 'n',
-      when: [{ ...regression, op: 'isNot' }],
-      then: [INBOX],
-    });
-    expect(
-      run([not], {
-        trigger: 'sync',
-        issues: [{ ...issue, regressionOf: [] }],
-      }).result.subjects.flatMap((s) => s.rules.map((r) => r.ruleId)),
-    ).toEqual(['n']);
-  });
-});
-
-describe('Waiting on someone quiet', () => {
-  const quiet = builtInRule('quietReviewer')!;
-  const matched = (facts: IssueFacts) =>
-    run([quiet], { trigger: 'sync', issues: [facts], events: [] })
-      .result.subjects.filter((subject) =>
-        subject.rules.some((rule) => rule.matched),
-      )
-      .map((subject) => subject.subject);
-
-  it('holds for your issue waiting on someone quiet more than 3 working days', () => {
-    const waiting = { name: 'Ana Pop', quietDays: 4 };
-    expect(matched({ ...issue, waiting })).toEqual(['PAY-1']);
-  });
-
-  it('holds for nobody quiet enough, or waiting on nobody', () => {
-    expect(
-      matched({ ...issue, waiting: { name: 'Ana Pop', quietDays: 3 } }),
-    ).toEqual([]);
-    expect(matched(issue)).toEqual([]);
   });
 });

@@ -1,11 +1,17 @@
 import { Activity, useCallback } from 'react';
-import { activityViewOf, pageView, type PageView } from '../../shared/pages';
+import {
+  currentPage,
+  PAGE_NAMES,
+  pageView,
+  type PageView,
+} from '../../shared/pages';
 import { pageOf, type Tab, type TabsView } from '../../shared/tabs';
 import { useTabSnapshots } from '../hooks/useTabSnapshots';
 import { keptTabs } from '../view-models/keepAlive';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
-import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { runCommand } from '../hooks/useCommands';
 import { ActivityPageContainer } from './ActivityPageContainer';
 import { AssistantPageContainer } from './AssistantPageContainer';
 import { ErrorsPageContainer } from './ErrorsPageContainer';
@@ -16,11 +22,9 @@ import { ProjectPageContainer } from './ProjectPageContainer';
 import { SkillsPageContainer } from './SkillsPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
 import { SearchPageContainer } from './SearchPageContainer';
+import { StandupViewContainer } from './StandupViewContainer';
 import { TriagePageContainer } from './TriagePageContainer';
 import { WeekPageContainer } from './WeekPageContainer';
-
-// Named gaps: filled by real screens later.
-const PLACEHOLDER = [0.62, 0.78, 0.54, 0.7];
 
 /**
  * The main area: the shown tab's page, and the tabs shown just before it
@@ -94,8 +98,9 @@ function PageContainer({
     );
   }
   if (id === 'week') return <WeekPageContainer />;
-  const activityView = activityViewOf(id);
-  if (activityView) return <ActivityPageContainer view={activityView} />;
+  if (id === 'activity') return <ActivityPageContainer />;
+  // My work's Standup view: a page of its own, so a tab keeps it.
+  if (id === 'standup') return <StandupViewContainer />;
   if (id === 'errors') return <ErrorsPageContainer />;
   if (page.searchQuery !== null)
     return <SearchPageContainer query={page.searchQuery} />;
@@ -103,10 +108,28 @@ function PageContainer({
   if (id === 'assistant') return <AssistantPageContainer />;
   if (id === 'skills') return <SkillsPageContainer />;
   if (pageIssue) return <IssuePageContainer issueKey={pageIssue} />;
+  // A page that's gone (a tab or a link kept from before): what replaced it,
+  // else Inbox, one click away.
+  const now = currentPage(id);
+  const to = now === id ? 'needs-me' : now;
   return (
     <IssuesViewLayout
       header={<IssuesViewHeaderPresenter title={label} />}
-      body={<PlaceholderPresenter lines={PLACEHOLDER} />}
+      body={
+        <MessagePresenter
+          testId="page-gone"
+          title="This page isn’t here any more"
+          detail={
+            to === 'needs-me'
+              ? 'It was removed or renamed.'
+              : `It’s part of ${PAGE_NAMES[to]?.title ?? to} now.`
+          }
+          action={{
+            label: `Go to ${PAGE_NAMES[to]?.title ?? 'Inbox'}`,
+            onClick: () => void runCommand('nav.open', { page: to }),
+          }}
+        />
+      }
     />
   );
 }

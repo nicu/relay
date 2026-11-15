@@ -9,7 +9,7 @@ import {
 import { Icon, IssueTypeIcon, type StripTabDrag } from '../primitives';
 import { dropSide, recentRows, stripTabs } from '../view-models/tabStrip';
 import { runCommand, useCommandHandler } from './useCommands';
-import { useContextMenu } from './useContextMenu';
+import { useMenuButton } from './useContextMenu';
 import type { Navigation } from './useNavigation';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
@@ -26,7 +26,6 @@ const TAB_DRAG = 'application/x-relay-tab';
 export function useTabStrip(navigation: Navigation) {
   const { view, tabMenu } = useTabs();
   const projects = useStore('jira.projectList');
-  const openMenu = useContextMenu();
   const { shortcutFor } = usePlatform();
   const activeTab = navigation.activeTab?.id ?? null;
   const tabs = stripTabs(view, activeTab, projects);
@@ -97,12 +96,12 @@ export function useTabStrip(navigation: Navigation) {
   );
 
   // Recently viewed: any page, `kind · title`; picking one shows it here.
-  const clockRef = useRef<HTMLButtonElement>(null);
-  const [recentOpen, setRecentOpen] = useState(false);
+  // Its button toggles it, as every menu button does (`useMenuButton`).
+  const recent = useMenuButton();
+  const showRecent = recent.show;
   const openRecent = useCallback(() => {
     const rows = recentRows(view, projects);
-    setRecentOpen(true);
-    void openMenu(
+    void showRecent(
       [
         { header: 'Recently viewed' },
         ...rows.map((row) => ({
@@ -118,17 +117,16 @@ export function useTabStrip(navigation: Navigation) {
           run: () => navigation.go(row.page),
         })),
       ],
-      clockRef.current ?? undefined,
       { search: 'Find a page…', label: 'Recently viewed' },
-    ).finally(() => setRecentOpen(false));
-  }, [view, projects, openMenu, navigation]);
+    );
+  }, [view, projects, showRecent, navigation]);
   useCommandHandler('nav.recent', openRecent);
 
   return {
     tabs,
     stripRef,
-    clockRef,
-    recentOpen,
+    clockRef: recent.buttonRef,
+    recentOpen: recent.open,
     dragFor,
     closeLabel: `Close tab  ${shortcutFor('tabs.closeActive') ?? ''}`.trim(),
     onSelect: navigation.show,

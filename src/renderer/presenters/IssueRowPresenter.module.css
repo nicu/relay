@@ -39,6 +39,17 @@
   flex: none;
 }
 
+/* A row's tag (Overlapping work's shared file): it shrinks to an ellipsis
+   before the age column moves. */
+.tag {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  max-width: var(--row-tag-max-w);
+}
+
 /* Triage's `✦ 2`: how many suggestions the issue has. */
 .suggested {
   display: inline-flex;

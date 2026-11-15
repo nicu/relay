@@ -36,6 +36,11 @@ export interface RailItemAction {
   /** Opens the menu of other ways (⌄), labelled `menuLabel`. */
   onMenu?: () => void;
   menuLabel?: string;
+  /**
+   * Shown on the row under the cursor (the pointer moves it) only: a list
+   * whose every row has the same action shows it once, not as a column.
+   */
+  onFocusOnly?: boolean;
 }
 
 /** A piece of a rail item's label; `hit` is drawn strong (a mention's key). */
@@ -306,7 +311,7 @@ export function RailItem({
       <span
         {...testAttrs(testPart(target, 'label'))}
         className={mono ? `${styles.label} ${styles.mono}` : styles.label}
-        title={runs ? label : undefined}
+        title={runs && !title ? label : undefined}
       >
         {runs
           ? runs.map((run, index) =>
@@ -349,7 +354,11 @@ export function RailItem({
       )}
       {action && (
         <span
-          className={styles.itemActions}
+          className={
+            action.onFocusOnly
+              ? `${styles.itemActions} ${styles.onFocusOnly}`
+              : styles.itemActions
+          }
           // Its own buttons: pressing one never opens the row.
           onMouseDown={(event) => event.stopPropagation()}
           onContextMenu={(event) => event.stopPropagation()}
@@ -464,7 +473,9 @@ export function StatePill({
       className={`${styles.pill} ${styles[`pill_${tone}`]} ${children === undefined ? styles.pillIcon : ''}`}
     >
       {icon && <Icon name={icon} size="xs" />}
-      {children}
+      {children !== undefined && (
+        <span className={styles.pillText}>{children}</span>
+      )}
     </span>
   );
 }

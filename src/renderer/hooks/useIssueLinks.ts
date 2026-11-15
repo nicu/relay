@@ -10,6 +10,7 @@ import { issueSkillEntries } from './useAssistantCommands';
 import { plural } from '../../shared/format';
 import { copyIssues, openIssues } from './openIssues';
 import { assistantReady, runCommand } from './useCommands';
+import { previewIssue } from './useIssuePreview';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useEffectiveKeymap } from './usePlatform';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
@@ -324,6 +325,7 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
       onOpen: () => void runCommand('issue.open', { key }),
       onOpenInTab: () => void runCommand('issue.open', { key, tab: true }),
       onOpenExternal: () => void runCommand('issue.openInBrowser', { key }),
+      onPreview: (element) => previewIssue(key, element),
       onMenu: (at) =>
         openMenu(
           issueMenu(key, entriesFor(key, { peek }), {

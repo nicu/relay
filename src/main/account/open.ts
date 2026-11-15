@@ -22,12 +22,7 @@ import { createQueries, type Queries } from '../data/queries';
 import { createSkillQueries } from '../data/skill-queries';
 import { createConversationQueries } from '../data/conversation-queries';
 import { createFieldQueries } from '../data/field-queries';
-import { createHandoverQueries } from '../data/handover-queries';
 import { createMentionQueries } from '../data/mention-queries';
-import { createTriageQueries } from '../data/triage-queries';
-import { topics } from '../../shared/data/topics';
-import { createCommitActivity } from '../data/waiting';
-import { createTriageRepository } from '../db/triage';
 import { registerTriage } from '../features/triage';
 import { createFieldSuggestionQueries } from '../data/field-suggestion-queries';
 import { createActivityQueries } from '../data/activity-queries';
@@ -36,7 +31,7 @@ import { createChangeSetQueries } from '../data/change-sets';
 import { createMcpRequestQueries } from '../data/mcp-mutations';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { keepWindow } from '../../shared/settings';
-import { withFeedDaysOff } from '../../shared/calendar';
+import { isoDate, withFeedDaysOff } from '../../shared/calendar';
 import { registerDataIpc } from '../ipc/data';
 import { createWrite } from '../data/mutations';
 import { registerWriteCommands } from '../features/write-commands';
@@ -46,6 +41,7 @@ import { registerMcp } from '../features/mcp';
 import { registerPlugins } from '../features/plugins';
 import { registerOffline } from '../features/offline';
 import { registerLoadLog } from '../features/load-log';
+import { offMainQueries } from '../data/off-main-queries';
 import { registerIndexing } from '../features/indexing';
 import { registerReadWorker } from '../features/read-worker';
 import { registerOutbox } from '../features/outbox';
@@ -64,10 +60,8 @@ import { registerActivity } from '../features/activity';
 import { registerKnowledge } from '../features/knowledge';
 import { registerDocs } from '../features/docs';
 import { registerDecisions } from '../features/decisions';
-import { registerEvidence } from '../features/evidence';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createSearchPageQueries } from '../data/search-queries';
-import { createBugQueries, knowledgeLogStamp } from '../data/bug-queries';
 import { registerReleases } from '../features/releases';
 import { createReleaseQueries } from '../data/release-queries';
 import { createReleaseNotesRepository } from '../db/release-notes';
@@ -79,7 +73,7 @@ import { createMcpToolset } from '../mcp/tools';
 import { createErrorLog } from '../errors/log';
 import { registerErrors } from '../features/errors';
 import { DEMO_DIR, DEMO_JIRA } from '../demo';
-import { seedDemo } from '../demo/seed';
+import { DEMO_ME_ID, placeDemoDayOff, seedDemo } from '../demo/seed';
 import { demoJiraText } from '../demo/remote';
 import { registerAgents } from '../features/agents';
 import { registerStandup } from '../features/standup';
@@ -152,6 +146,10 @@ export function openAccount(base: AppBase): AccountContext {
     // add an account.
     if (DEMO_DIR && (accounts.shown() !== null || accounts.list().length === 0))
       seedDemo(context, DEMO_DIR, DEMO_JIRA);
+    // The demo's day off, on the next working day whenever it opens: today
+    // is always the day before one (My work's handover notice).
+    if (DEMO_DIR && context.settings.get('jira.account')?.id === DEMO_ME_ID)
+      placeDemoDayOff(context.settings, isoDate(new Date()));
     // Feature modules register their commands and stores. Add new ones here.
     registerAppFeature(context);
     // Before the features that read the preferences at startup.
@@ -198,24 +196,20 @@ export function openAccount(base: AppBase): AccountContext {
     const outbox = registerOutbox(context, jira, data, pendingFiles);
     // Before the rules and drafts, which read its days off.
     registerCalendarFeed(context);
-    const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
+    const inbox = registerInbox(
+      context,
+      jira,
+      data,
+      outbox,
+      pendingFiles,
+      load.worked,
+    );
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     registerSearch(context);
     const activity = registerActivity(context, jira, data);
     const knowledge = registerKnowledge(context, jira, data, dbFile);
     scope.on(app, 'will-quit', () => void knowledge.stop());
-    // People's last commits, for whom issues wait on (Quiet reviewer): read
-    // again whenever knowledge changes, kept for the rules' synchronous reads.
-    const commitActivity = createCommitActivity(() =>
-      knowledge.queries.knowledgeLastCommits({}),
-    );
-    inbox.setCommitSource(commitActivity.current);
-    void commitActivity.refresh();
-    data.sync.onChanged((changed) => {
-      if (changed.includes(topics.knowledge())) void commitActivity.refresh();
-    });
-    const triageRepository = createTriageRepository(db);
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
@@ -258,53 +252,23 @@ export function openAccount(base: AppBase): AccountContext {
         richTextFields: data.richTextFields,
         issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
       }),
-      // The handover before the user's own day off (shared/handover.ts).
-      ...createHandoverQueries({
-        issues: data.issues,
-        events: inbox.inbox,
-        details: data.issueDetails,
-        issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
-        calendar: () =>
-          withFeedDaysOff(
-            context.stores.get('app.preferences'),
-            context.stores.get('calendar.feed').daysOff,
-          ),
-        me: () => settings.get('jira.account')?.id ?? null,
-        person: (id) => data.person(id),
-      }),
-      // Triage's suggestions and Inbox's Quiet reviewer
-      // (docs/plans/triage-suggestions.md).
-      ...createTriageQueries({
-        triage: triageRepository,
-        links: (keys) => triageRepository.links(keys),
-        mentions: (keys) => triageRepository.mentions(keys),
-        // The followed projects' open epics: the sidebar's, and any stored.
-        openEpics: () => {
-          const followed = context.stores.get('projects.followed');
-          const listed = data.issues
-            .list('epics')
-            .filter(
-              (epic) =>
-                epic.status.category !== 'done' &&
-                followed.includes(epic.projectKey),
-            )
-            .map((epic) => ({ key: epic.key, summary: epic.summary }));
-          const seen = new Set(listed.map((epic) => epic.key));
-          return [
-            ...listed,
-            ...triageRepository
-              .openEpics(followed)
-              .filter((epic) => !seen.has(epic.key)),
-          ];
-        },
-        people: () => data.people(),
-        me: () => settings.get('jira.account')?.id ?? null,
-        now: () => Date.now(),
-        related: (keys) => knowledge.queries.knowledgeRelated({ keys }),
-        fileAuthors: (groups) =>
-          knowledge.queries.knowledgeFileAuthors({ groups }),
-        waiting: inbox.waiting,
-      }),
+      // The handover before a day off (shared/handover.ts), Triage's
+      // suggestions and Inbox's Quiet reviewer (docs/plans/
+      // triage-suggestions.md): read in product knowledge's reader process,
+      // never on main's thread (knowledge/reads.ts).
+      ...offMainQueries(
+        (read, params) =>
+          knowledge.read(read, params, {
+            me: settings.get('jira.account')?.id ?? null,
+            now: Date.now(),
+            followed: context.stores.get('projects.followed'),
+            calendar: withFeedDaysOff(
+              context.stores.get('app.preferences'),
+              context.stores.get('calendar.feed').daysOff,
+            ),
+          }),
+        () => isoDate(new Date()),
+      ),
       ...createErrorQueries({ errors: context.errors.repository }),
       ...createChangeSetQueries({ repo: inbox.changeSets }),
       // An epic's decision record (docs/plans/decision-record.md).
@@ -314,13 +278,6 @@ export function openAccount(base: AppBase): AccountContext {
         search: data.search,
         log: createKnowledgeRepository(db),
         decisions: createDecisionRepository(db),
-      }),
-      // A project's bugs (shared/bug-evidence.ts).
-      ...createBugQueries({
-        log: createKnowledgeRepository(db),
-        stamp: knowledgeLogStamp(db),
-        issues: data.issues,
-        now: () => Date.now(),
       }),
       ...createMcpRequestQueries({
         requests: inbox.requests,
@@ -383,14 +340,6 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerDecisions(context, { write });
-    // Evidence on issues' code (docs/plans/product-knowledge.md › 10).
-    registerEvidence(context, {
-      write,
-      queries,
-      data,
-      inbox,
-      changed: (touched) => data.sync.changed(touched),
-    });
     registerTriage(context, { write, queries });
     registerReleases(context, { write, queries });
     const changeSets = registerChangeSets(context, {

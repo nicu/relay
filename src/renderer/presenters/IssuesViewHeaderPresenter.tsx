@@ -1,4 +1,4 @@
-import { HeaderBar, Text } from '../primitives';
+import { HeaderBar, Segmented, Text } from '../primitives';
 import {
   IssueViewControlsPresenter,
   type IssueViewControls,
@@ -7,6 +7,11 @@ import {
   headerPanelToggle,
   type PanelToggleView,
 } from './PanelTogglePresenter';
+import type { HeaderViews } from './WeekHeaderPresenter';
+import {
+  CalendarStepperPresenter,
+  type CalendarStepperProps,
+} from './CalendarStepperPresenter';
 
 interface IssuesViewHeaderPresenterProps {
   title: string;
@@ -15,6 +20,13 @@ interface IssuesViewHeaderPresenterProps {
   controls?: IssueViewControls;
   /** A quiet line before the actions ("Fetching details 40 / 120"). */
   status?: string;
+  /**
+   * A view of one day (Standup's): `Today ‹ ›  Sun, Nov 15` after the title
+   * and count, so the title stays where every issues view has it.
+   */
+  day?: { label: string; stepper: CalendarStepperProps };
+  /** The page's views (My work's `My work | Standup`), right-most before the panel toggle. */
+  views?: HeaderViews;
   /** The right panel's toggle, last: when the page's panel hides. */
   panelToggle?: PanelToggleView;
 }
@@ -28,6 +40,8 @@ export function IssuesViewHeaderPresenter({
   count,
   controls,
   status,
+  day,
+  views,
   panelToggle,
 }: IssuesViewHeaderPresenterProps) {
   return (
@@ -43,6 +57,15 @@ export function IssuesViewHeaderPresenter({
           )}
           {/* Called, not mounted: its fragment's buttons fold one by one. */}
           {controls && IssueViewControlsPresenter(controls)}
+          {views && (
+            <Segmented
+              testId={views.testId ?? 'issues-view-views'}
+              label="View"
+              options={views.options}
+              value={views.value}
+              onChange={views.onChange}
+            />
+          )}
           {headerPanelToggle(panelToggle)}
         </>
       }
@@ -54,6 +77,14 @@ export function IssuesViewHeaderPresenter({
         <Text testId="issues-view-count" variant="count">
           {count}
         </Text>
+      )}
+      {day && (
+        <>
+          <CalendarStepperPresenter {...day.stepper} />
+          <Text testId="issues-view-day" variant="meta">
+            {day.label}
+          </Text>
+        </>
       )}
     </HeaderBar>
   );

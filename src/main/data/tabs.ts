@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { parseTopic } from '../../shared/data/topics';
 import { isEqual } from '../../shared/equal';
 import { isLocalIssueKey } from '../../shared/new-issue';
-import { EPIC_PAGE, pageTitle } from '../../shared/pages';
+import { currentPage, EPIC_PAGE, pageTitle } from '../../shared/pages';
 import {
   closeTabs,
   EMPTY_TABS,
@@ -61,7 +61,7 @@ function ownerOf(settings: Settings) {
  */
 function loadTabs(settings: Settings, owner: string): TabsState {
   const all = (settings.get('tabs') ?? {}) as TabsByOwner;
-  if (all[owner]) return normalizeTabs(all[owner]);
+  if (all[owner]) return normalizeTabs(all[owner], currentPage);
   const legacy = settings.get('issues.tabs');
   if (legacy !== undefined) {
     const migrated = migrateTabs(legacy, randomUUID);
@@ -69,7 +69,7 @@ function loadTabs(settings: Settings, owner: string): TabsState {
     settings.delete('issues.tabs');
     return migrated;
   }
-  return all[''] ? normalizeTabs(all['']) : EMPTY_TABS;
+  return all[''] ? normalizeTabs(all[''], currentPage) : EMPTY_TABS;
 }
 
 /**

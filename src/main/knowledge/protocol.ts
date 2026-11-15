@@ -6,6 +6,7 @@
 // value, `progress` while indexing, or `failed` in words.
 
 import type { KnowledgeQueryName } from '../data/knowledge-queries';
+import type { OffMainContext, OffMainRead } from './reads';
 
 /** The files a worker opens: the app's database and the index beside it. */
 export interface KnowledgeFiles {
@@ -27,7 +28,17 @@ export type KnowledgeCall =
   | { kind: 'embed' }
   /** Drops every vector: search's model was removed. */
   | { kind: 'forgetVectors' }
-  | { kind: 'query'; query: KnowledgeQueryName; params: unknown };
+  | { kind: 'query'; query: KnowledgeQueryName; params: unknown }
+  /**
+   * A read moved off main's thread (`reads.ts`: Triage's suggestions, the
+   * handover), with what only main knows.
+   */
+  | {
+      kind: 'read';
+      read: OffMainRead;
+      params: unknown;
+      context: OffMainContext;
+    };
 
 export interface ToKnowledgeWorker {
   id: number;

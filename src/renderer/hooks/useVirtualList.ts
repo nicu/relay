@@ -296,10 +296,25 @@ export function useVirtualList<T>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A press inside the list (a row, a switch on it) focuses it too: the
+  // pointer puts the cursor, so focus mustn't move it (and scroll away
+  // from what's being clicked).
+  const pressing = useRef(false);
+  /** The list's mousedown, captured before any row or control stops it. */
+  const handlePress = () => {
+    pressing.current = true;
+    // Focus follows the press at once; reset if it never comes.
+    setTimeout(() => (pressing.current = false), 0);
+  };
+
   // Tabbing in puts the cursor on the selection (or the first row). When
   // there's none here, the arrows start from the first row.
   const handleFocus = useCallback(() => {
     setActive(true);
+    if (pressing.current) {
+      pressing.current = false;
+      return;
+    }
     if (navigation.focusedIndex >= 0) return;
     const index = cursorOnFocus(keys, selection);
     if (index !== null) navigation.moveTo(index, 'move');
@@ -340,6 +355,7 @@ export function useVirtualList<T>({
     navigation,
     handleKeyDown,
     handleFocus,
+    handlePress,
     handleBlur: () => setActive(false),
     mouseDown,
     pointerMove,

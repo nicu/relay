@@ -20,8 +20,15 @@
   min-width: 0;
 }
 
+.tag {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .age {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--sp-4);
   margin-left: auto;

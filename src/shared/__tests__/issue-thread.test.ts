@@ -19,6 +19,7 @@ import {
   mergeActivity,
   noWorklogsText,
   openingTab,
+  rememberTab,
   replyComment,
   replyTarget,
   threadFocus,
@@ -45,6 +46,24 @@ describe('mergeActivity', () => {
 });
 
 describe('where a panel opens', () => {
+  it('opens on the tab last chosen on the issue, unless something put it in Inbox', () => {
+    expect(openingTab(threadFocus(undefined), undefined, 'files')).toBe(
+      'files',
+    );
+    const comment = threadFocus(
+      MockInboxEvent({ id: 'c:42', type: 'comment' }),
+    );
+    expect(openingTab(comment, undefined, 'files')).toBe('comments');
+  });
+
+  it('remembers the last tab of the latest issues, the oldest forgotten', () => {
+    let tabs = rememberTab({}, 'A-1', 'files', 2);
+    tabs = rememberTab(tabs, 'A-2', 'activity', 2);
+    tabs = rememberTab(tabs, 'A-1', 'worklogs', 2);
+    tabs = rememberTab(tabs, 'A-3', 'comments', 2);
+    expect(tabs).toEqual({ 'A-1': 'worklogs', 'A-3': 'comments' });
+  });
+
   it('opens at a comment on Comments', () => {
     const focus = threadFocus(MockInboxEvent({ id: 'c:42', type: 'comment' }));
     expect(focus).toEqual({ comment: '42', change: null });

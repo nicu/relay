@@ -49,6 +49,9 @@ import dropUnreadData from './migrations/0045_drop_unread_data.sql?raw';
 import draftPinned from './migrations/0046_draft_pinned.sql?raw';
 import evidenceDismissals from './migrations/0047_evidence_dismissals.sql?raw';
 import releaseNotes from './migrations/0049_release_notes.sql?raw';
+import actorIndexes from './migrations/0050_actor_indexes.sql?raw';
+import dropBounceBack from './migrations/0051_drop_bounce_back.sql?raw';
+import dropEvidenceRules from './migrations/0052_drop_evidence_rules.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -151,6 +154,9 @@ export const MIGRATIONS: Migration[] = [
   { name: '0047_evidence_dismissals', step: evidenceDismissals },
   { name: '0048_triage_dismissed', step: triageDismissed },
   { name: '0049_release_notes', step: releaseNotes },
+  { name: '0050_actor_indexes', step: actorIndexes },
+  { name: '0051_drop_bounce_back', step: dropBounceBack },
+  { name: '0052_drop_evidence_rules', step: dropEvidenceRules },
 ];
 
 export type Database = DatabaseSync;

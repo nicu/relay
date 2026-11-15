@@ -1,27 +1,54 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo } from 'react';
+import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
+import { formatDay } from '../../shared/format';
 import { standupPlaces } from '../../shared/standup';
 import { useStandup, useStandupIssues } from '../data/useStandup';
+import { useActivityCursor } from '../hooks/useActivityCursor';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useMyWorkViews } from '../hooks/useMyWorkViews';
+import { useNow } from '../hooks/useNow';
 import { standupGroups, standupTag } from '../view-models/standup';
 import { IssuesViewContainer } from './IssuesPageContainer';
 import { IssueTimesTimelineContainer } from './IssueTimesTimelineContainer';
 
 /**
- * The Activity page's Standup view (docs/plans/standup.md): the day's
+ * My work's Standup view (page `standup`, docs/plans/standup.md): the day's
  * standup issues as My work draws them (list, board, calendar or timeline: how
  * long each has been the user's and in progress; the filter
  * bar; View's groupings, Standup's Yesterday, Today and Blockers first),
  * each issue once with its activity as a pill. Picking one shows it in the
  * side panel, with what it rests on.
  */
-export function StandupViewContainer({
-  date,
-  header,
-}: {
-  date: string;
-  /** The Activity page's header: its day stepper and views. */
-  header: ReactNode;
-}) {
+export function StandupViewContainer() {
+  // The day: the Activity page's (`standup.show` sets it), stepped here.
+  const [cursor, setCursor] = useActivityCursor();
+  const date = cursor.day;
+  const today = isoDate(new Date(useNow()));
+  const views = useMyWorkViews('standup');
+
+  // A visit refreshes the activity it's made from, as Activity's does.
+  useEffect(() => {
+    void runCommand('activity.refresh', undefined);
+  }, []);
+  // Days to come have nothing to say.
+  const show = (day: string) =>
+    setCursor({ day: day > today ? today : day, picked: null });
+  useCommandHandler('week.previous', () => show(addDays(date, -1)));
+  useCommandHandler('week.next', () => show(addDays(date, 1)));
+  useCommandHandler('week.today', () => show(today));
+  // The same header as My work's: title and count, then this day.
+  const day = {
+    label: formatDay(parseIsoDate(date)),
+    stepper: {
+      previousLabel: 'Previous day',
+      nextLabel: 'Next day',
+      onPrevious: () => void runCommand('week.previous', undefined),
+      onToday: () => void runCommand('week.today', undefined),
+      onNext: () => void runCommand('week.next', undefined),
+    },
+  };
+
   const standup = useStandup(date).data;
   const issues = useStandupIssues(date);
   const places = useMemo(
@@ -49,7 +76,8 @@ export function StandupViewContainer({
       viewId="activity"
       title="Standup"
       read={issues}
-      header={header}
+      day={day}
+      views={views}
       ownGrouping={ownGrouping || undefined}
       tagOf={tagOf}
       timeline={(list, _shown, rows) => (

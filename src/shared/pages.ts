@@ -158,13 +158,14 @@ const FIXED_PAGES = new Set([
 ]);
 
 // The Notifications page is gone: a window left there opens Inbox. Flow is
-// now Rules, Recipes Skills. Any other page no window draws (the Product page's
+// now Rules, Recipes Skills; Handover is My work (its banners). Any other page no window draws (the Product page's
 // `product:…`) opens Inbox too.
 export function currentPage(page: string): string {
   const moved = page
     .replace(/^notifications$/, 'needs-me')
     .replace(/^flow$/, 'rules')
-    .replace(/^recipes$/, 'skills');
+    .replace(/^recipes$/, 'skills')
+    .replace(/^handover$/, 'my-work');
   const drawn =
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||
@@ -288,7 +289,7 @@ export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
   'my-work': { title: 'My work', icon: 'my-work' },
   week: { title: 'Timesheet', icon: 'calendar' },
   activity: { title: 'Activity', icon: 'history' },
-  standup: { title: 'Standup', icon: 'list' },
+  standup: { title: 'Standup', icon: 'my-work' },
   assistant: { title: 'Assistant', icon: 'sparkle' },
   rules: { title: 'Rules', icon: 'flow' },
   skills: { title: 'Skills', icon: 'skill' },
@@ -344,6 +345,9 @@ export function pageTitle(
     return { kind: 'Project', title: known.project || project, icon: 'board' };
   return { kind: 'View', title: page, icon: 'list' };
 }
+
+/** My work's views (its header's switch): its issues, or the day's standup (page `standup`). */
+export type MyWorkView = 'my-work' | 'standup';
 
 /** The Activity page's view a page shows: Standup's or Activity's; null for another page. */
 export const activityViewOf = (page: string): 'activity' | 'standup' | null =>

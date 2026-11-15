@@ -28,9 +28,8 @@ export const WORKER_QUERIES = [
   'worklogs',
   'projectStatuses',
   'issueTimes',
+  'issuesByKey',
   'decisions',
-  'bugHotspots',
-  'bounceBacks',
   'releaseReadiness',
 ] as const satisfies readonly QueryName[];
 
@@ -41,6 +40,9 @@ export const isWorkerQuery = (name: string): name is WorkerQueryName =>
 
 /** The channel main hands a window its port on. */
 export const READ_PORT_CHANNEL = 'data:port';
+
+/** A page asks for its port as it starts (port-reads' `askPort`). */
+export const READ_PORT_ASK_CHANNEL = 'data:port-ask';
 
 /** The worker stopped: a window drops its port and reads from main. */
 export const READ_PORT_LOST_CHANNEL = 'data:port-lost';

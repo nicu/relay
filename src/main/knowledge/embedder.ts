@@ -5,6 +5,7 @@
 
 import type { EmbeddingModel } from '../../shared/builtin-models';
 import { normalized } from '../../shared/knowledge/hybrid';
+import { loadOnGpuOrCpu } from './llama';
 
 /** What search by meaning needs of a model. */
 export interface Embedder {
@@ -38,16 +39,14 @@ export function createLlamaEmbedder(
   let loading: Promise<Loaded> | null = null;
   const load = () =>
     (loading ??= (async () => {
-      // ESM-only; kept outside the bundle (vite.knowledge-worker.config.mts).
-      const { getLlama } = await import('node-llama-cpp');
-      // Never build from source on the user's computer (forge.config.mts).
-      const llama = await getLlama({ build: 'never', progressLogs: false });
-      const loaded = await llama.loadModel({ modelPath: file });
-      const context = await loaded.createEmbeddingContext({
-        contextSize: { max: model.contextSize },
-        // Keep the computer usable while a large index is read.
-        threads: Math.max(2, Math.floor(llama.cpuMathCores / 2)),
-      });
+      const { model: loaded, context } = await loadOnGpuOrCpu(
+        file,
+        (gguf, threads) =>
+          gguf.createEmbeddingContext({
+            contextSize: { max: model.contextSize },
+            threads,
+          }),
+      );
       const room =
         Math.max(16, context.model.trainContextSize) - SPECIAL_TOKENS;
       const limit = Math.min(model.contextSize - SPECIAL_TOKENS, room);

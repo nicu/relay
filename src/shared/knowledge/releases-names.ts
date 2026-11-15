@@ -17,8 +17,18 @@ const RELEASE = /^(?:(?:release|rel|version)[-_/ ]?)?v?(\d+(?:\.\d+){1,3})$/i;
 
 /** The release a tag or version name stands for (`v2.3.0` → `2.3.0`); null: none. */
 export function releaseName(name: string): string | null {
-  return RELEASE.exec(name.trim())?.[1] ?? null;
+  // Asked again and again for the same few names (every commit's tag, every
+  // version, for each release a readiness checks): read each once.
+  const known = readNames.get(name);
+  if (known !== undefined) return known;
+  const read = RELEASE.exec(name.trim())?.[1] ?? null;
+  if (readNames.size >= READ_NAMES_MAX) readNames.clear();
+  readNames.set(name, read);
+  return read;
 }
+
+const READ_NAMES_MAX = 10_000;
+const readNames = new Map<string, string | null>();
 
 /** Orders two release names by their numbers, missing parts as 0; then as text. */
 export function compareReleaseNames(a: string, b: string): number {

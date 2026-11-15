@@ -66,10 +66,13 @@ interface ThreadEntryPresenterProps {
   menuLabel: string;
   /** Its menu is open. */
   menuOpen?: boolean;
-  /** Right-click (⇧F10 and the Menu key come from its list's cursor). */
-  onContextMenu: (event: MouseEvent<HTMLElement>) => void;
+  /**
+   * Right-click (⇧F10 and the Menu key come from its list's cursor); none
+   * where the entry is only read (an issue's preview): no menu, no ⋯.
+   */
+  onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
   /** The ⋯ button: open the menu under it. */
-  onMenu: (at: MenuPoint) => void;
+  onMenu?: (at: MenuPoint) => void;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   /** Its list's keyboard cursor is on it. */
   focused?: boolean;
@@ -116,12 +119,14 @@ export function ThreadEntryPresenter({
       onContextMenu={onContextMenu}
       action={
         <>
-          <MenuButton
-            testId={testPart(target, 'menu')}
-            label={menuLabel}
-            expanded={menuOpen}
-            onMenu={onMenu}
-          />
+          {onMenu && (
+            <MenuButton
+              testId={testPart(target, 'menu')}
+              label={menuLabel}
+              expanded={menuOpen}
+              onMenu={onMenu}
+            />
+          )}
           {onReply && (
             <ToolButton
               testId={testPart(target, 'reply')}

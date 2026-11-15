@@ -87,9 +87,9 @@ export function SidebarContainer({
       ),
     [tree, folds.expanded],
   );
-  // The page shown (Standup is the Activity page's view: its row).
+  // The page shown (Standup is My work's view: its row).
   const selection = useMemo(
-    () => new Set([activeId === 'standup' ? 'activity' : activeId]),
+    () => new Set([activeId === 'standup' ? 'my-work' : activeId]),
     [activeId],
   );
   const marked = useMemo(

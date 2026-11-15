@@ -24,7 +24,7 @@ Git ingest writes one `git:<repo>#refs` item per repository (`knowledge/sources/
 
 - `release.moveToNext { keys, project, release }`, `release.addIssues { keys, release }` (both through `issue.editListMany`), `release.reopen { key }` (`reopenTarget`, then `issue.move`; a move that asks opens the dialog), `release.copyNotes`, `release.editNote`. The page's window commands resolve the selection: ⌥⌘V Move to Next Release, ⇧⌥⌘V Add to This Release, ⇧⌥⌘R Reopen, ⇧⌥⌘N Copy Release Notes (⌘K too).
 - Query `releaseReadiness { project, release }` (read worker); MCP `release_readiness` adds `workingDaysLeft`.
-- Rule conditions (issue fields, state rules): **Release at risk within** N working days (flagged in a dated unreleased release that near), **Merged, not moved**, **Done, not merged** (`issuesEvidence`, `rules/evidence.ts`). Three built-ins, off by default.
+- Rule conditions (issue fields, state rules): **Release at risk within** N working days (flagged in a dated unreleased release that near), **Merged, not moved**, **Done, not merged** (`issuesEvidence`, `rules/evidence.ts`). Three built-ins, off by default. Rules runs on main's thread, so they're read only while an enabled rule has one of these conditions (`readsGit`; a draft's check always reads them), the release log is cached by the knowledge log's newest row (`logStamp`, not hashing the log), and a release none of the issues, tags or candidates names is skipped: on the workspace, a rules run after sync went from 1.6 s to 56 ms.
 
 ## Not done
 

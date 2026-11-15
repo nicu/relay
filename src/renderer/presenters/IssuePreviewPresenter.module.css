@@ -1,0 +1,16 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+/* Everything under the key scrolls inside the popover past its height. */
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  max-height: var(--issue-preview-scroll-max-h);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

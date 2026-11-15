@@ -67,6 +67,8 @@ export interface ReadinessInput {
   /** The repositories' branches and release candidates. */
   refs: readonly GitRefsContent[];
   now: number;
+  /** `releaseIndex(commits, refs)`, when already built. */
+  index?: ReleaseIndex;
 }
 
 /** One issue the release should look at, with why. */
@@ -126,6 +128,18 @@ export function sameRelease(a: string, b: string) {
   return a.trim() === b.trim();
 }
 
+/**
+ * One key per release, so `sameRelease(a, b)` is `releaseKey(a) ===
+ * releaseKey(b)`: the number without its trailing zero parts, else the name.
+ */
+export function releaseKey(name: string) {
+  const number = releaseName(name);
+  if (!number) return name.trim();
+  const parts = number.split('.').map(Number);
+  while (parts.length > 1 && parts[parts.length - 1] === 0) parts.pop();
+  return `#${parts.join('.')}`;
+}
+
 const inRelease = (
   issue: { fixVersions: readonly string[] },
   release: string,
@@ -133,17 +147,23 @@ const inRelease = (
 
 const short = (sha: string) => sha.slice(0, 7);
 
-/** A version's place: by date (none last), then by number. */
-function byPlan(a: ReadinessVersion, b: ReadinessVersion) {
-  const at = (v: ReadinessVersion) => (v.date ? dayStart(v.date) : Infinity);
-  const left = releaseName(a.name);
-  const right = releaseName(b.name);
-  return (
-    at(a) - at(b) ||
-    (left && right
-      ? compareReleaseNames(left, right)
-      : a.name.localeCompare(b.name))
-  );
+/** Versions in their places: by date (none last), then by number. */
+function byPlan(versions: readonly ReadinessVersion[]) {
+  // Each version's day and number read once, not at every comparison.
+  return versions
+    .map((version) => ({
+      version,
+      at: version.date ? dayStart(version.date) : Infinity,
+      number: releaseName(version.name),
+    }))
+    .sort(
+      (a, b) =>
+        a.at - b.at ||
+        (a.number && b.number
+          ? compareReleaseNames(a.number, b.number)
+          : a.version.name.localeCompare(b.version.name)),
+    )
+    .map((entry) => entry.version);
 }
 
 /**
@@ -155,7 +175,7 @@ export function nextRelease(
   versions: readonly ReadinessVersion[],
   issues: readonly { fixVersions: readonly string[] }[] = [],
 ): string | null {
-  const planned = [...versions].sort(byPlan);
+  const planned = byPlan(versions);
   const at = planned.findIndex((v) => sameRelease(v.name, release));
   if (at >= 0) {
     return planned.slice(at + 1).find((v) => !v.released)?.name ?? null;
@@ -218,9 +238,43 @@ export function releaseTags(
 function commitsByKey(commits: readonly ReadinessCommit[]) {
   const byKey = new Map<string, ReadinessCommit[]>();
   for (const commit of commits)
-    for (const key of issueKeysIn(`${commit.subject}\n${commit.body}`))
-      byKey.set(key, [...(byKey.get(key) ?? []), commit]);
+    for (const key of issueKeysIn(`${commit.subject}\n${commit.body}`)) {
+      const list = byKey.get(key);
+      if (list) list.push(commit);
+      else byKey.set(key, [commit]);
+    }
   return byKey;
+}
+
+/**
+ * What every release's readiness reads from git, whatever the release: the
+ * commits by the keys they name, and the branches with whether each is
+ * merged. A function of the log alone, so it's built once per log state
+ * (`cachedReleaseLog`) and handed in, not rebuilt for each release.
+ */
+export interface ReleaseIndex {
+  byKey: ReadonlyMap<string, readonly ReadinessCommit[]>;
+  branches: readonly IssueBranch[];
+}
+
+export function releaseIndex(
+  commits: readonly ReadinessCommit[],
+  refs: readonly GitRefsContent[],
+): ReleaseIndex {
+  const byRepo = new Map<string, MainlineCommit[]>();
+  for (const commit of commits) {
+    const list = byRepo.get(commit.repo) ?? [];
+    list.push({
+      sha: commit.sha,
+      message: `${commit.subject}\n${commit.body}`,
+      at: commit.at,
+    });
+    byRepo.set(commit.repo, list);
+  }
+  return {
+    byKey: commitsByKey(commits),
+    branches: issueBranches(refs, (repo) => byRepo.get(repo) ?? []),
+  };
 }
 
 const tagList = (tags: readonly ReleaseTag[]) =>
@@ -236,16 +290,7 @@ export function releaseReadiness(input: ReadinessInput): ReleaseReadiness {
       (entry) =>
         entry.tag.repo === commit.repo && entry.commits.has(commit.sha),
     );
-  const byKey = commitsByKey(commits);
-  const mainline = (repo: string): MainlineCommit[] =>
-    commits
-      .filter((commit) => commit.repo === repo)
-      .map((commit) => ({
-        sha: commit.sha,
-        message: `${commit.subject}\n${commit.body}`,
-        at: commit.at,
-      }));
-  const branches: IssueBranch[] = issueBranches(refs, mainline);
+  const { byKey, branches } = input.index ?? releaseIndex(commits, refs);
 
   const row = (
     issue: ReadinessIssue,
@@ -541,18 +586,32 @@ export function issuesEvidence(input: {
   refs: readonly GitRefsContent[];
   now: number;
   calendar: WorkCalendar;
+  /** `releaseIndex(commits, refs)`, when already built. */
+  index?: ReleaseIndex;
 }): Map<string, IssueEvidence> {
   const { issues, commits, refs, now, calendar } = input;
+  const index = input.index ?? releaseIndex(commits, refs);
   const found = new Map<string, IssueEvidence>();
   const of = (key: string) => {
     const entry = found.get(key) ?? {};
     found.set(key, entry);
     return entry;
   };
+  // A release none of these issues is in and no tag or candidate names
+  // flags nothing: skipped without reading its readiness.
+  const named = new Set(
+    issues.flatMap((issue) => issue.fixVersions.map(releaseKey)),
+  );
+  for (const commit of commits)
+    if (commit.firstTag) named.add(releaseKey(commit.firstTag));
+  for (const repo of refs)
+    for (const candidate of repo.candidates)
+      named.add(releaseKey(candidate.release));
   const projects = new Set(issues.map((issue) => issue.projectKey));
   for (const project of projects) {
     for (const version of input.versions.get(project) ?? []) {
       if (version.released || !version.date) continue;
+      if (!named.has(releaseKey(version.name))) continue;
       const readiness = releaseReadiness({
         project,
         release: version.name,
@@ -561,6 +620,7 @@ export function issuesEvidence(input: {
         commits,
         refs,
         now,
+        index,
       });
       const daysLeft = releaseDaysLeft(version.date, now, calendar) ?? 0;
       for (const { row } of readinessRows(readiness).values()) {
@@ -574,15 +634,7 @@ export function issuesEvidence(input: {
       }
     }
   }
-  const mainline = (repo: string): MainlineCommit[] =>
-    commits
-      .filter((commit) => commit.repo === repo)
-      .map((commit) => ({
-        sha: commit.sha,
-        message: `${commit.subject}\n${commit.body}`,
-        at: commit.at,
-      }));
-  const branches = issueBranches(refs, mainline);
+  const { branches } = index;
   if (branches.length > 0) {
     for (const issue of issues) {
       const merged = mergedNotMoved(issue, branches);

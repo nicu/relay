@@ -2,7 +2,8 @@ import type { ReactNode, Ref } from 'react';
 import styles from './IssuesViewLayout.module.css';
 
 interface IssuesViewLayoutProps {
-  header: ReactNode;
+  /** None inside another view (an issue's tab): its toolbar leads. */
+  header?: ReactNode;
   /** Under the header, over the body: the filter bar. */
   toolbar?: ReactNode;
   /** Over the body, under the toolbar: a notice about the view (a day off). */
@@ -10,11 +11,16 @@ interface IssuesViewLayoutProps {
   body: ReactNode;
   /** The view itself, for measuring its width. */
   viewRef?: Ref<HTMLDivElement>;
+  /**
+   * In flow inside another view's scroll (an issue's tab), not filling the
+   * window with a body that scrolls on its own.
+   */
+  flow?: boolean;
 }
 
 /**
  * A view header (and its filter bar) over a body that fills the rest and
- * scrolls on its own.
+ * scrolls on its own; `flow`: as tall as its rows, in the scroll around it.
  */
 export function IssuesViewLayout({
   header,
@@ -22,12 +28,19 @@ export function IssuesViewLayout({
   notice,
   body,
   viewRef,
+  flow = false,
 }: IssuesViewLayoutProps) {
   return (
-    <div data-testid="issues-view" ref={viewRef} className={styles.view}>
-      <div data-testid="issues-view-header" className={styles.header}>
-        {header}
-      </div>
+    <div
+      data-testid="issues-view"
+      ref={viewRef}
+      className={flow ? styles.flow : styles.view}
+    >
+      {header && (
+        <div data-testid="issues-view-header" className={styles.header}>
+          {header}
+        </div>
+      )}
       {toolbar && (
         <div data-testid="issues-view-toolbar" className={styles.header}>
           {toolbar}

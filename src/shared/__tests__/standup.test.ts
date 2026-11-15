@@ -283,6 +283,16 @@ describe('standupMarkdown', () => {
     );
   });
 
+  it('says which lines block others, until they’re done', () => {
+    const standup = plan({
+      issues: [issue('PAY-1', { blocks: ['PAY-9', 'PAY-10'] })],
+    });
+    expect(standup.today[0].blocks).toEqual(['PAY-9', 'PAY-10']);
+    expect(standupMarkdown(standup)).toContain(
+      '- In progress: PAY-1 Summary of PAY-1 — blocks PAY-9, PAY-10',
+    );
+  });
+
   it('lists all of Today', () => {
     const issues = Array.from({ length: 10 }, (_, i) => issue(`PAY-${i + 1}`));
     const standup = plan({ issues });

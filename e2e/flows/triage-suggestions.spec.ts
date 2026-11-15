@@ -8,15 +8,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '../app';
-import {
-  inboxRow,
-  issueRow,
-  press,
-  ready,
-  show,
-  toast,
-  undo,
-} from '../helpers';
+import { issueRow, press, ready, show, toast, undo } from '../helpers';
 
 /** Puts stored issues on a list, as a sync would. */
 function putOn(folder: string, list: string, keys: string[]) {
@@ -52,13 +44,6 @@ const run = (page: Page, id: string, params?: unknown) =>
         command.params,
       ),
     { id, params },
-  );
-
-const mutate = (page: Page, name: string, params: unknown) =>
-  page.evaluate(
-    (write) =>
-      (window as unknown as Bridge).relay.data.mutate(write.name, write.params),
-    { name, params },
   );
 
 const suggestion = (page: Page, kind: string) =>
@@ -99,12 +84,19 @@ test('Triage suggests an epic and an assignee with their evidence; Accept, Undo,
   await expect(
     suggestion(page, 'assignee').getByTestId('triage-suggestion-title'),
   ).toHaveText('Assignee · Bogdan Ionescu');
-  // Same words: a search, with its words marked.
-  const hit = page.locator(
-    '[data-testid="triage-same-words-hit"][data-issue-key="NW-311"]',
+  // Same words: a search, as issue rows with its words strong, and Link as
+  // duplicate only on the row under the pointer.
+  const block = page.getByTestId('triage-suggestions');
+  const hit = block.locator(
+    '[data-testid="related-row"][data-issue-key="NW-311"]',
   );
   await expect(hit).toBeVisible();
-  await expect(hit.locator('mark').first()).toBeVisible();
+  await expect(hit.locator('strong').first()).toBeVisible();
+  const link = hit.getByTestId('related-row-link-as-duplicate');
+  await page.mouse.move(0, 0);
+  await expect(link).toBeHidden();
+  await hit.hover();
+  await expect(link).toBeVisible();
   // Nothing suggested, no block.
   await issueRow(page, 'NW-312').click();
   await expect(page.getByTestId('triage-suggestions')).toHaveCount(0);
@@ -142,11 +134,10 @@ test('Accept All on two selected issues is one undo step', async ({
 }) => {
   await onTriage(page, folder, ['NW-310', 'NW-313', 'NW-312']);
 
-  // Select two rows, then ⌥Y: their epics and assignees, together.
+  // Select two rows (a click, then ⌘-click), then ⌥Y: their epics and
+  // assignees, together.
   await issueRow(page, 'NW-310').click();
-  await press(page, 'Alt+X');
-  await issueRow(page, 'NW-313').click();
-  await press(page, 'Alt+X');
+  await issueRow(page, 'NW-313').click({ modifiers: ['ControlOrMeta'] });
   await press(page, 'Alt+Y');
   await expect(toast(page)).toContainText('Accepted suggestions for 2 issues');
   await expect(issueRow(page, 'NW-310')).toHaveCount(0);
@@ -157,52 +148,4 @@ test('Accept All on two selected issues is one undo step', async ({
   await undo(page, 'Accept suggestions for 2 issues');
   await expect(issueRow(page, 'NW-310')).toBeVisible();
   await expect(issueRow(page, 'NW-313')).toBeVisible();
-});
-
-test('Inbox shows a review waiting on someone quiet, and who else knows its code', async ({
-  page,
-  folder,
-}) => {
-  await ready(page);
-  // NW-320, the user's report, is in review with Ana; it blocks NW-321.
-  putOn(folder, 'involved', ['NW-320', 'NW-321']);
-  // Saving the rules re-checks what holds now (docs/rules.md).
-  await mutate(page, 'ruleToggle', {
-    ids: ['builtin-quiet-reviewer'],
-    enabled: false,
-  });
-  await mutate(page, 'ruleToggle', {
-    ids: ['builtin-quiet-reviewer'],
-    enabled: true,
-  });
-  await show(page, 'inbox');
-  const row = inboxRow(page, 'NW-320');
-  await expect(row).toContainText(
-    /Waiting on Ana Pop, quiet for \d+ working days/,
-  );
-  await row.click();
-
-  // Why it's here: the facts, and that this is activity only.
-  await expect(page.getByTestId('issue-reason-rule')).toContainText(
-    /Waiting on Ana Pop, quiet for \d+ working days/,
-  );
-  const facts = page.getByTestId('quiet-reviewer-facts');
-  await expect(facts).toContainText('NW-321, yours');
-  await expect(facts).toContainText('of Ana');
-  await expect(facts).toContainText('nothing since');
-  await expect(page.getByTestId('quiet-reviewer-note')).toContainText(
-    'Activity only',
-  );
-
-  // Who else knows this code: by their commits, with a reassign.
-  const bogdan = page.locator(
-    '[data-testid="quiet-reviewer-person"][data-person="demo-bogdan"]',
-  );
-  await expect(bogdan).toBeVisible({ timeout: 30_000 });
-  await expect(
-    bogdan.getByTestId('quiet-reviewer-person-detail'),
-  ).toContainText('commits');
-  await bogdan.getByTestId('quiet-reviewer-reassign').click();
-  await expect(toast(page)).toContainText('Assigned NW-320 to Bogdan Ionescu');
-  await undo(page, 'NW-320');
 });

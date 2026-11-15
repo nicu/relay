@@ -1,91 +1,67 @@
-// Evidence on an issue's code as the rail draws it (docs/plans/
-// product-knowledge.md › 10): the possible regression it shows (the
-// strongest not linked yet), and the closed work its commits may affect,
-// newest first. Each row is an issue row (`issueRefView`), as Connections'.
+// Evidence on an issue's code (docs/plans/product-knowledge.md › 10): the
+// Overlapping work tab's rows and pills, whose list is every issue list's.
 
-import type { IssueLinkType } from '../../shared/data/models';
-import { formatAge } from '../../shared/format';
-import {
-  regressionLink,
-  type IssueEvidence,
-} from '../../shared/knowledge/evidence';
-import type { RelatedView } from '../presenters/IssueRailPresenter';
-import { issueRefView } from './knowledge';
+import type { Issue } from '../../shared/data/models';
+import type { SameFiles } from '../../shared/knowledge/evidence';
+import type { IssueRowTag } from './issueRow';
 
-export interface RegressionView {
-  /** The issue it may be a regression of. */
-  causeKey: string;
-  row: RelatedView;
-  /** Why: the evidence, as one sentence. */
-  text: string;
-  /** What linking makes it: `Link: caused by`, else `Link: relates to`. */
-  linkLabel: string;
+/**
+ * The Overlapping work tab's pills: on each issue's row, the file it
+ * shares (`refunds/round.ts`) or how many (`3 files`), every path and the
+ * evidence as its tooltip.
+ */
+export function overlapTags(
+  work: SameFiles | null | undefined,
+): Map<string, IssueRowTag> {
+  return new Map(
+    (work?.issues ?? []).map((one) => {
+      const [first, ...rest] = one.files;
+      const name = first.split('/').pop() ?? first;
+      return [
+        one.issue.key,
+        {
+          // The most specific file shared, and how many more.
+          label: rest.length > 0 ? `${name} +${rest.length}` : name,
+          tone: 'muted' as const,
+          title: one.evidence.text,
+          // Expanded, one file per row, the rarest first.
+          reasons: one.files.map((path, i) =>
+            fileReason(path, one.fileIssues[i]),
+          ),
+        },
+      ];
+    }),
+  );
 }
 
-export interface ClosedWorkRow {
-  key: string;
-  view: RelatedView;
-}
-
-export interface ClosedWorkView {
-  /** Its commits, as the heading names them: `commit 4c9a1e0`, `3 commits`. */
-  commits: string;
-  rows: ClosedWorkRow[];
-}
-
-export interface EvidenceView {
-  regression: RegressionView | null;
-  closedWork: ClosedWorkView | null;
+/** A shared file as a reason: the rarer, the more it says. */
+export function fileReason(path: string, issues = 2): string {
+  return issues <= 2
+    ? `Both changed ${path} · no other issue did`
+    : `Both changed ${path} · ${issues} issues did`;
 }
 
 /**
- * What the rail shows of an issue's evidence. A regression already linked
- * isn't suggested; closed work shows only with an issue in it.
+ * The Overlapping work list's issues: each stored one as its list reads it,
+ * and one that isn't (closed work no list keeps, known to product knowledge
+ * only) as knowledge names it, so it's a row like the rest.
  */
-export function evidenceView(
-  evidence: IssueEvidence | null | undefined,
-  options: {
-    /** Issues already linked to it (Linked work). */
-    linked: ReadonlySet<string>;
-    linkTypes: readonly IssueLinkType[];
-    now: number;
-  },
-): EvidenceView {
-  const found = evidence?.regressions.find(
-    (one) => !options.linked.has(one.cause.key),
+export function overlapIssues(
+  work: SameFiles | null | undefined,
+  stored: readonly Issue[] | undefined,
+): Issue[] {
+  const byKey = new Map((stored ?? []).map((issue) => [issue.key, issue]));
+  return (work?.issues ?? []).map(
+    ({ issue, at }) =>
+      byKey.get(issue.key) ?? {
+        id: issue.key,
+        key: issue.key,
+        summary: issue.summary,
+        type: issue.type,
+        status: { id: '', name: issue.status, category: issue.category },
+        projectKey: issue.key.split('-')[0],
+        createdAt: at,
+        updatedAt: at,
+      },
   );
-  const link = regressionLink(options.linkTypes);
-  const work = evidence?.closedWork;
-  return {
-    regression: found
-      ? {
-          causeKey: found.cause.key,
-          row: issueRefView(found.cause),
-          text: found.evidence.text,
-          linkLabel: `Link: ${link.label.toLowerCase()}`,
-        }
-      : null,
-    closedWork:
-      work && work.issues.length > 0
-        ? {
-            commits:
-              work.commits.length === 1
-                ? `commit ${work.commits[0]}`
-                : `${work.commits.length} commits`,
-            rows: work.issues.map((one) => ({
-              key: one.issue.key,
-              view: {
-                ...issueRefView(one.issue),
-                relation: formatAge(one.at, options.now),
-              },
-            })),
-          }
-        : null,
-  };
 }
-
-/** An evidence command's params name this issue, or none (the shown one's). */
-export const isForIssue = (
-  issueKey: string,
-  params: { key: string } | undefined,
-) => !params || params.key === issueKey;

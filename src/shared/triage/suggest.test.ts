@@ -57,7 +57,7 @@ const input = (overrides: Partial<TriageInput> = {}): TriageInput => ({
   openEpics: EPICS,
   authors: [],
   assignable: [],
-  sameWords: [],
+  similar: [],
   dismissed: [],
   ...overrides,
 });
@@ -241,43 +241,42 @@ describe('suggestTriage: Assignee', () => {
   });
 });
 
-describe('sameWords', () => {
-  const hit = (
-    key: string,
-    score: number,
-    words: string[],
-    over: Partial<Issue> = {},
-  ) => ({
+describe('sameWords: the similar issues as suggestions', () => {
+  const hit = (key: string, over: Partial<Issue> = {}) => ({
     issue: issue({ key, summary: `${key} summary`, ...over }),
-    score,
-    words,
+    score: 0.6,
+    named: 2,
+    titled: 2,
+    series: false,
+    meaning: 0,
+    words: ['invoice', 'pdf'],
+    symptoms: [],
+    reasons: ['Words few similar issues use: invoice, pdf'],
+    evidence: { text: 'Words few similar issues use: invoice, pdf' },
   });
 
-  it('keeps hits above a bar relative to the best, at most 3, best first', () => {
-    const out = sameWords(
-      input({
-        sameWords: [
-          hit('NW-176', -10, ['refund', 'webhook']),
-          hit('NW-219', -6, ['webhook', 'time']),
-          hit('NW-150', -2, ['refund', 'time']),
-        ],
-      }),
-    );
+  it('turns each into a suggestion with its evidence, in their order', () => {
+    const out = sameWords(input({ similar: [hit('NW-176'), hit('NW-219')] }));
     expect(out.map((one) => one.value)).toEqual(['NW-176', 'NW-219']);
-    expect(out[0].evidence[0].text).toBe('Same words: “refund”, “webhook”.');
+    expect(out[0]).toMatchObject({
+      kind: 'sameWords',
+      label: 'NW-176 summary',
+      words: ['invoice', 'pdf'],
+    });
+    expect(out[0].evidence[0].text).toBe(
+      'Words few similar issues use: invoice, pdf',
+    );
   });
 
-  it('leaves out other projects, old done issues and single-word hits', () => {
+  it('leaves out issues done long ago', () => {
     const out = sameWords(
       input({
-        sameWords: [
-          hit('APP-1', -10, ['refund', 'webhook'], { projectKey: 'APP' }),
-          hit('NW-5', -10, ['refund', 'webhook'], {
+        similar: [
+          hit('NW-5', {
             status: DONE,
             createdAt: NOW - 200 * DAY,
             updatedAt: NOW - 120 * DAY,
           }),
-          hit('NW-6', -10, ['refund']),
         ],
       }),
     );

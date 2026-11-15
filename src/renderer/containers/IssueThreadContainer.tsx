@@ -25,13 +25,16 @@ import { commentFindText } from '../view-models/activityEntry';
 import { richImageOf } from '../view-models/richImages';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { IssueComposerContainer } from './IssueComposerContainer';
+import { OverlappingWorkContainer } from './OverlappingWorkContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 import { WorklogEntryContainer } from './WorklogEntryContainer';
 
 /**
  * The open tab's thread: its rows (virtual lists in the panel's scroll,
  * entries after the first with a hairline) and, in a long one, what's left
- * out. One `IssueThreadPresenter` for all three, so a tab change is new
+ * out. Overlapping work is the issues that changed the files its commits
+ * change, drawn as every list of issues (`OverlappingWorkContainer`). One
+ * `IssueThreadPresenter` for every tab, so a tab change is new
  * rows, not a new list. Comments end with the comment box (`composer`,
  * where new comments land), and a comment replied to has the reply box
  * under it. Without details, nothing.
@@ -276,12 +279,29 @@ export function IssueThreadContainer({
     };
   };
 
+  // Overlapping work: every list of issues' view, in the panel's scroll.
+  const filesThread = () => {
+    const commits = panel.sameFiles?.commits ?? [];
+    return {
+      state: 'ready' as const,
+      summary:
+        commits.length === 1
+          ? `Issues in progress or done whose commits changed the files commit ${commits[0]} changes.`
+          : `Issues in progress or done whose commits changed the files its ${commits.length} commits change.`,
+      list: panel.sameFiles && panel.sameFiles.issues.length > 0 && (
+        <OverlappingWorkContainer work={panel.sameFiles} />
+      ),
+      empty: 'No other work touches these files.',
+    };
+  };
+
   if (!panel.hasDetails) return null;
-  const thread =
-    tab === 'comments'
-      ? commentsThread()
-      : tab === 'worklogs'
-        ? worklogsThread()
-        : activityThread();
+  const threads = {
+    comments: commentsThread,
+    activity: activityThread,
+    worklogs: worklogsThread,
+    files: filesThread,
+  } satisfies Record<ThreadTab, unknown>;
+  const thread = threads[tab]();
   return <IssueThreadPresenter {...thread} oldestFirst={threadOldestFirst} />;
 }

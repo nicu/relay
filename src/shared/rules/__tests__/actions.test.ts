@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ruleFieldValue } from '../actions';
-import { normalizeRule } from '../normalize';
+import { normalizeRule, RETIRED_CONDITION } from '../normalize';
 
 const issue = {
   labels: ['urgent'],
@@ -86,5 +86,27 @@ describe('a rule that asked for the Standup notes skill', () => {
 
   it('elsewhere keeps the skill, and drops the standup it can’t have', () => {
     expect(asked('day')?.map((a) => a.do)).toEqual(['assistant', 'assistant']);
+  });
+});
+
+describe('a rule using a condition the app no longer has', () => {
+  it('comes back turned off, with why, rather than matching more', () => {
+    const rule = normalizeRule({
+      id: 'mine',
+      name: 'Bounced and mine',
+      enabled: true,
+      when: { kind: 'state' },
+      if: {
+        match: 'all',
+        conditions: [
+          { field: 'bounceBack', op: 'is', value: true },
+          { field: 'statusCategory', op: 'isNot', value: ['done'] },
+        ],
+      },
+      then: [{ do: 'needs_me' }],
+    })!;
+    expect(rule.enabled).toBe(false);
+    expect(rule.problem).toBe(RETIRED_CONDITION);
+    expect(rule.if.conditions).toHaveLength(1);
   });
 });

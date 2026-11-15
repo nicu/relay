@@ -23,6 +23,17 @@ import type { ProjectionProgress } from './indexer';
 
 /** Texts embedded between two writes to the cache (and progress reports). */
 const BATCH = 64;
+/**
+ * After each batch, a rest this many times as long as the batch took: the
+ * model (on the GPU, or half the cores) works a third of the time, so a long
+ * run (a sync bringing thousands of passages) never holds the computer.
+ */
+const REST_RATIO = 2;
+/** The longest rest between batches (ms). */
+const REST_MAX = 2_000;
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export interface EmbedResult {
   model: string;
@@ -43,6 +54,7 @@ function passageKeys(repository: KnowledgeRepository) {
       kind: passage.kind,
       key: embeddingKey(text),
       text,
+      issueKey: passage.context.issue?.key,
     };
   });
 }
@@ -58,12 +70,15 @@ export async function embedPassages({
   embedder,
   onProgress,
   signal,
+  rest = sleep,
 }: {
   repository: KnowledgeRepository;
   cache: EmbeddingsCache;
   embedder: Embedder;
   onProgress?: (progress: ProjectionProgress) => void;
   signal?: AbortSignal;
+  /** Waits between batches (`REST_RATIO`); tests hand in their own. */
+  rest?: (ms: number) => Promise<void>;
 }): Promise<EmbedResult> {
   const model = embedder.model;
   const passages = passageKeys(repository);
@@ -78,12 +93,17 @@ export async function embedPassages({
     if (signal?.aborted) break;
     onProgress?.({ label, done: read + embedded, total: passages.length });
     const keys = missing.slice(i, i + BATCH);
+    const started = performance.now();
     const vectors = await embedder.embed(
       keys.map((key) => textOf.get(key) ?? ''),
       'passage',
     );
     cache.put(model, new Map(keys.map((key, at) => [key, vectors[at]])));
     embedded += keys.length;
+    if (i + BATCH < missing.length)
+      await rest(
+        Math.min(REST_MAX, (performance.now() - started) * REST_RATIO),
+      );
   }
   const pruned = signal?.aborted
     ? 0
@@ -98,6 +118,20 @@ export interface NearestPassages {
    * found by its words alone).
    */
   find(text: string, scope?: SearchScope): Promise<string[]>;
+  /**
+   * The issues whose summary is nearest `text` in meaning, most similar
+   * first, each once, with its cosine similarity (Similar issues,
+   * docs/plans/duplicates.md): summary to summary, both embedded as
+   * passages. `key`'s own summary vector, once cached, is used as it is:
+   * no model runs then.
+   */
+  issues(
+    text: string,
+    limit: number,
+    key?: string,
+  ): Promise<{ key: string; similarity: number }[]>;
+  /** The model's cosine floor: below it nothing is near. */
+  readonly minSimilarity: number;
 }
 
 /**
@@ -115,28 +149,84 @@ export function createNearestPassages({
   embedder: Embedder;
   limit?: number;
 }): NearestPassages {
+  // Search's vectors (every passage) and Similar issues' (the issues'
+  // summaries alone, a fraction of them): each loaded only when asked, once
+  // per index run, model and cache state.
+  const stampOf = () =>
+    `${repository.lastRun()?.id ?? 0}:${embedder.model}:${
+      // The cache's version, not its count: counting reads every row.
+      cache.version()
+    }`;
   let loaded: { stamp: string; entries: VectorEntry[] } | null = null;
+  let summaries: {
+    stamp: string;
+    entries: VectorEntry[];
+    /** Each summary passage's issue, and each issue's summary vector. */
+    issueOf: Map<string, string>;
+    vectorOf: Map<string, Float32Array>;
+  } | null = null;
 
-  const entries = () => {
-    const run = repository.lastRun()?.id ?? 0;
-    const stamp = `${run}:${embedder.model}:${cache.count(embedder.model)}`;
-    if (loaded?.stamp === stamp) return loaded.entries;
-    const passages = passageKeys(repository);
+  const vectorsOf = (
+    passages: ReturnType<typeof passageKeys>,
+  ): (VectorEntry & { issueKey?: string })[] => {
     const vectors = cache.get(
       embedder.model,
       passages.map((one) => one.key),
     );
-    loaded = {
-      stamp,
-      entries: passages.flatMap((one) => {
-        const vector = vectors.get(one.key);
-        return vector ? [{ id: one.id, kind: one.kind, vector }] : [];
-      }),
-    };
+    return passages.flatMap((one) => {
+      const vector = vectors.get(one.key);
+      return vector
+        ? [{ id: one.id, kind: one.kind, vector, issueKey: one.issueKey }]
+        : [];
+    });
+  };
+
+  const entries = () => {
+    const stamp = stampOf();
+    if (loaded?.stamp === stamp) return loaded.entries;
+    loaded = { stamp, entries: vectorsOf(passageKeys(repository)) };
     return loaded.entries;
   };
 
+  const summaryEntries = () => {
+    const stamp = stampOf();
+    if (summaries?.stamp === stamp) return summaries;
+    const found = vectorsOf(
+      passageKeys(repository).filter(
+        (one) => one.kind === 'summary' && one.issueKey,
+      ),
+    );
+    summaries = {
+      stamp,
+      entries: found,
+      issueOf: new Map(found.map((one) => [one.id, one.issueKey!])),
+      vectorOf: new Map(found.map((one) => [one.issueKey!, one.vector])),
+    };
+    return summaries;
+  };
+
   return {
+    minSimilarity: embedder.minSimilarity,
+    async issues(text, limit, own) {
+      const { entries: all, issueOf, vectorOf } = summaryEntries();
+      if (!all.length || !text.trim()) return [];
+      // Its own summary, embedded already: no model run, no GPU.
+      const cached = own ? vectorOf.get(own) : undefined;
+      const vector = cached ?? (await embedder.embed([text], 'passage'))[0];
+      const seen = new Set<string>();
+      const found: { key: string; similarity: number }[] = [];
+      for (const hit of nearest(vector, all, {
+        limit: limit * 2,
+        minSimilarity: embedder.minSimilarity,
+      })) {
+        const key = issueOf.get(hit.id);
+        if (!key || key === own || seen.has(key)) continue;
+        seen.add(key);
+        found.push({ key, similarity: hit.similarity });
+        if (found.length >= limit) break;
+      }
+      return found;
+    },
     async find(text, scope) {
       const all = entries();
       if (!all.length || !text.trim()) return [];

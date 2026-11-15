@@ -25,7 +25,8 @@ test('My work lists my issues by status', async ({ page }) => {
   await show(page, 'myWork');
 
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
-  await expect(page.getByTestId('issues-view-count')).toHaveText('9');
+  // NW-250 (the possible regression's demo bug) is in progress too.
+  await expect(page.getByTestId('issues-view-count')).toHaveText('10');
   await expect(page.getByTestId('group-header-title')).toHaveText([
     'To Do',
     'In Progress',
@@ -34,7 +35,7 @@ test('My work lists my issues by status', async ({ page }) => {
   ]);
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '3',
-    '4',
+    '5',
     '1',
     '1',
   ]);
@@ -283,7 +284,8 @@ test('one toggle folds every project and unfolds them, after a reload too', asyn
     }
   };
 
-  // Shown on hover only.
+  // Shown on hover only (the pointer first away from the heading).
+  await page.mouse.move(0, 0);
   await expect(collapse).toBeHidden();
   await heading.hover();
   await expect(expand).toHaveCount(0);
@@ -375,7 +377,7 @@ test('a status change moves the row to its group', async ({ page }) => {
   await show(page, 'myWork');
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '2',
-    '4',
+    '5',
     '1',
     '2',
   ]);

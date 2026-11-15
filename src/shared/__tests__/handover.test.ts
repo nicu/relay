@@ -8,6 +8,7 @@ import {
   handoverAbsence,
   handoverDraft,
   handoverMessage,
+  dayOffNotice,
   handoverNotice,
   handoverTagLabel,
   isDayBeforeDayOff,
@@ -241,31 +242,67 @@ describe('planHandover', () => {
     );
   });
 
-  it('has no notice and no release reason when no day off follows', () => {
-    const handover = planHandover(
-      input({
-        date: '2026-11-18',
-        issues: [mine('A-1')],
-        code: new Map([
-          [
-            'A-1',
-            {
-              releases: [
-                { name: '2.4.0', date: '2026-11-19', released: false },
-              ],
-            },
-          ],
-        ]),
-      }),
+  it('with no day off coming: no notice, and a release due within the week still waits', () => {
+    const release = (date: string) =>
+      planHandover(
+        input({
+          date: '2026-11-18',
+          issues: [mine('A-1')],
+          code: new Map([
+            ['A-1', { releases: [{ name: '2.4.0', date, released: false }] }],
+          ]),
+        }),
+      );
+    const soon = release('2026-11-19');
+    expect(soon.absence).toBeNull();
+    expect(handoverNotice(soon)).toBeNull();
+    expect(soon.waiting[0].reasons[0]).toMatchObject({
+      kind: 'release',
+      evidence: { text: 'It’s in 2.4.0, due Thu, Nov 19' },
+    });
+    expect(soon.waiting[0].draft).not.toMatch(/^Off /);
+    // Later than a week: no reason.
+    expect(release('2026-12-01').waiting).toEqual([]);
+  });
+
+  it('says a day off is coming from the calendar alone (My work’s notice)', () => {
+    const calendar = {
+      workingDays: [1, 2, 3, 4, 5],
+      daysOff: [{ start: '2026-11-20', end: '2026-11-20' }],
+    };
+    expect(dayOffNotice('2026-11-19', calendar)).toMatch(
+      /^You’re off tomorrow \(.+\)\.$/,
     );
-    expect(handover.absence).toBeNull();
-    expect(handover.waiting).toEqual([]);
-    expect(handoverNotice(handover)).toBeNull();
+    expect(dayOffNotice('2026-11-18', calendar)).toBeNull();
   });
 
   it('gives the same handover for the same input', () => {
     const given = input({ issues: [mine('A-1', { blocks: ['A-2'] })] });
     expect(planHandover(given)).toEqual(planHandover(given));
+  });
+});
+
+describe('what the handover counts', () => {
+  it('counts a mention only from the last two weeks', () => {
+    const mention = (iso: string): HandoverEvent => ({
+      issueKey: 'NW-1',
+      kind: 'mention',
+      at: at(iso, 10),
+      by: MARA,
+    });
+    const reasons = (iso: string) =>
+      planHandover(input({ issues: [mine('NW-1')], events: [mention(iso)] }))
+        .waiting.length;
+    expect(reasons('2026-11-10')).toBe(1);
+    expect(reasons('2026-10-20')).toBe(0);
+  });
+
+  it('says what blocks an issue, for whoever picks it up', () => {
+    const [item] = planHandover(
+      input({ issues: [mine('NW-1', { blockedBy: ['NW-40'] })] }),
+    ).onlyYou;
+    expect(item.blockedBy).toEqual(['NW-40']);
+    expect(item.draft).toContain('Blocked by NW-40.');
   });
 });
 

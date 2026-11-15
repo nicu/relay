@@ -1,12 +1,14 @@
 import path from 'node:path';
 import {
   app,
+  ipcMain,
   MessageChannelMain,
   utilityProcess,
   webContents,
   type WebContents,
 } from 'electron';
 import {
+  READ_PORT_ASK_CHANNEL,
   READ_PORT_CHANNEL,
   READ_PORT_LOST_CHANNEL,
 } from '../../shared/data/read-worker';
@@ -45,7 +47,11 @@ export function registerReadWorker(
   // Only the app's own pages get a port, as only they may `data:read`.
   const connect = (contents: WebContents) => {
     if (contents.isDestroyed() || !isAppUrl(contents.getURL())) return;
-    if (!worker.running()) return;
+    // Not running: the page stops waiting and reads from main.
+    if (!worker.running()) {
+      contents.send(READ_PORT_LOST_CHANNEL);
+      return;
+    }
     const { port1, port2 } = new MessageChannelMain();
     worker.connect(contents.id, port1);
     contents.postMessage(READ_PORT_CHANNEL, null, [port2]);
@@ -80,15 +86,11 @@ export function registerReadWorker(
     },
   });
 
-  // Each page loaded, now and later (a window reloaded on a switch too).
-  const watch = (contents: WebContents) =>
-    context.scope.on(contents, 'did-finish-load', () => connect(contents));
-  webContents.getAllWebContents().forEach(watch);
-  context.scope.on(
-    app,
-    'web-contents-created',
-    (_event: unknown, contents: WebContents) => watch(contents),
-  );
+  // Each page asks as its preload starts (a window reloaded on a switch
+  // too), before its first reads, so none of them runs on main's thread.
+  const ask = (event: Electron.IpcMainEvent) => connect(event.sender);
+  ipcMain.on(READ_PORT_ASK_CHANNEL, ask);
+  context.scope.add(() => void ipcMain.off(READ_PORT_ASK_CHANNEL, ask));
   stores.subscribe((id) => {
     if (id === 'app.preferences') worker.setContext(contextNow());
   });

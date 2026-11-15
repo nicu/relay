@@ -130,11 +130,14 @@ describe('the site’s setup', () => {
 
 describe('epic topics', () => {
   const epic = topics.list(epicList('NW-1'));
+  /** An issue in epic `parent`, as `parent in (…)` returns it. */
+  const child = (key: string, parent = 'NW-1') =>
+    issueDto(key, { parent: { key: parent, fields: { summary: parent } } });
 
   it('replaces the epic’s issues, once its project is known', async () => {
     const { data, jira, keys, stores } = issueHarness();
     stores.set('jira.projects', ['NW']);
-    jira.answers.search = () => [issueDto('NW-2')];
+    jira.answers.search = () => [child('NW-2')];
     await data.sync.refresh(epic);
     expect(keys(epicList('NW-1'))).toEqual(['NW-2']);
   });
@@ -151,7 +154,7 @@ describe('epic topics', () => {
   it('drops epics no longer kept, counted stale when opened again', async () => {
     const { data, jira, keys, stores, announced } = issueHarness();
     stores.set('jira.projects', ['NW']);
-    jira.answers.search = () => [issueDto('NW-2')];
+    jira.answers.search = () => [child('NW-2')];
     await data.sync.refresh(epic);
     expect(data.syncState.get(epic).lastSyncedAt).not.toBeNull();
 
@@ -164,10 +167,28 @@ describe('epic topics', () => {
   it('keeps the epics asked for', async () => {
     const { data, jira, keys, stores } = issueHarness();
     stores.set('jira.projects', ['NW']);
-    jira.answers.search = () => [issueDto('NW-2')];
+    jira.answers.search = () => [child('NW-2')];
     await data.sync.refresh(epic);
     data.keepEpicLists(['NW-1']);
     expect(keys(epicList('NW-1'))).toEqual(['NW-2']);
+  });
+
+  it('asks for epics read together in one search, each its own issues', async () => {
+    const { data, jira, keys, stores } = issueHarness();
+    stores.set('jira.projects', ['NW']);
+    jira.answers.search = () => [child('NW-2'), child('NW-4', 'NW-3')];
+    await Promise.all([
+      data.sync.refresh(epic),
+      data.sync.refresh(topics.list(epicList('NW-3'))),
+      data.sync.refresh(topics.list(epicList('NW-5'))),
+    ]);
+    expect(jira.searchIssues).toHaveBeenCalledTimes(1);
+    expect(jira.searchIssues.mock.calls[0][0].jql).toBe(
+      'parent in ("NW-1", "NW-3", "NW-5") ORDER BY created ASC',
+    );
+    expect(keys(epicList('NW-1'))).toEqual(['NW-2']);
+    expect(keys(epicList('NW-3'))).toEqual(['NW-4']);
+    expect(keys(epicList('NW-5'))).toEqual([]);
   });
 });
 

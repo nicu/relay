@@ -74,6 +74,34 @@ const slot = (value: Loose) => {
 export const NO_WHEN = 'Had no trigger; pick When';
 
 /**
+ * Conditions the app no longer has: Bounced back, Possible regression,
+ * Waiting on someone quiet, Last blocker done, Waiting on another team.
+ */
+const RETIRED_FIELDS = new Set([
+  'bounceBack',
+  'possibleRegression',
+  'waitingQuietDays',
+  'blockerDone',
+  'waitingOnTeam',
+]);
+
+/**
+ * Turned off, with why: its rows lose a condition the app no longer has,
+ * and the rule without it would match more than it did.
+ */
+export const RETIRED_CONDITION =
+  'One of its conditions was removed from the app; check the rule before turning it on';
+
+/** Whether a stored rule names a retired condition, in any block or group. */
+function usesRetired(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(usesRetired);
+  if (!isObject(value)) return false;
+  if (typeof value.field === 'string' && RETIRED_FIELDS.has(value.field))
+    return true;
+  return usesRetired(value.conditions);
+}
+
+/**
  * The rule's When: `when` as stored, else read from the triggers older
  * rules kept (`subject` and `on`). Issue + On change (whatever else) is a
  * change rule; issue + after sync or on demand, a state rule; issue + a
@@ -387,14 +415,22 @@ export function normalizeRule(value: unknown): Rule | null {
       : { event: conditions(value.event), if: conditions(value.if) };
   const options = isObject(value.options) ? value.options : {};
   const builtIn = str(value.builtIn) || undefined;
-  const problem = missing ? NO_WHEN : str(value.problem) || undefined;
+  const retired =
+    !str(value.builtIn) &&
+    (usesRetired(isObject(value.event) ? value.event.conditions : null) ||
+      usesRetired(isObject(value.if) ? value.if.conditions : null));
+  const problem = missing
+    ? NO_WHEN
+    : retired
+      ? RETIRED_CONDITION
+      : str(value.problem) || undefined;
   const raw = Array.isArray(value.then) ? value.then : [];
   // A Stop action (older rules) is the Stop other rules option.
   const stops = raw.some((a) => isObject(a) && a.do === 'stop');
   return coherentRule({
     id,
     name: str(value.name, 'Untitled rule'),
-    enabled: missing ? false : bool(value.enabled, true),
+    enabled: missing || retired ? false : bool(value.enabled, true),
     ...(builtIn ? { builtIn } : {}),
     when,
     event: blocks.event,

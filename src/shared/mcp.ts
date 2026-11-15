@@ -59,7 +59,6 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'get_mentions',
       'find_people',
       'triage_suggestions',
-      'waiting_on',
     ],
   },
   {
@@ -187,10 +186,6 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'settings_get',
       'get_request',
     ],
-  },
-  {
-    title: 'Bugs',
-    tools: ['bug_hotspots', 'bounce_backs'],
   },
 ];
 

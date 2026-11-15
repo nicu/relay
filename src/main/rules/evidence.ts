@@ -13,14 +13,14 @@ import type { KnowledgeRepository } from '../db/knowledge';
 import type { IssueFacts } from './facts';
 
 export function createRuleEvidence(
-  log: Pick<KnowledgeRepository, 'latestItemsOfKind' | 'logHash'>,
+  log: Pick<KnowledgeRepository, 'latestItemsOfKind' | 'logStamp'>,
 ) {
   const gitLog = cachedReleaseLog(log);
   return (
     facts: readonly IssueFacts[],
     { now, calendar }: { now: number; calendar: WorkCalendar },
   ): Map<string, IssueEvidence> => {
-    const { commits, refs, versions } = gitLog();
+    const { commits, refs, versions, index } = gitLog();
     if (commits.length === 0 && refs.length === 0) return new Map();
     return issuesEvidence({
       issues: facts.map((issue) => ({
@@ -38,6 +38,7 @@ export function createRuleEvidence(
       refs,
       now,
       calendar,
+      index,
     });
   };
 }

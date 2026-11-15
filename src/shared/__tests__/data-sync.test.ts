@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockOutboxEntry } from '../../test/mocks/outbox.mock';
 import { isRefused, type OutboxStatus } from '../data/outbox';
-import { overallSync } from '../data/sync';
+import { overallSync, syncingText } from '../data/sync';
 import { parseTopic, topics } from '../data/topics';
 
 const outbox = (
@@ -76,5 +76,23 @@ describe('overallSync', () => {
     expect(overallSync('idle', false, outbox([]), 0)).toEqual({
       state: 'synced',
     });
+  });
+});
+
+describe('what’s syncing, in a few words', () => {
+  it('counts each kind, the most first, the rest as more', () => {
+    const epics = Array.from(
+      { length: 40 },
+      (_, i) => `list:epic:P-${i}` as const,
+    );
+    const projects = ['list:project:PAY', 'list:project:CARS'] as const;
+    expect(syncingText([...epics, ...projects, 'inbox'])).toBe(
+      '40 epics, 2 projects, Inbox',
+    );
+    expect(syncingText(['issue:P-1'])).toBe('1 issue');
+    expect(
+      syncingText([...epics, ...projects, 'inbox', 'issue:P-1', 'list:triage']),
+    ).toBe('40 epics, 2 projects, Inbox, 2 more');
+    expect(syncingText([])).toBe('');
   });
 });

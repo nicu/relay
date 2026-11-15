@@ -79,6 +79,8 @@ export interface SettingsMap {
   'week.display': WeekDisplay;
   /** The calendar feed's out-of-office days as last read, and when. */
   'calendar.feed': { daysOff: FeedDayOff[]; readAt: number };
+  /** The demo's own day off (`placeDemoDayOff`): moved on at every launch. */
+  'demo.dayOff': string;
   'inbox.display': InboxDisplay;
   /** Upgrades to the built-in rules already applied (rules/service.ts). */
   'rules.upgrades': string[];

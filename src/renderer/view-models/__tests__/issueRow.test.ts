@@ -7,6 +7,7 @@ import {
 } from '../../../test/mocks/models.mock';
 import { relatedOf } from '../assistantContext';
 import {
+  blockingView,
   issueRowBase,
   relatedView,
   quietGroup,
@@ -214,5 +215,20 @@ describe('gone quiet', () => {
       /^untouched 60\+ working days · oldest \d+mo$/,
     );
     expect(quietGroup('NW', [], now)).toEqual([]);
+  });
+});
+
+describe('the Blocks pill', () => {
+  it('names the one issue it blocks, else how many; every one in its tooltip', () => {
+    expect(blockingView(['NW-212'])).toEqual({
+      label: 'Blocks NW-212',
+      title: 'Blocks NW-212',
+    });
+    expect(blockingView(['NW-212', 'NW-226'])).toEqual({
+      label: 'Blocks 2',
+      title: 'Blocks NW-212, NW-226',
+    });
+    expect(blockingView([])).toBeUndefined();
+    expect(blockingView(undefined)).toBeUndefined();
   });
 });

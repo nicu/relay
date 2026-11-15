@@ -1,10 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { WORK_WEEK } from '../../../shared/calendar';
 import { testDatabase, testKnowledgeIndex } from '../../../test/db';
 import { seedEvidenceTriage } from '../../demo/evidence-triage';
-import { createInboxRepository } from '../../db/inbox';
-import { createIssueRepository } from '../../db/issues';
 import { createKnowledgeRepository } from '../../db/knowledge';
 import { createPeopleRepository } from '../../db/people';
 import { createSearchRepository } from '../../db/search';
@@ -12,7 +9,6 @@ import { createTriageRepository } from '../../db/triage';
 import { createKnowledgeQueries } from '../knowledge-queries';
 import { createTriageMutations } from '../triage-mutations';
 import { createTriageQueries } from '../triage-queries';
-import { createWaitingReader } from '../waiting';
 
 // Friday 13 Nov 2026, noon: Ana's last activity, 8 days before (Thursday
 // noon), is 6 working days back.
@@ -32,16 +28,6 @@ function setup() {
     repository: createKnowledgeRepository(db, testKnowledgeIndex()),
   });
   const people = createPeopleRepository(db);
-  const waiting = createWaitingReader({
-    triage,
-    issues: createIssueRepository(db),
-    inbox: createInboxRepository(db),
-    people: () => people.all(),
-    me: () => 'demo-me',
-    calendar: () => ({ workingDays: WORK_WEEK, daysOff: [] }),
-    now: () => NOW,
-    commits: () => knowledge.knowledgeLastCommits({}).data,
-  });
   const queries = createTriageQueries({
     triage,
     links: (keys) => triage.links(keys),
@@ -52,10 +38,9 @@ function setup() {
     now: () => NOW,
     related: async (keys) => knowledge.knowledgeRelated({ keys }),
     fileAuthors: async (groups) => knowledge.knowledgeFileAuthors({ groups }),
-    waiting,
   });
   const mutations = createTriageMutations({ triage, now: () => NOW });
-  return { queries, mutations, waiting };
+  return { queries, mutations };
 }
 
 describe('triageSuggestions on the demo', () => {
@@ -76,14 +61,20 @@ describe('triageSuggestions on the demo', () => {
       'Has NW-301 (done 12 days ago) and NW-302 (In Progress), which it links.',
       'Made 4 commits to the files NW-301 and NW-302 changed, most to src/refunds/webhook.ts.',
     ]);
-    const words = nw310
-      .filter((one) => one.kind === 'sameWords')
-      .map((one) => one.value);
-    expect(words).toContain('NW-311');
-    // Linked already: not a same-words hit.
-    expect(words).not.toContain('NW-302');
+    // A list of issues gets no similar issues: only the one open does.
+    expect(nw310.filter((one) => one.kind === 'sameWords')).toEqual([]);
     // Nothing on record for it, nothing suggested.
     expect(data['NW-312']).toEqual([]);
+  });
+
+  it('finds the similar issues of the one issue open, linked ones left out', async () => {
+    const { queries } = setup();
+    const { data } = await queries.triageSuggestions({ keys: ['NW-310'] });
+    const similar = data['NW-310'].filter((one) => one.kind === 'sameWords');
+    expect(similar.map((one) => one.value)).toContain('NW-311');
+    // Linked already: not suggested.
+    expect(similar.map((one) => one.value)).not.toContain('NW-302');
+    expect(similar[0].evidence[0].text).not.toBe('');
   });
 
   it('leaves out a dismissed value, and brings it back with the undo', async () => {
@@ -102,33 +93,5 @@ describe('triageSuggestions on the demo', () => {
     revert();
     const back = (await queries.triageSuggestions({ keys: ['NW-310'] })).data;
     expect(back['NW-310'].map((one) => one.kind)).toContain('assignee');
-  });
-});
-
-describe('waitingOn on the demo', () => {
-  it('waits on Ana, quiet for 6 working days, and Bogdan knows the code', async () => {
-    const { queries } = setup();
-    const { data } = await queries.waitingOn({ key: 'NW-320' });
-    expect(data?.person.name).toBe('Ana Pop');
-    expect(data?.why).toBe('review');
-    expect(data?.quietDays).toBe(6);
-    expect(data?.blocks).toEqual([
-      {
-        key: 'NW-321',
-        summary: 'Signed webhook retries',
-        mine: true,
-        fixVersions: [],
-      },
-    ]);
-    expect(data?.last.commit).toBeDefined();
-    expect(data?.others?.map((one) => one.person.name)).toEqual([
-      'Bogdan Ionescu',
-      'Tom Becker',
-    ]);
-  });
-
-  it('waits on nobody for an issue no one holds up', async () => {
-    const { queries } = setup();
-    expect((await queries.waitingOn({ key: 'NW-310' })).data).toBeNull();
   });
 });

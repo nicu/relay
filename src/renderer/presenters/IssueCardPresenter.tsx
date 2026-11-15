@@ -33,6 +33,7 @@ export function IssueCardPresenter({
   statusMark,
   assigneeMark,
   blocked,
+  blocking,
   tag,
   drag,
 }: IssueSummaryProps & {
@@ -63,7 +64,7 @@ export function IssueCardPresenter({
             › {parentKey}
           </Text>
         )}
-        {(statusMark || blocked) && (
+        {(statusMark || blocked || blocking) && (
           <span className={styles.mark}>
             {statusMark && (
               <SyncMark testId="issue-card-status-mark" {...statusMark} />
@@ -71,6 +72,19 @@ export function IssueCardPresenter({
             {blocked && (
               <span title={blocked} aria-label={blocked} role="img">
                 <StatePill testId="issue-card-blocked" tone="bad" icon="ban" />
+              </span>
+            )}
+            {blocking && (
+              <span
+                title={blocking.title}
+                aria-label={blocking.title}
+                role="img"
+              >
+                <StatePill
+                  testId="issue-card-blocking"
+                  tone="bad"
+                  icon="warning"
+                />
               </span>
             )}
           </span>
@@ -82,9 +96,11 @@ export function IssueCardPresenter({
       {(tag || epic || age || points || assignee || assigneeMark) && (
         <span className={styles.bottom}>
           {tag && (
-            <StatePill testId="issue-card-tag" tone={tag.tone}>
-              {tag.label}
-            </StatePill>
+            <span className={styles.tag} title={tag.title ?? tag.label}>
+              <StatePill testId="issue-card-tag" tone={tag.tone}>
+                {tag.label}
+              </StatePill>
+            </span>
           )}
           {epic && (
             <Label testId="issue-card-epic" tone={epic.tone}>

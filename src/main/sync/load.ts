@@ -36,11 +36,13 @@ export function createLoadMeter() {
   let broadcastTopics = 0;
   let listenersMs = 0;
   let reads = new Map<string, Reads>();
+  let work = new Map<string, Reads>();
   let stores = new Map<string, number>();
 
   const reset = () => {
     commits = commitTopics = broadcasts = broadcastTopics = listenersMs = 0;
     reads = new Map();
+    work = new Map();
     stores = new Map();
   };
 
@@ -68,13 +70,24 @@ export function createLoadMeter() {
       seen.max = Math.max(seen.max, took);
       reads.set(key, seen);
     },
+    /**
+     * Other work on main's thread, by name (a rules run): what a stall is
+     * spent on when it isn't a read or a listener.
+     */
+    worked(name: string, took: number) {
+      const seen = work.get(name) ?? { count: 0, ms: 0, max: 0 };
+      seen.count++;
+      seen.ms += took;
+      seen.max = Math.max(seen.max, took);
+      work.set(name, seen);
+    },
     /** A store set (each one sent to every window). */
     store(id: string) {
       stores.set(id, (stores.get(id) ?? 0) + 1);
     },
     /** One line of the last `seconds`, then counting starts again. */
     report(seconds: number, loop: LoopDelay): string | null {
-      if (commits === 0 && broadcasts === 0) {
+      if (commits === 0 && broadcasts === 0 && work.size === 0) {
         reset();
         return null;
       }
@@ -100,6 +113,12 @@ export function createLoadMeter() {
       const onMain = readsOn('main');
       const inWorker = readsOn('worker');
       const readMs = onMain.total;
+      const workMs = [...work.values()].reduce((sum, w) => sum + w.ms, 0);
+      const workList = [...work]
+        .sort(([, a], [, b]) => b.ms - a.ms)
+        .map(
+          ([name, w]) => `${name} ${w.count}× ${ms(w.ms)}, max ${ms(w.max)}`,
+        );
       const storeList = [...stores]
         .sort(([, a], [, b]) => b - a)
         .map(([id, count]) => `${id} ${count}×`);
@@ -109,8 +128,9 @@ export function createLoadMeter() {
         ` → ${onMain.words}` +
         (inWorker.count ? ` + ${inWorker.words}` : '') +
         ` | listeners ${ms(listenersMs)}` +
+        (workList.length ? ` | ${workList.join('; ')}` : '') +
         (storeList.length ? ` | stores: ${storeList.join(', ')}` : '') +
-        ` | main busy ${ms(loop.busy)} (other: Jira parsing, mapping, writes ~${ms(Math.max(0, loop.busy - readMs - listenersMs))})` +
+        ` | main busy ${ms(loop.busy)} (other: Jira parsing, mapping, writes ~${ms(Math.max(0, loop.busy - readMs - listenersMs - workMs))})` +
         ` | stalled up to ${ms(loop.max)}, p99 ${ms(loop.p99)}`;
       reset();
       return line;

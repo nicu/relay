@@ -5,14 +5,14 @@ import { palette, press, ready, show, toast } from '../helpers';
 // the Activity page's Standup view drawn as My work draws issues, copied as
 // Markdown.
 
-test('the standup is a view of the Activity page, as My work draws issues', async ({
+test('the standup is a view of My work, drawn as My work draws issues', async ({
   page,
 }) => {
   await ready(page);
   await palette(page, 'Show Standup');
   await page.keyboard.press('Enter');
 
-  await expect(page.getByTestId('week-header-views-standup')).toHaveAttribute(
+  await expect(page.getByTestId('my-work-views-standup')).toHaveAttribute(
     'aria-checked',
     'true',
   );
@@ -27,6 +27,12 @@ test('the standup is a view of the Activity page, as My work draws issues', asyn
   ]);
   const row = list.getByTestId('issue-row').first();
   await expect(row.getByTestId('issue-row-tag')).toHaveText(/\S/);
+  // What blocks someone else says so, in red: NW-204 blocks Tom's NW-212.
+  await expect(
+    list
+      .locator('[data-testid="issue-row"][data-issue-key="NW-204"]')
+      .getByTestId('issue-row-blocking'),
+  ).toHaveText('Blocks NW-212');
 
   // Nothing in the side panel until an issue is picked; then it, as on
   // My work, why it's there in its reason bar.
@@ -56,12 +62,12 @@ test('the standup is a view of the Activity page, as My work draws issues', asyn
   await press(page, 'Mod+Shift+S');
   await expect(toast(page)).toHaveText(/^Copied standup for /);
 
-  // ⌘4 is the Activity page (Standup is a page of its own); its switch
-  // goes to Standup and back.
+  // My work's switch goes to Standup and back; Activity has none.
+  await page.getByTestId('my-work-views-standup').click();
+  await expect(list.getByTestId('issue-row').first()).toBeVisible();
+  await page.getByTestId('my-work-views-my-work').click();
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
   await press(page, 'Mod+4');
   await expect(page.getByTestId('activity-page')).toBeVisible();
-  await page.getByTestId('week-header-views-standup').click();
-  await expect(list.getByTestId('issue-row').first()).toBeVisible();
-  await page.getByTestId('week-header-views-activity').click();
-  await expect(page.getByTestId('activity-page')).toBeVisible();
+  await expect(page.getByTestId('my-work-views')).toHaveCount(0);
 });

@@ -21,7 +21,13 @@ import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createSecrets, moveSharedSecrets } from './main/secrets';
-import { DEMO_DIR, DEMO_FRAME, demoSecrets, prepareDemo } from './main/demo';
+import {
+  DEMO_CLOCK,
+  DEMO_DIR,
+  DEMO_FRAME,
+  demoSecrets,
+  prepareDemo,
+} from './main/demo';
 import { systemOutbound } from './main/outbound/system';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
@@ -318,7 +324,11 @@ function startApp() {
     registerBuiltinModels(context);
 
     registerBusIpc(base.commands, base.stores);
-    registerWindowIpc((contents) => windows.frameInfo(contents));
+    registerWindowIpc((contents) => ({
+      ...windows.frameInfo(contents),
+      // The demo's clock: the window follows main's (renderer/demoClock.ts).
+      ...(DEMO_CLOCK && { demoNow: Date.now() }),
+    }));
     installAppMenu(context, { develop: !app.isPackaged });
 
     // Opened at login while connected: stay in the background (the Dock icon

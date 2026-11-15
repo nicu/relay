@@ -134,6 +134,7 @@ export function VirtualListContainer<T>(props: VirtualListProps<T>) {
       empty={empty}
       onKeyDown={list.handleKeyDown}
       onFocus={list.handleFocus}
+      onMouseDownCapture={list.handlePress}
       onBlur={list.handleBlur}
       onMouseLeave={pointerLeave}
       autoFocus={autoFocus}

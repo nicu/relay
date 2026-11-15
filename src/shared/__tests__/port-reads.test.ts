@@ -88,4 +88,51 @@ describe('a window’s reads', () => {
     void read('people', {}, undefined);
     expect(second.sent).toHaveLength(1);
   });
+
+  it('hold the worker’s queries for the port asked as the page starts, not on main', async () => {
+    let givePort: (port: ReadPort | undefined) => void = () => undefined;
+    let timeout: () => void = () => undefined;
+    const viaMain = vi.fn(async (query: string) => `main:${query}`);
+    const askPort = vi.fn();
+    const read = createPortReads({
+      viaMain,
+      onPort: (listener) => (givePort = listener),
+      onLost: () => undefined,
+      askPort,
+      later: (work) => (timeout = work),
+    });
+    expect(askPort).toHaveBeenCalledTimes(1);
+    const held = read('people', {}, undefined);
+    // Not the worker's: main at once.
+    await expect(read('inbox', {}, undefined)).resolves.toBe('main:inbox');
+    const sent: PortRead[] = [];
+    const given: ReadPort = {
+      postMessage: (message) => sent.push(message),
+      onmessage: null,
+      start: vi.fn(),
+      close: vi.fn(),
+    };
+    givePort(given);
+    expect(sent.map((one) => one.query)).toEqual(['people']);
+    given.onmessage?.({ data: { id: sent[0].id, ok: true, value: 'worker' } });
+    await expect(held).resolves.toBe('worker');
+    timeout();
+    expect(viaMain).toHaveBeenCalledTimes(1);
+  });
+
+  it('read from main when the asked port doesn’t come in time', async () => {
+    let timeout: () => void = () => undefined;
+    const viaMain = vi.fn(async (query: string) => `main:${query}`);
+    const read = createPortReads({
+      viaMain,
+      onPort: () => undefined,
+      onLost: () => undefined,
+      askPort: () => undefined,
+      later: (work) => (timeout = work),
+    });
+    const held = read('people', {}, undefined);
+    timeout();
+    await expect(held).resolves.toBe('main:people');
+    await expect(read('people', {}, undefined)).resolves.toBe('main:people');
+  });
 });

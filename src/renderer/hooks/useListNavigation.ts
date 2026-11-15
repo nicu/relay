@@ -172,6 +172,8 @@ export function useListNavigation({
           if (current < 0) return go(0);
           return go(current, mod || event.ctrlKey ? 'toggle' : 'select');
         case 'Enter':
+          // ⌥↵ chords are the app's shortcuts, not the row's.
+          if (event.altKey) return false;
           event.preventDefault();
           activate(current);
           return true;

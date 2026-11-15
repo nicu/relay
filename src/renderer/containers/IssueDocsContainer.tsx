@@ -11,8 +11,8 @@ import { RailListContainer } from './RailListContainer';
 
 /**
  * An issue's or epic's Docs (docs/plans/doc-sources.md), in the rail: the
- * docs it sees, by where they're listed, each with its snapshot's state;
- * a link found in its text is made a doc with its Add button. A doc opens
+ * docs it sees, by where they're listed, each with its snapshot's state.
+ * A doc opens
  * in the browser; its menu refreshes, shares with the project or removes
  * it. All through `docs.*` commands (`useIssueDocs`).
  */

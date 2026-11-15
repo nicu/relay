@@ -1,6 +1,5 @@
-// The handover before the user's own day off (shared/handover.ts): query
-// `handover` read the same everywhere (My work's notice and Handover pane,
-// MCP's `handover`), kept current here; `handover.post` posts its comments
+// The handover, any day (shared/handover.ts): query `handover` read the
+// same everywhere (My work, MCP's `handover`), kept current here; `handover.post` posts its comments
 // through the outbox (and hands issues on), one undo step from a window;
 // `handover.copy` puts them on the clipboard as one message.
 

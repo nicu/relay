@@ -12,9 +12,11 @@ import path from 'node:path';
 import {
   addDays,
   isoDate,
+  isWorkingDay,
   normalizeDaysOff,
   parseIsoDate,
   startOfWeek,
+  WORK_WEEK,
   type FeedDayOff,
 } from '../../shared/calendar';
 import { epicList, projectList } from '../../shared/data/queries';
@@ -46,7 +48,9 @@ const SITE = {
   url: 'https://northwind-demo.atlassian.net',
   cloudId: 'demo',
 };
-const ME = { id: 'demo-me', name: 'Alex Morgan' };
+/** The demo's own user (Northwind's): whose day off it places. */
+export const DEMO_ME_ID = 'demo-me';
+const ME = { id: DEMO_ME_ID, name: 'Alex Morgan' };
 const PRIYA = { id: 'demo-priya', name: 'Priya Nair' };
 const TOM = { id: 'demo-tom', name: 'Tom Becker' };
 const SAM = { id: 'demo-sam', name: 'Sam Okafor' };
@@ -791,11 +795,6 @@ export function seedDemo(
   ];
   settings.set('calendar.feed', { daysOff: vacation, readAt: now - 600_000 });
   const holiday = addDays(thisWeek, -25);
-  // A day off on the next weekday, so a weekday is the last working day
-  // before it: My work's handover (shared/handover.ts).
-  let dayOff = addDays(today, 1);
-  while ([0, 6].includes(parseIsoDate(dayOff).getDay()))
-    dayOff = addDays(dayOff, 1);
   const isOff = (day: string) =>
     day === holiday ||
     vacation.some((off) => off.start <= day && day <= off.end);
@@ -1019,17 +1018,47 @@ export function seedDemo(
   // The holiday and the repository are this account's (PREFERENCE_SCOPE).
   settings.set('account.preferences', {
     ...settings.get('account.preferences'),
-    daysOff: normalizeDaysOff([
-      { start: holiday, end: holiday },
-      { start: dayOff, end: dayOff },
-    ]),
+    daysOff: normalizeDaysOff([{ start: holiday, end: holiday }]),
     repositories: repo
       ? [{ id: 'repo-northwind', name: 'northwind', path: repoDir }]
       : [],
   });
   seedErrors(context, now);
-  // Triage's suggestions and Inbox's Quiet reviewer: stored, on no page yet.
+  // Triage's suggestions: stored, on no page yet.
   seedEvidenceTriage(db, now);
+  placeDemoDayOff(settings, today);
+}
+
+/**
+ * The demo's day off, on the next working day after `today` (the account's
+ * working days, past its other days off and the calendar feed's), so today
+ * is the last working day before it: My work's handover notice
+ * (shared/handover.ts). Run at every demo launch, it moves the one it
+ * placed before and leaves days off added by hand alone.
+ */
+export function placeDemoDayOff(
+  settings: AppContext['settings'],
+  today: string,
+) {
+  const preferences = settings.get('account.preferences') ?? {};
+  const placed = settings.get('demo.dayOff');
+  const others = normalizeDaysOff(preferences.daysOff ?? []).filter(
+    (off) => !(off.start === placed && off.end === placed),
+  );
+  const calendar = {
+    workingDays: preferences.workingDays?.length
+      ? preferences.workingDays
+      : WORK_WEEK,
+    daysOff: [...others, ...(settings.get('calendar.feed')?.daysOff ?? [])],
+  };
+  let next = addDays(today, 1);
+  for (let step = 0; step < 31 && !isWorkingDay(next, calendar); step++)
+    next = addDays(next, 1);
+  settings.set('account.preferences', {
+    ...preferences,
+    daysOff: normalizeDaysOff([...others, { start: next, end: next }]),
+  });
+  settings.set('demo.dayOff', next);
 }
 
 const HOUR_MS = 60 * 60_000;

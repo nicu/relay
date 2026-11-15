@@ -221,6 +221,19 @@ describe('built-in upgrades', () => {
     expect(withBuiltIns(BUILT_IN_RULES)).toBeNull();
   });
 
+  it('a built-in the app no longer ships (Bounce-back) goes', () => {
+    const retired = {
+      ...BUILT_IN_RULES[0],
+      id: 'builtin-bounce-back',
+      builtIn: 'bounceBack',
+      name: 'Bounce-back',
+    };
+    const list = withBuiltIns([...BUILT_IN_RULES, retired]);
+    expect(list?.map((one) => one.id)).toEqual(
+      BUILT_IN_RULES.map((one) => one.id),
+    );
+  });
+
   it('a rule as an older version shipped it takes the new conditions', () => {
     const list = BUILT_IN_RULES.map((rule) => {
       const old = SHIPPED_BEFORE.find((r) => r.builtIn === rule.builtIn);

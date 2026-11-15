@@ -243,17 +243,23 @@
      the side panel's Assistant). */
   --panel-toolbar-h: 36px;
   --list-row-h: 35px;
+  /* A reason under an expanded issue row (Overlapping work's files). */
+  --list-reason-h: 28px;
   --group-header-h: 31px;
   /* A virtual list in an outer scroller: the top a sticky bar above it covers
      (the epic page's tabs). Its pinned group header sticks under it, and the
      list's window starts below it. */
   --virtual-sticky-top: 0px;
+  /* The top padding of the scroller a list scrolls in (`outerScroll`). */
+  --virtual-sticky-pad: 0px;
   --column-header-h: 36px;
   --column-min-w: 200px;
   --key-w: 68px;
   /* Advance of one Geist Mono character at --text-small, to size key columns. */
   --key-char-w: 6.5px;
   --age-w: 32px;
+  /* A row's tag (a shared file's name): longer ones end in an ellipsis. */
+  --row-tag-max-w: 160px;
   --label-h: 20px;
   --segment-w: 24px;
   --status-icon: 12px;
@@ -267,6 +273,8 @@
   --switch-knob: 12px;
   --segment-label-h: 24px;
   --popover-w: 300px;
+  /* An issue preview under its key, before it scrolls (hovering a key in text). */
+  --issue-preview-scroll-max-h: 240px;
   /* Menus (in-app, in the top layer), sized like native ones: as wide as
      their rows within bounds, short rows, a thin inset, small radii; the
      search field over a long one. */
@@ -616,6 +624,8 @@
   --rule-row-min-h: 41px;
   /* A sentence keeps this much room; the tags wrap under it first. */
   --rule-sentence-min-w: 200px;
+  /* A suggestion's title (Triage's Suggested): its buttons wrap under it first. */
+  --suggestion-title-min-w: 160px;
   --rule-tok-h: 20px;
   --rule-tag-h: 16px;
   --rule-frag-h: 28px;
@@ -869,6 +879,7 @@
   --icon-row: 15px;
   --icon-disclosure: 13px;
   --list-row-h: 41px;
+  --list-reason-h: 32px;
   --group-header-h: 37px;
   --key-char-w: 7.5px;
   --inbox-row-h: 58px;

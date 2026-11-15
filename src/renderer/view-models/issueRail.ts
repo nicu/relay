@@ -42,13 +42,19 @@ function brandOf(link: IssueWebLink): { brand: LinkBrand; letter: string } {
   return { brand: 'other', letter: (host[0] ?? '?').toUpperCase() };
 }
 
+/**
+ * A link's row: its title, and its site beside it unless the title already
+ * says it (a link titled by its address, `dev.example.com/…`).
+ */
 export function linkView(link: IssueWebLink): LinkView {
+  const saysHost = link.title.toLowerCase().startsWith(link.host.toLowerCase());
   return {
     id: link.id,
     title: link.title,
     host: link.host,
     url: link.url,
     ...brandOf(link),
+    ...(saysHost && { meta: '' }),
   };
 }
 

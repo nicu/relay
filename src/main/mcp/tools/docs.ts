@@ -31,7 +31,7 @@ export function docTools(deps: McpToolDeps): McpToolDef[] {
       name: 'docs_for',
       mode: 'read',
       description:
-        "The documentation an issue sees: docs attached to it, to its epic and to its project, nearest first, each with its scope, docId and whether a snapshot was fetched (and when). Read one with docs_read; search them with docs_search. `found`: links in the issue's text that aren't docs yet.",
+        'The documentation an issue sees: docs attached to it, to its epic and to its project, nearest first, each with its scope, docId and whether a snapshot was fetched (and when). Read one with docs_read; search them with docs_search.',
       input: {
         issueKey: z.string().min(1).describe('Issue key, e.g. PAY-12.'),
       },
@@ -55,7 +55,6 @@ export function docTools(deps: McpToolDeps): McpToolDef[] {
             key,
             attached: data.attached.map(row),
             inherited: data.inherited.map(row),
-            found: data.found.map((one) => one.url),
           }),
         );
       },

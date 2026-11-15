@@ -26,7 +26,7 @@ export function useKnowledgeSearch(
 
 /**
  * An issue's evidence from its code (docs/plans/product-knowledge.md › 10):
- * possible regressions, the closed work it may affect, its test changes;
+ * possible regressions, the work that changed the same files, its test changes;
  * null when unread.
  */
 export function useKnowledgeIssueEvidence(

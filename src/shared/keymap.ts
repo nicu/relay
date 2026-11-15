@@ -177,18 +177,6 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
         'issue.dueDateLater': 'Alt+ArrowRight',
       }
     : {}),
-  // The handover before a day off: My work readied (⇧⌘D, D for day off),
-  // and the Handover pane's ticked comments posted or copied.
-  'handover.prepare': 'Mod+Shift+D',
-  'handover.postShown': 'Mod+Alt+Enter',
-  'handover.copyShown': 'Mod+Alt+Shift+H',
-  // A project page's Bugs view: ⌥⌘ + a view of the page, as List and Board.
-  'issues.showBugs': 'Mod+Alt+G',
-  // Evidence on the shown issue (docs/plans/product-knowledge.md › 10).
-  'issue.linkRegression': 'Mod+Alt+Shift+R',
-  'issue.dismissRegression': 'Mod+Alt+Shift+N',
-  'issue.copyRetestList': 'Mod+Alt+Shift+C',
-  'issue.commentForQa': 'Mod+Alt+Shift+Q',
   // Triage's view keys (TRIAGE_KEYS): a row's suggestions, or the
   // selection's; ⇧⌥Y every row's.
   'triage.acceptEpic': 'Alt+Shift+E',

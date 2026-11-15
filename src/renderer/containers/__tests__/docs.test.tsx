@@ -19,7 +19,6 @@ beforeAll(() => {
 const SPEC = 'https://docs.example.com/spec';
 const CSV = 'https://docs.example.com/csv';
 const HANDBOOK = 'https://docs.example.com/handbook';
-const FOUND = 'https://docs.example.com/found';
 const FETCHED = Date.parse('2026-11-03T10:00:00Z');
 
 const ISSUE = MockIssueDetails({
@@ -36,13 +35,6 @@ const ISSUE = MockIssueDetails({
       title: 'CSV',
       host: 'docs.example.com',
       source: 'jira',
-    }),
-    MockIssueWebLink({
-      id: `text:${FOUND}`,
-      url: FOUND,
-      title: 'Found',
-      host: 'docs.example.com',
-      source: 'text',
     }),
   ],
   attachments: [],
@@ -103,7 +95,7 @@ async function section() {
   );
   const root = await screen.findByTestId('issue-docs');
   await waitFor(() =>
-    expect(within(root).getAllByTestId('link-row')).toHaveLength(4),
+    expect(within(root).getAllByTestId('link-row')).toHaveLength(3),
   );
   return root;
 }
@@ -114,34 +106,19 @@ const commands = (name: string) =>
   );
 
 describe('an issue’s Docs', () => {
-  it('lists its docs, then its epic’s and project’s, then links found in its text', async () => {
+  it('lists its docs, then its epic’s and project’s', async () => {
     const root = await section();
     expect(within(root).getByTestId('issue-docs-count')).toHaveTextContent('3');
     expect(
       within(root)
         .getAllByTestId('related-group')
         .map((group) => group.getAttribute('data-group')),
-    ).toEqual(['Attached', 'Inherited', 'Found in text']);
+    ).toEqual(['Attached', 'Inherited']);
     const rows = within(root).getAllByTestId('link-row');
     expect(rows[0]).toHaveTextContent('Price list CSV format');
     expect(rows[0]).toHaveTextContent('This issue · Fetched');
     expect(rows[1]).toHaveTextContent('Epic NW-100 · Couldn’t fetch');
     expect(rows[2]).toHaveTextContent('Project NW · Not fetched');
-  });
-
-  it('makes a link found in the text a doc with one click', async () => {
-    const root = await section();
-    const found = within(root).getAllByTestId('link-row')[3];
-    const add = within(found).getByRole('button', { name: /Add/ });
-    fireEvent.mouseDown(add);
-    fireEvent.click(add);
-    await waitFor(() =>
-      expect(commands('docs.add')).toEqual([
-        expect.objectContaining({
-          params: { url: FOUND, scope: { kind: 'issue', key: 'NW-112' } },
-        }),
-      ]),
-    );
   });
 
   it('adds a doc to the project from its field, and refreshes them all', async () => {

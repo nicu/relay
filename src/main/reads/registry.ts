@@ -26,7 +26,6 @@ import { createWorklogRepository } from '../db/worklogs';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createKnowledgeRepository } from '../db/knowledge';
 import { createSearchPageQueries } from '../data/search-queries';
-import { createBugQueries, knowledgeLogStamp } from '../data/bug-queries';
 import { createReleaseQueries } from '../data/release-queries';
 import { createReleaseNotesRepository } from '../db/release-notes';
 import { createQueries, type Queries } from '../data/queries';
@@ -97,7 +96,6 @@ export function createWorkerQueries(
     },
     storyPointFields,
     startDateField: () => findStartDateField(fields()),
-    siteUrl: () => settings.get('jira.site')?.url ?? null,
     keepFor: () => context().keepFor,
     me: () => settings.get('jira.account')?.id ?? null,
     about: { version: '', buildDate: '', dbFile: '' },
@@ -120,13 +118,6 @@ export function createWorkerQueries(
       search,
       log: createKnowledgeRepository(db),
       decisions,
-    }),
-    // A project's bugs (shared/bug-evidence.ts).
-    ...createBugQueries({
-      log: createKnowledgeRepository(db),
-      stamp: knowledgeLogStamp(db),
-      issues,
-      now: () => Date.now(),
     }),
   };
   return Object.fromEntries(

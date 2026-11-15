@@ -1,5 +1,5 @@
 // An issue's Docs (docs/plans/doc-sources.md › Screens), shaped for the
-// rail: Attached, Inherited and Found in text, each a group heading over
+// rail: Attached and Inherited, each a group heading over
 // link rows whose meta says where the doc is listed and how its snapshot
 // stands.
 
@@ -15,13 +15,11 @@ import { linkView } from './issueRail';
 
 export type DocRow =
   | { kind: 'group'; title: string; count: number }
-  | { kind: 'doc'; doc: ResolvedDoc; view: LinkView }
-  | { kind: 'found'; url: string; view: LinkView };
+  | { kind: 'doc'; doc: ResolvedDoc; view: LinkView };
 
 export const DOC_GROUPS = {
   attached: 'Attached',
   inherited: 'Inherited',
-  found: 'Found in text',
 } as const;
 
 /** How a doc's snapshot stands, in a few words. */
@@ -57,14 +55,8 @@ const docView = (doc: ResolvedDoc, own: string): LinkView => ({
   meta: [scopeLabel(doc.scope, own), snapshotLabel(doc.snapshot)].join(' · '),
 });
 
-/**
- * The rail's rows: each group with its docs, groups with none left out.
- * `addFound` makes a link found in the text a doc (its row's button).
- */
-export function docRows(
-  docs: IssueDocs,
-  addFound: (url: string) => void,
-): DocRow[] {
+/** The rail's rows: each group with its docs, groups with none left out. */
+export function docRows(docs: IssueDocs): DocRow[] {
   const group = (title: string, rows: DocRow[]): DocRow[] =>
     rows.length ? [{ kind: 'group', title, count: rows.length }, ...rows] : [];
   return [
@@ -82,27 +74,6 @@ export function docRows(
         kind: 'doc' as const,
         doc,
         view: docView(doc, docs.key),
-      })),
-    ),
-    ...group(
-      DOC_GROUPS.found,
-      docs.found.map((one) => ({
-        kind: 'found' as const,
-        url: one.url,
-        view: {
-          ...linkView({
-            id: `found:${one.url}`,
-            url: one.url,
-            title: one.title,
-            host: one.host,
-            source: 'text',
-          }),
-          action: {
-            label: 'Add',
-            title: 'Add as a doc of this issue',
-            onClick: () => addFound(one.url),
-          },
-        },
       })),
     ),
   ];

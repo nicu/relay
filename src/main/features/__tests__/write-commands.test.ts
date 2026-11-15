@@ -19,8 +19,6 @@ function setup(
     transitions?: (key: string) => unknown;
     results?: (key: string) => unknown;
     pushed?: (key: string) => unknown;
-    /** What product knowledge holds of the issue's code (`knowledgeIssueCode`). */
-    code?: unknown;
   } = {},
 ) {
   const handlers = new Map<string, Handler>();
@@ -118,10 +116,6 @@ function setup(
               fixVersions: ['1.0'],
               dueDate: key === 'A-1' ? '2026-11-30' : undefined,
             },
-        syncedAt: 1,
-      }),
-      knowledgeIssueCode: async () => ({
-        data: overrides.code ?? null,
         syncedAt: 1,
       }),
       inbox: () => ({
@@ -292,73 +286,6 @@ describe('moving an issue', () => {
       'worklogAdd',
       'issueTransition',
     ]);
-  });
-
-  describe('into testing', () => {
-    const code = (paths: string[]) => ({
-      commits: [{ sha: 'c1' }, { sha: 'c2' }],
-      files: paths.map((path) => ({ path })),
-    });
-    const toQa = {
-      state: 'unknown',
-      to: MockIssueStatus({ id: 's2', name: 'QA', category: 'indeterminate' }),
-      asks: null,
-    };
-
-    it('asks first when its commits changed no test, and moves anyway when told', async () => {
-      const { run, writes } = setup({ asks: toQa, code: code(['src/a.ts']) });
-      expect(
-        await run('issue.move', { key: 'A-1', statusId: 's2' }),
-      ).toMatchObject({
-        state: 'asks',
-        to: { name: 'QA' },
-        asks: {
-          fields: [],
-          worklog: null,
-          noTests: {
-            commits: 2,
-            evidence: {
-              text: 'Its 2 commits changed no test files (*.test.*, *.spec.*, __tests__/, e2e/, test/).',
-            },
-          },
-        },
-        missing: ['withoutTests (its commits changed no test files)'],
-      });
-      expect(writes).toEqual([]);
-
-      expect(
-        await run('issue.move', {
-          key: 'A-1',
-          statusId: 's2',
-          withoutTests: true,
-        }),
-      ).toEqual({ state: 'moved' });
-      expect(writes.map((one) => one.name)).toEqual(['issueTransition']);
-    });
-
-    it('moves straight away when a test changed, or it doesn’t go to testing', async () => {
-      const tested = setup({
-        asks: toQa,
-        code: code(['src/a.ts', 'src/a.test.ts']),
-      });
-      expect(
-        await tested.run('issue.move', { key: 'A-1', statusId: 's2' }),
-      ).toEqual({ state: 'moved' });
-      const review = setup({
-        asks: {
-          ...toQa,
-          to: MockIssueStatus({
-            id: 's2',
-            name: 'In Review',
-            category: 'indeterminate',
-          }),
-        },
-        code: code(['src/a.ts']),
-      });
-      expect(
-        await review.run('issue.move', { key: 'A-1', statusId: 's2' }),
-      ).toEqual({ state: 'moved' });
-    });
   });
 
   it('reports a move the workflow no longer offers', async () => {

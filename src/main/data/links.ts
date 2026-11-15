@@ -1,7 +1,8 @@
 // An issue's web links, as the issue page lists them: links attached in Jira
-// (`issue_remote_links`), links the user added in the app
-// (`issue_local_links`), and http(s) links found in its description and
-// comments. Pure: the query passes the stored rows and text in.
+// (`issue_remote_links`) and links the user added in the app
+// (`issue_local_links`). Links in its description or comments aren't
+// listed: out of their sentence they say nothing. Pure: the query passes
+// the stored rows in.
 
 import type { IssueWebLink } from '../../shared/data/models';
 
@@ -39,54 +40,13 @@ function decodeSafely(text: string) {
 /** Two spellings of one address share a key (case of the host, trailing slash). */
 const urlKey = (url: URL) => url.href.replace(/\/+$/, '');
 
-/** `[text](url)`; the text may hold escaped characters (`\]`). */
-const MARKDOWN_LINK = /\[((?:\\.|[^\]\\])*)\]\((https?:\/\/[^\s)]+)\)/gi;
-/** A bare URL in running text. */
-const BARE_URL = /https?:\/\/[^\s<>()[\]"'`]+/gi;
-/** Punctuation that ends a sentence rather than the URL. */
-const TRAILING = /[.,;:!?*_~]+$/;
-
 /**
- * http(s) links in Markdown, in order, without hosts in `skipHosts` (the
- * Jira site, Atlassian's media store). Titled by the link's text, else by
- * the URL.
- */
-export function textLinks(
-  markdown: string[],
-  skipHosts: string[],
-): { url: URL; title?: string }[] {
-  const skip = new Set(skipHosts.map((host) => host.toLowerCase()));
-  const found: { url: URL; title?: string }[] = [];
-  const add = (href: string, label?: string) => {
-    const url = webUrl(href);
-    if (!url || skip.has(url.hostname.toLowerCase())) return;
-    const title = label?.replace(/\\(.)/g, '$1').trim();
-    // Smart links come out as `[url](url)`: no title of their own.
-    found.push({
-      url,
-      title: title && webUrl(title)?.href !== url.href ? title : undefined,
-    });
-  };
-  for (const text of markdown) {
-    const rest = text.replace(MARKDOWN_LINK, (_, label: string, href) => {
-      add(href as string, label);
-      return ' ';
-    });
-    for (const match of rest.matchAll(BARE_URL)) {
-      add(match[0].replace(TRAILING, ''));
-    }
-  }
-  return found;
-}
-
-/**
- * The page's list: local links, then Jira's, then those found in text, each
- * address once (the first source wins).
+ * The page's list: local links, then Jira's, each address once (the first
+ * source wins).
  */
 export function mergeLinks(sources: {
   local: { id: string; url: string; title: string }[];
   jira: { id: string; url: string; title: string }[];
-  text: { url: URL; title?: string }[];
 }): IssueWebLink[] {
   const links = new Map<string, IssueWebLink>();
   const add = (
@@ -112,12 +72,6 @@ export function mergeLinks(sources: {
       id: `jira:${row.id}`,
       title: row.title,
       source: 'jira',
-    });
-  for (const link of sources.text)
-    add(link.url, {
-      id: `text:${link.url.href}`,
-      title: link.title,
-      source: 'text',
     });
   return [...links.values()];
 }

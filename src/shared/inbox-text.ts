@@ -154,10 +154,6 @@ export function checkText(check: InboxCheck) {
     }
     case 'standup':
       return 'Yesterday, today and blockers, from your activity';
-    case 'evidence':
-      return check.text ?? '';
-    case 'waiting':
-      return `Waiting on ${check.who ?? 'someone'}, quiet for ${plural(check.days ?? 0, 'working day')}`;
   }
 }
 
@@ -168,8 +164,6 @@ export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
   underLogged: 'Workday under its hours',
   summary: 'Summary',
   standup: 'Standup in Inbox',
-  evidence: 'Evidence',
-  waiting: 'Waiting on someone quiet',
 };
 
 export const GROUP_TITLES: Record<InboxGroup, string> = {

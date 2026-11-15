@@ -247,7 +247,6 @@ export function installAppMenu(
           item('issues.showList', undefined),
           item('issues.showBoard', undefined),
           item('issues.showTimeline', undefined),
-          item('issues.showBugs', undefined),
           ...(CALENDAR_LAYOUT_SHOWN
             ? [item('issues.showCalendar', undefined)]
             : []),

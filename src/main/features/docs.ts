@@ -110,9 +110,7 @@ export function registerDocs(
   const linkOf = (key: string, url: string) => {
     const details = runQuery(queries, 'issueDetails', { key }).data;
     if (!details) throw new Error(`${key} isn’t stored.`);
-    return details.links.find(
-      (link) => link.source !== 'text' && normalizeDocUrl(link.url) === url,
-    );
+    return details.links.find((link) => normalizeDocUrl(link.url) === url);
   };
 
   const urlOf = (typed: string) => {

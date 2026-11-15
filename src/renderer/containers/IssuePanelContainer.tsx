@@ -1,10 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
-import {
-  openingTab,
-  threadFocus,
-  type ThreadTab,
-} from '../../shared/issue-thread';
+import { threadFocus, type ThreadTab } from '../../shared/issue-thread';
 import { useAttachToIssue } from '../data/useAttachFiles';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
@@ -13,13 +9,13 @@ import { useIssueComposer } from '../hooks/useIssueComposer';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssuePanel } from '../hooks/useIssuePanel';
 import { useThreadEarlier } from '../hooks/useThreadEarlier';
+import { useThreadTab } from '../hooks/useThreadTab';
 import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
 import { Text } from '../primitives';
 import { shownThreadTab } from '../view-models/issuePanel';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
-import { IssueEvidenceContainer } from './IssueEvidenceContainer';
 import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { IssueCodeContainer } from './IssueCodeContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
@@ -102,7 +98,7 @@ function IssueWithDetails({
   // An issue opens at the top, on Comments; a Inbox item at what put it
   // there, once that has drawn (scrolled only if it's out of view).
   const focus = threadFocus(focusEvent);
-  const [tab, setTab] = useState(openingTab(focus, startTab));
+  const [tab, setTab] = useThreadTab(issueKey, focus, startTab);
   const shown = shownThreadTab(tabs, tab);
   const folds = useThreadEarlier(issueKey);
   const composer = useIssueComposer({
@@ -150,16 +146,6 @@ function IssueWithDetails({
         data ? (dropped) => void attachToIssue(issueKey, dropped) : undefined
       }
       // On the page the rail has these.
-      evidence={
-        !page &&
-        data && (
-          <IssueEvidenceContainer
-            issueKey={issueKey}
-            related={data.related}
-            panel
-          />
-        )
-      }
       related={
         !page &&
         data && (

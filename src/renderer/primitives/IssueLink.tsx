@@ -21,6 +21,12 @@ export interface IssueLinkActions {
    * the promise of the menu so the link keeps its ring while it's open.
    */
   onMenu: (at?: { x: number; y: number }) => void | Promise<unknown>;
+  /**
+   * The pointer resting on a key in text (`element`), or leaving it (null):
+   * its preview. Keys in rows and headers don't preview: their title is
+   * beside them.
+   */
+  onPreview?: (element: Element | null) => void;
 }
 
 interface IssueLinkProps extends IssueLinkActions {
@@ -55,8 +61,12 @@ export function IssueLink({
   onOpenInTab,
   onOpenExternal,
   onMenu,
+  onPreview,
   children,
 }: IssueLinkProps) {
+  // Only a key in text previews (a comment's, a description's, an answer's).
+  const preview =
+    variant === 'inline' || face === 'text' ? onPreview : undefined;
   const openAs = (event: {
     metaKey: boolean;
     ctrlKey: boolean;
@@ -92,7 +102,10 @@ export function IssueLink({
       aria-haspopup="menu"
       aria-expanded={menuOpen || undefined}
       draggable={false}
+      onMouseEnter={preview && ((event) => preview(event.currentTarget))}
+      onMouseLeave={preview && (() => preview(null))}
       onMouseDown={(event) => {
+        preview?.(null);
         if (event.button === 0 || event.button === 1) event.stopPropagation();
         // No autoscroll on a middle-click.
         if (event.button === 1) event.preventDefault();

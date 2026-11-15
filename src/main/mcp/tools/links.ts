@@ -169,7 +169,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
       name: 'remove_link',
       mode: 'write',
       description:
-        "Removes a web link added in Relay, by its `id` in get_issue's `links` (`local:…`). Links from Jira or found in the text stay. May wait for approval.",
+        "Removes a web link added in Relay, by its `id` in get_issue's `links` (`local:…`). Links from Jira stay. May wait for approval.",
       input: { key: issueKey, id: z.string().min(1).describe('The link id.') },
       run: ({ key, id }, caller) => {
         const { key: upper } = details(deps, key).issue;

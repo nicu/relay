@@ -107,6 +107,11 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
   await expect(page.getByTestId('strip-tab')).toHaveCount(1);
   await page.getByTestId('history-nav-recent').click();
   await expect(page.getByTestId('menu-item-timesheet')).toBeVisible();
+  // Its button toggles it, as every menu button does.
+  await page.getByTestId('history-nav-recent').click();
+  await expect(page.getByTestId('menu-item-timesheet')).toBeHidden();
+  await page.getByTestId('history-nav-recent').click();
+  await expect(page.getByTestId('menu-item-timesheet')).toBeVisible();
   await pick(page, 'timesheet');
   await expect(page.getByTestId('week-header')).toBeVisible();
   await expect(page.getByTestId('strip-tab')).toHaveCount(2);
@@ -183,7 +188,7 @@ test('a pinned Standup is Standup again after a restart', async ({
   folder,
 }) => {
   await ready(page);
-  await show(page, 'activity');
+  await show(page, 'myWork');
   await page.getByRole('radio', { name: 'Standup' }).click();
   await expect(shownTab(page)).toHaveAttribute('aria-label', 'Standup');
   await press(page, 'Mod+Alt+P');

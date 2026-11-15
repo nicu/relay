@@ -35,6 +35,12 @@ export interface EmbeddingsCache {
   get(model: string, hashes: readonly string[]): Map<string, Float32Array>;
   /** How many vectors `model` has: changes when the indexing process adds some. */
   count(model: string): number;
+  /**
+   * Changes whenever another connection writes the cache (the indexing
+   * process embedding passages): a cheap way to know it changed, where
+   * `count` reads every row.
+   */
+  version(): number;
   /** Drops `model`'s vectors for texts no passage has any more. */
   prune(model: string, keep: ReadonlySet<string>): number;
   /** Drops every vector of models other than `model` (one removed or replaced). */
@@ -90,6 +96,7 @@ export function createEmbeddingsCache(db: Database): EmbeddingsCache {
   const insert = db.prepare(
     `INSERT OR REPLACE INTO embeddings (model, text_hash, vector) VALUES (?, ?, ?)`,
   );
+  const selectVersion = db.prepare('PRAGMA data_version');
   const selectCount = db.prepare(
     `SELECT COUNT(*) AS n FROM embeddings WHERE model = ?`,
   );
@@ -128,6 +135,9 @@ export function createEmbeddingsCache(db: Database): EmbeddingsCache {
           out.set(row.text_hash, fromBlob(row.vector));
       }
       return out;
+    },
+    version() {
+      return (selectVersion.get() as { data_version: number }).data_version;
     },
     count(model) {
       return (selectCount.get(model) as { n: number }).n;

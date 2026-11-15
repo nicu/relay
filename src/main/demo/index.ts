@@ -41,6 +41,10 @@ const FRAMES: readonly FramePreview[] = [
  * another platform's frame from the start, as the Developer menu's preview
  * does, so the Guide's shots show a Mac on any computer (e2e/guides/).
  */
+/** RELAY_DEMO_NOW set: windows follow main's shifted clock (`demoNow`). */
+export const DEMO_CLOCK =
+  DEMO_DIR !== null && demoNow(process.env.RELAY_DEMO_NOW) !== null;
+
 export const DEMO_FRAME = DEMO_DIR
   ? FRAMES.find((frame) => frame === process.env.RELAY_DEMO_FRAME)
   : undefined;

@@ -93,10 +93,7 @@ const TOOLS = [
   'decisions_add',
   'changes_propose',
   'handover',
-  'bug_hotspots',
-  'bounce_backs',
   'triage_suggestions',
-  'waiting_on',
 ];
 
 describe('the toolset', () => {

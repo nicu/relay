@@ -15,14 +15,6 @@ import type { Standup } from '../../shared/standup';
 import type { IssueEvidence as GitEvidence } from '../../shared/release-readiness';
 import type { StoredEvent } from '../db/inbox';
 import { adfText, isEmptyField } from '../../shared/adf';
-import type { Blocker } from '../../shared/blocker-evidence';
-import {
-  bounceBack,
-  isDoneName,
-  type StatusMove,
-} from '../../shared/bug-evidence';
-import { isBlocksType } from '../../shared/issue-relations';
-import type { IssueEvidence } from '../../shared/rules/evidence';
 
 export interface IssueFacts {
   key: string;
@@ -42,19 +34,6 @@ export interface IssueFacts {
   updatedAt: number;
   /** `unknown` when the site has no testing instructions field. */
   testInstructions: 'filled' | 'unfilled' | 'unknown';
-  /**
-   * What evidence conditions read (Bounce-back, Blocker done, Waiting on
-   * another team): its stored status moves and its blockers. Absent: none
-   * read (no condition holds on it).
-   */
-  evidence?: IssueEvidence;
-  /**
-   * The closed issues it may be a regression of (product knowledge's
-   * evidence, `possibleRegressions`); none known when not read.
-   */
-  regressionOf?: string[];
-  /** Whom it waits on and how quiet they've been (shared/waiting.ts). */
-  waiting?: { name: string; quietDays: number };
   /** What git and the releases prove about it (release readiness); none: nothing. */
   git?: GitEvidence;
 }
@@ -237,91 +216,4 @@ export function dayFacts(input: {
     days.push({ day, loggedSeconds, workingDay: working, workingDaysAgo: ago });
   }
   return days;
-}
-
-interface RawLinks {
-  fields?: {
-    issuelinks?: {
-      type?: { name?: string; inward?: string; outward?: string };
-      inwardIssue?: {
-        key?: string;
-        fields?: { status?: { statusCategory?: { key?: string } } };
-      };
-    }[];
-  };
-}
-
-/** How to read a status name, and what else is stored, for `issueEvidence`. */
-export interface EvidenceContext {
-  /** Status names to categories, as stored issues show them. */
-  categories: ReadonlyMap<string, string>;
-  /** Stored issues by key: a blocker's status as last read. */
-  stored: ReadonlyMap<string, Issue>;
-  /** How far back stored history reaches (Keep history for). */
-  seenSince: number;
-}
-
-/**
- * Status names to categories, as these issues show them: what tells a
- * done status from one that isn't (`isDoneName`).
- */
-export function statusCategories(issues: Iterable<Issue>) {
-  const categories = new Map<string, string>();
-  for (const issue of issues) {
-    categories.set(issue.status.name.toLowerCase(), issue.status.category);
-  }
-  return categories;
-}
-
-/**
- * What evidence conditions read about an issue, from what's stored: its
- * status moves (its stored `status` events) and its blockers (its `is
- * blocked by` links in the payload, each one's status from its stored row
- * when there is one, and when it moved from the stored linked-issue moves).
- */
-export function issueEvidence(
-  issue: Issue,
-  raw: unknown,
-  events: readonly StoredEvent[],
-  context: EvidenceContext,
-): IssueEvidence {
-  const isDone = (name: string | null | undefined) =>
-    isDoneName(name, context.categories);
-  const own = events.filter((event) => event.issueKey === issue.key);
-  const moves: StatusMove[] = own
-    .filter((event) => event.type === 'status')
-    .map((event) => ({
-      at: event.at,
-      from: event.from ?? null,
-      to: event.to ?? null,
-    }));
-  const blockers: Blocker[] = [];
-  const seen = new Set<string>();
-  for (const link of (raw as RawLinks | null)?.fields?.issuelinks ?? []) {
-    const key = link.inwardIssue?.key;
-    if (!key || !link.type || !isBlocksType(link.type) || seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    const stored = context.stored.get(key);
-    const category =
-      stored?.status.category ??
-      link.inwardIssue?.fields?.status?.statusCategory?.key;
-    const linked = own
-      .filter((event) => event.type === 'link' && event.linkedKey === key)
-      .sort((a, b) => a.at - b.at);
-    const doneMoves = linked.filter((event) => isDone(event.to));
-    blockers.push({
-      key,
-      projectKey: key.slice(0, key.lastIndexOf('-')),
-      done: category === 'done',
-      ...(linked.length > 0 ? { movedAt: linked.at(-1)!.at } : {}),
-      ...(doneMoves.length > 0 ? { doneAt: doneMoves.at(-1)!.at } : {}),
-    });
-  }
-  return {
-    bounce: bounceBack(issue.key, moves, isDone),
-    blockers,
-    seenSince: context.seenSince,
-  };
 }

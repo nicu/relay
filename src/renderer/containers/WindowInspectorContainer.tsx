@@ -1,5 +1,6 @@
+import type { ComponentType } from 'react';
 import { activityViewOf, type PageView } from '../../shared/pages';
-import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { ErrorsPanelContainer } from './ErrorsPanelContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
@@ -7,7 +8,7 @@ import { EpicPanelContainer } from './EpicPanelContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
-import { MyWorkPanelContainer } from './MyWorkPanelContainer';
+import { HandoverReasonContainer } from './HandoverReasonContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
@@ -16,8 +17,16 @@ import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { TriageSuggestionsContainer } from './TriageSuggestionsContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
 
-// Named gap: filled by real screens later.
-const PLACEHOLDER = [0.5, 0.86, 0.72];
+/**
+ * Over the picked issue's details on an issues page: Triage's suggestions
+ * for picking it up, My work's whom it blocks.
+ */
+const PAGE_REASONS: Partial<
+  Record<string, ComponentType<{ issueKey: string }>>
+> = {
+  triage: TriageSuggestionsContainer,
+  'my-work': HandoverReasonContainer,
+};
 
 /** The right panel for the page shown. */
 export function WindowInspectorContainer({
@@ -59,8 +68,8 @@ export function WindowInspectorContainer({
       />
     );
   }
-  if (id === 'my-work') return <MyWorkPanelContainer listIssue={listIssue} />;
   if (issuesPage) {
+    const Reason = PAGE_REASONS[id];
     return (
       <SidePanelSwitchContainer
         firstLabel="Issue"
@@ -69,12 +78,7 @@ export function WindowInspectorContainer({
           <IssueInspectorContainer
             issueKey={listIssue}
             sideSwitch={sideSwitch}
-            // Triage: what the record suggests for picking it up.
-            reason={
-              id === 'triage' && listIssue ? (
-                <TriageSuggestionsContainer issueKey={listIssue} />
-              ) : undefined
-            }
+            reason={Reason && listIssue && <Reason issueKey={listIssue} />}
           />
         )}
       />
@@ -89,5 +93,6 @@ export function WindowInspectorContainer({
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'skills') return <SkillEditorContainer />;
-  return <PlaceholderPresenter lines={PLACEHOLDER} density="compact" />;
+  // A page that's gone (`PageContainer` says so): nothing beside it.
+  return <EmptyPanelPresenter kind="nothing" />;
 }

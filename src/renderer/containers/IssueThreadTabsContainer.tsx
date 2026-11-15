@@ -40,14 +40,17 @@ export function IssueThreadTabsContainer({
               }
             />
           )}
-          <SortDirectionPresenter
-            ordering="Date"
-            direction={threadOldestFirst ? 'asc' : 'desc'}
-            shortcut={shortcutFor('issue.toggleThreadOrder')}
-            onToggle={() =>
-              void runCommand('issue.toggleThreadOrder', undefined)
-            }
-          />
+          {/* Overlapping work keeps its own order: in progress, then closed. */}
+          {shown !== 'files' && (
+            <SortDirectionPresenter
+              ordering="Date"
+              direction={threadOldestFirst ? 'asc' : 'desc'}
+              shortcut={shortcutFor('issue.toggleThreadOrder')}
+              onToggle={() =>
+                void runCommand('issue.toggleThreadOrder', undefined)
+              }
+            />
+          )}
         </>
       }
     />

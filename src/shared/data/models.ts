@@ -1,7 +1,6 @@
 // Renderer-facing entity types. Main maps Jira DTOs and SQLite rows into these;
 // Jira-specific shapes (ADF, field ids) never reach this file.
 
-import type { NoTestsAsk } from '../knowledge/evidence';
 import type { SyncMarkers } from './outbox';
 import type { DraftEvidence } from '../timesheet';
 import type { Topic } from './topics';
@@ -62,12 +61,6 @@ export interface MoveField {
 export interface MoveAsks {
   fields: MoveField[];
   worklog: 'required' | 'optional' | null;
-  /**
-   * A move to testing whose commits changed no test file (product
-   * knowledge's evidence, `noTestsAsk`): made only with `withoutTests`
-   * (Move anyway).
-   */
-  noTests?: NoTestsAsk;
 }
 
 /**
@@ -272,15 +265,15 @@ export interface IssueLinkType {
 /** Which side of a link an issue is on: `inward` reads the inward words. */
 export type LinkSide = 'inward' | 'outward';
 
-/** A web link on an issue: attached in Jira, added in the app, or found in its text. */
+/** A web link on an issue: attached in Jira, or added in the app. */
 export interface IssueWebLink {
-  /** Stable: `jira:<remote link id>`, `local:<uuid>`, `text:<url>`. */
+  /** Stable: `jira:<remote link id>`, `local:<uuid>`. */
   id: string;
   url: string;
   title: string;
   /** The URL's host without `www.` (figma.com, slack.com…). */
   host: string;
-  source: 'jira' | 'local' | 'text';
+  source: 'jira' | 'local';
 }
 
 /** Jira's Development panel: branches, pull requests, commits and builds. */

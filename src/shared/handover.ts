@@ -30,6 +30,9 @@ export interface Absence {
   back: string;
 }
 
+/** With no day off coming, a release due within this many days is a reason. */
+const RELEASE_SOON_DAYS = 7;
+
 /** How far ahead a day back is looked for: a long leave still ends. */
 const LOOK_AHEAD_DAYS = 62;
 
@@ -63,6 +66,9 @@ export function handoverAbsence(
 /** Whether `date` is the last working day before a day off (the rule condition). */
 export const isDayBeforeDayOff = (date: string, calendar: WorkCalendar) =>
   handoverAbsence(date, calendar) !== null;
+
+/** How far back a mention still means someone waits. */
+export const MENTION_DAYS = 14;
 
 /** Why someone waits on an issue. */
 export type HandoverReasonKind = 'blocks' | 'review' | 'mention' | 'release';
@@ -109,6 +115,8 @@ export interface HandoverIssue {
   type: string;
   /** Empty: only the user waits on it. */
   reasons: HandoverReason[];
+  /** What blocks it and isn't done, by key: for whoever picks it up. */
+  blockedBy?: string[];
   /** Its branch, merge and retest hints, when known. */
   code?: HandoverCode;
   /** The comment, prefilled from the facts above, ending in a gap for what's left. */
@@ -221,7 +229,11 @@ function reasonsFor(
     }
   }
 
-  // Someone mentioned the user since the user last commented.
+  // Someone mentioned the user since the user last commented, in the last
+  // `MENTION_DAYS`: an older one nobody chased isn't waiting any more.
+  const mentionsFrom = parseIsoDate(
+    addDays(input.date, -MENTION_DAYS),
+  ).getTime();
   const lastReply = Math.max(
     -Infinity,
     ...events
@@ -231,6 +243,7 @@ function reasonsFor(
   const latest = new Map<string, HandoverEvent & { by: HandoverPerson }>();
   for (const event of events) {
     if (event.kind !== 'mention' || event.at <= lastReply) continue;
+    if (event.at < mentionsFrom) continue;
     if (!isOther(event.by)) continue;
     const seen = latest.get(event.by.id);
     if (!seen || seen.at < event.at)
@@ -255,20 +268,22 @@ function reasonsFor(
     });
   }
 
-  // A release it's in falls due while the user is away.
-  if (absence) {
-    for (const release of input.code?.get(issue.key)?.releases ?? []) {
-      if (release.released || !release.date) continue;
-      if (release.date <= input.date || release.date >= absence.back) continue;
-      reasons.push({
-        kind: 'release',
-        label: `In ${release.name}, due ${day(release.date)}`,
-        evidence: {
-          text: `It’s in ${release.name}, due ${day(release.date)}, while you’re off`,
-          keys: [issue.key],
-        },
-      });
-    }
+  // A release it's in falls due while the user is away; with no day off
+  // coming, within the next week (`RELEASE_SOON_DAYS`).
+  const until = absence?.back ?? addDays(input.date, RELEASE_SOON_DAYS + 1);
+  for (const release of input.code?.get(issue.key)?.releases ?? []) {
+    if (release.released || !release.date) continue;
+    if (release.date <= input.date || release.date >= until) continue;
+    reasons.push({
+      kind: 'release',
+      label: `In ${release.name}, due ${day(release.date)}`,
+      evidence: {
+        text: `It’s in ${release.name}, due ${day(release.date)}${
+          absence ? ', while you’re off' : ''
+        }`,
+        keys: [issue.key],
+      },
+    });
   }
   return reasons.sort(
     (a, b) => REASON_ORDER.indexOf(a.kind) - REASON_ORDER.indexOf(b.kind),
@@ -298,6 +313,7 @@ export function handoverDraft(
   absence: Absence | null,
   reasons: readonly HandoverReason[],
   code: HandoverCode | undefined,
+  blockedBy: readonly string[] = [],
 ): string {
   const lines: string[] = [];
   if (absence) {
@@ -318,6 +334,9 @@ export function handoverDraft(
     lines.push(
       `Retest ${listed(code.retest)} with it: their commits changed the same files.`,
     );
+  }
+  if (blockedBy.length > 0) {
+    lines.push(`Blocked by ${listed([...blockedBy])}.`);
   }
   if (reasons.length > 0) {
     lines.push(`Waiting: ${listed(reasons.map(waitingText))}.`);
@@ -346,8 +365,9 @@ export function planHandover(input: HandoverInput): Handover {
       status: issue.status,
       type: issue.type,
       reasons,
+      ...(issue.blockedBy?.length ? { blockedBy: issue.blockedBy } : {}),
       ...(code ? { code } : {}),
-      draft: handoverDraft(absence, reasons, code),
+      draft: handoverDraft(absence, reasons, code, issue.blockedBy),
       ...(person ? { reassignTo: person } : {}),
     };
   });
@@ -381,11 +401,26 @@ export function planHandover(input: HandoverInput): Handover {
 export function handoverNotice(handover: Handover): string | null {
   const { absence } = handover;
   if (!absence) return null;
-  const when =
-    absence.start === addDays(handover.date, 1)
-      ? `You’re off tomorrow (${absenceSpan(absence)}).`
-      : `You’re off from ${absenceSpan(absence)}.`;
-  return `${when} ${whoWaits(handover)}`;
+  return `${offWhen(absence, handover.date)} ${whoWaits(handover)}`;
+}
+
+/** `You’re off tomorrow (Fri 20 Nov).`, else `You’re off from …`. */
+const offWhen = (absence: Absence, date: string) =>
+  absence.start === addDays(date, 1)
+    ? `You’re off tomorrow (${absenceSpan(absence)}).`
+    : `You’re off from ${absenceSpan(absence)}.`;
+
+/**
+ * My work's notice on the last working day before a day off (`You’re off
+ * tomorrow (Fri 20 Nov).`), from the calendar alone: no issue is read for
+ * it. Null on any other day; the handover itself is there any day.
+ */
+export function dayOffNotice(
+  date: string,
+  calendar: WorkCalendar,
+): string | null {
+  const absence = handoverAbsence(date, calendar);
+  return absence ? offWhen(absence, date) : null;
 }
 
 /** Who waits, as the notice says it. */

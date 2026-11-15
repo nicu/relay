@@ -175,10 +175,11 @@ test('approving a rule’s move makes the move', async ({ page, folder }) => {
   await expect(
     page.locator('[data-testid="issue-row"][data-issue-key="NW-220"]'),
   ).toBeVisible();
-  // In progress holds NW-210 too (release readiness's demo issue).
+  // In progress holds NW-210 (release readiness's demo issue) and NW-250
+  // (the possible regression's demo bug) too.
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '3',
-    '4',
+    '5',
     '1',
     '1',
   ]);

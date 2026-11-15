@@ -76,6 +76,14 @@ describe('linkView', () => {
     expect(brand('example.org')).toMatchObject({ brand: 'other', letter: 'E' });
     expect(brand('')).toMatchObject({ letter: '?' });
   });
+
+  it('leaves the site out when the title already says it', () => {
+    const view = (title: string) =>
+      linkView(MockIssueWebLink({ title, host: 'dev.example.com' }));
+    expect(view('dev.example.com/experiences/42').meta).toBe('');
+    expect(view('Dev.Example.com')).toMatchObject({ meta: '' });
+    expect(view('Launch checklist').meta).toBeUndefined();
+  });
 });
 
 describe('devRowViews', () => {

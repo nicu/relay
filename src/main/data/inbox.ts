@@ -3,7 +3,6 @@
 // inputs always give the same list. Rules decide what is in it
 // (docs/rules.md); this only arranges what they decided.
 
-import type { Evidence } from '../../shared/evidence';
 import { dayStart, isoDate, workingDaysBetween } from '../../shared/calendar';
 import {
   eventLevel,
@@ -70,13 +69,6 @@ export interface InboxInputs {
   /** Working days and hours: the stale item's days, `{hours}` in reasons. */
   work: WorkContext;
   now: number;
-  /**
-   * The evidence a held state rule found on its issue (Bounce-back, Blocker
-   * done, Waiting on another team): its item's line. Null: none.
-   */
-  evidence?: (ruleId: string, issueKey: string) => Evidence | null;
-  /** Whom state rules' issues wait on: `{waitingOn}`, `{quietDays}` in reasons. */
-  waiting?: Map<string, { name: string; quietDays: number }>;
 }
 
 /** Inbox as built from storage; the `inbox` query adds its `unread` count. */
@@ -129,14 +121,6 @@ function snoozeActive(
  * state or day rule's reason with its subject's placeholders filled ("Under
  * {hours} logged" → "Under 8h logged").
  */
-/** `{waitingOn}` and `{quietDays}`, for an issue that waits on someone. */
-const waitingValues = (
-  waiting: { name: string; quietDays: number } | undefined,
-) =>
-  waiting
-    ? { waitingOn: waiting.name, quietDays: String(waiting.quietDays) }
-    : {};
-
 function inboxRule(
   rule: Rule | undefined,
   values?: Partial<Record<PlaceholderName, string>>,
@@ -364,27 +348,12 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
           workingDaysBetween(issue.updatedAt, now, input.work.calendar),
         ),
       };
-    } else if (
-      kind === 'state' &&
-      issue &&
-      input.evidence?.(rule.id, issue.key)
-    ) {
-      // Held on evidence: what it found, as the item's line.
-      const found = input.evidence(rule.id, issue.key)!;
-      check = { rule: 'evidence', text: found.text, keys: found.keys };
     } else if (rule.builtIn === 'underLogged') {
       check = {
         rule: 'underLogged',
         day: match.subject,
         seconds: input.logged.get(match.subject) ?? 0,
       };
-    } else if (
-      rule.builtIn === 'quietReviewer' &&
-      issue &&
-      input.waiting?.has(issue.key)
-    ) {
-      const waiting = input.waiting.get(issue.key)!;
-      check = { rule: 'waiting', days: waiting.quietDays, who: waiting.name };
     }
     place(
       {
@@ -407,7 +376,6 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
                   key: issue.key,
                   title: issue.summary,
                   status: issue.status.name,
-                  ...waitingValues(input.waiting?.get(issue.key)),
                 }
               : {
                   count: String(match.keys?.length ?? 0),

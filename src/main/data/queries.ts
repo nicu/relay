@@ -1,4 +1,3 @@
-import type { BugQueryName } from './bug-queries';
 import type { Person } from '../../shared/data/models';
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
@@ -46,7 +45,7 @@ import { topics } from '../../shared/data/topics';
 import type { ClearDataTarget } from '../../shared/settings';
 import type { SiteField } from '../jira';
 import type { BuiltInbox } from './inbox';
-import { mergeLinks, textLinks } from './links';
+import { mergeLinks } from './links';
 import type { Outbox } from '../sync/outbox';
 import type { EditableField } from '../../shared/data/mutations';
 import type { SyncMarkers } from '../../shared/data/outbox';
@@ -64,7 +63,6 @@ import {
   pullRequestOf,
   relatedOf,
   sprintOf,
-  MEDIA_HOST,
 } from './derive/issue-fields';
 
 export type Queries = {
@@ -85,8 +83,7 @@ export type LaterQueryName =
   | KnowledgeQueryName
   | 'issueMentions'
   | 'handover'
-  | 'triageSuggestions'
-  | 'waitingOn';
+  | 'triageSuggestions';
 
 /**
  * The Assistant's queries, implemented in their own files
@@ -120,7 +117,6 @@ export type CoreQueries = Omit<
   | SearchPageQueryName
   | DocQueryName
   | LaterQueryName
-  | BugQueryName
 >;
 
 export function createQueries(deps: {
@@ -156,8 +152,6 @@ export function createQueries(deps: {
   storyPointFields: () => string[];
   /** The site's "Start date" custom field, once looked up. */
   startDateField: () => string | null;
-  /** The Jira site's address, whose own links aren't listed as web links. */
-  siteUrl: () => string | null;
   /** "Keep history for", in ms: how far back an issue's activity goes. */
   keepFor: () => number;
   /** The signed-in user's account id. */
@@ -297,23 +291,14 @@ export function createQueries(deps: {
       .issueEvents(key, Date.now() - deps.keepFor())
       .filter(({ event }) => !isNoiseChange(event))
       .map(({ event, decided }) => ({ ...event, ...eventLevel(decided) }));
-  // The issue page's links: added in the app, attached in Jira, and found in
-  // the description and comments (not Jira's own pages or files).
-  const linksOf = (key: string, description: string | null) => {
-    const site = deps.siteUrl();
-    const skipHosts = [MEDIA_HOST, ...(site ? [new URL(site).hostname] : [])];
-    return mergeLinks({
+  // The issue page's links: added in the app and attached in Jira. Links in
+  // its description or comments aren't listed: out of context they say
+  // nothing.
+  const linksOf = (key: string) =>
+    mergeLinks({
       local: deps.issueLinks.list(key),
       jira: deps.issueDetails.remoteLinks(key),
-      text: textLinks(
-        [
-          description ?? '',
-          ...deps.issueDetails.comments(key).map((comment) => comment.body),
-        ],
-        skipHosts,
-      ),
     });
-  };
   const fileSize = (file: string) => {
     try {
       return statSync(file).size;
@@ -465,6 +450,18 @@ export function createQueries(deps: {
         });
       return { data, syncedAt: synced(QUERY_TOPICS.issueTimes(params)) };
     },
+    // Read only: the worker answers it. Each issue's own topic, so an edit
+    // of any of them reads it again.
+    issuesByKey: (params) => {
+      const keys = Array.isArray(params.keys)
+        ? params.keys.filter((key): key is string => typeof key === 'string')
+        : [];
+      return {
+        data: [...issues.byKeys(keys).values()],
+        syncedAt: null,
+        dependsOn: keys.map((key) => topics.issue(key)),
+      };
+    },
     projectStatuses: (params) => ({
       data: deps.statuses.all(),
       syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),
@@ -493,7 +490,7 @@ export function createQueries(deps: {
                 worklogs: worklogsOf(params.key),
                 activity: activityOf(params.key),
                 detailsSyncedAt: details?.syncedAt ?? null,
-                links: linksOf(params.key, description),
+                links: linksOf(params.key),
                 development: deps.issueDetails.development(params.key),
                 seenAt: found.seenAt,
                 descriptionAdf: details?.adf ?? null,

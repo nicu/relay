@@ -153,6 +153,9 @@ export class SyncEngine {
   }
 
   refresh(topic: Topic, options: { force?: boolean } = {}): Promise<void> {
+    // An issue topic without a key (a read before its issue was known)
+    // names nothing Jira has: never asked for.
+    if (topic === 'issue:') return Promise.resolve();
     if (options.force) this.dismissed.delete(topic);
     else if (this.dismissed.has(topic)) return Promise.resolve();
     const running = this.inFlight.get(topic);

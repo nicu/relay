@@ -32,7 +32,7 @@ export type DocTarget = 'own' | 'project';
  * An issue's Docs (docs/plans/doc-sources.md): what it sees, resolved
  * from its details, its epic's and its project's docs (`issueDocsOf`), as
  * rail rows; adding (`docs.addToIssue`, `docs.addToProject`, the field),
- * a found link made a doc with one click, a doc's menu, and Refresh. Every
+ * a doc's menu, and Refresh. Every
  * change is a `docs.*` command.
  */
 export function useIssueDocs(issueKey: string, data: IssueDetails) {
@@ -64,12 +64,7 @@ export function useIssueDocs(issueKey: string, data: IssueDetails) {
   );
   const add = (url: string, scope: DocScope) =>
     run(runCommand('docs.add', { url, scope }));
-  const rows = useMemo(
-    () => docRows(docs, (url) => add(url, own)),
-    // `add` only runs a command; the docs decide the rows.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [docs],
-  );
+  const rows = useMemo(() => docRows(docs), [docs]);
 
   useCommandHandler('docs.addToIssue', () =>
     setAdding({ target: 'own', text: '' }),
@@ -78,8 +73,7 @@ export function useIssueDocs(issueKey: string, data: IssueDetails) {
     setAdding({ target: 'project', text: '' }),
   );
 
-  const urlOf = (row: DocRow) =>
-    row.kind === 'doc' ? row.doc.url : row.kind === 'found' ? row.url : null;
+  const urlOf = (row: DocRow) => (row.kind === 'doc' ? row.doc.url : null);
 
   return {
     docs,
@@ -102,24 +96,20 @@ export function useIssueDocs(issueKey: string, data: IssueDetails) {
     },
     menu: (row: DocRow, at?: MenuPoint) => {
       if (row.kind === 'group') return;
-      const url = row.kind === 'doc' ? row.doc.url : row.url;
+      const url = row.doc.url;
       const toProject = {
         label: 'Add to project docs',
         run: () => add(url, project),
       };
-      const actions =
-        row.kind === 'found'
-          ? [{ label: 'Add as doc', run: () => add(url, own) }, toProject]
-          : [
-              {
-                label: 'Refresh',
-                run: () => run(runCommand('docs.refresh', { url })),
-              },
-              ...(row.doc.scope.kind === 'project' ? [] : [toProject]),
-            ];
+      const actions = [
+        {
+          label: 'Refresh',
+          run: () => run(runCommand('docs.refresh', { url })),
+        },
+        ...(row.doc.scope.kind === 'project' ? [] : [toProject]),
+      ];
       const removable =
-        row.kind === 'doc' &&
-        (row.doc.origin === 'local' || row.doc.origin === 'project');
+        row.doc.origin === 'local' || row.doc.origin === 'project';
       void openMenu(
         [
           ...(isWeb(url)

@@ -167,7 +167,6 @@ export function toolHarness(options: Options = {}) {
       pointsField: none,
       storyPointFields: () => [],
       startDateField: none,
-      siteUrl: none,
       keepFor: () => 30 * 86_400_000,
       me: () => ME.id,
       about: { version: '0', buildDate: '', dbFile: '' },

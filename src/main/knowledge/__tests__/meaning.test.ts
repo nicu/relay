@@ -132,6 +132,35 @@ describe('search by meaning', () => {
     expect(progress).toEqual([{ done: all - 1, total: all }]);
   });
 
+  it('rests between batches, so a long run never holds the computer', async () => {
+    const { k, repository, indexer, cache } = setup();
+    for (let i = 0; i < 70; i++)
+      k.comment(
+        'PAY-7',
+        `c${i}`,
+        `Refund note number ${i}`,
+        PEOPLE.LIAM,
+        day('2026-09-03'),
+      );
+    repository.appendItems(k.build(), NOW + 1);
+    indexer.run();
+    const { embedder } = fakeEmbedder();
+    const rests: number[] = [];
+    const run = await embedPassages({
+      repository,
+      cache,
+      embedder,
+      rest: (ms) => {
+        rests.push(ms);
+        return Promise.resolve();
+      },
+    });
+    // A rest after every batch but the last, at most two seconds each.
+    expect(rests).toHaveLength(Math.ceil(run.embedded / 64) - 1);
+    expect(rests.length).toBeGreaterThan(0);
+    for (const ms of rests) expect(ms).toBeLessThanOrEqual(2_000);
+  });
+
   it('finds a passage by meaning that shares no word with the search, fused with word matches', async () => {
     const { repository, cache, queries } = setup();
     const { embedder } = fakeEmbedder();
@@ -198,5 +227,23 @@ describe('search by meaning', () => {
       text: 'reimburse',
     });
     expect(data.hits).toEqual([]);
+  });
+
+  it('finds the issues whose summary is nearest in meaning, from the cache when it holds the issue’s own', async () => {
+    const { repository, cache } = setup();
+    const { embedder, embedded } = fakeEmbedder();
+    await embedPassages({ repository, cache, embedder });
+    const nearest = createNearestPassages({ repository, cache, embedder });
+
+    // No word in common with "Refund within 14 days": found by meaning.
+    const found = await nearest.issues('Customers get their money back', 5);
+    expect(found[0].key).toBe('PAY-7');
+    expect(found.map((one) => one.key)).not.toContain('AUTH-2');
+
+    // The issue's own summary is cached: no model runs, itself left out.
+    const before = embedded.length;
+    const own = await nearest.issues('Refund within 14 days', 5, 'PAY-7');
+    expect(embedded.length).toBe(before);
+    expect(own.map((one) => one.key)).not.toContain('PAY-7');
   });
 });

@@ -23,7 +23,7 @@ An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Tim
 
 ## My work's Timeline
 
-My work (and the Activity page's Standup, docs/plans/standup.md › Standup's Timeline) offers the epic page's Timeline layout too: how long ago each issue became yours, and how long it has been in progress.
+My work (and its Standup view, docs/plans/standup.md › Standup's Timeline) offers the epic page's Timeline layout too: how long ago each issue became yours, and how long it has been in progress.
 
 - **Same switch, same Gantt**: the layout switch, ⌘K _Show as Timeline_ and ⌥⌘ zoom keys are the epic page's (`issues.showTimeline`, `VIEW_MODE_COMMANDS`, `useTimelineViewport`); the choice is kept per view (`relay.issues.mode`, `relay.standup.mode`). `IssuesViewContainer`'s `timeline` render prop gets the list's rows (`TimelineRows`: its groups and issues, after the filter bar), so the rows are the list's, grouped and filtered as it is, with its selection, keys and menus. No burn-up: it's about the issues, not a scope.
 - **A row** (`IssueTimesTimelineContainer` drawing `TimelineRowPresenter`, on `EpicTimelineLayout` filling the page, the rows scrolling under the weeks): a bar from when it became yours to today, or to when it was done, or handed on; coloured by status kind as the epic's bars; a tick where it first went into progress (`TimelineMark`); its age at the label's end (`2w`, `formatAge`). Hovering any of them says it: `Assigned 12 days ago · in progress for 5 days`, `Yours since created 3 days ago · not started`, `… · done 2 days ago, after 4 days in progress`, `… · handed off yesterday`. Weeks run from the earliest assignment or start shown to this week (`weekAxis`, shared with the epic Timeline).

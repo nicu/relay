@@ -13,7 +13,9 @@ import { mapLimit } from '../jira/worklogs';
 
 /** Branches that collect everyone's work: a commit on them names no branch. */
 const BASE_BRANCHES = ['main', 'master', 'develop'];
-const CONCURRENCY = 4;
+// One git at a time: starting a process holds main's thread for a moment,
+// and several started together hold it for all of them at once.
+const CONCURRENCY = 1;
 
 const FIELD = '\x1f';
 const RECORD = '\x1e';

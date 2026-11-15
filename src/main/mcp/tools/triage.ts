@@ -1,20 +1,13 @@
 // Triage's evidence for outside LLM apps (docs/plans/triage-suggestions.md):
 // the same suggestions Triage shows, each with the records that make it,
-// so a client can do the judgement with the same evidence; and whom an
-// issue waits on (Inbox's Quiet reviewer). Read only: accepting stays the
+// so a client can do the judgement with the same evidence. Read only:
+// accepting stays the
 // user's, or a write tool's (set_fields, assign_issue, link_issues).
 
 import { z } from 'zod';
 import { runQuery } from '../../data/queries';
 import type { McpToolDef } from '../types';
-import {
-  fail,
-  issueKey,
-  notStored,
-  ok,
-  tool,
-  type McpToolDeps,
-} from './shared';
+import { notStored, ok, tool, type McpToolDeps } from './shared';
 
 export function triageTools(deps: McpToolDeps): McpToolDef[] {
   return [
@@ -43,22 +36,6 @@ export function triageTools(deps: McpToolDeps): McpToolDef[] {
               : { error: notStored(key) }),
           })),
         });
-      },
-    }),
-    tool({
-      name: 'waiting_on',
-      mode: 'read',
-      description:
-        'Whom an issue waits on: the person it is in review with (a review status, assigned to someone other than the user), or the owner of an open issue blocking it; how many working days they have had no Jira activity (comments, transitions, edits) and no commit (`quietDays`), their last of each, what it blocks, and who else committed most to its code (`others`). Activity only: it never knows whether anyone is away. null when it waits on nobody.',
-      input: { key: issueKey },
-      run: async ({ key }) => {
-        const upper = key.trim().toUpperCase();
-        if (!runQuery(deps.queries, 'issueFields', { key: upper }).data)
-          return fail(notStored(upper));
-        const { data } = await runQuery(deps.queries, 'waitingOn', {
-          key: upper,
-        });
-        return ok({ key: upper, waiting: data });
       },
     }),
   ];

@@ -42,6 +42,21 @@ export interface MainlineCommit {
  */
 export type MergedBy = 'ancestor' | 'squash' | 'gone';
 
+/**
+ * The keys a default-branch commit names, read once per commit: every
+ * branch looks through the same commits, so reading them again for each
+ * held main for seconds on a repository with hundreds of branches.
+ */
+const commitKeys = new WeakMap<MainlineCommit, string[]>();
+const keysOf = (commit: MainlineCommit) => {
+  let keys = commitKeys.get(commit);
+  if (!keys) {
+    keys = issueKeysIn(commit.message);
+    commitKeys.set(commit, keys);
+  }
+  return keys;
+};
+
 /** Whether and how a branch is merged; null while its work is only on it. */
 export function branchMerged(
   branch: GitBranchRef,
@@ -49,7 +64,7 @@ export function branchMerged(
 ): MergedBy | null {
   const keys = branchKeys(branch.name);
   const names = (commit: MainlineCommit) =>
-    issueKeysIn(commit.message).some((key) => keys.includes(key)) ||
+    keysOf(commit).some((key) => keys.includes(key)) ||
     commit.message.includes(branch.name);
   if (branch.merged) return mainline.some(names) ? 'ancestor' : null;
   if (branch.commits.length > 0) {

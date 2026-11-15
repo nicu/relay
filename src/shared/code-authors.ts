@@ -3,8 +3,7 @@
 // shares it, an email. Only an exact match counts: the same email (any
 // case), else the same display name (any case, spaces collapsed) when one
 // person has it. Nothing is guessed from a part of a name or an address.
-// Shared by Triage's Assignee suggestion and Inbox's Who else knows this
-// code.
+// Triage's Assignee suggestion reads it.
 
 import type { Person } from './data/models';
 

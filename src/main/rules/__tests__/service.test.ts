@@ -1513,27 +1513,3 @@ describe('inputs', () => {
     expect(world.level(other.id)).toBe('hidden');
   });
 });
-
-describe('Possible regression, from product knowledge', () => {
-  it('holds while the evidence feature says so, checked again as it changes', () => {
-    const world = createWorld();
-    world.issue('PAY-1');
-    world.rules.replaceAll([
-      stateRule({
-        id: 'regression',
-        when: [{ field: 'possibleRegression', op: 'is', value: true }],
-        then: [INBOX],
-      }),
-    ]);
-    sync(world);
-    expect(world.holding('regression')).toEqual([]);
-
-    world.regressions.set('PAY-1', ['PAY-0']);
-    world.service.recheckState();
-    expect(world.holding('regression')).toEqual(['PAY-1']);
-
-    world.regressions.delete('PAY-1');
-    world.service.recheckState();
-    expect(world.holding('regression')).toEqual([]);
-  });
-});

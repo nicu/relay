@@ -1,9 +1,14 @@
-// What Triage's suggestions and Inbox's Quiet reviewer read from relay.db
+// What Triage's suggestions read from relay.db
 // (docs/plans/triage-suggestions.md): stored issues as records, the issue
-// search over summaries, who has been seen on a project's issues, people's
-// last Jira activity; and the one table they write, dismissed suggestions.
+// search over summaries, who has been seen on a project's issues; and the
+// one table they write, dismissed suggestions.
 // Main writes; main and the read worker read.
 
+import type {
+  DuplicateRecord,
+  IssueText,
+  Neighbour,
+} from '../../shared/triage/duplicates';
 import type { Person, StatusCategory } from '../../shared/data/models';
 import type {
   TriageDismissal,
@@ -11,7 +16,6 @@ import type {
   TriageRecord,
 } from '../../shared/triage/suggest';
 import { isTriageKind } from '../../shared/triage/suggest';
-import type { PersonActivity } from '../../shared/waiting';
 import { rowsOf, type Database } from './database';
 
 export interface TriageRepository {
@@ -24,18 +28,21 @@ export interface TriageRepository {
   records(keys: readonly string[]): Map<string, TriageRecord>;
   /** A project's stored issues created since `since`. */
   projectRecords(projectKey: string, since: number): TriageRecord[];
+  /** An issue's summary and description as the search index holds them. */
+  issueText(key: string): IssueText | null;
   /**
-   * Issues whose summary holds any of `words` (FTS, stemmed), best first by
-   * BM25 over the summary, with their scores (lower is better).
+   * Stored issues of any project whose summary or description holds any of
+   * `words` (FTS5, stemmed), best first by BM25F (summary 2, description
+   * 1), with their text and records (docs/plans/duplicates.md): duplicates
+   * are often filed in another project.
    */
-  summaryMatches(
-    words: readonly string[],
-    limit: number,
-  ): { key: string; score: number }[];
+  neighbours(words: readonly string[], limit: number): Neighbour[];
+  /** These issues with their text and records, as neighbours (meaning found them). */
+  texts(keys: readonly string[]): Neighbour[];
+  /** Changes whenever the database is written: what a cache keys on. */
+  version(): number;
   /** Everyone seen as an assignee of the project's stored issues. */
   assignees(projectKey: string): Person[];
-  /** Each person's last comment, transition and edit in the stored record. */
-  lastActivity(ids: readonly string[]): Map<string, PersonActivity>;
   /** The stored open epics of these projects. */
   openEpics(projects: readonly string[]): { key: string; summary: string }[];
   /** The keys of the issues each of these links in Jira (any link type). */
@@ -53,6 +60,7 @@ interface IssueRecordRow {
   summary: string;
   status_name: string;
   status_category: StatusCategory;
+  issue_type: string;
   epic_key: string | null;
   created_at: number;
   updated_at: number;
@@ -83,7 +91,7 @@ const names = (value: unknown) =>
   );
 
 /** A stored row as a record: its columns, and what its payload adds. */
-export function recordOf(row: IssueRecordRow): TriageRecord {
+export function recordOf(row: IssueRecordRow): DuplicateRecord {
   let fields: Fields = {};
   try {
     const raw = JSON.parse(row.raw) as unknown;
@@ -111,6 +119,10 @@ export function recordOf(row: IssueRecordRow): TriageRecord {
     ...(assignee ? { assignee } : {}),
     ...(row.epic_key ? { epicKey: row.epic_key } : {}),
     components: names(fields.components),
+    type: row.issue_type,
+    versions: [
+      ...new Set([...names(fields.fixVersions), ...names(fields.versions)]),
+    ],
     labels: (Array.isArray(fields.labels) ? fields.labels : []).filter(
       (label): label is string => typeof label === 'string',
     ),
@@ -118,7 +130,7 @@ export function recordOf(row: IssueRecordRow): TriageRecord {
 }
 
 const RECORD_COLUMNS = `key, project_key, summary, status_name,
-  status_category, epic_key, created_at, updated_at, raw`;
+  status_category, issue_type, epic_key, created_at, updated_at, raw`;
 
 /** One FTS5 phrase per word: plain text, never syntax. */
 const phrase = (word: string) => `"${word.replace(/"/g, '""')}"`;
@@ -144,12 +156,28 @@ export function createTriageRepository(db: Database): TriageRepository {
     `SELECT ${RECORD_COLUMNS} FROM issues
       WHERE project_key = ? AND created_at >= ?`,
   );
-  const selectMatches = db.prepare(
-    `SELECT s.key AS key, bm25(issue_search, 0.0, 1.0, 0.0, 0.0) AS score
-       FROM issue_search s
+  const selectText = db.prepare(
+    `SELECT summary, description FROM issue_search
+      WHERE rowid = (SELECT CAST(id AS INTEGER) FROM issues WHERE key = ?)`,
+  );
+  // BM25F: the summary weighs twice the description; comments not at all.
+  const selectNeighbours = db.prepare(
+    `SELECT i.key, i.project_key, i.summary, i.status_name, i.status_category,
+            i.issue_type, i.epic_key, i.created_at, i.updated_at, i.raw,
+            s.summary AS text_summary, s.description AS description,
+            bm25(issue_search, 0.0, 2.0, 1.0, 0.0) AS score
+       FROM issue_search s JOIN issues i ON i.key = s.key
       WHERE issue_search MATCH ?
       ORDER BY score LIMIT ?`,
   );
+  const selectTexts = db.prepare(
+    `SELECT i.key, i.project_key, i.summary, i.status_name, i.status_category,
+            i.issue_type, i.epic_key, i.created_at, i.updated_at, i.raw,
+            s.summary AS text_summary, s.description AS description
+       FROM issues i JOIN issue_search s ON s.rowid = CAST(i.id AS INTEGER)
+      WHERE i.key IN (SELECT value FROM json_each(?))`,
+  );
+  const selectVersion = db.prepare('PRAGMA data_version');
   const selectAssignees = db.prepare(
     `SELECT p.assignee_id AS id, MAX(p.assignee_name) AS name,
             MAX(p.assignee_avatar) AS avatar
@@ -157,21 +185,6 @@ export function createTriageRepository(db: Database): TriageRepository {
       WHERE i.project_key = ? AND p.assignee_id IS NOT NULL
       GROUP BY p.assignee_id`,
   );
-  const selectEvents = db.prepare(
-    `SELECT actor_id AS id, type, MAX(at) AS at FROM (
-       SELECT actor_id, type, at FROM inbox_events
-       UNION ALL
-       SELECT actor_id, type, at FROM activity_events
-     )
-     WHERE actor_id IN (SELECT value FROM json_each(?))
-     GROUP BY actor_id, type`,
-  );
-  const selectComments = db.prepare(
-    `SELECT author_id AS id, MAX(created_at) AS at FROM issue_comments
-      WHERE author_id IN (SELECT value FROM json_each(?))
-      GROUP BY author_id`,
-  );
-
   const selectLinks = db.prepare(
     `SELECT i.key AS key,
             coalesce(json_extract(l.value, '$.outwardIssue.key'),
@@ -283,17 +296,46 @@ export function createTriageRepository(db: Database): TriageRepository {
         recordOf,
       );
     },
-    summaryMatches(words, limit) {
+    issueText(key) {
+      const row = selectText.get(key) as
+        | { summary: string; description: string }
+        | undefined;
+      return row
+        ? { summary: row.summary, description: row.description }
+        : null;
+    },
+    neighbours(words, limit) {
       if (words.length === 0) return [];
-      const match = `summary : (${words.map(phrase).join(' OR ')})`;
+      const match = `{summary description} : (${words.map(phrase).join(' OR ')})`;
+      let rows: (IssueRecordRow & {
+        text_summary: string;
+        description: string;
+        score: number;
+      })[];
       try {
-        return rowsOf<{ key: string; score: number }>(
-          selectMatches.all(match, limit),
-        );
+        rows = rowsOf(selectNeighbours.all(match, limit));
       } catch {
         // A word FTS can't read finds nothing rather than failing the read.
         return [];
       }
+      return rows.map((row) => ({
+        issue: recordOf(row),
+        text: { summary: row.text_summary, description: row.description },
+        score: row.score,
+      }));
+    },
+    texts(keys) {
+      if (keys.length === 0) return [];
+      return rowsOf<
+        IssueRecordRow & { text_summary: string; description: string }
+      >(selectTexts.all(JSON.stringify(keys))).map((row) => ({
+        issue: recordOf(row),
+        text: { summary: row.text_summary, description: row.description },
+        score: 0,
+      }));
+    },
+    version() {
+      return (selectVersion.get() as { data_version: number }).data_version;
     },
     assignees(projectKey) {
       return rowsOf<{ id: string; name: string | null; avatar: string | null }>(
@@ -303,37 +345,6 @@ export function createTriageRepository(db: Database): TriageRepository {
         name: row.name ?? row.id,
         ...(row.avatar ? { avatarUrl: row.avatar } : {}),
       }));
-    },
-    lastActivity(ids) {
-      const found = new Map<string, PersonActivity>();
-      if (ids.length === 0) return found;
-      const of = (id: string) => {
-        const one = found.get(id) ?? {};
-        found.set(id, one);
-        return one;
-      };
-      const json = JSON.stringify([...new Set(ids)]);
-      for (const row of rowsOf<{ id: string; type: string; at: number }>(
-        selectEvents.all(json),
-      )) {
-        const one = of(row.id);
-        // A comment or mention is a comment; a status move a transition;
-        // anything else they changed is an edit.
-        const kind =
-          row.type === 'comment' || row.type === 'mention'
-            ? 'comment'
-            : row.type === 'status'
-              ? 'transition'
-              : 'edit';
-        one[kind] = Math.max(one[kind] ?? 0, row.at);
-      }
-      for (const row of rowsOf<{ id: string; at: number }>(
-        selectComments.all(json),
-      )) {
-        const one = of(row.id);
-        one.comment = Math.max(one.comment ?? 0, row.at);
-      }
-      return found;
     },
   };
 }

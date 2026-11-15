@@ -38,4 +38,19 @@ describe('createLoadMeter', () => {
     );
     expect(meter.report(2, calm)).toBeNull();
   });
+
+  it('names other work on main, as rules runs, and takes it off the rest', () => {
+    const meter = createLoadMeter();
+    meter.worked('rules after sync', 900);
+    meter.worked('rules after sync', 100);
+    meter.worked('rules recheck', 40);
+    expect(meter.report(2, { max: 950, p99: 900, busy: 1100 })).toBe(
+      '[load] 2s: 0 changes (0 topics) → 0 broadcasts (0 topics)' +
+        ' → 0 reads, 0.0 ms on main' +
+        ' | listeners 0.0 ms' +
+        ' | rules after sync 2× 1000 ms, max 900 ms; rules recheck 1× 40 ms, max 40 ms' +
+        ' | main busy 1100 ms (other: Jira parsing, mapping, writes ~60 ms)' +
+        ' | stalled up to 950 ms, p99 900 ms',
+    );
+  });
 });

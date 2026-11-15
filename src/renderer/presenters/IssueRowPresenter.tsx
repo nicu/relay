@@ -4,9 +4,11 @@ import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   type IssueLinkActions,
   Avatar,
+  Disclosure,
   Label,
   ListRow,
   PullRequestLink,
+  Pressable,
   StatePill,
   StatusIcon,
   SyncMark,
@@ -47,10 +49,18 @@ export interface IssueSummaryProps {
   assigneeMark?: SyncMarkView;
   /** It's blocked: a `Blocked` pill, this its tooltip (`Blocked by ONE-12`). */
   blocked?: string;
+  /** It blocks others: a red `Blocks ONE-20` pill, its tooltip all of them. */
+  blocking?: { label: string; title: string };
   /** One word for what happened to it (a standup's `Worked on`), a pill before its age. */
   tag?: IssueRowTag;
   /** How many suggestions Triage has for it: `✦ 2` before its age. */
   suggested?: number;
+  /**
+   * Its tag's reasons are shown under it (`tag.reasons`): the pill shows
+   * and hides them (`onToggleReasons`), its chevron says which.
+   */
+  reasonsShown?: boolean;
+  onToggleReasons?: () => void;
 }
 
 /**
@@ -76,8 +86,11 @@ export function IssueRowPresenter({
   statusMark,
   assigneeMark,
   blocked,
+  blocking,
   tag,
   suggested,
+  reasonsShown,
+  onToggleReasons,
 }: IssueSummaryProps) {
   return (
     <ListRow
@@ -117,6 +130,13 @@ export function IssueRowPresenter({
           </StatePill>
         </span>
       )}
+      {blocking && (
+        <span className={styles.blocked} title={blocking.title}>
+          <StatePill testId="issue-row-blocking" tone="bad" icon="warning">
+            {blocking.label}
+          </StatePill>
+        </span>
+      )}
       <span className={styles.fill} />
       {epic && (
         <span className={styles.epic}>
@@ -144,13 +164,28 @@ export function IssueRowPresenter({
           size="sm"
         />
       )}
-      {tag && (
-        <span className={styles.blocked} title={tag.title}>
-          <StatePill testId="issue-row-tag" tone={tag.tone}>
-            {tag.label}
-          </StatePill>
-        </span>
-      )}
+      {tag &&
+        (onToggleReasons ? (
+          <Pressable
+            testId="issue-row-reasons"
+            className={styles.tag}
+            title={tag.title}
+            expanded={!!reasonsShown}
+            isolate
+            onClick={onToggleReasons}
+          >
+            <StatePill testId="issue-row-tag" tone={tag.tone}>
+              {tag.label}
+            </StatePill>
+            <Disclosure expanded={!!reasonsShown} />
+          </Pressable>
+        ) : (
+          <span className={styles.tag} title={tag.title}>
+            <StatePill testId="issue-row-tag" tone={tag.tone}>
+              {tag.label}
+            </StatePill>
+          </span>
+        ))}
       {!!suggested && (
         <span
           className={styles.suggested}

@@ -45,6 +45,13 @@ export interface KnowledgeRepository {
   projectedItems(): SourceItem[];
   /** The log's hash (`logHash`), from stored hashes: no item is read. */
   logHash(): string;
+  /**
+   * Changes whenever an item is appended (its newest row), at no cost: the
+   * log only grows, and only versions older than an item's latest are ever
+   * deleted. What a cache of the latest items checks, not `logHash`, which
+   * reads every item's hash.
+   */
+  logStamp(): number;
   /** Every version of one item, oldest first. */
   itemVersions(id: string): ItemVersion[];
   /** The latest version of every item of these kinds, by id. */
@@ -191,6 +198,9 @@ export function createKnowledgeRepository(
     `SELECT id, hash FROM knowledge_items AS one
      WHERE version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)`,
   );
+  const selectStamp = db.prepare(
+    `SELECT IFNULL(MAX(rowid), 0) AS stamp FROM knowledge_items`,
+  );
   const latestHash = db.prepare(
     `SELECT version, hash FROM knowledge_items WHERE id = ? ORDER BY version DESC LIMIT 1`,
   );
@@ -281,6 +291,8 @@ export function createKnowledgeRepository(
         rowsOf<{ id: string; hash: string }>(selectLatestHashes.all()),
       );
     },
+
+    logStamp: () => (selectStamp.get() as { stamp: number }).stamp,
 
     latestItemsOfKind(kinds) {
       if (!kinds.length) return [];

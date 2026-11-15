@@ -14,6 +14,7 @@ export function Pressable({
   className,
   title,
   isolate = false,
+  expanded,
   onClick,
   children,
 }: {
@@ -21,6 +22,8 @@ export function Pressable({
   className?: string;
   title?: string;
   isolate?: boolean;
+  /** It shows and hides something (`aria-expanded`). */
+  expanded?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -32,6 +35,7 @@ export function Pressable({
         className ? `${styles.pressable} ${className}` : styles.pressable
       }
       title={title}
+      aria-expanded={expanded}
       onMouseDown={isolate ? (event) => event.stopPropagation() : undefined}
       onClick={onClick}
     >

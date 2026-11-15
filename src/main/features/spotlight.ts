@@ -8,6 +8,11 @@ const MOUNT_MS = 400;
 /** The spotlight's height, whatever its palette asks. */
 const MIN_HEIGHT = 60;
 const MAX_HEIGHT = 640;
+/**
+ * Made this long after launch: a window costs main's thread a moment, and
+ * launch is when the main window needs it.
+ */
+const PREPARE_AFTER_MS = 5_000;
 
 /** Resolves once a window's page has loaded and its handlers mounted. */
 export const ready = (win: BrowserWindow) =>
@@ -104,8 +109,10 @@ export function registerSpotlight(context: AppContext) {
       )
     ) {
       held = next;
-      // Ready before it's first asked for.
-      spotlight();
+      // Ready before it's first asked for, once launch is done.
+      setTimeout(() => {
+        if (held) spotlight();
+      }, PREPARE_AFTER_MS);
     } else {
       void commands.run('app.toast', {
         message: `${next.replace('CommandOrControl', 'Cmd').replace('Alt', 'Option')} is taken by another app. Pick another in Settings › General › Search from anywhere.`,

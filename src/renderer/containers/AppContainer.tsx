@@ -10,6 +10,7 @@ import { useStore } from '../hooks/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { HeaderMenuContext, MentionNamesContext } from '../primitives';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
+import { IssuePreviewContainer } from './IssuePreviewContainer';
 import { MenuHostContainer } from './MenuHostContainer';
 import { SpotlightContainer } from './SpotlightContainer';
 import { SetupContainer } from './SetupContainer';
@@ -68,6 +69,7 @@ export function AppContainer() {
         <WindowFrameContainer />
         <CommandPaletteContainer />
         <MenuHostContainer />
+        <IssuePreviewContainer />
       </MentionNamesContext.Provider>
     </HeaderMenuContext.Provider>
   );

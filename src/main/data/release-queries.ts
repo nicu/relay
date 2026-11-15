@@ -14,11 +14,13 @@ import { issueKeysIn } from '../../shared/issue-key';
 import type { GitRefsContent, SourceItem } from '../../shared/knowledge/types';
 import {
   releaseNotes,
+  releaseIndex,
   releaseReadiness,
   sameRelease,
   type ReadinessCommit,
   type ReadinessIssue,
   type ReadinessVersion,
+  type ReleaseIndex,
 } from '../../shared/release-readiness';
 import type { KnowledgeRepository } from '../db/knowledge';
 import type { ReleaseNotesRepository } from '../db/release-notes';
@@ -31,6 +33,8 @@ export interface ReleaseLog {
   refs: GitRefsContent[];
   /** Versions by project. */
   versions: Map<string, ReadinessVersion[]>;
+  /** The commits by key and the branches, built once (`releaseIndex`). */
+  index: ReleaseIndex;
 }
 
 /** Git and versions from the log's items. */
@@ -53,19 +57,19 @@ export function releaseLog(items: readonly SourceItem[]): ReleaseLog {
       ]);
     }
   }
-  return { commits, refs, versions };
+  return { commits, refs, versions, index: releaseIndex(commits, refs) };
 }
 
 /** The log's git and versions, read again only when the log changed. */
 export function cachedReleaseLog(
-  log: Pick<KnowledgeRepository, 'latestItemsOfKind' | 'logHash'>,
+  log: Pick<KnowledgeRepository, 'latestItemsOfKind' | 'logStamp'>,
 ) {
-  let cached: { hash: string; value: ReleaseLog } | null = null;
+  let cached: { stamp: number; value: ReleaseLog } | null = null;
   return () => {
-    const hash = log.logHash();
-    if (cached?.hash !== hash) {
+    const stamp = log.logStamp();
+    if (cached?.stamp !== stamp) {
       cached = {
-        hash,
+        stamp,
         value: releaseLog(
           log.latestItemsOfKind(['git.commit', 'git.refs', 'jira.version']),
         ),
@@ -105,7 +109,7 @@ export function createReleaseQueries(deps: {
   projectPage: Queries['projectPage'];
   /** Stored issues by key: those a tag's commit names outside the project. */
   issues: { byKeys(keys: string[]): Map<string, Issue> };
-  log: Pick<KnowledgeRepository, 'latestItemsOfKind' | 'logHash'>;
+  log: Pick<KnowledgeRepository, 'latestItemsOfKind' | 'logStamp'>;
   notes: Pick<ReleaseNotesRepository, 'edits'>;
   /** A project's unreleased versions as Jira last listed them (`jira.versions`). */
   openVersions?: (project: string) => readonly { name: string }[];
@@ -135,7 +139,7 @@ export function createReleaseQueries(deps: {
       }
       const page = deps.projectPage({ key: params.project });
       const own = page.data.issues.map(asReadiness);
-      const { commits, refs, versions } = gitLog();
+      const { commits, refs, versions, index } = gitLog();
       // Issues named by commits, beyond the project's: a tag may ship them.
       const ownKeys = new Set(own.map((issue) => issue.key));
       const named = [
@@ -162,6 +166,7 @@ export function createReleaseQueries(deps: {
         commits,
         refs,
         now: now(),
+        index,
       });
       const data: ReleaseReadinessPage = {
         readiness,

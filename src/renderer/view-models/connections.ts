@@ -4,7 +4,8 @@
 // those), newest first, each with Link and, under it, where: a description,
 // comment or field naming this issue (from `issueMentions`), a commit
 // naming both; shared files are a reason on its row. Then the web links
-// found in its text or added here.
+// added here (links in the text aren't listed: out of context they say
+// nothing).
 
 import type {
   IssueWebLink,

@@ -25,6 +25,8 @@ export interface SyncSummary {
   state: SyncState;
   lastSyncedAt: number | null;
   error?: string;
+  /** The topics syncing now (what the sidebar names). */
+  syncing: Topic[];
 }
 
 // The most pressing state wins when summarising several topics.
@@ -45,6 +47,7 @@ function summarise(list: TopicSyncStatus[]): SyncSummary {
     state,
     lastSyncedAt,
     error: list.find((s) => s.state === 'error')?.error,
+    syncing: list.filter((s) => s.state === 'syncing').map((s) => s.topic),
   };
 }
 

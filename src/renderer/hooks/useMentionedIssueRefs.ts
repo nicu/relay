@@ -16,6 +16,15 @@ export function useMentionedIssueRefs(
   messages: ConversationMessage[] | undefined,
 ) {
   const keys = useMemo(() => mentionedKeys(messages ?? []), [messages]);
+  return useIssueRefs(keys);
+}
+
+/**
+ * Keys in text drawn as an answer draws them (`LinkedTextPresenter`
+ * `issueRef`): led by the type's icon once Relay holds the issue. The same
+ * wherever a sentence names an issue (an answer, a reason banner).
+ */
+export function useIssueRefs(keys: string[]) {
   const held = useIssuesDetails(keys);
   return useCallback(
     (key: string): IssueRefView | undefined => {

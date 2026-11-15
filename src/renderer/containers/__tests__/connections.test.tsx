@@ -70,7 +70,7 @@ const CODE: IssueCode = {
   ],
 };
 
-/** NW-1's web links: Jira's (Linked work's), one in its text, one added here. */
+/** NW-1's web links: Jira's (Linked work's) and one added here. */
 const WEB_LINKS: IssueWebLink[] = [
   {
     id: 'jira:1',
@@ -78,13 +78,6 @@ const WEB_LINKS: IssueWebLink[] = [
     title: 'Design',
     host: 'figma.com',
     source: 'jira',
-  },
-  {
-    id: 'text:https://docs.example.com/spec',
-    url: 'https://docs.example.com/spec',
-    title: 'Spec',
-    host: 'docs.example.com',
-    source: 'text',
   },
   {
     id: 'local:1',
@@ -178,18 +171,18 @@ describe('an issue’s Connections', () => {
     const root = await section();
     expect(
       within(root).getByTestId('issue-connections-count'),
-    ).toHaveTextContent('4');
+    ).toHaveTextContent('3');
     // NW-4 (a mention says it's linked) and NW-5 (Linked work's) are left
     // out; newest first.
     expect(order(root)).toEqual(['NW-6', 'NW-3']);
     expect(issueRow(root, 'NW-6')).toHaveTextContent('2 shared files');
     expect(issueRow(root, 'NW-3')).toHaveTextContent('Mentions this');
-    // Then the links found in its text or added here, not Jira's.
+    // Then the links added here, not Jira's (nor any its text holds).
     expect(
       within(root)
         .getAllByTestId('link-row')
         .map((row) => row.getAttribute('data-link-id')),
-    ).toEqual(['text:https://docs.example.com/spec', 'local:1']);
+    ).toEqual(['local:1']);
     // Where is folded under each issue.
     expect(within(root).queryByTestId('mention-row')).toBeNull();
   });
@@ -223,7 +216,7 @@ describe('an issue’s Connections', () => {
       expect(globalThis.fakeBridge.calls).toContainEqual(
         expect.objectContaining({
           name: 'app.openExternal',
-          params: { url: 'https://docs.example.com/spec' },
+          params: { url: 'https://slack.com/archives/C1' },
         }),
       ),
     );

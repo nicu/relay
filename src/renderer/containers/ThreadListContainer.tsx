@@ -39,6 +39,8 @@ export interface ThreadRow {
  * cursor but no selection, the entry's menu from the keyboard. `outerScroll`
  * when it sits in a panel or page that scrolls as a whole. `reveal` scrolls
  * a row into view once, when it is there (the event Inbox opened at).
+ * `marked`: a row drawn as under the cursor until the list has focus (the
+ * comment a search found), when its own cursor shows instead.
  * `followEnd` (a chat): it opens at the end and stays there while the user
  * is, as rows come and grow; `toEndOn` changing (a question just sent)
  * scrolls to the end wherever the view is.
@@ -47,6 +49,7 @@ export function ThreadListContainer({
   label,
   rows,
   reveal,
+  marked,
   outerScroll,
   followEnd,
   toEndOn,
@@ -54,6 +57,7 @@ export function ThreadListContainer({
   label: string;
   rows: ThreadRow[];
   reveal?: string | null;
+  marked?: string | null;
   outerScroll?: boolean;
   followEnd?: boolean;
   toEndOn?: string;
@@ -114,7 +118,9 @@ export function ThreadListContainer({
       }}
       label={label}
       handleRef={handle}
-      renderItem={(row, state) => row.draw(state.focused)}
+      renderItem={(row, state) =>
+        row.draw(state.focused || (!state.active && row.id === marked))
+      }
     />
   );
 }

@@ -22,6 +22,7 @@ export function IssueInspectorContainer({
   sideSwitch,
   reason,
   focus,
+  highlight,
 }: {
   issueKey: string | null;
   bare?: boolean;
@@ -31,6 +32,8 @@ export function IssueInspectorContainer({
   reason?: ReactNode;
   /** An event to open at (a draft's signal), by id or else time. */
   focus?: InspectorFocus | null;
+  /** Words marked wherever the issue shows them (what a search found in it). */
+  highlight?: readonly string[];
 }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
   return (
@@ -41,6 +44,7 @@ export function IssueInspectorContainer({
       sideSwitch={sideSwitch}
       reason={reason}
       focus={focus}
+      highlight={highlight}
     />
   );
 }
@@ -51,6 +55,8 @@ export function IssueInspectorContainer({
  */
 export interface InspectorFocus {
   id?: string;
+  /** A comment to open at, by id (a search result's): yours too, which Activity leaves out. */
+  comment?: string;
   at: number;
   tab?: 'activity' | 'worklogs';
   n: number;
@@ -62,12 +68,14 @@ function IssueInspector({
   sideSwitch,
   reason,
   focus,
+  highlight,
 }: {
   issueKey: string;
   bare?: boolean;
   sideSwitch?: ReactNode;
   reason?: ReactNode;
   focus?: InspectorFocus | null;
+  highlight?: readonly string[];
 }) {
   const details = useIssueDetails(issueKey);
   const linkFor = useIssueLinks();
@@ -89,10 +97,11 @@ function IssueInspector({
 
   // The event by id, else the one at that time (drafts made before ids).
   const activity = details.data?.activity ?? [];
-  const focusEvent = focus
-    ? (activity.find((e) => e.id === focus.id) ??
-      activity.find((e) => e.at === focus.at))
-    : undefined;
+  const focusEvent =
+    focus && !focus.comment
+      ? (activity.find((e) => e.id === focus.id) ??
+        activity.find((e) => e.at === focus.at))
+      : undefined;
   return (
     <IssuePanelContainer
       key={focus?.n ?? 0}
@@ -100,7 +109,9 @@ function IssueInspector({
       issueKey={issueKey}
       reason={reason}
       focusEvent={focusEvent}
-      startTab={focus ? (focus.tab ?? 'activity') : undefined}
+      focusComment={focus?.comment}
+      highlight={highlight}
+      startTab={focus && !focus.comment ? (focus.tab ?? 'activity') : undefined}
       header={
         !bare && (
           <InboxDetailHeaderPresenter

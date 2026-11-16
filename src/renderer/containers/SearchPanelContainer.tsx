@@ -3,7 +3,7 @@ import { useSearchCursor } from '../hooks/useSearchCursor';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SearchPreviewPresenter } from '../presenters/SearchPreviewPresenter';
 import { Icon } from '../primitives';
-import { rowIssue, searchPreview } from '../view-models/searchPage';
+import { issueHitOf, rowIssue, searchPreview } from '../view-models/searchPage';
 import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { PagePanelContainer } from './PagePanelContainer';
@@ -25,15 +25,23 @@ export function SearchPanelContainer() {
       />
     );
   }
-  if (row.kind === 'issue') {
+  // An issue, or a comment or description found in one: the issue, as My
+  // work's panel shows it, at what was found, its words marked.
+  const found = issueHitOf(row);
+  if (row.kind === 'issue' || found) {
+    const issueKey = rowIssue(row) ?? '';
     return (
       <SidePanelSwitchContainer
         firstLabel="Issue"
         reset={key}
         details={(sideSwitch) => (
           <IssueInspectorContainer
-            issueKey={row.issue.issueKey}
+            issueKey={issueKey}
             sideSwitch={sideSwitch}
+            focus={
+              found?.comment ? { comment: found.comment, at: 0, n: 0 } : null
+            }
+            highlight={found?.words}
           />
         )}
       />
@@ -65,8 +73,6 @@ export function SearchPanelContainer() {
   return (
     <SidePanelSwitchContainer
       panes={pagePanes(page, selected)}
-      // What a comment is on: the issue at once, the result a click away.
-      preferred={row.hit.kind === 'comment' ? 'issue' : 'page'}
       reset={key}
       details={(sideSwitch, pane) => (
         <PagePanelContainer

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
 import { threadFocus, type ThreadTab } from '../../shared/issue-thread';
 import { useAttachToIssue } from '../data/useAttachFiles';
@@ -9,6 +9,7 @@ import { useIssueComposer } from '../hooks/useIssueComposer';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssuePanel } from '../hooks/useIssuePanel';
 import { useThreadEarlier } from '../hooks/useThreadEarlier';
+import { useTextHighlight } from '../hooks/useTextHighlight';
 import { useThreadTab } from '../hooks/useThreadTab';
 import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
 import { Text } from '../primitives';
@@ -48,6 +49,10 @@ interface IssuePanelContainerProps {
    * Comments tab, any other change on Activity.
    */
   focusEvent?: InboxEvent;
+  /** A comment it opens at instead, by id (a search result's), highlighted. */
+  focusComment?: string;
+  /** Words marked wherever the panel shows them (what a search found in it). */
+  highlight?: readonly string[];
   /** The tab it opens on without a `focusEvent` (a signal no longer stored: Activity). */
   startTab?: ThreadTab;
   /** The issue's own page (a tab): a wide centred column. */
@@ -87,17 +92,23 @@ function IssueWithDetails({
   reason,
   eventMenu,
   focusEvent,
+  focusComment,
+  highlight,
   startTab,
   page,
 }: IssuePanelContainerProps & { issueKey: string }) {
   const panel = useIssuePanel(issueKey, known);
   const { data, issue, hasDetails, fetched, state, message, tabs } = panel;
   const linkFor = useIssueLinks();
+  const root = useRef<HTMLDivElement>(null);
+  useTextHighlight(root, highlight);
   const attachToIssue = useAttachToIssue();
   const files = useIssueAttachments(issueKey, panel.attachments);
   // An issue opens at the top, on Comments; a Inbox item at what put it
   // there, once that has drawn (scrolled only if it's out of view).
-  const focus = threadFocus(focusEvent);
+  const focus = focusComment
+    ? { comment: focusComment, change: null, marked: true }
+    : threadFocus(focusEvent);
   const [tab, setTab] = useThreadTab(issueKey, focus, startTab);
   const shown = shownThreadTab(tabs, tab);
   const folds = useThreadEarlier(issueKey);
@@ -112,6 +123,7 @@ function IssueWithDetails({
 
   return (
     <IssuePanelLayout
+      rootRef={root}
       page={page}
       header={header}
       title={

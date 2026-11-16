@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import styles from './IssuePanelLayout.module.css';
 
 interface IssuePanelLayoutProps {
+  /** The panel's element, for a container that marks text in it. */
+  rootRef?: Ref<HTMLDivElement>;
   /** The header row: status, key, actions. */
   header: ReactNode;
   title: ReactNode;
@@ -46,9 +48,11 @@ export function IssuePanelLayout({
   viewer,
   page,
   onDropFiles,
+  rootRef,
 }: IssuePanelLayoutProps) {
   return (
     <div
+      ref={rootRef}
       data-testid="issue-panel"
       className={page ? `${styles.panel} ${styles.page}` : styles.panel}
       onDragOver={

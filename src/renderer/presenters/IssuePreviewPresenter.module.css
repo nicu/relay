@@ -14,3 +14,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* The latest comment's block reaches past its text into a thread's padding,
+   which the preview hasn't: cut there, so the preview never scrolls sideways. */
+.latest {
+  overflow-x: clip;
+}

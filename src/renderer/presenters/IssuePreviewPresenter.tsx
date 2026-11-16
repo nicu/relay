@@ -46,7 +46,7 @@ export function IssuePreviewPresenter({
         issueKey={issueKey}
         {...keyView}
       />
-      <div className={styles.scroll}>
+      <div data-testid="issue-preview-body" className={styles.scroll}>
         <Text testId="issue-preview-title" variant="heading">
           {title}
         </Text>
@@ -57,7 +57,7 @@ export function IssuePreviewPresenter({
             <Text testId="issue-preview-comments" variant="sideHeading">
               {comments}
             </Text>
-            {latest}
+            <div className={styles.latest}>{latest}</div>
           </>
         )}
       </div>

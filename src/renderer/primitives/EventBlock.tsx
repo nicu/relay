@@ -61,6 +61,7 @@ export function EventBlock({
       {...testAttrs(testId, 'event-block')}
       className={className}
       aria-label={label}
+      data-focused={focused || undefined}
       onContextMenu={onContextMenu}
     >
       <div className={styles.content}>{children}</div>

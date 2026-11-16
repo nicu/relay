@@ -57,7 +57,7 @@ export const HeaderMenuContext = createContext<{
  *
  * When the actions don't fit beside the title (its truncating text at its
  * shortest) and the tabs, they fold from the first one into a ⋯ at the
- * end, whose menu has a row for each folded button (a switch becomes a
+ * start, whose menu has a row for each folded button (a switch becomes a
  * submenu of checked rows, a toggle a checked row); they come back one at
  * a time as space allows. Each child of `actions` (fragments are opened)
  * folds as one, a `HeaderItem` too, whose `priority` says which fold first
@@ -119,6 +119,23 @@ export function HeaderBar({
   const foldedKeys = new Set(order.slice(0, fold.count));
   const folded = items.filter((item) => foldedKeys.has(String(item.key)));
   const shown = items.filter((item) => !foldedKeys.has(String(item.key)));
+  const drawItem = (item: ReactElement) => (
+    <span
+      key={item.key}
+      className={
+        fold.back.has(String(item.key))
+          ? `${styles.item} ${styles.back}`
+          : styles.item
+      }
+      data-fold={String(item.key)}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget)
+          fold.back.delete(String(item.key));
+      }}
+    >
+      {item}
+    </span>
+  );
   return (
     <div {...testAttrs(target)} ref={ownRef} className={className}>
       {children && (
@@ -138,23 +155,6 @@ export function HeaderBar({
       {items.length > 0 && (
         <div className={styles.actions}>
           <div ref={fold.rowRef} className={rowClass}>
-            {shown.map((item) => (
-              <span
-                key={item.key}
-                className={
-                  fold.back.has(String(item.key))
-                    ? `${styles.item} ${styles.back}`
-                    : styles.item
-                }
-                data-fold={String(item.key)}
-                onAnimationEnd={(event) => {
-                  if (event.target === event.currentTarget)
-                    fold.back.delete(String(item.key));
-                }}
-              >
-                {item}
-              </span>
-            ))}
             {folded.length > 0 && (
               <span ref={fold.moreRef} className={styles.item}>
                 <ToolButton
@@ -169,6 +169,7 @@ export function HeaderBar({
                 />
               </span>
             )}
+            {shown.map(drawItem)}
           </div>
           {folded.length > 0 && (
             <div

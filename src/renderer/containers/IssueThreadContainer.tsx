@@ -52,8 +52,8 @@ export function IssueThreadContainer({
   issueKey: string;
   panel: IssuePanel;
   tab: ThreadTab;
-  /** What the panel opened at (`threadFocus`). */
-  focus: { comment: string | null; change: string | null };
+  /** What the panel opened at (`threadFocus`); `marked`: shown highlighted. */
+  focus: { comment: string | null; change: string | null; marked?: boolean };
   /** The threads shown whole. */
   folds: ReturnType<typeof useThreadEarlier>;
   eventMenu?: (event: InboxEvent) => MenuEntry[];
@@ -220,6 +220,7 @@ export function IssueThreadContainer({
             newLine,
           )}
           reveal={focus.comment}
+          marked={focus.marked ? focus.comment : null}
           outerScroll
         />
       ),

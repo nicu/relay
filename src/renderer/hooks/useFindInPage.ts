@@ -12,6 +12,7 @@ import {
   onFindSourcesChange,
   type FindSource,
 } from '../lib/findSources';
+import { searchIn, SKIP_IN_ROW } from '../lib/findText';
 import { holdFocus } from '../primitives';
 import { useCommandHandler } from './useCommands';
 
@@ -28,77 +29,12 @@ import { useCommandHandler } from './useCommands';
 
 const MATCH = 'find-match';
 const CURRENT = 'find-current';
-/** Text nobody reads as the page's: the find bar, code, form values. */
-const SKIP_IN_ROW =
-  '[data-find-skip], script, style, textarea, input, select, [inert]';
 /** The page's text, less what its sources search themselves. */
 const SKIP = `${SKIP_IN_ROW}, [${FIND_SOURCE_ATTR}]`;
 /** Batches a burst of changes (a list re-rendering) into one search. */
 const RESEARCH_MS = 80;
 /** Times a list is asked to scroll a match's row in before giving up. */
 const ARRIVALS = 5;
-
-/** One region's text, joined, with where each text node starts in it. */
-interface Joined {
-  text: string;
-  nodes: Text[];
-  starts: number[];
-}
-
-function joinText(root: Element, skip: string): Joined {
-  const shown = new Map<Element, boolean>();
-  const isShown = (el: Element) => {
-    let value = shown.get(el);
-    if (value === undefined) {
-      value =
-        !el.closest(skip) && el.checkVisibility({ visibilityProperty: true });
-      shown.set(el, value);
-    }
-    return value;
-  };
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) =>
-      node.nodeValue && node.parentElement && isShown(node.parentElement)
-        ? NodeFilter.FILTER_ACCEPT
-        : NodeFilter.FILTER_REJECT,
-  });
-  const nodes: Text[] = [];
-  const starts: number[] = [];
-  let text = '';
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    nodes.push(node as Text);
-    starts.push(text.length);
-    text += node.nodeValue;
-  }
-  return { text, nodes, starts };
-}
-
-/** The text node and offset at `at` in the joined text. */
-function pointAt(joined: Joined, at: number, end: boolean): [Text, number] {
-  let lo = 0;
-  let hi = joined.starts.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    // A match's end sits at the end of the node before, not the start of
-    // the next, so it never spans an empty edge.
-    const start = joined.starts[mid];
-    if (end ? start < at : start <= at) lo = mid;
-    else hi = mid - 1;
-  }
-  return [joined.nodes[lo], at - joined.starts[lo]];
-}
-
-function searchIn(root: Element, query: string, skip: string): Range[] {
-  const ranges: Range[] = [];
-  const joined = joinText(root, skip);
-  for (const start of findAll(joined.text, query)) {
-    const range = document.createRange();
-    range.setStart(...pointAt(joined, start, false));
-    range.setEnd(...pointAt(joined, start + query.length, true));
-    ranges.push(range);
-  }
-  return ranges;
-}
 
 /**
  * One match: painted while it's in the DOM (`range`); in a source's item,

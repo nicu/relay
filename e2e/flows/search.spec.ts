@@ -73,6 +73,34 @@ test('finds every kind, and each chip shows its own', async ({ page }) => {
   await expect(section(page, 'Issues')).toBeVisible();
 });
 
+test('a found comment shows its issue at that comment, its words marked', async ({
+  page,
+}) => {
+  await ready(page);
+  await searchFor(page, 'price list');
+  await chip(page, 'comments').click();
+  await hits(page, 'comment')
+    .filter({ hasText: 'NW-112' })
+    .filter({ hasText: 'Wired the CSV upload' })
+    .click();
+  // The issue itself, not a result beside it.
+  await expect(page.getByTestId('issue-panel')).toBeVisible();
+  await expect(page.getByTestId('search-preview')).toHaveCount(0);
+  const comments = page.getByTestId('issue-panel').getByTestId('comment');
+  await expect(
+    comments.filter({ hasText: 'Wired the CSV upload' }),
+  ).toHaveAttribute('data-focused', 'true');
+  await expect(
+    comments.filter({ hasText: 'Design is final' }),
+  ).not.toHaveAttribute('data-focused', 'true');
+  // `price` and `list` are marked in the issue, as find in page marks them.
+  await expect
+    .poll(() =>
+      page.evaluate(() => CSS.highlights.get('search-match')?.size ?? 0),
+    )
+    .toBeGreaterThan(0);
+});
+
 test('Search Jira finds the issues not stored here', async ({ page }) => {
   await ready(page);
   await press(page, 'Mod+Shift+K');

@@ -440,6 +440,22 @@ export function openCall(
 }
 
 /** The issue a row is about, for the preview's issue pane and menus. */
+/**
+ * A found comment or description shows as its issue, not a result: at the
+ * comment, with the words its row marks marked there too. Null for others.
+ */
+export function issueHitOf(row: SearchRow | undefined): {
+  comment?: string;
+  words: string[];
+} | null {
+  if (row?.kind !== 'hit' || row.target.kind !== 'issue') return null;
+  if (row.hit.kind !== 'comment' && row.hit.kind !== 'description') return null;
+  const words = [
+    ...new Set(row.hit.runs.filter((run) => run.hit).map((run) => run.text)),
+  ];
+  return { comment: row.target.commentId, words };
+}
+
 export function rowIssue(row: SearchRow | undefined): string | null {
   if (row?.kind === 'issue') return row.issue.issueKey;
   if (row?.kind === 'hit' && row.target.kind === 'issue') return row.target.key;

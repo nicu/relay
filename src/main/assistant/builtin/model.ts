@@ -78,7 +78,7 @@ function chatWrapperFor(model: LlamaModel, runtime: Runtime) {
   if (architecture === 'gemma3')
     return { chatWrapper: gemma3ToolCode(runtime) };
   if (architecture.startsWith('gemma4'))
-    return { chatWrapper: new runtime.Gemma4ChatWrapper({ reasoning: false }) };
+    return { chatWrapper: gemma4ToolResponses(runtime) };
   // Qwen 3.5 thinks first unless told not to, and can spend its whole
   // answer on it; Qwen 3's Instruct models don't, and stay as they are.
   const resolved = runtime.resolveChatWrapper(model);
@@ -90,6 +90,38 @@ function chatWrapperFor(model: LlamaModel, runtime: Runtime) {
       }),
     };
   return {};
+}
+
+/**
+ * Gemma 4 without thinking, its tool results in the tokens it was trained
+ * on: `<|tool_response>response:name{value:…}<tool_response|>`, as the
+ * model file's own template writes them. node-llama-cpp 3.22's wrapper
+ * writes `<tool_response>…</tool_response>`, which aren't tokens of Gemma
+ * 4: the model reads the result as words of its own and ends the turn with
+ * nothing more to say (the Assistant's "gave no answer").
+ */
+export function gemma4ToolResponses({
+  Gemma4ChatWrapper,
+  LlamaText,
+  SpecialTokensText,
+}: Pick<Runtime, 'Gemma4ChatWrapper' | 'LlamaText' | 'SpecialTokensText'>) {
+  const { settings } = new Gemma4ChatWrapper();
+  return new (class extends Gemma4ChatWrapper {
+    override readonly wrapperName = 'Gemma 4 (tool responses)';
+    override readonly settings: ChatWrapperSettings = {
+      ...settings,
+      functions: {
+        ...settings.functions,
+        result: {
+          prefix: LlamaText(
+            new SpecialTokensText('<|tool_response>'),
+            'response:{{functionName}}{value:',
+          ),
+          suffix: LlamaText('}', new SpecialTokensText('<tool_response|>')),
+        },
+      },
+    };
+  })({ reasoning: false });
 }
 
 /**

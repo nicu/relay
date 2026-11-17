@@ -3,22 +3,45 @@
 // RELAY_RELEASE_KEY_PASSPHRASE) and checks it opens the key, so a wrong one
 // fails before the build; then runs `electron-forge publish`, whose postMake
 // hook signs (forge.config.mts). Without RELAY_RELEASE_KEY it refuses,
-// unless RELAY_UNSIGNED=1.
+// unless RELAY_UNSIGNED=1. GITHUB_TOKEN and the key's path and passphrase,
+// when not set, come from the system's secret store (`npm run secrets`).
 
 import { spawn } from 'node:child_process';
 import { createPrivateKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { askHidden } from './release-prompt.mjs';
+import { secretEnv } from './release-secrets.mjs';
 
 const repo = path.resolve(fileURLToPath(import.meta.url), '../..');
-const env = { ...process.env, RELAY_PUBLISHING: '1' };
-
 function fail(message) {
   console.error(`publish: ${message}`);
   process.exit(1);
 }
+
+let stored = {};
+try {
+  stored = secretEnv(
+    process.env.RELAY_UNSIGNED === '1'
+      ? ['github-token']
+      : ['github-token', 'release-key', 'release-key-passphrase'],
+  );
+} catch (error) {
+  fail(`can't read the secret store: ${error.message}`);
+}
+const env = { ...process.env, ...stored, RELAY_PUBLISHING: '1' };
+// A path from the store wasn't expanded by a shell.
+if (env.RELAY_RELEASE_KEY?.startsWith('~/'))
+  env.RELAY_RELEASE_KEY = path.join(
+    os.homedir(),
+    env.RELAY_RELEASE_KEY.slice(2),
+  );
+if (!env.GITHUB_TOKEN)
+  fail(
+    'set GITHUB_TOKEN, or store it once with `npm run secrets -- set github-token`.',
+  );
 
 if (env.RELAY_RELEASE_KEY) {
   let pem;

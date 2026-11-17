@@ -55,12 +55,35 @@ Each platform's publish uploads, beside its files, **`release-<platform>-<arch>.
    ```
    GITHUB_TOKEN=… RELAY_RELEASE_KEY=~/relay-keys/release-1.pem npm run publish
    ```
+   or, with the secrets in the system's store ([Secrets in the keychain](#secrets-in-the-keychain)), just `npm run publish`.
    It asks the passphrase (and checks it opens the key) before the build, then makes, signs and uploads to the draft. A fine-grained token with **Contents: read and write** on `nicu/relay-releases` is enough. Extra arguments go to Forge (`npm run publish -- --arch=x64`).
    - `RELAY_RELEASE_KEY_PASSPHRASE` gives the passphrase without asking (optional, for CI later; keep it in the CI's secret store).
    - Without `RELAY_RELEASE_KEY`, publish refuses. `RELAY_UNSIGNED=1` publishes unsigned, with a loud warning: apps holding a key will refuse that release.
 3. On the draft, check that each platform has its `release-<platform>-<arch>.json` and `.sig`; write the notes and publish it. Only then do apps see it.
 
 Users of macOS on Apple silicon need the `darwin-arm64` zip; an Intel build (`--arch=x64`) gets its own zip and manifest, matched by `process.arch`.
+
+### Secrets in the keychain
+
+`scripts/release-secrets.mjs` keeps what publishing needs in the operating system's own secret store: the Keychain on macOS (`security`), the Secret Service on Linux (`secret-tool`, from `libsecret-tools`), Credential Manager on Windows (PowerShell calling the Win32 Cred API). Each is stored under the service `relay-release`. A value is passed to those tools on stdin, never as an argument.
+
+| Name                     | Variable                       | What                                                    |
+| ------------------------ | ------------------------------ | ------------------------------------------------------- |
+| `github-token`           | `GITHUB_TOKEN`                 | the fine-grained token above; also pushes the docs site |
+| `release-key`            | `RELAY_RELEASE_KEY`            | the key file's path (`~/` is expanded)                  |
+| `release-key-passphrase` | `RELAY_RELEASE_KEY_PASSPHRASE` | optional: leave it out to be asked each time            |
+
+```
+npm run secrets -- set github-token
+npm run secrets -- list
+npm run secrets -- delete github-token
+```
+
+`npm run publish` and `npm run docs:deploy` read each one they need that isn't already set as a variable (a variable always wins). `get` prints a value only to a pipe, not to the terminal.
+
+Storing the passphrase beside the key's path means anyone signed in as you can sign a release, so it trades the "either alone is useless" split for convenience. Leave `release-key-passphrase` out to keep it.
+
+`npm run docs:deploy` (`scripts/docs-deploy.mjs`) builds the site and pushes it to `gh-pages` of the releases repository. git gets the token as an HTTP header through its `GIT_CONFIG_*` variables, so it never shows in a URL, Docusaurus's log or the process list.
 
 ### Rotating the key
 

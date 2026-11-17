@@ -17,6 +17,7 @@
     "make": "electron-forge make",
     "publish": "node scripts/release-publish.mjs",
     "release:keygen": "node scripts/release-keygen.mjs",
+    "secrets": "node scripts/release-secrets.mjs",
     "lint": "oxlint && oxfmt --check && node scripts/check-boundaries.mjs",
     "lint:fix": "oxlint --fix && oxfmt --write",
     "typecheck": "npm run mocks && tsc --noEmit",
@@ -32,7 +33,7 @@
     "docs:build": "npm --prefix website run build",
     "docs:shots": "playwright test -c playwright.guides.config.ts",
     "docs:refresh": "node scripts/docs-refresh.mjs",
-    "docs:deploy": "npm --prefix website run deploy"
+    "docs:deploy": "node scripts/docs-deploy.mjs"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",

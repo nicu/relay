@@ -38,11 +38,13 @@ test('triage in Inbox, change the issue, see it in My work, undo from there', as
   await choose(page, issueStatus(page), 'in-review');
   await expect(issueStatus(page)).toHaveText('In Review');
 
-  // My work has it in its new place, marked as not in Jira yet.
+  // My work has it in its new place, marked as not in Jira yet: To Do,
+  // In Progress less it, In Review with it, Done (issue.spec.ts has them
+  // before: 3, 5, 1, 1).
   await show(page, 'myWork');
   await expect(page.getByTestId('group-header-count')).toHaveText([
     '3',
-    '3',
+    '4',
     '2',
     '1',
   ]);

@@ -8,6 +8,7 @@ import {
   EMPTY_TABS,
   forgetPages,
   forgetRecent,
+  restoreRecent,
   issueOfPage,
   issuePage,
   migrateTabs,
@@ -291,7 +292,24 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
       origin: TabsOrigin,
       words: { label: string; done: string },
     ) {
-      change(origin, words, (s) => forgetRecent(s, gone));
+      // Not `change`: that one weighs and reverts the strip, not Recent.
+      if (!state.recent.some((r) => gone(r.page))) return;
+      const apply = () => save(forgetRecent(state, gone));
+      if (!origin.window) {
+        apply();
+        return;
+      }
+      record(
+        {
+          ...words,
+          capture: () => {
+            const removed = state.recent.filter((r) => gone(r.page));
+            return () => save(restoreRecent(state, removed));
+          },
+          apply,
+        },
+        [],
+      );
     },
 
     close(

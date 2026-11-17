@@ -10,7 +10,7 @@ import { demoNow, runningFrom } from '../../src/main/demo/clock';
 import { HttpError } from './errors';
 import { Unsupported } from './jql';
 import { routes, type Route } from './routes';
-import { loadState, type ScreenField, type State } from './state';
+import { loadState, type ScreenField, type State, nextIssueKey } from './state';
 
 /** A request the fake received, as the app sent it. */
 export interface Received {
@@ -100,6 +100,14 @@ export class FakeJira {
   get state(): State {
     this.loaded ??= { ...loadState(this.folder), now: this.now };
     return this.loaded;
+  }
+
+  /**
+   * The key the next issue created in `project` gets (one past its highest),
+   * so a test names it without knowing how many issues the demo holds.
+   */
+  nextKey(project: string): string {
+    return nextIssueKey(this.state, project);
   }
 
   /** The next request matching answers `status` with Jira's error body. */

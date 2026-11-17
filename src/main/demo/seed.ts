@@ -1040,7 +1040,11 @@ export function placeDemoDayOff(
   settings: AppContext['settings'],
   today: string,
 ) {
-  const preferences = settings.get('account.preferences') ?? {};
+  // An earlier version's database keeps its preferences app-wide until the
+  // settings feature makes them the account's; a set holding only the day
+  // off would read as the account's own, and they'd be lost.
+  const preferences = settings.get('account.preferences');
+  if (!preferences) return;
   const placed = settings.get('demo.dayOff');
   const others = normalizeDaysOff(preferences.daysOff ?? []).filter(
     (off) => !(off.start === placed && off.end === placed),

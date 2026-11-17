@@ -36,8 +36,11 @@ async function saveDraft(page: Page, key: string) {
 test('drafts: a plan, a note, a comment and a file, then published', async ({
   page,
   shot,
+  jira,
 }) => {
   await ready(page);
+  // Jira keys it after the project's last issue.
+  const made = jira.nextKey('NW');
 
   // A feature planned under its epic, before anyone sees it.
   await openEpic(page, 'NW-100');
@@ -114,11 +117,11 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   await page.keyboard.press('Enter');
   // Once Jira has it, its page opens: the fake Jira keys it after the
   // project's last issue.
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-222', {
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText(made, {
     timeout: 20_000,
   });
   await show(page, 'myWork');
-  await expect(issueRow(page, 'NW-222')).toBeVisible();
+  await expect(issueRow(page, made)).toBeVisible();
   await expect(drafts(page).getByTestId('group-header-count')).toHaveText('3');
   await expect(waiting(page)).toHaveCount(0, {
     timeout: 20_000,

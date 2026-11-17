@@ -71,6 +71,25 @@ describe('tabs', () => {
     expect(Object.keys(saved)).toEqual(['https://acme u1']);
   });
 
+  it('forgets Recent’s search pages as one undo step, tabs untouched', () => {
+    const { tabs, plans, undos, pages, state } = setup();
+    tabs.open({ page: 'search:lead times' }, headless);
+    tabs.visit('my-work');
+    const words = { label: 'Clear Search History', done: 'Cleared' };
+    tabs.forgetRecent((page) => page.startsWith('search:'), inWindow, words);
+    expect(state().recent.map((r) => r.page)).toEqual(['my-work']);
+    expect(pages()).toEqual(['search:lead times']);
+    expect(plans.map((plan) => plan.label)).toEqual(['Clear Search History']);
+    undos[0]();
+    expect(state().recent.map((r) => r.page)).toEqual([
+      'my-work',
+      'search:lead times',
+    ]);
+    // Nothing to forget: no step.
+    tabs.forgetRecent(() => false, inWindow, words);
+    expect(plans).toHaveLength(1);
+  });
+
   it('a new tab from a window is an undo step; a headless one isn’t', () => {
     const { tabs, plans, undos, pages } = setup();
     tabs.open({ page: 'my-work' }, headless);

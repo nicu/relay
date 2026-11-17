@@ -91,6 +91,8 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
   env,
 }) => {
   await ready(page);
+  // Jira keys the create, once retried, after the project's last issue.
+  const made = jira.nextKey('NW');
   await refusedCreate(page, jira);
   await failedSync(page, jira);
   await crashedPlugin(app, page);
@@ -163,7 +165,7 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     const resolved = errorRow(next, 'Please select valid parent issue.');
     await expect(resolved).toHaveAttribute('data-resolved', 'true');
     // It follows the issue to Jira's key.
-    await expect(resolved).toHaveAttribute('data-issue-key', 'NW-222');
+    await expect(resolved).toHaveAttribute('data-issue-key', made);
     await expect(next.getByTestId('error-detail-facts')).toContainText(
       'Tried again and succeeded',
     );

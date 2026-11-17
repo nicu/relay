@@ -14,6 +14,7 @@ import {
   type Issue,
   type State,
   type User,
+  nextIssueKey,
 } from './state';
 
 export interface Context {
@@ -527,18 +528,11 @@ function createIssue(state: State, body: Fields) {
     (one) => one.id === typeId,
   );
   if (!type) throw jiraError(400, [], { issuetype: 'Specify an issue type' });
-  const number =
-    Math.max(
-      0,
-      ...[...state.issues.keys()]
-        .filter((key) => key.startsWith(`${project}-`))
-        .map((key) => Number(key.split('-')[1])),
-    ) + 1;
   const now = jiraTime(state.now());
   const first = workflow[0];
   const issue: Issue = {
     id: nextId(state),
-    key: `${project}-${number}`,
+    key: nextIssueKey(state, project),
     fields: {
       summary: '',
       status: {

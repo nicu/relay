@@ -354,3 +354,18 @@ export const nextId = (state: State) => String(state.next.id++);
 
 /** Jira's time format for an instant. */
 export const jiraTime = iso;
+
+/**
+ * The key Jira gives the next issue created in `project`: one past the
+ * project's highest number, as the fake's create does.
+ */
+export function nextIssueKey(state: State, project: string): string {
+  const number =
+    Math.max(
+      0,
+      ...[...state.issues.keys()]
+        .filter((key) => key.startsWith(`${project}-`))
+        .map((key) => Number(key.split('-')[1])),
+    ) + 1;
+  return `${project}-${number}`;
+}

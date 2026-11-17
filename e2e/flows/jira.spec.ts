@@ -421,6 +421,8 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   jira,
 }) => {
   await ready(page);
+  // Jira keys it after the project's last issue.
+  const made = jira.nextKey('NW');
   await goOffline(app);
   await show(page, 'myWork');
   await page.getByTestId('issue-view-controls-new-issue').click();
@@ -473,21 +475,21 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   // The comment goes after it, under Jira's key.
   const posted = await jira.request({
     method: 'POST',
-    path: `${API}/issue/NW-222/comment`,
+    path: `${API}/issue/${made}/comment`,
   });
   expect(posted.body).toEqual({ body: paragraph('Worth a look') });
-  await refreshAfter(jira, 'NW-222', posted);
+  await refreshAfter(jira, made, posted);
   await allSent(page);
-  await expect(row).toHaveAttribute('data-issue-key', 'NW-222');
-  await expect(row.getByTestId('issue-row-key')).toHaveText('NW-222');
-  // The tab's history follows it to Jira's key: back is NW-222's page.
+  await expect(row).toHaveAttribute('data-issue-key', made);
+  await expect(row.getByTestId('issue-row-key')).toHaveText(made);
+  // The tab's history follows it to Jira's key: back is its page under Jira's key.
   await page.getByTestId('history-nav-back').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-222');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText(made);
   await show(page, 'myWork');
   await row.click();
   await expect(comment(page, 'Worth a look')).toBeVisible();
-  expect(thread(jira, 'NW-222')).toEqual(['Worth a look']);
-  expect(inJira(jira, 'NW-222').fields.summary).toBe('Empty price list copy');
+  expect(thread(jira, made)).toEqual(['Worth a look']);
+  expect(inJira(jira, made).fields.summary).toBe('Empty price list copy');
 });
 
 test('a change Jira refuses shows Not saved, in Jira’s words', async ({

@@ -44,12 +44,14 @@ test('publishing a draft opens the issue Jira made, its comment and file after i
   jira,
 }) => {
   await ready(page);
+  // Jira keys it after the project's last issue.
+  const made = jira.nextKey('NW');
   await draftWithCommentAndFile(page, 'Price history for each product');
 
   await page.getByTestId('draft-publish').click();
 
   // The fake Jira keys it after the project's last issue.
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-222');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText(made);
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Price history for each product',
   );
@@ -59,23 +61,23 @@ test('publishing a draft opens the issue Jira made, its comment and file after i
   });
   const posted = await jira.request({
     method: 'POST',
-    path: `${API}/issue/NW-222/comment`,
+    path: `${API}/issue/${made}/comment`,
   });
   expect(JSON.stringify(posted.body)).toContain(
     'Check how long we keep old prices',
   );
   await jira.request({
     method: 'POST',
-    path: `${API}/issue/NW-222/attachments`,
+    path: `${API}/issue/${made}/attachments`,
   });
   await expect(waiting(page)).toHaveCount(0, { timeout: 20_000 });
   expect(
-    jira.state.issues.get('NW-222')?.attachments.map((file) => file.filename),
+    jira.state.issues.get(made)?.attachments.map((file) => file.filename),
   ).toEqual(['price-history.txt']);
 
   await show(page, 'myWork');
   await expect(drafts(page)).toHaveCount(0);
-  await expect(issueRow(page, 'NW-222')).toBeVisible();
+  await expect(issueRow(page, made)).toBeVisible();
 });
 
 test('a draft Jira refuses stays the draft, on its page, with Jira’s reason', async ({
@@ -111,6 +113,8 @@ test('a draft selected on My work publishes from its side panel', async ({
   jira,
 }) => {
   await ready(page);
+  // Jira keys it after the project's last issue.
+  const made = jira.nextKey('NW');
   await show(page, 'myWork');
   await page.getByTestId('issue-view-controls-new-issue').click();
   await page.getByTestId('new-issue-summary').fill('Price history export');
@@ -129,5 +133,5 @@ test('a draft selected on My work publishes from its side panel', async ({
     fields: { summary: 'Price history export' },
   });
   await expect(drafts(page)).toHaveCount(0);
-  await expect(issueRow(page, 'NW-222')).toBeVisible();
+  await expect(issueRow(page, made)).toBeVisible();
 });

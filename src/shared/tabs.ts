@@ -357,6 +357,23 @@ export function forgetRecent(
   return { ...state, recent: state.recent.filter((r) => !gone(r.page)) };
 }
 
+/** Recently viewed with `entries` back where their time puts them (undo). */
+export function restoreRecent(
+  state: TabsState,
+  entries: readonly RecentPage[],
+): TabsState {
+  const back = entries.filter(
+    (entry) => !state.recent.some((r) => r.page === entry.page),
+  );
+  if (back.length === 0) return state;
+  return {
+    ...state,
+    recent: [...state.recent, ...back]
+      .sort((a, b) => b.at - a.at)
+      .slice(0, MAX_RECENT),
+  };
+}
+
 /**
  * Pages gone for good (a draft discarded) leave every history and the recent
  * pages; a tab left with none closes.

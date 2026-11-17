@@ -13,6 +13,8 @@ const daysOff = (settings: ReturnType<typeof createSettings>) =>
 describe('the demo’s day off', () => {
   it('is the next working day, so today is the day before one', () => {
     const settings = createSettings(testDatabase());
+    // The seed's (the repository, the holiday): this account's own.
+    settings.set('account.preferences', {});
     // A Thursday: Friday is off.
     placeDemoDayOff(settings, '2026-11-19');
     expect(daysOff(settings)).toEqual([
@@ -46,5 +48,11 @@ describe('the demo’s day off', () => {
         { start: '2026-11-25', end: '2026-11-25' },
       ]),
     );
+  });
+
+  it('leaves an earlier version’s database alone, its preferences still app-wide', () => {
+    const settings = createSettings(testDatabase());
+    placeDemoDayOff(settings, '2026-11-19');
+    expect(settings.get('account.preferences')).toBeUndefined();
   });
 });

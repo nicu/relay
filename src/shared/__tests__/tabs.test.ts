@@ -6,6 +6,7 @@ import {
   EMPTY_TABS,
   forgetPages,
   forgetRecent,
+  restoreRecent,
   issueTabs,
   migrateTabs,
   moveTab,
@@ -117,6 +118,8 @@ describe('forgetting Recently viewed', () => {
     expect(after.recent.map((r) => r.page)).toEqual(['my-work']);
     expect(after.tabs).toEqual(state.tabs);
     expect(forgetRecent(after, (page) => page === 'nope')).toBe(after);
+    // Undo puts them back where their time puts them.
+    expect(restoreRecent(after, state.recent).recent).toEqual(state.recent);
   });
 });
 

@@ -59,9 +59,13 @@ export function commentMutations(
       origin: 'app',
     });
   };
-  // A stored comment.
+  // A stored comment. A window may still name a posted one by the local id
+  // it had: it's Jira's now.
   const storedComment = (key: string, id: string) => {
-    const row = deps.issueDetails.commentRow(id);
+    const jiraId = deps.outbox.jiraId(id);
+    const row =
+      deps.issueDetails.commentRow(id) ??
+      (jiraId ? deps.issueDetails.commentRow(jiraId) : null);
     if (!row || row.issue_key !== key.trim().toUpperCase())
       throw new Error('That comment isn’t stored.');
     return row;
@@ -130,7 +134,7 @@ export function commentMutations(
     issueCommentEdit: {
       run: ({ key, id, body }) => {
         const row = storedComment(key, id);
-        queueCommentEdit(row.issue_key, id, commentText(body));
+        queueCommentEdit(row.issue_key, row.id, commentText(body));
       },
       undoable: ({ key, id, body }) => {
         const row = storedComment(key, id);
@@ -147,18 +151,19 @@ export function commentMutations(
               adf: parseAdf(now.body_adf),
             };
             return () => {
-              queueCommentEdit(row.issue_key, id, before);
+              queueCommentEdit(row.issue_key, row.id, before);
               detachFiles(deps, files);
             };
           },
-          apply: () => void queueCommentEdit(row.issue_key, id, text, files),
+          apply: () =>
+            void queueCommentEdit(row.issue_key, row.id, text, files),
         };
       },
     },
     issueCommentDelete: {
       run: ({ key, id }) => {
         const row = storedComment(key, id);
-        queueCommentDelete(row.issue_key, id);
+        queueCommentDelete(row.issue_key, row.id);
       },
       undoable: ({ key, id }) => {
         const row = storedComment(key, id);
@@ -182,7 +187,7 @@ export function commentMutations(
                 }),
             }),
           apply: () => {
-            op = queueCommentDelete(row.issue_key, id);
+            op = queueCommentDelete(row.issue_key, row.id);
           },
         };
       },

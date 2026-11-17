@@ -121,9 +121,15 @@ export function attachmentMutations(
       payload,
     };
   };
-  /** A file on the issue as listed (Jira's, or one not uploaded yet). */
+  /**
+   * A file on the issue as listed (Jira's, or one not uploaded yet). A window
+   * may still name an uploaded file by the local id it had: it's Jira's now.
+   */
   const storedFile = ({ key, id }: MutationParams<'issueAttachmentRemove'>) => {
-    const row = deps.issueDetails.attachmentRow(id);
+    const jiraId = deps.outbox.jiraId(id);
+    const row =
+      deps.issueDetails.attachmentRow(id) ??
+      (jiraId ? deps.issueDetails.attachmentRow(jiraId) : null);
     if (!row || row.issue_key !== key.trim().toUpperCase())
       throw new Error(`No such file on ${key}.`);
     return row;

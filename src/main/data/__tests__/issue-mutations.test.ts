@@ -9,6 +9,7 @@ import type { IssueStatus } from '../../../shared/data/models';
 import type { FieldEdit } from '../../../shared/data/mutations';
 import type { AdfDoc } from '../../../shared/rich-text';
 import { createIssueLinkRepository } from '../../db/issue-links';
+import { createOutboxRepository } from '../../db/outbox';
 import { createPendingFiles, type HeldFile } from '../../sync/pending-files';
 import {
   ANA,
@@ -353,6 +354,15 @@ describe('comments', () => {
     expect(h.issueDetails.commentRow('9')?.body_md).toBe('Before');
   });
 
+  it("a delete named by the id it had before posting deletes Jira's", () => {
+    const h = setup();
+    h.seed('NW-1');
+    storedComment(h);
+    createOutboxRepository(h.db).mapId('local:1', '9');
+    h.m.issueCommentDelete.run({ key: 'NW-1', id: 'local:1' });
+    expect(h.ops()).toMatchObject([{ kind: 'comment.delete', target: '9' }]);
+  });
+
   it('undoing a pushed delete posts the same text again, as a new one', async () => {
     const h = setup({ online: true });
     h.seed('NW-1');
@@ -539,6 +549,24 @@ describe('files', () => {
     expect(() =>
       h.m.issueAttachmentRemove.run({ key: 'NW-1', id: '5' }),
     ).toThrow('No such file on NW-1.');
+  });
+
+  it("a removal named by the id it had before uploading removes Jira's", () => {
+    const h = setup();
+    h.seed('NW-1');
+    h.issueDetails.putAttachment({
+      id: '5',
+      issue_key: 'NW-1',
+      filename: 'a.png',
+      mime_type: 'image/png',
+      size: 1,
+      author: null,
+      created_at: 1,
+    });
+    createOutboxRepository(h.db).mapId(FILE_ID, '5');
+    h.m.issueAttachmentRemove.run({ key: 'NW-1', id: FILE_ID });
+    expect(h.ops()).toMatchObject([{ kind: 'attachment.delete', target: '5' }]);
+    expect(h.issueDetails.attachmentRow('5')).toBeNull();
   });
 
   it('undoing a removal from Jira can only cancel it', async () => {

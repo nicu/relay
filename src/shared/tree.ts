@@ -1,5 +1,5 @@
 // An outline as plain data: flattening what's expanded, what expanding
-// changes, what the outline keys do, and which root stays pinned.
+// changes, what the outline keys do, and which rows stick.
 
 export interface TreeNode<T> {
   key: string;
@@ -123,47 +123,82 @@ export function treeKeyStep<T>(
   return null;
 }
 
-/** Where the rows are, for pinning a root (`VirtualWindow`'s measures). */
+/** Each row's parent and where its children end, worked out once per rows. */
+export interface TreeSpans {
+  /** The row's parent row, or -1 for a root. */
+  parent: number[];
+  /** The first row after its children (itself + 1 when it has none). */
+  end: number[];
+}
+
+export function treeSpans(levels: readonly { level: number }[]): TreeSpans {
+  const parent = levels.map(() => -1);
+  const end = levels.map((_, index) => index + 1);
+  const open: number[] = [];
+  levels.forEach(({ level }, index) => {
+    while (open.length > 0 && levels[open[open.length - 1]].level >= level)
+      end[open.pop()!] = index;
+    parent[index] = open.length > 0 ? open[open.length - 1] : -1;
+    open.push(index);
+  });
+  for (const index of open) end[index] = levels.length;
+  return { parent, end };
+}
+
+/** Where the rows are (`VirtualWindow`'s measures). */
 export interface RowMeasures {
-  scrollTop: number;
-  indexAt: (offset: number) => number;
   offsetOf: (index: number) => number;
   sizeOf: (index: number) => number;
 }
 
 /**
- * The rows to pin at the top while their children scroll, outermost first:
- * the row at the top's ancestors down to `maxLevel`, as VS Code's sticky
- * scroll stacks them, each `top` from the stack's top. The row after one's
- * children pushes it up as it arrives, and nothing deeper is pinned then.
+ * A row that sticks while its children scroll: from `start` to `end` (px)
+ * its group spans, and `top` it sticks below (its sticking parents).
  */
-export function pinnedRows(
+export interface StickyGroup {
+  index: number;
+  start: number;
+  end: number;
+  top: number;
+}
+
+/**
+ * The rows that stick over the rows drawn, outermost first: each drawn row's
+ * parents (and itself, when it holds rows) down to `maxLevel`, as VS Code's
+ * sticky scroll stacks them. The browser pins each in its group's span, so
+ * the row after a group pushes it up as it arrives, at every frame.
+ */
+export function stickyGroups(
   levels: readonly { level: number }[],
-  { scrollTop, indexAt, offsetOf, sizeOf }: RowMeasures,
+  { parent, end }: TreeSpans,
+  drawn: readonly number[],
+  { offsetOf, sizeOf }: RowMeasures,
   maxLevel = Infinity,
-): { index: number; top: number }[] {
-  const pinned: { index: number; top: number }[] = [];
-  let height = 0;
-  for (let level = 1; level <= maxLevel; level++) {
-    const below = scrollTop + height;
-    let row = indexAt(below);
-    if (row < 0 || row >= levels.length) break;
-    // Its ancestor at this level (or itself), if it has one.
-    while (row > 0 && levels[row].level > level) row--;
-    if (levels[row].level !== level) break;
-    if (below <= offsetOf(row)) break;
-    const hasChildren =
-      row + 1 < levels.length && levels[row + 1].level > level;
-    if (!hasChildren) break;
-    let next = row + 1;
-    while (next < levels.length && levels[next].level > level) next++;
-    const push =
-      next < levels.length
-        ? Math.min(0, offsetOf(next) - below - sizeOf(row))
-        : 0;
-    pinned.push({ index: row, top: height + push });
-    if (push < 0) break;
-    height += sizeOf(row);
+): StickyGroup[] {
+  const holds = (index: number) =>
+    levels[index].level <= maxLevel && end[index] > index + 1;
+  const found = new Set<number>();
+  for (const index of drawn) {
+    for (let row = index; row >= 0; row = parent[row]) {
+      if (found.has(row)) break;
+      if (holds(row)) found.add(row);
+    }
   }
-  return pinned;
+  const top = (index: number) => {
+    let height = 0;
+    for (let row = parent[index]; row >= 0; row = parent[row])
+      if (levels[row].level <= maxLevel) height += sizeOf(row);
+    return height;
+  };
+  return [...found]
+    .sort((a, b) => a - b)
+    .map((index) => {
+      const last = end[index] - 1;
+      return {
+        index,
+        start: offsetOf(index),
+        end: offsetOf(last) + sizeOf(last),
+        top: top(index),
+      };
+    });
 }

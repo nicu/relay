@@ -1,4 +1,5 @@
 import type {
+  CSSProperties,
   FocusEventHandler,
   KeyboardEventHandler,
   MouseEvent,
@@ -28,6 +29,12 @@ export interface VirtualRowSlot {
   content: ReactNode;
   /** Just joined the list: it fades in. */
   arrived?: boolean;
+  /**
+   * Sticks at the top while its group's rows scroll (a group's header, a
+   * tree row's parents): its group spans `start` to `end`, and it sticks
+   * `top` below the rows that stick over it.
+   */
+  stick?: { start: number; end: number; top: number };
 }
 
 interface VirtualListLayoutProps {
@@ -38,17 +45,6 @@ interface VirtualListLayoutProps {
   activeDescendant?: string;
   totalSize: number;
   rows: VirtualRowSlot[];
-  /**
-   * Rows pinned to the top (the current group's header, a tree row's
-   * parents), outermost first, each at its `top` in the stack.
-   */
-  sticky?: readonly {
-    key: string;
-    content: ReactNode;
-    top: number;
-    height: number;
-    onMouseDown: (event: MouseEvent) => void;
-  }[];
   /** `cards`: rows sit inside a side margin, as in board columns. */
   inset?: 'none' | 'cards';
   /** No scroll of its own: as tall as its rows, in an outer scroller. */
@@ -67,6 +63,9 @@ interface VirtualListLayoutProps {
   autoFocus?: boolean;
 }
 
+/** Deeper than any tree nests: a sticking row's z-index in its list. */
+const STICKY_DEPTH = 100;
+
 /**
  * A focusable scroll viewport with absolutely placed rows: only the rows near
  * the viewport exist in the DOM, the spacer keeps the full scroll height.
@@ -80,7 +79,6 @@ export function VirtualListLayout({
   activeDescendant,
   totalSize,
   rows,
-  sticky,
   inset = 'none',
   outerScroll,
   findSource,
@@ -112,26 +110,6 @@ export function VirtualListLayout({
       onMouseLeave={onMouseLeave}
       onMouseDownCapture={onMouseDownCapture}
     >
-      {sticky && sticky.length > 0 && (
-        <div className={styles.stickyTrack} aria-hidden="true">
-          {sticky.map((row, index) => (
-            <div
-              key={row.key}
-              className={styles.sticky}
-              data-virtual-sticky
-              style={{
-                transform: `translateY(${row.top}px)`,
-                height: row.height,
-                // Outer rows over inner ones as they're pushed up.
-                zIndex: sticky.length - index,
-              }}
-              onMouseDown={row.onMouseDown}
-            >
-              {row.content}
-            </div>
-          ))}
-        </div>
-      )}
       {rows.length === 0 && empty ? (
         <div data-testid="list-empty" className={styles.empty}>
           {empty}
@@ -145,34 +123,72 @@ export function VirtualListLayout({
           }
           style={{ height: totalSize }}
         >
-          {rows.map((row) => (
-            <div
-              data-testid="virtual-row"
-              key={row.key}
-              id={row.id}
-              ref={row.measureRef}
-              data-virtual-key={row.key}
-              className={
-                row.arrived ? `${styles.row} ${styles.arrived}` : styles.row
-              }
-              style={{
-                transform: `translateY(${row.start}px)`,
-                height: row.height,
-              }}
-              role={row.aria.role}
-              aria-selected={row.aria.selected}
-              aria-level={row.aria.level}
-              aria-expanded={row.aria.expanded}
-              onMouseDown={row.onMouseDown}
-              onMouseMove={row.onMouseMove}
-              onDoubleClick={row.onDoubleClick}
-              onContextMenu={row.onContextMenu}
-            >
-              {row.content}
-            </div>
-          ))}
+          {rows.map((row) =>
+            row.stick ? (
+              <div
+                key={row.key}
+                className={styles.span}
+                style={{
+                  top: row.stick.start,
+                  height: row.stick.end - row.stick.start,
+                  // Outer rows over the inner ones they push.
+                  zIndex: STICKY_DEPTH - (row.aria.level ?? 1),
+                }}
+              >
+                <Row
+                  row={row}
+                  className={styles.sticky}
+                  style={
+                    {
+                      '--sticky-offset': `${row.stick.top}px`,
+                    } as CSSProperties
+                  }
+                />
+              </div>
+            ) : (
+              <Row key={row.key} row={row} className={styles.row} />
+            ),
+          )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** One row: in place by its `start`, or sticking in its group's span. */
+function Row({
+  row,
+  className,
+  style,
+}: {
+  row: VirtualRowSlot;
+  className: string;
+  style?: CSSProperties;
+}) {
+  const sticky = row.stick !== undefined;
+  return (
+    <div
+      data-testid="virtual-row"
+      id={row.id}
+      ref={row.measureRef}
+      data-virtual-key={row.key}
+      data-virtual-sticky={sticky || undefined}
+      className={row.arrived ? `${className} ${styles.arrived}` : className}
+      style={{
+        ...style,
+        transform: sticky ? undefined : `translateY(${row.start}px)`,
+        height: row.height,
+      }}
+      role={row.aria.role}
+      aria-selected={row.aria.selected}
+      aria-level={row.aria.level}
+      aria-expanded={row.aria.expanded}
+      onMouseDown={row.onMouseDown}
+      onMouseMove={row.onMouseMove}
+      onDoubleClick={row.onDoubleClick}
+      onContextMenu={row.onContextMenu}
+    >
+      {row.content}
     </div>
   );
 }

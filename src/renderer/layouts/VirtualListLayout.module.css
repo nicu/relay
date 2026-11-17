@@ -17,6 +17,8 @@
 
 .spacer {
   position: relative;
+  /* Its sticking rows stack among themselves, under the page's own bars. */
+  isolation: isolate;
 }
 
 .cards {
@@ -41,20 +43,27 @@
   }
 }
 
-.stickyTrack {
-  position: sticky;
-  /* Sticky offsets count from the scroller's padding edge, the covered
-     height from its top: less the scroller's top padding. */
-  top: calc(var(--virtual-sticky-top) - var(--virtual-sticky-pad));
-  z-index: var(--z-sticky);
-  height: 0;
-}
-
-.sticky {
+.span {
   position: absolute;
-  top: 0;
   left: 0;
   right: 0;
+  /* Only its row takes presses; the rows under the span keep theirs. */
+  pointer-events: none;
+}
+
+/* Stuck by the browser, so it holds at every frame of a fast scroll and the
+   end of its span pushes it up. Sticky offsets count from the scroller's
+   padding edge, the covered height from its top: less its top padding. */
+.sticky {
+  position: sticky;
+  top: calc(
+    var(--virtual-sticky-top) - var(--virtual-sticky-pad) + var(--sticky-offset)
+  );
+  pointer-events: auto;
+  /* A layer of its own: the compositor keeps it stuck while it scrolls, so
+     a fast scroll the page hasn't caught up with never moves it with the
+     rows for a frame. */
+  will-change: transform;
 }
 
 .empty {

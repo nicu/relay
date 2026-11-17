@@ -9,7 +9,8 @@ import {
   expandedAfter,
   flattenTree,
   isUnder,
-  pinnedRows,
+  stickyGroups,
+  treeSpans,
   treeKeyStep,
   type FlatNode,
   type TreeNode,
@@ -19,7 +20,7 @@ import type { VirtualWindow } from './useVirtualWindow';
 
 /**
  * A tree's rows and what it adds to a list: expanding and collapsing, the
- * outline keys, and the root pinned while its children scroll.
+ * outline keys, and the rows that stick while their children scroll.
  */
 export function useVirtualTree<T>({
   roots,
@@ -105,10 +106,13 @@ export function useVirtualTree<T>({
   };
 
   const stickyLevels = stickyParents ? Infinity : stickyRoots ? 1 : 0;
+  const spans = useMemo(() => treeSpans(flat), [flat]);
   const getSticky = useCallback(
-    (virtual: VirtualWindow) =>
-      stickyLevels > 0 ? pinnedRows(flat, virtual, stickyLevels) : [],
-    [stickyLevels, flat],
+    (virtual: VirtualWindow, drawn: readonly number[]) =>
+      stickyLevels > 0
+        ? stickyGroups(flat, spans, drawn, virtual, stickyLevels)
+        : [],
+    [stickyLevels, flat, spans],
   );
 
   // What's pinned over a row when it's scrolled to: its parents that pin.

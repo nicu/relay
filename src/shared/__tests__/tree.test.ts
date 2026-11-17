@@ -3,7 +3,8 @@ import {
   expandedAfter,
   flattenTree,
   isUnder,
-  pinnedRows,
+  stickyGroups,
+  treeSpans,
   treeKeyStep,
   type TreeNode,
 } from '../tree';
@@ -127,53 +128,58 @@ describe('treeKeyStep', () => {
   });
 });
 
-describe('pinnedRows', () => {
-  // Roots at rows 0 and 3, 30px each.
-  const levels = [1, 2, 2, 1, 2].map((level) => ({ level }));
-  const measures = (scrollTop: number) => ({
-    scrollTop,
-    indexAt: (offset: number) => Math.floor(offset / 30),
+describe('treeSpans', () => {
+  it("knows each row's parent and where its children end", () => {
+    const levels = [1, 2, 3, 3, 2, 1].map((level) => ({ level }));
+    expect(treeSpans(levels)).toEqual({
+      parent: [-1, 0, 1, 1, 0, -1],
+      end: [5, 4, 3, 4, 5, 6],
+    });
+  });
+});
+
+describe('stickyGroups', () => {
+  // 30px rows.
+  const measures = {
     offsetOf: (index: number) => index * 30,
     sizeOf: () => 30,
+  };
+  const groups = (levels: number[], drawn: number[], maxLevel?: number) => {
+    const rows = levels.map((level) => ({ level }));
+    return stickyGroups(rows, treeSpans(rows), drawn, measures, maxLevel);
+  };
+
+  it('sticks the root over the rows drawn, across its children', () => {
+    // Roots at rows 0 and 3; only row 4 drawn: root 3, from 90 to 150px.
+    expect(groups([1, 2, 2, 1, 2], [4])).toEqual([
+      { index: 3, start: 90, end: 150, top: 0 },
+    ]);
   });
 
-  it('pins nothing at the very top of a root', () => {
-    expect(pinnedRows(levels, measures(0))).toEqual([]);
-    expect(pinnedRows([], measures(40))).toEqual([]);
-  });
-
-  it('pins the root its children scroll under', () => {
-    expect(pinnedRows(levels, measures(40))).toEqual([{ index: 0, top: 0 }]);
-  });
-
-  it('lets the next root push it up as it arrives', () => {
-    expect(pinnedRows(levels, measures(70))).toEqual([{ index: 0, top: -10 }]);
-  });
-
-  it('holds the last root in place', () => {
-    expect(pinnedRows(levels, measures(100))).toEqual([{ index: 3, top: 0 }]);
+  it('sticks each root whose rows are drawn, in order', () => {
+    expect(groups([1, 2, 2, 1, 2], [1, 2, 3])).toEqual([
+      { index: 0, start: 0, end: 90, top: 0 },
+      { index: 3, start: 90, end: 150, top: 0 },
+    ]);
   });
 
   // A section (0) with a group (1) of three issues, then a leaf issue (5).
-  const nested = [1, 2, 3, 3, 3, 2].map((level) => ({ level }));
+  const nested = [1, 2, 3, 3, 3, 2];
 
-  it("stacks a row's parents, outermost first", () => {
-    expect(pinnedRows(nested, measures(40))).toEqual([
-      { index: 0, top: 0 },
-      { index: 1, top: 30 },
+  it("stacks a row's parents, each under the ones over it", () => {
+    expect(groups(nested, [3])).toEqual([
+      { index: 0, start: 0, end: 180, top: 0 },
+      { index: 1, start: 30, end: 150, top: 30 },
     ]);
   });
 
-  it('lets the row after a group push the group up under its section', () => {
-    // The group's last issue (row 4) is under the stack; row 5 arrives.
-    expect(pinnedRows(nested, measures(100))).toEqual([
-      { index: 0, top: 0 },
-      { index: 1, top: 20 },
+  it('sticks no leaf, nor a group with nothing under it, and only as deep as asked', () => {
+    expect(groups(nested, [5])).toEqual([
+      { index: 0, start: 0, end: 180, top: 0 },
     ]);
-  });
-
-  it('pins no leaf, and only as deep as asked', () => {
-    expect(pinnedRows(nested, measures(130))).toEqual([{ index: 0, top: 0 }]);
-    expect(pinnedRows(nested, measures(40), 1)).toEqual([{ index: 0, top: 0 }]);
+    expect(groups(nested, [3], 1)).toEqual([
+      { index: 0, start: 0, end: 180, top: 0 },
+    ]);
+    expect(groups([1, 1, 2], [0])).toEqual([]);
   });
 });

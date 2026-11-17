@@ -6,6 +6,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import {
   rowEndingAfter,
   rowLayout,
@@ -161,12 +162,16 @@ export function useVirtualWindow({
         current.top === top && current.size === size ? current : { top, size },
       );
     };
+    // A scroll draws the rows it brings into view before the frame is
+    // painted: rendered later, a fast scroll shows blank space until the
+    // list catches up.
+    const readNow = () => flushSync(read);
     read();
     // Scrolling says whether it follows the end: at the bottom it does; a
     // move up (not the content shrinking under it) lets go.
     let last = scroller.scrollTop;
     const onScroll = () => {
-      read();
+      readNow();
       const top = scroller.scrollTop;
       const up = top < last;
       last = top;

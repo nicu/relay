@@ -93,3 +93,38 @@ test("a narrow window keeps the activity lanes' counts clear of their dots", asy
     expect(count.x).toBeGreaterThanOrEqual(heat.x + heat.width);
   }
 });
+
+test('a group header stays at the top while its rows scroll under it', async ({
+  app,
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  // Short enough that My work's first group scrolls.
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
+    window?.setSize(1000, 420);
+  });
+  await page.waitForTimeout(100);
+  const list = page
+    .getByTestId('window-frame-main')
+    .locator('[role="tree"][data-page-keys]');
+  const header = list.getByTestId('group-header').first();
+  await expect(header).toBeVisible();
+  const title = await header.getByTestId('group-header-title').textContent();
+  const at = async () => {
+    const [box, top] = [await list.boundingBox(), await header.boundingBox()];
+    return Math.round(top!.y - box!.y);
+  };
+  const before = await at();
+
+  // Scrolled past it, the browser holds it where it was: no frame of the
+  // scroll waits for the page to place it.
+  const scrolled = await list.evaluate((element) => {
+    element.scrollTop = 60;
+    return element.scrollTop;
+  });
+  expect(scrolled).toBe(60);
+  expect(await at()).toBe(before);
+  await expect(header.getByTestId('group-header-title')).toHaveText(title!);
+});

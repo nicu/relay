@@ -6,6 +6,7 @@ import {
   press,
   ready,
   show,
+  syncKnowledge,
   toast,
   undo,
 } from '../helpers';
@@ -31,8 +32,8 @@ const noteLine = (page: Page, key: string) =>
 /** The project's page as a list, filtered to 4.2, once git has been read. */
 async function release42(page: Page) {
   await ready(page);
-  // Product knowledge reads the demo repository (⌥⌘K).
-  await press(page, 'Mod+Alt+K');
+  // Product knowledge reads the demo repository .
+  await syncKnowledge(page);
   await page.getByTestId('sidebar-project').click();
   await page.getByTestId('view-mode-switch-list').click();
   await page.locator('[data-testid="release-row"][data-release="4.2"]').click();

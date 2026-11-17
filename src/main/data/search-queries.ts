@@ -9,6 +9,7 @@ import { docUrlOfItem } from '../../shared/docs/model';
 import {
   commentHits,
   commentQueries,
+  commentScope,
   docHits,
   needleOf,
   searchWords,
@@ -37,13 +38,19 @@ export function createSearchPageQueries(deps: {
   decisions: Pick<DecisionRepository, 'holding'>;
 }): Pick<Queries, SearchPageQueryName> {
   return {
-    searchComments: ({ text, limit }) => {
+    searchComments: ({ text: asked, limit }) => {
+      // A scope pill picks where to look; its words are plain again.
+      const { query: text, places } = commentScope(asked);
       const queries = commentQueries(text);
       if (!queries) return { data: [], syncedAt: null };
       // The issues whose comments hold the words (and the query's
       // operators), and those whose description does: FTS ranks them.
-      const commented = deps.search.search(queries.comments, CANDIDATES);
-      const described = deps.search.search(queries.descriptions, CANDIDATES);
+      const commented = places.includes('comment')
+        ? deps.search.search(queries.comments, CANDIDATES)
+        : [];
+      const described = places.includes('description')
+        ? deps.search.search(queries.descriptions, CANDIDATES)
+        : [];
       const issues = new Map(
         [...commented, ...described].map((issue) => [issue.key, issue]),
       );

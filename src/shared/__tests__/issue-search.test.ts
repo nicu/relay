@@ -5,6 +5,7 @@ import {
   NO_PILLS,
   parseSearch,
   pillQuery,
+  queryPills,
   splitWords,
   termText,
   withoutLast,
@@ -56,6 +57,30 @@ describe('search pills', () => {
     expect(pillQuery('refresh tok ', { ...NO_PILLS, scope: 'comment' })).toBe(
       'comment:refresh comment:tok ',
     );
+  });
+
+  it('reads a query back into its text and pills', () => {
+    const pills = {
+      scope: 'comment' as const,
+      people: {
+        by: { value: 'Ana Pop', name: 'Ana Pop' },
+        assignee: { value: 'me', name: 'me' },
+      },
+      notDone: true,
+    };
+    expect(queryPills(pillQuery('chatti widget', pills))).toEqual({
+      text: 'chatti widget',
+      pills,
+    });
+    // Mixed scopes and negations stay as typed.
+    expect(queryPills('comment:a b -by:ana')).toEqual({
+      text: 'comment:a b -by:ana',
+      pills: NO_PILLS,
+    });
+    expect(queryPills('assignee:none sso').pills.people.assignee).toEqual({
+      value: 'none',
+      name: 'nobody',
+    });
   });
 
   it('takes the rightmost pill off first', () => {

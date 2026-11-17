@@ -22,10 +22,12 @@ export function ErrorsPageContainer() {
           menuOpen={page.errorsMenu.open}
           menuButtonRef={page.errorsMenu.buttonRef}
           onOpenMenu={page.openErrorsMenu}
-          filterLabel="Show errors from"
-          filters={ERROR_FILTERS}
-          filter={page.filter}
-          onFilterChange={page.setFilter}
+          filter={{
+            label: 'Show errors from',
+            options: ERROR_FILTERS,
+            value: page.filter,
+            onChange: page.setFilter,
+          }}
         />
       }
       body={<KeyedListLayout list={<ErrorsListContainer page={page} />} />}

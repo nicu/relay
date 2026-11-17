@@ -100,23 +100,6 @@ describe('product knowledge over the demo, end to end', () => {
     ]);
   });
 
-  it('groups issues into topics, with a timeline', () => {
-    const topics = queries.knowledgeTopics({}).data.map((one) => one.id);
-    expect(topics).toEqual(
-      expect.arrayContaining([
-        'component:NW/Suppliers',
-        'component:NW/Orders',
-        'label:price-list',
-      ]),
-    );
-    const suppliers = queries.knowledgeTopic({
-      id: 'component:NW/Suppliers',
-    }).data!;
-    expect(suppliers.timeline.map((one) => one.text)).toContain(
-      'NW-118 planned for 4.2.0 (was 4.1.0)',
-    );
-  });
-
   it('searches issues, comments, commits and docs', () => {
     const { hits } = queries.knowledgeSearch({
       text: 'price list import',

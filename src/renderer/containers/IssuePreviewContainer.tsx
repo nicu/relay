@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
 import { useStore } from '../hooks/useStore';
 import {
@@ -31,13 +32,22 @@ import { statusKind } from '../../shared/workflow';
  */
 export function IssuePreviewContainer() {
   const target = useIssuePreview();
-  // A key pressed or the window left: gone.
+  // A key pressed or the window left: gone. Escape is the preview's, before
+  // anything underneath sees it (a list's selection, a search field), as a
+  // popup's (`useDismiss`); any other key closes it and carries on.
   useEffect(() => {
     if (!target) return;
-    window.addEventListener('keydown', closePreview);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      closePreview();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('blur', closePreview);
     return () => {
-      window.removeEventListener('keydown', closePreview);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('blur', closePreview);
     };
   }, [target]);
@@ -46,11 +56,33 @@ export function IssuePreviewContainer() {
 }
 
 function IssuePreview({ target }: { target: IssuePreviewTarget }) {
-  const details = useIssueDetails(target.key).data;
+  const read = useIssueDetails(target.key);
+  const details = read.data;
   const linkFor = useIssueLinks();
   const now = useNow();
   const me = useStore('jira.connection');
-  if (!details) return null;
+  // While it's read (a key not opened yet): the key, and the loader under it.
+  const phase = useLoaderVisible(read.status === 'loading' && !details);
+  if (!details) {
+    if (phase !== 'loader') return null;
+    return (
+      <Popover
+        testId="issue-preview-popover"
+        label={`${target.key} preview`}
+        anchor={{ element: target.element, align: 'start' }}
+        onDismiss={closePreview}
+        wide
+      >
+        <IssuePreviewPresenter
+          issueKey={target.key}
+          keyView={{}}
+          loading="Loading the issue…"
+          onPointerIn={holdPreview}
+          onPointerOut={releasePreview}
+        />
+      </Popover>
+    );
+  }
   const { issue, description, comments } = details;
   const openUrl = (url: string) => void runCommand('app.openExternal', { url });
   // Keys inside a preview open, as links do; they don't preview again.
@@ -109,11 +141,12 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
             />
           ) : (
             <Text testId="issue-preview-empty" variant="detailMuted">
-              {description === null
-                ? 'Reading the description…'
-                : 'No description'}
+              No description
             </Text>
           )
+        }
+        readingDescription={
+          description === null ? 'Reading the description…' : undefined
         }
         onPointerIn={holdPreview}
         onPointerOut={releasePreview}

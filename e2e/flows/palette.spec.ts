@@ -140,7 +140,7 @@ test('Ctrl+P’s Pinned and In tabs list their issues with nothing typed', async
   await press(page, 'Mod+P');
   const sheet = page.getByTestId('quick-open');
   const pill = (id: string) =>
-    sheet.locator(`[data-testid="quick-open-pill"][data-pill-id="${id}"]`);
+    sheet.locator(`[data-testid="search-pill"][data-pill-id="${id}"]`);
   const rows = sheet.getByTestId('palette-item');
   await expect(sheet.getByText('Recent')).toBeVisible();
 

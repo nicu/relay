@@ -1,6 +1,7 @@
 import type { AppContext } from '../core/context';
 import type { RecordUndo } from '../data/mutations';
 import { createTabs } from '../data/tabs';
+import { isSearchedPage } from '../../shared/search-page';
 import { issuePage } from '../../shared/tabs';
 import type { IssueData } from './issues';
 
@@ -35,6 +36,13 @@ export function registerTabs(
     tabs.renameIssue(from, to),
   );
   commands.handle('tabs.forget', ({ keys }) => tabs.forget(keys));
+  // The Search page's recent searches are Recently viewed's search pages.
+  commands.handle('search.clearHistory', (_params, origin) =>
+    tabs.forgetRecent(isSearchedPage, origin, {
+      label: 'Clear Search History',
+      done: 'Cleared search history',
+    }),
+  );
   commands.handle('tabs.close', (params, origin) => tabs.close(params, origin));
   commands.handle('tabs.closeOthers', (params, origin) =>
     tabs.closeOthers(params?.id, origin),

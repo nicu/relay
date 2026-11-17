@@ -20,11 +20,13 @@ interface ListPageHeaderPresenterProps<F extends string> {
   menuOpen: boolean;
   menuButtonRef: Ref<HTMLButtonElement>;
   onOpenMenu: () => void;
-  /** The filter switch, always last. */
-  filterLabel: string;
-  filters: readonly SegmentedOption<F>[];
-  filter: F;
-  onFilterChange: (filter: F) => void;
+  /** The filter switch, always last; none on a page without one (Knowledge). */
+  filter?: {
+    label: string;
+    options: readonly SegmentedOption<F>[];
+    value: F;
+    onChange: (filter: F) => void;
+  };
 }
 
 /**
@@ -41,10 +43,7 @@ export function ListPageHeaderPresenter<F extends string>({
   menuOpen,
   menuButtonRef,
   onOpenMenu,
-  filterLabel,
-  filters,
   filter,
-  onFilterChange,
 }: ListPageHeaderPresenterProps<F>) {
   return (
     <HeaderBar
@@ -70,13 +69,15 @@ export function ListPageHeaderPresenter<F extends string>({
             buttonRef={menuButtonRef}
             onClick={onOpenMenu}
           />
-          <Segmented
-            testId="list-page-header-filter"
-            label={filterLabel}
-            options={filters}
-            value={filter}
-            onChange={onFilterChange}
-          />
+          {filter && (
+            <Segmented
+              testId="list-page-header-filter"
+              label={filter.label}
+              options={filter.options}
+              value={filter.value}
+              onChange={filter.onChange}
+            />
+          )}
         </>
       }
     >

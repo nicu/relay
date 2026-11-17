@@ -101,6 +101,33 @@ describe('search', () => {
       docs: [],
       decisions: [{ id: 'decision-1', line: 'Keep one **diagram** per doc.' }],
     });
+    // Without the search model nothing is related; it says what it needs.
+    expect(answer.related).toMatch(/search model/);
+  });
+
+  it('adds the issues related by meaning that the words didn’t find', async () => {
+    const { addIssue, call, catchUpSearch } = toolHarness({
+      related: ['NW-2', 'NW-1'],
+    });
+    addIssue('NW-1', { summary: 'Chat widget on checkout' });
+    addIssue('NW-2', { summary: 'CXone transcripts in the agent console' });
+    catchUpSearch();
+    const answer = data(
+      await call(
+        'search',
+        { text: 'chat', kinds: ['issues', 'related'] },
+        READER,
+      ),
+    );
+    expect(answer.issues).toMatchObject([{ key: 'NW-1' }]);
+    expect(answer.related).toEqual([
+      {
+        key: 'NW-2',
+        summary: 'CXone transcripts in the agent console',
+        status: expect.any(String),
+        similarity: 0.7,
+      },
+    ]);
   });
 
   it('gives only the kinds asked', async () => {

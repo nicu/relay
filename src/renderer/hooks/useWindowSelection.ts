@@ -1,6 +1,13 @@
-import { pageScope, type PageView, listViewOf } from '../../shared/pages';
+import {
+  listViewOf,
+  pageScope,
+  panelEmpty,
+  type PageView,
+} from '../../shared/pages';
+import { previewable } from '../view-models/searchPage';
 import { useInbox } from '../data/useInbox';
 import { useInboxCursor } from './useInboxCursor';
+import { useSearchCursor } from './useSearchCursor';
 import { useRulesCursor } from './useRulesCursor';
 import {
   epicCursorView,
@@ -17,6 +24,7 @@ export function useWindowSelection(page: PageView) {
   const [inboxCursor] = useInboxCursor();
   const [issueCursor] = useIssueCursor();
   const openRule = useRulesCursor().current;
+  const searchRow = useSearchCursor().row;
   const onInbox = page.id === 'needs-me';
   const inboxItem = onInbox
     ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
@@ -28,6 +36,14 @@ export function useWindowSelection(page: PageView) {
     page.pageIssue && issueCursor.view === epicCursorView(page.pageIssue)
       ? issueCursor.key
       : null;
+
+  // Inbox's panel shows the open item (snoozed too), else what's snoozed
+  // once nothing else waits (`InboxDetailContainer`).
+  const items = inbox.data?.items ?? [];
+  const snoozed = inbox.data?.snoozed ?? [];
+  const inboxShows =
+    [...items, ...snoozed].some((item) => item.id === inboxCursor.current) ||
+    (items.length === 0 && snoozed.length > 0);
 
   // The issue the window shows: its page, the list's or Week's panel, or
   // Inbox's open item.
@@ -61,6 +77,12 @@ export function useWindowSelection(page: PageView) {
     inboxPicking: onInbox && inboxCursor.picked.size > 0,
     listIssue,
     shownIssue,
+    /** The right panel would only say nothing is selected. */
+    panelEmpty: panelEmpty(page, {
+      listIssue,
+      inboxShows,
+      searchResult: previewable(searchRow),
+    }),
     /** What the window's chat follows: the page's selection. */
     scope: pageScope(page, { listIssue, epicIssue, inboxItem, openRule }),
   };

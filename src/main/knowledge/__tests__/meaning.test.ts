@@ -246,4 +246,28 @@ describe('search by meaning', () => {
     expect(embedded.length).toBe(before);
     expect(own.map((one) => one.key)).not.toContain('PAY-7');
   });
+
+  it('finds the issues a search’s words are about, embedded as a query', async () => {
+    const { repository, cache } = setup();
+    const { embedder } = fakeEmbedder();
+    const roles: string[] = [];
+    const watched: Embedder = {
+      ...embedder,
+      embed: (texts, role) => {
+        roles.push(role);
+        return embedder.embed(texts, role);
+      },
+    };
+    await embedPassages({ repository, cache, embedder });
+    const nearest = createNearestPassages({
+      repository,
+      cache,
+      embedder: watched,
+    });
+
+    const found = await nearest.issuesNear('reimbursement', 5);
+    expect(found.map((one) => one.key)).toEqual(['PAY-7']);
+    expect(roles).toEqual(['query']);
+    expect(await nearest.issuesNear('  ', 5)).toEqual([]);
+  });
 });

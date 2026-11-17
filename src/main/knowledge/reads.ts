@@ -1,6 +1,6 @@
 // Reads that used to run on main's thread and held every window while they
-// did (docs/data-layer.md › Load log): Triage's suggestions and the
-// handover My work shows. They read many stored issues,
+// did (docs/data-layer.md › Load log): Triage's suggestions, the
+// handover My work shows, and Search's Related by meaning. They read many stored issues,
 // their events and comments, and product knowledge's links, so they run
 // here, in product knowledge's reader process, beside the link index: its
 // answers are local calls, not trips to main. Main sends what only it knows
@@ -10,6 +10,8 @@ import type { WorkCalendar } from '../../shared/calendar';
 import type { Snapshot } from '../../shared/data/models';
 import type { QueryParams, QueryResult } from '../../shared/data/queries';
 import type { KnowledgeQueries } from '../data/knowledge-queries';
+import type { Queries } from '../data/queries';
+import { closeToBest, RELATED_ISSUES } from '../../shared/search-page';
 import { createHandoverQueries } from '../data/handover-queries';
 import { createTriageQueries } from '../data/triage-queries';
 import type { Database } from '../db/database';
@@ -21,7 +23,11 @@ import { createTriageRepository } from '../db/triage';
 import type { NearestPassages } from './meaning';
 
 /** The reads answered here instead of on main. */
-export const OFF_MAIN_READS = ['triageSuggestions', 'handover'] as const;
+export const OFF_MAIN_READS = [
+  'triageSuggestions',
+  'handover',
+  'searchRelated',
+] as const;
 export type OffMainRead = (typeof OFF_MAIN_READS)[number];
 
 /** What only main knows, sent with each call. */
@@ -99,7 +105,31 @@ export function createOffMainReads(db: Database, knowledge: KnowledgeQueries) {
     person: (id) => people.byId(id),
   });
 
-  const reads = { ...triageQueries, ...handoverQueries };
+  // Search's Related by meaning: summaries near the query, with the model.
+  const relatedQueries: Pick<Queries, 'searchRelated'> = {
+    searchRelated: async ({ text, limit }) => {
+      const syncedAt = null;
+      if (!nearest) return { data: { issues: [], meaning: false }, syncedAt };
+      const near = closeToBest(
+        await nearest
+          .issuesNear(text, Math.min(Math.max(limit ?? RELATED_ISSUES, 1), 50))
+          .catch(() => []),
+      );
+      const byKey = issues.byKeys(near.map((one) => one.key));
+      return {
+        data: {
+          issues: near.flatMap((one) => {
+            const issue = byKey.get(one.key);
+            return issue ? [{ issue, similarity: one.similarity }] : [];
+          }),
+          meaning: true,
+        },
+        syncedAt,
+      };
+    },
+  };
+
+  const reads = { ...triageQueries, ...handoverQueries, ...relatedQueries };
   return {
     /**
      * Answers one read with main's context, and search by meaning when the

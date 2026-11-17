@@ -1,6 +1,7 @@
 import type {
   CommentSearchHit,
   DocsSearchResult,
+  RelatedSearch,
 } from '../../shared/search-page';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
@@ -12,6 +13,11 @@ export function useSearchComments(
   text: string,
 ): ReadResult<CommentSearchHit[]> {
   return useDataQuery('searchComments', { text: text.trim() });
+}
+
+/** Stored issues near the words in meaning (with the search model). */
+export function useSearchRelated(text: string): ReadResult<RelatedSearch> {
+  return useDataQuery('searchRelated', { text: text.trim() });
 }
 
 /** Fetched docs and decision records holding the words. */

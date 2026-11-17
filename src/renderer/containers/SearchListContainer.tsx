@@ -7,7 +7,7 @@ import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { IssueRowPresenter } from '../presenters/IssueRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SearchHitRowPresenter } from '../presenters/SearchHitRowPresenter';
-import { SearchJiraRowPresenter } from '../presenters/SearchJiraRowPresenter';
+import { SearchActionRowPresenter } from '../presenters/SearchActionRowPresenter';
 import { SearchMatchLinePresenter } from '../presenters/SearchMatchLinePresenter';
 import { Loader } from '../primitives';
 import { searchRowLabel, type SearchRow } from '../view-models/searchPage';
@@ -17,7 +17,8 @@ import { VirtualTreeContainer } from './VirtualTreeContainer';
  * The Search page's results: a section per kind (the shared virtual tree's
  * groups, each folding), its rows drawn as everywhere else: an issue as
  * IssueRowPresenter with where else it matched under it, a comment,
- * commit, doc or decision as a two-line entry, then Search Jira.
+ * commit, doc or decision as a two-line entry, then Search Jira. Nothing
+ * typed: the recent searches, then Clear History.
  */
 export function SearchListContainer({ page }: { page: SearchPage }) {
   const rowHeight = useTokenPx('--list-row-h');
@@ -27,7 +28,8 @@ export function SearchListContainer({ page }: { page: SearchPage }) {
   const linkFor = useIssueLinks();
   const phase = useLoaderVisible(page.loading && page.nodes.length === 0);
 
-  if (!page.settled) {
+  // Nothing typed: the recent searches, else what the page searches.
+  if (!page.settled && page.nodes.length === 0) {
     return (
       <MessagePresenter
         testId="search-empty"
@@ -119,8 +121,34 @@ export function SearchListContainer({ page }: { page: SearchPage }) {
             );
           case 'jira':
             return (
-              <SearchJiraRowPresenter
-                {...row}
+              <SearchActionRowPresenter
+                testId="search-jira"
+                icon="sync"
+                label={row.label}
+                detail={row.detail}
+                running={row.running}
+                accent
+                selected={state.selected}
+                focused={state.focused}
+              />
+            );
+          case 'recent':
+            return (
+              <SearchActionRowPresenter
+                testId="search-recent"
+                icon="search"
+                label={row.label}
+                detail={row.detail}
+                selected={state.selected}
+                focused={state.focused}
+              />
+            );
+          case 'clearHistory':
+            return (
+              <SearchActionRowPresenter
+                testId="search-clear-history"
+                icon="close"
+                label="Clear History"
                 selected={state.selected}
                 focused={state.focused}
               />

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, Ref } from 'react';
-import { GhostButton, HeaderBar, Kbd, SearchField, Text } from '../primitives';
-import styles from './AssistantHeaderPresenter.module.css';
+import { GhostButton, HeaderBar, Text } from '../primitives';
+import { ListSearchPresenter } from './ListSearchPresenter';
 
 interface AssistantHeaderPresenterProps {
   query: string;
@@ -56,18 +56,15 @@ export function AssistantHeaderPresenter({
           Assistant
         </Text>
       </HeaderBar>
-      <div className={styles.search}>
-        <SearchField
-          testId="assistant-header-search"
-          ref={searchRef}
-          label="Search chats"
-          placeholder="Search chats"
-          value={query}
-          onChange={onQueryChange}
-          onKeyDown={onSearchKeyDown}
-          trailing={!query && <Kbd>{searchKey}</Kbd>}
-        />
-      </div>
+      <ListSearchPresenter
+        testId="assistant-header-search"
+        label="Search chats"
+        query={query}
+        onQueryChange={onQueryChange}
+        searchRef={searchRef}
+        onKeyDown={onSearchKeyDown}
+        searchKey={searchKey}
+      />
     </>
   );
 }

@@ -37,8 +37,6 @@ import type {
   IssueCode,
   SearchHit,
   SearchResult,
-  Topic as KnowledgeTopic,
-  TopicPage,
 } from '../knowledge/api';
 import type { DocSearchHit } from '../knowledge/api';
 import type { DocRead, DocSources } from '../docs/reads';
@@ -52,7 +50,11 @@ import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
 import type { ReleaseNotesGroup, ReleaseReadiness } from '../release-readiness';
-import type { CommentSearchHit, DocsSearchResult } from '../search-page';
+import type {
+  CommentSearchHit,
+  DocsSearchResult,
+  RelatedSearch,
+} from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import type {
   AuthorLastCommit,
@@ -168,6 +170,13 @@ export interface QueryMap {
    */
   searchDocs: Spec<{ text: string; limit?: number }, DocsSearchResult>;
   /**
+   * The Search page's Related by meaning: stored issues whose summary is
+   * near `text` in meaning, most similar first (at most `limit`, default
+   * 10, and only those close to the best: `closeToBest`), found with search's embedding model on this computer; none
+   * without it (`meaning: false`). Read in product knowledge's reader.
+   */
+  searchRelated: Spec<{ text: string; limit?: number }, RelatedSearch>;
+  /**
    * Stored comments, newest first, by who wrote them (`author`) and who
    * they @-mention (`mentions`), kept apart; in an epic or project, since a
    * time.
@@ -250,10 +259,6 @@ export interface QueryMap {
   knowledgeIssueCode: Spec<{ key: string }, IssueCode | null>;
   /** What changed a file, or a folder (`path` ending in `/`), and the issues it names. */
   knowledgeCodeIssues: Spec<{ repo?: string; path: string }, CodeIssues>;
-  /** Topics: epics, components and labels, most linked code first; `filter` matches names. */
-  knowledgeTopics: Spec<{ filter?: string }, KnowledgeTopic[]>;
-  /** One topic: its issues, code, releases and timeline; null when gone. */
-  knowledgeTopic: Spec<{ id: string }, TopicPage | null>;
   /**
    * Passages that match words (of these kinds only, when given), and files
    * whose path does. With search's embedding model on this computer, also
@@ -379,6 +384,7 @@ export const QUERY_TOPICS: {
   findIssues: () => topics.search(),
   searchComments: () => topics.search(),
   searchDocs: () => topics.knowledge(),
+  searchRelated: () => topics.knowledge(),
   comments: () => topics.search(),
   rules: () => topics.rules(),
   ruleRuns: () => topics.rules(),
@@ -401,8 +407,6 @@ export const QUERY_TOPICS: {
   issueFieldAssistant: () => topics.conversations(),
   knowledgeIssueCode: () => topics.knowledge(),
   knowledgeCodeIssues: () => topics.knowledge(),
-  knowledgeTopics: () => topics.knowledge(),
-  knowledgeTopic: () => topics.knowledge(),
   knowledgeSearch: () => topics.knowledge(),
   knowledgeDocSearch: () => topics.knowledge(),
   docSources: () => topics.knowledge(),

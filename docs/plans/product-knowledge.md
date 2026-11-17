@@ -12,15 +12,14 @@ Status: **links only (Nov 5)**. This replaces the knowledge base of statements, 
 
 ## 1. What it answers
 
-| Question                                                   | Where                                      | From                                                                                                                                 |
-| ---------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| What code did this issue change?                           | The issue's rail, **Code**                 | Commits whose subject or body holds its key                                                                                          |
-| What code did this epic change?                            | The epic's rail, **Code**                  | The same, for the epic and every issue in it                                                                                         |
-| Did it ship, and in what?                                  | A commit row in Code                       | The first release tag holding each commit, and the issue's fix versions                                                              |
-| Which other issues touched the same thing?                 | Code › Related by code                     | Issues one names in its description or comments, issues naming it, and issues whose commits changed the same files                   |
-| Who changed this file, and why?                            | A file found in ⌘K opens a menu            | Commits that changed it (or a folder, a path ending in `/`), and the issues they name                                                |
-| Where is X written down?                                   | ⌘K › Commits, docs and files               | Full-text search over commit messages and repository Markdown; file paths (issue text is ⌘K's Issues already)                        |
-| What is in an epic, component or label, and what happened? | MCP: `knowledge_topics`, `knowledge_topic` | Its issues, code, releases; created, status moves, reopenings ("reopened after 2.3.0 shipped"), fix-version moves, commits, releases |
+| Question                                   | Where                           | From                                                                                                               |
+| ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| What code did this issue change?           | The issue's rail, **Code**      | Commits whose subject or body holds its key                                                                        |
+| What code did this epic change?            | The epic's rail, **Code**       | The same, for the epic and every issue in it                                                                       |
+| Did it ship, and in what?                  | A commit row in Code            | The first release tag holding each commit, and the issue's fix versions                                            |
+| Which other issues touched the same thing? | Code › Related by code          | Issues one names in its description or comments, issues naming it, and issues whose commits changed the same files |
+| Who changed this file, and why?            | A file found in ⌘K opens a menu | Commits that changed it (or a folder, a path ending in `/`), and the issues they name                              |
+| Where is X written down?                   | ⌘K › Commits, docs and files    | Full-text search over commit messages and repository Markdown; file paths (issue text is ⌘K's Issues already)      |
 
 A link is shown only when its source exists, and the source is always one click away (a commit opens on its remote, an issue in the app, a file's history in a menu).
 
@@ -60,18 +59,18 @@ Migration `0036_knowledge_docs_only` drops what the old design kept (source file
 
 ## 4. Where it lives
 
-| Part             | Where                                                                                                                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jira source      | `src/main/knowledge/sources/jira.ts`, `jira-items.ts`; calls in `src/main/jira/knowledge.ts`                                                                                                                                             |
-| Git source       | `src/main/knowledge/sources/git.ts`, `git-stream.ts`, `git-files.ts` (Markdown docs and the tree only)                                                                                                                                   |
-| Secret redaction | `src/shared/knowledge/redact.ts`, on every doc as git ingest reads it                                                                                                                                                                    |
-| Passages         | `src/shared/knowledge/project.ts`, `extractors/` (Jira text, commit text, docs)                                                                                                                                                          |
-| Links and search | `src/shared/knowledge/links.ts`, `search.ts`, `releases.ts`                                                                                                                                                                              |
-| Workers          | `src/main/knowledge/{worker,projector,indexer,protocol,extractors}.ts`                                                                                                                                                                   |
-| Queries and MCP  | `src/main/data/knowledge-queries.ts` (`knowledgeIssueCode`, `knowledgeCodeIssues`, `knowledgeTopics`, `knowledgeTopic`, `knowledgeSearch`); `src/main/mcp/tools/knowledge.ts` (`knowledge_*`)                                            |
-| Feature          | `src/main/features/knowledge.ts`: `knowledge.sync`, `knowledge.reindex`, `knowledge.stop`, `knowledge.status`; search by meaning's `knowledge.downloadSearchModel`, `knowledge.removeSearchModel` ([hybrid-search.md](hybrid-search.md)) |
-| UI               | The rail's Code (`IssueCodeContainer`, in issues' and epics' rails); a file's menu (`useKnowledgeCommands`); ⌘K's found rows (`commandPaletteRows`' `foundRows`)                                                                         |
-| Demo             | `src/main/demo/knowledge.ts`: Northwind's issues and a repository whose commits name them                                                                                                                                                |
+| Part             | Where                                                                                                                                                                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jira source      | `src/main/knowledge/sources/jira.ts`, `jira-items.ts`; calls in `src/main/jira/knowledge.ts`                                                                                                                                                                                            |
+| Git source       | `src/main/knowledge/sources/git.ts`, `git-stream.ts`, `git-files.ts` (Markdown docs and the tree only)                                                                                                                                                                                  |
+| Secret redaction | `src/shared/knowledge/redact.ts`, on every doc as git ingest reads it                                                                                                                                                                                                                   |
+| Passages         | `src/shared/knowledge/project.ts`, `extractors/` (Jira text, commit text, docs)                                                                                                                                                                                                         |
+| Links and search | `src/shared/knowledge/links.ts`, `search.ts`, `releases.ts`                                                                                                                                                                                                                             |
+| Workers          | `src/main/knowledge/{worker,projector,indexer,protocol,extractors}.ts`                                                                                                                                                                                                                  |
+| Queries and MCP  | `src/main/data/knowledge-queries.ts` (`knowledgeIssueCode`, `knowledgeCodeIssues`, `knowledgeSearch`); `src/main/mcp/tools/knowledge.ts` (`knowledge_*`)                                                                                                                                |
+| Feature          | `src/main/features/knowledge.ts`: on its own after start and every 6 hours, `knowledge.reindex` (after a doc is added), `knowledge.stop`, `knowledge.status`; search by meaning's `knowledge.downloadSearchModel`, `knowledge.removeSearchModel` ([hybrid-search.md](hybrid-search.md)) |
+| UI               | The rail's Code (`IssueCodeContainer`, in issues' and epics' rails); a file's menu (`useKnowledgeCommands`); ⌘K's found rows (`commandPaletteRows`' `foundRows`)                                                                                                                        |
+| Demo             | `src/main/demo/knowledge.ts`: Northwind's issues and a repository whose commits name them                                                                                                                                                                                               |
 
 ---
 
@@ -80,9 +79,9 @@ Migration `0036_knowledge_docs_only` drops what the old design kept (source file
 - **Rail › Code**, after Development, in an issue's rail and an epic's (the epic's counts its issues' commits), only when a commit names it: its commits, each with its release, or its day. The issues its code ties to it are in the rail's Connections while not linked, then in Linked work (docs/data-layer.md › Mentions), each with why: Mentioned here (↗), Mentions this (↙), Mention each other (⇄), N shared files. Settings › Appearance › Why issues relate shows them as icons and text, icons (words on hover) or text (`reasonStyle`). Its hint says where commits were looked for. My work's and Inbox's issue panel show the commits under Related (`IssueCodeContainer panel`). Files and releases aren't listed: a file list read as a file browser, and a commit's row already says its release.
 - **A file's menu** (`knowledge.openFile`, a file found in ⌘K): a sentence over it saying what it is, how many commits changed it and how many issues they name, and what a pick does; Copy path; Issues that changed it (most commits first, each opens); Commits, newest first (the newest 50, each opens on its repository's site).
 - **⌘K › Commits, docs and files**, after Issues: files whose path holds what's typed (each opens its menu), then commit messages and docs quoted with the words marked.
-- **Sync** (⌥⌘K, ⌘K) and **Rebuild**; indexing is a row in the title bar's sync list.
+- No Sync or Rebuild to press (dropped Nov 17): it reads Jira and git on its own a little after start and every 6 hours; indexing is a row in the title bar's sync list.
 
-The Product page (Search and Topics, Nov 5) was dropped the same day: its topics repeated the epic page, and reading a topic's issues one by one froze the app.
+The Product page (Search and Topics, Nov 5) was dropped the same day: its topics repeated the epic page, and reading a topic's issues one by one froze the app. The topics' reads and MCP tools went Nov 17, with the Knowledge page (concepts, notes, epic groups) built on them: what was worth keeping from it, issues related by meaning, is the Search page's Related by meaning.
 
 ---
 

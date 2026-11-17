@@ -312,6 +312,14 @@ const run = (page: Page, id: string, params: unknown) =>
   );
 
 /**
+ * Product knowledge reads the demo's Jira and repository, then indexes
+ * (`knowledge.sync`: no key or palette entry, it runs on its own later).
+ */
+export async function syncKnowledge(page: Page) {
+  await run(page, 'knowledge.sync', undefined);
+}
+
+/**
  * Main's next dialog answered with its first button, as the user would click
  * it: a window's change that widens access asks first (docs/security.md).
  */
@@ -323,6 +331,10 @@ export const approveNextDialog = (app: ElectronApplication) =>
       return { response: 0, checkboxChecked: false };
     }) as typeof original;
   });
+
+/** Sets a preference, as Settings' control would. */
+export const setPreference = (page: Page, key: string, value: unknown) =>
+  run(page, 'settings.set', { key, value });
 
 /**
  * A model set up (the demo has none), so the Assistant's pages and commands

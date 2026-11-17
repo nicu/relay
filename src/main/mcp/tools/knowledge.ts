@@ -65,41 +65,6 @@ export function knowledgeTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
-      name: 'knowledge_topics',
-      mode: 'read',
-      description:
-        "The product's topics as Jira groups them: epics, components and labels, each with how many issues and commits name it; those with most linked code first.",
-      input: {
-        filter: z.string().optional().describe('Matches topic names.'),
-      },
-      run: async ({ filter }) => {
-        const { data } = await read(deps, 'knowledgeTopics', {
-          ...(filter && { filter }),
-        });
-        return ok({ topics: compact(data) });
-      },
-    }),
-    tool({
-      name: 'knowledge_topic',
-      mode: 'read',
-      description:
-        'One topic whole: its issues, the files their commits changed, the releases that shipped them, and its timeline (status moves, reopenings, fix-version moves, commits, releases), newest first.',
-      input: {
-        id: z
-          .string()
-          .min(1)
-          .describe(
-            'A topic id as knowledge_topics lists it: `epic:PAY-1`, `component:PAY/Checkout`, `label:payments`.',
-          ),
-      },
-      run: async ({ id }) => {
-        const { data } = await read(deps, 'knowledgeTopic', { id });
-        if (!data)
-          throw new Error(`No topic ${id}. knowledge_topics lists them.`);
-        return ok(compact(data));
-      },
-    }),
-    tool({
       name: 'knowledge_search',
       mode: 'read',
       description:

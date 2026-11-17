@@ -19,10 +19,6 @@ import type {
   IssueRef,
   RelatedIssue,
   ReleaseRef,
-  TimelineEntry,
-  Topic,
-  TopicKind,
-  TopicPage,
 } from './api';
 import { byCodeUnits } from './hash';
 import { buildReleaseIndex, type KnowledgeReleases } from './releases';
@@ -39,9 +35,6 @@ import type {
 export const HUB_ISSUES = 20;
 /** Most related issues an issue lists. */
 const MAX_RELATED = 15;
-/** Status names that mean done, where no issue shows a name's category. */
-const DONE_NAME =
-  /\b(?:done|closed|resolved|released|complete[d]?|shipped|fixed)\b/i;
 
 interface Commit extends GitCommitContent {
   at: number;
@@ -70,8 +63,6 @@ export interface LinkIndex {
   namedBy: Map<string, Set<string>>;
   /** Each epic's issues. */
   children: Map<string, string[]>;
-  /** The topics' issues, worked out on first use (`topicIssues`). */
-  topicIssues?: Map<string, TopicIssues>;
   changelogs: Map<string, JiraChangelogContent['entries']>;
   releases: KnowledgeReleases;
   /** What each status name means, as issues now in it say. */
@@ -425,215 +416,6 @@ export function matchingFiles(
         byCodeUnits(a.path, b.path),
     )
     .slice(0, limit);
-}
-
-// ── Topics ───────────────────────────────────────────────────────────
-
-/** A topic's id: `epic:PAY-1`, `component:PAY/Checkout`, `label:payments`. */
-export const topicId = (kind: TopicKind, name: string, project?: string) =>
-  kind === 'component' ? `component:${project}/${name}` : `${kind}:${name}`;
-
-interface TopicIssues {
-  kind: TopicKind;
-  name: string;
-  issues: string[];
-}
-
-/** The issues of each topic: an epic's children, a component's or label's issues. Once per index. */
-function topicIssues(index: LinkIndex): Map<string, TopicIssues> {
-  if (index.topicIssues) return index.topicIssues;
-  const out = new Map<string, TopicIssues>();
-  const add = (id: string, kind: TopicKind, name: string, key: string) => {
-    const one = out.get(id) ?? { kind, name, issues: [] };
-    one.issues.push(key);
-    out.set(id, one);
-  };
-  for (const issue of index.issues.values()) {
-    if (issue.epicKey && index.issues.has(issue.epicKey))
-      add(
-        topicId('epic', issue.epicKey),
-        'epic',
-        index.issues.get(issue.epicKey)!.summary,
-        issue.key,
-      );
-    for (const component of issue.components)
-      add(
-        topicId('component', component, issue.project),
-        'component',
-        component,
-        issue.key,
-      );
-    for (const label of issue.labels)
-      add(topicId('label', label), 'label', label, issue.key);
-  }
-  index.topicIssues = out;
-  return out;
-}
-
-/** A topic as listed: its issues' and commits' counts, and when it last moved. */
-function topicOf(index: LinkIndex, id: string, one: TopicIssues): Topic {
-  const commits = commitsOfAll(index, one.issues);
-  // A loop, not Math.max(...): an epic can have thousands.
-  let lastAt = commits[0]?.at ?? 0;
-  for (const key of one.issues)
-    lastAt = Math.max(lastAt, index.issues.get(key)?.at ?? 0);
-  return {
-    id,
-    kind: one.kind,
-    name: one.name,
-    issues: one.issues.length,
-    commits: commits.length,
-    lastAt,
-  };
-}
-
-/** Every topic, the ones with most linked code first; `filter` matches names. */
-export function topics(index: LinkIndex, filter?: string): Topic[] {
-  const needle = filter?.trim().toLowerCase() ?? '';
-  return [...topicIssues(index)]
-    .filter(([, one]) => !needle || one.name.toLowerCase().includes(needle))
-    .map(([id, one]) => topicOf(index, id, one))
-    .sort(
-      (a, b) =>
-        b.commits - a.commits ||
-        b.issues - a.issues ||
-        byCodeUnits(a.name, b.name),
-    );
-}
-
-/** A topic whole: its issues, the code their commits changed, its releases and its timeline. */
-export function topicPage(index: LinkIndex, id: string): TopicPage | null {
-  const one = topicIssues(index).get(id);
-  if (!one) return null;
-  const keys = [...new Set(one.issues)].sort(byCodeUnits);
-  const commits = commitsOfAll(index, keys);
-  const issues = keys
-    .flatMap((key) => {
-      const issue = issueRef(index, key);
-      return issue
-        ? [{ issue, commits: index.commitsOf.get(key)?.length ?? 0 }]
-        : [];
-    })
-    .sort(
-      (a, b) =>
-        (index.issues.get(b.issue.key)?.at ?? 0) -
-          (index.issues.get(a.issue.key)?.at ?? 0) ||
-        byCodeUnits(a.issue.key, b.issue.key),
-    );
-  return {
-    topic: topicOf(index, id, one),
-    issues,
-    files: filesOf(index, commits),
-    releases: releasesOf(index, commits, keys),
-    timeline: timeline(index, keys),
-  };
-}
-
-// ── Timeline ─────────────────────────────────────────────────────────
-
-const isDone = (index: LinkIndex, name: string | null) =>
-  !!name &&
-  (index.categories.get(name.toLowerCase()) ??
-    (DONE_NAME.test(name) ? 'done' : 'new')) === 'done';
-
-/**
- * What happened to these issues, newest first: status moves (reopening
- * called out, a regression when a fix version had shipped by then), fix
- * version moves, their commits, and the releases that shipped them.
- */
-export function timeline(
-  index: LinkIndex,
-  keys: readonly string[],
-): TimelineEntry[] {
-  const out: TimelineEntry[] = [];
-  const issueSource = (key: string, label: string) => ({
-    kind: 'issue' as const,
-    label: `${key} · ${label}`,
-    issueKey: key,
-  });
-  for (const key of keys) {
-    const issue = index.issues.get(key);
-    if (!issue) continue;
-    out.push({
-      at: issue.at,
-      kind: 'created',
-      issueKey: key,
-      text: `${key} created: ${issue.summary}`,
-      source: issueSource(key, 'Created'),
-    });
-    for (const entry of index.changelogs.get(key) ?? []) {
-      if (entry.field === 'status') {
-        const reopened = isDone(index, entry.from) && !isDone(index, entry.to);
-        const shipped = reopened
-          ? issue.fixVersions
-              .map((name) =>
-                index.releases.find(name, { project: issue.project }),
-              )
-              .find((release) => {
-                const at = release && index.releases.timeOf(release);
-                return (
-                  release?.released &&
-                  at !== null &&
-                  at !== undefined &&
-                  at <= entry.at
-                );
-              })
-          : undefined;
-        out.push({
-          at: entry.at,
-          kind: reopened ? 'reopened' : 'status',
-          issueKey: key,
-          text: shipped
-            ? `${key} reopened after ${shipped.name} shipped: ${entry.from} → ${entry.to}`
-            : reopened
-              ? `${key} reopened: ${entry.from} → ${entry.to}`
-              : `${key}: ${entry.from ?? '—'} → ${entry.to ?? '—'}`,
-          source: issueSource(key, 'Status'),
-        });
-      } else if (entry.field === 'Fix Version') {
-        out.push({
-          at: entry.at,
-          kind: 'version',
-          issueKey: key,
-          text: entry.to
-            ? `${key} planned for ${entry.to}${entry.from ? ` (was ${entry.from})` : ''}`
-            : `${key} taken out of ${entry.from}`,
-          source: issueSource(key, 'Fix version'),
-        });
-      }
-    }
-  }
-  const commits = new Map<string, Commit>();
-  for (const key of keys)
-    for (const commit of index.commitsOf.get(key) ?? [])
-      commits.set(`${commit.repo}@${commit.sha}`, commit);
-  for (const commit of commits.values()) {
-    out.push({
-      at: commit.at,
-      kind: 'commit',
-      issueKey: commit.keys.find((key) => keys.includes(key)),
-      text: commit.subject,
-      source: {
-        kind: 'commit',
-        label: `${commit.sha.slice(0, 7)} · ${commit.repo}`,
-        repo: commit.repo,
-        sha: commit.sha,
-      },
-    });
-  }
-  for (const release of releasesOf(index, [...commits.values()], keys)) {
-    if (!release.released || !release.date) continue;
-    out.push({
-      at: Date.parse(`${release.date}T00:00:00Z`),
-      kind: 'release',
-      text: `${release.name} released`,
-      source: { kind: 'release', label: release.name },
-    });
-  }
-  return out.sort(
-    (a, b) =>
-      b.at - a.at || byCodeUnits(a.kind, b.kind) || byCodeUnits(a.text, b.text),
-  );
 }
 
 /** Most files a Who-knows count reads, the most changed first. */

@@ -6,6 +6,8 @@ interface IssuesViewLayoutProps {
   header?: ReactNode;
   /** Under the header, over the body: the filter bar. */
   toolbar?: ReactNode;
+  /** Under the toolbar: a row of filters (the Search page's pills). */
+  filters?: ReactNode;
   /** Over the body, under the toolbar: a notice about the view (a day off). */
   notice?: ReactNode;
   body: ReactNode;
@@ -25,6 +27,7 @@ interface IssuesViewLayoutProps {
 export function IssuesViewLayout({
   header,
   toolbar,
+  filters,
   notice,
   body,
   viewRef,
@@ -44,6 +47,11 @@ export function IssuesViewLayout({
       {toolbar && (
         <div data-testid="issues-view-toolbar" className={styles.header}>
           {toolbar}
+        </div>
+      )}
+      {filters && (
+        <div data-testid="issues-view-filters" className={styles.filters}>
+          {filters}
         </div>
       )}
       {notice && (

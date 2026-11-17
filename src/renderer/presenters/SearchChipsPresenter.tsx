@@ -1,6 +1,5 @@
-import { Chip, HeaderBar, Text } from '../primitives';
+import { HeaderBar, Segmented } from '../primitives';
 import { PanelTogglePresenter } from './PanelTogglePresenter';
-import styles from './SearchChipsPresenter.module.css';
 
 export interface SearchChipView {
   id: string;
@@ -10,9 +9,10 @@ export interface SearchChipView {
 }
 
 /**
- * Under the Search page's field: a chip per kind (All · Issues · Comments
- * · Code · Docs) with what each found, and the preview panel's toggle at
- * the end of the row.
+ * Under the Search page's field: which kind of result shows (All · Issues ·
+ * Comments · Code · Docs, with what each found), the one-of-several
+ * switch every page uses (`Segmented`), so it never reads as one of the
+ * filter pills under it; the preview panel's toggle at the end of the row.
  */
 export function SearchChipsPresenter({
   chips,
@@ -32,7 +32,6 @@ export function SearchChipsPresenter({
   return (
     <HeaderBar
       testId="search-chips"
-      toolbar
       actions={
         <PanelTogglePresenter
           side="right"
@@ -44,23 +43,17 @@ export function SearchChipsPresenter({
         />
       }
     >
-      <span className={styles.chips} role="group" aria-label="Show">
-        {chips.map((chip) => (
-          <Chip
-            key={chip.id}
-            testId={{ id: 'search-chip', 'data-chip': chip.id }}
-            selected={chip.id === chosen}
-            onToggle={() => onChoose(chip.id)}
-          >
-            {chip.label}
-            {chip.count !== undefined && (
-              <Text testId="search-chip-count" variant="count">
-                {chip.count}
-              </Text>
-            )}
-          </Chip>
-        ))}
-      </span>
+      <Segmented
+        testId="search-kinds"
+        label="Show"
+        options={chips.map((chip) => ({
+          value: chip.id,
+          label: chip.label,
+          count: chip.count,
+        }))}
+        value={chosen}
+        onChange={onChoose}
+      />
     </HeaderBar>
   );
 }

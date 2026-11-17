@@ -195,9 +195,9 @@ test('the header switches accounts, searches and starts a new issue', async ({
   await expect(page.getByTestId('settings-account')).toBeVisible();
   await page.keyboard.press('Escape');
 
+  // Search opens the Search page, its field ready (⌘K stays the palette).
   await page.getByTestId('sidebar-search').click();
-  await expect(page.getByTestId('command-palette-input')).toBeFocused();
-  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('search-query')).toBeFocused();
 
   await page.getByTestId('sidebar-new-issue').click();
   await expect(page.getByTestId('new-issue-summary')).toBeVisible();

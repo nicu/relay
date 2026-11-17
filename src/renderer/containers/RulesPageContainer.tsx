@@ -36,10 +36,12 @@ export function RulesPageContainer() {
           menuOpen={page.rulesMenu.open}
           menuButtonRef={page.rulesMenu.buttonRef}
           onOpenMenu={page.openRulesMenu}
-          filterLabel="Show rules"
-          filters={RULE_FILTERS}
-          filter={page.filter}
-          onFilterChange={page.setFilter}
+          filter={{
+            label: 'Show rules',
+            options: RULE_FILTERS,
+            value: page.filter,
+            onChange: page.setFilter,
+          }}
         />
       }
       list={<RulesListContainer page={page} />}

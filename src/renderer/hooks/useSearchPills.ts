@@ -20,25 +20,35 @@ import { usePeopleMenu } from './usePeopleMenu';
 import { useStore } from './useStore';
 
 /**
- * ⌘P's pills: what's picked, the one the keyboard is on (focus stays in the
- * field, as for the rows), and what toggling one does to the search.
+ * The search pills (⌘P's, the Search page's): what's picked, the one the
+ * keyboard is on (⌘P's focus stays in the field, as for the rows), and
+ * what toggling one does to the search. `place` names their elements
+ * (`pillDomId`), so the people menu drops from this place's pill.
  */
-export function useQuickOpenPills({
+export function useSearchPills({
   query,
   setQuery,
   clearActive,
+  place = 'quick-open',
+  initial = NO_PILLS,
+  initialFilter = 'all',
 }: {
   query: string;
   setQuery: (query: string) => void;
   /** The active row starts over: the rows are about to change. */
   clearActive: () => void;
+  place?: string;
+  /** The pills it opens with (a kept search's). */
+  initial?: SearchPills;
+  /** The tab filter it opens with (the Search page's, kept per window). */
+  initialFilter?: TabFilter;
 }) {
   const connection = useStore('jira.connection');
   const me = connection.status === 'connected' ? connection.account.id : null;
   const peopleMenu = usePeopleMenu();
   const openMenu = useContextMenu();
-  const [pills, setPills] = useState<SearchPills>(NO_PILLS);
-  const [filter, setFilter] = useState<TabFilter>('all');
+  const [pills, setPills] = useState<SearchPills>(initial);
+  const [filter, setFilter] = useState<TabFilter>(initialFilter);
   const [cursor, setCursor] = useState<string>();
   const state: PillState = { pills, filter };
 
@@ -59,7 +69,8 @@ export function useQuickOpenPills({
     });
     void openMenu(
       menu.entries,
-      document.getElementById(pillDomId(`person:${operator}`)) ?? undefined,
+      document.getElementById(pillDomId(`person:${operator}`, place)) ??
+        undefined,
       menu.options,
     );
   };
@@ -108,6 +119,13 @@ export function useQuickOpenPills({
     toggle,
     onKey,
     leave: () => setCursor(undefined),
+    /** The pills a kept search opens with (the Search page's `queryPills`). */
+    restore: (next: SearchPills, nextFilter: TabFilter = 'all') => {
+      setPills(next);
+      setFilter(nextFilter);
+      setCursor(undefined);
+    },
+    domId: (id: string) => pillDomId(id, place),
     reset: () => {
       setPills(NO_PILLS);
       setFilter('all');

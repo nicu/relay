@@ -97,7 +97,7 @@ describe('⌘P', () => {
     const input = await open(bridge);
     const pressed = () =>
       screen
-        .getAllByTestId('quick-open-pill')
+        .getAllByTestId('search-pill')
         .find((chip) => chip.dataset.pillId === 'scope:comment')
         ?.getAttribute('aria-pressed');
     const before = pressed();

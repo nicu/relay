@@ -13,6 +13,8 @@ export interface SegmentedOption<V extends string> {
   lead?: ReactNode;
   /** The label is an issue key: the key face, in the segment's colour. */
   issueKey?: boolean;
+  /** After the label: how many it holds (Search's `Issues 16`). */
+  count?: number;
 }
 
 interface SegmentedProps<V extends string> {
@@ -27,8 +29,9 @@ interface SegmentedProps<V extends string> {
 
 /**
  * One-of-several switch (Inbox's `All | Unread`, the side panel's
- * `Details | ✦ Assistant`): a track with the chosen segment raised. A
- * segment shows its icon (list / board) or its label, after its lead.
+ * `Details | ✦ Assistant`, Search's kinds): a track with the chosen segment
+ * raised. A segment shows its icon (list / board) or its label, after its
+ * lead, and a count after it when given.
  */
 export function Segmented<V extends string>({
   testId,
@@ -81,6 +84,14 @@ export function Segmented<V extends string>({
                 <Text variant="issueKey">{option.label}</Text>
               ) : (
                 <span className={styles.label}>{option.label}</span>
+              )}
+              {option.count !== undefined && (
+                <Text
+                  testId={testPart(testPart(target, option.value), 'count')}
+                  variant="count"
+                >
+                  {option.count}
+                </Text>
               )}
             </>
           )}

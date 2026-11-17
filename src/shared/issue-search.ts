@@ -597,6 +597,75 @@ export function pillQuery(text: string, pills: SearchPills): string {
   return [...operators, typed].filter((part) => part.trim()).join(' ');
 }
 
+const SCOPES: readonly SearchScope[] = ['comment', 'description', 'summary'];
+
+/**
+ * A query read back into the text typed and the pills (`pillQuery`'s
+ * inverse), so a search kept as a page (`search:by:me is:open chatti`)
+ * opens with its pills picked: each person operator once (`me` as me,
+ * `none` as nobody), `is:open`, and a scope when every plain word has the
+ * same one. The rest stays text, as typed.
+ */
+export function queryPills(query: string): {
+  text: string;
+  pills: SearchPills;
+} {
+  const terms = parseSearch(query).terms;
+  const pills: SearchPills = { people: {}, notDone: false };
+  const rest: SearchTerm[] = [];
+  for (const term of terms) {
+    if (term.kind === 'operator' && !term.negated && term.value) {
+      const name = term.name as string;
+      if (
+        (PERSON_OPERATORS as readonly string[]).includes(name) &&
+        !pills.people[name as PersonOperator]
+      ) {
+        const value = term.value;
+        pills.people[name as PersonOperator] = {
+          value,
+          name: value === 'none' ? 'nobody' : value,
+        };
+        continue;
+      }
+      if (name === 'is' && term.value === 'open' && !pills.notDone) {
+        pills.notDone = true;
+        continue;
+      }
+    }
+    rest.push(term);
+  }
+  // One scope over every plain word: the scope pill, the words plain.
+  const scoped = rest.filter(
+    (term) =>
+      term.kind === 'operator' &&
+      !term.negated &&
+      (SCOPES as readonly string[]).includes(term.name),
+  );
+  const plain = rest.some((term) => term.kind === 'text' && !term.negated);
+  const scope = scoped[0]?.kind === 'operator' ? scoped[0].name : undefined;
+  if (
+    scope &&
+    !plain &&
+    scoped.every((term) => term.kind === 'operator' && term.name === scope)
+  ) {
+    pills.scope = scope as SearchScope;
+    const text = rest
+      .map((term) =>
+        term.kind === 'operator' && term.name === scope
+          ? termText({
+              kind: 'text',
+              text: term.value,
+              phrase: /\s/.test(term.value),
+              negated: false,
+            })
+          : termText(term),
+      )
+      .join(' ');
+    return { text, pills };
+  }
+  return { text: rest.map((term) => termText(term)).join(' '), pills };
+}
+
 /** Picks a fixed value by what was typed: exact, else the first it starts. */
 export function pickValue(
   values: readonly string[],

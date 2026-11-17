@@ -1,7 +1,8 @@
 // Product knowledge (docs/plans/product-knowledge.md): keeps the log and
-// its projection current. `knowledge.sync` reads the followed projects from
-// Jira and the linked repositories from git into the log, then indexes;
-// `knowledge.reindex` only indexes (after a correction). Indexing and
+// its projection current. On its own, a little after start and then every
+// few hours, it reads the followed projects from Jira and the linked
+// repositories from git into the log, then indexes (`knowledge.sync`, by id
+// only: tests and automation); `knowledge.reindex` only indexes (after a correction). Indexing and
 // answering run in utility processes (.vite/build/knowledge-worker.cjs)
 // that own the index, in its own file: indexing only when the log, the
 // extractors or the corrections changed, its queries answered there. `knowledge.status`
@@ -156,7 +157,7 @@ export function registerKnowledge(
       if (rebuilt) {
         data.sync.changed([topics.knowledge()]);
         // Index the links now, before the window asks.
-        void queries.knowledgeTopics({}).catch(() => {});
+        void queries.knowledgeLastCommits({}).catch(() => {});
       }
     } catch (error) {
       status({ phase: 'error', label: null, error: messageOf(error) });

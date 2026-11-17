@@ -22,7 +22,7 @@ export interface IssueRefView {
  * A row's issue key in the mono key face, led by its status's and type's
  * icons when given (an answer's keys too, `inText` in the sentence's own
  * face): a quiet link out of the tab order when `keyLink` is given (the row
- * has its own menu), plain text otherwise.
+ * has its own menu), previewing its issue on hover; plain text otherwise.
  */
 export function IssueKeyPresenter({
   issueKey,
@@ -49,6 +49,7 @@ export function IssueKeyPresenter({
           issueKey={issueKey}
           focusable={false}
           face={inText ? 'text' : 'key'}
+          previews
           {...keyLink}
         />
       ) : (

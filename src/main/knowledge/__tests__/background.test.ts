@@ -186,8 +186,8 @@ describe('knowledge queries from the worker', () => {
     const queries = workerKnowledgeQueries((query, params) =>
       client.call(FILES, { kind: 'query', query, params }),
     );
-    expect(await queries.knowledgeTopics({})).toEqual(
-      worker.queries.knowledgeTopics({}),
+    expect(await queries.knowledgeLastCommits({})).toEqual(
+      worker.queries.knowledgeLastCommits({}),
     );
     const search = { text: 'travel protection refunded' };
     expect(await queries.knowledgeSearch(search)).toEqual(

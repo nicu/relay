@@ -128,35 +128,6 @@ export interface CodeIssues {
   issues: { issue: IssueRef; commits: number }[];
 }
 
-export type TopicKind = 'epic' | 'component' | 'label';
-
-export interface Topic {
-  /** `epic:PAY-1`, `component:PAY/Checkout`, `label:payments`. */
-  id: string;
-  kind: TopicKind;
-  name: string;
-  issues: number;
-  /** Commits naming its issues. */
-  commits: number;
-  lastAt: number;
-}
-
-export interface TimelineEntry {
-  at: number;
-  kind: 'created' | 'status' | 'reopened' | 'version' | 'commit' | 'release';
-  issueKey?: string;
-  text: string;
-  source: SourceRef;
-}
-
-export interface TopicPage {
-  topic: Topic;
-  issues: { issue: IssueRef; commits: number }[];
-  files: FileRef[];
-  releases: ReleaseRef[];
-  timeline: TimelineEntry[];
-}
-
 /** A passage that matched a search, with where it came from. */
 export interface SearchHit {
   id: string;

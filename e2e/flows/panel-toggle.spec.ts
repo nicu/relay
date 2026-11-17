@@ -1,6 +1,14 @@
 import { _electron as electron, type Page } from '@playwright/test';
 import { expect, mainWindow, test } from '../app';
-import { openIssue, palette, press, ready, show } from '../helpers';
+import {
+  issueRow,
+  openIssue,
+  palette,
+  press,
+  ready,
+  setPreference,
+  show,
+} from '../helpers';
 
 // The right panel's toggle is the page's: it ends each toolbar whose page
 // has a panel that hides, and each kind of page keeps whether its panel is
@@ -23,6 +31,8 @@ test('each page kind keeps its own right panel, through a restart', async ({
   folder,
 }) => {
   await ready(page);
+  // Kept open while empty, so each page's own choice shows.
+  await setPreference(page, 'panelAutoHide', false);
   // Inbox's panel is its item: it has no toggle, and ⌘K doesn't offer one.
   await expect(toggle(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
@@ -77,4 +87,30 @@ test('each page kind keeps its own right panel, through a restart', async ({
   } finally {
     await again.close();
   }
+});
+
+test('an empty right panel closes, and opens on a selection', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  // Nothing picked: no panel, but the toggle still shows it.
+  await expect(panel(page)).toHaveCount(0);
+  await toggle(page).click();
+  await expect(page.getByTestId('empty-panel')).toBeVisible();
+  await toggle(page).click();
+  await expect(panel(page)).toHaveCount(0);
+
+  // Picking an issue opens it.
+  await issueRow(page, 'NW-118').click();
+  await expect(page.getByTestId('issue-title')).toBeVisible();
+
+  // A page whose panel has content of its own keeps it open.
+  await show(page, 'timesheet');
+  await expect(panel(page)).toBeVisible();
+
+  // Off, the empty panel stays.
+  await setPreference(page, 'panelAutoHide', false);
+  await show(page, 'triage');
+  await expect(page.getByTestId('empty-panel')).toBeVisible();
 });

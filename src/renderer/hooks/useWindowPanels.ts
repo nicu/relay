@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   panelKind,
   panelVariant,
@@ -14,9 +15,14 @@ import { useTokenPx } from './useTokenPx';
 
 /**
  * The window's two side regions: whether each shows, their dragged widths
- * and the `view.*` commands that toggle them.
+ * and the `view.*` commands that toggle them. `empty`: the right panel would
+ * only say nothing is selected; with `autoHide` (preference `panelAutoHide`)
+ * it closes then, and opens again on a selection.
  */
-export function useWindowPanels(page: PageView) {
+export function useWindowPanels(
+  page: PageView,
+  { autoHide, empty }: { autoHide: boolean; empty: boolean },
+) {
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'relay.sidebar',
     'full',
@@ -32,10 +38,31 @@ export function useWindowPanels(page: PageView) {
     Partial<Record<PanelKind, boolean>>
   >('relay.panels', {});
   const kind = panelKind(page);
-  const inspectorOpen = kind ? (panelsOpen[kind] ?? true) : true;
-  const setInspectorOpen = (open: (was: boolean) => boolean) => {
+  const chosenOpen = kind ? (panelsOpen[kind] ?? true) : true;
+  const setChosenOpen = (open: (was: boolean) => boolean) => {
     if (!kind) return;
     setPanelsOpen((was) => ({ ...was, [kind]: open(was[kind] ?? true) }));
+  };
+  // Hidden while empty, the toggle shows it anyway on that page until
+  // something is selected; then it follows the user's choice again.
+  const [shownEmptyOn, setShownEmptyOn] = useState<string | null>(null);
+  if (!empty && shownEmptyOn !== null) setShownEmptyOn(null);
+  const shownEmpty = empty && shownEmptyOn === page.id;
+  const autoHidden = autoHide && empty && !shownEmpty;
+  const inspectorOpen = chosenOpen && !autoHidden;
+  const setInspectorOpen = (open: (was: boolean) => boolean) => {
+    if (autoHidden) {
+      if (open(false)) {
+        setShownEmptyOn(page.id);
+        setChosenOpen(() => true);
+      }
+      return;
+    }
+    if (shownEmpty && !open(true)) {
+      setShownEmptyOn(null);
+      return;
+    }
+    setChosenOpen(open);
   };
 
   // The sidebar: dragged from its right edge, full mode only.
@@ -78,7 +105,7 @@ export function useWindowPanels(page: PageView) {
   useCommandHandler(
     'view.toggleInspector',
     () => setInspectorOpen((open) => !open),
-    kind !== null,
+    kind !== null || autoHidden || shownEmpty,
   );
   useCommandHandler('view.showInspector', () => setInspectorOpen(() => true));
 
@@ -93,7 +120,7 @@ export function useWindowPanels(page: PageView) {
     sidebarWidth,
     inspectorOpen,
     /** The page's panel hides: its toolbar shows the toggle. */
-    inspectorToggles: kind !== null,
+    inspectorToggles: kind !== null || autoHidden || shownEmpty,
     inspectorVariant: panelVariant(page),
     inspectorWidth,
     showInspector: () => setInspectorOpen(() => true),

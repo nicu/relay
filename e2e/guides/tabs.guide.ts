@@ -51,7 +51,7 @@ test('the strip, Recently viewed, a pinned tab, ⌘P’s Pinned', async ({
   await press(page, 'Mod+P');
   const sheet = page.getByTestId('quick-open');
   await page
-    .locator('[data-testid="quick-open-pill"][data-pill-id="tabs:pinned"]')
+    .locator('[data-testid="search-pill"][data-pill-id="tabs:pinned"]')
     .click();
   await expect(
     sheet.locator('[data-testid="palette-item"][data-item-id*=":NW-"]'),

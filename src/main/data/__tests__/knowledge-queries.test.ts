@@ -77,22 +77,6 @@ describe('product knowledge’s queries', () => {
     expect(data.issues.map((one) => one.issue.key)).toEqual(['PAY-7', 'PAY-9']);
   });
 
-  it('give topics and one topic whole', () => {
-    const { queries } = setup();
-    expect(
-      queries.knowledgeTopics({}).data.map((one) => [one.id, one.issues]),
-    ).toEqual([
-      ['epic:PAY-1', 2],
-      ['component:PAY/Payments', 1],
-    ]);
-    const page = queries.knowledgeTopic({ id: 'epic:PAY-1' }).data;
-    expect(page?.issues.map((one) => one.issue.key)).toEqual([
-      'PAY-7',
-      'PAY-9',
-    ]);
-    expect(queries.knowledgeTopic({ id: 'epic:NOPE' }).data).toBeNull();
-  });
-
   it('search passages, each with its source and issue, and file paths', () => {
     const { queries } = setup();
     const { data } = queries.knowledgeSearch({ text: 'original card' });

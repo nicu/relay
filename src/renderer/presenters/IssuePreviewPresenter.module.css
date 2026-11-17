@@ -20,3 +20,12 @@
 .latest {
   overflow-x: clip;
 }
+
+/* While the issue (or its description) is read: a small spinner and what
+   it waits for, under the key in the body's place. */
+.loading,
+.reading {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}

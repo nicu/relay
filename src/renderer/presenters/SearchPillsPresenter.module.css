@@ -1,0 +1,11 @@
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-12);
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}

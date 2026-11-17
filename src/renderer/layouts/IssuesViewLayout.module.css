@@ -26,6 +26,11 @@
   flex: none;
 }
 
+.filters {
+  flex: none;
+  padding: var(--sp-8) var(--list-pad-r) var(--sp-8) var(--list-pad-l);
+}
+
 .notice {
   flex: none;
   padding: var(--sp-8) var(--list-pad-r) var(--sp-4) var(--list-pad-l);

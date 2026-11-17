@@ -1,6 +1,0 @@
-.chips {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  min-width: 0;
-}

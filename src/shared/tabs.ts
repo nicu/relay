@@ -348,6 +348,15 @@ export function renamePage(
   };
 }
 
+/** Recently viewed without the pages `gone` matches; tabs keep their history. */
+export function forgetRecent(
+  state: TabsState,
+  gone: (page: string) => boolean,
+): TabsState {
+  if (!state.recent.some((r) => gone(r.page))) return state;
+  return { ...state, recent: state.recent.filter((r) => !gone(r.page)) };
+}
+
 /**
  * Pages gone for good (a draft discarded) leave every history and the recent
  * pages; a tab left with none closes.

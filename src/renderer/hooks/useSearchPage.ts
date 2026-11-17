@@ -6,8 +6,10 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
+  recentSearches,
   SEARCH_CHIPS,
   searchCounts,
+  withTabFilter,
   searchPage,
   type SearchChip,
 } from '../../shared/search-page';
@@ -29,7 +31,12 @@ import { usePersistentState } from './usePersistentState';
 import { selectSearchRow, useSearchCursor } from './useSearchCursor';
 import { useSearchFound, useSearchJira } from './useSearchFound';
 import { usePanelToggle } from './usePanelToggle';
-import { readStore } from './useStore';
+import { readStore, useStore } from './useStore';
+import { useSearchPills } from './useSearchPills';
+import { useTabsView } from './useTabs';
+import { pillQuery, queryPills } from '../../shared/issue-search';
+import type { TabFilter } from '../../shared/quick-open';
+import { issueTabs } from '../../shared/tabs';
 
 /**
  * The Search page (docs/ui-structure.md › Search): its query (the page id's,
@@ -39,14 +46,37 @@ import { readStore } from './useStore';
  */
 export function useSearchPage(pageQuery: string) {
   const now = useNow();
-  const [typed, setTyped] = useState(pageQuery);
+  // The page's query is the words typed and the pills' operators
+  // (`pillQuery`); read back, the field holds the words, the pills the rest.
+  const [opened] = useState(() => queryPills(pageQuery));
+  const [typed, setTyped] = useState(opened.text);
+  // In tabs and Pinned aren't operators, so no page id holds them: kept
+  // per window, as the chip is.
+  const [tabFilter, setTabFilter] = usePersistentState<TabFilter>(
+    'relay.search.tabs',
+    'all',
+  );
+  const pills = useSearchPills({
+    query: typed,
+    setQuery: setTyped,
+    clearActive: () => undefined,
+    place: 'search',
+    initial: opened.pills,
+    initialFilter: tabFilter,
+  });
+  useEffect(() => {
+    if (pills.filter !== tabFilter) setTabFilter(pills.filter);
+  }, [pills.filter]);
+  const effective = pillQuery(typed, pills.pills).trim();
   // Back, forward or a new search shown: its query (not on mount, where it
   // would take back what was typed before the effect ran).
   const shownQuery = useRef(pageQuery);
   useEffect(() => {
     if (shownQuery.current === pageQuery) return;
     shownQuery.current = pageQuery;
-    setTyped(pageQuery);
+    const next = queryPills(pageQuery);
+    setTyped(next.text);
+    pills.restore(next.pills, pills.filter);
   }, [pageQuery]);
   const [chip, setChip] = usePersistentState<SearchChip>(
     'relay.search.chip',
@@ -56,16 +86,33 @@ export function useSearchPage(pageQuery: string) {
     'relay.search.folded',
     [],
   );
-  const { settled, found, loading } = useSearchFound(typed);
+  const searched = useSearchFound(effective);
+  const { settled, loading } = searched;
+  // In tabs and Pinned: the issues with a tab (pinned), as in ⌘P.
+  const view = useTabsView();
+  const tabs = useMemo(
+    () => new Map(issueTabs(view).map((tab) => [tab.key, tab])),
+    [view],
+  );
+  const found = useMemo(
+    () => withTabFilter(searched.found, pills.filter, (key) => tabs.get(key)),
+    [searched.found, pills.filter, tabs],
+  );
   const { jira, search } = useSearchJira(settled, true);
   // The preview is the window's right panel, kept per page kind as every
   // page's (useWindowPanels, shared/pages.ts › panelKind).
   const panel = usePanelToggle();
   const previewShown = panel?.open ?? true;
 
+  // Nothing typed: the queries searched last (Recently viewed's).
+  const recentPages = useStore('tabs')?.recent;
+  const recent = useMemo(
+    () => recentSearches(recentPages ?? []),
+    [recentPages],
+  );
   const nodes = useMemo(
-    () => searchNodes({ query: settled, chip, found, jira, now }),
-    [settled, chip, found, jira, now],
+    () => searchNodes({ query: settled, chip, found, jira, recent, now }),
+    [settled, chip, found, jira, recent, now],
   );
   const rows = useMemo(() => searchRows(nodes), [nodes]);
   const counts = searchCounts(found);
@@ -101,9 +148,8 @@ export function useSearchPage(pageQuery: string) {
   const fieldRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<VirtualListHandle>(null);
   const commit = () => {
-    const page = searchPage(typed);
-    if (typed.trim() !== pageQuery.trim())
-      void runCommand('nav.open', { page });
+    const page = searchPage(effective);
+    if (effective !== pageQuery.trim()) void runCommand('nav.open', { page });
   };
   useEffect(() => {
     if (cursor.focusField > 0) fieldRef.current?.focus();
@@ -118,6 +164,16 @@ export function useSearchPage(pageQuery: string) {
       search();
       return;
     }
+    // A recent search: its words and pills here, then its page (which may
+    // be the one shown, the field only cleared).
+    if (row.kind === 'recent') {
+      const next = queryPills(row.query);
+      setTyped(next.text);
+      pills.restore(next.pills, pills.filter);
+      if (row.query !== pageQuery.trim())
+        void runCommand('nav.open', { page: searchPage(row.query) });
+      return;
+    }
     // The query typed becomes the page's (back finds it), except in a
     // pinned tab: that keeps its page, so it would open a tab of its own
     // beside the one the row opens in.
@@ -129,6 +185,8 @@ export function useSearchPage(pageQuery: string) {
   };
 
   const onFieldKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    // ⌫ in an empty field takes the last pill off, as in ⌘P.
+    if (event.key === 'Backspace' && pills.onKey(event)) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       commit();
@@ -192,6 +250,9 @@ export function useSearchPage(pageQuery: string) {
   return {
     query: typed,
     settled,
+    pills: pills.groups,
+    pillDomId: pills.domId,
+    onPill: pills.toggle,
     loading,
     chips,
     chip,

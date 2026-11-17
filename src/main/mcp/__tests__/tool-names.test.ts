@@ -81,8 +81,6 @@ const TOOLS = [
   'chats_delete',
   'knowledge_issue_code',
   'knowledge_code_issues',
-  'knowledge_topics',
-  'knowledge_topic',
   'knowledge_search',
   'knowledge_issue_evidence',
   'release_readiness',

@@ -1,9 +1,14 @@
 import { runCommand } from '../hooks/useCommands';
 import { useSearchCursor } from '../hooks/useSearchCursor';
-import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { SearchPreviewPresenter } from '../presenters/SearchPreviewPresenter';
 import { Icon } from '../primitives';
-import { issueHitOf, rowIssue, searchPreview } from '../view-models/searchPage';
+import {
+  issueHitOf,
+  previewable,
+  rowIssue,
+  searchPreview,
+} from '../view-models/searchPage';
 import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { PagePanelContainer } from './PagePanelContainer';
@@ -16,14 +21,8 @@ import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
  */
 export function SearchPanelContainer() {
   const { key, row } = useSearchCursor();
-  if (!row || row.kind === 'section' || row.kind === 'jira') {
-    return (
-      <MessagePresenter
-        testId="search-preview-none"
-        title="Nothing selected"
-        detail="Pick a result to see it here."
-      />
-    );
+  if (!previewable(row)) {
+    return <EmptyPanelPresenter kind="result" />;
   }
   // An issue, or a comment or description found in one: the issue, as My
   // work's panel shows it, at what was found, its words marked.

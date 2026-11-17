@@ -6,6 +6,7 @@
 import {
   PERSON_OPERATORS,
   type PersonOperator,
+  type SearchPills,
   type SearchScope,
 } from '../../shared/issue-search';
 
@@ -35,3 +36,15 @@ export const PERSON_PILLS: {
   /** The people list's title while picking. */
   title: string;
 }[] = PERSON_OPERATORS.map((id) => ({ id, ...PERSON_LABELS[id] }));
+
+/** The pills picked, as they read: Summary, By Ana Pop, Not done. */
+export function pillNames(pills: SearchPills): string[] {
+  return [
+    ...SCOPES.filter((scope) => scope.id === pills.scope).map((s) => s.label),
+    ...PERSON_PILLS.flatMap((pill) => {
+      const person = pills.people[pill.id];
+      return person ? [`${pill.prefix} ${person.name}`] : [];
+    }),
+    ...(pills.notDone ? ['Not done'] : []),
+  ];
+}

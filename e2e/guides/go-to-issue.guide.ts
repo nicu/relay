@@ -6,7 +6,7 @@ import { openIssue, press, ready } from '../helpers';
 import { expect, test } from './shots';
 
 const pill = (page: Page, id: string) =>
-  page.locator(`[data-testid="quick-open-pill"][data-pill-id="${id}"]`);
+  page.locator(`[data-testid="search-pill"][data-pill-id="${id}"]`);
 
 test('recent first, a search, and the filters', async ({
   page,

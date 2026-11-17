@@ -1078,6 +1078,11 @@ export interface CommandMap {
    * plugins run it too.
    */
   'search.open': Spec<{ query?: string } | undefined>;
+  /**
+   * Forgets the recent searches the empty Search page lists (Recently
+   * viewed's search pages; tabs keep theirs). An undo step from a window.
+   */
+  'search.clearHistory': Spec;
   /** The window's side of `search.open`: shows or focuses its Search page. */
   'search.show': Spec<{ query?: string } | undefined>;
   /**
@@ -1211,10 +1216,16 @@ export interface CommandMap {
   'nav.skills': Spec;
   /**
    * Reads the followed projects from Jira and the linked repositories into
-   * product knowledge's log, then indexes; unless `force`, only what changed.
+   * product knowledge's log, then indexes; unless `force`, only what
+   * changed. No palette entry or key: it runs on its own after start and
+   * every few hours; tests, automation and plugins run it by id.
    */
   'knowledge.sync': Spec<{ force?: boolean } | undefined>;
-  /** Rebuilds product knowledge's index from its log. */
+  /**
+   * Rebuilds product knowledge's index from its log (after a doc is added).
+   * Reading Jira and git into the log runs on its own, after start and then
+   * every few hours: nothing to press.
+   */
   'knowledge.reindex': Spec;
   /**
    * Downloads search's embedding model (docs/plans/hybrid-search.md), so
@@ -3048,6 +3059,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'search.show': { host: 'window', title: 'Show Search' },
+  'search.clearHistory': {
+    host: 'main',
+    title: 'Clear Search History',
+    palette: { section: 'app', keywords: 'recent searches forget' },
+  },
   'search.jira': { host: 'main', title: 'Search Jira' },
   'search.searchJiraShown': {
     host: 'window',
@@ -3163,19 +3179,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Skills',
     palette: { section: 'go', keywords: 'assistant prompts' },
   },
-  'knowledge.sync': {
-    host: 'main',
-    title: 'Sync Product Knowledge',
-    palette: {
-      section: 'app',
-      keywords: 'index jira git repositories knowledge product',
-    },
-  },
-  'knowledge.reindex': {
-    host: 'main',
-    title: 'Rebuild Product Knowledge',
-    palette: { section: 'app', keywords: 'index knowledge product' },
-  },
+  'knowledge.sync': { host: 'main', title: 'Sync Product Knowledge' },
+  'knowledge.reindex': { host: 'main', title: 'Rebuild Search Index' },
   'knowledge.downloadSearchModel': {
     host: 'main',
     title: 'Download Search Model',

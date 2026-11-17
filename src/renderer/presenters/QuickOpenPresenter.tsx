@@ -1,10 +1,5 @@
 import type { KeyboardEventHandler } from 'react';
-import {
-  Chip,
-  PaletteDialog,
-  PaletteFooter,
-  PaletteInput,
-} from '../primitives';
+import { PaletteDialog, PaletteFooter, PaletteInput } from '../primitives';
 import { pillDomId } from '../view-models/quickOpenPills';
 import {
   PaletteListPresenter,
@@ -12,6 +7,10 @@ import {
   type PaletteListSectionView,
 } from './PaletteListPresenter';
 import styles from './QuickOpenPresenter.module.css';
+import {
+  SearchPillsPresenter,
+  type SearchPillView,
+} from './SearchPillsPresenter';
 
 export interface QuickOpenRowView extends Omit<
   PaletteListRowView,
@@ -27,15 +26,6 @@ export interface QuickOpenRowView extends Omit<
 }
 
 export type QuickOpenSectionView = PaletteListSectionView<QuickOpenRowView>;
-
-/** A search pill: Comments, By Ana Pop ×, Not done. */
-export interface QuickOpenPillView {
-  id: string;
-  label: string;
-  selected: boolean;
-  /** Holds a value (a person): an × takes it off. */
-  removable?: boolean;
-}
 
 /** ⌘P Go to issue (reference/issue-page 5, 6): recent first, then matches. */
 export function QuickOpenPresenter({
@@ -57,7 +47,7 @@ export function QuickOpenPresenter({
 }: {
   query: string;
   /** The pills under the field, in groups (where, who, which). */
-  pills: QuickOpenPillView[][];
+  pills: SearchPillView[][];
   /** The pill Tab is on. */
   pillCursor?: string;
   listId: string;
@@ -91,25 +81,15 @@ export function QuickOpenPresenter({
         onChange={onQueryChange}
         onKeyDown={onKeyDown}
       />
-      {/* Keep the caret in the field while picking a pill. */}
-      <div className={styles.filters} onMouseDown={(e) => e.preventDefault()}>
-        {pills.map((group) => (
-          <div key={group[0]?.id} className={styles.group}>
-            {group.map((pill) => (
-              <Chip
-                testId={{ id: 'quick-open-pill', 'data-pill-id': pill.id }}
-                key={pill.id}
-                id={pillDomId(pill.id)}
-                selected={pill.selected}
-                removable={pill.removable}
-                active={pill.id === pillCursor}
-                onToggle={() => onPill(pill.id)}
-              >
-                {pill.label}
-              </Chip>
-            ))}
-          </div>
-        ))}
+      {/* The caret stays in the field while picking a pill. */}
+      <div className={styles.filters}>
+        <SearchPillsPresenter
+          pills={pills}
+          cursor={pillCursor}
+          domId={pillDomId}
+          keepFocus
+          onPill={onPill}
+        />
       </div>
       <PaletteListPresenter
         listId={listId}

@@ -260,6 +260,36 @@ export interface PageSelection {
   openRule?: string | null;
 }
 
+/** What a page has open, as its right panel would show it. */
+export interface PanelSelection {
+  /** The issue a list's panel shows, on this page. */
+  listIssue: string | null;
+  /** Inbox's panel shows an item, or what's snoozed. */
+  inboxShows: boolean;
+  /** The Search page's preview has a result to show. */
+  searchResult: boolean;
+}
+
+/**
+ * The right panel would only say nothing is selected: with `panelAutoHide`
+ * it closes, and opens again on a selection. A panel with content of its
+ * own (an epic's or a project's page, the Timesheet, Rules) never is.
+ */
+export function panelEmpty(page: PageView, open: PanelSelection): boolean {
+  if (page.pageIssue || page.projectKey) return false;
+  if (page.searchQuery !== null) return !open.searchResult;
+  switch (page.id) {
+    case 'my-work':
+    case 'triage':
+    case 'standup':
+      return !open.listIssue;
+    case 'needs-me':
+      return !open.inboxShows;
+    default:
+      return false;
+  }
+}
+
 /** What the side panel's Assistant is about: the page's selection. */
 export function pageScope(
   page: PageView,

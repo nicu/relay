@@ -1,15 +1,22 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { issueRow, openIssue, palette, press, ready, show } from '../helpers';
+import {
+  issueRow,
+  openIssue,
+  palette,
+  ready,
+  show,
+  syncKnowledge,
+} from '../helpers';
 
 // Product knowledge on the demo (src/main/demo/knowledge.ts): Northwind's
 // issues in the log and commits in the demo repository, synced and indexed
 // in the utility process, then followed from issue to code and back.
 
-/** NW-118's Code section, once Sync (⌥⌘K) has indexed the demo. */
+/** NW-118's Code section, once Sync has indexed the demo. */
 async function syncedCode(page: Page) {
   await ready(page);
-  await press(page, 'Mod+Alt+K');
+  await syncKnowledge(page);
   await openIssue(page, 'NW-118');
   const code = page.getByTestId('issue-code');
   await expect(code).toContainText(

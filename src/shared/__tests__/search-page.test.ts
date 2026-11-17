@@ -10,6 +10,15 @@ import {
   nextChip,
   rankFound,
   searchCounts,
+  relatedNotFound,
+  closeToBest,
+  keepOrder,
+  commentScope,
+  withTabFilter,
+  stableFound,
+  recentSearches,
+  isSearchedPage,
+  kindsOfChip,
   searchPage,
   searchQueryOfPage,
   searchWords,
@@ -199,16 +208,138 @@ describe('docHits', () => {
   });
 });
 
+describe('related by meaning', () => {
+  it('lists what words didn’t find, in its order', () => {
+    const hit = (key: string) => ({
+      issue: MockIssue({ key }),
+      similarity: 0.7,
+    });
+    expect(
+      relatedNotFound(
+        [hit('NW-3'), hit('NW-1'), hit('NW-2')],
+        new Set(['NW-1']),
+      ).map((one) => one.issue.key),
+    ).toEqual(['NW-3', 'NW-2']);
+  });
+
+  it('keeps only those close to the best match', () => {
+    const hits = [0.77, 0.694, 0.68, 0.622, 0.613].map((similarity) => ({
+      similarity,
+    }));
+    expect(closeToBest(hits).map((hit) => hit.similarity)).toEqual([
+      0.77, 0.694,
+    ]);
+    expect(closeToBest([])).toEqual([]);
+  });
+
+  it('shows under the Issues chip and with every kind', () => {
+    expect(kindsOfChip('issues')).toEqual(['issues', 'related']);
+    expect(kindsOfChip('all')).toContain('related');
+    expect(kindsOfChip('comments')).toEqual(['comments']);
+  });
+});
+
+describe('recent searches', () => {
+  it('are Recently viewed’s search pages, newest first, each once', () => {
+    const recent = [
+      { page: 'search:price list' },
+      { page: 'my-work' },
+      { page: 'search' },
+      { page: 'search:sso' },
+      { page: 'search:price list' },
+    ];
+    expect(recentSearches(recent)).toEqual(['price list', 'sso']);
+    expect(recentSearches(recent, 1)).toEqual(['price list']);
+    expect(isSearchedPage('search:sso')).toBe(true);
+    expect(isSearchedPage('search')).toBe(false);
+    expect(isSearchedPage('my-work')).toBe(false);
+  });
+});
+
+describe('a refreshed answer', () => {
+  it('keeps the rows where they were shown, new ones after, gone ones gone', () => {
+    const key = (one: string) => one;
+    expect(keepOrder(['a', 'b', 'c'], ['c', 'd', 'a'], key)).toEqual([
+      'a',
+      'c',
+      'd',
+    ]);
+    expect(keepOrder([], ['b', 'a'], key)).toEqual(['b', 'a']);
+  });
+
+  it('holds every kind’s order for the same query, none for a new one', () => {
+    const empty = {
+      issues: [],
+      related: [],
+      comments: [],
+      code: { hits: [], files: [] },
+      docs: { docs: [], decisions: [] },
+    };
+    const one = MockIssue({ key: 'NW-1' });
+    const two = MockIssue({ key: 'NW-2' });
+    const shown = { ...empty, issues: [one, two] };
+    const next = { ...empty, issues: [two, one] };
+    expect(stableFound(shown, next).issues.map((i) => i.key)).toEqual([
+      'NW-1',
+      'NW-2',
+    ]);
+    expect(stableFound(null, next)).toBe(next);
+  });
+});
+
+describe('In tabs and Pinned', () => {
+  it('keep the issues, related issues and comments with a tab', () => {
+    const issue = (key: string) => MockIssue({ key });
+    const found = {
+      issues: [issue('NW-1'), issue('NW-2')],
+      related: [{ issue: issue('NW-3'), similarity: 0.7 }],
+      comments: [],
+      code: { hits: [], files: [] },
+      docs: { docs: [], decisions: [] },
+    };
+    const tabs = new Map([
+      ['NW-1', { key: 'NW-1', id: 't1', pinned: true }],
+      ['NW-3', { key: 'NW-3', id: 't3', pinned: false }],
+    ]);
+    const tabOf = (key: string) => tabs.get(key);
+    const open = withTabFilter(found, 'open', tabOf);
+    expect(open.issues.map((i) => i.key)).toEqual(['NW-1']);
+    expect(open.related.map((h) => h.issue.key)).toEqual(['NW-3']);
+    const pinned = withTabFilter(found, 'pinned', tabOf);
+    expect(pinned.related).toEqual([]);
+    expect(withTabFilter(found, 'all', tabOf)).toBe(found);
+  });
+});
+
+describe('a scope pill on Comments and descriptions', () => {
+  it('picks where to look, the words plain again', () => {
+    expect(commentScope('comment:idempotency')).toEqual({
+      query: 'idempotency',
+      places: ['comment'],
+    });
+    expect(commentScope('is:open description:retry')).toEqual({
+      query: 'is:open retry',
+      places: ['description'],
+    });
+    expect(commentScope('summary:retry').places).toEqual([]);
+    expect(commentScope('retry')).toEqual({
+      query: 'retry',
+      places: ['comment', 'description'],
+    });
+  });
+});
+
 describe('chips', () => {
   it('counts each kind and steps round the chips', () => {
     expect(
       searchCounts({
         issues: [MockIssue()],
+        related: [{ issue: MockIssue({ key: 'NW-2' }), similarity: 0.8 }],
         comments: [],
         code: { hits: [], files: [] },
         docs: { docs: [], decisions: [] },
       }),
-    ).toEqual({ issues: 1, comments: 0, code: 0, docs: 0 });
+    ).toEqual({ issues: 2, related: 1, comments: 0, code: 0, docs: 0 });
     expect(nextChip('all', 1)).toBe('issues');
     expect(nextChip('all', -1)).toBe('docs');
   });

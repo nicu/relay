@@ -140,7 +140,7 @@ export function builtinInstructions({
 - Write issue keys plain.`,
     ...(tools
       ? [
-          `Tools: get_issue reads an issue the message doesn't show; search_issues and list_issues find issues; list_comments and list_epic_issues read more of one; get_activity and get_worklogs say what the user did. create_issue_draft makes an issue as a draft, once per issue with its fields (it goes in the epic or project the chat is about unless the user says otherwise); drafts stay in Relay until the user publishes them. Call a tool only when the answer needs it.`,
+          `Tools: get_issue reads an issue the message doesn't show; search_issues and list_issues find issues, and search with kinds ["related"] finds those about the same thing in other words; list_comments and list_epic_issues read more of one; get_activity and get_worklogs say what the user did. create_issue_draft makes an issue as a draft, once per issue with its fields (it goes in the epic or project the chat is about unless the user says otherwise); drafts stay in Relay until the user publishes them. Call a tool only when the answer needs it.`,
           ...(withCode
             ? [
                 `Code tools read the linked repositories (every path starts with the repository's name, web/src/app.ts): search for text (a regular expression), list_files, read_file, outline for a file's functions, git_log for recent commits (optionally of one path), git_show for one commit, git_diff for what a branch changed. To find where something is done, search first, then read_file the matches.`,

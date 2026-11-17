@@ -1,5 +1,5 @@
 // The Search page's rows (docs/ui-structure.md › Search): one section per
-// kind, each a group of the shared virtual tree, its rows drawn by the
+// kind (issues by words, then those related by meaning), each a group of the shared virtual tree, its rows drawn by the
 // presenters the rest of the app uses (an issue is IssueRowPresenter).
 
 import type { CommandId, CommandParams } from '../../shared/commands';
@@ -9,6 +9,8 @@ import type {
   IssueSearchResult,
 } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
+import { queryPills, searchFreeText } from '../../shared/issue-search';
+import { pillNames } from './searchPills';
 import type { SearchHit, SourceRef } from '../../shared/knowledge/api';
 import {
   kindsOfChip,
@@ -68,7 +70,12 @@ export interface SearchHitView {
 }
 
 export type SearchRow =
-  | { kind: 'section'; section: SearchKind; title: string; count: number }
+  | {
+      kind: 'section';
+      section: SearchKind | 'recent';
+      title: string;
+      count: number;
+    }
   | {
       kind: 'issue';
       issue: IssueViewItem;
@@ -78,7 +85,15 @@ export type SearchRow =
       remote: boolean;
     }
   | { kind: 'hit'; id: string; hit: SearchHitView; target: SearchTarget }
-  | { kind: 'jira'; label: string; detail: string; running: boolean };
+  | { kind: 'jira'; label: string; detail: string; running: boolean }
+  /**
+   * A recent search, on the empty page: opening it searches again. Its
+   * words, its pills' names after them (`summary:lead` reads `lead`,
+   * Summary).
+   */
+  | { kind: 'recent'; query: string; label: string; detail: string }
+  /** Under the recent searches: forgets them. */
+  | { kind: 'clearHistory' };
 
 export interface SearchNode {
   key: string;
@@ -103,17 +118,19 @@ export function jiraRow(
 ): Extract<SearchRow, { kind: 'jira' }> {
   const words = query.trim();
   const ran = jira?.query === words ? jira : undefined;
+  // What Jira searches: the words, without the operators it can't take.
+  const text = searchFreeText(words);
   if (ran?.status === 'running') {
     return {
       kind: 'jira',
-      label: `Searching Jira for “${words}”…`,
+      label: `Searching Jira for “${text}”…`,
       detail: '',
       running: true,
     };
   }
   return {
     kind: 'jira',
-    label: `Search Jira for “${words}”`,
+    label: `Search Jira for “${text}”`,
     detail: jiraDetail(ran),
     running: false,
   };
@@ -139,6 +156,10 @@ export function searchRowLabel(row: SearchRow): string {
       return row.hit.lead;
     case 'jira':
       return row.label;
+    case 'recent':
+      return row.label;
+    case 'clearHistory':
+      return 'Clear History';
   }
 }
 
@@ -243,24 +264,27 @@ export interface SearchPageInput {
   chip: SearchChip;
   found: SearchFound & { issues: readonly IssueSearchResult[] };
   jira?: JiraSearchState;
+  /** Recent searches, newest first: the empty page's rows. */
+  recent?: readonly string[];
   now: number;
 }
 
 /**
  * The page's sections, in its order, those the chip shows: each kind's
- * group with its rows; a kind that found nothing is left out, except
- * Issues, which always ends with Search Jira. Search Jira's issues come
- * after the stored matches, each once.
+ * group with its rows; a kind that found nothing is left out. Search Jira
+ * is the list's last row, after every section; the issues it finds join
+ * Issues after the stored matches, each once.
  */
 export function searchNodes({
   query,
   chip,
   found,
   jira,
+  recent = [],
   now,
 }: SearchPageInput): SearchNode[] {
   const words = query.trim();
-  if (!words) return [];
+  if (!words) return recentNodes(recent);
   const nodes: SearchNode[] = [];
   const section = (kind: SearchKind, children: SearchNode[], count: number) =>
     nodes.push({
@@ -302,9 +326,22 @@ export function searchNodes({
             remote: true,
           },
         })),
-        { key: 'jira', item: jiraRow(words, jira) },
       ];
-      section('issues', rows, found.issues.length + remote.length);
+      if (rows.length) section('issues', rows, rows.length);
+    }
+    if (kind === 'related' && found.related.length) {
+      section(
+        'related',
+        found.related.map(({ issue }) => ({
+          key: `related:${issue.key}`,
+          item: {
+            kind: 'issue' as const,
+            issue: toViewItem(issue, now),
+            remote: false,
+          },
+        })),
+        found.related.length,
+      );
     }
     if (kind === 'comments' && found.comments.length) {
       section(
@@ -393,7 +430,47 @@ export function searchNodes({
       );
     }
   }
+  // Last, after every section: Jira's own text search for issues not
+  // stored here (their rows join Issues). Only words reach Jira: pills
+  // alone have nothing to send.
+  if (kindsOfChip(chip).includes('issues') && searchFreeText(words))
+    nodes.push({ key: 'jira', item: jiraRow(words, jira) });
   return nodes;
+}
+
+/** A recent search's row: its words, its pills named after them. */
+function recentRow(query: string): Extract<SearchRow, { kind: 'recent' }> {
+  const { text, pills } = queryPills(query);
+  const names = pillNames(pills).join(' · ');
+  return {
+    kind: 'recent',
+    query,
+    label: text || names,
+    detail: text ? names : '',
+  };
+}
+
+/** The empty page: its recent searches, then Clear History; none, nothing. */
+function recentNodes(recent: readonly string[]): SearchNode[] {
+  if (recent.length === 0) return [];
+  return [
+    {
+      key: 'section:recent',
+      item: {
+        kind: 'section',
+        section: 'recent',
+        title: 'Recent searches',
+        count: recent.length,
+      },
+      children: [
+        ...recent.map((query) => ({
+          key: `recent:${query}`,
+          item: recentRow(query),
+        })),
+        { key: 'clear-history', item: { kind: 'clearHistory' as const } },
+      ],
+    },
+  ];
 }
 
 /** The rows a list shows, in order: each section, then its rows. */
@@ -415,6 +492,9 @@ export function openCall(
       : call('issue.open', { key: row.issue.issueKey });
   }
   if (row.kind === 'jira') return call('search.searchJiraShown', undefined);
+  if (row.kind === 'recent') return call('search.open', { query: row.query });
+  if (row.kind === 'clearHistory')
+    return call('search.clearHistory', undefined);
   if (row.kind !== 'hit') return null;
   const { target } = row;
   switch (target.kind) {
@@ -444,6 +524,12 @@ export function openCall(
  * A found comment or description shows as its issue, not a result: at the
  * comment, with the words its row marks marked there too. Null for others.
  */
+/** The Search preview has something to show for this row (not a heading). */
+export const previewable = (
+  row: SearchRow | null,
+): row is Extract<SearchRow, { kind: 'issue' | 'hit' }> =>
+  row?.kind === 'issue' || row?.kind === 'hit';
+
 export function issueHitOf(row: SearchRow | undefined): {
   comment?: string;
   words: string[];

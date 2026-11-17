@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { day, logBuilder, PEOPLE } from '../../test/knowledge/log';
-import {
-  buildLinkIndex,
-  codeIssues,
-  issueCode,
-  matchingFiles,
-  timeline,
-  topicPage,
-  topics,
-} from './links';
+import { buildLinkIndex, codeIssues, issueCode, matchingFiles } from './links';
 
 /** Payments: an epic, two stories and a bug, their commits, two releases. */
 function payments() {
@@ -181,50 +173,6 @@ describe('code’s issues', () => {
     ]);
     expect(matchingFiles(index, 'RETRY').map((one) => one.path)).toEqual([
       'src/threeds/retry.ts',
-    ]);
-  });
-});
-
-describe('topics', () => {
-  it('are epics, components and labels, with their issues and commits', () => {
-    const index = payments();
-    expect(
-      topics(index)
-        .filter((one) => !one.id.startsWith('label:') || one.name === '3ds')
-        .map((one) => [one.id, one.name, one.issues, one.commits]),
-    ).toEqual([
-      ['epic:PAY-1', 'Card payments', 2, 4],
-      ['component:PAY/Checkout', 'Checkout', 2, 4],
-      ['label:3ds', '3ds', 2, 2],
-    ]);
-    expect(topics(index, 'check').map((one) => one.id)).toEqual([
-      'component:PAY/Checkout',
-    ]);
-    const page = topicPage(index, 'epic:PAY-1')!;
-    expect(page.issues.map((one) => [one.issue.key, one.commits])).toEqual([
-      ['PAY-7', 2],
-      ['PAY-9', 2],
-    ]);
-    expect(page.files.map((one) => one.path)).toEqual([
-      'src/threeds/brands.ts',
-      'src/threeds/retry.ts',
-      'package-lock.json',
-    ]);
-    expect(topicPage(index, 'epic:NOPE')).toBeNull();
-  });
-});
-
-describe('a timeline', () => {
-  it('tells status and version moves, a reopening after a release, commits and releases, newest first', () => {
-    const entries = timeline(payments(), ['PAY-7']);
-    expect(entries.map((one) => [one.kind, one.text])).toEqual([
-      ['version', 'PAY-7 planned for 2.4.0 (was 2.3.0)'],
-      ['reopened', 'PAY-7 reopened after 2.3.0 shipped: Done → In Progress'],
-      ['release', '2.3.0 released'],
-      ['status', 'PAY-7: In Progress → Done'],
-      ['commit', 'Merge pull request #4 from web/PAY-7-amex'],
-      ['commit', 'PAY-7: send Amex through 3DS'],
-      ['created', 'PAY-7 created: Amex goes through 3DS'],
     ]);
   });
 });

@@ -9,6 +9,8 @@ interface RulesPageLayoutProps {
   overlay?: ReactNode;
   /** The page itself, for measuring its width. */
   pageRef?: Ref<HTMLDivElement>;
+  /** The page's test id (`rules-page`, `knowledge-page`). */
+  testId?: string;
 }
 
 /** The Rules page: header, the list filling the rest, and its footer. */
@@ -18,11 +20,12 @@ export function RulesPageLayout({
   footer,
   overlay,
   pageRef,
+  testId = 'rules-page',
 }: RulesPageLayoutProps) {
   return (
-    <div data-testid="rules-page" ref={pageRef} className={styles.page}>
+    <div data-testid={testId} ref={pageRef} className={styles.page}>
       {header}
-      <div data-testid="rules-page-list" className={styles.list}>
+      <div data-testid={`${testId}-list`} className={styles.list}>
         {list}
       </div>
       {footer}

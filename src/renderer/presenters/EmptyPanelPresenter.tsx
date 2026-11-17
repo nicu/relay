@@ -14,6 +14,10 @@ const COPY = {
     title: 'Nothing needs you',
     note: "You're all caught up. New activity on your issues shows up here.",
   },
+  result: {
+    title: 'No result selected',
+    note: 'Pick a result to see its issue, comment, commit or doc.',
+  },
   nothing: {
     title: 'Nothing to show',
     note: 'This page has nothing for the side panel.',
@@ -26,7 +30,7 @@ export type EmptyPanelKind = keyof typeof COPY;
  * The right panel with nothing open (reference/empty-state): a drawing,
  * what's missing and what picking something shows, centred in the panel.
  * On issue lists (`issue`) or Inbox (`item`, or `caught-up` when the
- * inbox is empty); `nothing` beside a page that's gone.
+ * inbox is empty), Search (`result`); `nothing` beside a page that's gone.
  */
 export function EmptyPanelPresenter({ kind }: { kind: EmptyPanelKind }) {
   const { title, note } = COPY[kind];

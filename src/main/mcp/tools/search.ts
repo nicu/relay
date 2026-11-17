@@ -12,6 +12,7 @@ import {
 import {
   CODE_HIT_KINDS,
   SEARCH_KINDS,
+  relatedNotFound,
   type SearchKind,
 } from '../../../shared/search-page';
 import type { McpToolDef } from '../types';
@@ -29,7 +30,7 @@ export function searchTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'search',
       mode: 'read',
-      description: `Searches everything Relay stores, as its Search page does, every kind at once: issues (full-text over key, summary, description and comments, with operators, as search_issues), comments and descriptions (the line holding the most of the words, under its issue), commits and code comments (product knowledge, as knowledge_search; the plain words only) and docs and decision records (each doc once, at its best section). Matched words are in **bold**. Works offline; finds only what is stored: for Jira's own text search, the Search page's Search Jira, or jql_search with \`text ~\`. Operators:\n${searchOperatorsText()}`,
+      description: `Searches everything Relay stores, as its Search page does, every kind at once: issues (full-text over key, summary, description and comments, with operators, as search_issues), issues related by meaning that share none of the words (with the search model; “chat” finds a CXone or Chatti issue), comments and descriptions (the line holding the most of the words, under its issue), commits and code comments (product knowledge, as knowledge_search; the plain words only) and docs and decision records (each doc once, at its best section). Matched words are in **bold**. Works offline; finds only what is stored: for Jira's own text search, the Search page's Search Jira, or jql_search with \`text ~\`. Operators:\n${searchOperatorsText()}`,
       input: {
         text: z
           .string()
@@ -42,7 +43,7 @@ export function searchTools(deps: McpToolDeps): McpToolDef[] {
           .array(z.enum(SEARCH_KINDS as [SearchKind, ...SearchKind[]]))
           .optional()
           .describe(
-            'Only these kinds (issues, comments, code, docs); default all.',
+            'Only these kinds (issues, related, comments, code, docs); default all.',
           ),
         limit: z
           .number()
@@ -71,6 +72,25 @@ export function searchTools(deps: McpToolDeps): McpToolDef[] {
                   }
                 : issue,
           );
+        }
+        if (wanted.has('related') && words) {
+          const { data } = await read(deps, 'searchRelated', {
+            text: words,
+            limit,
+          });
+          const byWords = new Set(
+            ((out.issues ?? []) as { key: string }[]).map((one) => one.key),
+          );
+          out.related = data.meaning
+            ? relatedNotFound(data.issues, byWords).map(
+                ({ issue, similarity }) => ({
+                  key: issue.key,
+                  summary: issue.summary,
+                  status: issue.status.name,
+                  similarity: Math.round(similarity * 100) / 100,
+                }),
+              )
+            : 'Needs the search model (Settings › Model › Download Search Model).';
         }
         if (wanted.has('comments')) {
           out.comments = read(deps, 'searchComments', { text, limit }).data.map(

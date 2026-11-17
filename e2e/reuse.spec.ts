@@ -18,6 +18,7 @@ import {
   show,
   showErrors,
   structure,
+  syncKnowledge,
 } from './helpers';
 
 // The same thing is the same component wherever it shows. `look` compares the
@@ -95,7 +96,7 @@ test.describe('an issue', () => {
     await page.getByTestId('search-query').fill('lead times');
     await read('Search', issueRow(page, 'NW-121'));
     // An issue's Overlapping work, once Sync has read the demo's code.
-    await press(page, 'Mod+Alt+K');
+    await syncKnowledge(page);
     await openIssue(page, 'NW-250');
     await page.getByTestId('issue-tabs-files').click({ timeout: 60_000 });
     await read(

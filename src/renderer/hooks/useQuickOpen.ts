@@ -25,7 +25,7 @@ import { useJiraTextSearch } from './useJiraTextSearch';
 import { useNow } from './useNow';
 import { usePaletteRows, usePaletteSheet } from './usePaletteSheet';
 import { useEffectiveKeymap, usePlatform } from './usePlatform';
-import { useQuickOpenPills } from './useQuickOpenPills';
+import { useSearchPills } from './useSearchPills';
 import { useTabsView } from './useTabs';
 import { issueTabs, recentIssues } from '../../shared/tabs';
 
@@ -47,7 +47,7 @@ export function useQuickOpen(standalone: boolean) {
   const { open, close, setActiveId } = sheet;
   const [query, setQuery] = useState('');
   const clearActive = () => setActiveId(undefined);
-  const pills = useQuickOpenPills({ query, setQuery, clearActive });
+  const pills = useSearchPills({ query, setQuery, clearActive });
   const assigned = useIssueList('assigned');
   const needle = query.trim().toLowerCase();
   const effective = pillQuery(query, pills.pills).trim();

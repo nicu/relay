@@ -130,6 +130,15 @@ export interface NearestPassages {
     limit: number,
     key?: string,
   ): Promise<{ key: string; similarity: number }[]>;
+  /**
+   * The issues whose summary is nearest a search's `query` in meaning, most
+   * similar first, each once (the Search page's Related by meaning): the
+   * query embedded as a query, so a word or two finds whole summaries.
+   */
+  issuesNear(
+    query: string,
+    limit: number,
+  ): Promise<{ key: string; similarity: number }[]>;
   /** The model's cosine floor: below it nothing is near. */
   readonly minSimilarity: number;
 }
@@ -205,27 +214,39 @@ export function createNearestPassages({
     return summaries;
   };
 
+  /** The issues of the summaries nearest `vector`, each once, `own` left out. */
+  const nearestIssues = (vector: Float32Array, limit: number, own?: string) => {
+    const { entries: all, issueOf } = summaryEntries();
+    const seen = new Set<string>();
+    const found: { key: string; similarity: number }[] = [];
+    for (const hit of nearest(vector, all, {
+      limit: limit * 2,
+      minSimilarity: embedder.minSimilarity,
+    })) {
+      const key = issueOf.get(hit.id);
+      if (!key || key === own || seen.has(key)) continue;
+      seen.add(key);
+      found.push({ key, similarity: hit.similarity });
+      if (found.length >= limit) break;
+    }
+    return found;
+  };
+
   return {
     minSimilarity: embedder.minSimilarity,
     async issues(text, limit, own) {
-      const { entries: all, issueOf, vectorOf } = summaryEntries();
+      const { entries: all, vectorOf } = summaryEntries();
       if (!all.length || !text.trim()) return [];
       // Its own summary, embedded already: no model run, no GPU.
       const cached = own ? vectorOf.get(own) : undefined;
       const vector = cached ?? (await embedder.embed([text], 'passage'))[0];
-      const seen = new Set<string>();
-      const found: { key: string; similarity: number }[] = [];
-      for (const hit of nearest(vector, all, {
-        limit: limit * 2,
-        minSimilarity: embedder.minSimilarity,
-      })) {
-        const key = issueOf.get(hit.id);
-        if (!key || key === own || seen.has(key)) continue;
-        seen.add(key);
-        found.push({ key, similarity: hit.similarity });
-        if (found.length >= limit) break;
-      }
-      return found;
+      return nearestIssues(vector, limit, own);
+    },
+    async issuesNear(query, limit) {
+      const { entries: all } = summaryEntries();
+      if (!all.length || !query.trim()) return [];
+      const [vector] = await embedder.embed([query], 'query');
+      return nearestIssues(vector, limit);
     },
     async find(text, scope) {
       const all = entries();

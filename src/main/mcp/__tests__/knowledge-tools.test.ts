@@ -83,20 +83,12 @@ describe('the knowledge tools', () => {
     });
   });
 
-  it('give what changed a file, topics, a topic, and search', async () => {
+  it('give what changed a file, and search', async () => {
     const call = setup();
     expect(
       data(await call('knowledge_code_issues', { path: 'src/refunds.ts' }))
         .issues,
     ).toEqual([expect.objectContaining({ commits: 1 })]);
-    const { topics } = data(await call('knowledge_topics'));
-    expect(topics).toEqual([
-      expect.objectContaining({ id: 'component:PAY/Payments' }),
-    ]);
-    const topic = data(
-      await call('knowledge_topic', { id: 'component:PAY/Payments' }),
-    );
-    expect(topic.issues).toHaveLength(1);
     const found = data(await call('knowledge_search', { text: '14 days' }));
     expect(found.hits).toEqual([
       expect.objectContaining({

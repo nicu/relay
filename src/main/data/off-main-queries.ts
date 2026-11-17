@@ -1,6 +1,6 @@
 // Main's side of the reads that run in product knowledge's reader process
-// (knowledge/reads.ts): Triage's suggestions and the handover before a
-// day off. Each asks the process with what only main
+// (knowledge/reads.ts): Triage's suggestions, the handover before a day
+// off and Search's Related by meaning. Each asks the process with what only main
 // knows (the account, the time, the followed projects, the calendar), so
 // none of their reading holds main's thread. With the process stopped (its
 // account closing) the answer is empty, as with nothing to suggest.
@@ -30,6 +30,8 @@ export function offMainQueries(
     triageSuggestions: (params) => asked('triageSuggestions', params, {}),
     handover: (params) =>
       asked('handover', params, EMPTY_HANDOVER(params?.date ?? today())),
+    searchRelated: (params) =>
+      asked('searchRelated', params, { issues: [], meaning: false }),
   };
 }
 

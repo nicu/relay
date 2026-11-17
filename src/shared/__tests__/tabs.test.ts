@@ -5,6 +5,7 @@ import {
   closeTabs,
   EMPTY_TABS,
   forgetPages,
+  forgetRecent,
   issueTabs,
   migrateTabs,
   moveTab,
@@ -104,6 +105,18 @@ describe('pages that change or go', () => {
     expect(state.tabs).toEqual([
       { id: 'a', history: ['a'], index: 0, pinned: false },
     ]);
+  });
+});
+
+describe('forgetting Recently viewed', () => {
+  it('leaves the matching pages out of Recent, every tab’s history kept', () => {
+    let state = opened('search:pay');
+    state = touchRecent(state, 'search:pay', 1);
+    state = touchRecent(state, 'my-work', 2);
+    const after = forgetRecent(state, (page) => page.startsWith('search:'));
+    expect(after.recent.map((r) => r.page)).toEqual(['my-work']);
+    expect(after.tabs).toEqual(state.tabs);
+    expect(forgetRecent(after, (page) => page === 'nope')).toBe(after);
   });
 });
 

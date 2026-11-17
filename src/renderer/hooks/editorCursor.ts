@@ -21,6 +21,8 @@ export function createEditorCursor() {
   return {
     /** Which item is open. */
     use: () => useLocalStore(cursor),
+    /** Which item is open, read now (from outside React too). */
+    current: () => cursor.get().current,
     /** Opens an item in the editor (from outside React too). */
     select(id: string | null, focusEditor = false) {
       const now = cursor.get();

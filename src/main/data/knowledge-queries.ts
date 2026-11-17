@@ -18,8 +18,6 @@ import {
   lastCommits,
   relatedOfMany,
   issueCode,
-  topicPage,
-  topics,
   type LinkIndex,
 } from '../../shared/knowledge/links';
 import { tokens } from '../../shared/knowledge/words';
@@ -46,8 +44,6 @@ export type KnowledgeQueries = {
 export const KNOWLEDGE_QUERIES = [
   'knowledgeIssueCode',
   'knowledgeCodeIssues',
-  'knowledgeTopics',
-  'knowledgeTopic',
   'knowledgeSearch',
   'knowledgeDocSearch',
   'knowledgeIssueEvidence',
@@ -152,7 +148,6 @@ export function createKnowledgeQueries(
     knowledgeIssueCode: ({ key }) => snapshot((index) => issueCode(index, key)),
     knowledgeCodeIssues: ({ repo, path }) =>
       snapshot((index) => codeIssues(index, repo ?? null, path)),
-    knowledgeTopics: ({ filter }) => snapshot((index) => topics(index, filter)),
     knowledgeFileAuthors: ({ groups }) =>
       snapshot((index) =>
         (Array.isArray(groups) ? groups : []).map((keys) =>
@@ -164,7 +159,6 @@ export function createKnowledgeQueries(
         relatedOfMany(index, Array.isArray(keys) ? keys : []),
       ),
     knowledgeLastCommits: () => snapshot((index) => lastCommits(index)),
-    knowledgeTopic: ({ id }) => snapshot((index) => topicPage(index, id)),
     knowledgeDocSearch: ({ text, docIds, k }) => {
       const match = searchExpression(tokens(text).map((one) => one.text));
       const limit = Math.min(Math.max(k ?? 10, 1), SEARCH_HITS);

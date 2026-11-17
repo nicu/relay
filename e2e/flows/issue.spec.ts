@@ -51,7 +51,8 @@ test('a click peeks at an issue, a double click opens its page', async ({
 }) => {
   await ready(page);
   await show(page, 'myWork');
-  await expect(page.getByTestId('empty-panel')).toBeVisible();
+  // Nothing picked: the right panel would be empty, so it's closed.
+  await expect(page.getByTestId('window-frame-inspector')).toHaveCount(0);
 
   await issueRow(page, 'NW-118').click();
   await expect(page.getByTestId('issue-title')).toHaveText(

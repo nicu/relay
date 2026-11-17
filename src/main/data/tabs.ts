@@ -7,6 +7,7 @@ import {
   closeTabs,
   EMPTY_TABS,
   forgetPages,
+  forgetRecent,
   issueOfPage,
   issuePage,
   migrateTabs,
@@ -279,6 +280,18 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
      */
     forget(keys: string[]) {
       save(forgetPages(state, keys.map(issuePage)));
+    },
+
+    /**
+     * Leaves the pages `gone` matches out of Recently viewed (Clear History:
+     * every search), an undo step from a window; tabs keep their history.
+     */
+    forgetRecent(
+      gone: (page: string) => boolean,
+      origin: TabsOrigin,
+      words: { label: string; done: string },
+    ) {
+      change(origin, words, (s) => forgetRecent(s, gone));
     },
 
     close(

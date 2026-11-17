@@ -151,6 +151,12 @@ export interface Preferences {
   fontSize: 12 | 14;
   sidebarEpics: boolean;
   /**
+   * The right panel closes while it would only say nothing is selected (My
+   * work, Triage, Inbox, Search) and opens again on a selection. A panel
+   * with content of its own (an epic, a project) stays as it was.
+   */
+  panelAutoHide: boolean;
+  /**
    * How many recently shown tabs stay mounted, hidden, so going back to one
    * is instant (1 to 10; 1: only the shown one). The rest restore from a
    * snapshot (docs/ui-structure.md › Tabs).
@@ -312,6 +318,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
+  panelAutoHide: true,
   tabsKeptAlive: 1,
   windowFrame: 'auto',
   threadOldestFirst: false,
@@ -564,6 +571,7 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   clay: 'account',
   fontSize: 'account',
   sidebarEpics: 'account',
+  panelAutoHide: 'account',
   tabsKeptAlive: 'app',
   windowFrame: 'app',
   threadOldestFirst: 'account',
@@ -768,6 +776,7 @@ export function normalizePreferences(value: unknown): Preferences {
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
+    panelAutoHide: bool(v.panelAutoHide, d.panelAutoHide),
     tabsKeptAlive:
       typeof v.tabsKeptAlive === 'number' && Number.isFinite(v.tabsKeptAlive)
         ? Math.min(10, Math.max(1, Math.round(v.tabsKeptAlive)))
@@ -1378,6 +1387,14 @@ export const SETTINGS: SettingsSection[] = [
             id: 'appearance.sidebarEpics',
             label: 'Show projects and epics in the sidebar',
             control: { type: 'toggle', pref: 'sidebarEpics' },
+          },
+          {
+            id: 'appearance.panelAutoHide',
+            label: 'Hide the right panel when nothing is selected',
+            paletteLabel: 'Right panel hides when empty',
+            description:
+              'Closes the panel while it would be empty and opens it when you pick an issue or item.',
+            control: { type: 'toggle', pref: 'panelAutoHide' },
           },
         ],
       },

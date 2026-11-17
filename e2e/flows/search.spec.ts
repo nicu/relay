@@ -6,8 +6,7 @@ import { issueRow, palette, press, ready } from '../helpers';
 // stores, a chip each, Search Jira's remote issues (demo/remote.ts), and
 // opening a result here or in a new tab.
 
-const chip = (page: Page, id: string) =>
-  page.locator(`[data-testid="search-chip"][data-chip="${id}"]`);
+const chip = (page: Page, id: string) => page.getByTestId(`search-kinds-${id}`);
 const hits = (page: Page, kind: string) =>
   page.locator(`[data-testid="search-hit"][data-kind="${kind}"]`);
 const section = (page: Page, title: string) =>
@@ -48,11 +47,11 @@ test('finds every kind, and each chip shows its own', async ({ page }) => {
   }
   // Each chip counts what its kind found.
   await expect(
-    chip(page, 'issues').getByTestId('search-chip-count'),
+    chip(page, 'issues').getByTestId('search-kinds-issues-count'),
   ).not.toHaveText('0');
 
   await chip(page, 'issues').click();
-  await expect(chip(page, 'issues')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(page, 'issues')).toHaveAttribute('aria-checked', 'true');
   await expect(issueRow(page, 'NW-112')).toBeVisible();
   await expect(page.getByTestId('search-hit')).toHaveCount(0);
 
@@ -101,11 +100,85 @@ test('a found comment shows its issue at that comment, its words marked', async 
     .toBeGreaterThan(0);
 });
 
+test('the Search button lists recent searches, to search again or forget', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.getByTestId('sidebar-search').click();
+  const field = page.getByTestId('search-query');
+  await expect(field).toBeFocused();
+  // ↵ keeps a search: it's the page's now, in Recently viewed.
+  await field.fill('lead times');
+  await field.press('Enter');
+  await expect(issueRow(page, 'NW-121')).toBeVisible();
+
+  // An empty Search page lists it; opening it searches again.
+  await field.fill('');
+  const recent = page.getByTestId('search-recent');
+  await expect(recent).toHaveCount(1);
+  await expect(recent).toContainText('lead times');
+  await recent.click();
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('lead times');
+  await expect(issueRow(page, 'NW-121')).toBeVisible();
+
+  // Clear History forgets it; ⌘Z brings it back.
+  await field.fill('');
+  await page.getByTestId('search-clear-history').click();
+  await page.keyboard.press('Enter');
+  await expect(recent).toHaveCount(0);
+  await expect(page.getByTestId('search-empty')).toBeVisible();
+  await press(page, 'Mod+Z');
+  await expect(recent).toHaveCount(1);
+});
+
+test('⌘P’s pills narrow the search, and a kept search opens with them', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.getByTestId('sidebar-search').click();
+  const field = page.getByTestId('search-query');
+  const pill = (id: string) =>
+    page.locator(`[data-testid="search-pill"][data-pill-id="${id}"]`);
+  await field.fill('lead times');
+  await expect(issueRow(page, 'NW-121')).toBeVisible();
+
+  // Summary only: the words must be in its summary, as they are in NW-121's.
+  await pill('scope:summary').click();
+  await expect(pill('scope:summary')).toHaveAttribute('aria-pressed', 'true');
+  await expect(issueRow(page, 'NW-121')).toBeVisible();
+  await expect(field).toHaveValue('lead times');
+
+  // ↵ keeps it: the recent search holds the pill's operator, and opening
+  // it picks the pill again, the field holding the words alone.
+  await field.press('Enter');
+  await field.fill('');
+  await expect(pill('scope:summary')).toHaveAttribute('aria-pressed', 'true');
+  await pill('scope:summary').click();
+  const recent = page.getByTestId('search-recent');
+  // It reads as its words and its pill's name.
+  await expect(recent.first().getByTestId('search-recent-label')).toHaveText(
+    'lead times',
+  );
+  await expect(recent.first().getByTestId('search-recent-detail')).toHaveText(
+    'Summary',
+  );
+  await recent.first().click();
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveValue('lead times');
+  await expect(pill('scope:summary')).toHaveAttribute('aria-pressed', 'true');
+
+  // ⌫ in the empty field takes the last pill off.
+  await field.fill('');
+  await field.press('Backspace');
+  await expect(pill('scope:summary')).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('Search Jira finds the issues not stored here', async ({ page }) => {
   await ready(page);
   await press(page, 'Mod+Shift+K');
   await page.getByTestId('search-query').fill('tariff');
-  // Nothing stored says tariff: Issues holds only Search Jira.
+  // Nothing stored says tariff: the list is Search Jira alone.
   const jira = page.getByTestId('search-jira');
   await expect(jira).toContainText('Search Jira for “tariff”');
   await expect(page.getByTestId('issue-row')).toHaveCount(0);
@@ -117,7 +190,7 @@ test('Search Jira finds the issues not stored here', async ({ page }) => {
   await expect(jira).toContainText('Found 2 in Jira');
   // Stored now, as a lookup's are: they're found here from now on.
   await expect(
-    chip(page, 'issues').getByTestId('search-chip-count'),
+    chip(page, 'issues').getByTestId('search-kinds-issues-count'),
   ).toHaveText('2');
 });
 

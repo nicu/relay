@@ -33,10 +33,12 @@ export function SkillsPageContainer() {
           menuOpen={page.skillsMenu.open}
           menuButtonRef={page.skillsMenu.buttonRef}
           onOpenMenu={page.openSkillsMenu}
-          filterLabel="Show skills"
-          filters={SKILL_FILTERS}
-          filter={page.filter}
-          onFilterChange={page.setFilter}
+          filter={{
+            label: 'Show skills',
+            options: SKILL_FILTERS,
+            value: page.filter,
+            onChange: page.setFilter,
+          }}
         />
       }
       list={<SkillsListContainer page={page} />}

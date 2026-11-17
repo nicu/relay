@@ -22,9 +22,9 @@ export interface IssueLinkActions {
    */
   onMenu: (at?: { x: number; y: number }) => void | Promise<unknown>;
   /**
-   * The pointer resting on a key in text (`element`), or leaving it (null):
-   * its preview. Keys in rows and headers don't preview: their title is
-   * beside them.
+   * The pointer resting on a key in text or a row (`element`), or leaving
+   * it (null): its preview. Keys in headers don't preview: their issue is
+   * the one shown.
    */
   onPreview?: (element: Element | null) => void;
 }
@@ -42,6 +42,11 @@ interface IssueLinkProps extends IssueLinkActions {
   lead?: ReactNode;
   /** `key`: mono, like a Jira key; `text`: the surrounding face (an epic's name). */
   face?: 'key' | 'text';
+  /**
+   * Previews on hover (`onPreview`). Keys in text always do; a row's key
+   * (`IssueKeyPresenter`) turns it on; a header's stays off.
+   */
+  previews?: boolean;
   children?: ReactNode;
 }
 
@@ -57,6 +62,7 @@ export function IssueLink({
   focusable = true,
   lead,
   face = 'key',
+  previews = false,
   onOpen,
   onOpenInTab,
   onOpenExternal,
@@ -64,9 +70,9 @@ export function IssueLink({
   onPreview,
   children,
 }: IssueLinkProps) {
-  // Only a key in text previews (a comment's, a description's, an answer's).
+  // A key in text (a comment's, a description's, an answer's) or a row's.
   const preview =
-    variant === 'inline' || face === 'text' ? onPreview : undefined;
+    previews || variant === 'inline' || face === 'text' ? onPreview : undefined;
   const openAs = (event: {
     metaKey: boolean;
     ctrlKey: boolean;

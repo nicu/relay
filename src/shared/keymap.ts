@@ -42,7 +42,6 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.triage': 'Mod+8',
   // Accounts have no keys of their own (Switch to Account 1…9 can be given
   // one in Settings › Keyboard shortcuts): ⌘1… may go to tabs.
-  'knowledge.sync': 'Mod+Alt+K',
   'timesheet.generate': 'Mod+Shift+G',
   'standup.copy': 'Mod+Shift+S',
   // Proposed changes waiting for review (the title bar's `N to review`).

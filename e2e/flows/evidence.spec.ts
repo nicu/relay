@@ -1,16 +1,23 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { issueRow, openIssue, press, ready, show } from '../helpers';
+import {
+  issueRow,
+  openIssue,
+  press,
+  ready,
+  show,
+  syncKnowledge,
+} from '../helpers';
 
 // An issue's Overlapping work (docs/plans/product-knowledge.md › 10) on the
-// demo (src/main/demo/knowledge.ts), once Sync (⌥⌘K) has indexed it: NW-250's
+// demo (src/main/demo/knowledge.ts), once Sync has indexed it: NW-250's
 // fix changes the emails NW-247 (closed) changed; NW-248 (closed) changed the
 // shared sender too.
 
 /** NW-250's page, once its Overlapping work shows. */
 async function bugPage(page: Page) {
   await ready(page);
-  await press(page, 'Mod+Alt+K');
+  await syncKnowledge(page);
   await openIssue(page, 'NW-250');
   await expect(page.getByTestId('issue-tabs-files')).toBeVisible({
     timeout: 60_000,

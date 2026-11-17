@@ -64,10 +64,11 @@ export function SidebarHeaderContainer({ compact }: { compact: boolean }) {
         )
       }
       shortcuts={{
-        search: shortcutFor('view.focusSearch'),
+        search: shortcutFor('search.open'),
         newIssue: shortcutFor('issue.create'),
       }}
-      onSearch={() => void runCommand('view.focusSearch', undefined)}
+      // The Search page, with its recent searches (⌘K is the palette).
+      onSearch={() => void runCommand('search.open', undefined)}
       onNewIssue={() => void runCommand('issue.create', undefined)}
     />
   );

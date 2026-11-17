@@ -83,7 +83,8 @@ export type LaterQueryName =
   | KnowledgeQueryName
   | 'issueMentions'
   | 'handover'
-  | 'triageSuggestions';
+  | 'triageSuggestions'
+  | 'searchRelated';
 
 /**
  * The Assistant's queries, implemented in their own files

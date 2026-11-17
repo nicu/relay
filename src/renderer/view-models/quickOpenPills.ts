@@ -10,7 +10,7 @@ import {
   type SearchPills,
 } from '../../shared/issue-search';
 import type { TabFilter } from '../../shared/quick-open';
-import type { QuickOpenPillView } from '../presenters/QuickOpenPresenter';
+import type { SearchPillView } from '../presenters/SearchPillsPresenter';
 import { PERSON_PILLS, SCOPES } from './searchPills';
 
 /** What the pills hold: the search's own, and the tab filter. */
@@ -19,15 +19,15 @@ export interface PillState {
   filter: TabFilter;
 }
 
-/** A pill's element id: the people menu drops from it. */
-export const pillDomId = (id: string) =>
-  `quick-open-pill-${id.replace(':', '-')}`;
+/**
+ * A pill's element id, in a place (⌘P's `quick-open`, the Search page's
+ * `search`): the people menu drops from it.
+ */
+export const pillDomId = (id: string, place = 'quick-open') =>
+  `${place}-pill-${id.replace(':', '-')}`;
 
 /** The pills, in groups: where the words match, who, which issues. */
-export function pillGroups({
-  pills,
-  filter,
-}: PillState): QuickOpenPillView[][] {
+export function pillGroups({ pills, filter }: PillState): SearchPillView[][] {
   return [
     SCOPES.map((scope) => ({
       id: `scope:${scope.id}`,

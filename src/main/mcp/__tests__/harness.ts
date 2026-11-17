@@ -62,6 +62,11 @@ const PRIORITIES = [
 ];
 
 interface Options {
+  /**
+   * Issues search by meaning finds, as with the search model (by key);
+   * left out, there's no model.
+   */
+  related?: string[];
   /** "Ask before write tools". */
   askFirst?: boolean;
   /** Signed in to Jira (default) or not. */
@@ -133,6 +138,21 @@ export function toolHarness(options: Options = {}) {
       log: createKnowledgeRepository(db),
       decisions,
     }),
+    // Search by meaning: the issues named, else no model.
+    searchRelated: async () => {
+      const keys = options.related ?? [];
+      const byKey = issues.byKeys(keys);
+      return {
+        data: {
+          issues: keys.flatMap((key) => {
+            const issue = byKey.get(key);
+            return issue ? [{ issue, similarity: 0.7 }] : [];
+          }),
+          meaning: !!options.related,
+        },
+        syncedAt: null,
+      };
+    },
     // Product knowledge's index isn't built here: it finds nothing.
     knowledgeSearch: async () => ({
       data: { hits: [], files: [] },

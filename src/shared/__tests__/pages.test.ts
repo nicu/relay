@@ -8,7 +8,6 @@ import {
   hasSwitchedPanel,
   pageScope,
   pageView,
-  panelEmpty,
   panelKind,
   panelVariant,
   panelWidthKind,
@@ -231,42 +230,5 @@ describe('Standup', () => {
     expect(activityViewOf('standup')).toBe('standup');
     expect(listViewOf('standup')).toBe('activity');
     expect(listViewOf('my-work')).toBe('my-work');
-  });
-});
-
-describe('panelEmpty', () => {
-  const none = {
-    listIssue: null,
-    inboxShows: false,
-    searchResult: false,
-  };
-
-  it('is empty on a list, Inbox or Search with nothing open', () => {
-    for (const id of ['my-work', 'triage', 'standup', 'needs-me'])
-      expect(panelEmpty(page(id), none)).toBe(true);
-    expect(panelEmpty(page('search:pay'), none)).toBe(true);
-  });
-
-  it('opens with a selection', () => {
-    expect(panelEmpty(page('my-work'), { ...none, listIssue: 'ONE-1' })).toBe(
-      false,
-    );
-    expect(panelEmpty(page('needs-me'), { ...none, inboxShows: true })).toBe(
-      false,
-    );
-    expect(
-      panelEmpty(page('search:pay'), { ...none, searchResult: true }),
-    ).toBe(false);
-  });
-
-  it('never is where the panel has content of its own', () => {
-    for (const id of [
-      'epic:ONE-5',
-      'project:PAY',
-      'issue:ONE-12',
-      'week',
-      'rules',
-    ])
-      expect(panelEmpty(page(id), none)).toBe(false);
   });
 });

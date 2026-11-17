@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { openIssue, press, ready, setPreference, show } from '../helpers';
+import { openIssue, press, ready, show } from '../helpers';
 
 /** The text of the current match, or null when nothing is marked. */
 const currentMatch = (page: Page) =>
@@ -65,9 +65,8 @@ test('a match the page cuts off slides into sight, and the bar quotes its line',
 }) => {
   await ready(page);
   await show(page, 'myWork');
-  // The side panel kept beside the list (it hides while empty otherwise),
-  // and the window narrow enough that the row's summary ends in "…".
-  await setPreference(page, 'panelAutoHide', false);
+  // The side panel beside the list, and the window narrow enough that the
+  // row's summary ends in "…".
   await expect(page.getByTestId('empty-panel')).toBeVisible();
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());

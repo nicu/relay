@@ -42,10 +42,7 @@ export function WindowFrameContainer() {
   const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
   const { inboxUnread } = selection;
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
-  const panels = useWindowPanels(page, {
-    autoHide: prefs.panelAutoHide,
-    empty: selection.panelEmpty,
-  });
+  const panels = useWindowPanels(page);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
   const { inspectorOpen, inspectorToggles, showInspector } = panels;
   const panelToggle = useMemo(

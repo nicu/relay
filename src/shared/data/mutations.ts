@@ -1,4 +1,4 @@
-import type { Face, Person } from './models';
+import type { Face, IssueStatus, Person } from './models';
 import type { DecisionSource } from '../decisions';
 import type { TimerOrigin, TimerSource } from '../timers';
 import type { TriageKind } from '../triage/suggest';
@@ -221,6 +221,11 @@ export interface MutationMap {
     statusId: string;
     fields?: MoveFieldValue[];
     worklog?: MoveWorklog;
+    /**
+     * A status several moves away (docs/plans/playbooks.md › Status
+     * routes): the statuses passed through on the way, in order.
+     */
+    via?: IssueStatus[];
   }>;
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
   issueAssign: Spec<{

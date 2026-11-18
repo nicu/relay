@@ -304,6 +304,43 @@ export async function transitionTo(
   }
 }
 
+/**
+ * A status several moves away (docs/plans/playbooks.md › Status routes):
+ * from wherever the issue is now along `route` (the statuses passed through,
+ * the target last), each move in turn; what the move asks for goes with the
+ * last. Moved in Jira meanwhile past a step, it walks on from there. A move
+ * Jira refuses stops the walk where it got to, and says so.
+ */
+export async function walkTo(
+  client: JiraClient,
+  key: string,
+  route: readonly { id: string; name: string }[],
+  input: MoveInput = {},
+): Promise<void> {
+  const { from } = await fetchTransitions(client, key);
+  const rest = route.slice(route.findIndex((status) => status.id === from) + 1);
+  let at = route.find((status) => status.id === from)?.name;
+  for (const [index, status] of rest.entries()) {
+    try {
+      await transitionTo(
+        client,
+        key,
+        status,
+        undefined,
+        index === rest.length - 1 ? input : {},
+      );
+    } catch (error) {
+      if (!(error instanceof TransitionRefused) || !at) throw error;
+      throw new TransitionRefused(
+        `${key} stopped at ${at}, on its way to ${route.at(-1)?.name}: ${error.message}`,
+        error.reason,
+        { cause: error },
+      );
+    }
+    at = status.name;
+  }
+}
+
 /** Assigns the issue to an account, or unassigns it (null). */
 export async function assignIssue(
   client: JiraClient,

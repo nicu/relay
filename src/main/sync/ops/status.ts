@@ -6,6 +6,7 @@ import type { IssueRepository } from '../../db/issues';
 import {
   assignIssue,
   transitionTo,
+  walkTo,
   type MoveInput,
 } from '../../jira/transitions';
 import { patchRow } from './shared';
@@ -17,7 +18,15 @@ import { topics } from '../../../shared/data/topics';
  * A `transition` op's payload and base: the status, as the row stores it;
  * the payload also what the move's screen asked for, sent with it.
  */
-export type TransitionPayload = IssueStatus & MoveInput;
+export type TransitionPayload = IssueStatus &
+  MoveInput & {
+    /**
+     * Several moves away (docs/plans/playbooks.md › Status routes): the
+     * statuses passed through on the way, in order; the walk goes from
+     * wherever the issue is when pushed.
+     */
+    via?: IssueStatus[];
+  };
 
 /** An `assign` op's payload and base: the assignee, or null for nobody. */
 export type AssignPayload = JiraAccount | null;
@@ -83,10 +92,18 @@ export const statusKinds = ({
         from && set?.from === from
           ? set.moves.find((move) => move.to.id === to.id)?.transitionId
           : undefined;
-      await transitionTo(client, op.issueKey, to, known, {
-        fields: to.fields,
-        worklog: to.worklog,
-      });
+      const input = { fields: to.fields, worklog: to.worklog };
+      // Several moves away: walked along its route, from where it is.
+      if (to.via?.length) {
+        await walkTo(
+          client,
+          op.issueKey,
+          [...to.via, { id: to.id, name: to.name }],
+          input,
+        );
+      } else {
+        await transitionTo(client, op.issueKey, to, known, input);
+      }
       outbox.remove(op.id);
       // Time logged with it is Jira's now: read the issue's worklogs.
       if (to.worklog) void refresh(op.issueKey).catch(() => undefined);

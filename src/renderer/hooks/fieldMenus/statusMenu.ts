@@ -3,6 +3,7 @@ import { batchMoveChoices, type BatchMoveChoice } from '../../../shared/batch';
 import type { IssueStatus } from '../../../shared/data/models';
 import { movesUnknown, statusGroups } from '../../../shared/field-choices';
 import { plural } from '../../../shared/format';
+import { routeVia, type StatusRoute } from '../../../shared/status-routes';
 import { statusKind } from '../../../shared/workflow';
 import { readIssueFields } from '../../data/useIssueDetails';
 import { StatusIcon } from '../../primitives';
@@ -31,8 +32,36 @@ export async function moveIssue(key: string, statusId: string) {
 }
 
 /**
+ * A status several moves away (docs/plans/playbooks.md › Status routes):
+ * walked along its route; a window shows how it went, as for one move.
+ */
+export async function moveIssueAlong(key: string, statusId: string) {
+  const outcome = await runCommand('issue.moveTo', { key, statusId });
+  if (outcome?.state === 'gone') {
+    void runCommand('app.toast', {
+      message: `${key}: Jira’s workflow no longer leads there from where it is`,
+    });
+  } else if (outcome?.state === 'asks') {
+    void runCommand('issue.moveWithFields', {
+      key,
+      statusId,
+      prepared: { to: outcome.to, asks: outcome.asks },
+    });
+  }
+}
+
+/** A status reached by a route, as a menu row: what it passes through beside it. */
+export const routeRow = (key: string, route: StatusRoute): MenuEntry => ({
+  label: route.to.name,
+  meta: routeVia([...route.via, route.to]),
+  lead: createElement(StatusIcon, { kind: statusKind(route.to) }),
+  run: () => void moveIssueAlong(key, route.to.id),
+});
+
+/**
  * Where it can move: Jira's transitions for it (read now when not known or
- * stale), the status it's in checked in its group. Never guessed: while a
+ * stale), the status it's in checked in its group, then the statuses a
+ * route reaches. Never guessed: while a
  * status change waits for Jira, or when Jira can't be asked, the menu says
  * so instead. `only`: just those moves (a board drop's, into one column).
  */
@@ -40,12 +69,17 @@ export async function statusMenu(
   key: string,
   only?: (to: IssueStatus) => boolean,
 ): Promise<FieldMenu | null> {
-  const [details, choices] = await Promise.all([
+  const [details, choices, routed] = await Promise.all([
     readIssueFields(key),
     runCommand('issues.transitions', { key }),
+    runCommand('issue.routes', { key }),
   ]);
   if (!details || !choices) return null;
   const current = details.issue.status;
+  // Further: statuses only a route reaches, after the moves Jira lists.
+  const routes = (routed?.routes ?? []).filter(
+    (route) => !only || only(route.to),
+  );
   const row = (to: IssueStatus): MenuEntry => {
     const now = to.id === current.id;
     return {
@@ -58,10 +92,18 @@ export async function statusMenu(
   return {
     entries:
       choices.state === 'ready'
-        ? statusGroups(choices.moves, only).flatMap((group) => [
-            { header: group.title },
-            ...group.moves.map(row),
-          ])
+        ? [
+            ...statusGroups(choices.moves, only).flatMap((group) => [
+              { header: group.title },
+              ...group.moves.map(row),
+            ]),
+            ...(routes.length > 0
+              ? [
+                  { header: 'Further, along its route' },
+                  ...routes.map((route) => routeRow(key, route)),
+                ]
+              : []),
+          ]
         : [
             row(current),
             { separator: true },

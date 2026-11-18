@@ -32,14 +32,13 @@ The model from the Raycast `jira-worklogs-2` extension (its `timers` table): a t
 
 ## Status routes
 
-Jira lists only the moves from the current status. Reaching Construction from Backlog can take five moves.
+Jira lists only the moves from the current status. Reaching Construction from Backlog can take several moves.
 
-- **A route** is a recorded chain of statuses to a target, per project and issue type: `Backlog → Refined → Ready → Planned → Construction`. Kept in `status_routes` (project, issue type, target status, the chain, and the fields each move asked for the last time).
-- **`issue.moveTo { keys, status }`** (main): when the status is one move away it is `issue.move`; when it isn't, it walks the route from wherever the issue is in the chain. With no route it returns an ask to record one. A board drag into a column `planColumnMove` says is `none` offers the route ("Move through 4 statuses to Construction?") rather than walking it silently.
-- **Fields first.** Before the first move the window collects, in one dialog, every field the route's moves asked for before (the chain remembers them) and the first move asks for now. A move that asks for something new mid-route stops there and asks; the answer is remembered for next time.
-- **Moves go through the outbox** as `issue.move` ops in order, each after the one before; offline they wait. If Jira refuses one, the walk stops there and says so (the changes list, as any refused op). Undo is best effort: Jira may have no way back, and the toast says so.
-- **Recording** (`route.record { key, status }`, ⌘K _Record Route to…_, and the ask above): the user moves the issue by hand (in Relay or Jira) until it reaches the target; Relay keeps the chain of the user's own status changes on it and asks to save it. A route can also be suggested from the project's changelogs (`planStatusRoute(graph, from, to)`, pure, the shortest chain of moves seen, ties broken by `stageRank`), always confirmed, never used unconfirmed.
-- **Settings › Routes** lists them (project, type, chain) to rename a target, re-record or delete.
+- **Learned, not configured.** Which moves exist comes from what Relay has seen, per project (`status-graph.ts`): the moves Jira listed for each issue it read (`issue_transitions`) and every status change in the history (`inbox_events`, `activity_events`). No workflow admin rights needed; it grows as Relay reads more.
+- **A route** is the shortest walk through those moves (`statusRoutes`, pure): the issue type's own moves first, the project's others only where they lead further; at most 8 moves.
+- **`issue.routes { key }`** (main) lists the statuses a route reaches beyond the direct moves, each with what it passes through. **`issue.moveTo { key, statusId }`** (main): a direct move runs `issue.move`; a routed one queues one change (`issueTransition` with `via`), which the outbox walks in Jira when pushed (`walkTo`): from wherever the issue is then, move by move, what the move asks for going with the last. Jira refusing a move stops the walk there, and the change says where it got to (`PAY-1 stopped at Ready, on its way to Construction: …`). No route seen: as `issue.move`.
+- **Where it shows:** the Status menu lists, after Jira's moves, **Further, along its route** (each status with `via …`); a board drop into a column no move reaches offers the route's statuses in that column, and the drag highlights those columns.
+- **Later:** remembering fields an intermediate move asked for, to ask them before the first move; recording a route by hand; Settings › Routes.
 
 ## Playbooks
 
@@ -83,7 +82,7 @@ A playbook is a named list of steps. Each step is a command: a playbook adds no 
    - **1a** (done): timers, commands, store, the sidebar's Timers section, Start / Stop timer in every issue toolbar and menu, ⌘K, MCP.
    - **1b** (built, being tried): one entry per issue per day with resume, its start log and where each start came from; stopped rows and ×; entries on the Timesheet (real time, edited there, ⌥/⇧ snaps to the step); accepting them rounded and checked against the working day; Create Drafts around them; selection-aware Accept and Discard; Show in Timesheet; worklogs in whole steps.
    - **1c** (built, being tried): marks (lock, sleep, idle), `suggestTimerEnd`, the sidebar's warning with End at…, its one notification; the app menu's Timers menu.
-2. **Status routes**: `issue.moveTo`, `status_routes`, recording, fields first, boards using routes; suggested routes from changelogs.
+2. **Status routes** (built, being tried): learned from seen moves, `issue.routes`, `issue.moveTo` walking in Jira, the Status menu and board drops. Later: fields first, recording, Settings › Routes.
 3. **Playbooks**: model, `step` specs, `planPlaybook`, `playbook.run`, run dialog, `playbook_runs`, palette and menus, MCP, nested playbooks, editor, import and export, starters.
 4. **Triggers**: _Run playbook_ in rules; git-status phases 2–4 on top of it.
 5. **Recording playbooks** from what the user runs.

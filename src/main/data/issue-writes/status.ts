@@ -63,6 +63,7 @@ export function statusMutations(
     statusId,
     fields,
     worklog,
+    via,
   }: MutationParams<'issueTransition'>) => {
     const issueKey = key.trim().toUpperCase();
     if (!deps.issues.row(issueKey))
@@ -73,6 +74,7 @@ export function statusMutations(
       ...known,
       ...(fields?.length ? { fields } : {}),
       ...(worklog?.seconds ? { worklog } : {}),
+      ...(via?.length ? { via } : {}),
     };
     return { issueKey, status };
   };

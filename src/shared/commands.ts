@@ -81,6 +81,7 @@ import type { DocsFetched } from './docs/reads';
 import type { DecisionSource } from './decisions';
 import type { TimerOrigin, TimerSource } from './timers';
 import type { DayOver } from './timesheet';
+import type { StatusRoute } from './status-routes';
 
 /**
  * Where a command's handler runs.
@@ -700,6 +701,21 @@ export interface CommandMap {
    * the move, when its screen takes none. `checked`: the caller has just read
    * what it wants, so Jira isn't asked again.
    */
+  /**
+   * The statuses a route reaches from where the issue is (docs/plans/
+   * playbooks.md › Status routes), beyond its direct moves: each with the
+   * statuses it passes through, the shortest first.
+   */
+  'issue.routes': Spec<{ key: string }, { routes: StatusRoute[] }>;
+  /**
+   * Moves an issue to a status: one move as `issue.move`, or several along
+   * its route (`via`), queued as one change walked in Jira from wherever
+   * the issue is then. No route seen: as `issue.move`.
+   */
+  'issue.moveTo': Spec<
+    { key: string; statusId: string },
+    MoveOutcome | { state: 'moved'; via: IssueStatus[] }
+  >;
   'issue.move': Spec<
     MoveInput & {
       key: string;
@@ -2669,6 +2685,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.transitions': { host: 'main', title: 'Status Choices' },
   'issues.moveAsks': { host: 'main', title: 'Move Requirements' },
   'issue.move': { host: 'main', title: 'Move Issue' },
+  'issue.routes': { host: 'main', title: 'Status Routes' },
+  'issue.moveTo': { host: 'main', title: 'Move Issue Along Its Route' },
   'inbox.approveAsk': { host: 'main', title: 'Approve' },
   'changes.propose': { host: 'main', title: 'Propose Changes' },
   'changes.apply': { host: 'main', title: 'Apply Changes' },

@@ -61,6 +61,8 @@ import { registerKnowledge } from '../features/knowledge';
 import { registerDocs } from '../features/docs';
 import { registerDecisions } from '../features/decisions';
 import { registerTimers } from '../features/timers';
+import { registerStatusRoutes } from '../features/status-routes';
+import { createStatusGraph } from '../db/status-graph';
 import { createTimerRepository } from '../db/timers';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createSearchPageQueries } from '../data/search-queries';
@@ -343,6 +345,22 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerDecisions(context, { write });
+    // Status routes (docs/plans/playbooks.md › Status routes).
+    registerStatusRoutes(context, {
+      write,
+      graph: createStatusGraph(db),
+      issue: (key) => {
+        const issue = data.issues.byKeys([key]).get(key);
+        return issue
+          ? {
+              projectKey: issue.projectKey,
+              type: issue.type,
+              status: issue.status,
+            }
+          : null;
+      },
+      directMoves: (key) => data.issueDetails.transitions(key),
+    });
     registerTimers(context, {
       write,
       timers: createTimerRepository(db),

@@ -10,7 +10,7 @@ import {
 import { readIssueFields } from '../data/useIssueDetails';
 import type { SideRowDrag } from '../primitives';
 import { changeMany } from './fieldMenus/batch';
-import { moveManyRow } from './fieldMenus/statusMenu';
+import { moveManyRow, routeRow } from './fieldMenus/statusMenu';
 import { menuOrigin } from './menuHost';
 import { runCommand } from './useCommands';
 import { useContextMenu } from './useContextMenu';
@@ -46,23 +46,28 @@ export function useBoardMoves(
   const dragging = useRef<{ keys: string[]; from: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   // While a card is dragged: the columns Jira's workflow can move it to
-  // (its own too), once its moves are known; null while they aren't, when
+  // (its own too), along a route too, once its moves are known; null while they aren't, when
   // every column takes it and the drop says why if it can't.
   const [reachable, setReachable] = useState<ReadonlySet<string> | null>(null);
 
-  /** The columns `key` can move to, from its moves as Jira gives them. */
+  /**
+   * The columns `key` can move to, from its moves as Jira gives them, and
+   * those a route reaches (docs/plans/playbooks.md › Status routes).
+   */
   const reachableFrom = async (key: string, from: string) => {
     if (!ordered) return null;
-    const [details, choices] = await Promise.all([
+    const [details, choices, routed] = await Promise.all([
       readIssueFields(key),
       runCommand('issues.transitions', { key }),
+      runCommand('issue.routes', { key }),
     ]);
     if (!details || choices?.state !== 'ready') return null;
     return new Set([
       from,
-      ...choices.moves
-        .filter((to) => to.id !== details.issue.status.id)
-        .map((to) => STATUS_GROUP + columnHolding(to, ordered).id),
+      ...[
+        ...choices.moves.filter((to) => to.id !== details.issue.status.id),
+        ...(routed?.routes ?? []).map((route) => route.to),
+      ].map((to) => STATUS_GROUP + columnHolding(to, ordered).id),
     ]);
   };
 
@@ -91,6 +96,21 @@ export function useBoardMoves(
     }
     const plan = planColumnMove(current, choices.moves, target, ordered);
     if (plan.state === 'none') {
+      // Several moves away: its route into the column, offered to pick.
+      const routes = (
+        (await runCommand('issue.routes', { key }))?.routes ?? []
+      ).filter((route) => columnHolding(route.to, ordered) === target);
+      if (routes.length > 0) {
+        void openMenu(
+          [
+            { header: `Along its route to ${target.title}` },
+            ...routes.map((route) => routeRow(key, route)),
+          ],
+          at ?? menuOrigin(),
+          { label: `Move ${key} to ${target.title}` },
+        );
+        return;
+      }
       toast(
         `${key} can’t move to ${target.title}: Jira’s workflow has no way there from ${current.name}`,
       );

@@ -2,6 +2,8 @@
 
 An issue's status follows the user's own git work, as in Linear: starting a branch for `PAY-123` moves it to In Progress, merging it moves it on. Relay reads the linked repositories; it never writes to them and never talks to GitHub.
 
+> The moves themselves are now playbooks (docs/plans/playbooks.md): the starter rules run _Start work_ and _Ready for review_ (a route to the status, a timer, the Assistant's drafts) through the rule action _Run playbook_, instead of a bare Move to. Without asking applies to that action.
+
 ## Why
 
 The status is what other people read, and it lags because moving it is a chore separate from the work. The work already says it: Activity finds which issue each commit and branch is for (docs/plans/activity.md). Relay should turn that into the move, through the rules the user already has, instead of a second automation system.

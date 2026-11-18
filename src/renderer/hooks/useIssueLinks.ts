@@ -182,11 +182,18 @@ export function useIssueEntries() {
           ),
           submenu: () =>
             key
-              ? playbooks.map((one) => ({
-                  label: one.name,
-                  run: () =>
-                    void runCommand('playbook.open', { id: one.id, key }),
-                }))
+              ? [
+                  ...playbooks.map((one) => ({
+                    label: one.name,
+                    run: () =>
+                      void runCommand('playbook.open', { id: one.id, key }),
+                  })),
+                  { separator: true as const },
+                  {
+                    label: 'Edit Playbooks…',
+                    run: () => void runCommand('nav.playbooks', undefined),
+                  },
+                ]
               : [],
         },
       };

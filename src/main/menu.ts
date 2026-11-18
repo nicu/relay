@@ -361,6 +361,7 @@ export function installAppMenu(
           item('nav.activity', undefined),
           item('nav.rules', undefined),
           item('nav.skills', undefined),
+          item('nav.playbooks', undefined),
           item('nav.assistant', undefined),
           item('nav.triage', undefined),
           item('nav.errors', undefined),

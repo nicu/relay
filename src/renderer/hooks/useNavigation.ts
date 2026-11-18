@@ -23,6 +23,7 @@ const NAV_ITEMS: NavListItem[] = [
   'assistant',
   'rules',
   'skills',
+  'playbooks',
   'triage',
   'errors',
 ].map((id) => ({

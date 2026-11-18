@@ -748,6 +748,17 @@ export interface CommandMap {
   'playbook.open': Spec<{ id: string; key?: string }>;
   /** Reads the linked repositories' branches now: new and merged ones offer their playbook. */
   'git.rescan': Spec;
+  // The Playbooks page (window): like the Skills page.
+  'nav.playbooks': Spec;
+  /** Opens the Playbooks page with this playbook in the editor. */
+  'playbooks.edit': Spec<{ id: string }>;
+  'playbooks.new': Spec;
+  'playbooks.duplicate': Spec;
+  'playbooks.delete': Spec;
+  /** Saves the open playbook's draft (⌘S). */
+  'playbooks.saveDraft': Spec;
+  /** Drops the open playbook's draft. */
+  'playbooks.restore': Spec;
   /** Copies a new branch's name for the issue, by Settings › Repositories' pattern. */
   'issue.copyBranchName': Spec<{ key: string }, { name: string }>;
   /** A menu of the playbooks, to run one on the issue asked for or shown. */
@@ -1916,7 +1927,13 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'skill' | 'error';
+export type SelectionKind =
+  | 'inboxItem'
+  | 'issue'
+  | 'rule'
+  | 'skill'
+  | 'playbook'
+  | 'error';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -2740,6 +2757,37 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'playbook.plan': { host: 'main', title: 'Plan Playbook' },
   'playbook.run': { host: 'main', title: 'Run Playbook' },
   'playbooks.save': { host: 'main', title: 'Save Playbooks' },
+  'nav.playbooks': {
+    host: 'window',
+    title: 'Playbooks',
+    palette: { section: 'go', keywords: 'playbook steps workflow start work' },
+  },
+  'playbooks.edit': { host: 'window', title: 'Edit Playbook' },
+  'playbooks.new': {
+    host: 'window',
+    title: 'New Playbook',
+    palette: { section: 'app', keywords: 'playbook steps workflow' },
+  },
+  'playbooks.duplicate': {
+    host: 'window',
+    title: 'Duplicate Playbook',
+    palette: { appliesTo: 'playbook' },
+  },
+  'playbooks.delete': {
+    host: 'window',
+    title: 'Delete Playbook…',
+    palette: { appliesTo: 'playbook' },
+  },
+  'playbooks.saveDraft': {
+    host: 'window',
+    title: 'Save Playbook',
+    palette: { appliesTo: 'playbook' },
+  },
+  'playbooks.restore': {
+    host: 'window',
+    title: 'Restore Playbook',
+    palette: { appliesTo: 'playbook' },
+  },
   'git.rescan': {
     host: 'main',
     title: 'Check Repositories Now',

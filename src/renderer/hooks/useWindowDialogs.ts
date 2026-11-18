@@ -91,6 +91,11 @@ export function useWindowDialogs({
           ...(one.description ? { meta: one.description } : {}),
           run: () => setPlaybook({ id: one.id, key }),
         })),
+        { separator: true },
+        {
+          label: 'Edit Playbooks…',
+          run: () => void runCommand('nav.playbooks', undefined),
+        },
       ],
       menuOrigin(),
       { label: `Run a playbook on ${key}` },

@@ -1,0 +1,7 @@
+.text {
+  display: flex;
+  flex: 1 1 var(--rule-sentence-min-w);
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}

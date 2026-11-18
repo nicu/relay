@@ -74,6 +74,7 @@ export type Topic =
   | 'changes'
   | 'decisions'
   | 'timers'
+  | 'playbooks'
   | 'requests'
   | 'handover'
   | 'triage'
@@ -131,6 +132,8 @@ export const topics = {
   decisions: (): Topic => 'decisions',
   /** Timers (docs/plans/playbooks.md › Timers): local only, written by main. */
   timers: (): Topic => 'timers',
+  /** The account's playbooks (docs/plans/playbooks.md › Playbooks): local only. */
+  playbooks: (): Topic => 'playbooks',
   /**
    * MCP clients' writes waiting for approval (docs/mcp-server.md › Modes and
    * approval): the review dialog with the change sets, and the title bar's

@@ -59,6 +59,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issue.create': 'Mod+N',
   'rules.new': 'Mod+N',
   'skills.new': 'Mod+N',
+  'playbooks.new': 'Mod+N',
   'assistant.newConversation': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
@@ -148,6 +149,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'skills.duplicate': 'Mod+D',
   'skills.delete': 'Mod+Backspace',
   'skills.save': 'Mod+S',
+  'playbooks.duplicate': 'Mod+D',
+  'playbooks.delete': 'Mod+Backspace',
+  'playbooks.saveDraft': 'Mod+S',
   // The Assistant page: the open conversation; its list of chats, beside
   // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
   'assistant.deleteConversation': 'Mod+Backspace',
@@ -196,13 +200,20 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
  * a press runs the one the shown page handles (`commandsForKeyPress`).
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
-  ['issue.create', 'rules.new', 'skills.new', 'assistant.newConversation'],
+  [
+    'issue.create',
+    'rules.new',
+    'skills.new',
+    'playbooks.new',
+    'assistant.newConversation',
+  ],
   ['epic.choosePeople', 'assistant.find'],
-  ['rules.save', 'skills.save'],
-  ['rules.duplicate', 'skills.duplicate'],
+  ['rules.save', 'skills.save', 'playbooks.saveDraft'],
+  ['rules.duplicate', 'skills.duplicate', 'playbooks.duplicate'],
   [
     'rules.delete',
     'skills.delete',
+    'playbooks.delete',
     'assistant.deleteConversation',
     'errors.deleteSelected',
   ],

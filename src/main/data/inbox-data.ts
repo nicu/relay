@@ -49,6 +49,7 @@ import { createMutations, type Mutations } from './mutations';
 import { createSkillMutations } from './skill-mutations';
 import { createDecisionMutations } from './decision-mutations';
 import { createTimerMutations } from './timer-mutations';
+import { createPlaybookMutations } from './playbook-mutations';
 import { createTimerRepository } from '../db/timers';
 import { createTriageMutations } from './triage-mutations';
 import { createTriageRepository } from '../db/triage';
@@ -430,6 +431,11 @@ function allMutations(
       decisions: createDecisionRepository(db),
       comment: (key, id) =>
         data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
+    }),
+    // Playbooks (docs/plans/playbooks.md › Playbooks): local only.
+    ...createPlaybookMutations({
+      read: () => settings.get('playbooks'),
+      write: (playbooks) => settings.set('playbooks', playbooks),
     }),
     // Timers (docs/plans/playbooks.md › Timers): local only.
     ...createTimerMutations({ timers: createTimerRepository(db) }),

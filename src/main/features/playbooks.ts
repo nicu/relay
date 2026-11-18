@@ -21,6 +21,7 @@ import { isRunning } from '../../shared/timers';
 import type { AppContext } from '../core/context';
 import type { CommandContext } from '../core/commands';
 import type { Write } from '../data/mutations';
+import type { Topic } from '../../shared/data/topics';
 
 /** How each step of a run went. */
 export interface StepResult {
@@ -42,6 +43,8 @@ export function registerPlaybooks(
       assigneeId: string | null;
     } | null;
     me: () => string | null;
+    /** Data changes announced: the playbooks' mutations among them. */
+    onChanged?: (listener: (topics: Topic[]) => void) => void;
   },
 ) {
   const { commands, stores, settings } = context;
@@ -52,6 +55,10 @@ export function registerPlaybooks(
     settings.set('playbooks', playbooks);
     stores.set('playbooks', playbooks);
   };
+  // Saved, deleted or reordered (their mutations): the store follows.
+  deps.onChanged?.((changed) => {
+    if (changed.includes('playbooks')) stores.set('playbooks', stored());
+  });
 
   const find = (id: string) => {
     const playbook = stored().find((one) => one.id === id);

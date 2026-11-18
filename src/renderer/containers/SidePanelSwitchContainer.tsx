@@ -25,7 +25,7 @@ export function SidePanelSwitchContainer({
   reset = null,
   details,
 }: {
-  firstLabel?: 'Details' | 'Issue' | 'Rule' | 'Skill';
+  firstLabel?: 'Details' | 'Issue' | 'Rule' | 'Skill' | 'Playbook';
   /** The panes; none: one pane, `firstLabel`. */
   panes?: readonly SegmentedOption<string>[];
   preferred?: string;

@@ -362,6 +362,7 @@ export function openAccount(base: AppBase): AccountContext {
           : null;
       },
       me: () => settings.get('jira.account')?.id ?? null,
+      onChanged: (listener) => data.sync.onChanged(listener),
     });
     // The git watcher: a branch started or merged offers a playbook.
     registerGitWatch(context, {

@@ -71,6 +71,7 @@ const DETAIL_PAGES = new Set([
   'rules',
   'assistant',
   'skills',
+  'playbooks',
 ]);
 
 /**
@@ -152,6 +153,7 @@ const FIXED_PAGES = new Set([
   'standup',
   'rules',
   'skills',
+  'playbooks',
   'assistant',
   'triage',
   'errors',
@@ -293,6 +295,7 @@ export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
   assistant: { title: 'Assistant', icon: 'sparkle' },
   rules: { title: 'Rules', icon: 'flow' },
   skills: { title: 'Skills', icon: 'skill' },
+  playbooks: { title: 'Playbooks', icon: 'play' },
   triage: { title: 'Triage', icon: 'triage' },
   errors: { title: 'Errors', icon: 'warning' },
 };

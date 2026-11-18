@@ -50,7 +50,8 @@ A playbook is a named list of steps run on an issue. Each step is one of the app
 - **Where it runs from:** every issue menu's **Run Playbook ▸**, ⌘K (**Run a playbook on KEY…**, and a row per playbook), and `playbook.pick` (a menu of them).
 - **Kept** per account (setting `playbooks`, store `playbooks`); the starters until changed: **Start work** (move to In Progress, optional; assign to me when unassigned; start timer), **Ready for review** (stop timer; move to In Review, optional), **Done** (stop timer; move to Done, optional). `playbooks.save` replaces them, checked.
 - **MCP:** `playbooks_list` and `playbook_plan` (read). Running one from MCP waits for its approval flow (3b).
-- **3b:** the editor (a Playbooks page beside Rules, from the rule editor's pieces), recording a playbook from what the user runs, import and export as files, `playbook_run` over MCP with approval, a run kept as a row so a crash resumes it, one undo step for a whole run.
+- **The Playbooks page** (`playbooks`, ⌘K _Playbooks_, Go menu, _Edit Playbooks…_ in every Run Playbook menu): works as the Skills page. The list (drag to reorder, a row's menu Duplicate and Delete), the editor in the right panel: name, _What it's for_, and **Steps**, each a rule-action row (`[icon] Move to ⌄ | Construction · when unassigned · optional ×`): its kind from the first part's menu, its value (a status, a skill, an app, another playbook), _When it runs_ and _In the run dialog_ (always runs, optional ticked or unticked) from the rest's, a comment's text under its row, dragged to reorder. Edits stay a draft until Save (⌘S); ⌘N, ⌘D, ⌘⌫ as on Rules and Skills; Save, Delete and reorder are undo steps (`playbookSave`, `playbookDelete`, `playbookReorder`); deleting a playbook takes it out of those that ran it, undo puts both back.
+- **Later:** recording a playbook from what the user runs, import and export as files, `playbook_run` over MCP with approval, a run kept as a row so a crash resumes it, one undo step for a whole run.
 
 ## Triggers: git offers a playbook
 
@@ -67,7 +68,7 @@ A playbook is a named list of steps run on an issue. Each step is one of the app
    - **1b** (built, being tried): one entry per issue per day with resume, its start log and where each start came from; stopped rows and ×; entries on the Timesheet (real time, edited there, ⌥/⇧ snaps to the step); accepting them rounded and checked against the working day; Create Drafts around them; selection-aware Accept and Discard; Show in Timesheet; worklogs in whole steps.
    - **1c** (built, being tried): marks (lock, sleep, idle), `suggestTimerEnd`, the sidebar's warning with End at…, its one notification; the app menu's Timers menu.
 2. **Status routes** (built, being tried): learned from seen moves, `issue.routes`, `issue.moveTo` walking in Jira, the Status menu and board drops. Later: fields first, recording, Settings › Routes.
-3. **Playbooks**: 3a (built, being tried): model, `planPlaybook`, `playbook.plan` / `playbook.run`, run dialog with picks remembered per project, issue menus and ⌘K, starters, MCP reading. 3b: editor, recording, import and export, MCP running, resumable runs.
+3. **Playbooks**: 3a (built, being tried): model, `planPlaybook`, `playbook.plan` / `playbook.run`, run dialog with picks remembered per project, issue menus and ⌘K, starters, MCP reading. 3b (built, being tried): the Playbooks page and editor. Later: recording, import and export, MCP running, resumable runs.
 4. **Triggers** (built, being tried): the git watcher, offering a playbook on a new or merged branch, Copy Branch Name, Check Repositories Now. Later: git events as rule events, the Code section's branches.
 5. **Recording playbooks** from what the user runs.
 

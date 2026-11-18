@@ -1,6 +1,7 @@
 import type { Face, IssueStatus, Person } from './models';
 import type { DecisionSource } from '../decisions';
 import type { TimerOrigin, TimerSource } from '../timers';
+import type { Playbook } from '../playbooks';
 import type { TriageKind } from '../triage/suggest';
 // The write registry: each mutation's params and the topics it changes. Main
 // implements every entry (src/main/data/mutations.ts); renderers call them by
@@ -365,6 +366,13 @@ export interface MutationMap {
   }>;
   decisionRemove: Spec<{ id: string }>;
 
+  // Playbooks (local only, undoable; docs/plans/playbooks.md › Playbooks).
+  /** Adds a playbook, or replaces the one with its id (checked: none may run itself). */
+  playbookSave: Spec<{ playbook: Playbook }>;
+  playbookDelete: Spec<{ id: string }>;
+  /** Puts the playbooks in this order (their ids). */
+  playbookReorder: Spec<{ ids: string[] }>;
+
   // Timers (local only, undoable; docs/plans/playbooks.md › Timers): one
   // entry per issue per day.
   /**
@@ -553,6 +561,9 @@ export const MUTATION_TOPICS: {
   decisionAdd: [topics.decisions()],
   decisionEdit: [topics.decisions()],
   decisionRemove: [topics.decisions()],
+  playbookSave: [topics.playbooks()],
+  playbookDelete: [topics.playbooks()],
+  playbookReorder: [topics.playbooks()],
   timerStart: [topics.timers(), topics.drafts()],
   timerStop: [topics.timers(), topics.drafts()],
   timerAdjust: [topics.timers(), topics.drafts()],

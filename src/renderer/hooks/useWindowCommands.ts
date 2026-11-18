@@ -10,6 +10,7 @@ import { useMoveOldFilters } from './useIssueFilters';
 import { useIssueWriteCommands } from './useIssueWriteCommands';
 import type { Navigation } from './useNavigation';
 import { useSkillCommands } from './useSkillCommands';
+import { usePlaybookCommands } from './usePlaybookCommands';
 import { useRuleCommands } from './useRuleCommands';
 import { useTabCommands } from './useTabCommands';
 import { useTimesheetCommands } from './useTimesheetCommands';
@@ -68,4 +69,5 @@ export function useWindowCommands({
     onDraft: dialogs.setRuleDraft,
   });
   useSkillCommands({ navigation, showInspector });
+  usePlaybookCommands({ navigation, showInspector });
 }

@@ -11,6 +11,7 @@ import { IssueRailContainer } from './IssueRailContainer';
 import { HandoverReasonContainer } from './HandoverReasonContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
+import { PlaybookEditorContainer } from './PlaybookEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { SearchPanelContainer } from './SearchPanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
@@ -93,6 +94,7 @@ export function WindowInspectorContainer({
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'skills') return <SkillEditorContainer />;
+  if (id === 'playbooks') return <PlaybookEditorContainer />;
   // A page that's gone (`PageContainer` says so): nothing beside it.
   return <EmptyPanelPresenter kind="nothing" />;
 }

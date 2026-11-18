@@ -1,0 +1,6 @@
+/* A step's row, and a comment's text under it. */
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}

@@ -213,9 +213,10 @@ export function WeekCalendarContainer({
           onOpen={onOpenDay ? () => onOpenDay(plan.day.date) : undefined}
         />
       ),
-      // Stacked blocks no longer sit at real times, so "now" means nothing there.
+      // The current time, moving with the clock: stacked blocks don't sit at
+      // real times, but the hours beside them do.
       nowTop:
-        !stacked && plan.day.today && nowHours >= fromHour && nowHours <= toHour
+        plan.day.today && nowHours >= fromHour && nowHours <= toHour
           ? (nowHours - fromHour) * hourPx
           : undefined,
       blocks: plan.placed.map((placed) => {

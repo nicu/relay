@@ -166,17 +166,6 @@ describe('dragging a timer', () => {
       resizedEntry(block, { hours: 3 / 60, stepMinutes: 15, endsBy: now })
         .seconds,
     ).toBe(30 * 60);
-    // Grown past now, it keeps ending now and starts earlier instead.
-    const grown = resizedEntry(block, {
-      hours: 1,
-      stepMinutes: 1,
-      endsBy: now,
-      growsBack: true,
-    });
-    expect([grown.startedAt, grown.seconds]).toEqual([
-      now - 82 * 60_000,
-      82 * 60,
-    ]);
     // Moved an hour later, it can end at now at the latest.
     const moved = movedEntry(block, {
       day: DAY,

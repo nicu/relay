@@ -204,8 +204,7 @@ export function useBlockDrag({
           ? resizedEntry(original, {
               hours: dy / (scale ?? 1),
               stepMinutes: stepOf(move),
-              // A timer grown past now started earlier.
-              ...(timed ? { endsBy: Date.now(), growsBack: true } : {}),
+              ...(timed ? { endsBy: Date.now() } : {}),
             })
           : movedEntry(original, {
               day: dayAt(move.clientX, move.clientY) ?? home,
@@ -233,16 +232,10 @@ export function useBlockDrag({
               id: entry.id,
               startedAt: times.startedAt,
             })
-          : timed && times.startedAt !== original.startedAt
-            ? runCommand('timer.adjust', {
-                id: entry.id,
-                startedAt: times.startedAt,
-                seconds: times.seconds,
-              })
-            : runCommand('worklog.resize', {
-                id: entry.id,
-                seconds: times.seconds,
-              });
+          : runCommand('worklog.resize', {
+              id: entry.id,
+              seconds: times.seconds,
+            });
       void done.then(
         // Written: the data follows within a moment.
         () =>

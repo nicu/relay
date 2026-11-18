@@ -6,6 +6,7 @@ import {
   clockLabel,
   entrySeconds,
   rolledOver,
+  suggestTimerEnd,
   timedIssues,
   timerBoundsProblem,
   type ShownTimer,
@@ -186,5 +187,67 @@ describe('the working day when accepting', () => {
     const days = daysOverWorkday(logs, loggedOn, 8 * 3600);
     expect(days).toEqual([{ day: DAY, total: 8.5 * 3600, workday: 8 * 3600 }]);
     expect(overtimeMessage(days)).toMatch(/8h 30m, 30m over your 8h day/);
+  });
+});
+
+describe('suggestTimerEnd', () => {
+  const clock = (time: number) => new Date(time).toTimeString().slice(0, 5);
+  const running = { runningSince: at('09:00'), issueKey: 'PAY-1' };
+  const options = {
+    events: [] as { kind: 'lock' | 'unlock' | 'idle'; at: number }[],
+    workdayEnd: at('18:00'),
+    clock,
+  };
+
+  it('offers nothing while the work goes on', () => {
+    expect(
+      suggestTimerEnd(running, {
+        ...options,
+        lastSignal: at('10:30'),
+        now: at('11:00'),
+      }),
+    ).toBeNull();
+    expect(
+      suggestTimerEnd(
+        { ...running, runningSince: null },
+        {
+          ...options,
+          now: at('20:00'),
+        },
+      ),
+    ).toBeNull();
+  });
+
+  it('offers the earliest of a lock, a quiet issue and the end of the day', () => {
+    expect(
+      suggestTimerEnd(running, {
+        ...options,
+        events: [
+          { kind: 'lock', at: at('12:30') },
+          { kind: 'unlock', at: at('13:30') },
+        ],
+        lastSignal: at('12:00'),
+        now: at('13:40'),
+      }),
+    ).toEqual({
+      at: at('12:30'),
+      why: 'away',
+      reason: 'the screen locked at 12:30',
+    });
+    // Quiet for two hours since the last commit.
+    expect(
+      suggestTimerEnd(running, {
+        ...options,
+        lastSignal: at('10:10'),
+        now: at('12:15'),
+      }),
+    ).toMatchObject({ at: at('10:10'), why: 'quiet' });
+    expect(
+      suggestTimerEnd(running, {
+        ...options,
+        lastSignal: at('17:30'),
+        now: at('18:30'),
+      }),
+    ).toMatchObject({ at: at('18:00'), why: 'workday' });
   });
 });

@@ -8,6 +8,7 @@ import { useNow } from '../hooks/useNow';
 import { useSidebarRowMenu } from '../hooks/useSidebarRowMenu';
 import { useStore } from '../hooks/useStore';
 import { isRunning } from '../../shared/timers';
+import { formatClock } from '../../shared/format';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
 import type { NavListItem } from '../presenters/NavListPresenter';
@@ -70,12 +71,15 @@ export function SidebarContainer({
   // Running timers (docs/plans/playbooks.md › Timers): their section ticks
   // with the clock while any runs.
   const timers = useStore('timers');
+  const { timeFormat } = useStore('app.preferences');
   const now = useNow(timers.entries.some(isRunning) ? 15_000 : 60_000);
   const timersNode = useMemo(
     () =>
       timerSection(timers, {
         now,
+        clock: (at) => formatClock(at, timeFormat),
         actions: {
+          endAt: (id, at) => void runCommand('timer.stop', { ids: [id], at }),
           start: (key) =>
             void runCommand('timer.start', { key, from: 'sidebar' }),
           stop: (key) => void runCommand('timer.stop', { key }),
@@ -85,7 +89,7 @@ export function SidebarContainer({
           stopAll: () => void runCommand('timer.stopAll', undefined),
         },
       }),
-    [timers, now],
+    [timers, now, timeFormat],
   );
 
   const tree = useMemo(

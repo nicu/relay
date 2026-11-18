@@ -46,9 +46,14 @@
   color: var(--muted);
 }
 
-/* A running timer's clock: the accent; on the selected row, its own ink. */
-.leadAccent {
+/* A running timer's clock: the accent; one probably left on, `bad`. On the
+   selected row, its own ink. */
+.lead_accent {
   color: var(--sel);
+}
+
+.lead_bad {
+  color: var(--bad);
 }
 
 .active .lead,

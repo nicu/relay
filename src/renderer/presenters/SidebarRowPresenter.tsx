@@ -42,6 +42,8 @@ export type SidebarRow =
       running: boolean;
       /** Other timers run: Stop Other Timers is offered. */
       others: boolean;
+      /** Running, it probably should have ended (`suggestTimerEnd`). */
+      suggested?: { id: string; at: number; label: string; reason: string };
       actions?: readonly SideRowAction[];
     };
 
@@ -115,8 +117,8 @@ export function SidebarRowPresenter({
             'data-running': String(row.running),
           }}
           kind="issue"
-          icon={row.running ? 'clock' : 'stop'}
-          leadTone={row.running ? 'accent' : undefined}
+          icon={row.suggested ? 'warning' : row.running ? 'clock' : 'stop'}
+          leadTone={row.suggested ? 'bad' : row.running ? 'accent' : undefined}
           issueKey={row.issueKey}
           {...view}
           actions={row.actions}

@@ -29,6 +29,20 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
       void openMenu(
         [
           { header: `${key} · ${row.elapsed} today` },
+          ...(row.suggested
+            ? [
+                {
+                  label: row.suggested.label,
+                  meta: row.suggested.reason,
+                  run: () =>
+                    void runCommand('timer.stop', {
+                      ids: [row.suggested?.id ?? ''],
+                      at: row.suggested?.at,
+                    }),
+                },
+                { separator: true as const },
+              ]
+            : []),
           {
             label: 'Show in Timesheet',
             run: () => void runCommand('timer.show', { key }),

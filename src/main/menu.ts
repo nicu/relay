@@ -1,5 +1,6 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron';
 import { CALENDAR_LAYOUT_SHOWN } from '../shared/issue-calendar';
+import { isRunning } from '../shared/timers';
 import { assistantSetUp } from '../shared/assistant';
 import {
   COMMANDS,
@@ -73,6 +74,30 @@ export function installAppMenu(
       (isWindowWide(binding) && !isEditingBinding(binding)))
       ? toAccelerator(binding)
       : undefined;
+  /** Running timers, read while an account is open (its store). */
+  const runningTimers = () => {
+    try {
+      return stores.get('timers').entries.filter(isRunning);
+    } catch {
+      return [];
+    }
+  };
+  const timersMenu = (): MenuItemConstructorOptions[] => {
+    const running = runningTimers();
+    if (running.length === 0)
+      return [{ label: 'No Timer Running', enabled: false }];
+    return [
+      ...running.map((entry) => ({
+        label: `Stop Timer on ${entry.issueKey}`,
+        sublabel: entry.summary,
+        click: () => void commands.run('timer.stop', { key: entry.issueKey }),
+      })),
+      { type: 'separator' as const },
+      item('timer.stopAll', undefined),
+      item('timer.show', undefined, { label: 'Show in Timesheet' }),
+    ];
+  };
+
   const item = <K extends CommandId>(
     id: K,
     params: CommandParams<K>,
@@ -371,6 +396,12 @@ export function installAppMenu(
         ],
       },
       {
+        // The running timers (docs/plans/playbooks.md › Timers), each to
+        // stop, for when the sidebar is closed.
+        label: 'Timers',
+        submenu: timersMenu(),
+      },
+      {
         // The open item, or the ticked ones; only while Inbox shows.
         label: 'Inbox',
         submenu: [
@@ -421,6 +452,7 @@ export function installAppMenu(
     Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   };
 
+  let timersShown = '';
   build();
   // The update's state, not each percent of a download.
   let updateState = stores.get('app.update').state;
@@ -428,6 +460,16 @@ export function installAppMenu(
     if (id === 'app.update') {
       if (stores.get('app.update').state === updateState) return;
       updateState = stores.get('app.update').state;
+      build();
+      return;
+    }
+    // The running timers' list, as timers start and stop.
+    if (id === 'timers') {
+      const running = runningTimers()
+        .map((entry) => entry.id)
+        .join();
+      if (running === timersShown) return;
+      timersShown = running;
       build();
       return;
     }

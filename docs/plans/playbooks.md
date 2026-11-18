@@ -28,7 +28,7 @@ The model from the Raycast `jira-worklogs-2` extension (its `timers` table): a t
 - **Accept and Discard say what they apply to** (`acceptScope`): with something selected, the selection (`Accept 3 Selected`, `Discard 2 Selected Drafts`; ⇧A and ⇧⌫ too); else everything in view (`Accept All 12 in Week of Nov 9`). Accept takes drafts and stopped timers' entries, Discard only drafts.
 - **Show in Timesheet** (`timer.show`, a timer row's menu, ⌘K): the Timesheet on the timer's day, its range kept, the entry selected. **Stop Other Timers** (`timer.switch`) only while another timer runs. A running timer's clock in the sidebar is the accent's.
 - **Every saved worklog** is a whole number of steps: durations round up, never past the working day (`roundToStep`).
-- **No silent edits** (1b, later). Lock, sleep and idle are recorded (`timer_marks`); `suggestTimerEnd` proposes an end from the last commit or Jira change, a lock or sleep, the end of the working day, a merge; offered at launch, on waking, once as a notification, never applied by itself.
+- **No silent edits.** Relay never ends or shortens a timer by itself. While one runs, the screen locking, the computer sleeping and 15 minutes without input are marked on it (`timer_events`: `lock`, `sleep`, `idle`, and `unlock`, `wake`), so a crash keeps them. `suggestTimerEnd` (pure) proposes an end from the earliest of: such a mark; its issue quiet for two hours (no commit or Jira change of the user's since the last one, Activity's signals); the working day's end. Offered, never applied: the sidebar's row turns to a warning (`End at 16:40`, why in its tooltip and menu; one click stops it there, `timer.stop { at }`), and a notification says it once per timer and end (`Still working on PAY-123?`, opening Show in Timesheet). The app menu's **Timers** lists the running ones to stop, Stop All and Show in Timesheet.
 
 ## Status routes
 
@@ -82,7 +82,7 @@ A playbook is a named list of steps. Each step is a command: a playbook adds no 
 1. **Timers**, in two steps:
    - **1a** (done): timers, commands, store, the sidebar's Timers section, Start / Stop timer in every issue toolbar and menu, ⌘K, MCP.
    - **1b** (built, being tried): one entry per issue per day with resume, its start log and where each start came from; stopped rows and ×; entries on the Timesheet (real time, edited there, ⌥/⇧ snaps to the step); accepting them rounded and checked against the working day; Create Drafts around them; selection-aware Accept and Discard; Show in Timesheet; worklogs in whole steps.
-   - **1c**: marks (lock, sleep, idle), `suggestTimerEnd`, its prompts and its one notification; the app menu's Timers menu.
+   - **1c** (built, being tried): marks (lock, sleep, idle), `suggestTimerEnd`, the sidebar's warning with End at…, its one notification; the app menu's Timers menu.
 2. **Status routes**: `issue.moveTo`, `status_routes`, recording, fields first, boards using routes; suggested routes from changelogs.
 3. **Playbooks**: model, `step` specs, `planPlaybook`, `playbook.run`, run dialog, `playbook_runs`, palette and menus, MCP, nested playbooks, editor, import and export, starters.
 4. **Triggers**: _Run playbook_ in rules; git-status phases 2–4 on top of it.

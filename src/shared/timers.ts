@@ -69,11 +69,35 @@ export interface TimerEntry {
   draftId?: string;
 }
 
-/** A start or a stop, kept behind the entries: why and where a timer ran. */
+/**
+ * What happened to a running timer, kept behind the entries: started and
+ * stopped, and the marks that it may have run on unattended (the screen
+ * locked, the machine slept, no input for a while) and their ends.
+ */
+export type TimerEventKind =
+  | 'start'
+  | 'stop'
+  | 'lock'
+  | 'unlock'
+  | 'sleep'
+  | 'wake'
+  | 'idle';
+
+export const TIMER_EVENT_KINDS: readonly TimerEventKind[] = [
+  'start',
+  'stop',
+  'lock',
+  'unlock',
+  'sleep',
+  'wake',
+  'idle',
+];
+
+/** A start or a stop, or a mark, kept behind the entries: why and where a timer ran. */
 export interface TimerEvent {
   entryId: string;
   issueKey: string;
-  kind: 'start' | 'stop';
+  kind: TimerEventKind;
   /** Epoch ms. */
   at: number;
   from?: TimerOrigin;
@@ -90,6 +114,8 @@ export interface TimersState {
   /** The local day the entries are for (YYYY-MM-DD). */
   day: string;
   entries: ShownTimer[];
+  /** Running entries that probably should have ended, by id (`suggestTimerEnd`). */
+  suggested?: Record<string, SuggestedEnd>;
 }
 
 export const newTimerId = () => `timer-${crypto.randomUUID()}`;
@@ -224,4 +250,87 @@ export function timerBoundsProblem(
 export function timersLabel(entries: readonly Pick<TimerEntry, 'issueKey'>[]) {
   const keys = [...new Set(entries.map((entry) => entry.issueKey))];
   return keys.length === 1 ? keys[0] : `${keys.length} issues`;
+}
+
+/** The marks after which a running timer may have run on unattended. */
+const AWAY: readonly TimerEventKind[] = ['lock', 'sleep', 'idle'];
+
+const AWAY_WORDS: Partial<Record<TimerEventKind, string>> = {
+  lock: 'the screen locked',
+  sleep: 'the computer slept',
+  idle: 'you went idle',
+};
+
+/** No commit or Jira change on its issue for this long: it may have been left on. */
+export const QUIET_MS = 2 * 60 * 60_000;
+
+/** When a running timer probably should have ended, and why. */
+export interface SuggestedEnd {
+  /** Epoch ms. */
+  at: number;
+  why: 'away' | 'quiet' | 'workday';
+  /** `the screen locked at 12:30`, `no commits or Jira changes since 14:10`. */
+  reason: string;
+}
+
+/**
+ * When a running entry probably should have ended (docs/plans/playbooks.md
+ * › Timers), the earliest of: the screen locking, the machine sleeping or
+ * long idle while it ran; its issue quiet (no commit or Jira change of the
+ * user's) for `QUIET_MS`, from the last one; the working day's end. None
+ * while none of them is behind it yet. Offered, never applied.
+ */
+export function suggestTimerEnd(
+  entry: Pick<TimerEntry, 'runningSince' | 'issueKey'>,
+  {
+    events,
+    lastSignal,
+    workdayEnd,
+    now,
+    clock,
+  }: {
+    /** Its marks, oldest first. */
+    events: readonly Pick<TimerEvent, 'kind' | 'at'>[];
+    /** The user's latest commit or Jira change on its issue, epoch ms. */
+    lastSignal?: number;
+    /** The working day's end, epoch ms. */
+    workdayEnd: number;
+    now: number;
+    /** A time as the user reads it: `14:10`. */
+    clock: (at: number) => string;
+  },
+): SuggestedEnd | null {
+  const since = entry.runningSince;
+  if (since === null) return null;
+  const options: SuggestedEnd[] = [];
+  const away = events.find(
+    (event) => AWAY.includes(event.kind) && event.at > since,
+  );
+  if (away) {
+    options.push({
+      at: away.at,
+      why: 'away',
+      reason: `${AWAY_WORDS[away.kind] ?? 'you went away'} at ${clock(away.at)}`,
+    });
+  }
+  const active = Math.max(since, lastSignal ?? since);
+  if (now - active >= QUIET_MS) {
+    options.push({
+      at: active,
+      why: 'quiet',
+      reason:
+        lastSignal !== undefined && lastSignal > since
+          ? `no commits or Jira changes on ${entry.issueKey} since ${clock(active)}`
+          : `no commits or Jira changes on ${entry.issueKey} since it started at ${clock(active)}`,
+    });
+  }
+  if (now > workdayEnd && workdayEnd > since) {
+    options.push({
+      at: workdayEnd,
+      why: 'workday',
+      reason: `your working day ended at ${clock(workdayEnd)}`,
+    });
+  }
+  if (options.length === 0) return null;
+  return options.reduce((a, b) => (b.at < a.at ? b : a));
 }

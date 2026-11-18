@@ -10,6 +10,8 @@ import {
   clockLabel,
   dayOf,
   timedIssues,
+  type SuggestedEnd,
+  type TimedIssue,
   type TimersState,
 } from '../../shared/timers';
 import { epicView } from '../../shared/workflow';
@@ -213,6 +215,8 @@ export function sidebarTree({
 
 /** What the Timers section's rows and heading run. */
 export interface TimerActions {
+  /** Ends a running timer at its suggested end. */
+  endAt: (id: string, at: number) => void;
   start: (issueKey: string) => void;
   stop: (issueKey: string) => void;
   switchTo: (issueKey: string) => void;
@@ -230,7 +234,16 @@ export interface TimerActions {
  */
 export function timerSection(
   state: TimersState,
-  { now, actions }: { now: number; actions: TimerActions },
+  {
+    now,
+    actions,
+    clock,
+  }: {
+    now: number;
+    actions: TimerActions;
+    /** A time as the user reads it: `16:40`. */
+    clock: (at: number) => string;
+  },
 ): TreeNode<SidebarRow> | null {
   const issues = timedIssues(state, dayOf(now), now);
   if (issues.length === 0) return null;
@@ -255,50 +268,93 @@ export function timerSection(
             ]
           : [],
     },
-    children: issues.map((issue): TreeNode<SidebarRow> => ({
-      key: issuePage(issue.issueKey),
-      item: {
-        kind: 'timer',
-        issueKey: issue.issueKey,
-        summary: issue.summary,
-        running: issue.running,
+    children: issues.map((issue) =>
+      timerRow(issue, {
         others: issue.running ? running > 1 : running > 0,
-        elapsed: clockLabel(issue.seconds),
-        actions: issue.running
-          ? [
-              ...(running > 1
-                ? [
-                    {
-                      id: 'switch',
-                      label: 'Stop Other Timers',
-                      icon: 'arrow-left-right' as const,
-                      onClick: () => actions.switchTo(issue.issueKey),
-                    },
-                  ]
-                : []),
-              {
-                id: 'stop',
-                label: 'Stop Timer',
-                icon: 'stop' as const,
-                onClick: () => actions.stop(issue.issueKey),
-              },
-            ]
-          : [
-              {
-                id: 'start',
-                label: 'Start Timer',
-                icon: 'play' as const,
-                onClick: () => actions.start(issue.issueKey),
-              },
-              {
-                id: 'remove',
-                label: 'Remove from Timers',
-                icon: 'close' as const,
-                onClick: () => actions.hide(issue.issueKey),
-              },
-            ],
-      },
-    })),
+        end: state.suggested?.[issue.id],
+        actions,
+        clock,
+      }),
+    ),
+  };
+}
+
+/** One issue's row in the Timers section, with its hover actions. */
+function timerRow(
+  issue: TimedIssue,
+  {
+    others,
+    end,
+    actions,
+    clock,
+  }: {
+    others: boolean;
+    end?: SuggestedEnd;
+    actions: TimerActions;
+    clock: (at: number) => string;
+  },
+): TreeNode<SidebarRow> {
+  const key = issue.issueKey;
+  const suggested = end && {
+    id: issue.id,
+    at: end.at,
+    label: `End at ${clock(end.at)}`,
+    reason: end.reason,
+  };
+  const running: SideRowAction[] = [
+    ...(suggested
+      ? [
+          {
+            id: 'end-at',
+            label: `${suggested.label}: ${suggested.reason}`,
+            icon: 'warning' as const,
+            onClick: () => actions.endAt(suggested.id, suggested.at),
+          },
+        ]
+      : []),
+    ...(others
+      ? [
+          {
+            id: 'switch',
+            label: 'Stop Other Timers',
+            icon: 'arrow-left-right' as const,
+            onClick: () => actions.switchTo(key),
+          },
+        ]
+      : []),
+    {
+      id: 'stop',
+      label: 'Stop Timer',
+      icon: 'stop',
+      onClick: () => actions.stop(key),
+    },
+  ];
+  const stopped: SideRowAction[] = [
+    {
+      id: 'start',
+      label: 'Start Timer',
+      icon: 'play',
+      onClick: () => actions.start(key),
+    },
+    {
+      id: 'remove',
+      label: 'Remove from Timers',
+      icon: 'close',
+      onClick: () => actions.hide(key),
+    },
+  ];
+  return {
+    key: issuePage(key),
+    item: {
+      kind: 'timer',
+      issueKey: key,
+      summary: issue.summary,
+      running: issue.running,
+      others,
+      ...(suggested ? { suggested } : {}),
+      elapsed: clockLabel(issue.seconds),
+      actions: issue.running ? running : stopped,
+    },
   };
 }
 
@@ -372,7 +428,7 @@ export function sidebarRowView(
     case 'timer':
       return {
         label: row.summary || row.issueKey,
-        tooltip: `${row.issueKey} ${row.summary} · ${row.elapsed} today${row.running ? ', running' : ''}`,
+        tooltip: `${row.issueKey} ${row.summary} · ${row.elapsed} today${row.running ? ', running' : ''}${row.suggested ? `. Still on? ${row.suggested.reason}` : ''}`,
         trailing: row.elapsed,
       };
     case 'project':

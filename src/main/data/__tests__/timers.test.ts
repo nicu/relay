@@ -81,7 +81,19 @@ function setup() {
   );
   const handlers = new Map<string, Handler>();
   let store: TimersState = { day: '', entries: [] };
+  const power = new Map<string, () => void>();
+  const notified: { title: string; body: string }[] = [];
+  const settings = new Map<string, unknown>();
   const context = {
+    settings: {
+      get: (key: string) => settings.get(key),
+      set: (key: string, value: unknown) => void settings.set(key, value),
+    },
+    outbound: {
+      notify: (note: { title: string; body: string }) =>
+        void notified.push(note),
+    },
+    windows: { open: () => undefined },
     commands: {
       handle: (id: string, fn: Handler) => void handlers.set(id, fn),
     },
@@ -101,6 +113,11 @@ function setup() {
     changed: announce,
     drafts,
     worklogs: worklogs as never,
+    lastSignal: () => undefined,
+    power: {
+      on: (event, listener) => void power.set(event, listener),
+      idleSeconds: () => 0,
+    },
   });
   // The Timesheet's drags and ⌫ (`worklog.*`), which route a timer's entry.
   registerWriteCommands(
@@ -126,6 +143,8 @@ function setup() {
     today,
     logs,
     logged,
+    power,
+    notified,
     store: () => store,
   };
 }
@@ -304,5 +323,32 @@ describe('timers', () => {
     expect(command('timesheet.accept', { ids: [today()[0].id] })).toEqual({
       state: 'nothing',
     });
+  });
+
+  it('marks a lock on a running timer, offers to end it there, and tells once', () => {
+    const { command, tick, power, notified, store, repo, today } = setup();
+    command('timer.start', { key: 'PAY-1' });
+    tick(20);
+    power.get('lock-screen')?.();
+    tick(60);
+    power.get('unlock-screen')?.();
+    const { id } = today()[0];
+    expect(repo.events(id).map((event) => event.kind)).toEqual([
+      'start',
+      'lock',
+      'unlock',
+    ]);
+    const suggested = store().suggested?.[id];
+    expect(suggested).toMatchObject({
+      at: new Date('2026-11-18T09:20:00').getTime(),
+      why: 'away',
+    });
+    expect(notified).toHaveLength(1);
+    expect(notified[0].title).toBe('Still working on PAY-1?');
+    power.get('unlock-screen')?.();
+    expect(notified).toHaveLength(1);
+    // Ended there: 20 minutes, the hour away left out.
+    command('timer.stop', { ids: [id], at: suggested?.at });
+    expect(today()[0].seconds).toBe(20 * 60);
   });
 });

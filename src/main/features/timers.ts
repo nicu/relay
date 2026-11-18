@@ -7,16 +7,25 @@
 
 import {
   addDays,
+  clockHours,
+  dayStart,
+  HOUR_MS,
   roundToStep,
   startOfWeek,
   workingHoursPerDay,
 } from '../../shared/calendar';
 import { daysOverWorkday } from '../../shared/timesheet';
+import { formatClock } from '../../shared/format';
+import { isEqual } from '../../shared/equal';
 import { topics, type Topic } from '../../shared/data/topics';
 import {
   dayOf,
   isRunning,
   newTimerId,
+  suggestTimerEnd,
+  type SuggestedEnd,
+  type TimerEntry,
+  type TimerEventKind,
   rolledOver,
   type ShownTimer,
   type TimerOrigin,
@@ -42,10 +51,56 @@ export function registerTimers(
     /** Timesheet drafts and the user's worklogs, for accepting's checks. */
     drafts: Pick<WorklogDraftRepository, 'byIds'>;
     worklogs: Pick<WorklogRepository, 'week'>;
+    /**
+     * The user's latest commit or Jira change on an issue since `since`
+     * (Activity's signals), for when a timer was probably left on.
+     */
+    lastSignal?: (issueKey: string, since: number) => number | undefined;
+    /**
+     * The system's lock, sleep and idle (Electron's `powerMonitor`), marked
+     * on the timers running then. None (tests): no marks.
+     */
+    power?: {
+      on: (event: PowerEvent, listener: () => void) => void;
+      idleSeconds: () => number;
+    };
   },
 ) {
   const { commands, stores } = context;
   const { write, timers } = deps;
+
+  /** A time as the user reads it, in their format. */
+  const clock = (at: number) =>
+    formatClock(at, stores.get('app.preferences').timeFormat);
+
+  /** The working day's end on `day`, epoch ms. */
+  const workdayEnd = (day: string) => {
+    const { start, end } = stores.get('app.preferences').workingHours;
+    const hours =
+      clockHours(end) + (clockHours(end) < clockHours(start) ? 24 : 0);
+    return dayStart(day) + hours * HOUR_MS;
+  };
+
+  /** Running entries that probably should have ended (`suggestTimerEnd`). */
+  const suggestions = (entries: readonly TimerEntry[]) => {
+    const now = Date.now();
+    const found: Record<string, SuggestedEnd> = {};
+    for (const entry of entries) {
+      if (!isRunning(entry)) continue;
+      const suggested = suggestTimerEnd(entry, {
+        events: timers.events(entry.id),
+        lastSignal:
+          entry.runningSince === null
+            ? undefined
+            : deps.lastSignal?.(entry.issueKey, entry.runningSince),
+        workdayEnd: workdayEnd(entry.day),
+        now,
+        clock,
+      });
+      if (suggested) found[entry.id] = suggested;
+    }
+    return found;
+  };
 
   const state = (): TimersState => {
     const day = dayOf(Date.now());
@@ -56,13 +111,65 @@ export function registerTimers(
     const summaries = deps.summaries([
       ...new Set(entries.map((entry) => entry.issueKey)),
     ]);
+    const suggested = suggestions(entries);
     return {
       day,
       entries: entries.map((entry): ShownTimer => ({
         ...entry,
         summary: summaries.get(entry.issueKey) ?? '',
       })),
+      ...(Object.keys(suggested).length > 0 ? { suggested } : {}),
     };
+  };
+
+  /**
+   * Marks the running timers with what may have left them running
+   * unattended (docs/plans/playbooks.md › Timers): kept as their events, so
+   * a crash keeps them too.
+   */
+  const mark = (kind: TimerEventKind, at = Date.now()) => {
+    const running = timers.running();
+    if (running.length === 0) return;
+    timers.log(
+      running.map((entry) => ({
+        entryId: entry.id,
+        issueKey: entry.issueKey,
+        kind,
+        at,
+      })),
+    );
+    refresh();
+  };
+
+  // Each suggestion is told once (a notification), never again for the same end.
+  const told = new Set<string>(context.settings.get('timers.told') ?? []);
+  const tell = (next: TimersState) => {
+    const prefs = stores.get('app.preferences');
+    for (const [id, suggested] of Object.entries(next.suggested ?? {})) {
+      const once = `${id}@${suggested.at}`;
+      if (told.has(once)) continue;
+      told.add(once);
+      context.settings.set('timers.told', [...told].slice(-50));
+      const entry = next.entries.find((one) => one.id === id);
+      if (!entry || prefs.notifyFor === 'off') continue;
+      context.outbound.notify({
+        title: `Still working on ${entry.issueKey}?`,
+        body: `Its timer runs on, but ${suggested.reason}. End it then, or keep it running.`,
+        silent: prefs.sound === 'off',
+        onClick: () => {
+          context.windows.open('main');
+          void commands.run('timer.show', { key: entry.issueKey });
+        },
+      });
+    }
+  };
+
+  /** The store again, when what it says changed; new suggestions told. */
+  const refresh = () => {
+    const next = state();
+    if (isEqual(next, stores.get('timers'))) return;
+    stores.set('timers', next);
+    tell(next);
   };
 
   /** Entries running past midnight, split there: crash-safe, so at launch too. */
@@ -84,16 +191,26 @@ export function registerTimers(
       stores.get('timers').entries.map((entry) => `issue:${entry.issueKey}`),
     );
     if (changed.some((topic) => topic === 'timers' || shown.has(topic))) {
-      stores.set('timers', state());
+      refresh();
     }
   });
-  // A new day: entries split at midnight, yesterday's leave the sidebar.
+  // Each minute: entries split at midnight (yesterday's leave the
+  // sidebar), long idle marked, suggestions looked at again.
+  let idle = false;
   context.scope.interval(() => {
-    const split = rollOver();
-    if (split || stores.get('timers').day !== dayOf(Date.now())) {
-      stores.set('timers', state());
-    }
+    rollOver();
+    const away = deps.power?.idleSeconds() ?? 0;
+    if (away >= IDLE_SECONDS && !idle) {
+      idle = true;
+      mark('idle', Date.now() - away * 1000);
+    } else if (away < 60) idle = false;
+    refresh();
   }, 60_000);
+  deps.power?.on('lock-screen', () => mark('lock'));
+  deps.power?.on('unlock-screen', () => mark('unlock'));
+  deps.power?.on('suspend', () => mark('sleep'));
+  deps.power?.on('resume', () => mark('wake'));
+  tell(stores.get('timers'));
 
   const sourceOf = (
     source: TimerSource | undefined,
@@ -232,3 +349,9 @@ export function registerTimers(
     return { state: 'done' as const, count: logs.length };
   });
 }
+
+/** The system's events marked on running timers. */
+export type PowerEvent = 'lock-screen' | 'unlock-screen' | 'suspend' | 'resume';
+
+/** No input for this long: the running timers are marked idle from its start. */
+const IDLE_SECONDS = 15 * 60;

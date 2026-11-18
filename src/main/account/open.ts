@@ -2,7 +2,7 @@
 // the shown account's): its database and every feature that reads or
 // writes it, made from the app's context by `openAccount`.
 
-import { app, net } from 'electron';
+import { app, net, powerMonitor } from 'electron';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import type { AppContext } from '../core/context';
@@ -31,7 +31,7 @@ import { createChangeSetQueries } from '../data/change-sets';
 import { createMcpRequestQueries } from '../data/mcp-mutations';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { keepWindow } from '../../shared/settings';
-import { isoDate, withFeedDaysOff } from '../../shared/calendar';
+import { addDays, isoDate, withFeedDaysOff } from '../../shared/calendar';
 import { registerDataIpc } from '../ipc/data';
 import { createWrite } from '../data/mutations';
 import { registerWriteCommands } from '../features/write-commands';
@@ -357,6 +357,27 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
       drafts: createWorklogDraftRepository(db),
       worklogs: data.worklogs,
+      // The user's latest commit or Jira change on an issue (Activity's
+      // signals; worklogs aren't work on it).
+      lastSignal: (issueKey, since) => {
+        const from = isoDate(new Date(since));
+        const to = addDays(isoDate(new Date()), 1);
+        const times = queries
+          .activity({ from, to })
+          .data.signals.filter(
+            (signal) =>
+              signal.issueKey === issueKey &&
+              signal.kind !== 'worklog' &&
+              signal.at >= since,
+          )
+          .map((signal) => signal.at);
+        return times.length > 0 ? Math.max(...times) : undefined;
+      },
+      power: {
+        on: (event, listener) =>
+          context.scope.on(powerMonitor, event, listener),
+        idleSeconds: () => powerMonitor.getSystemIdleTime(),
+      },
     });
     registerTriage(context, { write, queries });
     registerReleases(context, { write, queries });

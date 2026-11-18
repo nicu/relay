@@ -90,6 +90,8 @@ export interface SettingsMap {
   'updates.announced': string;
   /** Notifications waiting for quiet hours or the digest to end. */
   'notifications.held': HeldNotification[];
+  /** Timers' suggested ends already told (`<entry id>@<at>`), so none is told twice. */
+  'timers.told': string[];
 }
 
 export type SettingKey = keyof SettingsMap;

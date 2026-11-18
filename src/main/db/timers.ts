@@ -3,7 +3,9 @@
 // stops behind them (`timer_events`). Written by main only.
 
 import {
+  TIMER_EVENT_KINDS,
   timerOrigin,
+  type TimerEventKind,
   type TimerEntry,
   type TimerEvent,
   type TimerSource,
@@ -164,7 +166,9 @@ export function createTimerRepository(db: Database): TimerRepository {
         return {
           entryId: row.entry_id,
           issueKey: row.issue_key,
-          kind: row.kind === 'stop' ? 'stop' : 'start',
+          kind: TIMER_EVENT_KINDS.includes(row.kind as TimerEventKind)
+            ? (row.kind as TimerEventKind)
+            : 'start',
           at: row.at,
           ...(from ? { from } : {}),
         };

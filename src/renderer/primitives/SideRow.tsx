@@ -41,8 +41,8 @@ interface SideRowProps {
   kind: 'nav' | 'issue' | 'group' | 'heading';
   label: string;
   icon?: IconName;
-  /** The lead icon in the accent (a running timer's clock). */
-  leadTone?: 'accent';
+  /** The lead icon in the accent (a running timer), or `bad` (one probably left on). */
+  leadTone?: 'accent' | 'bad';
   swatch?: EpicTone;
   status?: StatusKind;
   issueKey?: string;
@@ -201,8 +201,8 @@ export function SideRow({
       )}
       <span
         className={
-          leadTone === 'accent'
-            ? `${styles.lead} ${styles.leadAccent}`
+          leadTone
+            ? `${styles.lead} ${styles[`lead_${leadTone}`]}`
             : styles.lead
         }
       >

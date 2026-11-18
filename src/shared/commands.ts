@@ -79,6 +79,8 @@ import type { Person } from './data/models';
 import type { DocScope } from './docs/model';
 import type { DocsFetched } from './docs/reads';
 import type { DecisionSource } from './decisions';
+import type { TimerOrigin, TimerSource } from './timers';
+import type { DayOver } from './timesheet';
 
 /**
  * Where a command's handler runs.
@@ -900,6 +902,10 @@ export interface CommandMap {
    * up to `to` (YYYY-MM-DD, `to` not included: the Timesheet's day or week),
    * leaving the Timesheet on them.
    */
+  /**
+   * Create drafts: the gaps of the working days filled from activity,
+   * around timers' entries (docs/plans/playbooks.md › Timers).
+   */
   'timesheet.generate': Spec<
     { month?: string } | { from: string; to: string } | undefined
   >;
@@ -916,6 +922,28 @@ export interface CommandMap {
   'timesheet.editDraft': Spec<{ draft: WorklogDraft }>;
   /** Logs drafts as worklogs: these, else the Timesheet's selected ones (A). */
   'timesheet.acceptDrafts': Spec<{ ids: string[] } | undefined>;
+  /**
+   * Accepts drafts and timers' entries (docs/plans/playbooks.md › Timers),
+   * in two steps: rounds them (a timer up to the worklog step) and checks
+   * each day against the working hours; a day it would take past them comes
+   * back `over`, nothing logged, unless `overtime` confirms it. `change`
+   * (one): logged as edited.
+   */
+  'timesheet.accept': Spec<
+    {
+      ids: string[];
+      change?: {
+        key: string;
+        startedAt: number;
+        seconds: number;
+        comment?: string;
+      };
+      overtime?: boolean;
+    },
+    | { state: 'done'; count: number }
+    | { state: 'over'; days: DayOver[] }
+    | { state: 'nothing' }
+  >;
   /** Drops drafts: these, else the Timesheet's selected ones (⌫). */
   'timesheet.discardDrafts': Spec<{ ids: string[] } | undefined>;
   /**
@@ -929,6 +957,57 @@ export interface CommandMap {
   'timesheet.acceptAllDrafts': Spec;
   /** Every draft the Timesheet shows, dropped (⇧⌫). */
   'timesheet.discardAllDrafts': Spec;
+  // Timers (docs/plans/playbooks.md › Timers): local only, undoable.
+  /**
+   * Starts a timer on an issue (now, or at `startedAt`, epoch ms). An issue
+   * already timed keeps its running timer: `started` false.
+   */
+  'timer.start': Spec<
+    {
+      key: string;
+      startedAt?: number;
+      source?: TimerSource;
+      /** Where it was started from; a window's default: `window`. */
+      from?: TimerOrigin;
+    },
+    { id: string; started: boolean }
+  >;
+  /** Stop Other Timers: the issue's timer runs (started if it wasn't), every other one stops. */
+  'timer.switch': Spec<
+    { key: string; source?: TimerSource; from?: TimerOrigin },
+    { id: string }
+  >;
+  /**
+   * Stops running timers: these entries, and the running entries of `key`
+   * or `keys`; at `at` (epoch ms) or now.
+   */
+  'timer.stop': Spec<
+    { key?: string; keys?: string[]; ids?: string[]; at?: number },
+    { stopped: number }
+  >;
+  /** Stops every running timer. */
+  'timer.stopAll': Spec<void, { stopped: number }>;
+  /**
+   * Sets a timer entry's start or the time it holds (a drag, the dialog);
+   * a running one runs on from there.
+   */
+  'timer.adjust': Spec<{ id: string; startedAt?: number; seconds?: number }>;
+  /** Drops timers and the time they hold. */
+  'timer.discard': Spec<{ ids: string[] }>;
+  /** Opens the dialog to add time you forgot to time, on the issue asked for or shown. */
+  'timer.addTime': Spec<{ key: string } | undefined>;
+  /**
+   * Opens the Timesheet on the day of the issue's timer (today's), its
+   * range kept, with the timer's entry selected.
+   */
+  'timer.show': Spec<{ key: string } | undefined>;
+  /** Takes an issue off the sidebar's Timers until it runs again (×). */
+  'timer.hide': Spec<{ key: string }>;
+  /** Adds time the user forgot to time, to the issue's entry for that day. */
+  'timer.add': Spec<
+    { key: string; startedAt: number; seconds: number },
+    { id: string }
+  >;
   'issue.assignToMe': Spec<{ key: string }>;
   /**
    * A draft goes to Jira as a new issue, with its fields (`issueDraftPublish`),
@@ -1781,6 +1860,7 @@ export const PALETTE_SECTIONS = {
   calendar: 'Calendar',
   rules: 'Rules',
   assistant: 'Assistant',
+  timers: 'Timers',
   app: 'App',
 } as const;
 export type PaletteSection = keyof typeof PALETTE_SECTIONS;
@@ -2822,14 +2902,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'outbox.keepMine': { host: 'main', title: 'Keep Mine' },
   'timesheet.generate': {
     host: 'window',
-    title: 'Generate Timesheet Drafts',
+    title: 'Create Drafts',
     palette: {
       section: 'calendar',
-      keywords: 'worklogs fill month activity auto',
+      keywords: 'worklogs fill month activity auto timers generate drafts',
       entries: [
-        { title: 'Generate Timesheet Drafts: This Month', params: undefined },
+        { title: 'Create Drafts: This Month', params: undefined },
         {
-          title: 'Generate Timesheet Drafts: Last Month',
+          title: 'Create Drafts: Last Month',
           params: { month: 'last' },
         },
       ],
@@ -2917,6 +2997,53 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Change assignee of {key}…',
     },
   },
+  'timer.start': {
+    host: 'main',
+    title: 'Start Timer',
+    palette: { appliesTo: 'issue', title: 'Start timer on {key}' },
+  },
+  'timer.switch': {
+    host: 'main',
+    title: 'Stop Other Timers',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Stop other timers, keep {key} running',
+    },
+  },
+  'timer.stop': {
+    host: 'main',
+    title: 'Stop Timer',
+    palette: { appliesTo: 'issue', title: 'Stop timer on {key}' },
+  },
+  'timer.stopAll': {
+    host: 'main',
+    title: 'Stop All Timers',
+    palette: { section: 'timers' },
+  },
+  'timer.adjust': { host: 'main', title: 'Adjust Timer' },
+  'timesheet.accept': { host: 'main', title: 'Accept' },
+  'timer.discard': { host: 'main', title: 'Discard Timer' },
+  'timer.addTime': {
+    host: 'window',
+    title: 'Add Timer Time…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Add timer time on {key}…',
+    },
+  },
+  'timer.show': {
+    host: 'window',
+    title: 'Show Timer in Timesheet',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Show the timer of {key} in Timesheet',
+    },
+  },
+  'timer.hide': { host: 'main', title: 'Remove from Timers' },
+  'timer.add': { host: 'main', title: 'Add Timer Time' },
   'issue.assignToMe': {
     host: 'main',
     title: 'Assign to Me',

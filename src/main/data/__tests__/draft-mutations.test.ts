@@ -12,6 +12,7 @@ import {
   type DraftRow,
 } from '../../db/worklog-drafts';
 import { createWorklogRepository } from '../../db/worklogs';
+import { createTimerRepository } from '../../db/timers';
 import { createDraftMutations } from '../draft-mutations';
 import type { Queries } from '../queries';
 
@@ -197,5 +198,70 @@ describe('pinning and unpinning', () => {
       'draft-b': [12, 3, true],
       'draft-c': [15, 1, true],
     });
+  });
+});
+
+describe('timers on the Timesheet', () => {
+  // PAY-4 timed 18 real minutes, from 9:00; PAY-5 50, from 13:00.
+  function timed() {
+    const db = testDatabase();
+    const drafts = createWorklogDraftRepository(db);
+    const timers = createTimerRepository(db);
+    const entry = (id: string, key: string, from: number, minutes: number) => ({
+      id,
+      issueKey: key,
+      day: DAY,
+      startedAt: at(from),
+      seconds: minutes * 60,
+      runningSince: null,
+      source: 'manual' as const,
+    });
+    timers.put([
+      entry('timer-4', 'PAY-4', 9, 18),
+      entry('timer-5', 'PAY-5', 13, 50),
+    ]);
+    const logs: { key: string; seconds: number }[] = [];
+    const signals = [
+      {
+        id: 'c-1',
+        at: at(10),
+        kind: 'comment' as const,
+        issueKey: 'PAY-1',
+        label: 'A comment',
+      },
+    ];
+    const mutations = createDraftMutations({
+      drafts,
+      issues: createIssueRepository(db),
+      worklogs: createWorklogRepository(db),
+      activity: (() => ({
+        data: { signals },
+      })) as unknown as Queries['activity'],
+      logTime: { run: (log) => void logs.push(log) },
+      preferences: () => DEFAULT_PREFERENCES,
+      me: () => 'me-1',
+      projects: () => ['PAY'],
+      timers,
+    });
+    return { drafts, timers, mutations, logs };
+  }
+
+  it('fills only the time around them, and never makes them drafts', () => {
+    const { drafts, mutations } = timed();
+    mutations.worklogDraftsGenerate.run({ from: DAY, to: '2026-10-21' });
+    const rows = drafts.range(DAY, '2026-10-21');
+    expect(rows.map((d) => d.issueKey)).toEqual(['PAY-1']);
+    // The 8-hour day less the timers as they'll be logged (30m and 1h).
+    expect(rows[0].seconds).toBe(6.5 * H);
+  });
+
+  it('accepts them rounded up, and takes them off the timers', () => {
+    const { timers, mutations, logs } = timed();
+    mutations.worklogDraftsAccept.run({ ids: ['timer-4', 'timer-5'] });
+    expect(logs.map((log) => [log.key, log.seconds / 60])).toEqual([
+      ['PAY-4', 30],
+      ['PAY-5', 60],
+    ]);
+    expect(timers.byIds(['timer-4', 'timer-5'])).toEqual([]);
   });
 });

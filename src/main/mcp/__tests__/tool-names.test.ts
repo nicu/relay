@@ -89,6 +89,9 @@ const TOOLS = [
   'docs_read',
   'decisions_list',
   'decisions_add',
+  'timers_list',
+  'timer_start',
+  'timer_stop',
   'changes_propose',
   'handover',
   'triage_suggestions',
@@ -130,6 +133,9 @@ describe('the toolset', () => {
       changes_propose: 'write',
       decisions_list: 'read',
       decisions_add: 'local',
+      timers_list: 'read',
+      timer_start: 'local',
+      timer_stop: 'local',
       handover: 'read',
     });
   });

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { workingHoursPerDay } from '../../shared/calendar';
 import { unreadCount } from '../../shared/data/inbox';
 import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
@@ -47,6 +48,8 @@ import { createMcpMutations } from './mcp-mutations';
 import { createMutations, type Mutations } from './mutations';
 import { createSkillMutations } from './skill-mutations';
 import { createDecisionMutations } from './decision-mutations';
+import { createTimerMutations } from './timer-mutations';
+import { createTimerRepository } from '../db/timers';
 import { createTriageMutations } from './triage-mutations';
 import { createTriageRepository } from '../db/triage';
 import { createReleaseMutations } from './release-mutations';
@@ -354,6 +357,8 @@ function allMutations(
     outbox,
     me: () => settings.get('jira.account') ?? null,
     stepMinutes: () => stores.get('app.preferences').worklogStepMinutes,
+    workdaySeconds: () =>
+      workingHoursPerDay(stores.get('app.preferences')) * 3600,
   });
   const mutations: Mutations = {
     ...createMutations({ inbox, current }),
@@ -409,6 +414,7 @@ function allMutations(
       logTime: worklogMutations.worklogAdd,
       me: () => settings.get('jira.account')?.id ?? null,
       projects: () => stores.get('jira.projects'),
+      timers: createTimerRepository(db),
     }),
     ...createSkillMutations({ db }),
     ...createConversationMutations({ db }),
@@ -425,6 +431,8 @@ function allMutations(
       comment: (key, id) =>
         data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
     }),
+    // Timers (docs/plans/playbooks.md › Timers): local only.
+    ...createTimerMutations({ timers: createTimerRepository(db) }),
     // Evidence turned down (docs/plans/product-knowledge.md › 10): local only.
     // A release's notes as edited here (release readiness): local only.
     ...createReleaseMutations({

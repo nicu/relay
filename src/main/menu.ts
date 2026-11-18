@@ -262,7 +262,7 @@ export function installAppMenu(
           item('week.previous', undefined, { label: 'Timesheet: Previous' }),
           item('week.next', undefined, { label: 'Timesheet: Next' }),
           item('timesheet.generate', undefined, {
-            label: 'Timesheet: Generate Drafts for This Month',
+            label: 'Timesheet: Create Drafts for This Month',
           }),
           item('timesheet.acceptAllDrafts', undefined, {
             label: 'Timesheet: Accept All Drafts in View',

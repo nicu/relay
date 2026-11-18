@@ -15,6 +15,7 @@ import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useEffectiveKeymap } from './usePlatform';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
 import { useStore } from './useStore';
+import { isRunning } from '../../shared/timers';
 
 export interface IssueLinkTarget extends IssueLinkActions {
   href: string;
@@ -52,6 +53,8 @@ export interface IssueEntries {
   openIn: MenuAction;
   /** Notify me when…: a rule for this issue (docs/rules.md). */
   notifyMe: MenuAction;
+  /** Start timer, or Stop timer while one runs on it (docs/plans/playbooks.md › Timers). */
+  timer: MenuAction;
 }
 
 export interface IssueEntryOptions extends IssueLinkOptions {
@@ -78,6 +81,8 @@ const LOCAL_KEYS: Partial<Record<CommandId, string>> = {
  */
 export function useIssueEntries() {
   const keymap = useEffectiveKeymap();
+  const { entries } = useStore('timers');
+  const running = entries.filter(isRunning);
   return useCallback(
     (
       key: string | null | undefined,
@@ -148,9 +153,20 @@ export function useIssueEntries() {
           'Notify me when…',
           (key) => void runCommand('rules.forIssue', { key }),
         ),
+        timer: running.some((timer) => timer.issueKey === key)
+          ? entry(
+              'timer.stop',
+              'Stop timer',
+              (key) => void runCommand('timer.stop', { key }),
+            )
+          : entry(
+              'timer.start',
+              'Start timer',
+              (key) => void runCommand('timer.start', { key, from: 'menu' }),
+            ),
       };
     },
-    [keymap],
+    [keymap, running],
   );
 }
 
@@ -208,7 +224,7 @@ export function issueMenu(
       ? [entries.askAssistant, entries.openIn]
       : [entries.openIn],
     // After the shared block, before the surface's own.
-    [entries.notifyMe],
+    [entries.timer, entries.notifyMe],
     actions,
     trailing,
   ].filter((part) => part.length > 0);

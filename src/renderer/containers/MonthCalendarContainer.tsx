@@ -24,6 +24,7 @@ import {
 } from '../layouts/MonthCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
+import { useRevealEntry } from '../hooks/useRevealEntry';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import { ResizeHandle } from '../primitives';
 import { syncMarkView } from '../view-models/syncStatus';
@@ -152,6 +153,11 @@ export function MonthCalendarContainer({
       ),
     [plans],
   );
+  // An entry asked for (Show in Timesheet): into view once drawn.
+  useRevealEntry(
+    scrollRef,
+    ordered.map((one) => one.worklog.id),
+  );
   const grid = useWorklogGridNavigation({
     ordered,
     dayCount: plans.length,
@@ -242,6 +248,27 @@ export function MonthCalendarContainer({
             onEntryMenu?.(worklog, { x: event.clientX, y: event.clientY });
           },
         };
+        if (isWorklogDraft(worklog) && worklog.timer)
+          return {
+            ...handlers,
+            label: `Timer: ${worklog.issueKey} ${worklog.issueSummary}, ${duration}${worklog.timer.runningSince !== null ? ', running' : ''}`,
+            content: (
+              <WorklogBlockPresenter
+                issueKey={worklog.issueKey}
+                type={issueTypeView(worklog.issueType)}
+                title={worklog.issueSummary}
+                duration={duration}
+                epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
+                compact
+                top={proportional}
+                selected={selection.has(worklog.id)}
+                focused={grid.active && focusedKey === worklog.id}
+                timer={
+                  worklog.timer.runningSince !== null ? 'running' : 'stopped'
+                }
+              />
+            ),
+          };
         if (isWorklogDraft(worklog))
           return {
             ...handlers,

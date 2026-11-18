@@ -22,6 +22,10 @@ export interface SummaryDrafts {
   text: string;
   /** Set when what they were made from changed since: why. */
   stale?: string;
+  /** `Accept 3 Selected`, or `Accept All 12 in Week of Nov 9`. */
+  acceptLabel: string;
+  /** `Discard 2 Selected Drafts`, or `Discard All 10 Drafts in …`. */
+  discardLabel: string;
   acceptShortcut?: string;
   discardShortcut?: string;
   onAccept: () => void;
@@ -90,14 +94,14 @@ export function WeekSummaryPresenter({
               shortcut={drafts.acceptShortcut}
               onClick={drafts.onAccept}
             >
-              Accept All
+              {drafts.acceptLabel}
             </Button>
             <Button
               testId="week-summary-discard-all"
               shortcut={drafts.discardShortcut}
               onClick={drafts.onDiscard}
             >
-              Discard All
+              {drafts.discardLabel}
             </Button>
           </span>
         </div>

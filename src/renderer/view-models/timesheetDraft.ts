@@ -58,3 +58,59 @@ export function draftLanes(draft: WorklogDraft, repos: readonly string[]) {
     axis: slotAxis(window),
   };
 }
+
+/** What Accept and Discard apply to, and how their buttons and rows say it. */
+export interface AcceptScope {
+  /** The selection's (something in view is selected), else all in view. */
+  selected: boolean;
+  accept: { ids: string[]; label: string };
+  discard: { ids: string[]; label: string };
+}
+
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+/**
+ * Accept and Discard on the Timesheet: on the selection when something in
+ * view is selected (`Accept 3 Selected`), else on everything in view
+ * (`Accept All 12 in Week of Nov 9`), so a label never says all when it
+ * means the selection. Accept takes drafts and stopped timers' entries;
+ * Discard only drafts (a timer is deleted from its own menu).
+ */
+export function acceptScope(
+  inView: readonly WorklogDraft[],
+  selection: ReadonlySet<string>,
+  where: string,
+): AcceptScope {
+  const acceptable = inView.filter(
+    (entry) => !entry.timer || entry.timer.runningSince === null,
+  );
+  const discardable = inView.filter((entry) => !entry.timer);
+  const selected = inView.some((entry) => selection.has(entry.id));
+  if (selected) {
+    const accept = acceptable.filter((entry) => selection.has(entry.id));
+    const discard = discardable.filter((entry) => selection.has(entry.id));
+    return {
+      selected,
+      accept: {
+        ids: accept.map((entry) => entry.id),
+        label: `Accept ${accept.length} Selected`,
+      },
+      discard: {
+        ids: discard.map((entry) => entry.id),
+        label: `Discard ${plural(discard.length, 'Selected Draft', 'Selected Drafts')}`,
+      },
+    };
+  }
+  return {
+    selected,
+    accept: {
+      ids: acceptable.map((entry) => entry.id),
+      label: `Accept All ${acceptable.length} in ${where}`,
+    },
+    discard: {
+      ids: discardable.map((entry) => entry.id),
+      label: `Discard All ${plural(discardable.length, 'Draft', 'Drafts')} in ${where}`,
+    },
+  };
+}

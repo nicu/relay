@@ -5,6 +5,15 @@
   min-width: 0;
 }
 
+/* The key, and its timer's button at the row's end. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
 /* Everything under the key scrolls inside the popover past its height. */
 .scroll {
   display: flex;

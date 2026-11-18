@@ -1,6 +1,7 @@
 // Renderer-facing entity types. Main maps Jira DTOs and SQLite rows into these;
 // Jira-specific shapes (ADF, field ids) never reach this file.
 
+import type { TimerOrigin } from '../timers';
 import type { SyncMarkers } from './outbox';
 import type { DraftEvidence } from '../timesheet';
 import type { Topic } from './topics';
@@ -333,6 +334,20 @@ export interface WorklogDraft {
   evidence: DraftEvidence[];
   /** Moved or resized by the user: kept when generating again, and by Auto-fit Drafts. */
   pinned?: boolean;
+  /**
+   * A timer's entry (docs/plans/playbooks.md › Timers), not a draft: an
+   * issue's time for the day, from when it was first started (`startedAt`)
+   * for as long as it holds (`seconds`, a running one's up to the read).
+   * Absent: a draft.
+   */
+  timer?: {
+    /** The time it held when it last stopped (or was set), in seconds. */
+    held: number;
+    /** While it runs: since when, epoch ms; it grows with the clock. */
+    runningSince: number | null;
+    /** Where it was last started from, when known. */
+    from?: TimerOrigin;
+  };
 }
 
 /** Whether a calendar entry is a draft rather than logged time. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockWorklogDraft } from '../../../test/mocks/models.mock';
 import { MockDraftEvidence } from '../../../test/mocks/src/shared/timesheet.mock';
-import { draftLanes } from '../timesheetDraft';
+import { acceptScope, draftLanes } from '../timesheetDraft';
 
 const at = (hour: number, minute = 0) =>
   new Date(2026, 5, 25, hour, minute).getTime();
@@ -37,5 +37,41 @@ describe('draftLanes', () => {
       ['web', 's1'],
       ['api', 's2'],
     ]);
+  });
+});
+
+describe('acceptScope', () => {
+  const draft = (id: string, timer?: { runningSince: number | null }) =>
+    MockWorklogDraft({
+      id,
+      timer: timer ? { held: 60, ...timer } : undefined,
+    });
+  const inView = [
+    draft('draft-1'),
+    draft('draft-2'),
+    draft('timer-1', { runningSince: null }),
+    draft('timer-2', { runningSince: 5 }),
+  ];
+
+  it('names all in view when nothing is selected', () => {
+    const scope = acceptScope(inView, new Set(), 'Week of Nov 9');
+    expect(scope.accept).toEqual({
+      ids: ['draft-1', 'draft-2', 'timer-1'],
+      label: 'Accept All 3 in Week of Nov 9',
+    });
+    expect(scope.discard.label).toBe('Discard All 2 Drafts in Week of Nov 9');
+  });
+
+  it('names the selection when there is one, never all', () => {
+    const scope = acceptScope(
+      inView,
+      new Set(['draft-1', 'timer-1']),
+      'Week of Nov 9',
+    );
+    expect(scope.accept.label).toBe('Accept 2 Selected');
+    expect(scope.discard).toEqual({
+      ids: ['draft-1'],
+      label: 'Discard 1 Selected Draft',
+    });
   });
 });

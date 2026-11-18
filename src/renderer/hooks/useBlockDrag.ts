@@ -185,6 +185,12 @@ export function useBlockDrag({
       startedAt: entry.startedAt,
       seconds: entry.seconds,
     };
+    // A timer's entry is real time (docs/plans/playbooks.md › Timers): it
+    // moves by the minute, by the worklog step while ⌥ or ⇧ is held, and
+    // never ends past now.
+    const timed = 'timer' in entry && !!entry.timer;
+    const stepOf = (move: globalThis.PointerEvent) =>
+      timed && !move.altKey && !move.shiftKey ? 1 : stepMinutes;
     let times = original;
     let live = false;
 
@@ -195,11 +201,16 @@ export function useBlockDrag({
       live = true;
       times =
         mode === 'resize'
-          ? resizedEntry(original, { hours: dy / (scale ?? 1), stepMinutes })
+          ? resizedEntry(original, {
+              hours: dy / (scale ?? 1),
+              stepMinutes: stepOf(move),
+              ...(timed ? { endsBy: Date.now() } : {}),
+            })
           : movedEntry(original, {
               day: dayAt(move.clientX, move.clientY) ?? home,
               hours: hourPx && !dayOnly ? dy / hourPx : 0,
-              stepMinutes,
+              stepMinutes: stepOf(move),
+              ...(timed ? { endsBy: Date.now() } : {}),
             });
       setDrag({ id: entry.id, times, dropped: false });
     };

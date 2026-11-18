@@ -3,7 +3,7 @@ import type { SidebarRowView } from '../view-models/sidebar';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
 
-export type SidebarSection = 'epics';
+export type SidebarSection = 'epics' | 'timers';
 
 /** A project in the sidebar's Epics: its epics, and whether it's followed. */
 export interface ProjectNavItem {
@@ -31,7 +31,19 @@ export type SidebarRow =
       count: number;
       actions?: readonly SideRowAction[];
     }
-  | { kind: 'epic'; item: EpicNavItem; nested: boolean };
+  | { kind: 'epic'; item: EpicNavItem; nested: boolean }
+  | {
+      /** A running timer (docs/plans/playbooks.md › Timers). */
+      kind: 'timer';
+      issueKey: string;
+      summary: string;
+      /** Its day's real total so far: `1:42`. */
+      elapsed: string;
+      running: boolean;
+      /** Other timers run: Stop Other Timers is offered. */
+      others: boolean;
+      actions?: readonly SideRowAction[];
+    };
 
 interface SidebarRowPresenterProps {
   row: SidebarRow;
@@ -45,7 +57,7 @@ interface SidebarRowPresenterProps {
   compact: boolean;
 }
 
-/** One sidebar row: a page, a section heading, a project or an epic. */
+/** One sidebar row: a page, a section heading, a project, an epic or a timer. */
 export function SidebarRowPresenter({
   row,
   view,
@@ -86,6 +98,26 @@ export function SidebarRowPresenter({
           testId={{ id: 'sidebar-project', 'data-project-key': row.key }}
           kind="group"
           icon="board"
+          {...view}
+          actions={row.actions}
+          active={selected}
+          marked={marked}
+          focused={focused}
+          compact={compact}
+        />
+      );
+    case 'timer':
+      return (
+        <SideRow
+          testId={{
+            id: 'sidebar-timer',
+            'data-issue-key': row.issueKey,
+            'data-running': String(row.running),
+          }}
+          kind="issue"
+          icon={row.running ? 'clock' : 'stop'}
+          leadTone={row.running ? 'accent' : undefined}
+          issueKey={row.issueKey}
           {...view}
           actions={row.actions}
           active={selected}

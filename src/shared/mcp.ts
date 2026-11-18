@@ -176,6 +176,10 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: ['decisions_list', 'decisions_add'],
   },
   {
+    title: 'Timers',
+    tools: ['timers_list', 'timer_start', 'timer_stop'],
+  },
+  {
     title: 'App',
     tools: [
       'get_sync_status',

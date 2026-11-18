@@ -4,7 +4,10 @@ import { forwardToPage } from '../hooks/forwardToPage';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSidebarFolds } from '../hooks/useSidebarFolds';
+import { useNow } from '../hooks/useNow';
 import { useSidebarRowMenu } from '../hooks/useSidebarRowMenu';
+import { useStore } from '../hooks/useStore';
+import { isRunning } from '../../shared/timers';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
 import type { NavListItem } from '../presenters/NavListPresenter';
@@ -20,6 +23,7 @@ import {
   sidebarRowKey,
   sidebarRowView,
   sidebarTree,
+  timerSection,
   withFoldToggles,
 } from '../view-models/sidebar';
 import { SidebarHeaderContainer } from './SidebarHeaderContainer';
@@ -63,6 +67,26 @@ export function SidebarContainer({
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
   const rowMenu = useSidebarRowMenu(projects);
+  // Running timers (docs/plans/playbooks.md › Timers): their section ticks
+  // with the clock while any runs.
+  const timers = useStore('timers');
+  const now = useNow(timers.entries.some(isRunning) ? 15_000 : 60_000);
+  const timersNode = useMemo(
+    () =>
+      timerSection(timers, {
+        now,
+        actions: {
+          start: (key) =>
+            void runCommand('timer.start', { key, from: 'sidebar' }),
+          stop: (key) => void runCommand('timer.stop', { key }),
+          switchTo: (key) =>
+            void runCommand('timer.switch', { key, from: 'sidebar' }),
+          hide: (key) => void runCommand('timer.hide', { key }),
+          stopAll: () => void runCommand('timer.stopAll', undefined),
+        },
+      }),
+    [timers, now],
+  );
 
   const tree = useMemo(
     () =>
@@ -70,8 +94,9 @@ export function SidebarContainer({
         navItems,
         projects,
         showEpics,
+        timers: timersNode,
       }),
-    [navItems, showEpics, projects],
+    [navItems, showEpics, projects, timersNode],
   );
   const folds = useSidebarFolds(projects, tree);
   // Each section's fold toggle, by what's folded under it.

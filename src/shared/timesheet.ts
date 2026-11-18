@@ -14,8 +14,10 @@ import {
 import {
   addDays,
   dayStart,
+  formatDuration,
   HOUR_MS,
   isoDate,
+  parseIsoDate,
   rangeDaysOn,
   startOfMonth,
   type CalendarRange,
@@ -710,4 +712,48 @@ export function draftKindLabel({ kind, signals }: DraftKind): string {
   if (kind === 'commit') return commitsLabel(signals);
   if (kind === 'status') return statusMovesLabel(signals);
   return counted(kind, signals.length);
+}
+
+/** A day accepting would take past its working hours. */
+export interface DayOver {
+  day: string;
+  /** What the day would hold, logged and accepted, in seconds. */
+  total: number;
+  /** The working day's length, in seconds. */
+  workday: number;
+}
+
+/**
+ * The days accepting `logs` would take past the working day (`workday`
+ * seconds), with what they'd hold: logged already (`loggedOn`) and these.
+ * Earliest first; none when every day keeps to it.
+ */
+export function daysOverWorkday(
+  logs: readonly { startedAt: number; seconds: number }[],
+  loggedOn: (day: string) => number,
+  workday: number,
+): DayOver[] {
+  const byDay = new Map<string, number>();
+  for (const log of logs) {
+    const day = isoDate(new Date(log.startedAt));
+    byDay.set(day, (byDay.get(day) ?? 0) + log.seconds);
+  }
+  return [...byDay]
+    .map(([day, seconds]) => ({ day, total: loggedOn(day) + seconds, workday }))
+    .filter((day) => day.total > workday)
+    .sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
+ * What the toast says when accepting would take days past their working
+ * hours: the first such day, how far over, and how many more.
+ */
+export function overtimeMessage(days: readonly DayOver[]): string {
+  const [first] = days;
+  const over = formatDuration(first.total - first.workday);
+  const more =
+    days.length > 1
+      ? ` (and ${days.length - 1} more ${days.length === 2 ? 'day' : 'days'})`
+      : '';
+  return `${formatDay(parseIsoDate(first.day))} would hold ${formatDuration(first.total)}, ${over} over your ${formatDuration(first.workday)} day${more}. Log the overtime, or resize and accept again.`;
 }

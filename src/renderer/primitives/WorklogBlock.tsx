@@ -15,6 +15,8 @@ interface WorklogBlockProps {
   focused?: boolean;
   /** Proposed, not logged: a timesheet draft, drawn dashed and fainter. */
   draft?: boolean;
+  /** A timer's entry: a thin solid edge, the accent's while it runs. */
+  timer?: 'running' | 'stopped';
   children: ReactNode;
 }
 
@@ -27,6 +29,7 @@ export function WorklogBlock({
   selected,
   focused,
   draft,
+  timer,
   children,
 }: WorklogBlockProps) {
   const className = [
@@ -37,6 +40,8 @@ export function WorklogBlock({
     selected && styles.selected,
     focused && styles.focused,
     draft && styles.draft,
+    timer && styles.timer,
+    timer === 'running' && styles.running,
   ]
     .filter(Boolean)
     .join(' ');

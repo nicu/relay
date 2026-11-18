@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { WorklogDraft } from '../../shared/data/models';
+import type { AcceptScope } from '../view-models/timesheetDraft';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
@@ -21,7 +22,7 @@ export function useDraftMenus() {
     (
       generateLabel: string,
       generate: () => void,
-      shown: number,
+      scope: AcceptScope,
     ): MenuEntry[] => [
       {
         label: generateLabel,
@@ -29,16 +30,18 @@ export function useDraftMenus() {
         run: generate,
       },
       { separator: true },
+      // The selection's when something is selected, else all in view; the
+      // rows say which.
       {
-        label: `Accept ${shown > 0 ? `All ${counted(shown)}` : 'All Drafts'}`,
+        label: scope.accept.label,
         accelerator: acceleratorFor('timesheet.acceptAllDrafts'),
-        enabled: shown > 0,
+        enabled: scope.accept.ids.length > 0,
         run: () => void runCommand('timesheet.acceptAllDrafts', undefined),
       },
       {
-        label: `Discard ${shown > 0 ? `All ${counted(shown)}` : 'All Drafts'}`,
+        label: scope.discard.label,
         accelerator: acceleratorFor('timesheet.discardAllDrafts'),
-        enabled: shown > 0,
+        enabled: scope.discard.ids.length > 0,
         run: () => void runCommand('timesheet.discardAllDrafts', undefined),
       },
       { separator: true },

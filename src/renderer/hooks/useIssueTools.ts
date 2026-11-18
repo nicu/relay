@@ -1,25 +1,38 @@
 import { isDraftIssueKey } from '../../shared/new-issue';
+import { isRunning, type TimerOrigin } from '../../shared/timers';
 import type { DraftActions } from '../presenters/DraftActionsPresenter';
 import {
+  DECIDE,
   LEAVE,
   type DetailHeaderLeave,
   type DetailHeaderTool,
 } from '../presenters/InboxDetailHeaderPresenter';
 import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
+import { useStore } from './useStore';
 
 /**
  * An issue's buttons in a side panel's header: a draft's Publish and
- * Discard, Log time, Attach file and Copy link,
+ * Discard, the timer (Start / Stop, staying longest as the header narrows),
+ * Log time, Attach file and Copy link,
  * then the way out (Open in tab, Open in browser).
  */
 export function useIssueTools(
   issueKey: string,
 ): { tools: DetailHeaderTool[]; draft?: DraftActions } & DetailHeaderLeave {
   const { shortcutFor } = usePlatform();
+  const timer = useTimerToggle(issueKey, 'side-panel');
   return {
     draft: draftActions(issueKey),
     tools: [
+      {
+        priority: DECIDE,
+        icon: timer.running ? 'stop' : 'play',
+        label: timer.running ? 'Stop timer' : 'Start timer',
+        pressed: timer.running,
+        disabled: !issueKey,
+        onClick: timer.onToggle,
+      },
       {
         icon: 'clock',
         label: 'Log time',
@@ -55,5 +68,23 @@ export function draftActions(key: string): DraftActions | undefined {
   return {
     onPublish: () => void runCommand('issue.publishDraftAndOpen', { key }),
     onDiscard: () => void runCommand('issue.discardDraft', { key }),
+  };
+}
+
+/**
+ * An issue's timer as its buttons draw it (docs/plans/playbooks.md ›
+ * Timers): whether one runs on it, and Start or Stop; `from`: where the
+ * button is, kept with the timer it starts.
+ */
+export function useTimerToggle(issueKey: string, from: TimerOrigin) {
+  const running = useStore('timers').entries.some(
+    (entry) => entry.issueKey === issueKey && isRunning(entry),
+  );
+  return {
+    running,
+    onToggle: () =>
+      void (running
+        ? runCommand('timer.stop', { key: issueKey })
+        : runCommand('timer.start', { key: issueKey, from })),
   };
 }

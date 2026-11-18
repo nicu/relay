@@ -32,6 +32,7 @@ import {
   type CalendarDaySlot,
 } from '../layouts/WeekCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
+import { useRevealEntry } from '../hooks/useRevealEntry';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import { ResizeHandle } from '../primitives';
 import { issueTypeView } from '../view-models/issueRow';
@@ -118,6 +119,7 @@ export function WeekCalendarContainer({
         const { placed } = placeDay<Entry>(day.date, entries.map(timesOf), {
           stacked,
           from: workFrom,
+          minHours: minBlock / hourPx,
         });
         return {
           day,
@@ -128,7 +130,7 @@ export function WeekCalendarContainer({
           ),
         };
       }),
-    [days, entries, timesOf, stacked, workFrom],
+    [days, entries, timesOf, stacked, workFrom, minBlock, hourPx],
   );
 
   const all = plans.flatMap((plan) => plan.placed);
@@ -186,6 +188,11 @@ export function WeekCalendarContainer({
     // Only when the range (or the first hour shown) changes, not on every
     // data refresh.
   }, [rangeKey, fromHour]);
+  // An entry asked for (Show in Timesheet): into view, after that.
+  useRevealEntry(
+    scrollRef,
+    all.map((p) => p.item.id),
+  );
 
   const nowHours =
     (now - dayStart(days.find((d) => d.today)?.date ?? '1970-01-01')) / HOUR_MS;
@@ -254,6 +261,27 @@ export function WeekCalendarContainer({
             onEntryMenu?.(worklog, { x: event.clientX, y: event.clientY });
           },
         };
+        if (isWorklogDraft(worklog) && worklog.timer)
+          return {
+            ...geometry,
+            ...handlers,
+            label: `Timer: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration}${worklog.timer.runningSince !== null ? ', running' : ''}`,
+            content: (
+              <WorklogBlockPresenter
+                issueKey={worklog.issueKey}
+                type={issueTypeView(worklog.issueType)}
+                title={worklog.issueSummary}
+                duration={duration}
+                epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
+                compact={blockHeight < compactBelow}
+                selected={selection.has(worklog.id)}
+                focused={grid.active && focusedKey === worklog.id}
+                timer={
+                  worklog.timer.runningSince !== null ? 'running' : 'stopped'
+                }
+              />
+            ),
+          };
         if (isWorklogDraft(worklog))
           return {
             ...geometry,

@@ -31,6 +31,8 @@ import type {
   WorklogDraftRepository,
 } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
+import type { TimerRepository } from '../db/timers';
+import { entrySeconds } from '../../shared/timers';
 import type { Queries } from './queries';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
@@ -104,13 +106,56 @@ export function createDraftMutations(deps: {
   me: () => string | null;
   /** The projects the user can browse on this site (`jira.projects`). */
   projects: () => readonly string[];
+  /** Timers' entries (docs/plans/playbooks.md › Timers): accepted as they are, drafts made around them. */
+  timers?: TimerRepository;
 }): DraftMutations {
   const ours = siteIssue(deps.projects, deps.issues);
+
   /**
-   * The range's new drafts (days to come are left out), and what they were
-   * made from, for telling later whether they still hold.
+   * Timers' entries in the range (docs/plans/playbooks.md › Timers) as the
+   * time they take, rounded as accepting will log it: drafts are made only
+   * around them, never on top. Not stored as drafts.
+   */
+  const timerTaken = (from: string, to: string): DraftRow[] => {
+    if (!deps.timers) return [];
+    const now = Date.now();
+    const step = deps.preferences().worklogStepMinutes;
+    return deps.timers
+      .between(from, to)
+      .filter((entry) => !entry.draftId)
+      .map((entry) => ({
+        id: entry.id,
+        day: entry.day,
+        issueKey: entry.issueKey,
+        startedAt: entry.startedAt,
+        seconds: roundToStep(entrySeconds(entry, now), step),
+        carried: false,
+        reason: 'Timer',
+        evidence: [],
+        pinned: true,
+      }));
+  };
+
+  /**
+   * The range's new drafts (days to come are left out), around the drafts
+   * the user set and the timers' entries, and what they were made from, for
+   * telling later whether they still hold.
    */
   const generated = ({ from, to }: MutationParams<'worklogDraftsGenerate'>) => {
+    const timed = timerTaken(from, to);
+    const made = generatedFrom({ from, to }, [
+      ...deps.drafts.range(from, to).filter((row) => row.pinned),
+      ...timed,
+    ]);
+    // The timers' entries stay theirs: only drafts are stored.
+    const timers = new Set(timed.map((row) => row.id));
+    return { ...made, rows: made.rows.filter((row) => !timers.has(row.id)) };
+  };
+
+  const generatedFrom = (
+    { from, to }: { from: string; to: string },
+    kept: DraftRow[],
+  ) => {
     const today = isoDate(new Date());
     const last = to <= today ? to : addDays(today, 1);
     const days: string[] = [];
@@ -122,8 +167,8 @@ export function createDraftMutations(deps: {
       signals: [],
       logged: {},
     };
-    // Drafts the user set stay as they are; the rest of each day is shared out around them.
-    const kept = deps.drafts.range(from, to).filter((draft) => draft.pinned);
+    // Drafts the user set, and those made from timers, stay as they are;
+    // the rest of each day is shared out around them.
     if (days.length === 0) return { rows: kept, made: 0, run };
     const prefs = deps.preferences();
     // Only this site's issues make time: a commit in a repository shared
@@ -175,14 +220,24 @@ export function createDraftMutations(deps: {
     };
   };
 
+  /** Stores what generating made: the drafts and its record. */
+  const store = (
+    params: MutationParams<'worklogDraftsGenerate'>,
+    made: ReturnType<typeof generated>,
+  ) => {
+    deps.drafts.replaceRange(params.from, params.to, made.rows);
+    deps.drafts.putRun(made.run);
+  };
+
   const plan = (
     params: MutationParams<'worklogDraftsGenerate'>,
   ): UndoPlan | null => {
-    const { rows, made, run } = generated(params);
+    const made = generated(params);
     const what = rangeLabel(params.from, params.to);
+    const count = made.made;
     return {
-      label: `Generate Timesheet Drafts for ${what}`,
-      done: `Made ${made} timesheet ${made === 1 ? 'draft' : 'drafts'} for ${what}`,
+      label: `Create Drafts for ${what}`,
+      done: `Made ${count} timesheet ${count === 1 ? 'draft' : 'drafts'} for ${what}`,
       capture: () => {
         const before = deps.drafts.range(params.from, params.to);
         const runs = deps.drafts.runs(params.from, params.to);
@@ -191,28 +246,40 @@ export function createDraftMutations(deps: {
           deps.drafts.replaceRuns(params.from, params.to, runs);
         };
       },
-      apply: () => {
-        deps.drafts.replaceRange(params.from, params.to, rows);
-        deps.drafts.putRun(run);
-      },
+      apply: () => store(params, made),
     };
   };
 
   /** What accepting logs: each draft, or the one changed. */
   const toLog = ({ ids, change }: MutationParams<'worklogDraftsAccept'>) => {
     const rows = deps.drafts.byIds(ids);
-    if (change && rows.length === 1) {
+    // Timers' entries (docs/plans/playbooks.md › Timers) are accepted as
+    // they are, rounded up to the worklog step; a running one waits.
+    const step = deps.preferences().worklogStepMinutes;
+    const entries = (deps.timers?.byIds(ids) ?? []).filter(
+      (entry) => entry.runningSince === null && entry.seconds > 0,
+    );
+    const timed = entries.map((entry) => ({
+      key: entry.issueKey,
+      startedAt: entry.startedAt,
+      seconds: roundToStep(entry.seconds, step),
+    }));
+    if (change && rows.length + entries.length === 1) {
       const key = change.key.trim().toUpperCase();
       if (!isIssueKey(key)) throw new Error('Pick the issue, like PAY-12.');
-      return { rows, logs: [{ ...change, key }] };
+      return { rows, entries, logs: [{ ...change, key }] };
     }
     return {
       rows,
-      logs: rows.map((row) => ({
-        key: row.issueKey,
-        startedAt: row.startedAt,
-        seconds: row.seconds,
-      })),
+      entries,
+      logs: [
+        ...rows.map((row) => ({
+          key: row.issueKey,
+          startedAt: row.startedAt,
+          seconds: row.seconds,
+        })),
+        ...timed,
+      ],
     };
   };
   /**
@@ -235,6 +302,15 @@ export function createDraftMutations(deps: {
     const days = logs.map((log) => isoDate(new Date(log.startedAt))).sort();
     return { from: days[0], to: addDays(days[days.length - 1], 1) };
   };
+
+  /** `3 drafts`, `2 timers`, `3 drafts and 2 timers`. */
+  const acceptedWords = (drafts: number, timers: number) =>
+    [
+      drafts > 0 ? counted(drafts) : '',
+      timers > 0 ? `${timers} ${timers === 1 ? 'timer' : 'timers'}` : '',
+    ]
+      .filter(Boolean)
+      .join(' and ');
 
   const counted = (n: number) => `${n} ${n === 1 ? 'draft' : 'drafts'}`;
 
@@ -337,22 +413,24 @@ export function createDraftMutations(deps: {
   return {
     worklogDraftsAccept: {
       run: (params) => {
-        const { rows, logs } = toLog(params);
+        const { rows, entries, logs } = toLog(params);
         for (const log of logs) deps.logTime.run(log);
         deps.drafts.remove(rows.map((row) => row.id));
+        deps.timers?.remove(entries.map((entry) => entry.id));
         credit(logs);
       },
       undoable: (params) => {
-        const { rows, logs } = toLog(params);
-        if (rows.length === 0) return null;
+        const { rows, entries, logs } = toLog(params);
+        const count = rows.length + entries.length;
+        if (count === 0) return null;
         const plans = logs.flatMap((log) => {
           const plan = deps.logTime.undoable?.(log);
           return plan ? [plan] : [];
         });
         const what =
-          rows.length === 1 && plans.length === 1
+          count === 1 && plans.length === 1
             ? plans[0].label.replace(/^Log /, '')
-            : counted(rows.length);
+            : acceptedWords(rows.length, entries.length);
         return {
           label: `Accept ${what}`,
           done: `Logged ${what}`,
@@ -363,12 +441,14 @@ export function createDraftMutations(deps: {
             return () => {
               for (const revert of reverts.reverse()) revert();
               deps.drafts.put(rows);
+              deps.timers?.put(entries);
               deps.drafts.replaceRuns(span.from, span.to, runs);
             };
           },
           apply: () => {
             for (const plan of plans) plan.apply();
             deps.drafts.remove(rows.map((row) => row.id));
+            deps.timers?.remove(entries.map((entry) => entry.id));
             credit(logs);
           },
         };
@@ -449,11 +529,7 @@ export function createDraftMutations(deps: {
       },
     },
     worklogDraftsGenerate: {
-      run: (params) => {
-        const { rows, run } = generated(params);
-        deps.drafts.replaceRange(params.from, params.to, rows);
-        deps.drafts.putRun(run);
-      },
+      run: (params) => store(params, generated(params)),
       undoable: plan,
     },
   };

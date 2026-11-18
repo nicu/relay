@@ -4,7 +4,10 @@ import {
   weeksInRangeOn,
   type CalendarRange,
 } from '../../shared/calendar';
+import { useMemo } from 'react';
 import type { Worklog, WorklogDraft } from '../../shared/data/models';
+import { entrySeconds } from '../../shared/timers';
+import { useNow } from '../hooks/useNow';
 import { useDataQueries, useDataQuery, type ReadResult } from './useDataQuery';
 
 /** The user's worklogs across several weeks (a month grid), by start time. */
@@ -47,12 +50,40 @@ export function useWorklogsInView(
   return { ...result, all, dates, shown, logged };
 }
 
-/** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included). */
+/**
+ * Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included),
+ * timers' entries among them: a running one grows with the clock.
+ */
 export function useWorklogDrafts(
   from: string,
   to: string,
 ): ReadResult<WorklogDraft[]> {
-  return useDataQuery('worklogDrafts', { from, to });
+  const read = useDataQuery('worklogDrafts', { from, to });
+  const live =
+    read.data?.some((draft) => draft.timer && draft.timer.runningSince) ??
+    false;
+  const now = useNow(live ? 15_000 : 3_600_000);
+  const data = useMemo(
+    () =>
+      live
+        ? read.data?.map((draft) =>
+            draft.timer?.runningSince
+              ? {
+                  ...draft,
+                  seconds: entrySeconds(
+                    {
+                      seconds: draft.timer.held,
+                      runningSince: draft.timer.runningSince,
+                    },
+                    now,
+                  ),
+                }
+              : draft,
+          )
+        : read.data,
+    [read.data, live, now],
+  );
+  return data === read.data ? read : { ...read, data };
 }
 
 /** Whether the drafts from `from` up to `to` still hold (`stale`: why not). */

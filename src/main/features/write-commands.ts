@@ -29,6 +29,7 @@ import type { Action } from '../../shared/rules/model';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { isRichFieldId } from '../../shared/rich-fields';
 import { isDraftId } from '../../shared/timesheet';
+import { isTimerId } from '../../shared/timers';
 
 /**
  * Commands that change data and need no window: each runs the same from a
@@ -88,33 +89,49 @@ export function registerWriteCommands(
     else write('inboxMarkUnread', { ids }, { record });
   });
 
-  // A calendar entry is time logged or a draft of it: each goes its own way.
+  // A calendar entry is time logged, a draft of it, or a timer's entry
+  // (docs/plans/playbooks.md › Timers): each goes its own way.
   commands.handle('worklog.delete', ({ ids }, origin) => {
     const record = !!origin.window;
     const drafts = ids.filter(isDraftId);
     if (drafts.length > 0) {
       write('worklogDraftsDiscard', { ids: drafts }, { record });
     }
+    const timed = ids.filter(isTimerId);
+    if (timed.length > 0) write('timerDiscard', { ids: timed }, { record });
     for (const id of ids) {
-      if (!isDraftId(id)) write('worklogDelete', { id }, { record });
+      if (!isDraftId(id) && !isTimerId(id)) {
+        write('worklogDelete', { id }, { record });
+      }
     }
   });
 
-  // A drag on the Timesheet: a draft moves locally, a worklog through the outbox.
-  commands.handle('worklog.move', ({ id, startedAt }, origin) =>
+  // A drag on the Timesheet: a draft or a timer's entry changes locally, a
+  // worklog through the outbox.
+  commands.handle('worklog.move', ({ id, startedAt }, origin) => {
+    const record = !!origin.window;
+    if (isTimerId(id)) {
+      write('timerAdjust', { id, startedAt }, { record });
+      return;
+    }
     write(
       isDraftId(id) ? 'worklogDraftsMove' : 'worklogMove',
       { id, startedAt },
-      { record: !!origin.window },
-    ),
-  );
-  commands.handle('worklog.resize', ({ id, seconds }, origin) =>
+      { record },
+    );
+  });
+  commands.handle('worklog.resize', ({ id, seconds }, origin) => {
+    const record = !!origin.window;
+    if (isTimerId(id)) {
+      write('timerAdjust', { id, seconds }, { record });
+      return;
+    }
     write(
       isDraftId(id) ? 'worklogDraftsMove' : 'worklogMove',
       { id, seconds },
-      { record: !!origin.window },
-    ),
-  );
+      { record },
+    );
+  });
 
   // A new issue goes as a draft does, its comments with it, and undo brings
   // them all back. Any other change has its own way back: its base.

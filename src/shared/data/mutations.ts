@@ -1,5 +1,6 @@
 import type { Face, Person } from './models';
 import type { DecisionSource } from '../decisions';
+import type { TimerOrigin, TimerSource } from '../timers';
 import type { TriageKind } from '../triage/suggest';
 // The write registry: each mutation's params and the topics it changes. Main
 // implements every entry (src/main/data/mutations.ts); renderers call them by
@@ -264,6 +265,11 @@ export interface MutationMap {
    * from `from` up to `to` (YYYY-MM-DD, `to` not included; days to come left
    * out), replacing the drafts there. Local only, undoable.
    */
+  /**
+   * Create drafts: the working days' gaps filled from activity, around the
+   * drafts the user set and the timers' entries (docs/plans/playbooks.md ›
+   * Timers).
+   */
   worklogDraftsGenerate: Spec<{ from: string; to: string }>;
   /**
    * Logs these drafts as worklogs (through the outbox) and drops them;
@@ -353,6 +359,45 @@ export interface MutationMap {
     decidedBy?: Person | null;
   }>;
   decisionRemove: Spec<{ id: string }>;
+
+  // Timers (local only, undoable; docs/plans/playbooks.md › Timers): one
+  // entry per issue per day.
+  /**
+   * Starts an issue's timer: its entry for today runs again from `at` (now),
+   * or a new one starts. `id` is the caller's for a new entry (made once,
+   * so redo puts back the same row). `stopOthers`: the others stop (Switch).
+   */
+  timerStart: Spec<{
+    id?: string;
+    key: string;
+    /** Epoch ms; default now. */
+    at?: number;
+    source?: TimerSource;
+    /** Where it was started from (the sidebar, an issue's header…). */
+    from?: TimerOrigin;
+    stopOthers?: boolean;
+  }>;
+  /** Stops running entries: what ran since they started is added to them. */
+  timerStop: Spec<{ ids: string[]; at?: number }>;
+  /**
+   * Sets an entry's start or the time it holds (a drag, the dialog). A
+   * running one keeps running from the time it now holds.
+   */
+  timerAdjust: Spec<{ id: string; startedAt?: number; seconds?: number }>;
+  /** Drops entries and the time they hold. */
+  timerDiscard: Spec<{ ids: string[] }>;
+  /** Takes an issue's entry for today off the sidebar (×), until it runs again. */
+  timerHide: Spec<{ key: string }>;
+  /**
+   * Time the user forgot to time: added to the issue's entry for that day
+   * (its start the earlier one), or a new entry.
+   */
+  timerAdd: Spec<{
+    id?: string;
+    key: string;
+    startedAt: number;
+    seconds: number;
+  }>;
 
   // Triage's suggestions (local only, undoable; docs/plans/triage-suggestions.md)
   /** Dismisses a suggestion: that value never returns for that issue. */
@@ -486,7 +531,7 @@ export const MUTATION_TOPICS: {
   worklogDelete: [],
   worklogDraftsGenerate: [topics.drafts()],
   // The worklogs' weeks are announced by the outbox.
-  worklogDraftsAccept: [topics.drafts()],
+  worklogDraftsAccept: [topics.drafts(), topics.timers()],
   worklogDraftsDiscard: [topics.drafts()],
   worklogDraftsMove: [topics.drafts()],
   worklogDraftsPin: [topics.drafts()],
@@ -503,6 +548,12 @@ export const MUTATION_TOPICS: {
   decisionAdd: [topics.decisions()],
   decisionEdit: [topics.decisions()],
   decisionRemove: [topics.decisions()],
+  timerStart: [topics.timers(), topics.drafts()],
+  timerStop: [topics.timers(), topics.drafts()],
+  timerAdjust: [topics.timers(), topics.drafts()],
+  timerDiscard: [topics.timers(), topics.drafts()],
+  timerHide: [topics.timers()],
+  timerAdd: [topics.timers(), topics.drafts()],
   triageDismiss: [topics.triage(), topics.list('triage')],
   skillCreate: [topics.skills()],
   skillSave: [topics.skills()],

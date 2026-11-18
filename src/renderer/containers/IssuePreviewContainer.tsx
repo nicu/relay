@@ -12,6 +12,7 @@ import {
   useIssuePreview,
   type IssuePreviewTarget,
 } from '../hooks/useIssuePreview';
+import { useTimerToggle } from '../hooks/useIssueTools';
 import { IssuePreviewPresenter } from '../presenters/IssuePreviewPresenter';
 import { MarkdownPresenter } from '../presenters/MarkdownPresenter';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
@@ -20,7 +21,7 @@ import { commentEntryView } from '../view-models/activityEntry';
 import { issueTypeView } from '../view-models/issueRow';
 import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { plural } from '../../shared/format';
-import { statusKind } from '../../shared/workflow';
+import { issueTypeKind, statusKind } from '../../shared/workflow';
 
 /**
  * The window's issue preview: hovering a key in text (a comment, a
@@ -61,6 +62,7 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
   const linkFor = useIssueLinks();
   const now = useNow();
   const me = useStore('jira.connection');
+  const timer = useTimerToggle(target.key, 'preview');
   // While it's read (a key not opened yet): the key, and the loader under it.
   const phase = useLoaderVisible(read.status === 'loading' && !details);
   if (!details) {
@@ -107,6 +109,7 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
           type: issueTypeView(issue.type),
         }}
         title={issue.summary}
+        timer={issueTypeKind(issue.type) === 'epic' ? undefined : timer}
         chips={
           <IssueLabelsContainer
             issueKey={issue.key}

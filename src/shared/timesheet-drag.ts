@@ -31,10 +31,25 @@ export function movedEntry(
     day,
     hours,
     stepMinutes,
-  }: { day: string; hours: number; stepMinutes: number },
+    endsBy,
+  }: {
+    day: string;
+    hours: number;
+    stepMinutes: number;
+    /** The latest it may end, epoch ms (a timer's stretch: now). */
+    endsBy?: number;
+  },
 ): EntryTimes {
   const step = Math.max(1, stepMinutes) * 60;
-  const latest = Math.max(0, DAY_SECONDS - entry.seconds);
+  const latest = Math.max(
+    0,
+    Math.min(
+      DAY_SECONDS - entry.seconds,
+      endsBy === undefined
+        ? Infinity
+        : Math.floor((endsBy - dayStart(day)) / 1000) - entry.seconds,
+    ),
+  );
   const from = snap(sinceMidnight(entry.startedAt) + hours * 3600, step);
   const start = Math.min(Math.floor(latest / step) * step, Math.max(0, from));
   return {
@@ -45,14 +60,29 @@ export function movedEntry(
 
 /**
  * An entry whose end is dragged `hours` later (negative: earlier): its
- * length snapped to the step, one step at least, ending by midnight.
+ * length snapped to the step, one step at least, ending by midnight, and
+ * by `endsBy` when given.
  */
 export function resizedEntry(
   entry: EntryTimes,
-  { hours, stepMinutes }: { hours: number; stepMinutes: number },
+  {
+    hours,
+    stepMinutes,
+    endsBy,
+  }: {
+    hours: number;
+    stepMinutes: number;
+    /** The latest it may end, epoch ms (a timer's entry: now). */
+    endsBy?: number;
+  },
 ): EntryTimes {
   const step = Math.max(1, stepMinutes) * 60;
-  const room = DAY_SECONDS - sinceMidnight(entry.startedAt);
+  const room = Math.min(
+    DAY_SECONDS - sinceMidnight(entry.startedAt),
+    endsBy === undefined
+      ? Infinity
+      : Math.floor((endsBy - entry.startedAt) / 1000),
+  );
   const longest = Math.max(step, Math.floor(room / step) * step);
   const seconds = snap(entry.seconds + hours * 3600, step);
   return {

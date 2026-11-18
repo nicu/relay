@@ -52,6 +52,10 @@ import releaseNotes from './migrations/0049_release_notes.sql?raw';
 import actorIndexes from './migrations/0050_actor_indexes.sql?raw';
 import dropBounceBack from './migrations/0051_drop_bounce_back.sql?raw';
 import dropEvidenceRules from './migrations/0052_drop_evidence_rules.sql?raw';
+import timers from './migrations/0053_timers.sql?raw';
+import timerStretches from './migrations/0054_timer_stretches.sql?raw';
+import timerStartedFrom from './migrations/0055_timer_started_from.sql?raw';
+import timerEntries from './migrations/0056_timer_entries.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -157,6 +161,10 @@ export const MIGRATIONS: Migration[] = [
   { name: '0050_actor_indexes', step: actorIndexes },
   { name: '0051_drop_bounce_back', step: dropBounceBack },
   { name: '0052_drop_evidence_rules', step: dropEvidenceRules },
+  { name: '0053_timers', step: timers },
+  { name: '0054_timer_stretches', step: timerStretches },
+  { name: '0055_timer_started_from', step: timerStartedFrom },
+  { name: '0056_timer_entries', step: timerEntries },
 ];
 
 export type Database = DatabaseSync;

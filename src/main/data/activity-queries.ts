@@ -34,6 +34,8 @@ import type { IssueRepository } from '../db/issues';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
+import type { TimerRepository } from '../db/timers';
+import { entrySeconds } from '../../shared/timers';
 import { siteIssue } from './draft-mutations';
 import { topics } from '../../shared/data/topics';
 import {
@@ -133,6 +135,8 @@ export function createActivityQueries(deps: {
   /** The projects the user can browse: keys outside them aren't issues. */
   projects: () => readonly string[];
   drafts: WorklogDraftRepository;
+  /** Timers: their time is drafts of its own (docs/plans/playbooks.md › Timers). */
+  timers?: TimerRepository;
   /** Settings › Timesheet's rules, for whether drafts still hold. */
   preferences: () => Preferences;
   /** Working days and days off, the calendar feed's too. */
@@ -149,29 +153,68 @@ export function createActivityQueries(deps: {
   | 'standupIssues'
 > {
   const ours = siteIssue(deps.projects, deps.issues);
+  /**
+   * Timers' entries (docs/plans/playbooks.md › Timers), one per issue per
+   * day, from their first start for the time they hold, never rounded: a
+   * running one up to now (the window grows it with the clock). Those whose
+   * time went into a draft don't show.
+   */
+  const timerDrafts = (from: string, to: string) => {
+    if (!deps.timers) return [];
+    const now = Date.now();
+    return deps.timers
+      .between(from, to)
+      .filter((entry) => !entry.draftId)
+      .map((entry) => ({
+        id: entry.id,
+        issueKey: entry.issueKey,
+        startedAt: entry.startedAt,
+        seconds: entrySeconds(entry, now),
+        carried: false,
+        reason: entry.runningSince === null ? 'Timer' : 'Timer running',
+        evidence: [],
+        timer: {
+          held: entry.seconds,
+          runningSince: entry.runningSince,
+          ...(entry.startedFrom ? { from: entry.startedFrom } : {}),
+        },
+      }));
+  };
   const queries: Pick<Queries, 'activity' | 'worklogDrafts'> = {
     worklogDrafts: ({ from, to }) => {
       const rows = deps.drafts.range(from, to);
+      const parts = timerDrafts(from, to);
       const issues = deps.issues.byKeys([
-        ...new Set(rows.map((row) => row.issueKey)),
+        ...new Set([
+          ...rows.map((row) => row.issueKey),
+          ...parts.map((part) => part.issueKey),
+        ]),
       ]);
+      const withIssue = <T extends { issueKey: string }>(row: T) => {
+        const issue = issues.get(row.issueKey);
+        return {
+          ...row,
+          issueSummary: issue?.summary ?? '',
+          ...(issue ? { issueType: issue.type } : {}),
+          ...(issue?.epic ? { epic: issue.epic } : {}),
+        };
+      };
       return {
-        data: rows.map((row) => {
-          const issue = issues.get(row.issueKey);
-          return {
-            id: row.id,
-            issueKey: row.issueKey,
-            issueSummary: issue?.summary ?? '',
-            ...(issue ? { issueType: issue.type } : {}),
-            ...(issue?.epic ? { epic: issue.epic } : {}),
-            startedAt: row.startedAt,
-            seconds: row.seconds,
-            carried: row.carried,
-            reason: row.reason,
-            evidence: row.evidence,
-            ...(row.pinned ? { pinned: true } : {}),
-          };
-        }),
+        data: [
+          ...rows.map((row) =>
+            withIssue({
+              id: row.id,
+              issueKey: row.issueKey,
+              startedAt: row.startedAt,
+              seconds: row.seconds,
+              carried: row.carried,
+              reason: row.reason,
+              evidence: row.evidence,
+              ...(row.pinned ? { pinned: true } : {}),
+            }),
+          ),
+          ...parts.map(withIssue),
+        ].sort((a, b) => a.startedAt - b.startedAt),
         syncedAt: null,
       };
     },

@@ -62,6 +62,11 @@ export function useWindowDialogs({
     const key = params?.key ?? shownIssue();
     if (key) setLogTime({ key });
   });
+  // Timer time you forgot to time, on the issue asked for or shown.
+  useCommandHandler('timer.addTime', (params) => {
+    const key = params?.key ?? shownIssue();
+    if (key) setLogTime({ key, timer: true });
+  });
   // A move whose screen wants something: its dialog.
   useCommandHandler('issue.moveWithFields', (params) => setMove(params));
   // Attach files from disk to the issue asked for, else the one shown.

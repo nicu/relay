@@ -46,8 +46,11 @@ interface IssuePageHeaderPresenterProps {
   /** A subtask's parent issue: a link to it. */
   parent?: { key: string; link: IssueLink };
   pinned: boolean;
-  /** The time tracker's button; an epic's page has none. */
-  timer?: boolean;
+  /**
+   * The timer's button (docs/plans/playbooks.md › Timers): Start timer, or
+   * Stop timer while one runs on the issue; an epic's page has none.
+   */
+  timer?: { running: boolean; onToggle: () => void };
   shortcuts: {
     pin?: string;
     logTime?: string;
@@ -86,7 +89,7 @@ export function IssuePageHeaderPresenter({
   epic,
   parent,
   pinned,
-  timer = true,
+  timer,
   shortcuts,
   onTogglePin,
   onLogTime,
@@ -111,6 +114,16 @@ export function IssuePageHeaderPresenter({
             pressed={pinned}
             onClick={onTogglePin}
           />
+          {timer && (
+            <ToolButton
+              size="header"
+              testId="issue-page-header-timer"
+              icon={timer.running ? 'stop' : 'play'}
+              label={timer.running ? 'Stop timer' : 'Start timer'}
+              pressed={timer.running}
+              onClick={timer.onToggle}
+            />
+          )}
           {onLogTime && (
             <ToolButton
               size="header"
@@ -129,15 +142,6 @@ export function IssuePageHeaderPresenter({
               label="Attach file"
               shortcut={shortcuts.attach}
               onClick={onAttach}
-            />
-          )}
-          {timer && (
-            <ToolButton
-              size="header"
-              testId="issue-page-header-start-timer"
-              icon="play"
-              label="Start timer (coming soon)"
-              disabled
             />
           )}
           <ToolButton

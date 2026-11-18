@@ -5,7 +5,12 @@
 
 import { randomUUID } from 'node:crypto';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
-import { formatDuration, roundToStep } from '../../shared/calendar';
+import {
+  formatDuration,
+  isoDate,
+  roundToStep,
+  startOfWeek,
+} from '../../shared/calendar';
 import type { JiraAccount } from '../../shared/jira-connection';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueRepository } from '../db/issues';
@@ -34,13 +39,41 @@ export function createWorklogMutations(deps: {
   outbox: Outbox;
   /** The signed-in user, who the new worklogs are by. */
   me: () => JiraAccount | null;
-  /** Worklog steps (preference `worklogStepMinutes`): durations round to them. */
+  /** Worklog steps (preference `worklogStepMinutes`): durations round up to them. */
   stepMinutes: () => number;
+  /**
+   * The working day's length in seconds: rounding up never takes a day's
+   * logged time past it. None: no limit.
+   */
+  workdaySeconds?: () => number;
   newId?: () => string;
 }): WorklogMutations {
   const newId = deps.newId ?? randomUUID;
 
-  /** `kept`: a stored duration left as it is (an edit of the start or comment). */
+  /**
+   * What the working day `startedAt` falls on has left: its length less the
+   * time logged on it, but for the worklog `except` (being changed).
+   */
+  const roomOn = (startedAt: number, except?: string) => {
+    const day = deps.workdaySeconds?.();
+    if (day === undefined) return undefined;
+    const date = isoDate(new Date(startedAt));
+    const logged = deps.worklogs
+      .week(startOfWeek(date))
+      .filter(
+        (worklog) =>
+          worklog.id !== except &&
+          isoDate(new Date(worklog.startedAt)) === date,
+      )
+      .reduce((sum, worklog) => sum + worklog.seconds, 0);
+    return Math.max(0, day - logged);
+  };
+
+  /**
+   * `kept`: a stored duration left as it is (an edit of the start or
+   * comment). `except`: the worklog being changed, whose own time doesn't
+   * count against its day.
+   */
   const fieldsOf = (
     {
       startedAt,
@@ -52,11 +85,14 @@ export function createWorklogMutations(deps: {
       comment?: string;
     },
     kept?: number,
+    except?: string,
   ): WorklogFields => {
     if (!Number.isFinite(startedAt)) throw new Error('When did you start?');
     if (!(seconds > 0)) throw new Error('Log between 1 minute and 24 hours.');
     const whole =
-      seconds === kept ? seconds : roundToStep(seconds, deps.stepMinutes());
+      seconds === kept
+        ? seconds
+        : roundToStep(seconds, deps.stepMinutes(), roomOn(startedAt, except));
     if (!(whole >= 60 && whole <= MAX_SECONDS)) {
       throw new Error('Log between 1 minute and 24 hours.');
     }
@@ -100,6 +136,7 @@ export function createWorklogMutations(deps: {
         comment: worklog.fields.comment ?? undefined,
       },
       worklog.fields.seconds,
+      worklog.id,
     );
 
   // A new worklog, its local id made once so redo logs the same one.
@@ -173,11 +210,14 @@ export function createWorklogMutations(deps: {
     worklogEdit: {
       run: (params) => {
         const worklog = stored(params.id);
-        void queueEdit(worklog, fieldsOf(params, worklog.fields.seconds));
+        void queueEdit(
+          worklog,
+          fieldsOf(params, worklog.fields.seconds, worklog.id),
+        );
       },
       undoable: (params) => {
         const worklog = stored(params.id);
-        const fields = fieldsOf(params, worklog.fields.seconds);
+        const fields = fieldsOf(params, worklog.fields.seconds, worklog.id);
         return {
           label: `Change worklog on ${worklog.issueKey}`,
           done: `Changed worklog on ${worklog.issueKey}`,

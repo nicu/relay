@@ -6,7 +6,7 @@ import { useSyncStatus } from '../data/useSyncStatus';
 import { usePanelToggle } from '../hooks/usePanelToggle';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
-import { draftActions } from '../hooks/useIssueTools';
+import { draftActions, useTimerToggle } from '../hooks/useIssueTools';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePlatform } from '../hooks/usePlatform';
@@ -111,6 +111,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   }, [missing, lookup, issueKey]);
 
   const panelToggle = usePanelToggle();
+  const timer = useTimerToggle(issueKey, 'issue-header');
   // An epic's page adds New issue.
   const headerFor = (controls?: IssueViewControls) => (
     <IssuePageHeaderPresenter
@@ -131,7 +132,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         tone: isEpic ? epicTone(issueKey) : undefined,
       }}
       name={isEpic ? issue?.summary : undefined}
-      timer={!isEpic}
+      timer={isEpic ? undefined : timer}
       link={linkFor(issueKey)}
       parent={
         issue?.parent && {

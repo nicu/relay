@@ -2,6 +2,8 @@ import type { WorklogDraft } from '../../shared/data/models';
 import { generateParams } from '../../shared/timesheet';
 import { draftsOn } from '../../shared/week-view';
 import { useMutation } from '../data/useMutation';
+import { acceptScope } from '../view-models/timesheetDraft';
+import { useAcceptTime } from './useAcceptTime';
 import { cleanIpcError } from '../lib/ipcError';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
@@ -9,8 +11,9 @@ import { useDraftMenus } from './useDraftMenus';
 import { useWeekCursor } from './useWeekCursor';
 
 /**
- * The Timesheet's drafts: the Drafts menu, and accepting or discarding the
- * selected ones (A, ⌫) or all the range shows (⇧A, ⇧⌫).
+ * The Timesheet's drafts and timers' entries: the Drafts menu, and
+ * accepting or discarding the selected ones (A, ⌫), or (⇧A, ⇧⌫) the
+ * selection when there is one, else all the range shows.
  */
 export function useWeekDrafts({
   drafts,
@@ -29,11 +32,17 @@ export function useWeekDrafts({
   const [cursor] = useWeekCursor();
   const menu = useMenuButton();
   const { rangeEntries } = useDraftMenus();
-  const accept = useMutation('worklogDraftsAccept');
+  const acceptTime = useAcceptTime();
   const discard = useMutation('worklogDraftsDiscard');
   const pin = useMutation('worklogDraftsPin');
-  const picked = drafts.filter((d) => selection.has(d.id));
-  const shown = draftsOn(drafts, dates);
+  // Accept and Discard apply to the selection, else to all in view
+  // (`acceptScope`): accepting takes drafts and stopped timers' entries
+  // (docs/plans/playbooks.md › Timers), discarding and pinning only drafts.
+  const scope = acceptScope(draftsOn(drafts, dates), selection, title);
+  const picked = drafts.filter((d) => !d.timer && selection.has(d.id));
+  const pickedToAccept = drafts.filter(
+    (d) => selection.has(d.id) && (!d.timer || d.timer.runningSince === null),
+  );
   const idsOf = (list: WorklogDraft[]) => list.map((d) => d.id);
 
   useCommandHandler('timesheet.draftsMenu', () => {
@@ -42,9 +51,7 @@ export function useWeekDrafts({
         'timesheet.generate',
         generateParams(cursor.range, cursor.date, weekStartsOn),
       );
-    void menu.show(
-      rangeEntries(`Generate Drafts for ${title}`, generate, shown.length),
-    );
+    void menu.show(rangeEntries(`Create Drafts for ${title}`, generate, scope));
   });
 
   // A failure says so, in the toast.
@@ -55,15 +62,15 @@ export function useWeekDrafts({
         message: `Couldn’t ${verb} drafts: ${cleanIpcError(error)}`,
       });
   };
-  const acceptIds = (ids: string[]) =>
-    void report('accept', accept.run({ ids }));
+  // Rounded and checked against each day's hours first (`useAcceptTime`).
+  const acceptIds = (ids: string[]) => void acceptTime({ ids });
   const discardIds = (ids: string[]) =>
     void report('discard', discard.run({ ids }));
 
   useCommandHandler(
     'timesheet.acceptDrafts',
-    (params) => acceptIds(params?.ids ?? idsOf(picked)),
-    picked.length > 0,
+    (params) => acceptIds(params?.ids ?? idsOf(pickedToAccept)),
+    pickedToAccept.length > 0,
   );
   useCommandHandler(
     'timesheet.discardDrafts',
@@ -84,13 +91,13 @@ export function useWeekDrafts({
   );
   useCommandHandler(
     'timesheet.acceptAllDrafts',
-    () => acceptIds(idsOf(shown)),
-    shown.length > 0,
+    () => acceptIds(scope.accept.ids),
+    scope.accept.ids.length > 0,
   );
   useCommandHandler(
     'timesheet.discardAllDrafts',
-    () => discardIds(idsOf(shown)),
-    shown.length > 0,
+    () => discardIds(scope.discard.ids),
+    scope.discard.ids.length > 0,
   );
 
   return menu;

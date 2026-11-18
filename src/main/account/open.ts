@@ -60,6 +60,8 @@ import { registerActivity } from '../features/activity';
 import { registerKnowledge } from '../features/knowledge';
 import { registerDocs } from '../features/docs';
 import { registerDecisions } from '../features/decisions';
+import { registerTimers } from '../features/timers';
+import { createTimerRepository } from '../db/timers';
 import { createDecisionQueries } from '../data/decision-queries';
 import { createSearchPageQueries } from '../data/search-queries';
 import { registerReleases } from '../features/releases';
@@ -297,6 +299,7 @@ export function openAccount(base: AppBase): AccountContext {
         repositories: () => context.stores.get('app.preferences').repositories,
         projects: () => context.stores.get('jira.projects'),
         drafts: createWorklogDraftRepository(db),
+        timers: createTimerRepository(db),
         preferences: () => context.stores.get('app.preferences'),
         calendar: () =>
           withFeedDaysOff(
@@ -340,6 +343,21 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerDecisions(context, { write });
+    registerTimers(context, {
+      write,
+      timers: createTimerRepository(db),
+      summaries: (keys) =>
+        new Map(
+          [...data.issues.byKeys(keys)].map(([key, issue]) => [
+            key,
+            issue.summary,
+          ]),
+        ),
+      onChanged: (listener) => data.sync.onChanged(listener),
+      changed: (touched) => data.sync.changed(touched),
+      drafts: createWorklogDraftRepository(db),
+      worklogs: data.worklogs,
+    });
     registerTriage(context, { write, queries });
     registerReleases(context, { write, queries });
     const changeSets = registerChangeSets(context, {

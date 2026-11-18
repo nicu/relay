@@ -7,12 +7,16 @@ import {
 } from '../../shared/worklog-form';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
+import { useAcceptTime } from '../hooks/useAcceptTime';
+import { runCommand } from '../hooks/useCommands';
 import { LogTimePresenter } from '../presenters/LogTimePresenter';
 
 /**
- * Log Time (`worklog.log`), Edit Worklog (`worklog.edit`) and Edit Draft
- * (`timesheet.editDraft`, which accepts it as changed): one dialog; saving
- * goes to Jira through the outbox, so it works offline and undoes.
+ * Log Time (`worklog.log`), Edit Worklog (`worklog.edit`), Edit Draft
+ * (`timesheet.editDraft`, which accepts it as changed) and a timer's entry
+ * (edited, or time added with `timer.addTime`): one dialog; a worklog goes
+ * to Jira through the outbox, so it works offline and undoes; a timer's
+ * time stays the timer's, real time.
  */
 export function LogTimeContainer({
   request,
@@ -22,6 +26,7 @@ export function LogTimeContainer({
   onClose: () => void;
 }) {
   const [values, setValues] = useState(() => initialValues(request));
+  const [initialDuration] = useState(values.duration);
   const key =
     values.issue?.trim().toUpperCase() ??
     request.worklog?.issueKey ??
@@ -33,14 +38,43 @@ export function LogTimeContainer({
   const add = useMutation('worklogAdd');
   const edit = useMutation('worklogEdit');
   const remove = useMutation('worklogDelete');
-  const accept = useMutation('worklogDraftsAccept');
+  const acceptTime = useAcceptTime();
   const discard = useMutation('worklogDraftsDiscard');
   const [error, setError] = useState<string | undefined>();
+
+  // A timer's entry (docs/plans/playbooks.md › Timers): the issue's time
+  // for the day, real time, saved back to the timer, never to Jira.
+  const timed = request.draft?.timer ? request.draft : undefined;
+  const addingTime = !!request.key && !!request.timer;
+  const saveTimer = (fields: { startedAt: number; seconds: number }) => {
+    if (timed) {
+      // A running one keeps running; the time it holds changes only when
+      // its duration was changed here.
+      void runCommand('timer.adjust', {
+        id: timed.id,
+        startedAt: fields.startedAt,
+        ...(values.duration !== initialDuration
+          ? { seconds: fields.seconds }
+          : {}),
+      });
+    } else {
+      void runCommand('timer.add', {
+        key,
+        startedAt: fields.startedAt,
+        seconds: fields.seconds,
+      });
+    }
+  };
 
   const submit = () => {
     const fields = readWorklogForm(values);
     if ('error' in fields) {
       setError(fields.error);
+      return;
+    }
+    if (timed || addingTime) {
+      onClose();
+      saveTimer(fields);
       return;
     }
     if (request.draft && !isIssueKey(key)) {
@@ -49,7 +83,7 @@ export function LogTimeContainer({
     }
     onClose();
     if (request.draft)
-      void accept.run({ ids: [request.draft.id], change: { key, ...fields } });
+      void acceptTime({ ids: [request.draft.id], change: { key, ...fields } });
     else if (request.worklog)
       void edit.run({ id: request.worklog.id, ...fields });
     else void add.run({ key, ...fields });
@@ -59,7 +93,17 @@ export function LogTimeContainer({
   let title = `Log time on ${key}`;
   let submitLabel = 'Log time';
   let onDelete: (() => void) | undefined;
-  if (draft) {
+  if (timed) {
+    title = `Edit timer on ${key}`;
+    submitLabel = 'Save';
+    onDelete = () => {
+      onClose();
+      void runCommand('worklog.delete', { ids: [timed.id] });
+    };
+  } else if (addingTime) {
+    title = `Add timer time on ${key}`;
+    submitLabel = 'Add';
+  } else if (draft) {
     title = `Accept draft${isIssueKey(key) ? ` on ${key}` : ''}`;
     submitLabel = 'Accept';
     onDelete = () => {
@@ -81,7 +125,7 @@ export function LogTimeContainer({
       issueTitle={
         (ownIssue ? details.data?.issue.summary : undefined) ??
         request.worklog?.issueSummary ??
-        request.draft?.reason
+        (timed ? timed.issueSummary : request.draft?.reason)
       }
       values={values}
       error={error}
@@ -91,7 +135,7 @@ export function LogTimeContainer({
         setValues((current) => ({ ...current, ...change }));
       }}
       onSubmit={submit}
-      deleteLabel={request.draft ? 'Discard' : 'Delete'}
+      deleteLabel={request.draft && !timed ? 'Discard' : 'Delete'}
       onDelete={onDelete}
       onCancel={onClose}
     />

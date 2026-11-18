@@ -13,7 +13,8 @@ const foldEntries = (row: SidebarRow): MenuEntry[] =>
     .map((action) => ({ label: action.label, run: action.onClick }));
 
 /**
- * A sidebar row's menu: a page's, a project's, or a section heading's. Each that folds has Collapse All and Expand All.
+ * A sidebar row's menu: a page's, a project's, a running timer's, or a
+ * section heading's. Each that folds has Collapse All and Expand All.
  */
 export function useSidebarRowMenu(projects: ProjectNavItem[]) {
   const navMenu = useNavMenu();
@@ -23,6 +24,48 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
     if (row.kind === 'nav') void navMenu(row.item.id, row.item.label, at);
     const folds = foldEntries(row);
     if (row.kind === 'heading' && folds.length > 0) void openMenu(folds, at);
+    if (row.kind === 'timer') {
+      const key = row.issueKey;
+      void openMenu(
+        [
+          { header: `${key} · ${row.elapsed} today` },
+          {
+            label: 'Show in Timesheet',
+            run: () => void runCommand('timer.show', { key }),
+          },
+          { label: 'Open', run: () => void runCommand('issue.open', { key }) },
+          row.running
+            ? {
+                label: 'Stop Timer',
+                run: () => void runCommand('timer.stop', { key }),
+              }
+            : {
+                label: 'Start Timer',
+                run: () =>
+                  void runCommand('timer.start', { key, from: 'sidebar' }),
+              },
+          ...(row.running && row.others
+            ? [
+                {
+                  label: 'Stop Other Timers',
+                  run: () =>
+                    void runCommand('timer.switch', { key, from: 'sidebar' }),
+                },
+              ]
+            : []),
+          ...(row.running
+            ? []
+            : [
+                {
+                  label: 'Remove from Timers',
+                  run: () => void runCommand('timer.hide', { key }),
+                },
+              ]),
+        ],
+        at,
+      );
+      return;
+    }
     if (row.kind !== 'project') return;
     const project = projects.find((p) => p.key === row.key);
     if (!project) return;

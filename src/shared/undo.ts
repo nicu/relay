@@ -1,7 +1,7 @@
 // Undo / redo state shared by main (which owns the stack) and every window.
 // See docs/commands.md › Undo.
 
-import type { CommandId } from './commands';
+import type { CommandParams, CommandId } from './commands';
 
 /** What Undo and Redo would do now. Labels are imperative (`Mark ONE-12 as done`). */
 export interface UndoState {
@@ -34,7 +34,13 @@ export interface Toast {
         };
       }
     /** An update was found (features/updates.ts): Download. */
-    | { label: string; command: 'updates.download'; params: undefined };
+    | { label: string; command: 'updates.download'; params: undefined }
+    /** Accepting would take a day past its working hours: log it anyway. */
+    | {
+        label: string;
+        command: 'timesheet.accept';
+        params: CommandParams<'timesheet.accept'>;
+      };
 }
 
 /** How long a toast stays up. */

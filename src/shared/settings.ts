@@ -74,8 +74,8 @@ export interface Preferences {
   breakMinutes: 0 | 30 | 45 | 60 | 90;
   /**
    * Worklogs logged or changed in the app last a whole number of these
-   * minutes (rounded to the nearest, one at least); so do timesheet drafts.
-   * 1: any minute.
+   * minutes (rounded up, one at least, never past the working day); so do
+   * timesheet drafts. 1: any minute.
    */
   worklogStepMinutes: 1 | 5 | 10 | 15 | 30;
   /**
@@ -1591,7 +1591,7 @@ export const SETTINGS: SettingsSection[] = [
             id: 'timesheet.worklogStepMinutes',
             label: 'Worklog steps',
             description:
-              'Time logged or changed here rounds to the nearest step; so do timesheet drafts. Worklogs already in Jira keep theirs.',
+              'Time logged or changed here rounds up to a whole step, never past the working day; so do timesheet drafts. Worklogs already in Jira keep theirs.',
             control: {
               type: 'select',
               pref: 'worklogStepMinutes',

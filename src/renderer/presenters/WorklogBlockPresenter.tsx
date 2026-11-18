@@ -31,10 +31,15 @@ interface WorklogBlockPresenterProps {
   draft?: boolean;
   /** A draft the user set: generating again and Auto-fit leave it be. */
   pinned?: boolean;
+  /**
+   * A timer's entry (docs/plans/playbooks.md › Timers): an issue's real
+   * time, a clock by its key; accepted as it is, rounded.
+   */
+  timer?: 'running' | 'stopped';
 }
 
 /**
- * An issue on a calendar: a worklog or a timesheet draft on the Timesheet
+ * An issue on a calendar: a worklog, a timesheet draft or a timer's entry on the Timesheet
  * (its key, issue title and duration), or an issue on its due date on an
  * issue calendar; a narrow one keeps the key.
  */
@@ -51,7 +56,13 @@ export function WorklogBlockPresenter({
   mark,
   draft,
   pinned,
+  timer,
 }: WorklogBlockPresenterProps) {
+  const clock = timer && (
+    <span className={styles.pin}>
+      <Icon name="clock" size="xs" />
+    </span>
+  );
   const pin = pinned && (
     <span className={styles.pin}>
       <Icon name="pin" size="xs" />
@@ -78,6 +89,7 @@ export function WorklogBlockPresenter({
         'data-issue-key': issueKey,
         ...(draft ? { 'data-draft': 'true' } : {}),
         ...(pinned ? { 'data-pinned': 'true' } : {}),
+        ...(timer ? { 'data-timer': timer } : {}),
       }}
       tone={epicTone}
       compact={compact}
@@ -85,6 +97,7 @@ export function WorklogBlockPresenter({
       selected={selected}
       focused={focused}
       draft={draft}
+      timer={timer}
     >
       {compact ? (
         <span className={styles.line}>
@@ -101,6 +114,7 @@ export function WorklogBlockPresenter({
             </Text>
           </span>
           <span className={styles.end}>
+            {clock}
             {pin}
             {syncMark}
             {duration !== undefined && (
@@ -120,6 +134,7 @@ export function WorklogBlockPresenter({
                 {issueKey}
               </Text>
             </span>
+            {clock}
             {pin}
             {syncMark}
           </span>

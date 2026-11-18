@@ -334,13 +334,26 @@ export function parseDuration(text: string): number | null {
   return Math.round(Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60);
 }
 
-/** Seconds rounded to the nearest whole number of `stepMinutes`, one step at least. */
-export function roundToStep(seconds: number, stepMinutes: number) {
+/**
+ * Seconds rounded up to a whole number of `stepMinutes`, one step at least:
+ * no worklog is saved in between steps. When rounding up would take more
+ * than `room` (what the working day has left), down instead, so rounding
+ * never takes a day past its working hours (one step still at least).
+ */
+export function roundToStep(
+  seconds: number,
+  stepMinutes: number,
+  room = Number.POSITIVE_INFINITY,
+) {
   const step = Math.max(1, stepMinutes) * 60;
-  return Math.max(step, Math.round(seconds / step) * step);
+  const up = Math.max(step, Math.ceil(seconds / step) * step);
+  if (up <= room) return up;
+  return Math.max(step, Math.floor(seconds / step) * step);
 }
 
 export function formatDuration(seconds: number) {
+  // Under a minute (a timer's short stretch): its seconds, never `0m`.
+  if (seconds < 60) return `${Math.max(0, Math.round(seconds))}s`;
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -361,10 +374,15 @@ export interface Placed<T> {
 /**
  * Lays out one day's timed items like a calendar: overlapping items share the
  * width in lanes; each cluster of overlaps uses as many lanes as it needs.
+ * `minHours`: a block's least drawn height (a short one is drawn taller than
+ * its time), so two whose boxes would touch go side by side too.
  */
 export function placeInLanes<T>(
   items: { item: T; start: number; end: number }[],
+  minHours = 0,
 ): Placed<T>[] {
+  const reach = (entry: { start: number; end: number }) =>
+    Math.max(entry.end, entry.start + minHours);
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
   const placed: Placed<T>[] = [];
   let cluster: Placed<T>[] = [];
@@ -383,11 +401,11 @@ export function placeInLanes<T>(
     if (entry.start >= clusterEnd && cluster.length > 0) closeCluster();
     let lane = laneEnds.findIndex((end) => end <= entry.start);
     if (lane < 0) lane = laneEnds.length;
-    laneEnds[lane] = entry.end;
+    laneEnds[lane] = reach(entry);
     cluster.push({ ...entry, lane, lanes: 1 });
     clusterEnd = Math.max(
       cluster.length === 1 ? -Infinity : clusterEnd,
-      entry.end,
+      reach(entry),
     );
   }
   if (cluster.length > 0) closeCluster();
@@ -420,7 +438,16 @@ export function stackInRows<T>(
 export function placeDay<T extends { startedAt: number; seconds: number }>(
   date: string,
   worklogs: readonly T[],
-  { stacked, from }: { stacked: boolean; from: number },
+  {
+    stacked,
+    from,
+    minHours,
+  }: {
+    stacked: boolean;
+    from: number;
+    /** A block's least drawn height, in hours (`placeInLanes`). */
+    minHours?: number;
+  },
 ) {
   const midnight = dayStart(date);
   const hours = (w: T) => w.seconds / 3600;
@@ -433,7 +460,9 @@ export function placeDay<T extends { startedAt: number; seconds: number }>(
       return { item: w, start, end: Math.min(24, start + hours(w)) };
     });
   return {
-    placed: stacked ? stackInRows(entries, from, hours) : placeInLanes(entries),
+    placed: stacked
+      ? stackInRows(entries, from, hours)
+      : placeInLanes(entries, minHours),
     total: entries.reduce((sum, e) => sum + e.item.seconds, 0),
   };
 }

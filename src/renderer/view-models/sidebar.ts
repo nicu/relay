@@ -5,6 +5,13 @@ import { plural } from '../../shared/format';
 import { epicPage, PROJECT_PAGE } from '../../shared/pages';
 import { projectEpics } from '../../shared/projects';
 import { expandedAfter, type TreeNode } from '../../shared/tree';
+import { issuePage } from '../../shared/tabs';
+import {
+  clockLabel,
+  dayOf,
+  timedIssues,
+  type TimersState,
+} from '../../shared/timers';
 import { epicView } from '../../shared/workflow';
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
 import type { NavListItem } from '../presenters/NavListPresenter';
@@ -15,7 +22,7 @@ import type {
 } from '../presenters/SidebarRowPresenter';
 import type { SideRowAction } from '../primitives';
 
-const SECTIONS: SidebarSection[] = ['epics'];
+const SECTIONS: SidebarSection[] = ['timers', 'epics'];
 
 const sectionKey = (id: SidebarSection) => `section:${id}`;
 const projectKey = (key: string) => `project:${key}`;
@@ -42,6 +49,9 @@ export const sidebarRowKey = (row: SidebarRow) => {
     case 'nav':
     case 'epic':
       return row.item.id;
+    case 'timer':
+      // Its issue's page: picking it opens the issue.
+      return issuePage(row.issueKey);
     case 'heading':
       return sectionKey(row.id);
     case 'project':
@@ -164,15 +174,20 @@ export function sidebarTree({
   navItems,
   projects,
   showEpics,
+  timers,
 }: {
   navItems: NavListItem[];
   projects: ProjectNavItem[];
   showEpics: boolean;
+  /** The Timers section, while a timer runs (`timerSection`). */
+  timers?: TreeNode<SidebarRow> | null;
 }): TreeNode<SidebarRow>[] {
   const nodes: TreeNode<SidebarRow>[] = navItems.map((item) => ({
     key: item.id,
     item: { kind: 'nav', item },
   }));
+  // After the pages, above Projects: it never moves with the projects' folds.
+  if (timers) nodes.push(timers);
   // Each project, followed or holding your issues' epics, with its epics.
   if (showEpics && projects.length > 0) {
     nodes.push({
@@ -194,6 +209,97 @@ export function sidebarTree({
     });
   }
   return nodes;
+}
+
+/** What the Timers section's rows and heading run. */
+export interface TimerActions {
+  start: (issueKey: string) => void;
+  stop: (issueKey: string) => void;
+  switchTo: (issueKey: string) => void;
+  hide: (issueKey: string) => void;
+  stopAll: () => void;
+}
+
+/**
+ * The sidebar's Timers section (docs/plans/playbooks.md › Timers), while an
+ * issue was timed today: a row per issue with its day's real total (started
+ * again, it resumes), opening its issue's page; the running first, with Stop
+ * (and Stop Other Timers when several run) on hover, the stopped with Start and ×
+ * (off the list until it runs again). Stop All on the heading while any
+ * runs. Null when there's none. The day's totals are the Timesheet's.
+ */
+export function timerSection(
+  state: TimersState,
+  { now, actions }: { now: number; actions: TimerActions },
+): TreeNode<SidebarRow> | null {
+  const issues = timedIssues(state, dayOf(now), now);
+  if (issues.length === 0) return null;
+  const running = issues.filter((issue) => issue.running).length;
+  // A section as Projects is: it folds, and its heading pins while its
+  // rows scroll under it.
+  return {
+    key: sectionKey('timers'),
+    item: {
+      kind: 'heading',
+      id: 'timers',
+      label: 'Timers',
+      actions:
+        running > 0
+          ? [
+              {
+                id: 'stop-all',
+                label: running > 1 ? 'Stop All Timers' : 'Stop Timer',
+                icon: 'stop',
+                onClick: actions.stopAll,
+              },
+            ]
+          : [],
+    },
+    children: issues.map((issue): TreeNode<SidebarRow> => ({
+      key: issuePage(issue.issueKey),
+      item: {
+        kind: 'timer',
+        issueKey: issue.issueKey,
+        summary: issue.summary,
+        running: issue.running,
+        others: issue.running ? running > 1 : running > 0,
+        elapsed: clockLabel(issue.seconds),
+        actions: issue.running
+          ? [
+              ...(running > 1
+                ? [
+                    {
+                      id: 'switch',
+                      label: 'Stop Other Timers',
+                      icon: 'arrow-left-right' as const,
+                      onClick: () => actions.switchTo(issue.issueKey),
+                    },
+                  ]
+                : []),
+              {
+                id: 'stop',
+                label: 'Stop Timer',
+                icon: 'stop' as const,
+                onClick: () => actions.stop(issue.issueKey),
+              },
+            ]
+          : [
+              {
+                id: 'start',
+                label: 'Start Timer',
+                icon: 'play' as const,
+                onClick: () => actions.start(issue.issueKey),
+              },
+              {
+                id: 'remove',
+                label: 'Remove from Timers',
+                icon: 'close' as const,
+                onClick: () => actions.hide(issue.issueKey),
+              },
+            ],
+      },
+    })),
+  };
 }
 
 /** What the user has folded. */
@@ -233,7 +339,8 @@ export const arrowsFold = (key: string, row: SidebarRow | undefined) =>
   (key === 'ArrowLeft' || key === 'ArrowRight') &&
   !!row &&
   row.kind !== 'nav' &&
-  row.kind !== 'epic';
+  row.kind !== 'epic' &&
+  row.kind !== 'timer';
 
 /** Picking a row shows its page; headings only fold. */
 export const isPageRow = (row: SidebarRow) => row.kind !== 'heading';
@@ -262,6 +369,12 @@ export function sidebarRowView(
       };
     case 'heading':
       return { label: row.label, trailing: row.count, expanded };
+    case 'timer':
+      return {
+        label: row.summary || row.issueKey,
+        tooltip: `${row.issueKey} ${row.summary} · ${row.elapsed} today${row.running ? ', running' : ''}`,
+        trailing: row.elapsed,
+      };
     case 'project':
       return {
         label: row.name,

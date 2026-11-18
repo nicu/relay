@@ -60,6 +60,21 @@
   box-shadow: none;
 }
 
+/* A timer's stretch, as it ran: no tint, a thin solid edge, quieter text;
+   the accent's edge while it runs. Neither logged time nor a draft. */
+.timer,
+.timer:hover {
+  background-color: transparent;
+  color: var(--muted);
+  outline: var(--hairline) solid var(--faint);
+  outline-offset: calc(-1 * var(--hairline));
+  box-shadow: none;
+}
+
+.timer.running {
+  outline-color: var(--sel);
+}
+
 /* Selected (its issue is in the side panel): the accent's fill and ring
    over the epic tint, a draft's too, so it reads from across the grid. */
 .selected,

@@ -35,10 +35,20 @@ export function worklogFormValues(
 }
 
 /** What the dialog is for: new time on an issue, one worklog, or a draft to accept. */
+/**
+ * What the Log time dialog opens for: logging on an issue, a worklog, a
+ * draft to accept, or a timer's stretch (`draft.timer`: its real start and
+ * length, saved back to the timer). `timer` with a key: a stretch to add.
+ */
 export type LogTimeRequest =
-  | { key: string; worklog?: undefined; draft?: undefined }
-  | { key?: undefined; worklog: Worklog; draft?: undefined }
-  | { key?: undefined; worklog?: undefined; draft: WorklogDraft };
+  | { key: string; worklog?: undefined; draft?: undefined; timer?: boolean }
+  | { key?: undefined; worklog: Worklog; draft?: undefined; timer?: undefined }
+  | {
+      key?: undefined;
+      worklog?: undefined;
+      draft: WorklogDraft;
+      timer?: undefined;
+    };
 
 /** The dialog's form as it opens for a request. */
 export function initialValues(request: LogTimeRequest): WorklogFormValues {

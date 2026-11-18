@@ -16,6 +16,8 @@ import {
   useWorklogsInView,
 } from '../data/useWorklogs';
 import { runCommand } from '../hooks/useCommands';
+import { useTimesheetSelection } from '../hooks/useTimesheetSelection';
+import { acceptScope } from '../view-models/timesheetDraft';
 import { usePlatform } from '../hooks/usePlatform';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useNow } from '../hooks/useNow';
@@ -68,25 +70,37 @@ export function WeekSummaryContainer() {
     .map((row) => ({ ...row, time: formatDuration(row.seconds) }));
   const scale = Math.max(target, logged);
 
-  // The drafts in view, and the total if they were accepted.
+  // The drafts and timers' entries in view, and the total if they were
+  // accepted: the selection's when something is selected (`acceptScope`).
   const span = rangeDaysOn(cursor.range, cursor.date, weekStartsOn);
-  const drafts = (
+  const inView = (
     useWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? []
   ).filter((d) => dates.includes(isoDate(new Date(d.startedAt))));
+  const [selection] = useTimesheetSelection();
+  const heading = weekSummaryHeading(
+    cursor.range,
+    cursor.date,
+    isoDate(new Date(now)),
+    weekStartsOn,
+  );
+  const scope = acceptScope(inView, selection, heading);
+  const accepting = new Set(scope.accept.ids);
+  const drafts = inView.filter((d) => accepting.has(d.id));
   const drafted = drafts.reduce((sum, d) => sum + d.seconds, 0);
+  const timed = drafts.filter((d) => d.timer).length;
+  const proposed = drafts.length - timed;
+  // `3 drafts, 2 timers selected`: what accepting takes.
+  const scopeWords = `${[
+    proposed > 0 ? `${proposed} ${proposed === 1 ? 'draft' : 'drafts'}` : '',
+    timed > 0 ? `${timed} ${timed === 1 ? 'timer' : 'timers'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ')}${scope.selected ? ' selected' : ''}`;
   const status = useWorklogDraftsStatus(
     span[0],
     addDays(span[span.length - 1], 1),
   ).data;
   const { shortcutFor } = usePlatform();
-
-  const today = isoDate(new Date(now));
-  const heading = weekSummaryHeading(
-    cursor.range,
-    cursor.date,
-    today,
-    weekStartsOn,
-  );
 
   return (
     <WeekSummaryPresenter
@@ -102,7 +116,9 @@ export function WeekSummaryContainer() {
       drafts={
         drafts.length > 0
           ? {
-              text: `${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'} · ${formatDuration(drafted)} → ${formatDuration(logged + drafted)} of ${formatDuration(target)} if accepted`,
+              text: `${scopeWords} · ${formatDuration(drafted)} → ${formatDuration(logged + drafted)} of ${formatDuration(target)} if accepted`,
+              acceptLabel: scope.accept.label,
+              discardLabel: scope.discard.label,
               ...(status?.stale ? { stale: status.stale } : {}),
               acceptShortcut: shortcutFor('timesheet.acceptAllDrafts'),
               discardShortcut: shortcutFor('timesheet.discardAllDrafts'),

@@ -62,6 +62,11 @@ export function movedEntry(
  * An entry whose end is dragged `hours` later (negative: earlier): its
  * length snapped to the step, one step at least, ending by midnight, and
  * by `endsBy` when given.
+ *
+ * `drawnRoom` (a timer's block stacked, not at its real time): the seconds
+ * from where its block is drawn to the current time's line. Its end may be
+ * dragged as far as that line; longer than fits before `endsBy`, it keeps
+ * ending there and starts earlier instead, no earlier than its midnight.
  */
 export function resizedEntry(
   entry: EntryTimes,
@@ -69,11 +74,13 @@ export function resizedEntry(
     hours,
     stepMinutes,
     endsBy,
+    drawnRoom,
   }: {
     hours: number;
     stepMinutes: number;
     /** The latest it may end, epoch ms (a timer's entry: now). */
     endsBy?: number;
+    drawnRoom?: number;
   },
 ): EntryTimes {
   const step = Math.max(1, stepMinutes) * 60;
@@ -83,10 +90,23 @@ export function resizedEntry(
       ? Infinity
       : Math.floor((endsBy - entry.startedAt) / 1000),
   );
+  const seconds = Math.max(step, snap(entry.seconds + hours * 3600, step));
+  if (drawnRoom !== undefined && endsBy !== undefined && seconds > room) {
+    const midnight = dayStart(isoDate(new Date(entry.startedAt)));
+    const most = Math.min(
+      Math.floor((endsBy - midnight) / 1000),
+      Math.max(drawnRoom, entry.seconds),
+    );
+    const length = Math.max(
+      Math.min(room, entry.seconds),
+      Math.min(seconds, Math.floor(most / step) * step),
+    );
+    if (length > room)
+      return { startedAt: endsBy - length * 1000, seconds: length };
+  }
   const longest = Math.max(step, Math.floor(room / step) * step);
-  const seconds = snap(entry.seconds + hours * 3600, step);
   return {
     startedAt: entry.startedAt,
-    seconds: Math.min(longest, Math.max(step, seconds)),
+    seconds: Math.min(longest, seconds),
   };
 }

@@ -108,7 +108,15 @@ export function WeekCalendarContainer({
   );
   // A block's body drags it to another time or day, its bottom edge to
   // another length; stacked blocks show no times, so only their day moves.
-  const drag = useBlockDrag({ entries, hourPx, dayOnly: stacked });
+  // Stacked, a block isn't at its real time: where it's drawn, for a timer's
+  // end to drag as far as the current time's line.
+  const drawnRef = useRef(new Map<string, number>());
+  const drag = useBlockDrag({
+    entries,
+    hourPx,
+    dayOnly: stacked,
+    ...(stacked ? { drawnAt: (id: string) => drawnRef.current.get(id) } : {}),
+  });
   const { timesOf } = drag;
 
   // Place each day's worklogs in hours from its midnight, a dragged one
@@ -134,6 +142,14 @@ export function WeekCalendarContainer({
   );
 
   const all = plans.flatMap((plan) => plan.placed);
+  drawnRef.current = new Map(
+    plans.flatMap((plan) =>
+      plan.placed.map((p) => [
+        p.item.id,
+        dayStart(plan.day.date) + p.start * HOUR_MS,
+      ]),
+    ),
+  );
   let fromHour = Math.max(
     0,
     Math.floor(Math.min(workFrom, ...all.map((p) => p.start))),

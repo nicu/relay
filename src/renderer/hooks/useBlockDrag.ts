@@ -122,11 +122,17 @@ export function useBlockDrag({
   entries,
   hourPx,
   dayOnly = false,
+  drawnAt,
 }: {
   entries: readonly Entry[];
   /** How tall an hour is drawn; none where only days are. */
   hourPx?: number;
   dayOnly?: boolean;
+  /**
+   * Where an entry's block starts as drawn, epoch ms, when not at its real
+   * time (stacked): a timer's end then drags as far as the current time's line.
+   */
+  drawnAt?: (id: string) => number | undefined;
 }) {
   const stepMinutes = useStore('app.preferences').worklogStepMinutes;
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -191,6 +197,9 @@ export function useBlockDrag({
     const timed = 'timer' in entry && !!entry.timer;
     const stepOf = (move: globalThis.PointerEvent) =>
       timed && !move.altKey && !move.shiftKey ? 1 : stepMinutes;
+    // Stacked, its block isn't at its real time: its end goes as far as the
+    // current time's line as drawn, starting earlier when it grows past now.
+    const drawn = timed && mode === 'resize' ? drawnAt?.(entry.id) : undefined;
     let times = original;
     let live = false;
 
@@ -205,6 +214,9 @@ export function useBlockDrag({
               hours: dy / (scale ?? 1),
               stepMinutes: stepOf(move),
               ...(timed ? { endsBy: Date.now() } : {}),
+              ...(drawn !== undefined
+                ? { drawnRoom: Math.floor((Date.now() - drawn) / 1000) }
+                : {}),
             })
           : movedEntry(original, {
               day: dayAt(move.clientX, move.clientY) ?? home,
@@ -232,10 +244,16 @@ export function useBlockDrag({
               id: entry.id,
               startedAt: times.startedAt,
             })
-          : runCommand('worklog.resize', {
-              id: entry.id,
-              seconds: times.seconds,
-            });
+          : times.startedAt !== original.startedAt
+            ? runCommand('timer.adjust', {
+                id: entry.id,
+                startedAt: times.startedAt,
+                seconds: times.seconds,
+              })
+            : runCommand('worklog.resize', {
+                id: entry.id,
+                seconds: times.seconds,
+              });
       void done.then(
         // Written: the data follows within a moment.
         () =>

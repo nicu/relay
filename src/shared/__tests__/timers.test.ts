@@ -175,6 +175,39 @@ describe('dragging a timer', () => {
     });
     expect(moved.startedAt + moved.seconds * 1000).toBeLessThanOrEqual(now);
   });
+
+  it('stacked, drags as far as the current time’s line', () => {
+    // Started 10:08, 22m so far; drawn from 09:00, the line at 10:30 is
+    // 90 minutes below its top.
+    const block = { startedAt: at('10:08'), seconds: 22 * 60 };
+    const now = at('10:30');
+    const drawnRoom = 90 * 60;
+    // Grown by an hour: 82m, ending now, so started at 09:08.
+    const grown = resizedEntry(block, {
+      hours: 1,
+      stepMinutes: 1,
+      endsBy: now,
+      drawnRoom,
+    });
+    expect([grown.startedAt, grown.seconds]).toEqual([
+      now - 82 * 60_000,
+      82 * 60,
+    ]);
+    // Past the line: it stops there.
+    expect(
+      resizedEntry(block, { hours: 3, stepMinutes: 1, endsBy: now, drawnRoom })
+        .seconds,
+    ).toBe(90 * 60);
+    // Shrunk: its start stays.
+    expect(
+      resizedEntry(block, {
+        hours: -10 / 60,
+        stepMinutes: 1,
+        endsBy: now,
+        drawnRoom,
+      }),
+    ).toEqual({ startedAt: block.startedAt, seconds: 12 * 60 });
+  });
 });
 
 describe('the working day when accepting', () => {

@@ -12,6 +12,7 @@ import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSignalEntries } from '../hooks/useSignalEntries';
 import { useStore } from '../hooks/useStore';
+import { TIMER_ORIGIN_NAMES } from '../../shared/timers';
 import { DraftSummaryPresenter } from '../presenters/DraftSummaryPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { GhostButton, Icon } from '../primitives';
@@ -22,7 +23,8 @@ import { draftLanes } from '../view-models/timesheetDraft';
  * (reference/why-draft/new), as Inbox says why an item is there: `Drafted
  * because: 1 commit, 4 status moves`, and Signals, a menu of what it rests
  * on (its summary on top, then each signal with its weight); Accept, Edit…,
- * Pin or Unpin, and Discard under it.
+ * Pin or Unpin, and Discard under it. A timer's entry has its own card:
+ * its time, where it was started from, Accept, Edit Timer… and Delete.
  */
 export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   const { shortcutFor } = usePlatform();
@@ -75,6 +77,46 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
     () => void menu.show(entries(), { label: 'Signals', banner: summary() }),
     count > 0,
   );
+
+  // A timer's entry (docs/plans/playbooks.md › Timers): tracked time, not
+  // a draft: its time, where it was started from, and Accept, Edit, Delete.
+  if (draft.timer) {
+    const { runningSince, from } = draft.timer;
+    return (
+      <IssueReasonPresenter
+        reason={{
+          lead: runningSince === null ? 'Timer:' : 'Timer running:',
+          text: [
+            formatDuration(draft.seconds),
+            runningSince !== null && `since ${clock(runningSince)}`,
+            from && `started from ${TIMER_ORIGIN_NAMES[from]}`,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        }}
+        actions={[
+          ...(runningSince === null
+            ? [
+                {
+                  label: 'Accept',
+                  shortcut: shortcutFor('timesheet.acceptDrafts'),
+                  onClick: () => void runCommand('timesheet.acceptDrafts', ids),
+                },
+              ]
+            : []),
+          {
+            label: 'Edit Timer…',
+            onClick: () => void runCommand('timesheet.editDraft', { draft }),
+          },
+          {
+            label: 'Delete',
+            shortcut: shortcutFor('worklog.delete'),
+            onClick: () => void runCommand('worklog.delete', ids),
+          },
+        ]}
+      />
+    );
+  }
 
   return (
     <IssueReasonPresenter

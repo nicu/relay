@@ -3,7 +3,6 @@ import {
   type Worklog,
   type WorklogDraft,
 } from '../../shared/data/models';
-import { TIMER_ORIGIN_NAMES } from '../../shared/timers';
 import { draftsOn, entryDay, entryIssues } from '../../shared/week-view';
 import { openIssues } from './openIssues';
 import { runCommand } from './useCommands';
@@ -32,12 +31,9 @@ export function useWeekEntries(
       // edited, added to or deleted.
       if (isWorklogDraft(entry) && entry.timer) {
         const key = entry.issueKey;
-        const from = entry.timer.from;
         void openMenu(
           [
-            {
-              header: `${key} · timer${from ? ` · started from ${TIMER_ORIGIN_NAMES[from]}` : ''}`,
-            },
+            { header: `${key} · timer` },
             ...(entry.timer.runningSince === null
               ? [
                   {

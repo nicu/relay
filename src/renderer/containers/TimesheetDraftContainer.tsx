@@ -12,7 +12,6 @@ import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSignalEntries } from '../hooks/useSignalEntries';
 import { useStore } from '../hooks/useStore';
-import { TIMER_ORIGIN_NAMES } from '../../shared/timers';
 import { DraftSummaryPresenter } from '../presenters/DraftSummaryPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { GhostButton, Icon } from '../primitives';
@@ -24,7 +23,7 @@ import { draftLanes } from '../view-models/timesheetDraft';
  * because: 1 commit, 4 status moves`, and Signals, a menu of what it rests
  * on (its summary on top, then each signal with its weight); Accept, Edit…,
  * Pin or Unpin, and Discard under it. A timer's entry has its own card:
- * its time, where it was started from, Accept, Edit Timer… and Delete.
+ * its time, Accept, Edit Timer… and Delete.
  */
 export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   const { shortcutFor } = usePlatform();
@@ -79,9 +78,9 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   );
 
   // A timer's entry (docs/plans/playbooks.md › Timers): tracked time, not
-  // a draft: its time, where it was started from, and Accept, Edit, Delete.
+  // a draft: its time, and Accept, Edit, Delete.
   if (draft.timer) {
-    const { runningSince, from } = draft.timer;
+    const { runningSince } = draft.timer;
     return (
       <IssueReasonPresenter
         reason={{
@@ -89,7 +88,6 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
           text: [
             formatDuration(draft.seconds),
             runningSince !== null && `since ${clock(runningSince)}`,
-            from && `started from ${TIMER_ORIGIN_NAMES[from]}`,
           ]
             .filter(Boolean)
             .join(' · '),

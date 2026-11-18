@@ -1,0 +1,125 @@
+// @vitest-environment node
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PREFERENCES } from '../../../shared/settings';
+import { STARTER_PLAYBOOKS } from '../../../shared/playbooks';
+import { readBranches, registerGitWatch } from '../git-watch';
+
+vi.mock('electron', () => ({}));
+
+// The git watcher (docs/plans/playbooks.md › Triggers) on a real repository:
+// the first read is a baseline; a new branch naming an issue offers Start
+// work, and its merge Ready for review, each once.
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0))
+    rmSync(dir, { recursive: true, force: true });
+});
+
+function tempRepo() {
+  const path = mkdtempSync(join(tmpdir(), 'relay-git-watch-'));
+  dirs.push(path);
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd: path,
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' },
+      encoding: 'utf8',
+    }).trim();
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'ana@example.com');
+  git('config', 'user.name', 'Ana');
+  git('config', 'commit.gpgsign', 'false');
+  const commit = (message: string) => {
+    writeFileSync(join(path, `${Date.now()}-${Math.random()}.txt`), message);
+    git('add', '.');
+    git('commit', '-q', '-m', message);
+  };
+  commit('Start');
+  return { repo: { id: 'repo-1', name: 'web', path }, git, commit };
+}
+
+function setup(repo: { id: string; name: string; path: string }) {
+  const toasts: { message: string; action?: { params: unknown } }[] = [];
+  const settings = new Map<string, unknown>();
+  const prefs = {
+    ...DEFAULT_PREFERENCES,
+    repositories: [repo],
+    notifyFor: 'off' as const,
+  };
+  const watcher = registerGitWatch(
+    {
+      settings: {
+        get: (key: string) => settings.get(key),
+        set: (key: string, value: unknown) => void settings.set(key, value),
+      },
+      stores: {
+        get: (id: string) => (id === 'playbooks' ? STARTER_PLAYBOOKS : prefs),
+        subscribe: () => undefined,
+      },
+      commands: {
+        handle: () => undefined,
+        run: async (id: string, params: never) => {
+          if (id === 'app.toast') toasts.push(params);
+        },
+      },
+      scope: { interval: () => undefined, add: () => undefined },
+      outbound: { notify: () => undefined },
+      windows: { open: () => undefined },
+    } as never,
+    {
+      issue: (key) => (key === 'INS-7' ? { summary: 'Refunds' } : null),
+      watchFolder: () => null,
+    },
+  );
+  return { toasts, rescan: watcher.rescan };
+}
+
+describe('readBranches', () => {
+  it('reads each branch, merged once its work is on main', async () => {
+    const { repo, git, commit } = tempRepo();
+    git('checkout', '-q', '-b', 'ins-7-refunds');
+    commit('INS-7 Refunds');
+    git('checkout', '-q', 'main');
+    let read = await readBranches(repo);
+    expect(read?.find((b) => b.name === 'ins-7-refunds')?.merged).toBe(false);
+    git('merge', '-q', '--no-ff', '-m', 'Merge INS-7', 'ins-7-refunds');
+    read = await readBranches(repo);
+    expect(read?.find((b) => b.name === 'ins-7-refunds')?.merged).toBe(true);
+  });
+});
+
+describe('the git watcher', () => {
+  it('baselines, then offers Start work on a new branch and Ready for review on its merge, once each', async () => {
+    const { repo, git, commit } = tempRepo();
+    git('branch', 'ins-7-old');
+    const { toasts, rescan } = setup(repo);
+    // The first read: branches already there offer nothing.
+    await rescan();
+    expect(toasts).toEqual([]);
+
+    git('checkout', '-q', '-b', 'ins-7-refunds');
+    // Another site's issue (not stored here): nothing.
+    git('branch', 'other-99-x');
+    commit('INS-7 Refunds');
+    await rescan();
+    expect(toasts.map((toast) => toast.message)).toEqual([
+      'INS-7 has a new branch, ins-7-refunds. Run “Start work”?',
+    ]);
+    expect(toasts[0].action?.params).toEqual({
+      id: 'start-work',
+      key: 'INS-7',
+    });
+
+    git('checkout', '-q', 'main');
+    git('merge', '-q', '--no-ff', '-m', 'Merge INS-7', 'ins-7-refunds');
+    await rescan();
+    await rescan();
+    expect(toasts.map((toast) => toast.message).slice(1)).toEqual([
+      "INS-7's branch ins-7-refunds is merged. Run “Ready for review”?",
+    ]);
+  });
+});

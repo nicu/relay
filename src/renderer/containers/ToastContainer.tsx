@@ -32,6 +32,8 @@ export function ToastContainer() {
             void runCommand(action.command, action.params);
           else if (action.command === 'updates.download')
             void runCommand(action.command, undefined);
+          else if (action.command === 'playbook.open')
+            void runCommand(action.command, action.params);
           else if (action.command === 'timesheet.accept')
             void runCommand(action.command, action.params);
           else void runCommand(action.command, { app: true });

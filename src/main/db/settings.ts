@@ -1,4 +1,5 @@
 import type { Playbook } from '../../shared/playbooks';
+import type { BranchSnapshot } from '../../shared/git-branches';
 import type { FeedDayOff, WeekDisplay } from '../../shared/calendar';
 import type { InboxDisplay } from '../../shared/data/inbox';
 import type { IssueDisplayState } from '../../shared/issue-display';
@@ -93,6 +94,8 @@ export interface SettingsMap {
   'notifications.held': HeldNotification[];
   /** Timers' suggested ends already told (`<entry id>@<at>`), so none is told twice. */
   'timers.told': string[];
+  /** Each linked repository's branches at the git watcher's last read, by repository id. */
+  'git.branches': Record<string, BranchSnapshot[]>;
   /** The account's playbooks; none: the starters (docs/plans/playbooks.md › Playbooks). */
   playbooks: Playbook[];
 }

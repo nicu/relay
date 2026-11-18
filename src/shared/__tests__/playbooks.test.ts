@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { branchName, slug } from '../branch-name';
 import {
   fillTemplate,
   planPlaybook,
@@ -84,5 +85,23 @@ describe('planPlaybook', () => {
     expect(fillTemplate('{key}: {summary} is ready', facts())).toBe(
       'INS-1: Refunds is ready',
     );
+  });
+});
+
+describe('branchName', () => {
+  it('makes a branch name from an issue by the pattern', () => {
+    const issue = {
+      key: 'PAY-12',
+      summary: 'Fix refund rounding — café edition!',
+      type: 'Bug',
+    };
+    expect(branchName('{key}-{title}', issue)).toBe(
+      'PAY-12-fix-refund-rounding-cafe-edition',
+    );
+    expect(branchName('{type}/{key}-{title}', issue)).toBe(
+      'bug/PAY-12-fix-refund-rounding-cafe-edition',
+    );
+    expect(branchName('{key}', issue)).toBe('PAY-12');
+    expect(slug('a'.repeat(30) + ' ' + 'b'.repeat(30))).toBe('a'.repeat(30));
   });
 });

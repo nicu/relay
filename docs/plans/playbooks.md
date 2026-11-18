@@ -52,11 +52,13 @@ A playbook is a named list of steps run on an issue. Each step is one of the app
 - **MCP:** `playbooks_list` and `playbook_plan` (read). Running one from MCP waits for its approval flow (3b).
 - **3b:** the editor (a Playbooks page beside Rules, from the rule editor's pieces), recording a playbook from what the user runs, import and export as files, `playbook_run` over MCP with approval, a run kept as a row so a crash resumes it, one undo step for a whole run.
 
-## Triggers: rules run playbooks
+## Triggers: git offers a playbook
 
-- **Rule action _Run playbook_** (`playbook { id }`) on change and state rules. It asks first, in its own prompt rather than Inbox (Inbox is for Jira): a notification and a toast that open the run dialog.
-- **Git events** (docs/plans/git-status.md): the starter rules _Started a branch_ and _Merged_ run _Start work_ and _Ready for review_ instead of a bare Move to. A `branch` event on the user's own branch makes one ask: "PAY-123: start work? ☑ Move to Construction ☑ Start timer", the playbook's optional steps as its ticks.
-- **Without asking** (`ask: false`) stays limited to the user's own git events, as git-status proposes; a run that needs a field or choice still asks.
+- **The git watcher** (`features/git-watch.ts`): each linked repository's local branches, read again when git changes them (its refs and HEAD, in the shared git folder, so worktrees count; a fetch) and every two minutes besides, through the read-only `git` runner. `readBranches` reads them in a few calls: name, tip, upstream gone, and merged (its upstream deleted, or its tip, a commit naming its issue, on the default branch with a commit there naming it too; a branch just cut from main holds no work and never counts). Each read is kept (setting `git.branches`); `diffBranches` (pure) says what changed. The first read of a repository is a baseline: nothing is offered for branches already there.
+- **What it offers** (Settings › Repositories): **On a new branch** a branch naming an issue of this site offers its playbook (default Start work); **On a merge** (seen after a pull or fetch) its own (default Ready for review); or nothing. Asking first, in its own prompt, not Inbox: a sticky toast (`INS-7 has a new branch, ins-7-refunds. Run “Start work”?`, its button opening the run dialog) and a notification. Each change is offered once.
+- **Copy Branch Name** (`issue.copyBranchName`, every issue menu, ⌘K): `PAY-123-fix-refund-rounding` by Settings › Repositories › Branch name (`{key}-{title}`, `{type}/{key}-{title}`, `{key}`). Relay never creates branches: the branch does the rest once it exists.
+- **Check Repositories Now** (`git.rescan`, ⌘K): every repository read at once.
+- **Later:** git events in Inbox's and the rules' history (a rule's _Run playbook_ action), and the issue's branches in its Code section (docs/plans/git-status.md).
 
 ## Phases
 
@@ -66,7 +68,7 @@ A playbook is a named list of steps run on an issue. Each step is one of the app
    - **1c** (built, being tried): marks (lock, sleep, idle), `suggestTimerEnd`, the sidebar's warning with End at…, its one notification; the app menu's Timers menu.
 2. **Status routes** (built, being tried): learned from seen moves, `issue.routes`, `issue.moveTo` walking in Jira, the Status menu and board drops. Later: fields first, recording, Settings › Routes.
 3. **Playbooks**: 3a (built, being tried): model, `planPlaybook`, `playbook.plan` / `playbook.run`, run dialog with picks remembered per project, issue menus and ⌘K, starters, MCP reading. 3b: editor, recording, import and export, MCP running, resumable runs.
-4. **Triggers**: _Run playbook_ in rules; git-status phases 2–4 on top of it.
+4. **Triggers** (built, being tried): the git watcher, offering a playbook on a new or merged branch, Copy Branch Name, Check Repositories Now. Later: git events as rule events, the Code section's branches.
 5. **Recording playbooks** from what the user runs.
 
 ## Tests

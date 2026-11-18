@@ -227,6 +227,18 @@ export interface Preferences {
   /** Linked repositories (docs/assistant.md › Repositories). */
   repositories: Repository[];
   /**
+   * A new branch's name, as Copy Branch Name makes it (docs/plans/
+   * git-status.md): `{key}` and `{title}` (lower case, dashes, 40 at most).
+   */
+  branchName: '{key}-{title}' | '{type}/{key}-{title}' | '{key}';
+  /**
+   * The playbook a new branch of an issue offers to run (docs/plans/
+   * playbooks.md › Triggers); '' never.
+   */
+  branchPlaybook: string;
+  /** The playbook a merged branch of an issue offers to run; '' never. */
+  mergePlaybook: string;
+  /**
    * The emails the user commits with, comma-separated: Activity counts a
    * repository's commits by them as well as by its git `user.email`
    * (`commitEmailsOf`; docs/plans/activity.md). Git's config is never changed.
@@ -341,6 +353,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   composerSendTo: 'assistant',
   assistant: DEFAULT_ASSISTANT,
   repositories: [],
+  branchName: '{key}-{title}',
+  branchPlaybook: 'start-work',
+  mergePlaybook: 'ready-for-review',
   commitEmails: '',
   projectRepos: {},
   quickActions: null,
@@ -593,6 +608,9 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   composerSendTo: 'account',
   assistant: 'account',
   repositories: 'account',
+  branchName: 'account',
+  branchPlaybook: 'account',
+  mergePlaybook: 'account',
   commitEmails: 'account',
   projectRepos: 'account',
   quickActions: 'account',
@@ -863,6 +881,18 @@ export function normalizePreferences(value: unknown): Preferences {
       v.repositories,
       repos((v as Record<string, unknown>).repos),
     ),
+    branchName: oneOf(
+      v.branchName,
+      ['{key}-{title}', '{type}/{key}-{title}', '{key}'] as const,
+      d.branchName,
+    ),
+    // A playbook's id, or '' for none; one since removed offers nothing.
+    branchPlaybook:
+      typeof v.branchPlaybook === 'string'
+        ? v.branchPlaybook
+        : d.branchPlaybook,
+    mergePlaybook:
+      typeof v.mergePlaybook === 'string' ? v.mergePlaybook : d.mergePlaybook,
     // As typed: read through `commitEmailsOf`.
     commitEmails:
       typeof v.commitEmails === 'string' ? v.commitEmails : d.commitEmails,
@@ -1970,6 +2000,56 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Activity and timesheet drafts read your commits in them; the Assistant reads their code (with several, a chat about an issue reads the ones whose branches or commits name it, or asks which).',
             control: { type: 'repos' },
+          },
+          {
+            id: 'repositories.branchName',
+            label: 'Branch name',
+            description:
+              'What Copy Branch Name makes from an issue, its title in lower case with dashes.',
+            control: {
+              type: 'select',
+              pref: 'branchName',
+              options: [
+                { label: 'PAY-123-fix-refunds', value: '{key}-{title}' },
+                {
+                  label: 'bug/PAY-123-fix-refunds',
+                  value: '{type}/{key}-{title}',
+                },
+                { label: 'PAY-123', value: '{key}' },
+              ],
+            },
+          },
+          {
+            id: 'repositories.branchPlaybook',
+            label: 'On a new branch',
+            description:
+              'A branch naming an issue appears in a linked repository: Relay offers to run this playbook on it.',
+            control: {
+              type: 'select',
+              pref: 'branchPlaybook',
+              options: [
+                { label: 'Offer Start work', value: 'start-work' },
+                { label: 'Offer Ready for review', value: 'ready-for-review' },
+                { label: 'Offer Done', value: 'done' },
+                { label: 'Nothing', value: '' },
+              ],
+            },
+          },
+          {
+            id: 'repositories.mergePlaybook',
+            label: 'On a merge',
+            description:
+              'An issue’s branch is merged (seen after you pull or fetch): Relay offers to run this playbook on it.',
+            control: {
+              type: 'select',
+              pref: 'mergePlaybook',
+              options: [
+                { label: 'Offer Ready for review', value: 'ready-for-review' },
+                { label: 'Offer Done', value: 'done' },
+                { label: 'Offer Start work', value: 'start-work' },
+                { label: 'Nothing', value: '' },
+              ],
+            },
           },
           {
             id: 'repositories.commitEmails',

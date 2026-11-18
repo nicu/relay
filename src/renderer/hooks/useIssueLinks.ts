@@ -57,6 +57,8 @@ export interface IssueEntries {
   timer: MenuAction;
   /** Run Playbook ▸: each playbook, opening its run on the issue. */
   playbooks: MenuAction;
+  /** A new branch's name for it, copied (Settings › Repositories). */
+  copyBranchName: MenuAction;
 }
 
 export interface IssueEntryOptions extends IssueLinkOptions {
@@ -167,6 +169,11 @@ export function useIssueEntries() {
               'Start timer',
               (key) => void runCommand('timer.start', { key, from: 'menu' }),
             ),
+        copyBranchName: entry(
+          'issue.copyBranchName',
+          'Copy branch name',
+          (key) => void runCommand('issue.copyBranchName', { key }),
+        ),
         playbooks: {
           ...entry(
             'playbook.pick',
@@ -236,7 +243,9 @@ export function issueMenu(
     local
       ? [entries.openInTab, entries.peek]
       : [entries.openInTab, entries.openInBrowser, entries.peek],
-    local ? [entries.copyKey] : [entries.copyKey, entries.copyLink],
+    local
+      ? [entries.copyKey, entries.copyBranchName]
+      : [entries.copyKey, entries.copyLink, entries.copyBranchName],
     // Ask the Assistant only once a model is set up; outside apps always.
     assistantReady()
       ? [entries.askAssistant, entries.openIn]

@@ -2,6 +2,8 @@
 
 An issue's status follows the user's own git work, as in Linear: starting a branch for `PAY-123` moves it to In Progress, merging it moves it on. Relay reads the linked repositories; it never writes to them and never talks to GitHub.
 
+> Built so far (docs/plans/playbooks.md › Triggers): the watcher, Copy Branch Name, Check Repositories Now, and offering a playbook on a new or merged branch in its own prompt. Not yet: git events as rule and Inbox events, the Code section's branches.
+>
 > The moves themselves are now playbooks (docs/plans/playbooks.md): the starter rules run _Start work_ and _Ready for review_ (a route to the status, a timer, the Assistant's drafts) through the rule action _Run playbook_, instead of a bare Move to. Without asking applies to that action.
 
 ## Why

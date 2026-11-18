@@ -63,6 +63,7 @@ import { registerDecisions } from '../features/decisions';
 import { registerTimers } from '../features/timers';
 import { registerStatusRoutes } from '../features/status-routes';
 import { registerPlaybooks } from '../features/playbooks';
+import { registerGitWatch } from '../features/git-watch';
 import { createStatusGraph } from '../db/status-graph';
 import { createTimerRepository } from '../db/timers';
 import { createDecisionQueries } from '../data/decision-queries';
@@ -361,6 +362,13 @@ export function openAccount(base: AppBase): AccountContext {
           : null;
       },
       me: () => settings.get('jira.account')?.id ?? null,
+    });
+    // The git watcher: a branch started or merged offers a playbook.
+    registerGitWatch(context, {
+      issue: (key) => {
+        const issue = data.issues.byKeys([key]).get(key);
+        return issue ? { summary: issue.summary, type: issue.type } : null;
+      },
     });
     // Status routes (docs/plans/playbooks.md › Status routes).
     registerStatusRoutes(context, {

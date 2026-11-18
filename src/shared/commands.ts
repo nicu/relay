@@ -746,6 +746,10 @@ export interface CommandMap {
   'playbooks.save': Spec<{ playbooks: Playbook[] }>;
   /** Opens a playbook's run dialog on the issue asked for, else the one shown. */
   'playbook.open': Spec<{ id: string; key?: string }>;
+  /** Reads the linked repositories' branches now: new and merged ones offer their playbook. */
+  'git.rescan': Spec;
+  /** Copies a new branch's name for the issue, by Settings › Repositories' pattern. */
+  'issue.copyBranchName': Spec<{ key: string }, { name: string }>;
   /** A menu of the playbooks, to run one on the issue asked for or shown. */
   'playbook.pick': Spec<{ key: string } | undefined>;
   /**
@@ -2736,6 +2740,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'playbook.plan': { host: 'main', title: 'Plan Playbook' },
   'playbook.run': { host: 'main', title: 'Run Playbook' },
   'playbooks.save': { host: 'main', title: 'Save Playbooks' },
+  'git.rescan': {
+    host: 'main',
+    title: 'Check Repositories Now',
+    palette: { section: 'app', keywords: 'git branches merged refresh' },
+  },
+  'issue.copyBranchName': {
+    host: 'main',
+    title: 'Copy Branch Name',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Copy branch name for {key}',
+    },
+  },
   'playbook.open': { host: 'window', title: 'Run Playbook…' },
   'playbook.pick': {
     host: 'window',

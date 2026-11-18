@@ -35,6 +35,12 @@ export interface Toast {
       }
     /** An update was found (features/updates.ts): Download. */
     | { label: string; command: 'updates.download'; params: undefined }
+    /** A branch started or merged: run the playbook offered for it. */
+    | {
+        label: string;
+        command: 'playbook.open';
+        params: { id: string; key: string };
+      }
     /** Accepting would take a day past its working hours: log it anyway. */
     | {
         label: string;

@@ -1,3 +1,4 @@
+import type { Playbook } from '../../shared/playbooks';
 import type { FeedDayOff, WeekDisplay } from '../../shared/calendar';
 import type { InboxDisplay } from '../../shared/data/inbox';
 import type { IssueDisplayState } from '../../shared/issue-display';
@@ -92,6 +93,8 @@ export interface SettingsMap {
   'notifications.held': HeldNotification[];
   /** Timers' suggested ends already told (`<entry id>@<at>`), so none is told twice. */
   'timers.told': string[];
+  /** The account's playbooks; none: the starters (docs/plans/playbooks.md › Playbooks). */
+  playbooks: Playbook[];
 }
 
 export type SettingKey = keyof SettingsMap;

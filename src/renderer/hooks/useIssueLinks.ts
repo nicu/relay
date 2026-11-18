@@ -55,6 +55,8 @@ export interface IssueEntries {
   notifyMe: MenuAction;
   /** Start timer, or Stop timer while one runs on it (docs/plans/playbooks.md › Timers). */
   timer: MenuAction;
+  /** Run Playbook ▸: each playbook, opening its run on the issue. */
+  playbooks: MenuAction;
 }
 
 export interface IssueEntryOptions extends IssueLinkOptions {
@@ -83,6 +85,7 @@ export function useIssueEntries() {
   const keymap = useEffectiveKeymap();
   const { entries } = useStore('timers');
   const running = entries.filter(isRunning);
+  const playbooks = useStore('playbooks');
   return useCallback(
     (
       key: string | null | undefined,
@@ -164,9 +167,24 @@ export function useIssueEntries() {
               'Start timer',
               (key) => void runCommand('timer.start', { key, from: 'menu' }),
             ),
+        playbooks: {
+          ...entry(
+            'playbook.pick',
+            'Run Playbook',
+            (key) => void runCommand('playbook.pick', { key }),
+          ),
+          submenu: () =>
+            key
+              ? playbooks.map((one) => ({
+                  label: one.name,
+                  run: () =>
+                    void runCommand('playbook.open', { id: one.id, key }),
+                }))
+              : [],
+        },
       };
     },
-    [keymap, running],
+    [keymap, running, playbooks],
   );
 }
 
@@ -224,7 +242,7 @@ export function issueMenu(
       ? [entries.askAssistant, entries.openIn]
       : [entries.openIn],
     // After the shared block, before the surface's own.
-    [entries.timer, entries.notifyMe],
+    [entries.timer, entries.playbooks, entries.notifyMe],
     actions,
     trailing,
   ].filter((part) => part.length > 0);

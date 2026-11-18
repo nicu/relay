@@ -15,6 +15,10 @@ import type { SettingsRequest } from '../containers/SettingsContainer';
 import { pickFiles } from './pickFiles';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useReviewQueue } from './useReviewQueue';
+import type { PlaybookRunRequest } from '../containers/PlaybookRunContainer';
+import { useStore } from './useStore';
+import { useContextMenu } from './useContextMenu';
+import { menuOrigin } from './menuHost';
 
 /**
  * What the window has open over its page, and the commands that open it: a
@@ -38,6 +42,7 @@ export function useWindowDialogs({
   const [changeReview, setChangeReview] =
     useState<ChangeSetReviewRequest | null>(null);
   const [decision, setDecision] = useState<DecisionRequest | null>(null);
+  const [playbook, setPlaybook] = useState<PlaybookRunRequest | null>(null);
 
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('timesheet.editDraft', ({ draft }) =>
@@ -66,6 +71,30 @@ export function useWindowDialogs({
   useCommandHandler('timer.addTime', (params) => {
     const key = params?.key ?? shownIssue();
     if (key) setLogTime({ key, timer: true });
+  });
+  // A playbook's run (docs/plans/playbooks.md › Playbooks): its dialog on
+  // the issue asked for, else the one shown; or a menu of them to pick.
+  useCommandHandler('playbook.open', ({ id, key }) => {
+    const issue = key ?? shownIssue();
+    if (issue) setPlaybook({ id, key: issue });
+  });
+  const playbooks = useStore('playbooks');
+  const openMenu = useContextMenu();
+  useCommandHandler('playbook.pick', (params) => {
+    const key = params?.key ?? shownIssue();
+    if (!key) return;
+    void openMenu(
+      [
+        { header: `Run on ${key}` },
+        ...playbooks.map((one) => ({
+          label: one.name,
+          ...(one.description ? { meta: one.description } : {}),
+          run: () => setPlaybook({ id: one.id, key }),
+        })),
+      ],
+      menuOrigin(),
+      { label: `Run a playbook on ${key}` },
+    );
   });
   // A move whose screen wants something: its dialog.
   useCommandHandler('issue.moveWithFields', (params) => setMove(params));
@@ -139,6 +168,7 @@ export function useWindowDialogs({
     newIssue,
     changeReview,
     decision,
+    playbook,
     setSettings,
     setRuleDraft,
     setRecheck,
@@ -147,6 +177,7 @@ export function useWindowDialogs({
     setNewIssue,
     setChangeReview,
     setDecision,
+    setPlaybook,
   };
 }
 

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import {
+  fillTemplate,
+  planPlaybook,
+  playbookProblem,
+  STARTER_PLAYBOOKS,
+  type Playbook,
+  type PlaybookFacts,
+} from '../playbooks';
+
+const facts = (over: Partial<PlaybookFacts> = {}): PlaybookFacts => ({
+  key: 'INS-1',
+  projectKey: 'INS',
+  summary: 'Refunds',
+  status: 'Backlog',
+  assigneeId: null,
+  me: 'me-1',
+  timerRunning: false,
+  ...over,
+});
+
+const startWork = STARTER_PLAYBOOKS.find((one) => one.id === 'start-work')!;
+
+describe('planPlaybook', () => {
+  it('lists the steps, skipping those with nothing to do and saying why', () => {
+    const plan = planPlaybook(
+      startWork,
+      facts({ assigneeId: 'me-1', timerRunning: true }),
+      STARTER_PLAYBOOKS,
+    );
+    expect(plan.map((step) => [step.label, step.skip ?? null])).toEqual([
+      ['Move to In Progress', null],
+      ['Assign to me', 'it is assigned'],
+      ['Start timer', 'its timer runs'],
+    ]);
+    expect(plan[0]).toMatchObject({ optional: true, on: true });
+  });
+
+  it('moves to the status picked for the project', () => {
+    const picked: Playbook = {
+      ...startWork,
+      steps: [
+        {
+          id: 's1',
+          action: {
+            kind: 'move',
+            status: 'In Progress',
+            byProject: { INS: 'Construction' },
+          },
+        },
+      ],
+    };
+    expect(planPlaybook(picked, facts(), []).map((s) => s.label)).toEqual([
+      'Move to Construction',
+    ]);
+  });
+
+  it('runs another playbook’s steps as its own, and refuses one running itself', () => {
+    const wrapUp: Playbook = {
+      id: 'wrap-up',
+      name: 'Wrap up',
+      steps: [
+        { id: 's1', action: { kind: 'playbook', id: 'start-work' } },
+        { id: 's2', action: { kind: 'comment', text: 'Done with {key}' } },
+      ],
+    };
+    const plan = planPlaybook(wrapUp, facts(), [...STARTER_PLAYBOOKS, wrapUp]);
+    expect(plan.map((step) => [step.id, step.from ?? null])).toEqual([
+      ['s1/s1', 'Start work'],
+      ['s1/s2', 'Start work'],
+      ['s1/s3', 'Start work'],
+      ['s2', null],
+    ]);
+    const loop: Playbook = {
+      id: 'loop',
+      name: 'Loop',
+      steps: [{ id: 's1', action: { kind: 'playbook', id: 'loop' } }],
+    };
+    expect(playbookProblem(loop, [loop])).toMatch(/runs itself/);
+    expect(playbookProblem(startWork, STARTER_PLAYBOOKS)).toBeNull();
+  });
+
+  it('fills a comment’s key and summary', () => {
+    expect(fillTemplate('{key}: {summary} is ready', facts())).toBe(
+      'INS-1: Refunds is ready',
+    );
+  });
+});

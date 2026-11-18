@@ -82,6 +82,7 @@ import type { DecisionSource } from './decisions';
 import type { TimerOrigin, TimerSource } from './timers';
 import type { DayOver } from './timesheet';
 import type { StatusRoute } from './status-routes';
+import type { Playbook, PlannedStep } from './playbooks';
 
 /**
  * Where a command's handler runs.
@@ -701,6 +702,52 @@ export interface CommandMap {
    * the move, when its screen takes none. `checked`: the caller has just read
    * what it wants, so Jira isn't asked again.
    */
+  // Playbooks (docs/plans/playbooks.md › Playbooks).
+  /**
+   * What running a playbook on an issue would do: its steps (nested ones
+   * flattened in), each to run or skipped with why, and for each move its
+   * status found by name, else the statuses to pick from.
+   */
+  'playbook.plan': Spec<
+    { id: string; key: string },
+    {
+      key: string;
+      projectKey: string;
+      steps: PlannedStep[];
+      moves: Record<string, { statusId?: string; choices: IssueStatus[] }>;
+    }
+  >;
+  /**
+   * Runs a playbook on issues, each step as the app's own command: `skip`
+   * the optional steps unticked, `statuses` a move step's picked status by
+   * step id (`remember`: kept for the issue's project).
+   */
+  'playbook.run': Spec<
+    {
+      id: string;
+      keys: string[];
+      skip?: string[];
+      statuses?: Record<string, string>;
+      remember?: boolean;
+    },
+    {
+      runs: {
+        key: string;
+        steps: {
+          id: string;
+          label: string;
+          state: 'done' | 'skipped' | 'failed';
+          reason?: string;
+        }[];
+      }[];
+    }
+  >;
+  /** Replaces the account's playbooks (checked: none may run itself). */
+  'playbooks.save': Spec<{ playbooks: Playbook[] }>;
+  /** Opens a playbook's run dialog on the issue asked for, else the one shown. */
+  'playbook.open': Spec<{ id: string; key?: string }>;
+  /** A menu of the playbooks, to run one on the issue asked for or shown. */
+  'playbook.pick': Spec<{ key: string } | undefined>;
   /**
    * The statuses a route reaches from where the issue is (docs/plans/
    * playbooks.md › Status routes), beyond its direct moves: each with the
@@ -2686,6 +2733,19 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.moveAsks': { host: 'main', title: 'Move Requirements' },
   'issue.move': { host: 'main', title: 'Move Issue' },
   'issue.routes': { host: 'main', title: 'Status Routes' },
+  'playbook.plan': { host: 'main', title: 'Plan Playbook' },
+  'playbook.run': { host: 'main', title: 'Run Playbook' },
+  'playbooks.save': { host: 'main', title: 'Save Playbooks' },
+  'playbook.open': { host: 'window', title: 'Run Playbook…' },
+  'playbook.pick': {
+    host: 'window',
+    title: 'Run a Playbook…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Run a playbook on {key}…',
+    },
+  },
   'issue.moveTo': { host: 'main', title: 'Move Issue Along Its Route' },
   'inbox.approveAsk': { host: 'main', title: 'Approve' },
   'changes.propose': { host: 'main', title: 'Propose Changes' },

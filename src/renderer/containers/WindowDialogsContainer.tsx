@@ -3,6 +3,7 @@ import { AccountSwitchContainer } from './AccountSwitchContainer';
 import { ChangeSetReviewContainer } from './ChangeSetReviewContainer';
 import { DecisionDialogContainer } from './DecisionDialogContainer';
 import { LogTimeContainer } from './LogTimeContainer';
+import { PlaybookRunContainer } from './PlaybookRunContainer';
 import { MoveIssueContainer } from './MoveIssueContainer';
 import { NewIssueContainer } from './NewIssueContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
@@ -17,9 +18,16 @@ export function WindowDialogsContainer({
   dialogs: WindowDialogs;
 }) {
   const { newIssue, logTime, move, recheck, ruleDraft } = dialogs;
-  const { settings, changeReview, decision } = dialogs;
+  const { settings, changeReview, decision, playbook } = dialogs;
   return (
     <>
+      {playbook && (
+        <PlaybookRunContainer
+          key={`${playbook.id}:${playbook.key}`}
+          request={playbook}
+          onClose={() => dialogs.setPlaybook(null)}
+        />
+      )}
       {newIssue && (
         <NewIssueContainer
           request={newIssue}

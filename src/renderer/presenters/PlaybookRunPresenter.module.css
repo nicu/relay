@@ -1,0 +1,7 @@
+/* The statuses to pick, under the steps. */
+.picks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-8);
+}

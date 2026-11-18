@@ -42,33 +42,15 @@ Jira lists only the moves from the current status. Reaching Construction from Ba
 
 ## Playbooks
 
-A playbook is a named list of steps. Each step is a command: a playbook adds no action of its own, so anything Relay or a plugin can do is a step.
+A playbook is a named list of steps run on an issue. Each step is one of the app's own commands.
 
-- **Model** (`src/shared/playbooks/`): `Playbook { id, name, description?, steps }`. `Step { id, run: { command, args } | { playbook: id }, when?: Condition[], optional?: boolean, on?: boolean }`.
-  - `args` may hold placeholders: `{key}`, `{summary}`, `{branch}`, `{repo}`, `{me}`.
-  - `when` uses the rules' issue conditions (_On issues where_ rows: `Assignee is empty`, `Fix Version is set`); a step whose conditions don't hold is skipped with the reason.
-  - `optional` steps are ticks in the run dialog, `on` their default; required steps always run.
-  - Not tied to projects or issue types; a move step's route is looked up per issue.
-  - **One playbook can run another** (`{ playbook: id }`), as part of the same run: one dialog, one undo group. A playbook that would end up running itself is refused when saved and when run.
-  - No branching for now: a list with conditions.
-- **Which commands are steps**: a command's spec in `src/shared/commands.ts` opts in with `step: { args, title }` (the editor's form for its arguments). `main` commands only, taking explicit targets: a `window` command (`issue.comment` opens the composer, `issue.askAssistant` a picker) is never a step. The first ones:
-  - existing: `issue.assignToMe`, `issue.assignMany` (someone), `issue.setFieldMany` (priority, epic, sprint…), `issue.editListMany` (labels, fix versions), `agents.open` (Claude Code, Codex…)
-  - new: `issue.moveTo` (status, by route), `timer.start`, `timer.stop`
-  - new, `main` twins of what only the window can do now: `issue.addComment { key, text }` (runs `issueCommentAdd`; a template), `assistant.runSkill { key, skillId }` (what the rules' Ask the Assistant action does, as a command: it drafts test instructions or release notes for the user to review and post, never posts; docs/rules.md › Ask the Assistant)
-  - a plugin's commands, when it declares them as steps and has the grant they need
-- **Plan, then run.**
-  - `planPlaybook(playbook, issues, context)` (pure, `src/shared/playbooks/plan.ts`) says per issue which steps will run, which are skipped and why, and what they need (fields for a route's moves, a choice, a skill's scope).
-  - `playbook.run { id, keys, answers?, untick? }` (main) runs it, or returns the plan as `asks` when something is needed or a step is optional (as `issue.move` returns `asks`). The window shows the **run dialog**: the steps as a checklist with their ticks, every field any step needs in one form, then Run.
-  - The run is a row (`playbook_runs`: playbook, keys, answers, the step reached, state), so a run cut by a crash resumes or is abandoned on the next launch, as a timer is.
-  - A step that fails stops the run there; the dialog or a toast shows what ran and what didn't, with _Run the rest_.
-  - The run is one undo group where its steps allow it (routes are best effort).
-- **Everywhere commands are**: ⌘K _Run Playbook: Start work_ for each playbook, a shortcut per playbook (assignable), an issue's and a row's menu (_Playbooks ›_), on the selection (the window resolves it to keys). MCP: `playbooks_list`, `playbook_plan` (read), `playbook_run` (read-write, approval when on).
-- **Editor**: a Playbooks page beside Rules, built from the rule editor's pieces (segmented rows, condition rows, `+ Add step` grouped as the actions menu is), with _Record_: steps the user runs on one issue between Start and Stop Recording become a draft playbook (every action is a command, so recording is listening to `runCommand` for that issue's key). Import and export as JSON files, as rules are.
-- **Starters** (New › From a template; off until saved, statuses picked in the editor):
-  - _Start work_: Move to (pick, by route; optional), Assign to me (when unassigned), Start timer, Open in Claude Code (optional, off).
-  - _Ready for review_: Stop timer, Move to (pick), Ask the Assistant: test instructions.
-  - _Hand back_: runs _Ready for review_, then Assign to (pick: the reviewer or the reporter), Add comment (a template).
-  - _Done_: Stop timer (when one runs), Ask the Assistant: release notes (when Fix Version is set).
+- **Model** (`src/shared/playbooks.ts`): `Playbook { id, name, description?, steps }`; a step's action is one of: **move** to a status by name (along its route when several moves away; `byProject` keeps the status picked for a project that names it otherwise), **assign to me**, **start** or **stop the timer**, **comment** (`{key}`, `{summary}` filled in), **ask the Assistant** a skill (it drafts, the user posts), **open in** an outside AI app, or **another playbook** (its steps run as part of this one; one that would run itself is refused). A step may have a condition (unassigned, assigned to me, timer running, timer stopped) and be **optional** (a tick in the run dialog, on or off to start with).
+- **Plan, then run** (`features/playbooks.ts`): `planPlaybook` (pure) says what a run would do on an issue: each step to run or skipped with why (its condition, or nothing to do: already there, already running). `playbook.plan { id, key }` adds each move's status, found by name among the issue's moves and routes, else the statuses to pick from. `playbook.run { id, keys, skip?, statuses?, remember? }` runs each step as its command (`issue.moveTo`, `issue.assignToMe`, `timer.start`, `timer.stop`, `issueCommentAdd`, `assistant.runSkill`, `agents.open`), in order, and says how each went; a step that fails says why and the rest go on. From a window each step is an undo step of its own.
+- **Run dialog** (`playbook.open`): the steps as ticks (optional ones toggle; skipped ones say why), a picker for each move whose status the project names otherwise, with **Remember for PROJECT**; then Run. With nothing to choose it runs at once. How it went is a toast.
+- **Where it runs from:** every issue menu's **Run Playbook ▸**, ⌘K (**Run a playbook on KEY…**, and a row per playbook), and `playbook.pick` (a menu of them).
+- **Kept** per account (setting `playbooks`, store `playbooks`); the starters until changed: **Start work** (move to In Progress, optional; assign to me when unassigned; start timer), **Ready for review** (stop timer; move to In Review, optional), **Done** (stop timer; move to Done, optional). `playbooks.save` replaces them, checked.
+- **MCP:** `playbooks_list` and `playbook_plan` (read). Running one from MCP waits for its approval flow (3b).
+- **3b:** the editor (a Playbooks page beside Rules, from the rule editor's pieces), recording a playbook from what the user runs, import and export as files, `playbook_run` over MCP with approval, a run kept as a row so a crash resumes it, one undo step for a whole run.
 
 ## Triggers: rules run playbooks
 
@@ -83,7 +65,7 @@ A playbook is a named list of steps. Each step is a command: a playbook adds no 
    - **1b** (built, being tried): one entry per issue per day with resume, its start log and where each start came from; stopped rows and ×; entries on the Timesheet (real time, edited there, ⌥/⇧ snaps to the step); accepting them rounded and checked against the working day; Create Drafts around them; selection-aware Accept and Discard; Show in Timesheet; worklogs in whole steps.
    - **1c** (built, being tried): marks (lock, sleep, idle), `suggestTimerEnd`, the sidebar's warning with End at…, its one notification; the app menu's Timers menu.
 2. **Status routes** (built, being tried): learned from seen moves, `issue.routes`, `issue.moveTo` walking in Jira, the Status menu and board drops. Later: fields first, recording, Settings › Routes.
-3. **Playbooks**: model, `step` specs, `planPlaybook`, `playbook.run`, run dialog, `playbook_runs`, palette and menus, MCP, nested playbooks, editor, import and export, starters.
+3. **Playbooks**: 3a (built, being tried): model, `planPlaybook`, `playbook.plan` / `playbook.run`, run dialog with picks remembered per project, issue menus and ⌘K, starters, MCP reading. 3b: editor, recording, import and export, MCP running, resumable runs.
 4. **Triggers**: _Run playbook_ in rules; git-status phases 2–4 on top of it.
 5. **Recording playbooks** from what the user runs.
 

@@ -92,6 +92,8 @@ const TOOLS = [
   'timers_list',
   'timer_start',
   'timer_stop',
+  'playbooks_list',
+  'playbook_plan',
   'changes_propose',
   'handover',
   'triage_suggestions',
@@ -136,6 +138,8 @@ describe('the toolset', () => {
       timers_list: 'read',
       timer_start: 'local',
       timer_stop: 'local',
+      playbooks_list: 'read',
+      playbook_plan: 'read',
       handover: 'read',
     });
   });

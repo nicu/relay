@@ -62,6 +62,7 @@ import { registerDocs } from '../features/docs';
 import { registerDecisions } from '../features/decisions';
 import { registerTimers } from '../features/timers';
 import { registerStatusRoutes } from '../features/status-routes';
+import { registerPlaybooks } from '../features/playbooks';
 import { createStatusGraph } from '../db/status-graph';
 import { createTimerRepository } from '../db/timers';
 import { createDecisionQueries } from '../data/decision-queries';
@@ -345,6 +346,22 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerDecisions(context, { write });
+    // Playbooks (docs/plans/playbooks.md › Playbooks).
+    registerPlaybooks(context, {
+      write,
+      issue: (key) => {
+        const issue = data.issues.byKeys([key]).get(key);
+        return issue
+          ? {
+              projectKey: issue.projectKey,
+              summary: issue.summary,
+              status: issue.status,
+              assigneeId: issue.assigneeId ?? null,
+            }
+          : null;
+      },
+      me: () => settings.get('jira.account')?.id ?? null,
+    });
     // Status routes (docs/plans/playbooks.md › Status routes).
     registerStatusRoutes(context, {
       write,

@@ -180,6 +180,10 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: ['timers_list', 'timer_start', 'timer_stop'],
   },
   {
+    title: 'Playbooks',
+    tools: ['playbooks_list', 'playbook_plan'],
+  },
+  {
     title: 'App',
     tools: [
       'get_sync_status',

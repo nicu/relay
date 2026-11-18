@@ -2,6 +2,7 @@
 // ranks them (`paletteGroups`). A row says what it does as data; the hook
 // that owns the palette carries it out.
 
+import type { Playbook } from '../../shared/playbooks';
 import {
   COMMANDS,
   PALETTE_SECTIONS,
@@ -67,6 +68,8 @@ export interface CommandPaletteInput {
   selection: PaletteSelection | null;
   undo: UndoState;
   skills: readonly Skill[];
+  /** The account's playbooks (docs/plans/playbooks.md › Playbooks). */
+  playbooks: readonly Playbook[];
   /** Plugin commands a shown slot offers (`pluginPaletteEntries`). */
   plugins?: readonly PluginPaletteEntry[];
   /** Every account the app knows (the `accounts` store). */
@@ -176,6 +179,26 @@ function skillRows({
       global: false,
       action: run('issue.runSkill', { key, skillId: skill.id }),
     }));
+}
+
+/** One issue selected: each playbook runs on it (its run dialog). */
+function playbookRows({
+  selection,
+  playbooks,
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  const key = skillIssueKey(selection);
+  if (!key || !canRun('playbook.open')) return [];
+  return playbooks.map((playbook) => ({
+    id: `palette:playbook:${playbook.id}`,
+    section: 'selection',
+    context: 'playbook run steps workflow',
+    icon: commandIcon('playbook.pick'),
+    label: `Run “${playbook.name}” on ${key}`,
+    keys: [],
+    global: false,
+    action: run('playbook.open', { id: playbook.id, key }),
+  }));
 }
 
 /** Plugins' commands, while a slot they fill is shown: run with its context. */
@@ -430,6 +453,7 @@ export function commandPaletteRows(
       : [
           ...catalogRows(input),
           ...skillRows(input),
+          ...playbookRows(input),
           ...pluginRows(input),
           ...accountRows(input),
         ]),

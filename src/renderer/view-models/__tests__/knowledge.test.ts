@@ -83,6 +83,7 @@ describe('⌘K', () => {
       read: readPaletteQuery(query),
       selection: null,
       undo: { canUndo: false, canRedo: false } as never,
+      playbooks: [],
       skills: [],
       hasRepositories: false,
       issues: [],

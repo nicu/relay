@@ -10,6 +10,7 @@ import { changeSetTools } from './change-sets';
 import { commentTools } from './comments';
 import { decisionTools } from './decisions';
 import { timerTools } from './timers';
+import { playbookTools } from './playbooks';
 import { docTools } from './docs';
 import { draftTools } from './drafts';
 import { issueChangeTools } from './issue-changes';
@@ -63,6 +64,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...docTools(deps),
     ...decisionTools(deps),
     ...timerTools(deps),
+    ...playbookTools(deps),
     ...changeSetTools(deps),
     ...handoverTools(deps),
     ...triageTools(deps),

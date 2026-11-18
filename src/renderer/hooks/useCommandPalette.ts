@@ -65,6 +65,7 @@ export function useCommandPalette() {
   );
   const found = useKnowledgeSearch(foundText, FOUND_KINDS);
   const skills = useSkills().data;
+  const playbooks = useStore('playbooks');
   const offline = useSyncStatus().state === 'offline';
   const undo = useStore('app.undo');
   const plugins = useStore('plugins.list');
@@ -89,6 +90,7 @@ export function useCommandPalette() {
         selection,
         undo,
         skills: skills ?? [],
+        playbooks,
         plugins: pluginPaletteEntries(plugins, slots),
         accounts,
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,

@@ -22,6 +22,7 @@ const input = (
     selection: null,
     undo: { canUndo: false, canRedo: false },
     skills: [],
+    playbooks: [],
     hasRepositories: false,
     issues: [],
     done: false,
@@ -299,5 +300,19 @@ describe('Switching accounts from ⌘K', () => {
     expect(ids(rows).some((id) => id.startsWith('palette:account:'))).toBe(
       false,
     );
+  });
+});
+
+describe('playbooks in ⌘K', () => {
+  it('offers each playbook on the selected issue', () => {
+    const rows = commandPaletteRows(
+      input({
+        selection: selected,
+        playbooks: [{ id: 'start-work', name: 'Start work', steps: [] }],
+      }),
+    );
+    expect(
+      rows.find((row) => row.id === 'palette:playbook:start-work')?.label,
+    ).toBe('Run “Start work” on APP-1');
   });
 });

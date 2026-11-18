@@ -24,6 +24,7 @@ import type { Toast, UndoState } from './undo';
 import type { UpdateStatus } from './updates';
 import type { KnowledgeStatus } from './knowledge/api';
 import type { TimersState } from './timers';
+import type { Playbook } from './playbooks';
 
 /**
  * Fetch Everything's phases, in the order they run: the sidebar's epics'
@@ -100,6 +101,8 @@ export interface StoreMap {
   'activity.scan': ActivityScan;
   /** The running timers (docs/plans/playbooks.md › Timers). */
   timers: TimersState;
+  /** The account's playbooks (docs/plans/playbooks.md › Playbooks). */
+  playbooks: Playbook[];
   'inbox.display': InboxDisplay;
   /** What Undo / Redo would do now (menus, ⌘K). */
   'app.undo': UndoState;
@@ -181,6 +184,7 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'week.display': 'account',
   'activity.scan': 'account',
   timers: 'account',
+  playbooks: 'account',
   'inbox.display': 'account',
   'app.undo': 'account',
   'app.update': 'app',

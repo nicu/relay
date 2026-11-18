@@ -12,13 +12,13 @@ Rules stay the _when_; playbooks are the _what_. Nothing here writes to git.
 
 The model from the Raycast `jira-worklogs-2` extension (its `timers` table): a timer is a row with `started_at` and a null `ended_at` while it runs. Nothing ticks in memory, so a crash, a quit or a restart loses nothing.
 
-- **Table `timers`**: id, target (an issue key, or a draft issue's `D-` key for work no issue exists for yet: a POC, testing, answering another team; docs/data-layer.md › Draft issues), `started_at`, `ended_at` (null while running), source (`manual`, `playbook`, `agent`, `mcp`, `rule`), an optional note. Written by main only.
+- **Table `timers`**: id, the issue's key (only issues are timed; work with no issue yet gets a draft issue, `D-1`, docs/data-layer.md › Draft issues), `started_at`, `ended_at` (null while running), source (`manual`, `playbook`, `agent`, `mcp`, `rule`), an optional note. Written by main only.
 - **Several run at once.** Parallel agents mean parallel timers; Relay never stops one because another started. `timer.switch` exists for those who want one at a time.
 - **Commands** (`features/timers.ts`, `registerTimers`), all `main`, each with a palette entry: `timer.start { key }`, `timer.stop { keys?, ids? }` (the given timers, or every running timer on the given keys), `timer.stopAll`, `timer.switch { key }` (stops the others, starts this), `timer.adjust { id, startedAt?, endedAt? }`, `timer.discard { ids }`. Undoable. The window's _Start Timer_ / _Stop Timer_ on an issue and a row (menus, ⌘K, a shortcut) resolve the selection to keys and run these.
 - **Store `timers`**: the running timers with their targets, read by every window and the app menu (a Timers menu listing the running ones, each with Stop; the Dock menu the same on macOS). Relay has no tray yet (`features/settings.ts`); a menu-bar item showing the running time is its own later piece.
 - **The sidebar's Timers section**, shown only while a timer runs (`sidebarTimers`, in `SidebarContainer`'s tree after the pages, above Projects, so it never moves with the projects' folds), drawn with `SideRow` like every other row:
   - its heading: _Timers_, and today's tracked time against the day's hours (`Today 2:07 of 8h`, counted as the overlap setting says, so parallel timers show when they add up past the clock); Stop All among its hover actions, as Projects' heading has its fold toggle;
-  - a row per running timer: its issue's key and summary (a draft issue's title), its elapsed time where counts go; a click opens the issue; hover actions Stop and Switch to This; its menu (right-click, the Menu key) Stop, Switch to This, Adjust Start…, Discard, Open;
+  - a row per running timer: its issue's key and summary, its elapsed time where counts go; a click opens the issue; hover actions Stop and Switch to This; its menu (right-click, the Menu key) Stop, Switch to This, Adjust Start…, Discard, Open;
   - a timer past its suggested end draws a warning mark, its tooltip why (`No commits or Jira changes since 14:10`); clicking it offers that end;
   - on the rail, one timer icon with the count; with the sidebar hidden, the app menu's Timers menu.
 - **Elsewhere**: the Timesheet draws each running timer as a live block on today; an issue's header and its rows show a running mark, with Start Timer / Stop Timer in their menus and a key hint. One `data-testid` per thing wherever it's drawn, joining `e2e/reuse.spec.ts`. No Timers page: the section watches, the Timesheet reviews.
@@ -78,7 +78,7 @@ A playbook is a named list of steps. Each step is a command: a playbook adds no 
 
 ## Triggers: rules run playbooks
 
-- **Rule action _Run playbook_** (`playbook { id }`) on change and state rules. Like the rules' Jira actions it asks first: an _Asks first_ item whose Approve opens the run dialog.
+- **Rule action _Run playbook_** (`playbook { id }`) on change and state rules. It asks first, in its own prompt rather than Inbox (Inbox is for Jira): a notification and a toast that open the run dialog.
 - **Git events** (docs/plans/git-status.md): the starter rules _Started a branch_ and _Merged_ run _Start work_ and _Ready for review_ instead of a bare Move to. A `branch` event on the user's own branch makes one ask: "PAY-123: start work? ☑ Move to Construction ☑ Start timer", the playbook's optional steps as its ticks.
 - **Without asking** (`ask: false`) stays limited to the user's own git events, as git-status proposes; a run that needs a field or choice still asks.
 
@@ -96,12 +96,17 @@ A playbook is a named list of steps. Each step is a command: a playbook adds no 
 - Main: a timer survives a restart running; a crash with a timer past its last signal offers its end; `issue.moveTo` queues the route's moves in order and stops at a refused one; a `playbook_runs` row resumes after a restart.
 - e2e (`RELAY_DEMO`, seeded routes, playbooks and timers): start and stop a timer from ⌘K, a row's menu and the sidebar's Timers section (it appears with the first and goes with the last); two running timers become drafts split on the Timesheet; run _Start work_ on a Backlog issue: one dialog, the issue reaches Construction on My work's board, a timer runs, Undo puts it back; a seeded `branch` event with the starter rule asks and runs it.
 
-## Open questions
+## Settled
 
-- Agent hooks: a documented Claude Code hook calling MCP through the stdio bridge, or a small `relay` CLI for `timer start PAY-123`?
-- Should a rule's _Run playbook_ ask in Inbox (_Asks first_) or in its own prompt (a notification opening the run dialog), since a git event is not a Jira change? Leaning to its own prompt: Inbox is for Jira.
-- Timing work that has no issue on a draft issue (`D-1`) reuses what exists, but puts POCs and "answered the data team" in My work's Drafts group, as things to publish. The alternative is a timer with a free-text label and no issue, given one when its draft is accepted.
-- Branching steps, and creating branches or worktrees from a step: later, if needed (git writes are out of scope for now).
+- **Only issues are timed.** Work with no issue yet gets a draft issue (`D-1`), which the user creates and times like any other.
+- **Agents reach timers through MCP** (the stdio bridge for hooks); no CLI.
+- **A rule's _Run playbook_ asks in its own prompt** (a notification opening the run dialog), not Inbox: Inbox is for Jira.
+- **The git watcher** (docs/plans/git-status.md phases 1–4) is built as part of phase 4.
+- **Delivery**: on branch `playbooks`, one phase at a time, each tried by the user before the next.
+
+## Later
+
+- Branching steps, and creating branches or worktrees from a step (git writes are out of scope for now).
 
 ## Out of scope
 

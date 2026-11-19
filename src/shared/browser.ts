@@ -2,6 +2,8 @@
 // extension say to each other, through the native host. Plain JSON both
 // ways; the host only reframes it.
 
+import type { Recording } from './har';
+
 /** The native messaging host's name, as the extension connects to it. */
 export const NATIVE_HOST = 'com.relay.browser';
 
@@ -31,6 +33,8 @@ export interface BrowserTab {
   active: boolean;
   /** Its tools when last read; empty while a page loads or has none. */
   tools: PageTool[];
+  /** Its network and console are being recorded. */
+  recording?: boolean;
 }
 
 /** A tab as the extension reports it: Chrome's own id. */
@@ -55,7 +59,7 @@ export type ShotFormat = 'png' | 'jpeg' | 'webp';
 
 /**
  * How a screenshot is encoded unless asked: a whole page as WebP at 85
- * (lossless, one is tens of megabytes), what shows or an element as PNG.
+ * (as PNG, one is tens of megabytes), what shows or an element as PNG.
  */
 export function shotEncoding(area: ShotArea): {
   format: ShotFormat;
@@ -72,12 +76,20 @@ export const shotArea = (area: ShotArea): 'viewport' | 'page' | 'element' =>
   area.selector || area.text ? 'element' : area.fullPage ? 'page' : 'viewport';
 
 /** What Relay asks the extension to do. */
-export type BridgeMethod = 'tools' | 'call' | 'screenshot';
+export type BridgeMethod =
+  | 'tools'
+  | 'call'
+  | 'screenshot'
+  | 'recordStart'
+  | 'recordStop';
 
 export interface BridgeParams {
   tools: { tabId: number };
   call: { tabId: number; tool: string; input: Record<string, unknown> };
   screenshot: { tabId: number } & ShotArea;
+  /** Starts recording the tab's network and console; `bodies`: keep text responses. */
+  recordStart: { tabId: number; bodies: boolean };
+  recordStop: { tabId: number };
 }
 
 export interface BridgeResults {
@@ -87,11 +99,11 @@ export interface BridgeResults {
    * navigated; `url` where the tab is now.
    */
   call: { result: string | null; navigated: boolean; url: string };
-  /**
-   * A PNG of the area, as a data URL; `cut` when a full page was taller than
-   * a picture can be and only its top was taken.
-   */
-  screenshot: { dataUrl: string; cut?: boolean };
+  /** A picture of the area, as a data URL. */
+  screenshot: { dataUrl: string };
+  recordStart: { recording: true };
+  /** What was recorded, raw: Relay makes the HAR (shared/har.ts). */
+  recordStop: Recording;
 }
 
 /** Relay → extension. */

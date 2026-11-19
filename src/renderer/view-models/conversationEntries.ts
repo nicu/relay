@@ -373,8 +373,8 @@ export interface TurnCallView {
   input: string;
   /** What it returned, as code (its first lines; Raw); absent while it runs. */
   output?: string;
-  /** The screenshots it kept: the answer shows them even folded. */
-  captures: string[];
+  /** The captures it kept: the answer shows them even folded. */
+  captures: CaptureTileView[];
   /**
    * When it ran along the answer's whole time (0–1): a finished answer's
    * waterfall; none for calls stored before timings or still running.
@@ -382,9 +382,24 @@ export interface TurnCallView {
   span?: { from: number; to: number; tone: 'bad' | 'sel'; label: string };
 }
 
-/** The screenshots in a call's readable result. */
-const capturesOf = (result: CallValue[] | undefined) =>
-  (result ?? []).flatMap((part) => (part.kind === 'capture' ? [part.id] : []));
+/** A capture as its tile: a screenshot, or a recording and its line. */
+export interface CaptureTileView {
+  id: string;
+  recording?: string;
+}
+
+/** The captures in a call's readable result. */
+const capturesOf = (result: CallValue[] | undefined): CaptureTileView[] =>
+  (result ?? []).flatMap((part) =>
+    part.kind === 'capture'
+      ? [
+          {
+            id: part.id,
+            ...(part.recording ? { recording: part.recording } : {}),
+          },
+        ]
+      : [],
+  );
 
 /** A call of the running turn. */
 export function callView(call: TurnCall): TurnCallView {

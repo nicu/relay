@@ -17,7 +17,10 @@ export default defineConfig({
     modulePreload: false,
     rollupOptions: {
       input: {
-        background: path.resolve(import.meta.dirname, 'extension/src/background.ts'),
+        background: path.resolve(
+          import.meta.dirname,
+          'extension/src/background.ts',
+        ),
         popup: path.resolve(import.meta.dirname, 'extension/popup.html'),
         options: path.resolve(import.meta.dirname, 'extension/options.html'),
       },

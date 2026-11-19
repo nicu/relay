@@ -107,4 +107,30 @@ describe('captures', () => {
     expect(saved.path).toBe(path.join(dir, `${ID}.webp`));
     expect(captures.read(ID)?.format).toBe('webp');
   });
+
+  it('keeps a recording’s HAR and console beside its record', () => {
+    const captures = store();
+    const saved = captures.saveRecording(
+      {
+        har: { log: { entries: [] } },
+        console: [{ level: 'error', text: 'x' }],
+      },
+      {
+        url: 'http://localhost:3000/',
+        seconds: 12,
+        requests: 3,
+        failed: 1,
+        errors: 1,
+        warnings: 0,
+      },
+    );
+    expect(saved).toMatchObject({ id: ID, kind: 'recording', requests: 3 });
+    expect(saved.path).toBe(path.join(dir, `${ID}.har`));
+    expect(JSON.parse(readFileSync(saved.consolePath, 'utf8'))).toEqual([
+      { level: 'error', text: 'x' },
+    ]);
+    expect(captures.pathOf(ID)).toBe(saved.path);
+    // Not a picture: the scheme serves none of it.
+    expect(captures.read(ID)).toBeNull();
+  });
 });

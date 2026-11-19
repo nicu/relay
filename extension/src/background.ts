@@ -15,6 +15,7 @@ import {
 import { hostOf, isOn, type SiteRule } from '../../src/shared/browser-sites';
 import { loadRules } from './sites';
 import { pictureOf, type ElementQuery } from './capture';
+import { startRecording, stopRecording } from './record';
 import { elementBox, readPageTools, runPageTool } from './webmcp';
 import type { PopupState } from './messages';
 
@@ -190,6 +191,19 @@ const handlers = {
       encoding: shotEncoding(area),
     });
   },
+
+  async recordStart({ tabId, bodies }: BridgeParams['recordStart']) {
+    const tab = await allowed(tabId);
+    await startRecording(
+      { id: tabId, url: tab.url, title: tab.title },
+      { bodies },
+    );
+    return { recording: true as const };
+  },
+
+  // What was recorded is handed over whatever the site's switch says now: it
+  // was on when the recording started.
+  recordStop: ({ tabId }: BridgeParams['recordStop']) => stopRecording(tabId),
 };
 
 async function answer(message: ToExtension) {

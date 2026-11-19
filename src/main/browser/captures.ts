@@ -6,7 +6,11 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ShotFormat } from '../../shared/browser';
-import { isCaptureId, type Capture } from '../../shared/captures';
+import {
+  isCaptureId,
+  type RecordingCapture,
+  type ScreenshotCapture,
+} from '../../shared/captures';
 
 const EXTENSIONS: Record<ShotFormat, string> = {
   png: 'png',
@@ -94,9 +98,14 @@ export interface CaptureStore {
   /** Saves a screenshot (base64); what it is, and where. */
   saveScreenshot(
     base64: string,
-    about: Omit<Capture, 'id' | 'kind' | 'at' | 'format'>,
-  ): Capture & { path: string };
-  /** A capture's file, if it's one this folder holds. */
+    about: Omit<ScreenshotCapture, 'id' | 'kind' | 'at' | 'format'>,
+  ): ScreenshotCapture & { path: string };
+  /** Saves a recording's HAR and console; what it is, and where each is. */
+  saveRecording(
+    files: { har: unknown; console: unknown },
+    about: Omit<RecordingCapture, 'id' | 'kind' | 'at'>,
+  ): RecordingCapture & { path: string; consolePath: string };
+  /** A capture's file (a picture, or a recording's HAR), if this folder holds it. */
   pathOf(id: string): string | null;
   /** A capture's bytes and format, if it's one this folder holds. */
   read(id: string): { bytes: Buffer; format: ShotFormat } | null;
@@ -113,7 +122,7 @@ export function createCaptureStore(options: {
 
   const pathOf = (id: string) => {
     if (!isCaptureId(id)) return null;
-    for (const extension of Object.values(EXTENSIONS)) {
+    for (const extension of [...Object.values(EXTENSIONS), 'har']) {
       const file = path.join(dir, `${id}.${extension}`);
       if (existsSync(file)) return file;
     }
@@ -127,7 +136,7 @@ export function createCaptureStore(options: {
       if (!format)
         throw new Error('The browser’s screenshot wasn’t a PNG, JPEG or WebP.');
       mkdirSync(dir, { recursive: true, mode: 0o700 });
-      const capture: Capture = {
+      const capture: ScreenshotCapture = {
         id: newId(),
         kind: 'screenshot',
         format,
@@ -142,6 +151,27 @@ export function createCaptureStore(options: {
         { mode: 0o600 },
       );
       return { ...capture, path: file };
+    },
+    saveRecording(files, about) {
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const capture: RecordingCapture = {
+        id: newId(),
+        kind: 'recording',
+        ...about,
+        at: now(),
+      };
+      const har = path.join(dir, `${capture.id}.har`);
+      const console = path.join(dir, `${capture.id}.console.json`);
+      writeFileSync(har, JSON.stringify(files.har, null, 2), { mode: 0o600 });
+      writeFileSync(console, JSON.stringify(files.console, null, 2), {
+        mode: 0o600,
+      });
+      writeFileSync(
+        path.join(dir, `${capture.id}.json`),
+        `${JSON.stringify(capture, null, 2)}\n`,
+        { mode: 0o600 },
+      );
+      return { ...capture, path: har, consolePath: console };
     },
     pathOf,
     read(id) {

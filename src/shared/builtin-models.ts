@@ -148,6 +148,8 @@ export const BUILTIN_TOOLS: readonly string[] = [
   'browser_page_call',
   'browser_wait_for_tools',
   'browser_screenshot',
+  'browser_record_start',
+  'browser_record_stop',
 ];
 
 /**

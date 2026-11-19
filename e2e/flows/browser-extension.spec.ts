@@ -20,6 +20,7 @@ import { chromium, expect, test, type BrowserContext } from '@playwright/test';
 import { EXTENSION_ID, NATIVE_HOST } from '../../src/shared/browser';
 import { BrowserBridge } from '../../src/main/browser/bridge';
 import { pictureSize } from '../../src/main/browser/captures';
+import { REDACTED, toHar } from '../../src/shared/har';
 
 const ROOT = path.resolve(__dirname, '../..');
 const EXTENSION = path.join(ROOT, 'extension/dist');
@@ -135,9 +136,11 @@ test('the extension reports a site that is on, and pictures its page', async () 
   expect(shown.dataUrl).toMatch(/^data:image\/png;base64,/);
   expect(pictureSize(decoded(shown.dataUrl))?.width).toBeGreaterThan(0);
 
-  // A whole page taller than the screen: stitched, as WebP, at 1×.
+  // A whole page taller than the screen, in one capture, as WebP; the
+  // page left scrolled where it was.
   await page.evaluate(() => {
     document.body.style.minHeight = '3000px';
+    scrollTo(0, 500);
   });
   const whole = await bridge.call(tab, 'screenshot', {
     fullPage: true,
@@ -148,8 +151,7 @@ test('the extension reports a site that is on, and pictures its page', async () 
   const size = pictureSize(decoded(whole.dataUrl));
   expect(size?.width).toBe(viewport.width);
   expect(size?.height).toBeGreaterThanOrEqual(3000);
-  // The page is scrolled back where it was.
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => scrollY)).toBe(500);
 
   // One element, by the words it shows.
   const element = await bridge.call(tab, 'screenshot', {
@@ -186,6 +188,48 @@ test('a page’s WebMCP tools are read and run through the bridge', async () => 
     'change_dates',
     'select_room',
   ]);
+  await page.close();
+});
+
+test('a recording keeps the network and console, noise out, secrets redacted', async () => {
+  const { page, tab } = await demoTab();
+  await bridge.call(tab, 'recordStart', { bodies: true });
+  await page.evaluate(async () => {
+    console.error('Booking failed: no rooms');
+    await fetch('/api/book?token=t1', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer secret',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ guest: 'Sam', password: 'pw' }),
+    });
+    await fetch('https://www.google-analytics.com/g/collect').catch(
+      () => undefined,
+    );
+  });
+  // A screenshot while recording shares the tab's debugger session.
+  const shot = await bridge.call(tab, 'screenshot', {});
+  expect(shot.dataUrl).toMatch(/^data:image\/png;base64,/);
+  const recorded = await bridge.call(tab, 'recordStop', {});
+  expect(recorded.console.map((line) => line.text)).toContain(
+    'Booking failed: no rooms',
+  );
+  const { har, dropped } = toHar(recorded);
+  const book = har.log.entries.find((e) => e.request.url.includes('/api/book'));
+  expect(book?.request.method).toBe('POST');
+  expect(book?.request.url).toContain(`token=${encodeURIComponent(REDACTED)}`);
+  expect(book?.request.headers).toContainEqual({
+    name: 'Authorization',
+    value: REDACTED,
+  });
+  expect(JSON.parse(book!.request.postData!.text)).toEqual({
+    guest: 'Sam',
+    password: REDACTED,
+  });
+  // The demo server answers every path with the page: its body was kept.
+  expect(book?.response.content.text).toContain('Harbor Hotel');
+  expect(dropped.analytics).toBe(1);
   await page.close();
 });
 

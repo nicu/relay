@@ -9,26 +9,41 @@ import {
 } from '../primitives';
 import type { CallValue } from '../../shared/assistant-turns';
 import { captureUrl } from '../../shared/captures';
-import type { TurnCallView } from '../view-models/conversationEntries';
+import type {
+  CaptureTileView,
+  TurnCallView,
+} from '../view-models/conversationEntries';
 import styles from './TurnCallsPresenter.module.css';
 
 /** What a capture does: open it, and its menu (copy, show the file). */
 export interface CaptureActions {
-  onOpenCapture: (id: string) => void;
-  onCaptureMenu: (id: string, at?: { x: number; y: number }) => void;
+  onOpenCapture: (capture: CaptureTileView) => void;
+  onCaptureMenu: (
+    capture: CaptureTileView,
+    at?: { x: number; y: number },
+  ) => void;
 }
 
-/** A screenshot Relay kept, as the attachments' tile. */
-function CaptureTile({ id, actions }: { id: string; actions: CaptureActions }) {
+/**
+ * A capture Relay kept, as the attachments' tile: a screenshot's picture,
+ * or a recording's file and its line.
+ */
+function CaptureTile({
+  capture,
+  actions,
+}: {
+  capture: CaptureTileView;
+  actions: CaptureActions;
+}) {
   return (
     <AttachmentTile
       testId="turn-call-capture"
-      name="Screenshot"
-      meta="On this computer"
-      src={captureUrl(id)}
-      title="Open the screenshot"
-      onOpen={() => actions.onOpenCapture(id)}
-      onMenu={(at) => actions.onCaptureMenu(id, at)}
+      name={capture.recording ? 'Network log' : 'Screenshot'}
+      meta={capture.recording ?? 'On this computer'}
+      {...(capture.recording ? {} : { src: captureUrl(capture.id) })}
+      title={capture.recording ? 'Open the HAR' : 'Open the screenshot'}
+      onOpen={() => actions.onOpenCapture(capture)}
+      onMenu={(at) => actions.onCaptureMenu(capture, at)}
     />
   );
 }
@@ -43,7 +58,15 @@ function ResultPart({
 }) {
   switch (part.kind) {
     case 'capture':
-      return <CaptureTile id={part.id} actions={actions} />;
+      return (
+        <CaptureTile
+          capture={{
+            id: part.id,
+            ...(part.recording ? { recording: part.recording } : {}),
+          }}
+          actions={actions}
+        />
+      );
     case 'fields':
       return (
         <dl className={styles.fields}>
@@ -146,8 +169,8 @@ export function TurnCallsPresenter({
   ...actions
 }: CaptureActions & {
   calls: TurnCallView[];
-  /** The screenshots the calls kept: shown under the folded row too. */
-  captures: string[];
+  /** The captures the calls kept: shown under the folded row too. */
+  captures: CaptureTileView[];
   summary?: { label: string; detail?: string };
   /** The list is unfolded (with `summary`). */
   open: boolean;
@@ -252,8 +275,8 @@ export function TurnCallsPresenter({
       {open && <div className={styles.nested}>{list}</div>}
       {!open && captures.length > 0 && (
         <div className={styles.captures}>
-          {captures.map((id) => (
-            <CaptureTile key={id} id={id} actions={actions} />
+          {captures.map((capture) => (
+            <CaptureTile key={capture.id} capture={capture} actions={actions} />
           ))}
         </div>
       )}

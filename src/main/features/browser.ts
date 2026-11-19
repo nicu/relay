@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { clipboard, ClipboardItem, nativeImage, protocol } from 'electron';
+import { app, clipboard, ClipboardItem, nativeImage, protocol } from 'electron';
 import type { AppContext } from '../core/context';
 import { isEqual } from '../../shared/equal';
 import {
@@ -20,6 +20,12 @@ import { BrowserBridge, NOT_CONNECTED, NO_SITE_ON } from '../browser/bridge';
 import { browserSocketPath } from '../browser/host';
 import { createCaptureStore, MIME_TYPES } from '../browser/captures';
 import { CAPTURE_SCHEME, parseCaptureUrl } from '../../shared/captures';
+import {
+  consoleOf,
+  recordingSummary,
+  redactUrl,
+  toHar,
+} from '../../shared/har';
 import { hostFiles, hostPlaces, type HostCommand } from '../browser/install';
 
 /** Said with an empty list, which a model otherwise can't see (`lean`). */
@@ -123,9 +129,13 @@ export function registerBrowser(
     return { browsers: plan.browsers };
   });
 
+  /** The tabs being recorded, by Relay's tab id. */
+  const recording = new Set<string>();
   commands.handle('browser.tabs', () => {
     const browsers = bridge.connected().length;
-    const tabs = bridge.tabs();
+    const tabs = bridge
+      .tabs()
+      .map((t) => (recording.has(t.id) ? { ...t, recording: true } : t));
     if (tabs.length > 0) return { browsers, tabs };
     return {
       browsers,
@@ -217,7 +227,7 @@ export function registerBrowser(
   });
 
   commands.handle('browser.screenshot', async ({ tab, ...area }) => {
-    const { dataUrl, cut } = await bridge.call(tab, 'screenshot', area);
+    const { dataUrl } = await bridge.call(tab, 'screenshot', area);
     const base64 = /^data:image\/(?:png|jpeg|webp);base64,(.+)$/.exec(
       dataUrl,
     )?.[1];
@@ -227,11 +237,47 @@ export function registerBrowser(
     const { path: file, ...capture } = captures.saveScreenshot(base64, {
       area: shotArea(area),
       ...(target ? { target } : {}),
-      ...(cut ? { cut } : {}),
       url: shown?.url ?? '',
       ...(shown?.title ? { title: shown.title } : {}),
     });
     return { tab, capture, path: file };
+  });
+
+  // Recordings (docs/plans/browser-bridge.md › Network and console): the
+  // extension collects; the HAR, its filters and redaction are Relay's.
+  commands.handle('browser.recordStart', async ({ tab, bodies }) => {
+    await bridge.call(tab, 'recordStart', { bodies: bodies ?? false });
+    recording.add(tab);
+    return { tab, recording: true as const };
+  });
+
+  commands.handle('browser.recordStop', async ({ tab, ...options }) => {
+    const raw = await bridge.call(tab, 'recordStop', {});
+    recording.delete(tab);
+    const { har, kept, dropped } = toHar(raw, options, {
+      name: 'Relay',
+      version: app.getVersion(),
+    });
+    const summary = recordingSummary(raw, kept, dropped, options);
+    const redact = options.redact !== false;
+    const {
+      path: file,
+      consolePath,
+      ...capture
+    } = captures.saveRecording(
+      { har, console: consoleOf(raw, options) },
+      {
+        url: redact ? redactUrl(raw.url, options.redactNames) : raw.url,
+        ...(raw.title ? { title: raw.title } : {}),
+        seconds: summary.seconds,
+        requests: summary.requests,
+        failed: summary.failed.length + (summary.moreFailed ?? 0),
+        errors: summary.console.errors,
+        warnings: summary.console.warnings,
+        ...(redact ? {} : { unredacted: true }),
+      },
+    );
+    return { tab, capture, path: file, consolePath, summary };
   });
 
   commands.handle('browser.copyCapture', async ({ id }) => {
@@ -257,7 +303,10 @@ export function registerBrowser(
 
   commands.handle('browser.openCapture', async ({ id }) => {
     const file = captures.pathOf(id);
-    if (file) await outbound.openPath(file);
+    if (!file) return;
+    // No app opens it (a HAR, often): the file in Finder instead.
+    const failed = await outbound.openPath(file);
+    if (failed) outbound.showItemInFolder(file);
   });
 
   commands.handle('browser.revealCapture', ({ id }) => {

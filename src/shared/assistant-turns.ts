@@ -2,7 +2,7 @@
 // and the renderer: what a new chat is called, what writes to a field, what
 // reads code, what a turn is on, and a tool call in words.
 
-import { isCaptureId } from './captures';
+import { isCaptureId, recordingLine } from './captures';
 import type {
   AssistantTurn,
   RepoChoice,
@@ -158,8 +158,11 @@ export type CallValue =
   | { kind: 'empty'; text: string }
   /** Text that isn't JSON (a file, a diff, an error): as code. */
   | { kind: 'text'; text: string }
-  /** A screenshot Relay kept (docs/plans/browser-bridge.md › Captures). */
-  | { kind: 'capture'; id: string };
+  /**
+   * A capture Relay kept (docs/plans/browser-bridge.md › Captures): a
+   * screenshot, or a recording with its line (`34 requests · 2 failed`).
+   */
+  | { kind: 'capture'; id: string; recording?: string };
 
 /** The tool and its input, as the call's first code block. */
 export function callInput(name: string, input: unknown) {
@@ -298,14 +301,42 @@ export function callResult(output: string): CallValue[] {
     }
   }
   return [
-    ...(capture ? [{ kind: 'capture' as const, id: capture }] : []),
+    ...(capture
+      ? [
+          {
+            kind: 'capture' as const,
+            id: capture,
+            ...(record.captureKind === 'recording'
+              ? { recording: recordingOf(record) }
+              : {}),
+          },
+        ]
+      : []),
     ...(fields.length ? [{ kind: 'fields' as const, fields }] : []),
     ...lists,
   ];
 }
 
+/** A recording's line from `browser_record_stop`'s result. */
+function recordingOf(record: Record<string, unknown>) {
+  const count = (value: unknown) => (typeof value === 'number' ? value : 0);
+  const failed = Array.isArray(record.failed) ? record.failed.length : 0;
+  const console = (record.console ?? {}) as { errors?: unknown };
+  return recordingLine({
+    requests: count(record.requests),
+    failed: failed + count(record.moreFailed),
+    errors: count(console.errors),
+  });
+}
+
 /** A capture's own keys in a tool's result (`browser_screenshot`'s). */
-const CAPTURE_KEYS = new Set(['capture', 'path', 'picture']);
+const CAPTURE_KEYS = new Set([
+  'capture',
+  'captureKind',
+  'path',
+  'consolePath',
+  'picture',
+]);
 
 /** A stored call in words, from its tool and the input's main value. */
 export function callLabel(name: string, input: unknown) {

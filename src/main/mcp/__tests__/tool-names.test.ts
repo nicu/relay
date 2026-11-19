@@ -101,6 +101,8 @@ const TOOLS = [
   'browser_page_call',
   'browser_wait_for_tools',
   'browser_screenshot',
+  'browser_record_start',
+  'browser_record_stop',
 ];
 
 describe('the toolset', () => {
@@ -148,6 +150,8 @@ describe('the toolset', () => {
       browser_page_tools: 'read',
       browser_page_call: 'write',
       browser_screenshot: 'read',
+      browser_record_start: 'read',
+      browser_record_stop: 'read',
     });
   });
 });

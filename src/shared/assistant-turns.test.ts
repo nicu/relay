@@ -176,6 +176,30 @@ describe('a tool call in words', () => {
     ]);
   });
 
+  it('reads a recording as its file and line, its failures as rows', () => {
+    const id = '0f8b2c1e-4a7d-4c3b-9e2f-1a2b3c4d5e6f';
+    const parts = callResult(
+      JSON.stringify({
+        tab: 'c1.7',
+        capture: id,
+        captureKind: 'recording',
+        path: '/x.har',
+        consolePath: '/x.console.json',
+        requests: 34,
+        failed: ['POST /api/book → 500 (812ms)'],
+        console: { errors: 2, warnings: 0 },
+      }),
+    );
+    expect(parts[0]).toEqual({
+      kind: 'capture',
+      id,
+      recording: '34 requests · 1 failed · 2 errors',
+    });
+    expect(parts).toContainEqual(
+      expect.objectContaining({ kind: 'rows', title: 'failed' }),
+    );
+  });
+
   it('cuts long output to its first lines', () => {
     const output = callOutput(
       Array.from({ length: 45 }, (_, i) => i).join('\n'),

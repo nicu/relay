@@ -30,9 +30,18 @@ export function parseCaptureUrl(url: string): string | null {
   }
 }
 
-/** A screenshot Relay took of a tab. */
-export interface Capture {
+/** What every capture records. */
+interface CaptureBase {
   id: string;
+  /** The tab's URL and title when it was taken, or when recording began. */
+  url: string;
+  title?: string;
+  /** Epoch ms. */
+  at: number;
+}
+
+/** A screenshot Relay took of a tab. */
+export interface ScreenshotCapture extends CaptureBase {
   kind: 'screenshot';
   /** How it's encoded: PNG (lossless), JPEG or WebP. */
   format: 'png' | 'jpeg' | 'webp';
@@ -40,11 +49,39 @@ export interface Capture {
   area: 'viewport' | 'page' | 'element';
   /** The element's selector or words, for `element`. */
   target?: string;
-  /** A full page taller than a picture can be: its top only. */
-  cut?: boolean;
-  /** The tab's URL and title when it was taken. */
-  url: string;
-  title?: string;
-  /** Epoch ms. */
-  at: number;
+}
+
+/**
+ * A tab's network and console, recorded: a HAR (`<id>.har`, noise left out,
+ * secrets redacted unless asked not to) and its console (`<id>.console.json`).
+ */
+export interface RecordingCapture extends CaptureBase {
+  kind: 'recording';
+  /** How long it ran, in seconds. */
+  seconds: number;
+  /** Requests in the HAR, and how many of them failed (an error, or 4xx/5xx). */
+  requests: number;
+  failed: number;
+  /** Console errors (exceptions included) and warnings. */
+  errors: number;
+  warnings: number;
+  /** Secrets were left as they were. */
+  unredacted?: boolean;
+}
+
+export type Capture = ScreenshotCapture | RecordingCapture;
+
+/** A recording in words, for its tile: `34 requests · 2 failed · 1 error`. */
+export function recordingLine(capture: {
+  requests: number;
+  failed: number;
+  errors: number;
+}) {
+  const plural = (n: number, word: string) =>
+    `${n} ${word}${n === 1 ? '' : 's'}`;
+  return [
+    plural(capture.requests, 'request'),
+    ...(capture.failed ? [`${capture.failed} failed`] : []),
+    ...(capture.errors ? [plural(capture.errors, 'error')] : []),
+  ].join(' · ');
 }

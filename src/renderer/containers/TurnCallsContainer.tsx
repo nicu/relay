@@ -50,14 +50,18 @@ export function TurnCallsContainer({
       onToggleCall={(id) => setOpenIds(flip(id))}
       onToggleRaw={(id) => setRawIds(flip(id))}
       captures={calls.flatMap((call) => call.captures)}
-      onOpenCapture={(id) => void runCommand('browser.openCapture', { id })}
-      onCaptureMenu={(id, at) =>
+      onOpenCapture={({ id }) => void runCommand('browser.openCapture', { id })}
+      onCaptureMenu={({ id, recording }, at) =>
         void openMenu(
           [
-            {
-              label: 'Copy Screenshot',
-              run: () => void runCommand('browser.copyCapture', { id }),
-            },
+            ...(recording
+              ? []
+              : [
+                  {
+                    label: 'Copy Screenshot',
+                    run: () => void runCommand('browser.copyCapture', { id }),
+                  },
+                ]),
             {
               label: 'Show in Finder',
               run: () => void runCommand('browser.revealCapture', { id }),

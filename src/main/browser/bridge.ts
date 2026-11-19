@@ -24,7 +24,13 @@ export const CALL_LIMITS: Record<BridgeMethod, number> = {
   tools: 10_000,
   // A tool may wait on the page (a search, a payment page): a minute.
   call: 60_000,
-  screenshot: 15_000,
+  // A whole page is taken a screen at a time (about half a second each,
+  // after a pass down the page), so a long one takes seconds: a minute.
+  screenshot: 60_000,
+  recordStart: 15_000,
+  // Waits for the bodies still being read, then hands over a recording that
+  // may be tens of megabytes.
+  recordStop: 60_000,
 };
 
 interface Pending {

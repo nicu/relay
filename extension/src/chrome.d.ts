@@ -106,6 +106,10 @@ declare namespace chrome {
       method: string,
       params?: Record<string, unknown>,
     ): Promise<unknown>;
+    const onEvent: Event<
+      (source: Debuggee, method: string, params?: unknown) => void
+    >;
+    const onDetach: Event<(source: Debuggee, reason: string) => void>;
   }
 
   export { _debugger as debugger };

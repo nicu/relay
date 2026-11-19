@@ -57,7 +57,8 @@ import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
 import type { BrowserTab, PageTool, ShotArea } from './browser';
-import type { Capture } from './captures';
+import type { RecordingCapture, ScreenshotCapture } from './captures';
+import type { HarOptions, recordingSummary } from './har';
 import type { PluginAccess } from './plugins/manifest';
 import type {
   RuleCheck,
@@ -1801,9 +1802,32 @@ export interface CommandMap {
    */
   'browser.screenshot': Spec<
     { tab: string } & ShotArea,
-    { tab: string; capture: Capture; path: string }
+    { tab: string; capture: ScreenshotCapture; path: string }
   >;
-  /** Opens a capture's picture in the system's viewer. */
+  /**
+   * Starts recording the tab's network and console (`bodies`: keep text
+   * responses' bodies); Chrome's debugging bar shows until it stops.
+   */
+  'browser.recordStart': Spec<
+    { tab: string; bodies?: boolean },
+    { tab: string; recording: true }
+  >;
+  /**
+   * Stops recording: a HAR with the noise left out and secrets redacted (as
+   * `HarOptions` say), and the console, kept in Relay's captures folder; the
+   * capture, its files, and what went wrong in short.
+   */
+  'browser.recordStop': Spec<
+    { tab: string } & HarOptions,
+    {
+      tab: string;
+      capture: RecordingCapture;
+      path: string;
+      consolePath: string;
+      summary: ReturnType<typeof recordingSummary>;
+    }
+  >;
+  /** Opens a capture's file (a picture, a recording's HAR) in its app. */
   'browser.openCapture': Spec<{ id: string }>;
   /** Copies a capture's picture to the clipboard. */
   'browser.copyCapture': Spec<{ id: string }>;
@@ -3879,7 +3903,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'browser.pageCall': { host: 'main', title: 'Run a Page’s Tool' },
   'browser.waitForTools': { host: 'main', title: 'Wait for a Page’s Tools' },
   'browser.screenshot': { host: 'main', title: 'Screenshot a Browser Tab' },
-  'browser.openCapture': { host: 'main', title: 'Open Screenshot' },
+  'browser.recordStart': { host: 'main', title: 'Record a Browser Tab' },
+  'browser.recordStop': { host: 'main', title: 'Stop Recording a Browser Tab' },
+  'browser.openCapture': { host: 'main', title: 'Open Capture' },
   'browser.copyCapture': { host: 'main', title: 'Copy Screenshot' },
   'browser.revealCapture': { host: 'main', title: 'Show Screenshot in Finder' },
   'plugins.run': { host: 'main', title: 'Run Plugin Command' },

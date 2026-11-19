@@ -7,6 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { MIME_TYPES, pictureSize } from '../../browser/captures';
+import { DEFAULT_NOISE, NOISE } from '../../../shared/har';
 import type { McpToolDef } from '../types';
 import { ok, tool, type McpToolDeps } from './shared';
 
@@ -147,11 +148,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           format: shot.capture.format,
           kilobytes: Math.round(bytes.length / 1024),
           ...(size ? { width: size.width, height: size.height } : {}),
-          ...(shot.capture.cut
-            ? {
-                cut: 'The page is taller than a picture can be: this is its top.',
-              }
-            : {}),
         };
         // Clients refuse pictures past this on a side: the file only.
         if (size && Math.max(size.width, size.height) > MAX_IMAGE_SIDE)
@@ -169,6 +165,81 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
             },
           ],
         };
+      },
+    }),
+    tool({
+      name: 'browser_record_start',
+      mode: 'read',
+      description:
+        "Starts recording a tab's network (every request and response) and console (messages, uncaught exceptions, Chrome's own errors) until browser_record_stop. Use it to reproduce a bug: start, walk the steps with the page's tools, stop. `bodies` keeps text responses' bodies (JSON, HTML), up to 512 KB each. Chrome shows its debugging bar meanwhile.",
+      input: {
+        tab,
+        bodies: z
+          .boolean()
+          .optional()
+          .describe('Keep text responses’ bodies (JSON, HTML, XML).'),
+      },
+      run: async ({ tab, bodies }) =>
+        ok(
+          await deps.commands.run(
+            'browser.recordStart',
+            { tab, ...(bodies ? { bodies } : {}) },
+            null,
+          ),
+        ),
+    }),
+    tool({
+      name: 'browser_record_stop',
+      mode: 'read',
+      description:
+        "Stops recording a tab and keeps a HAR of its network and its console in Relay's captures folder (`path`, `consolePath`, on the user's computer). By default the HAR leaves out analytics and trackers, images, fonts, media, CORS preflights, data/blob URLs and extensions' requests, and redacts secrets (auth and cookie headers, token-like query parameters and JSON fields). Returns what went wrong in short: failed requests (errors, 4xx, 5xx), the slowest, console errors, and what was left out.",
+      input: {
+        tab,
+        keep: z
+          .array(z.enum(NOISE))
+          .optional()
+          .describe('Kinds of noise to keep after all (images, scripts…).'),
+        drop: z
+          .array(z.enum(NOISE))
+          .optional()
+          .describe('More kinds to leave out (scripts, stylesheets).'),
+        exclude: z
+          .array(z.string().min(1))
+          .optional()
+          .describe(
+            'URLs to leave out: a part of the URL (/health), or a regular expression between slashes (/\\/v1\\/ping/).',
+          ),
+        only: z
+          .array(z.string().min(1))
+          .optional()
+          .describe('Only these hosts and their subdomains (api.acme.com).'),
+        redact: z
+          .boolean()
+          .optional()
+          .describe('false keeps secrets in the HAR. Redacted by default.'),
+        redactNames: z
+          .array(z.string().min(1))
+          .optional()
+          .describe('More header, query or field names to redact.'),
+      },
+      run: async ({ tab, keep, drop, ...options }) => {
+        const dropped = [...DEFAULT_NOISE, ...(drop ?? [])].filter(
+          (kind) => !keep?.includes(kind),
+        );
+        const stopped = await deps.commands.run(
+          'browser.recordStop',
+          { tab, drop: [...new Set(dropped)], ...options },
+          null,
+        );
+        if (!stopped) return ok({ tab, recorded: false });
+        return ok({
+          tab,
+          capture: stopped.capture.id,
+          captureKind: 'recording',
+          path: stopped.path,
+          consolePath: stopped.consolePath,
+          ...stopped.summary,
+        });
       },
     }),
   ];

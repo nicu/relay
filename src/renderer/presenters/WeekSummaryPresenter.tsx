@@ -1,5 +1,4 @@
 import {
-  Button,
   Note,
   ProportionBar,
   Swatch,
@@ -16,20 +15,12 @@ export interface SummaryRow {
   time: string;
 }
 
-/** The timesheet drafts in view: how many, what accepting them would make, and what to do. */
+/** The timesheet drafts in view: how many, and what accepting them would make (Accept and Discard are the panel's toolbar's). */
 export interface SummaryDrafts {
   /** `12 drafts · 46h → 128h 30m of 176h if accepted`. */
   text: string;
   /** Set when what they were made from changed since: why. */
   stale?: string;
-  /** `Accept 3 Selected`, or `Accept All 12 in Week of Nov 9`. */
-  acceptLabel: string;
-  /** `Discard 2 Selected Drafts`, or `Discard All 10 Drafts in …`. */
-  discardLabel: string;
-  acceptShortcut?: string;
-  discardShortcut?: string;
-  onAccept: () => void;
-  onDiscard: () => void;
   onRegenerate: () => void;
 }
 
@@ -87,23 +78,6 @@ export function WeekSummaryPresenter({
               {drafts.stale}
             </Note>
           )}
-          <span className={styles.draftActions}>
-            <Button
-              testId="week-summary-accept-all"
-              variant="primary"
-              shortcut={drafts.acceptShortcut}
-              onClick={drafts.onAccept}
-            >
-              {drafts.acceptLabel}
-            </Button>
-            <Button
-              testId="week-summary-discard-all"
-              shortcut={drafts.discardShortcut}
-              onClick={drafts.onDiscard}
-            >
-              {drafts.discardLabel}
-            </Button>
-          </span>
         </div>
       )}
       {rows.length === 0 ? (

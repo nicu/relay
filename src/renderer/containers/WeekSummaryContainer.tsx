@@ -1,27 +1,14 @@
 import {
-  addDays,
   countWorkingDays,
   formatDuration,
-  isoDate,
-  rangeDaysOn,
   weekDaysOn,
   workingDaysInMonth,
 } from '../../shared/calendar';
 import { epicTone } from '../../shared/workflow';
 import { generateParams } from '../../shared/timesheet';
-import { weekSummaryHeading } from '../../shared/week-view';
-import {
-  useWorklogDrafts,
-  useWorklogDraftsStatus,
-  useWorklogsInView,
-} from '../data/useWorklogs';
+import { useWorklogDraftsStatus, useWorklogsInView } from '../data/useWorklogs';
 import { runCommand } from '../hooks/useCommands';
-import { useTimesheetSelection } from '../hooks/useTimesheetSelection';
-import { acceptScope } from '../view-models/timesheetDraft';
-import { usePlatform } from '../hooks/usePlatform';
-import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
-import { useNow } from '../hooks/useNow';
-import { useWeekCursor } from '../hooks/useWeekCursor';
+import { useTimesheetDrafts } from '../hooks/useTimesheetDrafts';
 import {
   WeekSummaryPresenter,
   type SummaryRow,
@@ -29,11 +16,10 @@ import {
 
 /** The side panel on the Timesheet: time logged in view, by epic. */
 export function WeekSummaryContainer() {
-  const [cursor] = useWeekCursor();
-  const now = useNow();
-  const calendar = useCalendarPrefs();
+  const { cursor, calendar, heading, logged, from, to, scope, drafts } =
+    useTimesheetDrafts();
   const { weekStartsOn } = calendar;
-  const { shown, logged, dates } = useWorklogsInView(
+  const { shown } = useWorklogsInView(
     cursor.range,
     cursor.date,
     weekStartsOn,
@@ -70,22 +56,7 @@ export function WeekSummaryContainer() {
     .map((row) => ({ ...row, time: formatDuration(row.seconds) }));
   const scale = Math.max(target, logged);
 
-  // The drafts and timers' entries in view, and the total if they were
-  // accepted: the selection's when something is selected (`acceptScope`).
-  const span = rangeDaysOn(cursor.range, cursor.date, weekStartsOn);
-  const inView = (
-    useWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? []
-  ).filter((d) => dates.includes(isoDate(new Date(d.startedAt))));
-  const [selection] = useTimesheetSelection();
-  const heading = weekSummaryHeading(
-    cursor.range,
-    cursor.date,
-    isoDate(new Date(now)),
-    weekStartsOn,
-  );
-  const scope = acceptScope(inView, selection, heading);
-  const accepting = new Set(scope.accept.ids);
-  const drafts = inView.filter((d) => accepting.has(d.id));
+  // What Accept takes (the toolbar's), and the total if it were accepted.
   const drafted = drafts.reduce((sum, d) => sum + d.seconds, 0);
   const timed = drafts.filter((d) => d.timer).length;
   const proposed = drafts.length - timed;
@@ -96,11 +67,7 @@ export function WeekSummaryContainer() {
   ]
     .filter(Boolean)
     .join(', ')}${scope.selected ? ' selected' : ''}`;
-  const status = useWorklogDraftsStatus(
-    span[0],
-    addDays(span[span.length - 1], 1),
-  ).data;
-  const { shortcutFor } = usePlatform();
+  const status = useWorklogDraftsStatus(from, to).data;
 
   return (
     <WeekSummaryPresenter
@@ -117,15 +84,7 @@ export function WeekSummaryContainer() {
         drafts.length > 0
           ? {
               text: `${scopeWords} · ${formatDuration(drafted)} → ${formatDuration(logged + drafted)} of ${formatDuration(target)} if accepted`,
-              acceptLabel: scope.accept.label,
-              discardLabel: scope.discard.label,
               ...(status?.stale ? { stale: status.stale } : {}),
-              acceptShortcut: shortcutFor('timesheet.acceptAllDrafts'),
-              discardShortcut: shortcutFor('timesheet.discardAllDrafts'),
-              onAccept: () =>
-                void runCommand('timesheet.acceptAllDrafts', undefined),
-              onDiscard: () =>
-                void runCommand('timesheet.discardAllDrafts', undefined),
               onRegenerate: () =>
                 void runCommand(
                   'timesheet.generate',

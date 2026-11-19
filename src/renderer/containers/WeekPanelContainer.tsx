@@ -3,6 +3,7 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
 import { Icon } from '../primitives';
 import { useSelectedDraft } from '../hooks/useSelectedDraft';
+import { useTimesheetDraftTools } from '../hooks/useTimesheetDrafts';
 import type { InspectorFocus } from './IssueInspectorContainer';
 import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { PagePanelContainer } from './PagePanelContainer';
@@ -39,11 +40,13 @@ export function WeekPanelContainer() {
     },
     !!draft,
   );
+  const tools = useTimesheetDraftTools();
   const page = {
     label: 'Timesheet',
     lead: <Icon name="calendar" size="sm" />,
     body: <WeekSummaryContainer />,
     padded: true,
+    tools,
   };
   return (
     <SidePanelSwitchContainer

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueTools } from '../hooks/useIssueTools';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
+import type { DetailHeaderTool } from '../presenters/InboxDetailHeaderPresenter';
 import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
 import { pagePanes, type PagePane } from '../view-models/windowPage';
 import {
@@ -19,6 +20,8 @@ export interface PagePaneSpec {
    * not on its own (a rail).
    */
   padded?: boolean;
+  /** Its own buttons on the header's toolbar row (the Timesheet's Accept and Discard). */
+  tools?: DetailHeaderTool[];
 }
 
 /**
@@ -76,7 +79,9 @@ export function PagePanelContainer({
               undefined,
             )
           }
-          {...(toolsFor ? tools : { tools: [] })}
+          {...(toolsFor
+            ? tools
+            : { tools: shown === 'page' ? (page.tools ?? []) : [] })}
         />
       }
       body={

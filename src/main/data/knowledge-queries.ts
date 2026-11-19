@@ -21,7 +21,6 @@ import {
   type LinkIndex,
 } from '../../shared/knowledge/links';
 import { tokens } from '../../shared/knowledge/words';
-import { issueEvidence } from '../../shared/knowledge/evidence';
 import { hybridRanking } from '../../shared/knowledge/hybrid';
 import { SEARCH_HITS, searchResult } from '../../shared/knowledge/search';
 import type { DocSearchHit, SearchResult } from '../../shared/knowledge/api';
@@ -46,7 +45,6 @@ export const KNOWLEDGE_QUERIES = [
   'knowledgeCodeIssues',
   'knowledgeSearch',
   'knowledgeDocSearch',
-  'knowledgeIssueEvidence',
   'knowledgeFileAuthors',
   'knowledgeRelated',
   'knowledgeLastCommits',
@@ -192,8 +190,6 @@ export function createKnowledgeQueries(
     },
     knowledgeSearch: (params) => search(params, null),
     hybridSearch: search,
-    knowledgeIssueEvidence: ({ key }) =>
-      snapshot((index) => issueEvidence(index, key)),
   };
 
   /** Full-text search's passages, fused with `nearest` when there are vectors. */

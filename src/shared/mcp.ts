@@ -165,7 +165,6 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'knowledge_issue_code',
       'knowledge_code_issues',
       'knowledge_search',
-      'knowledge_issue_evidence',
       'docs_for',
       'docs_search',
       'docs_read',

@@ -5,16 +5,6 @@
   min-height: 0;
 }
 
-/* In flow inside another view's scroll: as tall as its rows. */
-.flow {
-  display: flex;
-  flex-direction: column;
-}
-
-.flow .body {
-  flex: none;
-}
-
 .body {
   display: flex;
   flex-direction: column;

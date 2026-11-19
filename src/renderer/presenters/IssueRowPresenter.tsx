@@ -4,11 +4,9 @@ import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   type IssueLinkActions,
   Avatar,
-  Disclosure,
   Label,
   ListRow,
   PullRequestLink,
-  Pressable,
   StatePill,
   StatusIcon,
   SyncMark,
@@ -55,12 +53,6 @@ export interface IssueSummaryProps {
   tag?: IssueRowTag;
   /** How many suggestions Triage has for it: `✦ 2` before its age. */
   suggested?: number;
-  /**
-   * Its tag's reasons are shown under it (`tag.reasons`): the pill shows
-   * and hides them (`onToggleReasons`), its chevron says which.
-   */
-  reasonsShown?: boolean;
-  onToggleReasons?: () => void;
 }
 
 /**
@@ -89,8 +81,6 @@ export function IssueRowPresenter({
   blocking,
   tag,
   suggested,
-  reasonsShown,
-  onToggleReasons,
 }: IssueSummaryProps) {
   return (
     <ListRow
@@ -164,28 +154,13 @@ export function IssueRowPresenter({
           size="sm"
         />
       )}
-      {tag &&
-        (onToggleReasons ? (
-          <Pressable
-            testId="issue-row-reasons"
-            className={styles.tag}
-            title={tag.title}
-            expanded={!!reasonsShown}
-            isolate
-            onClick={onToggleReasons}
-          >
-            <StatePill testId="issue-row-tag" tone={tag.tone}>
-              {tag.label}
-            </StatePill>
-            <Disclosure expanded={!!reasonsShown} />
-          </Pressable>
-        ) : (
-          <span className={styles.tag} title={tag.title}>
-            <StatePill testId="issue-row-tag" tone={tag.tone}>
-              {tag.label}
-            </StatePill>
-          </span>
-        ))}
+      {tag && (
+        <span className={styles.tag} title={tag.title}>
+          <StatePill testId="issue-row-tag" tone={tag.tone}>
+            {tag.label}
+          </StatePill>
+        </span>
+      )}
       {!!suggested && (
         <span
           className={styles.suggested}

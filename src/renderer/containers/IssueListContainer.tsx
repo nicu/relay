@@ -1,11 +1,10 @@
-import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import { groupKey } from '../../shared/tree';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { GroupMarkerPresenter } from '../presenters/GroupMarkerPresenter';
 import { IssueRowPresenter } from '../presenters/IssueRowPresenter';
-import { IssueRowReasonPresenter } from '../presenters/IssueRowReasonPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import {
   issueNode,
@@ -55,11 +54,6 @@ export function IssueListContainer({
   renderIssue,
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
-  const reasonHeight = useTokenPx('--list-reason-h');
-  // The issues whose reasons are shown; none at first.
-  const [shownReasons, setShownReasons] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
   const linkFor = useIssueLinks();
   const headerHeight = useTokenPx('--group-header-h');
 
@@ -88,18 +82,12 @@ export function IssueListContainer({
 
   const expanded = useMemo(
     () =>
-      new Set([
-        ...groups
+      new Set(
+        groups
           .filter((group) => !collapsed.includes(group.id))
           .map((group) => groupKey(group.id)),
-        ...shownReasons,
-      ]),
-    [groups, collapsed, shownReasons],
-  );
-  const issueKeys = useMemo(
-    () =>
-      new Set(groups.flatMap((group) => group.issues.map((i) => i.issueKey))),
-    [groups],
+      ),
+    [groups, collapsed],
   );
 
   return (
@@ -115,22 +103,11 @@ export function IssueListContainer({
           collapsedNow.some((id) => !collapsed.includes(id))
         )
           onCollapsedChange(collapsedNow);
-        setShownReasons(new Set([...next].filter((key) => issueKeys.has(key))));
       }}
-      rowSize={(row) =>
-        row.kind === 'group'
-          ? headerHeight
-          : row.kind === 'reason'
-            ? reasonHeight
-            : rowHeight
-      }
+      rowSize={(row) => (row.kind === 'group' ? headerHeight : rowHeight)}
       isSelectable={(row) => row.kind === 'issue'}
       getLabel={(row) =>
-        row.kind === 'group'
-          ? row.group.title
-          : row.kind === 'reason'
-            ? row.text
-            : row.issue.title
+        row.kind === 'group' ? row.group.title : row.issue.title
       }
       selection={selection}
       onSelectionChange={onSelectionChange}
@@ -166,11 +143,6 @@ export function IssueListContainer({
             />
           );
         }
-        if (row.kind === 'reason') {
-          return (
-            <IssueRowReasonPresenter issueKey={row.issueKey} text={row.text} />
-          );
-        }
         if (renderIssue) return renderIssue(row.issue, state);
         return (
           <IssueRowPresenter
@@ -179,10 +151,6 @@ export function IssueListContainer({
             keyLink={linkFor(row.issue.issueKey)}
             selected={state.selected}
             focused={state.focused}
-            {...(state.hasChildren && {
-              reasonsShown: state.expanded,
-              onToggleReasons: state.toggle,
-            })}
           />
         );
       }}

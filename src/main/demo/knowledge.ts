@@ -360,11 +360,10 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
         p('Invoices with more than 40 lines round each line first.'),
       ),
     }),
-    // Evidence on code (docs/plans/product-knowledge.md › 10): NW-250, a
-    // Suppliers bug created two days ago, changes the emails NW-247 (closed,
-    // Suppliers) changed and shipped in 4.1.1 eight days ago: a possible
-    // regression. NW-248 (closed, Orders) changed the shared sender too:
-    // closed work to retest, no regression (another component).
+    // Work on the same code: NW-250, a Suppliers bug created two days ago,
+    // changes the emails NW-247 (closed, Suppliers) changed and shipped in
+    // 4.1.1 eight days ago; NW-248 (closed, Orders) changed the shared
+    // sender too.
     version('4.1.1', ago(8), true),
     issue('NW-247', 'Retry failed supplier emails', {
       status: 'done',
@@ -502,7 +501,7 @@ export function reportLine(row: number, reason: string) {
     ).status !== 0
   )
     return false;
-  // The emails (demoKnowledgeItems' evidence): NW-248 and NW-247 changed the
+  // The emails (demoKnowledgeItems' shared code): NW-248 and NW-247 changed the
   // shared sender, NW-250's fix changes it again, and no test.
   const change = (file: string, line: string) => {
     const at = path.join(dir, file);

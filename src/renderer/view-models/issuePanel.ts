@@ -23,7 +23,6 @@ export function issueThreadTabs({
   activity,
   activityNew,
   worklogs,
-  sameFiles = 0,
 }: {
   hasDetails: boolean;
   fetched: boolean;
@@ -31,8 +30,6 @@ export function issueThreadTabs({
   activity: number;
   activityNew: boolean;
   worklogs: number;
-  /** Issues whose commits changed the same files: a last tab when any. */
-  sameFiles?: number;
 }): PanelTab<ThreadTab>[] {
   if (!hasDetails) return [];
   return [
@@ -52,15 +49,6 @@ export function issueThreadTabs({
       label: 'Worklogs',
       count: fetched ? worklogs : undefined,
     },
-    ...(sameFiles > 0
-      ? [
-          {
-            value: 'files' as const,
-            label: 'Overlapping work',
-            count: sameFiles,
-          },
-        ]
-      : []),
   ];
 }
 

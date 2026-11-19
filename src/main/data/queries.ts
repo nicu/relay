@@ -451,18 +451,6 @@ export function createQueries(deps: {
         });
       return { data, syncedAt: synced(QUERY_TOPICS.issueTimes(params)) };
     },
-    // Read only: the worker answers it. Each issue's own topic, so an edit
-    // of any of them reads it again.
-    issuesByKey: (params) => {
-      const keys = Array.isArray(params.keys)
-        ? params.keys.filter((key): key is string => typeof key === 'string')
-        : [];
-      return {
-        data: [...issues.byKeys(keys).values()],
-        syncedAt: null,
-        dependsOn: keys.map((key) => topics.issue(key)),
-      };
-    },
     projectStatuses: (params) => ({
       data: deps.statuses.all(),
       syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),

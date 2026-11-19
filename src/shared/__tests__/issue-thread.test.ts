@@ -47,17 +47,17 @@ describe('mergeActivity', () => {
 
 describe('where a panel opens', () => {
   it('opens on the tab last chosen on the issue, unless something put it in Inbox', () => {
-    expect(openingTab(threadFocus(undefined), undefined, 'files')).toBe(
-      'files',
+    expect(openingTab(threadFocus(undefined), undefined, 'worklogs')).toBe(
+      'worklogs',
     );
     const comment = threadFocus(
       MockInboxEvent({ id: 'c:42', type: 'comment' }),
     );
-    expect(openingTab(comment, undefined, 'files')).toBe('comments');
+    expect(openingTab(comment, undefined, 'worklogs')).toBe('comments');
   });
 
   it('remembers the last tab of the latest issues, the oldest forgotten', () => {
-    let tabs = rememberTab({}, 'A-1', 'files', 2);
+    let tabs = rememberTab({}, 'A-1', 'comments', 2);
     tabs = rememberTab(tabs, 'A-2', 'activity', 2);
     tabs = rememberTab(tabs, 'A-1', 'worklogs', 2);
     tabs = rememberTab(tabs, 'A-3', 'comments', 2);

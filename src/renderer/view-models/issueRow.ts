@@ -102,11 +102,6 @@ export interface IssueRowTag {
   tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
   /** Why, as its tooltip (release readiness: the evidence). */
   title?: string;
-  /**
-   * Why, one reason per line: the row expands (the pill, or →) to show
-   * each as a row under it (Overlapping work's shared files).
-   */
-  reasons?: string[];
 }
 
 export interface IssueViewGroup {
@@ -212,22 +207,15 @@ export function draftsGroup(drafts: IssueViewItem[]): IssueViewGroup[] {
     : [];
 }
 
-/** A row of an issue list: a group, an issue, or one of its reasons. */
+/** A row of an issue list: a group or an issue. */
 export type IssueListRow =
   | { kind: 'group'; group: IssueViewGroup }
-  | { kind: 'issue'; issue: IssueViewItem }
-  | { kind: 'reason'; issueKey: string; text: string };
+  | { kind: 'issue'; issue: IssueViewItem };
 
-/** An issue's node: its reasons (`tag.reasons`) its children, one per row. */
+/** An issue's node in the list's tree: a leaf. */
 export const issueNode = (issue: IssueViewItem): TreeNode<IssueListRow> => ({
   key: issue.issueKey,
   item: { kind: 'issue', issue },
-  ...(issue.tag?.reasons?.length && {
-    children: issue.tag.reasons.map((text, index) => ({
-      key: `${issue.issueKey}#reason-${index}`,
-      item: { kind: 'reason' as const, issueKey: issue.issueKey, text },
-    })),
-  }),
 });
 
 /** A row's Blocks pill: the one issue it blocks, else how many; none when none. */

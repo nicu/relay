@@ -608,3 +608,24 @@ test('a list is walked with the keyboard and changed from its row', async ({
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-221');
   await expect(issuePriority(page)).toHaveText('High');
 });
+
+test('coming back to an issue shows the tab last chosen on it', async ({
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-250');
+  await page.getByTestId('issue-tabs-worklogs').click();
+  await openIssue(page, 'NW-118');
+  await expect(page.getByTestId('issue-tabs-comments')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  // Back past My work (where NW-118 was opened from) to NW-250.
+  await press(page, 'Mod+[');
+  await press(page, 'Mod+[');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-250');
+  await expect(page.getByTestId('issue-tabs-worklogs')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});

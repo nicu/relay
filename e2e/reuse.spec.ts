@@ -18,7 +18,6 @@ import {
   show,
   showErrors,
   structure,
-  syncKnowledge,
 } from './helpers';
 
 // The same thing is the same component wherever it shows. `look` compares the
@@ -43,7 +42,7 @@ async function menuRows(page: Page) {
 }
 
 test.describe('an issue', () => {
-  test('its row is one component on My work, Triage, a project, an epic, Search and Overlapping work', async ({
+  test('its row is one component on My work, Triage, a project, an epic, Standup and Search', async ({
     page,
     folder,
   }) => {
@@ -95,14 +94,6 @@ test.describe('an issue', () => {
     await press(page, 'Mod+Shift+K');
     await page.getByTestId('search-query').fill('lead times');
     await read('Search', issueRow(page, 'NW-121'));
-    // An issue's Overlapping work, once Sync has read the demo's code.
-    await syncKnowledge(page);
-    await openIssue(page, 'NW-250');
-    await page.getByTestId('issue-tabs-files').click({ timeout: 60_000 });
-    await read(
-      'Overlapping work',
-      page.getByTestId('issue-thread').getByTestId('issue-row').first(),
-    );
 
     for (const { place, parts } of seen) {
       expect(parts, place).toEqual(

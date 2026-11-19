@@ -3,7 +3,6 @@ import type {
   SearchHit,
   SearchResult,
 } from '../../shared/knowledge/api';
-import type { IssueEvidence } from '../../shared/knowledge/evidence';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 // Product knowledge's reads (docs/plans/product-knowledge.md). All local:
@@ -22,15 +21,4 @@ export function useKnowledgeSearch(
   kinds?: SearchHit['kind'][],
 ): ReadResult<SearchResult> {
   return useDataQuery('knowledgeSearch', kinds ? { text, kinds } : { text });
-}
-
-/**
- * An issue's evidence from its code (docs/plans/product-knowledge.md › 10):
- * possible regressions, the work that changed the same files, its test changes;
- * null when unread.
- */
-export function useKnowledgeIssueEvidence(
-  key: string,
-): ReadResult<IssueEvidence | null> {
-  return useDataQuery('knowledgeIssueEvidence', { key });
 }

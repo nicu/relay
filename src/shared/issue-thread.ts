@@ -9,11 +9,8 @@ import { plural } from './format';
 import { commentIdOf } from './inbox-text';
 import { keyInText } from './new-issue';
 
-/**
- * An issue's tabs; `files`: the work in progress or closed that changed the
- * same files as its commits (product knowledge).
- */
-export type ThreadTab = 'comments' | 'activity' | 'worklogs' | 'files';
+/** An issue's tabs. */
+export type ThreadTab = 'comments' | 'activity' | 'worklogs';
 
 /** An Activity entry: a change from Jira's history, or the Assistant's work on a field. */
 export type ActivityItem =

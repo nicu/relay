@@ -63,7 +63,6 @@ import type {
 } from '../knowledge/api';
 import type { TriageSuggestions } from '../triage/suggest';
 import { topics, type IssueListView, type Topic } from './topics';
-import type { IssueEvidence } from '../knowledge/evidence';
 
 export type { IssueListView };
 export type {
@@ -124,11 +123,6 @@ export interface QueryMap {
    * Timeline. From stored events only, so offline too.
    */
   issueTimes: Spec<{ keys: string[] }, Record<string, IssueTimes>>;
-  /**
-   * The stored issues of these keys, in no order (an issue's Overlapping
-   * work: the issues product knowledge found, drawn as every issue list).
-   */
-  issuesByKey: Spec<{ keys: string[] }, Issue[]>;
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
   worklogDrafts: Spec<{ from: string; to: string }, WorklogDraft[]>;
   /**
@@ -325,12 +319,6 @@ export interface QueryMap {
     Handover
   >;
   /**
-   * An issue's evidence from its code (docs/plans/product-knowledge.md ›
-   * 10): the work its commits' files share (Overlapping work); null for
-   * an issue knowledge hasn't read.
-   */
-  knowledgeIssueEvidence: Spec<{ key: string }, IssueEvidence | null>;
-  /**
    * Who committed to the files each group of issues' commits changed, most
    * commits first (product knowledge): Triage's Assignee.
    */
@@ -375,7 +363,6 @@ export const QUERY_TOPICS: {
   activity: () => topics.activity(),
   workedOn: () => topics.activity(),
   issueTimes: () => topics.activity(),
-  issuesByKey: () => topics.knowledge(),
   worklogDrafts: () => topics.drafts(),
   worklogDraftsStatus: () => topics.drafts(),
   standup: () => topics.standup(),
@@ -418,7 +405,6 @@ export const QUERY_TOPICS: {
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),
   handover: () => topics.handover(),
-  knowledgeIssueEvidence: () => topics.knowledge(),
   knowledgeFileAuthors: () => topics.knowledge(),
   knowledgeRelated: () => topics.knowledge(),
   knowledgeLastCommits: () => topics.knowledge(),

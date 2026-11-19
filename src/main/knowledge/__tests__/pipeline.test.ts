@@ -114,13 +114,4 @@ describe('product knowledge over the demo, end to end', () => {
       knowledgeHash(project(items, extractors)),
     );
   });
-
-  it('reads the demo’s evidence: the work on the same files', () => {
-    const evidence = createKnowledgeQueries({ repository: log });
-    const data = evidence.knowledgeIssueEvidence({ key: 'NW-250' }).data!;
-    expect(data.sameFiles?.issues.map((one) => one.issue.key)).toEqual([
-      'NW-247',
-      'NW-248',
-    ]);
-  });
 });

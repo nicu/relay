@@ -10,7 +10,6 @@ import {
 } from '../../shared/issue-thread';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueFieldAssistant } from '../data/useFieldAssistant';
-import { useKnowledgeIssueEvidence } from '../data/useKnowledge';
 import { issueThreadTabs } from '../view-models/issuePanel';
 import { useIssueSeen } from './useIssueSeen';
 import { useStore } from './useStore';
@@ -23,8 +22,6 @@ import type { IssueComment } from '../../shared/data/models';
  */
 export function useIssuePanel(issueKey: string, known?: InboxIssue) {
   const details = useIssueDetails(issueKey);
-  // The work that changed the same files as its commits: the Overlapping work tab.
-  const sameFiles = useKnowledgeIssueEvidence(issueKey).data?.sameFiles ?? null;
   const connection = useStore('jira.connection');
   const { worklogsMineOnly } = useStore('app.preferences');
   const fieldAssistant =
@@ -76,7 +73,6 @@ export function useIssuePanel(issueKey: string, known?: InboxIssue) {
     eventIsNew: (event: Parameters<typeof eventIsNew>[0]) =>
       eventIsNew(event, seenAt),
     itemIsNew,
-    sameFiles,
     tabs: issueThreadTabs({
       hasDetails,
       fetched,
@@ -84,7 +80,6 @@ export function useIssuePanel(issueKey: string, known?: InboxIssue) {
       activity: activity.length,
       activityNew: activity.some(itemIsNew),
       worklogs: listedWorklogs.length,
-      sameFiles: sameFiles?.issues.length ?? 0,
     }),
   };
 }

@@ -28,7 +28,6 @@ export const WORKER_QUERIES = [
   'worklogs',
   'projectStatuses',
   'issueTimes',
-  'issuesByKey',
   'decisions',
   'releaseReadiness',
 ] as const satisfies readonly QueryName[];

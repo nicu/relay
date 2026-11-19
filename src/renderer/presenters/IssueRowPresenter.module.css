@@ -39,7 +39,7 @@
   flex: none;
 }
 
-/* A row's tag (Overlapping work's shared file): it shrinks to an ellipsis
+/* A row's tag: it shrinks to an ellipsis
    before the age column moves. */
 .tag {
   display: inline-flex;

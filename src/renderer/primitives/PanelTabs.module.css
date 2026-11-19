@@ -1,7 +1,7 @@
 .bar {
   position: sticky;
   top: calc(-1 * var(--panel-pad-top));
-  /* Over the sticky group headers of a list below (Overlapping work): one
+  /* Over the sticky group headers of a list below: one
      pushed out by the next slides under the tabs, not over them. */
   z-index: var(--z-sticky-head);
   display: flex;

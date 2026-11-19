@@ -84,7 +84,7 @@ test('a timer row opens its issue, and its menu switches to it', async ({
   await expect(page.getByTestId('issue-page-header-key')).toHaveText(second);
 
   await timerRow(page, second).click({ button: 'right' });
-  await pick(page, 'switch-timer-to-this');
+  await pick(page, 'stop-other-timers');
   // The other stops, and stays for the day.
   await expect(timerRow(page, second)).toHaveAttribute('data-running', 'true');
   await expect(timerRow(page, first)).toHaveAttribute('data-running', 'false');

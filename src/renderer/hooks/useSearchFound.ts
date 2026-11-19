@@ -1,20 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { searchFreeText } from '../../shared/issue-search';
-import {
-  CODE_HIT_KINDS,
-  relatedNotFound,
-  stableFound,
-  type SearchFound,
-} from '../../shared/search-page';
+import { stableFound, type SearchFound } from '../../shared/search-page';
 import type { IssueSearchResult } from '../../shared/data/models';
 import { useIssueList } from '../data/useIssueList';
 import { useIssueSearch } from '../data/useIssueSearch';
-import { useKnowledgeSearch } from '../data/useKnowledge';
-import {
-  useSearchComments,
-  useSearchDocs,
-  useSearchRelated,
-} from '../data/useSearchPage';
+import { useSearchComments, useSearchDecisions } from '../data/useSearchPage';
 import { cleanIpcError } from '../lib/ipcError';
 import type { JiraSearchState } from '../view-models/searchPage';
 import { runCommand, useCommandHandler } from './useCommands';
@@ -25,27 +15,16 @@ const SETTLE_MS = 120;
 /** Stored issues the page lists, at most (`searchIssues`' cap). */
 const ISSUES = 50;
 
-const NO_CODE = { hits: [], files: [] };
-const NO_DOCS = { docs: [], decisions: [] };
-
 /** Kinds slower than this show what the others found, rather than wait on. */
 const WHOLE_MS = 400;
 
 type Found = SearchFound & { issues: readonly IssueSearchResult[] };
-const NOTHING: Found = {
-  issues: [],
-  related: [],
-  comments: [],
-  code: NO_CODE,
-  docs: NO_DOCS,
-};
+const NOTHING: Found = { issues: [], comments: [], decisions: [] };
 
 /**
  * What the Search page finds for `query`, every kind at once, once typing
  * settles: stored issues (with their operators), comments and
- * descriptions, issues related by meaning (the plain words), commits and
- * code (the plain words: product knowledge has no operators), docs and
- * decisions.
+ * descriptions, and decisions.
  *
  * Each kind is its own read, and they answer at different times; the page
  * takes a query's answers whole, once every kind is in (or after WHOLE_MS),
@@ -56,26 +35,18 @@ const NOTHING: Found = {
  */
 export function useSearchFound(query: string) {
   const typed = useDebouncedValue(query.trim(), SETTLE_MS);
-  const words = searchFreeText(typed);
   const issues = useIssueSearch(typed, ISSUES);
   const comments = useSearchComments(typed);
-  const code = useKnowledgeSearch(words, CODE_HIT_KINDS);
-  const docs = useSearchDocs(typed);
-  const related = useSearchRelated(words);
+  const decisions = useSearchDecisions(typed);
   const found = useMemo(
     (): Found => ({
       issues: issues.data ?? [],
-      related: relatedNotFound(
-        related.data?.issues ?? [],
-        new Set((issues.data ?? []).map((issue) => issue.key)),
-      ),
       comments: comments.data ?? [],
-      code: code.data ?? NO_CODE,
-      docs: docs.data ?? NO_DOCS,
+      decisions: decisions.data ?? [],
     }),
-    [issues.data, related.data, comments.data, code.data, docs.data],
+    [issues.data, comments.data, decisions.data],
   );
-  const answered = [issues, comments, code, docs, related].every(
+  const answered = [issues, comments, decisions].every(
     (read) => read.data !== undefined || read.status === 'error',
   );
 

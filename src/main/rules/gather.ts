@@ -2,19 +2,13 @@
 // events, workdays, what already holds, and what Inbox is built from. Reads
 // only.
 
-import {
-  addDays,
-  isoDate,
-  startOfWeek,
-  type WorkCalendar,
-} from '../../shared/calendar';
+import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import type { ProjectStatuses } from '../../shared/data/rules';
 import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import type { Standup } from '../../shared/standup';
-import type { IssueEvidence as GitEvidence } from '../../shared/release-readiness';
 import type { InboxInputs } from '../data/inbox';
 import type { InboxRepository, StoredEvent } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
@@ -30,7 +24,6 @@ import {
   type FactsContext,
   type IssueFacts,
 } from './facts';
-import { readsGit } from '../../shared/rules/model';
 
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
@@ -61,14 +54,6 @@ export interface GatherDeps {
   now: () => number;
   /** A day's standup notes (query `standup`), for the standup action. */
   standup?: (date: string) => Standup;
-  /**
-   * What git and the releases prove about these issues, by key (release
-   * readiness): the git rule conditions' facts.
-   */
-  gitEvidence?: (
-    issues: readonly IssueFacts[],
-    at: { now: number; calendar: WorkCalendar },
-  ) => Map<string, GitEvidence>;
 }
 
 /** Stored events and the facts of every issue they or the involved set touch. */
@@ -145,16 +130,8 @@ export function createGather(deps: GatherDeps) {
 
   const involvedKeys = () => new Set(issues.listKeys(RULE_SCOPE));
 
-  /**
-   * Whether facts read git: an enabled rule has a git condition. Building
-   * release readiness costs main's thread, so not for nothing.
-   */
-  const gitInUse = () =>
-    !!deps.gitEvidence &&
-    rules.list().some((rule) => rule.enabled && readsGit(rule));
-
   /** Every involved issue as facts, keyed by issue key. */
-  const scope = (events: StoredEvent[], git = gitInUse()) => {
+  const scope = (events: StoredEvent[]) => {
     const rows = involvedRows();
     const testField = deps.testField();
     const context: FactsContext = {
@@ -168,27 +145,13 @@ export function createGather(deps: GatherDeps) {
     const facts = new Map<string, IssueFacts>();
     for (const [key, row] of rows)
       facts.set(key, issueFacts(row.issue, row.raw, context));
-    return git ? withEvidence(facts) : facts;
-  };
-
-  /** What git and the releases prove about each issue, where there is any. */
-  const withEvidence = (facts: Map<string, IssueFacts>) => {
-    if (!deps.gitEvidence || facts.size === 0) return facts;
-    const at = { now: now(), calendar: work().calendar };
-    for (const [key, git] of deps.gitEvidence([...facts.values()], at)) {
-      const issue = facts.get(key);
-      if (issue) facts.set(key, { ...issue, git });
-    }
     return facts;
   };
 
-  /**
-   * Built once per sync and shared by its steps. `git`: with what git
-   * proves (a draft's check reads it whatever the saved rules use).
-   */
-  const snapshot = ({ git = gitInUse() }: { git?: boolean } = {}): Snapshot => {
+  /** Built once per sync and shared by its steps. */
+  const snapshot = (): Snapshot => {
     const all = inbox.events();
-    const facts = scope(all, git);
+    const facts = scope(all);
     const missing = [
       ...new Set(all.map((e) => e.issueKey).filter((k) => !facts.has(k))),
     ];
@@ -201,8 +164,7 @@ export function createGather(deps: GatherDeps) {
     for (const [key, issue] of issues.byKeys(missing)) {
       others.set(key, issueFacts(issue, {}, bare));
     }
-    for (const [key, issue] of git ? withEvidence(others) : others)
-      facts.set(key, issue);
+    for (const [key, issue] of others) facts.set(key, issue);
     return { all, facts };
   };
 
@@ -242,7 +204,7 @@ export function createGather(deps: GatherDeps) {
 
   /** What examples and tests are made from: stored issues, people, days, statuses. */
   const storedFacts = (statuses: ProjectStatuses[]) => {
-    const snap = snapshot({ git: true });
+    const snap = snapshot();
     return {
       snap,
       issues: [...snap.facts.values()],

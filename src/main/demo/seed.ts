@@ -28,12 +28,8 @@ import { createInboxRepository, type StoredEvent } from '../db/inbox';
 import { createIssueDetailsRepository } from '../db/issue-details';
 import { createIssueRepository } from '../db/issues';
 import { createSyncStateRepository } from '../db/sync-state';
-import { createKnowledgeRepository } from '../db/knowledge';
 import { createStatusRepository } from '../db/statuses';
-import { seedKnowledgeLog, seedKnowledgeRepository } from './knowledge';
 import { seedEvidenceTriage } from './evidence-triage';
-import { DEMO_REMOTE_LINKS, seedDocs } from './docs';
-import { createDocRepository } from '../db/docs';
 import { createWorklogRepository, type WorklogRow } from '../db/worklogs';
 import { detailsFromIssue, toCommentRow } from '../jira/issue-details';
 import { toIssueRow } from '../jira/issues';
@@ -285,8 +281,6 @@ const ISSUES: DemoIssue[] = [
       'A customer reporting a damaged parcel gets a prepaid return label by email, with the carrier the order shipped with.',
   },
   {
-    // A possible regression of NW-247 (src/main/demo/knowledge.ts): its fix
-    // changes the emails NW-247 changed, shipped in 4.1.1 just before.
     key: 'NW-250',
     summary: 'Failed import emails go to the wrong supplier',
     type: 'Bug',
@@ -298,8 +292,7 @@ const ISSUES: DemoIssue[] = [
       'Since Monday a supplier whose price list import fails gets the email meant for another supplier.',
   },
   {
-    // Release readiness (4.2): done in Jira, its commits on a branch that
-    // isn't merged (src/main/demo/knowledge.ts).
+    // Release readiness (4.2): done.
     key: 'NW-199',
     fixVersions: ['4.2'],
     summary: 'Stock lock released after a cancelled order',
@@ -313,8 +306,7 @@ const ISSUES: DemoIssue[] = [
       'Cancelling an order keeps its stock reserved until the nightly job runs; the lock should go with the order.',
   },
   {
-    // Release readiness: in 4.3, yet its merged branch is in 4.2's
-    // candidate tag; still In Progress though its branch is merged.
+    // Release readiness: in 4.3, still In Progress.
     key: 'NW-210',
     fixVersions: ['4.3'],
     summary: 'Carrier webhook retries',
@@ -779,7 +771,7 @@ export function seedDemo(
     details.replaceExtras(
       raw.key,
       {
-        remoteLinks: DEMO_REMOTE_LINKS[raw.key] ?? [],
+        remoteLinks: [],
         development: developmentOf(raw.key, now),
       },
       now,
@@ -996,25 +988,24 @@ export function seedDemo(
   }
   settings.set('jira.priorities', PRIORITIES);
   settings.set('jira.issueTypes', ISSUE_TYPES);
-  // The project's open releases, as the fix versions menu reads them.
+  // The project's open releases with their dates, as the fix versions menu
+  // and release readiness read them: 4.2 in ten days, 4.3 in forty.
   settings.set('jira.versions', {
-    NW: ['4.2', '4.3'].map((name) => ({
+    NW: (
+      [
+        ['4.2', 10],
+        ['4.3', 40],
+      ] as const
+    ).map(([name, days]) => ({
       versionId: VERSION_IDS[name],
       name,
+      releaseDate: isoDate(new Date(now + days * DAY)),
     })),
   });
 
   // Preferences: the holiday, and the repository Activity scans.
   const repoDir = path.join(demoDir, 'repos', 'northwind');
   const repo = seedRepository(repoDir, workedDays.slice(-12));
-  // Product knowledge: Northwind's specs, and code that agrees with some.
-  if (repo) seedKnowledgeRepository(repoDir, now);
-  seedKnowledgeLog(createKnowledgeRepository(db), now);
-  // Doc sources: the epic's spec, an issue's format, the project's handbook.
-  seedDocs(
-    { docs: createDocRepository(db), log: createKnowledgeRepository(db) },
-    now,
-  );
   // The holiday and the repository are this account's (PREFERENCE_SCOPE).
   settings.set('account.preferences', {
     ...settings.get('account.preferences'),

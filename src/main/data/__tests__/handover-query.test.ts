@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { dayStart, HOUR_MS } from '../../../shared/calendar';
-import type { IssueCode } from '../../../shared/knowledge/api';
 import { testDatabase } from '../../../test/db';
 import { createInboxRepository } from '../../db/inbox';
 import { createIssueRepository, type IssueRow } from '../../db/issues';
@@ -62,7 +61,7 @@ const blocks = (other: string) => ({
   },
 });
 
-function world(code: Record<string, Partial<IssueCode>> = {}) {
+function world() {
   const db = testDatabase();
   const issues = createIssueRepository(db);
   const people = createPeopleRepository(db);
@@ -95,18 +94,8 @@ function world(code: Record<string, Partial<IssueCode>> = {}) {
           ],
         ]),
     },
-    issueCode: (key) =>
-      Promise.resolve({
-        data: code[key]
-          ? ({
-              commits: [],
-              related: [],
-              releases: [],
-              ...code[key],
-            } as IssueCode)
-          : null,
-        syncedAt: null,
-      }),
+    versions: (project) =>
+      project === 'NW' ? [{ name: '2.4.0', releaseDate: '2026-11-20' }] : [],
     calendar: () => ({
       workingDays: [1, 2, 3, 4, 5],
       daysOff: [{ start: '2026-11-20', end: '2026-11-20' }],
@@ -167,66 +156,20 @@ describe('the handover query on a real schema', () => {
 });
 
 describe('handoverCode', () => {
-  const commit = (merged: boolean) =>
-    ({
-      repo: 'web',
-      sha: 'a',
-      subject: 's',
-      at: 1,
-      author: null,
-      merged,
-      release: null,
-      keys: [],
-      files: 1,
-    }) as IssueCode['commits'][number];
-
-  it('is merged by its pull request, else by every commit', () => {
+  it('is merged by its pull request, unknown without one', () => {
     const pr = (state: 'open' | 'merged') => ({
       branches: [{ name: 'b' }],
       pullRequests: [{ id: '1', title: 't', status: state }],
       commits: { count: 1 },
       syncedAt: 1,
     });
-    expect(handoverCode(pr('merged'), null)).toEqual({
-      branch: 'b',
-      merged: true,
-    });
-    expect(handoverCode(pr('open'), null)).toEqual({
-      branch: 'b',
-      merged: false,
-    });
-    expect(
-      handoverCode(undefined, {
-        commits: [commit(true), commit(false)],
-        related: [],
-        releases: [],
-      } as unknown as IssueCode),
-    ).toEqual({ merged: false });
-    expect(handoverCode(undefined, null)).toBeUndefined();
+    expect(handoverCode(pr('merged'))).toEqual({ branch: 'b', merged: true });
+    expect(handoverCode(pr('open'))).toEqual({ branch: 'b', merged: false });
+    expect(handoverCode(undefined)).toBeUndefined();
   });
 
-  it('hints at closed issues whose commits changed the same files', () => {
-    const related = (
-      key: string,
-      category: 'done' | 'indeterminate',
-      why: ('files' | 'names')[],
-    ) => ({
-      issue: { key, summary: '', type: 'Bug', status: '', category },
-      why,
-      files: 2,
-    });
-    const code = {
-      commits: [],
-      releases: [{ name: '2.4.0', date: '2026-11-20', released: false }],
-      related: [
-        related('NW-88', 'done', ['files']),
-        related('NW-90', 'indeterminate', ['files']),
-        related('NW-91', 'done', ['names']),
-      ],
-    } as unknown as IssueCode;
-    expect(handoverCode(undefined, code)).toEqual({
-      retest: ['NW-88'],
-      releases: [{ name: '2.4.0', date: '2026-11-20', released: false }],
-    });
+  it('carries the releases it’s in, with their dates', () => {
+    const releases = [{ name: '2.4.0', date: '2026-11-20', released: false }];
+    expect(handoverCode(undefined, releases)).toEqual({ releases });
   });
 });

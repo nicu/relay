@@ -314,10 +314,9 @@ describe('handoverDraft', () => {
       handoverDraft(absence, [], {
         branch: 'nw-238-rounding',
         merged: false,
-        retest: ['NW-212', 'NW-188'],
       }),
     ).toBe(
-      `Off ${day(FRIDAY)}, back ${day(MONDAY)}. Branch \`nw-238-rounding\`, not merged yet. Retest NW-212 and NW-188 with it: their commits changed the same files. Left: `,
+      `Off ${day(FRIDAY)}, back ${day(MONDAY)}. Branch \`nw-238-rounding\`, not merged yet. Left: `,
     );
     expect(handoverDraft(null, [], undefined)).toBe('Left: ');
   });

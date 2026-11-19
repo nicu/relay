@@ -1,22 +1,18 @@
 // The Search page's reads (docs/plans/shell-redesign.md › 5): comments and
-// descriptions holding the words, and fetched docs and decision records.
-// Functions of what's stored alone, so the read worker answers them too
-// (WORKER_QUERIES); issues are `searchIssues`, commits and code product
-// knowledge's `knowledgeSearch`.
+// descriptions holding the words, and decision records. Functions of what's
+// stored alone, so the read worker answers them too (WORKER_QUERIES);
+// issues are `searchIssues`.
 
 import { topics } from '../../shared/data/topics';
-import { docUrlOfItem } from '../../shared/docs/model';
 import {
   commentHits,
   commentQueries,
   commentScope,
-  docHits,
+  decisionHits,
   needleOf,
   searchWords,
-  type StoredDoc,
 } from '../../shared/search-page';
 import type { DecisionRepository } from '../db/decisions';
-import type { KnowledgeRepository } from '../db/knowledge';
 import type { SearchRepository } from '../db/search';
 import type { Queries } from './queries';
 
@@ -29,12 +25,10 @@ const CANDIDATES = 100;
 const limitOf = (limit: number | undefined) =>
   Math.min(MAX, Math.max(1, Math.floor(limit ?? LIMIT) || LIMIT));
 
-export type SearchPageQueryName = 'searchComments' | 'searchDocs';
+export type SearchPageQueryName = 'searchComments' | 'searchDecisions';
 
 export function createSearchPageQueries(deps: {
   search: Pick<SearchRepository, 'search' | 'texts'>;
-  /** The knowledge log (relay.db): every doc's latest fetch. */
-  log: Pick<KnowledgeRepository, 'latestItemsOfKind'>;
   decisions: Pick<DecisionRepository, 'holding'>;
 }): Pick<Queries, SearchPageQueryName> {
   return {
@@ -65,26 +59,14 @@ export function createSearchPageQueries(deps: {
         syncedAt: null,
       };
     },
-    searchDocs: ({ text, limit }) => {
+    searchDecisions: ({ text, limit }) => {
       const words = searchWords(text);
-      if (words.length === 0) {
-        return { data: { docs: [], decisions: [] }, syncedAt: null };
-      }
-      const docs = deps.log
-        .latestItemsOfKind(['doc.page'])
-        .flatMap((item): StoredDoc[] => {
-          const docId = docUrlOfItem(item.id);
-          if (!docId || item.kind !== 'doc.page') return [];
-          const { title, text: body } = item.content;
-          return [{ docId, title, text: body, fetchedAt: item.occurredAt }];
-        });
-      const max = limitOf(limit);
+      if (words.length === 0) return { data: [], syncedAt: null };
       return {
-        data: docHits(
+        data: decisionHits(
           text,
-          docs,
           deps.decisions.holding(words.map(needleOf), MAX),
-          max,
+          limitOf(limit),
         ),
         syncedAt: null,
         // A decision recorded or edited changes what it finds.

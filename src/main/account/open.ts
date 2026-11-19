@@ -10,7 +10,7 @@ import type { AppContext } from '../core/context';
 import type { AccountContext } from './context';
 import { adoptAppSettings } from '../db/app-database';
 import { createScope } from './scope';
-import { ownerKey } from '../accounts';
+import { ownerKey, removeRetiredFiles } from '../accounts';
 import { openDatabase } from '../db/database';
 import { clearDataSizes } from '../db/storage';
 import { createSettings } from '../db/settings';
@@ -42,7 +42,6 @@ import { registerMcp } from '../features/mcp';
 import { registerPlugins } from '../features/plugins';
 import { registerOffline } from '../features/offline';
 import { registerLoadLog } from '../features/load-log';
-import { offMainQueries } from '../data/off-main-queries';
 import { registerIndexing } from '../features/indexing';
 import { registerReadWorker } from '../features/read-worker';
 import { registerOutbox } from '../features/outbox';
@@ -58,8 +57,6 @@ import { registerCalendarFeed } from '../features/calendar-feed';
 import { registerSearch } from '../features/search';
 import { registerWeek } from '../features/week';
 import { registerActivity } from '../features/activity';
-import { registerKnowledge } from '../features/knowledge';
-import { registerDocs } from '../features/docs';
 import { registerDecisions } from '../features/decisions';
 import { registerTimers } from '../features/timers';
 import { registerStatusRoutes } from '../features/status-routes';
@@ -72,10 +69,11 @@ import { createSearchPageQueries } from '../data/search-queries';
 import { registerReleases } from '../features/releases';
 import { createReleaseQueries } from '../data/release-queries';
 import { createReleaseNotesRepository } from '../db/release-notes';
-import { createDocQueries } from '../data/doc-queries';
 import { createDecisionRepository } from '../db/decisions';
-import { createDocRepository } from '../db/docs';
-import { createKnowledgeRepository } from '../db/knowledge';
+import { createTriageQueries } from '../data/triage-queries';
+import { createHandoverQueries } from '../data/handover-queries';
+import { createTriageRepository } from '../db/triage';
+import { createPeopleRepository } from '../db/people';
 import { createMcpToolset } from '../mcp/tools';
 import { createErrorLog } from '../errors/log';
 import { registerErrors } from '../features/errors';
@@ -119,6 +117,8 @@ export function openAccount(base: AppBase): AccountContext {
   const { accounts } = base;
   const dbFile = accounts.dbFile;
   const db = openDatabase(dbFile);
+  // Product knowledge's index and embeddings, from an earlier version.
+  removeRetiredFiles(path.dirname(dbFile));
   const settings = createSettings(db);
   const owner = {
     site: settings.get('jira.site'),
@@ -219,8 +219,6 @@ export function openAccount(base: AppBase): AccountContext {
     registerWeek(context);
     registerSearch(context);
     const activity = registerActivity(context, jira, data);
-    const knowledge = registerKnowledge(context, jira, data, dbFile);
-    scope.on(app, 'will-quit', () => void knowledge.stop());
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
@@ -249,6 +247,33 @@ export function openAccount(base: AppBase): AccountContext {
           attachments.cacheStats().bytes + avatars.cacheStats().bytes,
         ),
     });
+    const people = createPeopleRepository(db);
+    const triage = createTriageRepository(db);
+    const triageQueries = () =>
+      createTriageQueries({
+        triage,
+        links: (keys) => triage.links(keys),
+        mentions: (keys) => triage.mentions(keys),
+        // The followed projects' open epics: the sidebar's, and any stored.
+        openEpics: () => {
+          const followed = context.stores.get('projects.followed');
+          const listed = data.issues
+            .list('epics')
+            .filter(
+              (epic) =>
+                epic.status.category !== 'done' &&
+                followed.includes(epic.projectKey),
+            )
+            .map((epic) => ({ key: epic.key, summary: epic.summary }));
+          const seen = new Set(listed.map((epic) => epic.key));
+          return [
+            ...listed,
+            ...triage.openEpics(followed).filter((epic) => !seen.has(epic.key)),
+          ];
+        },
+        me: () => settings.get('jira.account')?.id ?? null,
+        now: () => Date.now(),
+      });
     // The Assistant's reads (docs/assistant.md), from their own files.
     const queries: Queries = {
       ...coreQueries,
@@ -256,30 +281,27 @@ export function openAccount(base: AppBase): AccountContext {
       ...createConversationQueries({ db }),
       ...createFieldQueries({ data, outbox }),
       ...createFieldSuggestionQueries({ db }),
-      // Answered by product knowledge's utility process.
-      ...knowledge.queries,
       ...createMentionQueries({
         mentions: data.mentions,
         richTextFields: data.richTextFields,
-        issueCode: (key) => knowledge.queries.knowledgeIssueCode({ key }),
       }),
-      // The handover before a day off (shared/handover.ts), Triage's
-      // suggestions and Inbox's Quiet reviewer (docs/plans/
-      // triage-suggestions.md): read in product knowledge's reader process,
-      // never on main's thread (knowledge/reads.ts).
-      ...offMainQueries(
-        (read, params) =>
-          knowledge.read(read, params, {
-            me: settings.get('jira.account')?.id ?? null,
-            now: Date.now(),
-            followed: context.stores.get('projects.followed'),
-            calendar: withFeedDaysOff(
-              context.stores.get('app.preferences'),
-              context.stores.get('calendar.feed').daysOff,
-            ),
-          }),
-        () => isoDate(new Date()),
-      ),
+      // Triage's suggestions (docs/plans/triage-suggestions.md) and the
+      // handover before a day off (shared/handover.ts): answered later, in
+      // slices, so main's thread isn't held.
+      ...triageQueries(),
+      ...createHandoverQueries({
+        issues: data.issues,
+        events: inbox.inbox,
+        details: data.issueDetails,
+        versions: (project) => settings.get('jira.versions')?.[project] ?? [],
+        calendar: () =>
+          withFeedDaysOff(
+            context.stores.get('app.preferences'),
+            context.stores.get('calendar.feed').daysOff,
+          ),
+        me: () => settings.get('jira.account')?.id ?? null,
+        person: (id) => people.byId(id),
+      }),
       ...createErrorQueries({ errors: context.errors.repository }),
       // The browser bridge's captures: the app's folder, listed for this
       // account's windows as for any other.
@@ -287,21 +309,14 @@ export function openAccount(base: AppBase): AccountContext {
       ...createChangeSetQueries({ repo: inbox.changeSets }),
       // An epic's decision record (docs/plans/decision-record.md).
       ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
-      // The Search page's comments, docs and decisions.
+      // The Search page's comments and decisions.
       ...createSearchPageQueries({
         search: data.search,
-        log: createKnowledgeRepository(db),
         decisions: createDecisionRepository(db),
       }),
       ...createMcpRequestQueries({
         requests: inbox.requests,
         rules: () => inbox.rules.list(),
-      }),
-      // Doc sources (docs/plans/doc-sources.md).
-      ...createDocQueries({
-        docs: createDocRepository(db),
-        log: createKnowledgeRepository(db),
-        details: (key) => coreQueries.issueDetails({ key }).data,
       }),
       ...createActivityQueries({
         activity: activity.activity,
@@ -320,11 +335,9 @@ export function openAccount(base: AppBase): AccountContext {
           ),
         me: () => settings.get('jira.account')?.id ?? null,
       }),
-      // Release readiness: the project's issues against the git tags.
+      // Release readiness: the project's issues and Jira's versions.
       ...createReleaseQueries({
         projectPage: coreQueries.projectPage,
-        issues: data.issues,
-        log: createKnowledgeRepository(db),
         notes: createReleaseNotesRepository(db),
         openVersions: (project) =>
           settings.get('jira.versions')?.[project] ?? [],
@@ -348,12 +361,6 @@ export function openAccount(base: AppBase): AccountContext {
       (touched) => data.sync.changed(touched),
       outbox,
     );
-    registerDocs(context, {
-      write,
-      queries,
-      jira,
-      changed: (touched) => data.sync.changed(touched),
-    });
     registerDecisions(context, { write });
     // Playbooks (docs/plans/playbooks.md › Playbooks).
     registerPlaybooks(context, {

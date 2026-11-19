@@ -21,7 +21,7 @@ export const WORKER_QUERIES = [
   'searchIssues',
   'findIssues',
   'searchComments',
-  'searchDocs',
+  'searchDecisions',
   'comments',
   'person',
   'people',

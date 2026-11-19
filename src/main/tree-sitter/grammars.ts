@@ -1,6 +1,5 @@
 // tree-sitter's runtime and grammars, loaded once per process: the
-// Assistant's outline tool and product knowledge's code extractors both
-// parse with it. No Electron: it runs in main, a utility process or a test.
+// Assistant's outline tool parses with it. No Electron: it runs in main, a utility process or a test.
 
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';

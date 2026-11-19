@@ -26,7 +26,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_mentions',
       mode: 'read',
       description:
-        "An issue's backlinks: every stored place whose text names its key (other issues' descriptions, comments and rich-text fields, newest issue first), then the commits whose message names it (product knowledge). Each has its issue (none for a commit), what the place is (`source`, `label`), an excerpt with the key in **bold**, and `linked`: whether that issue already has a Jira link to this one (or is its parent, epic or subtask). Link one that isn't with link_issues. Only stored text counts: issues opened in the app or fetched with Fetch Everything.",
+        "An issue's backlinks: every stored place whose text names its key (other issues' descriptions, comments and rich-text fields, newest issue first). Each has its issue, what the place is (`source`, `label`), an excerpt with the key in **bold**, and `linked`: whether that issue already has a Jira link to this one (or is its parent, epic or subtask). Link one that isn't with link_issues. Only stored text counts: issues opened in the app or fetched with Fetch Everything.",
       input: { key: issueKey },
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();

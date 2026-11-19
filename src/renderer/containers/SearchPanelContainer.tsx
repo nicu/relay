@@ -16,8 +16,9 @@ import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 /**
  * The Search page's preview (its right panel): the selected result. An
- * issue as My work's panel shows it; a comment, commit, doc or decision as
- * what was found, with the issue it's on beside it (`Result · KEY`).
+ * issue as My work's panel shows it, a comment or description as its issue;
+ * a decision as what was found, with the issue it's on beside it
+ * (`Result · KEY`).
  */
 export function SearchPanelContainer() {
   const { key, row } = useSearchCursor();

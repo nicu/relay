@@ -18,10 +18,22 @@ import { isEqual } from '../shared/equal';
 
 const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
-/** Product knowledge's index, beside the database (db/knowledge-index.ts). */
-export const KNOWLEDGE_FILE = 'knowledge.db';
-/** Search by meaning's embeddings cache, beside the database (db/embeddings.ts). */
-export const EMBEDDINGS_FILE = 'embeddings.db';
+/**
+ * What earlier versions kept beside the database: product knowledge's index
+ * and search by meaning's embeddings, both gone (Nov 19). Deleted when an
+ * account opens (`removeRetiredFiles`) or is removed.
+ */
+const RETIRED_FILES = ['knowledge.db', 'embeddings.db'].flatMap((name) => [
+  name,
+  `${name}-wal`,
+  `${name}-shm`,
+]);
+
+/** Deletes what earlier versions kept beside the database in `dataDir`. */
+export function removeRetiredFiles(dataDir: string) {
+  for (const name of RETIRED_FILES)
+    rmSync(path.join(dataDir, name), { force: true });
+}
 
 /**
  * Creates a data folder readable by this user only (issues, comments and
@@ -329,14 +341,7 @@ export function openAccounts(userData: string): Accounts {
         DB_FILE,
         `${DB_FILE}-wal`,
         `${DB_FILE}-shm`,
-        // Product knowledge's index (db/knowledge-index.ts): Jira text and code.
-        KNOWLEDGE_FILE,
-        `${KNOWLEDGE_FILE}-wal`,
-        `${KNOWLEDGE_FILE}-shm`,
-        // Search by meaning's vectors of that text (db/embeddings.ts).
-        EMBEDDINGS_FILE,
-        `${EMBEDDINGS_FILE}-wal`,
-        `${EMBEDDINGS_FILE}-shm`,
+        ...RETIRED_FILES,
         'attachments',
       ]) {
         rmSync(path.join(dataDir, name), { recursive: true, force: true });

@@ -9,8 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openAccounts, readRegistry } from '../accounts';
-import { knowledgeIndexFile } from '../db/knowledge-index';
+import { openAccounts, readRegistry, removeRetiredFiles } from '../accounts';
 
 const made: string[] = [];
 afterEach(() => {
@@ -36,9 +35,9 @@ const work = 'https://work.atlassian.net acc-1';
 const side = 'https://side.atlassian.net acc-2';
 
 describe('Remove all data', () => {
-  it('deletes the account’s database and product knowledge’s index, and keeps other files', () => {
+  it('deletes the account’s database and an earlier version’s index, and keeps other files', () => {
     const accounts = openAccounts(userDataWith());
-    const index = knowledgeIndexFile(accounts.dbFile);
+    const index = path.join(accounts.dataDir, 'knowledge.db');
     const files = [
       accounts.dbFile,
       `${accounts.dbFile}-wal`,
@@ -67,6 +66,22 @@ describe('Remove all data', () => {
 
     expect(accounts.list().map((entry) => entry.key)).toEqual([side]);
     expect(stored(userData).lastShown).toBeNull();
+  });
+});
+
+describe('Files an earlier version kept', () => {
+  it('deletes product knowledge’s index and embeddings, and nothing else', () => {
+    const accounts = openAccounts(userDataWith());
+    const retired = ['knowledge.db', 'knowledge.db-wal', 'embeddings.db'].map(
+      (name) => path.join(accounts.dataDir, name),
+    );
+    for (const file of [...retired, accounts.dbFile])
+      writeFileSync(file, 'data');
+
+    removeRetiredFiles(accounts.dataDir);
+
+    expect(retired.filter((file) => existsSync(file))).toEqual([]);
+    expect(existsSync(accounts.dbFile)).toBe(true);
   });
 });
 

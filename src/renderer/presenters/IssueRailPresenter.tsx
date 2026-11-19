@@ -301,47 +301,6 @@ export function IssueDevelopmentPresenter({
   );
 }
 
-/**
- * Code: from the linked repositories' git history, the commits naming the
- * issue, as a (virtual) list of `DevRowPresenter`s; then where the commits
- * were looked for. Drawn only with commits.
- */
-export function IssueCodePresenter({
-  count,
-  list,
-  hint,
-  panel,
-}: {
-  /** Commits found. */
-  count: number;
-  list: ReactNode;
-  hint: string;
-  /** Under the description in the issue panel, as Related is there, without the hint. */
-  panel?: boolean;
-}) {
-  if (panel) {
-    return (
-      <section data-testid="issue-code" className={styles.related}>
-        <span className={styles.relatedHeading}>
-          <Text testId="issue-code-title" variant="heading">
-            Code
-          </Text>
-          <Text testId="issue-code-count" variant="count">
-            {count}
-          </Text>
-        </span>
-        {list}
-      </section>
-    );
-  }
-  return (
-    <RailSection testId="issue-code" title="Code" count={count}>
-      {list}
-      <RailHint testId="issue-code-hint">{hint}</RailHint>
-    </RailSection>
-  );
-}
-
 /** A branch, PR, the commits, the checks or files read. */
 export function DevRowPresenter({
   row,
@@ -350,7 +309,7 @@ export function DevRowPresenter({
 }: {
   row: DevRowView;
   focused?: boolean;
-  /** Under its issue in a tree (Connections' commits). */
+  /** Under its issue in a tree. */
   nested?: boolean;
 }) {
   return (
@@ -672,70 +631,6 @@ export function MentionRowPresenter({
       interactive
       focused={focused}
     />
-  );
-}
-
-/**
- * Docs (docs/plans/doc-sources.md): what the issue sees, as a (virtual)
- * list of group headings over `LinkRowPresenter`s: Attached, Inherited
- * (its epic's, its project's); Refresh, + (this issue) and
- * the project's own add. Folded until opened; with none, a hint.
- */
-export function IssueDocsPresenter({
-  count,
-  list,
-  adder,
-  onRefresh,
-  onAdd,
-  onAddToProject,
-}: {
-  /** Docs attached and inherited. */
-  count: number;
-  list: ReactNode;
-  /** The add-a-doc field, while open. */
-  adder?: ReactNode;
-  onRefresh: () => void;
-  onAdd: () => void;
-  onAddToProject: () => void;
-}) {
-  const actions: RailAction[] = [
-    ...(count > 0
-      ? [
-          {
-            label: 'Refresh',
-            icon: 'sync',
-            title: 'Fetch these docs again',
-            onClick: onRefresh,
-          } as const,
-        ]
-      : []),
-    {
-      label: 'Add to project',
-      icon: 'paperclip',
-      title: 'Add a doc to the project: all its issues see it',
-      onClick: onAddToProject,
-    },
-    { label: 'Add doc', icon: 'plus', onClick: onAdd },
-  ];
-  return (
-    <RailSection
-      testId="issue-docs"
-      title="Docs"
-      count={count}
-      actions={actions}
-      foldedByDefault
-      footer={adder && <div className={styles.adder}>{adder}</div>}
-    >
-      {list}
-      {count === 0 && !adder && (
-        <RailHint testId="issue-docs-hint">
-          <Text variant="meta">
-            Specs and pages for this issue, its epic or its project: kept as a
-            snapshot you can search offline.
-          </Text>
-        </RailHint>
-      )}
-    </RailSection>
   );
 }
 

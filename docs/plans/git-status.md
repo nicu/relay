@@ -2,7 +2,7 @@
 
 An issue's status follows the user's own git work, as in Linear: starting a branch for `PAY-123` moves it to In Progress, merging it moves it on. Relay reads the linked repositories; it never writes to them and never talks to GitHub.
 
-> Built so far (docs/plans/playbooks.md › Triggers): the watcher, Copy Branch Name, Check Repositories Now, and offering a playbook on a new or merged branch in its own prompt. Not yet: git events as rule and Inbox events, the Code section's branches.
+> Built so far (docs/plans/playbooks.md › Triggers): the watcher, Copy Branch Name, Check Repositories Now, and offering a playbook on a new or merged branch in its own prompt. Not yet: git events as rule and Inbox events, an issue's branches on the issue (the rail's Code section, where they were to go, went with product knowledge on 19 Nov 2026).
 >
 > The moves themselves are now playbooks (docs/plans/playbooks.md): the starter rules run _Start work_ and _Ready for review_ (a route to the status, a timer, the Assistant's drafts) through the rule action _Run playbook_, instead of a bare Move to. Without asking applies to that action.
 
@@ -30,18 +30,18 @@ The status is what other people read, and it lags because moving it is a chore s
     The setup's Repositories step offers them once a repository is linked.
 - **Copy branch name** (`issue.copyBranchName`, ⇧⌘., ⌘K, an issue's and a row's menu; acts on explicit targets, the selection resolves to them): `PAY-123-fix-refund-rounding`, by the setting **Branch name** (Settings › Repositories: `{key}-{title}`, `{type}/{key}-{title}`; `{title}` lower-case, ASCII, dashes, at most 40 characters; `branchName` in `src/shared/`, pure). Copying assigns nothing and moves nothing: the branch does, once it exists. Creating the branch stays the user's (Relay never writes git).
 - **Headless**: `git.rescan` (main; ⌘K _Check Repositories Now_) runs the watcher's read now; query `gitBranches { issueKey? }` (worker-safe) lists the stored branches with their state for the issue panel and MCP `get_issue` (`branches`). Demo mode seeds `git_branches` and events, and its watcher is off.
-- **On the issue**: the Code section (`IssueCodeContainer`) lists its branches, `PAY-123-fix-refunds · relay · merged 2h ago`, a click opening it as `activity.openBranch` does.
+- **On the issue**: its branches, `PAY-123-fix-refunds · relay · merged 2h ago`, a click opening one as `activity.openBranch` does. Where in the rail is open: the Code section it was planned for is gone.
 
 ## Phases
 
 1. `branchName`, Copy Branch Name and its setting. Small, useful alone.
 2. The watcher, `git_branches`, baseline, `branch` events, the change kind in the rule editor, Move to on asks first.
 3. `merged` (all three ways), the starter rules and the setup offer.
-4. Without asking, the issue's branches in the Code section, MCP.
+4. Without asking, the issue's branches, MCP.
 
 ## Tests
 
-- Unit: `branchName` (accents, length, `{type}`); snapshot diffing on a temp repository (`git init` in `$TMPDIR`, as `knowledge/sources/git.test.ts` does): baseline emits nothing, a new branch one `branch` event, a checkout of an old one none, a fast-forward merge, a squash commit and a gone upstream one `merged` each, never twice; a key of another site nothing.
+- Unit: `branchName` (accents, length, `{type}`); snapshot diffing on a temp repository (`git init` in a temp folder, as `features/__tests__/git-watch.test.ts` does): baseline emits nothing, a new branch one `branch` event, a checkout of an old one none, a fast-forward merge, a squash commit and a gone upstream one `merged` each, never twice; a key of another site nothing.
 - Rules: a `branch` event matched by the starter rule makes an ask; with Without asking, `issue.move` runs and undo restores the status; a move that wants a field becomes an ask.
 - e2e (`RELAY_DEMO`, seeded events): Copy Branch Name from ⌘K and the row menu; a seeded `branch` event with the starter rule on moves the issue on My work's board, and Undo puts it back.
 

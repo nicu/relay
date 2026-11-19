@@ -34,11 +34,11 @@ export function registerHandover(
   const { queries, write, outbox, sync } = deps;
   const handover = topics.handover();
 
-  // It reads the user's issues, their events and details, and product
-  // knowledge: any of them moving changes it.
+  // It reads the user's issues, their events and details, and the
+  // releases' dates: any of them moving changes it.
   sync.relate((changed) =>
     changed === topics.inbox() ||
-    changed === topics.knowledge() ||
+    changed === topics.releases() ||
     changed.startsWith('list:') ||
     changed.startsWith('issue:')
       ? [handover]

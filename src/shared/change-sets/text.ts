@@ -44,8 +44,6 @@ export function opLabel(op: ChangeOp): string {
           : `Set ${op.issueKey}’s ${FIELD_WORDS[op.field]}`;
     case 'link':
       return `Link ${op.issueKey} to ${op.otherKey} (${op.type})`;
-    case 'addKnowledge':
-      return `Note: ${op.title}`;
     case 'addDecision':
       return `Record a decision on ${op.epicKey ?? op.issueKey ?? 'its epic'}`;
   }
@@ -74,7 +72,6 @@ export function opText(op: ChangeOp): string | null {
       return valueText(op.value);
     case 'link':
       return null;
-    case 'addKnowledge':
     case 'addDecision':
       return op.text;
   }
@@ -108,7 +105,6 @@ export function withText(op: ChangeOp, text: string): ChangeOp {
     }
     case 'link':
       return op;
-    case 'addKnowledge':
     case 'addDecision':
       return { ...op, text };
   }

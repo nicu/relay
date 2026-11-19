@@ -109,11 +109,7 @@ export type FieldKey =
   | 'workingDay'
   | 'workingDaysAgo'
   // Today, before the user's own day off
-  | 'beforeDayOff'
-  // Evidence from git and releases (shared/release-readiness.ts)
-  | 'releaseAtRisk'
-  | 'mergedNotMoved'
-  | 'doneNotMerged';
+  | 'beforeDayOff';
 
 export type Op =
   | 'is'
@@ -305,17 +301,6 @@ export function conditionRows(
     rule[block].conditions.flatMap((c) => (isGroup(c) ? c.conditions : [c])),
   );
 }
-
-/** The conditions that read git and the releases (shared/release-readiness.ts). */
-const GIT_FIELDS: ReadonlySet<FieldKey> = new Set<FieldKey>([
-  'releaseAtRisk',
-  'mergedNotMoved',
-  'doneNotMerged',
-]);
-
-/** Whether a rule reads what git and the releases prove about issues. */
-export const readsGit = (rule: Pick<Rule, 'when' | 'event' | 'if'>) =>
-  conditionRows(rule).some((row) => GIT_FIELDS.has(row.field));
 
 /**
  * The issues a rule is for (docs/rules.md › Rules for specific issues): the
@@ -533,28 +518,6 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
   // Today is the last working day before a day off (shared/handover.ts).
   beforeDayOff: {
     label: 'Day before a day off',
-    kind: 'boolean',
-    scope: 'issue',
-    ops: ['is', 'isNot'],
-  },
-  // Its release is due within N working days and it's flagged there: still
-  // open, done but not in the git tag, or in the tag but not the release.
-  releaseAtRisk: {
-    label: 'Release at risk within',
-    kind: 'days',
-    scope: 'issue',
-    ops: ['lessThan'],
-  },
-  // A branch named for it is merged to the default branch while it's in progress.
-  mergedNotMoved: {
-    label: 'Merged, not moved',
-    kind: 'boolean',
-    scope: 'issue',
-    ops: ['is', 'isNot'],
-  },
-  // Done, with its commits on a branch that isn't merged.
-  doneNotMerged: {
-    label: 'Done, not merged',
     kind: 'boolean',
     scope: 'issue',
     ops: ['is', 'isNot'],

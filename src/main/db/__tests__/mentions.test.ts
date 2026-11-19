@@ -190,7 +190,7 @@ describe('mentions', () => {
 });
 
 describe('the issueMentions query', () => {
-  it('labels each place, marks the key, and adds the commits naming it', async () => {
+  it('labels each place and marks the key', () => {
     const { data, details } = stored();
     details(
       'NW-2',
@@ -201,28 +201,14 @@ describe('the issueMentions query', () => {
     const queries = createMentionQueries({
       mentions: data.mentions,
       richTextFields: () => [{ id: 'customfield_1', name: 'Testing' }],
-      issueCode: async () => ({
-        data: {
-          commits: [
-            {
-              repo: 'northwind',
-              sha: 'abc1234',
-              subject: 'NW-1 Parse columns',
-              at: T0,
-            },
-          ],
-        } as never,
-        syncedAt: T0,
-      }),
     });
-    const { data: mentions } = await queries.issueMentions({ key: 'NW-1' });
+    const { data: mentions } = queries.issueMentions({ key: 'NW-1' });
     expect(
       mentions.map(({ source, label, linked }) => [source, label, linked]),
     ).toEqual([
       ['description', 'Description', false],
       ['field', 'Testing', false],
       ['comment', 'Comment by Ana Pop', false],
-      ['commit', 'NW-1 Parse columns', true],
     ]);
     expect(mentions[0].excerpt).toEqual([
       { text: 'Prices come from the ' },
@@ -230,18 +216,5 @@ describe('the issueMentions query', () => {
       { text: ' import.' },
     ]);
     expect(mentions[0].issue).toMatchObject({ key: 'NW-2', type: 'Task' });
-    expect(mentions[3].commit).toEqual({ repo: 'northwind', sha: 'abc1234' });
-  });
-
-  it('answers without commits when product knowledge can’t', async () => {
-    const { data, details } = stored();
-    details('NW-2', 'See NW-1.');
-    const queries = createMentionQueries({
-      mentions: data.mentions,
-      richTextFields: () => [],
-      issueCode: () => Promise.reject(new Error('Not running')),
-    });
-    const { data: mentions } = await queries.issueMentions({ key: 'NW-1' });
-    expect(mentions.map((mention) => mention.source)).toEqual(['description']);
   });
 });

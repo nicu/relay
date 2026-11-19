@@ -37,19 +37,6 @@ describe('sidebarSyncView', () => {
     ).toMatchObject({ label: 'Synced' });
   });
 
-  it('says product knowledge is syncing, and how far, once Jira is synced', () => {
-    const knowledge = { label: 'Reading relay-web', count: '1,240 of 3,900' };
-    expect(sidebarSyncView({ state: 'synced' }, { ...at, knowledge })).toEqual({
-      lead: { icon: 'syncing', spin: true },
-      label: 'Knowledge · Reading relay-web · 1,240 of 3,900',
-    });
-    // Jira's own state comes first: changes waiting outrank it.
-    expect(
-      sidebarSyncView({ state: 'sending', waiting: 2 }, { ...at, knowledge })
-        .label,
-    ).not.toContain('Knowledge');
-  });
-
   it('says what waits while offline', () => {
     expect(
       sidebarSyncView({ state: 'offline', waiting: 3, signedOut: false }, at),

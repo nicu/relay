@@ -28,8 +28,6 @@ import {
 } from '../../shared/data/queries';
 import type { InboxRepository, StoredEvent } from '../db/inbox';
 import { issueTimes, type IssueTimes } from '../../shared/issue-times';
-import type { DocQueryName } from './doc-queries';
-import type { KnowledgeQueryName } from './knowledge-queries';
 import type { SearchPageQueryName } from './search-queries';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueLinkRepository } from '../db/issue-links';
@@ -70,21 +68,15 @@ export type Queries = {
 };
 
 /**
- * A query's answer: now, from SQLite; product knowledge's later, from its
- * utility process (features/knowledge.ts), which holds what it relates,
- * and so are those that read it too (`issueMentions`' commits).
+ * A query's answer: now, from SQLite; Triage's suggestions (read in slices,
+ * so main's thread isn't held) and the handover later.
  */
 export type QueryAnswer<Q extends QueryName> = Q extends LaterQueryName
   ? Promise<Snapshot<QueryResult<Q>>>
   : Snapshot<QueryResult<Q>>;
 
-/** The queries answered later: knowledge's, and those reading it. */
-export type LaterQueryName =
-  | KnowledgeQueryName
-  | 'issueMentions'
-  | 'handover'
-  | 'triageSuggestions'
-  | 'searchRelated';
+/** The queries answered later. */
+export type LaterQueryName = 'handover' | 'triageSuggestions';
 
 /**
  * The Assistant's queries, implemented in their own files
@@ -117,7 +109,7 @@ export type CoreQueries = Omit<
   | 'mcpRequests'
   | 'releaseReadiness'
   | SearchPageQueryName
-  | DocQueryName
+  | 'issueMentions'
   | LaterQueryName
 >;
 

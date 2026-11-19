@@ -13,13 +13,7 @@ const NOW = Date.parse('2026-11-17T10:00:00Z');
 const input = (over: Partial<SearchPageInput>): SearchPageInput => ({
   query: '',
   chip: 'all',
-  found: {
-    issues: [],
-    related: [],
-    comments: [],
-    code: { hits: [], files: [] },
-    docs: { docs: [], decisions: [] },
-  },
+  found: { issues: [], comments: [], decisions: [] },
   now: NOW,
   ...over,
 });
@@ -54,32 +48,19 @@ describe('the Search page’s rows', () => {
     });
   });
 
-  it('lists issues related by meaning after those the words found', () => {
+  it('lists the issues the words found, then Search Jira last', () => {
     const found = {
       ...input({}).found,
       issues: [MockIssue({ key: 'NW-1', summary: 'Chat widget' })],
-      related: [
-        {
-          issue: MockIssue({ key: 'NW-7', summary: 'CXone transcripts' }),
-          similarity: 0.71,
-        },
-      ],
     };
-    const all = keys(searchNodes(input({ query: 'chat', found })));
-    // Search Jira last, after every section, never between them.
-    expect(all).toEqual([
+    expect(keys(searchNodes(input({ query: 'chat', found })))).toEqual([
       'section:issues',
       'NW-1',
-      'section:related',
-      'related:NW-7',
       'jira',
     ]);
     // Nothing stored: no Issues section, Search Jira alone.
     expect(keys(searchNodes(input({ query: 'tariff' })))).toEqual(['jira']);
-    // The Issues chip shows both; Comments neither.
-    expect(
-      keys(searchNodes(input({ query: 'chat', chip: 'issues', found }))),
-    ).toContain('related:NW-7');
+    // The Comments chip shows neither.
     expect(
       keys(searchNodes(input({ query: 'chat', chip: 'comments', found }))),
     ).toEqual([]);

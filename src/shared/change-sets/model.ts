@@ -9,7 +9,6 @@ export type ChangeOpKind =
   | 'comment'
   | 'setField'
   | 'link'
-  | 'addKnowledge'
   | 'addDecision';
 
 export const CHANGE_OP_KINDS: readonly ChangeOpKind[] = [
@@ -17,7 +16,6 @@ export const CHANGE_OP_KINDS: readonly ChangeOpKind[] = [
   'comment',
   'setField',
   'link',
-  'addKnowledge',
   'addDecision',
 ];
 
@@ -97,7 +95,6 @@ export type ChangeOp = OpBase &
         /** The link type's name, read from `issueKey`'s side: Blocks, Relates… */
         type: string;
       }
-    | { kind: 'addKnowledge'; title: string; text: string }
     | {
         /**
          * A decision kept in an epic's decision record, in Relay only

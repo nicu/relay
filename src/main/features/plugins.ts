@@ -86,7 +86,7 @@ export function registerPlugins(
       manifest,
       access: () => accessOf(manifest),
       // The rows alone: a query answers a snapshot (`{ data, syncedAt }`),
-      // product knowledge's as a promise.
+      // Triage's suggestions and the handover as a promise.
       query: async (name, params) =>
         (await runQuery(deps.queries, name, params)).data,
       // Never an undo step: the user didn't make it, as with MCP.

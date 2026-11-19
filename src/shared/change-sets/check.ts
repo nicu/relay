@@ -28,7 +28,6 @@ const KIND_WORDS: Record<ChangeOpKind, string> = {
   comment: 'Comments',
   setField: 'Field changes',
   link: 'Links',
-  addKnowledge: 'Notes in product knowledge',
   addDecision: 'Decisions',
 };
 
@@ -82,8 +81,6 @@ export function opIssues(op: ChangeOp): string[] {
       return [op.issueKey, op.otherKey];
     case 'createIssue':
       return op.epicKey ? [op.epicKey] : [];
-    case 'addKnowledge':
-      return [];
     case 'addDecision':
       // Its epic comes from the issue it was made on; only an epic named
       // alone is a target of its own.

@@ -275,6 +275,8 @@ function siteChoices(
   return {
     sprints,
     versions,
+    /** Looks a project's open versions up again (`jira.versions`). */
+    refreshVersions,
     /** The site's priorities, as last looked up (kept for offline). */
     priorities: (): PriorityRef[] => settings.get('jira.priorities') ?? [],
     /** The site's issue link types, as last looked up (kept for offline). */

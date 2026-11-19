@@ -1,5 +1,4 @@
-// The Built-in provider's models on this computer (docs/plans/builtin-model.md),
-// and search's embedding models (docs/plans/hybrid-search.md):
+// The Built-in provider's models on this computer (docs/plans/builtin-model.md):
 // store `assistant.models` and `assistant.downloadModel`,
 // `assistant.pauseModelDownload`, `assistant.removeModel`. Files live in
 // userData/models/ (one folder for every account) and arrive through
@@ -14,11 +13,10 @@ import {
   builtinModel,
   CATALOG_MODELS,
   catalogModel,
-  DEFAULT_EMBEDDING_MODEL,
-  embeddingModel,
   type CatalogModelId,
   type ModelDownload,
   type ModelDownloads,
+  type ModelFile,
 } from '../../shared/builtin-models';
 import type { AppContext } from '../core/context';
 import {
@@ -31,6 +29,14 @@ import {
 
 /** userData/models/: where Built-in models are kept. */
 export const modelsDir = () => path.join(app.getPath('userData'), 'models');
+
+/** The embedding model an earlier version offered for search by meaning: only its file name counts. */
+const RETIRED_EMBEDDING: ModelFile = {
+  file: 'bge-small-en-v1.5-q8_0.gguf',
+  url: '',
+  size: 0,
+  sha256: '',
+};
 
 /** How often a download's progress reaches the store (and every window). */
 const PROGRESS_MS = 250;
@@ -51,6 +57,9 @@ export function registerBuiltinModels(context: AppContext) {
       [id]: { ...get(id), ...change },
     });
 
+  // Search by meaning's embedding model, gone with product knowledge
+  // (Nov 19): its file, if an earlier version downloaded it.
+  void removeModel(dir, RETIRED_EMBEDDING).catch(() => undefined);
   // What an earlier run left: a checked file, or a partial one to resume.
   void Promise.all(
     CATALOG_MODELS.map(async (model) =>
@@ -62,7 +71,7 @@ export function registerBuiltinModels(context: AppContext) {
   const running = new Map<CatalogModelId, AbortController>();
 
   /**
-   * `id` (a chat or an embedding model), else the model chosen in
+   * `id`, else the model chosen in
    * Settings › Model, else the first.
    */
   const modelOf = (params: { id?: string } | undefined) => {
@@ -140,18 +149,4 @@ export function readyModelFile(
   return context.stores.get('assistant.models')[model.id]?.state === 'ready'
     ? modelFile(modelsDir(), model)
     : undefined;
-}
-
-/**
- * Search's embedding model (docs/plans/hybrid-search.md) when its checked
- * file is on this computer, else null: search is by words alone until then.
- */
-export function readyEmbeddingModel(
-  context: Pick<AppContext, 'stores'>,
-): { id: string; file: string } | null {
-  const model = embeddingModel(DEFAULT_EMBEDDING_MODEL);
-  if (!model) return null;
-  return context.stores.get('assistant.models')[model.id]?.state === 'ready'
-    ? { id: model.id, file: modelFile(modelsDir(), model) }
-    : null;
 }

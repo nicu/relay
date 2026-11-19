@@ -1035,9 +1035,7 @@ export type AssistantPart =
   /** How long its answers take: a histogram of the model in use's. */
   | 'timings'
   /** The quick actions checklist: drag to reorder, needs code, Custom prompt…. */
-  | 'quickActions'
-  /** Search's embedding model's download (docs/plans/hybrid-search.md). */
-  | 'searchModel';
+  | 'quickActions';
 
 /** Live values the modal reads from the `settingsInfo` query. */
 export type SettingDetail =
@@ -1934,19 +1932,6 @@ export const SETTINGS: SettingsSection[] = [
             id: 'model.privacy',
             label: 'What leaves this computer',
             control: { type: 'assistant', part: 'privacy' },
-          },
-        ],
-      },
-      {
-        title: 'Search',
-        rows: [
-          {
-            id: 'model.searchModel',
-            label: 'Search by meaning',
-            paletteLabel: 'Search model',
-            description:
-              'A small model (35 MB) that lets knowledge search find passages by meaning as well as words, on this computer. Works with any provider, or none.',
-            control: { type: 'assistant', part: 'searchModel' },
           },
         ],
       },

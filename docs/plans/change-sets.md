@@ -24,7 +24,7 @@ Status: **first slice (Nov 11), exploratory**: on branch `explore/change-sets`, 
 
 All pure, in `src/shared/change-sets/`, so main, MCP, the Assistant and the review decide the same way:
 
-- **Operations** (`model.ts`): `createIssue` (project, type, title, description, epic: made as a `D-…` draft), `comment`, `setField` (status by name, fix versions, due and start date, labels, priority, points, epic, title), `link` (a link type by name), `addDecision` (a decision for an epic's decision record, in Relay only: the issue it was made on, the comment when known, its words; read as `decision.add` too; docs/plans/decision-record.md), `addKnowledge` (typed, not accepted yet: product knowledge takes no notes). Each has an id (`op-1`…), optional `evidence: { quote, start?, end? }` and `why`.
+- **Operations** (`model.ts`): `createIssue` (project, type, title, description, epic: made as a `D-…` draft), `comment`, `setField` (status by name, fix versions, due and start date, labels, priority, points, epic, title), `link` (a link type by name), `addDecision` (a decision for an epic's decision record, in Relay only: the issue it was made on, the comment when known, its words; read as `decision.add` too; docs/plans/decision-record.md). Each has an id (`op-1`…), optional `evidence: { quote, start?, end? }` and `why`.
 - **Normalize** (`normalize.ts`): anything untrusted (an MCP client's JSON, a model's answer, a stored row) becomes operations or is rejected with why. It reads the typed shape and the flat one a small model is asked for (`issue`, `text`, `quote`), aliases (`fix version` → `fixVersions`), and finds each quote in the source text exactly, else ignoring case and white space. At most 50 operations.
 - **A decision's epic** (`data/change-sets.ts` › `withEpic`, before checking): the epic of the issue it was made on (the one the set ran on when it names none), or that issue when it's an epic; the proposer's own word for the epic is dropped, so it can't widen the scope. Only an epic named alone (an MCP client, no issue) is a target of its own. An issue in no epic: rejected.
 - **Check** (`check.ts`): an operation is kept only if its kind is allowed, every issue it names is **in scope**, a new issue's project is one the user follows, and a field's value is one the app can set (a day as `YYYY-MM-DD`, points a number, an epic a key). The same operation twice is kept once. Scope:
@@ -110,7 +110,6 @@ All pure, in `src/shared/change-sets/`, so main, MCP, the Assistant and the revi
 - **Selection from ⌘K**: ⌘K's input takes the selection with the focus, so a change-set skill run from ⌘K reads the issue, not the selection; the issue's menu (right-click, the Assistant button) keeps it.
 - **Evidence** is checked only against the text given; a skill run without a selection reads the issue, and its quotes aren't located.
 - **Only one window opens the review on its own**: the one a skill ran from, while in front; a skill run then left for another window waits in the title bar.
-- **`addKnowledge`** is typed and normalized but always refused: product knowledge is built from Jira and git and takes no notes.
 - Measured on no real model yet: the built-in grammar path is unit-tested for its schema only.
 
 ---

@@ -56,6 +56,7 @@ import timers from './migrations/0053_timers.sql?raw';
 import timerStretches from './migrations/0054_timer_stretches.sql?raw';
 import timerStartedFrom from './migrations/0055_timer_started_from.sql?raw';
 import timerEntries from './migrations/0056_timer_entries.sql?raw';
+import dropProductKnowledge from './migrations/0057_drop_product_knowledge.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -93,6 +94,11 @@ interface Migration {
    * another branch had a different one at its place).
    */
   present?: (db: DatabaseSync) => boolean;
+  /**
+   * It frees much of the file (drops a big table): once it has run, the
+   * database is compacted (`compactIfFreed`), outside its transaction.
+   */
+  compacts?: boolean;
 }
 
 // Applied in order, each once: `schema_migrations` records the names that
@@ -165,6 +171,11 @@ export const MIGRATIONS: Migration[] = [
   { name: '0054_timer_stretches', step: timerStretches },
   { name: '0055_timer_started_from', step: timerStartedFrom },
   { name: '0056_timer_entries', step: timerEntries },
+  {
+    name: '0057_drop_product_knowledge',
+    step: dropProductKnowledge,
+    compacts: true,
+  },
 ];
 
 export type Database = DatabaseSync;
@@ -225,8 +236,30 @@ export function openDatabase(file: string): Database {
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
   makePrivate(file);
-  migrate(db);
+  const ran = migrate(db);
+  if (ran.some((migration) => migration.compacts)) compactIfFreed(db);
   return db;
+}
+
+/** Free space worth giving back to the disk: below it, SQLite reuses it. */
+export const COMPACT_AT_BYTES = 8 * 1024 * 1024;
+
+/**
+ * `VACUUM` once a migration freed much of the file: SQLite keeps a dropped
+ * table's pages for reuse, so the file wouldn't shrink otherwise. Only
+ * when at least `COMPACT_AT_BYTES` are free, so a new database (whose old
+ * tables are made, then dropped) doesn't pay for it. Returns whether it ran.
+ */
+export function compactIfFreed(db: DatabaseSync, atBytes = COMPACT_AT_BYTES) {
+  const { freelist_count: free } = db
+    .prepare('PRAGMA freelist_count')
+    .get() as { freelist_count: number };
+  const { page_size: page } = db.prepare('PRAGMA page_size').get() as {
+    page_size: number;
+  };
+  if (free * page < atBytes) return false;
+  db.exec('VACUUM');
+  return true;
 }
 
 /** The database and its WAL files readable and writable by this user only. */
@@ -248,8 +281,12 @@ export function makePrivate(file: string) {
  * are. A database from before the record (user_version counted the steps
  * run) is recorded first: the first user_version steps ran, but for those
  * whose `present` says otherwise. A step that fails says which, and why.
+ * Returns the migrations that ran now.
  */
-export function migrate(db: DatabaseSync, migrations = MIGRATIONS) {
+export function migrate(
+  db: DatabaseSync,
+  migrations = MIGRATIONS,
+): Migration[] {
   const recorded = db
     .prepare(
       "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
@@ -266,7 +303,9 @@ export function migrate(db: DatabaseSync, migrations = MIGRATIONS) {
   const record = db.prepare(
     'INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)',
   );
-  for (const { name, step } of migrations) {
+  const ran: Migration[] = [];
+  for (const migration of migrations) {
+    const { name, step } = migration;
     if (applied.has(name)) continue;
     db.exec('BEGIN');
     try {
@@ -274,6 +313,7 @@ export function migrate(db: DatabaseSync, migrations = MIGRATIONS) {
       else step(db);
       record.run(name, Date.now());
       db.exec('COMMIT');
+      ran.push(migration);
     } catch (error) {
       db.exec('ROLLBACK');
       const unknown = [...applied].filter(
@@ -298,6 +338,7 @@ export function migrate(db: DatabaseSync, migrations = MIGRATIONS) {
   if (counted < migrations.length) {
     db.exec(`PRAGMA user_version = ${migrations.length}`);
   }
+  return ran;
 }
 
 /** The record started from user_version: the steps it counted, as they are. */

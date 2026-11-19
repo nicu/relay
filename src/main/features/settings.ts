@@ -293,10 +293,9 @@ export function registerSettings(
         mcp.removeClients();
         // So do its Assistant keys and calendar feed (secrets.ts).
         deleteAccountSecrets(context.secrets);
-        // Their processes hold the database and the knowledge index open:
-        // stopped and waited for, since closing the account doesn't wait and
-        // Windows won't delete a file a process still has open.
-        await commands.run('knowledge.stop', undefined);
+        // The read worker holds the database open: stopped and waited for,
+        // since closing the account doesn't wait and Windows won't delete a
+        // file a process still has open.
         await commands.run('reads.stop', undefined);
         await commands.run('accounts.removeShown', undefined);
       });

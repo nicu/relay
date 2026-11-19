@@ -7,15 +7,15 @@ Every feature here follows CLAUDE.md:
 - **Headless first.** Behaviour is a named query, mutation or `main` command, and decisions are pure functions in `src/shared`, so MCP and plugins can call them unchanged.
 - **Reuse first.** Lists use the shared virtual rows, actions are commands with ⌘K entries and shortcuts, and writes go through `useMutation`, undo and the outbox.
 - **Offline.** Everything reads local SQLite. Nothing waits for Jira.
-- **Nothing inferred.** A link or mention is shown only when the text literally contains it, as in product knowledge.
+- **Nothing inferred.** A link or mention is shown only when the text literally contains it.
 
-Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebindable shortcuts (`shortcut-editor.ts`), the Assistant and recipes, the knowledge-graph brief, and Rules.
+Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebindable shortcuts (`shortcut-editor.ts`), the Assistant and recipes, and Rules.
 
 ---
 
 ## 1. Backlinks and unlinked mentions (Obsidian)
 
-**What.** An issue's rail gets a **Mentioned in** section: every stored place that names the issue's key, grouped by source (another issue's description, a comment, a rich-text field, a commit from product knowledge). Each row shows an excerpt with the key in bold and opens its source.
+**What.** An issue's rail gets a **Mentioned in** section: every stored place that names the issue's key, grouped by source (another issue's description, a comment, a rich-text field). Each row shows an excerpt with the key in bold and opens its source.
 
 **Unlinked mentions.** A mention from an issue that has no Jira link to this one is marked _not linked_, with **Link** next to it. Link runs `issue.addLink` ("Relates to" by default, with a menu for the other link types), so it gets undo and the outbox.
 
@@ -24,7 +24,6 @@ Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebi
 - A `mentions` table maps (key, source kind, source id, offset) and is filled at ingest from the same text the search index reads. It is rebuilt whenever an issue's text changes.
 - Query `issue.mentions { key }` returns rows with `linked: boolean`. MCP tool `get_mentions`.
 - A search operator `mentioned:KEY` in `issue-search.ts`, so ⌘K, MCP and offline JQL (§5) get it for free.
-- Commits come from product knowledge's existing links (no new git reading).
 
 **Done when.** The rail shows mentions offline. Link turns a row into _linked_, and undo reverses it. There is an e2e flow on demo data, and `reuse.spec` covers the new rows.
 

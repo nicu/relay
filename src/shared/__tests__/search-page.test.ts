@@ -4,14 +4,12 @@ import type { Decision } from '../decisions';
 import {
   commentHits,
   commentQueries,
-  docHits,
+  decisionHits,
   markWords,
   matchLine,
   nextChip,
   rankFound,
   searchCounts,
-  relatedNotFound,
-  closeToBest,
   keepOrder,
   commentScope,
   withTabFilter,
@@ -164,7 +162,7 @@ describe('commentHits', () => {
   });
 });
 
-describe('docHits', () => {
+describe('decisionHits', () => {
   const decision: Decision = {
     id: 'd1',
     epicKey: 'NW-100',
@@ -175,66 +173,22 @@ describe('docHits', () => {
     createdAt: 3,
   };
 
-  it('finds a doc once, at its best section, and decisions by their text', () => {
-    const found = docHits(
-      'sync diagram',
-      [
-        {
-          docId: 'https://docs/a',
-          title: 'Data layer',
-          text: '# Intro\nThe sync engine.\n## Sync\nThe sync diagram shows it.',
-          fetchedAt: 1,
-        },
-        {
-          docId: 'https://docs/b',
-          title: 'Other',
-          text: 'Nothing.',
-          fetchedAt: 2,
-        },
-      ],
-      [decision],
-      10,
+  it('finds decisions by their text', () => {
+    const found = decisionHits('sync diagram', [decision], 10);
+    expect(found.map((d) => d.decision.id)).toEqual(['d1']);
+    expect(marked(found[0].line)).toBe(
+      'Keep one [diagram] per doc, Mermaid only.',
     );
-    expect(found.docs).toHaveLength(1);
-    expect(found.docs[0]).toMatchObject({ section: 'Sync', score: 2 });
-    expect(found.decisions.map((d) => d.decision.id)).toEqual(['d1']);
   });
 
   it('finds nothing for operators alone', () => {
-    expect(docHits('is:open', [], [decision], 10)).toEqual({
-      docs: [],
-      decisions: [],
-    });
+    expect(decisionHits('is:open', [decision], 10)).toEqual([]);
   });
 });
 
-describe('related by meaning', () => {
-  it('lists what words didn’t find, in its order', () => {
-    const hit = (key: string) => ({
-      issue: MockIssue({ key }),
-      similarity: 0.7,
-    });
-    expect(
-      relatedNotFound(
-        [hit('NW-3'), hit('NW-1'), hit('NW-2')],
-        new Set(['NW-1']),
-      ).map((one) => one.issue.key),
-    ).toEqual(['NW-3', 'NW-2']);
-  });
-
-  it('keeps only those close to the best match', () => {
-    const hits = [0.77, 0.694, 0.68, 0.622, 0.613].map((similarity) => ({
-      similarity,
-    }));
-    expect(closeToBest(hits).map((hit) => hit.similarity)).toEqual([
-      0.77, 0.694,
-    ]);
-    expect(closeToBest([])).toEqual([]);
-  });
-
-  it('shows under the Issues chip and with every kind', () => {
-    expect(kindsOfChip('issues')).toEqual(['issues', 'related']);
-    expect(kindsOfChip('all')).toContain('related');
+describe('chips’ kinds', () => {
+  it('shows every kind with All, else the chip’s own', () => {
+    expect(kindsOfChip('all')).toEqual(['issues', 'comments', 'decisions']);
     expect(kindsOfChip('comments')).toEqual(['comments']);
   });
 });
@@ -268,13 +222,7 @@ describe('a refreshed answer', () => {
   });
 
   it('holds every kind’s order for the same query, none for a new one', () => {
-    const empty = {
-      issues: [],
-      related: [],
-      comments: [],
-      code: { hits: [], files: [] },
-      docs: { docs: [], decisions: [] },
-    };
+    const empty = { issues: [], comments: [], decisions: [] };
     const one = MockIssue({ key: 'NW-1' });
     const two = MockIssue({ key: 'NW-2' });
     const shown = { ...empty, issues: [one, two] };
@@ -288,14 +236,12 @@ describe('a refreshed answer', () => {
 });
 
 describe('In tabs and Pinned', () => {
-  it('keep the issues, related issues and comments with a tab', () => {
+  it('keep the issues and comments with a tab', () => {
     const issue = (key: string) => MockIssue({ key });
     const found = {
-      issues: [issue('NW-1'), issue('NW-2')],
-      related: [{ issue: issue('NW-3'), similarity: 0.7 }],
+      issues: [issue('NW-1'), issue('NW-2'), issue('NW-3')],
       comments: [],
-      code: { hits: [], files: [] },
-      docs: { docs: [], decisions: [] },
+      decisions: [],
     };
     const tabs = new Map([
       ['NW-1', { key: 'NW-1', id: 't1', pinned: true }],
@@ -303,10 +249,9 @@ describe('In tabs and Pinned', () => {
     ]);
     const tabOf = (key: string) => tabs.get(key);
     const open = withTabFilter(found, 'open', tabOf);
-    expect(open.issues.map((i) => i.key)).toEqual(['NW-1']);
-    expect(open.related.map((h) => h.issue.key)).toEqual(['NW-3']);
+    expect(open.issues.map((i) => i.key)).toEqual(['NW-1', 'NW-3']);
     const pinned = withTabFilter(found, 'pinned', tabOf);
-    expect(pinned.related).toEqual([]);
+    expect(pinned.issues.map((i) => i.key)).toEqual(['NW-1']);
     expect(withTabFilter(found, 'all', tabOf)).toBe(found);
   });
 });
@@ -332,15 +277,9 @@ describe('a scope pill on Comments and descriptions', () => {
 describe('chips', () => {
   it('counts each kind and steps round the chips', () => {
     expect(
-      searchCounts({
-        issues: [MockIssue()],
-        related: [{ issue: MockIssue({ key: 'NW-2' }), similarity: 0.8 }],
-        comments: [],
-        code: { hits: [], files: [] },
-        docs: { docs: [], decisions: [] },
-      }),
-    ).toEqual({ issues: 2, related: 1, comments: 0, code: 0, docs: 0 });
+      searchCounts({ issues: [MockIssue()], comments: [], decisions: [] }),
+    ).toEqual({ issues: 1, comments: 0, decisions: 0 });
     expect(nextChip('all', 1)).toBe('issues');
-    expect(nextChip('all', -1)).toBe('docs');
+    expect(nextChip('all', -1)).toBe('decisions');
   });
 });

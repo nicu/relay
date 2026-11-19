@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareReleaseNames, releaseName } from './releases-names';
+import { compareReleaseNames, releaseName } from './release-names';
 
 describe('release names', () => {
   it('reads the version a tag or Jira version names', () => {

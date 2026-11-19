@@ -54,11 +54,6 @@ export function useShownRelease({
       keys,
       group: (_issues: Issue[], at: number): IssueViewGroup[] =>
         readinessGroups(readiness, byKey, at, daysLeft),
-      // In its tag but not in it: the Release filter leaves them out.
-      also: readiness.notInRelease.flatMap((row) => {
-        const issue = byKey.get(row.key);
-        return issue ? [issue] : [];
-      }),
     };
   }, [readiness, byKey, daysLeft]);
   return {

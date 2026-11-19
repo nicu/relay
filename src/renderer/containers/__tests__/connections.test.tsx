@@ -2,7 +2,6 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LINK_TYPES } from '../../../shared/issue-relations';
 import type { IssueWebLink } from '../../../shared/data/models';
-import type { IssueCode } from '../../../shared/knowledge/api';
 import type { IssueMention } from '../../../shared/mentions';
 import { renderApp } from '../../../test/render';
 import { useCommandHandler } from '../../hooks/useCommands';
@@ -11,7 +10,6 @@ import { useRailFolds } from '../../hooks/useRailFolds';
 import { RailFoldsContext } from '../../primitives';
 import { IssueConnectionsContainer } from '../IssueConnectionsContainer';
 import { MenuHostContainer } from '../MenuHostContainer';
-import { commit, ISSUE_CODE, issueRef } from './knowledgeViews';
 
 // jsdom has no popover API; menus float in the top layer.
 beforeAll(() => {
@@ -41,34 +39,6 @@ const place = (
   at,
   linked,
 });
-
-/**
- * NW-1's code: a commit naming NW-1 and NW-6, which also changes 2 of its
- * files; NW-5 shares files too, but is linked.
- */
-const CODE: IssueCode = {
-  ...ISSUE_CODE,
-  issue: issueRef({ key: 'NW-1' }),
-  commits: [
-    commit({
-      sha: 'abc1234def',
-      subject: 'NW-1 NW-6 parse',
-      keys: ['NW-1', 'NW-6'],
-    }),
-  ],
-  related: [
-    {
-      issue: issueRef({ key: 'NW-6', summary: 'Parser' }),
-      why: ['names', 'files'],
-      files: 2,
-    },
-    {
-      issue: issueRef({ key: 'NW-5', summary: 'Rounding' }),
-      why: ['files'],
-      files: 2,
-    },
-  ],
-};
 
 /** NW-1's web links: Jira's (Linked work's) and one added here. */
 const WEB_LINKS: IssueWebLink[] = [
@@ -122,13 +92,8 @@ beforeEach(() => {
     place('NW-3', false, 'description', 5),
     place('NW-3', false, 'comment', 5),
     place('NW-4', true, 'description', 2),
-    {
-      ...place('NW-9', true, 'commit'),
-      issue: undefined,
-      label: 'NW-1 Parse columns',
-    },
+    place('NW-6', false, 'description', 7),
   ]);
-  bridge.answer('knowledgeIssueCode', CODE);
   bridge.answer('issueFields', { linkTypes: DEFAULT_LINK_TYPES } as never);
 });
 
@@ -167,7 +132,7 @@ const order = (root: HTMLElement) =>
     .map((row) => row.getAttribute('data-issue-key'));
 
 describe('an issue’s Connections', () => {
-  it('lists what Jira doesn’t hold: issues named or sharing code, then links', async () => {
+  it('lists what Jira doesn’t hold: issues naming it, then links', async () => {
     const root = await section();
     expect(
       within(root).getByTestId('issue-connections-count'),
@@ -175,7 +140,7 @@ describe('an issue’s Connections', () => {
     // NW-4 (a mention says it's linked) and NW-5 (Linked work's) are left
     // out; newest first.
     expect(order(root)).toEqual(['NW-6', 'NW-3']);
-    expect(issueRow(root, 'NW-6')).toHaveTextContent('2 shared files');
+    expect(issueRow(root, 'NW-6')).toHaveTextContent('Mentions this');
     expect(issueRow(root, 'NW-3')).toHaveTextContent('Mentions this');
     // Then the links added here, not Jira's (nor any its text holds).
     expect(
@@ -187,22 +152,14 @@ describe('an issue’s Connections', () => {
     expect(within(root).queryByTestId('mention-row')).toBeNull();
   });
 
-  it('shows where under an issue: the words around the key, the commits naming both', async () => {
+  it('shows where under an issue: the words around the key', async () => {
     const root = await section();
-    fireEvent.click(
-      within(issueRow(root, 'NW-6')).getByTestId('related-row-fold'),
-    );
-    expect(await within(root).findByTestId('dev-row')).toHaveTextContent(
-      'NW-1 NW-6 parse',
-    );
     fireEvent.click(
       within(issueRow(root, 'NW-3')).getByTestId('related-row-fold'),
     );
     const [place] = await within(root).findAllByTestId('mention-row');
     expect(place).toHaveTextContent('Prices from the NW-1 import');
     expect(place.querySelector('strong')).toHaveTextContent('NW-1');
-    // The commit naming only this issue is the Code section's.
-    expect(root).not.toHaveTextContent('Parse columns');
     expect(opened).not.toHaveBeenCalled();
 
     fireEvent.mouseDown(place);
@@ -299,7 +256,7 @@ describe('an issue’s Connections', () => {
 
     fireEvent.click(within(folded).getByTestId('issue-connections-fold'));
     await waitFor(() =>
-      expect(within(folded).getAllByTestId('related-row')).toHaveLength(3),
+      expect(within(folded).getAllByTestId('related-row')).toHaveLength(2),
     );
     first.unmount();
 

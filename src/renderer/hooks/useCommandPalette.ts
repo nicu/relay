@@ -5,9 +5,7 @@ import {
   rememberRecent,
   selectionHeading,
 } from '../../shared/palette';
-import type { SearchHit } from '../../shared/knowledge/api';
 import { useIssueSearch } from '../data/useIssueSearch';
-import { useKnowledgeSearch } from '../data/useKnowledge';
 import { useSkills } from '../data/useSkills';
 import { useSyncStatus } from '../data/useSyncStatus';
 import {
@@ -20,7 +18,6 @@ import { SEARCH_NOTE } from '../view-models/issueSearchMatch';
 import { pluginPaletteEntries } from '../view-models/plugins';
 import { runPaletteCalls } from './paletteCalls';
 import { canRunCommand, useCommandHandler } from './useCommands';
-import { useDebouncedValue } from './useDebouncedValue';
 import { hasWaitingSuggestion } from './useFieldTabRequest';
 import {
   currentPaletteSelection,
@@ -32,11 +29,6 @@ import { usePaletteRows, usePaletteSheet } from './usePaletteSheet';
 import { usePersistentState } from './usePersistentState';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
-
-/** How long typing pauses before ⌘K searches commits, docs and files (ms). */
-const FOUND_PAUSE = 150;
-/** What ⌘K finds beyond issues: their text is the Issues section's already. */
-const FOUND_KINDS: SearchHit['kind'][] = ['commit', 'doc'];
 
 /**
  * ⌘K's state, rows and keys. The rows come from the catalog and the page's
@@ -56,14 +48,6 @@ export function useCommandPalette() {
   );
   const read = readPaletteQuery(query);
   const search = useIssueSearch(open && !read.commandsOnly ? query : '');
-  // Commits, docs and file paths: asked of the index's process after a pause.
-  const foundText = useDebouncedValue(
-    open && !read.commandsOnly && !read.operators && query.trim().length >= 3
-      ? query.trim()
-      : '',
-    FOUND_PAUSE,
-  );
-  const found = useKnowledgeSearch(foundText, FOUND_KINDS);
   const skills = useSkills().data;
   const playbooks = useStore('playbooks');
   const offline = useSyncStatus().state === 'offline';
@@ -95,7 +79,6 @@ export function useCommandPalette() {
         accounts,
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,
         issues: search.data ?? [],
-        found: foundText && foundText === query.trim() ? found.data : undefined,
         done: search.status === 'ready',
         lookup,
         offline,

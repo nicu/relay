@@ -71,7 +71,6 @@ export function ProjectPageContainer({
           ),
         ];
       },
-      ...(readiness && { also: readiness.also }),
     };
   }, [projectKey, workingDays, daysOff, readiness]);
   const newIssue = useMemo(() => ({ projectKey }), [projectKey]);

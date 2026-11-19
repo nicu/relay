@@ -35,10 +35,10 @@ test('an issue lists the ones that name it; Link links one, and undo takes it ba
   await expect(
     connections(page).getByTestId('issue-connections-title'),
   ).toHaveText('Connections');
-  // NW-221 names it; NW-118's commits change a file NW-112's did.
+  // NW-221's description names it.
   await expect(
     connections(page).getByTestId('issue-connections-count'),
-  ).toHaveText('2');
+  ).toHaveText('1');
   await openConnections(page);
   const row = connected(page, 'NW-221');
   await expect(row.getByTestId('related-row-label')).toHaveText(

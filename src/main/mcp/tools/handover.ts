@@ -26,7 +26,6 @@ const shaped = (item: HandoverIssue) => ({
     : {}),
   ...(item.code?.branch ? { branch: item.code.branch } : {}),
   ...(item.code?.merged !== undefined ? { merged: item.code.merged } : {}),
-  ...(item.code?.retest?.length ? { retest: item.code.retest } : {}),
   draft: item.draft,
 });
 
@@ -36,7 +35,7 @@ export function handoverTools(deps: McpToolDeps): McpToolDef[] {
       name: 'handover',
       mode: 'read',
       description:
-        "The handover before the user's own day off, from stored facts only. `absence` is set when `date` (today by default) is the last working day before one or more days off (their working days, days off and calendar feed; colleagues' days off aren't known): its first and last day off and the day back. `waiting`: the user's open issues others wait on, each with its `reasons` (`blocks`: it blocks someone else's open issue; `review`: someone assigned it to them while in review; `mention`: someone mentioned them since they last commented; `release`: a release it's in is due while they're off), each reason's person and evidence. `onlyYou`: the rest of their open issues. Each has its branch, whether it's merged and closed issues to retest when known, and `draft`, a comment prefilled from those facts ending in `Left: ` for what's left. Nothing is posted.",
+        "The handover before the user's own day off, from stored facts only. `absence` is set when `date` (today by default) is the last working day before one or more days off (their working days, days off and calendar feed; colleagues' days off aren't known): its first and last day off and the day back. `waiting`: the user's open issues others wait on, each with its `reasons` (`blocks`: it blocks someone else's open issue; `review`: someone assigned it to them while in review; `mention`: someone mentioned them since they last commented; `release`: a release it's in is due while they're off), each reason's person and evidence. `onlyYou`: the rest of their open issues. Each has its branch and whether it's merged when known, and `draft`, a comment prefilled from those facts ending in `Left: ` for what's left. Nothing is posted.",
       input: {
         date: day
           .optional()

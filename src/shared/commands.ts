@@ -83,8 +83,6 @@ import type { SetupStepId } from './setup';
 import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
 import type { Person } from './data/models';
-import type { DocScope } from './docs/model';
-import type { DocsFetched } from './docs/reads';
 import type { DecisionSource } from './decisions';
 import type { TimerOrigin, TimerSource } from './timers';
 import type { DayOver } from './timesheet';
@@ -1379,62 +1377,10 @@ export interface CommandMap {
   /** The Skills page (Assistant › Skills). */
   'nav.skills': Spec;
   /**
-   * Reads the followed projects from Jira and the linked repositories into
-   * product knowledge's log, then indexes; unless `force`, only what
-   * changed. No palette entry or key: it runs on its own after start and
-   * every few hours; tests, automation and plugins run it by id.
-   */
-  'knowledge.sync': Spec<{ force?: boolean } | undefined>;
-  /**
-   * Rebuilds product knowledge's index from its log (after a doc is added).
-   * Reading Jira and git into the log runs on its own, after start and then
-   * every few hours: nothing to press.
-   */
-  'knowledge.reindex': Spec;
-  /**
-   * Downloads search's embedding model (docs/plans/hybrid-search.md), so
-   * knowledge search finds passages by meaning as well as words; progress
-   * in store `assistant.models`, as a Built-in model's. Resolves with where
-   * it ended.
-   */
-  'knowledge.downloadSearchModel': Spec<undefined, ModelDownload>;
-  /** Removes search's embedding model and its vectors: search is by words alone again. */
-  'knowledge.removeSearchModel': Spec;
-  /**
-   * Ends product knowledge's utility processes, once they have exited, so
-   * the index's file can be removed (`settings.removeAllData`).
-   */
-  'knowledge.stop': Spec;
-  /**
    * Stops Relay's data process (the read worker, docs/data-layer.md › Read
    * worker), so the database file can go; windows read from main after.
    */
   'reads.stop': Spec;
-  /**
-   * What changed a file, or a folder (`path` ending in `/`), as a menu: the
-   * issues its commits name, and the commits.
-   */
-  'knowledge.openFile': Spec<{ repo: string; path: string }>;
-  /**
-   * Lists a doc (docs/plans/doc-sources.md) on an issue or epic (its web
-   * links: undo removes it) or a project (Relay only), then fetches it into
-   * a searchable snapshot.
-   */
-  'docs.add': Spec<
-    { url: string; scope: DocScope; title?: string },
-    DocsFetched
-  >;
-  /** Takes a doc off where it's listed; its snapshots stay in the log. */
-  'docs.remove': Spec<{ url: string; scope: DocScope }>;
-  /**
-   * Fetches docs again, a new snapshot for each that changed: the docs an
-   * issue sees (`key`), one doc (`url`), or every doc listed or fetched.
-   */
-  'docs.refresh': Spec<{ key?: string; url?: string } | undefined, DocsFetched>;
-  /** Starts adding a doc to the shown issue or epic (its rail's Docs). */
-  'docs.addToIssue': Spec;
-  /** Starts adding a doc to the shown issue's project (its rail's Docs). */
-  'docs.addToProject': Spec;
   // An epic's decision record (docs/plans/decision-record.md): Relay only.
   /**
    * Records a decision on an epic: its text, when (epoch ms; default the
@@ -3596,46 +3542,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Skills',
     palette: { section: 'go', keywords: 'assistant prompts' },
   },
-  'knowledge.sync': { host: 'main', title: 'Sync Product Knowledge' },
-  'knowledge.reindex': { host: 'main', title: 'Rebuild Search Index' },
-  'knowledge.downloadSearchModel': {
-    host: 'main',
-    title: 'Download Search Model',
-    palette: {
-      section: 'app',
-      keywords:
-        'semantic meaning embeddings vector hybrid local offline knowledge',
-    },
-  },
-  'knowledge.removeSearchModel': {
-    host: 'main',
-    title: 'Remove Search Model',
-    palette: {
-      section: 'app',
-      keywords:
-        'semantic meaning embeddings vector delete disk space knowledge',
-    },
-  },
-  'knowledge.stop': { host: 'main', title: 'Stop Product Knowledge' },
   'reads.stop': { host: 'main', title: 'Stop the Data Process' },
-  'knowledge.openFile': { host: 'window', title: 'What Changed This File' },
-  'docs.add': { host: 'main', title: 'Add Doc' },
-  'docs.remove': { host: 'main', title: 'Remove Doc' },
-  'docs.refresh': {
-    host: 'main',
-    title: 'Refresh Docs',
-    palette: { section: 'app', keywords: 'fetch documentation snapshot' },
-  },
-  'docs.addToIssue': {
-    host: 'window',
-    title: 'Add Doc to Issue…',
-    palette: { section: 'tabs', keywords: 'documentation spec link' },
-  },
-  'docs.addToProject': {
-    host: 'window',
-    title: 'Add Doc to Project…',
-    palette: { section: 'tabs', keywords: 'documentation spec link' },
-  },
   'decisions.add': { host: 'main', title: 'Record Decision' },
   'decisions.edit': { host: 'main', title: 'Edit Decision' },
   'decisions.remove': { host: 'main', title: 'Remove Decision' },

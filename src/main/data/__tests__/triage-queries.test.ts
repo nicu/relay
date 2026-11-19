@@ -1,12 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { testDatabase, testKnowledgeIndex } from '../../../test/db';
+import { testDatabase } from '../../../test/db';
 import { seedEvidenceTriage } from '../../demo/evidence-triage';
-import { createKnowledgeRepository } from '../../db/knowledge';
-import { createPeopleRepository } from '../../db/people';
 import { createSearchRepository } from '../../db/search';
 import { createTriageRepository } from '../../db/triage';
-import { createKnowledgeQueries } from '../knowledge-queries';
 import { createTriageMutations } from '../triage-mutations';
 import { createTriageQueries } from '../triage-queries';
 
@@ -24,20 +21,13 @@ function setup() {
     now: () => NOW,
   }).catchUp(1000);
   const triage = createTriageRepository(db);
-  const knowledge = createKnowledgeQueries({
-    repository: createKnowledgeRepository(db, testKnowledgeIndex()),
-  });
-  const people = createPeopleRepository(db);
   const queries = createTriageQueries({
     triage,
     links: (keys) => triage.links(keys),
     mentions: (keys) => triage.mentions(keys),
     openEpics: () => triage.openEpics(['NW']),
-    people: () => people.all(),
     me: () => 'demo-me',
     now: () => NOW,
-    related: async (keys) => knowledge.knowledgeRelated({ keys }),
-    fileAuthors: async (groups) => knowledge.knowledgeFileAuthors({ groups }),
   });
   const mutations = createTriageMutations({ triage, now: () => NOW });
   return { queries, mutations };
@@ -59,7 +49,6 @@ describe('triageSuggestions on the demo', () => {
     expect(assignee?.value).toBe('demo-bogdan');
     expect(assignee?.evidence.map((e) => e.text)).toEqual([
       'Has NW-301 (done 12 days ago) and NW-302 (In Progress), which it links.',
-      'Made 4 commits to the files NW-301 and NW-302 changed, most to src/refunds/webhook.ts.',
     ]);
     // A list of issues gets no similar issues: only the one open does.
     expect(nw310.filter((one) => one.kind === 'sameWords')).toEqual([]);

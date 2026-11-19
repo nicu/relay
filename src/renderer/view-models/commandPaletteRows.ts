@@ -10,8 +10,6 @@ import {
   type CommandSpec,
 } from '../../shared/commands';
 import type { IssueSearchResult } from '../../shared/data/models';
-import { counted } from '../../shared/format';
-import type { SearchResult, SourceRef } from '../../shared/knowledge/api';
 import {
   appliesToSelection,
   isCompletingOperator,
@@ -34,7 +32,6 @@ import type { AccountView } from '../../shared/stores';
 import { commandIcon } from './commandIcons';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
-import { searchHitView } from './knowledge';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
 
 /** What picking a row does. */
@@ -78,8 +75,6 @@ export interface CommandPaletteInput {
   /** The stored issues matching the query; `done` once they're in. */
   issues: readonly IssueSearchResult[];
   done: boolean;
-  /** Commits, docs and files product knowledge found for the query, once in. */
-  found?: SearchResult;
   lookup: PaletteLookup | null;
   offline: boolean;
   keysFor: (id: CommandId) => string[];
@@ -381,66 +376,6 @@ function searchRows({
   return rows;
 }
 
-/**
- * What product knowledge found for the words typed (docs/plans/
- * product-knowledge.md), after the issues: files whose path holds them
- * (each opens what changed it), then commit messages and docs, quoted with
- * what matched (a commit opens on its remote, a repository's doc what
- * changed it, a fetched doc its page).
- */
-const FOUND_FILES = 5;
-const FOUND_HITS = 8;
-
-/** What a found passage opens: a commit, a file's history, a fetched doc's page. */
-function foundAction(source: SourceRef): CommandPaletteRow['action'] {
-  if (source.repo && source.sha) {
-    return run('activity.openCommit', { repo: source.repo, sha: source.sha });
-  }
-  if (source.repo && source.path) {
-    return run('knowledge.openFile', { repo: source.repo, path: source.path });
-  }
-  if (source.url && /^https?:/.test(source.url)) {
-    return run('app.openExternal', { url: source.url });
-  }
-  return { kind: 'none' };
-}
-
-function foundRows({ found }: CommandPaletteInput): CommandPaletteRow[] {
-  if (!found) return [];
-  const base = {
-    section: 'found',
-    context: '',
-    keys: [],
-    global: false,
-  };
-  return [
-    ...found.files.slice(0, FOUND_FILES).map((file): CommandPaletteRow => ({
-      ...base,
-      id: `palette:file:${file.repo}|${file.path}`,
-      icon: 'file',
-      label: file.path,
-      meta: `${file.repo} · ${counted(file.issues, 'issue')}`,
-      action: run('knowledge.openFile', { repo: file.repo, path: file.path }),
-    })),
-    ...found.hits.slice(0, FOUND_HITS).map((hit): CommandPaletteRow => {
-      const view = searchHitView(hit);
-      const { source } = hit;
-      return {
-        ...base,
-        id: `palette:found:${hit.id}`,
-        icon: view.sourceIcon,
-        label: source.label,
-        excerpt: {
-          label: hit.kind === 'commit' ? 'Commit message' : 'Doc',
-          runs: view.runs,
-        },
-        meta: view.meta,
-        action: foundAction(source),
-      };
-    }),
-  ];
-}
-
 /** Every row ⌘K could show now, before a query ranks them. */
 export function commandPaletteRows(
   input: CommandPaletteInput,
@@ -458,7 +393,6 @@ export function commandPaletteRows(
           ...accountRows(input),
         ]),
     ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),
-    ...foundRows(input),
   ];
 }
 

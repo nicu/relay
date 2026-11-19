@@ -23,26 +23,14 @@ async function searchFor(page: Page, query: string) {
 }
 
 test('finds every kind, and each chip shows its own', async ({ page }) => {
-  test.setTimeout(90_000);
   await ready(page);
-  // "price list": NW-112 and its comment, its commit, the portal's docs.
+  // "price list": NW-112 and its comment.
   await searchFor(page, 'price list');
 
   await expect(issueRow(page, 'NW-112')).toBeVisible();
   await expect(hits(page, 'comment').first()).toContainText('NW-112');
   await expect(hits(page, 'comment').first()).toContainText('price list');
-  // Product knowledge reads the demo's repository after the app opens.
-  await expect(hits(page, 'commit').first()).toContainText(
-    'Price list import',
-    { timeout: 60_000 },
-  );
-  await expect(hits(page, 'doc').first()).toBeVisible();
-  for (const title of [
-    'Issues',
-    'Comments and descriptions',
-    'Commits and code',
-    'Docs and decisions',
-  ]) {
+  for (const title of ['Issues', 'Comments and descriptions']) {
     await expect(section(page, title)).toBeVisible();
   }
   // Each chip counts what its kind found.
@@ -59,13 +47,10 @@ test('finds every kind, and each chip shows its own', async ({ page }) => {
   await expect(hits(page, 'comment').first()).toBeVisible();
   await expect(page.getByTestId('issue-row')).toHaveCount(0);
 
-  await chip(page, 'code').click();
-  await expect(hits(page, 'commit').first()).toBeVisible();
+  // The demo records no decision: its chip shows nothing else.
+  await chip(page, 'decisions').click();
   await expect(hits(page, 'comment')).toHaveCount(0);
-
-  await chip(page, 'docs').click();
-  await expect(hits(page, 'doc').first()).toBeVisible();
-  await expect(hits(page, 'commit')).toHaveCount(0);
+  await expect(page.getByTestId('issue-row')).toHaveCount(0);
 
   // The chip chosen stays: All again for the next test's sake is a click.
   await chip(page, 'all').click();

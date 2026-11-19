@@ -58,7 +58,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   searchIssues: { text: 'NW-1' },
   findIssues: { text: 'NW' },
   searchComments: { text: 'NW' },
-  searchDocs: { text: 'price lists' },
+  searchDecisions: { text: 'price lists' },
   comments: {},
   person: { id: 'ana' },
   people: {},
@@ -121,8 +121,8 @@ describe('the read worker’s queries', () => {
       ['comment:10', 'NW-1'],
     ]);
     expect(hits[1].author?.name).toBe('Ana');
-    const docs = worker.searchDocs({ text: 'price lists' }).data;
-    expect(docs.decisions.map((d) => d.decision.id)).toEqual(['decision-1']);
+    const decisions = worker.searchDecisions({ text: 'price lists' }).data;
+    expect(decisions.map((d) => d.decision.id)).toEqual(['decision-1']);
   });
 
   it('can’t write', () => {

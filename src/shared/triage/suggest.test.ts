@@ -55,7 +55,6 @@ const input = (overrides: Partial<TriageInput> = {}): TriageInput => ({
   related: [],
   history: [],
   openEpics: EPICS,
-  authors: [],
   assignable: [],
   similar: [],
   dismissed: [],
@@ -161,7 +160,7 @@ describe('suggestTriage: Epic', () => {
 });
 
 describe('suggestTriage: Assignee', () => {
-  it('suggests who has a linked issue, and adds who committed to its code', () => {
+  it('suggests who has a linked issue', () => {
     const out = suggestTriage(
       input({
         related: related(
@@ -175,17 +174,12 @@ describe('suggestTriage: Assignee', () => {
             { resolvedAt: NOW - 12 * DAY },
           ),
         ),
-        authors: [
-          { person: BOGDAN, commits: 7, topFile: 'refunds/webhook.ts' },
-          { person: TOM, commits: 2 },
-        ],
       }),
     );
     const assignee = out.find((one) => one.kind === 'assignee');
     expect(assignee?.value).toBe('bogdan');
     expect(assignee?.evidence.map((e) => e.text)).toEqual([
       'Has NW-188 (done 12 days ago), which it links.',
-      'Made 7 commits to the files NW-188 changed, most to refunds/webhook.ts.',
     ]);
   });
 
@@ -232,13 +226,6 @@ describe('suggestTriage: Assignee', () => {
     );
     expect(out).toEqual([]);
   });
-
-  it('code authors alone are one source: nothing', () => {
-    const out = suggestTriage(
-      input({ authors: [{ person: BOGDAN, commits: 9, topFile: 'a.ts' }] }),
-    );
-    expect(out).toEqual([]);
-  });
 });
 
 describe('sameWords: the similar issues as suggestions', () => {
@@ -248,7 +235,6 @@ describe('sameWords: the similar issues as suggestions', () => {
     named: 2,
     titled: 2,
     series: false,
-    meaning: 0,
     words: ['invoice', 'pdf'],
     symptoms: [],
     reasons: ['Words few similar issues use: invoice, pdf'],

@@ -247,3 +247,16 @@ const callDeps = (deps: McpToolDeps) => ({
   changed: (changed: Parameters<McpToolDeps['sync']['changed']>[0]) =>
     deps.sync.changed(changed),
 });
+
+/** A result without empty fields or highlight offsets: shorter for a model. */
+export function compact(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(compact);
+  if (value === null || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, field] of Object.entries(value)) {
+    if (key === 'highlight' || field === null || field === undefined) continue;
+    if (Array.isArray(field) && field.length === 0) continue;
+    out[key] = compact(field);
+  }
+  return out;
+}

@@ -6,8 +6,7 @@ import { z } from 'zod';
 import { withFeedDaysOff } from '../../../shared/calendar';
 import { releaseDaysLeft } from '../../../shared/release-readiness';
 import type { McpToolDef } from '../types';
-import { compact } from './knowledge';
-import { ok, read, tool, type McpToolDeps } from './shared';
+import { compact, ok, read, tool, type McpToolDeps } from './shared';
 
 export function releaseTools(deps: McpToolDeps): McpToolDef[] {
   const now = deps.now ?? Date.now;
@@ -16,7 +15,7 @@ export function releaseTools(deps: McpToolDeps): McpToolDef[] {
       name: 'release_readiness',
       mode: 'read',
       description:
-        "A release's readiness: its Jira fix version against the linked repositories' git tag for it (the release tag, else its newest candidate such as v2.4.0-rc1). `open`: issues in the release not done, with the working days left before its date. `notInTag`: done in Jira but no commit naming it is in the tag (with the unmerged branch its commits are on, when they are). `notInRelease`: named by a commit in the tag, but its fix version is another or none. Also the counts, the next release, and the release notes draft grouped by epic (lines as edited in Relay). Every row has its evidence: commits and branches from git, statuses and versions from Jira.",
+        "A release's readiness, from Jira: its fix version's date and the working days left before it, `open` (the issues in the release not done, each with its status), how many are `done` of the `total`, the next release, and the release notes draft grouped by epic (lines as edited in Relay).",
       input: {
         project: z.string().min(1).describe('Project key, e.g. PAY.'),
         release: z

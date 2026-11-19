@@ -11,14 +11,12 @@ import { commentTools } from './comments';
 import { decisionTools } from './decisions';
 import { timerTools } from './timers';
 import { playbookTools } from './playbooks';
-import { docTools } from './docs';
 import { draftTools } from './drafts';
 import { issueChangeTools } from './issue-changes';
 import { issueDraftTools } from './issue-drafts';
 import { fieldTools } from './issue-fields';
 import { issueReadTools } from './issue-reads';
 import { libraryTools } from './library';
-import { knowledgeTools } from './knowledge';
 import { linkTools } from './links';
 import { releaseTools } from './releases';
 import { ruleChangeTools } from './rule-changes';
@@ -60,9 +58,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...ruleChangeTools(deps),
     ...tabTools(deps),
     ...libraryTools(deps),
-    ...knowledgeTools(deps),
     ...releaseTools(deps),
-    ...docTools(deps),
     ...decisionTools(deps),
     ...timerTools(deps),
     ...playbookTools(deps),

@@ -7,7 +7,6 @@ import { runCommand, useCommandHandler } from './useCommands';
 import { showStandup } from './useActivityCursor';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
-import { useKnowledgeCommands } from './useKnowledgeCommands';
 import { useRememberSelection } from './useRememberSelection';
 import { readStore, useStore } from './useStore';
 import { renameInSnapshots } from './useTabSnapshots';
@@ -91,7 +90,6 @@ export function useWindowPage() {
     });
     if (!onPage) navigation.go(page);
   });
-  useKnowledgeCommands();
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
   useCommandHandler('tabs.new', navigation.newTab);

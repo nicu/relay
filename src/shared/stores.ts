@@ -22,7 +22,6 @@ import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
 import type { UpdateStatus } from './updates';
-import type { KnowledgeStatus } from './knowledge/api';
 import type { TimersState } from './timers';
 import type { Playbook } from './playbooks';
 import type { BrowserStatus } from './browser';
@@ -134,8 +133,6 @@ export interface StoreMap {
   'assistant.turns': Record<string, AssistantTurn>;
   /** Each Built-in model's download (docs/plans/builtin-model.md). */
   'assistant.models': ModelDownloads;
-  /** Product knowledge's indexing, for the sync indicator and the Product page. */
-  'knowledge.status': KnowledgeStatus;
   /** Errors recorded since the Errors page last showed (docs/data-layer.md › Error log). */
   'errors.unseen': number;
   /** Every Jira account the app knows, in the switcher's order. */
@@ -198,7 +195,6 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'assistant.turns': 'account',
   // The Built-in models' files are the computer's, whichever account shows.
   'assistant.models': 'app',
-  'knowledge.status': 'account',
   'errors.unseen': 'account',
   accounts: 'app',
   'accounts.switching': 'app',

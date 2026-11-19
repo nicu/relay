@@ -62,7 +62,7 @@ export function referencesOf(
 /**
  * Only the keywords of a text and its subject, cleaned and scored as
  * `analyze` does, with no user and no dates: for indexing text that isn't
- * addressed to anyone (product knowledge's phrases). Without a vocabulary
+ * addressed to anyone (a change set's skill words). Without a vocabulary
  * every word is equally rare, so the result depends on the text alone.
  */
 export function keywordsOf(

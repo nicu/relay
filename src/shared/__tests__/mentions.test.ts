@@ -76,13 +76,13 @@ describe('defaultMentionLink', () => {
 });
 
 describe('unlinkedMentioners', () => {
-  it('lists each issue not linked yet once, in order, and no commit', () => {
+  it('lists each issue not linked yet once, in order', () => {
     expect(
       unlinkedMentioners([
         mention('NW-3', false),
         mention('NW-4', true),
         mention('NW-3', false, 'comment'),
-        { ...mention('NW-5', true, 'commit'), issue: undefined },
+        mention('NW-5', true),
         mention('NW-6', false),
       ]).map((issue) => issue.key),
     ).toEqual(['NW-3', 'NW-6']);

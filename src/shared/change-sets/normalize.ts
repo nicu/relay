@@ -50,8 +50,6 @@ const KIND_ALIASES: Record<string, ChangeOpKind> = {
   field: 'setField',
   set: 'setField',
   link: 'link',
-  addknowledge: 'addKnowledge',
-  knowledge: 'addKnowledge',
   adddecision: 'addDecision',
   decision: 'addDecision',
   'decision.add': 'addDecision',
@@ -200,12 +198,6 @@ function opBody(raw: Loose, kind: ChangeOpKind): OpBody | string {
           text(raw.type ?? raw.linkType ?? raw.link ?? raw.value, 60) ??
           'Relates',
       };
-    }
-    case 'addKnowledge': {
-      const body = text(raw.text ?? raw.body, BODY_MAX);
-      const title = text(raw.title ?? raw.summary, SUMMARY_MAX);
-      if (!body || !title) return 'A note needs a title and words.';
-      return { kind, title, text: body };
     }
     case 'addDecision': {
       const body = text(raw.text ?? raw.body ?? raw.summary, BODY_MAX);

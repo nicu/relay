@@ -9,7 +9,6 @@
 import type { SimilarIssue } from './duplicates';
 import type { Evidence } from '../evidence';
 import type { Issue, Person, StatusCategory } from '../data/models';
-import type { PersonCommits } from '../code-authors';
 
 export type TriageKind = 'epic' | 'assignee' | 'sameWords';
 
@@ -112,21 +111,19 @@ export function triageRecord(
 
 /** An issue the summary's words found (Relay's issue search, BM25). */
 /** How a related issue is related. */
-export type RelatedVia = 'link' | 'names' | 'namedBy' | 'code';
+export type RelatedVia = 'link' | 'names' | 'namedBy';
 
 export interface TriageInput {
   issue: TriageRecord;
   /** The user's account id. */
   me: string | null;
   now: number;
-  /** Issues related to it, each with how (its Jira links, keys in text, shared code). */
+  /** Issues related to it, each with how (its Jira links, keys in text). */
   related: { issue: TriageRecord; via: RelatedVia }[];
   /** Other issues of its project, as stored: the reporter's history. */
   history: readonly TriageRecord[];
   /** The open epics of the followed projects. */
   openEpics: readonly { key: string; summary: string }[];
-  /** Who committed to the files its related issues changed, matched to Jira people. */
-  authors: readonly PersonCommits[];
   /** Whom it can be given to; empty when nobody is known yet (then anyone). */
   assignable: readonly Person[];
   /** Issues that may report the same problem (shared/triage/duplicates.ts). */
@@ -161,10 +158,6 @@ const VIA_WORDS: Record<RelatedVia, [one: string, many: string]> = {
   link: ['which it links', 'which it links'],
   names: ['which it names', 'which it names'],
   namedBy: ['which names it', 'which name it'],
-  code: [
-    'whose commits changed the same files',
-    'whose commits changed the same files',
-  ],
 };
 
 /** The reporter's other issues sharing a component or label, recent. */
@@ -256,7 +249,7 @@ function suggestEpic(input: TriageInput): TriageSuggestion | null {
   if (!best || !(best.direct || best.sources >= 2)) return null;
   const epic = open.get(best.epic)!;
   const evidence: Evidence[] = [];
-  for (const via of ['link', 'names', 'namedBy', 'code'] as RelatedVia[]) {
+  for (const via of ['link', 'names', 'namedBy'] as RelatedVia[]) {
     const keys = best.records
       .filter((one) => one.via === via)
       .map((one) => one.issue.key);
@@ -294,7 +287,6 @@ function suggestAssignee(input: TriageInput): TriageSuggestion | null {
     {
       person: Person;
       linked: TriageRecord[];
-      code?: PersonCommits;
       history?: { count: number; of: number; keys: string[] };
     }
   >();
@@ -315,11 +307,6 @@ function suggestAssignee(input: TriageInput): TriageSuggestion | null {
       (one.issue.doneAt !== undefined &&
         now - one.issue.doneAt <= LINKED_DONE_DAYS * DAY);
     if (recent) entry(assignee).linked.push(one.issue);
-  }
-  // Who made most commits to the files its related issues changed.
-  const [top, next] = input.authors;
-  if (top && top.commits >= 2 && (!next || top.commits > next.commits)) {
-    entry(top.person).code = top;
   }
   // Who resolved the reporter's issues of the same component.
   const history = reporterHistory(input, 'component');
@@ -344,7 +331,7 @@ function suggestAssignee(input: TriageInput): TriageSuggestion | null {
     .filter((one) => allowed(one.person.id))
     .map((one) => ({
       ...one,
-      sources: one.linked.length + (one.code ? 1 : 0) + (one.history ? 1 : 0),
+      sources: one.linked.length + (one.history ? 1 : 0),
     }))
     // The user only on more than one source.
     .filter((one) => one.person.id !== me || one.sources >= 2);
@@ -361,21 +348,6 @@ function suggestAssignee(input: TriageInput): TriageSuggestion | null {
     evidence.push({
       text: `Has ${listed(parts)}, which it links.`,
       keys: best.linked.map((other) => other.key),
-      people: [person.id],
-    });
-  }
-  if (best.code) {
-    const relatedKeys = [
-      ...new Set(input.related.map((one) => one.issue.key)),
-    ].slice(0, 3);
-    const where = best.code.topFile ? ` most to ${best.code.topFile}` : '';
-    evidence.push({
-      text: `Made ${best.code.commits} commits to the files ${listed(relatedKeys)} changed,${where}.`.replace(
-        /,\./,
-        '.',
-      ),
-      keys: relatedKeys,
-      ...(best.code.topFile ? { files: [best.code.topFile] } : {}),
       people: [person.id],
     });
   }

@@ -1,19 +1,19 @@
 # Multi-account
 
-Several Jira accounts are signed in, the way Linear's workspaces are, and the switcher moves between them **in place, without a relaunch**. The app shows one account at a time in its one window. Only the shown account is open: its database, sync, rules, knowledge and notifications run, and the others stay closed until switched to, for performance (background sync for the others can come later). Tabs, history, view state, preferences that are about the site or its notifications, rules, Inbox, undo and MCP access belong to their account. Nothing merges across accounts. This is decision 7 of docs/plans/shell-redesign.md, stream F, and the canvas's Account switcher board is the visual spec.
+Several Jira accounts are signed in, the way Linear's workspaces are, and the switcher moves between them **in place, without a relaunch**. The app shows one account at a time in its one window. Only the shown account is open: its database, sync, rules and notifications run, and the others stay closed until switched to, for performance (background sync for the others can come later). Tabs, history, view state, preferences that are about the site or its notifications, rules, Inbox, undo and MCP access belong to their account. Nothing merges across accounts. This is decision 7 of docs/plans/shell-redesign.md, stream F, and the canvas's Account switcher board is the visual spec.
 
 Status: **approved (Nov 12). Phases 1a, 1, 2 and 3 done; phase 4's MCP part done (each client bound to the account it was added in, the server kept across switches: docs/mcp-server.md › Accounts); notifications naming their site next.** Accounts have no keyboard shortcuts by default (Switch to Account 1…9 can be given one in Settings › Keyboard shortcuts): ⌘1… may go to tabs instead. The switcher shows each account's host, not its sync state or unread count: those need its folder open. Built differently from decision 1's split in one way: a feature isn't split into `registerXxx(app)` and `startXxx(account)`. An account's features register as they always have, through a context whose commands, stores, listeners, timers, IPC and protocol handlers belong to the account's **scope** (`account/scope.ts`, `CommandBus.scoped`, `StoreHub.scoped`); closing the scope stops all of it, and the next account registers them again. A switch then reloads the window, which starts every page, store mirror and read port on the new account. Same outcome, without touching every feature's signature.
 
 ## Where it starts
 
-Main is built for one account. `src/main.ts` opens one folder (`openAccounts`, `src/main/accounts.ts`) and one `relay.db`. It then builds one `AppContext` that every `registerXxx` closes over. That context holds one `settings`, one Jira client, one `SyncEngine`, one outbox, one rules scheduler, one undo stack, one read worker, one knowledge pair and one MCP toolset. Connecting another account writes into that account's folder and **relaunches** into it (`adopt`, `features/jira-connection.ts`).
+Main is built for one account. `src/main.ts` opens one folder (`openAccounts`, `src/main/accounts.ts`) and one `relay.db`. It then builds one `AppContext` that every `registerXxx` closes over. That context holds one `settings`, one Jira client, one `SyncEngine`, one outbox, one rules scheduler, one undo stack, one read worker and one MCP toolset. Connecting another account writes into that account's folder and **relaunches** into it (`adopt`, `features/jira-connection.ts`).
 
 These assume a single account today:
 
 - **Preferences live in the account's database.** `createSettings(db)` holds `app.theme` and `app.preferences` (theme, shortcuts, `openAtLogin`, `mcpPort`, …) beside `jira.*`, so each folder has its own copy, and switching shows another account's theme.
 - **Secret names are flat.** The keychain vault keeps `jira.apiToken` and `jira.refreshToken` (`secrets.ts`), and each connect replaces them. Today an account you switched away from therefore keeps its folder and data but loses its credentials.
 - **Everything is fixed at startup.** Stores (`core/stores.ts`), the data IPC (`ipc/data.ts`), the read worker's connection, the attachment and avatar protocol handlers, `app.setBadgeCount`, and the focus, resume and online listeners are all bound to the one account.
-- **Some things are already per account.** These are the folder (database, `knowledge.db`, `embeddings.db`, attachments, avatars, pending files), `ownerKey`, and the bundle of a sync topic's dependencies (`sync/deps.ts`'s `TopicDeps`).
+- **Some things are already per account.** These are the folder (database, attachments, avatars, pending files), `ownerKey`, and the bundle of a sync topic's dependencies (`sync/deps.ts`'s `TopicDeps`).
 
 ## Decisions
 
@@ -24,13 +24,13 @@ These assume a single account today:
   - `key` (the `ownerKey`), `slug` (its folder name) and `site` (`{ name, url }`);
   - `db`, `settings`, `errors`;
   - `jira`, `data` (repositories and `sync`), `outbox`, `inbox` (inbox, rules, statuses, notifications, change sets, requests), `undo`;
-  - `queries`, `write`, `knowledge` and `pendingFiles`;
+  - `queries`, `write` and `pendingFiles`;
   - `close()`, which stops its timers, workers and sync, then closes its database.
 - **`openAccount(app, key)`** (`src/main/account/open.ts`) does what `main.ts` lines 165–381 do today for one folder, and returns the `AccountContext`. `app.account()` returns the current one, or `null` when none is signed in.
 - **Feature modules split in two.**
   - `registerXxx(app)` registers the feature's commands and stores **once**. Their handlers read `context.account` (decision 2) instead of a captured `db` or `jira`.
   - `startXxx(account)` makes the per-account parts (repositories, timers, schedulers, listeners) and returns them with a disposer.
-  - Module-level `setInterval`s move into `startXxx`: the inbox's request expiry and snooze wake, the knowledge schedule and the rules scheduler. The same goes for `browser-window-focus`, `powerMonitor` and online listeners, so `close()` clears all of them.
+  - Module-level `setInterval`s move into `startXxx`: the inbox's request expiry and snooze wake, and the rules scheduler. The same goes for `browser-window-focus`, `powerMonitor` and online listeners, so `close()` clears all of them.
   - App-only features keep a single `registerXxx`: updates, spotlight, the window frame and the app menu.
 
 ### 2. Switching in place
@@ -44,7 +44,7 @@ These assume a single account today:
      No fixed wait: a push under way as the account closes writes nothing when it ends (its database is closing), so its op stays as being sent and the account looks for it in Jira before sending it again when it opens (`resetPushing`, uncertain). Switch to Account 1…9 and ⌘K ask the same way.
 2. It ends the current account's work:
    - The outbox stops: nothing more is pushed or retried.
-   - Running jobs are cancelled: Fetch everything, an Assistant turn, knowledge indexing, and a rules run.
+   - Running jobs are cancelled: Fetch everything, an Assistant turn, and a rules run.
    - The current context then closes.
 3. `openAccount(target)` runs, the account's stores are loaded from its settings, and the read worker reopens on its file (decision 4).
 4. Main sends `account:shown { key, slug, site }` to the window. The renderer empties its store mirror and React Query's cache, and remounts the shell under `key={account}`. Tabs and history come from the account's own `tabs` store (stream A), so each account has its own strip, restored as it was left.
@@ -60,7 +60,7 @@ These assume a single account today:
 - Command ids stay as they are. `docs/commands.md` gains a rule: a `main` command's handler reads the account from its context, never from a captured variable.
 - Every store in `shared/stores.ts` declares `scope: 'app' | 'account'`:
   - **app**: `app.theme`, `app.preferences`, `app.update`, `mcp.status`, `plugins.list`, `assistant.models`, `accounts`.
-  - **account**: everything else (`jira.*`, `projects.followed`, `issues.*`, `tabs`, `week.display`, `inbox.display`, `activity.scan`, `outbox`, `app.undo`, `app.toast`, `assistant.turns`, `knowledge.status`, `errors.unseen`, `app.place`, `account.preferences`).
+  - **account**: everything else (`jira.*`, `projects.followed`, `issues.*`, `tabs`, `week.display`, `inbox.display`, `activity.scan`, `outbox`, `app.undo`, `app.toast`, `assistant.turns`, `errors.unseen`, `app.place`, `account.preferences`).
 - Account stores are reloaded on a switch (`StoreHub.resetAccount(values)`), and the hub refuses an account store's `set` when no account is open. A test checks that every store declares a scope, and that a switch leaves no account store with the old account's value.
 - Stream A's `{ [owner]: TabsState }` stays on disk as A writes it. Phase 2 turns it into an account-scoped `tabs` store kept in that account's own settings, and a migration splits the map into each owner's folder.
 
@@ -69,7 +69,7 @@ These assume a single account today:
 - `ipc/data.ts`, `bus-ipc` and the broadcasts (`data:changed`, `sync:status`) look up `app.account()` on each call instead of fixed `queries`, `write` and `sync`. With nothing open, reads return empty data and writes are refused.
 - **The read worker stays one process**, and on a switch it gets `{ type: 'open', file }`, which closes its previous connection. The window's MessagePort is remade (the renderer already handles `data:port`), so a read in flight across the switch is dropped, never answered from the wrong account.
 - **Attachment and avatar URLs carry the account's slug**: `jira-attachment://<slug>/file/<id>/…` and `jira-avatar://<slug>/…`. The handler refuses a slug other than the shown account's. This way Chromium's image cache can't show one site's attachment `10023` in another, since both sites can have that id.
-- **Product knowledge**: its two processes belong to the open account and stop with it. The embedding model in `userData/models/` is shared.
+- **Retired files**: `knowledge.db` and `embeddings.db`, which earlier versions kept in the folder, are deleted when an account opens or is removed (`removeRetiredFiles`, `accounts.ts`; product knowledge went on 19 Nov 2026).
 
 ### 5. Preferences: app-wide and per account
 
@@ -212,7 +212,7 @@ Each phase leaves the app working, with `npm run typecheck`, `npm run lint`, uni
 
 ## Later
 
-- Background sync for accounts not shown, with notifications naming their site. Its scheduling (staggered intervals, one knowledge indexer at a time) is sketched in this plan's first version, in git history.
+- Background sync for accounts not shown, with notifications naming their site. Its scheduling (staggered intervals) is sketched in this plan's first version, in git history.
 
 ## Settled in review
 

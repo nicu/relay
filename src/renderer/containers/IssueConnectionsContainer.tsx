@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { IssueWebLink, RelatedIssue } from '../../shared/data/models';
 import { useIssueMentions } from '../data/useIssueMentions';
-import { useKnowledgeIssueCode } from '../data/useKnowledge';
 import { menuOrigin } from '../hooks/menuHost';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
@@ -10,7 +9,6 @@ import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useMentionLinks } from '../hooks/useMentionLinks';
 import { useAddLink, useWebLinks } from '../hooks/useWebLinks';
 import {
-  DevRowPresenter,
   IssueConnectionsPresenter,
   LinkRowPresenter,
   MentionRowPresenter,
@@ -26,13 +24,13 @@ import { RailTreeContainer } from './RailTreeContainer';
 
 /**
  * An issue's Connections (docs/plans/notion-obsidian.md § 1), in the rail:
- * what Relay finds that Jira doesn't hold. Each issue tied to it by text
- * (`issueMentions`) or code (product knowledge) and not linked; → or the
- * chevron shows where (the words around the key, the commits naming both);
+ * what Relay finds that Jira doesn't hold. Each issue whose text names it
+ * (`issueMentions`) and not linked; → or the chevron shows where (the words
+ * around the key);
  * Link (Relates to; ⌄ for the other types) links it, through the outbox
  * and undo, and it moves to Linked work. Then the links added here
- * or added here (+). An issue or place opens its issue, a commit its
- * remote, a link the browser; an issue's menu is the issue's own plus Link.
+ * or added here (+). An issue or place opens its issue, a link the
+ * browser; an issue's menu is the issue's own plus Link.
  */
 export function IssueConnectionsContainer({
   issueKey,
@@ -46,7 +44,6 @@ export function IssueConnectionsContainer({
   webLinks: readonly IssueWebLink[];
 }) {
   const mentions = useIssueMentions(issueKey);
-  const code = useKnowledgeIssueCode(issueKey);
   const linking = useMentionLinks();
   const openMenu = useContextMenu();
   const entriesFor = useIssueEntries();
@@ -69,7 +66,6 @@ export function IssueConnectionsContainer({
       connectionTree(
         {
           mentions: mentions.data ?? [],
-          code: code.data ?? undefined,
           related,
           webLinks,
         },
@@ -77,7 +73,7 @@ export function IssueConnectionsContainer({
       ),
     // The actions only run commands; the data decides the tree.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mentions.data, code.data, related, webLinks, issueKey],
+    [mentions.data, related, webLinks, issueKey],
   );
 
   return (
@@ -134,14 +130,6 @@ export function IssueConnectionsContainer({
                     nested
                   />
                 );
-              case 'commit':
-                return (
-                  <DevRowPresenter
-                    row={row.view}
-                    focused={state.focused}
-                    nested
-                  />
-                );
               case 'link':
                 return (
                   <LinkRowPresenter
@@ -153,16 +141,10 @@ export function IssueConnectionsContainer({
             }
           }}
           onOpen={(row) => {
-            if (row.kind === 'commit')
-              void runCommand('activity.openCommit', {
-                repo: row.commit.repo,
-                sha: row.commit.sha,
-              });
-            else if (row.kind === 'link') links.open(row.view);
+            if (row.kind === 'link') links.open(row.view);
             else void runCommand('issue.open', { key: row.issueKey });
           }}
           onMenu={(row, at) => {
-            if (row.kind === 'commit') return;
             if (row.kind === 'link') return links.menu(row.view, at);
             const key = row.issueKey;
             void openMenu(

@@ -5,7 +5,6 @@ import {
 } from '../shared/builtin-models';
 import { NO_CALENDAR_FEED, normalizeWeekDisplay } from '../shared/calendar';
 import { normalizeInboxDisplay } from '../shared/data/inbox';
-import { KNOWLEDGE_IDLE } from '../shared/knowledge/api';
 import { DEFAULT_PREFERENCES } from '../shared/settings';
 import type { StoreId, StoreMap } from '../shared/stores';
 import { EMPTY_TABS } from '../shared/tabs';
@@ -42,7 +41,6 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'app.toast': null,
   'issues.renamed': { seq: 0, recent: [] },
   'assistant.turns': {},
-  'knowledge.status': KNOWLEDGE_IDLE,
   'assistant.models': Object.fromEntries(
     CATALOG_MODELS.map((model) => [model.id, absentDownload(model)]),
   ) as ModelDownloads,

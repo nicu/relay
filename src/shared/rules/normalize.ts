@@ -83,6 +83,10 @@ const RETIRED_FIELDS = new Set([
   'waitingQuietDays',
   'blockerDone',
   'waitingOnTeam',
+  // Git evidence, gone with product knowledge (Nov 19).
+  'releaseAtRisk',
+  'mergedNotMoved',
+  'doneNotMerged',
 ]);
 
 /**

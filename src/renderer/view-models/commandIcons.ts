@@ -156,7 +156,6 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.exportSelected': 'flow',
   'nav.assistant': 'sparkle',
   'nav.skills': 'skill',
-  'knowledge.openFile': 'file',
   'issue.openConversation': 'sparkle',
   'issue.askAssistant': 'sparkle',
   'issue.runSkill': 'sparkle',

@@ -1,6 +1,7 @@
 // The Search page's rows (docs/ui-structure.md › Search): one section per
-// kind (issues by words, then those related by meaning), each a group of the shared virtual tree, its rows drawn by the
-// presenters the rest of the app uses (an issue is IssueRowPresenter).
+// kind (issues, comments, decisions), each a group of the shared virtual
+// tree, its rows drawn by the presenters the rest of the app uses (an issue
+// is IssueRowPresenter).
 
 import type { CommandId, CommandParams } from '../../shared/commands';
 import type {
@@ -11,14 +12,12 @@ import type {
 import { formatAge } from '../../shared/format';
 import { queryPills, searchFreeText } from '../../shared/issue-search';
 import { pillNames } from './searchPills';
-import type { SearchHit, SourceRef } from '../../shared/knowledge/api';
 import {
   kindsOfChip,
   markWords,
   SEARCH_SECTION_TITLES,
   type CommentSearchHit,
   type DecisionSearchMatch,
-  type DocSearchMatch,
   type SearchChip,
   type SearchFound,
   type SearchKind,
@@ -26,7 +25,6 @@ import {
 import type { IconName } from '../primitives';
 import { toViewItem, type IssueViewItem } from './issueRow';
 import { matchExcerpt } from './issueSearchMatch';
-import { markedRuns, sourceIcon } from './knowledge';
 
 /** What opening a row runs: here, or in a new tab. */
 export interface SearchCall<K extends CommandId = CommandId> {
@@ -39,27 +37,15 @@ const call = <K extends CommandId>(
   params: CommandParams<K>,
 ): SearchCall => ({ id, params }) as SearchCall;
 
-/** Where a row leads: an issue (at a comment), a commit, a file, a page. */
-export type SearchTarget =
-  | { kind: 'issue'; key: string; commentId?: string }
-  | { kind: 'commit'; repo: string; sha: string }
-  | { kind: 'file'; repo: string; path: string }
-  | { kind: 'url'; url: string }
-  | { kind: 'none' };
+/** Where a row leads: an issue (at a comment). */
+export type SearchTarget = { kind: 'issue'; key: string; commentId?: string };
 
-/** A found comment, commit, doc or decision as its row draws it. */
+/** A found comment, description or decision as its row draws it. */
 export interface SearchHitView {
-  /** Its row's test id's kind: `comment`, `commit`, `doc`, `decision`. */
-  kind:
-    | 'comment'
-    | 'description'
-    | 'commit'
-    | 'code'
-    | 'file'
-    | 'doc'
-    | 'decision';
+  /** Its row's test id's kind: `comment`, `description`, `decision`. */
+  kind: 'comment' | 'description' | 'decision';
   icon: IconName;
-  /** What it's on: an issue's key, a commit's source, a doc's title. */
+  /** What it's on: an issue's key, or `Decision`. */
   lead: string;
   /** Its line, the words marked. */
   runs: ExcerptRun[];
@@ -163,7 +149,7 @@ export function searchRowLabel(row: SearchRow): string {
   }
 }
 
-/** A found comment, commit, doc or decision as the preview panel draws it. */
+/** A found comment, description or decision as the preview panel draws it. */
 export function searchPreview(row: Extract<SearchRow, { kind: 'hit' }>) {
   const { hit } = row;
   return {
@@ -195,48 +181,6 @@ function commentView(hit: CommentSearchHit, now: number): SearchHitView {
         : hit.line,
     detail: `${hit.place === 'comment' ? 'Comment' : 'Description'} · ${hit.issue.summary}`,
     meta: formatAge(hit.at, now),
-  };
-}
-
-function targetOf(source: SourceRef): SearchTarget {
-  if (source.repo && source.sha)
-    return { kind: 'commit', repo: source.repo, sha: source.sha };
-  if (source.repo && source.path)
-    return { kind: 'file', repo: source.repo, path: source.path };
-  if (source.url && /^https?:/.test(source.url))
-    return { kind: 'url', url: source.url };
-  if (source.issueKey)
-    return { kind: 'issue', key: source.issueKey, commentId: source.commentId };
-  return { kind: 'none' };
-}
-
-function codeView(hit: SearchHit, now: number): SearchHitView {
-  return {
-    kind: hit.kind === 'commit' ? 'commit' : 'code',
-    icon: sourceIcon(hit.source),
-    lead: hit.source.label,
-    runs: markedRuns(hit.quote, hit.highlight),
-    detail: [
-      hit.kind === 'commit' ? 'Commit message' : 'Code comment',
-      hit.issue ? `${hit.issue.key} ${hit.issue.summary}` : null,
-    ]
-      .filter(Boolean)
-      .join(' · '),
-    meta: formatAge(hit.at, now),
-  };
-}
-
-function docView(doc: DocSearchMatch, now: number): SearchHitView {
-  return {
-    kind: 'doc',
-    icon: 'file',
-    lead:
-      doc.section && doc.section !== doc.title
-        ? `${doc.title} › ${doc.section}`
-        : doc.title,
-    runs: doc.line,
-    detail: `Doc · fetched ${dayOf(doc.at)}`,
-    meta: formatAge(doc.at, now),
   };
 }
 
@@ -329,20 +273,6 @@ export function searchNodes({
       ];
       if (rows.length) section('issues', rows, rows.length);
     }
-    if (kind === 'related' && found.related.length) {
-      section(
-        'related',
-        found.related.map(({ issue }) => ({
-          key: `related:${issue.key}`,
-          item: {
-            kind: 'issue' as const,
-            issue: toViewItem(issue, now),
-            remote: false,
-          },
-        })),
-        found.related.length,
-      );
-    }
     if (kind === 'comments' && found.comments.length) {
       section(
         'comments',
@@ -362,71 +292,22 @@ export function searchNodes({
         found.comments.length,
       );
     }
-    const { code, docs } = found;
-    if (kind === 'code' && code.hits.length + code.files.length) {
+    if (kind === 'decisions' && found.decisions.length) {
       section(
-        'code',
-        [
-          ...code.files.map((file) => ({
-            key: `hit:file:${file.repo}|${file.path}`,
-            item: {
-              kind: 'hit' as const,
-              id: `file:${file.repo}|${file.path}`,
-              hit: {
-                kind: 'file' as const,
-                icon: 'file' as const,
-                lead: file.repo,
-                runs: markWords(file.path, words.split(/\s+/)),
-                detail: `File · ${file.commits} commits`,
-                meta: formatAge(file.lastAt, now),
-              },
-              target: {
-                kind: 'file' as const,
-                repo: file.repo,
-                path: file.path,
-              },
+        'decisions',
+        found.decisions.map((one) => ({
+          key: `hit:decision:${one.decision.id}`,
+          item: {
+            kind: 'hit' as const,
+            id: `decision:${one.decision.id}`,
+            hit: decisionView(one, now),
+            target: {
+              kind: 'issue' as const,
+              key: one.decision.source?.issueKey ?? one.decision.epicKey,
             },
-          })),
-          ...code.hits.map((hit) => ({
-            key: `hit:${hit.id}`,
-            item: {
-              kind: 'hit' as const,
-              id: hit.id,
-              hit: codeView(hit, now),
-              target: targetOf(hit.source),
-            },
-          })),
-        ],
-        code.hits.length + code.files.length,
-      );
-    }
-    if (kind === 'docs' && docs.docs.length + docs.decisions.length) {
-      section(
-        'docs',
-        [
-          ...docs.docs.map((doc) => ({
-            key: `hit:doc:${doc.docId}`,
-            item: {
-              kind: 'hit' as const,
-              id: `doc:${doc.docId}`,
-              hit: docView(doc, now),
-              target: { kind: 'url' as const, url: doc.docId },
-            },
-          })),
-          ...docs.decisions.map((found) => ({
-            key: `hit:decision:${found.decision.id}`,
-            item: {
-              kind: 'hit' as const,
-              id: `decision:${found.decision.id}`,
-              hit: decisionView(found, now),
-              target: {
-                kind: 'issue' as const,
-                key: found.decision.source?.issueKey ?? found.decision.epicKey,
-              },
-            },
-          })),
-        ],
-        docs.docs.length + docs.decisions.length,
+          },
+        })),
+        found.decisions.length,
       );
     }
   }
@@ -479,8 +360,7 @@ export const searchRows = (nodes: readonly SearchNode[]) =>
 
 /**
  * What opening a row runs: here (↵, a click) or in a new tab (⌘↵). An
- * issue, or what a comment or decision is on, opens as a page; a commit,
- * file or doc where it lives, the same either way.
+ * issue, or what a comment or decision is on, opens as a page.
  */
 export function openCall(
   row: SearchRow,
@@ -497,26 +377,9 @@ export function openCall(
     return call('search.clearHistory', undefined);
   if (row.kind !== 'hit') return null;
   const { target } = row;
-  switch (target.kind) {
-    case 'issue':
-      return how === 'tab'
-        ? call('tabs.open', { key: target.key })
-        : call('issue.open', { key: target.key });
-    case 'commit':
-      return call('activity.openCommit', {
-        repo: target.repo,
-        sha: target.sha,
-      });
-    case 'file':
-      return call('knowledge.openFile', {
-        repo: target.repo,
-        path: target.path,
-      });
-    case 'url':
-      return call('app.openExternal', { url: target.url });
-    default:
-      return null;
-  }
+  return how === 'tab'
+    ? call('tabs.open', { key: target.key })
+    : call('issue.open', { key: target.key });
 }
 
 /** The issue a row is about, for the preview's issue pane and menus. */
@@ -534,7 +397,7 @@ export function issueHitOf(row: SearchRow | undefined): {
   comment?: string;
   words: string[];
 } | null {
-  if (row?.kind !== 'hit' || row.target.kind !== 'issue') return null;
+  if (row?.kind !== 'hit') return null;
   if (row.hit.kind !== 'comment' && row.hit.kind !== 'description') return null;
   const words = [
     ...new Set(row.hit.runs.filter((run) => run.hit).map((run) => run.text)),
@@ -544,6 +407,6 @@ export function issueHitOf(row: SearchRow | undefined): {
 
 export function rowIssue(row: SearchRow | undefined): string | null {
   if (row?.kind === 'issue') return row.issue.issueKey;
-  if (row?.kind === 'hit' && row.target.kind === 'issue') return row.target.key;
+  if (row?.kind === 'hit') return row.target.key;
   return null;
 }

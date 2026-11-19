@@ -40,7 +40,7 @@ import { registerProjectTopics } from '../sync/topics/project-lists';
 import { PROJECT_PAGE } from '../../shared/pages';
 import { registerIssueTopics } from '../sync/topics/issue-details';
 import { registerListTopics } from '../sync/topics/lists';
-import { registerSiteTopic } from '../sync/topics/site';
+import { registerReleaseTopic, registerSiteTopic } from '../sync/topics/site';
 import { registerWorklogTopics } from '../sync/topics/worklogs';
 import { createIssueReads, type IssueReads } from './issue-reads';
 import type { IssueRow } from '../db/issues';
@@ -211,6 +211,7 @@ export function createIssueData({
   };
   registerListTopics(deps);
   registerSiteTopic(deps);
+  registerReleaseTopic(deps);
   registerWorklogTopics({ ...deps, worklogs });
   const { detailTopics, storeDetails, storeExtras } = registerIssueTopics({
     ...deps,

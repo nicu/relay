@@ -32,15 +32,6 @@ import type { IssueFieldAssistant } from '../field-suggestions';
 import type { Skill } from '../skills';
 import type { IssueTimes } from '../issue-times';
 import type { WorkedOn } from '../worked-on';
-import type {
-  CodeIssues,
-  IssueCode,
-  SearchHit,
-  SearchResult,
-} from '../knowledge/api';
-import type { DocSearchHit } from '../knowledge/api';
-import type { DocRead, DocSources } from '../docs/reads';
-import type { IssueDocs } from '../docs/model';
 import type { IssueMention } from '../mentions';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
@@ -51,17 +42,8 @@ import type { Capture } from '../captures';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
 import type { ReleaseNotesGroup, ReleaseReadiness } from '../release-readiness';
-import type {
-  CommentSearchHit,
-  DocsSearchResult,
-  RelatedSearch,
-} from '../search-page';
+import type { CommentSearchHit, DecisionSearchMatch } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
-import type {
-  AuthorLastCommit,
-  FileAuthors,
-  RelatedIssue,
-} from '../knowledge/api';
 import type { TriageSuggestions } from '../triage/suggest';
 import { topics, type IssueListView, type Topic } from './topics';
 
@@ -159,18 +141,11 @@ export interface QueryMap {
    * newest (`shared/search-page.ts`).
    */
   searchComments: Spec<{ text: string; limit?: number }, CommentSearchHit[]>;
-  /**
-   * The Search page's Docs: fetched docs (each once, at its best section)
-   * and decision records holding the words of `text`, best first.
-   */
-  searchDocs: Spec<{ text: string; limit?: number }, DocsSearchResult>;
-  /**
-   * The Search page's Related by meaning: stored issues whose summary is
-   * near `text` in meaning, most similar first (at most `limit`, default
-   * 10, and only those close to the best: `closeToBest`), found with search's embedding model on this computer; none
-   * without it (`meaning: false`). Read in product knowledge's reader.
-   */
-  searchRelated: Spec<{ text: string; limit?: number }, RelatedSearch>;
+  /** The Search page's Decisions: decision records holding the words of `text`, best first. */
+  searchDecisions: Spec<
+    { text: string; limit?: number },
+    DecisionSearchMatch[]
+  >;
   /**
    * Stored comments, newest first, by who wrote them (`author`) and who
    * they @-mention (`mentions`), kept apart; in an epic or project, since a
@@ -247,43 +222,10 @@ export interface QueryMap {
    */
   issueFieldAssistant: Spec<{ key: string }, IssueFieldAssistant>;
   /**
-   * An issue's code (docs/plans/product-knowledge.md): the commits naming
-   * its key, the files they changed, the releases holding them and the
-   * issues related by evidence; null for an issue knowledge hasn't read.
-   */
-  knowledgeIssueCode: Spec<{ key: string }, IssueCode | null>;
-  /** What changed a file, or a folder (`path` ending in `/`), and the issues it names. */
-  knowledgeCodeIssues: Spec<{ repo?: string; path: string }, CodeIssues>;
-  /**
-   * Passages that match words (of these kinds only, when given), and files
-   * whose path does. With search's embedding model on this computer, also
-   * passages near in meaning, fused with the word matches
-   * (docs/plans/hybrid-search.md); `mode: 'words'` searches words alone.
-   */
-  knowledgeSearch: Spec<
-    { text: string; kinds?: SearchHit['kind'][]; mode?: 'auto' | 'words' },
-    SearchResult
-  >;
-  /**
-   * Doc passages that match words (docs/plans/doc-sources.md), best first,
-   * at most `k`; only these docs' (by id, their address), when given.
-   */
-  knowledgeDocSearch: Spec<
-    { text: string; docIds?: string[]; k?: number },
-    DocSearchHit[]
-  >;
-  /** Project docs (one project's, when given) and every doc's last fetch. */
-  docSources: Spec<{ project?: string }, DocSources>;
-  /** The docs an issue sees: its own, its epic's, its project's; null when it isn't stored. */
-  issueDocs: Spec<{ key: string }, IssueDocs | null>;
-  /** A doc's latest snapshot, whole or one section; null when never fetched. */
-  docRead: Spec<{ docId: string; section?: string }, DocRead | null>;
-  /**
    * Backlinks (docs/plans/notion-obsidian.md § 1): every stored place
    * naming the issue's key, other issues' descriptions, comments and
-   * rich-text fields (newest issue first), then the commits product
-   * knowledge links to it; each says whether its issue is linked to this
-   * one. Topic `search`, as any issue's text may name it.
+   * rich-text fields (newest issue first); each says whether its issue is
+   * linked to this one. Topic `search`, as any issue's text may name it.
    */
   issueMentions: Spec<{ key: string }, IssueMention[]>;
   /**
@@ -325,15 +267,6 @@ export interface QueryMap {
     | undefined,
     Handover
   >;
-  /**
-   * Who committed to the files each group of issues' commits changed, most
-   * commits first (product knowledge): Triage's Assignee.
-   */
-  knowledgeFileAuthors: Spec<{ groups: string[][] }, FileAuthors[]>;
-  /** The issues related to each of these by evidence (names, shared files). */
-  knowledgeRelated: Spec<{ keys: string[] }, Record<string, RelatedIssue[]>>;
-  /** Each commit author's newest commit, by their email, else their name. */
-  knowledgeLastCommits: Spec<Record<string, never>, AuthorLastCommit[]>;
   /**
    * What the stored record says about picking up each issue
    * (docs/plans/triage-suggestions.md): its epic, assignee and issues with
@@ -377,8 +310,7 @@ export const QUERY_TOPICS: {
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
   searchComments: () => topics.search(),
-  searchDocs: () => topics.knowledge(),
-  searchRelated: () => topics.knowledge(),
+  searchDecisions: () => topics.decisions(),
   comments: () => topics.search(),
   rules: () => topics.rules(),
   ruleRuns: () => topics.rules(),
@@ -399,13 +331,6 @@ export const QUERY_TOPICS: {
   person: () => topics.search(),
   people: () => topics.search(),
   issueFieldAssistant: () => topics.conversations(),
-  knowledgeIssueCode: () => topics.knowledge(),
-  knowledgeCodeIssues: () => topics.knowledge(),
-  knowledgeSearch: () => topics.knowledge(),
-  knowledgeDocSearch: () => topics.knowledge(),
-  docSources: () => topics.knowledge(),
-  issueDocs: ({ key }) => topics.issue(key),
-  docRead: () => topics.knowledge(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
   captures: () => topics.captures(),
@@ -413,9 +338,6 @@ export const QUERY_TOPICS: {
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),
   handover: () => topics.handover(),
-  knowledgeFileAuthors: () => topics.knowledge(),
-  knowledgeRelated: () => topics.knowledge(),
-  knowledgeLastCommits: () => topics.knowledge(),
   triageSuggestions: () => topics.list('triage'),
   releaseReadiness: ({ project }) => topics.list(projectList(project)),
 };

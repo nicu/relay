@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { workingHoursPerDay } from '../../shared/calendar';
 import { unreadCount } from '../../shared/data/inbox';
 import { topics } from '../../shared/data/topics';
@@ -56,12 +55,8 @@ import { createTimerRepository } from '../db/timers';
 import { createTriageMutations } from './triage-mutations';
 import { createTriageRepository } from '../db/triage';
 import { createReleaseMutations } from './release-mutations';
-import { createRuleEvidence } from '../rules/evidence';
-import { createKnowledgeRepository } from '../db/knowledge';
 import { createReleaseNotesRepository } from '../db/release-notes';
-import { createDocMutations } from './doc-mutations';
 import { createDecisionRepository } from '../db/decisions';
-import { createDocRepository } from '../db/docs';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
 
@@ -188,8 +183,6 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     preferences: deps.preferences,
     notify: (batch) => notifier(batch),
     standup: (date) => activity.standup({ date }).data,
-    // Git and releases (release readiness): the git rule conditions.
-    gitEvidence: createRuleEvidence(createKnowledgeRepository(db)),
   });
   rulesService.ensureBuiltIns();
   settings.set(
@@ -423,11 +416,6 @@ function allMutations(
     }),
     ...createSkillMutations({ db }),
     ...createConversationMutations({ db }),
-    ...createDocMutations({
-      docs: createDocRepository(db),
-      newId: () => randomUUID(),
-      now: () => Date.now(),
-    }),
     // Triage's dismissed suggestions (docs/plans/triage-suggestions.md).
     ...createTriageMutations({ triage: createTriageRepository(db) }),
     // An epic's decision record (docs/plans/decision-record.md): local only.
@@ -448,7 +436,6 @@ function allMutations(
     }),
     // Timers (docs/plans/playbooks.md › Timers): local only.
     ...createTimerMutations({ timers: createTimerRepository(db) }),
-    // Evidence turned down (docs/plans/product-knowledge.md › 10): local only.
     // A release's notes as edited here (release readiness): local only.
     ...createReleaseMutations({
       notes: createReleaseNotesRepository(db),

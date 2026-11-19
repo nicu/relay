@@ -69,7 +69,6 @@ export type Topic =
   | 'activity'
   | 'drafts'
   | 'standup'
-  | 'knowledge'
   | 'errors'
   | 'captures'
   | 'changes'
@@ -114,11 +113,6 @@ export const topics = {
    * the user's issues and the working days, so any of them changes it.
    */
   standup: (): Topic => 'standup',
-  /**
-   * Product knowledge (docs/plans/product-knowledge.md): concepts,
-   * statements, answers. Changes with each index run and correction.
-   */
-  knowledge: (): Topic => 'knowledge',
   /** The error log (local only): written by `context.errors`. */
   errors: (): Topic => 'errors',
   /** The browser bridge's captures (local files): saved, deleted, restored. */
@@ -145,7 +139,7 @@ export const topics = {
   requests: (): Topic => 'requests',
   /**
    * The handover before the user's own day off (shared/handover.ts): the
-   * user's issues, their events, the working days and product knowledge.
+   * user's issues, their events and the working days.
    */
   handover: (): Topic => 'handover',
   /**

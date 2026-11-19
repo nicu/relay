@@ -42,7 +42,7 @@ import type { ChangeSetRepository } from '../db/change-sets';
 import type { Write, WriteCall } from './mutations';
 import { runQuery, type Queries } from './queries';
 
-/** Kinds anything may propose now; notes to product knowledge aren't taken yet. */
+/** Kinds anything may propose now. */
 export const PROPOSABLE: readonly ChangeOpKind[] = [
   'createIssue',
   'comment',
@@ -281,8 +281,6 @@ export function createChangeSets(deps: ChangeSetDeps) {
         } as MutationParams<'issueSetField'>;
         return { call: { mutation: 'issueSetField', params } };
       }
-      case 'addKnowledge':
-        return { error: 'Product knowledge takes no notes yet.' };
       case 'addDecision': {
         if (!op.epicKey) return { error: `${op.issueKey} is in no epic.` };
         return {

@@ -45,7 +45,6 @@ const KIND_WORDS: Record<ChangeOp['kind'], string> = {
   comment: 'comment',
   setField: 'field',
   link: 'link',
-  addKnowledge: 'note',
   addDecision: 'decision',
 };
 
@@ -54,7 +53,6 @@ const TEXT_LABELS: Record<ChangeOp['kind'], string> = {
   comment: 'Comment',
   setField: 'Value',
   link: '',
-  addKnowledge: 'Note',
   addDecision: 'Decision',
 };
 
@@ -93,10 +91,7 @@ export function changeSetRows(
             text: {
               label: TEXT_LABELS[op.kind],
               value: state.edits[op.id] ?? text,
-              multiline:
-                op.kind === 'comment' ||
-                op.kind === 'addKnowledge' ||
-                op.kind === 'addDecision',
+              multiline: op.kind === 'comment' || op.kind === 'addDecision',
             },
           }
         : {}),

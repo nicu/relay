@@ -2,43 +2,28 @@
 // How well Similar issues finds real duplicates, on a real database
 // (docs/plans/duplicates.md › Measured): Jira's Duplicate links are the
 // answers. Reads a copy of the database, brought to the app's schema and
-// its search index caught up; the file named is never written. With the
-// account's knowledge index, embeddings cache and embedding model beside
-// it (read-only), it measures words and meaning too.
+// its search index caught up; the file named is never written.
 //
 //   RELAY_DB="/path/to/relay.db" npm run eval:duplicates
 //   RELAY_EVAL_MISSES=25 …   also lists the duplicates it misses
 //
 // Skipped without RELAY_DB, so the normal test run never reads one.
 
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_EMBEDDING_MODEL,
-  embeddingModel,
-} from '../../../shared/builtin-models';
-import {
-  barFor,
   NEIGHBOURS,
   queryTerms,
+  SHOW_AT,
   similarIssues,
-  withMeaning,
   type DuplicateRecord,
 } from '../../../shared/triage/duplicates';
 import { HISTORY_DAYS } from '../../../shared/triage/suggest';
 import { openDatabase, type Database } from '../../db/database';
-import { createEmbeddingsCache } from '../../db/embeddings';
-import { createKnowledgeRepository } from '../../db/knowledge';
 import { createSearchRepository } from '../../db/search';
 import { createTriageRepository } from '../../db/triage';
-import { createLlamaEmbedder } from '../../knowledge/embedder';
-import {
-  createNearestPassages,
-  type NearestPassages,
-} from '../../knowledge/meaning';
 
 const DB = process.env.RELAY_DB;
 const MISSES = Number(process.env.RELAY_EVAL_MISSES ?? 0);
@@ -83,30 +68,8 @@ function duplicatePairs(db: Database): [string, string][] {
   return [...pairs.values()];
 }
 
-/** Search by meaning over the account's own index, cache and model, read-only. */
-function meaningOf(folder: string, log: Database): NearestPassages | null {
-  const model = embeddingModel(DEFAULT_EMBEDDING_MODEL);
-  if (!model) return null;
-  const files = {
-    index: path.join(folder, 'knowledge.db'),
-    embeddings: path.join(folder, 'embeddings.db'),
-    model: path.join(folder, 'models', model.file),
-  };
-  if (!Object.values(files).every(existsSync)) return null;
-  return createNearestPassages({
-    repository: createKnowledgeRepository(
-      log,
-      new DatabaseSync(files.index, { readOnly: true }),
-    ),
-    cache: createEmbeddingsCache(
-      new DatabaseSync(files.embeddings, { readOnly: true }),
-    ),
-    embedder: createLlamaEmbedder(model, files.model),
-  });
-}
-
 describe.skipIf(!DB)('Similar issues on a real database', () => {
-  it('finds Jira’s duplicates, and shows little else', async () => {
+  it('finds Jira’s duplicates, and shows little else', () => {
     // A copy, migrated and indexed: the file named stays as it was.
     const dir = mkdtempSync(path.join(tmpdir(), 'relay-eval-'));
     const copy = path.join(dir, 'relay.db');
@@ -119,64 +82,27 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
     }).catchUp(1_000_000);
     const triage = createTriageRepository(db);
     const now = Date.now();
-    const meaning = meaningOf(path.dirname(DB!), db);
 
     /**
      * An issue's candidates, as triage would have shown them `at` (its
      * creation, for a pair: when it was filed), among issues that existed
-     * then, by words, or by words and `nearest`'s meaning.
+     * then.
      */
-    /**
-     * An issue's candidates, as triage would have shown them `at` (its
-     * creation, for a pair: when it was filed), among issues that existed
-     * then: by words, by words and `nearest`'s meaning, or (`meaningOnly`)
-     * by meaning alone, ranked by its similarity.
-     */
-    const ranked = async (
-      key: string,
-      at: number,
-      nearest: NearestPassages | null,
-      meaningOnly = false,
-    ) => {
+    const ranked = (key: string, at: number) => {
       const issue = triage.records([key]).get(key) as
         | DuplicateRecord
         | undefined;
       const text = triage.issueText(key);
       if (!issue || !text) return null;
       const started = performance.now();
-      const byWords = meaningOnly
-        ? []
-        : triage.neighbours(queryTerms(text), NEIGHBOURS);
-      const hits = nearest
-        ? await nearest.issues(text.summary, NEIGHBOURS, key)
-        : [];
-      const neighbours = withMeaning(byWords, hits, (keys) =>
-        triage.texts(keys),
-      ).filter((one) => one.issue.createdAt <= at);
+      const neighbours = triage
+        .neighbours(queryTerms(text), NEIGHBOURS)
+        .filter((one) => one.issue.createdAt <= at);
       const recent = (one: { issue: DuplicateRecord }) =>
         one.issue.status.category !== 'done' ||
         (one.issue.doneAt ?? 0) > at ||
         at - (one.issue.doneAt ?? one.issue.createdAt) <= HISTORY_DAYS * DAY;
-      if (meaningOnly && nearest) {
-        const floor = nearest.minSimilarity;
-        const byMeaning = neighbours
-          .map((one) => ({
-            issue: one.issue,
-            score: Math.max(0, ((one.meaning ?? 0) - floor) / (1 - floor)),
-            reasons: [`Meaning ${(one.meaning ?? 0).toFixed(2)}`],
-          }))
-          .sort((a, b) => b.score - a.score);
-        const ms = performance.now() - started;
-        return {
-          all: byMeaning.filter(recent),
-          ms,
-          retrieved: neighbours.map((one) => one.issue.key),
-          scored: byMeaning.map((one) => one.issue.key),
-        };
-      }
-      const floor =
-        nearest && hits.length ? { meaningFloor: nearest.minSimilarity } : {};
-      const input = { issue, text, neighbours, now: at, ...floor };
+      const input = { issue, text, neighbours, now: at };
       // What the app leaves out too: issues done more than 90 days before.
       const all = similarIssues({
         ...input,
@@ -211,11 +137,7 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
       .slice(0, SAMPLE);
     say(`\nDuplicate pairs in Jira: ${pairs.length}`);
 
-    const run = async (
-      label: string,
-      nearest: NearestPassages | null,
-      meaningOnly = false,
-    ) => {
+    const run = (label: string) => {
       const times: number[] = [];
       const asks: {
         retrieved: boolean;
@@ -233,12 +155,7 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
         const [to, from] = [...pair].sort(
           (x, y) => records.get(x)!.createdAt - records.get(y)!.createdAt,
         );
-        const found = await ranked(
-          from,
-          records.get(from)!.createdAt + 1,
-          nearest,
-          meaningOnly,
-        );
+        const found = ranked(from, records.get(from)!.createdAt + 1);
         if (!found) continue;
         times.push(found.ms);
         const at = found.all.findIndex((one) => one.issue.key === to);
@@ -254,7 +171,7 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
       // Noise: what issues with no known duplicate would show.
       const shownScores: number[][] = [];
       for (const key of sample) {
-        const found = await ranked(key, now, nearest, meaningOnly);
+        const found = ranked(key, now);
         if (!found) continue;
         times.push(found.ms);
         shownScores.push(found.all.slice(0, 3).map((one) => one.score));
@@ -308,11 +225,11 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
           `  missed (rank ${one.rank})  ${one.from} ${a}\n                        ${one.to} ${b}`,
         );
       }
-      // What it shows at this mode's bar for a few issues: judge by eye.
-      const bar = meaningOnly ? 0.7 : barFor(!!nearest);
-      say(`At this mode's bar (${bar}), a few issues and what they'd show:`);
+      // What it shows at the app's bar for a few issues: judge by eye.
+      const bar = SHOW_AT;
+      say(`At the app's bar (${bar}), a few issues and what they'd show:`);
       for (const key of sample.slice(0, MISSES ? 0 : EXAMPLES)) {
-        const found = await ranked(key, now, nearest, meaningOnly);
+        const found = ranked(key, now);
         const shown = found?.all.filter((one) => one.score >= bar).slice(0, 3);
         if (!shown?.length) continue;
         say(`  ${key} ${triage.records([key]).get(key)?.summary ?? ''}`);
@@ -324,38 +241,18 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
       return times.length;
     };
 
-    /**
-     * What the app shows for an issue `at`, with `nearest` as Similar
-     * issues runs it (triage-queries' similarOf): its keys.
-     */
-    const appShown = async (
-      key: string,
-      at: number,
-      nearest: NearestPassages | null,
-    ) => {
+    /** What the app shows for an issue `at`, as Similar issues runs it: its keys. */
+    const appShown = (key: string, at: number) => {
       const issue = triage.records([key]).get(key) as
         | DuplicateRecord
         | undefined;
       const text = triage.issueText(key);
       if (!issue || !text) return null;
       const started = performance.now();
-      const hits = nearest
-        ? await nearest.issues(text.summary, NEIGHBOURS, key)
-        : [];
-      const neighbours = withMeaning(
-        triage.neighbours(queryTerms(text), NEIGHBOURS),
-        hits,
-        (keys) => triage.texts(keys),
-      ).filter((one) => one.issue.createdAt <= at);
-      const on = !!nearest && hits.length > 0;
-      const input = {
-        issue,
-        text,
-        neighbours,
-        now: at,
-        ...(on ? { meaningFloor: nearest!.minSimilarity } : {}),
-      };
-      const shown = similarIssues(input);
+      const neighbours = triage
+        .neighbours(queryTerms(text), NEIGHBOURS)
+        .filter((one) => one.issue.createdAt <= at);
+      const shown = similarIssues({ issue, text, neighbours, now: at });
       const recent = shown.filter(
         (one) =>
           one.issue.status.category !== 'done' ||
@@ -369,7 +266,7 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
     };
 
     /** One line: the duplicates the app shows, its noise and its time. */
-    const asShown = async (label: string, nearest: NearestPassages | null) => {
+    const asShown = (label: string) => {
       let asks = 0;
       let hits = 0;
       const times: number[] = [];
@@ -379,11 +276,7 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
         const [to, from] = [...pair].sort(
           (x, y) => records.get(x)!.createdAt - records.get(y)!.createdAt,
         );
-        const found = await appShown(
-          from,
-          records.get(from)!.createdAt + 1,
-          nearest,
-        );
+        const found = appShown(from, records.get(from)!.createdAt + 1);
         if (!found) continue;
         asks++;
         times.push(found.ms);
@@ -392,7 +285,7 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
       let shownSum = 0;
       let issues = 0;
       for (const key of sample) {
-        const found = await appShown(key, now, nearest);
+        const found = appShown(key, now);
         if (!found) continue;
         issues++;
         times.push(found.ms);
@@ -404,19 +297,9 @@ describe.skipIf(!DB)('Similar issues on a real database', () => {
       );
     };
 
-    const counted = await run('Words', null);
-    if (meaning) {
-      await run('Words and meaning (bge-small)', meaning);
-      await run('Meaning alone (bge-small)', meaning, true);
-    }
-    // As the app shows it, with each model it would use.
+    const counted = run('Words');
     say('\n── As the app shows it ──');
-    await asShown('Words', null);
-    if (meaning) await asShown('Words and meaning', meaning);
-    if (!meaning)
-      say(
-        '\nNo knowledge index, embeddings cache or model beside it: words only.',
-      );
+    asShown('Words');
     db.close();
     rmSync(dir, { recursive: true, force: true });
     expect(counted).toBeGreaterThan(0);

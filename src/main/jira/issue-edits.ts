@@ -33,6 +33,8 @@ export interface PersonRef {
 export interface VersionRef {
   versionId: string;
   name: string;
+  /** `YYYY-MM-DD`, when Jira has one (release readiness, the handover). */
+  releaseDate?: string;
 }
 
 /**
@@ -247,7 +249,13 @@ export async function fetchOpenVersions(
   });
   return versions.flatMap((version) =>
     version.id && !version.released && !version.archived
-      ? [{ versionId: version.id, name: version.name ?? version.id }]
+      ? [
+          {
+            versionId: version.id,
+            name: version.name ?? version.id,
+            ...(version.releaseDate && { releaseDate: version.releaseDate }),
+          },
+        ]
       : [],
   );
 }

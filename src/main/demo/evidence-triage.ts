@@ -1,25 +1,22 @@
 // The demo's evidence for Triage's suggestions
 // (docs/plans/triage-suggestions.md): a Refunds v2 epic and its issues,
-// two issues to pick up, one in review with a teammate, and the commits
-// that changed the refund code. Stored, and kept stored by the `jql` list
+// two issues to pick up and one in review with a teammate. Stored, and kept stored by the `jql` list
 // (the demo never runs a JQL search), but on no list a page shows: a flow
 // puts them on Triage or in Inbox's scope, so every other flow keeps the
 // demo it knows.
 //
 // - NW-310 (to pick up) links NW-301 (done 12 days ago) and NW-302, both in
 //   Refunds v2 and Bogdan's: Epic · Refunds v2 and Assignee · Bogdan
-//   Ionescu, who also made most commits to the refund code. Its summary
+//   Ionescu. Its summary
 //   shares words with NW-311 (done) and NW-320: Same words.
 // - NW-313 (to pick up) links NW-302: the same epic and assignee.
 // - NW-312 (to pick up) has nothing that suggests anything.
 // - NW-320 is In Review with Ana Pop; it blocks NW-321, the user's.
 
-import type { IdentityRef, SourceItem } from '../../shared/knowledge/types';
 import type { Database } from '../db/database';
 import { createActivityRepository } from '../db/activity';
 import { createIssueDetailsRepository } from '../db/issue-details';
 import { createIssueRepository } from '../db/issues';
-import { createKnowledgeRepository } from '../db/knowledge';
 import { createSyncStateRepository } from '../db/sync-state';
 import { topics } from '../../shared/data/topics';
 import { detailsFromIssue, toCommentRow } from '../jira/issue-details';
@@ -257,114 +254,6 @@ function rawOf(
   };
 }
 
-const git = (person: Person, email: string): IdentityRef => ({
-  kind: 'git',
-  value: email,
-  name: person.name,
-});
-const ANA_GIT = git(ANA, 'ana@northwind.example');
-const BOGDAN_GIT = git(BOGDAN, 'bogdan@northwind.example');
-const TOM_GIT = git(TOM, 'tom@northwind.example');
-const REPO = 'northwind-payments';
-
-/** Knowledge's side: the issues and the commits that changed the refund code. */
-function knowledgeItems(now: number): SourceItem[] {
-  const issues: SourceItem[] = ISSUES.map((issue) => ({
-    id: `jira:${issue.key}`,
-    source: 'jira',
-    kind: 'jira.issue',
-    occurredAt: now - issue.created * DAY,
-    author: {
-      kind: 'jira',
-      value: issue.reporter.id,
-      name: issue.reporter.name,
-    },
-    content: {
-      key: issue.key,
-      project: 'NW',
-      summary: issue.summary,
-      issueType: issue.type,
-      status: {
-        name: STATUS[issue.status].name,
-        category: STATUS[issue.status].statusCategory.key as
-          | 'new'
-          | 'indeterminate'
-          | 'done',
-      },
-      resolution: issue.status === 'done' ? 'Done' : null,
-      fixVersions: [],
-      components: issue.components ?? [],
-      labels: [],
-      epicKey: issue.epic ? EPIC.key : null,
-      description: doc(issue.description),
-    },
-  }));
-  const commit = (
-    sha: string,
-    author: IdentityRef,
-    daysAgo: number,
-    subject: string,
-    files: string[],
-  ): SourceItem => ({
-    id: `git:${REPO}@${sha.slice(0, 7)}`,
-    source: 'git',
-    kind: 'git.commit',
-    occurredAt: now - daysAgo * DAY,
-    author,
-    content: {
-      repo: REPO,
-      sha,
-      parents: [],
-      subject,
-      body: '',
-      mainline: true,
-      firstTag: null,
-      files: files.map((path) => ({ path, change: 'M' as const })),
-    },
-  });
-  const WEBHOOK = 'src/refunds/webhook.ts';
-  const SIGN = 'src/refunds/sign.ts';
-  const LEDGER = 'src/refunds/ledger.ts';
-  return [
-    ...issues,
-    commit(
-      'b1a01de0c1',
-      BOGDAN_GIT,
-      25,
-      'NW-301 Release the ledger lock after a partial refund',
-      [LEDGER, WEBHOOK],
-    ),
-    commit(
-      'b1a02de0c2',
-      BOGDAN_GIT,
-      14,
-      'NW-301 Test partial refunds over the lock',
-      [LEDGER, WEBHOOK],
-    ),
-    commit(
-      'b1a03de0c3',
-      BOGDAN_GIT,
-      9,
-      'NW-302 Retry the refund webhook with backoff',
-      [WEBHOOK],
-    ),
-    commit(
-      'b1a04de0c4',
-      BOGDAN_GIT,
-      6,
-      'NW-302 Cap the webhook backoff at an hour',
-      [WEBHOOK, SIGN],
-    ),
-    commit('70a01de0c1', TOM_GIT, 11, 'NW-320 Read the provider’s v2 key', [
-      SIGN,
-    ]),
-    commit('a0a01de0c1', ANA_GIT, 8, 'NW-320 Sign refund webhooks with v2', [
-      SIGN,
-      WEBHOOK,
-    ]),
-  ];
-}
-
 /** Seeds the evidence, as of `now`, beside the demo's team and issues. */
 export function seedEvidenceTriage(db: Database, now: number) {
   const issues = createIssueRepository(db);
@@ -429,5 +318,4 @@ export function seedEvidenceTriage(db: Database, now: number) {
       self: false,
     },
   ]);
-  createKnowledgeRepository(db).appendItems(knowledgeItems(now), now);
 }

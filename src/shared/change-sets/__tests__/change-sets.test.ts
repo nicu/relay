@@ -132,7 +132,7 @@ describe('checkOps', () => {
           type: 'Task',
           summary: 'x',
         }),
-        op({ kind: 'addKnowledge', title: 't', text: 'x' }),
+        op({ kind: 'addDecision', issueKey: 'PAY-12', text: 'x' }),
         op({
           kind: 'link',
           issueKey: 'PAY-12',
@@ -147,7 +147,7 @@ describe('checkOps', () => {
     expect(rejected.map((r) => r.reason)).toEqual([
       "OPS-1 isn't in scope.",
       "HR isn't a project you follow.",
-      "Notes in product knowledge can't be proposed here.",
+      "Decisions can't be proposed here.",
       'An issue can’t be linked to itself.',
     ]);
   });

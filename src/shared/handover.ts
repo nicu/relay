@@ -1,7 +1,7 @@
 // Handover before the user's own day off (the evidence mocks' board 5): on
 // the last working day before one or more days off, which of the user's open
 // issues others wait on, and why, from stored facts only (links, mentions,
-// assignments, releases, product knowledge's commits); and a comment for
+// assignments, releases, Jira's Development panel); and a comment for
 // each, prefilled from them, with a gap for what's left. Nothing is read from
 // wording. Relay knows only the user's own days off, never a colleague's.
 // Pure: the same input gives the same handover, wherever it's asked
@@ -95,14 +95,12 @@ export interface HandoverReason {
   evidence: Evidence;
 }
 
-/** What product knowledge and Jira's Development panel know of an issue's code. */
+/** What Jira's Development panel and fix versions say of an issue's code. */
 export interface HandoverCode {
   /** Its branch, as Jira's Development panel names it. */
   branch?: string;
   /** Whether its work is on the default branch; unknown: absent. */
   merged?: boolean;
-  /** Closed issues whose commits changed the same files: retest hints. */
-  retest?: string[];
   /** The releases it's in, with their dates. */
   releases?: { name: string; date: string | null; released: boolean }[];
 }
@@ -117,7 +115,7 @@ export interface HandoverIssue {
   reasons: HandoverReason[];
   /** What blocks it and isn't done, by key: for whoever picks it up. */
   blockedBy?: string[];
-  /** Its branch, merge and retest hints, when known. */
+  /** Its branch, merge and releases, when known. */
   code?: HandoverCode;
   /** The comment, prefilled from the facts above, ending in a gap for what's left. */
   draft: string;
@@ -306,8 +304,7 @@ function waitingText(reason: HandoverReason): string {
 
 /**
  * The comment for one issue: when the user is off, its branch and whether
- * it's merged, closed issues to retest, who waits, and a gap for what's
- * left. Only what's known is said.
+ * it's merged, who waits, and a gap for what's left. Only what's known is said.
  */
 export function handoverDraft(
   absence: Absence | null,
@@ -329,11 +326,6 @@ export function handoverDraft(
     lines.push(`Branch \`${code.branch}\`${merged ? `, ${merged}` : ''}.`);
   } else if (merged) {
     lines.push(`Its commits are ${merged}.`);
-  }
-  if (code?.retest?.length) {
-    lines.push(
-      `Retest ${listed(code.retest)} with it: their commits changed the same files.`,
-    );
   }
   if (blockedBy.length > 0) {
     lines.push(`Blocked by ${listed([...blockedBy])}.`);

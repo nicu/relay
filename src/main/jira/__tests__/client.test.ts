@@ -17,12 +17,11 @@ function sent(url: string) {
 }
 
 describe('the bulk issue reads', () => {
-  it('skip the schema check: search pages, bulkfetch, comments, changelog', () => {
+  it('skip the schema check: search pages, bulkfetch, comments', () => {
     for (const url of [
       '/rest/api/3/search/jql',
       '/rest/api/3/issue/bulkfetch',
       '/rest/api/3/issue/NW-1/comment',
-      '/rest/api/3/issue/10042/changelog',
     ]) {
       expect(sent(url).schema, url).toBeUndefined();
     }
@@ -34,7 +33,7 @@ describe('the bulk issue reads', () => {
       '/rest/api/3/issue/NW-1/comment/100',
       '/rest/api/3/issue/NW-1/transitions',
       '/rest/api/3/myself',
-      '/rest/api/3/search/approximate-count',
+      '/rest/api/3/issue/10042/changelog',
     ]) {
       expect(sent(url).schema, url).toBe(schema);
     }

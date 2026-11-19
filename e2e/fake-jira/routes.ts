@@ -613,12 +613,6 @@ export const routes: Route[] = [
     };
   }),
 
-  // Product knowledge's progress: how many issues its query finds.
-  route('POST', `${API}/search/approximate-count`, ({ state, body }) => {
-    const { jql = '' } = requireBody(body) as { jql?: string };
-    return { body: { count: runJql(state, jql, state.now()).length } };
-  }),
-
   route('POST', `${API}/issue/bulkfetch`, ({ state, origin, body }) => {
     const {
       issueIdsOrKeys = [],
@@ -755,26 +749,6 @@ export const routes: Route[] = [
         maxResults: max,
         total: all.length,
         comments: all.slice(startAt, startAt + max).map(commentJson),
-      },
-    };
-  }),
-
-  // An issue's whole changelog, oldest first, paged (product knowledge).
-  route('GET', `${API}/issue/{key}/changelog`, ({ state, params, query }) => {
-    const issue = issueOf(state, params[0]);
-    const startAt = Number(query.get('startAt') ?? 0);
-    const max = Number(query.get('maxResults') ?? 100);
-    const values = issue.histories.slice(startAt, startAt + max);
-    return {
-      body: {
-        startAt,
-        maxResults: max,
-        total: issue.histories.length,
-        isLast: startAt + values.length >= issue.histories.length,
-        values: values.map((history) => ({
-          ...history,
-          author: userJson(history.author),
-        })),
       },
     };
   }),

@@ -202,61 +202,6 @@ export const BUILT_IN_RULES: Rule[] = [
     then: [{ do: 'standup' }],
     options: DEFAULT_OPTIONS,
   },
-  // Git and releases (shared/release-readiness.ts): off until turned on,
-  // since they say nothing without linked repositories.
-  {
-    id: 'builtin-release-at-risk',
-    builtIn: 'releaseAtRisk',
-    name: 'Release at risk',
-    enabled: false,
-    when: { kind: 'state' },
-    event: NONE,
-    // Due within 5 working days, and flagged in it: still open, done but
-    // not in its git tag, or in the tag but not in the release.
-    if: {
-      match: 'all',
-      conditions: [
-        { field: 'releaseAtRisk', op: 'lessThan', value: 5 },
-        { field: 'role', op: 'is', value: ['assignee', 'reporter'] },
-      ],
-    },
-    then: [{ do: 'needs_me', reason: 'Release at risk' }],
-    options: DEFAULT_OPTIONS,
-  },
-  {
-    id: 'builtin-merged-not-moved',
-    builtIn: 'mergedNotMoved',
-    name: 'Merged, not moved',
-    enabled: false,
-    when: { kind: 'state' },
-    event: NONE,
-    if: {
-      match: 'all',
-      conditions: [
-        { field: 'mergedNotMoved', op: 'is', value: true },
-        { field: 'assignee', op: 'is', value: [ME] },
-      ],
-    },
-    then: [{ do: 'needs_me', reason: 'Merged, not moved' }],
-    options: DEFAULT_OPTIONS,
-  },
-  {
-    id: 'builtin-done-not-merged',
-    builtIn: 'doneNotMerged',
-    name: 'Done, not merged',
-    enabled: false,
-    when: { kind: 'state' },
-    event: NONE,
-    if: {
-      match: 'all',
-      conditions: [
-        { field: 'doneNotMerged', op: 'is', value: true },
-        { field: 'assignee', op: 'is', value: [ME] },
-      ],
-    },
-    then: [{ do: 'needs_me', reason: 'Done, not merged' }],
-    options: DEFAULT_OPTIONS,
-  },
 ];
 
 /**

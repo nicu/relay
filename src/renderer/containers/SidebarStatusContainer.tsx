@@ -13,7 +13,6 @@ import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { fetchHeading, fetchProgress } from '../view-models/fetchEverything';
 import { reviewStatusTitle } from '../view-models/review';
 import {
-  KNOWLEDGE_HEADING,
   outboxHeading,
   outboxRows,
   sidebarSyncView,
@@ -48,19 +47,13 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
         ? fetchProgress(fetchAll).toLowerCase()
         : undefined,
       syncing: syncingText(sync.syncing) || undefined,
-      knowledge: popover.knowledgeStep,
     },
   );
-  // Fetch Everything's, else the changes' and failures', else knowledge's.
+  // Fetch Everything's, else the changes' and failures'.
   const heading = fetchAll.running
     ? fetchHeading(fetchAll)
-    : waiting + failures.length === 0 && popover.knowledgeStep
-      ? KNOWLEDGE_HEADING
-      : outboxHeading(sync.state, outbox, failures.length);
-  const steps = [
-    ...(fetchAll.running ? fetchHeading(fetchAll).steps : []),
-    ...(popover.knowledgeStep ? [popover.knowledgeStep] : []),
-  ];
+    : outboxHeading(sync.state, outbox, failures.length);
+  const steps = fetchAll.running ? fetchHeading(fetchAll).steps : [];
   const stopFetching = () =>
     void runCommand('issues.cancelFetchEverything', undefined);
 

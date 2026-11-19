@@ -4,9 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIGRATIONS, migrate, openDatabase } from '../database';
+import { compactIfFreed, MIGRATIONS, migrate, openDatabase } from '../database';
 
 const names = MIGRATIONS.map((migration) => migration.name);
+
+/** `file` migrated up to (not including) `name`: an older build's database. */
+const migratedBefore = (file: string, name: string) => {
+  const db = new DatabaseSync(file);
+  migrate(db, MIGRATIONS.slice(0, names.indexOf(name)));
+  return db;
+};
 
 const recorded = (db: DatabaseSync) =>
   (
@@ -163,7 +170,8 @@ describe('migrations, recorded by name', () => {
       .run('capture');
     old.close();
 
-    const db = openDatabase(file);
+    // Read before 0057 drops the log.
+    const db = migratedBefore(file, '0057_drop_product_knowledge');
 
     const tables = (
       db
@@ -198,7 +206,7 @@ describe('migrations, recorded by name', () => {
     item.run('doc:https://docs.example.com', 2, 'doc.page');
     old.close();
 
-    const db = openDatabase(file);
+    const db = migratedBefore(file, '0057_drop_product_knowledge');
 
     expect(
       db
@@ -216,6 +224,65 @@ describe('migrations, recorded by name', () => {
       { id: 'jira:ONE-1', version: 2 },
     ]);
     db.close();
+  });
+
+  it('drops product knowledge: its log, doc sources and the git rules', () => {
+    const file = fileDb();
+    const old = migratedBefore(file, '0057_drop_product_knowledge');
+    old
+      .prepare(
+        `INSERT INTO knowledge_items (id, version, source, kind, occurred_at, ingested_at, hash, item)
+         VALUES ('jira:ONE-1', 1, 'jira', 'jira.issue', 0, 0, '', '{}')`,
+      )
+      .run();
+    old.close();
+
+    const db = openDatabase(file);
+
+    const tables = (
+      db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE name IN ('knowledge_items', 'knowledge_corrections', 'doc_fetches', 'project_docs')",
+        )
+        .all() as { name: string }[]
+    ).map((row) => row.name);
+    expect(tables).toEqual([]);
+    expect(recorded(db)).toContain('0057_drop_product_knowledge');
+    db.close();
+  });
+
+  it('gives the dropped log’s space back to the disk, once', () => {
+    const file = fileDb();
+    const old = migratedBefore(file, '0057_drop_product_knowledge');
+    const item = old.prepare(
+      `INSERT INTO knowledge_items (id, version, source, kind, occurred_at, ingested_at, hash, item)
+       VALUES (?, 1, 'jira', 'jira.issue', 0, 0, '', ?)`,
+    );
+    // About 10 MB: over the bar, as a real log is.
+    const body = JSON.stringify({ text: 'x'.repeat(5000) });
+    old.exec('BEGIN');
+    for (let i = 0; i < 2000; i++) item.run(`jira:ONE-${i}`, body);
+    old.exec('COMMIT');
+    const pages = (db: DatabaseSync) =>
+      (db.prepare('PRAGMA page_count').get() as { page_count: number })
+        .page_count;
+    const before = pages(old);
+    old.close();
+
+    const db = openDatabase(file);
+
+    expect(
+      (db.prepare('PRAGMA freelist_count').get() as { freelist_count: number })
+        .freelist_count,
+    ).toBe(0);
+    expect(pages(db)).toBeLessThan(before / 4);
+    db.close();
+  });
+
+  it('leaves a new database as it is: too little is free to compact', () => {
+    const db = new DatabaseSync(':memory:');
+    migrate(db);
+    expect(compactIfFreed(db)).toBe(false);
   });
 
   it('says which migration failed, and that another build opened it', () => {

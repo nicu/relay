@@ -7,7 +7,7 @@
 // A search, never a verdict: only the user links a duplicate.
 
 import type { Evidence } from '../evidence';
-import { identifierWords, STOP_WORDS, stem, tokens } from '../knowledge/words';
+import { identifierWords, STOP_WORDS, stem, tokens } from '../words';
 import { issueTypeKind } from '../workflow';
 import type { TriageRecord } from './suggest';
 
@@ -26,12 +26,6 @@ export const SIMILAR_MAX = 3;
  * 0.82.
  */
 export const SHOW_AT = 0.35;
-/**
- * The same with an embedding model, words and meaning either carrying it:
- * at 0.6, 32% of the duplicates show with 0.56 other issues per issue; 0.55
- * shows 33% with 0.73.
- */
-export const SHOW_AT_WITH_MEANING = 0.6;
 /** A word in more than this share of the neighbours is the area's, not the issue's. */
 const AREA_SHARE = 0.5;
 /**
@@ -54,13 +48,6 @@ const TEMPLATE_SHARE = 0.25;
  * at 0.60 others per issue where two showed 24% at 0.59.
  */
 const SERIES_OTHERS = 1;
-/** With an embedding model: how much meaning alone can make of the score. */
-const MEANING_WEIGHT = 0.6;
-/**
- * How near in meaning (0..1 above the model's floor) stands in for a word
- * both titles name: duplicates worded differently.
- */
-const MEANING_GATE = 0.6;
 /** Another project counts against it (REP's product), never rules it out. */
 const OTHER_PROJECT = 0.05;
 /** A word of the summary counts this much more than one of the description: it names the problem. */
@@ -81,14 +68,12 @@ export type DuplicateRecord = TriageRecord & {
   versions?: string[];
 };
 
-/** A neighbour BM25F or meaning found, with its text and scores. */
+/** A neighbour BM25F found, with its text and score. */
 export interface Neighbour {
   issue: DuplicateRecord;
   text: IssueText;
-  /** BM25 as SQLite gives it: lower (more negative) is better; 0 when meaning alone found it. */
+  /** BM25 as SQLite gives it: lower (more negative) is better. */
   score: number;
-  /** Its summary's cosine similarity to this issue's, with an embedding model. */
-  meaning?: number;
 }
 
 /** An issue that may report the same problem, with why. */
@@ -104,8 +89,6 @@ export interface SimilarIssue {
   titled: number;
   /** One of a series of siblings (their titles' shared words are others' too): never shown. */
   series: boolean;
-  /** How near in meaning (0..1 above the model's floor); 0 without a model. */
-  meaning: number;
   /** What both state exactly: a path, an error, a quoted message. */
   symptoms: string[];
   /** Why, a sentence each, strongest first. */
@@ -150,33 +133,6 @@ export function queryTerms(text: IssueText): string[] {
     .slice(0, QUERY_TERMS)
     .map((term) => term.word);
 }
-
-/**
- * Words' neighbours with meaning's added: each found by meaning gets its
- * similarity, and those words didn't find join (`fetch` reads their text),
- * so a duplicate worded differently is scored too.
- */
-export function withMeaning(
-  neighbours: readonly Neighbour[],
-  hits: readonly { key: string; similarity: number }[],
-  fetch: (keys: string[]) => Neighbour[],
-): Neighbour[] {
-  if (hits.length === 0) return [...neighbours];
-  const similarity = new Map(hits.map((hit) => [hit.key, hit.similarity]));
-  const found = new Set(neighbours.map((one) => one.issue.key));
-  const more = fetch(
-    hits.map((hit) => hit.key).filter((key) => !found.has(key)),
-  );
-  return [...neighbours, ...more].map((one) =>
-    similarity.has(one.issue.key)
-      ? { ...one, meaning: similarity.get(one.issue.key) }
-      : one,
-  );
-}
-
-/** The bar Similar issues uses: words alone, or with meaning. */
-export const barFor = (withMeaning: boolean) =>
-  withMeaning ? SHOW_AT_WITH_MEANING : SHOW_AT;
 
 const URL_PATTERN = /\bhttps?:\/\/[^\s)>\]"']+/gi;
 const PATH = /(?:^|[\s(“"'`])(\/[\w.-]+(?:\/[\w.-]+)+)/g;
@@ -249,11 +205,6 @@ export function similarIssues(input: {
   max?: number;
   /** Every neighbour scored, none left out for want of a reason (the eval). */
   ungated?: boolean;
-  /**
-   * With an embedding model: its cosine floor (below it nothing is near).
-   * Meaning counts only then; without one, words alone, as before.
-   */
-  meaningFloor?: number;
 }): SimilarIssue[] {
   const { issue, text } = input;
   // An epic holds work, it doesn't report it: epics are only like epics,
@@ -380,13 +331,7 @@ export function similarIssues(input: {
       (issue.reporter && issue.reporter.id === one.issue.reporter?.id
         ? 0.03
         : 0);
-    // Meaning, with a model: how far above its floor the summaries meet.
-    const floor = input.meaningFloor;
-    const meaning =
-      floor === undefined || one.meaning === undefined
-        ? 0
-        : Math.max(0, Math.min(1, (one.meaning - floor) / (1 - floor)));
-    const byWords = Math.max(
+    const score = Math.max(
       0,
       Math.min(
         1,
@@ -398,12 +343,6 @@ export function similarIssues(input: {
           fields,
       ),
     );
-    // Words and meaning as two pieces of evidence (either may carry it): a
-    // duplicate worded differently is found by meaning alone.
-    const score =
-      floor === undefined
-        ? byWords
-        : 1 - (1 - byWords) * (1 - MEANING_WEIGHT * meaning);
 
     // Its title's words first, as the other wrote them: what both name.
     const titledStems = new Set(titled.map((term) => term.stem));
@@ -423,7 +362,6 @@ export function similarIssues(input: {
       ...(also.length > 0
         ? [`Both mention ${also.slice(0, 3).join(', ')}`]
         : []),
-      ...(meaning >= MEANING_GATE ? ['Their titles mean much the same'] : []),
       ...(components.length > 0
         ? [`Same component (${components.join(', ')})`]
         : []),
@@ -434,7 +372,6 @@ export function similarIssues(input: {
       score,
       named: named.length,
       series,
-      meaning,
       titled: titled.length,
       words,
       symptoms,
@@ -450,18 +387,11 @@ export function similarIssues(input: {
     .filter(
       (one) =>
         input.ungated ||
-        (one.score >=
-          (input.showAt ??
-            (input.meaningFloor === undefined
-              ? SHOW_AT
-              : SHOW_AT_WITH_MEANING)) &&
+        (one.score >= (input.showAt ?? SHOW_AT) &&
           // Not one of a series; and its title and theirs share a
-          // distinctive word, or both state something exactly, or (with a
-          // model) their titles mean much the same.
+          // distinctive word, or both state something exactly.
           !one.series &&
-          (one.titled >= 1 ||
-            one.symptoms.length > 0 ||
-            one.meaning >= MEANING_GATE)),
+          (one.titled >= 1 || one.symptoms.length > 0)),
     )
     .sort(
       (a, b) =>

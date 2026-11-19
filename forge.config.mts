@@ -135,8 +135,7 @@ const notShipped = (file: string) =>
     file.endsWith('.map')) ||
   file.startsWith(`/node_modules/${MODEL_RUNTIME}/llama/gitRelease.bundle`);
 
-// The grammars the Assistant's outlines and product knowledge's code
-// extractors use (src/main/knowledge/code/); the package holds dozens more.
+// The grammars the Assistant's outlines use; the package holds dozens more.
 const GRAMMARS = ['typescript', 'tsx', 'c_sharp', 'json'];
 
 function keepInPackage(file: string) {
@@ -285,13 +284,6 @@ const config: ForgeConfig = {
           // (src/main/assistant/conversations.ts) as .vite/build/assistant-worker.cjs.
           entry: 'src/main/assistant/worker.ts',
           config: 'vite.assistant-worker.config.mts',
-          target: 'main',
-        },
-        {
-          // Product knowledge's utility process, forked by the main process
-          // (src/main/features/knowledge.ts) as .vite/build/knowledge-worker.cjs.
-          entry: 'src/main/knowledge/worker.ts',
-          config: 'vite.knowledge-worker.config.mts',
           target: 'main',
         },
         {

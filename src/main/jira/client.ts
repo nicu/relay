@@ -18,16 +18,15 @@ export type JiraClient = CloudClient & {
 
 /**
  * Responses read without jira.js's schema check: the issue-shaped ones a
- * sync reads in bulk (search pages, bulkfetch, an issue's comments and
- * changelog). The check rebuilds the whole response on main (a 100-issue
- * bulkfetch: about 26 ms of 51), and their mappers read the DTOs
- * defensively anyway (issues.ts, issue-details.ts, inbox.ts). Every other
+ * sync reads in bulk (search pages, bulkfetch, an issue's comments). The
+ * check rebuilds the whole response on main (a 100-issue bulkfetch: about
+ * 26 ms of 51), and their mappers read the DTOs defensively anyway (issues.ts, issue-details.ts, inbox.ts). Every other
  * endpoint keeps it.
  */
 const UNCHECKED = [
   /^\/rest\/api\/3\/search\/jql$/,
   /^\/rest\/api\/3\/issue\/bulkfetch$/,
-  /^\/rest\/api\/3\/issue\/[^/]+\/(comment|changelog)$/,
+  /^\/rest\/api\/3\/issue\/[^/]+\/comment$/,
 ];
 
 /** `core` with the schema left off the responses `UNCHECKED` names. */

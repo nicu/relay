@@ -2,12 +2,11 @@
 // Search): its page ids, its kinds and chips, and the pure parts of its
 // reads, so main, the read worker, MCP and the renderer find and rank alike.
 // Issues are `searchIssues`; comments and descriptions `searchComments`;
-// commits and code `knowledgeSearch`; docs and decisions `searchDocs`.
+// decisions `searchDecisions`.
 
 import type { ExcerptRun, Issue, Person } from './data/models';
 import type { Decision } from './decisions';
 import { parseSearch, pillQuery, queryPills, termText } from './issue-search';
-import type { SearchHit, SearchResult } from './knowledge/api';
 import { passesTabFilter, type TabFilter } from './quick-open';
 import type { IssueTab } from './tabs';
 
@@ -57,41 +56,30 @@ export const isSearchedPage = (page: string) => !!searchQueryOfPage(page);
 export const searchPageLabel = (query: string) =>
   query.trim() ? `Search: ${query.trim()}` : 'Search';
 
-/**
- * What the page finds, one section each. `related`: issues near the query
- * in meaning that its words didn't find, under the Issues chip.
- */
-export type SearchKind = 'issues' | 'related' | 'comments' | 'code' | 'docs';
+/** What the page finds, one section each. */
+export type SearchKind = 'issues' | 'comments' | 'decisions';
 /** A chip under the field: every kind, or one. */
-export type SearchChip = 'all' | Exclude<SearchKind, 'related'>;
+export type SearchChip = 'all' | SearchKind;
 
 export const SEARCH_KINDS: readonly SearchKind[] = [
   'issues',
-  'related',
   'comments',
-  'code',
-  'docs',
+  'decisions',
 ];
 
 export const SEARCH_CHIPS: readonly { id: SearchChip; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'issues', label: 'Issues' },
   { id: 'comments', label: 'Comments' },
-  { id: 'code', label: 'Code' },
-  { id: 'docs', label: 'Docs' },
+  { id: 'decisions', label: 'Decisions' },
 ];
 
 /** Each section's heading. */
 export const SEARCH_SECTION_TITLES: Record<SearchKind, string> = {
   issues: 'Issues',
-  related: 'Related by meaning',
   comments: 'Comments and descriptions',
-  code: 'Commits and code',
-  docs: 'Docs and decisions',
+  decisions: 'Decisions',
 };
-
-/** Product knowledge's passages the Code section holds. */
-export const CODE_HIT_KINDS: SearchHit['kind'][] = ['commit', 'code-comment'];
 
 // ── Words and marks ─────────────────────────────────────────────────
 
@@ -334,17 +322,7 @@ export function commentHits(
   return rankFound(hits).slice(0, limit);
 }
 
-// ── Docs and decisions (`searchDocs`) ───────────────────────────────
-
-/** A fetched doc's section holding the words. */
-export interface DocSearchMatch extends Ranked {
-  /** The doc's address (`docs_read`'s `docId`). */
-  docId: string;
-  title: string;
-  /** The heading it's under, if any. */
-  section: string | null;
-  line: ExcerptRun[];
-}
+// ── Decisions (`searchDecisions`) ───────────────────────────────────
 
 /** A decision whose text holds the words. */
 export interface DecisionSearchMatch extends Ranked {
@@ -352,140 +330,14 @@ export interface DecisionSearchMatch extends Ranked {
   line: ExcerptRun[];
 }
 
-export interface DocsSearchResult {
-  docs: DocSearchMatch[];
-  decisions: DecisionSearchMatch[];
-}
-
-// ── Related by meaning (`searchRelated`) ────────────────────────────
-
-/** Most issues Related by meaning lists. */
-export const RELATED_ISSUES = 10;
-
-/**
- * How far below the best match a related issue may be. The search model
- * rates a word or two near almost every summary (on one site, `cxone`
- * puts 143 issues over the model's floor, `payment retry` 4,587), and real
- * matches and noise overlap in score; only those close to the best stand
- * apart (Nov 17: `chat` keeps the Chatty tickets, `idempotency` drops
- * ConcurrentDictionary and ActivateAsync).
- */
-export const RELATED_WINDOW = 0.08;
-
-/** Near matches as Related by meaning keeps them: within the window of the best. */
-export function closeToBest<T extends { similarity: number }>(
-  hits: readonly T[],
-  window = RELATED_WINDOW,
-): T[] {
-  const best = Math.max(...hits.map((hit) => hit.similarity));
-  return hits.filter((hit) => hit.similarity >= best - window);
-}
-
-/** An issue whose summary is near the query in meaning. */
-export interface RelatedSearchHit {
-  issue: Issue;
-  /** Cosine similarity of the query and its summary. */
-  similarity: number;
-}
-
-/** Issues near the query in meaning, most similar first. */
-export interface RelatedSearch {
-  issues: RelatedSearchHit[];
-  /** The search model is on this computer: without it, nothing is found. */
-  meaning: boolean;
-}
-
-/**
- * Related by meaning as the page lists it: what words didn't find already
- * (`found`, the issues section's keys), most similar first.
- */
-export function relatedNotFound(
-  related: readonly RelatedSearchHit[],
-  found: ReadonlySet<string>,
-): RelatedSearchHit[] {
-  return related.filter((hit) => !found.has(hit.issue.key));
-}
-
-/** A fetched doc, as its latest version holds it. */
-export interface StoredDoc {
-  docId: string;
-  title: string;
-  text: string;
-  fetchedAt: number;
-}
-
-/** A doc's text in sections: each heading with what follows it. */
-function sectionsOf(text: string): { heading: string | null; text: string }[] {
-  const sections: { heading: string | null; text: string }[] = [];
-  let current: { heading: string | null; lines: string[] } = {
-    heading: null,
-    lines: [],
-  };
-  const flush = () => {
-    if (current.heading || current.lines.some((line) => line.trim()))
-      sections.push({
-        heading: current.heading,
-        text: current.lines.join('\n'),
-      });
-  };
-  for (const line of text.split('\n')) {
-    const heading = /^#{1,6}\s+(.+?)\s*#*$/.exec(line);
-    if (heading) {
-      flush();
-      current = { heading: heading[1], lines: [] };
-    } else current.lines.push(line);
-  }
-  flush();
-  return sections;
-}
-
-/**
- * Docs whose title or a section hold the words, each doc once at its best
- * section, and decisions whose text does; best first, at most `limit` of
- * each. A doc's title counts as one of its lines.
- */
-export function docHits(
+/** Decisions whose text holds the words, best first, at most `limit`. */
+export function decisionHits(
   query: string,
-  docs: readonly StoredDoc[],
   decisions: readonly Decision[],
   limit: number,
-): DocsSearchResult {
+): DecisionSearchMatch[] {
   const words = searchWords(query);
-  if (words.length === 0) return { docs: [], decisions: [] };
-  const found: DocSearchMatch[] = [];
-  for (const doc of docs) {
-    let best: DocSearchMatch | null = null;
-    for (const section of sectionsOf(doc.text)) {
-      const lead = section.heading ?? '';
-      const match = matchLine(`${lead}\n${section.text}`, words);
-      if (!match) continue;
-      const score = Math.max(
-        match.score,
-        wordsIn(`${doc.title} ${lead} ${section.text}`, words),
-      );
-      if (score > (best?.score ?? 0)) {
-        best = {
-          docId: doc.docId,
-          title: doc.title,
-          section: section.heading,
-          line: match.line,
-          score,
-          at: doc.fetchedAt,
-        };
-      }
-    }
-    if (!best && wordsIn(doc.title, words) > 0) {
-      best = {
-        docId: doc.docId,
-        title: doc.title,
-        section: null,
-        line: markWords(doc.title, words),
-        score: wordsIn(doc.title, words),
-        at: doc.fetchedAt,
-      };
-    }
-    if (best) found.push(best);
-  }
+  if (words.length === 0) return [];
   const decided = decisions.flatMap((decision): DecisionSearchMatch[] => {
     const match = matchLine(decision.text, words);
     return match
@@ -499,10 +351,7 @@ export function docHits(
         ]
       : [];
   });
-  return {
-    docs: rankFound(found).slice(0, limit),
-    decisions: rankFound(decided).slice(0, limit),
-  };
+  return rankFound(decided).slice(0, limit);
 }
 
 // ── Counts and sections ─────────────────────────────────────────────
@@ -510,11 +359,8 @@ export function docHits(
 /** What each kind found, as the page and MCP's `search` hold it. */
 export interface SearchFound {
   issues: readonly Issue[];
-  /** Near in meaning, those `issues` holds already left out. */
-  related: readonly RelatedSearchHit[];
   comments: readonly CommentSearchHit[];
-  code: SearchResult;
-  docs: DocsSearchResult;
+  decisions: readonly DecisionSearchMatch[];
 }
 
 /**
@@ -547,48 +393,26 @@ export function stableFound<F extends SearchFound>(
   const keys = <T>(items: readonly T[], keyOf: (item: T) => string) =>
     items.map(keyOf);
   const byIssue = (issue: Issue) => issue.key;
-  const byHit = (hit: RelatedSearchHit) => hit.issue.key;
   return {
     ...next,
     issues: keepOrder(keys(shown.issues, byIssue), next.issues, byIssue),
-    related: keepOrder(keys(shown.related, byHit), next.related, byHit),
     comments: keepOrder(
       keys(shown.comments, (hit) => hit.id),
       next.comments,
       (hit) => hit.id,
     ),
-    code: {
-      ...next.code,
-      hits: keepOrder(
-        keys(shown.code.hits, (hit) => hit.id),
-        next.code.hits,
-        (hit) => hit.id,
-      ),
-      files: keepOrder(
-        keys(shown.code.files, (file) => `${file.repo}|${file.path}`),
-        next.code.files,
-        (file) => `${file.repo}|${file.path}`,
-      ),
-    },
-    docs: {
-      docs: keepOrder(
-        keys(shown.docs.docs, (doc) => doc.docId),
-        next.docs.docs,
-        (doc) => doc.docId,
-      ),
-      decisions: keepOrder(
-        keys(shown.docs.decisions, (one) => one.decision.id),
-        next.docs.decisions,
-        (one) => one.decision.id,
-      ),
-    },
+    decisions: keepOrder(
+      keys(shown.decisions, (one) => one.decision.id),
+      next.decisions,
+      (one) => one.decision.id,
+    ),
   };
 }
 
 /**
  * The pills' In tabs and Pinned (⌘P's tab filter) on what was found: the
- * issues, those related by meaning and the comments, by their issue's tab;
- * commits, code and docs aren't an issue's and stay.
+ * issues and the comments, by their issue's tab; decisions aren't an
+ * issue's and stay.
  */
 export function withTabFilter<F extends SearchFound>(
   found: F,
@@ -600,7 +424,6 @@ export function withTabFilter<F extends SearchFound>(
   return {
     ...found,
     issues: found.issues.filter((issue) => passes(issue.key)),
-    related: found.related.filter((hit) => passes(hit.issue.key)),
     comments: found.comments.filter((hit) => passes(hit.issue.key)),
   };
 }
@@ -608,21 +431,15 @@ export function withTabFilter<F extends SearchFound>(
 /** How many each kind found: a chip's count. */
 export function searchCounts(found: SearchFound): Record<SearchKind, number> {
   return {
-    issues: found.issues.length + found.related.length,
-    related: found.related.length,
+    issues: found.issues.length,
     comments: found.comments.length,
-    code: found.code.hits.length + found.code.files.length,
-    docs: found.docs.docs.length + found.docs.decisions.length,
+    decisions: found.decisions.length,
   };
 }
 
 /** The kinds a chip shows, in the page's order. */
 export const kindsOfChip = (chip: SearchChip): readonly SearchKind[] =>
-  chip === 'all'
-    ? SEARCH_KINDS
-    : chip === 'issues'
-      ? ['issues', 'related']
-      : [chip];
+  chip === 'all' ? SEARCH_KINDS : [chip];
 
 /** The chip after (or before) this one, round: Tab and ⇧Tab. */
 export function nextChip(chip: SearchChip, step: 1 | -1): SearchChip {

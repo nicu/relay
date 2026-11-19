@@ -3,7 +3,6 @@ import {
   queryTerms,
   similarIssues,
   symptomsOf,
-  withMeaning,
   type DuplicateRecord,
   type Neighbour,
 } from './duplicates';
@@ -174,7 +173,7 @@ describe('similar issues', () => {
     ).toEqual([]);
   });
 
-  it('shows no sibling of a series of three, even with meaning', () => {
+  it('shows no sibling of a series of three', () => {
     const title = (name: string) => `RCI ${name} - Requirements v16.0`;
     const body = 'The requirements for this release.';
     const siblings = ['Points', 'Weeks'].map((name, i) =>
@@ -184,50 +183,10 @@ describe('similar issues', () => {
       similarIssues({
         issue: record('PARTNER-4464'),
         text: { summary: title('Clubs'), description: body },
-        neighbours: siblings.map((one) => ({ ...one, meaning: 0.95 })),
+        neighbours: siblings,
         now: NOW,
-        meaningFloor: 0.55,
       }),
     ).toEqual([]);
-  });
-
-  it('with a model, shows a duplicate worded differently; without one, not', () => {
-    const issue = record('INSURANCE-179', {
-      summary: 'Cancel and refund for new verticals',
-      components: ['Cancellation'],
-    });
-    const text = { summary: issue.summary, description: '' };
-    const reworded = neighbour(
-      'INSURANCE-200',
-      'Back office cancellation quoting fails',
-      'The protection cancellation quote is outside the order operation.',
-      0,
-      { components: ['Cancellation'] },
-    );
-    // Meaning found it, words didn't: joined with its similarity.
-    const fused = withMeaning(
-      [],
-      [{ key: 'INSURANCE-200', similarity: 0.95 }],
-      () => [reworded],
-    );
-    expect(
-      fused.find((one) => one.issue.key === 'INSURANCE-200')?.meaning,
-    ).toBe(0.95);
-    const shown = similarIssues({
-      issue,
-      text,
-      neighbours: fused,
-      now: NOW,
-      meaningFloor: 0.55,
-    });
-    expect(shown.map((one) => one.issue.key)).toContain('INSURANCE-200');
-    expect(shown[0].reasons).toContain('Their titles mean much the same');
-    // Without a model, words alone: nothing in common, nothing shown.
-    expect(
-      similarIssues({ issue, text, neighbours: fused, now: NOW }).map(
-        (one) => one.issue.key,
-      ),
-    ).not.toContain('INSURANCE-200');
   });
 
   it('never pairs an issue with an epic, nor an epic with an issue', () => {
@@ -238,8 +197,9 @@ describe('similar issues', () => {
     const epic = neighbour('STAYS-19', 'Hotels Support', '', -9, {
       type: 'Epic',
     });
-    const like = [{ ...epic, meaning: 0.95 }];
-    const options = { now: NOW, meaningFloor: 0.55 };
+    const like = [epic];
+    // Every neighbour scored: only the type decides here.
+    const options = { now: NOW, ungated: true };
     expect(
       similarIssues({
         issue: task,

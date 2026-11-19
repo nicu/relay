@@ -359,8 +359,7 @@ function startApp() {
     });
     // The Built-in models are files on this computer, one set for every
     // account: their store lasts across switches, so an account opening
-    // never reads them as gone (and search by meaning never drops its
-    // vectors for it).
+    // never reads them as gone.
     registerBuiltinModels(context);
 
     registerBusIpc(base.commands, base.stores);

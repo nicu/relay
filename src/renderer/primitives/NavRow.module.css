@@ -9,13 +9,15 @@
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text);
+  /* Unselected rows recede; hover and the selection bring them forward. */
+  color: var(--muted);
   font-size: var(--text-base);
   text-align: left;
 }
 
 .row:hover:not(.active) {
   background: var(--widget);
+  color: var(--text);
 }
 
 .icon {

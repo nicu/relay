@@ -7,7 +7,8 @@
   margin: 0 var(--sp-8);
   padding: 0 var(--sp-8);
   border-radius: var(--radius-md);
-  color: var(--text);
+  /* Unselected rows recede; hover and the selection bring them forward. */
+  color: var(--muted);
   font-size: var(--text-base);
   cursor: default;
   /* Its chevron (Disclosure) a step up, as the sidebar's other glyphs. */
@@ -16,6 +17,7 @@
 
 .row:not(.heading):hover:not(.active) {
   background: var(--widget);
+  color: var(--text);
 }
 
 /* What the page has selected or shows is this row's: tinted, under the
@@ -343,4 +345,9 @@
    behind it, margins included, so the rows passing under don't show. */
 :global([data-virtual-sticky]):has(> .row) {
   background: var(--side);
+  /* Stuck rows stack on layers of their own, each snapped to the screen's
+     pixels on its own: where the sidebar sits at a fraction of a pixel, a
+     line between two showed the rows under them. Each reaches a hairline
+     up, under the row above it. */
+  box-shadow: 0 calc(-1 * var(--hairline)) 0 var(--side);
 }

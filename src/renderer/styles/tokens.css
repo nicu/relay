@@ -87,7 +87,7 @@
 
   /* Every list row of one line: the sidebar, Settings' nav, and every row
      you pick from (menus, pickers, the @ list, ⌘K, ⌘P). */
-  --row-h: 30px;
+  --row-h: 28px;
   /* Vertical padding of rows that size to their content (rule rows). */
   --row-pad-y: 4px;
   /* Inbox and notification entries (ListRow variant entry). */
@@ -243,8 +243,6 @@
      the side panel's Assistant). */
   --panel-toolbar-h: 36px;
   --list-row-h: 35px;
-  /* A reason under an expanded issue row (Overlapping work's files). */
-  --list-reason-h: 28px;
   --group-header-h: 31px;
   /* A virtual list in an outer scroller: the top a sticky bar above it covers
      (the epic page's tabs). Its pinned group header sticks under it, and the
@@ -515,10 +513,11 @@
   --side-close: 16px;
   /* An icon button's room around its glyph (--icon-xs), on each side. */
   --side-action-inset: calc((var(--side-close) - var(--icon-xs)) / 2);
-  /* The sidebar's glyphs, a step above the lists' (they follow the font size):
-     a page's or project's icon, an issue's status and type, an epic's swatch. */
-  --side-icon: 16.5px;
-  --side-glyph: 15px;
+  /* The sidebar's glyphs, on the 4px grid at every font size: a page's or
+     project's icon, an issue's status and type. An epic's swatch follows the
+     font size. */
+  --side-icon: 16px;
+  --side-glyph: 16px;
   --side-swatch: 9px;
   /* A tree's chevron in the sidebar, a step above the lists' (--icon-disclosure)
      as its other glyphs are. */
@@ -875,19 +874,18 @@
   --text-kbd: 11.5px;
   --text-key: 13px;
   --text-nano: 9.5px;
-  --row-h: 34px;
+  --row-h: 32px;
   --icon-row: 15px;
   --icon-disclosure: 13px;
   --list-row-h: 41px;
-  --list-reason-h: 32px;
   --group-header-h: 37px;
   --key-char-w: 7.5px;
   --inbox-row-h: 58px;
   --text-avatar-sm: 10px;
   --text-avatar-xs: 7.5px;
   --text-palette-input: 17px;
-  --side-icon: 19.5px;
-  --side-glyph: 17px;
+  --side-icon: 16px;
+  --side-glyph: 16px;
   --side-swatch: 11px;
   --side-disclosure: 15px;
   --rule-row-min-h: 47px;

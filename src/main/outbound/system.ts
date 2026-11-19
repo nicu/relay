@@ -1,4 +1,8 @@
 import { on } from 'node:events';
+import { execFile } from 'node:child_process';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { promisify } from 'node:util';
+import path from 'node:path';
 import {
   app,
   globalShortcut,
@@ -106,6 +110,25 @@ const electronSystem: OutboundSystem = {
   },
   relaunch: () => app.relaunch(),
   download: netGet,
+  writeFiles: async (files) => {
+    for (const file of files) {
+      await mkdir(path.dirname(file.path), { recursive: true });
+      await writeFile(file.path, file.content, { mode: file.mode });
+      // An existing file keeps its mode through writeFile: set it.
+      await chmod(file.path, file.mode);
+    }
+  },
+  // reg.exe with an argument list, no shell: nothing in a value is run.
+  setRegistryValues: async (values) => {
+    if (process.platform !== 'win32')
+      throw new Error('The registry is Windows’ only.');
+    for (const { key, value } of values)
+      await promisify(execFile)(
+        'reg',
+        ['add', `HKCU\\${key}`, '/ve', '/t', 'REG_SZ', '/d', value, '/f'],
+        { windowsHide: true },
+      );
+  },
 };
 
 /**

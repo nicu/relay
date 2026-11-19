@@ -33,6 +33,13 @@
   padding: var(--sp-4) 0 var(--sp-8) var(--sp-16);
 }
 
+/* The screenshots the calls kept, under the folded list's row. */
+.captures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
 /* The calls, under the folded list's row. */
 .nested {
   padding-left: var(--sp-12);

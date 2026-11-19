@@ -1,0 +1,269 @@
+// The browser bridge (docs/plans/browser-bridge.md): the app's, whichever
+// account shows. Relay listens for the Chrome extension's native host, keeps
+// what it reports in store `browser.status`, and runs the `browser.*`
+// commands MCP and anything else drive pages with. Which sites the extension
+// acts on is the extension's alone.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { clipboard, ClipboardItem, nativeImage, protocol } from 'electron';
+import type { AppContext } from '../core/context';
+import { isEqual } from '../../shared/equal';
+import {
+  NO_BROWSER,
+  shotArea,
+  type BrowserStatus,
+  type PageTool,
+} from '../../shared/browser';
+import { BrowserBridge, NOT_CONNECTED, NO_SITE_ON } from '../browser/bridge';
+import { browserSocketPath } from '../browser/host';
+import { createCaptureStore, MIME_TYPES } from '../browser/captures';
+import { CAPTURE_SCHEME, parseCaptureUrl } from '../../shared/captures';
+import { hostFiles, hostPlaces, type HostCommand } from '../browser/install';
+
+/** Said with an empty list, which a model otherwise can't see (`lean`). */
+const NO_TOOLS =
+  'This page exposes no WebMCP tools right now. Asking again won’t change that: the page registers tools itself (some only after a step, or on another page). browser_wait_for_tools waits for them.';
+
+/** How often a page is asked for its tools while waiting for them. */
+const POLL_MS = 300;
+/** How long a wait for a page's tools lasts unless asked otherwise. */
+const WAIT_MS = 10_000;
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const names = (tools: PageTool[]) => tools.map((tool) => tool.name).sort();
+
+export function registerBrowser(
+  context: AppContext,
+  options: { userData: string; host: HostCommand },
+) {
+  const { commands, stores, outbound, scope } = context;
+  const platform = process.platform;
+  const home = homedir();
+
+  const localAppData = process.env.LOCALAPPDATA;
+  const places = () =>
+    hostPlaces({
+      platform,
+      home,
+      userData: options.userData,
+      ...(localAppData ? { localAppData } : {}),
+      exists: existsSync,
+    });
+
+  /** The browsers whose manifest names this app's launcher. */
+  const installedFor = () => {
+    const found = places();
+    if (!found || !existsSync(found.launcher)) return [];
+    return found.manifests
+      .filter((m) => {
+        try {
+          // Another copy of Relay (dev or packaged) may have written it.
+          return (
+            JSON.parse(readFileSync(m.path, 'utf8')).path === found.launcher
+          );
+        } catch {
+          return false;
+        }
+      })
+      .map((m) => m.browser);
+  };
+
+  let error: string | undefined;
+  const status = (): BrowserStatus => {
+    const browsers = installedFor();
+    return {
+      ...NO_BROWSER,
+      installed: browsers.length > 0,
+      browsers,
+      connections: bridge.connected(),
+      tabs: bridge.tabs().length,
+      ...(error ? { error } : {}),
+    };
+  };
+  const publish = () => stores.set('browser.status', status());
+
+  const bridge = new BrowserBridge({
+    socketPath: browserSocketPath(options.userData),
+    onChange: publish,
+  });
+  stores.define('browser.status', NO_BROWSER);
+  bridge.start().then(publish, (failure: unknown) => {
+    error = `Relay couldn’t listen for the browser extension: ${failure instanceof Error ? failure.message : String(failure)}`;
+    context.errors.record({
+      source: 'outbound',
+      command: 'browser bridge',
+      message: error,
+      ref: 'browser:listen',
+    });
+    publish();
+  });
+  scope.add(() => void bridge.stop());
+
+  commands.handle('browser.install', async () => {
+    const plan = hostFiles({
+      platform,
+      home,
+      userData: options.userData,
+      ...(localAppData ? { localAppData } : {}),
+      host: options.host,
+      exists: existsSync,
+    });
+    if (!plan.ok) throw new Error(plan.error);
+    await outbound.writeFiles(plan.files);
+    if (plan.registry.length > 0)
+      await outbound.setRegistryValues(plan.registry);
+    publish();
+    await commands.run('app.toast', {
+      message: 'Chrome extension ready: turn it on for a site from its button.',
+    });
+    return { browsers: plan.browsers };
+  });
+
+  commands.handle('browser.tabs', () => {
+    const browsers = bridge.connected().length;
+    const tabs = bridge.tabs();
+    if (tabs.length > 0) return { browsers, tabs };
+    return {
+      browsers,
+      tabs,
+      note: browsers === 0 ? NOT_CONNECTED : NO_SITE_ON,
+    };
+  });
+
+  const readTools = async (tab: string) => {
+    const { url, tools } = await bridge.call(tab, 'tools', {});
+    return { tab, url, tools };
+  };
+  commands.handle('browser.pageTools', async ({ tab }) => {
+    const read = await readTools(tab);
+    return read.tools.length > 0 ? read : { ...read, note: NO_TOOLS };
+  });
+
+  /**
+   * Asks the page for its tools until it has some, other than `except`'s;
+   * a page that's loading (or between pages) can't answer, and is asked again.
+   */
+  const waitForTools = async (
+    tab: string,
+    except: string[] | undefined,
+    timeoutMs: number,
+  ) => {
+    const before = except ? [...except].sort() : null;
+    const deadline = Date.now() + timeoutMs;
+    let last: { url: string; tools: PageTool[] } = { url: '', tools: [] };
+    let failure: unknown = null;
+    for (;;) {
+      try {
+        last = await readTools(tab);
+        failure = null;
+        const changed = before === null || !isEqual(names(last.tools), before);
+        if (last.tools.length > 0 && changed)
+          return { tab, ...last, timedOut: false };
+      } catch (problem) {
+        // Gone for good: no use asking again.
+        if (!bridge.tab(tab) && bridge.connected().length === 0) throw problem;
+        failure = problem;
+      }
+      if (Date.now() >= deadline) {
+        if (failure && !last.url) throw failure;
+        return { tab, ...last, timedOut: true };
+      }
+      await sleep(POLL_MS);
+    }
+  };
+  commands.handle('browser.waitForTools', ({ tab, except, timeoutMs }) =>
+    waitForTools(tab, except, timeoutMs ?? WAIT_MS),
+  );
+
+  commands.handle('browser.pageCall', async ({ tab, tool, input }) => {
+    const done = await bridge.call(tab, 'call', { tool, input: input ?? {} });
+    // A new page registers its tools once it has loaded: wait for them.
+    const after = done.navigated
+      ? await waitForTools(tab, undefined, WAIT_MS)
+      : await readTools(tab).catch(() => ({ url: done.url, tools: [] }));
+    return {
+      tab,
+      result: done.result,
+      navigated: done.navigated,
+      url: after.url || done.url,
+      tools: after.tools,
+      ...(after.tools.length === 0 ? { note: NO_TOOLS } : {}),
+    };
+  });
+
+  // Captures (docs/plans/browser-bridge.md › Captures): kept in userData,
+  // drawn through `relay-capture:`, which serves only what this folder holds.
+  const captures = createCaptureStore({
+    dir: path.join(options.userData, 'captures'),
+  });
+  context.scope.add(() => protocol.unhandle(CAPTURE_SCHEME));
+  protocol.handle(CAPTURE_SCHEME, (request) => {
+    const refuse = (status: number) => new Response(null, { status });
+    if (request.method !== 'GET') return refuse(405);
+    const id = parseCaptureUrl(request.url);
+    const found = id && captures.read(id);
+    if (!found) return refuse(404);
+    return new Response(new Uint8Array(found.bytes), {
+      headers: {
+        'Content-Type': MIME_TYPES[found.format],
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'no-store',
+      },
+    });
+  });
+
+  commands.handle('browser.screenshot', async ({ tab, ...area }) => {
+    const { dataUrl, cut } = await bridge.call(tab, 'screenshot', area);
+    const base64 = /^data:image\/(?:png|jpeg|webp);base64,(.+)$/.exec(
+      dataUrl,
+    )?.[1];
+    if (!base64) throw new Error('The browser didn’t send a picture.');
+    const shown = bridge.tab(tab);
+    const target = area.selector ?? area.text;
+    const { path: file, ...capture } = captures.saveScreenshot(base64, {
+      area: shotArea(area),
+      ...(target ? { target } : {}),
+      ...(cut ? { cut } : {}),
+      url: shown?.url ?? '',
+      ...(shown?.title ? { title: shown.title } : {}),
+    });
+    return { tab, capture, path: file };
+  });
+
+  commands.handle('browser.copyCapture', async ({ id }) => {
+    const found = captures.read(id);
+    if (!found) return;
+    // As PNG, which every app pastes.
+    const picture = nativeImage.createFromBuffer(found.bytes);
+    if (picture.isEmpty()) {
+      await commands.run('app.toast', {
+        message: 'This screenshot can’t be copied: open it instead.',
+      });
+      return;
+    }
+    await clipboard.write([
+      new ClipboardItem({
+        'image/png': new Blob([new Uint8Array(picture.toPNG())], {
+          type: 'image/png',
+        }),
+      }),
+    ]);
+    await commands.run('app.toast', { message: 'Copied the screenshot.' });
+  });
+
+  commands.handle('browser.openCapture', async ({ id }) => {
+    const file = captures.pathOf(id);
+    if (file) await outbound.openPath(file);
+  });
+
+  commands.handle('browser.revealCapture', ({ id }) => {
+    const file = captures.pathOf(id);
+    if (file) outbound.showItemInFolder(file);
+  });
+
+  return { bridge };
+}

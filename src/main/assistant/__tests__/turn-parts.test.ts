@@ -251,6 +251,32 @@ describe('a conversation’s data tools', () => {
     expect(long).toHaveLength(16_000 + '\n… (cut)'.length);
   });
 
+  it('keeps a picture from the model, and tells it the user has it', async () => {
+    const text = await runDataTool(
+      new Map([
+        [
+          'shot',
+          tool('shot', {
+            run: async () => ({
+              ok: true,
+              data: { tab: 'c1.7', capture: 'id' },
+              images: [{ mimeType: 'image/png', data: 'AAAA' }],
+            }),
+          }),
+        ],
+      ]),
+      'shot',
+      {},
+      prefs(),
+    );
+    const read = JSON.parse(text);
+    expect(read).toMatchObject({ tab: 'c1.7', capture: 'id' });
+    expect(read.picture).toMatch(
+      /shown to the user.*don’t describe it, link it/,
+    );
+    expect(text).not.toContain('AAAA');
+  });
+
   it('calls the tool as the Assistant, by Settings › Assistant › Changes', async () => {
     const run = vi.fn<McpToolDef['run']>(async () => ({ ok: true, data: 1 }));
     await runDataTool(

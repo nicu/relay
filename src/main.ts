@@ -20,6 +20,12 @@ import { registerSpotlight } from './main/features/spotlight';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
+import {
+  BROWSER_HOST_FLAG,
+  browserSocketPath,
+  runBrowserHost,
+} from './main/browser/host';
+import { registerBrowser } from './main/features/browser';
 import { createSecrets, moveSharedSecrets } from './main/secrets';
 import {
   DEMO_CLOCK,
@@ -40,7 +46,19 @@ import { registerBuiltinModels } from './main/assistant/builtin-models';
 // bridge runs inside the app binary instead of under ELECTRON_RUN_AS_NODE. It
 // opens no window, takes no lock and touches no data: it proxies stdin to the
 // running app's HTTP endpoint and exits when stdin closes.
-if (process.argv.includes(BRIDGE_FLAG)) {
+// `Relay --browser-host`: the browser extension's native host, which Chrome
+// starts (docs/plans/browser-bridge.md). Like the MCP bridge, it opens no
+// window and touches no data: it pipes the extension to the running app's
+// socket and exits when Chrome closes stdin.
+if (process.argv.includes(BROWSER_HOST_FLAG)) {
+  app.setName(APP_NAME);
+  prepareDemo();
+  app.dock?.hide();
+  runBrowserHost({
+    socketPath: browserSocketPath(app.getPath('userData')),
+    exit: (code) => app.exit(code),
+  });
+} else if (process.argv.includes(BRIDGE_FLAG)) {
   app.setName(APP_NAME);
   // Demo mode: its own folder (and so its own lock), offline.
   prepareDemo();
@@ -317,6 +335,19 @@ function startApp() {
     // What is the app's alone, whichever account is open.
     registerUpdates(context);
     registerSpotlight(context);
+    // The browser extension's bridge: the app's, whichever account shows.
+    registerBrowser(context, {
+      userData: app.getPath('userData'),
+      // Dev: the host script under the plain Electron binary. Packaged: the
+      // app binary itself, with BROWSER_HOST_FLAG.
+      host: app.isPackaged
+        ? { command: process.execPath, args: [BROWSER_HOST_FLAG] }
+        : {
+            command: process.execPath,
+            args: [path.join(__dirname, 'browser-host.cjs')],
+            env: { ELECTRON_RUN_AS_NODE: '1' },
+          },
+    });
     // The Built-in models are files on this computer, one set for every
     // account: their store lasts across switches, so an account opening
     // never reads them as gone (and search by meaning never drops its

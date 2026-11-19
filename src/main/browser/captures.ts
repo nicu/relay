@@ -1,0 +1,155 @@
+// The captures folder (docs/plans/browser-bridge.md › Captures): each
+// screenshot a picture named by its id (PNG, JPEG or WebP), with a JSON beside
+// it saying what it shows. On this computer only. Electron-free.
+
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { ShotFormat } from '../../shared/browser';
+import { isCaptureId, type Capture } from '../../shared/captures';
+
+const EXTENSIONS: Record<ShotFormat, string> = {
+  png: 'png',
+  jpeg: 'jpg',
+  webp: 'webp',
+};
+
+export const MIME_TYPES: Record<ShotFormat, string> = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
+/** What a picture's first bytes say it is; null for anything else. */
+export function pictureFormat(bytes: Buffer): ShotFormat | null {
+  if (
+    bytes
+      .subarray(0, 8)
+      .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  )
+    return 'png';
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+    return 'jpeg';
+  if (
+    bytes.toString('ascii', 0, 4) === 'RIFF' &&
+    bytes.toString('ascii', 8, 12) === 'WEBP'
+  )
+    return 'webp';
+  return null;
+}
+
+/**
+ * A picture's width and height from its header (PNG, JPEG, WebP); null
+ * when it can't tell.
+ */
+export function pictureSize(
+  bytes: Buffer,
+): { width: number; height: number } | null {
+  const format = pictureFormat(bytes);
+  if (format === 'png' && bytes.toString('ascii', 12, 16) === 'IHDR')
+    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  if (format === 'webp') {
+    const chunk = bytes.toString('ascii', 12, 16);
+    if (chunk === 'VP8X')
+      return {
+        width: 1 + bytes.readUIntLE(24, 3),
+        height: 1 + bytes.readUIntLE(27, 3),
+      };
+    if (chunk === 'VP8 ')
+      return {
+        width: bytes.readUInt16LE(26) & 0x3fff,
+        height: bytes.readUInt16LE(28) & 0x3fff,
+      };
+    if (chunk === 'VP8L') {
+      const bits = bytes.readUInt32LE(21);
+      return {
+        width: 1 + (bits & 0x3fff),
+        height: 1 + ((bits >> 14) & 0x3fff),
+      };
+    }
+    return null;
+  }
+  if (format === 'jpeg') {
+    // The first start-of-frame marker holds the size.
+    for (let at = 2; at + 9 < bytes.length;) {
+      if (bytes[at] !== 0xff) return null;
+      const marker = bytes[at + 1];
+      const length = bytes.readUInt16BE(at + 2);
+      if (
+        marker >= 0xc0 &&
+        marker <= 0xcf &&
+        ![0xc4, 0xc8, 0xcc].includes(marker)
+      )
+        return {
+          height: bytes.readUInt16BE(at + 5),
+          width: bytes.readUInt16BE(at + 7),
+        };
+      at += 2 + length;
+    }
+  }
+  return null;
+}
+
+export interface CaptureStore {
+  /** Saves a screenshot (base64); what it is, and where. */
+  saveScreenshot(
+    base64: string,
+    about: Omit<Capture, 'id' | 'kind' | 'at' | 'format'>,
+  ): Capture & { path: string };
+  /** A capture's file, if it's one this folder holds. */
+  pathOf(id: string): string | null;
+  /** A capture's bytes and format, if it's one this folder holds. */
+  read(id: string): { bytes: Buffer; format: ShotFormat } | null;
+}
+
+export function createCaptureStore(options: {
+  dir: string;
+  now?: () => number;
+  newId?: () => string;
+}): CaptureStore {
+  const { dir } = options;
+  const now = options.now ?? Date.now;
+  const newId = options.newId ?? randomUUID;
+
+  const pathOf = (id: string) => {
+    if (!isCaptureId(id)) return null;
+    for (const extension of Object.values(EXTENSIONS)) {
+      const file = path.join(dir, `${id}.${extension}`);
+      if (existsSync(file)) return file;
+    }
+    return null;
+  };
+
+  return {
+    saveScreenshot(base64, about) {
+      const bytes = Buffer.from(base64, 'base64');
+      const format = pictureFormat(bytes);
+      if (!format)
+        throw new Error('The browser’s screenshot wasn’t a PNG, JPEG or WebP.');
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const capture: Capture = {
+        id: newId(),
+        kind: 'screenshot',
+        format,
+        ...about,
+        at: now(),
+      };
+      const file = path.join(dir, `${capture.id}.${EXTENSIONS[format]}`);
+      writeFileSync(file, bytes, { mode: 0o600 });
+      writeFileSync(
+        path.join(dir, `${capture.id}.json`),
+        `${JSON.stringify(capture, null, 2)}\n`,
+        { mode: 0o600 },
+      );
+      return { ...capture, path: file };
+    },
+    pathOf,
+    read(id) {
+      const file = pathOf(id);
+      if (!file) return null;
+      const bytes = readFileSync(file);
+      const format = pictureFormat(bytes);
+      return format ? { bytes, format } : null;
+    },
+  };
+}

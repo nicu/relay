@@ -155,6 +155,27 @@ describe('a tool call in words', () => {
     expect(callResult('plain')).toEqual([{ kind: 'text', text: 'plain' }]);
   });
 
+  it('reads a screenshot as its picture, not its id and file', () => {
+    const id = '0f8b2c1e-4a7d-4c3b-9e2f-1a2b3c4d5e6f';
+    expect(
+      callResult(
+        JSON.stringify({
+          tab: 'c1.7',
+          capture: id,
+          path: '/Users/x/captures/a.png',
+          picture: 'For the model.',
+        }),
+      ),
+    ).toEqual([
+      { kind: 'capture', id },
+      { kind: 'fields', fields: [{ name: 'tab', value: 'c1.7' }] },
+    ]);
+    // Not a capture's id: an ordinary field.
+    expect(callResult(JSON.stringify({ capture: '../x' }))).toEqual([
+      { kind: 'fields', fields: [{ name: 'capture', value: '../x' }] },
+    ]);
+  });
+
   it('cuts long output to its first lines', () => {
     const output = callOutput(
       Array.from({ length: 45 }, (_, i) => i).join('\n'),

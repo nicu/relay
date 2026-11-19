@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Relay</title>
+    <link rel="stylesheet" href="./src/ui.css" />
+  </head>
+  <body class="popup">
+    <header>
+      <strong>Relay</strong>
+      <span id="relay" class="status" data-testid="relay-status"></span>
+    </header>
+    <section id="site" hidden>
+      <label class="row">
+        <span>
+          <span id="host" class="pattern"></span>
+          <small id="because"></small>
+        </span>
+        <input id="host-on" type="checkbox" role="switch" />
+      </label>
+      <label class="row" id="domain-row">
+        <span>Every <span id="domain" class="pattern"></span> site</span>
+        <input id="domain-on" type="checkbox" role="switch" />
+      </label>
+    </section>
+    <p id="not-web" class="muted" hidden>Relay works on web pages only.</p>
+    <section id="tools-section" hidden>
+      <h2>Tools on this page <span id="tool-count" class="muted"></span></h2>
+      <ul id="tools"></ul>
+    </section>
+    <footer><a id="manage" href="#">Manage sites</a></footer>
+    <script type="module" src="./src/popup.ts"></script>
+  </body>
+</html>

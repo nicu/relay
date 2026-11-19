@@ -183,6 +183,16 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: ['playbooks_list', 'playbook_plan'],
   },
   {
+    title: 'Browser',
+    tools: [
+      'browser_tabs',
+      'browser_page_tools',
+      'browser_page_call',
+      'browser_wait_for_tools',
+      'browser_screenshot',
+    ],
+  },
+  {
     title: 'App',
     tools: [
       'get_sync_status',

@@ -56,6 +56,8 @@ import type { Issue, Worklog, WorklogDraft } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
+import type { BrowserTab, PageTool, ShotArea } from './browser';
+import type { Capture } from './captures';
 import type { PluginAccess } from './plugins/manifest';
 import type {
   RuleCheck,
@@ -1746,6 +1748,67 @@ export interface CommandMap {
   /** A new token; the old one stops working. */
   'mcp.regenerateToken': Spec<{ id: string }>;
   'mcp.removeClient': Spec<{ id: string }>;
+
+  // The browser bridge (docs/plans/browser-bridge.md): pages open in Chrome,
+  // through Relay's extension, on the sites it's on for.
+  /**
+   * Writes the extension's native host for every Chromium browser found
+   * (macOS and Linux); the browsers it was written for.
+   */
+  'browser.install': Spec<void, { browsers: string[] }>;
+  /**
+   * The tabs on sites the extension is on for, each with its tools when
+   * last read; with none, `note` says why (no browser connected, or no site
+   * turned on).
+   */
+  'browser.tabs': Spec<
+    void,
+    { browsers: number; tabs: BrowserTab[]; note?: string }
+  >;
+  /** A tab's WebMCP tools, read now. */
+  'browser.pageTools': Spec<
+    { tab: string },
+    { tab: string; url: string; tools: PageTool[]; note?: string }
+  >;
+  /**
+   * Runs a page's tool with `input`: its result (null when it navigated),
+   * where the tab is after, and the page's tools then (a new page's, once
+   * it registered them).
+   */
+  'browser.pageCall': Spec<
+    { tab: string; tool: string; input?: Record<string, unknown> },
+    {
+      tab: string;
+      result: string | null;
+      navigated: boolean;
+      url: string;
+      tools: PageTool[];
+      note?: string;
+    }
+  >;
+  /**
+   * Waits until the tab's page has tools (other than `except`, the names it
+   * had), up to `timeoutMs` (10s by default); its tools then.
+   */
+  'browser.waitForTools': Spec<
+    { tab: string; except?: string[]; timeoutMs?: number },
+    { tab: string; url: string; tools: PageTool[]; timedOut: boolean }
+  >;
+  /**
+   * Pictures the tab (what it shows, the whole page, or one element) and
+   * keeps it in Relay's captures folder (on this computer only); the
+   * capture and its file.
+   */
+  'browser.screenshot': Spec<
+    { tab: string } & ShotArea,
+    { tab: string; capture: Capture; path: string }
+  >;
+  /** Opens a capture's picture in the system's viewer. */
+  'browser.openCapture': Spec<{ id: string }>;
+  /** Copies a capture's picture to the clipboard. */
+  'browser.copyCapture': Spec<{ id: string }>;
+  /** Shows a capture's file in Finder (Explorer, the file manager). */
+  'browser.revealCapture': Spec<{ id: string }>;
 
   // Plugins (docs/plugins.md)
   /**
@@ -3803,6 +3866,22 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.revealToken': { host: 'main', title: 'Copy MCP Token' },
   'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP Token' },
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
+  'browser.install': {
+    host: 'main',
+    title: 'Connect Chrome Extension',
+    palette: {
+      section: 'app',
+      keywords: 'browser chrome brave edge webmcp native host bridge',
+    },
+  },
+  'browser.tabs': { host: 'main', title: 'List Browser Tabs' },
+  'browser.pageTools': { host: 'main', title: 'Read a Page’s Tools' },
+  'browser.pageCall': { host: 'main', title: 'Run a Page’s Tool' },
+  'browser.waitForTools': { host: 'main', title: 'Wait for a Page’s Tools' },
+  'browser.screenshot': { host: 'main', title: 'Screenshot a Browser Tab' },
+  'browser.openCapture': { host: 'main', title: 'Open Screenshot' },
+  'browser.copyCapture': { host: 'main', title: 'Copy Screenshot' },
+  'browser.revealCapture': { host: 'main', title: 'Show Screenshot in Finder' },
   'plugins.run': { host: 'main', title: 'Run Plugin Command' },
   'plugins.setAccess': { host: 'main', title: 'Set Plugin Access' },
   'plugins.restart': { host: 'main', title: 'Restart Plugin' },

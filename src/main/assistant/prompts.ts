@@ -20,6 +20,7 @@ const COMMITS_MAX = 15;
 
 const RULES = `Rules:
 - Say only what the issue, the code or the tools show. Never invent screens, fields, behaviour or facts; when something is unclear, say so.
+- Never write a link or an image that the user, the issue or a tool didn't give you: no made-up URLs or domains.
 - Use the tools only when you need more than you were given, a few calls at a time.
 - A chat is about the issues the user tags (#PAY-12, or its key): those Relay holds are below, each in its own section. One that isn't there (not held, left out, or named in your answer's thread only) you read yourself before answering about it: get_issue for its fields, description, comments and links (jql_search \`key = PAY-12\` first when Relay doesn't hold it); for an epic, jql_search \`parent = PAY-12\` lists its issues. Don't assume an issue is one shown.
 - Answer in Markdown. When asked for a text to post or save, answer with that text only, without a preamble or a closing remark.
@@ -53,6 +54,17 @@ const ISSUE_DRAFTS = `When the user asks for issues to be made (from a conversat
 /** Timesheets: drafts are local, so every conversation may make them. */
 const TIMESHEET = `To fill the user's timesheet: generate_timesheet_drafts for the days (made from their activity: Jira changes, comments and the commits in every linked repository, so no repository needs choosing), then add_timesheet_drafts for time they name that no activity shows. get_activity lists that activity itself (what they did, when, on which issue): read it to explain a draft or what a day held. A working day holds its hours (working hours less the break, 8h by default), less what's logged and drafted: the draft tools' \`days\` say each day's target and the room left; never draft past it, and nothing on days not worked. Drafts stay in Relay until the user accepts them on the Timesheet; say how many you made and for which days.`;
 
+/**
+ * Pages in the user's browser (docs/plans/browser-bridge.md): the read tools
+ * always, running a page's tool with Read & write.
+ */
+const browserText = (writes: boolean) =>
+  `Browser tools reach pages open in the user's Chrome, on the sites they turned on in Relay's extension: browser_tabs lists those tabs with the tools each page exposes (WebMCP), browser_page_tools reads a page's tools now, browser_wait_for_tools waits for a page's next tools, browser_screenshot pictures a tab for the user, on its own, whatever tools the page has: what shows, the whole page (fullPage: true), or one element (selector, or text it shows); they see it under the tool call, you don't, so never describe or link it. A page's tools are only for acting on its site, never for screenshots. ${
+    writes
+      ? "To do something on a site (book, fill a form, walk a flow), read the page's tools and run them one step at a time with browser_page_call: it acts on the site for real, and returns the next step's tools."
+      : "Running a page's tool needs Settings › Assistant › Changes set to Read & write: say so when asked to act on a site."
+  } No tabs means no browser is connected, or no site is turned on in the extension.`;
+
 /** The issues a chat tags, as the prompt gives them. */
 export interface ChatTags {
   /** Those Relay holds, each its own section, oldest named first. */
@@ -83,12 +95,15 @@ export function chatInstructions({
   tags = NO_TAGS,
   withCode,
   writes = false,
+  browser = false,
   rule,
 }: {
   scope: ConversationScope | undefined;
   tags?: ChatTags;
   withCode: boolean;
   writes?: boolean;
+  /** The browser tools are offered (docs/plans/browser-bridge.md). */
+  browser?: boolean;
   rule?: RuleContext | null;
 }) {
   const draft = tags.target !== null && isDraftIssueKey(tags.target);
@@ -98,6 +113,7 @@ export function chatInstructions({
     TIMESHEET,
     ISSUE_DRAFTS,
     ...(withCode ? [CODE_TOOLS] : []),
+    ...(browser ? [browserText(writes)] : []),
     RULES,
     RULE_STEPS,
     `# Scope\n${scopeText(scope)}`,
@@ -122,6 +138,8 @@ export function builtinInstructions({
   rule,
   tools,
   withCode = false,
+  browser = false,
+  writes = false,
 }: {
   scope: ConversationScope | undefined;
   rule?: RuleContext | null;
@@ -129,6 +147,10 @@ export function builtinInstructions({
   tools: boolean;
   /** It may read the linked repositories, with the code tools. */
   withCode?: boolean;
+  /** The browser tools are offered (docs/plans/browser-bridge.md). */
+  browser?: boolean;
+  /** It may run a page's tool (Read & write). */
+  writes?: boolean;
 }) {
   return [
     `You are the Assistant in Relay, a Jira app. You help the user with their Jira work.`,
@@ -137,10 +159,12 @@ export function builtinInstructions({
 - Never say you searched, read or checked something you didn't: say only what your tool calls did.
 - The issues the message shows are the ones asked about: answer about them, never ask which issue.
 - Answer in Markdown. When asked for a text to post or save, write only that text, with no preamble.
-- Write issue keys plain.`,
+- Write issue keys plain.
+- Never write a link or an image that the message or a tool didn't give you.`,
     ...(tools
       ? [
           `Tools: get_issue reads an issue the message doesn't show; search_issues and list_issues find issues, and search with kinds ["related"] finds those about the same thing in other words; list_comments and list_epic_issues read more of one; get_activity and get_worklogs say what the user did. create_issue_draft makes an issue as a draft, once per issue with its fields (it goes in the epic or project the chat is about unless the user says otherwise); drafts stay in Relay until the user publishes them. Call a tool only when the answer needs it.`,
+          ...(browser ? [browserText(writes)] : []),
           ...(withCode
             ? [
                 `Code tools read the linked repositories (every path starts with the repository's name, web/src/app.ts): search for text (a regular expression), list_files, read_file, outline for a file's functions, git_log for recent commits (optionally of one path), git_show for one commit, git_diff for what a branch changed. To find where something is done, search first, then read_file the matches.`,

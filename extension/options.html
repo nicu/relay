@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Relay · Sites</title>
+    <link rel="stylesheet" href="./src/ui.css" />
+  </head>
+  <body class="options">
+    <h1>Sites Relay can use</h1>
+    <p class="muted">
+      Off everywhere until you turn a site on. On a site that's on, any tool its
+      pages expose with WebMCP can run: for development environments. The most
+      specific rule wins, so <code>*.acme.com</code> on with
+      <code>admin.acme.com</code> off keeps that one out.
+    </p>
+    <form id="add" class="row">
+      <input
+        id="pattern"
+        placeholder="booking.acme.com or *.acme.com"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="submit" name="on" value="on">Turn on</button>
+      <button type="submit" name="on" value="off">Block</button>
+    </form>
+    <p id="error" class="error" hidden></p>
+    <ul id="rules"></ul>
+    <p id="empty" class="muted" hidden>No sites yet.</p>
+    <script type="module" src="./src/options.ts"></script>
+  </body>
+</html>

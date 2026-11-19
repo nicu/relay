@@ -2,6 +2,7 @@
 // and the renderer: what a new chat is called, what writes to a field, what
 // reads code, what a turn is on, and a tool call in words.
 
+import { isCaptureId } from './captures';
 import type {
   AssistantTurn,
   RepoChoice,
@@ -156,7 +157,9 @@ export type CallValue =
   /** An empty list: "No drafts". */
   | { kind: 'empty'; text: string }
   /** Text that isn't JSON (a file, a diff, an error): as code. */
-  | { kind: 'text'; text: string };
+  | { kind: 'text'; text: string }
+  /** A screenshot Relay kept (docs/plans/browser-bridge.md › Captures). */
+  | { kind: 'capture'; id: string };
 
 /** The tool and its input, as the call's first code block. */
 export function callInput(name: string, input: unknown) {
@@ -277,9 +280,17 @@ export function callResult(output: string): CallValue[] {
   if (!value || typeof value !== 'object') {
     return [{ kind: 'text', text: String(value) }];
   }
+  const record = value as Record<string, unknown>;
+  // A capture is its picture: its id, file and the words for the model
+  // aren't the user's to read.
+  const capture =
+    typeof record.capture === 'string' && isCaptureId(record.capture)
+      ? record.capture
+      : null;
   const fields: { name: string; value: string }[] = [];
   const lists: CallValue[] = [];
-  for (const [name, item] of Object.entries(value as Record<string, unknown>)) {
+  for (const [name, item] of Object.entries(record)) {
+    if (capture && CAPTURE_KEYS.has(name)) continue;
     if (Array.isArray(item)) lists.push(listOf(name, item));
     else {
       const text = scalar(item);
@@ -287,10 +298,14 @@ export function callResult(output: string): CallValue[] {
     }
   }
   return [
+    ...(capture ? [{ kind: 'capture' as const, id: capture }] : []),
     ...(fields.length ? [{ kind: 'fields' as const, fields }] : []),
     ...lists,
   ];
 }
+
+/** A capture's own keys in a tool's result (`browser_screenshot`'s). */
+const CAPTURE_KEYS = new Set(['capture', 'path', 'picture']);
 
 /** A stored call in words, from its tool and the input's main value. */
 export function callLabel(name: string, input: unknown) {

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Relay Browser Bridge",
+  "description": "Lets Relay use the WebMCP tools of pages on sites you turn on.",
+  "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA75S7midXGK/tpzeVEsVSU+6RHEfwET1oo9KVSVm+sxxtLFd4TlEz1h/RIjLkPSfh9SySYSeLTtgfLPZQsozynU8dpQYDNzhPaAfTjvKn/mXc5DIppEwGCBwYXh1Leg2jLhNMo4KxW0xv21B/UGICpgz2q+dXpaQNaP7z3R6YS9BFc48n/CqkN89jup84vwT/8Yv01sdOGfEZxHT/pHIC0aS99TIfUqFyK00HCTdHcqozt7KlIKDdwzOxc7muHiWyc4bRclU2IhujAHOWciSe6r74T64gqpjBeXVAzYpyuCeY12rF5C49p8GGhNdT2d9WssywIYh+RFi6SNiKKxpXbQIDAQAB",
+  "minimum_chrome_version": "150",
+  "icons": { "128": "icon.png" },
+  "action": {
+    "default_title": "Relay",
+    "default_popup": "popup.html",
+    "default_icon": { "128": "icon.png" }
+  },
+  "options_page": "options.html",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": [
+    "nativeMessaging",
+    "scripting",
+    "storage",
+    "tabs",
+    "alarms",
+    "debugger"
+  ],
+  "optional_host_permissions": ["*://*/*"]
+}

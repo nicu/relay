@@ -22,7 +22,12 @@ export interface McpCaller {
 
 /** What a tool call returns; the server turns it into MCP content. */
 export type McpToolResult =
-  | { ok: true; data: unknown }
+  | {
+      ok: true;
+      data: unknown;
+      /** Images shown to the model beside the data (a screenshot), base64. */
+      images?: { data: string; mimeType: string }[];
+    }
   | { ok: false; error: string };
 
 export interface McpToolDef {

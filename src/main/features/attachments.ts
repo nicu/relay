@@ -17,6 +17,7 @@ import {
   isLocalAttachment,
 } from '../../shared/attachments';
 import { AVATAR_SCHEME } from '../../shared/avatars';
+import { CAPTURE_SCHEME } from '../../shared/captures';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
@@ -56,6 +57,8 @@ export function registerImageSchemes(others: CustomScheme[] = []) {
       privileges: { standard: true, secure: true, stream: true },
     },
     { scheme: AVATAR_SCHEME, privileges: { standard: true, secure: true } },
+    // The browser bridge's screenshots (features/browser.ts).
+    { scheme: CAPTURE_SCHEME, privileges: { standard: true, secure: true } },
   ]);
 }
 

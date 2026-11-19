@@ -364,6 +364,9 @@ export function createTurnPreparer(deps: {
       ...endpoint.builtin,
       tools: builtinTurnTools(endpoint.builtin, { skill: !!skill }),
     };
+    const writes = deps.prefs().assistantAccess === 'read-write';
+    // The browser tools are offered: say what they reach.
+    const browser = tools.some((tool) => tool.name === 'browser_tabs');
     const message: StartTurn = {
       type: 'turn',
       endpoint: builtin ? { ...endpoint, builtin } : endpoint,
@@ -373,13 +376,16 @@ export function createTurnPreparer(deps: {
             rule,
             tools: builtin.tools,
             withCode: code !== null,
+            browser: builtin.tools && browser,
+            writes,
           })
         : // Code tools only with repositories to read.
           `${chatInstructions({
             scope,
             tags,
             withCode: code !== null,
-            writes: deps.prefs().assistantAccess === 'read-write',
+            writes,
+            browser,
             rule,
           })}\n\n${draftHomeText(home)}`,
       history: turnHistory(

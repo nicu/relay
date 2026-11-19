@@ -19,7 +19,7 @@ function contentSecurityPolicy(dev: boolean) {
     "default-src 'self'",
     `script-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
     `style-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
-    "img-src 'self' data: jira-attachment: jira-avatar:",
+    "img-src 'self' data: jira-attachment: jira-avatar: relay-capture:",
     "font-src 'self' data:",
     `connect-src 'self'${dev ? ' ws://localhost:* http://localhost:*' : ''}`,
     'media-src jira-attachment:',

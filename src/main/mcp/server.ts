@@ -73,7 +73,13 @@ export function toCallResult(result: McpToolResult): CallToolResult {
   }
   const data = result.data ?? null;
   return {
-    content: [{ type: 'text', text: JSON.stringify(data) }],
+    content: [
+      { type: 'text', text: JSON.stringify(data) },
+      ...(result.images ?? []).map((image) => ({
+        type: 'image' as const,
+        ...image,
+      })),
+    ],
     // Structured content must be an object; anything else is wrapped.
     structuredContent: isRecord(data) ? data : { result: data },
   };

@@ -273,6 +273,14 @@ const config: ForgeConfig = {
           target: 'main',
         },
         {
+          // The browser extension's native host (docs/plans/browser-bridge.md),
+          // run by dev builds with ELECTRON_RUN_AS_NODE; packaged builds run
+          // `Relay --browser-host` instead, as the MCP bridge does.
+          entry: 'src/browser-host.ts',
+          config: 'vite.browser-host.config.mts',
+          target: 'main',
+        },
+        {
           // The Assistant's utility process, forked by the main process
           // (src/main/assistant/conversations.ts) as .vite/build/assistant-worker.cjs.
           entry: 'src/main/assistant/worker.ts',

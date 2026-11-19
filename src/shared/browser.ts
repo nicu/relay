@@ -1,0 +1,146 @@
+// The browser bridge (docs/plans/browser-bridge.md): what Relay and the Chrome
+// extension say to each other, through the native host. Plain JSON both
+// ways; the host only reframes it.
+
+/** The native messaging host's name, as the extension connects to it. */
+export const NATIVE_HOST = 'com.relay.browser';
+
+/** The extension's id, fixed by the `key` in extension/public/manifest.json. */
+export const EXTENSION_ID = 'nnbhaodhgbaofbpflgccdabgmpnkocdl';
+
+/** The socket the host connects to, in `userData` (a named pipe on Windows). */
+export const BROWSER_SOCKET = 'browser.sock';
+
+/** A tool a page registered with WebMCP (`document.modelContext.getTools()`). */
+export interface PageTool {
+  name: string;
+  title?: string;
+  description: string;
+  /** JSON Schema of its input. */
+  inputSchema?: unknown;
+  annotations?: Record<string, unknown>;
+}
+
+/** A tab on a site the extension is on for. */
+export interface BrowserTab {
+  /** Relay's id for it: the connection's and Chrome's (`c1.42`). */
+  id: string;
+  url: string;
+  title: string;
+  /** The tab shown in its window. */
+  active: boolean;
+  /** Its tools when last read; empty while a page loads or has none. */
+  tools: PageTool[];
+}
+
+/** A tab as the extension reports it: Chrome's own id. */
+export type ExtensionTab = Omit<BrowserTab, 'id'> & { tabId: number };
+
+/**
+ * What a screenshot takes: the viewport (nothing named), the whole page
+ * (`fullPage`), or one element, by CSS `selector` or by `text` (the
+ * smallest element showing those words).
+ */
+export interface ShotArea {
+  fullPage?: boolean;
+  selector?: string;
+  text?: string;
+  /** PNG (lossless), JPEG or WebP; `shotEncoding` says the default. */
+  format?: ShotFormat;
+  /** 1–100, for JPEG and WebP. */
+  quality?: number;
+}
+
+export type ShotFormat = 'png' | 'jpeg' | 'webp';
+
+/**
+ * How a screenshot is encoded unless asked: a whole page as WebP at 85
+ * (lossless, one is tens of megabytes), what shows or an element as PNG.
+ */
+export function shotEncoding(area: ShotArea): {
+  format: ShotFormat;
+  quality: number;
+} {
+  const page = shotArea(area) === 'page';
+  const format = area.format ?? (page ? 'webp' : 'png');
+  const quality = Math.min(100, Math.max(1, Math.round(area.quality ?? 85)));
+  return { format, quality };
+}
+
+/** Which area a screenshot took, in words for its record. */
+export const shotArea = (area: ShotArea): 'viewport' | 'page' | 'element' =>
+  area.selector || area.text ? 'element' : area.fullPage ? 'page' : 'viewport';
+
+/** What Relay asks the extension to do. */
+export type BridgeMethod = 'tools' | 'call' | 'screenshot';
+
+export interface BridgeParams {
+  tools: { tabId: number };
+  call: { tabId: number; tool: string; input: Record<string, unknown> };
+  screenshot: { tabId: number } & ShotArea;
+}
+
+export interface BridgeResults {
+  tools: { url: string; tools: PageTool[] };
+  /**
+   * The tool's result as the page returned it (a string), or null when it
+   * navigated; `url` where the tab is now.
+   */
+  call: { result: string | null; navigated: boolean; url: string };
+  /**
+   * A PNG of the area, as a data URL; `cut` when a full page was taller than
+   * a picture can be and only its top was taken.
+   */
+  screenshot: { dataUrl: string; cut?: boolean };
+}
+
+/** Relay → extension. */
+export type ToExtension = {
+  type: 'call';
+  id: number;
+  method: BridgeMethod;
+  params: BridgeParams[BridgeMethod];
+};
+
+/** Extension (or its host) → Relay. */
+export type FromExtension =
+  | { type: 'hello'; version: string; browser?: string }
+  | { type: 'tabs'; tabs: ExtensionTab[] }
+  | { type: 'reply'; id: number; ok: true; result: unknown }
+  | { type: 'reply'; id: number; ok: false; error: string };
+
+/** The host → extension: whether Relay answers on its socket. */
+export interface RelayState {
+  type: 'relay';
+  connected: boolean;
+}
+
+/** Store `browser.status`. */
+export interface BrowserStatus {
+  /** The host's manifest is written for at least one browser. */
+  installed: boolean;
+  /** The browsers it was written for (`Google Chrome`, `Brave`, …). */
+  browsers: string[];
+  /** Extensions connected now, each with its version. */
+  connections: { id: string; version: string; browser?: string }[];
+  /** Tabs on sites the extension is on for, across connections. */
+  tabs: number;
+  error?: string;
+}
+
+export const NO_BROWSER: BrowserStatus = {
+  installed: false,
+  browsers: [],
+  connections: [],
+  tabs: 0,
+};
+
+/** A tab id Relay gives out: the connection's and Chrome's. */
+export const tabRef = (connection: string, tabId: number) =>
+  `${connection}.${tabId}`;
+
+/** A tab id back into its connection and Chrome's id; null if malformed. */
+export function parseTabRef(ref: string) {
+  const match = /^(c\d+)\.(\d+)$/.exec(ref);
+  return match ? { connection: match[1], tabId: Number(match[2]) } : null;
+}

@@ -23,6 +23,8 @@ const fakeSystem = (): OutboundSystem => ({
     status: 200,
     body: (async function* () {})(),
   })),
+  writeFiles: vi.fn(async () => undefined),
+  setRegistryValues: vi.fn(async () => undefined),
 });
 
 const request = () => ({

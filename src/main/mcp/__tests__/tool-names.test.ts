@@ -96,6 +96,11 @@ const TOOLS = [
   'changes_propose',
   'handover',
   'triage_suggestions',
+  'browser_tabs',
+  'browser_page_tools',
+  'browser_page_call',
+  'browser_wait_for_tools',
+  'browser_screenshot',
 ];
 
 describe('the toolset', () => {
@@ -139,6 +144,10 @@ describe('the toolset', () => {
       playbooks_list: 'read',
       playbook_plan: 'read',
       handover: 'read',
+      browser_tabs: 'read',
+      browser_page_tools: 'read',
+      browser_page_call: 'write',
+      browser_screenshot: 'read',
     });
   });
 });

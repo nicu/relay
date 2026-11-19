@@ -1,7 +1,8 @@
 // Everything main hands the operating system or another app, in one place
 // (docs/security.md): links and AI apps, files shown in the file manager,
 // login items, system-wide shortcuts, desktop notifications, a relaunch, a
-// file downloaded at the user's request (a Built-in model). Demo mode
+// file downloaded at the user's request (a Built-in model), files another app
+// reads (the browser extension's native host). Demo mode
 // (RELAY_DEMO) does none of it: each is recorded and answered as if it
 // happened, so flows go on and tests and guides can see what would have.
 // Electron-free; `system.ts` gives it Electron's side.
@@ -52,6 +53,23 @@ export interface OutboundSystem {
   relaunch(): void;
   /** A GET of a file the user asked for, through Chromium's network stack. */
   download(url: string, request: DownloadRequest): Promise<Fetched>;
+  /**
+   * Writes files another app reads, each with its folders and mode: the
+   * browser extension's native host (its manifests and launcher).
+   */
+  writeFiles(files: OutboundFile[]): Promise<void>;
+  /**
+   * Windows: sets registry keys' default values under HKEY_CURRENT_USER (the
+   * browser extension's native host, one key per browser).
+   */
+  setRegistryValues(values: { key: string; value: string }[]): Promise<void>;
+}
+
+/** A file for another app, with its mode. */
+export interface OutboundFile {
+  path: string;
+  content: string;
+  mode: number;
 }
 
 export type OutboundKind =
@@ -62,7 +80,9 @@ export type OutboundKind =
   | 'shortcut'
   | 'notification'
   | 'relaunch'
-  | 'download';
+  | 'download'
+  | 'writeFile'
+  | 'registry';
 
 /** One thing demo mode didn't hand the system: the link, path, shortcut, `on`/`off`, or title. */
 export interface OutboundRecord {
@@ -134,6 +154,12 @@ export function createOutbound(
     download: async (url) => {
       record('download', url);
       return null;
+    },
+    writeFiles: async (files) => {
+      for (const file of files) record('writeFile', file.path);
+    },
+    setRegistryValues: async (values) => {
+      for (const { key } of values) record('registry', key);
     },
     records: () => kept,
   };

@@ -1,0 +1,122 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #e5e5ea;
+  --on: #1f883d;
+  --off: #8e8e93;
+  --error: #cf222e;
+  font:
+    13px/1.4 system-ui,
+    -apple-system,
+    sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1e;
+    --text: #f2f2f7;
+    --muted: #98989f;
+    --line: #38383a;
+    --on: #3fb950;
+    --off: #8e8e93;
+    --error: #ff7b72;
+  }
+}
+/* A rule's own `display` would otherwise show what `hidden` hides. */
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+body.popup {
+  width: 320px;
+  padding: 12px;
+}
+body.options {
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+footer {
+  margin-top: 12px;
+}
+h1 {
+  font-size: 18px;
+}
+h2 {
+  font-size: 12px;
+  margin: 12px 0 4px;
+}
+a {
+  color: inherit;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pattern,
+code {
+  font-family: ui-monospace, monospace;
+}
+small,
+.muted {
+  color: var(--muted);
+}
+small {
+  display: block;
+}
+.status::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--off);
+}
+.status[data-state='on']::before {
+  background: var(--on);
+}
+.error {
+  color: var(--error);
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#tools li {
+  padding: 2px 0;
+}
+#tools li span {
+  font-family: ui-monospace, monospace;
+}
+#rules li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#rules li .pattern {
+  flex: 1;
+}
+form input {
+  flex: 1;
+  padding: 4px 6px;
+}

@@ -373,6 +373,8 @@ export interface TurnCallView {
   input: string;
   /** What it returned, as code (its first lines; Raw); absent while it runs. */
   output?: string;
+  /** The screenshots it kept: the answer shows them even folded. */
+  captures: string[];
   /**
    * When it ran along the answer's whole time (0–1): a finished answer's
    * waterfall; none for calls stored before timings or still running.
@@ -380,10 +382,19 @@ export interface TurnCallView {
   span?: { from: number; to: number; tone: 'bad' | 'sel'; label: string };
 }
 
+/** The screenshots in a call's readable result. */
+const capturesOf = (result: CallValue[] | undefined) =>
+  (result ?? []).flatMap((part) => (part.kind === 'capture' ? [part.id] : []));
+
 /** A call of the running turn. */
 export function callView(call: TurnCall): TurnCallView {
   const running = call.output === undefined;
   const ms = call.ms === undefined ? '' : formatSeconds(call.ms);
+  const result = running
+    ? undefined
+    : call.failed
+      ? [{ kind: 'text' as const, text: call.output ?? '' }]
+      : callResult(call.output ?? '');
   return {
     id: call.id,
     label: call.label,
@@ -392,14 +403,8 @@ export function callView(call: TurnCall): TurnCallView {
     failed: !!call.failed,
     args: argsLine(call.input),
     input: callInput(call.name, call.input),
-    ...(running
-      ? {}
-      : {
-          result: call.failed
-            ? [{ kind: 'text' as const, text: call.output ?? '' }]
-            : callResult(call.output ?? ''),
-          output: callOutput(call.output ?? ''),
-        }),
+    captures: capturesOf(result),
+    ...(result ? { result, output: callOutput(call.output ?? '') } : {}),
   };
 }
 
@@ -409,6 +414,7 @@ function storedCallView(
   index: number,
 ): TurnCallView {
   const tool = message.tool!;
+  const result = callResult(message.text);
   return {
     id: `${message.id}:${index}`,
     label: callLabel(tool.name, tool.input),
@@ -416,9 +422,10 @@ function storedCallView(
     running: false,
     failed: message.text.startsWith('Error:'),
     args: argsLine(tool.input),
-    result: callResult(message.text),
+    result,
     input: callInput(tool.name, tool.input),
     output: callOutput(message.text),
+    captures: capturesOf(result),
   };
 }
 

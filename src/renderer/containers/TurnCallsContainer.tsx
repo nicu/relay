@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { plural } from '../../shared/format';
+import { runCommand } from '../hooks/useCommands';
+import { useContextMenu } from '../hooks/useContextMenu';
 import { TurnCallsPresenter } from '../presenters/TurnCallsPresenter';
 import type { TurnCallView } from '../view-models/conversationEntries';
 
@@ -22,6 +24,7 @@ export function TurnCallsContainer({
   const [open, setOpen] = useState(false);
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const [rawIds, setRawIds] = useState<ReadonlySet<string>>(new Set());
+  const openMenu = useContextMenu();
   const flip = (id: string) => (was: ReadonlySet<string>) => {
     const next = new Set(was);
     if (next.has(id)) next.delete(id);
@@ -46,6 +49,23 @@ export function TurnCallsContainer({
       onToggle={() => setOpen((was) => !was)}
       onToggleCall={(id) => setOpenIds(flip(id))}
       onToggleRaw={(id) => setRawIds(flip(id))}
+      captures={calls.flatMap((call) => call.captures)}
+      onOpenCapture={(id) => void runCommand('browser.openCapture', { id })}
+      onCaptureMenu={(id, at) =>
+        void openMenu(
+          [
+            {
+              label: 'Copy Screenshot',
+              run: () => void runCommand('browser.copyCapture', { id }),
+            },
+            {
+              label: 'Show in Finder',
+              run: () => void runCommand('browser.revealCapture', { id }),
+            },
+          ],
+          at,
+        )
+      }
     />
   );
 }

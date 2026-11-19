@@ -141,6 +141,13 @@ export const BUILTIN_TOOLS: readonly string[] = [
   'get_worklogs',
   // Drafts stay in Relay until the user publishes them, so any chat may make them.
   'create_issue_draft',
+  // Pages in the user's browser (docs/plans/browser-bridge.md); calling a
+  // page's tool only with Read & write, as for any model.
+  'browser_tabs',
+  'browser_page_tools',
+  'browser_page_call',
+  'browser_wait_for_tools',
+  'browser_screenshot',
 ];
 
 /**

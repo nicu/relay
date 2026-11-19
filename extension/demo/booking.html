@@ -1,0 +1,260 @@
+<!doctype html>
+<!--
+  A small booking flow that exposes its steps as WebMCP tools
+  (docs/plans/browser-bridge.md), to try Relay's browser bridge by hand:
+  search → pick a room → guest details → confirm, which navigates to a
+  confirmation page with a tool of its own. Serve it over http on localhost
+  (WebMCP needs https or localhost), for example:
+    python3 -m http.server 8765 --directory extension/demo
+  then open http://localhost:8765/booking.html and turn the extension on for
+  localhost.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Harbor Hotel · Book a room</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 560px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      .room {
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin: 8px 0;
+      }
+      .room.picked {
+        border-color: #1f883d;
+      }
+      #log {
+        color: #666;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Harbor Hotel</h1>
+    <p id="support"></p>
+    <main id="step"></main>
+    <h2>Tools exposed now</h2>
+    <ul id="exposed"></ul>
+    <p id="log"></p>
+    <script>
+      const ROOMS = [
+        {
+          id: 'harbor-king',
+          name: 'Harbor King',
+          beds: 1,
+          guests: 2,
+          price: 189,
+        },
+        {
+          id: 'garden-twin',
+          name: 'Garden Twin',
+          beds: 2,
+          guests: 2,
+          price: 149,
+        },
+        {
+          id: 'family-suite',
+          name: 'Family Suite',
+          beds: 3,
+          guests: 5,
+          price: 269,
+        },
+      ];
+      const context = document.modelContext;
+      const step = document.getElementById('step');
+      const booking = {};
+      let current = null;
+      let names = [];
+
+      document.getElementById('support').textContent = context
+        ? 'WebMCP is on: an agent can book through the tools below.'
+        : 'This Chrome has no WebMCP (document.modelContext). Chrome 155+, with its origin trial or chrome://flags/#enable-webmcp-testing.';
+
+      const log = (text) => (document.getElementById('log').textContent = text);
+
+      // Each step's tools replace the last step's.
+      async function expose(tools) {
+        current?.abort();
+        current = new AbortController();
+        names = tools.map((t) => t.name);
+        document.getElementById('exposed').innerHTML = names
+          .map((n) => `<li><code>${n}</code></li>`)
+          .join('');
+        if (!context) return;
+        for (const tool of tools)
+          await context.registerTool(tool, { signal: current.signal });
+      }
+
+      function nights(checkIn, checkOut) {
+        return Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000);
+      }
+
+      function showSearch() {
+        step.innerHTML =
+          '<h2>When are you coming?</h2><p>Use search_rooms.</p>';
+        return expose([
+          {
+            name: 'search_rooms',
+            title: 'Search rooms',
+            description:
+              'Finds the rooms free for the dates and number of guests. Dates are YYYY-MM-DD.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                checkIn: { type: 'string', format: 'date' },
+                checkOut: { type: 'string', format: 'date' },
+                guests: { type: 'integer', minimum: 1, maximum: 6 },
+              },
+              required: ['checkIn', 'checkOut', 'guests'],
+            },
+            annotations: { readOnlyHint: true },
+            execute: async ({ checkIn, checkOut, guests }) => {
+              const n = nights(checkIn, checkOut);
+              if (!(n > 0)) return { error: 'checkOut must be after checkIn.' };
+              Object.assign(booking, { checkIn, checkOut, guests, nights: n });
+              const rooms = ROOMS.filter((r) => r.guests >= guests);
+              showRooms(rooms);
+              return JSON.stringify({
+                nights: n,
+                rooms: rooms.map((r) => ({ ...r, total: r.price * n })),
+              });
+            },
+          },
+        ]);
+      }
+
+      function showRooms(rooms) {
+        step.innerHTML =
+          `<h2>${booking.nights} nights, ${booking.guests} guests</h2>` +
+          rooms
+            .map(
+              (r) =>
+                `<div class="room" id="${r.id}"><strong>${r.name}</strong> · ${r.beds} bed(s) · $${r.price}/night</div>`,
+            )
+            .join('');
+        return expose([
+          {
+            name: 'select_room',
+            title: 'Select a room',
+            description: 'Picks one of the rooms search_rooms found, by id.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                roomId: { type: 'string', enum: rooms.map((r) => r.id) },
+              },
+              required: ['roomId'],
+            },
+            execute: async ({ roomId }) => {
+              const room = rooms.find((r) => r.id === roomId);
+              if (!room) return { error: `No room ${roomId}.` };
+              booking.room = room;
+              document.getElementById(roomId)?.classList.add('picked');
+              showGuest();
+              return `Selected ${room.name}: $${room.price * booking.nights} for ${booking.nights} nights.`;
+            },
+          },
+          {
+            name: 'change_dates',
+            title: 'Change dates',
+            description: 'Goes back to searching with other dates.',
+            inputSchema: { type: 'object', properties: {} },
+            execute: async () => {
+              showSearch();
+              return 'Back to search.';
+            },
+          },
+        ]);
+      }
+
+      function showGuest() {
+        step.innerHTML = `<h2>${booking.room.name}</h2><p>Who is staying?</p>`;
+        return expose([
+          {
+            name: 'enter_guest_details',
+            title: 'Guest details',
+            description: 'The main guest’s name and email.',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                email: { type: 'string', format: 'email' },
+              },
+              required: ['name', 'email'],
+            },
+            execute: async ({ name, email }) => {
+              if (!/^[^@\s]+@[^@\s]+$/.test(email))
+                return { error: 'That email doesn’t look right.' };
+              Object.assign(booking, { name, email });
+              showConfirm();
+              return `Guest: ${name} <${email}>. Ready to confirm.`;
+            },
+          },
+        ]);
+      }
+
+      function showConfirm() {
+        const total = booking.room.price * booking.nights;
+        step.innerHTML = `<h2>Confirm</h2><p>${booking.room.name}, ${booking.checkIn} → ${booking.checkOut}, ${booking.name}. Total $${total}.</p>`;
+        return expose([
+          {
+            name: 'confirm_booking',
+            title: 'Confirm booking',
+            description:
+              'Books the room. Navigates to the confirmation page, which has get_booking.',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { consequentialHint: true },
+            execute: async () => {
+              const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+              sessionStorage.setItem(
+                code,
+                JSON.stringify({ ...booking, total }),
+              );
+              setTimeout(() => (location.search = `?confirmation=${code}`), 50);
+              return null;
+            },
+          },
+        ]);
+      }
+
+      function showConfirmation(code) {
+        const saved = JSON.parse(sessionStorage.getItem(code) ?? 'null');
+        step.innerHTML = saved
+          ? `<h2>Booked</h2><p>Confirmation <strong>${code}</strong>: ${saved.room.name}, ${saved.checkIn} → ${saved.checkOut}.</p>`
+          : `<h2>No booking ${code}</h2>`;
+        return expose([
+          {
+            name: 'get_booking',
+            title: 'Get booking',
+            description: 'The booking this page confirms.',
+            inputSchema: { type: 'object', properties: {} },
+            annotations: { readOnlyHint: true },
+            execute: async () => JSON.stringify({ code, ...saved }),
+          },
+          {
+            name: 'new_booking',
+            title: 'New booking',
+            description: 'Starts another booking.',
+            inputSchema: { type: 'object', properties: {} },
+            execute: async () => {
+              setTimeout(() => (location.search = ''), 50);
+              return null;
+            },
+          },
+        ]);
+      }
+
+      const code = new URLSearchParams(location.search).get('confirmation');
+      (code ? showConfirmation(code) : showSearch()).catch((error) =>
+        log(`Couldn’t expose tools: ${error.message}`),
+      );
+    </script>
+  </body>
+</html>

@@ -25,6 +25,7 @@ import type { UpdateStatus } from './updates';
 import type { KnowledgeStatus } from './knowledge/api';
 import type { TimersState } from './timers';
 import type { Playbook } from './playbooks';
+import type { BrowserStatus } from './browser';
 
 /**
  * Fetch Everything's phases, in the order they run: the sidebar's epics'
@@ -103,6 +104,8 @@ export interface StoreMap {
   timers: TimersState;
   /** The account's playbooks (docs/plans/playbooks.md › Playbooks). */
   playbooks: Playbook[];
+  /** The browser extension's bridge (docs/plans/browser-bridge.md). */
+  'browser.status': BrowserStatus;
   'inbox.display': InboxDisplay;
   /** What Undo / Redo would do now (menus, ⌘K). */
   'app.undo': UndoState;
@@ -185,6 +188,7 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'activity.scan': 'account',
   timers: 'account',
   playbooks: 'account',
+  'browser.status': 'app',
   'inbox.display': 'account',
   'app.undo': 'account',
   'app.update': 'app',

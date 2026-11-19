@@ -8,6 +8,17 @@ import { lean } from './lean';
 import type { DataToolSpec } from './protocol';
 import { RULE_TOOL_PREFIX } from './rule-tools';
 
+/**
+ * Said with a tool's picture (a screenshot): the chat shows it under the
+ * tool call, the model can't see it, and a model left guessing invents a
+ * link for it.
+ */
+const PICTURE_SHOWN =
+  'The picture is shown to the user under this tool call, kept on their computer. You can’t see it: don’t describe it, link it or write an image for it.';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /** A data tool's answer is cut to this for the model. */
 const DATA_TOOL_MAX = 16_000;
 
@@ -149,8 +160,15 @@ export async function runDataTool(
     if (!parsed.success) return `Error: ${z.prettifyError(parsed.error)}`;
     const result = await tool.run(parsed.data, callerOf(prefs));
     // Lean: a local model re-reads every result on each step.
+    // A picture goes to the user, not the model: it's told so in the result.
+    const data =
+      result.ok && result.images?.length && isRecord(result.data)
+        ? { ...result.data, picture: PICTURE_SHOWN }
+        : result.ok
+          ? result.data
+          : undefined;
     const text = result.ok
-      ? (JSON.stringify(lean(result.data)) ?? 'null')
+      ? (JSON.stringify(lean(data)) ?? 'null')
       : `Error: ${result.error}`;
     return text.length > DATA_TOOL_MAX
       ? `${text.slice(0, DATA_TOOL_MAX)}\n… (cut)`

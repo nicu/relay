@@ -1,0 +1,205 @@
+// The browser bridge end to end (docs/plans/browser-bridge.md › Tests): the
+// real extension (extension/dist, `npm run extension`) in Playwright's
+// Chromium, the real native host (.vite/build/browser-host.cjs), and a real
+// BrowserBridge here in Relay's place, on the demo booking page. Chromium
+// reads native hosts from its own profile, so nothing reaches the user's
+// Chrome or Relay.
+
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { chmodSync, mkdirSync } from 'node:fs';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { chromium, expect, test, type BrowserContext } from '@playwright/test';
+import { EXTENSION_ID, NATIVE_HOST } from '../../src/shared/browser';
+import { BrowserBridge } from '../../src/main/browser/bridge';
+import { pictureSize } from '../../src/main/browser/captures';
+
+const ROOT = path.resolve(__dirname, '../..');
+const EXTENSION = path.join(ROOT, 'extension/dist');
+const HOST = path.join(ROOT, '.vite/build/browser-host.cjs');
+const DEMO = path.join(ROOT, 'extension/demo/booking.html');
+
+let dir: string;
+let bridge: BrowserBridge;
+let server: http.Server;
+let site: string;
+let context: BrowserContext;
+
+test.beforeAll(async () => {
+  dir = mkdtempSync(path.join(tmpdir(), 'relay-ext-'));
+
+  // Relay's side: the bridge on a socket of the test's own.
+  const socket = path.join(dir, 'browser.sock');
+  bridge = new BrowserBridge({ socketPath: socket });
+  await bridge.start();
+
+  // The demo page, served on loopback (WebMCP wants https or a local host).
+  server = http.createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html' });
+    response.end(readFileSync(DEMO));
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as { port: number };
+  site = `http://127.0.0.1:${port}/booking.html`;
+
+  // The extension, allowed loopback up front: Chrome's prompt to turn a site
+  // on is a click no test can make.
+  const extension = path.join(dir, 'extension');
+  cpSync(EXTENSION, extension, { recursive: true });
+  const manifest = JSON.parse(
+    readFileSync(path.join(extension, 'manifest.json'), 'utf8'),
+  );
+  manifest.host_permissions = ['http://127.0.0.1/*'];
+  writeFileSync(
+    path.join(extension, 'manifest.json'),
+    JSON.stringify(manifest),
+  );
+
+  // The native host in Chromium's profile, started by a launcher pointing it
+  // at the test's socket.
+  const profile = path.join(dir, 'profile');
+  const launcher = path.join(dir, 'browser-host');
+  writeFileSync(
+    launcher,
+    `#!/bin/sh\nRELAY_BROWSER_SOCKET='${socket}' exec '${process.execPath}' '${HOST}' "$@"\n`,
+  );
+  chmodSync(launcher, 0o700);
+  mkdirSync(path.join(profile, 'NativeMessagingHosts'), { recursive: true });
+  writeFileSync(
+    path.join(profile, 'NativeMessagingHosts', `${NATIVE_HOST}.json`),
+    JSON.stringify({
+      name: NATIVE_HOST,
+      description: 'Relay browser bridge (test)',
+      path: launcher,
+      type: 'stdio',
+      allowed_origins: [`chrome-extension://${EXTENSION_ID}/`],
+    }),
+  );
+
+  context = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    args: [
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+      '--enable-features=WebMCPTesting',
+    ],
+  });
+  const worker =
+    context.serviceWorkers()[0] ??
+    (await context.waitForEvent('serviceworker'));
+  expect(worker.url()).toContain(EXTENSION_ID);
+  // On for loopback, as the popup's switch would set it.
+  await worker.evaluate(() =>
+    chrome.storage.local.set({ rules: [{ pattern: '127.0.0.1', on: true }] }),
+  );
+});
+
+test.afterAll(async () => {
+  await context?.close();
+  await bridge?.stop();
+  server?.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+/**
+ * The demo's tab, once the extension reports it to Relay: a new one (the
+ * last test's closed tab, at the same address, may still be listed for a
+ * moment).
+ */
+async function demoTab() {
+  const before = new Set(bridge.tabs().map((tab) => tab.id));
+  const page = await context.newPage();
+  await page.goto(site);
+  const opened = () =>
+    bridge.tabs().find((tab) => tab.url === site && !before.has(tab.id));
+  await expect.poll(() => opened()?.id, { timeout: 15_000 }).toBeTruthy();
+  return { page, tab: opened()!.id };
+}
+
+const decoded = (dataUrl: string) =>
+  Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+
+test('the extension reports a site that is on, and pictures its page', async () => {
+  const { page, tab } = await demoTab();
+  expect(bridge.connected()).toHaveLength(1);
+  const viewport = page.viewportSize()!;
+
+  const shown = await bridge.call(tab, 'screenshot', {});
+  expect(shown.dataUrl).toMatch(/^data:image\/png;base64,/);
+  expect(pictureSize(decoded(shown.dataUrl))?.width).toBeGreaterThan(0);
+
+  // A whole page taller than the screen: stitched, as WebP, at 1×.
+  await page.evaluate(() => {
+    document.body.style.minHeight = '3000px';
+  });
+  const whole = await bridge.call(tab, 'screenshot', {
+    fullPage: true,
+    format: 'webp',
+    quality: 85,
+  });
+  expect(whole.dataUrl).toMatch(/^data:image\/webp;base64,/);
+  const size = pictureSize(decoded(whole.dataUrl));
+  expect(size?.width).toBe(viewport.width);
+  expect(size?.height).toBeGreaterThanOrEqual(3000);
+  // The page is scrolled back where it was.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  // One element, by the words it shows.
+  const element = await bridge.call(tab, 'screenshot', {
+    text: 'Harbor Hotel',
+  });
+  const box = pictureSize(decoded(element.dataUrl));
+  expect(box!.height).toBeLessThan(viewport.height);
+
+  // An element that isn't there is said as such.
+  await expect(
+    bridge.call(tab, 'screenshot', { text: 'No such words here' }),
+  ).rejects.toThrow('Nothing on this page shows “No such words here”.');
+  await page.close();
+});
+
+test('a page’s WebMCP tools are read and run through the bridge', async () => {
+  const { page, tab } = await demoTab();
+  const supported = await page.evaluate(() => 'modelContext' in document);
+  test.skip(
+    !supported,
+    'This Chromium has no document.modelContext: WebMCP is off in it.',
+  );
+
+  const { tools } = await bridge.call(tab, 'tools', {});
+  expect(tools.map((tool) => tool.name)).toEqual(['search_rooms']);
+
+  const searched = await bridge.call(tab, 'call', {
+    tool: 'search_rooms',
+    input: { checkIn: '2026-12-01', checkOut: '2026-12-03', guests: 2 },
+  });
+  expect(JSON.parse(searched.result!).nights).toBe(2);
+  const next = await bridge.call(tab, 'tools', {});
+  expect(next.tools.map((tool) => tool.name).sort()).toEqual([
+    'change_dates',
+    'select_room',
+  ]);
+  await page.close();
+});
+
+test('a site that is off is refused by the extension', async () => {
+  const { page, tab } = await demoTab();
+  const worker = context.serviceWorkers()[0];
+  await worker.evaluate(() =>
+    chrome.storage.local.set({ rules: [{ pattern: '127.0.0.1', on: false }] }),
+  );
+  await expect(bridge.call(tab, 'tools', {})).rejects.toThrow(
+    'off for 127.0.0.1',
+  );
+  await worker.evaluate(() =>
+    chrome.storage.local.set({ rules: [{ pattern: '127.0.0.1', on: true }] }),
+  );
+  await page.close();
+});

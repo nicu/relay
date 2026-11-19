@@ -57,6 +57,10 @@ async function draw() {
       rules.find((r) => r.pattern === `*.${domain}`)?.on ?? false;
   }
 
+  // The user's turn here (a payment): what to do, and Done.
+  el('handoff').hidden = !state.handoff;
+  el('handoff-message').textContent = state.handoff ?? '';
+
   // Video: on a site that's on, kept by Relay, so only while it's connected.
   el('video-row').hidden = !on;
   const button = el<HTMLButtonElement>('video');
@@ -124,6 +128,12 @@ el<HTMLButtonElement>('video').addEventListener('click', async () => {
     el('video-note').textContent = answer.error ?? 'It didn’t work.';
   else await draw();
   button.disabled = false;
+});
+
+el<HTMLButtonElement>('handoff-done').addEventListener('click', async () => {
+  if (tabId === null) return;
+  await chrome.runtime.sendMessage({ type: 'popup:done', tabId });
+  await draw();
 });
 
 const host = () => el('host').textContent;

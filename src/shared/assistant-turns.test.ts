@@ -78,6 +78,9 @@ describe('reading code', () => {
     expect(stepLimit(true, false)).toBe(12);
     expect(stepLimit(false, true)).toBe(8);
     expect(stepLimit(false, false)).toBe(5);
+    // A browser flow (a booking) takes a call or two per step.
+    expect(stepLimit(false, false, true)).toBe(30);
+    expect(stepLimit(true, true, true)).toBe(30);
   });
 });
 

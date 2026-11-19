@@ -35,6 +35,10 @@ export const CALL_LIMITS: Record<BridgeMethod, number> = {
   // Stops the recorder, which writes out the rest of the file.
   videoStop: 30_000,
   videoChunk: 30_000,
+  open: 15_000,
+  back: 15_000,
+  handoff: 10_000,
+  handoffEnd: 10_000,
 };
 
 interface Pending {
@@ -74,6 +78,8 @@ export class BrowserBridge {
       socketPath: string;
       /** Connections or tabs changed. */
       onChange?: () => void;
+      /** The user said they're done with a hand-off, in the popup. */
+      onHandoffDone?: (tab: string) => void;
       /** A video stopped in the browser, by Relay's tab id: Relay takes it. */
       onVideoReady?: (tab: string, video: VideoStopped) => void;
       limits?: Partial<Record<BridgeMethod, number>>;
@@ -153,6 +159,35 @@ export class BrowserBridge {
         ),
       );
     }
+    return this.send(connection, method, {
+      ...params,
+      tabId: parsed.tabId,
+    } as BridgeParams[M]);
+  }
+
+  /**
+   * Asks the first connected browser (no tab to go by: opening a new one);
+   * its answer, and which connection gave it, to name the tab after.
+   */
+  async callAny<M extends BridgeMethod>(
+    method: M,
+    params: BridgeParams[M],
+  ): Promise<{ connection: string; result: BridgeResults[M] }> {
+    const connection = [...this.connections.values()].find(
+      (c) => c.version !== null,
+    );
+    if (!connection) throw new BrowserError(NOT_CONNECTED);
+    return {
+      connection: connection.id,
+      result: await this.send(connection, method, params),
+    };
+  }
+
+  private send<M extends BridgeMethod>(
+    connection: Connection,
+    method: M,
+    params: BridgeParams[M],
+  ): Promise<BridgeResults[M]> {
     const id = this.nextCall++;
     const limit = this.options.limits?.[method] ?? CALL_LIMITS[method];
     return new Promise<BridgeResults[M]>((resolve, reject) => {
@@ -169,12 +204,7 @@ export class BrowserBridge {
         reject,
         timer,
       });
-      const message: ToExtension = {
-        type: 'call',
-        id,
-        method,
-        params: { ...params, tabId: parsed.tabId } as BridgeParams[M],
-      };
+      const message: ToExtension = { type: 'call', id, method, params };
       connection.socket.write(`${JSON.stringify(message)}\n`);
     });
   }
@@ -224,6 +254,10 @@ export class BrowserBridge {
             tabRef(connection.id, message.tabId),
             message.video,
           );
+        return;
+      case 'handoffDone':
+        if (connection.version !== null)
+          this.options.onHandoffDone?.(tabRef(connection.id, message.tabId));
         return;
       case 'reply': {
         const call = connection.pending.get(message.id);

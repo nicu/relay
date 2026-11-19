@@ -22,11 +22,9 @@ import {
   TargetMissing,
   type Job,
   type PreparedTurn,
+  TURN_MS,
 } from './turn-request';
 import { isActive, withProgress, type TurnStore } from './turn-store';
-
-/** A turn still going after this long is stopped. */
-const TURN_LIMIT = 10 * 60_000;
 
 /** How long a stopped worker has to kill its git and ripgrep and exit. */
 const STOP_GRACE_MS = 2000;
@@ -351,7 +349,7 @@ export function createTurnRunner(deps: {
     }
     const timer = setTimeout(
       () => endings.fail(job, 'The Assistant took too long.'),
-      TURN_LIMIT,
+      prepared.limitMs ?? TURN_MS,
     );
     running = {
       job,

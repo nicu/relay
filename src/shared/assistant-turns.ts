@@ -70,8 +70,16 @@ export const sameOrigin = (a: TurnOrigin, b: TurnOrigin) =>
  * code for a while (Testing instructions, Description from code); a
  * question mostly needs a few reads, fewer still with no code to read.
  */
-export const stepLimit = (skill: boolean, code: boolean) =>
-  skill ? 12 : code ? 8 : 5;
+export function stepLimit(skill: boolean, code: boolean, browser = false) {
+  if (browser) return BROWSER_STEPS;
+  return skill ? 12 : code ? 8 : 5;
+}
+
+/**
+ * A turn that acts on a browser page walks a flow (a booking: search, pick,
+ * details, confirm, a picture), a tool call or two per step: room for it.
+ */
+export const BROWSER_STEPS = 30;
 
 // ── A turn in progress ──────────────────────────────────────────────────
 

@@ -43,6 +43,15 @@ declare namespace chrome {
       currentWindow?: boolean;
     }): Promise<Tab[]>;
     function get(tabId: number): Promise<Tab>;
+    function create(properties: {
+      url: string;
+      active?: boolean;
+    }): Promise<Tab>;
+    function update(
+      tabId: number,
+      properties: { url?: string; active?: boolean },
+    ): Promise<Tab>;
+    function goBack(tabId: number): Promise<void>;
     function captureVisibleTab(
       windowId: number,
       options: { format: 'png' | 'jpeg' },
@@ -87,6 +96,7 @@ declare namespace chrome {
       tabId?: number;
       text: string;
     }): Promise<void>;
+    function getBadgeText(details: { tabId?: number }): Promise<string>;
     function setBadgeBackgroundColor(details: {
       tabId?: number;
       color: string;

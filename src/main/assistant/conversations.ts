@@ -86,6 +86,7 @@ export function registerConversations(
     prefs: () => stores.get('app.preferences'),
     apiKey: (provider) => secrets.get(apiKeySecret(provider)) ?? undefined,
     builtinFile: (id) => readyModelFile(context, id),
+    browserTabs: () => stores.get('browser.status').tabs,
     fork: () =>
       utilityProcess.fork(path.join(__dirname, 'assistant-worker.cjs'), [], {
         serviceName: 'Relay Assistant',

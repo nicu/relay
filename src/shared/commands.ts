@@ -1846,6 +1846,34 @@ export interface CommandMap {
   >;
   /** Opens a capture's file (a picture, a recording's HAR, a video) in its app. */
   'browser.openCapture': Spec<{ id: string }>;
+  /**
+   * Opens a URL on a site the extension is on for: in `tab`, or in a new
+   * tab; the page's tools once it has them.
+   */
+  'browser.open': Spec<
+    { url: string; tab?: string },
+    { tab: string; url: string; tools: PageTool[]; note?: string }
+  >;
+  /** Goes back a page in the tab; that page's tools. */
+  'browser.back': Spec<
+    { tab: string },
+    { tab: string; url: string; tools: PageTool[]; note?: string }
+  >;
+  /**
+   * The user's turn in the tab (a payment, a check the agent mustn't do):
+   * the extension's popup and a toast say `message`; it waits until the
+   * page moves on, the user says Done, or `timeoutSeconds` (600) pass.
+   */
+  'browser.waitForUser': Spec<
+    { tab: string; message: string; timeoutSeconds?: number },
+    {
+      tab: string;
+      url: string;
+      tools: PageTool[];
+      /** What ended the wait. */
+      ended: 'page changed' | 'done' | 'timed out';
+    }
+  >;
   /** Copies a capture's picture to the clipboard. */
   'browser.copyCapture': Spec<{ id: string }>;
   /** Shows a capture's file in Finder (Explorer, the file manager). */
@@ -3943,6 +3971,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'browser.videoStop': {
     host: 'main',
     title: 'Stop the Video of a Browser Tab',
+  },
+  'browser.open': { host: 'main', title: 'Open a Page in the Browser' },
+  'browser.back': { host: 'main', title: 'Go Back in a Browser Tab' },
+  'browser.waitForUser': {
+    host: 'main',
+    title: 'Wait for You in a Browser Tab',
   },
   'browser.openCapture': { host: 'main', title: 'Open Capture' },
   'browser.copyCapture': { host: 'main', title: 'Copy Screenshot' },

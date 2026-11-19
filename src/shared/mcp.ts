@@ -187,6 +187,9 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: [
       'browser_tabs',
       'browser_page_tools',
+      'browser_open',
+      'browser_back',
+      'browser_wait_for_user',
       'browser_page_call',
       'browser_wait_for_tools',
       'browser_screenshot',

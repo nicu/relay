@@ -276,6 +276,41 @@ test('a video records what the tab shows, handed over in chunks', async () => {
   await page.close();
 });
 
+test('a page opens, goes back, and hands a step to the user', async () => {
+  const { page, tab } = await demoTab();
+  // Another page on the site, in the same tab: Back returns to the demo.
+  const other = site.replace('booking.html', 'other.html');
+  const opened = await bridge.call(tab, 'open', { url: other });
+  expect(opened.url).toBe(other);
+  await expect.poll(() => page.url()).toBe(other);
+  await bridge.call(tab, 'back', {});
+  await expect.poll(() => page.url()).toBe(site);
+
+  // A new tab, opened with no tab to go by.
+  const { connection, result } = await bridge.callAny('open', { url: other });
+  expect(connection).toBe('c1');
+  expect(result.url).toBe(other);
+
+  // A site that's off isn't opened, nor anything that isn't a web page.
+  await expect(
+    bridge.call(tab, 'open', { url: 'https://example.com/' }),
+  ).rejects.toThrow('off for example.com');
+  await expect(
+    bridge.call(tab, 'open', { url: 'chrome://settings' }),
+  ).rejects.toThrow('isn’t a web page');
+
+  // The user's turn: the badge says so until it ends.
+  const worker = context.serviceWorkers()[0];
+  const tabId = Number(tab.split('.')[1]);
+  const badge = () =>
+    worker.evaluate((id) => chrome.action.getBadgeText({ tabId: id }), tabId);
+  await bridge.call(tab, 'handoff', { message: 'Pay with the test card.' });
+  await expect.poll(badge).toBe('!');
+  await bridge.call(tab, 'handoffEnd', {});
+  await expect.poll(badge).not.toBe('!');
+  await page.close();
+});
+
 test('a site that is off is refused by the extension', async () => {
   const { page, tab } = await demoTab();
   const worker = context.serviceWorkers()[0];

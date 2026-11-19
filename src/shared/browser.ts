@@ -86,7 +86,11 @@ export type BridgeMethod =
   | 'recordStop'
   | 'videoStart'
   | 'videoStop'
-  | 'videoChunk';
+  | 'videoChunk'
+  | 'open'
+  | 'back'
+  | 'handoff'
+  | 'handoffEnd';
 
 export interface BridgeParams {
   tools: { tabId: number };
@@ -98,6 +102,12 @@ export interface BridgeParams {
   /** Starts a video of what the tab shows, up to this size and frame rate. */
   videoStart: VideoOptions & { tabId: number };
   videoStop: { tabId: number };
+  /** Opens a URL: in the tab, or (no tab) in a new one, on a site that's on. */
+  open: { tabId?: number; url: string };
+  back: { tabId: number };
+  /** The user's turn in the tab (a payment): the popup says so, with Done. */
+  handoff: { tabId: number; message: string };
+  handoffEnd: { tabId: number };
   /** A part of a stopped video's file; the last one lets it go. */
   videoChunk: { tabId: number; videoId: string; index: number; last: boolean };
 }
@@ -151,6 +161,10 @@ export interface BridgeResults {
   videoStop: VideoStopped;
   /** Base64. */
   videoChunk: { data: string };
+  open: { tabId: number; url: string };
+  back: { tabId: number };
+  handoff: { waiting: true };
+  handoffEnd: { waiting: false };
 }
 
 /** Relay → extension. */
@@ -167,6 +181,8 @@ export type FromExtension =
   | { type: 'tabs'; tabs: ExtensionTab[] }
   /** A video stopped in the browser (its popup, the time limit): Relay takes it. */
   | { type: 'videoReady'; tabId: number; video: VideoStopped }
+  /** The user is done with a hand-off (the popup's Done). */
+  | { type: 'handoffDone'; tabId: number }
   | { type: 'reply'; id: number; ok: true; result: unknown }
   | { type: 'reply'; id: number; ok: false; error: string };
 

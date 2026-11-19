@@ -73,14 +73,28 @@ function report() {
   }, 150);
 }
 
+/** A hand-off's message, by tab: the user's turn there (a payment). */
+const handoffs = new Map<number, string>();
+
 async function badge(tabId: number, url: string | undefined) {
   const tools = toolsOf.get(tabId);
-  await chrome.action
-    .setBadgeText({
-      tabId,
-      text: on(url) ? String(tools?.length ?? 0) : '',
-    })
-    .catch(() => undefined);
+  // The user's turn shows over the tool count.
+  const text = handoffs.has(tabId)
+    ? '!'
+    : on(url)
+      ? String(tools?.length ?? 0)
+      : '';
+  await chrome.action.setBadgeText({ tabId, text }).catch(() => undefined);
+}
+
+/** A web page's URL on a site that's on; else why it can't be opened. */
+function openable(url: string) {
+  const host = hostOf(url);
+  if (!host) throw new Error(`${url} isn’t a web page (http or https).`);
+  if (!on(url))
+    throw new Error(
+      `Relay’s extension is off for ${host}. Turn it on from its toolbar button.`,
+    );
 }
 
 /** Reads a tab's tools again (it loaded, or its site was turned on). */
@@ -109,6 +123,7 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
   toolsOf.delete(tabId);
+  handoffs.delete(tabId);
   report();
 });
 chrome.tabs.onActivated.addListener(() => report());
@@ -225,6 +240,45 @@ const handlers = {
   videoChunk: ({ videoId, index, last }: BridgeParams['videoChunk']) =>
     videoChunk(videoId, index, last),
 
+  async open({ tabId, url }: BridgeParams['open']) {
+    openable(url);
+    if (tabId !== undefined) {
+      await allowed(tabId);
+      // Chrome answers before the page starts loading: the tab's own URL is
+      // still the old one, so the one asked for is said.
+      await chrome.tabs.update(tabId, { url, active: true });
+      return { tabId, url };
+    }
+    const tab = await chrome.tabs.create({ url, active: true });
+    if (tab.id === undefined) throw new Error('Chrome didn’t open the tab.');
+    return { tabId: tab.id, url };
+  },
+
+  async back({ tabId }: BridgeParams['back']) {
+    await allowed(tabId);
+    await chrome.tabs.goBack(tabId);
+    return { tabId };
+  },
+
+  async handoff({ tabId, message }: BridgeParams['handoff']) {
+    const tab = await allowed(tabId);
+    handoffs.set(tabId, message);
+    await chrome.action
+      .setBadgeBackgroundColor({ tabId, color: '#d97706' })
+      .catch(() => undefined);
+    await badge(tabId, tab.url);
+    // Shown, so the user sees where it's their turn.
+    await chrome.tabs.update(tabId, { active: true }).catch(() => undefined);
+    return { waiting: true as const };
+  },
+
+  async handoffEnd({ tabId }: BridgeParams['handoffEnd']) {
+    handoffs.delete(tabId);
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (tab) await badge(tabId, tab.url);
+    return { waiting: false as const };
+  },
+
   // What was recorded is handed over whatever the site's switch says now: it
   // was on when the recording started.
   recordStop: ({ tabId }: BridgeParams['recordStop']) => stopRecording(tabId),
@@ -300,8 +354,23 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       tools:
         message.tabId !== undefined ? (toolsOf.get(message.tabId) ?? []) : [],
       video: message.tabId !== undefined ? videoOf(message.tabId) : null,
+      handoff:
+        message.tabId !== undefined
+          ? (handoffs.get(message.tabId) ?? null)
+          : null,
     };
     sendResponse(state);
+    return;
+  }
+  if (message.type === 'popup:done' && message.tabId !== undefined) {
+    // The user's done: Relay hears it and goes on.
+    handoffs.delete(message.tabId);
+    send({ type: 'handoffDone', tabId: message.tabId });
+    void chrome.tabs
+      .get(message.tabId)
+      .then((tab) => badge(message.tabId as number, tab.url))
+      .catch(() => undefined);
+    sendResponse(true);
     return;
   }
   if (message.type === 'popup:video') {

@@ -20,6 +20,7 @@ import { isEqual } from '../../shared/equal';
 import {
   NO_BROWSER,
   shotArea,
+  tabRef,
   VIDEO_DEFAULTS,
   type VideoStopped,
   type BrowserStatus,
@@ -44,6 +45,11 @@ import { hostFiles, hostPlaces, type HostCommand } from '../browser/install';
 /** Said with an empty list, which a model otherwise can't see (`lean`). */
 const NO_TOOLS =
   'This page exposes no WebMCP tools right now. Asking again won’t change that: the page registers tools itself (some only after a step, or on another page). browser_wait_for_tools waits for them.';
+
+/** The longest the user's turn may be waited for (a payment): 30 minutes. */
+const MAX_HANDOFF_S = 30 * 60;
+/** How often the user's page is looked at while it's their turn. */
+const HANDOFF_POLL_MS = 1000;
 
 /** How often a page is asked for its tools while waiting for them. */
 const POLL_MS = 300;
@@ -153,6 +159,8 @@ export function registerBrowser(
   const bridge = new BrowserBridge({
     socketPath: browserSocketPath(options.userData),
     onChange: publish,
+    // The user said Done in the popup: the wait for them ends.
+    onHandoffDone: (tab) => handoffDone.get(tab)?.(),
     // Stopped in the browser (its popup, the time limit): kept, and said.
     onVideoReady: (tab, video) =>
       void takeVideo(tab, video, 'You, in the extension').then(
@@ -268,6 +276,87 @@ export function registerBrowser(
   };
   commands.handle('browser.waitForTools', ({ tab, except, timeoutMs }) =>
     waitForTools(tab, except, timeoutMs ?? WAIT_MS),
+  );
+
+  // Navigation (docs/plans/browser-bridge.md › Navigation): only to sites
+  // the extension is on for, which it checks; then the page's tools.
+  const landed = async (tab: string) => {
+    const read = await waitForTools(tab, undefined, WAIT_MS);
+    return {
+      tab,
+      url: read.url,
+      tools: read.tools,
+      ...(read.tools.length === 0 ? { note: NO_TOOLS } : {}),
+    };
+  };
+  commands.handle('browser.open', async ({ url, tab }) => {
+    if (tab) {
+      await bridge.call(tab, 'open', { url });
+      return landed(tab);
+    }
+    const { connection, result } = await bridge.callAny('open', { url });
+    return landed(tabRef(connection, result.tabId));
+  });
+  commands.handle('browser.back', async ({ tab }) => {
+    await bridge.call(tab, 'back', {});
+    return landed(tab);
+  });
+
+  // A hand-off: the user's turn in the tab, until the page moves on, they
+  // say Done (the popup), or the time is up.
+  const handoffDone = new Map<string, () => void>();
+  commands.handle(
+    'browser.waitForUser',
+    async ({ tab, message, timeoutSeconds }) => {
+      const limit =
+        Math.min(MAX_HANDOFF_S, Math.max(10, timeoutSeconds ?? 600)) * 1000;
+      const before = await readTools(tab).catch(() => null);
+      const was = before ? names(before.tools) : null;
+      let done = false;
+      handoffDone.set(tab, () => {
+        done = true;
+      });
+      await bridge.call(tab, 'handoff', { message });
+      await commands.run('app.toast', {
+        message: `Your turn in the browser: ${message}`,
+        sticky: true,
+      });
+      const deadline = Date.now() + limit;
+      let now = before ?? { url: '', tools: [] as PageTool[] };
+      let ended: 'page changed' | 'done' | 'timed out' = 'timed out';
+      try {
+        while (Date.now() < deadline) {
+          if (done) {
+            ended = 'done';
+            break;
+          }
+          await sleep(HANDOFF_POLL_MS);
+          const read = await readTools(tab).catch(() => null);
+          if (!read) continue;
+          now = read;
+          const moved =
+            (before && read.url !== before.url) ||
+            (was !== null &&
+              read.tools.length > 0 &&
+              !isEqual(names(read.tools), was));
+          if (moved) {
+            ended = 'page changed';
+            break;
+          }
+        }
+      } finally {
+        handoffDone.delete(tab);
+        await bridge.call(tab, 'handoffEnd', {}).catch(() => undefined);
+      }
+      await commands.run('app.toast', {
+        message:
+          ended === 'timed out'
+            ? 'The agent stopped waiting for you in the browser.'
+            : 'Back to the agent in the browser.',
+      });
+      if (ended === 'done') now = await readTools(tab).catch(() => now);
+      return { tab, url: now.url, tools: now.tools, ended };
+    },
   );
 
   commands.handle('browser.pageCall', async ({ tab, tool, input }) => {

@@ -100,6 +100,8 @@ export type TurnReads = Pick<DraftBasis, 'comments' | 'reads'>;
 export interface PreparedTurn {
   message: StartTurn;
   tools: McpToolDef[];
+  /** How long the turn may run before it's stopped (`TURN_MS` if none). */
+  limitMs?: number;
   read: TurnReads;
 }
 
@@ -210,6 +212,10 @@ const turnParts = (conversation: Conversation, skill: Skill | null) =>
       )
     : conversation.context;
 
+/** How long a turn may run: 10 minutes; one acting on a browser page, 30. */
+export const TURN_MS = 10 * 60_000;
+export const BROWSER_TURN_MS = 30 * 60_000;
+
 export function createTurnPreparer(deps: {
   repo: ConversationsRepository;
   queries: TurnQueries;
@@ -221,6 +227,8 @@ export function createTurnPreparer(deps: {
   apiKey: (provider: AssistantProvider) => string | undefined;
   /** A Built-in model's checked file, once it's downloaded. */
   builtinFile?: (id: string) => string | undefined;
+  /** Browser tabs on sites the extension is on for (store `browser.status`). */
+  browserTabs?: () => number;
 }) {
   const { repo, queries } = deps;
 
@@ -367,6 +375,8 @@ export function createTurnPreparer(deps: {
     const writes = deps.prefs().assistantAccess === 'read-write';
     // The browser tools are offered: say what they reach.
     const browser = tools.some((tool) => tool.name === 'browser_tabs');
+    // And a page is there to act on: a flow's room in steps and time.
+    const browserTurn = browser && (deps.browserTabs?.() ?? 0) > 0;
     const message: StartTurn = {
       type: 'turn',
       endpoint: builtin ? { ...endpoint, builtin } : endpoint,
@@ -419,7 +429,7 @@ export function createTurnPreparer(deps: {
       // the user is asked (`notFound`) or a rule's turn fails.
       requireChange: !!key && !!skill && skillReadsCode(skill) && !!code,
       dataTools: tools.map(toolSpec),
-      maxSteps: stepLimit(!!skill, code !== null),
+      maxSteps: stepLimit(!!skill, code !== null, browserTurn),
       // A change set's answer is JSON in this form: the Built-in model's
       // grammar holds it to it.
       ...(isChangeSetSkill(skill) ? { outputSchema: CHANGE_SET_SCHEMA } : {}),
@@ -427,6 +437,8 @@ export function createTurnPreparer(deps: {
     return {
       message,
       tools,
+      // A browser flow may wait on the user (a payment): longer.
+      limitMs: browserTurn ? BROWSER_TURN_MS : TURN_MS,
       read: target
         ? {
             ...(target.comments.length

@@ -43,6 +43,8 @@ export interface ConversationEngineDeps {
   apiKey: (provider: AssistantProvider) => string | undefined;
   /** A Built-in model's checked file, once it's downloaded. */
   builtinFile?: (id: string) => string | undefined;
+  /** Browser tabs on sites the extension is on for: a browser turn's room. */
+  browserTabs?: () => number;
   /** Starts a turn's worker; may throw. */
   fork: () => TurnWorker;
   /** The rule tools, given how `rules_propose` reaches the running turn. */
@@ -67,6 +69,7 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     prefs,
     apiKey: deps.apiKey,
     builtinFile: deps.builtinFile,
+    ...(deps.browserTabs ? { browserTabs: deps.browserTabs } : {}),
   });
   const runner = createTurnRunner({
     repo,

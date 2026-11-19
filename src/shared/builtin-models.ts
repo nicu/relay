@@ -145,6 +145,9 @@ export const BUILTIN_TOOLS: readonly string[] = [
   // page's tool only with Read & write, as for any model.
   'browser_tabs',
   'browser_page_tools',
+  'browser_open',
+  'browser_back',
+  'browser_wait_for_user',
   'browser_page_call',
   'browser_wait_for_tools',
   'browser_screenshot',

@@ -40,6 +40,57 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
         ok(await deps.commands.run('browser.pageTools', { tab }, null)),
     }),
     tool({
+      name: 'browser_open',
+      mode: 'read',
+      description:
+        "Opens a URL in the user's browser: in `tab`, or without one in a new tab. Only on sites turned on in Relay's extension (it refuses others). Waits for the page and returns its WebMCP tools, so you can go on from there. Use it to start a flow (the site's home or search page) or reach a page no tool leads to.",
+      input: {
+        url: z.string().url().describe('An http or https URL.'),
+        tab: tab.optional(),
+      },
+      run: async ({ url, tab }) =>
+        ok(
+          await deps.commands.run(
+            'browser.open',
+            { url, ...(tab ? { tab } : {}) },
+            null,
+          ),
+        ),
+    }),
+    tool({
+      name: 'browser_back',
+      mode: 'read',
+      description:
+        "Goes back a page in a tab, as the browser's Back does, and returns that page's WebMCP tools.",
+      input: { tab },
+      run: async ({ tab }) =>
+        ok(await deps.commands.run('browser.back', { tab }, null)),
+    }),
+    tool({
+      name: 'browser_wait_for_user',
+      mode: 'read',
+      description:
+        "Hands a step to the user, in their browser: a payment, a 3-D Secure check, a captcha, a sign-in, anything you mustn't or can't do. The extension's popup and Relay show `message` (say exactly what to do), and this waits until the page moves on (another URL or other tools), the user presses Done, or `timeoutSeconds` pass (600 by default, at most 1800). Returns the page's tools then and what ended the wait; on `timed out`, ask the user before going on.",
+      input: {
+        tab,
+        message: z
+          .string()
+          .min(1)
+          .describe(
+            'What the user should do: “Pay with the test card, then press Pay.”',
+          ),
+        timeoutSeconds: z.number().int().min(10).max(1800).optional(),
+      },
+      run: async ({ tab, message, timeoutSeconds }) =>
+        ok(
+          await deps.commands.run(
+            'browser.waitForUser',
+            { tab, message, ...(timeoutSeconds ? { timeoutSeconds } : {}) },
+            null,
+          ),
+        ),
+    }),
+    tool({
       name: 'browser_page_call',
       mode: 'write',
       description:

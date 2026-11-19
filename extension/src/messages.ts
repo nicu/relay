@@ -13,6 +13,8 @@ export interface PopupState {
   tools: PageTool[];
   /** A video of the tab is being recorded, since (epoch ms). */
   video: { startedAt: number } | null;
+  /** The user's turn in this tab: what the agent asks them to do. */
+  handoff: string | null;
 }
 
 /** The popup's Record and Stop. */

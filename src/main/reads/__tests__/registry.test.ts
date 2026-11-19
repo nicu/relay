@@ -54,6 +54,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   issueFields: { key: 'NW-1' },
   issueActivity: { key: 'NW-1' },
   epicPage: { key: 'NW-9' },
+  statusHistory: { list: 'epic:NW-9' },
   projectPage: { key: 'NW' },
   searchIssues: { text: 'NW-1' },
   findIssues: { text: 'NW' },

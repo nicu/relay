@@ -83,8 +83,9 @@ function stopTitle(timeline: EpicTimeline, index: number, whose: PaceOf) {
 
 /**
  * The burn-up: done against scope by week, the pace ahead, today and the
- * target, and each week's figures. Every figure is the timeline's issues'
- * (the filtered ones), in its unit.
+ * target, and each week's figures; with a status line, the issues that
+ * reached that status (or past it) beside done. Every figure is the
+ * timeline's issues' (the filtered ones), in its unit.
  */
 export function epicBurnupView(
   timeline: EpicTimeline,
@@ -103,7 +104,7 @@ export function epicBurnupView(
     timeline.unit === 'points'
       ? `${formatPoints(amount)} pts`
       : plural(amount, 'issue');
-  const { target } = timeline;
+  const { target, reached } = timeline;
   return {
     summary: [
       `${unit(timeline.scopeNow)} ${words.scope.toLowerCase()}`,
@@ -129,6 +130,17 @@ export function epicBurnupView(
         style: 'dotted',
         points: timeline.projection,
       },
+      // The status line: issues that reached the chosen status, or past it.
+      ...(reached
+        ? [
+            {
+              key: 'reached',
+              tone: 'rev' as const,
+              style: 'solid' as const,
+              points: reached.points,
+            },
+          ]
+        : []),
     ],
     markers: [
       { key: 'today', x: timeline.today, tone: 'sel' },
@@ -147,6 +159,15 @@ export function epicBurnupView(
       title: stopTitle(timeline, index, whose),
       rows: [
         { label: words.done, value: unit(stop.done), tone: 'sel' },
+        ...(reached && stop.reached !== undefined
+          ? [
+              {
+                label: reached.status,
+                value: unit(stop.reached),
+                tone: 'rev' as const,
+              },
+            ]
+          : []),
         { label: words.scope, value: unit(stop.scope), tone: 'muted' },
         {
           label: 'Left',
@@ -156,6 +177,9 @@ export function epicBurnupView(
       ],
       dots: [
         { y: stop.doneY, tone: 'sel' },
+        ...(stop.reachedY !== undefined
+          ? [{ y: stop.reachedY, tone: 'rev' as const }]
+          : []),
         { y: stop.scopeY, tone: 'muted' },
       ],
     })),
@@ -167,6 +191,17 @@ export function epicBurnupView(
         label: words.done,
         value: unit(timeline.doneNow),
       },
+      ...(reached
+        ? [
+            {
+              key: 'reached',
+              tone: 'rev' as const,
+              line: 'solid' as const,
+              label: reached.status,
+              value: unit(reached.now),
+            },
+          ]
+        : []),
       {
         key: 'scope',
         tone: 'muted',

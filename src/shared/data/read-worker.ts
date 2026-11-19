@@ -17,6 +17,7 @@ export const WORKER_QUERIES = [
   'issueFields',
   'issueActivity',
   'epicPage',
+  'statusHistory',
   'projectPage',
   'searchIssues',
   'findIssues',

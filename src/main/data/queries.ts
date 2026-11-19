@@ -6,7 +6,6 @@ import { openSprintDatesOf } from '../jira/sprints';
 import { statSync } from 'node:fs';
 import { epicProgress, epicReleases } from '../../shared/epic';
 import { projectSummary } from '../../shared/projects';
-import { issueTypeKind } from '../../shared/workflow';
 import { eventLevel, unreadCount } from '../../shared/data/inbox';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type {
@@ -39,6 +38,11 @@ import type { RulesService } from '../rules/service';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { SearchRepository } from '../db/search';
 import type { WorklogRepository } from '../db/worklogs';
+import {
+  historyKeys,
+  type StatusHistoryRepository,
+} from '../db/status-history';
+import { projectEpicRows } from '../db/project-epics';
 import { topics } from '../../shared/data/topics';
 import type { ClearDataTarget } from '../../shared/settings';
 import type { SiteField } from '../jira';
@@ -121,6 +125,8 @@ export function createQueries(deps: {
   outbox: Pick<Outbox, 'markers' | 'issuePending' | 'worklogMarkers'>;
   issueLinks: IssueLinkRepository;
   worklogs: WorklogRepository;
+  /** Issues' status changes from Jira's changelogs (`statusHistory`). */
+  statusHistory: StatusHistoryRepository;
   syncState: SyncStateRepository;
   inbox: () => BuiltInbox;
   inboxEvents: InboxRepository;
@@ -502,17 +508,17 @@ export function createQueries(deps: {
         syncedAt: synced(QUERY_TOPICS.epicPage(params)),
       };
     },
+    // Its issues' status changes, as read for the burn-up's status line.
+    statusHistory: (params) => ({
+      data: deps.statusHistory.of(historyKeys(issues, params.list)),
+      syncedAt: synced(QUERY_TOPICS.statusHistory(params)),
+    }),
     projectPage: (params) => {
       // Its own list, each of its epics' (all their issues, where its own
       // has only the recent done ones) and its done issues, older ones too.
       const own = issues.listWithRaw(projectList(params.key));
       const done = issues.listWithRaw(projectDoneList(params.key));
-      const epicRows = [
-        ...issues
-          .listWithRaw('epics')
-          .filter(({ issue }) => issue.projectKey === params.key),
-        ...own.filter(({ issue }) => issueTypeKind(issue.type) === 'epic'),
-      ];
+      const epicRows = projectEpicRows(issues, params.key);
       const epicsByKey = new Map(
         childrenOf(epicRows).map((epic) => [epic.key, epic]),
       );

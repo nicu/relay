@@ -53,6 +53,13 @@ export interface IssueDisplay {
   calendarEvents: boolean;
   /** Which of an issue's dates places it on the Calendar. */
   calendarBy: CalendarBy;
+  /**
+   * The Timeline burn-up's third line: issues that reached this status or
+   * one past it in the workflow (a status's lower-case name, as
+   * `hiddenStatuses`), else null for none. Drawn from Jira's changelogs,
+   * read only while it's set.
+   */
+  burnupStatus: string | null;
 }
 
 export interface IssueDisplayState {
@@ -98,6 +105,7 @@ export const BUILT_IN_DISPLAY: IssueDisplay = {
   calendarRange: 'month',
   calendarEvents: true,
   calendarBy: 'due',
+  burnupStatus: null,
 };
 
 export function displayFor(state: IssueDisplayState, view: string) {
@@ -147,6 +155,10 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
     calendarBy: CALENDAR_BY.some((one) => one.value === input.calendarBy)
       ? (input.calendarBy as CalendarBy)
       : BUILT_IN_DISPLAY.calendarBy,
+    burnupStatus:
+      typeof input.burnupStatus === 'string' && input.burnupStatus.trim()
+        ? input.burnupStatus.trim().toLowerCase()
+        : BUILT_IN_DISPLAY.burnupStatus,
   };
 }
 

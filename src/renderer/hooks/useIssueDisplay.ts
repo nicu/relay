@@ -23,6 +23,7 @@ import { useLiveRows, useMenuButton, type MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
 import { isEqual } from '../../shared/equal';
+import { statusLineChoices } from '../../shared/epic-timeline';
 
 /**
  * An issue view's options (store `issues.display`, per view): the View
@@ -39,7 +40,9 @@ import { isEqual } from '../../shared/equal';
  * no Epic or Parent: its issues share both); a grouping it doesn't offer
  * shows as its first. `preferred`: the grouping it shows while it has no
  * options of its own (Triage across several projects: Project); the first
- * change keeps it.
+ * change keeps it. `burnupLine`: the view has a Timeline burn-up, so the
+ * menu offers Burn-up Line, a third line for a status of `boardIssues`'
+ * projects (`IssueDisplay.burnupStatus`).
  */
 /** Each ordering's two directions, as people say them. */
 const DIRECTION_LABELS: Record<
@@ -58,6 +61,7 @@ export function useIssueDisplay(
   groupings: readonly IssueGrouping[] = SHARED_GROUPINGS,
   boardIssues?: () => readonly Pick<Issue, 'projectKey'>[],
   preferred?: IssueGrouping,
+  { burnupLine = false }: { burnupLine?: boolean } = {},
 ) {
   const displayState = useStore('issues.display');
   const own = viewId in displayState.views;
@@ -106,6 +110,16 @@ export function useIssueDisplay(
           projectsStatuses(boardIssues(), statuses.data ?? []),
         ).map((column) => ({ title: column.title, key: columnKey(column) }))
       : [];
+    // The burn-up's third line: a status before done, of these projects.
+    const lineChoices =
+      burnupLine && boardIssues
+        ? statusLineChoices(
+            projectsStatuses(boardIssues(), statuses.data ?? []),
+          )
+        : [];
+    const lineChosen = lineChoices.find(
+      (choice) => choice.key === display.burnupStatus,
+    );
     return [
       {
         label: 'Grouping',
@@ -176,6 +190,33 @@ export function useIssueDisplay(
                   ),
                   run: () => setDisplay({ hiddenStatuses: [] }),
                 },
+              ],
+              run: () => {},
+            },
+          ]
+        : []),
+      ...(burnupLine
+        ? [
+            {
+              // A third line on the Timeline's burn-up: issues that reached
+              // a status or one past it (read from Jira's changelogs only
+              // while one is chosen).
+              label: 'Burn-up Line',
+              meta: lineChosen?.name ?? 'None',
+              submenu: () => [
+                {
+                  label: 'None',
+                  checked: display.burnupStatus === null,
+                  run: () => setDisplay({ burnupStatus: null }),
+                },
+                ...(lineChoices.length > 0
+                  ? [{ separator: true } as const]
+                  : []),
+                ...lineChoices.map(({ key, name }) => ({
+                  label: name,
+                  checked: display.burnupStatus === key,
+                  run: () => setDisplay({ burnupStatus: key }),
+                })),
               ],
               run: () => {},
             },

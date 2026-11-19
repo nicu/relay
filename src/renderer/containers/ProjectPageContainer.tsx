@@ -117,6 +117,7 @@ export function ProjectPageContainer({
       pinned={pinned}
       // The Roadmap first: a project's page is about its epics.
       defaultMode="timeline"
+      burnupLine
       newIssue={newIssue}
       status={syncing}
       timeline={(list, shown) => (

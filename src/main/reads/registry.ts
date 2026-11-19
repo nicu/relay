@@ -21,6 +21,7 @@ import { createRulesRepository } from '../db/rules';
 import { createSearchRepository } from '../db/search';
 import { createSettings } from '../db/settings';
 import { createStatusRepository } from '../db/statuses';
+import { createStatusHistoryRepository } from '../db/status-history';
 import { createSyncStateRepository } from '../db/sync-state';
 import { createWorklogRepository } from '../db/worklogs';
 import { createDecisionQueries } from '../data/decision-queries';
@@ -76,6 +77,7 @@ export function createWorkerQueries(
     outbox: waitingMarkers(createOutboxRepository(db)),
     issueLinks: createIssueLinkRepository(db),
     worklogs: createWorklogRepository(db),
+    statusHistory: createStatusHistoryRepository(db),
     syncState: createSyncStateRepository(db),
     inbox: mainOnly('inbox'),
     inboxEvents: createInboxRepository(db),

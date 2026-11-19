@@ -145,6 +145,11 @@ interface IssuesPageContainerProps {
   };
   /** The view's own entries in a row's menu (Triage's Suggestions ▸). */
   rowMenu?: (key: string) => MenuEntry[];
+  /**
+   * Its Timeline has a burn-up (a project's Roadmap): View offers Burn-up
+   * Line, given to `timeline` as `shown.lineStatus`.
+   */
+  burnupLine?: boolean;
 }
 
 /** The list's props a Timeline's rows take: everything but what they show. */
@@ -168,6 +173,8 @@ export interface TimelineFilters {
   workedOn: WorkedOn;
   /** Whom the people filter chose, for whose pace it reads. */
   people: { chosen: readonly string[]; me: string | null };
+  /** View › Burn-up Line's status, for a burn-up's status line; else null. */
+  lineStatus: string | null;
 }
 
 /** An issue list (My work, Triage, a project), as a grouped list or a board. */
@@ -233,6 +240,7 @@ export function IssuesViewContainer({
   suggestedOf,
   ownKeys,
   rowMenu,
+  burnupLine = false,
 }: IssuesViewContainerProps) {
   const { shortcutFor, acceleratorFor, platform, keymap } = usePlatform();
   const panelToggle = usePanelToggle();
@@ -302,6 +310,7 @@ export function IssuesViewContainer({
     () => yours,
     (ownGrouping?.preferred !== false ? ownGrouping?.value : undefined) ??
       (byProject && severalProjects ? 'project' : undefined),
+    { burnupLine },
   );
   const { display } = view;
 
@@ -494,6 +503,7 @@ export function IssuesViewContainer({
         filters: filters.filters,
         workedOn,
         people: { chosen: people.chosen, me: people.me },
+        lineStatus: burnupLine ? display.burnupStatus : null,
       },
       { groups, issues: calendarIssues },
     );

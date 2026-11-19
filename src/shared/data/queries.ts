@@ -12,6 +12,7 @@ import type {
   IssueDetails,
   IssueFields,
   ProjectPage,
+  StatusMove,
 } from './issue-models';
 import type {
   CommentFilter,
@@ -55,6 +56,7 @@ export type {
   IssueFields,
   ProjectEpic,
   ProjectPage,
+  StatusMove,
 } from './issue-models';
 
 /** The list of an epic's issues. */
@@ -183,6 +185,13 @@ export interface QueryMap {
    * read) and what they add up to: progress by status, releases.
    */
   epicPage: Spec<{ key: string }, EpicPage>;
+  /**
+   * The status changes of an epic's or a project's issues (`list`:
+   * `epic:KEY`, `project:PAY`, what its burn-up counts), by key, oldest
+   * first (topic `status-history:<list>`): read from Jira's changelogs only
+   * while the burn-up draws a status line, so only that read fetches them.
+   */
+  statusHistory: Spec<{ list: IssueListView }, Record<string, StatusMove[]>>;
   /**
    * A project's progress, releases, epics and open / unassigned counts, over
    * its own list (topic `list:project:KEY`, fetched on first read) and its
@@ -321,6 +330,7 @@ export const QUERY_TOPICS: {
   issueDetails: ({ key }) => topics.issue(key),
   issueFields: ({ key }) => topics.issue(key),
   epicPage: ({ key }) => topics.list(epicList(key)),
+  statusHistory: ({ list }) => topics.statusHistory(list),
   projectPage: ({ key }) => topics.list(projectList(key)),
   skills: () => topics.skills(),
   conversations: () => topics.conversations(),

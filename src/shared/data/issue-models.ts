@@ -131,6 +131,18 @@ export interface EpicChild extends Issue {
   sprint?: { start?: string; end?: string };
 }
 
+/**
+ * One status change from an issue's Jira changelog, for the burn-up's
+ * status line (query `statusHistory`). Epoch ms; statuses by id and name.
+ */
+export interface StatusMove {
+  at: number;
+  fromId?: string;
+  from?: string;
+  toId: string;
+  to: string;
+}
+
 export interface EpicPage {
   /** Jira's order (oldest first); empty until fetched. */
   children: EpicChild[];

@@ -13,7 +13,7 @@ export const PROJECT_PREFIX = `list:${projectList('')}`;
 export const PROJECT_DONE_FRESH_FOR = 6 * 60 * 60_000;
 
 /** A Jira project key: letters first, then letters, digits or `_`. */
-const PROJECT_KEY = /^[A-Z][A-Z0-9_]*$/;
+export const PROJECT_KEY = /^[A-Z][A-Z0-9_]*$/;
 
 /**
  * One topic per project (`list:project:PAY`): everything in it, every type,

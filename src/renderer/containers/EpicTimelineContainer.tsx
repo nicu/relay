@@ -2,6 +2,8 @@ import { useMemo, useState, type ComponentProps } from 'react';
 import type { EpicChild } from '../../shared/data/queries';
 import { paceOf } from '../../shared/epic-page';
 import { epicTimeline } from '../../shared/epic-timeline';
+import { epicList } from '../../shared/data/queries';
+import { useStatusLine } from '../hooks/useStatusLine';
 import { dayStart } from '../../shared/calendar';
 import { formatDayMonth } from '../../shared/format';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
@@ -18,9 +20,13 @@ import { IssueListContainer } from './IssueListContainer';
 
 /**
  * An epic's timeline: every issue's weeks, with its due date as target: the
- * burn-up over the Gantt, whose rows are the list's.
+ * burn-up over the Gantt, whose rows are the list's. With a status chosen
+ * under View › Burn-up Line, the burn-up adds the issues that reached it,
+ * from their changelogs (read only then).
  */
 export function EpicTimelineContainer({
+  epicKey,
+  lineStatus,
   issues,
   dueDate,
   people,
@@ -28,6 +34,9 @@ export function EpicTimelineContainer({
   linkFor,
   list,
 }: {
+  epicKey: string;
+  /** The status line's status (`IssueDisplay.burnupStatus`), if any. */
+  lineStatus: string | null;
   issues: readonly EpicChild[];
   dueDate?: string;
   /** Whom the people filter chose, for whose pace it reads. */
@@ -38,9 +47,10 @@ export function EpicTimelineContainer({
   list: Omit<ComponentProps<typeof IssueListContainer>, 'renderIssue'>;
 }) {
   const { weekStartsOn } = useCalendarPrefs();
+  const line = useStatusLine(epicList(epicKey), lineStatus);
   const timeline = useMemo(
-    () => epicTimeline(issues, { now, target: dueDate, weekStartsOn }),
-    [issues, now, dueDate, weekStartsOn],
+    () => epicTimeline(issues, { now, target: dueDate, weekStartsOn, line }),
+    [issues, now, dueDate, weekStartsOn, line],
   );
   // The Gantt's zoom and sideways scroll (pinch, ⌘-scroll, ⌥⌘= ⌥⌘− ⌥⌘0).
   const [gantt, setGantt] = useState<HTMLDivElement | null>(null);

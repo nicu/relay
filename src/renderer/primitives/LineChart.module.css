@@ -40,6 +40,10 @@
   --tone: var(--bad);
 }
 
+.rev {
+  --tone: var(--rev);
+}
+
 .line,
 .marker {
   stroke: var(--tone);

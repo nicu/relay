@@ -36,6 +36,11 @@ import { SyncEngine, type SyncHost } from '../sync/engine';
 import { relateTopics } from '../sync/relations';
 import { createSiteData, type SiteData } from '../sync/site-data';
 import { registerEpicTopics } from '../sync/topics/epics';
+import { registerStatusHistoryTopics } from '../sync/topics/status-history';
+import {
+  createStatusHistoryRepository,
+  type StatusHistoryRepository,
+} from '../db/status-history';
 import { registerProjectTopics } from '../sync/topics/project-lists';
 import { PROJECT_PAGE } from '../../shared/pages';
 import { registerIssueTopics } from '../sync/topics/issue-details';
@@ -60,6 +65,8 @@ export interface IssueData {
   /** Links the user added to issues in the app (local only). */
   issueLinks: IssueLinkRepository;
   worklogs: WorklogRepository;
+  /** Issues' status changes from Jira's changelogs (the burn-up's status line). */
+  statusHistory: StatusHistoryRepository;
   syncState: SyncStateRepository;
   sync: SyncEngine;
   /**
@@ -179,6 +186,7 @@ export function createIssueData({
     now: () => Date.now(),
   });
   const worklogs = createWorklogRepository(db);
+  const statusHistory = createStatusHistoryRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError, host);
   const site = createSiteData({
@@ -219,6 +227,7 @@ export function createIssueData({
     toast,
   });
   const { epicTopics, keepEpicLists } = registerEpicTopics(deps);
+  registerStatusHistoryTopics({ ...deps, statusHistory });
   const { projectTopics, keepProjectLists } = registerProjectTopics(deps);
   // A project's list is kept while the sidebar lists the project (followed,
   // or one of My work's issues is in it) or its page is shown; checked when
@@ -269,6 +278,7 @@ export function createIssueData({
     issueDetails,
     issueLinks,
     worklogs,
+    statusHistory,
     syncState,
     sync,
     testStepsField: site.testStepsField,

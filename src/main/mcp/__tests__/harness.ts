@@ -21,6 +21,7 @@ import { createOutboxRepository } from '../../db/outbox';
 import { createRulesRepository } from '../../db/rules';
 import { createSearchRepository } from '../../db/search';
 import { createStatusRepository } from '../../db/statuses';
+import { createStatusHistoryRepository } from '../../db/status-history';
 import { createSyncStateRepository } from '../../db/sync-state';
 import { createWorklogRepository } from '../../db/worklogs';
 import { Outbox } from '../../sync/outbox';
@@ -138,6 +139,7 @@ export function toolHarness(options: Options = {}) {
       outbox,
       issueLinks,
       worklogs,
+      statusHistory: createStatusHistoryRepository(db),
       syncState: createSyncStateRepository(db),
       inbox: () =>
         ({

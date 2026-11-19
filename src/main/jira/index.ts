@@ -11,6 +11,7 @@ export {
 export { type JiraClient } from './client';
 export { fetchAssignedIssues, isOfflineError } from './issues';
 export { fetchWeekWorklogs } from './worklogs';
+export { fetchStatusHistory } from './status-history';
 export {
   BULK_FETCH_SIZE,
   chunk,

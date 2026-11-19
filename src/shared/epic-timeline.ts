@@ -3,14 +3,22 @@
 // on one axis of weeks. Pure, from the epic page's stored issues.
 
 import { DAY_MS, addDays, dayStart, isoDate, startOfWeekOn } from './calendar';
-import type { EpicChild } from './data/queries';
+import type { IssueStatus } from './data/models';
+import type { EpicChild, StatusMove } from './data/queries';
+import type { ProjectStatuses } from './data/rules';
 import {
   countedEpicIssues,
   epicAmount,
   epicUnit,
   type EpicProgress,
 } from './epic';
-import { columnOf, EPIC_COLUMNS, type GroupTone } from './workflow';
+import {
+  columnOf,
+  compareStatus,
+  EPIC_COLUMNS,
+  type GroupTone,
+  type StatusOrder,
+} from './workflow';
 
 /** A point on the chart: x along the axis, y up to the top, both 0–1. */
 export interface ChartPoint {
@@ -66,6 +74,9 @@ export interface TimelineStop {
   /** Where they are up the chart, 0–1. */
   scopeY: number;
   doneY: number;
+  /** The status line's figure and height, when it's drawn (not ahead of now). */
+  reached?: number;
+  reachedY?: number;
   /** Ahead of now: on the pace line, not done yet. */
   projected?: boolean;
 }
@@ -97,6 +108,118 @@ export interface EpicTimeline {
   inProgressNow: number;
   /** By issue key. */
   bars: Record<string, GanttBar>;
+  /**
+   * The status line, when one was asked for and its status is known:
+   * issues that reached it (or one past it) by week, to now.
+   */
+  reached?: { status: string; points: ChartPoint[]; now: number };
+}
+
+/**
+ * The burn-up's third line: issues at a status or past it in the workflow,
+ * by when they got there (Jira's changelogs, `history`).
+ */
+export interface StatusLine {
+  /** The status's lower-case name (`IssueDisplay.burnupStatus`). */
+  status: string;
+  /** Each issue's status changes, oldest first; absent until read. */
+  history: Readonly<Record<string, readonly StatusMove[]>>;
+  /** The projects' statuses: where the chosen one sits in each workflow. */
+  statuses: readonly ProjectStatuses[];
+  order?: StatusOrder;
+}
+
+/**
+ * The chosen status as each project has it (by name), else as any project
+ * has it, for an issue in a project without one of that name.
+ */
+function lineStatus(line: StatusLine, projectKey: string) {
+  const named = (project: ProjectStatuses) =>
+    project.statuses.find(
+      (status) => status.name.trim().toLowerCase() === line.status,
+    );
+  const own = line.statuses.find((p) => p.projectKey === projectKey);
+  const here = own && named(own);
+  if (here) return { projectKey, status: here };
+  for (const project of line.statuses) {
+    const status = named(project);
+    if (status) return { projectKey: project.projectKey, status };
+  }
+  return undefined;
+}
+
+/**
+ * What the status line can follow (View › Burn-up Line): the statuses
+ * before done, in workflow order, each name once (`key` its lower-case
+ * name, as `IssueDisplay.burnupStatus`).
+ */
+export function statusLineChoices(
+  statuses: readonly IssueStatus[],
+): { key: string; name: string }[] {
+  const seen = new Set<string>();
+  const choices: { key: string; name: string }[] = [];
+  for (const status of statuses) {
+    const key = status.name.trim().toLowerCase();
+    if (status.category === 'done' || seen.has(key)) continue;
+    seen.add(key);
+    choices.push({ key, name: status.name });
+  }
+  return choices;
+}
+
+/** The chosen status's name as Jira writes it, when any project has it. */
+export function statusLineName(line: StatusLine): string | undefined {
+  for (const project of line.statuses) {
+    const status = project.statuses.find(
+      (one) => one.name.trim().toLowerCase() === line.status,
+    );
+    if (status) return status.name;
+  }
+  return undefined;
+}
+
+/**
+ * When an issue reached the line's status or one past it, while it's still
+ * there (one moved back counts from its latest return, as done counts while
+ * it's done): from its changelog, the start of its current stretch there,
+ * its creation when it began there. Not read yet, its resolution or last
+ * update, the nearest the stored issue knows. Undefined while it's short of
+ * the status, or no project has it.
+ */
+export function reachedAt(
+  child: EpicChild,
+  line: StatusLine,
+): number | undefined {
+  const target = lineStatus(line, child.projectKey);
+  if (!target) return undefined;
+  const own = line.statuses.find((p) => p.projectKey === child.projectKey);
+  // A changelog's status by id as the project has it (its category),
+  // else as named there.
+  const statusOf = (id: string | undefined, name: string): IssueStatus =>
+    own?.statuses.find((status) => status.id === id) ??
+    own?.statuses.find(
+      (status) => status.name.trim().toLowerCase() === name.toLowerCase(),
+    ) ?? { id: id ?? name, name, category: 'indeterminate' };
+  const there = (status: IssueStatus) =>
+    compareStatus(
+      { projectKey: child.projectKey, status },
+      target,
+      line.order,
+    ) >= 0;
+  if (!there(child.status)) return undefined;
+  const moves = line.history[child.key];
+  if (!moves) return resolvedAt(child) ?? child.updatedAt;
+  const first = moves[0];
+  let since =
+    !first || there(statusOf(first.fromId, first.from ?? ''))
+      ? child.createdAt
+      : undefined;
+  for (const move of moves) {
+    if (!there(statusOf(move.toId, move.to))) since = undefined;
+    else since ??= move.at;
+  }
+  // A changelog that ends short of where the issue is: its last update.
+  return since ?? child.updatedAt;
 }
 
 export const PACE_WEEKS = 4;
@@ -168,7 +291,14 @@ export function epicTimeline(
     now,
     target,
     weekStartsOn,
-  }: { now: number; target?: string; weekStartsOn: number },
+    line,
+  }: {
+    now: number;
+    target?: string;
+    weekStartsOn: number;
+    /** The status line to draw, if any. */
+    line?: StatusLine;
+  },
 ): EpicTimeline {
   // The burn-up counts the epic's own (drafts aside); every issue has a bar.
   const counted = countedEpicIssues(children);
@@ -190,6 +320,14 @@ export function epicTimeline(
   const doneAt = (at: number) => amountAt(at, resolvedAt);
   const scopeNow = scopeAt(now);
   const doneNow = doneAt(now);
+  // The status line, by when each issue reached its status.
+  const lineName = line && statusLineName(line);
+  const reachedOf = new Map<string, number | undefined>();
+  if (line && lineName)
+    for (const child of counted)
+      reachedOf.set(child.key, reachedAt(child, line));
+  const reachedTo = (at: number) =>
+    amountAt(at, (child) => reachedOf.get(child.key));
   const inProgressNow = counted.reduce(
     (sum, child) =>
       columnId(child) === 'in-progress' ? sum + epicAmount(child, unit) : sum,
@@ -272,6 +410,9 @@ export function epicTimeline(
     done: doneAt(at),
     scopeY: scopeAt(at) / top,
     doneY: doneAt(at) / top,
+    ...(lineName
+      ? { reached: reachedTo(at), reachedY: reachedTo(at) / top }
+      : {}),
   }));
   if (projectedAt !== undefined) {
     const until = Math.min(projectedAt, end);
@@ -327,5 +468,14 @@ export function epicTimeline(
     doneNow,
     inProgressNow,
     bars,
+    ...(lineName
+      ? {
+          reached: {
+            status: lineName,
+            points: past.map((at) => point(at, reachedTo(at))),
+            now: reachedTo(now),
+          },
+        }
+      : {}),
   };
 }

@@ -9,6 +9,8 @@ import { roadmapGroups, roadmapTip } from '../../shared/project-roadmap';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
+import { useStatusLine } from '../hooks/useStatusLine';
+import { projectList } from '../../shared/data/queries';
 import { useTimelineViewport } from '../hooks/useTimelineViewport';
 import { EpicTimelineLayout } from '../layouts/EpicTimelineLayout';
 import { EpicBurnupPresenter } from '../presenters/EpicBurnupPresenter';
@@ -29,6 +31,7 @@ import type { TimelineFilters } from './IssuesPageContainer';
  * rows are the list's, so selection, keys and menus are the page's. Both
  * show what the page's filters let through: the burn-up their issues, the
  * rows the epics holding any, each from those (`filterRoadmapEpics`).
+ * View › Burn-up Line adds the issues that reached a status, as an epic's.
  */
 export function ProjectRoadmapContainer({
   projectKey,
@@ -49,7 +52,7 @@ export function ProjectRoadmapContainer({
   /** What the filter bar lets through. */
   shown: TimelineFilters;
 }) {
-  const { filters, workedOn, people } = shown;
+  const { filters, workedOn, people, lineStatus } = shown;
   const {
     page,
     epics: kept,
@@ -57,6 +60,8 @@ export function ProjectRoadmapContainer({
     now,
   } = useProjectRoadmap(projectKey, { filters, workedOn });
   const { weekStartsOn } = useCalendarPrefs();
+  // View › Burn-up Line: issues that reached a status, from their changelogs.
+  const line = useStatusLine(projectList(projectKey), lineStatus);
   const data = page.data;
   const burnup = useMemo(
     () =>
@@ -64,8 +69,9 @@ export function ProjectRoadmapContainer({
       epicTimeline(filterIssues(data.issues, filters, now, workedOn), {
         now,
         weekStartsOn,
+        line,
       }),
-    [data, filters, now, workedOn, weekStartsOn],
+    [data, filters, now, workedOn, weekStartsOn, line],
   );
   const epics = useMemo(
     () => new Map((kept ?? []).map((entry) => [entry.epic.key, entry])),

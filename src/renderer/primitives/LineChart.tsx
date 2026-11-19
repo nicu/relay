@@ -9,8 +9,11 @@ export interface LinePoint {
   y: number;
 }
 
-/** `sel`: the measure; `muted`: what it's measured against; `bad`: a limit. */
-export type ChartTone = 'sel' | 'muted' | 'bad';
+/**
+ * `sel`: the measure; `muted`: what it's measured against; `bad`: a limit;
+ * `rev`: a second measure beside the first (a status reached).
+ */
+export type ChartTone = 'sel' | 'muted' | 'bad' | 'rev';
 
 export interface ChartLine {
   key: string;

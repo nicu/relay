@@ -44,7 +44,13 @@ export function clearDataSizes(
         .get() as { bytes: number | null }
     ).bytes ?? 0;
   return {
-    issues: sum('issues', 'issue_lists', 'project_statuses', ...searchIndex),
+    issues: sum(
+      'issues',
+      'issue_lists',
+      'issue_status_history',
+      'project_statuses',
+      ...searchIndex,
+    ),
     details: sum(
       'issue_details',
       'issue_comments',

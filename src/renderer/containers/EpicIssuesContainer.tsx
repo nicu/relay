@@ -97,6 +97,8 @@ export function EpicIssuesContainer({
   if (mode === 'timeline') {
     return (
       <EpicTimelineContainer
+        epicKey={issues.epicKey}
+        lineStatus={issues.view.display.burnupStatus}
         issues={issues.theirs}
         dueDate={details.dueDate}
         people={issues.people}

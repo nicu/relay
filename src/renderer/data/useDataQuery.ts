@@ -23,17 +23,21 @@ export interface ReadResult<T> {
  * Reads a registry query through the bridge; the base of every read hook.
  * `select` picks what the caller needs from the result: the same read and
  * cache, and the caller renders again only when what it picked changes.
+ * `enabled: false` reads nothing (so main syncs nothing for it) until it's
+ * turned on.
  */
 export function useDataQuery<Q extends QueryName, S = QueryResult<Q>>(
   query: Q,
   params: QueryParams<Q>,
   select?: (data: QueryResult<Q>) => S,
+  { enabled = true }: { enabled?: boolean } = {},
 ): ReadResult<S> {
   const topic = QUERY_TOPICS[query](params);
   const sync = useSyncStatus(topic);
   const result = useQuery({
     queryKey: [topic, query, params],
     queryFn: () => window.relay.data.read(query, params),
+    enabled,
     // Only when asked: without one, a read keeps react-query's memo.
     select: (select
       ? (snapshot) => ({ ...snapshot, data: select(snapshot.data) })

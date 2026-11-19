@@ -58,6 +58,7 @@ export type Topic =
   | `issue:${string}`
   | `list:${IssueListView}`
   | `worklogs:${string}`
+  | `status-history:${IssueListView}`
   | 'inbox'
   | 'search'
   | 'rules'
@@ -85,6 +86,11 @@ export const topics = {
   list: (view: IssueListView): Topic => `list:${view}`,
   /** The user's worklogs in the week starting on `week` (a Monday, YYYY-MM-DD). */
   worklogs: (week: string): Topic => `worklogs:${week}`,
+  /**
+   * The status changes of a list's issues (`status-history:epic:ONE-12`),
+   * from Jira's changelogs: read only by the burn-up's status line.
+   */
+  statusHistory: (list: IssueListView): Topic => `status-history:${list}`,
   /** The inbox: events on involved issues and checks. */
   inbox: (): Topic => 'inbox',
   /** Searches over every local issue; changes with any issue list. */

@@ -38,6 +38,8 @@ export function useEpicIssues({
     undefined,
     ['status', 'statusGroup', 'none'],
     () => [...all, { projectKey }],
+    undefined,
+    { burnupLine: true },
   );
   const { display, sort, emptyStatuses, boardGroups } = view;
   const people = usePeopleFilter(`epic:${issueKey}`);
@@ -67,6 +69,7 @@ export function useEpicIssues({
     return mode === 'board' ? boardGroups(grouped, columns) : grouped;
   }, [children, columns, display.grouping, now, mode, boardGroups]);
   return {
+    epicKey: issueKey,
     all,
     /** Those the filters let through, drafts always. */
     theirs,

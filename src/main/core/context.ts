@@ -1,4 +1,5 @@
 import type { Accounts } from '../accounts';
+import type { CaptureHub } from '../browser/capture-hub';
 import type { McpHost } from '../mcp/types';
 import type { Scope } from '../account/scope';
 import type { Database } from '../db/database';
@@ -48,6 +49,11 @@ export interface AppContext {
    * (features/mcp.ts, docs/plans/multi-account.md › MCP).
    */
   mcp: McpHost;
+  /**
+   * The browser bridge's captures (screenshots, recordings, videos): the
+   * app's folder, the same whichever account shows.
+   */
+  captures: CaptureHub;
   /** How an MCP client runs the stdio bridge: the app binary and its args. */
   mcpBridge(): {
     command: string;

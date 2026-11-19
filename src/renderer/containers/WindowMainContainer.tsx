@@ -1,4 +1,5 @@
 import { Activity, useCallback } from 'react';
+import { CapturesPageContainer } from './CapturesPageContainer';
 import {
   currentPage,
   PAGE_NAMES,
@@ -103,6 +104,7 @@ function PageContainer({
   // My work's Standup view: a page of its own, so a tab keeps it.
   if (id === 'standup') return <StandupViewContainer />;
   if (id === 'errors') return <ErrorsPageContainer />;
+  if (id === 'captures') return <CapturesPageContainer />;
   if (page.searchQuery !== null)
     return <SearchPageContainer query={page.searchQuery} />;
   if (id === 'rules') return <RulesPageContainer />;

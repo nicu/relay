@@ -26,7 +26,7 @@ export interface CaptureActions {
 
 /**
  * A capture Relay kept, as the attachments' tile: a screenshot's picture,
- * or a recording's file and its line.
+ * or a recording's or a video's file and its line.
  */
 function CaptureTile({
   capture,
@@ -38,10 +38,25 @@ function CaptureTile({
   return (
     <AttachmentTile
       testId="turn-call-capture"
-      name={capture.recording ? 'Network log' : 'Screenshot'}
-      meta={capture.recording ?? 'On this computer'}
-      {...(capture.recording ? {} : { src: captureUrl(capture.id) })}
-      title={capture.recording ? 'Open the HAR' : 'Open the screenshot'}
+      name={
+        capture.video
+          ? 'Video'
+          : capture.recording
+            ? 'Network log'
+            : 'Screenshot'
+      }
+      meta={capture.video ?? capture.recording ?? 'On this computer'}
+      {...(capture.recording || capture.video
+        ? {}
+        : { src: captureUrl(capture.id) })}
+      video={!!capture.video}
+      title={
+        capture.video
+          ? 'Open the video'
+          : capture.recording
+            ? 'Open the HAR'
+            : 'Open the screenshot'
+      }
       onOpen={() => actions.onOpenCapture(capture)}
       onMenu={(at) => actions.onCaptureMenu(capture, at)}
     />
@@ -63,6 +78,7 @@ function ResultPart({
           capture={{
             id: part.id,
             ...(part.recording ? { recording: part.recording } : {}),
+            ...(part.video ? { video: part.video } : {}),
           }}
           actions={actions}
         />

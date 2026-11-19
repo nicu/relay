@@ -386,6 +386,7 @@ export interface TurnCallView {
 export interface CaptureTileView {
   id: string;
   recording?: string;
+  video?: string;
 }
 
 /** The captures in a call's readable result. */
@@ -396,6 +397,7 @@ const capturesOf = (result: CallValue[] | undefined): CaptureTileView[] =>
           {
             id: part.id,
             ...(part.recording ? { recording: part.recording } : {}),
+            ...(part.video ? { video: part.video } : {}),
           },
         ]
       : [],

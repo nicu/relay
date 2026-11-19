@@ -16,6 +16,7 @@ import {
   type ExtensionTab,
   type FromExtension,
   type ToExtension,
+  type VideoStopped,
 } from '../../shared/browser';
 import { LineDecoder } from './host';
 
@@ -24,13 +25,16 @@ export const CALL_LIMITS: Record<BridgeMethod, number> = {
   tools: 10_000,
   // A tool may wait on the page (a search, a payment page): a minute.
   call: 60_000,
-  // A whole page is taken a screen at a time (about half a second each,
-  // after a pass down the page), so a long one takes seconds: a minute.
-  screenshot: 60_000,
+  // A whole page is a large picture to paint, encode and pass along.
+  screenshot: 30_000,
   recordStart: 15_000,
   // Waits for the bodies still being read, then hands over a recording that
   // may be tens of megabytes.
   recordStop: 60_000,
+  videoStart: 15_000,
+  // Stops the recorder, which writes out the rest of the file.
+  videoStop: 30_000,
+  videoChunk: 30_000,
 };
 
 interface Pending {
@@ -70,6 +74,8 @@ export class BrowserBridge {
       socketPath: string;
       /** Connections or tabs changed. */
       onChange?: () => void;
+      /** A video stopped in the browser, by Relay's tab id: Relay takes it. */
+      onVideoReady?: (tab: string, video: VideoStopped) => void;
       limits?: Partial<Record<BridgeMethod, number>>;
       platform?: NodeJS.Platform;
     },
@@ -211,6 +217,13 @@ export class BrowserBridge {
       case 'tabs':
         connection.tabs = Array.isArray(message.tabs) ? message.tabs : [];
         this.options.onChange?.();
+        return;
+      case 'videoReady':
+        if (connection.version !== null)
+          this.options.onVideoReady?.(
+            tabRef(connection.id, message.tabId),
+            message.video,
+          );
         return;
       case 'reply': {
         const call = connection.pending.get(message.id);

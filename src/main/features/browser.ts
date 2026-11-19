@@ -4,7 +4,14 @@
 // commands MCP and anything else drive pages with. Which sites the extension
 // acts on is the extension's alone.
 
-import { existsSync, readFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { app, clipboard, ClipboardItem, nativeImage, protocol } from 'electron';
@@ -13,13 +20,19 @@ import { isEqual } from '../../shared/equal';
 import {
   NO_BROWSER,
   shotArea,
+  VIDEO_DEFAULTS,
+  type VideoStopped,
   type BrowserStatus,
   type PageTool,
 } from '../../shared/browser';
 import { BrowserBridge, NOT_CONNECTED, NO_SITE_ON } from '../browser/bridge';
 import { browserSocketPath } from '../browser/host';
-import { createCaptureStore, MIME_TYPES } from '../browser/captures';
-import { CAPTURE_SCHEME, parseCaptureUrl } from '../../shared/captures';
+import { MIME_TYPES } from '../browser/captures';
+import {
+  CAPTURE_SCHEME,
+  parseCaptureUrl,
+  videoLine,
+} from '../../shared/captures';
 import {
   consoleOf,
   recordingSummary,
@@ -41,6 +54,51 @@ const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const names = (tools: PageTool[]) => tools.map((tool) => tool.name).sort();
+
+/** A video file, whole or the byte range asked for (`Range: bytes=a-b`). */
+function videoResponse(
+  video: { path: string; type: string; size: number },
+  range: string | null,
+) {
+  const headers = {
+    'Content-Type': video.type,
+    'Accept-Ranges': 'bytes',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+  };
+  const asked = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!asked) {
+    return new Response(new Uint8Array(readFileSync(video.path)), {
+      headers: { ...headers, 'Content-Length': String(video.size) },
+    });
+  }
+  const last = video.size - 1;
+  // `bytes=-500` asks for the last 500.
+  const start = asked[1]
+    ? Number(asked[1])
+    : Math.max(0, video.size - Number(asked[2] || 0));
+  const end = asked[1] && asked[2] ? Math.min(Number(asked[2]), last) : last;
+  if (start > end || start > last)
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': `bytes */${video.size}` },
+    });
+  const bytes = Buffer.alloc(end - start + 1);
+  const file = openSync(video.path, 'r');
+  try {
+    readSync(file, bytes, 0, bytes.length, start);
+  } finally {
+    closeSync(file);
+  }
+  return new Response(new Uint8Array(bytes), {
+    status: 206,
+    headers: {
+      ...headers,
+      'Content-Range': `bytes ${start}-${end}/${video.size}`,
+      'Content-Length': String(bytes.length),
+    },
+  });
+}
 
 export function registerBrowser(
   context: AppContext,
@@ -95,6 +153,29 @@ export function registerBrowser(
   const bridge = new BrowserBridge({
     socketPath: browserSocketPath(options.userData),
     onChange: publish,
+    // Stopped in the browser (its popup, the time limit): kept, and said.
+    onVideoReady: (tab, video) =>
+      void takeVideo(tab, video, 'You, in the extension').then(
+        ({ capture }) =>
+          commands.run('app.toast', {
+            message: `Saved a ${videoLine(capture)} video of ${capture.title ?? capture.url}.`,
+            // Stopped in the browser, so Relay may be out of sight: it stays
+            // until it's closed or opened.
+            sticky: true,
+            action: {
+              label: 'Open',
+              command: 'browser.openCapture',
+              params: { id: capture.id },
+            },
+          }),
+        (failure: unknown) =>
+          context.errors.record({
+            source: 'outbound',
+            command: 'browser video',
+            message: `A browser video couldn’t be kept: ${failure instanceof Error ? failure.message : String(failure)}`,
+            ref: 'browser:video',
+          }),
+      ),
   });
   stores.define('browser.status', NO_BROWSER);
   bridge.start().then(publish, (failure: unknown) => {
@@ -207,15 +288,25 @@ export function registerBrowser(
 
   // Captures (docs/plans/browser-bridge.md › Captures): kept in userData,
   // drawn through `relay-capture:`, which serves only what this folder holds.
-  const captures = createCaptureStore({
-    dir: path.join(options.userData, 'captures'),
-  });
+  const captures = context.captures.store;
+  // Deleted captures wait in the folder while undo may want them; once the
+  // app quits (or, after a crash, when it starts) they go to the Trash.
+  const toTrash = () => {
+    const held = captures.removed();
+    if (held.length > 0) void outbound.trash(held).catch(() => undefined);
+  };
+  toTrash();
+  scope.on(app, 'will-quit', toTrash);
   context.scope.add(() => protocol.unhandle(CAPTURE_SCHEME));
   protocol.handle(CAPTURE_SCHEME, (request) => {
     const refuse = (status: number) => new Response(null, { status });
     if (request.method !== 'GET') return refuse(405);
     const id = parseCaptureUrl(request.url);
-    const found = id && captures.read(id);
+    if (!id) return refuse(404);
+    // A video, a range at a time as the player asks (seeking).
+    const video = captures.videoFile(id);
+    if (video) return videoResponse(video, request.headers.get('range'));
+    const found = captures.read(id);
     if (!found) return refuse(404);
     return new Response(new Uint8Array(found.bytes), {
       headers: {
@@ -226,7 +317,7 @@ export function registerBrowser(
     });
   });
 
-  commands.handle('browser.screenshot', async ({ tab, ...area }) => {
+  commands.handle('browser.screenshot', async ({ tab, by, ...area }) => {
     const { dataUrl } = await bridge.call(tab, 'screenshot', area);
     const base64 = /^data:image\/(?:png|jpeg|webp);base64,(.+)$/.exec(
       dataUrl,
@@ -237,9 +328,11 @@ export function registerBrowser(
     const { path: file, ...capture } = captures.saveScreenshot(base64, {
       area: shotArea(area),
       ...(target ? { target } : {}),
+      ...(by ? { by } : {}),
       url: shown?.url ?? '',
       ...(shown?.title ? { title: shown.title } : {}),
     });
+    context.captures.changed();
     return { tab, capture, path: file };
   });
 
@@ -251,7 +344,7 @@ export function registerBrowser(
     return { tab, recording: true as const };
   });
 
-  commands.handle('browser.recordStop', async ({ tab, ...options }) => {
+  commands.handle('browser.recordStop', async ({ tab, by, ...options }) => {
     const raw = await bridge.call(tab, 'recordStop', {});
     recording.delete(tab);
     const { har, kept, dropped } = toHar(raw, options, {
@@ -275,9 +368,59 @@ export function registerBrowser(
         errors: summary.console.errors,
         warnings: summary.console.warnings,
         ...(redact ? {} : { unredacted: true }),
+        ...(by ? { by } : {}),
+        summary: {
+          failed: summary.failed,
+          slowest: summary.slowest,
+          firstErrors: summary.console.firstErrors,
+          dropped: summary.dropped as Record<string, number>,
+        },
       },
     );
+    context.captures.changed();
     return { tab, capture, path: file, consolePath, summary };
+  });
+
+  // Videos (docs/plans/browser-bridge.md › Video): the extension records,
+  // Relay takes the file in chunks and keeps it.
+  commands.handle('browser.videoStart', async ({ tab, ...options }) => {
+    await bridge.call(tab, 'videoStart', { ...VIDEO_DEFAULTS, ...options });
+    return { tab, recording: true as const };
+  });
+
+  async function takeVideo(tab: string, video: VideoStopped, by?: string) {
+    const parts: Buffer[] = [];
+    for (let index = 0; index < video.chunks; index++) {
+      const { data } = await bridge.call(tab, 'videoChunk', {
+        videoId: video.videoId,
+        index,
+        last: index === video.chunks - 1,
+      });
+      parts.push(Buffer.from(data, 'base64'));
+    }
+    const { path: file, ...capture } = captures.saveVideo(
+      Buffer.concat(parts),
+      {
+        url: video.url,
+        ...(video.title ? { title: video.title } : {}),
+        seconds: video.seconds,
+        width: video.width,
+        height: video.height,
+        ...(video.ended ? { ended: video.ended } : {}),
+        ...(by ? { by } : {}),
+      },
+    );
+    context.captures.changed();
+    return { tab, capture, path: file };
+  }
+
+  commands.handle('browser.videoStop', async ({ tab, by }) =>
+    takeVideo(tab, await bridge.call(tab, 'videoStop', {}), by),
+  );
+
+  commands.handle('captures.showFolder', async () => {
+    mkdirSync(context.captures.dir, { recursive: true, mode: 0o700 });
+    await outbound.openPath(context.captures.dir);
   });
 
   commands.handle('browser.copyCapture', async ({ id }) => {

@@ -23,6 +23,10 @@ export default defineConfig({
         ),
         popup: path.resolve(import.meta.dirname, 'extension/popup.html'),
         options: path.resolve(import.meta.dirname, 'extension/options.html'),
+        offscreen: path.resolve(
+          import.meta.dirname,
+          'extension/offscreen.html',
+        ),
       },
       output: {
         entryFileNames: '[name].js',

@@ -47,6 +47,7 @@ import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
+import type { Capture } from '../captures';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
 import type { ReleaseNotesGroup, ReleaseReadiness } from '../release-readiness';
@@ -291,6 +292,12 @@ export interface QueryMap {
    */
   errors: Spec<ErrorsQuery, ErrorsPage>;
   /**
+   * What the browser bridge captured (docs/plans/browser-bridge.md ›
+   * Captures): screenshots, network recordings and videos, newest first.
+   * The app's, whichever account shows.
+   */
+  captures: Spec<void, Capture[]>;
+  /**
    * Change sets waiting for review, oldest first (docs/plans/change-sets.md):
    * the review dialog's and the title bar's `N to review`.
    */
@@ -401,6 +408,7 @@ export const QUERY_TOPICS: {
   docRead: () => topics.knowledge(),
   issueMentions: () => topics.search(),
   errors: () => topics.errors(),
+  captures: () => topics.captures(),
   changeSets: () => topics.changes(),
   decisions: () => topics.decisions(),
   mcpRequests: () => topics.requests(),

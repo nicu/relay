@@ -56,8 +56,12 @@ import type { Issue, Worklog, WorklogDraft } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
-import type { BrowserTab, PageTool, ShotArea } from './browser';
-import type { RecordingCapture, ScreenshotCapture } from './captures';
+import type { BrowserTab, PageTool, ShotArea, VideoOptions } from './browser';
+import type {
+  RecordingCapture,
+  ScreenshotCapture,
+  VideoCapture,
+} from './captures';
 import type { HarOptions, recordingSummary } from './har';
 import type { PluginAccess } from './plugins/manifest';
 import type {
@@ -1801,7 +1805,7 @@ export interface CommandMap {
    * capture and its file.
    */
   'browser.screenshot': Spec<
-    { tab: string } & ShotArea,
+    { tab: string; by?: string } & ShotArea,
     { tab: string; capture: ScreenshotCapture; path: string }
   >;
   /**
@@ -1818,7 +1822,7 @@ export interface CommandMap {
    * capture, its files, and what went wrong in short.
    */
   'browser.recordStop': Spec<
-    { tab: string } & HarOptions,
+    { tab: string; by?: string } & HarOptions,
     {
       tab: string;
       capture: RecordingCapture;
@@ -1827,7 +1831,20 @@ export interface CommandMap {
       summary: ReturnType<typeof recordingSummary>;
     }
   >;
-  /** Opens a capture's file (a picture, a recording's HAR) in its app. */
+  /**
+   * Starts a video of what the tab shows (up to `maxWidth` × `maxHeight` at
+   * `fps`), until `browser.videoStop`, the extension's popup, or 10 minutes.
+   */
+  'browser.videoStart': Spec<
+    { tab: string } & Partial<VideoOptions>,
+    { tab: string; recording: true }
+  >;
+  /** Stops it and keeps the video in Relay's captures folder: the capture and its file. */
+  'browser.videoStop': Spec<
+    { tab: string; by?: string },
+    { tab: string; capture: VideoCapture; path: string }
+  >;
+  /** Opens a capture's file (a picture, a recording's HAR, a video) in its app. */
   'browser.openCapture': Spec<{ id: string }>;
   /** Copies a capture's picture to the clipboard. */
   'browser.copyCapture': Spec<{ id: string }>;
@@ -1872,6 +1889,19 @@ export interface CommandMap {
   'errors.copySelected': Spec;
   /** Drops the selected errors from the log (`errors.delete`). */
   'errors.deleteSelected': Spec;
+
+  // The Captures page (docs/plans/browser-bridge.md › Captures).
+  'nav.captures': Spec;
+  /** Opens the selected capture in its app (`browser.openCapture`). */
+  'captures.openSelected': Spec;
+  /** Shows the selected capture's file in Finder (`browser.revealCapture`). */
+  'captures.revealSelected': Spec;
+  /** Copies the selected screenshot (`browser.copyCapture`). */
+  'captures.copySelected': Spec;
+  /** Deletes the selected captures (mutation `captureDelete`, undoable). */
+  'captures.deleteSelected': Spec;
+  /** Opens the captures folder in Finder (Explorer, the file manager). */
+  'captures.showFolder': Spec;
   /**
    * Posts handover comments, each its issue's own write through the outbox,
    * and hands the issues in `reassign` to someone else: from a window, all
@@ -2020,7 +2050,8 @@ export type SelectionKind =
   | 'rule'
   | 'skill'
   | 'playbook'
-  | 'error';
+  | 'error'
+  | 'capture';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -3905,6 +3936,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'browser.screenshot': { host: 'main', title: 'Screenshot a Browser Tab' },
   'browser.recordStart': { host: 'main', title: 'Record a Browser Tab' },
   'browser.recordStop': { host: 'main', title: 'Stop Recording a Browser Tab' },
+  'browser.videoStart': {
+    host: 'main',
+    title: 'Record a Video of a Browser Tab',
+  },
+  'browser.videoStop': {
+    host: 'main',
+    title: 'Stop the Video of a Browser Tab',
+  },
   'browser.openCapture': { host: 'main', title: 'Open Capture' },
   'browser.copyCapture': { host: 'main', title: 'Copy Screenshot' },
   'browser.revealCapture': { host: 'main', title: 'Show Screenshot in Finder' },
@@ -4029,6 +4068,43 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Delete Error',
     palette: { appliesTo: 'error', keywords: 'remove clear dismiss forget' },
+  },
+  'nav.captures': {
+    host: 'window',
+    title: 'Captures',
+    palette: {
+      section: 'go',
+      keywords:
+        'screenshots videos recordings network har media browser captured',
+    },
+  },
+  'captures.openSelected': {
+    host: 'window',
+    title: 'Open Capture',
+    palette: { appliesTo: 'capture', single: true, keywords: 'play view' },
+  },
+  'captures.revealSelected': {
+    host: 'window',
+    title: 'Show Capture in Finder',
+    palette: { appliesTo: 'capture', single: true, keywords: 'file folder' },
+  },
+  'captures.copySelected': {
+    host: 'window',
+    title: 'Copy Screenshot',
+    palette: { appliesTo: 'capture', single: true, keywords: 'clipboard' },
+  },
+  'captures.deleteSelected': {
+    host: 'window',
+    title: 'Delete Capture',
+    palette: { appliesTo: 'capture', keywords: 'remove trash' },
+  },
+  'captures.showFolder': {
+    host: 'main',
+    title: 'Show Captures Folder',
+    palette: {
+      section: 'app',
+      keywords: 'screenshots videos har finder files',
+    },
   },
   'handover.post': { host: 'main', title: 'Post Handover Comments' },
   'handover.copy': {

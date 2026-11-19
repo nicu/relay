@@ -17,9 +17,13 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, expect, test, type BrowserContext } from '@playwright/test';
-import { EXTENSION_ID, NATIVE_HOST } from '../../src/shared/browser';
+import {
+  EXTENSION_ID,
+  NATIVE_HOST,
+  VIDEO_DEFAULTS,
+} from '../../src/shared/browser';
 import { BrowserBridge } from '../../src/main/browser/bridge';
-import { pictureSize } from '../../src/main/browser/captures';
+import { pictureSize, videoFormat } from '../../src/main/browser/captures';
 import { REDACTED, toHar } from '../../src/shared/har';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -230,6 +234,45 @@ test('a recording keeps the network and console, noise out, secrets redacted', a
   // The demo server answers every path with the page: its body was kept.
   expect(book?.response.content.text).toContain('Harbor Hotel');
   expect(dropped.analytics).toBe(1);
+  await page.close();
+});
+
+test('a video records what the tab shows, handed over in chunks', async () => {
+  const { page, tab } = await demoTab();
+  await bridge.call(tab, 'videoStart', VIDEO_DEFAULTS);
+  // A page that keeps painting: a counter and a colour that change.
+  await page.evaluate(async () => {
+    const shown = document.createElement('h2');
+    document.body.prepend(shown);
+    for (let i = 0; i < 20; i++) {
+      shown.textContent = `Frame ${i}`;
+      document.body.style.background = i % 2 ? '#fde' : '#def';
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  });
+  expect(bridge.tabs().find((t) => t.id === tab)?.video).toBe(true);
+  const video = await bridge.call(tab, 'videoStop', {});
+  expect(video.seconds).toBeGreaterThanOrEqual(1);
+  expect(video.width).toBeGreaterThan(0);
+  const parts: Buffer[] = [];
+  for (let index = 0; index < video.chunks; index++) {
+    const { data } = await bridge.call(tab, 'videoChunk', {
+      videoId: video.videoId,
+      index,
+      last: index === video.chunks - 1,
+    });
+    parts.push(Buffer.from(data, 'base64'));
+  }
+  const bytes = Buffer.concat(parts);
+  expect(bytes.length).toBe(video.size);
+  // MP4 where this Chrome can make it; WebM otherwise (Chromium without
+  // its H.264 encoder).
+  expect(videoFormat(bytes)).toBe(
+    video.type.startsWith('video/mp4') ? 'mp4' : 'webm',
+  );
+  console.info(
+    `video: ${video.type}, ${video.width}×${video.height}, ${bytes.length} bytes`,
+  );
   await page.close();
 });
 

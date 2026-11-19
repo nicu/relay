@@ -63,6 +63,8 @@ export interface OutboundSystem {
    * browser extension's native host, one key per browser).
    */
   setRegistryValues(values: { key: string; value: string }[]): Promise<void>;
+  /** Moves files to the system's Trash (captures deleted in the app). */
+  trash(paths: string[]): Promise<void>;
 }
 
 /** A file for another app, with its mode. */
@@ -82,7 +84,8 @@ export type OutboundKind =
   | 'relaunch'
   | 'download'
   | 'writeFile'
-  | 'registry';
+  | 'registry'
+  | 'trash';
 
 /** One thing demo mode didn't hand the system: the link, path, shortcut, `on`/`off`, or title. */
 export interface OutboundRecord {
@@ -160,6 +163,9 @@ export function createOutbound(
     },
     setRegistryValues: async (values) => {
       for (const { key } of values) record('registry', key);
+    },
+    trash: async (paths) => {
+      for (const file of paths) record('trash', file);
     },
     records: () => kept,
   };

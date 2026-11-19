@@ -38,6 +38,8 @@ interface CaptureBase {
   title?: string;
   /** Epoch ms. */
   at: number;
+  /** Who took it: an MCP client's name, Relay's Assistant, or you (the extension). */
+  by?: string;
 }
 
 /** A screenshot Relay took of a tab. */
@@ -67,9 +69,47 @@ export interface RecordingCapture extends CaptureBase {
   warnings: number;
   /** Secrets were left as they were. */
   unredacted?: boolean;
+  /** What went wrong, in short, as the recording's tool said it. */
+  summary?: {
+    failed: string[];
+    slowest: string[];
+    firstErrors: string[];
+    /** What the HAR left out, by why: `images: 41`. */
+    dropped: Record<string, number>;
+  };
 }
 
-export type Capture = ScreenshotCapture | RecordingCapture;
+/** A video of what a tab showed (`<id>.mp4`, or `.webm` where Chrome can't make MP4). */
+export interface VideoCapture extends CaptureBase {
+  kind: 'video';
+  format: 'mp4' | 'webm';
+  seconds: number;
+  width: number;
+  height: number;
+  /** Bytes. */
+  size: number;
+  /** It stopped itself (the time limit, the tab closed): why. */
+  ended?: string;
+}
+
+export type Capture = ScreenshotCapture | RecordingCapture | VideoCapture;
+
+/** A video in words, for its tile: `0:42 · 1280×720 · 3.1 MB`. */
+export function videoLine(capture: {
+  seconds: number;
+  width: number;
+  height: number;
+  size: number;
+}) {
+  const minutes = Math.floor(capture.seconds / 60);
+  const seconds = String(capture.seconds % 60).padStart(2, '0');
+  const megabytes = capture.size / (1024 * 1024);
+  const size =
+    megabytes >= 1
+      ? `${megabytes.toFixed(1)} MB`
+      : `${Math.max(1, Math.round(capture.size / 1024))} KB`;
+  return `${minutes}:${seconds} · ${capture.width}×${capture.height} · ${size}`;
+}
 
 /** A recording in words, for its tile: `34 requests · 2 failed · 1 error`. */
 export function recordingLine(capture: {

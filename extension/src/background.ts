@@ -5,6 +5,7 @@
 
 import {
   NATIVE_HOST,
+  VIDEO_DEFAULTS,
   shotEncoding,
   type BridgeParams,
   type ExtensionTab,
@@ -16,8 +17,17 @@ import { hostOf, isOn, type SiteRule } from '../../src/shared/browser-sites';
 import { loadRules } from './sites';
 import { pictureOf, type ElementQuery } from './capture';
 import { startRecording, stopRecording } from './record';
+import {
+  finishItself,
+  onVideoChange,
+  onVideoStoppedItself,
+  startVideo,
+  stopVideo,
+  videoChunk,
+  videoOf,
+} from './video';
 import { elementBox, readPageTools, runPageTool } from './webmcp';
-import type { PopupState } from './messages';
+import type { PopupState, PopupVideo } from './messages';
 
 let rules: SiteRule[] = [];
 let port: chrome.runtime.Port | null = null;
@@ -49,6 +59,7 @@ async function onTabs(): Promise<ExtensionTab[]> {
       title: tab.title ?? '',
       active: tab.active,
       tools: toolsOf.get(tab.id as number) ?? [],
+      ...(videoOf(tab.id as number) ? { video: true } : {}),
     }));
 }
 
@@ -201,6 +212,19 @@ const handlers = {
     return { recording: true as const };
   },
 
+  async videoStart({ tabId, ...options }: BridgeParams['videoStart']) {
+    const tab = await allowed(tabId);
+    await startVideo({ id: tabId, url: tab.url, title: tab.title }, options);
+    return { recording: true as const };
+  },
+
+  // A video, like a recording, is handed over whatever the site's switch
+  // says now: it was on when it started.
+  videoStop: ({ tabId }: BridgeParams['videoStop']) => stopVideo(tabId),
+
+  videoChunk: ({ videoId, index, last }: BridgeParams['videoChunk']) =>
+    videoChunk(videoId, index, last),
+
   // What was recorded is handed over whatever the site's switch says now: it
   // was on when the recording started.
   recordStop: ({ tabId }: BridgeParams['recordStop']) => stopRecording(tabId),
@@ -267,6 +291,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
   const message = raw as { type: string; tabId?: number };
+  if ((raw as { target?: string }).target === 'offscreen') return;
   if (message.type === 'popup:state') {
     const state: PopupState = {
       relay,
@@ -274,15 +299,44 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       hostError,
       tools:
         message.tabId !== undefined ? (toolsOf.get(message.tabId) ?? []) : [],
+      video: message.tabId !== undefined ? videoOf(message.tabId) : null,
     };
     sendResponse(state);
     return;
+  }
+  if (message.type === 'popup:video') {
+    const { tabId, action } = message as unknown as PopupVideo;
+    const run =
+      action === 'start'
+        ? chrome.tabs
+            .get(tabId)
+            .then((tab) =>
+              on(tab.url)
+                ? startVideo(
+                    { id: tabId, url: tab.url, title: tab.title },
+                    VIDEO_DEFAULTS,
+                  )
+                : Promise.reject(new Error('Relay is off for this site.')),
+            )
+        : finishItself(tabId);
+    void run.then(
+      () => sendResponse({ ok: true }),
+      (error: unknown) => sendResponse({ ok: false, error: messageOf(error) }),
+    );
+    return true;
   }
   if (message.type === 'popup:connect') {
     connect();
     sendResponse(true);
   }
 });
+
+// A video's start or stop shows in the tabs Relay sees; one the browser
+// stopped (the popup, the limit, the tab closing) is handed to Relay.
+onVideoChange(() => report());
+onVideoStoppedItself((tabId, video) =>
+  send({ type: 'videoReady', tabId, video }),
+);
 
 void loadRules().then((loaded) => {
   rules = loaded;

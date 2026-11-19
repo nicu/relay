@@ -35,6 +35,8 @@ export interface BrowserTab {
   tools: PageTool[];
   /** Its network and console are being recorded. */
   recording?: boolean;
+  /** A video of it is being recorded. */
+  video?: boolean;
 }
 
 /** A tab as the extension reports it: Chrome's own id. */
@@ -81,7 +83,10 @@ export type BridgeMethod =
   | 'call'
   | 'screenshot'
   | 'recordStart'
-  | 'recordStop';
+  | 'recordStop'
+  | 'videoStart'
+  | 'videoStop'
+  | 'videoChunk';
 
 export interface BridgeParams {
   tools: { tabId: number };
@@ -90,6 +95,44 @@ export interface BridgeParams {
   /** Starts recording the tab's network and console; `bodies`: keep text responses. */
   recordStart: { tabId: number; bodies: boolean };
   recordStop: { tabId: number };
+  /** Starts a video of what the tab shows, up to this size and frame rate. */
+  videoStart: VideoOptions & { tabId: number };
+  videoStop: { tabId: number };
+  /** A part of a stopped video's file; the last one lets it go. */
+  videoChunk: { tabId: number; videoId: string; index: number; last: boolean };
+}
+
+/** A video's size and frame rate caps. */
+export interface VideoOptions {
+  maxWidth: number;
+  maxHeight: number;
+  fps: number;
+}
+
+export const VIDEO_DEFAULTS: VideoOptions = {
+  maxWidth: 1280,
+  maxHeight: 1280,
+  fps: 30,
+};
+
+/** The longest a video runs before it stops itself. */
+export const MAX_VIDEO_SECONDS = 600;
+
+/** A stopped video, still in the extension: Relay asks for its chunks. */
+export interface VideoStopped {
+  videoId: string;
+  /** `video/mp4;codecs=…`, or WebM where Chrome can't make MP4. */
+  type: string;
+  size: number;
+  width: number;
+  height: number;
+  seconds: number;
+  /** How many `videoChunk` calls hand it over. */
+  chunks: number;
+  url: string;
+  title?: string;
+  /** It stopped itself (the time limit, the tab closed): why. */
+  ended?: string;
 }
 
 export interface BridgeResults {
@@ -104,6 +147,10 @@ export interface BridgeResults {
   recordStart: { recording: true };
   /** What was recorded, raw: Relay makes the HAR (shared/har.ts). */
   recordStop: Recording;
+  videoStart: { recording: true };
+  videoStop: VideoStopped;
+  /** Base64. */
+  videoChunk: { data: string };
 }
 
 /** Relay → extension. */
@@ -118,6 +165,8 @@ export type ToExtension = {
 export type FromExtension =
   | { type: 'hello'; version: string; browser?: string }
   | { type: 'tabs'; tabs: ExtensionTab[] }
+  /** A video stopped in the browser (its popup, the time limit): Relay takes it. */
+  | { type: 'videoReady'; tabId: number; video: VideoStopped }
   | { type: 'reply'; id: number; ok: true; result: unknown }
   | { type: 'reply'; id: number; ok: false; error: string };
 

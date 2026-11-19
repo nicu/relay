@@ -50,6 +50,8 @@ import { createSkillMutations } from './skill-mutations';
 import { createDecisionMutations } from './decision-mutations';
 import { createTimerMutations } from './timer-mutations';
 import { createPlaybookMutations } from './playbook-mutations';
+import { createCaptureMutations } from './capture-mutations';
+import type { CaptureHub } from '../browser/capture-hub';
 import { createTimerRepository } from '../db/timers';
 import { createTriageMutations } from './triage-mutations';
 import { createTriageRepository } from '../db/triage';
@@ -111,6 +113,8 @@ interface InboxDataDeps {
   onItems: (built: BuiltInbox) => void;
   /** Main's time on each rules run, for the load log. */
   timed?: (name: string, ms: number) => void;
+  /** The browser bridge's captures (the app's), and telling of a change. */
+  captures: CaptureHub;
 }
 
 /** What the dock's or taskbar's badge says: Inbox items, never all open issues. */
@@ -431,6 +435,11 @@ function allMutations(
       decisions: createDecisionRepository(db),
       comment: (key, id) =>
         data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
+    }),
+    // Captures (docs/plans/browser-bridge.md › Captures): local files.
+    ...createCaptureMutations({
+      captures: deps.captures.store,
+      changed: deps.captures.changed,
     }),
     // Playbooks (docs/plans/playbooks.md › Playbooks): local only.
     ...createPlaybookMutations({

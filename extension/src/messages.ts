@@ -11,4 +11,13 @@ export interface PopupState {
   hostError: string | null;
   /** The tab's tools when last read. */
   tools: PageTool[];
+  /** A video of the tab is being recorded, since (epoch ms). */
+  video: { startedAt: number } | null;
+}
+
+/** The popup's Record and Stop. */
+export interface PopupVideo {
+  type: 'popup:video';
+  tabId: number;
+  action: 'start' | 'stop';
 }

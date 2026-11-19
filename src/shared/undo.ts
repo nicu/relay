@@ -41,6 +41,8 @@ export interface Toast {
         command: 'playbook.open';
         params: { id: string; key: string };
       }
+    /** A capture kept (a video stopped in the browser): open it. */
+    | { label: string; command: 'browser.openCapture'; params: { id: string } }
     /** Accepting would take a day past its working hours: log it anyway. */
     | {
         label: string;

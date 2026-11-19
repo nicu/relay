@@ -365,6 +365,7 @@ export function installAppMenu(
           item('nav.assistant', undefined),
           item('nav.triage', undefined),
           item('nav.errors', undefined),
+          item('nav.captures', undefined),
           { type: 'separator' },
           item('view.quickOpen', undefined),
           { type: 'separator' },

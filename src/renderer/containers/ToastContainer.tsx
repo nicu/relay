@@ -36,6 +36,8 @@ export function ToastContainer() {
             void runCommand(action.command, action.params);
           else if (action.command === 'timesheet.accept')
             void runCommand(action.command, action.params);
+          else if (action.command === 'browser.openCapture')
+            void runCommand(action.command, action.params);
           else void runCommand(action.command, { app: true });
         })
       }

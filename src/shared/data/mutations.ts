@@ -373,6 +373,10 @@ export interface MutationMap {
   /** Puts the playbooks in this order (their ids). */
   playbookReorder: Spec<{ ids: string[] }>;
 
+  // Captures (local files, undoable; docs/plans/browser-bridge.md › Captures).
+  /** Sets captures aside; undo brings them back; the Trash has them once Relay quits. */
+  captureDelete: Spec<{ ids: string[] }>;
+
   // Timers (local only, undoable; docs/plans/playbooks.md › Timers): one
   // entry per issue per day.
   /**
@@ -564,6 +568,7 @@ export const MUTATION_TOPICS: {
   playbookSave: [topics.playbooks()],
   playbookDelete: [topics.playbooks()],
   playbookReorder: [topics.playbooks()],
+  captureDelete: [topics.captures()],
   timerStart: [topics.timers(), topics.drafts()],
   timerStop: [topics.timers(), topics.drafts()],
   timerAdjust: [topics.timers(), topics.drafts()],

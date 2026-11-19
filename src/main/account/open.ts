@@ -2,6 +2,7 @@
 // the shown account's): its database and every feature that reads or
 // writes it, made from the app's context by `openAccount`.
 
+import { topics } from '../../shared/data/topics';
 import { app, net, powerMonitor } from 'electron';
 import { statSync } from 'node:fs';
 import path from 'node:path';
@@ -185,6 +186,10 @@ export function openAccount(base: AppBase): AccountContext {
     registerErrors(context, {
       changed: (changed) => data.sync.changed(changed),
     });
+    // A capture saved, deleted or brought back: this account's windows hear.
+    context.scope.add(
+      context.captures.onChange(() => data.sync.changed([topics.captures()])),
+    );
     // Files added in the app, on disk until Jira has them.
     const pendingFiles = createPendingFiles(
       path.join(accounts.dataDir, 'attachments'),
@@ -276,6 +281,9 @@ export function openAccount(base: AppBase): AccountContext {
         () => isoDate(new Date()),
       ),
       ...createErrorQueries({ errors: context.errors.repository }),
+      // The browser bridge's captures: the app's folder, listed for this
+      // account's windows as for any other.
+      captures: () => ({ data: context.captures.store.list(), syncedAt: null }),
       ...createChangeSetQueries({ repo: inbox.changeSets }),
       // An epic's decision record (docs/plans/decision-record.md).
       ...createDecisionQueries({ decisions: createDecisionRepository(db) }),

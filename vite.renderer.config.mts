@@ -22,7 +22,7 @@ function contentSecurityPolicy(dev: boolean) {
     "img-src 'self' data: jira-attachment: jira-avatar: relay-capture:",
     "font-src 'self' data:",
     `connect-src 'self'${dev ? ' ws://localhost:* http://localhost:*' : ''}`,
-    'media-src jira-attachment:',
+    'media-src jira-attachment: relay-capture:',
     "object-src 'none'",
     "frame-src 'none'",
     `worker-src ${dev ? 'blob:' : "'none'"}`,

@@ -26,6 +26,8 @@ import {
   runBrowserHost,
 } from './main/browser/host';
 import { registerBrowser } from './main/features/browser';
+import { createCaptureHub } from './main/browser/capture-hub';
+import { seedCaptures } from './main/demo/captures';
 import { createSecrets, moveSharedSecrets } from './main/secrets';
 import {
   DEMO_CLOCK,
@@ -195,7 +197,14 @@ function startApp() {
       outbound: systemOutbound(DEMO_DIR !== null),
       mcp,
       mcpBridge,
+      // The browser bridge's captures (docs/plans/browser-bridge.md): the
+      // app's folder, whichever account shows.
+      captures: createCaptureHub(
+        path.join(app.getPath('userData'), 'captures'),
+      ),
     };
+    // The demo's captures, one of each kind, in its own folder.
+    if (DEMO_DIR) seedCaptures(base.captures);
     // The open account and every feature on its data; another one opens in
     // its place on a switch (docs/plans/multi-account.md › Switching).
     let account = openAccount(base);

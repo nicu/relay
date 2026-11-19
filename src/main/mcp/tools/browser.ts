@@ -124,11 +124,15 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe('For jpeg and webp: 1–100, 85 by default.'),
       },
-      run: async ({ tab, fullPage, selector, text, format, quality }) => {
+      run: async (
+        { tab, fullPage, selector, text, format, quality },
+        caller,
+      ) => {
         const shot = await deps.commands.run(
           'browser.screenshot',
           {
             tab,
+            by: caller.client.label,
             ...(fullPage ? { fullPage } : {}),
             ...(selector ? { selector } : {}),
             ...(text ? { text } : {}),
@@ -222,13 +226,18 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe('More header, query or field names to redact.'),
       },
-      run: async ({ tab, keep, drop, ...options }) => {
+      run: async ({ tab, keep, drop, ...options }, caller) => {
         const dropped = [...DEFAULT_NOISE, ...(drop ?? [])].filter(
           (kind) => !keep?.includes(kind),
         );
         const stopped = await deps.commands.run(
           'browser.recordStop',
-          { tab, drop: [...new Set(dropped)], ...options },
+          {
+            tab,
+            drop: [...new Set(dropped)],
+            ...options,
+            by: caller.client.label,
+          },
           null,
         );
         if (!stopped) return ok({ tab, recorded: false });
@@ -239,6 +248,59 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           path: stopped.path,
           consolePath: stopped.consolePath,
           ...stopped.summary,
+        });
+      },
+    }),
+    tool({
+      name: 'browser_video_start',
+      mode: 'read',
+      description:
+        'Starts a video of what a tab shows, until browser_video_stop (or the user stops it in the extension, or 10 minutes pass): to record a walkthrough or a bug as it happens, whoever acts on the page (you through its tools, a script, the user). Up to `maxWidth` × `maxHeight` (1280 by default) at `fps` (30). Chrome shows its debugging bar meanwhile; only a tab on screen paints frames.',
+      input: {
+        tab,
+        maxWidth: z.number().int().min(320).max(3840).optional(),
+        maxHeight: z.number().int().min(240).max(3840).optional(),
+        fps: z.number().int().min(1).max(60).optional(),
+      },
+      run: async ({ tab, maxWidth, maxHeight, fps }) =>
+        ok(
+          await deps.commands.run(
+            'browser.videoStart',
+            {
+              tab,
+              ...(maxWidth ? { maxWidth } : {}),
+              ...(maxHeight ? { maxHeight } : {}),
+              ...(fps ? { fps } : {}),
+            },
+            null,
+          ),
+        ),
+    }),
+    tool({
+      name: 'browser_video_stop',
+      mode: 'read',
+      description:
+        "Stops a tab's video and keeps it in Relay's captures folder as MP4 (`path`, on the user's computer): its length, size in pixels and in megabytes.",
+      input: { tab },
+      run: async ({ tab }, caller) => {
+        const stopped = await deps.commands.run(
+          'browser.videoStop',
+          { tab, by: caller.client.label },
+          null,
+        );
+        if (!stopped) return ok({ tab, recorded: false });
+        const { capture } = stopped;
+        return ok({
+          tab,
+          capture: capture.id,
+          captureKind: 'video',
+          path: stopped.path,
+          format: capture.format,
+          seconds: capture.seconds,
+          width: capture.width,
+          height: capture.height,
+          megabytes: Math.round((capture.size / (1024 * 1024)) * 10) / 10,
+          ...(capture.ended ? { ended: capture.ended } : {}),
         });
       },
     }),

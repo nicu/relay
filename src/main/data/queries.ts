@@ -111,6 +111,7 @@ export type CoreQueries = Omit<
   | 'standup'
   | 'standupIssues'
   | 'errors'
+  | 'captures'
   | 'changeSets'
   | 'decisions'
   | 'mcpRequests'

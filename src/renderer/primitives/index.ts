@@ -62,6 +62,7 @@ export { Histogram, type HistogramMarker } from './Histogram';
 export { SeedPicker } from './SeedPicker';
 export { SpanBar } from './SpanBar';
 export { Loader, type LoaderSize } from './Loader';
+export { VideoPlayer } from './VideoPlayer';
 export { MenuButton } from './MenuButton';
 export {
   caretAnchor,

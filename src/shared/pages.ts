@@ -72,6 +72,7 @@ const DETAIL_PAGES = new Set([
   'assistant',
   'skills',
   'playbooks',
+  'captures',
 ]);
 
 /**
@@ -157,6 +158,7 @@ const FIXED_PAGES = new Set([
   'assistant',
   'triage',
   'errors',
+  'captures',
 ]);
 
 // The Notifications page is gone: a window left there opens Inbox. Flow is
@@ -298,6 +300,7 @@ export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
   playbooks: { title: 'Playbooks', icon: 'play' },
   triage: { title: 'Triage', icon: 'triage' },
   errors: { title: 'Errors', icon: 'warning' },
+  captures: { title: 'Captures', icon: 'lucide:camera' },
 };
 
 /** What a page is called in a tab and in Recently viewed. */

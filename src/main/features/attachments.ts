@@ -58,7 +58,11 @@ export function registerImageSchemes(others: CustomScheme[] = []) {
     },
     { scheme: AVATAR_SCHEME, privileges: { standard: true, secure: true } },
     // The browser bridge's screenshots (features/browser.ts).
-    { scheme: CAPTURE_SCHEME, privileges: { standard: true, secure: true } },
+    // Videos stream to `<video>` too.
+    {
+      scheme: CAPTURE_SCHEME,
+      privileges: { standard: true, secure: true, stream: true },
+    },
   ]);
 }
 

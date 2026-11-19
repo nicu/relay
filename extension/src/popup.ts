@@ -8,7 +8,7 @@ import {
   parentDomain,
   ruleFor,
 } from '../../src/shared/browser-sites';
-import type { PopupState } from './messages';
+import type { PopupState, PopupVideo } from './messages';
 import { loadRules, setSite } from './sites';
 
 const el = <T extends HTMLElement>(id: string) =>
@@ -57,6 +57,20 @@ async function draw() {
       rules.find((r) => r.pattern === `*.${domain}`)?.on ?? false;
   }
 
+  // Video: on a site that's on, kept by Relay, so only while it's connected.
+  el('video-row').hidden = !on;
+  const button = el<HTMLButtonElement>('video');
+  const video = state.video;
+  button.textContent = video ? 'Stop' : 'Record video';
+  button.disabled = !video && !state.relay;
+  el('video-note').textContent = video
+    ? elapsed(video.startedAt)
+    : state.relay
+      ? 'Of this tab, kept in Relay'
+      : 'Needs Relay running';
+  recordingSince = video?.startedAt ?? null;
+  tabId = tab?.id ?? null;
+
   el('tools-section').hidden = !on;
   el('tool-count').textContent = `(${state.tools.length})`;
   const list = el('tools');
@@ -80,6 +94,37 @@ async function toggle(pattern: () => string | null, box: HTMLInputElement) {
   if (!done) box.checked = !box.checked;
   await draw();
 }
+
+/** `0:42`: how long a video has run. */
+const elapsed = (since: number) => {
+  const seconds = Math.floor((Date.now() - since) / 1000);
+  return `Recording · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+let recordingSince: number | null = null;
+let tabId: number | null = null;
+setInterval(() => {
+  if (recordingSince !== null)
+    el('video-note').textContent = elapsed(recordingSince);
+}, 1000);
+
+el<HTMLButtonElement>('video').addEventListener('click', async () => {
+  if (tabId === null) return;
+  const button = el<HTMLButtonElement>('video');
+  button.disabled = true;
+  const answer = await chrome.runtime.sendMessage<{
+    ok: boolean;
+    error?: string;
+  }>({
+    type: 'popup:video',
+    tabId,
+    action: recordingSince === null ? 'start' : 'stop',
+  } satisfies PopupVideo);
+  if (!answer.ok)
+    el('video-note').textContent = answer.error ?? 'It didn’t work.';
+  else await draw();
+  button.disabled = false;
+});
 
 const host = () => el('host').textContent;
 const domain = () => el('domain').textContent;

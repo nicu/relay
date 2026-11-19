@@ -25,6 +25,7 @@ const fakeSystem = (): OutboundSystem => ({
   })),
   writeFiles: vi.fn(async () => undefined),
   setRegistryValues: vi.fn(async () => undefined),
+  trash: vi.fn(async () => undefined),
 });
 
 const request = () => ({

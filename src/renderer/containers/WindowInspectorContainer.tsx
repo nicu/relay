@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { CapturesPanelContainer } from './CapturesPanelContainer';
 import { activityViewOf, type PageView } from '../../shared/pages';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
@@ -90,6 +91,7 @@ export function WindowInspectorContainer({
   if (activityView)
     return <ActivityPanelContainer view={activityView} listIssue={listIssue} />;
   if (id === 'errors') return <ErrorsPanelContainer />;
+  if (id === 'captures') return <CapturesPanelContainer />;
   if (page.searchQuery !== null) return <SearchPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;

@@ -13,6 +13,7 @@ import { createInboxRepository } from '../../db/inbox';
 import { createIssueRepository, type IssueRow } from '../../db/issues';
 import { keepMentioned } from '../topics/inbox';
 import { issueDto, issueHarness, type IssueDto } from './issue-data-harness';
+import { createCaptureHub } from '../../browser/capture-hub';
 
 // The whole inbox composed, rules and every mutation, with no Electron.
 vi.mock('electron', () => {
@@ -64,6 +65,8 @@ function setup(onFile?: ReturnType<typeof testDatabase>) {
     db,
     settings,
     stores,
+    // No browser captures here: a folder of its own that stays empty.
+    captures: createCaptureHub(join(tmpdir(), 'relay-no-captures')),
     commands: {} as never,
     client: () => jira.client,
     data,

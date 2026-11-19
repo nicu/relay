@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { captureUrl, parseCaptureUrl } from '../../../shared/captures';
-import { createCaptureStore, pictureFormat, pictureSize } from '../captures';
+import {
+  createCaptureStore,
+  pictureFormat,
+  pictureSize,
+  videoFormat,
+} from '../captures';
 
 const ID = '0f8b2c1e-4a7d-4c3b-9e2f-1a2b3c4d5e6f';
 /** The smallest PNG: its signature and nothing much else. */
@@ -132,5 +137,76 @@ describe('captures', () => {
     expect(captures.pathOf(ID)).toBe(saved.path);
     // Not a picture: the scheme serves none of it.
     expect(captures.read(ID)).toBeNull();
+  });
+
+  it('keeps a video as MP4 or WebM, by its first bytes', () => {
+    const mp4 = Buffer.alloc(32);
+    mp4.write('ftyp', 4, 'ascii');
+    expect(videoFormat(mp4)).toBe('mp4');
+    expect(videoFormat(Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0]))).toBe('webm');
+    expect(videoFormat(Buffer.from('nope'))).toBeNull();
+
+    const captures = store();
+    const saved = captures.saveVideo(mp4, {
+      url: 'http://localhost:3000/',
+      seconds: 42,
+      width: 1280,
+      height: 720,
+    });
+    expect(saved).toMatchObject({
+      kind: 'video',
+      format: 'mp4',
+      size: 32,
+      seconds: 42,
+    });
+    expect(saved.path).toBe(path.join(dir, `${ID}.mp4`));
+    expect(captures.pathOf(ID)).toBe(saved.path);
+    expect(() =>
+      captures.saveVideo(Buffer.from('nope'), {
+        url: '',
+        seconds: 1,
+        width: 2,
+        height: 2,
+      }),
+    ).toThrow('wasn’t MP4 or WebM');
+  });
+
+  it('lists captures newest first, and sets one aside until it’s restored', () => {
+    let next = 0;
+    const ids = [
+      '0f8b2c1e-4a7d-4c3b-9e2f-000000000001',
+      '0f8b2c1e-4a7d-4c3b-9e2f-000000000002',
+    ];
+    dir = mkdtempSync(path.join(tmpdir(), 'relay-captures-'));
+    let at = 1000;
+    const captures = createCaptureStore({
+      dir,
+      now: () => (at += 1000),
+      newId: () => ids[next++],
+    });
+    captures.saveScreenshot(PNG.toString('base64'), {
+      area: 'viewport',
+      url: 'a',
+    });
+    captures.saveRecording(
+      { har: {}, console: [] },
+      { url: 'b', seconds: 1, requests: 0, failed: 0, errors: 0, warnings: 0 },
+    );
+    expect(captures.list().map((c) => c.id)).toEqual([ids[1], ids[0]]);
+
+    expect(captures.remove([ids[1], 'not-an-id'])).toEqual([ids[1]]);
+    expect(captures.list().map((c) => c.id)).toEqual([ids[0]]);
+    expect(captures.pathOf(ids[1])).toBeNull();
+    // Its HAR, console and record wait aside, for the Trash.
+    expect(
+      captures
+        .removed()
+        .map((file) => path.basename(file))
+        .sort(),
+    ).toEqual([`${ids[1]}.console.json`, `${ids[1]}.har`, `${ids[1]}.json`]);
+
+    expect(captures.restore([ids[1]])).toEqual([ids[1]]);
+    expect(captures.list().map((c) => c.id)).toEqual([ids[1], ids[0]]);
+    expect(captures.removed()).toEqual([]);
   });
 });

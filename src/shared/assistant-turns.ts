@@ -2,7 +2,7 @@
 // and the renderer: what a new chat is called, what writes to a field, what
 // reads code, what a turn is on, and a tool call in words.
 
-import { isCaptureId, recordingLine } from './captures';
+import { isCaptureId, recordingLine, videoLine } from './captures';
 import type {
   AssistantTurn,
   RepoChoice,
@@ -162,7 +162,7 @@ export type CallValue =
    * A capture Relay kept (docs/plans/browser-bridge.md › Captures): a
    * screenshot, or a recording with its line (`34 requests · 2 failed`).
    */
-  | { kind: 'capture'; id: string; recording?: string };
+  | { kind: 'capture'; id: string; recording?: string; video?: string };
 
 /** The tool and its input, as the call's first code block. */
 export function callInput(name: string, input: unknown) {
@@ -309,6 +309,9 @@ export function callResult(output: string): CallValue[] {
             ...(record.captureKind === 'recording'
               ? { recording: recordingOf(record) }
               : {}),
+            ...(record.captureKind === 'video'
+              ? { video: videoOf(record) }
+              : {}),
           },
         ]
       : []),
@@ -326,6 +329,17 @@ function recordingOf(record: Record<string, unknown>) {
     requests: count(record.requests),
     failed: failed + count(record.moreFailed),
     errors: count(console.errors),
+  });
+}
+
+/** A video's line from `browser_video_stop`'s result. */
+function videoOf(record: Record<string, unknown>) {
+  const count = (value: unknown) => (typeof value === 'number' ? value : 0);
+  return videoLine({
+    seconds: count(record.seconds),
+    width: count(record.width),
+    height: count(record.height),
+    size: count(record.megabytes) * 1024 * 1024,
   });
 }
 

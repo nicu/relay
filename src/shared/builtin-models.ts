@@ -150,6 +150,8 @@ export const BUILTIN_TOOLS: readonly string[] = [
   'browser_screenshot',
   'browser_record_start',
   'browser_record_stop',
+  'browser_video_start',
+  'browser_video_stop',
 ];
 
 /**

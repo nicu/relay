@@ -19,7 +19,8 @@
     "storage",
     "tabs",
     "alarms",
-    "debugger"
+    "debugger",
+    "offscreen"
   ],
   "optional_host_permissions": ["*://*/*"]
 }

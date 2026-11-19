@@ -192,6 +192,8 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'browser_screenshot',
       'browser_record_start',
       'browser_record_stop',
+      'browser_video_start',
+      'browser_video_stop',
     ],
   },
   {

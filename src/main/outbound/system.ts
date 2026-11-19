@@ -118,6 +118,9 @@ const electronSystem: OutboundSystem = {
       await chmod(file.path, file.mode);
     }
   },
+  trash: async (paths) => {
+    for (const file of paths) await shell.trashItem(file);
+  },
   // reg.exe with an argument list, no shell: nothing in a value is run.
   setRegistryValues: async (values) => {
     if (process.platform !== 'win32')

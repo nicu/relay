@@ -200,6 +200,25 @@ describe('a tool call in words', () => {
     );
   });
 
+  it('reads a video as its file and line', () => {
+    const id = '0f8b2c1e-4a7d-4c3b-9e2f-1a2b3c4d5e6f';
+    expect(
+      callResult(
+        JSON.stringify({
+          tab: 'c1.7',
+          capture: id,
+          captureKind: 'video',
+          path: '/x.mp4',
+          format: 'mp4',
+          seconds: 42,
+          width: 1280,
+          height: 720,
+          megabytes: 3.1,
+        }),
+      )[0],
+    ).toEqual({ kind: 'capture', id, video: '0:42 · 1280×720 · 3.1 MB' });
+  });
+
   it('cuts long output to its first lines', () => {
     const output = callOutput(
       Array.from({ length: 45 }, (_, i) => i).join('\n'),

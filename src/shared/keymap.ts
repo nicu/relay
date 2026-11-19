@@ -145,6 +145,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',
   'errors.deleteSelected': 'Mod+Backspace',
+  'captures.deleteSelected': 'Mod+Backspace',
   // Assistant › Skills: handled by the Skills page while it is open.
   'skills.duplicate': 'Mod+D',
   'skills.delete': 'Mod+Backspace',
@@ -216,6 +217,7 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
     'playbooks.delete',
     'assistant.deleteConversation',
     'errors.deleteSelected',
+    'captures.deleteSelected',
   ],
   ['assistant.openInMain', 'assistant.moveToSidebar'],
   // The Timesheet steps its range; an issue calendar moves a due date.

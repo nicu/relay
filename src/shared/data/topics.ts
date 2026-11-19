@@ -71,6 +71,7 @@ export type Topic =
   | 'standup'
   | 'knowledge'
   | 'errors'
+  | 'captures'
   | 'changes'
   | 'decisions'
   | 'timers'
@@ -120,6 +121,8 @@ export const topics = {
   knowledge: (): Topic => 'knowledge',
   /** The error log (local only): written by `context.errors`. */
   errors: (): Topic => 'errors',
+  /** The browser bridge's captures (local files): saved, deleted, restored. */
+  captures: (): Topic => 'captures',
   /**
    * Change sets waiting for review (docs/plans/change-sets.md): their
    * dialog and the title bar's `N to review` (local only).

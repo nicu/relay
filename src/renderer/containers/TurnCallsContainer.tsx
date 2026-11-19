@@ -51,10 +51,10 @@ export function TurnCallsContainer({
       onToggleRaw={(id) => setRawIds(flip(id))}
       captures={calls.flatMap((call) => call.captures)}
       onOpenCapture={({ id }) => void runCommand('browser.openCapture', { id })}
-      onCaptureMenu={({ id, recording }, at) =>
+      onCaptureMenu={({ id, recording, video }, at) =>
         void openMenu(
           [
-            ...(recording
+            ...(recording || video
               ? []
               : [
                   {

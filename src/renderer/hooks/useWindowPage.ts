@@ -69,6 +69,7 @@ export function useWindowPage() {
   useCommandHandler('myWork.setView', ({ view }) => navigation.go(view));
 
   useCommandHandler('nav.errors', () => navigation.go('errors'));
+  useCommandHandler('nav.captures', () => navigation.go('captures'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.skills', () => navigation.go('skills'));

@@ -114,6 +114,15 @@ declare namespace chrome {
 
   export { _debugger as debugger };
 
+  export namespace offscreen {
+    function createDocument(parameters: {
+      url: string;
+      reasons: string[];
+      justification: string;
+    }): Promise<void>;
+    function hasDocument(): Promise<boolean>;
+  }
+
   export namespace alarms {
     function create(name: string, info: { periodInMinutes: number }): void;
     const onAlarm: Event<(alarm: { name: string }) => void>;

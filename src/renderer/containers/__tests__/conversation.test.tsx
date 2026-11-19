@@ -158,21 +158,16 @@ describe('a thread', () => {
     expect(screen.queryByTestId('chat-answer')).toBeNull();
   });
 
-  it('shows the turn in progress, with Stop', async () => {
+  it('shows the turn in progress, its Stop the composer’s alone', async () => {
     const bridge = globalThis.fakeBridge;
     bridge.setStore('assistant.turns', {
       t1: MockTurn({ steps: ['Reading the issue'] }),
     });
-    const { user } = renderApp(<ConversationContainer {...issueChat(asked)} />);
+    renderApp(<ConversationContainer {...issueChat(asked)} />);
     expect(await screen.findByTestId('chat-answer')).toHaveTextContent(
       'Reading the issue',
     );
-    await user.click(screen.getByTestId('chat-answer-stop'));
-    expect(bridge.calls).toContainEqual({
-      kind: 'command',
-      name: 'assistant.stop',
-      params: { conversationId: 'c1' },
-    });
+    expect(screen.queryByTestId('chat-answer-stop')).toBeNull();
   });
 
   it('offers Continue after a stopped turn', async () => {

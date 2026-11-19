@@ -96,7 +96,6 @@ export type MessageShape = MessageBase &
         title?: string;
         status: string;
         time: string;
-        onStop: () => void;
         earlier: string[];
         /** The answer so far. */
         text?: string;
@@ -326,7 +325,6 @@ export function messageShape(
         title: entry.skill,
         status: entry.state === 'queued' ? 'will answer next' : 'writing…',
         time: entry.elapsed,
-        onStop: actions.stop,
         earlier: entry.earlier,
         text: entry.text,
         current: entry.current,

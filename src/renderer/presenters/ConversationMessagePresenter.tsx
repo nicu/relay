@@ -55,7 +55,8 @@ interface ConversationMessagePresenterProps {
  * footer: one primary button only when the answer has a target (Post as
  * comment; `Use as <field>` for a discarded field draft), then Post as
  * comment, Edit, Copy, Regenerate and Discard as icon tools, every one
- * always shown. While it's written, the footer holds only Stop. What
+ * always shown. While it's written, it has no footer: the composer's
+ * Stop · Esc stops it. What
  * happened to it is a system event under it, never boxed: `Suggested in
  * Description · Show`, `… draft discarded · Restore`, `Posted as a
  * comment`; a failure is a red one with Retry; a stopped turn `Stopped ·
@@ -147,17 +148,6 @@ export function ConversationMessagePresenter({
           status={shape.status}
           time={shape.time}
           roomy={page}
-          footer={
-            <Button
-              testId="chat-answer-stop"
-              variant="default"
-              size="xs"
-              lead="stop"
-              onClick={shape.onStop}
-            >
-              Stop
-            </Button>
-          }
         >
           {shape.earlier.length > 0 && (
             <ol className={styles.steps}>

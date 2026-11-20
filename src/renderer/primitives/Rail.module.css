@@ -73,6 +73,13 @@
   text-overflow: ellipsis;
 }
 
+/* Buttons after a value, kept whole while the value shortens. */
+.fieldActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
 /* A value that opens its menu: the same text, a hover around it. */
 .fieldButton {
   margin: 0 calc(-1 * var(--sp-4));

@@ -163,6 +163,27 @@ describe('releaseView', () => {
 });
 
 describe('issueFieldViews', () => {
+  it('a fix version opens its release, where releases open', () => {
+    const data = details({ fixVersions: ['FE - 3.8.0', 'FE - 3.8.3'] });
+    expect(field(issueFieldViews(data, actions()), 'Fix version')?.opens).toBe(
+      undefined,
+    );
+    const opened: string[] = [];
+    const fixVersion = field(
+      issueFieldViews(data, {
+        ...actions(),
+        openRelease: (name) => opened.push(name),
+      }),
+      'Fix version',
+    );
+    expect(fixVersion?.opens?.map((o) => o.name)).toEqual([
+      'FE - 3.8.0',
+      'FE - 3.8.3',
+    ]);
+    fixVersion?.opens?.[1]?.onOpen();
+    expect(opened).toEqual(['FE - 3.8.3']);
+  });
+
   it('says You and shows the face of a person', () => {
     const me = MockIssuePerson({ isMe: true });
     const fields = issueFieldViews(details({ assignee: me }), actions());

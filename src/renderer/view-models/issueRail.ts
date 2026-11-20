@@ -160,6 +160,8 @@ export type FieldCommand =
 export interface FieldActions {
   change: (command: FieldCommand) => () => void;
   editor: RailFieldEditor;
+  /** Set where a release's page can open: each fix version gets a button. */
+  openRelease?: (name: string) => void;
 }
 
 /** A row edited in place: its value, or the field while it's edited. */
@@ -237,7 +239,7 @@ function sizeField(data: IssueDetails, editor: RailFieldEditor): FieldView[] {
 /** An issue's Details: status, people, priority, type, epic, sprint… */
 export function issueFieldViews(
   data: IssueDetails,
-  { change, editor }: FieldActions,
+  { change, editor, openRelease }: FieldActions,
 ): FieldView[] {
   const changed = data.pending.fields;
   const { issue } = data;
@@ -300,6 +302,12 @@ export function issueFieldViews(
       value: listValue(data.fixVersions),
       mark: syncMarkView('fix versions', changed.fixVersions),
       onChange: change('issue.changeFixVersions'),
+      opens: openRelease
+        ? data.fixVersions.map((name) => ({
+            name,
+            onOpen: () => openRelease(name),
+          }))
+        : undefined,
     },
     ...sizeField(data, editor),
     {

@@ -73,6 +73,7 @@ function IssueRail({
         change: (command) => () =>
           void runCommand(command, { key: data.issue.key }),
         editor,
+        openRelease: (name) => void runCommand('release.open', { name }),
       })}
       related
     />,

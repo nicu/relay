@@ -167,6 +167,7 @@ export function RailField({
   label,
   title,
   onClick,
+  actions,
   children,
 }: {
   testId?: TestId;
@@ -175,6 +176,8 @@ export function RailField({
   title?: string;
   /** Set when the value can change here: a button with a hover. */
   onClick?: () => void;
+  /** Buttons after the value (open a fix version's release). */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const target = testId ?? deriveTestId('rail-field', label);
@@ -204,6 +207,7 @@ export function RailField({
           {children}
         </span>
       )}
+      {actions && <span className={styles.fieldActions}>{actions}</span>}
     </div>
   );
 }

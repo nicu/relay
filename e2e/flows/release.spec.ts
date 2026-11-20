@@ -3,6 +3,7 @@ import { expect, test } from '../app';
 import {
   issueRow,
   northwind,
+  openIssue,
   palette,
   press,
   ready,
@@ -106,6 +107,22 @@ test('a release’s panel: its projects narrow the page, its notes across projec
   // ⇧⌥⌘L copies them.
   await press(page, 'Mod+Alt+Shift+L');
   await expect(toast(page)).toContainText('Copied the notes for 4.2');
+});
+
+test('an issue’s Fix version opens its release; the value still picks versions', async ({
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  const field = page.getByTestId('issue-fix-versions');
+  await field.getByTestId('issue-fix-versions-value').click();
+  await expect(page.getByTestId('menu-item-4.3')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await field
+    .locator('[data-testid="issue-fix-versions-open"][data-value="4.2"]')
+    .click();
+  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
+  await expect(issueRow(page, 'SHIP-34')).toBeVisible();
 });
 
 test('⌘K goes to an upcoming release', async ({ page }) => {

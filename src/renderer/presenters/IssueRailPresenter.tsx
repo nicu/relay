@@ -20,6 +20,7 @@ import {
   StatusIcon,
   SyncMark,
   Text,
+  ToolButton,
   testPart,
   type LinkBrand,
   type PropDot,
@@ -49,6 +50,11 @@ export interface FieldView {
   mark?: SyncMarkView;
   /** Set where it can change here (status, assignee): the value opens its menu. */
   onChange?: () => void;
+  /**
+   * Pages its values open (a fix version's release): a button each after
+   * the value, which itself still opens the field's menu.
+   */
+  opens?: { name: string; onOpen: () => void }[];
   /** Being edited in place (labels, a date, points): the field instead of the value. */
   editing?: {
     value: string;
@@ -141,6 +147,22 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
           label={field.label}
           title={fieldActionTitle(field)}
           onClick={field.editing ? undefined : field.onChange}
+          actions={
+            !field.editing &&
+            field.opens?.map((open) => (
+              <ToolButton
+                key={open.name}
+                testId={{
+                  id: `${fieldTestId(field.label)}-open`,
+                  'data-value': open.name,
+                }}
+                icon="release"
+                label={`Open ${open.name}`}
+                size="sm"
+                onClick={open.onOpen}
+              />
+            ))
+          }
         >
           {field.editing ? (
             <FieldEditor field={field.label} editing={field.editing} />

@@ -83,15 +83,9 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
     if (row.kind !== 'project') return;
     const project = projects.find((p) => p.key === row.key);
     if (!project) return;
-    const { key, followed } = project;
-    const command = followed ? 'projects.unfollow' : 'projects.follow';
     void openMenu(
       [
-        { header: `${project.name} · ${key}` },
-        {
-          label: followed ? 'Unfollow' : 'Follow',
-          run: () => void runCommand(command, { key }),
-        },
+        { header: `${project.name} · ${project.key}` },
         ...(folds.length > 0 ? [{ separator: true as const }, ...folds] : []),
       ],
       at,

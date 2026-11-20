@@ -16,15 +16,15 @@ import styles from './EpicHeadPresenter.module.css';
 export function EpicHeadPresenter({
   title,
   tone,
-  project,
+  mark,
   summary,
   linkFor,
 }: {
   title: string;
   /** The epic's colour (an epic's head). */
   tone?: EpicTone;
-  /** A project's head: its board mark, not the epic's ⚡. */
-  project?: boolean;
+  /** A project's or a release's head: its mark, not the epic's ⚡. */
+  mark?: 'board' | 'release';
   /** Plain text; '' for none. */
   summary: string;
   linkFor: (key: string) => IssueLinkActions & { href: string };
@@ -32,8 +32,8 @@ export function EpicHeadPresenter({
   return (
     <div data-testid="epic-head" className={styles.head}>
       <span className={styles.title}>
-        {project ? (
-          <ToneIcon name="board" tone="sel" size="lg" />
+        {mark ? (
+          <ToneIcon name={mark} tone="sel" size="lg" />
         ) : (
           <IssueTypeIcon
             testId="epic-head-icon"

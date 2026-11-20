@@ -430,7 +430,6 @@ export function registerJiraConnection(context: AppContext): JiraService {
       'jira.issueTypes',
       'jira.sprints',
       'jira.versions',
-      'projects.followed',
       'setup.skipped',
     ] as const)
       settings.delete(kept);

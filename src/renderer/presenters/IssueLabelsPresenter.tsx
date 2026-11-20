@@ -27,6 +27,7 @@ export function IssueLabelsPresenter({
     blockedBy,
     onLink,
     onMore,
+    onFixVersion,
   },
 }: {
   view: IssueLabelsView;
@@ -107,7 +108,10 @@ export function IssueLabelsPresenter({
         <PropChip
           testId={{ id: 'issue-fix-versions', 'data-version': version }}
           key={version}
-          title="Fix version"
+          title={
+            onFixVersion ? `Open ${version}, across projects` : 'Fix version'
+          }
+          onClick={onFixVersion && (() => onFixVersion(version))}
         >
           {version}
         </PropChip>

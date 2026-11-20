@@ -131,7 +131,7 @@ export function registerOffline(
       if (!cancelled && !net.isOnline()) wentOffline = true;
       return cancelled || wentOffline || jira.client() !== client;
     };
-    // The sidebar's epics (My work's and the followed projects'), unless
+    // The sidebar's epics (My work's and the site's projects'), unless
     // asked for given issues: each epic's page waits for its whole issue
     // list.
     const epics = requested ? [] : data.issues.epicKeys('assigned', 'epics');

@@ -316,3 +316,29 @@ describe('playbooks in ⌘K', () => {
     ).toBe('Run “Start work” on APP-1');
   });
 });
+
+describe('Go to Release', () => {
+  it('offers each upcoming release’s page, across its projects', () => {
+    const rows = commandPaletteRows(
+      input({
+        releases: [
+          {
+            key: '#4.2',
+            name: '4.2',
+            date: '2026-11-24',
+            projects: ['NW', 'SHIP'],
+          },
+        ],
+      }),
+    );
+    const row = rows.find((one) => one.id === 'palette:release:#4.2');
+    expect(row).toMatchObject({
+      label: 'Go to Release 4.2',
+      action: {
+        kind: 'run',
+        calls: [{ id: 'release.open', params: { name: '4.2' } }],
+      },
+    });
+    expect(row?.context).toContain('SHIP');
+  });
+});

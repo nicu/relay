@@ -8,7 +8,6 @@ import { SETUP_STEPS, type SetupStepId } from '../../shared/setup';
 import { gitUserEmail } from '../activity/git-commits';
 import { folderStatus } from '../assistant/repositories';
 import type { AppContext } from '../core/context';
-import type { ProjectsService } from './projects';
 
 interface StepCheck {
   /** Whether Run Setup… offers it. */
@@ -17,18 +16,12 @@ interface StepCheck {
   needed(): Promise<boolean>;
 }
 
-export function registerSetup(context: AppContext, projects: ProjectsService) {
+export function registerSetup(context: AppContext) {
   const { commands, stores, settings, windows } = context;
   stores.define('setup.flow', null);
 
-  const connected = () => stores.get('jira.connection').status === 'connected';
   const prefs = () => stores.get('app.preferences');
   const checks: Record<SetupStepId, StepCheck> = {
-    // None of the user's issues named a project: they pick.
-    projects: {
-      applies: connected,
-      needed: async () => (await projects.find()) && !projects.chosen(),
-    },
     // A linked repository where git has no user.email: Activity finds none
     // of its commits until Relay knows the user's. A missing folder or one
     // that isn't git is another problem (Settings › Repositories shows it).

@@ -42,7 +42,7 @@ describe('sidebarPages', () => {
     expect(shown.map((item) => item.id)).toEqual(['needs-me', 'my-work']);
   });
 
-  it('lists Captures, with their count, once there is one', () => {
+  it('leaves Captures out: the palette and the Go menu reach it', () => {
     const withCaptures = [
       ...items,
       { id: 'captures', label: 'Captures', icon: 'lucide:camera' as const },
@@ -50,10 +50,6 @@ describe('sidebarPages', () => {
     expect(
       sidebarPages(withCaptures, facts).map((item) => item.id),
     ).not.toContain('captures');
-    const shown = sidebarPages(withCaptures, { ...facts, captures: 7 });
-    expect(shown.find((item) => item.id === 'captures')).toMatchObject({
-      trailing: '7',
-    });
   });
 
   it('leaves out the pages reached from elsewhere', () => {

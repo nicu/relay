@@ -11,6 +11,7 @@ import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
 import { HandoverReasonContainer } from './HandoverReasonContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
+import { ReleasePanelContainer } from './ReleasePanelContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
 import { PlaybookEditorContainer } from './PlaybookEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
@@ -40,13 +41,18 @@ export function WindowInspectorContainer({
   inboxItemId: string | null;
   listIssue: string | null;
 }) {
-  const { id, pageIssue, epicPage, issuesPage, projectKey } = page;
+  const { id, pageIssue, epicPage, issuesPage, projectKey, releaseKey } = page;
   if (pageIssue && epicPage) {
     return <EpicPanelContainer epicKey={pageIssue} />;
   }
   if (projectKey) {
     return (
       <ProjectPanelContainer projectKey={projectKey} selected={listIssue} />
+    );
+  }
+  if (releaseKey) {
+    return (
+      <ReleasePanelContainer releaseKey={releaseKey} selected={listIssue} />
     );
   }
   if (pageIssue) {

@@ -1,5 +1,4 @@
-// Jira projects: the ones the user can browse, and the ones they follow
-// (docs/plans/projects.md).
+// Jira projects: every one the user can browse (docs/plans/projects.md).
 
 import { DAY_MS, workingDaysBetween, type WorkCalendar } from './calendar';
 import type { Issue, IssueRef } from './data/models';
@@ -20,7 +19,6 @@ export interface ProjectEpics {
   key: string;
   /** Jira's name for it, else its key. */
   name: string;
-  followed: boolean;
   /** Busiest first, then by name. */
   epics: {
     epic: IssueRef;
@@ -30,22 +28,22 @@ export interface ProjectEpics {
 }
 
 /**
- * The epics by project: every open epic of the followed projects and the
- * epics of your open issues, busiest first; followed projects first, each
- * listed even without epics (its menu unfollows it), then the others by key.
+ * The epics by project: every open epic of the site's projects and the
+ * epics of your open issues, busiest first; every project the user can
+ * browse, by key, each listed even without epics, then any other project
+ * your issues' epics are in.
  */
 export function projectEpics({
   open,
   epics: projectOpenEpics,
   projects,
-  followed,
 }: {
   /** Your open issues. */
   open: readonly { epic?: IssueRef }[];
-  /** The followed projects' open epics (the `epics` list). */
+  /** The site's projects' open epics (the `epics` list). */
   epics: readonly IssueRef[] | undefined;
+  /** Every project the user can browse; null until first read. */
   projects: readonly ProjectRef[] | null | undefined;
-  followed: readonly string[];
 }): ProjectEpics[] {
   const epics = new Map<string, { epic: IssueRef; mine: number }>();
   const add = (epic: IssueRef, mine: number) => {
@@ -59,16 +57,15 @@ export function projectEpics({
     issueKeyProject(entry.epic.key);
   const names = new Map(projects?.map((p) => [p.key, p.name]));
   const keys = [
-    ...followed,
+    ...(projects ?? []).map((p) => p.key).sort(),
     ...[...epics.values()]
       .map(projectOf)
-      .filter((key) => !followed.includes(key))
+      .filter((key) => !names.has(key))
       .sort(),
   ];
   return [...new Set(keys)].map((key) => ({
     key,
     name: names.get(key) ?? key,
-    followed: followed.includes(key),
     epics: [...epics.values()]
       .filter((entry) => projectOf(entry) === key)
       .sort(

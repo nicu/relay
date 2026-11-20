@@ -5,11 +5,10 @@ import type { NavListItem } from './NavListPresenter';
 
 export type SidebarSection = 'epics' | 'timers';
 
-/** A project in the sidebar's Epics: its epics, and whether it's followed. */
+/** A project in the sidebar's Epics, with its epics. */
 export interface ProjectNavItem {
   key: string;
   name: string;
-  followed: boolean;
   epics: EpicNavItem[];
 }
 

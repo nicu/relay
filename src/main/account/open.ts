@@ -50,7 +50,6 @@ import { registerRules } from '../features/rules';
 import { registerSettings } from '../features/settings';
 import { registerTabs } from '../features/tabs';
 import { registerFilters } from '../features/filters';
-import { registerProjects } from '../features/projects';
 import { registerSetup } from '../features/setup';
 import { registerUndo } from '../features/undo';
 import { registerCalendarFeed } from '../features/calendar-feed';
@@ -222,7 +221,7 @@ export function openAccount(base: AppBase): AccountContext {
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
-    registerSetup(context, registerProjects(context, jira, undo.record));
+    registerSetup(context);
     const coreQueries = createQueries({
       ...data,
       outbox,
@@ -254,21 +253,21 @@ export function openAccount(base: AppBase): AccountContext {
         triage,
         links: (keys) => triage.links(keys),
         mentions: (keys) => triage.mentions(keys),
-        // The followed projects' open epics: the sidebar's, and any stored.
+        // The site's projects' open epics: the sidebar's, and any stored.
         openEpics: () => {
-          const followed = context.stores.get('projects.followed');
+          const projects = context.stores.get('jira.projects');
           const listed = data.issues
             .list('epics')
             .filter(
               (epic) =>
                 epic.status.category !== 'done' &&
-                followed.includes(epic.projectKey),
+                projects.includes(epic.projectKey),
             )
             .map((epic) => ({ key: epic.key, summary: epic.summary }));
           const seen = new Set(listed.map((epic) => epic.key));
           return [
             ...listed,
-            ...triage.openEpics(followed).filter((epic) => !seen.has(epic.key)),
+            ...triage.openEpics(projects).filter((epic) => !seen.has(epic.key)),
           ];
         },
         me: () => settings.get('jira.account')?.id ?? null,
@@ -338,9 +337,9 @@ export function openAccount(base: AppBase): AccountContext {
       // Release readiness: the project's issues and Jira's versions.
       ...createReleaseQueries({
         projectPage: coreQueries.projectPage,
+        issueList: coreQueries.issueList,
         notes: createReleaseNotesRepository(db),
-        openVersions: (project) =>
-          settings.get('jira.versions')?.[project] ?? [],
+        allVersions: () => settings.get('jira.versions') ?? {},
       }),
     };
     const write = createWrite(inbox.mutations, undo.record, (touched) =>

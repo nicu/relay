@@ -400,3 +400,28 @@ describe('reading the error log', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('release_readiness', () => {
+  it('answers one release across its projects without a project', async () => {
+    const { addIssue, call, issues } = toolHarness();
+    const inRelease = (name: string) =>
+      JSON.stringify({ fields: { fixVersions: [{ name }] } });
+    addIssue('NW-1', { raw: inRelease('4.2') });
+    addIssue('PAY-2', {
+      raw: inRelease('v4.2.0'),
+      status_category: 'done',
+      status_name: 'Done',
+    });
+    for (const key of ['NW-1', 'PAY-2']) issues.joinList('release:#4.2', key);
+    const answer = data(await call('release_readiness', { release: 'v4.2' }));
+    expect(answer).toMatchObject({ key: '#4.2', open: 1, done: 1, total: 2 });
+    expect(
+      (answer.projects as { project: string; release: string }[]).map(
+        ({ project, release }) => [project, release],
+      ),
+    ).toEqual([
+      ['NW', '4.2'],
+      ['PAY', 'v4.2.0'],
+    ]);
+  });
+});

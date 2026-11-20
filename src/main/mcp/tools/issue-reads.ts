@@ -27,7 +27,7 @@ import {
 } from './shared';
 
 /** How long get_issue waits for a first fetch of the description and comments. */
-const FIRST_FETCH_WAIT = 8_000;
+export const FIRST_FETCH_WAIT = 8_000;
 /** get_comments: how many it returns, unless asked, and at most. */
 const COMMENTS_DEFAULT = 5;
 const COMMENTS_MAX = 50;

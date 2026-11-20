@@ -33,6 +33,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.removeAttachment': 'trash',
   'issue.changeSprint': 'clock',
   'issue.changeFixVersions': 'release',
+  'release.open': 'release',
   'issue.changeReporter': 'person',
   'issue.changePoints': 'diamond-hollow',
   'issue.changeLabels': 'list',

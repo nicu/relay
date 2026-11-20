@@ -143,6 +143,29 @@ export async function fetchProjectIssues(
   );
 }
 
+/** At most this many issues in one release: the newest, and a stop. */
+const RELEASE_MAX = 1000;
+
+/** JQL: every issue in a release, by the names it goes by; null: none known. */
+export const releaseIssuesJql = (names: readonly string[]) =>
+  names.length === 0
+    ? null
+    : `fixVersion in (${names.map(jqlString).join(', ')}) ORDER BY updated DESC`;
+
+/**
+ * Every issue in one release, across every project the user can browse
+ * (Jira limits it to those), done ones too: a release's page. No names, no
+ * request.
+ */
+export async function fetchReleaseIssues(
+  client: JiraClient,
+  names: readonly string[],
+  extraFields: string[] = [],
+): Promise<IssueRow[]> {
+  const jql = releaseIssuesJql(names);
+  return jql ? searchJql(client, jql, RELEASE_MAX, extraFields) : [];
+}
+
 /** At most this many done issues per project: the most recently resolved. */
 const PROJECT_DONE_MAX = 1000;
 

@@ -29,30 +29,12 @@ function putOn(folder: string, list: string, keys: string[]) {
   }
 }
 
-type Bridge = {
-  relay: {
-    commands: { run(id: string, params: unknown): Promise<unknown> };
-    data: { mutate(name: string, params: unknown): Promise<unknown> };
-  };
-};
-
-const run = (page: Page, id: string, params?: unknown) =>
-  page.evaluate(
-    (command) =>
-      (window as unknown as Bridge).relay.commands.run(
-        command.id,
-        command.params,
-      ),
-    { id, params },
-  );
-
 const suggestion = (page: Page, kind: string) =>
   page.locator(`[data-testid="triage-suggestion"][data-kind="${kind}"]`);
 
-/** Northwind followed, and these issues on Triage. */
+/** These issues on Triage. */
 async function onTriage(page: Page, folder: string, keys: string[]) {
   await ready(page);
-  await run(page, 'projects.follow', { key: 'NW' });
   putOn(folder, 'triage', keys);
   await show(page, 'triage');
   for (const key of keys) await expect(issueRow(page, key)).toBeVisible();

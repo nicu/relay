@@ -6,6 +6,7 @@
 import { dayStart, workingDaysBetween, type WorkCalendar } from './calendar';
 import type { IssueRef, IssueStatus } from './data/models';
 import type { Evidence } from './evidence';
+import { issueKeyProject } from './issue-key';
 import { compareReleaseNames, releaseName } from './release-names';
 
 /** An issue as readiness reads it. */
@@ -261,6 +262,169 @@ export function releaseNotesText(
     for (const line of group.lines) out.push(`- ${line.text} (${line.key})`);
   }
   return `${out.join('\n')}\n`;
+}
+
+// ── Across projects ───────────────────────────────────────────────────
+
+/**
+ * The names one release goes by (`4.2`, `v4.2.0`): those of `candidates`
+ * (every project's versions, the names stored issues carry) whose
+ * `releaseKey` is `key`, once each, in order. What the release's JQL asks
+ * for: a name Jira doesn't know would fail the whole query.
+ */
+export function releaseNames(
+  key: string,
+  candidates: Iterable<string>,
+): string[] {
+  const names = new Set<string>();
+  for (const name of candidates) {
+    const trimmed = name.trim();
+    if (trimmed && releaseKey(trimmed) === key) names.add(trimmed);
+  }
+  return [...names].sort();
+}
+
+/** One release across the projects it's in (docs/plans/releases.md). */
+export interface ReleaseAcross {
+  /** `releaseKey` of its names: the page's id. */
+  key: string;
+  /** As most of its issues spell it; else its key's own words. */
+  name: string;
+  /** Each project with issues in it, by key: its own readiness, date and next. */
+  projects: ReleaseReadiness[];
+  /** In the release and not done, across projects. */
+  open: number;
+  done: number;
+  total: number;
+  /** The earliest and latest of its projects' dates; null: none has one. */
+  first: string | null;
+  last: string | null;
+}
+
+/**
+ * A release across projects, from its issues (the `release:` list) and
+ * each project's versions: one readiness per project, as its page counts
+ * it, and the totals and dates over them.
+ */
+export function releaseAcross(input: {
+  key: string;
+  issues: readonly ReadinessIssue[];
+  versions: (project: string) => readonly ReadinessVersion[];
+}): ReleaseAcross {
+  const mine = (issue: ReadinessIssue) =>
+    issue.fixVersions.filter((name) => releaseKey(name) === input.key);
+  // The spelling most of its issues use; ties to the first by name.
+  const counts = new Map<string, number>();
+  for (const issue of input.issues)
+    for (const name of mine(issue))
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+  const name =
+    [...counts.entries()].sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+    )[0]?.[0] ?? input.key.replace(/^#/, '');
+  const byProject = new Map<string, ReadinessIssue[]>();
+  for (const issue of input.issues) {
+    if (mine(issue).length === 0) continue;
+    const project = issueKeyProject(issue.key);
+    byProject.set(project, [...(byProject.get(project) ?? []), issue]);
+  }
+  const projects = [...byProject.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([project, issues]) =>
+      releaseReadiness({
+        project,
+        // As this project spells it, so its own version (and date) is found.
+        release: mine(issues[0])[0],
+        issues,
+        versions: input.versions(project),
+      }),
+    );
+  const dates = projects
+    .map((p) => p.date)
+    .filter((date): date is string => !!date)
+    .sort();
+  return {
+    key: input.key,
+    name,
+    projects,
+    open: projects.reduce((sum, p) => sum + p.open.length, 0),
+    done: projects.reduce((sum, p) => sum + p.done, 0),
+    total: projects.reduce((sum, p) => sum + p.total, 0),
+    first: dates[0] ?? null,
+    last: dates.at(-1) ?? null,
+  };
+}
+
+/** An upcoming release across projects, as Go to Release lists it. */
+export interface UpcomingRelease {
+  key: string;
+  /** As most projects spell it. */
+  name: string;
+  /** The earliest of its projects' dates; null: none has one. */
+  date: string | null;
+  projects: string[];
+}
+
+/**
+ * Every project's unreleased versions merged by release (`4.2` and
+ * `v4.2.0` are one), soonest first, those without a date last.
+ */
+export function upcomingReleases(
+  versions: Readonly<
+    Record<string, readonly { name: string; releaseDate?: string }[]>
+  >,
+): UpcomingRelease[] {
+  const byKey = new Map<
+    string,
+    { names: Map<string, number>; dates: string[]; projects: string[] }
+  >();
+  for (const [project, list] of Object.entries(versions))
+    for (const version of list) {
+      const key = releaseKey(version.name);
+      const entry = byKey.get(key) ?? {
+        names: new Map<string, number>(),
+        dates: [] as string[],
+        projects: [] as string[],
+      };
+      entry.names.set(version.name, (entry.names.get(version.name) ?? 0) + 1);
+      if (version.releaseDate) entry.dates.push(version.releaseDate);
+      if (!entry.projects.includes(project)) entry.projects.push(project);
+      byKey.set(key, entry);
+    }
+  return [...byKey.entries()]
+    .map(([key, entry]) => ({
+      key,
+      name: [...entry.names.entries()].sort(
+        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+      )[0][0],
+      date: entry.dates.sort()[0] ?? null,
+      projects: entry.projects.sort(),
+    }))
+    .sort(
+      (a, b) =>
+        Number(a.date === null) - Number(b.date === null) ||
+        (a.date ?? '').localeCompare(b.date ?? '') ||
+        a.name.localeCompare(b.name, undefined, { numeric: true }),
+    );
+}
+
+/**
+ * A release's notes across projects: each project's draft, its groups
+ * named after the project when there's more than one (`SHIP · Other
+ * changes`).
+ */
+export function releaseNotesAcross(
+  across: ReleaseAcross,
+  notesOf: (readiness: ReleaseReadiness) => ReleaseNotesGroup[],
+): ReleaseNotesGroup[] {
+  const many = across.projects.length > 1;
+  return across.projects.flatMap((readiness) =>
+    notesOf(readiness).map((group) =>
+      many
+        ? { ...group, title: `${readiness.project} · ${group.title}` }
+        : group,
+    ),
+  );
 }
 
 // ── Reopen ────────────────────────────────────────────────────────────

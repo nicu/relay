@@ -16,19 +16,18 @@ describe('projectEpics', () => {
       open: [],
       epics: [],
       projects: [],
-      followed: [],
       ...over,
     });
 
-  it('lists followed projects first, even with no epics', () => {
+  it('lists every project first, even with no epics, then epics’ others', () => {
     const items = projects({
-      followed: ['ZED'],
+      projects: [
+        { key: 'ZED', name: 'Zed' },
+        { key: 'BOX', name: 'Box' },
+      ],
       epics: [epic('ABC-1')],
     });
-    expect(items.map((p) => [p.key, p.followed])).toEqual([
-      ['ZED', true],
-      ['ABC', false],
-    ]);
+    expect(items.map((p) => p.key)).toEqual(['BOX', 'ZED', 'ABC']);
   });
 
   it('counts your open issues per epic, busiest first', () => {
@@ -46,8 +45,8 @@ describe('projectEpics', () => {
 
   it('names a project from Jira’s list, else its key', () => {
     const items = projects({
-      followed: ['PAY', 'OPS'],
       projects: [{ key: 'PAY', name: 'Payments' }],
+      epics: [epic('OPS-1')],
     });
     expect(items.map((p) => p.name)).toEqual(['Payments', 'OPS']);
   });

@@ -11,12 +11,13 @@ const toast = (message: string) => void runCommand('app.toast', { message });
 
 /**
  * The shown release's window commands (a project page filtered to one
- * release): each resolves the page's selection, then runs the `main`
- * command that takes explicit targets (release.moveToNext, addIssues,
- * reopen, copyNotes), so ⌘K, shortcuts and buttons do the same.
+ * release, or a release's own page across projects: no `project`): each
+ * resolves the page's selection, then runs the `main` command that takes
+ * explicit targets (release.moveToNext, addIssues, reopen, copyNotes), so
+ * ⌘K, shortcuts and buttons do the same.
  */
 export function useReleaseCommands(
-  release: { project: string; name: string } | null,
+  release: { project?: string; name: string } | null,
 ) {
   const shown = release !== null;
   useCommandHandler(

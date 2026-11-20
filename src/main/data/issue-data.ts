@@ -42,6 +42,7 @@ import {
   type StatusHistoryRepository,
 } from '../db/status-history';
 import { registerProjectTopics } from '../sync/topics/project-lists';
+import { registerReleaseListTopics } from '../sync/topics/release-lists';
 import { PROJECT_PAGE } from '../../shared/pages';
 import { registerIssueTopics } from '../sync/topics/issue-details';
 import { registerListTopics } from '../sync/topics/lists';
@@ -140,6 +141,12 @@ export interface IssueData {
    * list holds.
    */
   keepEpicLists(keys: readonly string[]): void;
+  /**
+   * Keeps the issue lists of these releases only (by `releaseKey`: the
+   * open and recent tabs', the projects' upcoming versions); the others go,
+   * with the issues no other list holds.
+   */
+  keepReleaseLists(keys: readonly string[]): void;
 }
 
 export interface IssueDataDeps {
@@ -229,21 +236,28 @@ export function createIssueData({
   const { epicTopics, keepEpicLists } = registerEpicTopics(deps);
   registerStatusHistoryTopics({ ...deps, statusHistory });
   const { projectTopics, keepProjectLists } = registerProjectTopics(deps);
-  // A project's list is kept while the sidebar lists the project (followed,
-  // or one of My work's issues is in it) or its page is shown; checked when
-  // either changes (both stores are defined by then).
+  const { releaseTopics, keepReleaseLists } = registerReleaseListTopics(deps);
+  // A project's list is kept while the sidebar lists the project (every
+  // project of the site, and those of My work's issues) or its page is
+  // shown; checked when either changes (both stores are defined by then).
   stores.subscribe((id) => {
-    if (id !== 'projects.followed' && id !== 'app.page') return;
+    if (id !== 'jira.projects' && id !== 'app.page') return;
     const page = stores.get('app.page') ?? '';
     keepProjectLists([
-      ...stores.get('projects.followed'),
+      ...stores.get('jira.projects'),
       ...issues.list('assigned').map((issue) => issue.projectKey),
       ...(page.startsWith(PROJECT_PAGE)
         ? [page.slice(PROJECT_PAGE.length)]
         : []),
     ]);
   });
-  relateTopics(sync, { issues, detailTopics, epicTopics, projectTopics });
+  relateTopics(sync, {
+    issues,
+    detailTopics,
+    epicTopics,
+    projectTopics,
+    releaseTopics,
+  });
 
   const reads = createIssueReads({
     client,
@@ -302,6 +316,7 @@ export function createIssueData({
     storeDetails,
     storeExtras,
     keepEpicLists,
+    keepReleaseLists,
   };
   return { data, reads, site };
 }

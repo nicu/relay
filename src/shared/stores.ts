@@ -65,8 +65,6 @@ export interface StoreMap {
   'jira.projects': string[];
   /** The same projects with their names; null until first read. */
   'jira.projectList': ProjectRef[] | null;
-  /** The keys of the projects the user follows (docs/plans/projects.md). */
-  'projects.followed': string[];
   /** The setup window's steps after connecting, if any show (shared/setup.ts). */
   'setup.flow': SetupFlow | null;
   /**
@@ -174,7 +172,6 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'jira.connection': 'account',
   'jira.projects': 'account',
   'jira.projectList': 'account',
-  'projects.followed': 'account',
   'setup.flow': 'account',
   'jira.siteFields': 'account',
   'issues.display': 'account',

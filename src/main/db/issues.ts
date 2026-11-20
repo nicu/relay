@@ -259,6 +259,8 @@ export interface IssueRepository {
    * SQLite so no payload is parsed.
    */
   fixVersions(keys: string[]): Map<string, string[]>;
+  /** Every fix version name stored issues carry, once each. */
+  fixVersionNames(): string[];
   /**
    * One issue with its raw Jira payload and when the user last opened it in
    * the app (`issue_seen`, local only).
@@ -403,6 +405,14 @@ export function createIssueRepository(db: Database): IssueRepository {
       WHERE CASE WHEN v.type = 'object'
         THEN json_type(v.value, '$.name') = 'text' ELSE 0 END
       ORDER BY s.key, v.key`,
+  );
+  const selectFixVersionNames = db.prepare(
+    `SELECT DISTINCT json_extract(v.value, '$.name') AS name
+      FROM issues, json_each(CASE WHEN NOT json_valid(raw) THEN '[]'
+          WHEN json_type(raw, '$.fields.fixVersions') = 'array'
+            THEN json_extract(raw, '$.fields.fixVersions')
+          ELSE '[]' END) v
+      WHERE v.type = 'object' AND json_type(v.value, '$.name') = 'text'`,
   );
   const selectStoredKeys = db.prepare(
     'SELECT key FROM issues WHERE key IN (SELECT value FROM json_each(?))',
@@ -812,6 +822,11 @@ export function createIssueRepository(db: Database): IssueRepository {
         found.set(row.key, names);
       }
       return found;
+    },
+    fixVersionNames() {
+      return rowsOf<{ name: string }>(selectFixVersionNames.all())
+        .map((row) => row.name)
+        .filter((name) => name !== '');
     },
     withRaw(key) {
       const row = selectWithSeen.get(key) as

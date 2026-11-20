@@ -349,7 +349,6 @@ const SECTION_ICONS: Record<SettingsSectionId, IconName> = {
   keyboard: 'keyboard',
   advanced: 'gear',
   jira: 'sync',
-  projects: 'board',
   flow: 'flow',
   timesheet: 'calendar',
   repositories: 'repo',

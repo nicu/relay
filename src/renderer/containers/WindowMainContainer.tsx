@@ -20,6 +20,7 @@ import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { MyWorkContainer } from './MyWorkContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
+import { ReleasePageContainer } from './ReleasePageContainer';
 import { SkillsPageContainer } from './SkillsPageContainer';
 import { PlaybooksPageContainer } from './PlaybooksPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
@@ -89,7 +90,7 @@ function PageContainer({
   /** The page's name, for one without a screen yet. */
   label: string;
 }) {
-  const { id, pageIssue, projectKey } = page;
+  const { id, pageIssue, projectKey, releaseKey } = page;
 
   if (id === 'needs-me') return <InboxPageContainer />;
   if (id === 'my-work') return <MyWorkContainer key="my-work" />;
@@ -97,6 +98,11 @@ function PageContainer({
   if (projectKey) {
     return (
       <ProjectPageContainer key={id} pageId={id} projectKey={projectKey} />
+    );
+  }
+  if (releaseKey) {
+    return (
+      <ReleasePageContainer key={id} pageId={id} releaseKey={releaseKey} />
     );
   }
   if (id === 'week') return <WeekPageContainer />;

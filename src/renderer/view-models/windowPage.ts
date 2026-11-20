@@ -31,10 +31,10 @@ export function pagePanes(
 }
 
 /**
- * The pages the sidebar lists: where a day's work happens, and Captures
- * (what the browser bridge kept). Rules open from
+ * The pages the sidebar lists: where a day's work happens. Rules open from
  * Inbox, Skills from the Assistant, Errors from the status bar's warning,
- * Triage from the palette (each still has its Go To command and shortcut).
+ * Triage and Captures from the palette and the Go menu (each still has its
+ * Go To command).
  */
 const SIDEBAR_PAGES = new Set([
   'needs-me',
@@ -42,7 +42,6 @@ const SIDEBAR_PAGES = new Set([
   'week',
   'activity',
   'assistant',
-  'captures',
 ]);
 
 /**
@@ -56,29 +55,21 @@ export function sidebarPages(
     assistantOn,
     unread,
     open,
-    captures = 0,
   }: {
     assistantOn: boolean;
     unread: number;
     open: readonly Issue[];
-    /** How many captures are kept; the row shows only once there's one. */
-    captures?: number;
   },
 ): NavListItem[] {
   return items
     .filter(
       (item) =>
-        SIDEBAR_PAGES.has(item.id) &&
-        (assistantOn || item.id !== 'assistant') &&
-        (captures > 0 || item.id !== 'captures'),
+        SIDEBAR_PAGES.has(item.id) && (assistantOn || item.id !== 'assistant'),
     )
     .map((item) => {
       if (item.id === 'needs-me') return { ...item, badge: unread };
       if (item.id === 'my-work') {
         return { ...item, trailing: String(open.length) };
-      }
-      if (item.id === 'captures') {
-        return { ...item, trailing: String(captures) };
       }
       return item;
     });

@@ -190,7 +190,7 @@ export function sidebarTree({
   }));
   // After the pages, above Projects: it never moves with the projects' folds.
   if (timers) nodes.push(timers);
-  // Each project, followed or holding your issues' epics, with its epics.
+  // Each project of the site, or holding your issues' epics, with its epics.
   if (showEpics && projects.length > 0) {
     nodes.push({
       key: sectionKey('epics'),
@@ -445,7 +445,7 @@ export function sidebarRowView(
       return {
         label: row.item.name,
         // Its count: your open issues in it; none (a project's other
-        // epics, listed as they're followed): no count.
+        // epics, listed as every project's are): no count.
         tooltip:
           row.item.count > 0
             ? `${row.item.name} · ${plural(row.item.count, 'open issue')} of yours`

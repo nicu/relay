@@ -60,7 +60,6 @@ export function seedAcmeAccount(accounts: Accounts, secrets: Secrets) {
     readAt: now,
     projects: [{ key: 'ACME', name: ACME_SITE.name }],
   });
-  settings.set('projects.followed', ['ACME']);
   const rows = ISSUES.map((issue, index) =>
     toIssueRow({
       id: String(20000 + index),

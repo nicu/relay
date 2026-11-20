@@ -135,22 +135,13 @@ test('a project’s page heads its issues with its progress and its panel', asyn
   );
   await expect(page.getByTestId('epic-progress-label')).toContainText(/\d/);
 
-  // Its own pane: Details, and following it from there.
+  // Its own pane: Details, its key.
   const details = page.getByTestId('issue-details');
-  await expect(details.getByTestId('issue-key')).toHaveText(/NW/);
-  // The demo follows no project.
-  await expect(page.getByTestId('issue-followed')).toContainText(
-    'Not followed',
-  );
-  // Its value is the button; the row also holds the label.
-  await page.getByTestId('issue-followed-value').click();
-  await expect(page.getByTestId('issue-followed-value')).toHaveText(
-    'Following',
-  );
+  await expect(details.getByTestId('issue-key')).toHaveText('NW');
 
   // A selected issue takes the panel.
   await issueRow(page, 'NW-127').click();
-  await expect(page.getByTestId('issue-followed')).toHaveCount(0);
+  await expect(details.getByTestId('issue-key')).not.toHaveText('NW');
 });
 
 test('a project’s Roadmap has a row per epic, and a row opens it', async ({

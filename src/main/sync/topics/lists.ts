@@ -48,26 +48,26 @@ export function registerListTopics(deps: TopicDeps) {
     },
   );
 
-  // Triage: open issues in the followed projects, unassigned and in no
+  // Triage: open issues in the site's projects, unassigned and in no
   // epic (docs/plans/projects.md), read again when the projects change.
   const triage = topics.list('triage');
   list(
     triage,
     (client, fields) =>
-      fetchTriage(client, stores.get('projects.followed'), fields),
+      fetchTriage(client, stores.get('jira.projects'), fields),
     (rows) => issues.replaceList('triage', rows),
   );
-  // The sidebar's epics: every open epic of the followed projects, read
+  // The sidebar's epics: every open epic of the site's projects, read
   // again when the projects change, as Triage is.
   const projectEpics = topics.list('epics');
   list(
     projectEpics,
     (client, fields) =>
-      fetchProjectEpics(client, stores.get('projects.followed'), fields),
+      fetchProjectEpics(client, stores.get('jira.projects'), fields),
     (rows) => issues.replaceList('epics', rows),
   );
   stores.subscribe((id) => {
-    if (id !== 'projects.followed') return;
+    if (id !== 'jira.projects') return;
     void sync.refresh(triage, { force: true });
     void sync.refresh(projectEpics, { force: true });
   });

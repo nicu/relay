@@ -45,13 +45,28 @@ const ISSUES = [
   },
 ];
 
+/** PAY's open versions: the same release, spelled its own way. */
+const PAY_VERSIONS = [{ name: 'v4.2.0', releaseDate: '2026-11-27' }];
+
+/** The `release:#4.2` list: NW's issues in it and PAY's. */
+const RELEASE_ISSUES = [
+  ...ISSUES.slice(0, 2),
+  {
+    key: 'PAY-7',
+    summary: 'Refund webhook',
+    status: status('new'),
+    fixVersions: ['v4.2.0'],
+  },
+];
+
 function setup() {
   const db = testDatabase();
   const notes = createReleaseNotesRepository(db);
   const queries = createReleaseQueries({
     projectPage: () => ({ data: { issues: ISSUES } as never, syncedAt: NOW }),
+    issueList: () => ({ data: RELEASE_ISSUES as never, syncedAt: NOW }),
     notes,
-    openVersions: (project) => (project === 'NW' ? VERSIONS : []),
+    allVersions: () => ({ NW: VERSIONS, PAY: PAY_VERSIONS }),
   });
   const steps: { plan: UndoPlan; revert: () => void }[] = [];
   const write = createWrite(
@@ -65,7 +80,7 @@ function setup() {
   );
   const read = () =>
     queries.releaseReadiness({ project: 'NW', release: '4.2' }).data;
-  return { read, write, steps };
+  return { read, write, steps, queries };
 }
 
 describe('the release readiness query', () => {
@@ -85,14 +100,36 @@ describe('the release readiness query', () => {
           projectPage: () => {
             throw new Error('not read');
           },
+          issueList: () => {
+            throw new Error('not read');
+          },
           notes: createReleaseNotesRepository(db),
-          openVersions: () => [],
+          allVersions: () => ({}),
         }),
       };
     })();
     expect(
       queries.releaseReadiness({ project: 'NW', release: '' }).data.notes,
     ).toEqual([]);
+  });
+});
+
+describe('the release page query', () => {
+  it('reads one release across its projects, each with its own date', () => {
+    const page = setup().queries.releasePage({ release: 'v4.2' }).data;
+    expect(page.key).toBe('#4.2');
+    expect(page.name).toBe('4.2');
+    expect(page.projects.map((p) => [p.project, p.release, p.date])).toEqual([
+      ['NW', '4.2', '2026-11-24'],
+      ['PAY', 'v4.2.0', '2026-11-27'],
+    ]);
+    expect(page).toMatchObject({
+      open: 2,
+      done: 1,
+      total: 3,
+      first: '2026-11-24',
+      last: '2026-11-27',
+    });
   });
 });
 

@@ -74,6 +74,7 @@ const TOPIC_NOUNS: [prefix: string, one: string, many: string][] = [
   ['list:epic:', 'epic', 'epics'],
   ['list:project-done:', 'project’s done issues', 'projects’ done issues'],
   ['list:project:', 'project', 'projects'],
+  ['list:release:', 'release', 'releases'],
   ['issue:', 'issue', 'issues'],
   ['worklogs:', 'week of worklogs', 'weeks of worklogs'],
   ['list:assigned', 'My work', 'My work'],

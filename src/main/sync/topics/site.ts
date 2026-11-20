@@ -23,7 +23,7 @@ export function registerSiteTopic({
 }
 
 /**
- * The followed projects' open versions with their dates (`jira.versions`):
+ * The site's projects' open versions with their dates (`jira.versions`):
  * release readiness and the handover's releases read them. One request per
  * project, read again when the projects change.
  */
@@ -35,11 +35,10 @@ export function registerReleaseTopic({
   const releases = topics.releases();
   sync.register(releases, async () => {
     await Promise.all(
-      stores.get('projects.followed').map((key) => site.refreshVersions(key)),
+      stores.get('jira.projects').map((key) => site.refreshVersions(key)),
     );
   });
   stores.subscribe((id) => {
-    if (id === 'projects.followed')
-      void sync.refresh(releases, { force: true });
+    if (id === 'jira.projects') void sync.refresh(releases, { force: true });
   });
 }

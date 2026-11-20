@@ -70,7 +70,7 @@ export function registerProjectTopics(
   return {
     projectTopics,
     /**
-     * Keeps the issue lists of these projects only (the followed ones, the
+     * Keeps the issue lists of these projects only (the site's, the
      * page shown); the others go, done issues too, with the issues no other
      * list holds.
      */

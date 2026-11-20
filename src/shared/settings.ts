@@ -920,7 +920,6 @@ export type SettingsSectionId =
   | 'keyboard'
   | 'advanced'
   | 'jira'
-  | 'projects'
   | 'flow'
   | 'timesheet'
   | 'repositories'
@@ -1017,12 +1016,7 @@ export type SettingControl =
    * Linked repositories (preference `repositories`): one row each with its
    * name and folder, and Add.
    */
-  | { type: 'repos' }
-  /**
-   * Followed projects (store `projects.followed`, `projects.setFollowed`):
-   * every project the user can browse, a search, All and None.
-   */
-  | { type: 'projects' };
+  | { type: 'repos' };
 
 /** What an `assistant` row shows or edits. */
 export type AssistantPart =
@@ -1093,7 +1087,7 @@ export const SETTINGS_NAV: {
   },
   {
     name: 'Jira',
-    sections: ['jira', 'projects', 'flow', 'timesheet', 'repositories'],
+    sections: ['jira', 'flow', 'timesheet', 'repositories'],
   },
   {
     name: 'Assistant',
@@ -1745,24 +1739,6 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'weightField',
               options: WEIGHT_OPTIONS,
             },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'projects',
-    title: 'Projects',
-    description:
-      'The projects whose work Relay shows, besides your own issues. Triage lists their open issues nobody has.',
-    groups: [
-      {
-        title: 'Followed',
-        rows: [
-          {
-            id: 'projects.followed',
-            label: 'Followed projects',
-            control: { type: 'projects' },
           },
         ],
       },

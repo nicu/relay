@@ -7,6 +7,7 @@ import { formatShortDay, plural } from '../../shared/format';
 import { dayStart } from '../../shared/calendar';
 import {
   readinessSummary,
+  type ReleaseAcross,
   type ReadinessRow,
   type ReleaseNotesGroup,
   type ReleaseReadiness,
@@ -107,7 +108,8 @@ export function releaseNoteRows(
   return groups.flatMap((group): ReleaseNoteRowView[] => [
     {
       kind: 'group',
-      id: `group:${group.epic?.key ?? ''}`,
+      // By its title too: two projects' Other changes are two groups.
+      id: `group:${group.epic?.key ?? ''}:${group.title}`,
       title: group.title,
       count: group.lines.length,
     },
@@ -122,4 +124,77 @@ export function releaseNoteRows(
       }),
     })),
   ]);
+}
+
+/**
+ * A release across projects as one readiness, for what a project's page
+ * draws of one (Still open, its keys): every project's open rows, the
+ * totals, the earliest date. Move to next goes by each issue's project.
+ */
+export function acrossReadiness(across: ReleaseAcross): ReleaseReadiness {
+  return {
+    project: '',
+    release: across.name,
+    date: across.first,
+    released:
+      across.projects.length > 0 && across.projects.every((p) => p.released),
+    next: null,
+    open: across.projects.flatMap((p) => p.open),
+    done: across.done,
+    total: across.total,
+  };
+}
+
+/**
+ * The head's line for a release across projects: `4.2 · 2 projects · NW
+ * Fri 20 Nov, SHIP Tue 24 Nov, in 4 working days · 18 done · 3 still
+ * open`; with one project, a project page's line.
+ */
+export function acrossHead(
+  across: ReleaseAcross,
+  daysLeft: number | null,
+  now: number,
+): string {
+  if (across.projects.length === 1)
+    return readinessHead(
+      { ...across.projects[0], release: across.name },
+      daysLeft,
+      now,
+    );
+  const parts = [across.name, plural(across.projects.length, 'project')];
+  const dated = across.projects.filter((p) => p.date);
+  if (dated.length > 0) {
+    const days = dated
+      .map(
+        (p) =>
+          `${p.project} ${formatShortDay(dayStart(p.date!), { near: now })}`,
+      )
+      .join(', ');
+    parts.push(
+      daysLeft !== null && daysLeft > 0
+        ? `${days}, in ${plural(daysLeft, 'working day')}`
+        : days,
+    );
+  }
+  return [...parts, ...readinessSummary(acrossReadiness(across))].join(' · ');
+}
+
+/** Each project in a release, as its page's panel lists them. */
+export function releaseProjectViews(
+  across: ReleaseAcross,
+  names: ReadonlyMap<string, string>,
+  now: number,
+) {
+  return across.projects.map((readiness) => ({
+    project: readiness.project,
+    name: names.get(readiness.project) ?? readiness.project,
+    meta: [
+      readiness.release,
+      ...(readiness.date
+        ? [formatShortDay(dayStart(readiness.date), { near: now })]
+        : []),
+      `${readiness.done}/${readiness.total}`,
+    ].join(' · '),
+    done: readiness.total > 0 && readiness.done === readiness.total,
+  }));
 }

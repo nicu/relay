@@ -207,34 +207,79 @@ export function EpicsAtRiskPresenter({
 export function ReleaseRowPresenter({
   release,
   focused,
-  selected,
   interactive,
 }: {
   release: ReleaseView;
   focused?: boolean;
-  selected?: boolean;
+  /** A click opens the release's page (`release.open`). */
   interactive?: boolean;
 }) {
   return (
     <RailItem
-      testId={{
-        id: 'release-row',
-        'data-release': release.name,
-        'data-selected': selected ? 'true' : undefined,
-      }}
+      testId={{ id: 'release-row', 'data-release': release.name }}
       lead={<ReleaseMark testId="release-row-mark" done={release.done} />}
       label={release.name}
       meta={release.progress}
       metaMono
       interactive={interactive}
       focused={focused}
+      title={interactive ? `Open ${release.name}, across projects` : undefined}
+    />
+  );
+}
+
+export interface ReleaseProjectView {
+  project: string;
+  /** Jira's name for it, else its key. */
+  name: string;
+  /** `v4.2.0 · Fri 20 Nov · 1/2`: its own spelling, date, done of total. */
+  meta: string;
+  done: boolean;
+}
+
+/** A release's projects: each a row, a click shows only its issues. */
+export function ReleaseProjectsPresenter({
+  count,
+  list,
+}: {
+  count: number;
+  list: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <RailSection testId="release-projects" title="Projects" count={count}>
+      {list}
+    </RailSection>
+  );
+}
+
+export function ReleaseProjectRowPresenter({
+  project,
+  focused,
+  selected,
+}: {
+  project: ReleaseProjectView;
+  focused?: boolean;
+  selected?: boolean;
+}) {
+  return (
+    <RailItem
+      testId={{
+        id: 'release-project-row',
+        'data-project': project.project,
+        'data-selected': selected ? 'true' : undefined,
+      }}
+      lead={<ReleaseMark testId="release-project-mark" done={project.done} />}
+      label={project.name}
+      meta={project.meta}
+      metaMono
+      interactive
+      focused={focused}
       selected={selected}
       title={
-        !interactive
-          ? undefined
-          : selected
-            ? 'Show every issue again'
-            : `Show the issues in ${release.name}`
+        selected
+          ? 'Show every project again'
+          : `Show only ${project.name}’s issues`
       }
     />
   );

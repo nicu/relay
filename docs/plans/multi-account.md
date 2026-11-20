@@ -60,7 +60,7 @@ These assume a single account today:
 - Command ids stay as they are. `docs/commands.md` gains a rule: a `main` command's handler reads the account from its context, never from a captured variable.
 - Every store in `shared/stores.ts` declares `scope: 'app' | 'account'`:
   - **app**: `app.theme`, `app.preferences`, `app.update`, `mcp.status`, `plugins.list`, `assistant.models`, `accounts`.
-  - **account**: everything else (`jira.*`, `projects.followed`, `issues.*`, `tabs`, `week.display`, `inbox.display`, `activity.scan`, `outbox`, `app.undo`, `app.toast`, `assistant.turns`, `errors.unseen`, `app.place`, `account.preferences`).
+  - **account**: everything else (`jira.*`, `issues.*`, `tabs`, `week.display`, `inbox.display`, `activity.scan`, `outbox`, `app.undo`, `app.toast`, `assistant.turns`, `errors.unseen`, `app.place`, `account.preferences`).
 - Account stores are reloaded on a switch (`StoreHub.resetAccount(values)`), and the hub refuses an account store's `set` when no account is open. A test checks that every store declares a scope, and that a switch leaves no account store with the old account's value.
 - Stream A's `{ [owner]: TabsState }` stays on disk as A writes it. Phase 2 turns it into an account-scoped `tabs` store kept in that account's own settings, and a migration splits the map into each owner's folder.
 

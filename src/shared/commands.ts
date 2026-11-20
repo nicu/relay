@@ -126,12 +126,6 @@ export interface CommandMap {
   'setup.skip': Spec<{ step: SetupStepId }>;
   /** A step done (its choice made by its own command): the next one shows. */
   'setup.complete': Spec<{ step: SetupStepId }>;
-  /** The projects the user follows, by key (docs/plans/projects.md). */
-  'projects.setFollowed': Spec<{ keys: string[] }>;
-  /** Follows one more project (a sidebar project row); an undo step. */
-  'projects.follow': Spec<{ key: string }>;
-  /** Stops following a project; an undo step. */
-  'projects.unfollow': Spec<{ key: string }>;
   /**
    * The emails the user commits with (preference `commitEmails`), matched
    * as well as each repository's `user.email` (docs/plans/activity.md).
@@ -1368,7 +1362,7 @@ export interface CommandMap {
   /** The pages, each its own command so each has a shortcut (⌘1–⌘7). */
   'nav.inbox': Spec;
   'nav.myWork': Spec;
-  /** Open issues in the followed projects that nobody has (docs/plans/projects.md). */
+  /** Open issues in the site's projects that nobody has (docs/plans/projects.md). */
   'nav.triage': Spec;
   'nav.timesheet': Spec;
   'nav.activity': Spec;
@@ -1528,13 +1522,6 @@ export interface CommandMap {
   }>;
   /** Clears every filter of a view; undoable. */
   'issues.resetFilters': Spec<{ view: string }>;
-  /**
-   * A release's issues on an epic's or a project's page (`epic:KEY`,
-   * `project:KEY`, also its filters' view): its Release filter set to that
-   * one alone, the page shown if it isn't. On the page, when that release is
-   * all it shows, every issue again. The rails' Releases run it.
-   */
-  'issues.showRelease': Spec<{ page: string; name: string }>;
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
   'epic.togglePerson': Spec<{ id: string }>;
   /**
@@ -1940,7 +1927,12 @@ export interface CommandMap {
    * `issue.editListMany` does; `to`: null when there's none.
    */
   'release.moveToNext': Spec<
-    { keys: string[]; project: string; release: string },
+    {
+      keys: string[];
+      /** The release's project; none: each issue's own (a release across projects). */
+      project?: string;
+      release: string;
+    },
     { to: string | null; outcome: BatchOutcome | null }
   >;
   /** Adds a release to issues' fix versions (each keeps what it has). */
@@ -1955,8 +1947,9 @@ export interface CommandMap {
     { to: IssueStatus | null; outcome: MoveOutcome | null; reason?: string }
   >;
   /** Copies a release's notes draft as Markdown; returns the text. */
+  /** Without `project`: the release's notes across every project it's in. */
   'release.copyNotes': Spec<
-    { project: string; release: string },
+    { project?: string; release: string },
     { text: string }
   >;
   /** Sets one line of a release's notes (local only); null or empty: the summary again. */
@@ -1966,6 +1959,12 @@ export interface CommandMap {
     key: string;
     text: string | null;
   }>;
+  /**
+   * Shows a release's page, across every project it's in, by any of its
+   * names (`4.2`, `v4.2.0`): in the window's tab, or a new one with `tab`
+   * (docs/plans/releases.md).
+   */
+  'release.open': Spec<{ name: string; tab?: boolean }>;
   /** The shown release's selected issues to the next release. */
   'release.moveSelectedToNext': Spec<SelectionField>;
   /** The selected issues into the shown release. */
@@ -2102,14 +2101,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Run Setup…',
     palette: {
       section: 'app',
-      keywords: 'setup wizard onboarding projects follow choose',
+      keywords: 'setup wizard onboarding',
     },
   },
   'setup.skip': { host: 'main', title: 'Skip' },
   'setup.complete': { host: 'main', title: 'Continue' },
-  'projects.setFollowed': { host: 'main', title: 'Follow Projects' },
-  'projects.follow': { host: 'main', title: 'Follow Project' },
-  'projects.unfollow': { host: 'main', title: 'Unfollow Project' },
   'repos.setCommitEmails': { host: 'main', title: 'Set Commit Emails' },
   'app.openExternal': { host: 'main', title: 'Open in Browser' },
   'app.copyText': { host: 'main', title: 'Copy' },
@@ -3720,7 +3716,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.setFilter': { host: 'main', title: 'Filter Issues' },
   'issues.toggleFilter': { host: 'main', title: 'Filter Issues' },
   'issues.resetFilters': { host: 'main', title: 'Clear Filters' },
-  'issues.showRelease': { host: 'window', title: 'Show Release’s Issues' },
   'issues.clearFilters': {
     host: 'window',
     title: 'Clear Filters',
@@ -4107,6 +4102,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'release.reopen': { host: 'main', title: 'Reopen' },
   'release.copyNotes': { host: 'main', title: 'Copy Release Notes' },
   'release.editNote': { host: 'main', title: 'Edit Release Note' },
+  'release.open': { host: 'window', title: 'Open Release' },
   'release.moveSelectedToNext': {
     host: 'window',
     title: 'Move to Next Release',

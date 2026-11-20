@@ -21,7 +21,7 @@ Inference from wording isn't reliable on real data: shared words group unrelated
 - **Epic**, from:
   - issues it names or that name it (description, comments, Jira links): the epic most of them are in;
   - the reporter's issues in the same project with the same component or labels, created in the last 90 days: the epic at least 3 of them, and more than half, went to.
-    Only open epics of the followed projects.
+    Only open epics of the site's projects.
 - **Assignee**, from:
   - the assignee of linked issues that are open or done in the last 30 days;
   - who resolved the reporter's issues with the same component (the same 3-of-5 bar).
@@ -33,7 +33,7 @@ Inference from wording isn't reliable on real data: shared words group unrelated
   - `triage.acceptAll { keys }`: every suggestion of each issue, one undo step. Bulk bar and row menu.
   - `triage.dismiss { key, kind }`: kept locally (`triage_dismissed`: key, kind, value), so the same value doesn't return for that issue; undoable; Settings › Data › Clear data forgets them.
   - Palette entries for each; shortcuts on the ⌥ prefix as every list key (no bare keys), chosen with the keymap. Row menu: _Suggestions ▸_.
-- **The Assistant**: a default skill, _Triage this issue_ (docs/skills.md › Adding a default), whose context is the issue, its suggestions with their evidence and the _Same words_ issues. It answers in the chat with sources. Run from the block's `Ask the Assistant`, ⌘K or a rule (_Ask the Assistant_ on a change rule: issue created in a followed project).
+- **The Assistant**: a default skill, _Triage this issue_ (docs/skills.md › Adding a default), whose context is the issue, its suggestions with their evidence and the _Same words_ issues. It answers in the chat with sources. Run from the block's `Ask the Assistant`, ⌘K or a rule (_Ask the Assistant_ on a change rule: issue created in one of the site's projects).
 - **MCP**: `get_issue` gains `suggestions` (read), and a `triage_suggestions` tool for a list of keys, so an outside LLM app can do the judgement with the same evidence.
 - **Recomputed on read**, never stored: suggestions follow the data as it syncs. Only dismissals are kept.
 
@@ -45,7 +45,7 @@ Phases 1–3 are built, and phase 4's MCP part. Where the code differs from the 
 - **Assignable** is everyone seen as an assignee of the project's stored issues: `issues.createOptions` has no assignable list.
 - **Evidence** is the shared `Evidence` (`shared/evidence.ts`: `text`, `keys`, `commits`, `files`, `people`).
 - **Resolver** of the reporter's issues is their assignee once done: the stored record has no resolver.
-- **Open epics** are the `epics` list's and any stored open epic of a followed project.
+- **Open epics** are the `epics` list's and any stored open epic of the site's projects.
 - **The user** is suggested only on two sources or more.
 - **Commands**: `triage.accept { key, kind, value? }`, `triage.acceptAll { keys }`, `triage.dismiss { key, kind, value? }` (main, explicit targets); for rows and ⌘K, `triage.acceptEpic` (⇧⌥E), `triage.acceptAssignee` (⇧⌥O), `triage.acceptSuggestions` (⌥Y, the selection's at once), `triage.dismissSuggestions` (⇧⌥D) and the page's `triage.acceptAllShown` (⇧⌥Y), Triage's view keys (`TRIAGE_KEYS`); the row menu's Suggestions ▸.
 - **Dismissals**: `triage_dismissed` (migration 0047), mutation `triageDismiss`, undoable; Clear data › Triage dismissals.

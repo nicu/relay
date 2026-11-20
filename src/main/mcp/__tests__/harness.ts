@@ -31,6 +31,8 @@ import { createDecisionMutations } from '../../data/decision-mutations';
 import { createDecisionQueries } from '../../data/decision-queries';
 import { createDecisionRepository } from '../../db/decisions';
 import { createSearchPageQueries } from '../../data/search-queries';
+import { createReleaseQueries } from '../../data/release-queries';
+import { createReleaseNotesRepository } from '../../db/release-notes';
 import { createErrorLog } from '../../errors/log';
 import type { McpCaller } from '../types';
 
@@ -179,6 +181,16 @@ export function toolHarness(options: Options = {}) {
       syncedAt: null,
     }),
   } as unknown as Queries;
+  // Release readiness over the same lists; no Jira versions stored.
+  Object.assign(
+    queries,
+    createReleaseQueries({
+      projectPage: queries.projectPage,
+      issueList: queries.issueList,
+      notes: createReleaseNotesRepository(db),
+      allVersions: () => ({}),
+    }),
+  );
 
   const ran: { id: string; params: unknown }[] = [];
   const commands = {

@@ -5,15 +5,22 @@
 // (WORKER_QUERIES).
 
 import type { Issue } from '../../shared/data/models';
-import type {
-  QueryParams,
-  ReleaseReadinessPage,
+import {
+  releaseList,
+  type QueryParams,
+  type ReleaseReadinessPage,
 } from '../../shared/data/queries';
+import { epicProgress } from '../../shared/epic';
+import { issueKeyProject } from '../../shared/issue-key';
 import { topics } from '../../shared/data/topics';
 import {
+  releaseAcross,
+  releaseKey,
   releaseNotes,
+  releaseNotesAcross,
   releaseReadiness,
   sameRelease,
+  upcomingReleases,
   type ReadinessIssue,
   type ReadinessVersion,
 } from '../../shared/release-readiness';
@@ -58,11 +65,46 @@ export function versionsOf(
 
 export function createReleaseQueries(deps: {
   projectPage: Queries['projectPage'];
+  issueList: Queries['issueList'];
   notes: Pick<ReleaseNotesRepository, 'edits'>;
-  /** A project's unreleased versions as Jira last listed them (`jira.versions`). */
-  openVersions: (project: string) => readonly StoredVersion[];
-}): Pick<Queries, 'releaseReadiness'> {
+  /** Every project's unreleased versions as Jira last listed them (`jira.versions`). */
+  allVersions: () => Readonly<Record<string, readonly StoredVersion[]>>;
+}): Pick<Queries, 'releaseReadiness' | 'releasePage' | 'releases'> {
+  const openVersions = (project: string) => deps.allVersions()[project] ?? [];
   return {
+    releases: () => ({
+      data: upcomingReleases(deps.allVersions()),
+      syncedAt: null,
+    }),
+    releasePage: (params: QueryParams<'releasePage'>) => {
+      const key = releaseKey(params.release);
+      const list = deps.issueList({ view: releaseList(key) });
+      const issues = list.data.map(asReadiness);
+      const ofProject = (project: string) =>
+        issues.filter((issue) => issueKeyProject(issue.key) === project);
+      const across = releaseAcross({
+        key,
+        issues,
+        versions: (project) =>
+          versionsOf(openVersions(project), ofProject(project)),
+      });
+      return {
+        data: {
+          ...across,
+          // By issue count: a release ships issues, whatever their points.
+          progress: epicProgress(list.data),
+          notes: releaseNotesAcross(across, (readiness) =>
+            releaseNotes(
+              readiness,
+              ofProject(readiness.project),
+              deps.notes.edits(readiness.project, readiness.release),
+            ),
+          ),
+        },
+        syncedAt: list.syncedAt,
+        dependsOn: [...(list.dependsOn ?? []), topics.releases()],
+      };
+    },
     releaseReadiness: (params: QueryParams<'releaseReadiness'>) => {
       // No release picked (a project page showing them all): nothing to read.
       if (!params.release.trim()) {
@@ -85,7 +127,7 @@ export function createReleaseQueries(deps: {
         project: params.project,
         release: params.release,
         issues,
-        versions: versionsOf(deps.openVersions(params.project), issues),
+        versions: versionsOf(openVersions(params.project), issues),
       });
       const data: ReleaseReadinessPage = {
         readiness,

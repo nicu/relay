@@ -14,6 +14,7 @@ function relatedTo(
     details = [] as Topic[],
     epics = [] as Topic[],
     projects = [] as Topic[],
+    releases = [] as Topic[],
     holding = [] as IssueListView[],
   } = {},
 ) {
@@ -25,6 +26,7 @@ function relatedTo(
       detailTopics: new Set(details),
       epicTopics: new Set(epics),
       projectTopics: new Set(projects),
+      releaseTopics: new Set(releases),
     },
   );
   return new Set(relations.flatMap((related) => related(topic)));
@@ -99,6 +101,24 @@ describe('what refreshes what', () => {
       relatedTo(issueTopic, { projects, holding: ['project:NW'] }),
     ).toContain(projectTopic);
     expect(relatedTo(projectTopic)).toContain(topics.list('assigned'));
+  });
+
+  it('a release’s list refreshes with the epics and projects, and the rest', () => {
+    const releaseTopic = topics.list('release:#4.2');
+    const projectTopic = topics.list('project:NW');
+    const epics = [epicTopic];
+    const projects = [projectTopic];
+    const releases = [releaseTopic];
+    const all = { epics, projects, releases };
+    expect(relatedTo(epicTopic, all)).toContain(releaseTopic);
+    expect(relatedTo(projectTopic, all)).toContain(releaseTopic);
+    expect(relatedTo(releaseTopic, all)).toContain(epicTopic);
+    expect(relatedTo(releaseTopic, all)).toContain(projectTopic);
+    expect(relatedTo(topics.list('assigned'), all)).toContain(releaseTopic);
+    expect(
+      relatedTo(issueTopic, { releases, holding: ['release:#4.2'] }),
+    ).toContain(releaseTopic);
+    expect(relatedTo(releaseTopic)).toContain(topics.list('assigned'));
   });
 
   it('an epic’s children show in My work and Inbox too', () => {

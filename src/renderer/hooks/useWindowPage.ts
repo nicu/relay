@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { assistantSetUp } from '../../shared/assistant';
-import { currentPage, EPIC_PAGE, isAssistantPage } from '../../shared/pages';
+import { currentPage, isAssistantPage, releasePage } from '../../shared/pages';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
-import { issuePage } from '../../shared/tabs';
-import { runCommand, useCommandHandler } from './useCommands';
+import { useCommandHandler } from './useCommands';
 import { showStandup } from './useActivityCursor';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
@@ -72,23 +71,11 @@ export function useWindowPage() {
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.skills', () => navigation.go('skills'));
-  // A release's issues: its page's Release filter, and the page, unless
-  // it shows already (an epic's also as its issue tab). On its page, the
-  // release it shows alone shows every issue again.
-  useCommandHandler('issues.showRelease', ({ page, name }) => {
-    const shown = navigation.activeId;
-    const epicTab = page.startsWith(EPIC_PAGE)
-      ? issuePage(page.slice(EPIC_PAGE.length))
-      : null;
-    const onPage = shown === page || shown === epicTab;
-    const now = readStore('issues.filters')[page]?.release ?? [];
-    const again = onPage && now.length === 1 && now[0] === name;
-    void runCommand('issues.setFilter', {
-      view: page,
-      field: 'release',
-      values: again ? [] : [name],
-    });
-    if (!onPage) navigation.go(page);
+  // A release's page, across projects: here, or in a tab of its own.
+  useCommandHandler('release.open', ({ name, tab }) => {
+    const page = releasePage(name);
+    if (tab) void navigation.openTab(page);
+    else navigation.go(page);
   });
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);

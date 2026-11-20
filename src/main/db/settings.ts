@@ -58,11 +58,6 @@ export interface SettingsMap {
    * them (absent when read by an earlier version: read again).
    */
   'jira.projects': { keys: string[]; readAt: number; projects?: ProjectRef[] };
-  /**
-   * The projects the user follows (store `projects.followed`); absent until
-   * found from their issues or chosen in setup (docs/plans/projects.md).
-   */
-  'projects.followed': string[];
   /** Setup steps the user skipped, not offered again on their own. */
   'setup.skipped': SetupStepId[];
   /** Each project's unreleased versions, for the fix versions menu offline. */

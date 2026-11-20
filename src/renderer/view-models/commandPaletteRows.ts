@@ -25,6 +25,7 @@ import {
 } from '../../shared/palette';
 import { issueSkills, type Skill } from '../../shared/skills';
 import type { UndoState } from '../../shared/undo';
+import type { UpcomingRelease } from '../../shared/release-readiness';
 import type { PaletteRowView } from '../presenters/CommandPalettePresenter';
 import { skillIcon } from './conversationEntries';
 import type { PluginPaletteEntry } from './plugins';
@@ -71,6 +72,8 @@ export interface CommandPaletteInput {
   plugins?: readonly PluginPaletteEntry[];
   /** Every account the app knows (the `accounts` store). */
   accounts?: readonly AccountView[];
+  /** The projects' upcoming releases (query `releases`): Go to each one's page. */
+  releases?: readonly UpcomingRelease[];
   hasRepositories: boolean;
   /** The stored issues matching the query; `done` once they're in. */
   issues: readonly IssueSearchResult[];
@@ -214,6 +217,24 @@ function pluginRows({
       command: entry.command,
       context: entry.context,
     }),
+  }));
+}
+
+/** Go to each upcoming release's page, across the projects it's in. */
+export function releaseRows({
+  releases = [],
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  if (!canRun('release.open')) return [];
+  return releases.map((release) => ({
+    id: `palette:release:${release.key}`,
+    section: 'go',
+    context: `${PALETTE_SECTIONS.go} release fix version ${release.projects.join(' ')}`,
+    icon: commandIcon('release.open'),
+    label: `Go to Release ${release.name}`,
+    keys: [],
+    global: true,
+    action: run('release.open', { name: release.name }),
   }));
 }
 
@@ -391,6 +412,7 @@ export function commandPaletteRows(
           ...playbookRows(input),
           ...pluginRows(input),
           ...accountRows(input),
+          ...releaseRows(input),
         ]),
     ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),
   ];

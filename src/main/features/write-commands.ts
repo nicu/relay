@@ -1,3 +1,4 @@
+import { sameRelease } from '../../shared/release-readiness';
 import type { AppContext } from '../core/context';
 import type { CommandContext } from '../core/commands';
 import { FIELD_NAMES } from '../data/issue-writes/fields';
@@ -371,8 +372,13 @@ export function registerWriteCommands(
           { key },
           origin.window,
         )) ?? { versions: [] };
+        // Its own project's version by that name, however it's spelled
+        // there (`4.3` is `v4.3.0`): a release across projects.
         const idOf = (name: string) =>
-          versions.find((one) => one.name === name)?.id;
+          (
+            versions.find((one) => one.name === name) ??
+            versions.find((one) => sameRelease(one.name, name))
+          )?.id;
         const current = fields.fixVersions.map(idOf);
         // Never drop a version it has by not knowing it.
         if (current.some((id) => id === undefined)) {

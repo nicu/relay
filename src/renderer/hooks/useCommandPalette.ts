@@ -1,3 +1,4 @@
+import { useUpcomingReleases } from '../data/useUpcomingReleases';
 import { useState } from 'react';
 import {
   paletteGroups,
@@ -54,6 +55,7 @@ export function useCommandPalette() {
   const undo = useStore('app.undo');
   const plugins = useStore('plugins.list');
   const accounts = useStore('accounts');
+  const releases = useUpcomingReleases().data;
   const slots = useShownSlots();
   const { lookup, runLookup, clearLookup } = usePaletteLookup(close);
 
@@ -77,6 +79,7 @@ export function useCommandPalette() {
         playbooks,
         plugins: pluginPaletteEntries(plugins, slots),
         accounts,
+        releases: releases ?? [],
         hasRepositories: (prefs?.repositories.length ?? 0) > 0,
         issues: search.data ?? [],
         done: search.status === 'ready',

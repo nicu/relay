@@ -122,7 +122,7 @@ export interface TriageInput {
   related: { issue: TriageRecord; via: RelatedVia }[];
   /** Other issues of its project, as stored: the reporter's history. */
   history: readonly TriageRecord[];
-  /** The open epics of the followed projects. */
+  /** The open epics of the site's projects. */
   openEpics: readonly { key: string; summary: string }[];
   /** Whom it can be given to; empty when nobody is known yet (then anyone). */
   assignable: readonly Person[];

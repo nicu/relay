@@ -20,7 +20,6 @@ import {
 } from '../view-models/settingsPage';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsMcpToolsContainer } from './SettingsMcpToolsContainer';
-import { SettingsProjectsContainer } from './SettingsProjectsContainer';
 import { SettingsReposContainer } from './SettingsReposContainer';
 
 /** The theme cards. */
@@ -138,18 +137,6 @@ export function SettingsReposRowContainer({
         repositories={prefs.repositories}
         onConfirm={onConfirm}
       />
-    </SettingsBlock>
-  );
-}
-
-/** The followed projects. */
-export function SettingsProjectsRowContainer({
-  row,
-  flash,
-}: SettingsRowOf<'projects'>) {
-  return (
-    <SettingsBlock rowId={row.id} flash={flash}>
-      <SettingsProjectsContainer />
     </SettingsBlock>
   );
 }

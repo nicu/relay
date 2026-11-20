@@ -27,7 +27,7 @@ const ROW_ENTRIES: CommandId[] = [
  * those suggestions on the row or the selection, and ⇧⌥Y every row's.
  */
 export function TriagePageContainer() {
-  const followed = useStore('projects.followed');
+  const projects = useStore('jira.projects');
   const { acceleratorFor } = usePlatform();
   const list = useIssueList('triage');
   const keys = useMemo(
@@ -98,7 +98,7 @@ export function TriagePageContainer() {
       byProject
       storageKey="relay.triage"
       loading="Loading issues to pick up"
-      empty={triageEmpty(followed)}
+      empty={triageEmpty(projects)}
       suggestedOf={suggestedOf}
       ownKeys={{ ids: TRIAGE_KEYS, run }}
       rowMenu={rowMenu}

@@ -139,6 +139,10 @@ export const boardColumn = (page: Page, title: string) =>
     .getByTestId('board-column')
     .filter({ has: page.getByTestId('board-column-title').getByText(title) });
 
+/** Northwind's row in the sidebar's Projects (the demo also has Shipping). */
+export const northwind = (page: Page) =>
+  page.locator('[data-testid="sidebar-project"][data-project-key="NW"]');
+
 /** Types into the palette, opening it first. */
 export async function palette(page: Page, query: string) {
   await press(page, 'Mod+K');
@@ -345,11 +349,10 @@ export async function assistantOn(page: Page, app: ElectronApplication) {
 }
 
 /**
- * An issue on Triage: the project followed, the issue free, and on the list a
+ * An issue on Triage: the issue free, and on the list a
  * sync would have put it on (the demo's seed has none, and never syncs).
  */
 export async function offerToTriage(page: Page, folder: string, key: string) {
-  await run(page, 'projects.follow', { key: 'NW' });
   await openIssue(page, key);
   await choose(page, issueAssignee(page), 'unassigned');
   const db = database(folder);

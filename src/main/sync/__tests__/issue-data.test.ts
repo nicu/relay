@@ -4,6 +4,7 @@ import {
   epicList,
   projectDoneList,
   projectList,
+  releaseList,
 } from '../../../shared/data/queries';
 import { topics } from '../../../shared/data/topics';
 import { toIssueRow } from '../../jira/issues';
@@ -95,11 +96,13 @@ describe('list topics', () => {
   });
 
   it('reads Triage and the sidebar’s epics again when the projects change', async () => {
-    const stores = fakeStores({ 'projects.followed': [] });
+    const stores = fakeStores({ 'jira.projects': [] });
     const { data, jira, keys } = issueHarness({ stores });
+    // The site's project list, when it's read, says the same.
+    jira.answers.projects = [{ key: 'NW', name: 'Northwind' }];
     jira.answers.search = (jql) =>
       jql.includes('type = Epic') ? [issueDto('NW-9')] : [issueDto('NW-3')];
-    stores.set('projects.followed', ['NW']);
+    stores.set('jira.projects', ['NW']);
     await Promise.all([
       data.sync.settled(topics.list('triage')),
       data.sync.settled(topics.list('epics')),
@@ -147,7 +150,8 @@ describe('epic topics', () => {
     jira.answers.projects = [{ key: 'NW', name: 'Network' }];
     await data.sync.refresh(topics.list(epicList('UVX-1')));
     await data.sync.refresh(topics.issue('UVX-1'));
-    expect(jira.searchIssues).not.toHaveBeenCalled();
+    // NW's own reads (Triage, the sidebar's epics) may run; UVX's never.
+    expect(JSON.stringify(jira.searchIssues.mock.calls)).not.toContain('UVX');
     expect(jira.bulkFetchIssues).not.toHaveBeenCalled();
   });
 
@@ -230,11 +234,42 @@ describe('project topics', () => {
     jira.answers.search = (jql) =>
       done(jql) ? [issueDto('NW-1', closed)] : [issueDto('NW-2')];
     await data.sync.refresh(project);
-    stores.set('projects.followed', ['NW']);
+    stores.set('jira.projects', ['NW']);
     expect(keys(projectDoneList('NW'))).toEqual(['NW-1']);
-    stores.set('projects.followed', []);
+    stores.set('jira.projects', []);
     expect(keys(projectDoneList('NW'))).toEqual([]);
     expect(keys(projectList('NW'))).toEqual([]);
+  });
+});
+
+describe('release topics', () => {
+  const release = topics.list(releaseList('#4.2'));
+
+  it('asks Jira for the release by every name it knows, across projects', async () => {
+    const { data, jira, keys, settings } = issueHarness();
+    settings.set('jira.versions', {
+      NW: [{ versionId: '1', name: '4.2' }],
+      PAY: [
+        { versionId: '2', name: 'v4.2.0' },
+        { versionId: '3', name: '4.3' },
+      ],
+    });
+    jira.answers.search = () => [issueDto('NW-1'), issueDto('PAY-2')];
+    await data.sync.refresh(release);
+    expect(jira.searchIssues).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jql: 'fixVersion in ("4.2", "v4.2.0") ORDER BY updated DESC',
+      }),
+    );
+    expect(keys(releaseList('#4.2'))).toEqual(['NW-1', 'PAY-2']);
+  });
+
+  it('asks nothing for a release no version or issue names', async () => {
+    const { data, jira } = issueHarness();
+    await data.sync.refresh(release);
+    expect(JSON.stringify(jira.searchIssues.mock.calls)).not.toContain(
+      'fixVersion',
+    );
   });
 });
 

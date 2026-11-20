@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   nextRelease,
   readinessSummary,
+  releaseAcross,
   releaseDaysLeft,
+  releaseNames,
+  upcomingReleases,
   releaseNotes,
   releaseNotesText,
   releaseReadiness,
@@ -150,5 +153,81 @@ describe('reopenTarget', () => {
     expect(reopenTarget([TODO, PROGRESS, DONE], DONE)).toEqual(PROGRESS);
     expect(reopenTarget([TODO, DONE], DONE)).toEqual(TODO);
     expect(reopenTarget([DONE], DONE)).toBeNull();
+  });
+});
+
+describe('a release across projects', () => {
+  it('goes by every name whose key is its own, once each', () => {
+    expect(
+      releaseNames('#4.2', ['v4.2.0', '4.2', '4.2', '4.3', 'Release 4.2.0']),
+    ).toEqual(['4.2', 'Release 4.2.0', 'v4.2.0']);
+    expect(releaseNames('BE - 3.8.0', ['BE - 3.8.0', 'FE - 3.8.0'])).toEqual([
+      'BE - 3.8.0',
+    ]);
+  });
+
+  it('reads each project with its own spelling and date, and the totals', () => {
+    const across = releaseAcross({
+      key: '#4.2',
+      issues: [
+        issue('NW-1', TODO, ['4.2']),
+        issue('NW-2', DONE, ['4.2']),
+        issue('PAY-3', PROGRESS, ['v4.2.0']),
+        issue('PAY-4', DONE, ['4.3']),
+      ],
+      versions: (project) =>
+        project === 'NW'
+          ? [{ name: '4.2', date: '2026-11-20', released: false }]
+          : [{ name: 'v4.2.0', date: '2026-11-24', released: false }],
+    });
+    expect(across.name).toBe('4.2');
+    expect(across.projects.map((p) => [p.project, p.release, p.total])).toEqual(
+      [
+        ['NW', '4.2', 2],
+        ['PAY', 'v4.2.0', 1],
+      ],
+    );
+    expect(across).toMatchObject({
+      open: 2,
+      done: 1,
+      total: 3,
+      first: '2026-11-20',
+      last: '2026-11-24',
+    });
+  });
+
+  it('names a release with no issues by its key', () => {
+    const across = releaseAcross({
+      key: '#4.2',
+      issues: [],
+      versions: () => [],
+    });
+    expect(across).toMatchObject({ name: '4.2', total: 0, first: null });
+  });
+});
+
+describe('upcoming releases', () => {
+  it('merges each project’s versions by release, soonest first', () => {
+    expect(
+      upcomingReleases({
+        NW: [
+          { name: '4.2', releaseDate: '2026-11-24' },
+          { name: '4.3', releaseDate: '2026-12-24' },
+        ],
+        SHIP: [
+          { name: 'v4.2.0', releaseDate: '2026-11-26' },
+          { name: 'Later' },
+        ],
+      }),
+    ).toEqual([
+      {
+        key: '#4.2',
+        name: '4.2',
+        date: '2026-11-24',
+        projects: ['NW', 'SHIP'],
+      },
+      { key: '#4.3', name: '4.3', date: '2026-12-24', projects: ['NW'] },
+      { key: 'Later', name: 'Later', date: null, projects: ['SHIP'] },
+    ]);
   });
 });

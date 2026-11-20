@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { parseTopic } from '../../shared/data/topics';
 import { isEqual } from '../../shared/equal';
 import { isLocalIssueKey } from '../../shared/new-issue';
-import { currentPage, EPIC_PAGE, pageTitle } from '../../shared/pages';
+import {
+  currentPage,
+  EPIC_PAGE,
+  pageTitle,
+  RELEASE_PAGE,
+} from '../../shared/pages';
+import { releaseKey } from '../../shared/release-readiness';
 import {
   closeTabs,
   EMPTY_TABS,
@@ -40,7 +46,10 @@ import type { RecordUndo } from './mutations';
 export type TabsOrigin = Pick<CommandContext, 'window'>;
 
 interface TabsDeps {
-  data: Pick<IssueData, 'issues' | 'sync' | 'keepEpicLists'>;
+  data: Pick<
+    IssueData,
+    'issues' | 'sync' | 'keepEpicLists' | 'keepReleaseLists'
+  >;
   settings: Settings;
   stores: Stores;
   record: RecordUndo;
@@ -139,6 +148,17 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
     const keys = [...heldKeys()];
     data.issues.keep('tabs', keys);
     data.keepEpicLists(keys);
+    // A release's issues while a tab shows its page, or while it's one of
+    // the projects' upcoming versions (what Go to Release offers).
+    data.keepReleaseLists([
+      ...state.tabs
+        .map(pageOf)
+        .filter((page) => page.startsWith(RELEASE_PAGE))
+        .map((page) => page.slice(RELEASE_PAGE.length)),
+      ...Object.values(settings.get('jira.versions') ?? {}).flatMap(
+        (versions) => versions.map((version) => releaseKey(version.name)),
+      ),
+    ]);
   };
   keepStored();
   // An issue fetched on its own may be one the tabs hold but no list had:

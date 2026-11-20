@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useCaptures } from '../data/useCaptures';
 import { pageView } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
 import { PanelToggle } from '../hooks/usePanelToggle';
@@ -83,25 +82,21 @@ export function WindowFrameContainer() {
     () => (assigned.data ?? []).filter((i) => i.status.category !== 'done'),
     [assigned.data],
   );
-  const captures = useCaptures();
   const navItems = sidebarPages(navigation.items, {
     assistantOn,
     unread: inboxUnread,
     open,
-    captures: captures.data?.length ?? 0,
   });
   const projectEpics = useIssueList('epics');
   const projectList = useStore('jira.projectList');
-  const followed = useStore('projects.followed');
   const projects = useMemo(
     () =>
       projectNavItems({
         open,
         epics: projectEpics.data,
         projects: projectList,
-        followed,
       }),
-    [open, projectEpics.data, projectList, followed],
+    [open, projectEpics.data, projectList],
   );
 
   return (

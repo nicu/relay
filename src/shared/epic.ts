@@ -57,16 +57,20 @@ export const countedEpicIssues = <T extends { key: string }>(
   children: readonly T[],
 ) => children.filter((child) => !isDraftIssueKey(child.key));
 
+/** What progress reads of an issue: its status, and its points when any has them. */
+type Counted = Pick<EpicChild, 'key' | 'status'> &
+  Partial<Pick<EpicChild, 'points'>>;
+
 /** Story points when any issue has them, else issue counts. */
-export const epicUnit = (children: readonly EpicChild[]) =>
+export const epicUnit = (children: readonly Counted[]) =>
   children.some((child) => child.points !== undefined) ? 'points' : 'issues';
 
 /** What one issue adds to a total in that unit. */
-export const epicAmount = (child: EpicChild, unit: EpicProgress['unit']) =>
+export const epicAmount = (child: Counted, unit: EpicProgress['unit']) =>
   unit === 'points' ? (child.points ?? 0) : 1;
 
 /** Points per status, or counts when no issue has points; drafts aside. */
-export function epicProgress(all: readonly EpicChild[]): EpicProgress {
+export function epicProgress(all: readonly Counted[]): EpicProgress {
   const children = countedEpicIssues(all);
   const unit = epicUnit(children);
   const amounts = new Map<string, number>();

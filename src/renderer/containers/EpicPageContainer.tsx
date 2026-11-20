@@ -125,6 +125,7 @@ export function EpicPageContainer({
               void runCommand('issue.changeStatus', { key: issueKey }),
             onAssignee: () =>
               void runCommand('issue.changeAssignee', { key: issueKey }),
+            onFixVersion: (name) => void runCommand('release.open', { name }),
           })}
         />
       }

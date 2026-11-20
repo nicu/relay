@@ -9,6 +9,7 @@ import {
   ready,
   show,
   undo,
+  northwind,
 } from '../helpers';
 
 // My work and a project as a calendar (docs/plans/notion-obsidian.md § 7).
@@ -67,7 +68,7 @@ test('My work and a project show their issues on their due dates', async ({
   await fromCalendarMenu(page, 'month');
 
   // A project's issues are anyone's: its calendar shows them too.
-  await page.getByTestId('sidebar-project').click();
+  await northwind(page).click();
   await showCalendar(page);
   await expect(chipOn(page, today(), 'NW-118')).toBeVisible();
 });

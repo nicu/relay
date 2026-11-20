@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { useReleaseReadiness } from '../data/useReleaseReadiness';
+import type {
+  ReleaseNotesGroup,
+  ReleaseReadiness,
+} from '../../shared/release-readiness';
 import { runCommand } from '../hooks/useCommands';
 import {
   ReleaseNoteEditPresenter,
@@ -14,24 +17,29 @@ import {
 import { RailListContainer } from './RailListContainer';
 
 /**
- * The shown release's notes draft in a project's rail: grouped by epic,
- * ↵ or a click edits a line in place (`release.editNote`, an undo step),
- * Copy runs `release.copyNotes`.
+ * A release's notes draft in its page's rail, across projects: grouped by
+ * project and epic, ↵ or a click edits a line in place (`release.editNote`,
+ * an undo step, under the project and release `noteOf` names for its
+ * issue), Copy runs `onCopy`.
  */
 export function ReleaseNotesContainer({
-  projectKey,
   release,
+  notes,
+  readiness,
+  noteOf,
+  onCopy,
 }: {
-  projectKey: string;
   release: string;
+  notes: readonly ReleaseNotesGroup[];
+  readiness: ReleaseReadiness;
+  /** The project and the release's name there that a line's edit is kept under. */
+  noteOf: (key: string) => { project: string; release: string };
+  onCopy: () => void;
 }) {
-  const read = useReleaseReadiness(projectKey, release);
-  const page = read.data;
   const [editing, setEditing] = useState<{ key: string; text: string } | null>(
     null,
   );
-  if (!page) return null;
-  const rows = releaseNoteRows(page.notes, page.readiness);
+  const rows = releaseNoteRows(notes, readiness);
   const lines = rows.filter((row) => row.kind === 'line').length;
   const save = () => {
     if (!editing) return;
@@ -41,8 +49,7 @@ export function ReleaseNotesContainer({
     setEditing(null);
     if (line?.kind === 'line' && line.text === editing.text) return;
     void runCommand('release.editNote', {
-      project: projectKey,
-      release,
+      ...noteOf(editing.key),
       key: editing.key,
       text: editing.text,
     });
@@ -51,9 +58,7 @@ export function ReleaseNotesContainer({
     <ReleaseNotesPresenter
       release={release}
       count={lines}
-      onCopy={() =>
-        void runCommand('release.copyNotes', { project: projectKey, release })
-      }
+      onCopy={onCopy}
       list={
         <RailListContainer<ReleaseNoteRowView>
           items={rows}

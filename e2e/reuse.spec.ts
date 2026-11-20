@@ -18,6 +18,7 @@ import {
   show,
   showErrors,
   structure,
+  northwind,
 } from './helpers';
 
 // The same thing is the same component wherever it shows. `look` compares the
@@ -76,13 +77,18 @@ test.describe('an issue', () => {
     await show(page, 'triage');
     await read('Triage', issueRow(page, 'NW-220'));
     // A project opens on its Roadmap (epics only): its rows are its List.
-    await page.getByTestId('sidebar-project').click();
+    await northwind(page).click();
     await page.getByTestId('view-mode-switch-list').click();
     await read('Project', issueRow(page, 'NW-220'));
     // Pinned in Gone quiet, a group of the project's own.
     await read('Gone quiet', issueRow(page, 'NW-150'));
     await openEpic(page, 'NW-100');
     await read('Epic', issueRow(page, 'NW-121'));
+    // A release's page, across projects.
+    await page
+      .locator('[data-testid="release-row"][data-release="4.2"]')
+      .click();
+    await read('Release', issueRow(page, 'SHIP-34'));
     // A standup's issues, on the Activity page's Standup view.
     await palette(page, 'Show Standup');
     await page.keyboard.press('Enter');
@@ -400,8 +406,7 @@ test.describe('a menu', () => {
     const seen = [];
     for (const place of ['myWork', 'project', 'epic'] as const) {
       if (place === 'myWork') await show(page, 'myWork');
-      else if (place === 'project')
-        await page.getByTestId('sidebar-project').click();
+      else if (place === 'project') await northwind(page).click();
       else await openEpic(page, 'NW-100');
       await page.getByTestId('view-mode-switch-calendar').click();
       const chip = page

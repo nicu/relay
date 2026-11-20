@@ -14,6 +14,7 @@ import {
   toast,
   undo,
   waiting,
+  northwind,
 } from '../helpers';
 
 test('an epic shows its head, its progress and its issues', async ({
@@ -398,59 +399,39 @@ test('Worked on shows what you logged, moved, commented, edited or were given', 
   await expect(page.getByTestId('menu-item-last-month')).toBeVisible();
 });
 
-test('a release in the rail shows its issues, on an epic’s page and a project’s', async ({
+test('a release in the rail opens its page, from an epic’s page and a project’s', async ({
   page,
 }) => {
   await ready(page);
   await openEpic(page, 'NW-100');
   const release = (name: string) =>
     page.locator(`[data-testid="release-row"][data-release="${name}"]`);
-  const pill = page
-    .getByTestId('issue-filter-bar-pill')
-    .filter({ hasText: 'Release:' });
-  const count = page.getByTestId('issue-filter-bar-count');
 
   // The epic's releases: 4.1 all done, 4.2 none yet.
   await expect(release('4.1')).toContainText('1/1');
   await expect(release('4.2')).toContainText('0/3');
 
-  // A click filters the page to that release alone.
+  // A click opens the release's page, across projects: Shipping's v4.2.0 too.
   await release('4.2').click();
-  await expect(pill).toHaveText(/Release: 4\.2/);
-  await expect(count).toHaveText('3 of 6 issues');
-  for (const key of ['NW-112', 'NW-118', 'NW-127'])
+  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
+  for (const key of ['NW-112', 'NW-118', 'SHIP-34'])
     await expect(issueRow(page, key)).toBeVisible();
   await expect(issueRow(page, 'NW-124')).toHaveCount(0);
-  // The rail shows which: that release's row is selected.
-  await expect(release('4.2')).toHaveAttribute('data-selected', 'true');
-  await expect(release('4.1')).not.toHaveAttribute('data-selected');
 
-  // Another replaces it; the filter menu offers it too.
-  await release('4.1').click();
-  await expect(pill).toHaveText(/Release: 4\.1/);
-  await expect(count).toHaveText('1 of 6 issues');
+  // Narrowing a page to a release is the filter bar's Release field.
+  await openEpic(page, 'NW-100');
   await page.getByTestId('issue-filter-bar-add').click();
   await page.getByTestId('menu-item-release').hover();
   await expect(page.getByTestId('menu-item-no-release')).toContainText('2');
   await press(page, 'Escape');
   await press(page, 'Escape');
-  await undo(page, /Filter by release/i);
-  await expect(pill).toHaveText(/Release: 4\.2/);
 
-  // The selected release again shows every issue.
-  await release('4.2').click();
-  await expect(pill).toHaveCount(0);
-  await expect(count).toHaveText('6 issues');
-  await expect(release('4.2')).not.toHaveAttribute('data-selected');
-
-  // A project's rail does the same over all its epics.
-  await page.getByTestId('sidebar-project').click();
-  await page.getByTestId('view-mode-switch-list').click();
+  // A project's rail opens its releases the same way.
+  await northwind(page).click();
   await release('4.1').click();
-  await expect(pill).toHaveText(/Release: 4\.1/);
+  await expect(page.getByTestId('epic-title')).toHaveText('4.1');
   await expect(issueRow(page, 'NW-124')).toBeVisible();
   await expect(issueRow(page, 'NW-215')).toBeVisible();
-  await expect(page.getByTestId('issue-row')).toHaveCount(2);
 });
 
 test('a project’s Roadmap shows the epics holding the issues its filters let through', async ({
@@ -458,7 +439,7 @@ test('a project’s Roadmap shows the epics holding the issues its filters let t
 }) => {
   await ready(page);
   // A project opens on its Roadmap: both epics hold issues.
-  await page.getByTestId('sidebar-project').click();
+  await northwind(page).click();
   await page.getByTestId('view-mode-switch-timeline').click();
   const rows = page.getByTestId('timeline-row');
   await expect(rows).toHaveCount(2);
@@ -486,7 +467,7 @@ test('a project’s page keeps View and the layout switch in its filter bar, as 
   page,
 }) => {
   await ready(page);
-  await page.getByTestId('sidebar-project').click();
+  await northwind(page).click();
   const bar = page.getByTestId('issue-filter-bar');
   await expect(bar.getByTestId('issue-view-controls-display')).toBeVisible();
   await expect(bar.getByTestId('view-mode-switch-timeline')).toBeVisible();

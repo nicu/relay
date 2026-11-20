@@ -1,9 +1,7 @@
 import type { IssueDetails } from '../../shared/data/queries';
-import { epicPage } from '../../shared/pages';
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
-import { useIssueFilters } from '../hooks/useIssueFilters';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
 import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
@@ -48,8 +46,6 @@ export function EpicRail({
   const epic = useEpicPage(issueKey);
   const now = useNow();
   const editor = useRailFieldEditor(issueKey);
-  // The releases its page shows: selected rows.
-  const shownReleases = useIssueFilters(epicPage(issueKey)).filters.release;
   // While its issues load for the first time, as the page does.
   const phase = useLoaderVisible(epicIssuesLoading(epic));
   if (phase !== 'content') {
@@ -79,20 +75,15 @@ export function EpicRail({
                 getKey={(release) => release.name}
                 getLabel={(release) => release.name}
                 label="Releases"
-                selected={shownReleases}
                 renderItem={(release, state) => (
                   <ReleaseRowPresenter
                     release={release}
                     focused={state.focused}
-                    selected={state.selected}
                     interactive
                   />
                 )}
                 onOpen={(release) =>
-                  void runCommand('issues.showRelease', {
-                    page: epicPage(issueKey),
-                    name: release.name,
-                  })
+                  void runCommand('release.open', { name: release.name })
                 }
               />
             }

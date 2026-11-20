@@ -11,6 +11,8 @@ import {
   panelKind,
   panelVariant,
   panelWidthKind,
+  pageTitle,
+  releasePage,
   PROJECT_EMPTY,
   projectOfShown,
   triageEmpty,
@@ -135,7 +137,7 @@ describe('projectOfShown', () => {
 describe('empty pages', () => {
   it('says why Triage is empty', () => {
     expect(triageEmpty(['PAY'])).toBe(TRIAGE_EMPTY);
-    expect(triageEmpty([]).title).toBe('No projects followed');
+    expect(triageEmpty([]).title).toBe('No projects yet');
   });
 
   it('says a project has nothing in it', () => {
@@ -230,5 +232,26 @@ describe('Standup', () => {
     expect(activityViewOf('standup')).toBe('standup');
     expect(listViewOf('standup')).toBe('activity');
     expect(listViewOf('my-work')).toBe('my-work');
+  });
+});
+
+describe('a release’s page', () => {
+  it('is one page however the release is spelled, a list with its own panel', () => {
+    expect(releasePage('v4.2.0')).toBe('release:#4.2');
+    expect(releasePage('4.2')).toBe('release:#4.2');
+    const view = page('release:#4.2');
+    expect(view).toMatchObject({ releaseKey: '#4.2', issuesPage: true });
+    expect(panelKind(view)).toBe('release');
+    expect(currentPage('release:#4.2')).toBe('release:#4.2');
+    expect(currentPage('release:')).toBe('needs-me');
+  });
+
+  it('is titled with its name, its issues’ spelling once known', () => {
+    expect(pageTitle('release:#4.2')).toMatchObject({
+      kind: 'Release',
+      title: '4.2',
+      icon: 'release',
+    });
+    expect(pageTitle('release:BE - 3.8.0').title).toBe('BE - 3.8.0');
   });
 });

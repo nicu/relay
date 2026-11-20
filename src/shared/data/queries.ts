@@ -8,9 +8,11 @@ import type { Handover } from '../handover';
 import type { TurnTiming } from '../assistant';
 import type { Inbox, InboxEvent } from './inbox';
 import type {
+  EpicChild,
   EpicPage,
   IssueDetails,
   IssueFields,
+  ProjectEpic,
   ProjectPage,
   StatusMove,
 } from './issue-models';
@@ -42,7 +44,14 @@ import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { Capture } from '../captures';
 import type { ChangeSet } from '../change-sets/model';
 import type { Decision } from '../decisions';
-import type { ReleaseNotesGroup, ReleaseReadiness } from '../release-readiness';
+import type { EpicProgress } from '../epic';
+import {
+  releaseKey,
+  type ReleaseAcross,
+  type ReleaseNotesGroup,
+  type ReleaseReadiness,
+  type UpcomingRelease,
+} from '../release-readiness';
 import type { CommentSearchHit, DecisionSearchMatch } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import type { TriageSuggestions } from '../triage/suggest';
@@ -64,6 +73,12 @@ export const epicList = (key: string): IssueListView => `epic:${key}`;
 
 /** The list of a project's issues (its page). */
 export const projectList = (key: string): IssueListView => `project:${key}`;
+
+/**
+ * One release's issues across projects (its page), by `releaseKey`: `4.2`
+ * and `v4.2.0` are both `release:#4.2`.
+ */
+export const releaseList = (key: string): IssueListView => `release:${key}`;
 
 /** A project's done issues, older ones too (its page's figures and burn-up). */
 export const projectDoneList = (key: string): IssueListView =>
@@ -291,6 +306,41 @@ export interface QueryMap {
     { project: string; release: string },
     ReleaseReadinessPage
   >;
+  /**
+   * One release across every project it's in (docs/plans/releases.md), by
+   * any of its names or its key (`4.2`, `v4.2.0`, `#4.2`): each project's
+   * readiness, the totals and the dates, from its own list (topic
+   * `list:release:#4.2`, fetched on first read).
+   */
+  releasePage: Spec<{ release: string }, ReleasePage>;
+  /**
+   * A release's issues as its Timeline reads them (docs/plans/releases.md ›
+   * Timeline): each with what a burn-up and a Gantt read, and the epics
+   * holding them, each with only the release's issues. An epic not stored
+   * has no row; its issues still count in `children`.
+   */
+  releaseRoadmap: Spec<{ release: string }, ReleaseRoadmap>;
+  /**
+   * Every project's upcoming releases, merged by release, soonest first
+   * (`upcomingReleases`): what Go to Release offers.
+   */
+  releases: Spec<Record<string, never>, UpcomingRelease[]>;
+}
+
+/** A release's Timeline: its issues, and the epics holding them. */
+export interface ReleaseRoadmap {
+  children: EpicChild[];
+  /** Each stored epic holding any, with those alone; by key. */
+  epics: ProjectEpic[];
+}
+
+/**
+ * One release across projects, its progress by status kind (issue counts)
+ * and its notes draft, each project's in turn (`releaseNotesAcross`).
+ */
+export interface ReleasePage extends ReleaseAcross {
+  progress: EpicProgress;
+  notes: ReleaseNotesGroup[];
 }
 
 /** A release's readiness and its notes draft. */
@@ -350,6 +400,10 @@ export const QUERY_TOPICS: {
   handover: () => topics.handover(),
   triageSuggestions: () => topics.list('triage'),
   releaseReadiness: ({ project }) => topics.list(projectList(project)),
+  releasePage: ({ release }) => topics.list(releaseList(releaseKey(release))),
+  releases: () => topics.releases(),
+  releaseRoadmap: ({ release }) =>
+    topics.list(releaseList(releaseKey(release))),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

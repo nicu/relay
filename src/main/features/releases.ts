@@ -6,8 +6,11 @@
 // `release.copyNotes` copies the notes draft; `release.editNote` keeps a
 // line's own words (local only, never Jira).
 
+import type { BatchOutcome } from '../../shared/batch';
 import type { MoveOutcome } from '../../shared/data/models';
+import { issueKeyProject } from '../../shared/issue-key';
 import {
+  releaseKey,
   releaseNotesText,
   reopenTarget,
   sameRelease,
@@ -31,31 +34,67 @@ export function registerReleases(
     return versions.map((version) => version.name);
   };
 
+  // Each issue to its own project's next release (a release across
+  // projects: `project` left out). Projects whose next is the same release
+  // move in one `issue.editListMany`, one undo step; versions match however
+  // each project spells them.
   commands.handle(
     'release.moveToNext',
     async ({ keys, project, release }, origin) => {
       if (keys.length === 0) return { to: null, outcome: null };
-      const { readiness } = runQuery(queries, 'releaseReadiness', {
-        project,
-        release,
-      }).data;
-      if (!readiness.next) return { to: null, outcome: null };
-      const names = await versionNames(keys[0], origin.window);
-      const to =
-        names.find((name) => sameRelease(name, readiness.next!)) ??
-        readiness.next;
-      const remove = [
-        ...new Set([
+      const byProject = new Map<string, string[]>();
+      for (const key of keys) {
+        const own = project ?? issueKeyProject(key);
+        byProject.set(own, [...(byProject.get(own) ?? []), key]);
+      }
+      const byNext = new Map<string, { to: string; keys: string[] }>();
+      const refused: BatchOutcome['refused'] = [];
+      for (const [own, ownKeys] of byProject) {
+        const { next } = runQuery(queries, 'releaseReadiness', {
+          project: own,
           release,
-          ...names.filter((name) => sameRelease(name, release)),
-        ]),
-      ];
-      const outcome = await commands.run(
-        'issue.editListMany',
-        { keys, field: 'fixVersions', add: [to], remove },
-        origin.window,
-      );
-      return { to, outcome: outcome ?? null };
+        }).data.readiness;
+        if (!next) {
+          for (const key of ownKeys)
+            refused.push({
+              key,
+              error: `${own} has no release after ${release}.`,
+            });
+          continue;
+        }
+        const group = byNext.get(releaseKey(next)) ?? { to: next, keys: [] };
+        group.keys.push(...ownKeys);
+        byNext.set(releaseKey(next), group);
+      }
+      if (byNext.size === 0) return { to: null, outcome: null };
+      const outcomes: BatchOutcome[] = [];
+      let first: string | null = null;
+      for (const group of byNext.values()) {
+        const names = await versionNames(group.keys[0], origin.window);
+        const to =
+          names.find((name) => sameRelease(name, group.to)) ?? group.to;
+        first ??= to;
+        const remove = [
+          ...new Set([
+            release,
+            ...names.filter((name) => sameRelease(name, release)),
+          ]),
+        ];
+        const outcome = await commands.run(
+          'issue.editListMany',
+          { keys: group.keys, field: 'fixVersions', add: [to], remove },
+          origin.window,
+        );
+        if (outcome) outcomes.push(outcome);
+      }
+      return {
+        to: first,
+        outcome: {
+          changed: outcomes.flatMap((o) => o.changed),
+          unchanged: outcomes.flatMap((o) => o.unchanged),
+          refused: [...outcomes.flatMap((o) => o.refused), ...refused],
+        },
+      };
     },
   );
 
@@ -109,10 +148,9 @@ export function registerReleases(
   });
 
   commands.handle('release.copyNotes', async ({ project, release }) => {
-    const { notes } = runQuery(queries, 'releaseReadiness', {
-      project,
-      release,
-    }).data;
+    const { notes } = project
+      ? runQuery(queries, 'releaseReadiness', { project, release }).data
+      : runQuery(queries, 'releasePage', { release }).data;
     const text = releaseNotesText(release, notes);
     await commands.run('app.copyText', { text });
     await commands.run('app.toast', {

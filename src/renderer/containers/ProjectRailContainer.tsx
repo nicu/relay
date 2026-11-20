@@ -1,5 +1,4 @@
 import { plural } from '../../shared/format';
-import { PROJECT_PAGE } from '../../shared/pages';
 import { epicCount } from '../../shared/projects';
 import { epicsAtRisk } from '../../shared/project-roadmap';
 import { statusKind } from '../../shared/workflow';
@@ -7,8 +6,6 @@ import { openIssues } from '../hooks/openIssues';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { runCommand } from '../hooks/useCommands';
-import { useIssueFilters } from '../hooks/useIssueFilters';
-import { useStore } from '../hooks/useStore';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import {
   EpicsAtRiskPresenter,
@@ -23,12 +20,11 @@ import { RailFoldsContext } from '../primitives';
 import { releaseView } from '../view-models/issueRail';
 import { issueTypeView } from '../view-models/issueRow';
 import { RailListContainer } from './RailListContainer';
-import { ReleaseNotesContainer } from './ReleaseNotesContainer';
 
 /**
  * A project's rail, as an epic's (`EpicRail`): its epics projected past
- * their target, the releases its issues ship in, then its Details (key,
- * epics, whether it's followed).
+ * their target, the releases its issues ship in (a click opens the
+ * release's page, across projects), then its Details (key, epics).
  */
 export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
   const { page: read, roadmap } = useProjectRoadmap(projectKey);
@@ -53,11 +49,7 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
         : [];
     },
   );
-  const followed = useStore('projects.followed')?.includes(projectKey);
   const releases = (page?.releases ?? []).map(releaseView);
-  // The releases its page shows: selected rows.
-  const shownReleases = useIssueFilters(PROJECT_PAGE + projectKey).filters
-    .release;
   const count = page && epicCount(page.epics);
   const folds = useRailFolds();
   return (
@@ -86,30 +78,19 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
               getKey={(release) => release.name}
               getLabel={(release) => release.name}
               label="Releases"
-              selected={shownReleases}
               renderItem={(release, state) => (
                 <ReleaseRowPresenter
                   release={release}
                   focused={state.focused}
-                  selected={state.selected}
                   interactive
                 />
               )}
               onOpen={(release) =>
-                void runCommand('issues.showRelease', {
-                  page: PROJECT_PAGE + projectKey,
-                  name: release.name,
-                })
+                void runCommand('release.open', { name: release.name })
               }
             />
           }
         />
-        {shownReleases?.length === 1 && (
-          <ReleaseNotesContainer
-            projectKey={projectKey}
-            release={shownReleases[0]}
-          />
-        )}
         <IssueFieldsPresenter
           fields={[
             { label: 'Key', value: projectKey },
@@ -121,15 +102,6 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
                   },
                 ]
               : []),
-            {
-              label: 'Followed',
-              value: followed ? 'Following' : 'Not followed',
-              onChange: () =>
-                void runCommand(
-                  followed ? 'projects.unfollow' : 'projects.follow',
-                  { key: projectKey },
-                ),
-            },
           ]}
         />
       </IssueRailLayout>

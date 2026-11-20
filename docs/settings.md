@@ -38,7 +38,6 @@ One modal over the current screen in the main window (visual spec: `reference/se
 - **Account & sync**:
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
   - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Inbox's items: docs/data-layer.md › Issue sets), last sync + Sync now.
-- **Projects** (docs/plans/projects.md): Followed projects, every project the user can browse (store `jira.projectList`) with the followed ones (store `projects.followed`) ticked, the Projects setup step's checklist (`useProjectChecklist`, `ProjectChecklistPresenter`, `PickerListContainer`): a search over key and name, All and None on what it shows, `3 of 24 projects` under it. Each tick, All and None follows the ticked ones at once (`projects.setFollowed`); a followed project no longer listed stays followed. Before the list is read: Reading…, or Connect to Jira.
 - **Workflow & rules**:
   - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (A rule's Jira actions always ask first, as Inbox items. Rule changes apply to new events; saving asks whether to re-decide the stored ones too, and Rules → ⋯ → Re-check Inbox does it for every rule.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).

@@ -22,7 +22,6 @@ const epic = (key: string, summary = key) => MockIssueRef({ key, summary });
 const project = (key: string): ProjectNavItem => ({
   key,
   name: key,
-  followed: true,
   epics: [],
 });
 
@@ -33,7 +32,6 @@ describe('projectNavItems', () => {
       open: [{ epic: busy }, { epic: busy }],
       epics: [],
       projects: [],
-      followed: [],
     });
     expect(pay.epics).toEqual([
       expect.objectContaining({ id: 'epic:PAY-2', name: 'Busy', count: 2 }),

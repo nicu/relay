@@ -28,6 +28,7 @@ export {
   fetchProjectDone,
   fetchProjectIssues,
   fetchProjectEpics,
+  fetchReleaseIssues,
   jqlSyntaxError,
   lookupIssueKey,
   searchJiraText,

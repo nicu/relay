@@ -19,7 +19,8 @@ import {
   WORK_WEEK,
   type FeedDayOff,
 } from '../../shared/calendar';
-import { epicList, projectList } from '../../shared/data/queries';
+import { epicList, projectList, releaseList } from '../../shared/data/queries';
+import { releaseKey } from '../../shared/release-readiness';
 import { topics } from '../../shared/data/topics';
 import type { IssueDevelopment } from '../../shared/data/models';
 import type { AppContext } from '../core/context';
@@ -43,6 +44,12 @@ const SITE = {
   name: 'Northwind',
   url: 'https://northwind-demo.atlassian.net',
   cloudId: 'demo',
+};
+/** The demo's projects: Northwind, and Shipping, which shares release 4.2. */
+const PROJECTS: Record<string, string> = { NW: SITE.name, SHIP: 'Shipping' };
+const projectOf = (key: string) => {
+  const project = key.slice(0, key.lastIndexOf('-'));
+  return { key: project, name: PROJECTS[project] ?? project };
 };
 /** The demo's own user (Northwind's): whose day off it places. */
 export const DEMO_ME_ID = 'demo-me';
@@ -319,6 +326,33 @@ const ISSUES: DemoIssue[] = [
     description:
       'A carrier webhook that fails is retried with backoff, so a shipment never misses its tracking update.',
   },
+  {
+    // A release across projects: Shipping spells 4.2 its own way.
+    key: 'SHIP-31',
+    fixVersions: ['v4.2.0'],
+    summary: 'Label printer driver update',
+    type: 'Task',
+    epic: null,
+    status: 'done',
+    assignee: TOM,
+    created: 14,
+    updated: 3,
+    description:
+      'The warehouse label printers take the new driver, so labels print at the right size again.',
+  },
+  {
+    key: 'SHIP-34',
+    fixVersions: ['v4.2.0'],
+    summary: 'Split shipments across warehouses',
+    type: 'Story',
+    epic: null,
+    status: 'progress',
+    assignee: PRIYA,
+    created: 9,
+    updated: 1,
+    description:
+      'An order whose items sit in two warehouses ships from both, each parcel with its own tracking number.',
+  },
 ];
 
 const HOUR = 3600;
@@ -520,6 +554,7 @@ const VERSION_IDS: Record<string, string> = {
   '4.1': '10200',
   '4.2': '10201',
   '4.3': '10202',
+  'v4.2.0': '10301',
 };
 
 /**
@@ -561,7 +596,7 @@ function rawIssue(issue: DemoIssue, index: number, now: number) {
       summary: issue.summary,
       status: STATUS[issue.status],
       issuetype: { name: issue.type },
-      project: { key: 'NW', name: 'Northwind' },
+      project: projectOf(issue.key),
       assignee: user(issue.assignee),
       reporter: user(PRIYA),
       priority: { name: index % 3 === 0 ? 'High' : 'Medium' },
@@ -705,9 +740,9 @@ export function seedDemo(
   // With its name, as a read of Jira's projects keeps it: offline the
   // sidebar says "Northwind", not "NW".
   settings.set('jira.projects', {
-    keys: ['NW'],
+    keys: Object.keys(PROJECTS),
     readAt: now,
-    projects: [{ key: 'NW', name: SITE.name }],
+    projects: Object.entries(PROJECTS).map(([key, name]) => ({ key, name })),
   });
 
   // Issues, My work, each epic's issues, and every issue's details.
@@ -739,9 +774,23 @@ export function seedDemo(
     );
     syncState.markSynced(topics.list(epicList(key)), now);
   }
-  // Northwind's page: everything in it, epics too, whoever has it.
-  issues.replaceList(projectList('NW'), rows);
-  syncState.markSynced(topics.list(projectList('NW')), now);
+  // Each project's page: everything in it, epics too, whoever has it.
+  for (const project of Object.keys(PROJECTS)) {
+    issues.replaceList(
+      projectList(project),
+      rows.filter((row) => row.project_key === project),
+    );
+    syncState.markSynced(topics.list(projectList(project)), now);
+  }
+  // Release 4.2's page, across Northwind and Shipping (demo never syncs).
+  const release = releaseKey('4.2');
+  issues.replaceList(
+    releaseList(release),
+    ISSUES.filter((issue) =>
+      issue.fixVersions?.some((name) => releaseKey(name) === release),
+    ).flatMap((issue) => rows.filter((row) => row.key === issue.key)),
+  );
+  syncState.markSynced(topics.list(releaseList(release)), now);
   const details = createIssueDetailsRepository(db);
   let commentId = 1;
   // Each seeded comment's id by its issue and text: an Inbox event about it
@@ -977,7 +1026,8 @@ export function seedDemo(
 
   // What sync reads and the menus work from offline: the project's workflow,
   // each issue's moves, the site's priorities and issue types.
-  createStatusRepository(db).replaceProject('NW', WORKFLOW);
+  for (const project of Object.keys(PROJECTS))
+    createStatusRepository(db).replaceProject(project, WORKFLOW);
   for (const row of rows) {
     const from = row.status_id;
     const moves = WORKFLOW.filter((status) => status.id !== from).map((to) => ({
@@ -990,17 +1040,19 @@ export function seedDemo(
   settings.set('jira.issueTypes', ISSUE_TYPES);
   // The project's open releases with their dates, as the fix versions menu
   // and release readiness read them: 4.2 in ten days, 4.3 in forty.
-  settings.set('jira.versions', {
-    NW: (
-      [
-        ['4.2', 10],
-        ['4.3', 40],
-      ] as const
-    ).map(([name, days]) => ({
+  // Shipping's 4.2 is v4.2.0, two days after Northwind's.
+  const versions = (list: readonly (readonly [string, number])[]) =>
+    list.map(([name, days]) => ({
       versionId: VERSION_IDS[name],
       name,
       releaseDate: isoDate(new Date(now + days * DAY)),
-    })),
+    }));
+  settings.set('jira.versions', {
+    NW: versions([
+      ['4.2', 10],
+      ['4.3', 40],
+    ]),
+    SHIP: versions([['v4.2.0', 12]]),
   });
 
   // Preferences: the holiday, and the repository Activity scans.

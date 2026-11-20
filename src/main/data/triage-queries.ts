@@ -38,7 +38,7 @@ export interface TriageQueryDeps {
     names: Map<string, string[]>;
     namedBy: Map<string, string[]>;
   };
-  /** The open epics of the followed projects. */
+  /** The open epics of the site's projects. */
   openEpics: () => { key: string; summary: string }[];
   me: () => string | null;
   now: () => number;

@@ -5,6 +5,7 @@
 import type { InboxItem } from './data/inbox';
 import type { Issue } from './data/models';
 import { issueKeyProject } from './issue-key';
+import { releaseKey } from './release-readiness';
 import { isNewIssueKey } from './new-issue';
 import { searchPageLabel, searchQueryOfPage } from './search-page';
 import { issueOfPage } from './tabs';
@@ -16,6 +17,13 @@ export const epicPage = (key: string) => EPIC_PAGE + key;
 
 /** A project's page (docs/plans/projects.md). */
 export const PROJECT_PAGE = 'project:';
+
+/** A release's page, by `releaseKey` (`release:#4.2`, docs/plans/releases.md). */
+export const RELEASE_PAGE = 'release:';
+export const releasePage = (name: string) => RELEASE_PAGE + releaseKey(name);
+
+/** A release's name from its key, while its issues haven't said (`#4.2` → `4.2`). */
+export const releaseKeyName = (key: string) => key.replace(/^#/, '');
 
 const keyAfter = (prefix: string, page: string) =>
   page.startsWith(prefix) ? page.slice(prefix.length) : null;
@@ -31,6 +39,8 @@ export interface PageView {
   /** The issue the page is about: its tab, or an epic in place. */
   pageIssue: string | null;
   projectKey: string | null;
+  /** The release a release page shows, by `releaseKey` (`#4.2`). */
+  releaseKey: string | null;
   /** A list whose right panel shows the open issue. */
   issuesPage: boolean;
   /** `pageIssue` is an epic. */
@@ -47,13 +57,19 @@ export function pageView(
   const activeIssue = issueOfPage(id);
   const epicKey = keyAfter(EPIC_PAGE, id);
   const projectKey = keyAfter(PROJECT_PAGE, id);
+  const release = keyAfter(RELEASE_PAGE, id) || null;
   return {
     id,
     activeIssue,
     epicKey,
     pageIssue: activeIssue ?? epicKey,
     projectKey,
-    issuesPage: id === 'my-work' || id === 'triage' || projectKey !== null,
+    releaseKey: release,
+    issuesPage:
+      id === 'my-work' ||
+      id === 'triage' ||
+      projectKey !== null ||
+      release !== null,
     epicPage:
       epicKey !== null ||
       (activeIssue !== null && issueTypeKind(typeOf(activeIssue)) === 'epic'),
@@ -108,6 +124,7 @@ export type PanelKind =
   | 'my-work'
   | 'triage'
   | 'project'
+  | 'release'
   | 'epic'
   | 'issue'
   | 'week'
@@ -119,6 +136,7 @@ export function panelKind(page: PageView): PanelKind | null {
   // A search's preview: one state for every search.
   if (page.searchQuery !== null) return 'search';
   if (page.projectKey) return 'project';
+  if (page.releaseKey) return 'release';
   switch (page.id) {
     case 'my-work':
     case 'triage':
@@ -175,6 +193,7 @@ export function currentPage(page: string): string {
     issueOfPage(moved) !== null ||
     keyAfter(EPIC_PAGE, moved) !== null ||
     keyAfter(PROJECT_PAGE, moved) !== null ||
+    !!keyAfter(RELEASE_PAGE, moved) ||
     searchQueryOfPage(moved) !== null;
   return drawn ? moved : 'needs-me';
 }
@@ -189,25 +208,29 @@ export const projectOfShown = (shown: string | null | undefined) =>
 
 export const TRIAGE_EMPTY = {
   title: 'Nothing to pick up',
-  detail:
-    'Open issues in the projects you follow that nobody has and no epic holds show up here.',
+  detail: 'Open issues nobody has and no epic holds show up here.',
 };
 
-/** Triage with nothing in it: there's nothing to pick up, or nothing followed. */
-export const triageEmpty = (followed: readonly string[]) =>
-  followed.length > 0
+/** Triage with nothing in it: there's nothing to pick up, or no projects read yet. */
+export const triageEmpty = (projects: readonly string[]) =>
+  projects.length > 0
     ? TRIAGE_EMPTY
     : {
-        title: 'No projects followed',
-        detail:
-          'Choose the projects whose new work you want to see with ⌘K › Run Setup….',
+        title: 'No projects yet',
+        detail: 'Relay lists the projects you can browse once Jira answers.',
       };
 
-/** A project's page with nothing in it. */
 /** A project's page with nothing in it. */
 export const PROJECT_EMPTY = {
   title: 'No issues in this project',
   detail: 'Issues created in it in Jira show up here.',
+};
+
+/** A release's page with nothing in it. */
+export const RELEASE_EMPTY = {
+  title: 'No issues in this release',
+  detail:
+    'Issues whose fix version is this release, in any project, show up here.',
 };
 
 /**
@@ -305,7 +328,7 @@ export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
 
 /** What a page is called in a tab and in Recently viewed. */
 export interface PageTitle {
-  /** `Epic`, `Project`, `Search`, an issue's key, `View` for a fixed page. */
+  /** `Epic`, `Project`, `Release`, `Search`, an issue's key, `View` for a fixed page. */
   kind: string;
   title: string;
   /** The icon of a page that isn't an issue's (an issue shows its type). */
@@ -320,7 +343,11 @@ export interface PageTitle {
  */
 export function pageTitle(
   page: string,
-  known: { issue?: Pick<Issue, 'summary'>; project?: string } = {},
+  known: {
+    issue?: Pick<Issue, 'summary'>;
+    project?: string;
+    release?: string;
+  } = {},
 ): PageTitle {
   const fixed = PAGE_NAMES[page];
   if (fixed) return { kind: 'View', ...fixed };
@@ -349,6 +376,14 @@ export function pageTitle(
   const project = keyAfter(PROJECT_PAGE, page);
   if (project)
     return { kind: 'Project', title: known.project || project, icon: 'board' };
+  const release = keyAfter(RELEASE_PAGE, page);
+  if (release) {
+    return {
+      kind: 'Release',
+      title: known.release || releaseKeyName(release),
+      icon: 'release',
+    };
+  }
   return { kind: 'View', title: page, icon: 'list' };
 }
 

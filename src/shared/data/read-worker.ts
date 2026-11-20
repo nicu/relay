@@ -31,6 +31,9 @@ export const WORKER_QUERIES = [
   'issueTimes',
   'decisions',
   'releaseReadiness',
+  'releasePage',
+  'releases',
+  'releaseRoadmap',
 ] as const satisfies readonly QueryName[];
 
 export type WorkerQueryName = (typeof WORKER_QUERIES)[number];

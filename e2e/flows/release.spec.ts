@@ -1,9 +1,19 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { issueRow, press, ready, toast, undo } from '../helpers';
+import {
+  issueRow,
+  northwind,
+  palette,
+  press,
+  ready,
+  toast,
+  undo,
+} from '../helpers';
 
-// Release readiness on the demo (src/main/demo/seed.ts): Northwind's 4.2,
-// due in ten days, from Jira alone. NW-118 is still open; NW-199 is done.
+// A release's page on the demo (src/main/demo/seed.ts), across projects:
+// Northwind's 4.2, due in ten days, and Shipping's v4.2.0, two days later,
+// from Jira alone. NW-118 and SHIP-34 are still open; NW-199 and SHIP-31
+// are done. Northwind has a next release (4.3); Shipping has none.
 
 const group = (page: Page, title: string) =>
   page.getByTestId('group-header').filter({
@@ -15,26 +25,29 @@ const pill = (page: Page, key: string) =>
   issueRow(page, key).getByTestId('issue-row-tag');
 const noteLine = (page: Page, key: string) =>
   page.locator(`[data-testid="release-note-line"][data-issue-key="${key}"]`);
+const projectRow = (page: Page, key: string) =>
+  page.locator(`[data-testid="release-project-row"][data-project="${key}"]`);
 
-/** The project's page as a list, filtered to 4.2. */
+/** Release 4.2's page, from Northwind's rail. */
 async function release42(page: Page) {
   await ready(page);
-  await page.getByTestId('sidebar-project').click();
-  await page.getByTestId('view-mode-switch-list').click();
+  await northwind(page).click();
   await page.locator('[data-testid="release-row"][data-release="4.2"]').click();
+  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
   await expect(group(page, 'Still open')).toBeVisible();
 }
 
-test('a release’s readiness: its date, what is still open, moved and reopened', async ({
+test('a release across projects: its dates, what is still open, moved and reopened', async ({
   page,
 }) => {
   await release42(page);
   const head = page.getByTestId('epic-summary');
-  await expect(head).toContainText('releases');
+  await expect(head).toContainText('2 projects');
   await expect(head).toContainText('still open');
   await expect(pill(page, 'NW-118')).toHaveText('open');
+  await expect(pill(page, 'SHIP-34')).toHaveText('open');
 
-  // Move to the next release (⌥⌘V): it leaves 4.2.
+  // Move to the next release (⌥⌘V): NW-118 to Northwind's 4.3, leaving 4.2.
   await issueRow(page, 'NW-118').click();
   await press(page, 'Mod+Alt+V');
   await expect(toast(page)).toContainText('NW-118');
@@ -42,42 +55,86 @@ test('a release’s readiness: its date, what is still open, moved and reopened'
   await undo(page, /NW-118/);
   await expect(pill(page, 'NW-118')).toHaveText('open');
 
+  // Shipping has no release after it: SHIP-34 stays, and says why.
+  await issueRow(page, 'SHIP-34').click();
+  await press(page, 'Mod+Alt+V');
+  await expect(toast(page)).toContainText('No release after 4.2');
+  await expect(pill(page, 'SHIP-34')).toHaveText('open');
+
   // Reopen (⇧⌥⌘O): back to work, so still open.
   await issueRow(page, 'NW-199').click();
   await press(page, 'Mod+Alt+Shift+O');
   await expect(pill(page, 'NW-199')).toHaveText('open');
 });
 
-test('a release’s notes: grouped by epic, edited here, copied', async ({
+test('a release’s panel: its projects narrow the page, its notes across projects', async ({
   page,
 }) => {
   await release42(page);
+  // Each project with its own spelling; a click shows only its issues.
+  await expect(projectRow(page, 'SHIP')).toContainText('v4.2.0');
+  await projectRow(page, 'SHIP').click();
+  await expect(issueRow(page, 'SHIP-34')).toBeVisible();
+  await expect(issueRow(page, 'NW-118')).toHaveCount(0);
+  await projectRow(page, 'SHIP').click();
+  await expect(issueRow(page, 'NW-118')).toBeVisible();
+
+  // The notes, grouped by project and epic, edited here, undone.
   const notes = page.getByTestId('release-notes');
   await expect(
     notes.locator(
-      '[data-testid="release-notes-group"][data-group="Order tracking"]',
+      '[data-testid="release-notes-group"][data-group="SHIP · Other changes"]',
     ),
   ).toBeVisible();
-  await expect(noteLine(page, 'NW-118')).toContainText('still open');
-
-  // A line edited in place, kept locally, undone.
-  await noteLine(page, 'NW-118').click();
+  await expect(noteLine(page, 'SHIP-34')).toContainText('still open');
+  await noteLine(page, 'SHIP-34').click();
   await press(page, 'Enter');
   const field = page.locator(
-    '[data-testid="release-note-edit"][data-issue-key="NW-118"]',
+    '[data-testid="release-note-edit"][data-issue-key="SHIP-34"]',
   );
-  await field.fill('Import errors show next to their row');
+  await field.fill('Orders ship from two warehouses');
   await field.press('Enter');
-  await expect(noteLine(page, 'NW-118')).toContainText(
-    'Import errors show next to their row',
+  await expect(noteLine(page, 'SHIP-34')).toHaveAttribute(
+    'data-edited',
+    'true',
   );
-  await expect(noteLine(page, 'NW-118')).toHaveAttribute('data-edited', 'true');
-  await undo(page, /NW-118/);
-  await expect(noteLine(page, 'NW-118')).toContainText(
-    'Price list error states',
+  await undo(page, /SHIP-34/);
+  await expect(noteLine(page, 'SHIP-34')).toContainText(
+    'Split shipments across warehouses',
   );
 
-  // ⇧⌥⌘N copies them.
+  // ⇧⌥⌘L copies them.
   await press(page, 'Mod+Alt+Shift+L');
   await expect(toast(page)).toContainText('Copied the notes for 4.2');
+});
+
+test('⌘K goes to an upcoming release', async ({ page }) => {
+  await ready(page);
+  await palette(page, 'Go to Release 4.2');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
+  await expect(issueRow(page, 'SHIP-34')).toBeVisible();
+});
+
+test('a release’s Timeline: a row per epic holding its issues, from those alone', async ({
+  page,
+}) => {
+  await release42(page);
+  await page.getByTestId('view-mode-switch-timeline').click();
+  const row = (key: string) =>
+    page.locator(`[data-testid="timeline-row"][data-issue-key="${key}"]`);
+  // Shipping's issues are in no epic: two rows, Northwind's epics.
+  await expect(page.getByTestId('timeline-row')).toHaveCount(2);
+  await expect(row('NW-100').getByTestId('timeline-row-count')).toHaveText(
+    '0/3',
+  );
+  await expect(row('NW-200').getByTestId('timeline-row-count')).toHaveText(
+    '1/2',
+  );
+  // The burn-up counts every issue in the release, Shipping's too.
+  await expect(page.getByTestId('epic-burnup')).toBeVisible();
+
+  // A filter narrows the rows as it narrows the list: Shipping's are in no epic.
+  await projectRow(page, 'SHIP').click();
+  await expect(page.getByTestId('roadmap-filtered')).toBeVisible();
 });

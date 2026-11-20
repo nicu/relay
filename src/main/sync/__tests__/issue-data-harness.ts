@@ -16,7 +16,7 @@ export function fakeStores(initial: Partial<StoreMap> = {}): Stores {
     Object.entries({
       'app.preferences': DEFAULT_PREFERENCES,
       'jira.connection': { status: 'connected' },
-      'projects.followed': [],
+      'jira.projects': [],
       'app.page': null,
       'app.toast': null,
       ...initial,

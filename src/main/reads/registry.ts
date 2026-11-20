@@ -109,8 +109,9 @@ export function createWorkerQueries(
     ...core,
     ...createReleaseQueries({
       projectPage: core.projectPage,
+      issueList: core.issueList,
       notes: createReleaseNotesRepository(db),
-      openVersions: (project) => settings.get('jira.versions')?.[project] ?? [],
+      allVersions: () => settings.get('jira.versions') ?? {},
     }),
     ...createDecisionQueries({ decisions }),
     ...createSearchPageQueries({

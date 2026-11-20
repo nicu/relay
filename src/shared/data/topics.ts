@@ -29,11 +29,11 @@ export type IssueListView =
   /** Issues with changes not in Jira yet: kept stored until they're pushed. */
   | 'outbox'
   /**
-   * Open issues in the followed projects that nobody is assigned and no epic
+   * Open issues in the site's projects that nobody is assigned and no epic
    * holds (the Triage page, docs/plans/projects.md).
    */
   | 'triage'
-  /** The open epics of the followed projects (the sidebar's, docs/plans/projects.md). */
+  /** The open epics of the site's projects (the sidebar's, docs/plans/projects.md). */
   | 'epics'
   /**
    * Every issue in one epic (`epic:ONE-12`), whoever it's assigned to:
@@ -52,7 +52,14 @@ export type IssueListView =
    * aside, for its page's figures and burn-up: what `project:PAY` lets go
    * past the keep window. Fetched with it, kept and dropped with it.
    */
-  | `project-done:${string}`;
+  | `project-done:${string}`
+  /**
+   * Every issue in one release across the site's projects (`release:#4.2`,
+   * by `releaseKey`), whoever has it, done ones too: its page
+   * (docs/plans/releases.md). Fetched when read, kept while a tab shows it
+   * or it's one of the projects' upcoming versions.
+   */
+  | `release:${string}`;
 
 export type Topic =
   | `issue:${string}`

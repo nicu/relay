@@ -1,12 +1,35 @@
-// Release readiness (shared/release-readiness.ts): a release against its
-// git tags, read-only. Each row carries its evidence (the commits, the
-// branch); nothing is inferred from wording.
+// Release readiness (shared/release-readiness.ts), read-only: one project's
+// release, or one release across every project it's in
+// (docs/plans/releases.md). Each open row carries its evidence (its status);
+// nothing is inferred from wording.
 
 import { z } from 'zod';
 import { withFeedDaysOff } from '../../../shared/calendar';
-import { releaseDaysLeft } from '../../../shared/release-readiness';
+import { releaseList } from '../../../shared/data/queries';
+import { topics } from '../../../shared/data/topics';
+import { releaseDaysLeft, releaseKey } from '../../../shared/release-readiness';
 import type { McpToolDef } from '../types';
+import { online } from './issue-helpers';
+import { FIRST_FETCH_WAIT } from './issue-reads';
 import { compact, ok, read, tool, type McpToolDeps } from './shared';
+
+/**
+ * A release across projects; the first time, waits briefly for Jira so a
+ * first question doesn't answer from an empty list.
+ */
+async function freshRelease(deps: McpToolDeps, release: string) {
+  let snapshot = read(deps, 'releasePage', { release });
+  if (snapshot.syncedAt === null && online(deps)) {
+    await Promise.race([
+      deps.sync
+        .refresh(topics.list(releaseList(releaseKey(release))))
+        .catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, FIRST_FETCH_WAIT)),
+    ]);
+    snapshot = read(deps, 'releasePage', { release });
+  }
+  return snapshot;
+}
 
 export function releaseTools(deps: McpToolDeps): McpToolDef[] {
   const now = deps.now ?? Date.now;
@@ -15,26 +38,39 @@ export function releaseTools(deps: McpToolDeps): McpToolDef[] {
       name: 'release_readiness',
       mode: 'read',
       description:
-        "A release's readiness, from Jira: its fix version's date and the working days left before it, `open` (the issues in the release not done, each with its status), how many are `done` of the `total`, the next release, and the release notes draft grouped by epic (lines as edited in Relay).",
+        "A release's readiness, from Jira. With `project`: that project's fix version, its date and the working days left before it, `open` (the issues in the release not done, each with its status), how many are `done` of the `total`, the next release, and the release notes draft grouped by epic (lines as edited in Relay). Without `project`: the release across every project it's in (`4.2` and `v4.2.0` are the same release): each project's readiness as above but the notes, the totals, the earliest and latest dates, and the working days left to the earliest; the first time, it waits briefly for Jira.",
       input: {
-        project: z.string().min(1).describe('Project key, e.g. PAY.'),
+        project: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Project key, e.g. PAY. Leave out for every project.'),
         release: z
           .string()
           .min(1)
           .describe('The fix version, as Jira names it, e.g. 2.4.0.'),
       },
       run: async ({ project, release }) => {
-        const { data, syncedAt } = await read(deps, 'releaseReadiness', {
+        const prefs = deps.stores.get('app.preferences');
+        const feed = deps.stores.get('calendar.feed');
+        const calendar = withFeedDaysOff(prefs, feed?.daysOff ?? []);
+        if (!project) {
+          const across = await freshRelease(deps, release);
+          return ok({
+            ...(compact(across.data) as object),
+            workingDaysLeft: releaseDaysLeft(
+              across.data.first,
+              now(),
+              calendar,
+            ),
+            syncedAt: across.syncedAt,
+          });
+        }
+        const { data, syncedAt } = read(deps, 'releaseReadiness', {
           project: project.toUpperCase(),
           release,
         });
-        const prefs = deps.stores.get('app.preferences');
-        const feed = deps.stores.get('calendar.feed');
-        const daysLeft = releaseDaysLeft(
-          data.readiness.date,
-          now(),
-          withFeedDaysOff(prefs, feed?.daysOff ?? []),
-        );
+        const daysLeft = releaseDaysLeft(data.readiness.date, now(), calendar);
         return ok({
           ...(compact(data.readiness) as object),
           workingDaysLeft: daysLeft,

@@ -172,6 +172,8 @@ export interface IssueLabelsInput {
   onLink?: () => void;
   /** Set where the issue's other fields show: a last chip opens their menu. */
   onMore?: () => void;
+  /** A fix version's chip opens its release's page (`release.open`). */
+  onFixVersion?: (name: string) => void;
   /** A change not in Jira yet, or refused (and why). */
   statusSync?: SyncMarkView;
   assigneeSync?: SyncMarkView;
@@ -194,6 +196,7 @@ export interface IssueLabelsView {
   blockedBy?: { text: string; title: string; onClick?: () => void };
   onLink?: () => void;
   onMore?: () => void;
+  onFixVersion?: (name: string) => void;
 }
 
 const chip = (
@@ -261,6 +264,7 @@ export function issueLabelsView(input: IssueLabelsInput): IssueLabelsView {
     blockedBy: blockedByChip(input.blockers, input.onBlockedBy),
     onLink: input.onLink,
     onMore: input.onMore,
+    onFixVersion: input.onFixVersion,
   };
 }
 

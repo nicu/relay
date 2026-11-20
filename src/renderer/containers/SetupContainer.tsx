@@ -10,7 +10,6 @@ import { SetupTokenPresenter } from '../presenters/SetupTokenPresenter';
 import { SetupWaitingPresenter } from '../presenters/SetupWaitingPresenter';
 import { DialogTitleBarContainer } from './DialogTitleBarContainer';
 import { SetupGitEmailContainer } from './SetupGitEmailContainer';
-import { SetupProjectsContainer } from './SetupProjectsContainer';
 
 const SECRET_STORE: Record<Platform, string> = {
   macos: 'your Keychain',
@@ -99,13 +98,12 @@ export function SetupContainer() {
       // Connected: a needed step, else main opens the app and closes this
       // window.
       case 'connected':
-        if (flow?.queue[0] === 'projects') return <SetupProjectsContainer />;
         if (flow?.queue[0] === 'gitEmail') return <SetupGitEmailContainer />;
         if (flow?.checking)
           return (
             <SetupWaitingPresenter
               title="Setting up"
-              lead="Finding the projects your work is in."
+              lead="Checking what’s left to set up."
             />
           );
         return (

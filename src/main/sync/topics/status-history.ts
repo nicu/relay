@@ -25,6 +25,9 @@ function listOf(topic: Topic): IssueListView | undefined {
     PROJECT_KEY.test(list.slice('project:'.length))
   )
     return list as IssueListView;
+  // A release's page (`release:#4.2`), across projects.
+  if (list.startsWith('release:') && list.length > 'release:'.length)
+    return list as IssueListView;
   return undefined;
 }
 

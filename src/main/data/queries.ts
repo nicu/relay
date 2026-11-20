@@ -1,3 +1,4 @@
+import { releaseKey } from '../../shared/release-readiness';
 import type { Person } from '../../shared/data/models';
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
@@ -18,6 +19,7 @@ import {
   epicList,
   projectDoneList,
   projectList,
+  releaseList,
   QUERY_TOPICS,
   type EpicChild,
   type IssueFields,
@@ -112,6 +114,8 @@ export type CoreQueries = Omit<
   | 'decisions'
   | 'mcpRequests'
   | 'releaseReadiness'
+  | 'releasePage'
+  | 'releases'
   | SearchPageQueryName
   | 'issueMentions'
   | LaterQueryName
@@ -336,15 +340,17 @@ export function createQueries(deps: {
   };
   return {
     issueList: (params) => {
-      // A project's issues are anyone's: each carries its assignee's name
-      // and face, for the page's people filter.
+      // A project's or a release's issues are anyone's: each carries its
+      // assignee's name and face, for the page's people filter.
       const me = deps.me();
-      const list = params.view.startsWith(projectList(''))
-        ? issues.listWithRaw(params.view).map(({ issue, raw }) => ({
-            ...issue,
-            assignee: assigneeOf(rawFields(raw).assignee, me),
-          }))
-        : issues.list(params.view);
+      const list =
+        params.view.startsWith(projectList('')) ||
+        params.view.startsWith(releaseList(''))
+          ? issues.listWithRaw(params.view).map(({ issue, raw }) => ({
+              ...issue,
+              assignee: assigneeOf(rawFields(raw).assignee, me),
+            }))
+          : issues.list(params.view);
       const keys = list.map((issue) => issue.key);
       // Each one's pull request, for the Has PR filter.
       const developments = deps.issueDetails.developments(keys);
@@ -495,6 +501,31 @@ export function createQueries(deps: {
         data: shown,
         syncedAt: synced(QUERY_TOPICS.issueFields(params)),
         dependsOn: linkedTopics(shown),
+      };
+    },
+    releaseRoadmap: (params) => {
+      const list = releaseList(releaseKey(params.release));
+      const children = childrenOf(issues.listWithRaw(list));
+      const byEpic = new Map<string, EpicChild[]>();
+      for (const child of children) {
+        if (!child.epic) continue;
+        byEpic.set(child.epic.key, [
+          ...(byEpic.get(child.epic.key) ?? []),
+          child,
+        ]);
+      }
+      const read = synced(topics.list(list)) !== null;
+      const epics = [...byEpic.keys()]
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .flatMap((key) => {
+          const row = issues.withRaw(key);
+          if (!row) return [];
+          const [epic] = childrenOf([row]);
+          return [{ epic, children: byEpic.get(key) ?? [], synced: read }];
+        });
+      return {
+        data: { children, epics },
+        syncedAt: synced(QUERY_TOPICS.releaseRoadmap(params)),
       };
     },
     epicPage: (params) => {

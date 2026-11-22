@@ -1,6 +1,8 @@
 import { workingHoursPerDay } from '../../shared/calendar';
 import { unreadCount } from '../../shared/data/inbox';
 import { topics } from '../../shared/data/topics';
+import { isoDate } from '../../shared/calendar';
+import { standingReleases } from '../../shared/release-lanes';
 import type { Preferences } from '../../shared/settings';
 import type { CommandBus } from '../core/commands';
 import type { Database } from '../db/database';
@@ -183,6 +185,13 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     preferences: deps.preferences,
     notify: (batch) => notifier(batch),
     standup: (date) => activity.standup({ date }).data,
+    // As query `releases` has them: those left behind marked.
+    releases: () =>
+      standingReleases(
+        settings.get('jira.versions') ?? {},
+        settings.get('jira.releasedVersions') ?? {},
+        isoDate(new Date()),
+      ),
   });
   rulesService.ensureBuiltIns();
   settings.set(
@@ -386,7 +395,10 @@ function allMutations(
       statusOf: (key, statusId) => {
         const projectKey = issues.byKeys([key]).get(key)?.projectKey;
         const known = [
-          ...(data.issueDetails.transitions(key) ?? []),
+          // By id, from whichever status they were read.
+          ...(data.issueDetails
+            .transitionSet(key)
+            ?.moves.map((move) => move.to) ?? []),
           ...statuses
             .all()
             .filter((project) => project.projectKey === projectKey)

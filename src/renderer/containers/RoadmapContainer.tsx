@@ -16,6 +16,7 @@ import {
   type ProjectRoadmap,
 } from '../../shared/project-roadmap';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { usePersistentState } from '../hooks/usePersistentState';
 import { useStatusLine } from '../hooks/useStatusLine';
 import { useTimelineViewport } from '../hooks/useTimelineViewport';
 import { EpicTimelineLayout } from '../layouts/EpicTimelineLayout';
@@ -34,14 +35,18 @@ import type { TimelineFilters } from './IssuesPageContainer';
 /**
  * A Roadmap (a project's, a release's): a burn-up (created against
  * resolved) over a row per epic on the epic Timeline's weeks, grouped by
- * how each is doing. The rows are the list's, so selection, keys and menus
- * are the page's. Both show what the page's filters let through: the
+ * how each is doing; each epic folds out its issues, a step in, each with
+ * its own bar, and the issues in none sit in No epic. The rows are the
+ * list's, so selection, keys (→ ← fold), menus and the right panel are the
+ * page's. Both show what the page's filters let through: the
  * burn-up their issues, the rows the epics holding any, each from those
  * (`filterRoadmapEpics`, done by the caller). View › Burn-up Line adds the
  * issues that reached a status, as an epic's.
  */
 export function RoadmapContainer({
   epics: kept,
+  loose = NONE,
+  folds,
   hasEpics,
   roadmap,
   issues,
@@ -55,6 +60,13 @@ export function RoadmapContainer({
 }: {
   /** The epics the filters leave, each with the issues they let through. */
   epics: readonly ProjectEpic[] | undefined;
+  /** The issues in none of them the filters let through (`roadmapLoose`). */
+  loose?: readonly EpicChild[];
+  /**
+   * Where the epics folded the other way from `openByDefault` are kept
+   * (`usePersistentState`): a release's start open, a project's folded.
+   */
+  folds: { storageKey: string; openByDefault: boolean };
   /** Whether there are any before the filters: else `empty` shows. */
   hasEpics: boolean;
   roadmap: ProjectRoadmap | null;
@@ -76,45 +88,103 @@ export function RoadmapContainer({
   /** What the filter bar lets through. */
   shown: TimelineFilters;
 }) {
-  const { filters, workedOn, people, lineStatus } = shown;
+  const { filters, context, people, lineStatus } = shown;
   const { weekStartsOn } = useCalendarPrefs();
   // View › Burn-up Line: issues that reached a status, from their changelogs.
   const line = useStatusLine(historyList, lineStatus);
   const burnup = useMemo(
     () =>
       issues &&
-      epicTimeline(filterIssues(issues, filters, now, workedOn), {
+      epicTimeline(filterIssues(issues, filters, now, context), {
         now,
         target,
         weekStartsOn,
         line,
       }),
-    [issues, filters, now, workedOn, target, weekStartsOn, line],
+    [issues, filters, now, context, target, weekStartsOn, line],
   );
   const epics = useMemo(
     () => new Map((kept ?? []).map((entry) => [entry.epic.key, entry])),
     [kept],
   );
+  // The issues under an epic (a step further in than one in No epic).
+  const underEpic = useMemo(
+    () =>
+      new Set(
+        [...epics.values()].flatMap((entry) =>
+          entry.synced ? entry.children.map((child) => child.key) : [],
+        ),
+      ),
+    [epics],
+  );
   const groups = useMemo(
     () =>
       roadmap
-        ? roadmapGroups(
-            [...epics.values()].map((entry) => entry.epic),
-            roadmap,
-          ).map((group) => ({
-            ...group,
-            issues: group.issues.map((epic) => toViewItem(epic, now)),
-          }))
+        ? [
+            ...roadmapGroups(
+              [...epics.values()].map((entry) => entry.epic),
+              roadmap,
+            ).map((group) => ({
+              ...group,
+              issues: group.issues.map((epic) => {
+                const entry = epics.get(epic.key);
+                return {
+                  ...toViewItem(epic, now),
+                  ...(entry?.synced && entry.children.length > 0
+                    ? {
+                        children: entry.children.map((child) =>
+                          toViewItem(child, now),
+                        ),
+                      }
+                    : {}),
+                };
+              }),
+            })),
+            ...(loose.length > 0
+              ? [
+                  {
+                    id: 'roadmap:none',
+                    title: 'No epic',
+                    marker: { kind: 'dot' as const, tone: 'muted' as const },
+                    issues: loose.map((issue) => toViewItem(issue, now)),
+                  },
+                ]
+              : []),
+          ]
         : [],
-    [epics, roadmap, now],
+    [epics, loose, roadmap, now],
   );
+
+  // Which epics show their issues: those not flipped from the default.
+  const [flipped, setFlipped] = usePersistentState<string[]>(
+    folds.storageKey,
+    [],
+  );
+  const expandedIssues = useMemo(
+    () =>
+      [...epics.keys()].filter(
+        (key) => folds.openByDefault !== flipped.includes(key),
+      ),
+    [epics, flipped, folds.openByDefault],
+  );
+  const onExpandedIssuesChange = (next: string[]) => {
+    const open = new Set(next);
+    setFlipped((previous) => [
+      // Epics not on the page now keep their choice.
+      ...previous.filter((key) => !epics.has(key)),
+      ...[...epics.keys()].filter(
+        (key) => open.has(key) !== folds.openByDefault,
+      ),
+    ]);
+  };
 
   // The Gantt's zoom and sideways scroll, as an epic's Timeline.
   const [gantt, setGantt] = useState<HTMLDivElement | null>(null);
   useTimelineViewport(gantt, roadmap?.weeks.length ?? 0, roadmap?.today);
 
   if (!roadmap || !burnup) return null;
-  if (epics.size === 0 && hasEpics) {
+  const nothing = epics.size === 0 && loose.length === 0;
+  if (nothing && hasEpics) {
     return (
       <MessagePresenter
         testId="roadmap-filtered"
@@ -124,7 +194,7 @@ export function RoadmapContainer({
       />
     );
   }
-  if (epics.size === 0) return <>{empty}</>;
+  if (nothing) return <>{empty}</>;
   return (
     <EpicTimelineLayout
       ganttRef={setGantt}
@@ -151,8 +221,33 @@ export function RoadmapContainer({
         <IssueListContainer
           {...list}
           groups={groups}
+          expandedIssues={expandedIssues}
+          onExpandedIssuesChange={onExpandedIssuesChange}
           renderIssue={(item, state) => {
             const entry = epics.get(item.issueKey);
+            // An issue: its own bar, under its epic or in No epic.
+            if (!entry) {
+              return (
+                <TimelineRowPresenter
+                  issueKey={item.issueKey}
+                  type={item.type}
+                  title={item.title}
+                  keyLink={linkFor(item.issueKey)}
+                  weeks={roadmap.weeks.length}
+                  today={roadmap.today}
+                  bar={roadmap.bars[item.issueKey]}
+                  nest={
+                    underEpic.has(item.issueKey)
+                      ? 'child'
+                      : epics.size > 0
+                        ? 'leaf'
+                        : undefined
+                  }
+                  selected={state.selected}
+                  focused={state.focused}
+                />
+              );
+            }
             const row = roadmap.rows[item.issueKey];
             const progress =
               entry && epicProgressView(epicProgress(entry.children));
@@ -194,6 +289,12 @@ export function RoadmapContainer({
                     late: row.group === 'atRisk',
                   }
                 }
+                fold={
+                  state.hasChildren
+                    ? { expanded: state.expanded, onToggle: state.toggle }
+                    : undefined
+                }
+                nest={state.hasChildren ? undefined : 'leaf'}
                 selected={state.selected}
                 focused={state.focused}
               />
@@ -204,3 +305,5 @@ export function RoadmapContainer({
     />
   );
 }
+
+const NONE: readonly EpicChild[] = [];

@@ -5,13 +5,19 @@ export interface SyncStateRow {
   topic: Topic;
   lastSyncedAt: number | null;
   error: string | null;
+  /** When it last failed; kept until it syncs. */
+  failedAt: number | null;
 }
 
 export interface SyncStateRepository {
   get(topic: Topic): SyncStateRow;
   all(): SyncStateRow[];
   markSynced(topic: Topic, at: number): void;
-  markError(topic: Topic, error: string): void;
+  markError(topic: Topic, error: string, at: number): void;
+  /** Couldn't reach Jira: no error, but it holds as a failure does. */
+  markHeld(topic: Topic, at: number): void;
+  /** Failures no longer hold (signed in again): each is tried anew. */
+  forgetFailures(): void;
   /** Drops the topic's last error, keeping when it last synced. */
   clearError(topic: Topic): void;
   /** The topic's incremental cursor, as its fetcher stored it. */
@@ -27,28 +33,35 @@ interface Row {
   topic: Topic;
   last_synced_at: number | null;
   error: string | null;
+  failed_at: number | null;
 }
 
 const toState = (row: Row): SyncStateRow => ({
   topic: row.topic,
   lastSyncedAt: row.last_synced_at,
   error: row.error,
+  failedAt: row.failed_at,
 });
 
 export function createSyncStateRepository(db: Database): SyncStateRepository {
   const select = db.prepare(
-    'SELECT topic, last_synced_at, error FROM sync_state WHERE topic = ?',
+    'SELECT topic, last_synced_at, error, failed_at FROM sync_state WHERE topic = ?',
   );
   const selectAll = db.prepare(
-    'SELECT topic, last_synced_at, error FROM sync_state',
+    'SELECT topic, last_synced_at, error, failed_at FROM sync_state',
   );
   const synced = db.prepare(
     `INSERT INTO sync_state (topic, last_synced_at, error) VALUES (?, ?, NULL)
-     ON CONFLICT (topic) DO UPDATE SET last_synced_at = excluded.last_synced_at, error = NULL`,
+     ON CONFLICT (topic) DO UPDATE SET last_synced_at = excluded.last_synced_at, error = NULL, failed_at = NULL`,
   );
   const failed = db.prepare(
-    `INSERT INTO sync_state (topic, error) VALUES (?, ?)
-     ON CONFLICT (topic) DO UPDATE SET error = excluded.error`,
+    `INSERT INTO sync_state (topic, error, failed_at) VALUES (?, ?, ?)
+     ON CONFLICT (topic) DO UPDATE
+       SET error = excluded.error, failed_at = excluded.failed_at`,
+  );
+  const held = db.prepare(
+    `INSERT INTO sync_state (topic, failed_at) VALUES (?, ?)
+     ON CONFLICT (topic) DO UPDATE SET failed_at = excluded.failed_at`,
   );
   const unfailed = db.prepare(
     'UPDATE sync_state SET error = NULL WHERE topic = ?',
@@ -66,7 +79,9 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
   return {
     get(topic) {
       const row = select.get(topic) as Row | undefined;
-      return row ? toState(row) : { topic, lastSyncedAt: null, error: null };
+      return row
+        ? toState(row)
+        : { topic, lastSyncedAt: null, error: null, failedAt: null };
     },
     all() {
       return rowsOf<Row>(selectAll.all()).map(toState);
@@ -74,8 +89,14 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
     markSynced(topic, at) {
       synced.run(topic, at);
     },
-    markError(topic, error) {
-      failed.run(topic, error);
+    markError(topic, error, at) {
+      failed.run(topic, error, at);
+    },
+    markHeld(topic, at) {
+      held.run(topic, at);
+    },
+    forgetFailures() {
+      db.exec('UPDATE sync_state SET failed_at = NULL');
     },
     clearError(topic) {
       unfailed.run(topic);

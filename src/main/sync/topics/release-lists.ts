@@ -1,4 +1,6 @@
-import { releaseList } from '../../../shared/data/queries';
+import { isoDate } from '../../../shared/calendar';
+import { RELEASES_LIST, releaseList } from '../../../shared/data/queries';
+import { releaseLanes } from '../../../shared/release-lanes';
 import { topics, type Topic } from '../../../shared/data/topics';
 import { releaseNames } from '../../../shared/release-readiness';
 import { fetchReleaseIssues } from '../../jira';
@@ -21,11 +23,13 @@ export function registerReleaseListTopics(
   >,
 ) {
   const { issues, settings, site, sync, syncState } = deps;
-  // Every project's unreleased versions as Jira last listed them.
+  // Every project's versions as Jira last listed them: unreleased, and the
+  // latest released.
   const versionNames = () =>
-    Object.values(settings.get('jira.versions') ?? {}).flatMap((versions) =>
-      versions.map((version) => version.name),
-    );
+    [
+      ...Object.values(settings.get('jira.versions') ?? {}),
+      ...Object.values(settings.get('jira.releasedVersions') ?? {}),
+    ].flatMap((versions) => versions.map((version) => version.name));
   const releaseTopics = new Set<Topic>();
   sync.registerFamily(RELEASE_PREFIX, (topic) => {
     releaseTopics.add(topic);
@@ -48,6 +52,48 @@ export function registerReleaseListTopics(
     };
   });
 
+  // The Releases page's list: read is each of its releases' lists read;
+  // any of them changing (or the versions) changes it (a relation). A
+  // family of one, never a fixed topic: it's a request per release, so only
+  // while the page reads it, never in every background sweep.
+  const lanesTopic = topics.list(RELEASES_LIST);
+  const laneKeys = () =>
+    releaseLanes(
+      settings.get('jira.versions') ?? {},
+      settings.get('jira.releasedVersions') ?? {},
+      isoDate(new Date()),
+    ).map((lane) => lane.key);
+  sync.registerFamily(lanesTopic, () => async (_stale, forced) => {
+    const keys = laneKeys();
+    const lists = keys.map((key) => topics.list(releaseList(key)));
+    await Promise.all(
+      lists.map((list) => sync.refresh(list, { force: forced })),
+    );
+    // One the pause held, or a release that came meanwhile: not read yet.
+    const read =
+      laneKeys().every((key) => keys.includes(key)) &&
+      lists.every((list) => sync.answered(list));
+    if (!read) return false;
+    syncState.setCursor(lanesTopic, keys.join('\n'));
+  });
+  // A release that just appeared was never read: the page's list isn't
+  // fresh, so whoever shows it reads that one (the others' still hold).
+  sync.onChanged((changed) => {
+    if (!changed.includes(topics.releases())) return;
+    if (!syncState.get(lanesTopic).lastSyncedAt) return;
+    const had = syncState.cursor(lanesTopic)?.split('\n') ?? [];
+    if (laneKeys().some((key) => !had.includes(key)))
+      syncState.forget(lanesTopic);
+  });
+  // A relation, one pass, not a change listener: announcing the page's list
+  // announces the release lists too (relations.ts), which a listener would
+  // answer with the page's list again, without end.
+  sync.relate((topic) =>
+    topic.startsWith(RELEASE_PREFIX) || topic === topics.releases()
+      ? [lanesTopic]
+      : [],
+  );
+
   return {
     releaseTopics,
     /** Keeps the lists of these releases only (by key); the others go. */
@@ -55,7 +101,13 @@ export function registerReleaseListTopics(
       const kept = new Set(keys.map(releaseList));
       const gone = issues
         .listNames(releaseList(''))
-        .filter((list) => !kept.has(list));
+        // Fresh ones stay: leaving a page and coming back isn't a fetch.
+        .filter(
+          (list) =>
+            !kept.has(list) &&
+            !sync.isFresh(topics.list(list)) &&
+            !sync.failureHolds(topics.list(list)),
+        );
       for (const list of gone) {
         issues.dropList(list);
         // Opened again later, it's fetched anew rather than counted fresh.

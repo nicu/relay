@@ -12,7 +12,13 @@ import {
   type IssueViewGroup,
   type IssueViewItem,
 } from '../view-models/issueRow';
-import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
+import {
+  VirtualTreeContainer,
+  type TreeNode,
+  type VirtualTreeItemState,
+} from './VirtualTreeContainer';
+
+const NONE: readonly string[] = [];
 
 interface IssueListContainerProps {
   groups: IssueViewGroup[];
@@ -25,6 +31,12 @@ interface IssueListContainerProps {
   flat?: boolean;
   /** Scroll with the page around it (the epic page, whose header scrolls away). */
   outerScroll?: boolean;
+  /**
+   * The rows with rows under them (`IssueViewItem.children`) that are
+   * expanded, by key; → and ← and a row's fold change them.
+   */
+  expandedIssues?: readonly string[];
+  onExpandedIssuesChange?: (next: string[]) => void;
   /** Right-click, the Menu key or ⇧F10 on an issue row. */
   onIssueMenu?: (key: string, at: { x: number; y: number } | undefined) => void;
   /**
@@ -35,8 +47,13 @@ interface IssueListContainerProps {
   /** Draws each issue's row in place of the list's (an epic's Gantt). */
   renderIssue?: (
     issue: IssueViewItem,
-    state: { selected: boolean; focused: boolean },
+    state: Pick<
+      VirtualTreeItemState,
+      'selected' | 'focused' | 'level' | 'hasChildren' | 'expanded' | 'toggle'
+    >,
   ) => ReactNode;
+  /** A group's own bar on a Gantt (the Releases page's Timeline: a release's). */
+  groupTrack?: (group: IssueViewGroup) => ReactNode;
 }
 
 /** Issues as a grouped outline: collapsible groups with sticky headers. */
@@ -52,6 +69,9 @@ export function IssueListContainer({
   onIssueMenu,
   onKeyDown,
   renderIssue,
+  groupTrack,
+  expandedIssues = NONE,
+  onExpandedIssuesChange,
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
   const linkFor = useIssueLinks();
@@ -82,12 +102,13 @@ export function IssueListContainer({
 
   const expanded = useMemo(
     () =>
-      new Set(
-        groups
+      new Set([
+        ...groups
           .filter((group) => !collapsed.includes(group.id))
           .map((group) => groupKey(group.id)),
-      ),
-    [groups, collapsed],
+        ...expandedIssues,
+      ]),
+    [groups, collapsed, expandedIssues],
   );
 
   return (
@@ -103,9 +124,23 @@ export function IssueListContainer({
           collapsedNow.some((id) => !collapsed.includes(id))
         )
           onCollapsedChange(collapsedNow);
+        // Rows with rows under them: those expanded now.
+        const groupKeys = new Set(groups.map((group) => groupKey(group.id)));
+        const issuesNow = [...next].filter((key) => !groupKeys.has(key));
+        if (
+          onExpandedIssuesChange &&
+          (issuesNow.length !== expandedIssues.length ||
+            issuesNow.some((key) => !expandedIssues.includes(key)))
+        )
+          onExpandedIssuesChange(issuesNow);
       }}
       rowSize={(row) => (row.kind === 'group' ? headerHeight : rowHeight)}
       isSelectable={(row) => row.kind === 'issue'}
+      // A row's chevron (`TreeFold`) folds it, a header's ↗ opens its page,
+      // neither selecting nor folding the row.
+      onItemMouseDown={(_row, event) =>
+        !!(event.target as Element).closest('[data-fold], [data-row-action]')
+      }
       getLabel={(row) =>
         row.kind === 'group' ? row.group.title : row.issue.title
       }
@@ -137,6 +172,8 @@ export function IssueListContainer({
               title={row.group.title}
               count={row.group.issues.length}
               detail={row.group.detail}
+              open={row.group.open}
+              track={groupTrack?.(row.group)}
               lead={<GroupMarkerPresenter marker={row.group.marker} />}
               expanded={state.expanded}
               focused={state.focused}

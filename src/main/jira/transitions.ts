@@ -11,9 +11,8 @@ import type {
   StatusCategory,
 } from '../../shared/data/models';
 import { markdownAdf } from '../../shared/markdown-adf';
-import { isApiError } from 'jira.js';
 import type { JiraClient } from './client';
-import { jiraMessage } from './errors';
+import { isRefusal, jiraMessage } from './errors';
 import { jiraTime } from './worklog-writes';
 
 const CATEGORIES: Record<string, StatusCategory> = {
@@ -275,7 +274,8 @@ export async function transitionTo(
       return;
     } catch (error) {
       // Stale (the workflow or the issue moved since): look it up below.
-      if (!isApiError(error) || error.status >= 500) throw error;
+      // Signed out or rate limited says nothing about the move.
+      if (!isRefusal(error)) throw error;
     }
   }
   const { from, moves } = await fetchTransitions(client, key);
@@ -296,7 +296,7 @@ export async function transitionTo(
     });
   } catch (error) {
     // A condition, a validator or a required field on the transition: Jira's words.
-    if (isApiError(error) && error.status >= 400 && error.status < 500)
+    if (isRefusal(error))
       throw new TransitionRefused(jiraMessage(error), 'refused', {
         cause: error,
       });

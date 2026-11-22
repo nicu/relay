@@ -1,13 +1,18 @@
 import { usePanelToggle } from '../hooks/usePanelToggle';
 import { usePlatform } from '../hooks/usePlatform';
-import { filterIssues, type IssueFilters } from '../../shared/issue-filters';
-import type { WorkedOn } from '../../shared/worked-on';
+import {
+  filterIssues,
+  type FilterContext,
+  type IssueFilters,
+} from '../../shared/issue-filters';
+import { useReleaseCalendar } from '../hooks/useReleaseCalendar';
 import { useIssueFilters } from '../hooks/useIssueFilters';
 import { usePeopleFilter } from '../hooks/usePeopleFilter';
 import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import {
   useMemo,
+  useState,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
@@ -32,7 +37,9 @@ import type { ReadResult } from '../data/useDataQuery';
 import type { Issue } from '../../shared/data/models';
 import type { IssueListView } from '../../shared/data/queries';
 import { useIssueList } from '../data/useIssueList';
-import { useWorkedOn } from '../data/useWorkedOn';
+import { useFilterContext } from '../data/useFilterContext';
+import { useReleaseSchedule } from '../hooks/useReleaseSchedule';
+import { withReleaseDates, type ReleaseLane } from '../../shared/release-lanes';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
 import { useIssueListKeys } from '../hooks/useIssueListKeys';
@@ -61,6 +68,7 @@ import { VIEW_MODE_COMMANDS } from '../view-models/epicPage';
 import { fetchProgress } from '../view-models/fetchEverything';
 import {
   draftsGroup,
+  releaseGroupOpen,
   toViewItem,
   type IssueRowTag,
   type IssueViewGroup,
@@ -120,6 +128,23 @@ interface IssuesPageContainerProps {
   };
   /** The view it opens in until one is chosen (`list`). */
   defaultMode?: IssuesViewMode;
+  /** The grouping it shows until one is chosen (the Releases page's Release). */
+  defaultGrouping?: IssueGrouping;
+  /**
+   * The Releases page's releases (`releaseLanes`): its Release grouping is
+   * a group per release, in their order, empty ones too.
+   */
+  lanes?: readonly ReleaseLane[];
+  /**
+   * Its groups start folded (the Releases page's, a release each): those
+   * opened are kept instead of those folded.
+   */
+  foldedByDefault?: boolean;
+  /**
+   * Offers the Calendar layout though it's hidden app-wide
+   * (`CALENDAR_LAYOUT_SHOWN`): the Releases page's, to try it there.
+   */
+  calendarLayout?: boolean;
   /** What New issue presets (a project's page: its project). */
   newIssue?: CommandParams<'issue.create'>;
   /** A quiet line in the header while nothing else is said there ("Syncing · 3 of 8 epics"). */
@@ -169,8 +194,8 @@ export interface TimelineRows {
 /** What a Timeline narrows its own rows by: the filter bar's choices. */
 export interface TimelineFilters {
   filters: IssueFilters;
-  /** What Worked on reads. */
-  workedOn: WorkedOn;
+  /** What Worked on and Release's Upcoming, Next and Late read. */
+  context: FilterContext;
   /** Whom the people filter chose, for whose pace it reads. */
   people: { chosen: readonly string[]; me: string | null };
   /** View › Burn-up Line's status, for a burn-up's status line; else null. */
@@ -234,6 +259,10 @@ export function IssuesViewContainer({
   timeline,
   pinned,
   defaultMode = 'list',
+  defaultGrouping,
+  lanes,
+  calendarLayout = CALENDAR_LAYOUT_SHOWN,
+  foldedByDefault = false,
   newIssue,
   status,
   more,
@@ -252,8 +281,13 @@ export function IssuesViewContainer({
     `${storageKey}.mode`,
     defaultMode,
   );
-  const [collapsed, setCollapsed] = usePersistentState<string[]>(
+  const [folded, setFolded] = usePersistentState<string[]>(
     `${storageKey}.collapsed`,
+    [],
+  );
+  // Folded by default: the groups opened are what's kept.
+  const [opened, setOpened] = usePersistentState<string[]>(
+    `${storageKey}.opened`,
     [],
   );
   const { selection, onSelectionChange, open } = useIssueSelection(viewId);
@@ -309,8 +343,10 @@ export function IssuesViewContainer({
     ownGrouping ? [ownGrouping.value, ...SHARED_GROUPINGS] : undefined,
     () => yours,
     (ownGrouping?.preferred !== false ? ownGrouping?.value : undefined) ??
+      defaultGrouping ??
       (byProject && severalProjects ? 'project' : undefined),
-    { burnupLine },
+    // The Releases page's calendar places issues on their release's day.
+    { burnupLine, calendarBy: lanes ? 'release' : undefined },
   );
   const { display } = view;
 
@@ -319,7 +355,7 @@ export function IssuesViewContainer({
   useCommandHandler(
     'issues.showCalendar',
     () => setMode('calendar'),
-    CALENDAR_LAYOUT_SHOWN,
+    calendarLayout,
   );
   useCommandHandler(
     'issues.showTimeline',
@@ -332,7 +368,7 @@ export function IssuesViewContainer({
   const shownMode =
     (mode === 'timeline' && !timeline) ||
     (mode as string) === 'bugs' ||
-    (mode === 'calendar' && !CALENDAR_LAYOUT_SHOWN)
+    (mode === 'calendar' && !calendarLayout)
       ? 'list'
       : mode;
 
@@ -377,8 +413,21 @@ export function IssuesViewContainer({
 
   // Drafts apart; the rest by the view's grouping, in its status columns
   // (the app's, or one per Jira status) when grouped by status, or one per
-  // project, by its name.
-  const workedOn = useWorkedOn();
+  // project, by its name, or one per release, soonest first.
+  const context = useFilterContext();
+  const upcoming = useReleaseSchedule(now);
+  const openRelease = (name: string) =>
+    void runCommand('release.open', { name });
+  const schedule = useMemo(
+    () => (lanes ? { ...upcoming, lanes } : upcoming),
+    [upcoming, lanes],
+  );
+  // The Releases page's calendar is of releases: filters of its own.
+  const releaseCalendar = useReleaseCalendar(
+    shownMode === 'calendar' ? lanes : undefined,
+    upcoming.releases,
+    now,
+  );
   // Yours apart from drafts, and those the filter bar lets through (drafts
   // always show, in their own group).
   const yours = useMemo(() => {
@@ -386,11 +435,13 @@ export function IssuesViewContainer({
     return issues.filter((issue) => !drafted.has(issue.key));
   }, [issues, draftIssues]);
   const rest = useMemo(
-    () => filterIssues(yours, filters.filters, now, workedOn),
-    [yours, filters.filters, now, workedOn],
+    () =>
+      releaseCalendar?.keep(yours) ??
+      filterIssues(yours, filters.filters, now, context),
+    [yours, releaseCalendar?.keep, filters.filters, now, context],
   );
   // Whose issues show, where they're anyone's (a project's page).
-  const people = usePeopleFilter(viewId, withPeople);
+  const people = usePeopleFilter(viewId, withPeople && !releaseCalendar);
   const everyone = useMemo(() => epicPeople(yours), [yours]);
   // On the board, every status of your issues' projects (Empty Status
   // Columns, those checked), so a card can be dragged to any of them.
@@ -422,7 +473,13 @@ export function IssuesViewContainer({
     const byGrouping =
       ownGrouping && display.grouping === ownGrouping.value
         ? ownGrouping.groups(others)
-        : groupIssues(others, display.grouping, columns, projects ?? []);
+        : groupIssues(
+            others,
+            display.grouping,
+            columns,
+            projects ?? [],
+            schedule,
+          );
     // A board leaves out the columns unchecked under View › Columns.
     const grouped =
       shownMode === 'board' ? boardGroups(byGrouping, columns) : byGrouping;
@@ -432,6 +489,7 @@ export function IssuesViewContainer({
       ...grouped.map((group) => ({
         ...group,
         issues: group.issues.map(item),
+        ...releaseGroupOpen(group, openRelease),
       })),
     ];
   }, [
@@ -447,14 +505,36 @@ export function IssuesViewContainer({
     tagOf,
     suggestedOf,
     boardGroups,
+    schedule,
   ]);
+
+  // The groups folded: those kept, or, folded by default, all but those
+  // opened.
+  const collapsed = useMemo(
+    () =>
+      foldedByDefault
+        ? groups.map((group) => group.id).filter((id) => !opened.includes(id))
+        : folded,
+    [foldedByDefault, groups, opened, folded],
+  );
+  const setCollapsed = (next: string[]) => {
+    if (!foldedByDefault) return setFolded(next);
+    // Those shown now open, and those opened before that aren't shown.
+    const shown = new Set(groups.map((group) => group.id));
+    setOpened([
+      ...opened.filter((id) => !shown.has(id)),
+      ...[...shown].filter((id) => !next.includes(id)),
+    ]);
+  };
 
   // The Calendar: drafts and what the filters let through, each drawn as
   // its row; its day in view, range and events (the view's options).
+  // Each with its release's day, for Calendar By Release.
   const calendarIssues = useMemo(
-    () => [...draftIssues, ...rest],
-    [draftIssues, rest],
+    () => withReleaseDates([...draftIssues, ...rest], lanes, upcoming.releases),
+    [draftIssues, rest, lanes, upcoming.releases],
   );
+  const releaseDays = releaseCalendar?.days;
   const calendar = useIssueCalendar({
     enabled: shownMode === 'calendar',
     display,
@@ -462,8 +542,21 @@ export function IssuesViewContainer({
     issues: calendarIssues,
     groups,
     now,
+    dayReleases: releaseDays,
   });
   const isGrid = calendar.grid;
+  // A day on its own: its releases' groups open with ↗, all unfolded at
+  // first (the page's folds are its list's).
+  const dayGroups = useMemo(
+    () =>
+      calendar.dayGroups.map((group) => ({
+        ...group,
+        ...releaseGroupOpen(group, openRelease),
+      })),
+    [calendar.dayGroups],
+  );
+  const [dayFolded, setDayFolded] = useState<string[]>([]);
+  const calendarDay = shownMode === 'calendar' && !isGrid;
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
@@ -501,7 +594,7 @@ export function IssuesViewContainer({
       },
       {
         filters: filters.filters,
-        workedOn,
+        context,
         people: { chosen: people.chosen, me: people.me },
         lineStatus: burnupLine ? display.burnupStatus : null,
       },
@@ -513,7 +606,12 @@ export function IssuesViewContainer({
         onListMouseDown={listKeys.onRegionMouseDown}
       />
     );
-  } else if (issues.length > 0 && draftIssues.length + rest.length === 0) {
+  } else if (
+    // A calendar of releases has them to show whatever its issues.
+    !releaseCalendar &&
+    issues.length > 0 &&
+    draftIssues.length + rest.length === 0
+  ) {
     body = (
       <MessagePresenter
         title="No issues match these filters"
@@ -521,7 +619,7 @@ export function IssuesViewContainer({
         tone="quiet"
       />
     );
-  } else if (issues.length === 0) {
+  } else if (!releaseCalendar && issues.length === 0) {
     body = (
       <MessagePresenter
         title={empty.title}
@@ -529,7 +627,20 @@ export function IssuesViewContainer({
         tone={list.error ? 'error' : 'quiet'}
       />
     );
-  } else if (isGrid && calendar.undated) {
+  } else if (
+    calendarDay &&
+    dayGroups.every((group) => group.issues.length === 0) &&
+    !releaseDays?.[calendar.date]
+  ) {
+    body = (
+      <MessagePresenter
+        testId="calendar-day-empty"
+        title={`Nothing on ${calendar.controls.title}`}
+        detail={`No release ships that day and no issue is placed on it. Step to another day, or show the week or month, under ${calendar.controls.title}.`}
+        tone="quiet"
+      />
+    );
+  } else if (isGrid && !releaseCalendar && calendar.undated) {
     body = <MessagePresenter {...calendar.undatedMessage} tone="quiet" />;
   } else if (isGrid) {
     issuesView = (
@@ -548,6 +659,8 @@ export function IssuesViewContainer({
         onIssueMenu={listKeys.onIssueMenu}
         onKeyDown={listKeys.onKeyDown}
         onOpenDay={(date) => void runCommand('week.showDay', { date })}
+        dayReleases={releaseDays}
+        onOpenRelease={openRelease}
       />
     );
     body = (
@@ -571,11 +684,11 @@ export function IssuesViewContainer({
       ) : (
         <IssueListContainer
           // A calendar's day on its own: its issues, as rows.
-          groups={shownMode === 'calendar' ? calendar.dayGroups : groups}
+          groups={calendarDay ? dayGroups : groups}
           selection={selection}
           onSelectionChange={onSelectionChange}
-          collapsed={collapsed}
-          onCollapsedChange={setCollapsed}
+          collapsed={calendarDay ? dayFolded : collapsed}
+          onCollapsedChange={calendarDay ? setDayFolded : setCollapsed}
           onActivate={onActivate}
           onIssueMenu={listKeys.onIssueMenu}
           onKeyDown={listKeys.onKeyDown}
@@ -604,20 +717,27 @@ export function IssuesViewContainer({
     layout: {
       mode: shownMode,
       timeline: !!timeline,
-      calendar: CALENDAR_LAYOUT_SHOWN,
+      calendar: calendarLayout,
       onChange: (next) => void runCommand(VIEW_MODE_COMMANDS[next], undefined),
     },
   };
 
-  const toolbar = (issues.length > 0 || !!head || !!day) && (
+  const releaseBar = releaseCalendar?.bar(
+    calendar.range,
+    calendar.date,
+    projects ?? [],
+  );
+  const barFilters = releaseCalendar?.filters ?? filters;
+  const toolbar = (issues.length > 0 || !!head || !!day || !!releaseBar) && (
     <IssueFilterBarContainer
       issues={yours}
-      filters={filters.filters}
-      onToggle={filters.toggle}
-      onClearField={(field) => filters.set(field, [])}
-      onClearAll={filters.clear}
+      filters={barFilters.filters}
+      onToggle={barFilters.toggle}
+      onClearField={(field) => barFilters.set(field, [])}
+      onClearAll={barFilters.clear}
+      subject={releaseBar?.subject}
       people={
-        withPeople
+        withPeople && !releaseBar
           ? {
               people: everyone,
               chosen: people.chosen,
@@ -626,8 +746,8 @@ export function IssuesViewContainer({
             }
           : undefined
       }
-      total={issues.length}
-      shown={draftIssues.length + rest.length}
+      total={releaseBar?.total ?? issues.length}
+      shown={releaseBar?.shown ?? draftIssues.length + rest.length}
       controls={head ? viewControls : undefined}
     />
   );
@@ -636,9 +756,24 @@ export function IssuesViewContainer({
     <IssuesViewHeaderPresenter
       title={title}
       panelToggle={panelToggle}
-      day={day}
+      // A calendar steps as the Timesheet does: Today ‹ ›, its period, and
+      // Day | Week | Month.
+      day={
+        day ??
+        (shownMode === 'calendar'
+          ? {
+              label: calendar.controls.title,
+              stepper: calendar.stepper,
+              range: {
+                value: calendar.range,
+                onChange: calendar.stepper.onRangeChange,
+              },
+            }
+          : undefined)
+      }
       views={views}
-      count={list.data ? issues.length : undefined}
+      // A calendar of releases counts them in its bar.
+      count={list.data && !releaseCalendar ? issues.length : undefined}
       controls={{
         onNewIssue: () => void runCommand('issue.create', newIssue),
         newIssueShortcut: shortcutFor('issue.create'),

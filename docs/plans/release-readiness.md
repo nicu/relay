@@ -14,7 +14,7 @@ The head's line is the release, each project's date and days left to the earlies
 
 ## Versions and dates
 
-`ReleaseReadiness` is `open`, `done`, `total`, `date`, `released` and `next`. The versions and their release dates are the project's open versions as Jira lists them (`jira.versions`, with `releaseDate`), plus the fix versions only its issues name (no date), so there's still a next release (`versionsOf`, `nextRelease`: by date, then number). Release names match however they're written (`4.2` is `v4.2.0`, `sameRelease`). The `releases` sync topic (`registerReleaseTopic`, `src/main/sync/topics/site.ts`) refreshes the versions of every project the user can browse (`jira.projects`), and again when that list changes.
+`ReleaseReadiness` is `open`, `done`, `total`, `date`, `released` and `next`. The versions and their release dates are the project's open versions as Jira lists them (`jira.versions`, with `releaseDate`), plus the fix versions only its issues name (no date), so there's still a next release (`versionsOf`, `nextRelease`: the lowest semantic version above it in its own line, `releaseLine` and `compareVersions` in shared/release-names.ts, so Move to Next Release never crosses from BE to FE or goes down; a name without a version, by date). Release names match however they're written (`4.2` is `v4.2.0`, `sameRelease`). The `releases` sync topic (`registerReleaseTopic`, `src/main/sync/topics/site.ts`) refreshes the versions of every project the user can browse (`jira.projects`), and again when that list changes.
 
 ## Commands, MCP
 

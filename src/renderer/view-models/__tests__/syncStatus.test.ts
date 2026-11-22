@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sidebarSyncView, syncMarkView } from '../syncStatus';
+import { overallSync } from '../../../shared/data/sync';
+import { outboxHeading, sidebarSyncView, syncMarkView } from '../syncStatus';
 
 describe('syncMarkView', () => {
   it('shows why Jira refused it first', () => {
@@ -44,6 +45,20 @@ describe('sidebarSyncView', () => {
     expect(
       sidebarSyncView({ state: 'offline', waiting: 1, signedOut: true }, at),
     ).toMatchObject({ label: 'Signed out', count: 1 });
+  });
+
+  it('says until when Jira’s rate limit pauses it, over a failed read', () => {
+    // 14:31:10: over by 14:32.
+    const until = new Date(2026, 10, 22, 14, 31, 10).getTime();
+    const outbox = { entries: [], paused: false } as never;
+    const sync = overallSync('error', false, outbox, 3, until);
+    expect(sidebarSyncView(sync, at)).toMatchObject({
+      label: 'Paused by Jira until 14:32',
+    });
+    expect(outboxHeading('error', outbox, 3, { until })).toMatchObject({
+      title: 'Paused by Jira',
+      sentence: expect.stringContaining('14:32'),
+    });
   });
 
   it('says what it reads while reading', () => {

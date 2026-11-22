@@ -35,6 +35,7 @@ const PAGES = {
   // Only once a model is set up (`assistantOn`).
   skills: ['Mod+7', 'rules-page'],
   triage: ['Mod+8', 'issues-view-title'],
+  releases: ['Mod+9', 'issues-view-title'],
 } as const;
 
 export async function show(page: Page, name: keyof typeof PAGES) {

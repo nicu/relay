@@ -1,4 +1,4 @@
-import { app, net, powerMonitor, webContents } from 'electron';
+import { net, powerMonitor, webContents } from 'electron';
 import { DATA_IPC } from '../../shared/data/sync';
 import { parseTopic, type Topic } from '../../shared/data/topics';
 import { issueUrl } from '../../shared/jira-connection';
@@ -9,6 +9,7 @@ import {
   type IssueData,
   type IssueDataDeps,
 } from '../data/issue-data';
+import { onRequestPause } from '../jira/rate-limit';
 import { coalesceTopics } from '../sync/announce';
 import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
@@ -84,6 +85,11 @@ export function registerIssues(
     jiraText,
   });
   const { sync } = data;
+  // Disconnect: what's under way writes nothing back.
+  jira.onSignOut?.(() => {
+    data.cache.signedOut();
+    sync.reset();
+  });
 
   commands.handle('issues.jqlSearch', ({ jql, limit }) =>
     reads.jqlSearch(jql, limit),
@@ -91,12 +97,14 @@ export function registerIssues(
   commands.handle('issues.textSearch', ({ text, limit }) =>
     reads.textSearch(text, limit),
   );
-  commands.handle('issues.lookup', ({ key }) => reads.lookup(key));
+  commands.handle('issues.lookup', ({ key, again }) =>
+    reads.lookup(key, again),
+  );
   // The Search page's Search Jira: a failure (offline, Jira refusing) is
   // kept on the Errors page, then thrown to the caller.
-  commands.handle('search.jira', async ({ query, limit }) => {
+  commands.handle('search.jira', async ({ query, limit, again }) => {
     try {
-      const found = await reads.searchJira(query, limit);
+      const found = await reads.searchJira(query, limit, again);
       context.errors.resolve(SEARCH_JIRA_REF, 'succeeded');
       return found;
     } catch (error) {
@@ -109,7 +117,9 @@ export function registerIssues(
       throw error;
     }
   });
-  commands.handle('issue.refresh', ({ key }) => reads.refreshIssue(key));
+  commands.handle('issue.refresh', ({ key, ifStale }) =>
+    reads.refreshIssue(key, { ifStale }),
+  );
   commands.handle('people.search', ({ query, limit }) =>
     reads.searchPeople(query, limit),
   );
@@ -145,6 +155,12 @@ export function registerIssues(
     context.errors.resolve(errorRefs.sync(topic), 'dismissed');
     sync.dismiss(topic);
   });
+  commands.handle('sync.dismissAll', () => {
+    for (const topic of sync.failed()) {
+      context.errors.resolve(errorRefs.sync(topic), 'dismissed');
+      sync.dismiss(topic);
+    }
+  });
 
   registerIssueDisplay(context);
 
@@ -166,8 +182,12 @@ export function registerIssues(
     });
   });
 
-  const schedule = startSyncSchedule({ sync, stores });
-  context.scope.on(app, 'browser-window-focus', schedule.refresh);
+  stores.define('jira.pausedUntil', null);
+  const schedule = startSyncSchedule({
+    sync,
+    stores,
+    pause: { until: () => sync.pausedUntil(), onChange: onRequestPause },
+  });
   context.scope.on(powerMonitor, 'resume', schedule.resumed);
   context.scope.add(schedule.stop);
   commands.handle('app.wentOnline', () => sync.wentOnline());

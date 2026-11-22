@@ -9,6 +9,12 @@
   margin-left: auto;
 }
 
+/* The footer's buttons, together at its end. */
+.actions {
+  display: flex;
+  gap: var(--sp-4);
+}
+
 .sentence {
   margin: 0;
   padding: 0 var(--sp-12) var(--sp-8);

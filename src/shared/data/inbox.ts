@@ -100,6 +100,8 @@ export type InboxGroup =
   | 'status'
   | 'comment'
   | 'assign'
+  /** A fix version added or taken away (`releaseChange`). */
+  | 'release'
   | 'link'
   | 'field'
   | 'check';
@@ -108,6 +110,7 @@ export const INBOX_GROUPS: InboxGroup[] = [
   'status',
   'comment',
   'assign',
+  'release',
   'link',
   'field',
   'check',

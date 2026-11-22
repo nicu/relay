@@ -25,6 +25,15 @@
   width: var(--outbox-w);
 }
 
+/* A long list's height: it scrolls inside, under the window's own cap. */
+.capped {
+  max-height: var(--outbox-max-h);
+}
+
+.header {
+  flex: none;
+}
+
 .flush {
   display: flex;
   flex-direction: column;

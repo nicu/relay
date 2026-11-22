@@ -1,3 +1,4 @@
+import { releaseLanes } from '../../shared/release-lanes';
 // The open account (docs/plans/multi-account.md › The app's context and
 // the shown account's): its database and every feature that reads or
 // writes it, made from the app's context by `openAccount`.
@@ -199,9 +200,10 @@ export function openAccount(base: AppBase): AccountContext {
       jira,
       issueDetails: data.issueDetails,
       changed: (changed) => data.sync.changed(changed),
+      reads: data.cache,
       pendingFiles,
     });
-    const avatars = registerAvatars(context);
+    const avatars = registerAvatars(context, data.cache);
     registerOffline(context, { jira, data, attachments, avatars });
     const outbox = registerOutbox(context, jira, data, pendingFiles);
     // Before the rules and drafts, which read its days off.
@@ -224,6 +226,12 @@ export function openAccount(base: AppBase): AccountContext {
     registerSetup(context);
     const coreQueries = createQueries({
       ...data,
+      releaseLaneKeys: () =>
+        releaseLanes(
+          settings.get('jira.versions') ?? {},
+          settings.get('jira.releasedVersions') ?? {},
+          isoDate(new Date()),
+        ).map((lane) => lane.key),
       outbox,
       inbox: inbox.shown,
       inboxEvents: inbox.inbox,
@@ -340,6 +348,7 @@ export function openAccount(base: AppBase): AccountContext {
         issueList: coreQueries.issueList,
         notes: createReleaseNotesRepository(db),
         allVersions: () => settings.get('jira.versions') ?? {},
+        releasedVersions: () => settings.get('jira.releasedVersions') ?? {},
       }),
     };
     const write = createWrite(inbox.mutations, undo.record, (touched) =>

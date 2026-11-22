@@ -3,7 +3,8 @@ import type { EpicChild } from '../../shared/data/queries';
 import { shownEpicIssues, splitDrafts } from '../../shared/epic-page';
 import { epicPeople } from '../../shared/epic-people';
 import { statusColumns } from '../../shared/workflow';
-import { useWorkedOn } from '../data/useWorkedOn';
+import { useFilterContext } from '../data/useFilterContext';
+import { useReleaseSchedule } from './useReleaseSchedule';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { epicGroups } from '../view-models/epicPage';
 import { usePeopleFilter } from './usePeopleFilter';
@@ -45,10 +46,11 @@ export function useEpicIssues({
   const people = usePeopleFilter(`epic:${issueKey}`);
   const filters = useIssueFilters(`epic:${issueKey}`);
   const everyone = useMemo(() => epicPeople(all), [all]);
-  const workedOn = useWorkedOn();
+  const context = useFilterContext();
+  const schedule = useReleaseSchedule(now);
   const theirs = useMemo(
-    () => shownEpicIssues(all, filters.filters, now, workedOn),
-    [all, filters.filters, now, workedOn],
+    () => shownEpicIssues(all, filters.filters, now, context),
+    [all, filters.filters, now, context],
   );
   const children = useMemo(() => sort(theirs), [theirs, sort]);
   const { rest } = useMemo(() => splitDrafts(children), [children]);
@@ -65,9 +67,15 @@ export function useEpicIssues({
   );
   // A board leaves out the columns unchecked under View › Columns.
   const groups = useMemo(() => {
-    const grouped = epicGroups(children, display.grouping, columns, now);
+    const grouped = epicGroups(
+      children,
+      display.grouping,
+      columns,
+      now,
+      schedule,
+    );
     return mode === 'board' ? boardGroups(grouped, columns) : grouped;
-  }, [children, columns, display.grouping, now, mode, boardGroups]);
+  }, [children, columns, display.grouping, now, mode, boardGroups, schedule]);
   return {
     epicKey: issueKey,
     all,

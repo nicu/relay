@@ -5,6 +5,7 @@ import {
   itemsByKey,
   undatedCalendar,
 } from '../issueCalendar';
+import { releaseKey } from '../../../shared/release-readiness';
 import { toViewItem } from '../issueRow';
 
 const now = new Date(2026, 10, 4, 12).getTime();
@@ -60,5 +61,57 @@ describe('undatedCalendar', () => {
     expect(undatedCalendar('due', 'November 2026').title).toBe(
       'No due dates here',
     );
+  });
+});
+
+describe('calendarDayGroups with the day’s releases', () => {
+  it('is a group per release shipping that day, its issues, then the rest', () => {
+    const issues = [
+      {
+        ...MockIssue({ key: 'NW-1', fixVersions: ['v4.2.0'] }),
+        releaseDate: '2026-11-24',
+      },
+      {
+        ...MockIssue({ key: 'NW-2', fixVersions: ['BE - 2.9.0'] }),
+        releaseDate: '2026-11-24',
+      },
+      {
+        ...MockIssue({ key: 'NW-3', fixVersions: ['9.9'] }),
+        releaseDate: '2026-11-24',
+      },
+    ];
+    const groups = calendarDayGroups(issues, '2026-11-24', now, 'release', [
+      {
+        key: releaseKey('4.2'),
+        name: '4.2',
+        line: '',
+        date: '2026-11-24',
+        projects: ['NW'],
+        role: 'current',
+        late: false,
+        title: '4.2 · Current',
+      },
+      {
+        key: releaseKey('BE - 2.9.0'),
+        name: 'BE - 2.9.0',
+        line: 'BE',
+        date: '2026-11-24',
+        projects: ['NW'],
+        role: 'next',
+        late: false,
+        title: 'BE - 2.9.0 · Next',
+      },
+    ]);
+    expect(
+      groups.map((group) => [
+        group.id.startsWith('day:') ? 'rest' : group.title,
+        group.marker,
+        group.issues.map((item) => item.issueKey),
+      ]),
+    ).toEqual([
+      ['4.2', { kind: 'release', role: 'current', late: false }, ['NW-1']],
+      ['BE - 2.9.0', { kind: 'release', role: 'next', late: false }, ['NW-2']],
+      ['rest', { kind: 'dot', tone: 'muted' }, ['NW-3']],
+    ]);
   });
 });

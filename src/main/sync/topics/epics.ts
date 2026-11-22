@@ -106,7 +106,13 @@ export function registerEpicTopics(
       const kept = new Set(keys.map(epicList));
       const gone = issues
         .listNames(epicList(''))
-        .filter((list) => !kept.has(list));
+        // Fresh ones stay: leaving a page and coming back isn't a fetch.
+        .filter(
+          (list) =>
+            !kept.has(list) &&
+            !sync.isFresh(topics.list(list)) &&
+            !sync.failureHolds(topics.list(list)),
+        );
       for (const list of gone) {
         issues.dropList(list);
         // Opened again later, it's fetched anew rather than counted fresh.

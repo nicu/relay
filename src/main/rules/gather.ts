@@ -7,6 +7,7 @@ import type { Issue } from '../../shared/data/models';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import type { ProjectStatuses } from '../../shared/data/rules';
 import { topics } from '../../shared/data/topics';
+import type { UpcomingRelease } from '../../shared/release-readiness';
 import type { Preferences } from '../../shared/settings';
 import type { Standup } from '../../shared/standup';
 import type { InboxInputs } from '../data/inbox';
@@ -54,6 +55,8 @@ export interface GatherDeps {
   now: () => number;
   /** A day's standup notes (query `standup`), for the standup action. */
   standup?: (date: string) => Standup;
+  /** The upcoming releases across projects (`standingReleases`): _Release in_. */
+  releases?: () => readonly UpcomingRelease[];
 }
 
 /** Stored events and the facts of every issue they or the involved set touch. */
@@ -84,6 +87,7 @@ export function createGather(deps: GatherDeps) {
   const work = () => ({
     ...workContext(deps.preferences()),
     ...(deps.standup ? { standup: deps.standup } : {}),
+    ...(deps.releases ? { releases: deps.releases() } : {}),
   });
 
   /** The weeks covering the days day rules look at. */
@@ -184,15 +188,24 @@ export function createGather(deps: GatherDeps) {
     const matches = rules.activeMatches();
     const asks = rules.openAsks();
     const list = rules.list();
+    const keys = [
+      ...events.map((e) => e.issueKey),
+      ...matches.map((m) => m.subject),
+      ...asks.map((a) => a.issueKey),
+    ];
+    // With their fix versions: `{release}` in an item's "Here because".
+    const versions = issues.fixVersions(keys);
+    const byKey = new Map(
+      [...issues.byKeys(keys)].map(([key, issue]) => {
+        const fixVersions = versions.get(key);
+        return [key, fixVersions ? { ...issue, fixVersions } : issue];
+      }),
+    );
     return {
       events,
       levels: rules.levels(),
       states: inbox.states(),
-      issues: issues.byKeys([
-        ...events.map((e) => e.issueKey),
-        ...matches.map((m) => m.subject),
-        ...asks.map((a) => a.issueKey),
-      ]),
+      issues: byKey,
       rules: list,
       matches,
       asks,

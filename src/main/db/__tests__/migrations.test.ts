@@ -304,3 +304,28 @@ describe('migrations, recorded by name', () => {
     expect(recorded(db)).toEqual(['0001_a', '9001_theirs']);
   });
 });
+
+describe('0059, the read cache', () => {
+  it('takes up when each read was made, so upgrading refetches nothing', () => {
+    folder = mkdtempSync(join(tmpdir(), 'relay-read-cache-'));
+    const file = join(folder, 'relay.db');
+    const old = migratedBefore(file, '0059_read_cache');
+    const at = 1_795_000_000_000;
+    old
+      .prepare('INSERT INTO settings (key, value) VALUES (?, ?)')
+      .run('jira.readAt', JSON.stringify({ fields: at, 'versions:NW': at }));
+    old.close();
+
+    const db = openDatabase(file);
+    expect(
+      db.prepare('SELECT id, at, failed FROM jira_reads ORDER BY id').all(),
+    ).toEqual([
+      { id: 'fields', at, failed: null },
+      { id: 'versions:NW', at, failed: null },
+    ]);
+    expect(
+      db.prepare("SELECT 1 FROM settings WHERE key = 'jira.readAt'").all(),
+    ).toEqual([]);
+    db.close();
+  });
+});

@@ -101,11 +101,12 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_sync_status',
       mode: 'read',
       description:
-        "Whether Jira is reachable, and each synced topic's state (`idle`, `syncing`, `error`, `offline`) with `lastSyncedAt` (epoch ms) and any error. Use it to judge how fresh other results are, or why a refresh did nothing.",
+        "Whether Jira is reachable, and each synced topic's state (`idle`, `syncing`, `error`, `offline`) with `lastSyncedAt` (epoch ms) and any error; `pausedUntil` (epoch ms) while Jira's rate limit pauses all of it. Use it to judge how fresh other results are, or why a refresh did nothing.",
       input: {},
       run: () =>
         ok({
           online: online(deps),
+          pausedUntil: deps.sync.pausedUntil?.() ?? null,
           topics: deps.sync.status(),
           syncedAt: now(deps),
         }),
@@ -157,7 +158,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'refresh',
       mode: 'read',
       description:
-        "Asks the app to re-sync its lists, Inbox and this week's worklogs from Jira now, and waits for it. Reads already refresh stale data on their own; use this only when the user expects something that just changed in Jira.",
+        "Asks the app to sync whatever of its lists, Inbox and this week's worklogs is older than the user's Sync every interval, and waits for it; what's newer stays cached, so calling it again does nothing more. Only the user's own Refresh in the app reads past the cache: if they expect something that just changed in Jira, ask them to refresh.",
       input: {},
       run: async () => {
         if (!online(deps)) {
@@ -165,9 +166,15 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
             "Jira can't be reached right now; the local data is what the app last synced (see get_sync_status).",
           );
         }
-        await deps.commands.run('issues.refresh', undefined, null);
+        if (deps.sync.pausedUntil?.()) {
+          return fail(
+            "Jira is rate limiting Relay, so nothing syncs until it lifts; don't retry before get_sync_status's pausedUntil.",
+          );
+        }
+        await deps.sync.refreshAll();
         return ok({
-          message: 'Refreshed.',
+          message:
+            'Refreshed what was due; the rest is inside the sync interval.',
           topics: deps.sync.status(),
           syncedAt: now(deps),
         });

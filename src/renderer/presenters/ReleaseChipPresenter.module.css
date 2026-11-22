@@ -1,0 +1,11 @@
+/* Only carries the hover text: the chip fills its slot as if it weren't there. */
+.chip {
+  display: contents;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}

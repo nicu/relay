@@ -158,6 +158,10 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
       ...Object.values(settings.get('jira.versions') ?? {}).flatMap(
         (versions) => versions.map((version) => releaseKey(version.name)),
       ),
+      // The Releases page's shipped ones (its Recent).
+      ...Object.values(settings.get('jira.releasedVersions') ?? {}).flatMap(
+        (versions) => versions.map((version) => releaseKey(version.name)),
+      ),
     ]);
   };
   keepStored();

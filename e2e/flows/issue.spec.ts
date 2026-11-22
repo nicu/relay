@@ -160,7 +160,11 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
   // Its burn-up, then a row per epic, grouped by how each is doing.
   await expect(page.getByTestId('epic-burnup')).toBeVisible();
   await expect(page.getByTestId('timeline-head-issue')).toHaveText('Epic');
-  await expect(page.getByTestId('timeline-row')).toHaveCount(2);
+  await expect(
+    page
+      .getByTestId('timeline-row')
+      .filter({ has: page.getByTestId('timeline-row-count') }),
+  ).toHaveCount(2);
   const epic = page.locator(
     '[data-testid="timeline-row"][data-issue-key="NW-100"]',
   );

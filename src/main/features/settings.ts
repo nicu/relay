@@ -216,7 +216,14 @@ export function registerSettings(
           });
           inbox.statuses.clear();
         } else if (what.has('searched')) {
+          // Cleared means gone, however fresh.
+          for (const key of data.issues.listKeys(['searched']))
+            data.syncState.forget(topics.issue(key));
           data.issues.replaceList('searched', []);
+        }
+        if (what.has('searched')) {
+          for (const searches of ['text:', 'jira:', 'key:'])
+            data.cache.forgetPrefix(searches);
         }
         if (what.has('details')) data.issueDetails.clear();
         if (what.has('attachments')) {
@@ -268,11 +275,16 @@ export function registerSettings(
         }
 
         // Jira copies download again; the rebuild doesn't notify again.
+        // Images and avatars come again as they're shown: no sync for them.
         const jira = CLEAR_DATA.some(
-          (choice) => choice.kind === 'jira' && what.has(choice.id),
+          (choice) =>
+            choice.kind === 'jira' &&
+            choice.id !== 'attachments' &&
+            what.has(choice.id),
         );
         if (jira || what.has('needsMe')) {
           data.syncState.clear();
+          data.cache.clear();
           sync.reset();
           inbox.syncQuietly();
         }

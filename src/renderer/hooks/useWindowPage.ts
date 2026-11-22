@@ -56,6 +56,7 @@ export function useWindowPage() {
   useCommandHandler('nav.inbox', () => navigation.go('needs-me'));
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
   useCommandHandler('nav.triage', () => navigation.go('triage'));
+  useCommandHandler('nav.releases', () => navigation.go('releases'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.activity', () => navigation.go('activity'));
   // My work's Standup view (page `standup`, so a tab keeps it), at the day

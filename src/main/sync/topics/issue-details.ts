@@ -1,4 +1,4 @@
-import { isApiError } from 'jira.js';
+import { isApiError, isRateLimitError } from 'jira.js';
 import { topics, type Topic } from '../../../shared/data/topics';
 import { isIssueKey } from '../../../shared/issue-key';
 import { transaction } from '../../db/database';
@@ -13,13 +13,13 @@ import {
   fetchIssueDetailsBatch,
   fetchIssueDevelopment,
   fetchRemoteLinks,
+  isOfflineError,
   type JiraClient,
 } from '../../jira';
 import { fetchEditScreenRichFields } from '../../jira/fields';
 import { countRequests } from '../../jira/requests';
 import { fetchTransitions } from '../../jira/transitions';
 import type { ClientSource, TopicDeps } from '../deps';
-import { FRESH_FOR } from '../engine';
 
 /** Issue topics due within this long of each other share one bulk fetch. */
 const DETAILS_BATCH_DELAY = 30;
@@ -84,122 +84,173 @@ export function createDetailsQueue(client: ClientSource, site: Fields) {
  * failing the refresh: it's logged, and the stored value stays. The
  * Development panel's source (Jira's internal dev-status API) answers only
  * an API token: with the browser sign-in no OAuth scope opens it, so it
- * isn't asked.
+ * isn't asked. Read, failed parts too, they hold as the details do
+ * (`extras:KEY`), unless offline or a rate limit was why.
  */
 function createExtrasReader({
   settings,
   site,
-}: Pick<TopicDeps, 'settings'> & { site: Fields }) {
-  const readDevelopment = (client: JiraClient, key: string, id: string) =>
+  online,
+}: Pick<TopicDeps, 'settings'> & { site: Fields; online: () => boolean }) {
+  const skipped =
+    (key: string, what: string, passed: () => void) => (error: unknown) => {
+      if (isRateLimitError(error) || (isOfflineError(error) && !online()))
+        passed();
+      console.warn(`[jira] ${key}: ${what} not read`, error);
+      return undefined;
+    };
+  const readDevelopment = (
+    client: JiraClient,
+    key: string,
+    id: string,
+    passed: () => void = () => undefined,
+  ) =>
     settings.get('jira.auth') === 'oauth'
       ? Promise.resolve(undefined)
-      : fetchIssueDevelopment(client, id).catch((error: unknown) => {
-          console.warn(`[jira] ${key}: development not read`, error);
-          return undefined;
-        });
+      : fetchIssueDevelopment(client, id).catch(
+          skipped(key, 'development', passed),
+        );
   const readExtras = async (
     client: JiraClient,
     key: string,
     id: string | undefined,
-  ): Promise<IssueExtras> => {
+  ): Promise<{ extras: IssueExtras; holds: boolean }> => {
+    let holds = true;
+    const passed = () => void (holds = false);
     const [remoteLinks, development, transitions, fieldScreen] =
       await Promise.all([
-        fetchRemoteLinks(client, key).catch((error: unknown) => {
-          console.warn(`[jira] ${key}: remote links not read`, error);
-          return undefined;
-        }),
-        id ? readDevelopment(client, key, id) : undefined,
-        fetchTransitions(client, key).catch((error: unknown) => {
-          console.warn(`[jira] ${key}: transitions not read`, error);
-          return undefined;
-        }),
+        fetchRemoteLinks(client, key).catch(
+          skipped(key, 'remote links', passed),
+        ),
+        id ? readDevelopment(client, key, id, passed) : undefined,
+        fetchTransitions(client, key).catch(
+          skipped(key, 'transitions', passed),
+        ),
         // Which rich-text fields its edit screen has (its tabs); only on a
         // site that has any.
         site.richFieldIds().length > 0
-          ? fetchEditScreenRichFields(client, key).catch((error: unknown) => {
-              console.warn(`[jira] ${key}: edit screen not read`, error);
-              return undefined;
-            })
+          ? fetchEditScreenRichFields(client, key).catch(
+              skipped(key, 'edit screen', passed),
+            )
           : undefined,
       ]);
-    return { remoteLinks, development, transitions, fieldScreen };
+    return {
+      extras: { remoteLinks, development, transitions, fieldScreen },
+      holds,
+    };
   };
-  return { readDevelopment, readExtras };
+  // Whoever wants one issue's at the same time shares the read.
+  const reading = new Map<string, ReturnType<typeof readExtras>>();
+  const readOnce = (
+    client: JiraClient,
+    key: string,
+    id: string | undefined,
+  ) => {
+    const under = reading.get(key);
+    if (under) return under;
+    const read = readExtras(client, key, id).finally(() => reading.delete(key));
+    reading.set(key, read);
+    return read;
+  };
+  return { readDevelopment, readExtras: readOnce };
 }
 
 type IssueTopicDeps = Pick<
   TopicDeps,
-  'client' | 'db' | 'issues' | 'settings' | 'site' | 'sync'
+  'client' | 'db' | 'issues' | 'settings' | 'site' | 'sync' | 'cache'
 > & {
   issueDetails: IssueDetailsRepository;
   /** Tells the user something the sync can't show (an issue out of reach). */
   toast: (message: string) => void;
+  online: () => boolean;
 };
 
 /**
- * One topic per issue, fetched when a window or MCP reads it and kept warm
- * in the background sweep after that. Its query also shows the issue's row
- * and stored activity, so it changes with the lists and the inbox too.
+ * One topic per issue, fetched when a window or MCP reads it, never by the
+ * background sweep: it's several requests, and every issue looked at would
+ * stay in it. Its query also shows the issue's row and stored activity, so
+ * it changes with the lists and the inbox too, and one on show is then read
+ * again, from Jira if stale.
  */
 export function registerIssueTopics(deps: IssueTopicDeps) {
-  const { db, issues, issueDetails, site, sync, toast } = deps;
+  const { db, issues, issueDetails, site, sync, cache, toast } = deps;
+  const extrasId = (key: string) => `extras:${key}`;
+  const extrasHold = (key: string) => cache.holds(extrasId(key));
+  /** Refreshed by hand: what's kept of this issue beside its topic goes too. */
+  const forgetIssue = (key: string) => {
+    cache.forgetPrefix(`transitions:${key}:`);
+    cache.forgetPrefix(`asks:${key}:`);
+    cache.forget(`issue:${key}`);
+    for (const file of issueDetails.attachments(key))
+      cache.forgetPrefix(`file:${file.id}:`);
+  };
   const queueDetails = createDetailsQueue(deps.client, site);
   const { readDevelopment, readExtras } = createExtrasReader(deps);
   const detailTopics = new Set<Topic>();
 
-  sync.registerFamily(ISSUE_PREFIX, (topic) => {
-    detailTopics.add(topic);
-    return async (stale) => {
-      const client = deps.client();
-      const key = topic.slice(ISSUE_PREFIX.length);
-      if (!client || !isIssueKey(key)) return;
-      // The site's rich-text fields are read with the details.
-      await site.loadFields(client);
-      if (!site.knownKey(key)) return;
-      const knownId = issues.byKeys([key]).get(key)?.id;
-      // Fetched moments ago by Fetch Everything's first phase: only links
-      // and development, if never read.
-      const stored = issueDetails.details(key);
-      // (Its row gone, e.g. after Clear data, it's read again whole.)
-      if (knownId && stored && Date.now() - stored.syncedAt < FRESH_FOR) {
-        if (issueDetails.developmentSyncedAt(key) !== null) return;
-        const extras = await readExtras(client, key, knownId);
-        if (!stale()) issueDetails.replaceExtras(key, extras, Date.now());
-        return;
-      }
-      // In parallel with the details; never rejects.
-      const reading = readExtras(client, key, knownId);
-      let row;
-      try {
-        row = await queueDetails(key);
-      } catch (error) {
-        // Gone from Jira, or out of reach: the stored copy stays as last
-        // stored until the user removes it; say why it didn't update.
-        if (
-          isApiError(error) &&
-          error.status === 404 &&
-          issues.entries('searched', [key]).length > 0
-        ) {
-          toast(`${key} isn’t in Jira any more, or you can’t see it`);
+  sync.registerFamily(
+    ISSUE_PREFIX,
+    (topic) => {
+      detailTopics.add(topic);
+      return async (stale, forced) => {
+        const client = deps.client();
+        const key = topic.slice(ISSUE_PREFIX.length);
+        if (!client || !isIssueKey(key)) return;
+        // The site's rich-text fields are read with the details.
+        await site.loadFields(client);
+        if (!site.knownKey(key)) return;
+        if (forced) forgetIssue(key);
+        const knownId = issues.byKeys([key]).get(key)?.id;
+        // Stored in bulk inside the window (Fetch Everything, after a push):
+        // only links and development, if due, and the topic is as fresh as
+        // that read. A manual refresh reads it all.
+        const stored = issueDetails.details(key);
+        // (Its row gone, e.g. after Clear data, it's read again whole.)
+        if (!forced && knownId && stored && sync.holds(stored.syncedAt)) {
+          if (!extrasHold(key)) {
+            const { extras, holds } = await readExtras(client, key, knownId);
+            if (stale()) return;
+            issueDetails.replaceExtras(key, extras, Date.now());
+            if (holds) cache.mark(extrasId(key));
+          }
+          return stored.syncedAt;
         }
-        throw error;
-      }
-      const extras = await reading;
-      // Not stored before: the details brought the id development needs.
-      if (!knownId && row.issue)
-        extras.development = await readDevelopment(client, key, row.issue.id);
-      if (stale()) return;
-      transaction(db, () => {
-        const now = Date.now();
-        issueDetails.replace(row, now);
-        issueDetails.replaceExtras(key, extras, now);
-        // Read on its own (its page, a panel), the issue is stored even when
-        // no synced list has it (an open tab after Clear data). It joins no
-        // list: the tabs list takes open and recent ones in (data/tabs.ts).
-        if (row.issue) issues.upsertRows([row.issue]);
-      });
-    };
-  });
+        // In parallel with the details; never rejects.
+        const reading = readExtras(client, key, knownId);
+        let row;
+        try {
+          row = await queueDetails(key);
+        } catch (error) {
+          // Gone from Jira, or out of reach: the stored copy stays as last
+          // stored until the user removes it; say why it didn't update.
+          if (
+            isApiError(error) &&
+            error.status === 404 &&
+            issues.entries('searched', [key]).length > 0
+          ) {
+            toast(`${key} isn’t in Jira any more, or you can’t see it`);
+          }
+          throw error;
+        }
+        const { extras, holds } = await reading;
+        // Not stored before: the details brought the id development needs.
+        if (!knownId && row.issue)
+          extras.development = await readDevelopment(client, key, row.issue.id);
+        if (stale()) return;
+        transaction(db, () => {
+          const now = Date.now();
+          issueDetails.replace(row, now);
+          issueDetails.replaceExtras(key, extras, now);
+          // Read on its own (its page, a panel), the issue is stored even when
+          // no synced list has it (an open tab after Clear data). It joins no
+          // list: the tabs list takes open and recent ones in (data/tabs.ts).
+          if (row.issue) issues.upsertRows([row.issue]);
+        });
+        if (holds) cache.mark(extrasId(key));
+      };
+    },
+    { warm: false },
+  );
 
   // Fetch Everything (features/offline.ts) drives these: every listed
   // issue's details in bulk, then each one's links and development.
@@ -207,6 +258,7 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
     keys: string[],
     onProgress: (done: number) => void,
     stop: () => boolean,
+    onFailed?: (key: string, error: Error) => void,
   ): Promise<number> => {
     const client = deps.client();
     if (!client) throw new Error('Not connected to Jira.');
@@ -232,6 +284,7 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
           if (result instanceof Error) {
             console.warn(`[fetch] ${key} could not be read`, result.message);
             sync.recordFailure(topics.issue(key), result);
+            onFailed?.(key, result);
           } else {
             sync.recordSuccess(topics.issue(key));
           }
@@ -267,12 +320,13 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
   ) => {
     const client = deps.client();
     if (!client) return;
-    const read = issueDetails.developmentSyncedAt(key);
-    if (!force && read !== null && Date.now() - read < FRESH_FOR) return;
+    if (force) forgetIssue(key);
+    else if (extrasHold(key)) return;
     const id = issues.byKeys([key]).get(key)?.id;
-    const extras = await readExtras(client, key, id);
+    const { extras, holds } = await readExtras(client, key, id);
     if (deps.client() !== client) return;
     issueDetails.replaceExtras(key, extras, Date.now());
+    if (holds) cache.mark(extrasId(key));
     announce(topics.issue(key));
   };
 

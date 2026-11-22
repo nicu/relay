@@ -20,6 +20,8 @@ import type { Subject } from './evaluate';
 import type { WorkContext } from './facts';
 import { isoDate, isWorkingDay, parseIsoDate } from '../../shared/calendar';
 import { formatDay } from '../../shared/format';
+import { releaseChange } from '../../shared/inbox-text';
+import { releasePlaceholders } from '../../shared/release-schedule';
 import { standupCounts } from '../../shared/standup';
 
 /** What an event's matching rules decided: Inbox, and clearing. */
@@ -98,6 +100,7 @@ export function placeholders(
   subject: Subject,
   rule: Rule,
   work: WorkContext,
+  now: number,
 ): Partial<Record<PlaceholderName, string>> {
   if (subject.kind === 'day') {
     return dayPlaceholders(
@@ -108,8 +111,24 @@ export function placeholders(
     );
   }
   const { issue } = subject;
+  // An event's own release (a fix version it added), else the issue's soonest.
+  const versions =
+    subject.kind === 'event' && releaseChange(subject.event)
+      ? [releaseChange(subject.event)!.name]
+      : issue.fixVersions;
+  const release = releasePlaceholders(
+    versions,
+    work.releases ?? [],
+    now,
+    work.calendar,
+  );
   if (subject.kind === 'issue') {
-    return { key: issue.key, title: issue.summary, status: issue.status.name };
+    return {
+      key: issue.key,
+      title: issue.summary,
+      status: issue.status.name,
+      ...release,
+    };
   }
   const { event } = subject;
   return {
@@ -122,6 +141,7 @@ export function placeholders(
       event.type === 'comment' || event.type === 'mention'
         ? (event.body ?? '')
         : '',
+    ...release,
   };
 }
 

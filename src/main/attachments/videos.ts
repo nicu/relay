@@ -11,6 +11,7 @@ import { Readable } from 'node:stream';
 import { MAX_VIDEO_BYTES, type VideoType } from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
 import { takeBody } from '../jira/requests';
+import { DAY } from '../sync/read-cache';
 import {
   SNIFF_BYTES,
   judgeRangeAnswer,
@@ -210,15 +211,20 @@ type VideoRequests = ReturnType<typeof createVideoRequests>;
  * Nothing but a video we play, by its bytes, is ever kept.
  */
 function createVideoDownloads(
-  { prefs, cache }: Pick<FileSources, 'prefs'> & { cache: AttachmentCache },
+  {
+    prefs,
+    cache,
+    reads,
+  }: Pick<FileSources, 'prefs' | 'reads'> & { cache: AttachmentCache },
   { downloadTo }: Pick<VideoRequests, 'downloadTo'>,
 ) {
   // One download per video at a time, however many requests ask for it.
   const videos = new Map<string, Promise<string | null>>();
   // Those downloads' `.part` files, by id: what's written is served from it.
   const parts = new Map<string, string>();
-  // Videos whose bytes turned out not to be one we play, this session.
-  const notVideos = new Set<string>();
+  const readId = (id: string) => `file:${id}:video`;
+  /** Bytes that aren't a video we play: not asked again for a day. */
+  const notVideo = (id: string) => reads.mark(readId(id));
   // What a video's first bytes said it is, this session.
   const videoTypes = new Map<string, VideoType>();
 
@@ -251,18 +257,20 @@ function createVideoDownloads(
     parts.set(id, part);
     const work = (async () => {
       try {
+        if (reads.held(readId(id), DAY)) return null;
         if (!(await downloadTo(id, part))) return null;
         const handle = await open(part, 'r');
         const type = await videoTypeOf(handle).finally(() => handle.close());
         // Never keep (or serve) what isn't a video we play.
         if (!type) {
-          notVideos.add(id);
+          notVideo(id);
           await rm(part, { force: true });
           return null;
         }
         videoTypes.set(id, type);
         await rename(part, file);
       } catch (error) {
+        reads.fail(readId(id), error);
         await rm(part, { force: true }).catch(() => undefined);
         throw error;
       }
@@ -340,7 +348,22 @@ function createVideoDownloads(
     }
   };
 
-  return { notVideos, videoTypes, onDisk, videoFile, servePart, reached };
+  /**
+   * True: its bytes weren't a video we play. Throws while a failed download
+   * holds, so the player's every range isn't another try.
+   */
+  const refused = (id: string) =>
+    !onDisk(id) && reads.held(readId(id), DAY) !== null;
+
+  return {
+    notVideo,
+    refused,
+    videoTypes,
+    onDisk,
+    videoFile,
+    servePart,
+    reached,
+  };
 }
 
 type VideoDownloads = ReturnType<typeof createVideoDownloads>;
@@ -369,15 +392,22 @@ async function checkHead(
 
 /** Ranges straight from Jira, while the whole file isn't on disk yet. */
 function createVideoProxy(
-  { fetchRange }: Pick<VideoRequests, 'fetchRange'>,
-  { notVideos, videoTypes }: Pick<VideoDownloads, 'notVideos' | 'videoTypes'>,
+  {
+    fetchRange,
+    reads,
+  }: Pick<VideoRequests, 'fetchRange'> & Pick<FileSources, 'reads'>,
+  { notVideo, videoTypes }: Pick<VideoDownloads, 'notVideo' | 'videoTypes'>,
 ) {
   /**
-   * Whether this session's Jira ignores `Range` on attachment content
-   * (answers a partial range with 200 and the whole file). Once seen, videos
-   * wait for their download again instead of asking Jira for ranges.
+   * Whether this Jira ignores `Range` on attachment content (answers a
+   * partial range with 200 and the whole file): kept a day, restarts or
+   * not. Meanwhile videos wait for their download instead of asking.
    */
-  let rangeIgnored = false;
+  const IGNORED = 'ranges-ignored';
+  const rangeFailed = (id: string) => `file:${id}:range`;
+  /** Whether a range isn't to be asked for: ignored, or it just failed. */
+  const skipsRanges = (id: string) =>
+    reads.holds(IGNORED, DAY) || reads.holds(rangeFailed(id));
   /** The first answer to a ranged request is logged, so Jira's behaviour shows in the terminal. */
   let rangeLogged = false;
 
@@ -402,6 +432,7 @@ function createVideoProxy(
       response = await fetchRange(id, start, end, signal);
     } catch (error) {
       if (signal.aborted) throw error;
+      reads.fail(rangeFailed(id), error);
       // Jira refused the range (416, an error page): the download may not.
       console.warn(
         `Video ${id}: range from Jira failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -422,7 +453,8 @@ function createVideoProxy(
       { start, end, size },
     );
     if (answer !== 'fits') {
-      if (answer === 'ignored') rangeIgnored = true;
+      if (answer === 'ignored') reads.mark(IGNORED);
+      else reads.mark(rangeFailed(id));
       await response.body.cancel().catch(() => undefined);
       return null;
     }
@@ -434,7 +466,7 @@ function createVideoProxy(
       const checked = await checkHead(reader, length);
       head = checked.head;
       if (!checked.type) {
-        notVideos.add(id);
+        notVideo(id);
         await reader.cancel().catch(() => undefined);
         return refuse(404);
       }
@@ -447,7 +479,7 @@ function createVideoProxy(
     });
   };
 
-  return { proxyVideo, rangeIgnored: () => rangeIgnored };
+  return { proxyVideo, skipsRanges };
 }
 
 /**
@@ -460,12 +492,14 @@ export function createVideoSource(
 ) {
   const requests = createVideoRequests(sources);
   const downloads = createVideoDownloads(sources, requests);
-  const { notVideos, onDisk, videoFile, servePart, reached } = downloads;
-  const { proxyVideo, rangeIgnored } = createVideoProxy(requests, downloads);
+  const { refused, onDisk, videoFile, servePart, reached } = downloads;
+  const { proxyVideo, skipsRanges } = createVideoProxy(
+    { ...requests, reads: sources.reads },
+    downloads,
+  );
 
   return {
-    /** Refused already this session: its bytes aren't a video we play. */
-    refused: (id: string) => notVideos.has(id),
+    refused,
 
     /**
      * Answers a request for a video; throws when loading fails. Not whole on
@@ -487,7 +521,7 @@ export function createVideoSource(
         });
         const written = await servePart(attachment, range);
         if (written) return written;
-        if (!rangeIgnored()) {
+        if (!skipsRanges(id)) {
           const proxied = await proxyVideo(attachment, range, signal);
           if (proxied) return proxied;
         }

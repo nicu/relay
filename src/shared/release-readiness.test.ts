@@ -70,9 +70,40 @@ describe('sameRelease', () => {
 });
 
 describe('nextRelease', () => {
-  it('is the next unreleased version by date', () => {
+  it('is the next unreleased version', () => {
     expect(nextRelease('2.4.0', VERSIONS)).toBe('2.5.0');
     expect(nextRelease('2.5.0', VERSIONS)).toBeNull();
+  });
+
+  it('is the lowest higher version of its own line, whatever the dates', () => {
+    const open = (name: string, date: string | null = null) => ({
+      name,
+      date,
+      released: false,
+    });
+    const listed = [
+      open('BE - 3.8.3', '2026-11-20'),
+      open('FE - 3.6.10', '2026-11-21'),
+      open('BE - 2.42.0'),
+      open('FE - 3.9.0', '2026-11-27'),
+    ];
+    expect(nextRelease('BE - 3.8.3', listed)).toBeNull();
+    expect(
+      nextRelease('BE - 3.8.3', [
+        ...listed,
+        open('BE - 3.10.0', '2026-12-01'),
+        open('BE - 3.9.0'),
+      ]),
+    ).toBe('BE - 3.9.0');
+  });
+
+  it('goes by date for names without a version', () => {
+    expect(
+      nextRelease('November', [
+        { name: 'November', date: '2026-11-30', released: false },
+        { name: 'December', date: '2026-12-31', released: false },
+      ]),
+    ).toBe('December');
   });
 
   it('falls back to the numbers its issues carry', () => {

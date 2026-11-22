@@ -226,6 +226,8 @@ export interface IssueDetailsRepository {
   transitionSet(key: string): (TransitionSet & { syncedAt: number }) | null;
   /** When the development information was last read, or null if never. */
   developmentSyncedAt(key: string): number | null;
+  /** Jira refused one of the stored moves: none of them stand. */
+  forgetTransitions(key: string): void;
   /** Stores what the refresh read besides the details; absent parts stay. */
   replaceExtras(key: string, extras: IssueExtras, syncedAt: number): void;
   /** Makes these the issue's description and whole comment thread. */
@@ -379,6 +381,10 @@ export function createIssueDetailsRepository(
       return null;
     }
   };
+  const selectStatus = db.prepare('SELECT status_id FROM issues WHERE key = ?');
+  const removeTransitions = db.prepare(
+    'DELETE FROM issue_transitions WHERE key = ?',
+  );
   const upsertTransitions = db.prepare(
     `INSERT INTO issue_transitions (key, json, synced_at) VALUES (?, ?, ?)
      ON CONFLICT (key) DO UPDATE SET
@@ -507,9 +513,17 @@ export function createIssueDetailsRepository(
       return found;
     },
     transitions(key) {
-      return readSet(key)?.moves.map((move) => move.to) ?? null;
+      const set = readSet(key);
+      if (!set) return null;
+      // Read from another status: they aren't its moves now.
+      const now = selectStatus.get(key) as { status_id: string } | undefined;
+      if (set.from && now && now.status_id !== set.from) return null;
+      return set.moves.map((move) => move.to);
     },
     transitionSet: readSet,
+    forgetTransitions(key) {
+      removeTransitions.run(key);
+    },
     developmentSyncedAt(key) {
       const row = selectDevelopment.get(key) as
         | { synced_at: number }

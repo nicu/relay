@@ -141,7 +141,7 @@ function act(
     key,
     issueKey: subject.kind === 'day' ? undefined : subject.issue.key,
     eventId,
-    values: placeholders(subject, rule, run.input.work),
+    values: placeholders(subject, rule, run.input.work, run.input.now),
     levels,
   });
   return subject.kind === 'event' && rule.options.stopOnMatch;

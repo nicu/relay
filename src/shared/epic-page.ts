@@ -11,8 +11,12 @@ import {
 import { formatDayMonth, formatDayTitle, plural } from './format';
 import { countedEpicIssues, formatPoints, type EpicProgress } from './epic';
 import type { IssueGrouping } from './issue-display';
-import { filterIssues, type IssueFilters } from './issue-filters';
-import type { WorkedOn } from './worked-on';
+import {
+  filterIssues,
+  type FilterContext,
+  type IssueFilters,
+} from './issue-filters';
+import type { ReleaseSchedule } from './release-schedule';
 import { isDraftIssueKey } from './new-issue';
 import { groupIssues, type IssueColumn, type IssueGroup } from './workflow';
 
@@ -33,9 +37,9 @@ export function shownEpicIssues<T extends Issue>(
   all: readonly T[],
   filters: IssueFilters,
   now: number,
-  workedOn?: WorkedOn,
+  context?: FilterContext,
 ): T[] {
-  const chosen = filterIssues(all, filters, now, workedOn);
+  const chosen = filterIssues(all, filters, now, context);
   const shown = new Set(chosen.map((child) => child.key));
   return [
     ...chosen,
@@ -145,7 +149,11 @@ export function epicIssueGroups<T extends Issue>(
   children: readonly T[],
   grouping: IssueGrouping,
   columns: readonly IssueColumn[] | undefined,
+  schedule?: ReleaseSchedule,
 ): { drafts: T[]; groups: IssueGroup<T>[] } {
   const { drafts, rest } = splitDrafts(children);
-  return { drafts, groups: groupIssues(rest, grouping, columns) };
+  return {
+    drafts,
+    groups: groupIssues(rest, grouping, columns, [], schedule),
+  };
 }

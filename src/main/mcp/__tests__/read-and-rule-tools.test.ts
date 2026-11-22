@@ -402,6 +402,45 @@ describe('reading the error log', () => {
 });
 
 describe('release_readiness', () => {
+  it('answers the shipped, current and next releases without a release', async () => {
+    const { addIssue, call, issues } = toolHarness({
+      versions: {
+        open: {
+          NW: [
+            { name: '4.2', releaseDate: '2026-11-24' },
+            { name: '4.3', releaseDate: '2026-12-24' },
+          ],
+        },
+        released: { NW: [{ name: '4.1', releaseDate: '2026-11-13' }] },
+      },
+    });
+    const inRelease = (name: string) =>
+      JSON.stringify({ fields: { fixVersions: [{ name }] } });
+    addIssue('NW-1', {
+      raw: inRelease('4.1'),
+      status_category: 'done',
+      status_name: 'Done',
+    });
+    addIssue('NW-2', { raw: inRelease('4.2') });
+    issues.joinList('release:#4.1', 'NW-1');
+    issues.joinList('release:#4.2', 'NW-2');
+    const answer = data(await call('release_readiness', {}));
+    expect(
+      (
+        answer.releases as {
+          release: string;
+          role: string;
+          done: number;
+          total: number;
+        }[]
+      ).map(({ release, role, done, total }) => [release, role, done, total]),
+    ).toEqual([
+      ['4.1', 'recent', 1, 1],
+      ['4.2', 'current', 0, 1],
+      ['4.3', 'next', 0, 0],
+    ]);
+  });
+
   it('answers one release across its projects without a project', async () => {
     const { addIssue, call, issues } = toolHarness();
     const inRelease = (name: string) =>

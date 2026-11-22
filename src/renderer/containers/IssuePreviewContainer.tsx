@@ -12,7 +12,8 @@ import {
   useIssuePreview,
   type IssuePreviewTarget,
 } from '../hooks/useIssuePreview';
-import { useTimerToggle } from '../hooks/useIssueTools';
+import { useIssueTools } from '../hooks/useIssueTools';
+import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { IssuePreviewPresenter } from '../presenters/IssuePreviewPresenter';
 import { MarkdownPresenter } from '../presenters/MarkdownPresenter';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
@@ -21,12 +22,12 @@ import { commentEntryView } from '../view-models/activityEntry';
 import { issueTypeView } from '../view-models/issueRow';
 import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { plural } from '../../shared/format';
-import { issueTypeKind, statusKind } from '../../shared/workflow';
+import { statusKind } from '../../shared/workflow';
 
 /**
  * The window's issue preview: hovering a key in text (a comment, a
  * description, an answer, a banner) for a moment shows that issue in a
- * frosted popover by it (`previewIssue`): its title, its panel's chips
+ * frosted popover by it (`previewIssue`): its side panel's toolbar, its title, its panel's chips
  * (each opens its field's menu, as there), its description and its latest
  * comment. It reads the issue's details, never marks it seen. One per
  * window, mounted beside the menus.
@@ -62,7 +63,15 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
   const linkFor = useIssueLinks();
   const now = useNow();
   const me = useStore('jira.connection');
-  const timer = useTimerToggle(target.key, 'preview');
+  const { onOpenInTab, onOpenInJira, ...tools } = useIssueTools(
+    target.key,
+    'preview',
+  );
+  // The way out leaves the preview behind.
+  const leave = {
+    onOpenInTab: onOpenInTab && (() => (closePreview(), onOpenInTab())),
+    onOpenInJira: onOpenInJira && (() => (closePreview(), onOpenInJira())),
+  };
   // While it's read (a key not opened yet): the key, and the loader under it.
   const phase = useLoaderVisible(read.status === 'loading' && !details);
   if (!details) {
@@ -74,10 +83,17 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
         anchor={{ element: target.element, align: 'start' }}
         onDismiss={closePreview}
         wide
+        flush
       >
         <IssuePreviewPresenter
-          issueKey={target.key}
-          keyView={{}}
+          header={
+            <InboxDetailHeaderPresenter
+              toolbar
+              issueKey={target.key}
+              {...tools}
+              {...leave}
+            />
+          }
           loading="Loading the issue…"
           onPointerIn={holdPreview}
           onPointerOut={releasePreview}
@@ -101,15 +117,20 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
       anchor={{ element: target.element, align: 'start' }}
       onDismiss={closePreview}
       wide
+      flush
     >
       <IssuePreviewPresenter
-        issueKey={issue.key}
-        keyView={{
-          status: statusKind(issue.status),
-          type: issueTypeView(issue.type),
-        }}
+        header={
+          <InboxDetailHeaderPresenter
+            toolbar
+            issueKey={issue.key}
+            status={{ kind: statusKind(issue.status), name: issue.status.name }}
+            type={issueTypeView(issue.type)}
+            {...tools}
+            {...leave}
+          />
+        }
         title={issue.summary}
-        timer={issueTypeKind(issue.type) === 'epic' ? undefined : timer}
         chips={
           <IssueLabelsContainer
             issueKey={issue.key}

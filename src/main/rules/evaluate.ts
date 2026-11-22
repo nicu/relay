@@ -22,6 +22,12 @@ import {
   WORKDAY,
 } from '../../shared/rules/model';
 import type { ConditionTrace } from '../../shared/rules/run';
+import { releaseChange } from '../../shared/inbox-text';
+import {
+  issueRelease,
+  releaseDueText,
+  releaseWorkingDays,
+} from '../../shared/release-schedule';
 import { valueText } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
 import type { DayFacts, IssueFacts, WorkContext } from './facts';
@@ -41,9 +47,14 @@ export interface EvalContext {
 
 /**
  * The kinds of change an event is (`The change is`): its type, and for an
- * assignee change away from the user, `unassigned` too.
+ * assignee change away from the user, `unassigned` too; for a fix version
+ * change, `release` or `releaseRemoved` too.
  */
 export function changeKinds(event: StoredEvent, me: string): string[] {
+  const release = releaseChange(event);
+  if (release) {
+    return [release.how === 'added' ? 'release' : 'releaseRemoved', 'field'];
+  }
   return event.type === 'field' &&
     event.field?.toLowerCase() === 'assignee' &&
     !!event.fromId &&
@@ -284,6 +295,17 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       // Only time on working days counts: a weekend or a day off isn't idle.
       const days = workingDaysBetween(issue.updatedAt, now, work.calendar);
       return compare(days, idleText(days));
+    }
+    case 'releaseDays': {
+      // Its release (`issueRelease`), if that has a day and wasn't left behind.
+      const release = issueRelease(issue.fixVersions, work.releases ?? []);
+      if (!release?.upcoming) return undefined;
+      const days = releaseWorkingDays(release.upcoming, now, work.calendar);
+      if (days === null) return undefined;
+      return compare(
+        days,
+        releaseDueText(release.upcoming, now, work.calendar),
+      );
     }
     case 'testInstructions':
       if (issue.testInstructions === 'unknown') return undefined;

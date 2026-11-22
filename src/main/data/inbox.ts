@@ -18,8 +18,9 @@ import {
   type Snooze,
 } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
-import { checkText, eventText } from '../../shared/inbox-text';
-import type { Rule } from '../../shared/rules/model';
+import { checkText, eventText, releaseChange } from '../../shared/inbox-text';
+import { conditionRows, type Rule } from '../../shared/rules/model';
+import { releasePlaceholders } from '../../shared/release-schedule';
 import { STANDUP_SUBJECT } from '../../shared/standup';
 import {
   askText,
@@ -52,6 +53,48 @@ const GROUP_OF: Record<InboxEventType, InboxGroup> = {
   link: 'link',
   field: 'field',
 };
+
+/** A fix version change headlines and groups like an assignment, in Releases. */
+const strengthOf = (event: InboxEvent) =>
+  releaseChange(event) ? STRENGTH.assigned : STRENGTH[event.type];
+const groupOf = (event: InboxEvent): InboxGroup =>
+  releaseChange(event) ? 'release' : GROUP_OF[event.type];
+
+/**
+ * `{release}` and `{release.when}`: an event's own release (a fix version
+ * it added), else the issue's soonest.
+ */
+const releaseValues = (
+  versions: readonly string[] | undefined,
+  input: Pick<InboxInputs, 'work' | 'now'>,
+) =>
+  releasePlaceholders(
+    versions,
+    input.work.releases ?? [],
+    input.now,
+    input.work.calendar,
+  );
+
+/** An event's placeholders, for its item's "Here because" ("Added to {release}"). */
+const eventValues = (
+  event: InboxEvent,
+  issue: Issue,
+  input: Pick<InboxInputs, 'work' | 'now'>,
+): Partial<Record<PlaceholderName, string>> => {
+  const added = releaseChange(event)?.name;
+  return {
+    key: issue.key,
+    title: issue.summary,
+    actor: event.actor?.name ?? '',
+    'status.from': event.from ?? '',
+    'status.to': event.to ?? issue.status.name,
+    ...releaseValues(added ? [added] : issue.fixVersions, input),
+  };
+};
+
+/** A rule that reads _Release in_: its items sit under Releases. */
+const readsReleaseDays = (rule: Rule) =>
+  conditionRows(rule).some((row) => row.field === 'releaseDays');
 
 export interface InboxInputs {
   events: StoredEvent[];
@@ -277,16 +320,19 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     const { shown, needs } = issueThread(list, states.get(`issue:${key}`));
     if (needs.length === 0) continue;
     const headline = [...needs].sort(
-      (a, b) => STRENGTH[a.type] - STRENGTH[b.type] || b.at - a.at,
+      (a, b) => strengthOf(a) - strengthOf(b) || b.at - a.at,
     )[0];
     place(
       {
         id: `issue:${key}`,
-        group: GROUP_OF[headline.type],
+        group: groupOf(headline),
         issue: toIssue(issue),
         headline,
         events: shown,
-        rule: inboxRule(rulesById.get(headline.ruleIds?.[0] ?? '')),
+        rule: inboxRule(
+          rulesById.get(headline.ruleIds?.[0] ?? ''),
+          eventValues(headline, issue, input),
+        ),
         at: headline.at,
         unread: false,
         unreadFrom: 0,
@@ -358,7 +404,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     place(
       {
         id: `rule:${rule.id}:${match.subject}`,
-        group: 'check',
+        group: kind === 'state' && readsReleaseDays(rule) ? 'release' : 'check',
         issue: issue ? toIssue(issue) : undefined,
         events: [],
         check,
@@ -376,6 +422,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
                   key: issue.key,
                   title: issue.summary,
                   status: issue.status.name,
+                  ...releaseValues(issue.fixVersions, input),
                 }
               : {
                   count: String(match.keys?.length ?? 0),

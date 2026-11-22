@@ -10,7 +10,8 @@ import { RoadmapContainer } from './RoadmapContainer';
 
 /**
  * A project's Roadmap (`RoadmapContainer`): its burn-up over a row per
- * epic, from the project's issues and epics as its filters leave them.
+ * epic, each folding out its issues, and the issues in none, from the
+ * project's issues and epics as its filters leave them.
  */
 export function ProjectRoadmapContainer({
   projectKey,
@@ -31,15 +32,18 @@ export function ProjectRoadmapContainer({
   /** What the filter bar lets through. */
   shown: TimelineFilters;
 }) {
-  const { filters, workedOn } = shown;
-  const { page, epics, roadmap, now } = useProjectRoadmap(projectKey, {
+  const { filters, context } = shown;
+  const { page, epics, loose, roadmap, now } = useProjectRoadmap(projectKey, {
     filters,
-    workedOn,
+    context,
   });
   const data = page.data;
   return (
     <RoadmapContainer
       epics={epics}
+      loose={loose}
+      // A project holds many issues: its epics start folded.
+      folds={{ storageKey: 'relay.project.roadmapFolds', openByDefault: false }}
       hasEpics={(data?.epics.length ?? 0) > 0}
       roadmap={roadmap}
       issues={data?.issues}

@@ -33,6 +33,7 @@ import type { SprintRef } from '../jira/sprints';
 import type { Topic } from '../../shared/data/topics';
 import type { ClientSource, Stores, TopicDeps } from '../sync/deps';
 import { SyncEngine, type SyncHost } from '../sync/engine';
+import { createReadCache, type ReadCache } from '../sync/read-cache';
 import { relateTopics } from '../sync/relations';
 import { createSiteData, type SiteData } from '../sync/site-data';
 import { registerEpicTopics } from '../sync/topics/epics';
@@ -70,6 +71,8 @@ export interface IssueData {
   statusHistory: StatusHistoryRepository;
   syncState: SyncStateRepository;
   sync: SyncEngine;
+  /** What's asked of Jira beside the topics, by the same cache rule. */
+  cache: ReadCache;
   /**
    * The testing instructions field: the one chosen in Settings, else the
    * site's "Test steps" custom field once looked up.
@@ -126,6 +129,7 @@ export interface IssueData {
     keys: string[],
     onProgress: (done: number) => void,
     stop: () => boolean,
+    onFailed?: (key: string, error: Error) => void,
   ): Promise<number>;
   /**
    * Stores an issue's remote links and development, unless read lately, and
@@ -182,7 +186,9 @@ export function createIssueData({
   host,
   jiraText,
 }: IssueDataDeps): ComposedIssueData {
-  const issues = createIssueRepository(db);
+  const interval = () =>
+    stores.get('app.preferences').syncEveryMinutes * 60_000;
+  const issues = createIssueRepository(db, () => Date.now() - interval());
   const issueDetails = createIssueDetailsRepository(db);
   const issueLinks = createIssueLinkRepository(db);
   const people = createPeopleRepository(db);
@@ -195,7 +201,20 @@ export function createIssueData({
   const worklogs = createWorklogRepository(db);
   const statusHistory = createStatusHistoryRepository(db);
   const syncState = createSyncStateRepository(db);
-  const sync = new SyncEngine(syncState, isOfflineError, host);
+  const cache = createReadCache(db, interval, () => host.online());
+  cache.prune();
+  const sync = new SyncEngine(
+    syncState,
+    isOfflineError,
+    host,
+    () => client()?.pause?.until() ?? null,
+    interval,
+    {
+      ready: () => client() !== null,
+      everything: () => cache.clear(),
+      signedIn: () => cache.forgetFailures(),
+    },
+  );
   const site = createSiteData({
     client,
     online: () => host.online(),
@@ -203,6 +222,7 @@ export function createIssueData({
     stores,
     issues,
     changed: (changed) => sync.changed(changed),
+    cache,
   });
 
   const toast = (message: string) => {
@@ -223,6 +243,7 @@ export function createIssueData({
     stores,
     sync,
     site,
+    cache,
   };
   registerListTopics(deps);
   registerSiteTopic(deps);
@@ -232,6 +253,7 @@ export function createIssueData({
     ...deps,
     issueDetails,
     toast,
+    online: () => host.online(),
   });
   const { epicTopics, keepEpicLists } = registerEpicTopics(deps);
   registerStatusHistoryTopics({ ...deps, statusHistory });
@@ -242,6 +264,8 @@ export function createIssueData({
   // shown; checked when either changes (both stores are defined by then).
   stores.subscribe((id) => {
     if (id !== 'jira.projects' && id !== 'app.page') return;
+    // Signed out empties the projects; it says nothing about their lists.
+    if (stores.get('jira.connection').status !== 'connected') return;
     const page = stores.get('app.page') ?? '';
     keepProjectLists([
       ...stores.get('jira.projects'),
@@ -268,6 +292,7 @@ export function createIssueData({
     stores,
     sync,
     site,
+    cache,
     storeDetails,
     storeExtras,
     jiraText,
@@ -295,6 +320,7 @@ export function createIssueData({
     statusHistory,
     syncState,
     sync,
+    cache,
     testStepsField: site.testStepsField,
     sprintField: site.sprintField,
     storyPointFields: site.storyPointFields,

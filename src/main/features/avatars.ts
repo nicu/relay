@@ -10,6 +10,7 @@ import {
 } from '../../shared/avatars';
 import type { AppContext } from '../core/context';
 import { sniff } from '../attachments/bytes';
+import { DAY, type ReadCache } from '../sync/read-cache';
 
 /** An avatar is a small picture: anything bigger isn't one. */
 const MAX_AVATAR_BYTES = 1024 * 1024;
@@ -31,9 +32,13 @@ const refuse = (status: number) => new Response(null, { status });
  * from Jira's avatar hosts. A folder of its own, outside the attachment
  * cache's size and age limits: avatars are few and small, and offline a
  * missing one is a face gone from every thread. Only PNG, JPEG, GIF and
- * WebP, checked by their bytes; anything else shows initials.
+ * WebP, checked by their bytes; anything else shows initials, and isn't
+ * asked again for a day (a failure: for Sync every).
  */
-export function registerAvatars(context: AppContext): AvatarsFeature {
+export function registerAvatars(
+  context: AppContext,
+  reads: ReadCache,
+): AvatarsFeature {
   const dir = path.join(context.accounts.dataDir, 'avatars');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
 
@@ -48,18 +53,36 @@ export function registerAvatars(context: AppContext): AvatarsFeature {
     const file = fileOf(url);
     const pending = loading.get(file);
     if (pending) return pending;
+    const read = `avatar:${path.basename(file)}`;
     const work = (async () => {
       if (!net.isOnline()) return null;
-      const response = await net.fetch(url, { credentials: 'omit' });
-      // The source was checked (isAvatarHost, its Gravatar fallback too);
-      // `response.url` stays empty in Electron, so there's nothing after.
-      if (!response.ok) return null;
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (bytes.length > MAX_AVATAR_BYTES || !sniff(bytes)) return null;
-      await writeFile(file, bytes, { mode: 0o600 });
-      return bytes;
-    })().finally(() => loading.delete(file));
+      if (reads.held(read, DAY)) return null;
+      try {
+        const response = await net.fetch(url, { credentials: 'omit' });
+        // The source was checked (isAvatarHost, its Gravatar fallback too);
+        // `response.url` stays empty in Electron, so there's nothing after.
+        if (!response.ok) {
+          if (response.status >= 500 || response.status === 429)
+            throw new Error(`It answered ${response.status}.`);
+          reads.mark(read);
+          return null;
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.length > MAX_AVATAR_BYTES || !sniff(bytes)) {
+          reads.mark(read);
+          return null;
+        }
+        await writeFile(file, bytes, { mode: 0o600 });
+        return bytes;
+      } catch (error) {
+        // Offline says nothing about the picture.
+        if (net.isOnline()) reads.fail(read, error);
+        throw error;
+      }
+    })();
     loading.set(file, work);
+    const settled = () => void loading.delete(file);
+    work.then(settled, settled);
     return work;
   };
 
@@ -125,6 +148,7 @@ export function registerAvatars(context: AppContext): AvatarsFeature {
     },
     clearAll() {
       for (const file of files()) rmSync(file, { force: true });
+      reads.forgetPrefix('avatar:');
     },
   };
 }

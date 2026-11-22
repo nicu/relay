@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import type { IssueFilters } from '../../shared/issue-filters';
+import type { FilterContext, IssueFilters } from '../../shared/issue-filters';
 import {
   filterRoadmapEpics,
   projectRoadmap,
+  roadmapLoose,
 } from '../../shared/project-roadmap';
-import type { WorkedOn } from '../../shared/worked-on';
+
 import { useReleaseRoadmapData } from '../data/useReleaseRoadmapData';
 import { useCalendarPrefs } from './useCalendarPrefs';
 import { useNow } from './useNow';
@@ -17,25 +18,35 @@ import { useNow } from './useNow';
  */
 export function useReleaseRoadmap(
   releaseKey: string,
-  shown: { filters: IssueFilters; workedOn: WorkedOn },
+  shown: { filters: IssueFilters; context: FilterContext },
 ) {
   const read = useReleaseRoadmapData(releaseKey);
   const now = useNow();
   const { weekStartsOn } = useCalendarPrefs();
   const all = read.data?.epics;
-  const { filters, workedOn } = shown;
+  const { filters, context } = shown;
   const epics = useMemo(
-    () => (all ? filterRoadmapEpics(all, filters, now, workedOn) : undefined),
-    [all, filters, now, workedOn],
+    () => (all ? filterRoadmapEpics(all, filters, now, context) : undefined),
+    [all, filters, now, context],
+  );
+  const children = read.data?.children;
+  // Its issues in none of those epics: No epic.
+  const loose = useMemo(
+    () =>
+      children && all
+        ? roadmapLoose(children, all, filters, now, context)
+        : undefined,
+    [children, all, filters, now, context],
   );
   const roadmap = useMemo(
-    () => (epics ? projectRoadmap(epics, { now, weekStartsOn }) : null),
-    [epics, now, weekStartsOn],
+    () => (epics ? projectRoadmap(epics, { now, weekStartsOn, loose }) : null),
+    [epics, now, weekStartsOn, loose],
   );
   return {
-    issues: read.data?.children,
+    issues: children,
     hasEpics: (all?.length ?? 0) > 0,
     epics,
+    loose,
     roadmap,
     now,
   };

@@ -11,9 +11,13 @@ export function usePaletteLookup(close: () => void) {
 
   const runLookup = async (typed: string) => {
     const key = typed.toUpperCase();
+    // Picked again after it failed or found nothing: that's Try again.
+    const again =
+      lookup?.query === typed &&
+      (lookup.state === 'failed' || lookup.state === 'missing');
     setLookup({ query: typed, state: 'running', key });
     try {
-      const result = await runCommand('issues.lookup', { key: typed });
+      const result = await runCommand('issues.lookup', { key: typed, again });
       if (!result?.found) {
         setLookup({ query: typed, state: 'missing', key });
         return;

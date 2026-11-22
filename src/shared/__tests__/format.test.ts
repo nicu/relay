@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MockDayOff } from '../../test/mocks/src/shared/calendar.mock';
 import { parseIsoDate } from '../calendar';
 import {
+  formatAgo,
   commonFolder,
   counted,
   formatBytes,
@@ -132,5 +133,17 @@ describe('formatShortDay', () => {
     expect(formatShortDay(lastJune.getTime(), { near })).toBe(
       `${weekday.format(lastJune)} 25 ${month.format(lastJune)} 2025`,
     );
+  });
+});
+
+describe('formatAgo', () => {
+  const now = new Date(2026, 10, 21, 12).getTime();
+  it('says how long ago', () => {
+    expect(formatAgo(now - 30_000, now)).toBe('just now');
+    expect(formatAgo(now - 3 * 60_000, now)).toBe('3 minutes ago');
+  });
+
+  it('is never in the future: a lagging now reads as just now', () => {
+    expect(formatAgo(now + 13 * 60_000, now)).toBe('just now');
   });
 });

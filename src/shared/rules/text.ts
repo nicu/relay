@@ -384,6 +384,8 @@ export type PlaceholderName =
   | 'status.from'
   | 'status.to'
   | 'lastComment'
+  | 'release'
+  | 'release.when'
   | 'status'
   | 'day'
   | 'logged'
@@ -397,16 +399,28 @@ export const placeholderHint = (when: WhenKind) =>
 
 /**
  * Fills placeholders in action text ({key}, {status.to}, {count}, ...);
- * one the subject doesn't have reads as empty.
+ * one the subject doesn't have reads as empty, and a ` · ` it leaves at an
+ * end or doubled goes ("Added to 4.2 · {release.when}" with no date reads
+ * "Added to 4.2").
  */
 export function fillPlaceholders(
   text: string,
   values: Partial<Record<PlaceholderName, string>>,
 ) {
-  return text.replace(
-    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys)\}/g,
-    (_, name: PlaceholderName) => values[name] ?? '',
+  let emptied = false;
+  const filled = text.replace(
+    /\{(key|title|actor|status\.from|status\.to|lastComment|release\.when|release|status|day|logged|hours|count|keys)\}/g,
+    (_, name: PlaceholderName) => {
+      const value = values[name] ?? '';
+      if (!value) emptied = true;
+      return value;
+    },
   );
+  if (!emptied) return filled;
+  return filled
+    .replace(/·[ \t]*(?=·)/g, '')
+    .replace(/^[ \t]*·[ \t]*/gm, '')
+    .replace(/[ \t]*·[ \t]*$/gm, '');
 }
 
 /**

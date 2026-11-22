@@ -71,7 +71,6 @@ export const statusKinds = ({
   issueDetails,
   outbox,
   me,
-  refresh,
 }: OpContext): Record<'transition' | 'assign', KindImpl> => ({
   transition: {
     label: (op) => {
@@ -104,9 +103,8 @@ export const statusKinds = ({
       } else {
         await transitionTo(client, op.issueKey, to, known, input);
       }
+      // (The read after the push brings time logged with it.)
       outbox.remove(op.id);
-      // Time logged with it is Jira's now: read the issue's worklogs.
-      if (to.worklog) void refresh(op.issueKey).catch(() => undefined);
     },
   },
   assign: {

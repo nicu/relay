@@ -16,6 +16,8 @@ interface PopoverProps {
    * dismisses it itself (`useDismiss`).
    */
   onDismiss?: () => void;
+  /** Over the body, staying put while the body scrolls (a title). */
+  header?: ReactNode;
   /** A strip on the footer tone under the body (Reset · Set as default). */
   footer?: ReactNode;
   popoverRef?: Ref<HTMLDivElement>;
@@ -25,6 +27,8 @@ interface PopoverProps {
   wide?: boolean;
   /** As wide as its content, within bounds (a short list of names). */
   fit?: boolean;
+  /** No taller than a list should be (the changes and failed reads). */
+  capped?: boolean;
   children: ReactNode;
 }
 
@@ -36,11 +40,13 @@ export function Popover({
   label,
   anchor,
   onDismiss = stay,
+  header,
   footer,
   popoverRef,
   flush,
   wide,
   fit,
+  capped,
   children,
 }: PopoverProps) {
   return (
@@ -49,11 +55,17 @@ export function Popover({
       anchor={anchor}
       label={label}
       panelRef={popoverRef}
-      className={[styles.popover, wide && styles.wide, fit && styles.fit]
+      className={[
+        styles.popover,
+        wide && styles.wide,
+        fit && styles.fit,
+        capped && styles.capped,
+      ]
         .filter(Boolean)
         .join(' ')}
       onDismiss={onDismiss}
     >
+      {header && <div className={styles.header}>{header}</div>}
       <div className={flush ? styles.flush : styles.body}>{children}</div>
       {footer && <div className={styles.footer}>{footer}</div>}
     </Floating>

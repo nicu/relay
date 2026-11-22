@@ -57,8 +57,9 @@ export function createAttachmentServer({
 
   const serveVideo = async (attachment: Attachment, request: Request) => {
     const { id } = attachment;
-    if (videos.refused(id)) return refuse(404);
     try {
+      // Throws while its failed download still holds.
+      if (videos.refused(id)) return refuse(404);
       return await videos.serve(
         attachment,
         request.headers.get('Range'),
@@ -77,6 +78,7 @@ export function createAttachmentServer({
   return {
     known,
     image: images.image,
+    forget: images.forget,
 
     /** Answers one request on the scheme. */
     async handle(request: Request): Promise<Response> {

@@ -74,6 +74,8 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
    * issue and its buttons on the toolbar row under it, as the Assistant's.
    */
   sideSwitch?: ReactNode;
+  /** The toolbar row without the switch over it (an issue's preview). */
+  toolbar?: boolean;
   issueKey: string;
   status?: { kind: StatusKind; name: string };
   /** The issue's type, drawn as an icon before the key. */
@@ -100,6 +102,7 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
  */
 export function InboxDetailHeaderPresenter({
   sideSwitch,
+  toolbar = !!sideSwitch,
   issueKey,
   status,
   type,
@@ -114,8 +117,8 @@ export function InboxDetailHeaderPresenter({
   const row = (
     <HeaderBar
       testId="inbox-detail-header"
-      dense={!sideSwitch}
-      toolbar={!!sideSwitch}
+      dense={!toolbar}
+      toolbar={toolbar}
       actions={
         <>
           {draft && (

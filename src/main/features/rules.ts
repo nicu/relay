@@ -3,7 +3,6 @@ import path from 'node:path';
 import { BrowserWindow, dialog, powerMonitor } from 'electron';
 import type { AssistantTurn } from '../../shared/assistant';
 import type { RulesImportPreview } from '../../shared/commands';
-import { RULE_SCOPE } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import {
@@ -12,8 +11,8 @@ import {
   toRulesFile,
 } from '../../shared/rules/normalize';
 import type { AppContext } from '../core/context';
-import { fetchProjectStatuses } from '../jira/statuses';
 import { handleRuleAgent } from '../rules/agent';
+import { registerStatusTopic } from '../sync/topics/statuses';
 import { holdReason, nextRelease, type HeldNotification } from '../rules/hold';
 import { registerWorklogRecheck } from '../rules/recheck';
 import { exportFileName, importEntries } from '../rules/rule-files';
@@ -25,7 +24,6 @@ import type { JiraService } from './jira-connection';
 import { isEqual } from '../../shared/equal';
 
 /** A project's statuses are read again after this long (they rarely change). */
-const STATUSES_FRESH_FOR = 60 * 60_000;
 /** macOS system sound for Settings → Sound "Subtle". */
 const SUBTLE_SOUND = 'Tink';
 
@@ -115,62 +113,6 @@ function registerNotifications(
   });
 
   return { held, releaseHeld };
-}
-
-/**
- * Statuses per project, for the editor's picker. Jira has no one-call
- * equivalent a regular user may run (statuses/search needs admin; /status
- * lacks company-managed project scope), so each project is read on its own,
- * but only when new or older than STATUSES_FRESH_FOR.
- */
-function registerStatuses(
-  jira: JiraService,
-  { sync, issues }: IssueData,
-  { statuses }: InboxFeature,
-) {
-  const statusesFetchedAt = new Map<string, number>();
-  sync.register(topics.statuses(), async (stale) => {
-    const client = jira.client();
-    if (!client) return;
-    const stored = new Set(statuses.all().map((p) => p.projectKey));
-    const projects = issues.listProjects(RULE_SCOPE);
-    for (const project of projects) {
-      const at = statusesFetchedAt.get(project);
-      if (stored.has(project) && at && Date.now() - at < STATUSES_FRESH_FOR)
-        continue;
-      const rows = await fetchProjectStatuses(client, project);
-      if (stale()) return;
-      statuses.replaceProject(project, rows);
-      statusesFetchedAt.set(project, Date.now());
-    }
-  });
-
-  // The projects come from the issue lists, so a list change can bring new
-  // ones (or the first ones, after Clear data): fetch again then, past the
-  // topic's freshness window. Projects read within the hour are skipped, so
-  // this is cheap. A change during a fetch runs one more after it.
-  let fetchingStatuses: Promise<void> | undefined;
-  let fetchAgain = false;
-  const refreshStatuses = () => {
-    if (fetchingStatuses) {
-      fetchAgain = true;
-      return;
-    }
-    fetchingStatuses = sync
-      .refresh(topics.statuses(), { force: true })
-      .finally(() => {
-        fetchingStatuses = undefined;
-        if (fetchAgain) {
-          fetchAgain = false;
-          refreshStatuses();
-        }
-      });
-  };
-  sync.onChanged((changed) => {
-    if (changed.some((t) => t.startsWith('list:') || t === topics.inbox()))
-      refreshStatuses();
-  });
-  return refreshStatuses;
 }
 
 /**
@@ -423,7 +365,13 @@ export function registerRules(
   const notifications = registerNotifications(context, sync, inbox, () =>
     setImmediate(wake),
   );
-  const refreshStatuses = registerStatuses(jira, data, inbox);
+  const refreshStatuses = registerStatusTopic({
+    client: () => jira.client(),
+    sync,
+    cache: data.cache,
+    issues: data.issues,
+    statuses: inbox.statuses,
+  });
   recheckOnWorklogs(context, sync, inbox);
   // None stored while issues are (an earlier fetch ran before the lists
   // arrived): fetch now rather than waiting for the next list change.

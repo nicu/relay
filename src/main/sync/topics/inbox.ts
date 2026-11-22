@@ -12,10 +12,16 @@ import {
   searchJql,
 } from '../../jira';
 import type { RulesService } from '../../rules/service';
+import { DAY } from '../read-cache';
 import type { TopicDeps } from '../deps';
 
 /** Overlap between incremental syncs, so nothing slips through. */
 const OVERLAP = 10 * 60 * 1000;
+/**
+ * The inbox's cursor after _Keep history for_ grew: the next sync, when its
+ * turn comes, is a quiet rebuild, restarts or not.
+ */
+const REBUILD = 'rebuild:';
 
 interface InboxTopicDeps extends Pick<
   TopicDeps,
@@ -30,6 +36,7 @@ interface InboxTopicDeps extends Pick<
     | 'loadFields'
     | 'extraIssueFields'
     | 'richTextFields'
+    | 'cache'
   >;
   inbox: InboxRepository;
   rules: RulesRepository;
@@ -62,11 +69,11 @@ export function registerInboxTopic({
   rules,
   rulesService,
 }: InboxTopicDeps) {
-  const { issues, syncState, sync } = data;
+  const { issues, syncState, sync, cache } = data;
   const inboxTopic = topics.inbox();
   let quietNext = false;
 
-  sync.register(inboxTopic, async (stale) => {
+  sync.register(inboxTopic, async (stale, forced) => {
     const jira = client();
     const account = settings.get('jira.account');
     if (!jira || !account) {
@@ -75,7 +82,9 @@ export function registerInboxTopic({
       return;
     }
     const last = syncState.get(inboxTopic).lastSyncedAt;
-    const first = last === null;
+    const cursor = syncState.cursor(inboxTopic);
+    const rebuilding = !!cursor?.startsWith(REBUILD);
+    const first = last === null || rebuilding;
     const prefs = stores.get('app.preferences');
     // A first sync is a rebuild: every unresolved involved issue whatever its
     // age, and resolved ones changed within the keep window, as events are
@@ -89,6 +98,10 @@ export function registerInboxTopic({
       mentions: {
         known: new Set(issues.list('mentioned').map((issue) => issue.key)),
         richFields: data.richTextFields(),
+        refusals: {
+          has: (id) => cache.holds(id, DAY),
+          add: (id) => cache.mark(id),
+        },
       },
     });
     // An incremental sync sees only what changed; the whole set's keys say
@@ -137,15 +150,18 @@ export function registerInboxTopic({
     }
     // State and day rules read these; keep them current alongside.
     await Promise.all([
-      sync.refresh(topics.list('assigned')),
+      sync.refresh(topics.list('assigned'), { force: forced }),
       ...rulesService
         .checkedWeeks()
-        .map((week) => sync.refresh(topics.worklogs(week))),
+        .map((week) => sync.refresh(topics.worklogs(week), { force: forced })),
     ]);
     if (stale()) return;
     // Only a first sync can be quiet: a flag left by a sync that failed or
     // went offline never silences a later incremental one.
-    const quiet = quietNext && first;
+    const quiet = first && (quietNext || rebuilding);
+    // Grown again meanwhile: that rebuild is still to come.
+    if (rebuilding && syncState.cursor(inboxTopic) === cursor)
+      syncState.setCursor(inboxTopic, null);
     quietNext = false;
     rulesService.afterSync(
       activity.events.filter((e) => fresh.has(e.id)),
@@ -177,17 +193,10 @@ export function registerInboxTopic({
     if (prefs.keepDays === keepDays) return;
     const longer = prefs.keepDays > keepDays;
     keepDays = prefs.keepDays;
-    void sync.refresh(topics.list('assigned'), { force: true });
-    // Longer: a full, quiet re-sync reads the older issues and events,
-    // once any sync running with the old window has finished (it would
-    // mark the topic synced again). Shorter: the next prune lets go.
-    if (longer) {
-      void sync.settled(inboxTopic).then(() => {
-        syncState.forget(inboxTopic);
-        quietNext = true;
-        return sync.refresh(inboxTopic, { force: true });
-      });
-    }
+    // Each waits for its window. Longer: the next sync is a full, quiet
+    // one that reads the older issues and events (a sync running with the
+    // old window leaves it to come). Shorter: the next prune lets go.
+    if (longer) syncState.setCursor(inboxTopic, `${REBUILD}${keepDays}`);
   });
 
   return {

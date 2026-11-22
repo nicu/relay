@@ -36,10 +36,25 @@ describe('the site’s fields', () => {
     expect(site.testStepsField()).toBe('customfield_9');
   });
 
-  it('are forgotten on disconnect, and read again', async () => {
+  it('are taken up from the cache when an expired sign-in is renewed', async () => {
     const { site, jira, stores } = issueHarness();
     jira.answers.fields = [POINTS];
     await site.loadFields(jira.client);
+    stores.set('jira.connection', { status: 'start' } as never);
+
+    await site.loadFields(jira.client);
+    expect(site.fieldsKnown()).toBe(true);
+    expect(stores.get('jira.siteFields').points).toBe(true);
+    expect(jira.getFields).toHaveBeenCalledTimes(1);
+  });
+
+  it('are forgotten on disconnect, and read again', async () => {
+    const { site, jira, stores, settings, data } = issueHarness();
+    jira.answers.fields = [POINTS];
+    await site.loadFields(jira.client);
+    // As Disconnect does (features/jira-connection.ts).
+    settings.delete('jira.fields');
+    data.cache.clear();
     stores.set('jira.connection', { status: 'start' } as never);
     expect(site.fieldsKnown()).toBe(false);
     expect(stores.get('jira.siteFields').points).toBe(false);

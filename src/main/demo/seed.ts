@@ -782,15 +782,18 @@ export function seedDemo(
     );
     syncState.markSynced(topics.list(projectList(project)), now);
   }
-  // Release 4.2's page, across Northwind and Shipping (demo never syncs).
-  const release = releaseKey('4.2');
-  issues.replaceList(
-    releaseList(release),
-    ISSUES.filter((issue) =>
-      issue.fixVersions?.some((name) => releaseKey(name) === release),
-    ).flatMap((issue) => rows.filter((row) => row.key === issue.key)),
-  );
-  syncState.markSynced(topics.list(releaseList(release)), now);
+  // The releases' pages: 4.1 (shipped), 4.2 across Northwind and Shipping,
+  // 4.3 (demo never syncs).
+  for (const name of ['4.1', '4.2', '4.3']) {
+    const release = releaseKey(name);
+    issues.replaceList(
+      releaseList(release),
+      ISSUES.filter((issue) =>
+        issue.fixVersions?.some((version) => releaseKey(version) === release),
+      ).flatMap((issue) => rows.filter((row) => row.key === issue.key)),
+    );
+    syncState.markSynced(topics.list(releaseList(release)), now);
+  }
   const details = createIssueDetailsRepository(db);
   let commentId = 1;
   // Each seeded comment's id by its issue and text: an Inbox event about it
@@ -1054,6 +1057,8 @@ export function seedDemo(
     ]),
     SHIP: versions([['v4.2.0', 12]]),
   });
+  // What shipped last: Northwind's 4.1, five days ago.
+  settings.set('jira.releasedVersions', { NW: versions([['4.1', -5]]) });
 
   // Preferences: the holiday, and the repository Activity scans.
   const repoDir = path.join(demoDir, 'repos', 'northwind');

@@ -12,6 +12,7 @@ import { IssueRailContainer } from './IssueRailContainer';
 import { HandoverReasonContainer } from './HandoverReasonContainer';
 import { ProjectPanelContainer } from './ProjectPanelContainer';
 import { ReleasePanelContainer } from './ReleasePanelContainer';
+import { ReleasesPanelContainer } from './ReleasesPanelContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
 import { PlaybookEditorContainer } from './PlaybookEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
@@ -55,6 +56,7 @@ export function WindowInspectorContainer({
       <ReleasePanelContainer releaseKey={releaseKey} selected={listIssue} />
     );
   }
+  if (id === 'releases') return <ReleasesPanelContainer selected={listIssue} />;
   if (pageIssue) {
     return (
       <SidePanelSwitchContainer

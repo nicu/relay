@@ -30,6 +30,7 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
   const sync = useSyncStatus();
   const fetchAll = useStore('issues.fetchEverything');
   const outbox = useStore('outbox');
+  const pausedUntil = useStore('jira.pausedUntil');
   const { timeFormat } = useStore('app.preferences');
   const failures = useSyncFailures();
   const errors = useStore('errors.unseen');
@@ -39,8 +40,15 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
   const waiting = outbox.entries.length;
 
   const status = sidebarSyncView(
-    overallSync(sync.state, fetchAll.running, outbox, failures.length),
+    overallSync(
+      sync.state,
+      fetchAll.running,
+      outbox,
+      failures.length,
+      pausedUntil,
+    ),
     {
+      timeFormat,
       lastSyncedAt: sync.lastSyncedAt,
       now,
       fetching: fetchAll.running
@@ -52,7 +60,10 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
   // Fetch Everything's, else the changes' and failures'.
   const heading = fetchAll.running
     ? fetchHeading(fetchAll)
-    : outboxHeading(sync.state, outbox, failures.length);
+    : outboxHeading(sync.state, outbox, failures.length, {
+        until: pausedUntil,
+        timeFormat,
+      });
   const steps = fetchAll.running ? fetchHeading(fetchAll).steps : [];
   const stopFetching = () =>
     void runCommand('issues.cancelFetchEverything', undefined);
@@ -98,6 +109,9 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
                 }
                 onDismissFailure={(topic) =>
                   void runCommand('sync.dismiss', { topic })
+                }
+                onDismissAll={() =>
+                  void runCommand('sync.dismissAll', undefined)
                 }
                 onTryNow={() => {
                   if (waiting) void runCommand('outbox.retryAll', undefined);

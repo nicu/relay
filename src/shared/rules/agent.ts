@@ -142,6 +142,10 @@ function changePhrase(
       return 'created for me';
     case 'unassigned':
       return 'unassigned from me';
+    case 'release':
+      return 'added to a release';
+    case 'releaseRemoved':
+      return 'taken out of a release';
     case 'link':
       return 'linked issue moves';
     case 'field':
@@ -166,6 +170,10 @@ function defaultReason(change: ChangeKind, to: StatusRef[], field?: string) {
       return 'Created for you';
     case 'unassigned':
       return 'Unassigned from you';
+    case 'release':
+      return 'Added to {release}';
+    case 'releaseRemoved':
+      return 'Taken out of {release}';
     case 'link':
       return 'Linked issue moved';
     case 'field':
@@ -190,6 +198,10 @@ function notifyTitle(change: ChangeKind, to: StatusRef[], field?: string) {
       return '{key} created for you';
     case 'unassigned':
       return '{key} unassigned from you';
+    case 'release':
+      return '{key} added to {release}';
+    case 'releaseRemoved':
+      return '{key} taken out of {release}';
     case 'link':
       return '{key}: a linked issue moved';
     case 'field':

@@ -21,6 +21,13 @@ const DRAG_TYPE = 'application/x-relay-card';
 /** A status column's group id (`status:in-review`), as `groupIssues` names it. */
 const STATUS_GROUP = 'status:';
 
+/** A release's column (`release:#4.2`) on a board grouped by release: its cards. */
+export interface ReleaseColumn {
+  id: string;
+  name: string;
+  keys: readonly string[];
+}
+
 /**
  * Moving a board's cards between its status columns (`columns`, none when
  * the board isn't grouped by status): by drag and drop (`cardDrag`,
@@ -33,11 +40,34 @@ const STATUS_GROUP = 'status:';
  * is dragged, once its moves are known, the columns it can't go to are
  * dimmed and refuse it (`dropOff`). A card dragged from inside a selection
  * of several takes the whole selection with it (`moveManyTo`).
+ *
+ * On a board grouped by release (`releases`, the Releases page's), a card
+ * moved to another release's column changes its fix version instead: the
+ * release added, the board's other releases taken off, one undo step
+ * (`issue.editListMany`).
  */
 export function useBoardMoves(
   columns: readonly IssueColumn[] | undefined,
   selection: ReadonlySet<string> = new Set(),
+  releases?: readonly ReleaseColumn[],
 ) {
+  const releaseOf = (group: string) =>
+    releases?.find((release) => release.id === group);
+  /** Into release column `group`: added there, off the board's others. */
+  const moveToRelease = (keys: readonly string[], group: string) => {
+    const target = releaseOf(group);
+    if (!target || !releases) return;
+    const moving = keys.filter((key) => !target.keys.includes(key));
+    if (moving.length === 0) return;
+    void changeMany('issue.editListMany', {
+      keys: moving,
+      field: 'fixVersions',
+      add: [target.name],
+      remove: releases
+        .filter((release) => release.id !== group)
+        .map((release) => release.name),
+    });
+  };
   const { status: statusMenu, move } = useIssueFieldMenus();
   const openMenu = useContextMenu();
   const ordered = useMemo(() => columns && workflowColumns(columns), [columns]);
@@ -55,7 +85,7 @@ export function useBoardMoves(
    * those a route reaches (docs/plans/playbooks.md › Status routes).
    */
   const reachableFrom = async (key: string, from: string) => {
-    if (!ordered) return null;
+    if (!ordered || releases) return null;
     const [details, choices, routed] = await Promise.all([
       readIssueFields(key),
       runCommand('issues.transitions', { key }),
@@ -79,6 +109,7 @@ export function useBoardMoves(
     group: string,
     at?: { x: number; y: number },
   ) => {
+    if (releaseOf(group)) return moveToRelease([key], group);
     const target = ordered?.find(
       (column) => STATUS_GROUP + column.id === group,
     );
@@ -138,6 +169,7 @@ export function useBoardMoves(
     group: string,
     at?: { x: number; y: number },
   ) => {
+    if (releaseOf(group)) return moveToRelease(keys, group);
     const target = ordered?.find(
       (column) => STATUS_GROUP + column.id === group,
     );
@@ -180,6 +212,12 @@ export function useBoardMoves(
 
   /** Moves `key` a column on (1) or back (-1), from the one it's in. */
   const moveBy = async (key: string, step: 1 | -1) => {
+    if (releases) {
+      const from = releases.findIndex((release) => release.keys.includes(key));
+      const target = from >= 0 ? releases[from + step] : undefined;
+      if (target) moveToRelease([key], target.id);
+      return;
+    }
     if (!ordered) return;
     const details = await readIssueFields(key);
     if (!details) return;
@@ -189,13 +227,16 @@ export function useBoardMoves(
   };
 
   const isColumn = (group: string) =>
+    !!releaseOf(group) ||
     !!ordered?.some((column) => STATUS_GROUP + column.id === group);
+  const movable = !!ordered || (releases?.length ?? 0) > 1;
 
   /**
    * The columns any of `keys` can move to (their own too); null while one's
    * moves aren't known, so every column takes them.
    */
   const reachableFromAll = async (keys: readonly string[], from: string) => {
+    if (releases) return null;
     const each = await Promise.all(keys.map((key) => reachableFrom(key, from)));
     if (each.some((columns) => !columns)) return null;
     return new Set(each.flatMap((columns) => [...(columns ?? [])]));
@@ -203,32 +244,34 @@ export function useBoardMoves(
 
   /** A card's drag handlers, in group `group`; none off a status board. */
   const cardDrag = (key: string, group: string): SideRowDrag | undefined =>
-    ordered && {
-      draggable: true,
-      onDragStart: (event) => {
-        // From inside a selection of several, the selection goes with it.
-        const keys =
-          selection.size > 1 && selection.has(key) ? [...selection] : [key];
-        const drag = { keys, from: group };
-        dragging.current = drag;
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData(DRAG_TYPE, keys.join(' '));
-        setReachable(null);
-        void (
-          keys.length > 1
-            ? reachableFromAll(keys, group)
-            : reachableFrom(key, group)
-        ).then((columns) => {
-          // Still this drag.
-          if (dragging.current === drag) setReachable(columns);
-        });
-      },
-      onDragEnd: () => {
-        dragging.current = null;
-        setOver(null);
-        setReachable(null);
-      },
-    };
+    !movable
+      ? undefined
+      : {
+          draggable: true,
+          onDragStart: (event) => {
+            // From inside a selection of several, the selection goes with it.
+            const keys =
+              selection.size > 1 && selection.has(key) ? [...selection] : [key];
+            const drag = { keys, from: group };
+            dragging.current = drag;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData(DRAG_TYPE, keys.join(' '));
+            setReachable(null);
+            void (
+              keys.length > 1
+                ? reachableFromAll(keys, group)
+                : reachableFrom(key, group)
+            ).then((columns) => {
+              // Still this drag.
+              if (dragging.current === drag) setReachable(columns);
+            });
+          },
+          onDragEnd: () => {
+            dragging.current = null;
+            setOver(null);
+            setReachable(null);
+          },
+        };
 
   /** A column's drop handlers: a status column other than the card's own. */
   const columnDrop = (group: string): SideRowDrag | undefined => {
@@ -275,8 +318,8 @@ export function useBoardMoves(
   };
 
   return {
-    /** Whether the board's columns are statuses, so cards move. */
-    enabled: !!ordered,
+    /** Whether the board's columns are statuses or releases, so cards move. */
+    enabled: movable,
     moveTo,
     moveManyTo,
     moveBy,

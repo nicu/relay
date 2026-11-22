@@ -6,6 +6,7 @@ import { createScope } from '../../account/scope';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { legacyOAuthGrant, openAccounts, ownerKey } from '../../accounts';
 import { CommandBus } from '../../core/commands';
+import { testDatabase } from '../../../test/db';
 import type { AppContext } from '../../core/context';
 import { StoreHub } from '../../core/stores';
 import type { SecretName, Secrets } from '../../secrets';
@@ -116,6 +117,7 @@ function setUp(
       delete: (key: string) => void stored.delete(key),
     },
     secrets,
+    db: testDatabase(),
     accounts,
     windows: { open: () => undefined, close: () => undefined },
     scope: createScope(),

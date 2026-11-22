@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { isoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import type { IssueDisplay } from '../../shared/issue-display';
+import type { ReleaseMark } from '../../shared/release-lanes';
 import { weekTitle } from '../../shared/week-view';
 import type { IssueViewGroup } from '../view-models/issueRow';
 import {
@@ -32,6 +33,7 @@ export function useIssueCalendar({
   issues,
   groups,
   now,
+  dayReleases,
 }: {
   enabled: boolean;
   display: Pick<
@@ -42,6 +44,8 @@ export function useIssueCalendar({
   issues: readonly Issue[];
   groups: readonly IssueViewGroup[];
   now: number;
+  /** The releases shipping on each day (the Releases page's): a day on its own groups its issues by them. */
+  dayReleases?: Readonly<Record<string, readonly ReleaseMark[]>>;
 }) {
   const [date, setDate] = useState(() => isoDate(new Date()));
   const { weekStartsOn } = useCalendarPrefs();
@@ -72,8 +76,9 @@ export function useIssueCalendar({
   const items = useMemo(() => itemsByKey(groups), [groups]);
   const day = enabled && range === 'day';
   const dayGroups = useMemo(
-    () => (day ? calendarDayGroups(issues, date, now, by) : []),
-    [day, issues, date, now, by],
+    () =>
+      day ? calendarDayGroups(issues, date, now, by, dayReleases?.[date]) : [],
+    [day, issues, date, now, by, dayReleases],
   );
   return {
     date,
@@ -91,6 +96,8 @@ export function useIssueCalendar({
     items,
     /** A day on its own: its issues, as rows of the shared list. */
     dayGroups,
+    /** Today ‹ › and Day | Week | Month, as the Timesheet's header has. */
+    stepper,
     /** What it says in the grid's place when no issue has its date. */
     undatedMessage: undatedCalendar(by, weekTitle(range, date, weekStartsOn)),
     /**

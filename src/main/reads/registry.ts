@@ -1,3 +1,5 @@
+import { isoDate } from '../../shared/calendar';
+import { releaseLanes } from '../../shared/release-lanes';
 // The read worker's queries (docs/data-layer.md › Read worker): main's own
 // registry (data/queries.ts), built over the worker's read-only connection,
 // answering only WORKER_QUERIES. What only main knows (preferences) comes
@@ -72,6 +74,12 @@ export function createWorkerQueries(
   const decisions = createDecisionRepository(db);
   const core = createQueries({
     issues,
+    releaseLaneKeys: () =>
+      releaseLanes(
+        settings.get('jira.versions') ?? {},
+        settings.get('jira.releasedVersions') ?? {},
+        isoDate(new Date()),
+      ).map((lane) => lane.key),
     search,
     issueDetails: createIssueDetailsRepository(db),
     outbox: waitingMarkers(createOutboxRepository(db)),
@@ -112,6 +120,7 @@ export function createWorkerQueries(
       issueList: core.issueList,
       notes: createReleaseNotesRepository(db),
       allVersions: () => settings.get('jira.versions') ?? {},
+      releasedVersions: () => settings.get('jira.releasedVersions') ?? {},
     }),
     ...createDecisionQueries({ decisions }),
     ...createSearchPageQueries({

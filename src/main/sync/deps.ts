@@ -5,6 +5,7 @@ import type { Settings } from '../db/settings';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { JiraClient } from '../jira';
 import type { SyncEngine } from './engine';
+import type { ReadCache } from './read-cache';
 import type { SiteData } from './site-data';
 
 /** What loaders use of the stores: any hub, the app's or a test's. */
@@ -24,4 +25,5 @@ export interface TopicDeps {
   stores: Stores;
   sync: SyncEngine;
   site: SiteData;
+  cache: ReadCache;
 }

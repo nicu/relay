@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import type { IssueFilters } from '../../shared/issue-filters';
+import type { FilterContext, IssueFilters } from '../../shared/issue-filters';
 import {
   filterRoadmapEpics,
   projectRoadmap,
+  roadmapLoose,
 } from '../../shared/project-roadmap';
-import type { WorkedOn } from '../../shared/worked-on';
+
 import { useDataQueries } from '../data/useDataQuery';
 import { useProjectPage } from '../data/useProjectPage';
 import { useCalendarPrefs } from './useCalendarPrefs';
@@ -19,22 +20,31 @@ import { useNow } from './useNow';
  */
 export function useProjectRoadmap(
   projectKey: string,
-  shown?: { filters: IssueFilters; workedOn: WorkedOn },
+  shown?: { filters: IssueFilters; context: FilterContext },
 ) {
   const page = useProjectPage(projectKey);
   const now = useNow();
   const { weekStartsOn } = useCalendarPrefs();
   const all = page.data?.epics;
   const filters = shown?.filters;
-  const workedOn = shown?.workedOn;
+  const context = shown?.context;
   const epics = useMemo(
     () =>
-      all && filters ? filterRoadmapEpics(all, filters, now, workedOn) : all,
-    [all, filters, now, workedOn],
+      all && filters ? filterRoadmapEpics(all, filters, now, context) : all,
+    [all, filters, now, context],
+  );
+  // On the Timeline (`shown`), its issues in none of its epics: No epic.
+  const issues = page.data?.issues;
+  const loose = useMemo(
+    () =>
+      issues && all && filters
+        ? roadmapLoose(issues, all, filters, now, context)
+        : undefined,
+    [issues, all, filters, now, context],
   );
   const roadmap = useMemo(
-    () => (epics ? projectRoadmap(epics, { now, weekStartsOn }) : null),
-    [epics, now, weekStartsOn],
+    () => (epics ? projectRoadmap(epics, { now, weekStartsOn, loose }) : null),
+    [epics, now, weekStartsOn, loose],
   );
   // Their lists, read so they sync (the project page depends on them).
   useDataQueries(
@@ -44,5 +54,5 @@ export function useProjectRoadmap(
       [roadmap?.syncing],
     ),
   );
-  return { page, epics, roadmap, now };
+  return { page, epics, loose, roadmap, now };
 }

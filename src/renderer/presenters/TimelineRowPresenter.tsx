@@ -11,6 +11,8 @@ import {
   TimelineMark,
   TimelinePace,
   TimelineTrack,
+  TreeFold,
+  IssueTypeSlot,
   type IssueLinkActions,
   type ProportionSegment,
 } from '../primitives';
@@ -46,7 +48,8 @@ export function TimelineHeadPresenter({
  * to the label, and its pace to the track; one still syncing has a skeleton
  * for a bar. On My work's and Standup's Timeline a `note` ends the label
  * (how long it has been the user's) and a `mark` says when it went into
- * progress.
+ * progress. On a Roadmap an epic's row folds its issues (`fold`), drawn
+ * under it a step in (`nest`).
  */
 export function TimelineRowPresenter({
   issueKey,
@@ -62,6 +65,8 @@ export function TimelineRowPresenter({
   note,
   mark,
   loading,
+  fold,
+  nest,
   selected,
   focused,
 }: {
@@ -87,6 +92,15 @@ export function TimelineRowPresenter({
   mark?: { at: number; title?: string };
   /** Its own data is still coming. */
   loading?: boolean;
+  /** Rows under it (an epic's issues): its chevron, which folds them. */
+  fold?: { expanded: boolean; onToggle: () => void };
+  /**
+   * How it sits under the row above, on a Roadmap: `leaf` an empty chevron
+   * slot, so its glyph lines up with the epics'; `child` (an epic's issue)
+   * the epic's chevron and glyph left empty, so its glyph lines up under the
+   * epic's key.
+   */
+  nest?: 'leaf' | 'child';
   selected: boolean;
   focused: boolean;
 }) {
@@ -97,6 +111,16 @@ export function TimelineRowPresenter({
       focused={focused}
     >
       <span className={styles.label}>
+        {nest === 'leaf' && <TreeFold />}
+        {nest === 'child' && (
+          <span className={styles.nest}>
+            <TreeFold />
+            <IssueTypeSlot />
+          </span>
+        )}
+        {fold && (
+          <TreeFold testId="timeline-row-fold" fold={fold} label="issues" />
+        )}
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
         <Text testId="timeline-row-title" variant="rowTitle" truncate>
           {title}

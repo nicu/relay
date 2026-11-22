@@ -37,3 +37,11 @@ export function IssueTypeIcon({
     </span>
   );
 }
+
+/**
+ * The empty room of a row's type glyph: what a row under another stands in
+ * for its parent's glyph, so its own lines up under the parent's key.
+ */
+export function IssueTypeSlot() {
+  return <span className={styles.slot} aria-hidden="true" />;
+}

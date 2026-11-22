@@ -4,6 +4,7 @@
 // synthetic facts fed to the engine as a dry run; the service gathers the
 // stored issues, events, workdays and statuses.
 
+import { releaseWorkingDays } from '../../shared/release-schedule';
 import {
   addDays,
   dayStart,
@@ -64,8 +65,16 @@ const KINDS: Exclude<ChangeKind, 'any'>[] = [
   'assigned',
   'created',
   'unassigned',
+  'release',
+  'releaseRemoved',
   'link',
   'field',
+];
+/** Kinds stored as a `field` change, and so `field` changes too. */
+const DERIVED_FIELD_KINDS: ChangeKind[] = [
+  'unassigned',
+  'release',
+  'releaseRemoved',
 ];
 /** The link a made-up linked move reads, and a near miss's other one. */
 const BLOCKED_BY = 'is blocked by';
@@ -227,7 +236,10 @@ function setKind(d: Draft, kind: Exclude<ChangeKind, 'any'>, m: Materials) {
   const event: StoredEvent = {
     id: d.event.id,
     issueKey: issue.key,
-    type: kind === 'unassigned' ? 'field' : kind,
+    type:
+      kind === 'unassigned' || kind === 'release' || kind === 'releaseRemoved'
+        ? 'field'
+        : kind,
     at: d.event.at,
     ...(d.event.actor ? { actor: d.event.actor } : {}),
     ...(d.event.self ? { self: true } : {}),
@@ -258,6 +270,14 @@ function setKind(d: Draft, kind: Exclude<ChangeKind, 'any'>, m: Materials) {
       fieldId: 'assignee',
       from: 'me',
       fromId: m.me,
+    });
+  } else if (kind === 'release' || kind === 'releaseRemoved') {
+    // A fix version put on, or only taken off.
+    const version = issue.fixVersions[0] ?? '1.0';
+    Object.assign(event, {
+      field: 'Fix Version',
+      fieldId: 'fixVersions',
+      ...(kind === 'release' ? { to: version } : { from: version }),
     });
   } else if (kind === 'field') {
     Object.assign(event, { field: 'Priority', from: 'Medium', to: 'High' });
@@ -342,13 +362,14 @@ function force(
     case 'change': {
       const kinds = list as ChangeKind[];
       if (kinds.includes('any')) return; // every kind is in; none is out
-      // An unassignment is a field change too: never out of `field`.
+      // An unassignment or a fix version change is a field change too:
+      // never out of `field`.
       const candidates = wantIn
         ? KINDS.filter((k) => kinds.includes(k))
         : KINDS.filter(
             (k) =>
               !kinds.includes(k) &&
-              !(k === 'unassigned' && kinds.includes('field')),
+              !(DERIVED_FIELD_KINDS.includes(k) && kinds.includes('field')),
           );
       const preferred = wantedKinds(ctx.draft);
       const kind =
@@ -619,6 +640,23 @@ function force(
         ctx.work.calendar,
       );
       return;
+    case 'releaseDays': {
+      // On a release whose day it fits, of those upcoming; or on none.
+      if (typeof row.value !== 'number') return;
+      if (!want) {
+        issue.fixVersions = [];
+        return;
+      }
+      const limit = row.value;
+      const fits = (ctx.work.releases ?? []).find((release) => {
+        const days = releaseWorkingDays(release, ctx.now, ctx.work.calendar);
+        return (
+          days !== null && (row.op === 'moreThan' ? days > limit : days < limit)
+        );
+      });
+      if (fits) issue.fixVersions = [fits.name];
+      return;
+    }
     case 'testInstructions':
       issue.testInstructions = wantEmpty ? 'unfilled' : 'filled';
       return;

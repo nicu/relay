@@ -441,8 +441,20 @@ test('a project’s Roadmap shows the epics holding the issues its filters let t
   // A project opens on its Roadmap: both epics hold issues.
   await northwind(page).click();
   await page.getByTestId('view-mode-switch-timeline').click();
-  const rows = page.getByTestId('timeline-row');
+  // A row per epic (with its count), its issues folded away on a project.
+  const rows = page
+    .getByTestId('timeline-row')
+    .filter({ has: page.getByTestId('timeline-row-count') });
   await expect(rows).toHaveCount(2);
+  const row = (key: string) =>
+    page.locator(`[data-testid="timeline-row"][data-issue-key="${key}"]`);
+  await expect(row('NW-112')).toHaveCount(0);
+  await row('NW-100').getByTestId('timeline-row-fold').click();
+  await expect(row('NW-112').getByTestId('timeline-row-bar')).toBeVisible();
+  await row('NW-100').getByTestId('timeline-row-fold').click();
+  await expect(row('NW-112')).toHaveCount(0);
+  // Its issues in no epic have rows of their own.
+  await expect(row('NW-220')).toBeVisible();
 
   // Sam has one issue, in Supplier portal: its row alone, counting it.
   await press(page, 'Mod+Alt+F');

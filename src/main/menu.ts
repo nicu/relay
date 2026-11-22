@@ -364,6 +364,7 @@ export function installAppMenu(
           item('nav.playbooks', undefined),
           item('nav.assistant', undefined),
           item('nav.triage', undefined),
+          item('nav.releases', undefined),
           item('nav.errors', undefined),
           item('nav.captures', undefined),
           { type: 'separator' },

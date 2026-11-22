@@ -1,3 +1,4 @@
+import { topics } from '../../shared/data/topics';
 import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
 import { useEffect, useState } from 'react';
 import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
@@ -58,18 +59,19 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       : null,
   );
 
-  // Not stored and nothing fetching it (its last read was moments ago):
-  // ask Jira for it now, once, rather than waiting out the freshness window.
+  // Not stored and nothing fetching it: looked up, which the cache answers
+  // (not found or failed too) inside Sync every (docs/data-layer.md).
   const missing =
     details.status === 'ready' && !details.data && !details.refreshing;
   // `retry`: the read failed (offline, a network error), not Jira saying
-  // no; it runs again after the next sync that reaches Jira.
+  // no; it runs again after Inbox's next sync reaches Jira (once a sync,
+  // not once for each of its topics).
   const [lookup, setLookup] = useState<
     | { state: 'running' }
     | { state: 'failed'; error: string; retry: boolean }
     | null
   >(null);
-  const { lastSyncedAt } = useSyncStatus();
+  const { lastSyncedAt } = useSyncStatus(topics.inbox());
   useEffect(() => {
     setLookup((last) => (last?.state === 'failed' && last.retry ? null : last));
   }, [lastSyncedAt]);
@@ -88,7 +90,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       return;
     }
     setLookup({ state: 'running' });
-    runCommand('issue.refresh', { key: issueKey }).then(
+    runCommand('issue.refresh', { key: issueKey, ifStale: true }).then(
       (found) =>
         // Found: the stored issue shows as soon as the read catches up.
         setLookup(

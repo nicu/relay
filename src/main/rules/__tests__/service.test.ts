@@ -2,6 +2,7 @@
 import type { Standup } from '../../../shared/standup';
 import { buildInbox } from '../../data/inbox';
 import { describe, expect, it } from 'vitest';
+import { standingReleases } from '../../../shared/release-lanes';
 import { BUILT_IN_RULES } from '../../../shared/rules/builtins';
 import type { AssistantTurn } from '../../../shared/assistant';
 import type { RunResult } from '../../../shared/rules/run';
@@ -1108,6 +1109,159 @@ describe('built-ins', () => {
     const ids = world.rules.list().map((r) => r.builtIn);
     expect(ids.indexOf('quiet')).toBe(ids.indexOf('stale') + 1);
     expect(ids).toEqual(BUILT_IN_RULES.map((r) => r.builtIn));
+  });
+
+  it('Added to a release: under Releases, saying which; mine and removals stay hidden', () => {
+    const world = createWorld();
+    world.issue('PAY-1');
+    world.issue('PAY-2');
+    world.issue('PAY-3');
+    world.rules.replaceAll(
+      BUILT_IN_RULES.filter((r) => r.builtIn === 'release'),
+    );
+    const fixVersion = {
+      type: 'field',
+      field: 'Fix Version',
+      fieldId: 'fixVersions',
+    } as const;
+    world.event('PAY-1', { ...fixVersion, to: '4.2' });
+    world.event('PAY-2', { ...fixVersion, from: '4.2' });
+    world.event('PAY-3', {
+      ...fixVersion,
+      to: '4.2',
+      actor: { id: ME, name: 'Me' },
+      self: true,
+    });
+    applied(world);
+    const { items } = buildInbox(world.service.inboxInputs());
+    expect(items).toMatchObject([
+      {
+        id: 'issue:PAY-1',
+        group: 'release',
+        rule: {
+          name: 'Added to a release by someone else',
+          reason: 'Added to 4.2',
+        },
+      },
+    ]);
+  });
+
+  it('Added to a release says when it ships', () => {
+    const world = createWorld();
+    // Wed 11 Mar 2026, noon: Mon 16 Mar is 3.5 working days off.
+    world.releases.push({
+      key: '#4.2',
+      name: '4.2',
+      date: '2026-03-16',
+      projects: ['PAY'],
+    });
+    world.issue('PAY-1');
+    world.rules.replaceAll(
+      BUILT_IN_RULES.filter((r) => r.builtIn === 'release'),
+    );
+    world.event('PAY-1', {
+      type: 'field',
+      field: 'Fix Version',
+      fieldId: 'fixVersions',
+      to: '4.2',
+    });
+    applied(world);
+    const { items } = buildInbox(world.service.inboxInputs());
+    expect(items[0]?.rule?.reason).toBe(
+      'Added to 4.2 · Mon 16 · 3 working days left',
+    );
+  });
+
+  it('Release in under 3 working days: off until turned on, then under Releases, late ones too', () => {
+    const world = createWorld();
+    const soon = BUILT_IN_RULES.find((r) => r.builtIn === 'releaseSoon')!;
+    expect(soon.enabled).toBe(false);
+    world.releases.push(
+      { key: '#4.1', name: '4.1', date: '2026-03-09', projects: ['PAY'] },
+      { key: '#4.2', name: '4.2', date: '2026-03-13', projects: ['PAY'] },
+      { key: '#4.3', name: '4.3', date: '2026-03-30', projects: ['PAY'] },
+    );
+    world.issue('PAY-1', { fixVersions: ['4.1'] });
+    world.issue('PAY-2', { fixVersions: ['4.2'] });
+    world.issue('PAY-3', { fixVersions: ['4.3'] });
+    world.issue('PAY-4', { fixVersions: ['4.2'], status: DONE });
+    world.issue('PAY-5');
+    world.rules.replaceAll([{ ...soon, enabled: true }]);
+    sync(world);
+    expect(world.holding('builtin-release-soon')).toEqual(['PAY-1', 'PAY-2']);
+    const { items } = buildInbox(world.service.inboxInputs());
+    expect(
+      items.map((item) => [item.issue?.key, item.group, item.rule?.reason]),
+    ).toEqual([
+      ['PAY-1', 'release', '4.1 · Mon 9 · 2 working days late'],
+      ['PAY-2', 'release', '4.2 · Fri 13 · 2 working days left'],
+    ]);
+  });
+
+  describe('versions nobody marked released', () => {
+    // Wed 11 Mar 2026: 3.8.3 is BE's overdue Current; 3.8.0 and 2.85.0 are
+    // under it.
+    const withStale = () => {
+      const world = createWorld();
+      world.releases.push(
+        ...standingReleases(
+          {
+            PAY: [
+              { name: 'BE - 2.85.0', releaseDate: '2025-12-10' },
+              { name: 'BE - 3.8.0', releaseDate: '2026-03-06' },
+              { name: 'BE - 3.8.3', releaseDate: '2026-03-09' },
+            ],
+          },
+          {},
+          '2026-03-11',
+        ),
+      );
+      const soon = BUILT_IN_RULES.find((r) => r.builtIn === 'releaseSoon')!;
+      return { world, soon: { ...soon, enabled: true } };
+    };
+
+    it('Release in goes by Current and skips those left behind', () => {
+      const { world, soon } = withStale();
+      world.issue('PAY-1', { fixVersions: ['BE - 3.8.0', 'BE - 3.8.3'] });
+      world.issue('PAY-2', { fixVersions: ['BE - 2.85.0'] });
+      world.rules.replaceAll([soon]);
+      sync(world);
+      expect(world.holding('builtin-release-soon')).toEqual(['PAY-1']);
+      const { items } = buildInbox(world.service.inboxInputs());
+      expect(items.map((item) => item.rule?.reason)).toEqual([
+        'BE - 3.8.3 · Mon 9 · 2 working days late',
+      ]);
+    });
+
+    it('Added to one left behind says so, not late', () => {
+      const { world } = withStale();
+      world.issue('PAY-1');
+      world.rules.replaceAll(
+        BUILT_IN_RULES.filter((r) => r.builtIn === 'release'),
+      );
+      world.event('PAY-1', {
+        type: 'field',
+        field: 'Fix Version',
+        fieldId: 'fixVersions',
+        to: 'BE - 2.85.0',
+      });
+      applied(world);
+      const reason = buildInbox(world.service.inboxInputs()).items[0]?.rule
+        ?.reason;
+      expect(reason).toMatch(
+        /^Added to BE - 2\.85\.0 · .*not marked released$/,
+      );
+    });
+
+    it('the preview’s example is never on one', () => {
+      const { world, soon } = withStale();
+      world.issue('PAY-1');
+      const seen = world.service.examine({ draft: soon }, []);
+      const match = seen?.examples[0];
+      expect(match).toMatchObject({ kind: 'match', matched: true });
+      // Its words give the day alone: 3.8.3's, not 2.85.0's of last December.
+      expect(JSON.stringify(match)).toContain('Mon 9 · 2 working days late');
+    });
   });
 
   it('To do, no update for 60 working days: in Inbox with how long', () => {

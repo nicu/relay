@@ -37,7 +37,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 - **Search**: the issue search operators (`SEARCH_OPERATORS`, docs/data-layer.md › Search) by group (Words, People, Fields, State, Dates), each with its syntax, what it finds and examples; a search on top filters them. An example closes Settings and runs it in ⌘K; Open search opens ⌘K empty. Nothing to set.
 - **Account & sync**:
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
-  - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Inbox's items: docs/data-layer.md › Issue sets), last sync + Sync now.
+  - Sync every (5 / 15 / 30 / 60 min, a saved 1 reads as 5: also how long what's synced stays cached, docs/data-layer.md › Freshness), sync when the computer wakes, keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Inbox's items: docs/data-layer.md › Issue sets), last sync + Sync now.
 - **Workflow & rules**:
   - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (A rule's Jira actions always ask first, as Inbox items. Rule changes apply to new events; saving asks whether to re-decide the stored ones too, and Rules → ⋯ → Re-check Inbox does it for every rule.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).

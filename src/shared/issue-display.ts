@@ -11,7 +11,8 @@ import { compareStatus, type StatusOrder } from './workflow';
  * `status`: one group per Jira status, in workflow order; `statusGroup`:
  * one per group of the status menu (To do, In progress, Blocked, In
  * review, Done), each with every status in it; `project`: one per Jira
- * project, by its name.
+ * project, by its name; `release`: one per release, soonest first
+ * (`issueRelease`).
  */
 export type IssueGrouping =
   | 'status'
@@ -19,6 +20,7 @@ export type IssueGrouping =
   | 'epic'
   | 'parent'
   | 'project'
+  | 'release'
   | 'none'
   /** A standup's sections: the Activity page's Standup view only (`OWN_GROUPINGS`). */
   | 'standup';
@@ -74,6 +76,7 @@ export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'epic', label: 'Epic' },
   { value: 'parent', label: 'Parent' },
   { value: 'project', label: 'Project' },
+  { value: 'release', label: 'Release' },
   { value: 'none', label: 'None' },
   { value: 'standup', label: 'Standup' },
 ];

@@ -19,6 +19,8 @@ const CHANGE_KINDS = [
   'assigned',
   'created',
   'unassigned',
+  'release',
+  'releaseRemoved',
   'link',
   'field',
   'any',
@@ -51,7 +53,7 @@ const draftInput = {
   change: z
     .enum(CHANGE_KINDS)
     .describe(
-      'The change is: status, comment, mention (in a comment, the description or a text field, on any issue), assigned (to me), created (assigned to me), unassigned (the assignee changed away from me), link (a linked issue moved; narrow it with `linkRelation`), field (another field; an unassignment is one too), or any.',
+      'The change is: status, comment, mention (in a comment, the description or a text field, on any issue), assigned (to me), created (assigned to me), unassigned (the assignee changed away from me), release (a fix version added; `{release}` names it), releaseRemoved (a fix version taken away), link (a linked issue moved; narrow it with `linkRelation`), field (another field; an unassignment or a fix version change is one too), or any.',
     ),
   statusFrom: z
     .array(statusInput)

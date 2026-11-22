@@ -98,8 +98,9 @@ export function useSearchJira(query: string, enabled: boolean) {
 
   const search = () => {
     if (!text) return;
+    const again = run?.query === words && run.status === 'failed';
     setRun({ query: words, status: 'running', keys: [] });
-    runCommand('search.jira', { query: text })
+    runCommand('search.jira', { query: text, again })
       .then((found) =>
         setRun({ query: words, status: 'done', keys: found?.keys ?? [] }),
       )

@@ -6,6 +6,9 @@ import type { Face } from './data/models';
 import { addDays, isoDate } from './calendar';
 import type { Issue } from './data/models';
 import type { ProjectRef } from './projects';
+import type { UpcomingRelease } from './release-readiness';
+import type { ReleaseLane } from './release-lanes';
+import { matchesReleaseWhen, RELEASE_WHEN_CHOICES } from './release-schedule';
 import type { WorkedOn, WorkedOnWindow } from './worked-on';
 import {
   compareStatus,
@@ -51,7 +54,7 @@ export const NONE = 'none';
  * Values chosen per field; a field with none chosen lets everything
  * through. `project` holds keys, `status`, `type` and `priority` names
  * (lower case), `release` fix version names as Jira spells them (`none`: no
- * version), `assignee` and `reporter` account ids (`none`: nobody), the rest
+ * version; `when:upcoming`, `when:next`, `when:late`: by the schedule), `assignee` and `reporter` account ids (`none`: nobody), the rest
  * the fixed choices below.
  */
 export type IssueFilters = Partial<Record<FilterField, string[]>>;
@@ -119,6 +122,18 @@ export const FIXED_CHOICES: Partial<
   ],
 };
 
+/**
+ * What some fields read besides the issue: Worked on, the issues the user
+ * worked on (query `workedOn`); Release's Upcoming, Next and Late, the
+ * upcoming releases (query `releases`). Without them, those match none.
+ */
+export interface FilterContext {
+  workedOn?: WorkedOn;
+  releases?: readonly UpcomingRelease[];
+  /** Each line's shipped, current and next (`releaseLanes`): Next release's. */
+  lanes?: readonly ReleaseLane[];
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 const lower = (text: string) => text.trim().toLowerCase();
 
@@ -152,17 +167,13 @@ function matchesDue(issue: Issue, value: string, today: string) {
   return due >= today && due <= addDays(today, value === 'week' ? 7 : 30);
 }
 
-/**
- * Whether an issue has one of a field's chosen values. `workedOn`: the
- * issues the user worked on in each window (query `workedOn`); without it,
- * none.
- */
+/** Whether an issue has one of a field's chosen values. */
 function matchesField(
   issue: Issue,
   field: FilterField,
   values: readonly string[],
   now: number,
-  workedOn?: WorkedOn,
+  { workedOn, releases = [], lanes = [] }: FilterContext = {},
 ): boolean {
   const any = (value: string) => values.includes(value);
   switch (field) {
@@ -177,9 +188,12 @@ function matchesField(
     case 'type':
       return any(lower(issue.type));
     case 'release':
-      return issue.fixVersions?.length
-        ? issue.fixVersions.some(any)
-        : any(NONE);
+      return (
+        (issue.fixVersions?.length ? issue.fixVersions.some(any) : any(NONE)) ||
+        values.some((value) =>
+          matchesReleaseWhen(issue, value, releases, lanes, now),
+        )
+      );
     case 'priority':
       return any(issue.priority ? lower(issue.priority) : NONE);
     case 'reporter':
@@ -211,15 +225,12 @@ function matchesField(
   }
 }
 
-/**
- * The issues every chosen field lets through (each, any of its values).
- * `workedOn`: what Worked on reads (query `workedOn`).
- */
+/** The issues every chosen field lets through (each, any of its values). */
 export function filterIssues<T extends Issue>(
   issues: readonly T[],
   filters: IssueFilters,
   now: number,
-  workedOn?: WorkedOn,
+  context?: FilterContext,
 ): T[] {
   const active = Object.entries(filters).filter(
     (entry): entry is [FilterField, string[]] => !!entry[1]?.length,
@@ -227,7 +238,7 @@ export function filterIssues<T extends Issue>(
   if (active.length === 0) return [...issues];
   return issues.filter((issue) =>
     active.every(([field, values]) =>
-      matchesField(issue, field, values, now, workedOn),
+      matchesField(issue, field, values, now, context),
     ),
   );
 }
@@ -272,6 +283,17 @@ export function normalizeFilters(value: unknown): IssueFilters {
     if (kept.length > 0) filters[field] = kept;
   }
   return filters;
+}
+
+/**
+ * What a filter bar filters when it isn't issues (the Releases calendar's
+ * releases): its fields, their choices and what it counts.
+ */
+export interface FilterSubject {
+  /** `release`, as the count and the menu's name say it. */
+  noun: string;
+  fields: readonly FilterFieldInfo[];
+  choicesOf: (field: FilterField) => FilterChoice[];
 }
 
 /** A value a field's picker offers, and how many of the issues have it. */
@@ -360,24 +382,24 @@ function issueChoice(
  * types, priorities and reporters by how many have each (none last), or the
  * field's fixed choices; each with its count.
  * `projects`: the browsable projects, whose names label the projects (else
- * their keys); `workedOn`: what Worked on counts.
+ * their keys); `context`: what Worked on counts, and Release's Upcoming,
+ * Next and Late (first, with the upcoming releases given).
  */
 export function filterChoices(
   issues: readonly Issue[],
   field: FilterField,
   now: number,
   projects: readonly ProjectRef[] = [],
-  workedOn?: WorkedOn,
+  context?: FilterContext,
 ): FilterChoice[] {
+  const counted = (choice: { id: string; label: string }) => ({
+    ...choice,
+    count: issues.filter((issue) =>
+      matchesField(issue, field, [choice.id], now, context),
+    ).length,
+  });
   const fixed = FIXED_CHOICES[field];
-  if (fixed) {
-    return fixed.map((choice) => ({
-      ...choice,
-      count: issues.filter((issue) =>
-        matchesField(issue, field, [choice.id], now, workedOn),
-      ).length,
-    }));
-  }
+  if (fixed) return fixed.map(counted);
   const names = new Map(projects.map((project) => [project.key, project.name]));
   const found = new Map<string, FilterChoice & { sample: Issue }>();
   for (const issue of issues) {
@@ -388,6 +410,10 @@ export function filterChoices(
     }
   }
   const list = [...found.values()];
+  const when =
+    field === 'release' && context?.releases
+      ? RELEASE_WHEN_CHOICES.map(counted)
+      : [];
   list.sort((a, b) =>
     field === 'status'
       ? compareStatus(a.sample, b.sample)
@@ -396,7 +422,7 @@ export function filterChoices(
           ? a.label.localeCompare(b.label, undefined, { numeric: true })
           : b.count - a.count || a.label.localeCompare(b.label)),
   );
-  return list.map(({ sample: _sample, ...choice }) => choice);
+  return [...when, ...list.map(({ sample: _sample, ...choice }) => choice)];
 }
 
 /** What a chip says it filters by: its values' labels, from the choices. */
@@ -409,6 +435,7 @@ export function chosenLabels(
     (value) =>
       choices.find((choice) => choice.id === value)?.label ??
       FIXED_CHOICES[field]?.find((choice) => choice.id === value)?.label ??
+      RELEASE_WHEN_CHOICES.find((choice) => choice.id === value)?.label ??
       value,
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SETTINGS,
   DEFAULT_PREFERENCES,
   movedCommandId,
   normalizePreferences,
@@ -93,5 +94,26 @@ describe('settings saved at font size 13', () => {
   it('reads it as 12, the default, and keeps 14', () => {
     expect(normalizePreferences({ fontSize: 13 }).fontSize).toBe(12);
     expect(normalizePreferences({ fontSize: 14 }).fontSize).toBe(14);
+  });
+});
+
+describe('Sync every', () => {
+  it('is five minutes at least: a saved 1 reads as 5', () => {
+    for (const given of [1, 2, 0])
+      expect(
+        normalizePreferences({ syncEveryMinutes: given }).syncEveryMinutes,
+      ).toBe(5);
+    expect(
+      normalizePreferences({ syncEveryMinutes: 15 }).syncEveryMinutes,
+    ).toBe(15);
+  });
+
+  it('offers nothing shorter', () => {
+    const row = SETTINGS.flatMap((section) => section.groups)
+      .flatMap((group) => group.rows)
+      .find((one) => one.id === 'jira.syncEvery');
+    expect(row?.control).toMatchObject({
+      options: [5, 15, 30, 60].map((value) => ({ value })),
+    });
   });
 });

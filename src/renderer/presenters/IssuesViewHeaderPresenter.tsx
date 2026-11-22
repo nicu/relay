@@ -8,7 +8,9 @@ import {
   type PanelToggleView,
 } from './PanelTogglePresenter';
 import type { HeaderViews } from './WeekHeaderPresenter';
+import type { CalendarRange } from '../../shared/calendar';
 import {
+  CalendarRangePresenter,
   CalendarStepperPresenter,
   type CalendarStepperProps,
 } from './CalendarStepperPresenter';
@@ -24,7 +26,12 @@ interface IssuesViewHeaderPresenterProps {
    * A view of one day (Standup's): `Today ‹ ›  Sun, Nov 15` after the title
    * and count, so the title stays where every issues view has it.
    */
-  day?: { label: string; stepper: CalendarStepperProps };
+  day?: {
+    label: string;
+    stepper: CalendarStepperProps;
+    /** Day | Week | Month after it (an issue calendar's, as the Timesheet's). */
+    range?: { value: CalendarRange; onChange: (range: CalendarRange) => void };
+  };
   /** The page's views (My work's `My work | Standup`), right-most before the panel toggle. */
   views?: HeaderViews;
   /** The right panel's toggle, last: when the page's panel hides. */
@@ -84,6 +91,12 @@ export function IssuesViewHeaderPresenter({
           <Text testId="issues-view-day" variant="meta">
             {day.label}
           </Text>
+          {day.range && (
+            <CalendarRangePresenter
+              range={day.range.value}
+              onChange={day.range.onChange}
+            />
+          )}
         </>
       )}
     </HeaderBar>

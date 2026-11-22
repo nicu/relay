@@ -1,0 +1,11 @@
+/* A tree row's chevron, or the empty slot where it would be. */
+.fold {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--icon-md);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+}

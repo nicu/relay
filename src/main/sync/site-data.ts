@@ -1,3 +1,4 @@
+import { isApiError } from 'jira.js';
 import { topics, type Topic } from '../../shared/data/topics';
 import { inKnownProject } from '../../shared/issue-key';
 import type { RichTextField } from '../../shared/rich-fields';
@@ -17,7 +18,7 @@ import {
 import { findRichTextFields } from '../jira/fields';
 import { fetchIssueTypes } from '../jira/issue-create';
 import {
-  fetchOpenVersions,
+  fetchProjectVersions,
   fetchPriorities,
   type PriorityRef,
   type VersionRef,
@@ -26,7 +27,11 @@ import { fetchLinkTypes } from '../jira/issue-links';
 import { fetchProjects } from '../jira/projects';
 import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
 import type { ClientSource, Stores } from './deps';
+import { isWithin } from './engine';
+import { CachedFailure, DAY, HOUR, type ReadCache } from './read-cache';
 
+/** Versions and sprints, for their menus. */
+const MENU_FRESH_FOR = HOUR;
 /** How long the project list is used before it's read again. */
 const PROJECTS_FRESH_FOR = 7 * 24 * 60 * 60_000;
 
@@ -38,7 +43,17 @@ interface SiteDeps {
   issues: IssueRepository;
   /** Announces changed topics (sync.changed): the Settings modal's fields. */
   changed: (topics: Topic[]) => void;
+  cache: ReadCache;
 }
+
+/** What isn't the user's to see: not asked again for the window. */
+const UNSEEN = new Set([403, 404]);
+
+/** Logs what Jira just refused; a failure from the cache was logged then. */
+const warn = (what: string) => (error: unknown) => {
+  if (isOfflineError(error) || error instanceof CachedFailure) return;
+  console.warn(`[jira] ${what}`, error);
+};
 
 export type SiteData = ReturnType<typeof createSiteData>;
 
@@ -53,16 +68,28 @@ export function createSiteData(deps: SiteDeps) {
   return { ...fields, ...siteChoices(deps, fields) };
 }
 
+/** Throws once `jira` isn't the client any more: it stores nothing then. */
+const stillIn = (client: ClientSource, jira: JiraClient) => {
+  if (client() !== jira) throw new Error('Signed out.');
+};
+
 /** The site's custom fields and projects, and what's found among them. */
-function siteFields({ settings, stores, issues, client, changed }: SiteDeps) {
+function siteFields({
+  settings,
+  stores,
+  issues,
+  client,
+  changed,
+  cache,
+}: SiteDeps) {
   // The site's custom fields: kept (`jira.fields`) so points, sprint and
-  // start date work offline from the start, and read again once per run.
+  // start date work offline from the start, and read again once a day,
+  // restarts or not.
   // Settings shows their names (the testing instructions picker), so
   // it hears when they arrive, whichever sync looked them up.
   let fields: SiteField[] | undefined = settings.get('jira.fields');
-  let fieldsRead = false;
-  let loadingFields: Promise<void> | undefined;
-  let loadingProjects: Promise<void> | undefined;
+  // Taken up by this connection: kept ones count while they hold.
+  let fieldsRead = fields !== undefined && cache.holds('fields', DAY);
 
   const testStepsField = () =>
     stores.get('app.preferences').testField ??
@@ -87,30 +114,66 @@ function siteFields({ settings, stores, issues, client, changed }: SiteDeps) {
   );
   stores.define('jira.siteFields', shown());
 
-  const loadProjects = (jira: JiraClient, { force = false } = {}) => {
+  const loadProjects = async (jira: JiraClient, { force = false } = {}) => {
     const kept = settings.get('jira.projects');
-    if (
-      !force &&
-      kept?.projects &&
-      Date.now() - kept.readAt < PROJECTS_FRESH_FOR
-    )
-      return Promise.resolve();
-    loadingProjects ??= fetchProjects(jira)
-      .then((projects) => {
+    if (!force && kept?.projects && isWithin(kept.readAt, PROJECTS_FRESH_FOR)) {
+      // Signed in again: the kept ones, which signing out took off the store.
+      if (stores.get('jira.projects').join() !== kept.keys.join()) {
+        stores.set('jira.projects', kept.keys);
+        stores.set('jira.projectList', kept.projects);
+      }
+      return;
+    }
+    // What was read holds by its own time above; a failure by the cache's.
+    await cache
+      .read('projects', { window: 0, forced: force }, async () => {
+        const projects = await fetchProjects(jira);
+        stillIn(client, jira);
         const keys = projects.map((project) => project.key);
         settings.set('jira.projects', { keys, readAt: Date.now(), projects });
-        stores.set('jira.projects', keys);
+        // Only a change: what follows it looks for projects never read.
+        if (keys.join() !== stores.get('jira.projects').join())
+          stores.set('jira.projects', keys);
         stores.set('jira.projectList', projects);
       })
-      .catch((error: unknown) => {
-        if (!isOfflineError(error))
-          console.warn('[jira] projects not read', error);
-      })
-      .finally(() => {
-        loadingProjects = undefined;
-      });
-    return loadingProjects;
+      .catch(warn('projects not read'));
   };
+
+  // The priority menu's choices, kept for offline; a failure keeps the
+  // stored ones.
+  const readPriorities = (jira: JiraClient, forced = false) =>
+    cache
+      .read(
+        'priorities',
+        {
+          window: DAY,
+          forced,
+          valid: () => settings.get('jira.priorities') !== undefined,
+        },
+        async () => {
+          const priorities = await fetchPriorities(jira);
+          stillIn(client, jira);
+          settings.set('jira.priorities', priorities);
+        },
+      )
+      .catch(warn('priorities not read'));
+  // The link menu's choices, likewise.
+  const readLinkTypes = (jira: JiraClient, forced: boolean) =>
+    cache
+      .read(
+        'linkTypes',
+        {
+          window: DAY,
+          forced,
+          valid: () => settings.get('jira.linkTypes') !== undefined,
+        },
+        async () => {
+          const linkTypes = await fetchLinkTypes(jira);
+          stillIn(client, jira);
+          settings.set('jira.linkTypes', linkTypes);
+        },
+      )
+      .catch(warn('link types not read'));
 
   // Disconnecting forgets the site's setup; the next connection reads it again.
   stores.subscribe((id, value) => {
@@ -123,44 +186,51 @@ function siteFields({ settings, stores, issues, client, changed }: SiteDeps) {
     stores.set('jira.siteFields', shown());
   });
 
-  const loadFields = (jira: JiraClient) => {
-    if (fieldsRead) return Promise.resolve();
-    loadingFields ??= Promise.all([
-      fetchCustomFields(jira),
-      // The priority menu's choices, kept for offline; a failure keeps the
-      // stored ones.
-      fetchPriorities(jira)
-        .then((list) => settings.set('jira.priorities', list))
-        .catch((error: unknown) => {
-          if (!isOfflineError(error))
-            console.warn('[jira] priorities not read', error);
-        }),
-      // The link menu's choices, likewise.
-      fetchLinkTypes(jira)
-        .then((list) => settings.set('jira.linkTypes', list))
-        .catch((error: unknown) => {
-          if (!isOfflineError(error))
-            console.warn('[jira] link types not read', error);
-        }),
-      loadProjects(jira),
-    ])
-      .then(([read]) => {
-        fields = read;
-        fieldsRead = true;
-        settings.set('jira.fields', read);
-        stores.set('jira.siteFields', shown());
-        changed([topics.settings()]);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        loadingFields = undefined;
-      });
-    return loadingFields;
+  const loadFields = async (jira: JiraClient, { force = false } = {}) => {
+    if (!force && fieldsRead && cache.holds('fields', DAY)) return;
+    let fetched = false;
+    try {
+      await cache.read(
+        'fields',
+        {
+          window: DAY,
+          forced: force,
+          valid: () => settings.get('jira.fields') !== undefined,
+        },
+        async () => {
+          fetched = true;
+          const [read] = await Promise.all([
+            fetchCustomFields(jira),
+            readPriorities(jira, force),
+            readLinkTypes(jira, force),
+            loadProjects(jira, { force }),
+          ]);
+          stillIn(client, jira);
+          fields = read;
+          fieldsRead = true;
+          settings.set('jira.fields', read);
+          stores.set('jira.siteFields', shown());
+          changed([topics.settings()]);
+        },
+      );
+    } catch (error) {
+      warn('fields not read')(error);
+      return;
+    }
+    if (fetched || fieldsRead) return;
+    // Signed in again with the kept ones still holding: they're this
+    // connection's too, and so are the kept projects.
+    fields = settings.get('jira.fields');
+    fieldsRead = true;
+    stores.set('jira.siteFields', shown());
+    await loadProjects(jira);
+    changed([topics.settings()]);
   };
 
   return {
     loadFields,
     loadProjects,
+    readPriorities,
     /** Looks up the site's custom fields, once per connection. */
     loadFieldsNow: async () => {
       const jira = client();
@@ -213,8 +283,11 @@ function siteFields({ settings, stores, issues, client, changed }: SiteDeps) {
 
 /** What the menus and the New issue form offer, kept for offline. */
 function siteChoices(
-  { settings, issues, client, online }: SiteDeps,
-  { sprintField }: Pick<ReturnType<typeof siteFields>, 'sprintField'>,
+  { settings, issues, client, online, cache }: SiteDeps,
+  {
+    sprintField,
+    readPriorities,
+  }: Pick<ReturnType<typeof siteFields>, 'sprintField' | 'readPriorities'>,
 ) {
   // The sprint menu's choices: a project's open sprints as last looked up
   // (kept for offline), and those its stored issues are in.
@@ -234,15 +307,23 @@ function siteChoices(
     const jira = client();
     const field = sprintField();
     if (!jira || !field || !online()) return;
-    try {
-      const fetched = await fetchOpenSprints(jira, projectKey, field);
-      settings.set('jira.sprints', {
-        ...settings.get('jira.sprints'),
-        [projectKey]: fetched,
-      });
-    } catch (error) {
-      if (!isOfflineError(error)) console.warn('[jira] sprints', error);
-    }
+    await cache
+      .read(
+        `sprints:${projectKey}`,
+        {
+          window: MENU_FRESH_FOR,
+          valid: () => !!settings.get('jira.sprints')?.[projectKey],
+        },
+        async () => {
+          const fetched = await fetchOpenSprints(jira, projectKey, field);
+          stillIn(client, jira);
+          settings.set('jira.sprints', {
+            ...settings.get('jira.sprints'),
+            [projectKey]: fetched,
+          });
+        },
+      )
+      .catch(warn('sprints not read'));
   };
 
   // The fix versions menu's choices: a project's unreleased versions as
@@ -258,25 +339,60 @@ function siteChoices(
     });
     return [...kept, ...stored];
   };
-  const refreshVersions = async (projectKey: string) => {
+  /**
+   * Reads and stores one project's versions unless read within the hour or
+   * failed within Sync every; throws what Jira answered, except that they
+   * aren't the user's to see, which holds as an answer does. True when
+   * Jira sent them now.
+   */
+  const readVersions = async (projectKey: string, { forced = false } = {}) => {
     const jira = client();
-    if (!jira || !online()) return;
-    try {
-      const fetched = await fetchOpenVersions(jira, projectKey);
-      settings.set('jira.versions', {
-        ...settings.get('jira.versions'),
-        [projectKey]: fetched,
-      });
-    } catch (error) {
-      if (!isOfflineError(error)) console.warn('[jira] versions', error);
-    }
+    if (!jira) return false;
+    let fetched = false;
+    await cache.read<{ unseen?: true } | undefined>(
+      `versions:${projectKey}`,
+      {
+        window: MENU_FRESH_FOR,
+        forced,
+        valid: (read) =>
+          !!read?.unseen || !!settings.get('jira.versions')?.[projectKey],
+      },
+      async () => {
+        try {
+          const { open, released } = await fetchProjectVersions(
+            jira,
+            projectKey,
+          );
+          stillIn(client, jira);
+          fetched = true;
+          settings.set('jira.versions', {
+            ...settings.get('jira.versions'),
+            [projectKey]: open,
+          });
+          settings.set('jira.releasedVersions', {
+            ...settings.get('jira.releasedVersions'),
+            [projectKey]: released,
+          });
+          return undefined;
+        } catch (error) {
+          if (!isApiError(error) || !UNSEEN.has(error.status)) throw error;
+          warn(`${projectKey}: versions not read`)(error);
+          return { unseen: true };
+        }
+      },
+    );
+    return fetched;
+  };
+  const refreshVersions = async (projectKey: string) => {
+    if (!online()) return;
+    await readVersions(projectKey).catch(warn('versions not read'));
   };
 
   return {
     sprints,
     versions,
-    /** Looks a project's open versions up again (`jira.versions`). */
-    refreshVersions,
+    /** Looks a project's versions up again (`jira.versions`, `jira.releasedVersions`). */
+    readVersions,
     /** The site's priorities, as last looked up (kept for offline). */
     priorities: (): PriorityRef[] => settings.get('jira.priorities') ?? [],
     /** The site's issue link types, as last looked up (kept for offline). */
@@ -290,15 +406,8 @@ function siteChoices(
       const kept = settings.get('jira.priorities') ?? [];
       const jira = client();
       if (kept.length > 0 || !jira || !online()) return kept;
-      try {
-        const list = await fetchPriorities(jira);
-        settings.set('jira.priorities', list);
-        return list;
-      } catch (error) {
-        if (!isOfflineError(error))
-          console.warn('[jira] priorities not read', error);
-        return kept;
-      }
+      await readPriorities(jira);
+      return settings.get('jira.priorities') ?? kept;
     },
 
     /**
@@ -310,19 +419,26 @@ function siteChoices(
       const projects = issues.projectKeys();
       const projectKey = asked ?? projects[0] ?? null;
       if (!projectKey) return { projects, projectKey, types: [], epics: [] };
-      const kept = settings.get('jira.issueTypes') ?? {};
-      let types: { id: string; name: string }[] =
-        kept[projectKey]?.filter((type) => !type.subtask) ?? [];
+      const kept = () => settings.get('jira.issueTypes')?.[projectKey];
       const jira = client();
       if (jira && online()) {
-        try {
-          const fetched = await fetchIssueTypes(jira, projectKey);
-          settings.set('jira.issueTypes', { ...kept, [projectKey]: fetched });
-          types = fetched.filter((type) => !type.subtask);
-        } catch (error) {
-          if (!isOfflineError(error)) console.warn('[jira] issue types', error);
-        }
+        await cache
+          .read(
+            `types:${projectKey}`,
+            { window: DAY, valid: () => kept() !== undefined },
+            async () => {
+              const fetched = await fetchIssueTypes(jira, projectKey);
+              stillIn(client, jira);
+              settings.set('jira.issueTypes', {
+                ...settings.get('jira.issueTypes'),
+                [projectKey]: fetched,
+              });
+            },
+          )
+          .catch(warn('issue types not read'));
       }
+      let types: { id: string; name: string }[] =
+        kept()?.filter((type) => !type.subtask) ?? [];
       if (types.length === 0) types = issues.typesOf(projectKey);
       return {
         projects: projects.includes(projectKey)
@@ -336,14 +452,16 @@ function siteChoices(
 
     /**
      * Looked up from Jira when there are none kept yet; else the kept ones
-     * answer at once and the lookup refreshes them for next time.
+     * answer at once and, once an hour old, the lookup refreshes them for
+     * next time.
      */
     sprintChoices: async (key: string) => {
       const issue = issues.byKeys([key]).get(key);
       if (!issue) return { sprints: [] };
-      if (settings.get('jira.sprints')?.[issue.projectKey])
-        void refreshSprints(issue.projectKey);
-      else await refreshSprints(issue.projectKey);
+      const project = issue.projectKey;
+      if (!settings.get('jira.sprints')?.[project])
+        await refreshSprints(project);
+      else void refreshSprints(project);
       return {
         sprints: sprints(issue.projectKey).flatMap((sprint) =>
           sprint.sprintId === null
@@ -359,13 +477,14 @@ function siteChoices(
       };
     },
 
-    /** Like the sprints: looked up when none are kept, else refreshed behind. */
+    /** Like the sprints: looked up when none are kept, else refreshed behind once an hour old. */
     versionChoices: async (key: string) => {
       const issue = issues.byKeys([key]).get(key);
       if (!issue) return { versions: [] };
-      if (settings.get('jira.versions')?.[issue.projectKey])
-        void refreshVersions(issue.projectKey);
-      else await refreshVersions(issue.projectKey);
+      const project = issue.projectKey;
+      if (!settings.get('jira.versions')?.[project])
+        await refreshVersions(project);
+      else void refreshVersions(project);
       const open = new Set(
         (settings.get('jira.versions')?.[issue.projectKey] ?? []).map(
           (v) => v.versionId,

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Disclosure, ListRow, Text } from '../primitives';
+import { Disclosure, ListRow, Text, ToolButton } from '../primitives';
 import styles from './GroupHeaderPresenter.module.css';
 
 const IDS = {
@@ -25,6 +25,18 @@ interface GroupHeaderPresenterProps {
   detail?: string;
   /** At the row's end: a switch where the whole group turns on and off (MCP tools). */
   trail?: ReactNode;
+  /**
+   * What the group is opens as a page of its own (a release's group): ↗ at
+   * the row's end. Marked `data-row-action`, so pressing it doesn't fold
+   * the group.
+   */
+  open?: { label: string; onOpen: () => void };
+  /**
+   * On a Gantt (the Releases page's Timeline): the group's own bar across
+   * the weeks. Its title and ↗ then keep to the Gantt's label column, and
+   * the detail goes in `title`, what hovering the row says.
+   */
+  track?: ReactNode;
   /** Set where the list folds groups: shows the ⌄ / › disclosure. */
   expanded?: boolean;
   /** The list's cursor is on it. */
@@ -40,11 +52,41 @@ export function GroupHeaderPresenter({
   detail,
   lead,
   trail,
+  open,
+  track,
   expanded,
   focused,
   variant = 'list',
 }: GroupHeaderPresenterProps) {
   const ids = IDS[variant];
+  if (track) {
+    return (
+      <ListRow testId={ids.row} tone="group" focused={focused}>
+        <span className={styles.label} title={detail}>
+          {expanded !== undefined && <Disclosure expanded={expanded} />}
+          {lead}
+          <Text testId={ids.title} variant="groupTitle" truncate>
+            {title}
+          </Text>
+          <Text testId={ids.count} variant="count">
+            {count}
+          </Text>
+          {open && (
+            <span className={styles.trail} data-row-action="">
+              <ToolButton
+                testId="group-header-open"
+                size="sm"
+                icon="arrow-up-right"
+                label={open.label}
+                onClick={open.onOpen}
+              />
+            </span>
+          )}
+        </span>
+        {track}
+      </ListRow>
+    );
+  }
   return (
     <ListRow
       testId={ids.row}
@@ -67,6 +109,20 @@ export function GroupHeaderPresenter({
         </span>
       )}
       {trail && <span className={styles.trail}>{trail}</span>}
+      {open && (
+        <span
+          className={detail || trail ? styles.open : styles.trail}
+          data-row-action=""
+        >
+          <ToolButton
+            testId="group-header-open"
+            size="sm"
+            icon="arrow-up-right"
+            label={open.label}
+            onClick={open.onOpen}
+          />
+        </span>
+      )}
     </ListRow>
   );
 }

@@ -74,6 +74,7 @@ export function OutboxPopoverPresenter({
   onOpenFailure,
   onRetryFailure,
   onDismissFailure,
+  onDismissAll,
   onTryNow,
   onStop,
 }: {
@@ -99,6 +100,8 @@ export function OutboxPopoverPresenter({
   onRetryFailure: (topic: Topic) => void;
   /** Forgets the failure (an issue that's gone) until it's refreshed by hand. */
   onDismissFailure: (topic: Topic) => void;
+  /** Every failed read dismissed at once. */
+  onDismissAll: () => void;
   onTryNow: () => void;
   /** A long run under way (Fetch Everything): stops it. */
   onStop?: () => void;
@@ -111,6 +114,29 @@ export function OutboxPopoverPresenter({
       popoverRef={popoverRef}
       flush
       wide
+      capped
+      header={
+        <>
+          <div className={styles.head}>
+            <Icon name={icon} size="md" />
+            <Text testId="outbox-popover-title" variant="heading">
+              {title}
+            </Text>
+            {meta && (
+              <span className={styles.meta}>
+                <Text testId="outbox-popover-meta" variant="age">
+                  {meta}
+                </Text>
+              </span>
+            )}
+          </div>
+          <p className={styles.sentence}>
+            <Text testId="outbox-popover-sentence" variant="detailMuted">
+              {sentence}
+            </Text>
+          </p>
+        </>
+      }
       footer={
         <>
           <Text testId="outbox-popover-note" variant="age">
@@ -120,47 +146,41 @@ export function OutboxPopoverPresenter({
                 ? 'Each read again on its own.'
                 : 'Stops after the request in flight.'}
           </Text>
-          {(rows.length > 0 || failures.length > 0) && (
-            <Button
-              testId="outbox-popover-try-now"
-              size="xs"
-              variant="flat"
-              onClick={onTryNow}
-            >
-              Try now
-            </Button>
-          )}
-          {onStop && (
-            <Button
-              testId="outbox-popover-stop"
-              size="xs"
-              variant="flat"
-              onClick={onStop}
-            >
-              Stop
-            </Button>
-          )}
+          <span className={styles.actions}>
+            {failures.length > 1 && (
+              <Button
+                testId="outbox-popover-dismiss-all"
+                size="xs"
+                variant="flat"
+                onClick={onDismissAll}
+              >
+                Dismiss all
+              </Button>
+            )}
+            {(rows.length > 0 || failures.length > 0) && (
+              <Button
+                testId="outbox-popover-try-now"
+                size="xs"
+                variant="flat"
+                onClick={onTryNow}
+              >
+                Try now
+              </Button>
+            )}
+            {onStop && (
+              <Button
+                testId="outbox-popover-stop"
+                size="xs"
+                variant="flat"
+                onClick={onStop}
+              >
+                Stop
+              </Button>
+            )}
+          </span>
         </>
       }
     >
-      <div className={styles.head}>
-        <Icon name={icon} size="md" />
-        <Text testId="outbox-popover-title" variant="heading">
-          {title}
-        </Text>
-        {meta && (
-          <span className={styles.meta}>
-            <Text testId="outbox-popover-meta" variant="age">
-              {meta}
-            </Text>
-          </span>
-        )}
-      </div>
-      <p className={styles.sentence}>
-        <Text testId="outbox-popover-sentence" variant="detailMuted">
-          {sentence}
-        </Text>
-      </p>
       {steps && (
         <ul className={styles.steps}>
           {steps.map((step) => (

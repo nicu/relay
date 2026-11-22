@@ -38,6 +38,9 @@ export function ReleaseRoadmapContainer({
   return (
     <RoadmapContainer
       epics={roadmap.epics}
+      loose={roadmap.loose}
+      // A release holds few issues: its epics start open.
+      folds={{ storageKey: 'relay.release.roadmapFolds', openByDefault: true }}
       hasEpics={roadmap.hasEpics}
       roadmap={roadmap.roadmap}
       issues={roadmap.issues}
@@ -50,8 +53,8 @@ export function ReleaseRoadmapContainer({
       empty={
         <MessagePresenter
           testId="roadmap-empty"
-          title={`No epics hold ${name}’s issues`}
-          detail="The Timeline has a row per epic holding issues in this release, drawn from those alone. Its issues are in the list and the board."
+          title={`Nothing in ${name} yet`}
+          detail="The Timeline has a row per epic holding issues in this release, each with those issues under it, and the issues in no epic. Issues added to the release show up after the next sync."
           tone="quiet"
         />
       }

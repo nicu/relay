@@ -33,6 +33,7 @@ export const WORKER_QUERIES = [
   'releaseReadiness',
   'releasePage',
   'releases',
+  'releaseLanes',
   'releaseRoadmap',
 ] as const satisfies readonly QueryName[];
 

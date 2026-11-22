@@ -133,25 +133,42 @@ test('⌘K goes to an upcoming release', async ({ page }) => {
   await expect(issueRow(page, 'SHIP-34')).toBeVisible();
 });
 
-test('a release’s Timeline: a row per epic holding its issues, from those alone', async ({
+test('a release’s Timeline: a row per epic holding its issues, each folding out those, and No epic', async ({
   page,
 }) => {
   await release42(page);
   await page.getByTestId('view-mode-switch-timeline').click();
   const row = (key: string) =>
     page.locator(`[data-testid="timeline-row"][data-issue-key="${key}"]`);
-  // Shipping's issues are in no epic: two rows, Northwind's epics.
-  await expect(page.getByTestId('timeline-row')).toHaveCount(2);
+  // Northwind's two epics, from the release's issues alone.
+  const epics = page
+    .getByTestId('timeline-row')
+    .filter({ has: page.getByTestId('timeline-row-count') });
+  await expect(epics).toHaveCount(2);
   await expect(row('NW-100').getByTestId('timeline-row-count')).toHaveText(
     '0/3',
   );
   await expect(row('NW-200').getByTestId('timeline-row-count')).toHaveText(
     '1/2',
   );
+  // A release starts open: each epic's issues under it, each with its bar.
+  await expect(row('NW-118').getByTestId('timeline-row-bar')).toBeVisible();
+  // Shipping's are in no epic: their own rows, so every issue has one.
+  await expect(group(page, 'No epic')).toBeVisible();
+  await expect(row('SHIP-34')).toBeVisible();
+  await expect(row('SHIP-31')).toBeVisible();
   // The burn-up counts every issue in the release, Shipping's too.
   await expect(page.getByTestId('epic-burnup')).toBeVisible();
 
-  // A filter narrows the rows as it narrows the list: Shipping's are in no epic.
+  // An epic's chevron folds its issues away.
+  await row('NW-100').getByTestId('timeline-row-fold').click();
+  await expect(row('NW-118')).toHaveCount(0);
+  await row('NW-100').getByTestId('timeline-row-fold').click();
+  await expect(row('NW-118')).toBeVisible();
+
+  // A filter narrows the rows as it narrows the list: Shipping's, in no epic.
   await projectRow(page, 'SHIP').click();
-  await expect(page.getByTestId('roadmap-filtered')).toBeVisible();
+  await expect(epics).toHaveCount(0);
+  await expect(row('SHIP-34')).toBeVisible();
+  await expect(page.getByTestId('roadmap-filtered')).toHaveCount(0);
 });

@@ -2,3 +2,17 @@
   display: flex;
   margin-left: auto;
 }
+
+/* Open, after the detail at the row's end. */
+.open {
+  display: flex;
+}
+
+/* On a Gantt: the label column, as wide as the rows' (TimelineRowPresenter). */
+.label {
+  display: flex;
+  flex: 0 1 var(--timeline-label-w);
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: var(--timeline-label-min-w);
+}

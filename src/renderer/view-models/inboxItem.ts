@@ -19,6 +19,7 @@ export const GROUP_ICONS: Record<InboxGroup, IconName> = {
   status: 'status-change',
   comment: 'comment',
   assign: 'person',
+  release: 'release',
   link: 'link',
   field: 'sliders',
   check: 'circle-check-big',

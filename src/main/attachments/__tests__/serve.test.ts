@@ -18,6 +18,9 @@ import type { Attachment } from '../../../shared/data/models';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { JiraClient } from '../../jira';
 import { countingFetch } from '../../jira/requests';
+import { refused } from '../../sync/__tests__/issue-data-harness';
+import { testDatabase } from '../../../test/db';
+import { createReadCache } from '../../sync/read-cache';
 import { createAttachmentCache } from '../cache';
 import { createAttachmentServer } from '../serve';
 import { relay, save } from '../videos';
@@ -81,6 +84,7 @@ function setup(files: Attachment[] = [attachment()]) {
     online: () => online.value,
     prefs: () => prefs,
     cache,
+    reads: createReadCache(testDatabase()),
     issueDetails: {
       attachment: (id) => files.find((file) => file.id === id) ?? null,
     },
@@ -247,7 +251,7 @@ describe('images', () => {
 
   it('falls back to the small image when there’s no thumbnail', async () => {
     const { server, getAttachmentThumbnail, getAttachmentContent } = setup();
-    getAttachmentThumbnail.mockRejectedValue(new Error('no thumbnail'));
+    getAttachmentThumbnail.mockRejectedValue(refused(404, 'no thumbnail'));
     const answer = await ask(server, attachmentUrl('10', 'thumb'));
     expect(answer.status).toBe(200);
     expect(getAttachmentContent).toHaveBeenCalledTimes(1);
@@ -257,7 +261,7 @@ describe('images', () => {
     const { server, getAttachmentThumbnail, getAttachmentContent } = setup([
       attachment({ size: 6 * 1024 * 1024 }),
     ]);
-    getAttachmentThumbnail.mockRejectedValue(new Error('no thumbnail'));
+    getAttachmentThumbnail.mockRejectedValue(refused(404, 'no thumbnail'));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const answer = await ask(server, attachmentUrl('10', 'thumb'));
     expect(answer.status).toBe(502);
@@ -286,13 +290,53 @@ describe('images', () => {
     expect(getAttachmentContent).not.toHaveBeenCalled();
   });
 
-  it('asks a video’s missing thumbnail once a session', async () => {
+  it('asks once for a thumbnail a video hasn’t', async () => {
     const { server, getAttachmentThumbnail } = setup([video()]);
-    getAttachmentThumbnail.mockRejectedValue(new Error('no thumbnail'));
+    getAttachmentThumbnail.mockRejectedValue(refused(404, 'no thumbnail'));
     const thumb = attachmentUrl('10', 'thumb');
     expect((await ask(server, thumb)).status).toBe(404);
     expect((await ask(server, thumb)).status).toBe(404);
     expect(getAttachmentThumbnail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('what Jira answered, asked again', () => {
+  it('holds a failed image', async () => {
+    const { server, getAttachmentContent } = setup();
+    getAttachmentContent.mockRejectedValue(new Error('Jira fell over'));
+    for (let i = 0; i < 3; i++) await ask(server, full());
+    expect(getAttachmentContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds a file that isn’t an image', async () => {
+    const { server, getAttachmentContent } = setup();
+    getAttachmentContent.mockResolvedValue(HTML);
+    for (let i = 0; i < 3; i++) await ask(server, full());
+    expect(getAttachmentContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an image in memory with the disk cache off', async () => {
+    const { server, prefs, getAttachmentContent } = setup();
+    prefs.cacheAttachments = false;
+    for (let i = 0; i < 3; i++) await ask(server, full());
+    expect(getAttachmentContent).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries no other size after a server error', async () => {
+    const { server, getAttachmentThumbnail, getAttachmentContent } = setup();
+    getAttachmentThumbnail.mockRejectedValue(refused(503, 'Busy'));
+    await ask(server, attachmentUrl('10', 'thumb'));
+    expect(getAttachmentContent).not.toHaveBeenCalled();
+  });
+
+  it('holds a failed video, however often the player asks', async () => {
+    const { server, getAttachmentContent, client } = setup([video()]);
+    getAttachmentContent.mockRejectedValue(new Error('Jira fell over'));
+    vi.mocked(client.sendRequest).mockRejectedValue(new Error('No'));
+    for (let i = 0; i < 4; i++)
+      await ask(server, full(), { headers: { Range: 'bytes=0-9' } });
+    expect(getAttachmentContent).toHaveBeenCalledTimes(1);
+    expect(client.sendRequest).toHaveBeenCalledTimes(1);
   });
 });
 

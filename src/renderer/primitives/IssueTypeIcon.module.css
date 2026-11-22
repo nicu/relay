@@ -4,6 +4,13 @@
   color: var(--muted);
 }
 
+/* An empty glyph's room, as wide as a row's glyph. */
+.slot {
+  display: inline-flex;
+  flex: none;
+  width: var(--icon-row);
+}
+
 /* The tile: the glyph's own colour, tinted, behind it. */
 .tile {
   align-items: center;

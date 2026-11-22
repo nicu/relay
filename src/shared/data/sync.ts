@@ -31,26 +31,28 @@ export interface TopicSyncStatus {
  * Where the app stands with Jira overall, for the title bar, the tray and
  * MCP: `refused` (changes Jira won't take, `conflict` when one changed in Jira
  * since), `fetching` (Fetch Everything), `offline` (`signedOut` when sending
- * waits for a sign-in), `sending` (or reading), `failed` (reads that failed),
- * else `synced`.
+ * waits for a sign-in), `paused` (Jira's rate limit, until when), `sending`
+ * (or reading), `failed` (reads that failed), else `synced`.
  */
 export type OverallSync =
   | { state: 'refused'; refused: number; conflict: boolean }
   | { state: 'fetching' }
   | { state: 'offline'; waiting: number; signedOut: boolean }
+  | { state: 'paused'; waiting: number; until: number }
   | { state: 'sending'; waiting: number }
   | { state: 'failed'; failures: number }
   | { state: 'synced' };
 
 /**
  * Refused changes win, then a long fetch, then offline (with what waits),
- * then sending; else the read sync's own state.
+ * then Jira's rate limit, then sending; else the read sync's own state.
  */
 export function overallSync(
   state: SyncState,
   fetching: boolean,
   outbox: OutboxStatus,
   failures: number,
+  pausedUntil: number | null = null,
 ): OverallSync {
   const refused = outbox.entries.filter(isRefused);
   if (refused.length) {
@@ -64,6 +66,7 @@ export function overallSync(
   const waiting = outbox.entries.length;
   if (state === 'offline' || outbox.paused)
     return { state: 'offline', waiting, signedOut: outbox.paused };
+  if (pausedUntil) return { state: 'paused', waiting, until: pausedUntil };
   if (waiting || state === 'syncing') return { state: 'sending', waiting };
   if (state === 'error') return { state: 'failed', failures };
   return { state: 'synced' };

@@ -94,6 +94,8 @@ export interface IssueViewItem {
   tag?: IssueRowTag;
   /** How many suggestions Triage has for it (`✦ 2`); none when 0. */
   suggested?: number;
+  /** Rows under it, shown while it's expanded: an epic's issues on the Roadmap. */
+  children?: IssueViewItem[];
 }
 
 /** A row's pill: its words and its tone. */
@@ -111,7 +113,26 @@ export interface IssueViewGroup {
   issues: IssueViewItem[];
   /** A quiet line at its header's end: what it holds (Unclaimed). */
   detail?: string;
+  /** What it is opens as a page (a release's group): ↗ on its header. */
+  open?: { label: string; onOpen: () => void };
 }
+
+/**
+ * A release's group (`release:#4.2`) opens the release's page: ↗ on its
+ * header, `Open 4.2`. Any other group: nothing.
+ */
+export const releaseGroupOpen = (
+  group: { id: string; title: string },
+  onOpen: (name: string) => void,
+): Pick<IssueViewGroup, 'open'> =>
+  group.id.startsWith('release:') && group.id !== 'release:none'
+    ? {
+        open: {
+          label: `Open ${group.title}`,
+          onOpen: () => onOpen(group.title),
+        },
+      }
+    : {};
 
 /**
  * An issue as a row or card draws it; an epic's issue adds its PR, points
@@ -212,10 +233,13 @@ export type IssueListRow =
   | { kind: 'group'; group: IssueViewGroup }
   | { kind: 'issue'; issue: IssueViewItem };
 
-/** An issue's node in the list's tree: a leaf. */
+/** An issue's node in the list's tree: a leaf, or its rows under it. */
 export const issueNode = (issue: IssueViewItem): TreeNode<IssueListRow> => ({
   key: issue.issueKey,
   item: { kind: 'issue', issue },
+  ...(issue.children?.length
+    ? { children: issue.children.map(issueNode) }
+    : {}),
 });
 
 /** A row's Blocks pill: the one issue it blocks, else how many; none when none. */

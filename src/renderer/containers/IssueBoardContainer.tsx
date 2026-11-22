@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent } from 'react';
 import {
   BOARD_KEYS,
   isModPress,
@@ -57,7 +57,26 @@ export function IssueBoardContainer({
   columns,
 }: IssueBoardContainerProps) {
   const { platform, keymap } = usePlatform();
-  const moves = useBoardMoves(columns, selection);
+  // Grouped by release (the Releases page's): a card moves between them.
+  const releases = useMemo(
+    () =>
+      groups
+        .filter(
+          (group) =>
+            group.id.startsWith('release:') && group.id !== 'release:none',
+        )
+        .map((group) => ({
+          id: group.id,
+          name: group.title,
+          keys: group.issues.map((issue) => issue.issueKey),
+        })),
+    [groups],
+  );
+  const moves = useBoardMoves(
+    columns,
+    selection,
+    releases.length > 0 ? releases : undefined,
+  );
   useCommandHandler(
     'issue.moveToColumn',
     ({ key, keys, column, at }) =>
@@ -149,6 +168,8 @@ export function IssueBoardContainer({
             variant="column"
             title={group.title}
             count={group.issues.length}
+            detail={group.detail}
+            open={group.open}
             lead={<GroupMarkerPresenter marker={group.marker} />}
           />
         ),

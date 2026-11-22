@@ -15,6 +15,7 @@ import {
 import type { EpicTimeline } from '../../shared/epic-timeline';
 import { formatDayMonth, plural } from '../../shared/format';
 import type { IssueGrouping } from '../../shared/issue-display';
+import type { ReleaseSchedule } from '../../shared/release-schedule';
 import type { IssueColumn } from '../../shared/workflow';
 import type { EpicBurnupPresenter } from '../presenters/EpicBurnupPresenter';
 import type { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
@@ -61,9 +62,15 @@ export function epicGroups(
   grouping: IssueGrouping,
   columns: readonly IssueColumn[] | undefined,
   now: number,
+  schedule?: ReleaseSchedule,
 ): IssueViewGroup[] {
   const item = (child: EpicChild) => toViewItem(child, now);
-  const { drafts, groups } = epicIssueGroups(children, grouping, columns);
+  const { drafts, groups } = epicIssueGroups(
+    children,
+    grouping,
+    columns,
+    schedule,
+  );
   return [
     ...draftsGroup(drafts.map(item)),
     ...groups.map((group) => ({ ...group, issues: group.issues.map(item) })),

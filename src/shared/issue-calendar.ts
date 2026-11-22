@@ -22,15 +22,17 @@ export const CALENDAR_LAYOUT_SHOWN = false;
 /**
  * Which of an issue's dates places it on the calendar (a view option,
  * `IssueDisplay.calendarBy`): its due date (from its start date, when it has
- * one), its start date, or when it was created or last updated.
+ * one), its start date, when it was created or last updated, or its
+ * release's day (`releaseDate`, the soonest of its fix versions').
  */
-export type CalendarBy = 'due' | 'start' | 'created' | 'updated';
+export type CalendarBy = 'due' | 'start' | 'created' | 'updated' | 'release';
 
 export const CALENDAR_BY: { value: CalendarBy; label: string }[] = [
   { value: 'due', label: 'Due Date' },
   { value: 'start', label: 'Start Date' },
   { value: 'created', label: 'Created' },
   { value: 'updated', label: 'Updated' },
+  { value: 'release', label: 'Release' },
 ];
 
 /** What the calendar reads of an issue. */
@@ -39,6 +41,8 @@ export interface DatedIssue {
   /** YYYY-MM-DD. */
   dueDate?: string;
   startDate?: string;
+  /** Its release's day (YYYY-MM-DD), where the view knows it (`withReleaseDates`). */
+  releaseDate?: string;
   /** Epoch milliseconds. */
   createdAt?: number;
   updatedAt?: number;
@@ -75,6 +79,7 @@ export function issueSpan(
   if (by === 'start') return one(issue.startDate);
   if (by === 'created') return time(issue.createdAt);
   if (by === 'updated') return time(issue.updatedAt);
+  if (by === 'release') return one(issue.releaseDate);
   const end = issue.dueDate;
   if (!end) return null;
   const start =

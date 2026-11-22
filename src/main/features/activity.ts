@@ -35,7 +35,7 @@ export function registerActivity(
   jira: JiraService,
   data: IssueData,
 ) {
-  const { sync, syncState } = data;
+  const { sync, syncState, cache } = data;
   const activity = createActivityRepository(db);
   const topic = topics.activity();
 
@@ -87,8 +87,8 @@ export function registerActivity(
 
   // The page's topic: git, then the user's own Jira activity since the last
   // read (the first one goes back `OWN_ACTIVITY_DAYS`), kept for Activity.
-  sync.registerFamily(topic, () => async (stale) => {
-    await scanGit(false);
+  sync.registerFamily(topic, () => async (stale, forced) => {
+    await scanGit(forced);
     const client = jira.client();
     const account = settings.get('jira.account');
     if (!client || !account) return;
@@ -96,16 +96,28 @@ export function registerActivity(
     const since =
       cursor > 0 ? cursor - OVERLAP : Date.now() - OWN_ACTIVITY_DAYS * DAY;
     const started = Date.now();
-    const events = await fetchOwnActivity(client, account.id, since);
+    const events = await fetchOwnActivity(client, account.id, since, {
+      has: (id) => cache.holds(id, DAY),
+      add: (id) => cache.mark(id),
+    });
     if (stale()) return;
     activity.keepEvents(events);
-    syncState.setCursor(topic, String(started));
-    // Worklogs of the weeks the first window covers, each by its own topic.
+    // Worklogs, each week by its own topic: on the first read, every week
+    // the window covers; after it, this week and last, where time is still
+    // logged. Older weeks change rarely, and the Week page reads its own.
     const today = isoDate(new Date());
-    let week = startOfWeek(addDays(today, -OWN_ACTIVITY_DAYS));
+    let week = startOfWeek(
+      addDays(today, cursor > 0 ? -7 : -OWN_ACTIVITY_DAYS),
+    );
     const weeks: string[] = [];
     for (; week <= today; week = addDays(week, 7)) weeks.push(week);
-    await Promise.all(weeks.map((w) => sync.refresh(topics.worklogs(w))));
+    await Promise.all(
+      weeks.map((w) => sync.refresh(topics.worklogs(w), { force: forced })),
+    );
+    if (stale()) return;
+    // The first read isn't over until each of its weeks is stored.
+    if (cursor > 0 || weeks.every((w) => sync.isFresh(topics.worklogs(w))))
+      syncState.setCursor(topic, String(started));
   });
 
   // Own events arrive with the inbox too, worklogs by week.

@@ -19,6 +19,14 @@
   min-width: var(--timeline-label-min-w);
 }
 
+/* An epic's issue: its epic's chevron and glyph, empty, spaced as the
+   key's own glyph and text, so the issue's glyph sits under the epic's key. */
+.nest {
+  display: flex;
+  flex: none;
+  gap: var(--sp-4);
+}
+
 /* An epic's lead, progress and count, at the label column's end. */
 .trail {
   display: flex;

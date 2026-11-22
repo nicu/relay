@@ -22,6 +22,28 @@ export function commentIdOf(event: { id: string }): string | null {
   return event.id.startsWith('c:') ? event.id.slice(2) : null;
 }
 
+/**
+ * A fix version change (the changelog's `Fix Version`, one version per
+ * row): `added` when it puts the issue on a release (a version to, whatever
+ * was before), `removed` when it only takes one away. Else undefined.
+ */
+export function releaseChange(event: {
+  type: string;
+  field?: string;
+  fieldId?: string;
+  from?: string;
+  to?: string;
+}): { how: 'added' | 'removed'; name: string } | undefined {
+  if (event.type !== 'field') return undefined;
+  const fixVersion =
+    event.fieldId === 'fixVersions' ||
+    event.field?.trim().toLowerCase() === 'fix version';
+  if (!fixVersion) return undefined;
+  if (event.to) return { how: 'added', name: event.to };
+  if (event.from) return { how: 'removed', name: event.from };
+  return undefined;
+}
+
 /** Jira's time tracking fields, as the changelog names them; values in seconds. */
 const TIME_FIELDS: Record<string, string> = {
   timespent: 'time spent',
@@ -97,11 +119,18 @@ export function eventText(event: InboxEvent, issueType?: string) {
         : `created this ${type} and assigned it to you`;
     case 'link':
       return `moved linked issue ${event.linkedKey ?? ''}: ${event.from ?? '?'} → ${event.to ?? '?'}`;
-    case 'field':
+    case 'field': {
+      const release = releaseChange(event);
+      if (release) {
+        return release.how === 'added'
+          ? `added this to release ${release.name}`
+          : `took this out of release ${release.name}`;
+      }
       return (
         timeText(event) ??
         `changed ${event.field ?? 'a field'}: ${event.from || '—'} → ${event.to || '—'}`
       );
+    }
   }
 }
 
@@ -171,6 +200,7 @@ export const GROUP_TITLES: Record<InboxGroup, string> = {
   status: 'Status changes',
   comment: 'Comments and mentions',
   assign: 'Assigned to you',
+  release: 'Releases',
   link: 'Linked issues',
   field: 'Field changes',
   check: 'Checks',

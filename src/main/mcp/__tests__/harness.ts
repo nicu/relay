@@ -80,6 +80,11 @@ interface Options {
   inboxItems?: InboxItem[];
   /** What query `standup` answers, by date. */
   standup?: (date: string) => Standup;
+  /** Jira's versions by project: unreleased, and the latest released. */
+  versions?: {
+    open?: Record<string, { name: string; releaseDate?: string }[]>;
+    released?: Record<string, { name: string; releaseDate?: string }[]>;
+  };
 }
 
 /**
@@ -136,6 +141,7 @@ export function toolHarness(options: Options = {}) {
     }),
     ...createQueries({
       issues,
+      releaseLaneKeys: () => [],
       search,
       issueDetails,
       outbox,
@@ -181,14 +187,15 @@ export function toolHarness(options: Options = {}) {
       syncedAt: null,
     }),
   } as unknown as Queries;
-  // Release readiness over the same lists; no Jira versions stored.
+  // Release readiness over the same lists; Jira's versions as given.
   Object.assign(
     queries,
     createReleaseQueries({
       projectPage: queries.projectPage,
       issueList: queries.issueList,
       notes: createReleaseNotesRepository(db),
-      allVersions: () => ({}),
+      allVersions: () => options.versions?.open ?? {},
+      releasedVersions: () => options.versions?.released ?? {},
     }),
   );
 
@@ -252,6 +259,9 @@ export function toolHarness(options: Options = {}) {
     mcpMode: 'read-write',
     mcpAskBeforeWrite: options.askFirst ?? false,
     mcpAllowJql: options.allowJql ?? false,
+    // Mon–Fri, no days off: release readiness's working days.
+    workingDays: [1, 2, 3, 4, 5],
+    daysOff: [],
   };
   const connection =
     options.connected === false
@@ -268,6 +278,7 @@ export function toolHarness(options: Options = {}) {
     sync: {
       read: async () => undefined,
       refresh: async () => undefined,
+      refreshAll: async () => [],
       status: () => [],
       changed: (topics: string[]) => announced.push(topics),
     } as never,

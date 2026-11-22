@@ -41,6 +41,7 @@ const SIDEBAR_PAGES = new Set([
   'my-work',
   'week',
   'activity',
+  'releases',
   'assistant',
 ]);
 

@@ -68,6 +68,7 @@ export function pageView(
     issuesPage:
       id === 'my-work' ||
       id === 'triage' ||
+      id === 'releases' ||
       projectKey !== null ||
       release !== null,
     epicPage:
@@ -123,6 +124,7 @@ export function panelWidthKind(page: PageView) {
 export type PanelKind =
   | 'my-work'
   | 'triage'
+  | 'releases'
   | 'project'
   | 'release'
   | 'epic'
@@ -140,6 +142,7 @@ export function panelKind(page: PageView): PanelKind | null {
   switch (page.id) {
     case 'my-work':
     case 'triage':
+    case 'releases':
     case 'week':
     case 'activity':
       return page.id;
@@ -175,6 +178,7 @@ const FIXED_PAGES = new Set([
   'playbooks',
   'assistant',
   'triage',
+  'releases',
   'errors',
   'captures',
 ]);
@@ -224,6 +228,13 @@ export const triageEmpty = (projects: readonly string[]) =>
 export const PROJECT_EMPTY = {
   title: 'No issues in this project',
   detail: 'Issues created in it in Jira show up here.',
+};
+
+/** The Releases page with nothing in it. */
+export const RELEASES_EMPTY = {
+  title: 'No releases yet',
+  detail:
+    'Each release line’s shipped, current and next version show up here, with their issues.',
 };
 
 /** A release's page with nothing in it. */
@@ -322,6 +333,7 @@ export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
   skills: { title: 'Skills', icon: 'skill' },
   playbooks: { title: 'Playbooks', icon: 'play' },
   triage: { title: 'Triage', icon: 'triage' },
+  releases: { title: 'Releases', icon: 'release' },
   errors: { title: 'Errors', icon: 'warning' },
   captures: { title: 'Captures', icon: 'lucide:camera' },
 };

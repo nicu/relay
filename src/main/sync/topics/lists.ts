@@ -14,7 +14,7 @@ import type { TopicDeps } from '../deps';
  * Each reads one list's rows; `store` writes them while the sync still counts.
  */
 export function registerListTopics(deps: TopicDeps) {
-  const { sync, stores, issues, db } = deps;
+  const { sync, stores, issues, db, cache } = deps;
   const list = (
     topic: Topic,
     read: (client: JiraClient, fields: string[]) => Promise<IssueRow[]>,
@@ -48,27 +48,49 @@ export function registerListTopics(deps: TopicDeps) {
     },
   );
 
+  /**
+   * A list of the site's projects' issues: what's kept answers for the
+   * projects it was read for, so only one that just appeared reads it
+   * inside the window.
+   */
+  const ofProjects = (
+    topic: Topic,
+    fetch: (
+      client: JiraClient,
+      projects: string[],
+      fields: string[],
+    ) => Promise<IssueRow[]>,
+    store: (rows: IssueRow[]) => void,
+  ) => {
+    const id = `projects:${topic}`;
+    let readFor: string[] = [];
+    list(
+      topic,
+      (client, fields) => {
+        readFor = stores.get('jira.projects');
+        return fetch(client, readFor, fields);
+      },
+      (rows) => {
+        store(rows);
+        cache.mark(id, readFor);
+      },
+    );
+    stores.subscribe((changed) => {
+      if (changed !== 'jira.projects') return;
+      void sync.refreshUnread(topic, () => {
+        const had = cache.last<string[]>(id) ?? [];
+        return stores.get('jira.projects').some((key) => !had.includes(key));
+      });
+    });
+  };
+
   // Triage: open issues in the site's projects, unassigned and in no
-  // epic (docs/plans/projects.md), read again when the projects change.
-  const triage = topics.list('triage');
-  list(
-    triage,
-    (client, fields) =>
-      fetchTriage(client, stores.get('jira.projects'), fields),
-    (rows) => issues.replaceList('triage', rows),
+  // epic (docs/plans/projects.md).
+  ofProjects(topics.list('triage'), fetchTriage, (rows) =>
+    issues.replaceList('triage', rows),
   );
-  // The sidebar's epics: every open epic of the site's projects, read
-  // again when the projects change, as Triage is.
-  const projectEpics = topics.list('epics');
-  list(
-    projectEpics,
-    (client, fields) =>
-      fetchProjectEpics(client, stores.get('jira.projects'), fields),
-    (rows) => issues.replaceList('epics', rows),
+  // The sidebar's epics: every open epic of the site's projects.
+  ofProjects(topics.list('epics'), fetchProjectEpics, (rows) =>
+    issues.replaceList('epics', rows),
   );
-  stores.subscribe((id) => {
-    if (id !== 'jira.projects') return;
-    void sync.refresh(triage, { force: true });
-    void sync.refresh(projectEpics, { force: true });
-  });
 }

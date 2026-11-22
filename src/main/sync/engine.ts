@@ -1,20 +1,55 @@
+import { isRateLimitError } from 'jira.js';
 import type { TopicSyncStatus } from '../../shared/data/sync';
-import type { Topic } from '../../shared/data/topics';
+import { topics, type Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
 import { jiraMessage } from '../jira/errors';
-import { countRequests } from '../jira/requests';
+import { countRequests, wasRateLimited } from '../jira/requests';
 
 /**
  * Pulls one topic from Jira into SQLite. Resolves once the write committed.
  * `stale()` turns true once the engine was reset (Clear data) after the
  * fetch began: check it after each await and write nothing if so.
+ * `forced`: someone asked for it now (⌘R, Refresh Everything, Try again),
+ * so a cache of its own doesn't hold either. A fetcher that found it read
+ * already (details stored in bulk) resolves with when that was: the topic
+ * is no fresher than that. `false`: what it's made of wasn't read (a list
+ * the pause held), so it neither synced nor changed.
  */
-export type TopicFetcher = (stale: () => boolean) => Promise<void>;
+export type TopicFetcher = (
+  stale: () => boolean,
+  forced: boolean,
+) => Promise<number | false | void>;
 
-/** How long a synced topic counts as fresh before a read refreshes it. */
+/**
+ * How long what was read just now stands where Settings › Sync every has
+ * no say (a git scan), and the engine's window when nothing gives it one.
+ */
 export const FRESH_FOR = 2 * 60_000;
-/** Family topics (a week's worklogs) stay in the background sweep this long after a read. */
+/**
+ * Family topics (a week's worklogs) stay in the background sweep this long
+ * after a read, or until their next sync when that's later.
+ */
 const KEEP_WARM_FOR = 30 * 60_000;
+/** Past Sync every, room for the sweep that syncs them. */
+const KEEP_WARM_PAST_DUE = 2 * 60_000;
+
+/** Whether `at` is within the last `ms`: not in a future the clock left. */
+export function isWithin(at: number | null | undefined, ms: number) {
+  if (!at) return false;
+  const age = Date.now() - at;
+  return age >= 0 && age < ms;
+}
+
+/** Why a topic is being fetched, for the log. */
+function reasonOf(
+  { force, stale }: { force?: boolean; stale?: boolean },
+  lastSyncedAt: number | null,
+) {
+  if (force) return 'manual refresh';
+  if (stale) return 'never read';
+  if (!lastSyncedAt) return 'never synced';
+  return `${Math.floor((Date.now() - lastSyncedAt) / 60_000)} min old`;
+}
 
 /** What the engine needs from whatever runs it: the app's windows, or a test. */
 export interface SyncHost {
@@ -26,18 +61,37 @@ export interface SyncHost {
   announceStatus(status: TopicSyncStatus): void;
 }
 
+/** What the engine is part of: the account's Jira client and read cache. */
+export interface SyncAround {
+  /** False signed out: nothing is read, and nothing counts as read. */
+  ready?(): boolean;
+  /** Refresh Everything: nothing kept beside the topics holds. */
+  everything?(): void;
+  /** Signed in again: failures from before don't hold. */
+  signedIn?(): void;
+}
+
 /**
  * Refreshes topics from Jira: deduplicated per topic while in flight, skipped
- * while fresh (unless forced) or offline, and reported as sync status.
+ * while fresh (unless forced), offline or paused by Jira's rate limit, and
+ * reported as sync status.
  */
 export class SyncEngine {
   private fetchers = new Map<Topic, TopicFetcher>();
+  /** Topics fresh for longer than Sync every (the projects' versions). */
+  private freshFor = new Map<Topic, number>();
+  /** When Refresh Everything last ran: nothing read before it holds. */
+  private everythingAt = 0;
   private families = new Map<string, (topic: Topic) => TopicFetcher>();
+  /** Families never in the background sweep (`registerFamily`'s `warm`). */
+  private cold = new Set<string>();
   private lastRead = new Map<Topic, number>();
   private relations: ((topic: Topic) => Topic[])[] = [];
   private listeners = new Set<(topics: Topic[]) => void>();
-  private inFlight = new Map<Topic, Promise<void>>();
+  private inFlight = new Map<Topic, { run: Promise<void>; forced: boolean }>();
   private statuses = new Map<Topic, TopicSyncStatus>();
+  /** Refreshed by hand while Jira's pause held them: forced once it's over. */
+  private forcedLater = new Set<Topic>();
   /** Dismissed failures: read again only when forced (Try again, ⌘R). */
   private dismissed = new Set<Topic>();
   /** Bumped by `reset`; fetches begun under an older one are discarded. */
@@ -51,6 +105,14 @@ export class SyncEngine {
     private readonly syncState: SyncStateRepository,
     private readonly isOfflineError: (error: unknown) => boolean,
     private readonly host: SyncHost,
+    /**
+     * Until when Jira's rate limit pauses requests (epoch ms); null: not
+     * paused. A forced refresh waits too.
+     */
+    readonly pausedUntil: () => number | null = () => null,
+    /** How long a synced topic stays fresh: Settings › Sync every. */
+    private readonly freshWindow: () => number = () => FRESH_FOR,
+    private readonly around: SyncAround = {},
   ) {
     for (const row of syncState.all()) {
       this.statuses.set(row.topic, {
@@ -62,17 +124,74 @@ export class SyncEngine {
     }
   }
 
-  /** Registers how a topic is fetched. Unregistered topics never refresh. */
-  register(topic: Topic, fetcher: TopicFetcher) {
+  /**
+   * Registers how a topic is fetched. Unregistered topics never refresh.
+   * `freshFor`: for one that rarely changes and costs many requests, how
+   * long a read of it, or a failed try, holds before it's read again
+   * (forced: at once).
+   */
+  register(
+    topic: Topic,
+    fetcher: TopicFetcher,
+    { freshFor }: { freshFor?: number } = {},
+  ) {
     this.fetchers.set(topic, fetcher);
+    if (freshFor !== undefined) this.freshFor.set(topic, freshFor);
   }
 
   /**
    * Registers a family of topics sharing a prefix (`worklogs:` + week). They
-   * refresh when read, never in the background sweep.
+   * refresh when read, and stay in the background sweep a while after.
+   * `warm: false`: never in it, for many topics of several requests each
+   * (issues): one on show is read again as the changes of each sync reach it.
    */
-  registerFamily(prefix: string, fetcherFor: (topic: Topic) => TopicFetcher) {
+  registerFamily(
+    prefix: string,
+    fetcherFor: (topic: Topic) => TopicFetcher,
+    { warm = true }: { warm?: boolean } = {},
+  ) {
     this.families.set(prefix, fetcherFor);
+    if (!warm) this.cold.add(prefix);
+  }
+
+  /**
+   * Whether something cached beside the topics (a menu's choices, a search)
+   * and read at `at` still answers: inside `window`, no Refresh Everything
+   * since. One topic refreshed by hand leaves the rest cached.
+   */
+  holds(at: number | null | undefined, window = this.freshWindow()) {
+    return !!at && at >= this.everythingAt && isWithin(at, window);
+  }
+
+  /** Whether what's stored of the topic is still fresh (kept, not evicted). */
+  isFresh(topic: Topic) {
+    return isWithin(this.syncState.get(topic).lastSyncedAt, this.freshWindow());
+  }
+
+  /** Whether the topic's last try failed too lately to be tried again. */
+  failureHolds(topic: Topic) {
+    return isWithin(this.syncState.get(topic).failedAt, this.freshWindow());
+  }
+
+  /**
+   * Whether there's no more to ask of the topic for now: fresh, its failure
+   * holding, or dismissed.
+   */
+  answered(topic: Topic) {
+    return (
+      this.dismissed.has(topic) ||
+      this.isFresh(topic) ||
+      this.failureHolds(topic)
+    );
+  }
+
+  /** Signed in: what failed before may work now; the rest waits its turn. */
+  signedIn() {
+    this.around.signedIn?.();
+    this.syncState.forgetFailures();
+    // The store forgot the site's setup as it signed out; the cache has it.
+    void this.refresh(topics.settings(), { stale: true });
+    return this.refreshAll();
   }
 
   private fetcherOf(topic: Topic) {
@@ -152,32 +271,93 @@ export class SyncEngine {
     return this.refresh(topic);
   }
 
-  refresh(topic: Topic, options: { force?: boolean } = {}): Promise<void> {
+  /**
+   * Refreshes a topic unless it's fresh. `force` is a manual refresh, and
+   * nothing else's (⌘R, Refresh Everything, Try again): it bypasses every
+   * cache, the fetcher's own too, and runs after a read already under way.
+   * `stale`: it has never read what's asked now (a project that just
+   * appeared), so the topic's window doesn't hold, though the fetcher's
+   * own caches do. A setting changing is neither: that waits for the window.
+   */
+  refresh(
+    topic: Topic,
+    options: { force?: boolean; stale?: boolean } = {},
+  ): Promise<void> {
     // An issue topic without a key (a read before its issue was known)
     // names nothing Jira has: never asked for.
     if (topic === 'issue:') return Promise.resolve();
     if (options.force) this.dismissed.delete(topic);
     else if (this.dismissed.has(topic)) return Promise.resolve();
     const running = this.inFlight.get(topic);
-    if (running) return running;
+    if (running) {
+      if (!options.force || running.forced) return running.run;
+      return running.run.then(() => this.refresh(topic, options));
+    }
     const fetcher = this.fetcherOf(topic);
     if (!fetcher) return Promise.resolve();
 
-    const { lastSyncedAt } = this.syncState.get(topic);
-    if (!options.force && lastSyncedAt && Date.now() - lastSyncedAt < FRESH_FOR)
-      return Promise.resolve();
+    const { lastSyncedAt, failedAt } = this.syncState.get(topic);
+    if (!options.force && !options.stale) {
+      const window = Math.max(
+        this.freshFor.get(topic) ?? 0,
+        this.freshWindow(),
+      );
+      // A failed try holds as a sync does, whoever asks: Try again is forced.
+      if (
+        isWithin(lastSyncedAt, window) ||
+        isWithin(failedAt, this.freshWindow())
+      )
+        return Promise.resolve();
+    }
     if (!this.host.online()) {
-      this.setStatus({ topic, state: 'offline', lastSyncedAt });
+      // Told once: the background looks several times a minute.
+      if (this.statuses.get(topic)?.state !== 'offline')
+        this.setStatus({ topic, state: 'offline', lastSyncedAt });
       return Promise.resolve();
     }
+    if (this.pausedUntil()) {
+      if (options.force) this.forcedLater.add(topic);
+      return Promise.resolve();
+    }
+    this.forcedLater.delete(topic);
+    if (this.around.ready && !this.around.ready()) return Promise.resolve();
 
+    const before = this.statuses.get(topic);
+    // Rate limited: not read and not failed. It stays stale, to be read
+    // once the pause is over; a failure it had before stays.
+    const held = () =>
+      this.setStatus(
+        before?.state === 'error'
+          ? before
+          : { topic, state: 'idle', lastSyncedAt },
+      );
     this.setStatus({ topic, state: 'syncing', lastSyncedAt });
     const generation = this.generation;
     const stale = () => generation !== this.generation;
-    const run = countRequests(topic, () => fetcher(stale))
-      .then(() => {
+    // The log says why, so a fetch inside the window stands out.
+    const why = reasonOf(options, lastSyncedAt);
+    const run = countRequests(
+      topic,
+      async () => {
+        const readAt = await fetcher(stale, !!options.force);
+        return { readAt, limited: wasRateLimited() };
+      },
+      why,
+    )
+      .then(({ readAt, limited }) => {
         if (stale()) return;
-        const at = Date.now();
+        if (readAt === false) {
+          held();
+          return;
+        }
+        // It swallowed the limit: what it did store shows, but isn't a sync.
+        if (limited) {
+          if (options.force) this.forcedLater.add(topic);
+          held();
+          this.changed([topic]);
+          return;
+        }
+        const at = readAt || Date.now();
         this.syncState.markSynced(topic, at);
         this.setStatus({ topic, state: 'idle', lastSyncedAt: at });
         this.changed([topic]);
@@ -185,31 +365,73 @@ export class SyncEngine {
       .catch((error: unknown) => {
         if (stale()) return;
         if (this.isOfflineError(error)) {
+          // With the network up Jira is out of reach: that holds as a
+          // failure does, though it's no error to show or log.
+          if (this.host.online()) this.syncState.markHeld(topic, Date.now());
           this.setStatus({ topic, state: 'offline', lastSyncedAt });
+          return;
+        }
+        if (isRateLimitError(error)) {
+          if (options.force) this.forcedLater.add(topic);
+          held();
           return;
         }
         // Jira's own words (the title bar's list shows them), not the request.
         const message = jiraMessage(error) || 'Sync with Jira failed.';
-        this.syncState.markError(topic, message);
+        this.syncState.markError(topic, message, Date.now());
         this.setStatus({ topic, state: 'error', lastSyncedAt, error: message });
       })
       .finally(() => {
-        if (this.inFlight.get(topic) === run) this.inFlight.delete(topic);
+        if (this.inFlight.get(topic)?.run === run) this.inFlight.delete(topic);
       });
-    this.inFlight.set(topic, run);
+    this.inFlight.set(topic, { run, forced: !!options.force });
     return run;
+  }
+
+  /**
+   * Reads `topic` past its window while `unread()`: it has never read what
+   * just appeared. After a read under way, which began without it.
+   */
+  refreshUnread(topic: Topic, unread: () => boolean): Promise<void> {
+    if (!unread()) return Promise.resolve();
+    const running = this.inFlight.get(topic);
+    if (!running) return this.refresh(topic, { stale: true });
+    return running.run.then(() =>
+      unread() ? this.refresh(topic, { stale: true }) : undefined,
+    );
   }
 
   /** Resolves once the topic's fetch in flight, if any, has settled. */
   settled(topic: Topic): Promise<void> {
-    return this.inFlight.get(topic) ?? Promise.resolve();
+    return this.inFlight.get(topic)?.run ?? Promise.resolve();
   }
 
-  /** Refreshes the fixed topics and recently read family topics, if stale. */
+  /**
+   * Refreshes the fixed topics and recently read family topics, if stale
+   * (a cold family's only by hand). Forced is Refresh Everything: nothing
+   * kept beside the topics holds after it either.
+   */
   refreshAll(options: { force?: boolean } = {}) {
+    if (options.force) {
+      this.everythingAt = Date.now();
+      this.around.everything?.();
+    } else if (!this.pausedUntil()) {
+      const later = [...this.forcedLater];
+      this.forcedLater.clear();
+      for (const topic of later) void this.refresh(topic, { force: true });
+    }
+    const warmFor = Math.max(
+      KEEP_WARM_FOR,
+      this.freshWindow() + KEEP_WARM_PAST_DUE,
+    );
     const warm = [...this.lastRead]
-      .filter(([, at]) => Date.now() - at < KEEP_WARM_FOR)
-      .map(([topic]) => topic);
+      .filter(([, at]) => Date.now() - at < warmFor)
+      .map(([topic]) => topic)
+      .filter(
+        (topic) =>
+          options.force ||
+          ![...this.cold].some((prefix) => topic.startsWith(prefix)),
+      );
     return Promise.all(
       [...this.topics(), ...warm].map((topic) => this.refresh(topic, options)),
     );
@@ -218,13 +440,18 @@ export class SyncEngine {
   /**
    * A read of `topic` made outside its fetcher (Fetch Everything's bulk
    * details) failed: recorded as its own refresh's failure would be, so
-   * the title bar's list shows it with Try again. Offline isn't a failure.
+   * the title bar's list shows it with Try again. Neither offline nor a
+   * rate limit is a failure.
    */
   recordFailure(topic: Topic, error: unknown) {
-    if (this.isOfflineError(error)) return;
+    if (isRateLimitError(error)) return;
+    if (this.isOfflineError(error)) {
+      if (this.host.online()) this.syncState.markHeld(topic, Date.now());
+      return;
+    }
     const { lastSyncedAt } = this.syncState.get(topic);
     const message = jiraMessage(error) || 'Sync with Jira failed.';
-    this.syncState.markError(topic, message);
+    this.syncState.markError(topic, message, Date.now());
     this.setStatus({ topic, state: 'error', lastSyncedAt, error: message });
   }
 
@@ -234,6 +461,14 @@ export class SyncEngine {
     const at = Date.now();
     this.syncState.markSynced(topic, at);
     this.setStatus({ topic, state: 'idle', lastSyncedAt: at });
+  }
+
+  /** Throws the topic's failure while it holds. */
+  throwHeldFailure(topic: Topic) {
+    if (!this.failureHolds(topic)) return;
+    throw new Error(
+      this.syncState.get(topic).error ?? 'Jira couldn’t be reached.',
+    );
   }
 
   /** Topics whose last sync failed. */
@@ -271,6 +506,7 @@ export class SyncEngine {
     this.statuses.clear();
     this.lastRead.clear();
     this.dismissed.clear();
+    this.forcedLater.clear();
   }
 
   private setStatus(status: TopicSyncStatus) {

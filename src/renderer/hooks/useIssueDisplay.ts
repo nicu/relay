@@ -1,3 +1,4 @@
+import type { CalendarBy } from '../../shared/issue-calendar';
 import { useCallback, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import {
@@ -61,7 +62,14 @@ export function useIssueDisplay(
   groupings: readonly IssueGrouping[] = SHARED_GROUPINGS,
   boardIssues?: () => readonly Pick<Issue, 'projectKey'>[],
   preferred?: IssueGrouping,
-  { burnupLine = false }: { burnupLine?: boolean } = {},
+  {
+    burnupLine = false,
+    calendarBy: preferredBy,
+  }: {
+    burnupLine?: boolean;
+    /** What places its calendar's issues until one is chosen (the Releases page's Release). */
+    calendarBy?: CalendarBy;
+  } = {},
 ) {
   const displayState = useStore('issues.display');
   const own = viewId in displayState.views;
@@ -70,12 +78,17 @@ export function useIssueDisplay(
   const display = {
     ...stored,
     grouping: groupings.includes(grouping) ? grouping : groupings[0],
+    calendarBy: !own && preferredBy ? preferredBy : stored.calendarBy,
   };
   // What the view shows besides the defaults, kept by its first change.
-  const shown: Partial<IssueDisplay> =
-    !own && display.grouping !== stored.grouping
+  const shown: Partial<IssueDisplay> = {
+    ...(!own && display.grouping !== stored.grouping
       ? { grouping: display.grouping }
-      : {};
+      : {}),
+    ...(!own && display.calendarBy !== stored.calendarBy
+      ? { calendarBy: display.calendarBy }
+      : {}),
+  };
   const offered = ISSUE_GROUPINGS.filter((g) => groupings.includes(g.value));
   const menu = useMenuButton();
   const { acceleratorFor } = usePlatform();

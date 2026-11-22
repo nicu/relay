@@ -2,8 +2,9 @@
 // when the sign-in can read them (an API token can; OAuth needs scopes the
 // app doesn't ask for), else the sprints its open issues are in.
 
+import { isApiError } from 'jira.js';
 import type { JiraClient } from './client';
-import { isOfflineError } from './issues';
+import { isRefusal } from './errors';
 import { jqlString, searchJql } from './jql';
 
 /**
@@ -156,8 +157,10 @@ export async function fetchOpenSprints(
   try {
     return await boardSprints(client, projectKey);
   } catch (error) {
-    // Not allowed or no Jira Software: the issues' sprints. Offline throws.
-    if (isOfflineError(error)) throw error;
+    // Not allowed (401 is how a scope the sign-in hasn't says it) or no Jira
+    // Software: the issues' sprints. Any failure throws.
+    if (!isRefusal(error) && !(isApiError(error) && error.status === 401))
+      throw error;
     return issueSprints(client, projectKey, field);
   }
 }

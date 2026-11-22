@@ -20,8 +20,10 @@ import {
   projectDoneList,
   projectList,
   releaseList,
+  RELEASES_LIST,
   QUERY_TOPICS,
   type EpicChild,
+  type IssueListView,
   type IssueFields,
   type QueryName,
   type QueryParams,
@@ -116,6 +118,7 @@ export type CoreQueries = Omit<
   | 'releaseReadiness'
   | 'releasePage'
   | 'releases'
+  | 'releaseLanes'
   | SearchPageQueryName
   | 'issueMentions'
   | LaterQueryName
@@ -123,6 +126,8 @@ export type CoreQueries = Omit<
 
 export function createQueries(deps: {
   issues: IssueRepository;
+  /** The Releases page's releases, by key (`releaseLanes`): its list's lists. */
+  releaseLaneKeys: () => readonly string[];
   search: SearchRepository;
   issueDetails: IssueDetailsRepository;
   /** Changes not in Jira yet: the pending and failed markers rows carry. */
@@ -343,14 +348,26 @@ export function createQueries(deps: {
       // A project's or a release's issues are anyone's: each carries its
       // assignee's name and face, for the page's people filter.
       const me = deps.me();
+      const anyones = (view: IssueListView) =>
+        issues.listWithRaw(view).map(({ issue, raw }) => ({
+          ...issue,
+          assignee: assigneeOf(rawFields(raw).assignee, me),
+        }));
+      // The Releases page: its releases' lists, each issue once.
+      const fromLanes = () => {
+        const seen = new Set<string>();
+        return deps
+          .releaseLaneKeys()
+          .flatMap((key) => anyones(releaseList(key)))
+          .filter((issue) => !seen.has(issue.key) && !!seen.add(issue.key));
+      };
       const list =
-        params.view.startsWith(projectList('')) ||
-        params.view.startsWith(releaseList(''))
-          ? issues.listWithRaw(params.view).map(({ issue, raw }) => ({
-              ...issue,
-              assignee: assigneeOf(rawFields(raw).assignee, me),
-            }))
-          : issues.list(params.view);
+        params.view === RELEASES_LIST
+          ? fromLanes()
+          : params.view.startsWith(projectList('')) ||
+              params.view.startsWith(releaseList(''))
+            ? anyones(params.view)
+            : issues.list(params.view);
       const keys = list.map((issue) => issue.key);
       // Each one's pull request, for the Has PR filter.
       const developments = deps.issueDetails.developments(keys);
@@ -378,6 +395,10 @@ export function createQueries(deps: {
           }),
         ),
         syncedAt: syncState.get(QUERY_TOPICS.issueList(params)).lastSyncedAt,
+        // The Releases page reads again when the versions do.
+        ...(params.view === RELEASES_LIST && {
+          dependsOn: [topics.releases()],
+        }),
       };
     },
     inbox: (params) => {

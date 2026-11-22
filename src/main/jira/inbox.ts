@@ -18,6 +18,8 @@ import {
 } from './issue-details';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
+import { isApiError } from 'jira.js';
+import { isRefusal } from './errors';
 
 /** Field changes too frequent to mean anything (board order). */
 const IGNORED_FIELDS = new Set(['Rank']);
@@ -245,9 +247,16 @@ function changelogEvents(key: string, dto: IssueDto, me: string) {
     const at = time(history.created);
     const mine = actor?.id === me;
     const self = mine ? { self: true } : {};
+    // One entry may change a field twice (two fix versions added): the
+    // second and later rows get their value in the id, the first keeps its own.
+    const seen = new Set<string>();
     for (const item of history.items ?? []) {
       if (!item.field || IGNORED_FIELDS.has(item.field)) continue;
-      const id = `h:${history.id}:${item.field}`;
+      const first = `h:${history.id}:${item.field}`;
+      const id = seen.has(first)
+        ? `${first}:${item.to ?? ''}:${item.from ?? ''}`
+        : first;
+      seen.add(first);
       const base = { id, issueKey: key, actor, at, ...self };
       const values = {
         from: item.fromString ?? undefined,
@@ -392,26 +401,40 @@ async function searchMentions(
   since: number,
   fields: string[],
   richFieldIds: string[],
+  refusals?: Refusals,
 ) {
   const jql = (ids: string[]) =>
     `${mentionsMeJql(ids)} AND updated >= "${jqlDate(since)}" ORDER BY updated DESC`;
+  const id = `refused:mentions:${richFieldIds.join()}`;
+  const asked = refusals?.has(id) ? [] : richFieldIds;
   try {
-    return await search(client, jql(richFieldIds), fields);
+    return await search(client, jql(asked), fields);
   } catch (error) {
     let failure = error;
-    if (richFieldIds.length > 0) {
+    if (asked.length > 0 && isApiError(error) && error.status === 400) {
+      refusals?.add(id);
       try {
         return await search(client, jql([]), fields);
       } catch (retry) {
         failure = retry;
       }
     }
+    // Only what Jira refuses is passed over: after any other failure the
+    // next sync must look from the same time, or those mentions are lost.
+    if (!isRefusal(failure)) throw failure;
     console.warn('[jira] mentions search failed', failure);
     return [];
   }
 }
 
+/** What Jira refused, remembered: asked the other way straight off. */
+export interface Refusals {
+  has(id: string): boolean;
+  add(id: string): void;
+}
+
 export interface MentionOptions {
+  refusals?: Refusals;
   /** Issues already in the `mentioned` set: their later activity counts. */
   known: ReadonlySet<string>;
   /** The site's rich-text fields, also searched and checked for mentions. */
@@ -469,6 +492,7 @@ export async function fetchInboxActivity(
           since,
           [...listFields, ...textFields.map((field) => field.id)],
           richFields.map((field) => field.id),
+          mentions.refusals,
         )
       ).filter((dto) => dto.key && !involvedKeys.has(dto.key))
     : [];
@@ -665,20 +689,29 @@ export async function fetchOwnActivity(
   client: JiraClient,
   me: string,
   since: number,
+  refusals?: Refusals,
 ): Promise<StoredEvent[]> {
   const date = jqlDate(since);
   const watched = `(watcher = currentUser() OR reporter = currentUser()) AND updated >= "${date}"`;
   const fields = ['created', 'reporter', 'comment'];
+  const id = 'refused:updatedBy';
+  const readWatched = () =>
+    search(client, `${watched} ORDER BY updated DESC`, fields);
   let dtos: IssueDto[];
-  try {
-    dtos = await search(
-      client,
-      `(issue in updatedBy("${me}", "${date}") OR ${watched}) ORDER BY updated DESC`,
-      fields,
-    );
-  } catch (error) {
-    console.warn('[jira] updatedBy refused; reading watched issues', error);
-    dtos = await search(client, `${watched} ORDER BY updated DESC`, fields);
+  if (refusals?.has(id)) dtos = await readWatched();
+  else {
+    try {
+      dtos = await search(
+        client,
+        `(issue in updatedBy("${me}", "${date}") OR ${watched}) ORDER BY updated DESC`,
+        fields,
+      );
+    } catch (error) {
+      if (!isRefusal(error)) throw error;
+      refusals?.add(id);
+      console.warn('[jira] updatedBy refused; reading watched issues', error);
+      dtos = await readWatched();
+    }
   }
   const events: StoredEvent[] = [];
   const add = (event: StoredEvent | null) => {

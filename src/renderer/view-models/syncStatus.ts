@@ -34,6 +34,7 @@ export const SYNC_STATUS_LABELS = [
   'Synced',
   'Syncing',
   'Offline',
+  'Paused',
   'Not saved',
   'Sync failed',
 ] as const;
@@ -58,6 +59,14 @@ export function syncStatusView(sync: OverallSync): SyncStatusView {
         count: sync.waiting,
         tone: 'strong',
         detail: offlineDetail(sync),
+      };
+    case 'paused':
+      return {
+        lead: { icon: 'clock' },
+        label: 'Paused',
+        count: sync.waiting,
+        tone: 'strong',
+        detail: 'Jira is rate limiting Relay. Sync resumes on its own.',
       };
     case 'sending':
       return {
@@ -97,12 +106,15 @@ export function sidebarSyncView(
     now,
     fetching,
     syncing,
+    timeFormat = '24h',
   }: {
     lastSyncedAt: number | null;
     now: number;
     fetching?: string;
     /** What's syncing, worded (`syncingText`): the row says it while reading. */
     syncing?: string;
+    /** How a pause's end is worded. */
+    timeFormat?: TimeFormat;
   },
 ): SyncStatusView {
   const view = syncStatusView(sync);
@@ -120,6 +132,12 @@ export function sidebarSyncView(
       return {
         ...view,
         label: sync.signedOut ? 'Signed out' : 'Offline',
+        countNoun: 'waiting',
+      };
+    case 'paused':
+      return {
+        ...view,
+        label: `Paused by Jira until ${resumesAt(sync.until, timeFormat)}`,
         countNoun: 'waiting',
       };
     case 'sending':
@@ -142,6 +160,10 @@ export function sidebarSyncView(
   }
 }
 
+/** The minute a pause is over by: never one already gone. */
+const resumesAt = (until: number, timeFormat: TimeFormat) =>
+  formatClock(Math.ceil(until / 60_000) * 60_000, timeFormat);
+
 function offlineDetail({
   waiting,
   signedOut,
@@ -157,8 +179,16 @@ export function outboxHeading(
   state: SyncState,
   outbox: OutboxStatus,
   failures: number,
+  pause: { until: number | null; timeFormat?: TimeFormat } = { until: null },
 ): { icon: IconName; title: string; sentence: string } {
-  const sync = overallSync(state, false, outbox, failures);
+  const sync = overallSync(state, false, outbox, failures, pause.until);
+  if (sync.state === 'paused') {
+    return {
+      icon: 'clock',
+      title: 'Paused by Jira',
+      sentence: `Jira is rate limiting Relay. It reads and sends again at ${resumesAt(sync.until, pause.timeFormat ?? '24h')}.`,
+    };
+  }
   if (sync.state === 'refused') {
     return {
       icon: 'refused',

@@ -1,7 +1,23 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /** The sync topic (or command) whose Jira requests are being counted. */
-const scope = new AsyncLocalStorage<{ topic: string; count: number }>();
+const scope = new AsyncLocalStorage<{
+  topic: string;
+  count: number;
+  limited?: boolean;
+}>();
+
+/** The running work met Jira's rate limit, or was held by its pause. */
+export function markRateLimited() {
+  const current = scope.getStore();
+  if (current) current.limited = true;
+}
+
+/**
+ * Whether it has (inside `countRequests`): work that swallowed the error
+ * didn't read what it meant to.
+ */
+export const wasRateLimited = () => !!scope.getStore()?.limited;
 
 /** A download whose body skips jira.js (takeBody). */
 const takers = new AsyncLocalStorage<{
@@ -23,6 +39,11 @@ const redirects = new AsyncLocalStorage<{
 export const countingFetch = async (url: string, init: RequestInit) => {
   const current = scope.getStore();
   if (current) current.count++;
+  // Outside a sync (a menu, a lookup, a change sent): in the log too.
+  else
+    console.debug(
+      `[jira] outside sync: ${init.method ?? 'GET'} ${new URL(url).pathname}`,
+    );
   const watcher = redirects.getStore();
   if (watcher && new URL(url).pathname.endsWith(watcher.path)) {
     const answer = await fetch(url, { ...init, redirect: 'manual' });
@@ -76,13 +97,17 @@ export function takeBody<T>(
 export async function countRequests<T>(
   topic: string,
   work: () => Promise<T>,
+  /** Why it ran (`6 min old`, `forced`), for the log. */
+  why?: string,
 ): Promise<T> {
   const current = { topic, count: 0 };
   try {
     return await scope.run(current, work);
   } finally {
     if (current.count > 0) {
-      console.debug(`[jira] ${topic}: ${current.count} request(s)`);
+      console.debug(
+        `[jira] ${topic}: ${current.count} request(s)${why ? ` (${why})` : ''}`,
+      );
     }
   }
 }

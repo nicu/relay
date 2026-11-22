@@ -1,0 +1,162 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from '../app';
+import {
+  boardColumn,
+  issueCard,
+  issueRow,
+  press,
+  ready,
+  show,
+  undo,
+} from '../helpers';
+
+// The Releases page on the demo (src/main/demo/seed.ts): Northwind shipped
+// 4.1 five days ago (NW-124, NW-215), 4.2 is current across Northwind and
+// Shipping (v4.2.0: SHIP-31, SHIP-34), 4.3 is next (NW-210).
+
+const group = (page: Page, title: string) =>
+  page.getByTestId('group-header').filter({
+    has: page.getByTestId('group-header-title').getByText(title, {
+      exact: true,
+    }),
+  });
+
+async function releases(page: Page) {
+  await ready(page);
+  await show(page, 'releases');
+  await expect(page.getByTestId('issues-view-title')).toHaveText('Releases');
+}
+
+test('Releases: what shipped, what is current and next, and which issues make each cut', async ({
+  page,
+}) => {
+  await releases(page);
+  // The right panel names them, a section per role.
+  const lane = (role: string, name: string) =>
+    page
+      .locator(`[data-testid="release-lanes"][data-role="${role}"]`)
+      .locator(`[data-testid="release-lane-row"][data-release="${name}"]`);
+  await expect(lane('Shipped', '4.1')).toBeVisible();
+  await expect(lane('Current', '4.2')).toBeVisible();
+  await expect(lane('Next', '4.3')).toBeVisible();
+
+  // A group per release, in date order, each saying what it is.
+  const titles = page.getByTestId('group-header-title');
+  await expect(titles).toHaveText(['4.1', '4.2', '4.3']);
+  await expect(
+    group(page, '4.1').getByTestId('group-header-detail'),
+  ).toContainText('Shipped');
+  await expect(
+    group(page, '4.2').getByTestId('group-header-detail'),
+  ).toContainText(/Current · .* left · \d+\/\d+ done/);
+  await expect(
+    group(page, '4.3').getByTestId('group-header-detail'),
+  ).toContainText('Next');
+  // Folded at first; each opens on a click, and stays open.
+  await expect(issueRow(page, 'NW-118')).toHaveCount(0);
+  for (const title of ['4.1', '4.2', '4.3'])
+    await group(page, title).getByTestId('group-header-title').click();
+  for (const key of ['NW-124', 'NW-215', 'NW-118', 'SHIP-34', 'NW-210'])
+    await expect(issueRow(page, key)).toBeVisible();
+
+  // An issue opens in the right panel, as on every list.
+  await issueRow(page, 'SHIP-34').click();
+  await expect(page.getByTestId('issue-panel-head')).toContainText('SHIP-34');
+
+  // A release's ↗ opens its page.
+  await group(page, '4.3').getByTestId('group-header-open').click();
+  await expect(page.getByTestId('epic-title')).toHaveText('4.3');
+});
+
+test('Releases board: a column per release, a card moved to the next one, undone', async ({
+  page,
+}) => {
+  await releases(page);
+  await press(page, 'Mod+Alt+B');
+  await expect(page.getByTestId('board-column-title')).toHaveText([
+    '4.1',
+    '4.2',
+    '4.3',
+  ]);
+  const current = boardColumn(page, '4.2');
+  const next = boardColumn(page, '4.3');
+  await expect(current.getByTestId('group-header-detail')).toContainText(
+    'Current',
+  );
+
+  // ⇧→ moves NW-118 from 4.2 to 4.3: its fix version changes.
+  await issueCard(page, 'NW-118').click();
+  await press(page, 'Shift+ArrowRight');
+  await expect(next.locator('[data-issue-key="NW-118"]')).toBeVisible();
+  await expect(current.locator('[data-issue-key="NW-118"]')).toHaveCount(0);
+  await undo(page, /NW-118/);
+  await expect(current.locator('[data-issue-key="NW-118"]')).toBeVisible();
+});
+
+test('Releases Timeline: each release a bar to its day, its issues under it', async ({
+  page,
+}) => {
+  await releases(page);
+  await press(page, 'Mod+Alt+T');
+  await expect(page.getByTestId('epic-timeline')).toBeVisible();
+  // A bar per release, in its role's colour, its day marked.
+  await expect(page.getByTestId('release-timeline-bar')).toHaveCount(3);
+  await expect(page.getByTestId('release-timeline-day')).toHaveCount(3);
+  // Folded as in the list; opened, its issues each have a bar.
+  await group(page, '4.2').getByTestId('group-header-title').click();
+  await expect(
+    page.locator('[data-testid="timeline-row"][data-issue-key="NW-118"]'),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator('[data-testid="timeline-row"][data-issue-key="NW-118"]')
+      .getByTestId('timeline-row-bar'),
+  ).toBeVisible();
+});
+
+test('Releases Calendar: every release on its day, each issue on its release’s day', async ({
+  page,
+}) => {
+  await releases(page);
+  await page.getByTestId('view-mode-switch-calendar').click();
+  await expect(page.getByTestId('issue-calendar')).toBeVisible();
+  // 4.2 ships in ten days (the demo): this month, or the next.
+  const chip = page.locator(
+    '[data-testid="release-chip"][data-release="4.2"][data-role="current"]',
+  );
+  // The header steps it as the Timesheet's: Today ‹ ›, Day | Week | Month.
+  await expect(page.getByTestId('week-header-range')).toBeVisible();
+  if ((await chip.count()) === 0)
+    await page.getByTestId('week-header-next').click();
+  await expect(chip).toBeVisible();
+  await expect(
+    page
+      .getByTestId('month-day')
+      .filter({ has: chip })
+      .locator('[data-testid="worklog-block"][data-issue-key="NW-118"]'),
+  ).toBeVisible();
+  // A release's chip opens its page.
+  await chip.click();
+  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
+});
+
+test('Releases Calendar filter: releases by standing, the grid always there', async ({
+  page,
+}) => {
+  await releases(page);
+  await page.getByTestId('view-mode-switch-calendar').click();
+  const count = page.getByTestId('issue-filter-bar-count');
+  await expect(count).toHaveText(/^\d+ releases?$/);
+
+  await page.getByTestId('issue-filter-bar-add').click();
+  await expect(page.getByTestId('menu-item-priority')).toHaveCount(0);
+  await page.getByTestId('menu-item-release').hover();
+  // The demo's releases are none of them late: none shows, the grid stays.
+  await page.getByTestId('menu-item-late').click();
+  await expect(count).toHaveText(/^0 of \d+ releases?$/);
+  await expect(page.getByTestId('issue-calendar')).toBeVisible();
+  await expect(page.getByTestId('release-chip')).toHaveCount(0);
+
+  await page.getByTestId('issue-filter-bar-clear').click();
+  await expect(count).toHaveText(/^\d+ releases?$/);
+});

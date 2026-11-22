@@ -7,7 +7,13 @@ import { dayStart, workingDaysBetween, type WorkCalendar } from './calendar';
 import type { IssueRef, IssueStatus } from './data/models';
 import type { Evidence } from './evidence';
 import { issueKeyProject } from './issue-key';
-import { compareReleaseNames, releaseName } from './release-names';
+import {
+  compareReleaseNames,
+  compareVersions,
+  releaseLine,
+  releaseName,
+  releaseVersion,
+} from './release-names';
 
 /** An issue as readiness reads it. */
 export interface ReadinessIssue {
@@ -113,34 +119,38 @@ function byPlan(versions: readonly ReadinessVersion[]) {
 }
 
 /**
- * The unreleased release after `release`: the project's versions by date
- * then number, else the fix versions its issues carry, by number.
+ * The unreleased release after `release`: the lowest semantic version above
+ * it in its own line (`BE - 3.8.3` → `BE - 3.9.0`, never an FE one or a
+ * lower one), from the project's versions and, for one it doesn't list, the
+ * fix versions its issues carry. A name without a version (`Sprint 12`):
+ * the project's next one by date.
  */
 export function nextRelease(
   release: string,
   versions: readonly ReadinessVersion[],
   issues: readonly { fixVersions: readonly string[] }[] = [],
 ): string | null {
-  const planned = byPlan(versions);
-  const at = planned.findIndex((v) => sameRelease(v.name, release));
-  if (at >= 0) {
+  if (!releaseVersion(release)) {
+    const planned = byPlan(versions);
+    const at = planned.findIndex((v) => sameRelease(v.name, release));
+    if (at < 0) return null;
     return planned.slice(at + 1).find((v) => !v.released)?.name ?? null;
   }
-  const mine = releaseName(release);
-  if (!mine) return null;
-  const later = [
-    ...new Set([
-      ...versions.filter((v) => !v.released).map((v) => v.name),
-      ...issues.flatMap((issue) => issue.fixVersions),
-    ]),
-  ].filter((name) => {
-    const theirs = releaseName(name);
-    return theirs !== null && compareReleaseNames(theirs, mine) > 0;
-  });
+  const line = releaseLine(release);
+  const listed = versions.some((v) => sameRelease(v.name, release));
+  const names = [
+    ...versions.filter((v) => !v.released).map((v) => v.name),
+    ...(listed ? [] : issues.flatMap((issue) => issue.fixVersions)),
+  ];
   return (
-    later.sort((a, b) =>
-      compareReleaseNames(releaseName(a)!, releaseName(b)!),
-    )[0] ?? null
+    names
+      .filter(
+        (name) =>
+          releaseVersion(name) &&
+          releaseLine(name) === line &&
+          compareVersions(name, release) > 0,
+      )
+      .sort(compareReleaseNames)[0] ?? null
   );
 }
 
@@ -355,6 +365,9 @@ export function releaseAcross(input: {
   };
 }
 
+// One for every comparison: `localeCompare` with options makes one each time.
+const byNumberedName = new Intl.Collator(undefined, { numeric: true });
+
 /** An upcoming release across projects, as Go to Release lists it. */
 export interface UpcomingRelease {
   key: string;
@@ -363,6 +376,12 @@ export interface UpcomingRelease {
   /** The earliest of its projects' dates; null: none has one. */
   date: string | null;
   projects: string[];
+  /**
+   * Its line went past it and nobody marked it released: under Current,
+   * its day gone or none (`standingReleases`). An issue's release only when
+   * it has nothing else, and never late.
+   */
+  leftBehind?: true;
 }
 
 /**
@@ -404,7 +423,7 @@ export function upcomingReleases(
       (a, b) =>
         Number(a.date === null) - Number(b.date === null) ||
         (a.date ?? '').localeCompare(b.date ?? '') ||
-        a.name.localeCompare(b.name, undefined, { numeric: true }),
+        byNumberedName.compare(a.name, b.name),
     );
 }
 

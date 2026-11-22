@@ -76,6 +76,11 @@ export interface StoreMap {
   /** Each issue view's filters (an epic's page, My work), by view id. */
   'issues.filters': FiltersByView;
   /**
+   * Until when Jira's rate limit pauses reading and sending (epoch ms);
+   * null: it doesn't.
+   */
+  'jira.pausedUntil': number | null;
+  /**
    * Progress of `issues.fetchEverything`: its phase (`FETCH_PHASES`, in
    * that order) and how much of it is done.
    */
@@ -177,6 +182,7 @@ export const STORE_SCOPE: Record<StoreId, 'app' | 'account'> = {
   'issues.display': 'account',
   'issues.filters': 'account',
   'issues.fetchEverything': 'account',
+  'jira.pausedUntil': 'account',
   tabs: 'account',
   'week.display': 'account',
   'activity.scan': 'account',

@@ -8,9 +8,10 @@ import {
   filterChoices,
   filterPillNames,
   type FilterField,
+  type FilterSubject,
   type IssueFilters,
 } from '../../shared/issue-filters';
-import { useWorkedOn } from '../data/useWorkedOn';
+import { useFilterContext } from '../data/useFilterContext';
 import { filterChoiceLead } from '../hooks/filterChoiceLead';
 import { icon, nothing } from '../hooks/fieldMenus/fieldMenu';
 import { menuOrigin } from '../hooks/menuHost';
@@ -61,7 +62,8 @@ interface ValueRow {
  * checked when chosen; a pick adds or takes one away (a date window or the
  * pull request replaces), Any clears the field. F opens the people alone,
  * ⌥M only mine. Choices come from `issues`, the view's issues before
- * filtering, so a value doesn't vanish once picked.
+ * filtering, so a value doesn't vanish once picked; a bar of something
+ * else (`subject`: the Releases calendar's releases) brings its own.
  */
 export function IssueFilterBarContainer({
   issues,
@@ -74,6 +76,7 @@ export function IssueFilterBarContainer({
   shown,
   controls,
   without = [],
+  subject,
 }: {
   issues: readonly Issue[];
   filters: IssueFilters;
@@ -94,15 +97,24 @@ export function IssueFilterBarContainer({
   controls?: IssueViewControls;
   /** Fields that say nothing here (an epic's page: Epic, all its issues being its). */
   without?: readonly FilterField[];
+  /** What it filters when not issues: its fields and choices, what it counts. */
+  subject?: FilterSubject;
 }) {
-  const fields = FILTER_FIELDS.filter(({ field }) => !without.includes(field));
+  const fields = (subject?.fields ?? FILTER_FIELDS).filter(
+    ({ field }) => !without.includes(field),
+  );
+  const noun = subject?.noun ?? 'issue';
   const { shortcutFor } = usePlatform();
   const now = useNow();
   const openMenu = useContextMenu();
   // Projects by name, where Jira gave them.
   const projects = useStore('jira.projectList') ?? [];
-  // Worked on's windows, read in main.
-  const workedOn = useWorkedOn();
+  // Worked on's windows and the upcoming releases, read in main.
+  const context = useFilterContext();
+
+  const choicesOf = (field: FilterField) =>
+    subject?.choicesOf(field) ??
+    filterChoices(issues, field, now, projects, context);
 
   const personName = (person: EpicPerson) =>
     person.isMe ? 'You' : person.name;
@@ -160,7 +172,7 @@ export function IssueFilterBarContainer({
 
   const fieldRows = (field: FilterField): MenuEntry[] =>
     valueRows(
-      filterChoices(issues, field, now, projects, workedOn).map((choice) => ({
+      choicesOf(field).map((choice) => ({
         ...choice,
         lead: filterChoiceLead(choice),
       })),
@@ -175,11 +187,7 @@ export function IssueFilterBarContainer({
   const summaryOf = (field: FilterField) => {
     const values = filters[field] ?? [];
     if (values.length === 0) return undefined;
-    const labels = chosenLabels(
-      field,
-      values,
-      filterChoices(issues, field, now, projects, workedOn),
-    );
+    const labels = chosenLabels(field, values, choicesOf(field));
     const single = FILTER_FIELDS.find((info) => info.field === field)?.single;
     return filterPillNames(
       single
@@ -219,7 +227,7 @@ export function IssueFilterBarContainer({
   latest.current = { filterMenu, fieldRows, peopleRows };
   const showMenu = () =>
     void openMenu(filterMenu(), menuOrigin(), {
-      label: 'Filter issues',
+      label: `Filter ${noun}s`,
       live: () => latest.current.filterMenu(),
     });
 
@@ -235,7 +243,9 @@ export function IssueFilterBarContainer({
   );
   useCommandHandler('issues.addFilter', (params) => {
     const field = params?.field;
-    if (!field) return showMenu();
+    // None asked for, or one this bar doesn't offer: every one it does.
+    if (!field || !fields.some((info) => info.field === field))
+      return showMenu();
     void openMenu(fieldRows(field), menuOrigin(), {
       label: FILTER_FIELDS.find((info) => info.field === field)?.label,
       live: () => latest.current.fieldRows(field),
@@ -295,9 +305,7 @@ export function IssueFilterBarContainer({
       filtering={filtering}
       onClear={onClearAll}
       count={
-        filtering
-          ? `${shown} of ${plural(total, 'issue')}`
-          : plural(total, 'issue')
+        filtering ? `${shown} of ${plural(total, noun)}` : plural(total, noun)
       }
       controls={controls}
     />

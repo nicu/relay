@@ -18,14 +18,12 @@ import {
 } from '../jira/transitions';
 import { Outbox } from '../sync/outbox';
 import type { PendingFileStore } from '../sync/pending-files';
+import { CachedFailure } from '../sync/read-cache';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
 /** Renames `issues.renamed` keeps for windows to catch up on. */
 const RECENT_RENAMES = 20;
-
-/** Transitions read this recently are used as they are for the menu. */
-const TRANSITIONS_FRESH = 5 * 60_000;
 
 /**
  * Changes on their way to Jira (docs/data-layer.md › Outbox): the outbox and
@@ -39,7 +37,7 @@ export function registerOutbox(
   files: PendingFileStore,
 ): Outbox {
   const { commands, stores, settings, db } = context;
-  const { sync, issues } = data;
+  const { sync, issues, cache } = data;
 
   let failed = new Set<number>();
   const toast = (message: string) => {
@@ -70,14 +68,15 @@ export function registerOutbox(
     client: () => jira.client(),
     online: () => net.isOnline(),
     settled: (key) => sync.settled(topics.issue(key)),
-    // Whatever its freshness: the push changed it (status, transitions).
+    // Whatever its freshness, once per push: a read begun before it would
+    // put the old value back. The rest waits for the window (moves are kept
+    // by the status they're for, so a new status reads its own).
     refresh: async (key) => {
       await data.storeDetails(
         [key],
         () => undefined,
         () => false,
       );
-      await data.storeExtras(key, { force: true });
     },
     changed: (keys, touched = []) => {
       sync.changed([...keys.map((key) => topics.issue(key)), ...touched]);
@@ -94,6 +93,10 @@ export function registerOutbox(
     // offers it. One the workflow has no path for: the toast, offering the
     // moves it allows.
     moveRefused: (op, message, reason) => {
+      // What was kept of its moves is what Jira just contradicted.
+      cache.forgetPrefix(`asks:${op.issueKey}:`);
+      cache.forgetPrefix(`transitions:${op.issueKey}:`);
+      data.issueDetails.forgetTransitions(op.issueKey);
       const payload = op.payload as { id?: string; name?: string } | null;
       const to = payload?.name ?? 'that status';
       const back = (op.base as { name?: string } | null)?.name;
@@ -202,15 +205,15 @@ export function registerOutbox(
   commands.handle('outbox.sendNow', () => outbox.kick({ now: true }));
   commands.handle('outbox.keepMine', ({ id }) => outbox.keepMine(id));
 
-  // Push on (re)connect, on focus and back online; backoff has its own timer.
+  // Push what's due on (re)connect, on focus and back online. None cuts a
+  // backoff short: a change Jira was never asked waits for nothing, and one
+  // the network failed waits a minute at most (outbox-worker.ts).
   stores.subscribe((id, value) => {
     if (id !== 'jira.connection') return;
     if ((value as { status: string }).status === 'connected') outbox.resume();
   });
-  context.scope.on(app, 'browser-window-focus', () =>
-    outbox.kick({ now: true }),
-  );
-  sync.onOnline(() => outbox.kick({ now: true }));
+  context.scope.on(app, 'browser-window-focus', () => outbox.kick());
+  sync.onOnline(() => outbox.kick());
   // With no window to report `online`: a sync that got through means Jira
   // is reachable again.
   sync.onChanged(() => {
@@ -221,8 +224,32 @@ export function registerOutbox(
   // time it's shown, or before the switch if the user chose to wait).
   context.scope.add(() => outbox.stop());
 
+  // An issue's moves from the status it's in: read once for all who ask,
+  // an answer or a failure holding for Sync every.
+  const readTransitions = (
+    client: NonNullable<ReturnType<JiraService['client']>>,
+    key: string,
+    status: string,
+  ) =>
+    cache.read<TransitionSet>(`transitions:${key}:${status}`, {}, async () => {
+      const read = await fetchTransitions(client, key);
+      data.issueDetails.replaceExtras(key, { transitions: read }, Date.now());
+      // Jira has it in another status: read that, and these are its moves.
+      if (read.from && read.from !== status)
+        await data.storeDetails(
+          [key],
+          () => undefined,
+          () => false,
+        );
+      return read;
+    });
+  const warn = (what: string, error: unknown) => {
+    if (!isOfflineError(error) && !(error instanceof CachedFailure))
+      console.warn(`[jira] ${what} not read`, error);
+  };
+
   // The status menu's moves (`issues.transitions`): the issue's own, as read
-  // for its status within TRANSITIONS_FRESH, else read now; none guessed.
+  // for its status within Sync every, else read then; none guessed.
   const statuses = createStatusRepository(db);
   const workflowOrder = (projectKey: string) => {
     const order = new Map<string, number>();
@@ -267,23 +294,16 @@ export function registerOutbox(
       const read = async () => {
         if (!client || !net.isOnline()) return null;
         try {
-          const fresh = await fetchTransitions(client, key);
-          data.issueDetails.replaceExtras(
-            key,
-            { transitions: fresh },
-            Date.now(),
-          );
-          return fresh;
+          return await readTransitions(client, key, issue.status.id);
         } catch (error) {
-          if (!isOfflineError(error))
-            console.warn(`[jira] ${key}: transitions not read`, error);
+          warn(`${key}: transitions`, error);
           return null;
         }
       };
       // Stored for the status it's in: the menu opens with those at once,
       // and older ones are read again from Jira behind it, for next time.
       if (forNow) {
-        if (Date.now() - forNow.syncedAt >= TRANSITIONS_FRESH) void read();
+        if (!sync.holds(forNow.syncedAt)) void read();
         return {
           state: 'ready',
           moves: ordered(forNow.moves.map((m) => m.to)),
@@ -300,8 +320,8 @@ export function registerOutbox(
     },
   );
 
-  // What one move's screen asks for (`issues.moveAsks`), read from Jira just
-  // before the move is made, never kept: that transition alone, less the
+  // What one move's screen asks for (`issues.moveAsks`): that transition
+  // alone, kept for Sync every or until Jira refuses the move, less the
   // fields the issue has a value for already (Jira keeps those).
   commands.handle(
     'issues.moveAsks',
@@ -346,28 +366,29 @@ export function registerOutbox(
       const there = (set: TransitionSet | null | undefined) =>
         set?.moves.find((move) => move.to.id === statusId);
       const readMove = async () => {
-        const read = await fetchTransitions(client, key);
-        data.issueDetails.replaceExtras(key, { transitions: read }, Date.now());
+        const read = await readTransitions(client, key, issue.status.id);
         return read.from === issue.status.id || !read.from
           ? there(read)
           : undefined;
       };
       const stored = data.issueDetails.transitionSet(key);
       const fromStore = stored?.from === issue.status.id;
+      const readAsks = (id: string) =>
+        cache.read(`asks:${key}:${issue.status.id}:${id}`, {}, () =>
+          fetchMoveAsks(client, key, id),
+        );
       try {
         let move = fromStore ? there(stored) : await readMove();
-        let read =
-          move && (await fetchMoveAsks(client, key, move.transitionId));
+        let read = move && (await readAsks(move.transitionId));
         // Stored moves gone stale: read them again, once.
         if (!read?.offered && fromStore) {
           move = await readMove();
-          read = move && (await fetchMoveAsks(client, key, move.transitionId));
+          read = move && (await readAsks(move.transitionId));
         }
         if (!move || !read?.offered) return gone;
         return { state: 'ready', to: move.to, asks: withoutKnown(read.asks) };
       } catch (error) {
-        if (!isOfflineError(error))
-          console.warn(`[jira] ${key}: move's screen not read`, error);
+        warn(`${key}: move's screen`, error);
         return unknown;
       }
     },

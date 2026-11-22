@@ -7,16 +7,25 @@ import { DAY_MS, addDays, dayStart, isoDate, startOfWeekOn } from './calendar';
 import type { EpicChild, ProjectEpic } from './data/queries';
 import { countedEpicIssues } from './epic';
 import { formatDayMonth, formatDayTitle } from './format';
-import { filterIssues, type IssueFilters } from './issue-filters';
-import type { WorkedOn } from './worked-on';
+import {
+  filterIssues,
+  type FilterContext,
+  type IssueFilters,
+} from './issue-filters';
 import {
   epicTimeline,
   ganttSpan,
   PACE_WEEKS,
+  type GanttBar,
   type TimelinePace,
   type TimelineWeek,
 } from './epic-timeline';
-import { columnOf, EPIC_COLUMNS, type GroupTone } from './workflow';
+import {
+  columnOf,
+  EPIC_COLUMNS,
+  issueTypeKind,
+  type GroupTone,
+} from './workflow';
 
 /** How an epic is doing, in the Roadmap's group order. */
 export type RoadmapGroup =
@@ -68,6 +77,12 @@ export interface ProjectRoadmap {
   rows: Record<string, RoadmapRow>;
   /** The epics whose issues weren't read yet: skeleton rows. */
   syncing: string[];
+  /**
+   * Each issue's bar on the same weeks, by key, as an epic's Timeline draws
+   * it (`ganttSpan`, its status's colour): the read epics' issues and those
+   * in none (`loose`), shown under their epic or in No epic.
+   */
+  bars: Record<string, GanttBar>;
 }
 
 /** A projection further out than this past the rest doesn't widen the axis. */
@@ -96,7 +111,16 @@ function groupOf(
  */
 export function projectRoadmap(
   epics: readonly ProjectEpic[],
-  { now, weekStartsOn }: { now: number; weekStartsOn: number },
+  {
+    now,
+    weekStartsOn,
+    loose = [],
+  }: {
+    now: number;
+    weekStartsOn: number;
+    /** Issues in none of the epics (`roadmapLoose`): bars of their own. */
+    loose?: readonly EpicChild[];
+  },
 ): ProjectRoadmap {
   const today = isoDate(new Date(now));
   const read = epics.filter((entry) => entry.synced);
@@ -121,9 +145,13 @@ export function projectRoadmap(
     };
   });
 
+  // Every issue drawn: the epics' and those in none, each on its own span.
+  const drawn = [...read.flatMap((entry) => entry.children), ...loose];
+  const issueSpans = drawn.map((issue) => ganttSpan(issue, today));
   const days = [
     today,
     ...spans.flatMap((span) => [span.start, span.end]),
+    ...issueSpans.flatMap((span) => [span.start, span.end]),
   ].sort();
   let last = days[days.length - 1];
   const reach = addDays(last, PROJECTION_REACH_WEEKS * 7);
@@ -180,10 +208,21 @@ export function projectRoadmap(
     };
   }
 
+  const bars: Record<string, GanttBar> = {};
+  drawn.forEach((issue, index) => {
+    const span = issueSpans[index];
+    bars[issue.key] = {
+      from: x(dayStart(span.start)),
+      to: x(dayStart(addDays(span.end, 1))),
+      tone: columnOf(issue.status, EPIC_COLUMNS)?.tone ?? 'muted',
+    };
+  });
+
   return {
     weeks: weeks.map((day) => ({ day })),
     today: x(now),
     rows,
+    bars,
     syncing: epics
       .filter((entry) => !entry.synced)
       .map((entry) => entry.epic.key),
@@ -202,16 +241,43 @@ export function filterRoadmapEpics(
   epics: readonly ProjectEpic[],
   filters: IssueFilters,
   now: number,
-  workedOn?: WorkedOn,
+  context?: FilterContext,
 ): readonly ProjectEpic[] {
   if (!Object.values(filters).some((values) => values?.length)) return epics;
   return epics.flatMap((entry) => {
     if (!entry.synced) return [entry];
-    const children = filterIssues(entry.children, filters, now, workedOn);
+    const children = filterIssues(entry.children, filters, now, context);
     return countedEpicIssues(children).length > 0
       ? [{ ...entry, children }]
       : [];
   });
+}
+
+/**
+ * The issues in none of the Roadmap's epics, as the filters leave them: no
+ * epic, or one the page doesn't hold (not stored, another project's). Epics
+ * themselves aren't issues here. They're drawn in No epic, so every issue
+ * the burn-up counts has a row.
+ */
+export function roadmapLoose(
+  issues: readonly EpicChild[],
+  epics: readonly ProjectEpic[],
+  filters: IssueFilters,
+  now: number,
+  context?: FilterContext,
+): EpicChild[] {
+  const held = new Set(epics.map((entry) => entry.epic.key));
+  return filterIssues(
+    issues.filter(
+      (issue) =>
+        issueTypeKind(issue.type) !== 'epic' &&
+        !held.has(issue.key) &&
+        !(issue.epic && held.has(issue.epic.key)),
+    ),
+    filters,
+    now,
+    context,
+  );
 }
 
 /**

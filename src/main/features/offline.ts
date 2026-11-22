@@ -83,7 +83,8 @@ async function each<T>(
 /**
  * Fetch Everything (docs/data-layer.md): makes every listed issue's page
  * work offline, like downloading an offline map. Five phases, each skipping
- * what is already fresh, so running it again is cheap: the sidebar's epics'
+ * what the cache still answers (a failure too: its Try again is by hand),
+ * so running it again is cheap: the sidebar's epics'
  * issue lists (their pages, and those issues join the rest), details and
  * comment threads in bulk, then each issue's links and development, then its image
  * attachments (thumbnail and full file) into the attachment cache, then the
@@ -127,9 +128,11 @@ export function registerOffline(
     // next step. Offline, every read would fail at once and count as done.
     cancelled = false;
     let wentOffline = false;
+    let limited = false;
     const stop = () => {
       if (!cancelled && !net.isOnline()) wentOffline = true;
-      return cancelled || wentOffline || jira.client() !== client;
+      if (!cancelled && client.pause?.until()) limited = true;
+      return cancelled || wentOffline || limited || jira.client() !== client;
     };
     // The sidebar's epics (My work's and the site's projects'), unless
     // asked for given issues: each epic's page waits for its whole issue
@@ -166,7 +169,9 @@ export function registerOffline(
       // Gone offline part way: say how far it got, here and in a toast.
       const error = wentOffline
         ? `Went offline at ${PHASE_WORDS[phase]} ${done} / ${total}. What was read stays; run it again once back online.`
-        : undefined;
+        : limited
+          ? `Jira rate limited it at ${PHASE_WORDS[phase]} ${done} / ${total}. What was read stays; run it again once sync resumes.`
+          : undefined;
       stores.set('issues.fetchEverything', {
         running: false,
         phase,
@@ -200,8 +205,7 @@ export function registerOffline(
         start('epics', epics.length);
         await each(
           epics,
-          (key) =>
-            data.sync.refresh(topics.list(epicList(key)), { force: true }),
+          (key) => data.sync.refresh(topics.list(epicList(key))),
           () => {
             done++;
             report();
@@ -224,14 +228,32 @@ export function registerOffline(
       let stored = 0;
       if (runs('details')) {
         start('details', keys.length);
-        stored = await data.storeDetails(
-          keys,
+        const held = keys.filter((key) => {
+          const details = data.issueDetails.details(key);
+          return (
+            !!details &&
+            data.issues.has(key) &&
+            data.sync.holds(details.syncedAt)
+          );
+        });
+        const fresh = new Set(held);
+        const due = keys.filter(
+          (key) =>
+            !fresh.has(key) && !data.sync.failureHolds(topics.issue(key)),
+        );
+        // What the cache answered is done already.
+        const skipped = keys.length - due.length;
+        done = skipped;
+        report();
+        const read = await data.storeDetails(
+          due,
           (count) => {
-            done = count;
+            done = skipped + count;
             report();
           },
           stop,
         );
+        stored = held.length + read;
         if (stop()) return finish(stored);
         // Each one Jira wouldn't give is in the sidebar's Sync failed list.
         if (stored < keys.length) countFailure(keys.length - stored);

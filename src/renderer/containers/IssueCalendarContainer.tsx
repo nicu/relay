@@ -1,4 +1,4 @@
-import { useMemo, useRef, type KeyboardEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 import {
   addDays,
   dayOffName,
@@ -7,6 +7,7 @@ import {
   startOfWeekOn,
 } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
+import type { ReleaseMark } from '../../shared/release-lanes';
 import {
   foldDay,
   issuesByDay,
@@ -19,10 +20,12 @@ import { useIssueCalendarNavigation } from '../hooks/useIssueCalendarNavigation'
 import { useTokenPx } from '../hooks/useTokenPx';
 import {
   MonthCalendarLayout,
+  type MonthChipSlot,
   type MonthDaySlot,
 } from '../layouts/MonthCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
+import { ReleaseChipPresenter } from '../presenters/ReleaseChipPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import type { IssueViewItem } from '../view-models/issueRow';
 
@@ -59,6 +62,12 @@ interface IssueCalendarContainerProps {
   onOpenDay: (date: string) => void;
   /** What else falls on a day, in its header, by day (an epic's target). */
   dayNotes?: Readonly<Record<string, string>>;
+  /**
+   * The releases shipping on a day, by day (the Releases page's): a chip
+   * each above the day's issues; a click opens the release.
+   */
+  dayReleases?: Readonly<Record<string, readonly ReleaseMark[]>>;
+  onOpenRelease?: (name: string) => void;
 }
 
 /**
@@ -85,6 +94,8 @@ export function IssueCalendarContainer({
   onKeyDown: onViewKeyDown,
   onOpenDay,
   dayNotes,
+  dayReleases,
+  onOpenRelease,
 }: IssueCalendarContainerProps) {
   const chipPx = useTokenPx('--month-chip-h');
   const gapPx = useTokenPx('--month-chip-gap');
@@ -117,8 +128,11 @@ export function IssueCalendarContainer({
     () => issuesByDay(issues.map(datesOf), days, by),
     [issues, datesOf, days.join(), by],
   );
+  // A day's releases come first; its issues have the room left.
+  const roomOn = (day: string) =>
+    Math.max(1, capacity - (dayReleases?.[day]?.length ?? 0));
   const shownOn = (day: string) =>
-    foldDay(byDay.get(day) ?? [], capacity).shown;
+    foldDay(byDay.get(day) ?? [], roomOn(day)).shown;
 
   const nav = useIssueCalendarNavigation({
     date,
@@ -137,7 +151,27 @@ export function IssueCalendarContainer({
   const slots: MonthDaySlot[] = days.map((day) => {
     const when = parseIsoDate(day);
     const all = byDay.get(day) ?? [];
-    const { shown, more } = foldDay(all, capacity);
+    const { shown, more } = foldDay(all, roomOn(day));
+    const releases = (dayReleases?.[day] ?? []).map(
+      (release): MonthChipSlot => ({
+        key: `release:${release.key}@${day}`,
+        id: `release-${release.key}-${day}`,
+        label: release.title,
+        selected: false,
+        onMouseDown: (event: MouseEvent) => {
+          event.stopPropagation();
+          onOpenRelease?.(release.name);
+        },
+        content: (
+          <ReleaseChipPresenter
+            name={release.name}
+            role={release.role}
+            late={release.late}
+            title={release.title}
+          />
+        ),
+      }),
+    );
     const off = events ? dayOffName(day, daysOff) : null;
     return {
       id: day,
@@ -160,39 +194,42 @@ export function IssueCalendarContainer({
           onOpen={() => onOpenDay(day)}
         />
       ),
-      chips: shown.map((issue) => {
-        const item = items.get(issue.key);
-        const title = item?.title ?? issue.summary;
-        const isCursor = active && day === date && issue.key === focused;
-        return {
-          key: `${issue.key}@${day}`,
-          id: elementId(issue.key, day),
-          label: `${issue.key} ${title}`,
-          selected: selection.has(issue.key),
-          dragging: drag.dragging === issue.key,
-          onPointerDown: drag.movable
-            ? (event) => drag.onDragStart(issue, event)
-            : undefined,
-          onMouseDown: (event) => nav.onChipMouseDown(issue.key, day, event),
-          onDoubleClick: () => onActivate([issue.key]),
-          onContextMenu: (event) => {
-            event.preventDefault();
-            if (!selection.has(issue.key)) nav.select(issue.key);
-            onIssueMenu?.(issue.key, { x: event.clientX, y: event.clientY });
-          },
-          content: (
-            <WorklogBlockPresenter
-              issueKey={issue.key}
-              type={item?.type}
-              title={title}
-              epicTone={item?.epic?.tone}
-              compact
-              selected={selection.has(issue.key)}
-              focused={isCursor}
-            />
-          ),
-        };
-      }),
+      chips: [
+        ...releases,
+        ...shown.map((issue): MonthChipSlot => {
+          const item = items.get(issue.key);
+          const title = item?.title ?? issue.summary;
+          const isCursor = active && day === date && issue.key === focused;
+          return {
+            key: `${issue.key}@${day}`,
+            id: elementId(issue.key, day),
+            label: `${issue.key} ${title}`,
+            selected: selection.has(issue.key),
+            dragging: drag.dragging === issue.key,
+            onPointerDown: drag.movable
+              ? (event) => drag.onDragStart(issue, event)
+              : undefined,
+            onMouseDown: (event) => nav.onChipMouseDown(issue.key, day, event),
+            onDoubleClick: () => onActivate([issue.key]),
+            onContextMenu: (event) => {
+              event.preventDefault();
+              if (!selection.has(issue.key)) nav.select(issue.key);
+              onIssueMenu?.(issue.key, { x: event.clientX, y: event.clientY });
+            },
+            content: (
+              <WorklogBlockPresenter
+                issueKey={issue.key}
+                type={item?.type}
+                title={title}
+                epicTone={item?.epic?.tone}
+                compact
+                selected={selection.has(issue.key)}
+                focused={isCursor}
+              />
+            ),
+          };
+        }),
+      ],
       more:
         more > 0 ? (
           <MoreLinkPresenter count={more} onOpen={() => onOpenDay(day)} />

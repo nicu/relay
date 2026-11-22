@@ -140,8 +140,12 @@ describe('the inbox topic', () => {
     expect(rebuilt()).toBe(1);
 
     stores.set('app.preferences', { ...DEFAULT_PREFERENCES, keepDays: 90 });
-    await vi.waitFor(() => expect(rebuilt()).toBe(2));
-    await data.sync.settled(inboxTopic);
+    await data.sync.refresh(inboxTopic);
+    expect(rebuilt(), 'inside the window').toBe(1);
+    await sync(data);
+    expect(rebuilt(), 'when it next syncs').toBe(2);
+    await sync(data);
+    expect(rebuilt(), 'once').toBe(2);
   });
 });
 

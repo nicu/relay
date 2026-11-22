@@ -70,6 +70,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   releaseReadiness: { project: 'NW', release: '4.2' },
   releasePage: { release: '4.2' },
   releases: {},
+  releaseLanes: {},
   releaseRoadmap: { release: '4.2' },
 };
 

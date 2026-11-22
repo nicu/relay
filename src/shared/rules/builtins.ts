@@ -2,7 +2,8 @@
 // are right on any Jira site. Team workflows are imported as JSON
 // (docs/rules.md). Status changes, comments and blockers count on issues
 // you're assigned to or reported; mentions, assignments and unassignments
-// wherever you're involved, watched and mentioned issues included.
+// wherever you're involved, watched and mentioned issues included; being put
+// on a release on issues you're assigned to or reported.
 
 import {
   DEFAULT_OPTIONS,
@@ -97,6 +98,20 @@ export const BUILT_IN_RULES: Rule[] = [
     options: DEFAULT_OPTIONS,
   },
   {
+    id: 'builtin-release',
+    builtIn: 'release',
+    name: 'Added to a release by someone else',
+    enabled: true,
+    when: { kind: 'change' },
+    event: {
+      match: 'all',
+      conditions: [{ field: 'change', op: 'is', value: ['release'] }, notMe],
+    },
+    if: ASSIGNED_OR_REPORTED,
+    then: [{ do: 'needs_me', reason: 'Added to {release} · {release.when}' }],
+    options: DEFAULT_OPTIONS,
+  },
+  {
     id: 'builtin-link',
     builtIn: 'link',
     name: 'Blocker moved',
@@ -167,6 +182,27 @@ export const BUILT_IN_RULES: Rule[] = [
       ],
     },
     then: [{ do: 'needs_me', reason: 'No update for 60 working days' }],
+    options: DEFAULT_OPTIONS,
+  },
+  {
+    // A suggestion: shipped off, since what a release date means varies by
+    // team. Below 3 includes a late Current (Release in counts down past 0),
+    // never a version left behind (it counts nothing).
+    id: 'builtin-release-soon',
+    builtIn: 'releaseSoon',
+    name: 'Release in under 3 working days, not done',
+    enabled: false,
+    when: { kind: 'state' },
+    event: NONE,
+    if: {
+      match: 'all',
+      conditions: [
+        { field: 'statusCategory', op: 'isNot', value: ['done'] },
+        { field: 'assignee', op: 'is', value: [ME] },
+        { field: 'releaseDays', op: 'lessThan', value: 3 },
+      ],
+    },
+    then: [{ do: 'needs_me', reason: '{release} · {release.when}' }],
     options: DEFAULT_OPTIONS,
   },
   {

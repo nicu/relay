@@ -37,6 +37,8 @@ import {
   fieldActionTitle,
 } from '../view-models/issueRail';
 import type { DecisionRowView } from '../view-models/decisions';
+import type { ReleaseLaneView } from '../view-models/releaseLanes';
+import { GroupMarkerPresenter } from './GroupMarkerPresenter';
 import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './IssueRailPresenter.module.css';
 
@@ -272,6 +274,53 @@ export function ReleaseProjectsPresenter({
     <RailSection testId="release-projects" title="Projects" count={count}>
       {list}
     </RailSection>
+  );
+}
+
+/** The Releases page's releases of one role (Shipped, Current, Next). */
+export function ReleaseLanesPresenter({
+  title,
+  count,
+  list,
+}: {
+  title: string;
+  count: number;
+  list: ReactNode;
+}) {
+  return (
+    <RailSection
+      testId={{ id: 'release-lanes', 'data-role': title }}
+      title={title}
+      count={count}
+    >
+      {list}
+    </RailSection>
+  );
+}
+
+/** One of them: its role's mark, name, day and `done/total`; a click opens it. */
+export function ReleaseLaneRowPresenter({
+  lane,
+  focused,
+}: {
+  lane: ReleaseLaneView;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      testId={{ id: 'release-lane-row', 'data-release': lane.name }}
+      lead={
+        <GroupMarkerPresenter
+          marker={{ kind: 'release', role: lane.role, late: lane.late }}
+        />
+      }
+      label={lane.name}
+      meta={lane.meta}
+      metaMono
+      interactive
+      focused={focused}
+      title={`${lane.title} · Open ${lane.name}`}
+    />
   );
 }
 

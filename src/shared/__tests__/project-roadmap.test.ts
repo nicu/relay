@@ -8,6 +8,7 @@ import {
   filterRoadmapEpics,
   projectRoadmap,
   roadmapGroups,
+  roadmapLoose,
   roadmapTip,
 } from '../project-roadmap';
 
@@ -193,5 +194,47 @@ describe('filterRoadmapEpics', () => {
     ).toEqual([syncing]);
     const all = [syncing, other];
     expect(filterRoadmapEpics(all, { status: [] }, NOW)).toBe(all);
+  });
+});
+
+describe('issues on the Roadmap', () => {
+  const opts = { now: NOW, weekStartsOn: 1 };
+
+  it('gives every issue its own bar on the epics’ weeks, those in none too', () => {
+    const inEpic = issue('A-2', { startDate: day(-10), dueDate: day(5) });
+    const alone = issue('A-9', {
+      status: doing,
+      startDate: day(40),
+      dueDate: day(50),
+    });
+    const roadmap = projectRoadmap([epic('A-1', [inEpic])], {
+      ...opts,
+      loose: [alone],
+    });
+    const bar = roadmap.bars['A-2'];
+    expect(bar.from).toBeLessThan(roadmap.today);
+    expect(bar.to).toBeGreaterThan(roadmap.today);
+    // The axis reaches the loose issue past the epic's own target.
+    const late = roadmap.bars['A-9'];
+    expect(late.from).toBeGreaterThan(roadmap.rows['A-1'].to);
+    expect(late.to).toBeLessThanOrEqual(1);
+    expect(late.tone).not.toBe(bar.tone);
+  });
+
+  it('No epic: issues in none of the page’s epics, epics themselves left out, as filtered', () => {
+    const epics = [
+      epic('A-1', [issue('A-2', { epic: { key: 'A-1', summary: 'One' } })]),
+    ];
+    const issues = [
+      issue('A-2', { epic: { key: 'A-1', summary: 'One' } }),
+      issue('A-3', { epic: undefined }),
+      issue('A-4', { epic: { key: 'B-1', summary: 'Elsewhere' } }),
+      issue('A-5', { type: 'Epic', epic: undefined }),
+      issue('A-6', { epic: undefined, status: done }),
+    ];
+    const keys = (filters = {}) =>
+      roadmapLoose(issues, epics, filters, NOW).map((i) => i.key);
+    expect(keys()).toEqual(['A-3', 'A-4', 'A-6']);
+    expect(keys({ status: ['to do'] })).toEqual(['A-3', 'A-4']);
   });
 });

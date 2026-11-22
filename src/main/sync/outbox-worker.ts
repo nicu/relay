@@ -1,5 +1,6 @@
 // Pushes queued ops to Jira, each issue's in order, while online: backs off,
-// waits for sign-in, or asks the user (docs/data-layer.md › Outbox › Pushing).
+// waits for sign-in or out a rate limit, or asks the user (docs/data-layer.md
+// › Outbox › Pushing).
 
 import { isApiError, isRateLimitError } from 'jira.js';
 import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
@@ -18,6 +19,8 @@ const CONCURRENCY = 4;
 /** Backoff after a retryable failure: doubles per attempt, up to the cap. */
 const BACKOFF_FIRST = 15_000;
 const BACKOFF_MAX = 30 * 60_000;
+/** The longest after a network failure: coming back online cuts none short. */
+const BACKOFF_NETWORK_MAX = 60_000;
 
 /** What the worker needs of the engine. */
 interface WorkerEngine {
@@ -75,7 +78,7 @@ export class OutboxWorker {
 
   /**
    * Pushes due ops soon (after a change, on reconnect, on focus). `now`:
-   * also those backing off, since the connection may be back (focus, online).
+   * also those backing off: only by hand (Try now).
    */
   kick({ now = false }: { now?: boolean } = {}) {
     if (this.stopped) return;
@@ -118,6 +121,16 @@ export class OutboxWorker {
     const client = this.deps.client();
     if (!client || this.paused || !this.deps.online()) return false;
     const now = this.engine.now();
+    // Jira said wait: nothing is tried, so no attempt is counted.
+    const until = client.pause?.until();
+    if (until) {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(
+        () => this.kick(),
+        Math.max(1_000, until - now + 100),
+      );
+      return false;
+    }
     const byIssue = new Map<string, OutboxOp[]>();
     for (const op of this.deps.outbox.all()) {
       // A draft waits for Publish.
@@ -145,6 +158,7 @@ export class OutboxWorker {
     let pushed = false;
     for (;;) {
       if (this.paused || this.deps.client() !== client) break;
+      if (client.pause?.until()) break;
       // Read each time: undo may have cancelled one, or added one.
       const op = this.deps.outbox.byIssues([key])[0];
       if (!op || op.state !== 'queued') break;
@@ -188,10 +202,10 @@ export class OutboxWorker {
       this.deps.outbox.setConflict(op.id, error.theirs, error.message);
       return;
     }
-    const later = (uncertain: boolean, wait?: number) => {
+    const later = (uncertain: boolean, wait?: number, max = BACKOFF_MAX) => {
       if (uncertain) this.uncertain.add(op.id);
       const backoff = Math.min(
-        BACKOFF_MAX,
+        max,
         BACKOFF_FIRST * 2 ** Math.max(0, op.attempts),
       );
       this.deps.outbox.setState(op.id, 'queued', {
@@ -200,7 +214,8 @@ export class OutboxWorker {
       });
     };
     // The request may have reached Jira before the connection dropped.
-    if (this.deps.isOfflineError(error)) return later(true);
+    if (this.deps.isOfflineError(error))
+      return later(true, 0, BACKOFF_NETWORK_MAX);
     if (isRateLimitError(error)) return later(false, error.retryAfterMs);
     if (isApiError(error)) {
       if (error.status === 401) {

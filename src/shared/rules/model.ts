@@ -76,6 +76,13 @@ export type ChangeKind =
    * `assignee` whose `fromId` is the user): also a `field` change.
    */
   | 'unassigned'
+  /**
+   * A fix version added (`release`) or only taken away (`releaseRemoved`):
+   * stored as a `field` change of Fix Version (`releaseChange`), so also a
+   * `field` change.
+   */
+  | 'release'
+  | 'releaseRemoved'
   | 'link'
   | 'field';
 
@@ -103,6 +110,8 @@ export type FieldKey =
   | 'issueType'
   | 'project'
   | 'noUpdateDays'
+  /** Working days until the issue's soonest release ships; below 0 once late. */
+  | 'releaseDays'
   | 'testInstructions'
   // A workday
   | 'loggedTime'
@@ -491,6 +500,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     scope: 'issue',
     ops: ['moreThan', 'lessThan'],
   },
+  releaseDays: {
+    label: 'Release in',
+    kind: 'days',
+    scope: 'issue',
+    ops: ['lessThan', 'moreThan'],
+  },
   testInstructions: {
     label: 'Testing instructions',
     kind: 'filled',
@@ -543,6 +558,8 @@ export const CHANGE_LABELS: Record<ChangeKind, string> = {
   assigned: 'Assigned to me',
   created: 'Created assigned to me',
   unassigned: 'Unassigned from me',
+  release: 'Added to a release',
+  releaseRemoved: 'Taken out of a release',
   link: 'Linked issue moved',
   field: 'Other field change',
 };
@@ -617,8 +634,17 @@ export const DEFAULT_OPTIONS: RuleOptions = {
  * Placeholders), without braces.
  */
 export const PLACEHOLDERS: Record<WhenKind, string[]> = {
-  change: ['key', 'title', 'actor', 'status.from', 'status.to', 'lastComment'],
-  state: ['key', 'title', 'status'],
+  change: [
+    'key',
+    'title',
+    'actor',
+    'status.from',
+    'status.to',
+    'lastComment',
+    'release',
+    'release.when',
+  ],
+  state: ['key', 'title', 'status', 'release', 'release.when'],
   day: ['day', 'logged', 'hours'],
   summary: ['count', 'keys'],
 };

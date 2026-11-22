@@ -1,25 +1,17 @@
+/* Flush in its popover: the toolbar edge to edge, what's under it padded. */
 .preview {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
   min-width: 0;
 }
 
-/* The key, and its timer's button at the row's end. */
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-8);
-  min-width: 0;
-}
-
-/* Everything under the key scrolls inside the popover past its height. */
+/* Everything under the toolbar scrolls inside the popover past its height. */
 .scroll {
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
   max-height: var(--issue-preview-scroll-max-h);
+  padding: var(--sp-12) var(--sp-12) var(--sp-16);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -37,4 +29,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
+}
+
+.loading {
+  padding: var(--sp-12) var(--sp-12) var(--sp-16);
 }

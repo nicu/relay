@@ -20,6 +20,18 @@ export type JiraAuthErrorCode =
   | 'network'
   | 'unknown';
 
+/**
+ * Jira refused what was asked (a 4xx), which another way of asking may get
+ * round: never a failure, sign-in (401) or a rate limit (429), which asking
+ * again at once would only repeat.
+ */
+export const isRefusal = (error: unknown) =>
+  isApiError(error) &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  error.status !== 401 &&
+  error.status !== 429;
+
 export class JiraAuthError extends Error {
   constructor(
     readonly code: JiraAuthErrorCode,

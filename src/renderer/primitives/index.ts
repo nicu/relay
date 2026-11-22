@@ -40,7 +40,7 @@ export {
   type HeaderMenuEntry,
 } from './HeaderBar';
 export { Icon, type IconName } from './Icon';
-export { IssueTypeIcon } from './IssueTypeIcon';
+export { IssueTypeIcon, IssueTypeSlot } from './IssueTypeIcon';
 export { IssueLink, PullRequestLink, type IssueLinkActions } from './IssueLink';
 export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';
@@ -159,6 +159,7 @@ export { TimeColumn } from './TimeColumn';
 export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';
 export { ToolButton } from './ToolButton';
+export { TreeFold } from './TreeFold';
 export { SiteMark } from './SiteMark';
 export { SwitcherButton } from './SwitcherButton';
 export { TrafficLight } from './TrafficLight';

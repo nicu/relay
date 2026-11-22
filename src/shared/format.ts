@@ -120,7 +120,10 @@ const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
 /** "just now", "3 minutes ago", "2 hours ago", "yesterday". */
 export function formatAgo(at: number, now: number) {
-  const seconds = Math.round((at - now) / 1000);
+  // Never ahead: a window's `now` can lag a sync main just finished (its
+  // ticker stalled while asleep or hidden), which is "just now", not "in 13
+  // minutes".
+  const seconds = Math.min(0, Math.round((at - now) / 1000));
   if (Math.abs(seconds) < 60) return 'just now';
   const minutes = Math.round(seconds / 60);
   if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');

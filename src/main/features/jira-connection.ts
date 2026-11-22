@@ -1,9 +1,13 @@
+import { topics } from '../../shared/data/topics';
 import type { JiraConnection } from '../../shared/jira-connection';
 import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
 import { legacyOAuthGrant, newOAuthGrant, ownerKey } from '../accounts';
 import type { AppContext } from '../core/context';
 import { openDatabase } from '../db/database';
+import { createReadCacheRepository } from '../db/read-cache';
 import { createSettings } from '../db/settings';
+import { createSyncStateRepository } from '../db/sync-state';
+import { onRequestPause } from '../jira/rate-limit';
 import { apiTokenSecret, refreshTokenSecret, scopedSecret } from '../secrets';
 import {
   createOAuthClient,
@@ -33,6 +37,8 @@ export interface JiraService {
    * (`jira.disconnect` without choosing what the window shows next).
    */
   signOut(): void;
+  /** Called as it signs out on purpose (Disconnect, Remove all data). */
+  onSignOut?(listener: () => void): void;
 }
 
 /**
@@ -183,6 +189,15 @@ export function registerJiraConnection(context: AppContext): JiraService {
   }
 
   const initial = initialState();
+  // Jira's "wait" outlives a restart, a switch and signing in again.
+  (client as JiraClient | null)?.pause?.restore(settings.get('jira.pause'));
+  context.scope.add(
+    onRequestPause(() => {
+      const pause = client?.pause?.kept();
+      if (pause) settings.set('jira.pause', pause);
+    }),
+  );
+  const signOutListeners = new Set<() => void>();
   stores.define('jira.connection', initial);
   describe(initial);
 
@@ -266,6 +281,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     via: 'oauth' | 'token',
   ) => {
     client = found.client;
+    client.pause?.restore(settings.get('jira.pause'));
     set({
       status: 'connected',
       site: found.site,
@@ -430,9 +446,20 @@ export function registerJiraConnection(context: AppContext): JiraService {
       'jira.issueTypes',
       'jira.sprints',
       'jira.versions',
+      'jira.releasedVersions',
       'setup.skipped',
     ] as const)
       settings.delete(kept);
+    // So what was read of it no longer holds. The issues stay, and stay fresh.
+    createReadCacheRepository(context.db).clearSetup();
+    const syncState = createSyncStateRepository(context.db);
+    for (const topic of [
+      topics.settings(),
+      topics.releases(),
+      topics.statuses(),
+    ])
+      syncState.forget(topic);
+    for (const listener of signOutListeners) listener();
     // Site and email stay as the form's defaults for reconnecting.
     set(start());
   };
@@ -462,5 +489,9 @@ export function registerJiraConnection(context: AppContext): JiraService {
     client = null;
   });
 
-  return { client: () => client, signOut };
+  return {
+    client: () => client,
+    signOut,
+    onSignOut: (listener) => void signOutListeners.add(listener),
+  };
 }

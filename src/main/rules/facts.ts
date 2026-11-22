@@ -10,6 +10,7 @@ import {
   type WorkCalendar,
 } from '../../shared/calendar';
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
+import type { UpcomingRelease } from '../../shared/release-readiness';
 import type { Preferences } from '../../shared/settings';
 import type { Standup } from '../../shared/standup';
 import type { StoredEvent } from '../db/inbox';
@@ -55,6 +56,11 @@ export interface WorkContext {
   hoursPerDay: number;
   /** A day's standup notes, from what's stored (query `standup`): the standup action's. */
   standup?: (date: string) => Standup;
+  /**
+   * Every project's unreleased versions, soonest first, those left behind
+   * marked (`standingReleases`): what _Release in_ and `{release.when}` read. None: no release is upcoming.
+   */
+  releases?: readonly UpcomingRelease[];
 }
 
 export const workContext = (

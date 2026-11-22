@@ -7,6 +7,7 @@ import {
 } from '../../../test/mocks/models.mock';
 import { relatedOf } from '../assistantContext';
 import {
+  releaseGroupOpen,
   blockingView,
   issueRowBase,
   relatedView,
@@ -230,5 +231,25 @@ describe('the Blocks pill', () => {
     });
     expect(blockingView([])).toBeUndefined();
     expect(blockingView(undefined)).toBeUndefined();
+  });
+});
+
+describe('releaseGroupOpen', () => {
+  it('opens a release’s group as its page, and nothing else', () => {
+    const opened: string[] = [];
+    const open = (name: string) => opened.push(name);
+    const { open: release } = releaseGroupOpen(
+      { id: 'release:#4.2', title: '4.2' },
+      open,
+    );
+    expect(release?.label).toBe('Open 4.2');
+    release?.onOpen();
+    expect(opened).toEqual(['4.2']);
+    expect(
+      releaseGroupOpen({ id: 'release:none', title: 'No release' }, open),
+    ).toEqual({});
+    expect(
+      releaseGroupOpen({ id: 'status:todo', title: 'To Do' }, open),
+    ).toEqual({});
   });
 });

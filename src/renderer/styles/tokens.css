@@ -304,6 +304,8 @@
   --status-button-h: 24px;
   --count-pill-h: 16px;
   --outbox-w: 360px;
+  /* Its tallest: a long list of changes or failed reads scrolls. */
+  --outbox-max-h: 480px;
   --change-row-h: 32px;
 
   /* Week calendar */

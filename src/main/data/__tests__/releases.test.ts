@@ -67,6 +67,7 @@ function setup() {
     issueList: () => ({ data: RELEASE_ISSUES as never, syncedAt: NOW }),
     notes,
     allVersions: () => ({ NW: VERSIONS, PAY: PAY_VERSIONS }),
+    releasedVersions: () => ({}),
   });
   const steps: { plan: UndoPlan; revert: () => void }[] = [];
   const write = createWrite(
@@ -82,6 +83,35 @@ function setup() {
     queries.releaseReadiness({ project: 'NW', release: '4.2' }).data;
   return { read, write, steps, queries };
 }
+
+describe('the releases query', () => {
+  it('says which its line left behind, knowing what shipped', () => {
+    const queries = createReleaseQueries({
+      projectPage: () => {
+        throw new Error('not read');
+      },
+      issueList: () => {
+        throw new Error('not read');
+      },
+      notes: createReleaseNotesRepository(testDatabase()),
+      allVersions: () => ({
+        NW: [
+          { name: 'BE - 2.9.2', versionId: '1' },
+          { name: 'BE - 3.9.0', versionId: '2' },
+        ],
+      }),
+      releasedVersions: () => ({
+        NW: [{ name: 'BE - 3.8.3', versionId: '3' }],
+      }),
+    });
+    expect(
+      queries.releases({}).data.map((one) => [one.name, !!one.leftBehind]),
+    ).toEqual([
+      ['BE - 2.9.2', true],
+      ['BE - 3.9.0', false],
+    ]);
+  });
+});
 
 describe('the release readiness query', () => {
   it('reads the release’s date, what is still open, and the next release', () => {
@@ -105,6 +135,7 @@ describe('the release readiness query', () => {
           },
           notes: createReleaseNotesRepository(db),
           allVersions: () => ({}),
+          releasedVersions: () => ({}),
         }),
       };
     })();

@@ -31,7 +31,11 @@ export interface McpToolDeps {
   /** `app.preferences` (mode, ask before write). */
   stores: Pick<StoreHub, 'get'>;
   /** Refreshes read topics, reports sync status, announces changes. */
-  sync: Pick<SyncEngine, 'read' | 'refresh' | 'status' | 'changed'>;
+  sync: Pick<
+    SyncEngine,
+    'read' | 'refresh' | 'refreshAll' | 'status' | 'changed'
+  > &
+    Partial<Pick<SyncEngine, 'pausedUntil'>>;
   /** MCP approval requests. */
   requests: McpRequestRepository;
   /**

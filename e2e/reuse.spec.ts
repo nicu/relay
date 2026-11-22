@@ -89,6 +89,14 @@ test.describe('an issue', () => {
       .locator('[data-testid="release-row"][data-release="4.2"]')
       .click();
     await read('Release', issueRow(page, 'SHIP-34'));
+    // The Releases page: shipped, current and next, across projects.
+    await show(page, 'releases');
+    // Its releases start folded: 4.3 opened.
+    await page
+      .getByTestId('group-header-title')
+      .getByText('4.3', { exact: true })
+      .click();
+    await read('Releases', issueRow(page, 'NW-210'));
     // A standup's issues, on the Activity page's Standup view.
     await palette(page, 'Show Standup');
     await page.keyboard.press('Enter');

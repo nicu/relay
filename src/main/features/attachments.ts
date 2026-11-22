@@ -22,6 +22,7 @@ import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { PendingFileStore } from '../sync/pending-files';
+import type { ReadCache } from '../sync/read-cache';
 import type { JiraService } from './jira-connection';
 
 export interface AttachmentsFeature {
@@ -80,9 +81,12 @@ export function registerAttachments(
     jira,
     issueDetails,
     changed,
+    reads,
     pendingFiles,
   }: {
     jira: JiraService;
+    /** The cache rule's, for what Jira had no file for. */
+    reads: ReadCache;
     issueDetails: IssueDetailsRepository;
     /** Files added in the app, served from disk until uploaded. */
     pendingFiles: Pick<PendingFileStore, 'pathOf' | 'held'>;
@@ -104,9 +108,15 @@ export function registerAttachments(
     online: () => net.isOnline(),
     prefs,
     cache,
+    reads,
     issueDetails,
     pendingFiles,
   });
+  const clearAll = () => {
+    cache.clearAll();
+    server.forget();
+    reads.forgetPrefix('file:');
+  };
   protocol.handle(ATTACHMENT_SCHEME, server.handle);
   context.scope.add(() => protocol.unhandle(ATTACHMENT_SCHEME));
 
@@ -179,11 +189,11 @@ export function registerAttachments(
   commands.handle('attachments.clearLarge', () =>
     cache.remove((entry) => entry.size <= LARGE_FROM),
   );
-  commands.handle('attachments.clearAll', () => cache.clearAll());
+  commands.handle('attachments.clearAll', () => clearAll());
 
   return {
     cacheStats: cache.stats,
-    clearAll: cache.clearAll,
+    clearAll,
     cache: server.fill,
   };
 }

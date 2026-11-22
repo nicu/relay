@@ -8,7 +8,7 @@ import {
 } from '../../../shared/data/queries';
 import { topics } from '../../../shared/data/topics';
 import { toIssueRow } from '../../jira/issues';
-import { FRESH_FOR } from '../engine';
+import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { PROJECT_DONE_FRESH_FOR } from '../topics/project-lists';
 import {
   fakeStores,
@@ -18,6 +18,8 @@ import {
 } from './issue-data-harness';
 
 // Any import of Electron on the way to the data fails the whole file.
+const SYNC_EVERY = DEFAULT_PREFERENCES.syncEveryMinutes * 60_000;
+
 vi.mock('electron', () => {
   throw new Error('The data layer must not import electron.');
 });
@@ -62,7 +64,7 @@ describe('list topics', () => {
     const { data, jira } = issueHarness();
     now.mockReturnValue(1_000_000);
     await data.sync.refresh(assigned);
-    now.mockReturnValue(1_000_000 + FRESH_FOR + 1);
+    now.mockReturnValue(1_000_000 + SYNC_EVERY + 1);
     await data.sync.refresh(assigned);
     expect(jira.searchIssues).toHaveBeenCalledTimes(2);
   });
@@ -162,6 +164,8 @@ describe('epic topics', () => {
     await data.sync.refresh(epic);
     expect(data.syncState.get(epic).lastSyncedAt).not.toBeNull();
 
+    // Once stale: while fresh it's kept (cache.test.ts).
+    data.syncState.markSynced(epic, Date.now() - SYNC_EVERY - 1);
     data.keepEpicLists([]);
     expect(keys(epicList('NW-1'))).toEqual([]);
     expect(data.syncState.get(epic).lastSyncedAt).toBeNull();
@@ -219,7 +223,7 @@ describe('project topics', () => {
       jira.searchIssues.mock.calls.filter(([{ jql }]) => done(jql)).length;
     now.mockReturnValue(1_000_000);
     await data.sync.refresh(project);
-    now.mockReturnValue(1_000_000 + FRESH_FOR + 1);
+    now.mockReturnValue(1_000_000 + SYNC_EVERY + 1);
     await data.sync.refresh(project);
     expect(jira.searchIssues).toHaveBeenCalledTimes(3);
     expect(doneSearches()).toBe(1);
@@ -236,6 +240,8 @@ describe('project topics', () => {
     await data.sync.refresh(project);
     stores.set('jira.projects', ['NW']);
     expect(keys(projectDoneList('NW'))).toEqual(['NW-1']);
+    // Once stale: while fresh they're kept (cache.test.ts).
+    data.syncState.markSynced(project, Date.now() - SYNC_EVERY - 1);
     stores.set('jira.projects', []);
     expect(keys(projectDoneList('NW'))).toEqual([]);
     expect(keys(projectList('NW'))).toEqual([]);
@@ -288,7 +294,8 @@ describe('issue topics', () => {
   it('reads the details once while they’re fresh', async () => {
     const { data, jira } = issueHarness();
     await data.sync.refresh(topics.issue('NW-1'));
-    await data.sync.refresh(topics.issue('NW-1'), { force: true });
+    // Known stale, not a manual refresh: what was just stored still holds.
+    await data.sync.refresh(topics.issue('NW-1'), { stale: true });
     expect(jira.bulkFetchIssues).toHaveBeenCalledTimes(1);
   });
 

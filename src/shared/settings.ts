@@ -178,7 +178,8 @@ export interface Preferences {
   // Keyboard: command id → binding (`Mod+K`), or null to unbind.
   shortcuts: Partial<Record<CommandId, string | null>>;
   // Account & sync
-  syncEveryMinutes: 1 | 5 | 15 | 30 | 60;
+  /** Five at least: shorter is what Jira rate-limits. */
+  syncEveryMinutes: 5 | 15 | 30 | 60;
   syncOnWake: boolean;
   /**
    * How long anything is kept around, in days: done issues in My work and
@@ -817,7 +818,7 @@ export function normalizePreferences(value: unknown): Preferences {
     shortcuts,
     syncEveryMinutes: oneOf(
       v.syncEveryMinutes,
-      [1, 5, 15, 30, 60] as const,
+      [5, 15, 30, 60] as const,
       d.syncEveryMinutes,
     ),
     syncOnWake: bool(v.syncOnWake, d.syncOnWake),
@@ -1555,14 +1556,15 @@ export const SETTINGS: SettingsSection[] = [
         rows: [
           {
             id: 'jira.syncEvery',
+            paletteLabel: 'Sync every (cache interval)',
             label: 'Sync every',
             description:
-              'Opening a page or the window still syncs what it shows.',
+              'How long Jira data stays cached. Pages, menus and searches ask Jira only for what’s older, and a failed read waits as long; Refresh reads it now. Notifications can come this late.',
             control: {
               type: 'select',
               pref: 'syncEveryMinutes',
-              options: [1, 5, 15, 30, 60].map((n) => ({
-                label: n === 60 ? '1 hour' : `${n} minute${n === 1 ? '' : 's'}`,
+              options: [5, 15, 30, 60].map((n) => ({
+                label: n === 60 ? '1 hour' : `${n} minutes`,
                 value: n,
               })),
             },

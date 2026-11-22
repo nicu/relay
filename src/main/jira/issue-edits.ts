@@ -9,6 +9,11 @@ import type { JiraClient } from './client';
 import { markdownAdf } from '../../shared/markdown-adf';
 import { isSprintList, openSprintOf, type SprintRef } from './sprints';
 import { isEqual } from '../../shared/equal';
+import {
+  compareVersions,
+  releaseLine,
+  releaseVersion,
+} from '../../shared/release-names';
 
 /** A priority as the app keeps it. */
 export interface PriorityRef {
@@ -230,7 +235,8 @@ export async function fetchPriorities(
     });
     return refs(page.values);
   } catch (error) {
-    if (!isApiError(error) || error.status >= 500) throw error;
+    if (!isApiError(error) || error.status >= 500 || error.status === 429)
+      throw error;
     return refs(
       await client.sendRequest<{ id?: string; name?: string }[]>({
         url: '/rest/api/3/priority',
@@ -239,16 +245,24 @@ export async function fetchPriorities(
   }
 }
 
-/** A project's versions not yet released, in Jira's order. */
-export async function fetchOpenVersions(
+/** How many of a project's released versions are kept: the latest. */
+export const RELEASED_KEPT = 2;
+
+/**
+ * A project's versions: those not yet released, in Jira's order, and its
+ * latest released ones (`RELEASED_KEPT`, the newest first by release date)
+ * with, for each line that has an unreleased one, its highest released
+ * version: what Current has to be above (`releaseLanes`).
+ */
+export async function fetchProjectVersions(
   client: JiraClient,
   projectKey: string,
-): Promise<VersionRef[]> {
+): Promise<{ open: VersionRef[]; released: VersionRef[] }> {
   const versions = await client.projectVersions.getProjectVersions({
     projectIdOrKey: projectKey,
   });
-  return versions.flatMap((version) =>
-    version.id && !version.released && !version.archived
+  const ref = (version: (typeof versions)[number]): VersionRef[] =>
+    version.id
       ? [
           {
             versionId: version.id,
@@ -256,6 +270,30 @@ export async function fetchOpenVersions(
             ...(version.releaseDate && { releaseDate: version.releaseDate }),
           },
         ]
-      : [],
+      : [];
+  const live = versions.filter((version) => !version.archived);
+  const open = live.filter((version) => !version.released).flatMap(ref);
+  const released = live
+    .filter((version) => version.released)
+    .flatMap(ref)
+    .sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
+  const lines = new Set(
+    open
+      .filter((version) => releaseVersion(version.name))
+      .map((version) => releaseLine(version.name)),
   );
+  const highest = new Map<string, VersionRef>();
+  for (const version of released) {
+    if (!releaseVersion(version.name)) continue;
+    const line = releaseLine(version.name);
+    if (!lines.has(line)) continue;
+    const top = highest.get(line);
+    if (!top || compareVersions(version.name, top.name) > 0)
+      highest.set(line, version);
+  }
+  const kept = new Set([
+    ...released.slice(0, RELEASED_KEPT),
+    ...highest.values(),
+  ]);
+  return { open, released: released.filter((version) => kept.has(version)) };
 }

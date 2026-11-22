@@ -21,6 +21,7 @@ import { IssuePageContainer } from './IssuePageContainer';
 import { MyWorkContainer } from './MyWorkContainer';
 import { ProjectPageContainer } from './ProjectPageContainer';
 import { ReleasePageContainer } from './ReleasePageContainer';
+import { ReleasesPageContainer } from './ReleasesPageContainer';
 import { SkillsPageContainer } from './SkillsPageContainer';
 import { PlaybooksPageContainer } from './PlaybooksPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
@@ -95,6 +96,7 @@ function PageContainer({
   if (id === 'needs-me') return <InboxPageContainer />;
   if (id === 'my-work') return <MyWorkContainer key="my-work" />;
   if (id === 'triage') return <TriagePageContainer />;
+  if (id === 'releases') return <ReleasesPageContainer />;
   if (projectKey) {
     return (
       <ProjectPageContainer key={id} pageId={id} projectKey={projectKey} />

@@ -203,7 +203,7 @@ describe('pushing', () => {
       TODO,
     );
     await h.flush();
-    expect(h.log).toEqual(['refresh NW-1', 'settled NW-1', 'refresh NW-1']);
+    expect(h.log, 'once').toEqual(['settled NW-1', 'refresh NW-1']);
   });
 });
 
@@ -493,6 +493,16 @@ describe('when Jira can’t be reached', () => {
       state: 'queued',
       nextAt: T0 + 90_000,
     });
+  });
+
+  it('waits out a rate limit’s pause without counting a try', async () => {
+    const h = outboxHarness();
+    h.seed('NW-1');
+    Object.assign(h.jira, { pause: { until: () => T0 + 60_000 } });
+    const id = h.write('assign', 'NW-1', 'assignee', ANA, null);
+    await h.flush();
+    expect(h.jira.issues.assignIssue).not.toHaveBeenCalled();
+    expect(h.op(id)).toMatchObject({ state: 'queued', attempts: 0 });
   });
 
   it('adopts what reached Jira before the answer was lost', async () => {

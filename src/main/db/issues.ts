@@ -336,7 +336,14 @@ const RENAMES = [
    WHERE json_valid(draft) AND json_extract(draft, '$.issueKey') = ?2`,
 ];
 
-export function createIssueRepository(db: Database): IssueRepository {
+/**
+ * `freshSince`: an issue read on its own since then outlives its lists, so
+ * what the cache says is fresh is there (docs/data-layer.md › The cache rule).
+ */
+export function createIssueRepository(
+  db: Database,
+  freshSince: () => number = () => Number.MAX_SAFE_INTEGER,
+): IssueRepository {
   // Timed lists (`at` set) newest first; the others in position order.
   const selectList = db.prepare(
     `SELECT ${issueSelect('i')}, l.at
@@ -499,7 +506,12 @@ export function createIssueRepository(db: Database): IssueRepository {
   // Issues no list references any more are dropped with their rows, and
   // their stored description and comments with them.
   const pruneIssues = db.prepare(
-    'DELETE FROM issues WHERE key NOT IN (SELECT issue_key FROM issue_lists)',
+    `DELETE FROM issues
+      WHERE key NOT IN (SELECT issue_key FROM issue_lists)
+        AND NOT EXISTS (
+          SELECT 1 FROM sync_state
+           WHERE topic = 'issue:' || issues.key AND last_synced_at >= ?
+        )`,
   );
   const pruneDetails = db.prepare(
     'DELETE FROM issue_details WHERE key NOT IN (SELECT key FROM issues)',
@@ -538,7 +550,7 @@ export function createIssueRepository(db: Database): IssueRepository {
   );
   const pruneOrphans = {
     run() {
-      pruneIssues.run();
+      pruneIssues.run(freshSince());
       pruneDetails.run();
       pruneComments.run();
       pruneRemoteLinks.run();

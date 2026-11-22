@@ -59,7 +59,13 @@ export type IssueListView =
    * (docs/plans/releases.md). Fetched when read, kept while a tab shows it
    * or it's one of the projects' upcoming versions.
    */
-  | `release:${string}`;
+  | `release:${string}`
+  /**
+   * The Releases page (docs/plans/releases-page.md): the issues of each
+   * project's shipped, current and next release (`releaseLanes`), read
+   * from those releases' own lists, never stored on its own.
+   */
+  | 'releases';
 
 export type Topic =
   | `issue:${string}`

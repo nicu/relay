@@ -12,16 +12,18 @@ import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
 
 /**
- * An issue's buttons in a side panel's header: a draft's Publish and
+ * An issue's buttons in a side panel's header (and its preview's): a draft's Publish and
  * Discard, the timer (Start / Stop, staying longest as the header narrows),
  * Log time, Attach file and Copy link,
  * then the way out (Open in tab, Open in browser).
  */
 export function useIssueTools(
   issueKey: string,
+  /** Where the buttons are, kept with the timer they start. */
+  from: TimerOrigin = 'side-panel',
 ): { tools: DetailHeaderTool[]; draft?: DraftActions } & DetailHeaderLeave {
   const { shortcutFor } = usePlatform();
-  const timer = useTimerToggle(issueKey, 'side-panel');
+  const timer = useTimerToggle(issueKey, from);
   return {
     draft: draftActions(issueKey),
     tools: [

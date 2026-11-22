@@ -44,7 +44,7 @@ export function ActivityPageContainer() {
   const view = useActivityWeeks(cursor.day, today, weekStartsOn);
   const scan = useStore('activity.scan');
 
-  // A visit refreshes what's older than a couple of minutes.
+  // A visit refreshes what's gone stale.
   useEffect(() => {
     void runCommand('activity.refresh', undefined);
   }, []);

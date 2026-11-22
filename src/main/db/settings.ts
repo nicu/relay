@@ -15,6 +15,7 @@ import type { PriorityRef } from '../jira/issue-edits';
 import type { SiteField } from '../jira/fields';
 import type { SprintRef } from '../jira/sprints';
 import type { VersionRef } from '../jira/issue-edits';
+import type { KeptPause } from '../jira/rate-limit';
 import type { IssueTypeRef } from '../jira/issue-create';
 import type { ProjectRef } from '../../shared/projects';
 import type { SetupStepId } from '../../shared/setup';
@@ -36,6 +37,8 @@ export interface SettingsMap {
   /** This account's own preferences (`PREFERENCE_SCOPE`), in its database. */
   'account.preferences': Partial<Preferences>;
   'jira.email': string;
+  /** Jira's rate-limit pause, over restarts (jira/rate-limit.ts). */
+  'jira.pause': KeptPause;
   /** How the app signs in: the browser (OAuth) or an API token (absent: token). */
   'jira.auth': 'oauth' | 'token';
   'jira.site': JiraSite;
@@ -48,7 +51,7 @@ export interface SettingsMap {
   'jira.issueTypes': Record<string, IssueTypeRef[]>;
   /**
    * The site's custom fields (story points, sprint, start date, test
-   * steps are found among them by name), read again once per run.
+   * steps are found among them by name), read again once a day.
    */
   'jira.fields': SiteField[];
   /**
@@ -62,6 +65,12 @@ export interface SettingsMap {
   'setup.skipped': SetupStepId[];
   /** Each project's unreleased versions, for the fix versions menu offline. */
   'jira.versions': Record<string, VersionRef[]>;
+  /**
+   * Each project's latest released versions with their dates (the newest
+   * first, `RELEASED_KEPT` of them, and each open line's highest): the
+   * Releases page's Recent.
+   */
+  'jira.releasedVersions': Record<string, VersionRef[]>;
   /** Each project's open sprints, for the sprint menu offline. */
   'jira.sprints': Record<string, SprintRef[]>;
   'issues.display': IssueDisplayState;

@@ -106,7 +106,8 @@ describe('text search', () => {
     jira.answers.search = () => [issueDto('NW-1')];
     await reads.textSearch('login');
     expect(announced.at(-1)).not.toContain(topics.list('assigned'));
-    await reads.textSearch('login');
+    // Another text: the same again is the cache's (cache.test.ts).
+    await reads.textSearch('login page');
     expect(announced.at(-1)).toContain(topics.list('assigned'));
   });
 });

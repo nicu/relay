@@ -2,6 +2,7 @@
 // Main implements every entry (src/main/data); renderers call them by name
 // through data hooks, MCP tools through the same implementations.
 
+import type { ReleaseLane } from '../release-lanes';
 import type { Activity } from '../activity';
 import type { Standup } from '../standup';
 import type { Handover } from '../handover';
@@ -79,6 +80,9 @@ export const projectList = (key: string): IssueListView => `project:${key}`;
  * and `v4.2.0` are both `release:#4.2`.
  */
 export const releaseList = (key: string): IssueListView => `release:${key}`;
+
+/** The Releases page's list: its releases' lists together (`releaseLanes`). */
+export const RELEASES_LIST: IssueListView = 'releases';
 
 /** A project's done issues, older ones too (its page's figures and burn-up). */
 export const projectDoneList = (key: string): IssueListView =>
@@ -324,7 +328,12 @@ export interface QueryMap {
    * Every project's upcoming releases, merged by release, soonest first
    * (`upcomingReleases`): what Go to Release offers.
    */
-  releases: Spec<Record<string, never>, UpcomingRelease[]>;
+  releases: Spec<Record<string, never>, UpcomingRelease[]>; // left behind marked (`standingReleases`)
+  /**
+   * The Releases page's releases: each project's shipped, current and next,
+   * merged, in date order (`releaseLanes`).
+   */
+  releaseLanes: Spec<Record<string, never>, ReleaseLane[]>;
 }
 
 /** A release's Timeline: its issues, and the epics holding them. */
@@ -402,6 +411,7 @@ export const QUERY_TOPICS: {
   releaseReadiness: ({ project }) => topics.list(projectList(project)),
   releasePage: ({ release }) => topics.list(releaseList(releaseKey(release))),
   releases: () => topics.releases(),
+  releaseLanes: () => topics.releases(),
   releaseRoadmap: ({ release }) =>
     topics.list(releaseList(releaseKey(release))),
 };

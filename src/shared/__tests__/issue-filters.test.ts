@@ -26,7 +26,7 @@ describe('Worked on', () => {
 
   it('lets through the issues worked on in the window', () => {
     const keys = (window: string) =>
-      filterIssues(issues, { worked: [window] }, now, workedOn).map(
+      filterIssues(issues, { worked: [window] }, now, { workedOn }).map(
         (issue) => issue.key,
       );
     expect(keys('week')).toEqual(['A-1']);
@@ -40,7 +40,7 @@ describe('Worked on', () => {
 
   it('counts each window, in the order the menu offers them', () => {
     expect(
-      filterChoices(issues, 'worked', now, [], workedOn).map(
+      filterChoices(issues, 'worked', now, [], { workedOn }).map(
         ({ id, count }) => [id, count],
       ),
     ).toEqual([

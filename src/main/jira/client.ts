@@ -1,5 +1,6 @@
 import { createCloudClient, type CloudClient } from 'jira.js';
 import { createClient, type Client, type ClientConfig } from 'jira.js/core';
+import { createRequestPause, type RequestPause } from './rate-limit';
 
 /**
  * Jira Cloud REST v3, plus `sendRequest` for what jira.js doesn't wrap: the
@@ -14,6 +15,8 @@ export type JiraClient = CloudClient & {
     headers?: Record<string, string>;
     signal?: AbortSignal;
   }) => Promise<T>;
+  /** Jira's rate limit on this client; none on a stand-in (the demo's, a test's). */
+  pause?: RequestPause;
 };
 
 /**
@@ -45,9 +48,15 @@ export function withoutBulkChecks(core: Client): Client {
 
 /** The cloud surface and the raw sender over one client (one set of credentials). */
 export function createSurfaceClient(config: ClientConfig): JiraClient {
-  const core = createClient(config);
+  const pause = createRequestPause();
+  const send = config.fetch ?? fetch;
+  const core = createClient({
+    ...config,
+    fetch: pause.guard((url, init) => send(url, init)),
+  });
   return {
     ...createCloudClient(withoutBulkChecks(core)),
+    pause,
     sendRequest: (options) => core.sendRequest(options),
   };
 }

@@ -370,15 +370,3 @@
 .folded .heading {
   margin-bottom: 0;
 }
-
-/* A tree row's chevron, or the empty slot where it would be. */
-.itemFold {
-  display: inline-flex;
-  flex: none;
-  justify-content: center;
-  width: var(--icon-md);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--faint);
-}

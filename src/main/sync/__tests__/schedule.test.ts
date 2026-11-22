@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { topics } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { startSyncSchedule } from '../schedule';
 import { fakeStores } from './issue-data-harness';
@@ -14,6 +13,7 @@ function setup(connection = connected) {
   const sync = {
     refresh: vi.fn(async () => undefined),
     refreshAll: vi.fn(async () => [] as void[]),
+    signedIn: vi.fn(async () => [] as void[]),
     onOnline: (listener: () => void) => {
       wentOnline = listener;
       return () => undefined;
@@ -32,27 +32,19 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 describe('the sync schedule', () => {
-  it('forces a sync on connecting, not on staying connected', () => {
+  it('syncs on connecting, not on staying connected', () => {
     const { stores, sync } = setup(signedOut);
     stores.set('jira.connection', connected);
     stores.set('jira.connection', connected);
-    expect(sync.refreshAll).toHaveBeenCalledTimes(1);
-    expect(sync.refreshAll).toHaveBeenCalledWith({ force: true });
+    expect(sync.signedIn).toHaveBeenCalledTimes(1);
   });
 
-  it('refreshes on the interval while connected, not signed out', () => {
+  it('looks for what’s due while connected, not signed out', () => {
     const { stores, sync } = setup();
-    vi.advanceTimersByTime(DEFAULT_PREFERENCES.syncEveryMinutes * 60_000);
-    expect(sync.refreshAll).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(15_000);
+    expect(sync.refreshAll).toHaveBeenCalledWith();
 
     stores.set('jira.connection', signedOut);
-    vi.advanceTimersByTime(DEFAULT_PREFERENCES.syncEveryMinutes * 60_000);
-    expect(sync.refreshAll).toHaveBeenCalledTimes(1);
-  });
-
-  it('follows a new "Sync every"', () => {
-    const { stores, sync } = setup();
-    stores.set('app.preferences', prefs({ syncEveryMinutes: 1 }));
     vi.advanceTimersByTime(60_000);
     expect(sync.refreshAll).toHaveBeenCalledTimes(1);
   });
@@ -72,16 +64,49 @@ describe('the sync schedule', () => {
 
     stores.set('app.preferences', prefs({ syncOnWake: false }));
     schedule.resumed();
-    vi.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(60_000);
     expect(sync.refreshAll).toHaveBeenCalledTimes(1);
   });
 
-  it('reads issues again when the testing field changes', () => {
+  it('shows a rate limit’s pause, and syncs when it’s over', () => {
+    const stores = fakeStores({ 'jira.connection': connected });
+    const sync = {
+      refresh: vi.fn(async () => undefined),
+      refreshAll: vi.fn(async () => [] as void[]),
+      signedIn: vi.fn(async () => [] as void[]),
+      onOnline: () => () => undefined,
+    };
+    let until: number | null = null;
+    let started = () => undefined as void;
+    startSyncSchedule({
+      sync,
+      stores,
+      pause: {
+        until: () => (until && until > Date.now() ? until : null),
+        onChange: (listener) => {
+          started = listener;
+          return () => undefined;
+        },
+      },
+    });
+    until = Date.now() + 60_000;
+    started();
+    expect(stores.get('jira.pausedUntil')).toBe(until);
+
+    vi.advanceTimersByTime(59_000);
+    expect(stores.get('jira.pausedUntil')).toBe(until);
+    // Beside the background's looks, one refresh when it ends.
+    const looks = sync.refreshAll.mock.calls.length;
+    vi.advanceTimersByTime(2_000);
+    expect(stores.get('jira.pausedUntil')).toBeNull();
+    // The look at 60 s, and the pause's end.
+    expect(sync.refreshAll).toHaveBeenCalledTimes(looks + 2);
+  });
+
+  it('reads nothing when the testing field changes: it waits', () => {
     const { stores, sync } = setup();
     stores.set('app.preferences', prefs({ testField: 'customfield_9' }));
-    expect(sync.refresh.mock.calls).toEqual([
-      [topics.list('assigned'), { force: true }],
-      [topics.inbox(), { force: true }],
-    ]);
+    expect(sync.refresh).not.toHaveBeenCalled();
+    expect(sync.refreshAll).not.toHaveBeenCalled();
   });
 });

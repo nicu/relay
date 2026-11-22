@@ -1,6 +1,7 @@
 // A rules service on a real schema, with a clock the test moves: what the
 // service tests set up. Rows are read back as the app stores them.
 
+import type { UpcomingRelease } from '../../../shared/release-readiness';
 import type { Standup } from '../../../shared/standup';
 import { addDays, startOfWeek } from '../../../shared/calendar';
 import type { Topic } from '../../../shared/data/topics';
@@ -132,7 +133,12 @@ type Status = {
 
 export function issueRow(
   key: string,
-  fields: { status?: Status; assignee?: string; updatedAt?: number } = {},
+  fields: {
+    status?: Status;
+    assignee?: string;
+    updatedAt?: number;
+    fixVersions?: string[];
+  } = {},
 ): IssueRow {
   const status = fields.status ?? IN_PROGRESS;
   return {
@@ -151,7 +157,11 @@ export function issueRow(
     assignee_id: fields.assignee ?? ME,
     created_at: NOW - 30 * DAY,
     updated_at: fields.updatedAt ?? NOW - HOUR,
-    raw: '{}',
+    raw: fields.fixVersions
+      ? JSON.stringify({
+          fields: { fixVersions: fields.fixVersions.map((name) => ({ name })) },
+        })
+      : '{}',
   };
 }
 
@@ -170,6 +180,8 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
   const drafts: AssistantRequest[] = [];
   /** Each day's standup notes; a day not here has nothing to report. */
   const standups = new Map<string, Standup>();
+  /** The upcoming releases, soonest first, as query `releases` gives them. */
+  const releases: UpcomingRelease[] = [];
   let account: string | null = ME;
 
   const service = createRulesService({
@@ -185,6 +197,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     preferences: () => prefs,
     notify: (batch) => shown.push(batch),
     now: () => clock.now,
+    releases: () => releases,
     standup: (date) =>
       standups.get(date) ?? {
         date,
@@ -229,6 +242,7 @@ export function createWorld(preferences: Partial<Preferences> = {}) {
     shown,
     drafts,
     standups,
+    releases,
     event,
     /** Signs out: rules don't run without an account. */
     signOut: () => {

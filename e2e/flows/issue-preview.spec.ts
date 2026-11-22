@@ -28,7 +28,9 @@ test('an issue key’s preview, with its latest comment, never scrolls sideways'
     .filter({ hasText: 'NW-204' })
     .first();
   await restOn(page, link);
-  await expect(page.getByTestId('issue-preview-key')).toContainText('NW-204');
+  await expect(
+    page.getByTestId('issue-preview').getByTestId('inbox-detail-key'),
+  ).toContainText('NW-204');
   await expect(page.getByTestId('issue-preview-comments')).toBeVisible();
   const sideways = await page
     .getByTestId('issue-preview-body')
@@ -43,9 +45,9 @@ test('resting on a row’s key previews its issue', async ({ page }) => {
   const key = page.getByTestId('issue-row-key-link').first();
   const shown = await key.getAttribute('data-issue-key');
   await restOn(page, key);
-  await expect(page.getByTestId('issue-preview-key')).toContainText(
-    shown ?? '',
-  );
+  await expect(
+    page.getByTestId('issue-preview').getByTestId('inbox-detail-key'),
+  ).toContainText(shown ?? '');
 });
 
 // Escape closes the preview, and only the preview.

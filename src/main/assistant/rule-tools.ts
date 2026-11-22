@@ -42,6 +42,8 @@ const CHANGE_KINDS = [
   'assigned',
   'created',
   'unassigned',
+  'release',
+  'releaseRemoved',
   'link',
   'field',
 ] as const;
@@ -131,7 +133,7 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
         change: z
           .enum(CHANGE_KINDS)
           .describe(
-            'Which change it reacts to: `status`, `comment`, `mention` (in a comment, the description or a text field, on any issue), `assigned` (to me), `created` (assigned to me), `unassigned` (the assignee changed away from me), `link` (a linked issue moved), `field` (another field), `any` (every change).',
+            'Which change it reacts to: `status`, `comment`, `mention` (in a comment, the description or a text field, on any issue), `assigned` (to me), `created` (assigned to me), `unassigned` (the assignee changed away from me), `release` (a fix version added), `releaseRemoved` (a fix version taken away), `link` (a linked issue moved), `field` (another field), `any` (every change).',
           ),
         statusFrom: z
           .array(z.string().min(1))

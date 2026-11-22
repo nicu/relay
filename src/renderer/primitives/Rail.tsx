@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Disclosure } from './Disclosure';
+import { TreeFold } from './TreeFold';
 import { Fold } from './Fold';
 import { Icon, type IconName } from './Icon';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
@@ -282,24 +283,9 @@ export function RailItem({
     .join(' ');
   return (
     <div {...testAttrs(target)} className={className} title={title}>
-      {fold && (
-        <button
-          {...testAttrs(testPart(target, 'fold'))}
-          type="button"
-          // Marked so the row's list folds it instead of opening the row.
-          data-fold=""
-          // The list keeps focus: → and ← fold from the keyboard.
-          tabIndex={-1}
-          onMouseDown={(event) => event.preventDefault()}
-          className={styles.itemFold}
-          aria-label={fold.expanded ? 'Hide where' : 'Show where'}
-          aria-expanded={fold.expanded}
-          onClick={fold.onToggle}
-        >
-          <Disclosure expanded={fold.expanded} />
-        </button>
+      {(fold || nested) && (
+        <TreeFold testId={testPart(target, 'fold')} fold={fold} label="where" />
       )}
-      {nested && <span className={styles.itemFold} aria-hidden="true" />}
       {lead && <span className={styles.lead}>{lead}</span>}
       {prefix && (
         <span className={styles.prefix}>

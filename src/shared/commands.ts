@@ -260,9 +260,10 @@ export interface CommandMap {
   'view.refresh': Spec;
   /**
    * Reads one issue again from Jira now: details, comments, links,
-   * development. False when Jira didn't return it.
+   * development. False when Jira didn't return it. `ifStale`: not asked by
+   * hand, so the last try (found, not found or failed) holds for Sync every.
    */
-  'issue.refresh': Spec<{ key: string }, boolean>;
+  'issue.refresh': Spec<{ key: string; ifStale?: boolean }, boolean>;
 
   // Assistant (docs/assistant.md): the model.
   /** Reaches the model endpoint; lists its models when it can, and says whether a key is stored. */
@@ -1161,6 +1162,8 @@ export interface CommandMap {
   'sync.retryFailed': Spec;
   /** Forgets a topic's failure and stops reading it until forced (an issue that's gone). */
   'sync.dismiss': Spec<{ topic: Topic }>;
+  /** `sync.dismiss` for every failed read at once (old ones piled up). */
+  'sync.dismissAll': Spec;
   /**
    * Everything an issue page shows, ready for offline: details and comment
    * threads, links and development, attachment images (default: every issue
@@ -1204,7 +1207,11 @@ export interface CommandMap {
    * Jira") and keeps it a while; `found: false` when Jira has no
    * such issue or the user can't see it.
    */
-  'issues.lookup': Spec<{ key: string }, { found: boolean; key: string }>;
+  /** `again`: asked by hand after it failed or found nothing. */
+  'issues.lookup': Spec<
+    { key: string; again?: boolean },
+    { found: boolean; key: string }
+  >;
   /** Changes some of one view's display options; main merges the change. */
   'issues.setDisplay': Spec<{
     view: string;
@@ -1247,7 +1254,10 @@ export interface CommandMap {
    * and returns their keys, newest first (default 20, at most 50). A
    * failure goes to the Errors page and is thrown.
    */
-  'search.jira': Spec<{ query: string; limit?: number }, { keys: string[] }>;
+  'search.jira': Spec<
+    { query: string; limit?: number; again?: boolean },
+    { keys: string[] }
+  >;
   /** The Search page's Search Jira, on its query: its button and ⌘K. */
   'search.searchJiraShown': Spec;
 
@@ -1364,6 +1374,11 @@ export interface CommandMap {
   'nav.myWork': Spec;
   /** Open issues in the site's projects that nobody has (docs/plans/projects.md). */
   'nav.triage': Spec;
+  /**
+   * The Releases page: each release line's shipped, current and next
+   * release with their issues (docs/plans/releases-page.md).
+   */
+  'nav.releases': Spec;
   'nav.timesheet': Spec;
   'nav.activity': Spec;
   'nav.rules': Spec;
@@ -3335,6 +3350,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'sync.dismiss': { host: 'main', title: 'Dismiss Sync Error' },
+  'sync.dismissAll': {
+    host: 'main',
+    title: 'Dismiss All',
+    palette: {
+      section: 'app',
+      title: 'Dismiss Failed Syncs',
+      keywords: 'sync failed error clear dismiss',
+    },
+  },
   'activity.openCommit': { host: 'main', title: 'Open Commit in Browser' },
   'activity.openBranch': { host: 'main', title: 'Open Branch in Browser' },
   'standup.show': {
@@ -3375,7 +3399,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Refresh Activity',
     palette: {
       section: 'app',
-      title: 'Refresh Activity (Git and Jira)',
+      // By hand: past the cache, as the pages' own reads aren't.
+      entries: [
+        { title: 'Refresh Activity (Git and Jira)', params: { force: true } },
+      ],
       keywords: 'scan commits repositories heatmap',
     },
   },
@@ -3511,6 +3538,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'go',
       keywords: 'unassigned pick up new work backlog grabs',
+    },
+  },
+  'nav.releases': {
+    host: 'window',
+    title: 'Releases',
+    palette: {
+      section: 'go',
+      keywords: 'release fix version shipped deployed current next train',
     },
   },
   'nav.timesheet': {

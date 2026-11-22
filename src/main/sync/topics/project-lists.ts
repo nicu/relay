@@ -25,25 +25,24 @@ export const PROJECT_KEY = /^[A-Z][A-Z0-9_]*$/;
 export function registerProjectTopics(
   deps: Pick<
     TopicDeps,
-    'client' | 'issues' | 'site' | 'sync' | 'syncState' | 'stores'
+    'client' | 'issues' | 'site' | 'sync' | 'syncState' | 'stores' | 'cache'
   >,
 ) {
-  const { issues, site, sync, syncState, stores } = deps;
+  const { issues, site, sync, syncState, stores, cache } = deps;
   const projectTopics = new Set<Topic>();
-  /** When each project's done issues were fetched, and how many came. */
-  const doneFetched = new Map<string, { at: number; count: number }>();
+  /** How many done issues each project's last read of them brought. */
+  const doneId = (key: string) => `done:${key}`;
   const doneDue = (key: string) => {
-    const last = doneFetched.get(key);
-    if (!last || Date.now() - last.at >= PROJECT_DONE_FRESH_FOR) return true;
+    if (!cache.holds(doneId(key), PROJECT_DONE_FRESH_FOR)) return true;
     // Cleared since (Clear data): an empty list isn't stored at all.
     return (
-      last.count > 0 &&
+      (cache.last<number>(doneId(key)) ?? 0) > 0 &&
       !issues.listNames(projectDoneList(key)).includes(projectDoneList(key))
     );
   };
   sync.registerFamily(PROJECT_PREFIX, (topic) => {
     projectTopics.add(topic);
-    return async (stale) => {
+    return async (stale, forced) => {
       const client = deps.client();
       const key = topic.slice(PROJECT_PREFIX.length);
       if (!client || !PROJECT_KEY.test(key)) return;
@@ -56,13 +55,13 @@ export function registerProjectTopics(
           stores.get('app.preferences').keepDays,
           extra,
         ),
-        doneDue(key) ? fetchProjectDone(client, key, extra) : null,
+        forced || doneDue(key) ? fetchProjectDone(client, key, extra) : null,
       ]);
       if (stale()) return;
       issues.replaceList(projectList(key), rows);
       if (done) {
         issues.replaceList(projectDoneList(key), done);
-        doneFetched.set(key, { at: Date.now(), count: done.length });
+        cache.mark(doneId(key), done.length);
       }
     };
   });
@@ -77,19 +76,21 @@ export function registerProjectTopics(
     keepProjectLists(keys: readonly string[]) {
       const kept = new Set(keys);
       const keyOf = (list: string) => list.slice(list.indexOf(':') + 1);
-      const gone = issues
-        .listNames(projectList(''))
-        .filter((list) => !kept.has(keyOf(list)));
-      const goneDone = issues
-        .listNames(projectDoneList(''))
-        .filter((list) => !kept.has(keyOf(list)));
+      // Fresh ones stay: leaving a page and coming back isn't a fetch.
+      const goes = (list: string) => {
+        if (kept.has(keyOf(list))) return false;
+        const topic = topics.list(projectList(keyOf(list)));
+        return !sync.isFresh(topic) && !sync.failureHolds(topic);
+      };
+      const gone = issues.listNames(projectList('')).filter(goes);
+      const goneDone = issues.listNames(projectDoneList('')).filter(goes);
       for (const list of goneDone) {
         issues.dropList(list);
-        doneFetched.delete(keyOf(list));
+        cache.forget(doneId(keyOf(list)));
       }
       for (const list of gone) {
         issues.dropList(list);
-        doneFetched.delete(keyOf(list));
+        cache.forget(doneId(keyOf(list)));
         // Opened again later, it's fetched anew rather than counted fresh.
         syncState.forget(topics.list(list));
         projectTopics.delete(topics.list(list));

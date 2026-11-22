@@ -1,28 +1,65 @@
-import { topics } from '../../shared/data/topics';
 import type { Stores } from './deps';
 import type { SyncEngine } from './engine';
 
 /** After a wake, give the network a moment before syncing. */
 const WAKE_DELAY = 5_000;
+/**
+ * How often the background looks for what's due. Not Sync every itself: a
+ * timer that long skips whatever synced a little after its last tick, and
+ * reaches it an interval late.
+ */
+const LOOK_EVERY = 15_000;
+
+/** Jira's rate limit, as the schedule follows it. */
+interface Pause {
+  until(): number | null;
+  onChange(listener: () => void): () => void;
+}
 
 /**
- * When topics refresh on their own: on (re)connect, on the "Sync every"
- * interval, when the connection comes back, and for whatever the host calls
- * in (`refresh` on window focus, `resumed` after a sleep).
+ * When topics refresh on their own: on (re)connect, once older than "Sync
+ * every" (the engine's freshness, so a read or a focus waits as long), when
+ * the connection comes back, and for whatever the host calls
+ * in (`resumed` after a sleep). Focusing a window reads nothing: the
+ * background has read what was due. A rate limit's
+ * pause is told to every window (store `jira.pausedUntil`), and what went
+ * stale meanwhile refreshes when it ends.
  */
 export function startSyncSchedule({
   sync,
   stores,
+  pause,
 }: {
-  sync: Pick<SyncEngine, 'refresh' | 'refreshAll' | 'onOnline'>;
+  sync: Pick<SyncEngine, 'refreshAll' | 'signedIn' | 'onOnline'>;
   stores: Stores;
+  pause?: Pause;
 }) {
   let connected = stores.get('jira.connection').status === 'connected';
+  let pausedUntil: number | null = null;
+  let resume: ReturnType<typeof setTimeout> | undefined;
+  const followPause = () => {
+    const until = pause?.until() ?? null;
+    if (until === pausedUntil) return;
+    const over = pausedUntil !== null && until === null;
+    pausedUntil = until;
+    stores.set('jira.pausedUntil', until);
+    clearTimeout(resume);
+    if (until !== null)
+      resume = setTimeout(followPause, Math.max(0, until - Date.now()) + 100);
+    else if (over && connected) void sync.refreshAll();
+  };
+  const stopFollowing = pause?.onChange(followPause);
+  // One kept from before a restart.
+  followPause();
   stores.subscribe((id, value) => {
     if (id !== 'jira.connection') return;
     const now = (value as { status: string }).status === 'connected';
-    if (now && !connected) void sync.refreshAll({ force: true });
+    // Signed in: failures from before don't hold. What's fresh stays so:
+    // disconnecting forgot what it deleted (features/jira-connection.ts).
+    if (now && !connected) void sync.signedIn();
     connected = now;
+    // Signed out, or in with another client: its pause isn't this one's.
+    followPause();
   });
 
   const refresh = () => {
@@ -31,39 +68,25 @@ export function startSyncSchedule({
   // Back online: whatever went stale meanwhile (topics read offline are).
   sync.onOnline(refresh);
 
-  // Background refresh, every Settings → "Sync every" minutes.
-  let every = stores.get('app.preferences').syncEveryMinutes;
-  let interval = setInterval(refresh, every * 60_000);
-  let chosenField = stores.get('app.preferences').testField;
-  stores.subscribe((id) => {
-    if (id !== 'app.preferences') return;
-    const prefs = stores.get('app.preferences');
-    if (prefs.syncEveryMinutes !== every) {
-      every = prefs.syncEveryMinutes;
-      clearInterval(interval);
-      interval = setInterval(refresh, every * 60_000);
-    }
-    // Another field: fetch issues again so they carry it.
-    if (prefs.testField !== chosenField) {
-      chosenField = prefs.testField;
-      if (connected) {
-        void sync.refresh(topics.list('assigned'), { force: true });
-        void sync.refresh(topics.inbox(), { force: true });
-      }
-    }
-  });
+  // Background refresh of what's older than Settings › Sync every.
+  let quietUntil = 0;
+  const interval = setInterval(() => {
+    if (connected && Date.now() >= quietUntil) void sync.refreshAll();
+  }, LOOK_EVERY);
 
   return {
-    refresh,
     /** No more background refreshes (the account closed). */
     stop() {
       clearInterval(interval);
+      clearTimeout(resume);
+      stopFollowing?.();
     },
     /** Back from sleep, when Settings says to sync then. */
     resumed() {
-      if (stores.get('app.preferences').syncOnWake) {
-        setTimeout(refresh, WAKE_DELAY);
-      }
+      const { syncOnWake, syncEveryMinutes } = stores.get('app.preferences');
+      if (syncOnWake) setTimeout(refresh, WAKE_DELAY);
+      // Everything is overdue after a sleep: without it, one interval more.
+      else quietUntil = Date.now() + syncEveryMinutes * 60_000;
     },
   };
 }

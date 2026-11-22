@@ -40,6 +40,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.rules': 'Mod+6',
   'nav.skills': 'Mod+7',
   'nav.triage': 'Mod+8',
+  'nav.releases': 'Mod+9',
   // Accounts have no keys of their own (Switch to Account 1…9 can be given
   // one in Settings › Keyboard shortcuts): ⌘1… may go to tabs.
   'timesheet.generate': 'Mod+Shift+G',

@@ -11,6 +11,20 @@ import type {
 import type { ProjectStatuses } from './data/rules';
 import type { IssueGrouping } from './issue-display';
 import type { ProjectRef } from './projects';
+import { compareReleaseNames } from './release-names';
+import {
+  isLate,
+  issueRelease,
+  releaseDueText,
+  type ReleaseSchedule,
+} from './release-schedule';
+import {
+  laneDetail,
+  laneOf,
+  upcomingRole,
+  type ReleaseLane,
+  type ReleasePlace,
+} from './release-lanes';
 
 export type StatusKind =
   | 'todo'
@@ -414,10 +428,15 @@ export function epicView(epic: IssueRef) {
   return { name: epic.summary || epic.key, tone: epicTone(epic.key) };
 }
 
-/** What marks a group: a status-colour dot, or an epic's identity swatch. */
+/**
+ * What marks a group: a status-colour dot, an epic's identity swatch, or a
+ * release's place in time (the Releases page: shipped, current, next; a
+ * current one past its date is late).
+ */
 export type GroupMarker =
   | { kind: 'dot'; tone: GroupTone }
-  | { kind: 'swatch'; tone: EpicTone };
+  | { kind: 'swatch'; tone: EpicTone }
+  | ({ kind: 'release' } & ReleasePlace);
 
 export interface IssueGroup<T extends Issue = Issue> {
   /** Unique across groupings (`status:todo`, `epic:ONE-12`), for collapse state. */
@@ -425,6 +444,8 @@ export interface IssueGroup<T extends Issue = Issue> {
   title: string;
   marker: GroupMarker;
   issues: T[];
+  /** A quiet line at its header's end (a release's day and how soon). */
+  detail?: string;
 }
 
 const NONE: GroupMarker = { kind: 'dot', tone: 'muted' };
@@ -474,17 +495,130 @@ function groupByRef<T extends Issue>(
 }
 
 /**
+ * One group per release, each issue in its soonest (`issueRelease`): late
+ * ones first, then by date, undated, those left behind, those already
+ * released by name, and No release last. A header says when (`Tue 24 Nov · 3 working days left`).
+ */
+function groupByRelease<T extends Issue>(
+  issues: readonly T[],
+  schedule: ReleaseSchedule | undefined,
+): IssueGroup<T>[] {
+  if (schedule?.lanes) return groupByLane(issues, schedule, schedule.lanes);
+  const releases = schedule?.releases ?? [];
+  const groups = new Map<string, IssueGroup<T> & { at: number }>();
+  const rest: T[] = [];
+  for (const issue of issues) {
+    const release = issueRelease(issue.fixVersions, releases);
+    if (!release) {
+      rest.push(issue);
+      continue;
+    }
+    let group = groups.get(release.key);
+    if (!group) {
+      const { upcoming } = release;
+      const place =
+        upcoming && schedule
+          ? upcomingRole(upcoming, releases, schedule.now, schedule.known)
+          : ({ role: 'recent', late: false } as const);
+      group = {
+        id: `release:${release.key}`,
+        title: release.name,
+        // Shipped, current or next, as on the Releases page; one left
+        // behind has none of those marks, nor is it late.
+        marker:
+          place.role && !upcoming?.leftBehind
+            ? { kind: 'release', ...place }
+            : NONE,
+        detail:
+          upcoming && schedule
+            ? releaseDueText(upcoming, schedule.now, schedule.calendar)
+            : 'released',
+        issues: [],
+        // Those left behind after every upcoming one.
+        at: upcoming
+          ? releases.indexOf(upcoming) +
+            (upcoming.leftBehind ? releases.length : 0)
+          : Infinity,
+      };
+      groups.set(release.key, group);
+    }
+    group.issues.push(issue);
+  }
+  const sorted = [...groups.values()]
+    .sort((a, b) => a.at - b.at || compareReleaseNames(a.title, b.title))
+    .map(({ at: _at, ...group }) => group);
+  if (rest.length > 0) {
+    sorted.push({
+      id: 'release:none',
+      title: 'No release',
+      marker: NONE,
+      issues: rest,
+    });
+  }
+  return sorted;
+}
+
+/**
+ * The Releases page's groups: one per lane (shipped, current, next), in its
+ * order, empty ones too (a board column to drag into); each issue in the
+ * first lane its fix versions name; the rest under No release.
+ */
+function groupByLane<T extends Issue>(
+  issues: readonly T[],
+  schedule: ReleaseSchedule,
+  lanes: readonly ReleaseLane[],
+): IssueGroup<T>[] {
+  const groups = lanes.map((lane): IssueGroup<T> => ({
+    id: `release:${lane.key}`,
+    title: lane.name,
+    marker: {
+      kind: 'release',
+      role: lane.role,
+      late: !lane.released && !!lane.date && isLate(lane, schedule.now),
+    },
+    detail: laneDetail(lane, schedule.now, schedule.calendar),
+    issues: [],
+  }));
+  const rest: T[] = [];
+  for (const issue of issues) {
+    const lane = laneOf(issue.fixVersions, lanes);
+    if (lane) groups[lanes.indexOf(lane)].issues.push(issue);
+    else rest.push(issue);
+  }
+  // How far along each is: `· 6/14 done`.
+  for (const group of groups) {
+    const done = group.issues.filter(
+      (issue) => issue.status.category === 'done',
+    ).length;
+    if (group.issues.length > 0)
+      group.detail = `${group.detail} · ${done}/${group.issues.length} done`;
+  }
+  if (rest.length > 0)
+    groups.push({
+      id: 'release:none',
+      title: 'No release',
+      marker: NONE,
+      issues: rest,
+    });
+  return groups;
+}
+
+/**
  * Splits issues into groups per the view's grouping, keeping their order.
  * `projects`: the browsable projects, whose names title the Project groups
- * (else their keys).
+ * (else their keys); `schedule`: the upcoming releases the Release groups
+ * order and date by.
  */
 export function groupIssues<T extends Issue>(
   issues: readonly T[],
   grouping: IssueGrouping,
   columns: readonly IssueColumn[] = jiraStatusColumns(issues),
   projects: readonly ProjectRef[] = [],
+  schedule?: ReleaseSchedule,
 ): IssueGroup<T>[] {
   switch (grouping) {
+    case 'release':
+      return groupByRelease(issues, schedule);
     case 'status':
     case 'statusGroup': {
       // Workflow order whatever order the columns were listed in.

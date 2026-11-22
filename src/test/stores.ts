@@ -30,6 +30,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'jira.siteFields': { points: true, startDate: true },
   'issues.display': { defaults: {}, views: {} } as never,
   'issues.filters': {} as never,
+  'jira.pausedUntil': null,
   'issues.fetchEverything': { running: false, phase: 'details' } as never,
   tabs: { ...EMPTY_TABS, issues: {} } as never,
   'week.display': normalizeWeekDisplay(undefined),

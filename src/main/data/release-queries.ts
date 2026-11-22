@@ -1,9 +1,11 @@
+import { isoDate } from '../../shared/calendar';
 // Release readiness's read (shared/release-readiness.ts): a project's
 // issues as its page counts them, its open Jira versions with their dates
 // (`jira.versions`, the `releases` topic) and the notes as edited here. A
 // function of what's stored alone, so the read worker answers it too
 // (WORKER_QUERIES).
 
+import { releaseLanes, standingReleases } from '../../shared/release-lanes';
 import type { Issue } from '../../shared/data/models';
 import {
   releaseList,
@@ -20,7 +22,6 @@ import {
   releaseNotesAcross,
   releaseReadiness,
   sameRelease,
-  upcomingReleases,
   type ReadinessIssue,
   type ReadinessVersion,
 } from '../../shared/release-readiness';
@@ -69,11 +70,28 @@ export function createReleaseQueries(deps: {
   notes: Pick<ReleaseNotesRepository, 'edits'>;
   /** Every project's unreleased versions as Jira last listed them (`jira.versions`). */
   allVersions: () => Readonly<Record<string, readonly StoredVersion[]>>;
-}): Pick<Queries, 'releaseReadiness' | 'releasePage' | 'releases'> {
+  /** Every project's latest released versions (`jira.releasedVersions`). */
+  releasedVersions: () => Readonly<Record<string, readonly StoredVersion[]>>;
+}): Pick<
+  Queries,
+  'releaseReadiness' | 'releasePage' | 'releases' | 'releaseLanes'
+> {
   const openVersions = (project: string) => deps.allVersions()[project] ?? [];
   return {
     releases: () => ({
-      data: upcomingReleases(deps.allVersions()),
+      data: standingReleases(
+        deps.allVersions(),
+        deps.releasedVersions(),
+        isoDate(new Date()),
+      ),
+      syncedAt: null,
+    }),
+    releaseLanes: () => ({
+      data: releaseLanes(
+        deps.allVersions(),
+        deps.releasedVersions(),
+        isoDate(new Date()),
+      ),
       syncedAt: null,
     }),
     releasePage: (params: QueryParams<'releasePage'>) => {

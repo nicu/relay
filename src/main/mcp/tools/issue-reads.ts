@@ -156,12 +156,9 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       run: ({ view, worked_on }) => {
         const list = read(deps, 'issueList', { view });
         const issues = worked_on
-          ? filterIssues(
-              list.data,
-              { worked: [worked_on] },
-              now(deps),
-              read(deps, 'workedOn', {}).data,
-            )
+          ? filterIssues(list.data, { worked: [worked_on] }, now(deps), {
+              workedOn: read(deps, 'workedOn', {}).data,
+            })
           : list.data;
         return ok({
           view,

@@ -310,7 +310,7 @@ export class SyncEngine {
         return Promise.resolve();
     }
     if (!this.host.online()) {
-      // Told once: the background looks several times a minute.
+      // Told once: the background looks every minute.
       if (this.statuses.get(topic)?.state !== 'offline')
         this.setStatus({ topic, state: 'offline', lastSyncedAt });
       return Promise.resolve();

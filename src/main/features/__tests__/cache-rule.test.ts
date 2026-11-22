@@ -91,7 +91,7 @@ describe('focusing the window', () => {
     expect(asked()).toBe(before);
 
     // The background reads it, focused or not.
-    await vi.advanceTimersByTimeAsync(15_000);
+    await vi.advanceTimersByTimeAsync(MINUTE);
     expect(asked()).toBeGreaterThan(before);
   });
 
@@ -153,7 +153,7 @@ describe('the cache rule', () => {
 
   it('outside it, the background reads again', async () => {
     const { asked, before } = await cached();
-    await vi.advanceTimersByTimeAsync(5 * MINUTE + 15_000);
+    await vi.advanceTimersByTimeAsync(6 * MINUTE);
     expect(asked()).toBeGreaterThan(before);
   });
 

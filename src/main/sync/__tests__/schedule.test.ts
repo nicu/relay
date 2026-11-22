@@ -39,9 +39,11 @@ describe('the sync schedule', () => {
     expect(sync.signedIn).toHaveBeenCalledTimes(1);
   });
 
-  it('looks for what’s due while connected, not signed out', () => {
+  it('looks for what’s due each minute while connected, not signed out', () => {
     const { stores, sync } = setup();
-    vi.advanceTimersByTime(15_000);
+    vi.advanceTimersByTime(59_999);
+    expect(sync.refreshAll).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     expect(sync.refreshAll).toHaveBeenCalledWith();
 
     stores.set('jira.connection', signedOut);

@@ -82,7 +82,7 @@ describe('Sync every', () => {
     expect(fetched.page).toHaveLength(2);
   });
 
-  it('follows a change at once', async () => {
+  it('follows a change by the next look, within a minute', async () => {
     const { sync, stores, fetched, preferences, pass } = setup({
       syncEveryMinutes: 60,
     });
@@ -90,7 +90,7 @@ describe('Sync every', () => {
     await pass(10);
     expect(fetched.fixed).toHaveLength(1);
     stores.set('app.preferences', { ...preferences, syncEveryMinutes: 5 });
-    await pass(0.5);
+    await pass(1);
     expect(fetched.fixed).toHaveLength(2);
   });
 

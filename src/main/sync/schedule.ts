@@ -6,9 +6,10 @@ const WAKE_DELAY = 5_000;
 /**
  * How often the background looks for what's due. Not Sync every itself: a
  * timer that long skips whatever synced a little after its last tick, and
- * reaches it an interval late.
+ * reaches it an interval late. A minute: what's due syncs that much late
+ * at most.
  */
-const LOOK_EVERY = 15_000;
+const LOOK_EVERY = 60_000;
 
 /** Jira's rate limit, as the schedule follows it. */
 interface Pause {

@@ -63,12 +63,10 @@ export function registerReleaseListTopics(
       settings.get('jira.releasedVersions') ?? {},
       isoDate(new Date()),
     ).map((lane) => lane.key);
-  sync.registerFamily(lanesTopic, () => async (_stale, forced) => {
+  sync.registerFamily(lanesTopic, () => async (_stale, _forced, alongside) => {
     const keys = laneKeys();
     const lists = keys.map((key) => topics.list(releaseList(key)));
-    await Promise.all(
-      lists.map((list) => sync.refresh(list, { force: forced })),
-    );
+    await Promise.all(lists.map(alongside));
     // One the pause held, or a release that came meanwhile: not read yet.
     const read =
       laneKeys().every((key) => keys.includes(key)) &&

@@ -46,14 +46,14 @@ export function registerStatusHistoryTopics(
   },
 ) {
   const { issues, sync, statusHistory } = deps;
-  sync.registerFamily(PREFIX, (topic) => async (stale, forced) => {
+  sync.registerFamily(PREFIX, (topic) => async (stale, _forced, alongside) => {
     const client = deps.client();
     const list = listOf(topic);
     if (!client || !list) return;
     // The page's own list first (shared while in flight, skipped while
     // fresh), so the first read of both doesn't find it empty.
     const own = topics.list(list);
-    await sync.refresh(own, { force: forced });
+    await alongside(own);
     if (stale()) return;
     // The pause held it: nothing to read the history of yet.
     if (!sync.answered(own)) return false;

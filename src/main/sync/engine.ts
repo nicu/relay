@@ -13,11 +13,14 @@ import { countRequests, wasRateLimited } from '../jira/requests';
  * so a cache of its own doesn't hold either. A fetcher that found it read
  * already (details stored in bulk) resolves with when that was: the topic
  * is no fresher than that. `false`: what it's made of wasn't read (a list
- * the pause held), so it neither synced nor changed.
+ * the pause held), so it neither synced nor changed. `alongside(part)`
+ * refreshes another topic as part of this refresh, forced if it is: never
+ * call `refresh` with `forced` for one, which reads it twice.
  */
 export type TopicFetcher = (
   stale: () => boolean,
   forced: boolean,
+  alongside: (part: Topic) => Promise<void>,
 ) => Promise<number | false | void>;
 
 /**
@@ -89,6 +92,12 @@ export class SyncEngine {
   private relations: ((topic: Topic) => Topic[])[] = [];
   private listeners = new Set<(topics: Topic[]) => void>();
   private inFlight = new Map<Topic, { run: Promise<void>; forced: boolean }>();
+  /**
+   * Refreshes asked and forced reads ended, counted in one order (a clock
+   * can tie): whether a part was read by hand since the whole was asked.
+   */
+  private order = 0;
+  private forcedEnded = new Map<Topic, number>();
   private statuses = new Map<Topic, TopicSyncStatus>();
   /** Refreshed by hand while Jira's pause held them: forced once it's over. */
   private forcedLater = new Set<Topic>();
@@ -283,6 +292,15 @@ export class SyncEngine {
     topic: Topic,
     options: { force?: boolean; stale?: boolean } = {},
   ): Promise<void> {
+    return this.refreshAsked(topic, options, ++this.order);
+  }
+
+  /** `refresh`, knowing when it was asked, however long it then waited. */
+  private refreshAsked(
+    topic: Topic,
+    options: { force?: boolean; stale?: boolean },
+    asked: number,
+  ): Promise<void> {
     // An issue topic without a key (a read before its issue was known)
     // names nothing Jira has: never asked for.
     if (topic === 'issue:') return Promise.resolve();
@@ -291,7 +309,7 @@ export class SyncEngine {
     const running = this.inFlight.get(topic);
     if (running) {
       if (!options.force || running.forced) return running.run;
-      return running.run.then(() => this.refresh(topic, options));
+      return running.run.then(() => this.refreshAsked(topic, options, asked));
     }
     const fetcher = this.fetcherOf(topic);
     if (!fetcher) return Promise.resolve();
@@ -336,10 +354,16 @@ export class SyncEngine {
     const stale = () => generation !== this.generation;
     // The log says why, so a fetch inside the window stands out.
     const why = reasonOf(options, lastSyncedAt);
+    // Read by hand since this was asked (⌘R asks a page's topics at once,
+    // and a quick one is over first): that's this refresh's read of it.
+    const alongside = (part: Topic) =>
+      options.force && (this.forcedEnded.get(part) ?? 0) > asked
+        ? this.settled(part)
+        : this.refresh(part, { force: !!options.force });
     const run = countRequests(
       topic,
       async () => {
-        const readAt = await fetcher(stale, !!options.force);
+        const readAt = await fetcher(stale, !!options.force, alongside);
         return { readAt, limited: wasRateLimited() };
       },
       why,
@@ -382,6 +406,9 @@ export class SyncEngine {
         this.setStatus({ topic, state: 'error', lastSyncedAt, error: message });
       })
       .finally(() => {
+        // Failed too: Try again is what reads it again.
+        if (options.force && !stale())
+          this.forcedEnded.set(topic, ++this.order);
         if (this.inFlight.get(topic)?.run === run) this.inFlight.delete(topic);
       });
     this.inFlight.set(topic, { run, forced: !!options.force });
@@ -507,6 +534,7 @@ export class SyncEngine {
     this.lastRead.clear();
     this.dismissed.clear();
     this.forcedLater.clear();
+    this.forcedEnded.clear();
   }
 
   private setStatus(status: TopicSyncStatus) {

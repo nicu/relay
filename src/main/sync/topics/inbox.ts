@@ -73,7 +73,7 @@ export function registerInboxTopic({
   const inboxTopic = topics.inbox();
   let quietNext = false;
 
-  sync.register(inboxTopic, async (stale, forced) => {
+  sync.register(inboxTopic, async (stale, _forced, alongside) => {
     const jira = client();
     const account = settings.get('jira.account');
     if (!jira || !account) {
@@ -150,10 +150,10 @@ export function registerInboxTopic({
     }
     // State and day rules read these; keep them current alongside.
     await Promise.all([
-      sync.refresh(topics.list('assigned'), { force: forced }),
+      alongside(topics.list('assigned')),
       ...rulesService
         .checkedWeeks()
-        .map((week) => sync.refresh(topics.worklogs(week), { force: forced })),
+        .map((week) => alongside(topics.worklogs(week))),
     ]);
     if (stale()) return;
     // Only a first sync can be quiet: a flag left by a sync that failed or

@@ -87,7 +87,7 @@ export function registerActivity(
 
   // The page's topic: git, then the user's own Jira activity since the last
   // read (the first one goes back `OWN_ACTIVITY_DAYS`), kept for Activity.
-  sync.registerFamily(topic, () => async (stale, forced) => {
+  sync.registerFamily(topic, () => async (stale, forced, alongside) => {
     await scanGit(forced);
     const client = jira.client();
     const account = settings.get('jira.account');
@@ -111,9 +111,7 @@ export function registerActivity(
     );
     const weeks: string[] = [];
     for (; week <= today; week = addDays(week, 7)) weeks.push(week);
-    await Promise.all(
-      weeks.map((w) => sync.refresh(topics.worklogs(w), { force: forced })),
-    );
+    await Promise.all(weeks.map((w) => alongside(topics.worklogs(w))));
     if (stale()) return;
     // The first read isn't over until each of its weeks is stored.
     if (cursor > 0 || weeks.every((w) => sync.isFresh(topics.worklogs(w))))

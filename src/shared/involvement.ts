@@ -77,6 +77,18 @@ export const projectIssuesJql = (projectKey: string, keepDays: number) =>
 export const projectDoneJql = (projectKey: string) =>
   `project = "${projectKey.replace(/[^A-Za-z0-9_]/g, '')}" AND statusCategory = Done AND type != Epic AND type not in subTaskIssueTypes() ORDER BY resolved DESC`;
 
+/**
+ * JQL: what changed since `since` (epoch ms) that My work, Triage or Epics
+ * may hold or have held: the projects' (`projects` quoted), the user's, and
+ * what was taken off them lately, wherever it is.
+ */
+export const changedIssuesJql = (projects: readonly string[], since: number) =>
+  `(${[
+    ...(projects.length > 0 ? [`project in (${projects.join(', ')})`] : []),
+    'assignee = currentUser()',
+    'assignee CHANGED FROM currentUser() AFTER -1d',
+  ].join(' OR ')}) AND updated >= ${Math.floor(since)} ORDER BY updated DESC`;
+
 /** JQL: My work, most recently updated first. */
 export const myWorkJql = (keepDays: number) =>
   `assignee = currentUser() AND ${keptJql(keepDays)} ORDER BY updated DESC`;

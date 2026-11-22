@@ -23,6 +23,7 @@ export { fetchIssueDevelopment } from './development';
 export {
   fetchEpicChildren,
   fetchEpicsChildren,
+  fetchChangedIssues,
   EPICS_PER_SEARCH,
   fetchTriage,
   fetchProjectDone,

@@ -174,6 +174,14 @@ export interface IssueRepository {
   list(view: IssueListView): Issue[];
   /** Upserts the issues and makes them the list's whole content, in order. */
   replaceList(view: IssueListView, rows: IssueRow[]): void;
+  /**
+   * A list kept from what changed: upserts `rows`, then the list is `keys`,
+   * in order. As a replace from Jira, but for the rows that didn't change.
+   */
+  patch(
+    view: IssueListView,
+    change: { rows: IssueRow[]; keys: string[] },
+  ): void;
   /** Upserts the issues and adds them to a list, keeping what it had. */
   addToList(view: IssueListView, rows: IssueRow[]): void;
   /**
@@ -573,6 +581,17 @@ export function createIssueRepository(
         for (const row of rows) upsert.run({ ...row });
         clearList.run(view);
         rows.forEach((row, position) => addToList.run(view, row.key, position));
+        pruneOrphans.run();
+        synced(rows);
+      });
+    },
+    patch(view, { rows, keys }) {
+      transaction(db, () => {
+        for (const row of rows) upsert.run({ ...row });
+        clearList.run(view);
+        keys.forEach((key, position) =>
+          restoreEntry.run(view, position, null, key),
+        );
         pruneOrphans.run();
         synced(rows);
       });

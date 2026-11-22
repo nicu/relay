@@ -2,7 +2,7 @@ import { topics } from '../../../shared/data/topics';
 import { keepWindow } from '../../../shared/settings';
 import { openItemEvents } from '../../data/inbox';
 import type { IssueData } from '../../data/issue-data';
-import type { InboxRepository } from '../../db/inbox';
+import type { InboxRepository, StoredEvent } from '../../db/inbox';
 import type { RulesRepository } from '../../db/rules';
 import {
   BULK_FETCH_SIZE,
@@ -12,16 +12,40 @@ import {
   searchJql,
 } from '../../jira';
 import type { RulesService } from '../../rules/service';
+import { wasRateLimited } from '../../jira/requests';
+import { copySources, withCurrentCopies } from '../issue-copies';
+import { nextPass, passed, readPasses } from '../passes';
 import { DAY } from '../read-cache';
 import type { TopicDeps } from '../deps';
 
-/** Overlap between incremental syncs, so nothing slips through. */
-const OVERLAP = 10 * 60 * 1000;
 /**
  * The inbox's cursor after _Keep history for_ grew: the next sync, when its
  * turn comes, is a quiet rebuild, restarts or not.
  */
 const REBUILD = 'rebuild:';
+
+/**
+ * An issue only a mention brought to the user starts at the first: an
+ * overlap that reaches before it brings nothing older.
+ */
+function sinceFirstMention(
+  events: StoredEvent[],
+  keys: string[],
+  inbox: Pick<InboxRepository, 'eventsOf'>,
+) {
+  if (keys.length === 0) return events;
+  const first = new Map<string, number>();
+  for (const event of [...inbox.eventsOf(keys), ...events]) {
+    if (event.type !== 'mention' || event.self) continue;
+    if (!keys.includes(event.issueKey)) continue;
+    const at = first.get(event.issueKey);
+    if (at === undefined || event.at < at) first.set(event.issueKey, event.at);
+  }
+  return events.filter(
+    (event) =>
+      event.type === 'mention' || event.at >= (first.get(event.issueKey) ?? 0),
+  );
+}
 
 interface InboxTopicDeps extends Pick<
   TopicDeps,
@@ -72,8 +96,12 @@ export function registerInboxTopic({
   const { issues, syncState, sync, cache } = data;
   const inboxTopic = topics.inbox();
   let quietNext = false;
+  const refusals = {
+    has: (id: string) => cache.holds(id, DAY),
+    add: (id: string) => cache.mark(id),
+  };
 
-  sync.register(inboxTopic, async (stale, _forced, alongside) => {
+  sync.register(inboxTopic, async (stale, forced, alongside) => {
     const jira = client();
     const account = settings.get('jira.account');
     if (!jira || !account) {
@@ -81,6 +109,7 @@ export function registerInboxTopic({
       quietNext = false;
       return;
     }
+    const began = Date.now();
     const last = syncState.get(inboxTopic).lastSyncedAt;
     const cursor = syncState.cursor(inboxTopic);
     const rebuilding = !!cursor?.startsWith(REBUILD);
@@ -89,29 +118,69 @@ export function registerInboxTopic({
     // A first sync is a rebuild: every unresolved involved issue whatever its
     // age, and resolved ones changed within the keep window, as events are
     // kept as long.
-    const since = first ? Date.now() - keepWindow(prefs) : last - OVERLAP;
     await data.loadFields();
+    const extraFields = data.extraIssueFields();
+    const richFields = data.richTextFields();
+    // What's asked for (the fields, Keep history for): other is read in full.
+    const scope = [
+      prefs.keepDays,
+      ...extraFields,
+      ...richFields.map(({ id }) => id),
+    ].join();
+    const passes = readPasses(cursor);
+    const pass = first
+      ? null
+      : nextPass(passes, { now: began, forced, scope, last });
+    const full = !pass || pass.full;
+    const since = pass?.since ?? began - keepWindow(prefs);
+    const wasInvolved = issues.listKeys(['involved']);
+    const mentioned = issues.listKeys(['mentioned']);
     const activity = await fetchInboxActivity(jira, account.id, since, {
-      extraFields: data.extraIssueFields(),
+      extraFields,
       rebuild: first,
+      changed: full
+        ? undefined
+        : {
+            linking: issues
+              .listsWithRaw(['involved', 'mentioned'])
+              // Those of the last full pass's day, and read since.
+              .filter(({ issue }) => passes?.seen[issue.key] !== undefined)
+              .map(({ issue, raw }) => ({
+                key: issue.key,
+                links: (raw as { fields?: { issuelinks?: unknown } } | null)
+                  ?.fields?.issuelinks,
+              })),
+            refusals,
+          },
+      missed: pass?.full
+        ? {
+            since: pass.missedSince,
+            known: new Set([...wasInvolved, ...mentioned]),
+            seen: passes?.seen ?? {},
+          }
+        : undefined,
       keepDays: prefs.keepDays,
       mentions: {
-        known: new Set(issues.list('mentioned').map((issue) => issue.key)),
-        richFields: data.richTextFields(),
-        refusals: {
-          has: (id) => cache.holds(id, DAY),
-          add: (id) => cache.mark(id),
-        },
+        known: new Set(mentioned),
+        richFields,
+        refusals,
       },
     });
     // An incremental sync sees only what changed; the whole set's keys say
     // what left it (unassigned, unwatched, done before the keep window) and
-    // what joined it unchanged (watching doesn't touch `updated`), read here.
-    const involved = first
-      ? null
-      : await fetchInvolvedKeys(jira, prefs.keepDays);
+    // what joined it unchanged (watching doesn't touch `updated`). They're a
+    // request per 100, so only a full pass asks; none leaves until it does.
+    const involved = pass?.full
+      ? await fetchInvolvedKeys(jira, prefs.keepDays)
+      : null;
     const known = issues.storedKeys(involved ?? []);
     const joined = (involved ?? []).filter((key) => !known.has(key));
+    const events = sinceFirstMention(
+      activity.events,
+      activity.mentioned.map((row) => row.key),
+      inbox,
+    );
+    const fresh = inbox.unknownIds(events.map((e) => e.id));
     const joinedRows = (
       await Promise.all(
         chunk(joined, BULK_FETCH_SIZE).map((keys) =>
@@ -119,13 +188,12 @@ export function registerInboxTopic({
             jira,
             `key in (${keys.join(',')})`,
             keys.length,
-            data.extraIssueFields(),
+            extraFields,
           ),
         ),
       )
     ).flat();
     if (stale()) return;
-    const fresh = inbox.unknownIds(activity.events.map((e) => e.id));
     // A first sync sees every involved issue: it replaces the list.
     if (first) issues.replaceList('involved', activity.issues);
     else {
@@ -138,7 +206,24 @@ export function registerInboxTopic({
       }
     }
     issues.addToList('mentioned', activity.mentioned);
-    inbox.upsertEvents(activity.events);
+    // A linked issue's move leaves this one as it was in Jira, yet its copy
+    // of that issue's status (Blocked by) is out of date.
+    if (activity.linked.length > 0) {
+      const sources = copySources(activity.linked);
+      const readNow = new Set(
+        [...activity.issues, ...activity.mentioned].map((row) => row.key),
+      );
+      const copies = issues
+        .listsWithRaw(['involved', 'mentioned'])
+        .flatMap(({ issue, raw }) =>
+          readNow.has(issue.key)
+            ? []
+            : (withCurrentCopies(() => issues.row(issue.key), raw, sources) ??
+              []),
+        );
+      if (copies.length > 0) issues.refreshRows(copies);
+    }
+    inbox.upsertEvents(events);
     // Issues whose details are stored keep their thread current; the rest
     // get theirs when opened or by Fetch Everything.
     for (const thread of activity.threads) {
@@ -159,12 +244,9 @@ export function registerInboxTopic({
     // Only a first sync can be quiet: a flag left by a sync that failed or
     // went offline never silences a later incremental one.
     const quiet = first && (quietNext || rebuilding);
-    // Grown again meanwhile: that rebuild is still to come.
-    if (rebuilding && syncState.cursor(inboxTopic) === cursor)
-      syncState.setCursor(inboxTopic, null);
     quietNext = false;
     rulesService.afterSync(
-      activity.events.filter((e) => fresh.has(e.id)),
+      events.filter((e) => fresh.has(e.id)),
       { quiet, first },
     );
     // Pruned once rules have decided the new events: what is still in Needs
@@ -179,6 +261,15 @@ export function registerInboxTopic({
       }),
     );
     keepMentioned(inbox, issues, keptSince);
+    // Once all of it is stored and decided, and not past what a rate limit
+    // held. Keep history grown meanwhile: that rebuild is still to come.
+    if (!wasRateLimited() && syncState.cursor(inboxTopic) === cursor) {
+      const read = [...activity.issues, ...activity.mentioned, ...joinedRows];
+      syncState.setCursor(
+        inboxTopic,
+        passed(passes, { at: began, full, scope, read }),
+      );
+    }
     sync.changed([
       topics.rules(),
       topics.notifications(),

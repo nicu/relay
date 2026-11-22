@@ -15,6 +15,7 @@ const CALLERS = {
     'sync/topics/inbox.ts': 'fetchInboxActivity fetchInvolvedKeys searchJql',
     'sync/topics/issue-details.ts':
       'fetchEditScreenRichFields fetchIssueDetailsBatch×2 fetchIssueDevelopment fetchRemoteLinks fetchTransitions',
+    'sync/list-changes.ts': 'fetchChangedIssues',
     'sync/topics/lists.ts': 'fetchAssignedIssues fetchProjectEpics fetchTriage',
     'sync/topics/project-lists.ts': 'fetchProjectDone fetchProjectIssues',
     'sync/topics/release-lists.ts': 'fetchReleaseIssues',

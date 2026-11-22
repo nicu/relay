@@ -1,7 +1,12 @@
 import { isApiError } from 'jira.js';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
-import { projectDoneJql, projectIssuesJql } from '../../shared/involvement';
+import {
+  changedIssuesJql,
+  projectDoneJql,
+  projectIssuesJql,
+} from '../../shared/involvement';
+import { LIST_MAX } from '../../shared/list-membership';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 
 const PAGE_SIZE = 100;
@@ -187,9 +192,6 @@ export async function fetchProjectDone(
   );
 }
 
-/** At most this many epics per sidebar: enough for any site, and a stop. */
-const PROJECT_EPICS_MAX = 200;
-
 /** The open epics of these projects, oldest first, as they were planned. */
 export async function fetchProjectEpics(
   client: JiraClient,
@@ -200,13 +202,45 @@ export async function fetchProjectEpics(
   return searchJql(
     client,
     `project in (${projects.map(jqlString).join(', ')}) AND type = Epic AND statusCategory != Done ORDER BY created ASC`,
-    PROJECT_EPICS_MAX,
+    LIST_MAX.epics,
     extraFields,
   );
 }
 
-/** At most this many issues to triage: enough to pick from, and a stop. */
-const TRIAGE_MAX = 500;
+/** Pages of changes read before reading the lists whole is as cheap. */
+const CHANGED_PAGES = 3;
+
+/**
+ * Every issue changed since `since` that My work, Triage or Epics may hold
+ * or have held. Null past `CHANGED_PAGES`: the lists are read whole.
+ */
+export async function fetchChangedIssues(
+  client: JiraClient,
+  projects: readonly string[],
+  since: number,
+  extraFields: string[] = [],
+): Promise<IssueRow[] | null> {
+  const jql = changedIssuesJql(projects.map(jqlString), since);
+  const rows: IssueRow[] = [];
+  let nextPageToken: string | undefined;
+  for (let page = 0; page < CHANGED_PAGES; page++) {
+    const found = await client.issueSearch.searchIssues({
+      jql,
+      fields: [...ISSUE_FIELDS, ...extraFields],
+      maxResults: PAGE_SIZE,
+      nextPageToken,
+    });
+    for (const issue of found.issues ?? []) {
+      const row = toIssueRow(issue);
+      if (row) rows.push(row);
+    }
+    nextPageToken = found.isLast
+      ? undefined
+      : (found.nextPageToken ?? undefined);
+    if (!nextPageToken) return rows;
+  }
+  return null;
+}
 
 /**
  * Open issues in these projects that nobody is assigned and no epic holds
@@ -221,7 +255,7 @@ export async function fetchTriage(
   return searchJql(
     client,
     `project in (${projects.map(jqlString).join(', ')}) AND assignee is EMPTY AND parent is EMPTY AND type != Epic AND statusCategory != Done ORDER BY created DESC`,
-    TRIAGE_MAX,
+    LIST_MAX.triage,
     extraFields,
   );
 }

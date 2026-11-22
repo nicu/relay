@@ -19,6 +19,7 @@ import {
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
 import { isApiError } from 'jira.js';
+import { isIssueKey } from '../../shared/issue-key';
 import { isRefusal } from './errors';
 
 /** Field changes too frequent to mean anything (board order). */
@@ -30,8 +31,15 @@ const CONCURRENCY = 4;
 const LINKED_BATCH = 100;
 /** Newest comments read for a thread the search truncated. */
 const TRUNCATED_COMMENTS = 50;
-/** JQL dates use the Jira profile's time zone; ask a day early, filter exactly. */
+/**
+ * A quoted JQL date is in the Jira profile's time zone: asked by one, the
+ * search is a day early and the events are filtered exactly.
+ */
 const JQL_MARGIN = 24 * 60 * 60 * 1000;
+/** Refused: a time in milliseconds, so searches are by the day. */
+const EXACT_REFUSED = 'refused:exactDate';
+/** Refused: `updatedBy`, asked by a day. */
+const UPDATED_BY_REFUSED = 'refused:updatedBy:day';
 
 interface UserDto {
   accountId?: string;
@@ -53,6 +61,12 @@ interface HistoryDto {
   }[];
 }
 
+interface LinkDto {
+  type?: { name?: string; inward?: string; outward?: string };
+  inwardIssue?: { key?: string };
+  outwardIssue?: { key?: string };
+}
+
 interface IssueDto {
   id?: string;
   key?: string;
@@ -61,11 +75,7 @@ interface IssueDto {
     status?: { statusCategory?: { key?: string } };
     reporter?: UserDto | null;
     assignee?: UserDto | null;
-    issuelinks?: {
-      type?: { name?: string; inward?: string; outward?: string };
-      inwardIssue?: { key?: string };
-      outwardIssue?: { key?: string };
-    }[];
+    issuelinks?: LinkDto[];
     comment?: CommentPageDto;
     /** The description and rich-text fields, read for mention candidates. */
     [field: string]: unknown;
@@ -86,6 +96,9 @@ const time = (value: string | Date | undefined) => {
   const at = value ? Date.parse(String(value)) : NaN;
   return Number.isNaN(at) ? 0 : at;
 };
+
+/** Changed since `at`: unquoted, JQL reads milliseconds, whatever the zone. */
+const changedSince = (at: number) => `updated >= ${Math.floor(at)}`;
 
 /** A JQL date a day before `at` (JQL_MARGIN): callers filter exactly. */
 export const jqlDate = (at: number) => {
@@ -158,6 +171,8 @@ export interface InboxActivity {
    * already stored, to keep their panel current.
    */
   threads: { key: string; comments: IssueCommentRow[]; complete: boolean }[];
+  /** The linked issues that changed, with their status as it is now. */
+  linked: { id?: string; key: string; fields: Record<string, unknown> }[];
 }
 
 /**
@@ -353,6 +368,7 @@ function adfMentionEvents(
   me: string,
   events: StoredEvent[],
   fields: { id: string; name: string }[],
+  changedField: ReadonlySet<string>,
 ) {
   const own = events.filter((event) => event.issueKey === key);
   for (const field of fields) {
@@ -373,6 +389,8 @@ function adfMentionEvents(
       }
       continue;
     }
+    // Changed before what's counted: told then, and no mention as created.
+    if (changedField.has(`${key}:${field.id}`)) continue;
     const reporter = toActor(dto.fields?.reporter);
     if (!reporter || reporter.id === me) continue;
     events.push({
@@ -398,13 +416,13 @@ function adfMentionEvents(
  */
 async function searchMentions(
   client: JiraClient,
-  since: number,
+  updated: string,
   fields: string[],
   richFieldIds: string[],
   refusals?: Refusals,
 ) {
   const jql = (ids: string[]) =>
-    `${mentionsMeJql(ids)} AND updated >= "${jqlDate(since)}" ORDER BY updated DESC`;
+    `${mentionsMeJql(ids)} AND ${updated} ORDER BY updated DESC`;
   const id = `refused:mentions:${richFieldIds.join()}`;
   const asked = refusals?.has(id) ? [] : richFieldIds;
   try {
@@ -433,12 +451,70 @@ export interface Refusals {
   add(id: string): void;
 }
 
+/** A stored issue whose links are looked through for status changes. */
+export interface LinkingIssue {
+  key: string;
+  links: unknown;
+}
+
+/**
+ * Between full passes: only what changed since `since` is searched for. An
+ * issue changing doesn't touch those it links to, so `linking` are the
+ * stored ones whose linked issues are looked at too: those the last full
+ * pass found, and read since.
+ */
+export interface ChangedOnly {
+  linking: readonly LinkingIssue[];
+  refusals?: Refusals;
+}
+
+/**
+ * A full pass also takes in what search showed too late for the reads
+ * since the last one: from `since`, for `known` issues (the user's before
+ * this read), past what was `seen` of each; and what's aimed at the user
+ * (assigned, mentioned) whoever's it was.
+ */
+export interface Missed {
+  since: number;
+  known: ReadonlySet<string>;
+  seen: Readonly<Record<string, number>>;
+}
+
 export interface MentionOptions {
   refusals?: Refusals;
   /** Issues already in the `mentioned` set: their later activity counts. */
   known: ReadonlySet<string>;
   /** The site's rich-text fields, also searched and checked for mentions. */
   richFields: { id: string; name: string }[];
+}
+
+/**
+ * These linked issues' changelogs, those that changed. A key Jira no longer
+ * has refuses the whole search: they're then fetched by key, which skips it.
+ */
+async function searchLinked(
+  client: JiraClient,
+  keys: string[],
+  updated: string,
+) {
+  try {
+    // Only the changelog is read; `status` keeps the payload minimal.
+    return await search(
+      client,
+      `key in (${keys.join(',')}) AND ${updated}`,
+      ['status'],
+      LINKED_BATCH,
+    );
+  } catch (error) {
+    if (!isApiError(error) || error.status !== 400) throw error;
+    console.warn('[jira] linked issues refused; fetched by key', error);
+    const found = await client.issues.bulkFetchIssues({
+      issueIdsOrKeys: keys,
+      fields: ['status'],
+      expand: ['changelog'],
+    });
+    return (found.issues ?? []) as IssueDto[];
+  }
 }
 
 /**
@@ -466,17 +542,44 @@ export async function fetchInboxActivity(
     mentions?: MentionOptions;
     /** _Keep history for_: how far back "was my issue" reaches. */
     keepDays: number;
+    changed?: ChangedOnly;
+    missed?: Missed;
   },
 ): Promise<InboxActivity> {
-  const { extraFields = [], rebuild = false, mentions, keepDays } = options;
-  const updated = `updated >= "${jqlDate(since)}"`;
-  const scope = rebuild ? `(statusCategory != Done OR ${updated})` : updated;
+  const {
+    extraFields = [],
+    rebuild = false,
+    mentions,
+    keepDays,
+    changed,
+    missed,
+  } = options;
+  const byDay = `updated >= "${jqlDate(missed?.since ?? since)}"`;
   const listFields = [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields];
-  const involvedDtos = await search(
-    client,
-    `${involvedJql(keepDays)} AND ${scope} ORDER BY updated DESC`,
-    listFields,
-  );
+  const searchInvolved = (scope: string) =>
+    search(
+      client,
+      `${involvedJql(keepDays)} AND ${scope} ORDER BY updated DESC`,
+      listFields,
+    );
+  let updated = byDay;
+  let involvedDtos: IssueDto[];
+  if (changed && !changed.refusals?.has(EXACT_REFUSED)) {
+    try {
+      involvedDtos = await searchInvolved(changedSince(since));
+      updated = changedSince(since);
+    } catch (error) {
+      if (!isApiError(error) || error.status !== 400) throw error;
+      involvedDtos = await searchInvolved(byDay);
+      // Kept only once the same search by the day was answered.
+      changed.refusals?.add(EXACT_REFUSED);
+      console.warn('[jira] exact times refused; reading by the day', error);
+    }
+  } else {
+    involvedDtos = await searchInvolved(
+      rebuild ? `(statusCategory != Done OR ${byDay})` : byDay,
+    );
+  }
   const involvedKeys = new Set(involvedDtos.map((dto) => dto.key));
 
   // Rich text read for mention candidates only, to verify by account id.
@@ -489,7 +592,7 @@ export async function fetchInboxActivity(
     ? (
         await searchMentions(
           client,
-          since,
+          updated,
           [...listFields, ...textFields.map((field) => field.id)],
           richFields.map((field) => field.id),
           mentions.refusals,
@@ -499,29 +602,35 @@ export async function fetchInboxActivity(
   const mentionKeys = new Set(mentionDtos.map((dto) => dto.key));
   const dtos = [...involvedDtos, ...mentionDtos];
 
+  /** How far back what happened to one of the user's issues counts. */
+  const floorFor = (key: string) => {
+    if (!missed?.known.has(key)) return since;
+    const seen = missed.seen[key];
+    const from =
+      seen === undefined ? missed.since : Math.max(missed.since, seen + 1);
+    return Math.min(since, from);
+  };
   /** How far back an issue's events count. */
   const floorOf = (dto: IssueDto) =>
     rebuild &&
     involvedKeys.has(dto.key) &&
     dto.fields?.status?.statusCategory?.key !== 'done'
       ? 0
-      : since;
+      : floorFor(dto.key ?? '');
 
   const events: StoredEvent[] = [];
   const add = (event: StoredEvent, floor = since) => {
-    if (event.at >= floor) events.push(event);
+    const aimed =
+      event.type === 'assigned' ||
+      event.type === 'created' ||
+      event.type === 'mention';
+    const from =
+      missed && aimed && !event.self ? Math.min(floor, missed.since) : floor;
+    if (event.at >= from) events.push(event);
   };
   const linksTo = new Map<string, LinkFrom[]>();
-
-  for (const dto of dtos) {
-    const key = dto.key;
-    if (!key) continue;
-    const floor = floorOf(dto);
-    const changes = changelogEvents(key, dto, me);
-    for (const event of changes.events) add(event, floor);
-    const created = changes.assigned ? null : createdEvent(key, dto, me);
-    if (created) add(created, floor);
-    for (const link of dto.fields?.issuelinks ?? []) {
+  const addLinks = (key: string, links: LinkDto[]) => {
+    for (const link of links) {
       // `outwardIssue`: this issue → other ("blocks"); `inwardIssue`:
       // other → this issue ("is blocked by").
       const other = link.outwardIssue?.key ?? link.inwardIssue?.key;
@@ -540,7 +649,32 @@ export async function fetchInboxActivity(
         },
       ]);
     }
+  };
+  /** Issues whose changelog touched the field, at any time. */
+  const changedField = new Set<string>();
+
+  for (const dto of dtos) {
+    const key = dto.key;
+    if (!key) continue;
+    const floor = floorOf(dto);
+    const changes = changelogEvents(key, dto, me);
+    for (const event of changes.events) {
+      add(event, floor);
+      if (event.field) changedField.add(`${key}:${event.field}`);
+      if (event.fieldId) changedField.add(`${key}:${event.fieldId}`);
+    }
+    const created = changes.assigned ? null : createdEvent(key, dto, me);
+    if (created) add(created, floor);
+    addLinks(key, dto.fields?.issuelinks ?? []);
   }
+  // Read just now, an issue's links are its own; else those stored.
+  const readNow = new Set(dtos.map((dto) => dto.key));
+  // (A stored one may also link to an issue not in Jira yet.)
+  const inJira = (link: LinkDto) =>
+    isIssueKey(link?.outwardIssue?.key ?? link?.inwardIssue?.key ?? '');
+  for (const { key, links } of changed?.linking ?? [])
+    if (!readNow.has(key) && Array.isArray(links))
+      addLinks(key, (links as LinkDto[]).filter(inJira));
 
   // Comments: inline in the search; `getComments` only for truncated threads.
   const threads: InboxActivity['threads'] = [];
@@ -566,44 +700,47 @@ export async function fetchInboxActivity(
   });
 
   for (const dto of mentionDtos) {
-    if (dto.key) adfMentionEvents(dto.key, dto, me, events, textFields);
+    if (dto.key)
+      adfMentionEvents(dto.key, dto, me, events, textFields, changedField);
   }
 
   // Status changes on linked issues, credited to each involved issue with
   // the link as that issue reads it.
   const linked = [...linksTo.keys()];
+  const linkedNow: InboxActivity['linked'] = [];
   for (let start = 0; start < linked.length; start += LINKED_BATCH) {
     const keys = linked.slice(start, start + LINKED_BATCH);
     // Only the changelog is read; `status` keeps the payload minimal.
-    const others = await search(
-      client,
-      `key in (${keys.join(',')}) AND ${updated}`,
-      ['status'],
-      LINKED_BATCH,
-    );
+    const others = await searchLinked(client, keys, updated);
     for (const other of others) {
       if (!other.key) continue;
+      const status = other.fields?.status;
+      if (status)
+        linkedNow.push({ id: other.id, key: other.key, fields: { status } });
       for (const history of other.changelog?.histories ?? []) {
         const actor = toActor(history.author);
         const self = actor?.id === me ? { self: true } : {};
         for (const item of history.items ?? []) {
           if (item.field !== 'status') continue;
           for (const link of linksTo.get(other.key) ?? []) {
-            add({
-              ...self,
-              id: `l:${history.id}:${link.key}`,
-              issueKey: link.key,
-              type: 'link',
-              actor,
-              at: time(history.created),
-              from: item.fromString ?? undefined,
-              to: item.toString ?? undefined,
-              fromId: item.from ?? undefined,
-              toId: item.to ?? undefined,
-              linkedKey: other.key,
-              linkType: link.linkType,
-              linkRelation: link.linkRelation,
-            });
+            add(
+              {
+                ...self,
+                id: `l:${history.id}:${link.key}`,
+                issueKey: link.key,
+                type: 'link',
+                actor,
+                at: time(history.created),
+                from: item.fromString ?? undefined,
+                to: item.toString ?? undefined,
+                fromId: item.from ?? undefined,
+                toId: item.to ?? undefined,
+                linkedKey: other.key,
+                linkType: link.linkType,
+                linkRelation: link.linkRelation,
+              },
+              floorFor(link.key),
+            );
           }
         }
       }
@@ -640,6 +777,7 @@ export async function fetchInboxActivity(
     mentioned: rowsOf(mentionDtos),
     events: keptEvents,
     threads: threads.filter((thread) => kept(thread.key)),
+    linked: linkedNow,
   };
 }
 
@@ -683,36 +821,48 @@ function ownCreatedEvent(
  * their status and field changes, comments and created issues, on any issue
  * they changed (`updatedBy`, which takes an account id, not
  * `currentUser()`) or watch. A site that refuses `updatedBy` is
- * asked about watched issues only.
+ * asked about watched issues only. `updatedBy` takes whole days; `changed`
+ * narrows it all to what changed since `since`, as the user's change does.
  */
 export async function fetchOwnActivity(
   client: JiraClient,
   me: string,
   since: number,
   refusals?: Refusals,
+  { changed = false } = {},
 ): Promise<StoredEvent[]> {
   const date = jqlDate(since);
-  const watched = `(watcher = currentUser() OR reporter = currentUser()) AND updated >= "${date}"`;
+  const watched = '(watcher = currentUser() OR reporter = currentUser())';
+  const byUser = `issue in updatedBy("${me}", "${date.split(' ')[0]}")`;
   const fields = ['created', 'reporter', 'comment'];
-  const id = 'refused:updatedBy';
-  const readWatched = () =>
-    search(client, `${watched} ORDER BY updated DESC`, fields);
-  let dtos: IssueDto[];
-  if (refusals?.has(id)) dtos = await readWatched();
-  else {
+  const read = (jql: string) =>
+    search(client, `${jql} ORDER BY updated DESC`, fields);
+  const byDay = `${watched} AND updated >= "${date}"`;
+  const withUser = !refusals?.has(UPDATED_BY_REFUSED);
+  const readByDay = async () => {
+    if (!withUser) return read(byDay);
     try {
-      dtos = await search(
-        client,
-        `(issue in updatedBy("${me}", "${date}") OR ${watched}) ORDER BY updated DESC`,
-        fields,
-      );
+      return await read(`(${byUser} OR ${byDay})`);
     } catch (error) {
       if (!isRefusal(error)) throw error;
-      refusals?.add(id);
+      refusals?.add(UPDATED_BY_REFUSED);
       console.warn('[jira] updatedBy refused; reading watched issues', error);
-      dtos = await readWatched();
+      return read(byDay);
     }
-  }
+  };
+  let dtos: IssueDto[];
+  if (changed && !refusals?.has(EXACT_REFUSED)) {
+    const whose = withUser ? `(${byUser} OR ${watched})` : watched;
+    try {
+      dtos = await read(`${whose} AND ${changedSince(since)}`);
+    } catch (error) {
+      if (!isApiError(error) || error.status !== 400) throw error;
+      dtos = await readByDay();
+      // It was the time, unless `updatedBy` is what was refused just now.
+      if (withUser === !refusals?.has(UPDATED_BY_REFUSED))
+        refusals?.add(EXACT_REFUSED);
+    }
+  } else dtos = await readByDay();
   const events: StoredEvent[] = [];
   const add = (event: StoredEvent | null) => {
     if (event?.self && event.at >= since) events.push(event);

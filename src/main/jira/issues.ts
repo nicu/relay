@@ -1,6 +1,7 @@
 import { isNetworkError } from 'jira.js';
 import type { StatusCategory } from '../../shared/data/models';
 import { myWorkJql } from '../../shared/involvement';
+import { LIST_MAX } from '../../shared/list-membership';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
 
@@ -30,8 +31,6 @@ export const ISSUE_FIELDS = [
 ];
 
 const PAGE_SIZE = 100;
-/** Enough for any personal list; stops a runaway query paging forever. */
-const MAX_ISSUES = 1000;
 
 /**
  * My work, for the `assigned` list: open issues assigned to the user, plus
@@ -57,7 +56,7 @@ export async function fetchAssignedIssues(
       if (row) rows.push(row);
     }
     nextPageToken = page.isLast ? undefined : (page.nextPageToken ?? undefined);
-  } while (nextPageToken && rows.length < MAX_ISSUES);
+  } while (nextPageToken && rows.length < LIST_MAX.assigned);
   return rows;
 }
 

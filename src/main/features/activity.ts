@@ -20,13 +20,13 @@ import type { AppContext } from '../core/context';
 import { createActivityRepository } from '../db/activity';
 import { fetchOwnActivity } from '../jira/inbox';
 import { mapLimit } from '../jira/worklogs';
+import { wasRateLimited } from '../jira/requests';
 import { FRESH_FOR } from '../sync/engine';
+import { nextPass, passed, readPasses } from '../sync/passes';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Jira's search is by minute in the profile's zone: read a little early. */
-const OVERLAP = 60 * 60 * 1000;
 /** Repositories scanned at once: one, as git-commits' CONCURRENCY says. */
 const SCANS = 1;
 
@@ -92,30 +92,44 @@ export function registerActivity(
     const client = jira.client();
     const account = settings.get('jira.account');
     if (!client || !account) return;
-    const cursor = Number(syncState.cursor(topic));
-    const since =
-      cursor > 0 ? cursor - OVERLAP : Date.now() - OWN_ACTIVITY_DAYS * DAY;
+    const passes = readPasses(syncState.cursor(topic));
     const started = Date.now();
-    const events = await fetchOwnActivity(client, account.id, since, {
-      has: (id) => cache.holds(id, DAY),
-      add: (id) => cache.mark(id),
-    });
+    const pass = passes && nextPass(passes, { now: started, forced });
+    const full = !pass || pass.full;
+    // A full pass looks back for what search showed late: they're the
+    // user's own, stored by id, and notify nobody.
+    const since = !pass
+      ? started - OWN_ACTIVITY_DAYS * DAY
+      : pass.full
+        ? pass.missedSince
+        : pass.since;
+    const events = await fetchOwnActivity(
+      client,
+      account.id,
+      since,
+      {
+        has: (id) => cache.holds(id, DAY),
+        add: (id) => cache.mark(id),
+      },
+      { changed: !full },
+    );
     if (stale()) return;
     activity.keepEvents(events);
     // Worklogs, each week by its own topic: on the first read, every week
     // the window covers; after it, this week and last, where time is still
     // logged. Older weeks change rarely, and the Week page reads its own.
     const today = isoDate(new Date());
-    let week = startOfWeek(
-      addDays(today, cursor > 0 ? -7 : -OWN_ACTIVITY_DAYS),
-    );
+    let week = startOfWeek(addDays(today, passes ? -7 : -OWN_ACTIVITY_DAYS));
     const weeks: string[] = [];
     for (; week <= today; week = addDays(week, 7)) weeks.push(week);
     await Promise.all(weeks.map((w) => alongside(topics.worklogs(w))));
     if (stale()) return;
     // The first read isn't over until each of its weeks is stored.
-    if (cursor > 0 || weeks.every((w) => sync.isFresh(topics.worklogs(w))))
-      syncState.setCursor(topic, String(started));
+    if (
+      !wasRateLimited() &&
+      (passes || weeks.every((w) => sync.isFresh(topics.worklogs(w))))
+    )
+      syncState.setCursor(topic, passed(passes, { at: started, full }));
   });
 
   // Own events arrive with the inbox too, worklogs by week.

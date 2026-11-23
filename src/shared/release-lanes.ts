@@ -69,7 +69,7 @@ const currentOf = (
  * - **Current**: of the unreleased versions above it, the highest whose day
  *   has come (late: Jira wasn't told it shipped, or it's still going out),
  *   else the lowest (`currentOf`).
- * - **Next**: the lowest unreleased version above Current.
+ * - **Next**: every unreleased version above Current.
  *
  * Semantic versions decide what comes before what; days only say what's
  * due. Versions under those are left behind. Shown in date order, a shipped
@@ -122,12 +122,11 @@ function lanesOf(
       .filter((release) => !recent || byVersion(release, recent) > 0)
       .sort(byVersion);
     const current = currentOf(above, today);
-    const next = current
-      ? above.find((release) => byVersion(release, current) > 0)
-      : undefined;
     add(recent, 'recent');
     add(current, 'current');
-    add(next, 'next');
+    if (current)
+      for (const release of above)
+        if (byVersion(release, current) > 0) add(release, 'next');
   }
   return lanes.sort(
     (a, b) =>

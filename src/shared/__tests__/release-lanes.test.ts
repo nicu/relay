@@ -118,6 +118,22 @@ describe('releaseLanes', () => {
       ['5.0', 'next'],
     ]);
   });
+
+  it('makes every version above Current next, not only the lowest', () => {
+    const lanes = releaseLanes(
+      {
+        CRUISE: [version('BE - 3.8.3', '2026-11-20'), version('BE - 3.8.5')],
+        PAY: [version('BE - 3.8.4')],
+      },
+      {},
+      TODAY,
+    );
+    expect(roles(lanes)).toEqual([
+      ['BE - 3.8.3', 'current'],
+      ['BE - 3.8.4', 'next'],
+      ['BE - 3.8.5', 'next'],
+    ]);
+  });
 });
 
 describe('upcomingRole', () => {
@@ -237,6 +253,7 @@ describe('semantic versions decide the order, days only what is due', () => {
     );
     expect(roles(lanes)).toEqual([
       ['BE - 3.8.3', 'current'],
+      ['BE - 3.10.0', 'next'],
       ['BE - 3.9.0', 'next'],
     ]);
   });

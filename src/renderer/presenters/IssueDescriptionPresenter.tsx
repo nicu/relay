@@ -113,9 +113,7 @@ export function IssueDescriptionPresenter({
       heading={
         <>
           <Text variant="sideHeading">Description</Text>
-          {mark && (
-            <SyncMark testId="issue-description-mark" {...mark} size="xs" />
-          )}
+          {mark && <SyncMark testId="issue-description-mark" {...mark} />}
         </>
       }
       // As the rich fields': the pencil shows on hover or focus.

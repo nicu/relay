@@ -1,11 +1,13 @@
 import { Icon } from './Icon';
+import { Spinner } from './Spinner';
 import { testAttrs, type TestId } from './testId';
 import styles from './SyncMark.module.css';
 
 /**
  * A change that hasn't reached Jira, beside what changed (a chip, a comment's
- * time, a card): a grey dashed up-arrow while it waits, a red "!" once Jira
- * refused it. Words stay in its tooltip (docs/data-layer.md › Outbox).
+ * time, a card): a quiet spinner while it waits, a red "!" once Jira
+ * refused it, each the size of a row's icon. Words stay in its tooltip
+ * (docs/data-layer.md › Outbox).
  */
 /** A mark as a presenter takes it. */
 export interface SyncMarkView {
@@ -17,13 +19,11 @@ export function SyncMark({
   testId,
   state,
   title,
-  size = 'sm',
 }: {
   testId?: TestId;
   state: 'pending' | 'failed';
   /** "Status not in Jira yet", or why Jira refused it. */
   title: string;
-  size?: 'xs' | 'sm';
 }) {
   return (
     <span
@@ -36,7 +36,11 @@ export function SyncMark({
       role="img"
       aria-label={title}
     >
-      <Icon name={state === 'failed' ? 'refused' : 'outbox'} size={size} />
+      {state === 'failed' ? (
+        <Icon name="refused" size="row" />
+      ) : (
+        <Spinner label={title} quiet />
+      )}
     </span>
   );
 }

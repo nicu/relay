@@ -119,7 +119,7 @@ export function IssueRichFieldPresenter({
       heading={
         <>
           {heading}
-          {mark && <SyncMark testId="issue-field-mark" {...mark} size="xs" />}
+          {mark && <SyncMark testId="issue-field-mark" {...mark} />}
         </>
       }
       hover={

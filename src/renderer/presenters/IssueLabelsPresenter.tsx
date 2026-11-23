@@ -9,9 +9,7 @@ import type { IssueLabelsView } from '../view-models/issuePanel';
 import styles from './IssueLabelsPresenter.module.css';
 
 const syncMark = (view: SyncMarkView | undefined, testId: string) =>
-  view && (
-    <SyncMark testId={testId} state={view.state} title={view.title} size="xs" />
-  );
+  view && <SyncMark testId={testId} state={view.state} title={view.title} />;
 
 /** The chips under an issue's title (`issueLabelsView`). */
 export function IssueLabelsPresenter({

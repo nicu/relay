@@ -68,9 +68,7 @@ export function WorklogBlockPresenter({
       <Icon name="pin" size="xs" />
     </span>
   );
-  const syncMark = mark && (
-    <SyncMark testId="worklog-block-mark" {...mark} size="xs" />
-  );
+  const syncMark = mark && <SyncMark testId="worklog-block-mark" {...mark} />;
   // Each in its own box, so a narrow block can drop it.
   const swatch = epicTone && (
     <span className={styles.swatch}>

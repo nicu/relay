@@ -99,7 +99,6 @@ function FieldValue({ field }: { field: FieldView }) {
         <SyncMark
           testId={testPart(fieldTestId(field.label), 'mark')}
           {...field.mark}
-          size="xs"
         />
       )}
     </>
@@ -639,7 +638,6 @@ export function RelatedRowPresenter({
             testId="related-row-sync"
             state={item.sync.state}
             title={item.sync.title}
-            size="xs"
           />
         )
       }

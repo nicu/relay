@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import { projectOfKey } from '../../shared/off-screen';
 import { issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
+import { useStore } from '../hooks/useStore';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { HeaderBar, Loader } from '../primitives';
@@ -43,6 +45,7 @@ function IssueRail({
   const details = useIssueDetails(issueKey);
   const data = details.data;
   const editor = useRailFieldEditor(issueKey);
+  const { offScreen } = useStore('jira.siteFields');
   const phase = useLoaderVisible(
     !data && (details.status === 'loading' || details.refreshing),
   );
@@ -74,6 +77,7 @@ function IssueRail({
           void runCommand(command, { key: data.issue.key }),
         editor,
         openRelease: (name) => void runCommand('release.open', { name }),
+        offScreen: offScreen[projectOfKey(data.issue.key)],
       })}
       related
     />,

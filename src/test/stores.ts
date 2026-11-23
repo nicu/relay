@@ -27,7 +27,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'jira.projects': ['APP'],
   'jira.projectList': [],
   'setup.flow': null,
-  'jira.siteFields': { points: true, startDate: true },
+  'jira.siteFields': { points: true, startDate: true, offScreen: {} },
   'issues.display': { defaults: {}, views: {} } as never,
   'issues.filters': {} as never,
   'jira.pausedUntil': null,

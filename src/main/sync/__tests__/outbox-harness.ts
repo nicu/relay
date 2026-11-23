@@ -222,6 +222,8 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
   const renames: [string, string][] = [];
   const discarded: string[][] = [];
   const refusals: { key: string; message: string; reason: string }[] = [];
+  /** Field changes undone because the issue's screen lacks the field. */
+  const offScreen: { key: string; target: string; label: string }[] = [];
   /** What the error log heard: refusals, then what became of them. */
   const errorLog: string[] = [];
 
@@ -245,6 +247,8 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
     discarded: (keys) => void discarded.push(keys),
     moveRefused: (op, message, reason) =>
       void refusals.push({ key: op.issueKey, message, reason }),
+    offScreen: (op, { label }) =>
+      void offScreen.push({ key: op.issueKey, target: op.target, label }),
     refused: (op, { label, message, status }) =>
       void errorLog.push(
         `refused ${op.id} ${label}: ${message} (${status ?? '-'}, ${op.attempts})`,
@@ -311,6 +315,7 @@ export function outboxHarness({ before }: HarnessOptions = {}) {
     renames,
     discarded,
     refusals,
+    offScreen,
     errorLog,
     outbox,
     flush,

@@ -88,6 +88,23 @@ export function toJiraAuthError(error: unknown): JiraAuthError {
   );
 }
 
+/**
+ * Jira refused a field because the issue's edit screen doesn't have it
+ * ("Field 'reporter' cannot be set. It is not on the appropriate screen"):
+ * asking again can't work.
+ */
+export function isOffScreenRefusal(error: unknown) {
+  if (!isApiError(error) || error.status !== 400) return false;
+  const body = error.body as { errors?: Record<string, unknown> } | undefined;
+  return Object.values(body?.errors ?? {}).some(
+    (message) => typeof message === 'string' && isOffScreenMessage(message),
+  );
+}
+
+/** Jira's words for a field the issue's screen lacks, as a change keeps them. */
+export const isOffScreenMessage = (message: string) =>
+  /not on the appropriate screen/i.test(message);
+
 /** The user-facing reason Jira refused a write. */
 export function jiraMessage(error: unknown): string {
   if (isApiError(error)) {

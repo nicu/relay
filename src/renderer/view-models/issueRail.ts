@@ -162,7 +162,19 @@ export interface FieldActions {
   editor: RailFieldEditor;
   /** Set where a release's page can open: each fix version gets a button. */
   openRelease?: (name: string) => void;
+  /**
+   * Fields the issue's edit screen turned down (shared/off-screen.ts): their
+   * rows show, and offer no change.
+   */
+  offScreen?: readonly string[];
 }
+
+/** A row's change, unless the issue's screen lacks its field. */
+const unless = <T extends object>(
+  offScreen: readonly string[] | undefined,
+  field: string,
+  change: T,
+): T | Record<string, never> => (offScreen?.includes(field) ? {} : change);
 
 /** A row edited in place: its value, or the field while it's edited. */
 function editable(
@@ -202,6 +214,7 @@ function startField(
   data: IssueDetails,
   editor: RailFieldEditor,
   value: string,
+  offScreen?: readonly string[],
 ): FieldView[] {
   if (!data.hasStartDate && !data.startDate) return [];
   return [
@@ -210,25 +223,37 @@ function startField(
       value,
       mark: syncMarkView('start date', data.pending.fields.startDate),
       ...(data.hasStartDate
-        ? editable(editor, 'startDate', data.startDate ?? '', 'date')
+        ? unless(
+            offScreen,
+            'startDate',
+            editable(editor, 'startDate', data.startDate ?? '', 'date'),
+          )
         : {}),
     },
   ];
 }
 
 /** Story points where the issue has them, else its estimate; else no row. */
-function sizeField(data: IssueDetails, editor: RailFieldEditor): FieldView[] {
+function sizeField(
+  data: IssueDetails,
+  editor: RailFieldEditor,
+  offScreen?: readonly string[],
+): FieldView[] {
   if (data.points) {
     return [
       {
         label: 'Points',
         value: pointsValue(data.points),
         mark: syncMarkView('story points', data.pending.fields.points),
-        ...editable(
-          editor,
+        ...unless(
+          offScreen,
           'points',
-          data.points.value === null ? '' : String(data.points.value),
-          'number',
+          editable(
+            editor,
+            'points',
+            data.points.value === null ? '' : String(data.points.value),
+            'number',
+          ),
         ),
       },
     ];
@@ -239,7 +264,7 @@ function sizeField(data: IssueDetails, editor: RailFieldEditor): FieldView[] {
 /** An issue's Details: status, people, priority, type, epic, sprint… */
 export function issueFieldViews(
   data: IssueDetails,
-  { change, editor, openRelease }: FieldActions,
+  { change, editor, openRelease, offScreen }: FieldActions,
 ): FieldView[] {
   const changed = data.pending.fields;
   const { issue } = data;
@@ -263,14 +288,18 @@ export function issueFieldViews(
       label: 'Reporter',
       ...personField(data.reporter, 'None'),
       mark: syncMarkView('reporter', changed.reporter),
-      onChange: change('issue.changeReporter'),
+      ...unless(offScreen, 'reporter', {
+        onChange: change('issue.changeReporter'),
+      }),
     },
     {
       label: 'Priority',
       value: data.priority ?? 'None',
       dot: priority ? { priority } : undefined,
       mark: syncMarkView('priority', changed.priority),
-      onChange: change('issue.changePriority'),
+      ...unless(offScreen, 'priority', {
+        onChange: change('issue.changePriority'),
+      }),
     },
     { label: 'Type', value: issue.type },
     ...(epic || data.epicChoices.length > 0
@@ -281,7 +310,7 @@ export function issueFieldViews(
             dot: epic ? { epic: epic.tone } : undefined,
             mark: syncMarkView('epic', changed.epic),
             onChange:
-              data.epicChoices.length > 0
+              data.epicChoices.length > 0 && !offScreen?.includes('epic')
                 ? change('issue.changeEpic')
                 : undefined,
           },
@@ -293,7 +322,10 @@ export function issueFieldViews(
             label: 'Sprint',
             value: data.sprint ?? 'Backlog',
             mark: syncMarkView('sprint', changed.sprint),
-            onChange: data.canSprint ? change('issue.changeSprint') : undefined,
+            onChange:
+              data.canSprint && !offScreen?.includes('sprint')
+                ? change('issue.changeSprint')
+                : undefined,
           },
         ]
       : []),
@@ -301,7 +333,9 @@ export function issueFieldViews(
       label: 'Fix version',
       value: listValue(data.fixVersions),
       mark: syncMarkView('fix versions', changed.fixVersions),
-      onChange: change('issue.changeFixVersions'),
+      ...unless(offScreen, 'fixVersions', {
+        onChange: change('issue.changeFixVersions'),
+      }),
       opens: openRelease
         ? data.fixVersions.map((name) => ({
             name,
@@ -309,25 +343,33 @@ export function issueFieldViews(
           }))
         : undefined,
     },
-    ...sizeField(data, editor),
+    ...sizeField(data, editor, offScreen),
     {
       label: 'Labels',
       value: listValue(data.labels),
       mark: syncMarkView('labels', changed.labels),
-      ...editable(
-        editor,
+      ...unless(
+        offScreen,
         'labels',
-        data.labels.join(' '),
-        'text',
-        'frontend api-v2',
+        editable(
+          editor,
+          'labels',
+          data.labels.join(' '),
+          'text',
+          'frontend api-v2',
+        ),
       ),
     },
-    ...startField(data, editor, data.startDate ?? 'None'),
+    ...startField(data, editor, data.startDate ?? 'None', offScreen),
     {
       label: 'Due',
       value: data.dueDate ?? 'None',
       mark: syncMarkView('due date', changed.duedate),
-      ...editable(editor, 'duedate', data.dueDate ?? '', 'date'),
+      ...unless(
+        offScreen,
+        'duedate',
+        editable(editor, 'duedate', data.dueDate ?? '', 'date'),
+      ),
     },
   ];
 }

@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Each kind of op: how it reads, what it writes locally and takes back, what
 // it sends, and the payloads real outboxes already hold.
+import { ApiError } from 'jira.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutboxKind } from '../../../shared/data/outbox';
 import { topics } from '../../../shared/data/topics';
@@ -284,6 +285,75 @@ describe('fields, in the local rows', () => {
     });
     h.outbox.cancel(id);
     expect(h.fieldsOf('NW-1').reporter).toBeNull();
+  });
+
+  it('a field the issue’s screen lacks is undone at once, not left to retry', async () => {
+    const h = outboxHarness();
+    // Jira's reporter is the one the change started from.
+    h.seed('NW-1', {
+      jira: { reporter: { accountId: 'dan', displayName: 'Daniel' } },
+    });
+    const daniel = { accountId: 'dan', name: 'Daniel', avatarUrl: 'd.png' };
+    h.jira.issues.editIssue.mockRejectedValueOnce(
+      new ApiError('Jira said 400', 400, 'Refused', {
+        errors: {
+          reporter:
+            "Field 'reporter' cannot be set. It is not on the appropriate screen, or unknown.",
+        },
+      }),
+    );
+    const ana = { accountId: 'ana', name: 'Ana', avatarUrl: 'a.png' };
+    h.write('field', 'NW-1', 'reporter', ana, daniel);
+    // A later change of the same issue isn't held behind it.
+    h.write('assign', 'NW-1', 'assignee', { id: 'ana', name: 'Ana' }, null);
+    await h.flush();
+    expect(h.offScreen).toEqual([
+      { key: 'NW-1', target: 'reporter', label: 'Reporter: Ana' },
+    ]);
+    expect(h.fieldsOf('NW-1').reporter).toMatchObject({ accountId: 'dan' });
+    expect(h.ops()).toEqual([]);
+    expect(h.jira.issues.assignIssue).toHaveBeenCalled();
+    // Nothing left to fix, so nothing kept as an error.
+    expect(h.errorLog.filter((line) => line.startsWith('refused'))).toEqual([]);
+  });
+
+  it('one an earlier version left failed is undone on the next push', async () => {
+    const h = outboxHarness({
+      before: (repo) => {
+        const id = repo.add({
+          issueKey: 'NW-1',
+          kind: 'field',
+          target: 'reporter',
+          payload: { accountId: 'ana', name: 'Ana', avatarUrl: 'a.png' },
+          base: null,
+          origin: 'app',
+          createdAt: T0,
+        });
+        repo.setState(id, 'failed', {
+          error:
+            "Field 'reporter' cannot be set. It is not on the appropriate screen, or unknown.",
+        });
+      },
+    });
+    h.seed('NW-1');
+    h.write('assign', 'NW-1', 'assignee', { id: 'ana', name: 'Ana' }, null);
+    // Not inside the kick: the first comes while the account is opening,
+    // before the toast's store is there.
+    expect(h.offScreen).toEqual([]);
+    await h.flush();
+    expect(h.offScreen.map((one) => one.target)).toEqual(['reporter']);
+    expect(h.ops()).toEqual([]);
+    expect(h.jira.issues.assignIssue).toHaveBeenCalled();
+  });
+
+  it('another 400 on a field still waits to be fixed', async () => {
+    const h = outboxHarness();
+    h.seed('NW-1');
+    h.jira.issues.editIssue.mockRejectedValueOnce(refused(400, 'Bad value.'));
+    h.write('field', 'NW-1', 'duedate', '2026-13-40', null);
+    await h.flush();
+    expect(h.offScreen).toEqual([]);
+    expect(h.ops().map((op) => op.state)).toEqual(['failed']);
   });
 
   it('fix versions read as Jira’s', () => {

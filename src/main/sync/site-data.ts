@@ -103,6 +103,7 @@ function siteFields({
   const shown = () => ({
     points: storyPointFields().length > 0,
     startDate: startDateField() !== null,
+    offScreen: settings.get('jira.offScreen') ?? {},
   });
 
   // The project keys are checked against: read at sign-in, then when a
@@ -199,6 +200,8 @@ function siteFields({
         },
         async () => {
           fetched = true;
+          // Refresh Everything: a screen given a field since is tried again.
+          if (force) settings.delete('jira.offScreen');
           const [read] = await Promise.all([
             fetchCustomFields(jira),
             readPriorities(jira, force),

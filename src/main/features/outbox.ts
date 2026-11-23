@@ -6,6 +6,7 @@ import type { AppContext } from '../core/context';
 import type { IssueStatus, MoveAsks } from '../../shared/data/models';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import { isRefused } from '../../shared/data/outbox';
+import { projectOfKey, withOffScreen } from '../../shared/off-screen';
 import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
@@ -130,6 +131,27 @@ export function registerOutbox(
               command: 'issue.changeStatus',
               params: { key: op.issueKey },
             },
+      });
+    },
+    // Undone already: kept per project, so its menus stop offering the
+    // field, and said once. No error to keep: nothing is left to fix.
+    offScreen: (op, { label }) => {
+      if (op.target) {
+        const offScreen = withOffScreen(
+          settings.get('jira.offScreen'),
+          op.issueKey,
+          op.target,
+        );
+        settings.set('jira.offScreen', offScreen);
+        stores.set('jira.siteFields', {
+          ...stores.get('jira.siteFields'),
+          offScreen,
+        });
+      }
+      stores.set('app.toast', {
+        id: Date.now(),
+        message: `Jira didn’t take “${label}” on ${op.issueKey}: ${projectOfKey(op.issueKey)}’s edit screen doesn’t have that field. It’s undone, and not offered in ${projectOfKey(op.issueKey)} again.`,
+        sticky: true,
       });
     },
     // The error log keeps each refusal, and what became of it.

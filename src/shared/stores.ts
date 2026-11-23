@@ -3,6 +3,7 @@
 // See docs/commands.md.
 
 import type { AccountSwitching } from './account-switch';
+import type { OffScreen } from './off-screen';
 import type { ActivityScan } from './activity';
 import type { FiltersByView } from './issue-filters';
 import type { AssistantTurn } from './assistant';
@@ -71,7 +72,12 @@ export interface StoreMap {
    * Which optional fields the site has (from its custom fields, kept for
    * offline): menus offer Points and Start only where they can be set.
    */
-  'jira.siteFields': { points: boolean; startDate: boolean };
+  'jira.siteFields': {
+    points: boolean;
+    startDate: boolean;
+    /** Fields a project's screen turned down: not offered there. */
+    offScreen: OffScreen;
+  };
   'issues.display': IssueDisplayState;
   /** Each issue view's filters (an epic's page, My work), by view id. */
   'issues.filters': FiltersByView;

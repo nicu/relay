@@ -184,6 +184,19 @@ describe('issueFieldViews', () => {
     expect(opened).toEqual(['FE - 3.8.3']);
   });
 
+  it('a field its screen lacks shows, and offers no change', () => {
+    const data = details({ dueDate: '2026-11-30' });
+    const fields = issueFieldViews(data, {
+      ...actions(),
+      offScreen: ['reporter', 'duedate'],
+    });
+    expect(field(fields, 'Reporter')?.onChange).toBeUndefined();
+    expect(field(fields, 'Due')).toMatchObject({ value: '2026-11-30' });
+    expect(field(fields, 'Due')?.onChange).toBeUndefined();
+    expect(field(fields, 'Assignee')?.onChange).toBeDefined();
+    expect(field(fields, 'Priority')?.onChange).toBeDefined();
+  });
+
   it('says You and shows the face of a person', () => {
     const me = MockIssuePerson({ isMe: true });
     const fields = issueFieldViews(details({ assignee: me }), actions());

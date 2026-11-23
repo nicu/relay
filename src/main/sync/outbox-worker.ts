@@ -7,7 +7,11 @@ import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
 import type { Topic } from '../../shared/data/topics';
 import type { OutboxOp } from '../db/outbox';
 import type { JiraClient } from '../jira/client';
-import { jiraMessage } from '../jira/errors';
+import {
+  isOffScreenMessage,
+  isOffScreenRefusal,
+  jiraMessage,
+} from '../jira/errors';
 import { TransitionRefused } from '../jira/transitions';
 import { mapLimit } from '../jira/worklogs';
 import { waitsForEpic } from './ops/epics';
@@ -118,6 +122,10 @@ export class OutboxWorker {
 
   /** Pushes what is due; false when it couldn't try (offline, signed out, paused). */
   private async drain(urgent: boolean) {
+    // Never inside what kicked it: the first kick comes while the account is
+    // still opening, before the stores an undo's toast is set in.
+    await Promise.resolve();
+    this.undoOffScreen();
     const client = this.deps.client();
     if (!client || this.paused || !this.deps.online()) return false;
     const now = this.engine.now();
@@ -196,6 +204,29 @@ export class OutboxWorker {
     await this.deps.refresh(key).catch(() => undefined);
   }
 
+  /** A field change the issue's screen can't take: undone, and said. */
+  private offScreen(op: OutboxOp, message: string) {
+    const label = this.engine.kinds[op.kind].label(op);
+    this.engine.discard(op.id);
+    this.deps.offScreen?.(op, { label, message });
+  }
+
+  /**
+   * Those refused so before they were undone at once (an earlier version
+   * left them failed, holding their issue's later changes): undone now.
+   */
+  private undoOffScreen() {
+    for (const op of this.deps.outbox.all()) {
+      if (
+        op.state === 'failed' &&
+        op.kind === 'field' &&
+        op.error &&
+        isOffScreenMessage(op.error)
+      )
+        this.offScreen(op, op.error);
+    }
+  }
+
   /** Sorts a failed attempt: try later, wait for sign-in, or ask the user. */
   private failed(op: OutboxOp, error: unknown) {
     if (error instanceof FieldConflict) {
@@ -233,6 +264,12 @@ export class OutboxWorker {
     if (op.kind === 'transition' && error instanceof TransitionRefused) {
       this.engine.discard(op.id);
       this.deps.moveRefused?.(op, error.message, error.reason);
+      return;
+    }
+    // Likewise a field the issue's screen doesn't have: no retry can set it,
+    // and what it holds stays Jira's.
+    if (op.kind === 'field' && isOffScreenRefusal(error)) {
+      this.offScreen(op, jiraMessage(error));
       return;
     }
     this.deps.refused?.(

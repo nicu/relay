@@ -56,6 +56,11 @@ export interface OutboxDeps {
     reason: TransitionRefused['reason'],
   ) => void;
   /**
+   * A field change Jira won't take, its edit screen lacking the field: it
+   * was undone; says so, and the field isn't offered there again.
+   */
+  offScreen?: (op: OutboxOp, info: { label: string; message: string }) => void;
+  /**
    * Jira refused a change for good (it waits in the list of changes): the
    * error log records it (docs/data-layer.md › Error log).
    */

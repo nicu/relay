@@ -45,19 +45,29 @@ const value = (label: string, lead: ReactNode, meta: string): MenuEntry => ({
 export async function detailsMenu(
   key: string,
   menus: DetailMenus,
+  /** Whether its screen has the field: one it lacks only shows its value. */
+  can: (field: string) => boolean = () => true,
 ): Promise<FieldMenu | null> {
   const details = await readIssueFields(key);
   if (!details) return null;
+  // A field its screen lacks only shows, as the type does.
+  const field = (id: string, entry: MenuEntry): MenuEntry =>
+    can(id) || !('label' in entry)
+      ? entry
+      : value(entry.label, entry.lead, entry.meta ?? '');
   const kind = issueTypeKind(details.issue.type);
   const { points } = details;
   return {
     entries: [
       { header: key },
-      sub(
-        'Reporter',
-        'person',
-        () => menus.people(key, 'reporter'),
-        personValue(details.reporter, 'None'),
+      field(
+        'reporter',
+        sub(
+          'Reporter',
+          'person',
+          () => menus.people(key, 'reporter'),
+          personValue(details.reporter, 'None'),
+        ),
       ),
       value(
         'Type',
@@ -71,63 +81,86 @@ export async function detailsMenu(
       ...(!details.issue.epic &&
       kind !== 'epic' &&
       details.epicChoices.length > 0
-        ? [sub('Epic', 'branch', () => menus.epic(key), 'None')]
-        : []),
-      ...(details.sprint || details.canSprint
         ? [
-            sub(
-              'Sprint',
-              'clock',
-              () => menus.sprint(key),
-              details.sprint ?? 'Backlog',
+            field(
+              'epic',
+              sub('Epic', 'branch', () => menus.epic(key), 'None'),
             ),
           ]
         : []),
-      sub(
-        'Fix versions',
-        'release',
-        () => menus.fixVersions(key),
-        listValue(details.fixVersions),
+      ...(details.sprint || details.canSprint
+        ? [
+            field(
+              'sprint',
+              sub(
+                'Sprint',
+                'clock',
+                () => menus.sprint(key),
+                details.sprint ?? 'Backlog',
+              ),
+            ),
+          ]
+        : []),
+      field(
+        'fixVersions',
+        sub(
+          'Fix versions',
+          'release',
+          () => menus.fixVersions(key),
+          listValue(details.fixVersions),
+        ),
       ),
       ...(points
         ? [
-            sub(
-              'Points',
-              'diamond-hollow',
-              () => menus.points(key),
-              pointsValue(points),
-              POINTS_FIELD,
+            field(
+              'points',
+              sub(
+                'Points',
+                'diamond-hollow',
+                () => menus.points(key),
+                pointsValue(points),
+                POINTS_FIELD,
+              ),
             ),
           ]
         : details.estimate
           ? [value('Estimate', icon('clock'), details.estimate)]
           : []),
-      sub(
-        'Labels',
-        'list',
-        () => menus.labels(key),
-        listValue(details.labels),
-        LABELS_FIELD,
+      field(
+        'labels',
+        sub(
+          'Labels',
+          'list',
+          () => menus.labels(key),
+          listValue(details.labels),
+          LABELS_FIELD,
+        ),
       ),
       ...(details.hasStartDate || details.startDate
         ? [
             details.hasStartDate
-              ? sub(
-                  'Start',
-                  'calendar',
-                  () => menus.date(key, 'startDate'),
-                  details.startDate ?? 'None',
-                  DAY_FIELD,
+              ? field(
+                  'startDate',
+                  sub(
+                    'Start',
+                    'calendar',
+                    () => menus.date(key, 'startDate'),
+                    details.startDate ?? 'None',
+                    DAY_FIELD,
+                  ),
                 )
               : value('Start', icon('calendar'), details.startDate ?? 'None'),
           ]
         : []),
-      sub(
-        'Due',
-        'calendar',
-        () => menus.date(key, 'duedate'),
-        details.dueDate ?? 'None',
-        DAY_FIELD,
+      field(
+        'duedate',
+        sub(
+          'Due',
+          'calendar',
+          () => menus.date(key, 'duedate'),
+          details.dueDate ?? 'None',
+          DAY_FIELD,
+        ),
       ),
     ],
     options: { label: `Fields of ${key}` },

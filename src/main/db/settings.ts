@@ -1,4 +1,5 @@
 import type { Playbook } from '../../shared/playbooks';
+import type { OffScreen } from '../../shared/off-screen';
 import type { BranchSnapshot } from '../../shared/git-branches';
 import type { FeedDayOff, WeekDisplay } from '../../shared/calendar';
 import type { InboxDisplay } from '../../shared/data/inbox';
@@ -54,6 +55,11 @@ export interface SettingsMap {
    * steps are found among them by name), read again once a day.
    */
   'jira.fields': SiteField[];
+  /**
+   * The fields each project's edit screen turned down (shared/off-screen.ts),
+   * forgotten on Refresh Everything so a screen given one is tried again.
+   */
+  'jira.offScreen': OffScreen;
   /**
    * The keys of the projects the user can browse and when they were read
    * (at sign-in, then weekly or on Refresh Everything): a key is asked of

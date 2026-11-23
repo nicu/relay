@@ -21,10 +21,13 @@ import type { IssueTypeRef } from '../jira/issue-create';
 import type { ProjectRef } from '../../shared/projects';
 import type { SetupStepId } from '../../shared/setup';
 import type { Database } from './database';
+import type { Placement } from '../windows/placement';
 
 /** Every non-secret setting the app persists, with its type. */
 export interface SettingsMap {
   'app.theme': ThemePreference;
+  /** Where the main window was when it closed (windows/placement.ts). */
+  'app.windowPlacement': Placement;
   /** Light, dark or the system's, as this account shows it (features/app.ts). */
   'account.theme': ThemePreference;
   /** The next draft issue's number (`D-<n>`, shared/new-issue.ts): never reused. */

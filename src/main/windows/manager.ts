@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  screen,
   type BrowserWindowConstructorOptions,
   type WebContents,
 } from 'electron';
@@ -15,6 +16,7 @@ import {
 } from './frame';
 import { appEntryUrl } from './app-url';
 import { forwardWindowState } from './ipc';
+import { restoredPlacement, type Placement } from './placement';
 
 const KIND_OPTIONS: Record<WindowKind, BrowserWindowConstructorOptions> = {
   main: { width: 1360, height: 860, minWidth: 760, minHeight: 480 },
@@ -67,6 +69,11 @@ export class WindowManager {
       frames?: () => Partial<Backgrounds> | undefined;
       /** The right panel's tone, which sets the frame's step (`frameStep`). */
       panelTone?: () => Preferences['panelTone'] | undefined;
+      /** Where the main window was when it closed, kept on this computer. */
+      placement?: {
+        get: () => Placement | undefined;
+        set: (placement: Placement) => void;
+      };
     },
   ) {
     this.icon = options.icon;
@@ -124,6 +131,18 @@ export class WindowManager {
   }
 
   private create(kind: WindowKind, bounds?: Electron.Rectangle) {
+    // The main window opens where it closed, while that still shows.
+    const kept =
+      kind === 'main' && !bounds
+        ? restoredPlacement(
+            this.options.placement?.get(),
+            screen.getAllDisplays().map((display) => display.workArea),
+          )
+        : undefined;
+    if (kept) {
+      const { x, y, width, height } = kept;
+      bounds = { x, y, width, height };
+    }
     const win = new BrowserWindow({
       title: 'Relay',
       show: false,
@@ -158,6 +177,19 @@ export class WindowManager {
     }
     this.kinds.set(win.webContents, kind);
     this.windows.set(kind, win);
+    if (kept?.maximized) win.maximize();
+    if (kept?.fullScreen) win.setFullScreen(true);
+    if (kind === 'main' && this.options.placement) {
+      const keep = this.options.placement.set;
+      win.on('close', () =>
+        keep({
+          // Its size before it was maximized or made full screen.
+          ...win.getNormalBounds(),
+          maximized: win.isMaximized(),
+          fullScreen: win.isFullScreen(),
+        }),
+      );
+    }
     win.on('closed', () => {
       if (this.windows.get(kind) === win) this.windows.delete(kind);
     });

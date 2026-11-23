@@ -179,6 +179,16 @@ function startApp() {
             : undefined;
         },
         panelTone: () => base.stores.get('app.preferences')?.panelTone,
+        // Demo mode (e2e, guide shots) opens at the default size.
+        ...(DEMO_DIR
+          ? {}
+          : {
+              placement: {
+                get: () => appData.settings.get('app.windowPlacement'),
+                set: (placement) =>
+                  appData.settings.set('app.windowPlacement', placement),
+              },
+            }),
         backgrounds: () => {
           const prefs = base.stores.get('app.preferences');
           return (

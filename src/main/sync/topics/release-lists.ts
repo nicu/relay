@@ -87,7 +87,13 @@ export function registerReleaseListTopics(
   // announces the release lists too (relations.ts), which a listener would
   // answer with the page's list again, without end.
   sync.relate((topic) =>
-    topic.startsWith(RELEASE_PREFIX) || topic === topics.releases()
+    topic.startsWith(RELEASE_PREFIX) ||
+    topic === topics.releases() ||
+    // An issue on one of them: its own change (a push, an edit here)
+    // announces their lists, which one pass takes no further.
+    (topic.startsWith('issue:') &&
+      issues.listsHolding(topic.slice('issue:'.length), releaseList(''))
+        .length > 0)
       ? [lanesTopic]
       : [],
   );

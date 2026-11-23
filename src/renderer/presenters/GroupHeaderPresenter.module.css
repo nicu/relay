@@ -3,6 +3,14 @@
   margin-left: auto;
 }
 
+/* The detail has what the title leaves: it's the detail that gives way. */
+.detail {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 /* Open, after the detail at the row's end. */
 .open {
   display: flex;

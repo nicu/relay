@@ -21,12 +21,9 @@ import { useReleaseCommands } from './useReleaseCommands';
  */
 export function useReleaseAcross({
   releaseKey,
-  issues,
   now,
 }: {
   releaseKey: string;
-  /** The release's issues as its list holds them. */
-  issues: readonly Issue[] | undefined;
   now: number;
 }) {
   const read = useReleasePage(releaseKey);
@@ -39,20 +36,22 @@ export function useReleaseAcross({
   const release = useMemo(() => ({ name }), [name]);
   useReleaseCommands(release);
 
-  const byKey = useMemo(
-    () => new Map((issues ?? []).map((issue) => [issue.key, issue])),
-    [issues],
-  );
   const pinned = useMemo(() => {
     if (!page) return undefined;
     const readiness = acrossReadiness(page);
     const keys = readinessKeys(readiness);
     return {
       holds: (issue: Issue) => keys.has(issue.key),
-      group: (_issues: Issue[], at: number): IssueViewGroup[] =>
-        readinessGroups(readiness, byKey, at, daysLeft),
+      // Only those the page's filters keep: a project picked narrows it too.
+      group: (held: Issue[], at: number): IssueViewGroup[] =>
+        readinessGroups(
+          readiness,
+          new Map(held.map((issue) => [issue.key, issue])),
+          at,
+          daysLeft,
+        ),
     };
-  }, [page, byKey, daysLeft]);
+  }, [page, daysLeft]);
   return {
     name,
     page: page ?? null,

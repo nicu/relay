@@ -267,11 +267,15 @@ class Parser {
     return [value.value];
   }
 
-  /** A date in a clause: `-7d`, `"2026/11/01 10:00"`, `"2026-11-01"`. */
+  /**
+   * A date in a clause: `-7d`, `"2026/11/01 10:00"`, `"2026-11-01"`, or
+   * milliseconds since 1970 (`1795341000000`), as Jira reads a bare number.
+   */
   private time(value: Value): number {
     if (value.kind !== 'text') throw new Unsupported('A date, please.');
     const relative = /^([-+]?\d+)([mhdw])$/.exec(value.value);
     if (relative) return this.now + Number(relative[1]) * UNITS[relative[2]];
+    if (/^\d{12,}$/.test(value.value)) return Number(value.value);
     const date = /^(\d{4})[/-](\d{2})[/-](\d{2})(?:\s+(\d{2}):(\d{2}))?$/.exec(
       value.value,
     );

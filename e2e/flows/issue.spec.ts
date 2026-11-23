@@ -137,11 +137,12 @@ test('a project’s page heads its issues with its progress and its panel', asyn
 
   // Its own pane: Details, its key.
   const details = page.getByTestId('issue-details');
-  await expect(details.getByTestId('issue-key')).toHaveText('NW');
+  const key = details.getByTestId('issue-key-value');
+  await expect(key).toHaveText('NW');
 
   // A selected issue takes the panel.
   await issueRow(page, 'NW-127').click();
-  await expect(details.getByTestId('issue-key')).not.toHaveText('NW');
+  await expect(key.filter({ hasText: /^NW$/ })).toHaveCount(0);
 });
 
 test('a project’s Roadmap has a row per epic, and a row opens it', async ({

@@ -388,10 +388,7 @@ test('approve a rule’s “add to release”: Jira gets the version’s id', as
   ]);
   await openIssue(page, 'NW-220');
   await expect(
-    page
-      .getByTestId('issue-rail')
-      .getByTestId('issue-fix-versions')
-      .getByRole('button'),
+    page.getByTestId('issue-rail').getByTestId('issue-fix-versions-value'),
   ).toHaveText('4.2');
 });
 
@@ -646,10 +643,12 @@ test('offline, changes wait; back online, they reach Jira in order', async ({
   await expect(issuePriority(page)).toHaveText('Low');
 });
 
-test('turned away for too many requests, a change waits and goes on Try now', async ({
+test('turned away for too many requests, a change waits out the pause, Try now too, and goes by itself', async ({
   page,
   jira,
 }) => {
+  // Jira's pause is at least 30 seconds (jira/rate-limit.ts).
+  test.slow();
   await ready(page);
   await openIssue(page, 'NW-220');
   const path = `${API}/issue/NW-220/assignee`;
@@ -658,15 +657,18 @@ test('turned away for too many requests, a change waits and goes on Try now', as
   const limited = await jira.request({ method: 'PUT', path });
   expect(limited.status).toBe(429);
   await expect(waiting(page)).toHaveText('1');
-  // Waiting, not refused.
+  // Waiting, not refused: everything to Jira is paused.
   await expect(sidebarStatus(page).getByTestId('sync-status')).toHaveAttribute(
     'title',
-    'Sending 1 change to Jira',
+    'Jira is rate limiting Relay. Sync resumes on its own.',
   );
 
   await sidebarStatus(page).getByTestId('sync-status').click();
   await sidebarStatus(page).getByTestId('outbox-popover-try-now').click();
-  const sent = await jira.request({ method: 'PUT', path }, 2);
+  // Try now doesn't cut the pause short.
+  await page.waitForTimeout(2_000);
+  expect(jira.received({ method: 'PUT', path })).toHaveLength(1);
+  const sent = await jira.request({ method: 'PUT', path }, 2, 45_000);
   expect(sent.body).toEqual({ accountId: 'demo-sam' });
   expect(sent.status).toBe(204);
   await refreshAfter(jira, 'NW-220', sent);

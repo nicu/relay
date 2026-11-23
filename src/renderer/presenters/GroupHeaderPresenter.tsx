@@ -102,7 +102,7 @@ export function GroupHeaderPresenter({
         {count}
       </Text>
       {detail && (
-        <span className={styles.trail}>
+        <span className={styles.detail}>
           <Text testId="group-header-detail" variant="meta" truncate>
             {detail}
           </Text>

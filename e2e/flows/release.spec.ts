@@ -116,7 +116,7 @@ test('an issue’s Fix version opens its release; the value still picks versions
   await openIssue(page, 'NW-118');
   const field = page.getByTestId('issue-fix-versions');
   await field.getByTestId('issue-fix-versions-value').click();
-  await expect(page.getByTestId('menu-item-4.3')).toBeVisible();
+  await expect(page.getByTestId('menu-item-4-3')).toBeVisible();
   await page.keyboard.press('Escape');
   await field
     .locator('[data-testid="issue-fix-versions-open"][data-value="4.2"]')

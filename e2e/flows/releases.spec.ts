@@ -61,7 +61,7 @@ test('Releases: what shipped, what is current and next, and which issues make ea
 
   // An issue opens in the right panel, as on every list.
   await issueRow(page, 'SHIP-34').click();
-  await expect(page.getByTestId('issue-panel-head')).toContainText('SHIP-34');
+  await expect(page.getByTestId('side-panel-switch')).toContainText('SHIP-34');
 
   // A release's ↗ opens its page.
   await group(page, '4.3').getByTestId('group-header-open').click();
@@ -78,6 +78,9 @@ test('Releases board: a column per release, a card moved to the next one, undone
     '4.2',
     '4.3',
   ]);
+  // Their long details give way, not their names.
+  for (const title of await page.getByTestId('board-column-title').all())
+    await expect(title).toBeVisible();
   const current = boardColumn(page, '4.2');
   const next = boardColumn(page, '4.3');
   await expect(current.getByTestId('group-header-detail')).toContainText(
@@ -87,10 +90,11 @@ test('Releases board: a column per release, a card moved to the next one, undone
   // ⇧→ moves NW-118 from 4.2 to 4.3: its fix version changes.
   await issueCard(page, 'NW-118').click();
   await press(page, 'Shift+ArrowRight');
-  await expect(next.locator('[data-issue-key="NW-118"]')).toBeVisible();
-  await expect(current.locator('[data-issue-key="NW-118"]')).toHaveCount(0);
+  const card = '[data-testid="issue-card"][data-issue-key="NW-118"]';
+  await expect(next.locator(card)).toBeVisible();
+  await expect(current.locator(card)).toHaveCount(0);
   await undo(page, /NW-118/);
-  await expect(current.locator('[data-issue-key="NW-118"]')).toBeVisible();
+  await expect(current.locator(card)).toBeVisible();
 });
 
 test('Releases Timeline: each release a bar to its day, its issues under it', async ({
@@ -129,11 +133,12 @@ test('Releases Calendar: every release on its day, each issue on its release’s
   if ((await chip.count()) === 0)
     await page.getByTestId('week-header-next').click();
   await expect(chip).toBeVisible();
+  // The day has room for its first issue, then says how many more.
   await expect(
     page
       .getByTestId('month-day')
       .filter({ has: chip })
-      .locator('[data-testid="worklog-block"][data-issue-key="NW-118"]'),
+      .locator('[data-testid="worklog-block"][data-issue-key="NW-112"]'),
   ).toBeVisible();
   // A release's chip opens its page.
   await chip.click();

@@ -844,10 +844,15 @@ export function seedDemo(
     vacation.some((off) => off.start <= day && day <= off.end);
 
   // Worklogs on every working day from six weeks back, except the ones
-  // left for drafts: today, yesterday and last Friday.
-  const unlogged = [addDays(thisWeek, -3), addDays(today, -1), today].filter(
-    (day, i, all) => all.indexOf(day) === i,
-  );
+  // left for drafts: today, yesterday, last Friday, and on a weekend this
+  // week's Friday (on a Sunday neither of the first two is a working day).
+  const friday = addDays(thisWeek, 4);
+  const unlogged = [
+    addDays(thisWeek, -3),
+    ...(friday < today ? [friday] : []),
+    addDays(today, -1),
+    today,
+  ].filter((day, i, all) => all.indexOf(day) === i);
   const byWeek = new Map<string, WorklogRow[]>();
   const issueOf = new Map(ISSUES.map((issue) => [issue.key, issue]));
   const workedDays: string[] = [];

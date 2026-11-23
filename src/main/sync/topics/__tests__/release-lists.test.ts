@@ -5,6 +5,8 @@ import { testDatabase } from '../../../../test/db';
 import { createIssueRepository } from '../../../db/issues';
 import { createSettings } from '../../../db/settings';
 import { createSyncStateRepository } from '../../../db/sync-state';
+import { toIssueRow } from '../../../jira/issues';
+import { issueDto } from '../../__tests__/issue-data-harness';
 import { SyncEngine } from '../../engine';
 import { relateTopics } from '../../relations';
 import { registerReleaseListTopics } from '../release-lists';
@@ -45,6 +47,34 @@ describe('the Releases page’s list', () => {
     expect(announced).toHaveLength(2);
     sync.changed([topics.releases()]);
     expect(announced[2]).toContain(page);
+  });
+
+  it('changes with an issue on one of its releases', () => {
+    const db = testDatabase();
+    const issues = createIssueRepository(db);
+    const announced: Topic[][] = [];
+    const syncState = createSyncStateRepository(db);
+    const sync = new SyncEngine(syncState, () => false, {
+      online: () => true,
+      announceChanged: (changed) => announced.push(changed),
+      announceStatus: () => undefined,
+    });
+    registerReleaseListTopics({
+      client: () => null,
+      issues,
+      settings: createSettings(db),
+      site: {} as never,
+      sync,
+      syncState,
+    });
+    for (const key of ['NW-1', 'NW-2'])
+      issues.upsertRows([toIssueRow(issueDto(key))!]);
+    issues.joinList('release:#4.2', 'NW-1');
+
+    sync.changed([topics.issue('NW-1')]);
+    expect(announced[0]).toContain(topics.list('releases'));
+    sync.changed([topics.issue('NW-2')]);
+    expect(announced[1]).not.toContain(topics.list('releases'));
   });
 
   it('is read only while the page is in use, not by every sweep', async () => {

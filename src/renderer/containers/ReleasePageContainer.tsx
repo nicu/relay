@@ -1,6 +1,5 @@
 import { releaseList } from '../../shared/data/queries';
 import { RELEASE_EMPTY } from '../../shared/pages';
-import { useIssueList } from '../data/useIssueList';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { useReleaseAcross } from '../hooks/useReleaseAcross';
@@ -27,8 +26,7 @@ export function ReleasePageContainer({
 }) {
   const now = useNow();
   const list = releaseList(releaseKey);
-  const issues = useIssueList(list).data;
-  const release = useReleaseAcross({ releaseKey, issues, now });
+  const release = useReleaseAcross({ releaseKey, now });
   const linkFor = useIssueLinks();
   const progress = release.page?.progress;
   return (

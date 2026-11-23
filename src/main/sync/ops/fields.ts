@@ -1,7 +1,12 @@
 // `field`: one Jira field's edit, in the app's shapes until it's pushed.
 
 import { adfMarkdown } from '../../../shared/adf';
-import { epicList } from '../../../shared/data/queries';
+import {
+  RELEASES_LIST,
+  epicList,
+  releaseList,
+} from '../../../shared/data/queries';
+import { releaseKey } from '../../../shared/release-readiness';
 import { topics } from '../../../shared/data/topics';
 import { isRichFieldId } from '../../../shared/rich-fields';
 import {
@@ -69,6 +74,12 @@ function fieldLabel(field: string, value: FieldValue, custom: string | null) {
   }
 }
 
+/** The releases' lists these fix versions put an issue on. */
+const releaseListsOf = (value: FieldValue) =>
+  (Array.isArray(value) ? value : []).flatMap((item) =>
+    typeof item === 'object' ? [releaseList(releaseKey(item.name))] : [],
+  );
+
 /**
  * A field's value in the local rows: the summary column, the stored
  * description or rich-text field, or the issue's raw fields.
@@ -115,6 +126,14 @@ export function setField(
       return;
     }
     if (field === 'fixVersions') {
+      // It moves between its releases' pages, as Jira would list it, and
+      // stays on one when no other list would keep its row.
+      const lists = releaseListsOf(value);
+      for (const list of lists) issues.joinList(list, key);
+      for (const list of issues.listsHolding(key, releaseList(''))) {
+        if (!lists.includes(list) && issues.listsHolding(key, '').length > 1)
+          issues.leaveList(list, key);
+      }
       fields.fixVersions = (Array.isArray(value) ? value : []).flatMap(
         (item) =>
           typeof item === 'object'
@@ -175,15 +194,24 @@ export const fieldKinds = (ctx: OpContext): Record<'field', KindImpl> => ({
       setField(ctx, op.issueKey, op.target, op.payload as FieldValue),
     revert: (op) =>
       setField(ctx, op.issueKey, op.target, op.base as FieldValue),
-    // A new epic moves it between the epics' pages.
-    topics: (op) =>
-      op.target === 'parent'
+    // A new epic moves it between the epics' pages, a fix version between
+    // the releases' (the one it left holds it no more, so says nothing).
+    topics: (op) => {
+      if (op.target === 'fixVersions')
+        return [
+          ...[op.payload, op.base].flatMap((value) =>
+            releaseListsOf(value as FieldValue).map(topics.list),
+          ),
+          topics.list(RELEASES_LIST),
+        ];
+      return op.target === 'parent'
         ? [op.payload, op.base].flatMap((value) =>
             value && typeof value === 'object' && 'key' in value
               ? [topics.list(epicList(String(value.key)))]
               : [],
           )
-        : [],
+        : [];
+    },
     push: async (client, op) => {
       const mine = op.payload as FieldValue;
       const theirs = await readField(client, op.issueKey, op.target);

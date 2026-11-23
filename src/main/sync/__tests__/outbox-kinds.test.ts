@@ -333,6 +333,44 @@ describe('fields, in the local rows', () => {
     ]);
   });
 
+  it('a fix version moves it between the releases’ pages, and back', () => {
+    const h = offline();
+    const from = [{ versionId: '1', name: 'v4.2.0' }];
+    const to = [{ versionId: '2', name: '4.3.0' }];
+    h.seed('NW-1');
+    h.issues.joinList('release:#4.2', 'NW-1');
+    h.issues.joinList('assigned', 'NW-1');
+    const releases = () => h.issues.listsHolding('NW-1', 'release:');
+
+    const id = h.write('field', 'NW-1', 'fixVersions', to, from);
+    expect(releases()).toEqual(['release:#4.3']);
+    // The page it left hears of it too, and the Releases page.
+    expect(h.lastChange()?.topics).toEqual(
+      expect.arrayContaining([
+        topics.list('release:#4.2'),
+        topics.list('release:#4.3'),
+        topics.list('releases'),
+      ]),
+    );
+    h.outbox.discard(id as number);
+    expect(releases()).toEqual(['release:#4.2']);
+  });
+
+  it('a fix version taken off keeps a row only a release holds', () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.issues.joinList('release:#4.2', 'NW-1');
+    h.write(
+      'field',
+      'NW-1',
+      'fixVersions',
+      [],
+      [{ versionId: '1', name: '4.2' }],
+    );
+    expect(h.issues.has('NW-1')).toBe(true);
+    expect(h.issues.listsHolding('NW-1', 'release:')).toEqual(['release:#4.2']);
+  });
+
   it('an epic moves it between the epics’ pages', () => {
     const h = offline();
     h.seed('NW-1', { epic_key: 'NW-8', epic_summary: 'Old' });

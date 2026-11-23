@@ -20,6 +20,20 @@ export type JiraAuthErrorCode =
   | 'network'
   | 'unknown';
 
+/** What a sign-in that Atlassian no longer takes says (sign-in.ts). */
+export const SIGN_IN_EXPIRED = 'Your Jira sign-in expired. Connect again.';
+/** What the broker says when Atlassian turns down the app's client id or secret. */
+export const CLIENT_REFUSED =
+  'The sign-in service is misconfigured (client ID or secret).';
+const CLIENT_REJECTED = 'Atlassian rejected the client ID or secret.';
+
+/**
+ * A change's error that was the sign-in's, not Jira's: no request reached
+ * Jira, so it waits for sign-in rather than counting as refused.
+ */
+export const isSignInMessage = (message: string) =>
+  [SIGN_IN_EXPIRED, CLIENT_REFUSED, CLIENT_REJECTED].includes(message);
+
 /**
  * Jira refused what was asked (a 4xx), which another way of asking may get
  * round: never a failure, sign-in (401) or a rate limit (429), which asking
@@ -52,22 +66,14 @@ export function toJiraAuthError(error: unknown): JiraAuthError {
       error.error === 'unauthorized_client' ||
       error.status === 401
     ) {
-      return new JiraAuthError(
-        'invalid-client',
-        'Atlassian rejected the client ID or secret.',
-        {
-          cause: error,
-        },
-      );
+      return new JiraAuthError('invalid-client', CLIENT_REJECTED, {
+        cause: error,
+      });
     }
     if (error.reauthorizationRequired || error.error === 'invalid_grant') {
-      return new JiraAuthError(
-        'reauthorize',
-        'Your Jira sign-in expired. Connect again.',
-        {
-          cause: error,
-        },
-      );
+      return new JiraAuthError('reauthorize', SIGN_IN_EXPIRED, {
+        cause: error,
+      });
     }
   }
   if (isNetworkError(error)) {

@@ -1,5 +1,10 @@
 // @vitest-environment node
 import { RateLimitError } from 'jira.js';
+import {
+  CLIENT_REFUSED,
+  JiraAuthError,
+  SIGN_IN_EXPIRED,
+} from '../../jira/errors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
 import { worklogWeek } from '../ops/worklogs';
@@ -259,6 +264,53 @@ describe('with no way to Jira', () => {
     h.outbox.resume();
     await h.flush();
     expect(h.outbox.status().paused).toBe(false);
+    expect(h.ops()).toEqual([]);
+  });
+});
+
+describe('when the sign-in fails', () => {
+  it('waits for sign-in, not counted as refused: Jira never saw it', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.jira.issues.assignIssue.mockRejectedValueOnce(
+      new JiraAuthError('reauthorize', SIGN_IN_EXPIRED),
+    );
+    h.write('assign', 'NW-1', 'assignee', ANA, null);
+    h.world.online = true;
+    h.outbox.kick();
+    await h.flush();
+
+    expect(h.outbox.status().paused).toBe(true);
+    expect(h.ops()).toMatchObject([
+      { state: 'queued', error: SIGN_IN_EXPIRED },
+    ]);
+    expect(h.errorLog.filter((line) => line.startsWith('refused'))).toEqual([]);
+
+    h.outbox.resume();
+    await h.flush();
+    expect(h.ops()).toEqual([]);
+  });
+
+  it('sends one an earlier version marked refused for the sign-in', async () => {
+    const h = outboxHarness({
+      before: (repo) => {
+        const id = repo.add({
+          issueKey: 'NW-1',
+          kind: 'assign',
+          target: 'assignee',
+          payload: ANA,
+          base: null,
+          origin: 'app',
+          createdAt: 0,
+        });
+        repo.setState(id, 'failed', { error: CLIENT_REFUSED });
+      },
+    });
+    h.seed('NW-1');
+    h.outbox.kick();
+    await h.flush();
+
+    expect(h.jira.issues.assignIssue).toHaveBeenCalled();
     expect(h.ops()).toEqual([]);
   });
 });

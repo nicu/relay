@@ -10,6 +10,8 @@ import type { JiraClient } from '../jira/client';
 import {
   isOffScreenMessage,
   isOffScreenRefusal,
+  isSignInMessage,
+  JiraAuthError,
   jiraMessage,
 } from '../jira/errors';
 import { TransitionRefused } from '../jira/transitions';
@@ -126,6 +128,7 @@ export class OutboxWorker {
     // still opening, before the stores an undo's toast is set in.
     await Promise.resolve();
     this.undoOffScreen();
+    this.requeueSignIn();
     const client = this.deps.client();
     if (!client || this.paused || !this.deps.online()) return false;
     const now = this.engine.now();
@@ -227,6 +230,17 @@ export class OutboxWorker {
     }
   }
 
+  /**
+   * Those an earlier version marked refused when only the sign-in failed
+   * (no request reached Jira): waiting again, for sign-in.
+   */
+  private requeueSignIn() {
+    for (const op of this.deps.outbox.all()) {
+      if (op.state === 'failed' && op.error && isSignInMessage(op.error))
+        this.deps.outbox.setState(op.id, 'queued', { error: op.error });
+    }
+  }
+
   /** Sorts a failed attempt: try later, wait for sign-in, or ask the user. */
   private failed(op: OutboxOp, error: unknown) {
     if (error instanceof FieldConflict) {
@@ -248,6 +262,17 @@ export class OutboxWorker {
     if (this.deps.isOfflineError(error))
       return later(true, 0, BACKOFF_NETWORK_MAX);
     if (isRateLimitError(error)) return later(false, error.retryAfterMs);
+    // No token to send it with: Jira never saw it. Signed out, or the app's
+    // client refused, it waits for sign-in (`resume`); anything else from
+    // the sign-in goes again later.
+    if (error instanceof JiraAuthError) {
+      if (error.code === 'reauthorize' || error.code === 'invalid-client') {
+        this.paused = true;
+        this.deps.outbox.setState(op.id, 'queued', { error: error.message });
+        return;
+      }
+      return later(false, 0, BACKOFF_NETWORK_MAX);
+    }
     if (isApiError(error)) {
       if (error.status === 401) {
         this.paused = true;

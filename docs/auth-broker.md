@@ -12,7 +12,7 @@ An access token lasts an hour; the app refreshes it only when a request needs on
 
 - **One session per sign-in**: the client from sign-in keeps refreshing; a second session holding the same token would send it again once the first rotated it.
 - **No answer is not a refusal**: a refresh that fails to connect or gets a 5xx may have rotated the token, so it's asked again with the same one within a couple of minutes.
-- **Only `invalid_grant` ends the sign-in**, logged with Atlassian's reason. A bare 403, a 429 or anything else keeps the token for the next try.
+- **Only a refused token ends the sign-in**: `invalid_grant`, or `unauthorized_client` with "refresh_token is invalid" (what Atlassian answers a revoked token, or a replaced one used too late), logged with Atlassian's reason. Any other `unauthorized_client` or `invalid_client` is the client's setup. A bare 403, a 429 or anything else keeps the token for the next try.
 - **A new token that can't be saved** (locked keychain) stays in memory and is saved again on the next use.
 
 ## Trade-off

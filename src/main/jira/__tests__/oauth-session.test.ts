@@ -119,6 +119,35 @@ describe('OAuth session', () => {
     );
   });
 
+  it('ends the sign-in when Atlassian calls the refresh token invalid', async () => {
+    // What Atlassian answers a revoked token, or a replaced one used late.
+    answers = [
+      {
+        status: 403,
+        body: {
+          error: 'unauthorized_client',
+          error_description: 'refresh_token is invalid',
+        },
+      },
+    ];
+    const { oauth, onExpired } = session();
+
+    await expect(oauth.accessToken()).rejects.toMatchObject({
+      code: 'reauthorize',
+    });
+    expect(onExpired).toHaveBeenCalled();
+  });
+
+  it('blames the client setup for an unauthorized_client about anything else', async () => {
+    answers = [{ status: 401, body: { error: 'unauthorized_client' } }];
+    const { oauth, onExpired } = session();
+
+    await expect(oauth.accessToken()).rejects.toMatchObject({
+      code: 'invalid-client',
+    });
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
   it('keeps a token it couldn’t save and saves it on the next use', async () => {
     answers = [{ tokens: '1' }];
     let locked = true;

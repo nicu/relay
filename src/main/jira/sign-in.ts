@@ -3,7 +3,12 @@ import { generateAuthorizationUrl, getAccessibleResources } from 'jira.js';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 import { listenForCallback } from './callback-server';
 import { createSurfaceClient, type JiraClient } from './client';
-import { JiraAuthError, toJiraAuthError } from './errors';
+import {
+  CLIENT_REFUSED,
+  JiraAuthError,
+  SIGN_IN_EXPIRED,
+  toJiraAuthError,
+} from './errors';
 import { AUTH_BROKER_URL, OAUTH_CLIENT_ID } from './oauth-config';
 import { fetchAccount } from './profile';
 import { countingFetch } from './requests';
@@ -60,12 +65,18 @@ async function broker(
   if (!response.ok || !tokens.access_token) {
     // Only Atlassian saying the grant is gone ends the sign-in; a bare 403
     // (a proxy, a firewall) keeps the token for the next try.
-    if (tokens.error === 'invalid_grant')
-      throw new JiraAuthError(
-        'reauthorize',
-        'Your Jira sign-in expired. Connect again.',
-        { cause: tokens.error_description },
-      );
+    // Atlassian answers a refresh token it no longer takes (revoked, or a
+    // replaced one used too late) with `unauthorized_client`, "refresh_token
+    // is invalid": the sign-in is over, not the client's setup.
+    if (
+      tokens.error === 'invalid_grant' ||
+      (path === '/refresh' &&
+        tokens.error === 'unauthorized_client' &&
+        /refresh_token/i.test(tokens.error_description ?? ''))
+    )
+      throw new JiraAuthError('reauthorize', SIGN_IN_EXPIRED, {
+        cause: tokens.error_description,
+      });
     // No answer from Atlassian behind the broker: like a dropped connection,
     // the refresh may have happened, so it's asked again.
     if (response.status >= 500)
@@ -77,10 +88,7 @@ async function broker(
       tokens.error === 'invalid_client' ||
       tokens.error === 'unauthorized_client'
     )
-      throw new JiraAuthError(
-        'invalid-client',
-        'The sign-in service is misconfigured (client ID or secret).',
-      );
+      throw new JiraAuthError('invalid-client', CLIENT_REFUSED);
     throw new JiraAuthError(
       'unknown',
       tokens.error_description ??

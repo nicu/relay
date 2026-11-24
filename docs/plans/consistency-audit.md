@@ -8,27 +8,27 @@ The groups are the likely overhaul workstreams. Group 0 is what's broken or risk
 
 ## 0. Bugs and risks to fix first
 
-| # | Sev | Finding | Evidence |
-|---|---|---|---|
-| 0.1 | H | A read-write plugin can run **any** mutation, including `mcpRequestApprove`, `changeSetApply`, `rulesImport`, `captureDelete` — it can approve waiting MCP/Assistant writes | `main/plugins/bridge.ts:98-106`, `main/features/plugins.ts:93` |
-| 0.2 | H | Plugin `read` sees every query (all MCP clients' requests, chats, errors, captures, settings); MCP shows a client only its own | `main/plugins/bridge.ts:89-96` vs `main/mcp/tools/app-reads.ts:210` |
-| 0.3 | M | `plugins.setAccess` widens access with no native confirmation (MCP and Assistant access both ask) | `main/features/plugins.ts:170-184`, `main/core/ipc-params.ts:167-187` |
-| 0.4 | H | `useMemo` deps array changes length (`[panelKey, ...selectedItems]`), so page keys go stale when selection grows | `renderer/containers/WindowFrameContainer.tsx:66-78` |
-| 0.5 | H | React hook rules never run: oxlint has no `react` plugin, so the 10 `exhaustive-deps` disables silence nothing | `.oxlintrc.json`; disables in `useRuleForm:55`, `useIssueLinks:388`, `useVirtualList:296`, `SidebarContainer:127`, … |
-| 0.6 | M | Lint warnings never fail (`correctness: warn`, no `--deny-warnings`); 6 ship today | `.oxlintrc.json:4` |
-| 0.7 | H | ⌥M (`epic.onlyMine`) is dead: no Mod, not in any view-key list; also clashes with `week.showMonth` | `shared/keymap.ts:74,488,535` |
-| 0.8 | H | Errors page deletes are permanent: no undo, no confirm | `main/features/errors.ts:42-48` |
-| 0.9 | H | Reading `skills` writes SQLite (seeds on first read) and never announces it | `main/db/skills.ts:69-105` |
-| 0.10 | H | Approving an MCP request announces fixed topics, not the approved call's; async outcomes announce nothing → stale windows | `shared/data/mutations.ts:548`, `main/data/mcp-mutations.ts:96-123` |
-| 0.11 | M | `browser.open` hands a URL to Chrome without `checkLink` | `main/features/browser.ts:292-298` |
-| 0.12 | M | Browser tools marked `read` drive Chrome and write files; `browser_record_stop { redact:false }` works for read-only clients and returns unredacted URLs | `main/mcp/tools/browser.ts:44-332,276`, `main/features/browser.ts:452` |
-| 0.13 | M | Errors stored and broadcast unredacted outside `error_log` (outbox, sync-state, mcp-requests, change-sets, read-cache, `sync:status`) | `main/db/outbox.ts:130,141`, `main/features/issues.ts:48` |
-| 0.14 | H | Performance and privacy specs switch pages with `Control+N`, which does nothing on macOS: budgets and the leak/privacy walks never leave page 1 | `e2e/performance.spec.ts:19`, `e2e/privacy.spec.ts:98` |
-| 0.15 | H | Perf walk includes pages that need a model; `PAGE_SWITCH` times one animation frame, not the page | `e2e/performance.spec.ts:17,35-39` |
-| 0.16 | M | Privacy "no secrets in renderer" checks 5 of 28 stores; no model API key in `SECRETS` | `e2e/privacy.spec.ts:10,22-28` |
-| 0.17 | M | `release_readiness` MCP tool is in no group (shows under "Other") and undocumented | `main/mcp/tools/releases.ts:40`, `shared/mcp.ts:49-206` |
-| 0.18 | L | `STORE_SCOPE` is unused and already wrong (`app.theme` is per account) | `shared/stores.ts:176` |
-| 0.19 | L–M | Browser bridge socket has no auth handshake (MCP bridge has HMAC proof) | `main/browser/bridge.ts:90-104` |
+| #    | Sev | Finding                                                                                                                                                                     | Evidence                                                                                                             |
+| ---- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 0.1  | H   | A read-write plugin can run **any** mutation, including `mcpRequestApprove`, `changeSetApply`, `rulesImport`, `captureDelete` — it can approve waiting MCP/Assistant writes | `main/plugins/bridge.ts:98-106`, `main/features/plugins.ts:93`                                                       |
+| 0.2  | H   | Plugin `read` sees every query (all MCP clients' requests, chats, errors, captures, settings); MCP shows a client only its own                                              | `main/plugins/bridge.ts:89-96` vs `main/mcp/tools/app-reads.ts:210`                                                  |
+| 0.3  | M   | `plugins.setAccess` widens access with no native confirmation (MCP and Assistant access both ask)                                                                           | `main/features/plugins.ts:170-184`, `main/core/ipc-params.ts:167-187`                                                |
+| 0.4  | H   | `useMemo` deps array changes length (`[panelKey, ...selectedItems]`), so page keys go stale when selection grows                                                            | `renderer/containers/WindowFrameContainer.tsx:66-78`                                                                 |
+| 0.5  | H   | React hook rules never run: oxlint has no `react` plugin, so the 10 `exhaustive-deps` disables silence nothing                                                              | `.oxlintrc.json`; disables in `useRuleForm:55`, `useIssueLinks:388`, `useVirtualList:296`, `SidebarContainer:127`, … |
+| 0.6  | M   | Lint warnings never fail (`correctness: warn`, no `--deny-warnings`); 6 ship today                                                                                          | `.oxlintrc.json:4`                                                                                                   |
+| 0.7  | H   | ⌥M (`epic.onlyMine`) is dead: no Mod, not in any view-key list; also clashes with `week.showMonth`                                                                          | `shared/keymap.ts:74,488,535`                                                                                        |
+| 0.8  | H   | Errors page deletes are permanent: no undo, no confirm                                                                                                                      | `main/features/errors.ts:42-48`                                                                                      |
+| 0.9  | H   | Reading `skills` writes SQLite (seeds on first read) and never announces it                                                                                                 | `main/db/skills.ts:69-105`                                                                                           |
+| 0.10 | H   | Approving an MCP request announces fixed topics, not the approved call's; async outcomes announce nothing → stale windows                                                   | `shared/data/mutations.ts:548`, `main/data/mcp-mutations.ts:96-123`                                                  |
+| 0.11 | M   | `browser.open` hands a URL to Chrome without `checkLink`                                                                                                                    | `main/features/browser.ts:292-298`                                                                                   |
+| 0.12 | M   | Browser tools marked `read` drive Chrome and write files; `browser_record_stop { redact:false }` works for read-only clients and returns unredacted URLs                    | `main/mcp/tools/browser.ts:44-332,276`, `main/features/browser.ts:452`                                               |
+| 0.13 | M   | Errors stored and broadcast unredacted outside `error_log` (outbox, sync-state, mcp-requests, change-sets, read-cache, `sync:status`)                                       | `main/db/outbox.ts:130,141`, `main/features/issues.ts:48`                                                            |
+| 0.14 | H   | Performance and privacy specs switch pages with `Control+N`, which does nothing on macOS: budgets and the leak/privacy walks never leave page 1                             | `e2e/performance.spec.ts:19`, `e2e/privacy.spec.ts:98`                                                               |
+| 0.15 | H   | Perf walk includes pages that need a model; `PAGE_SWITCH` times one animation frame, not the page                                                                           | `e2e/performance.spec.ts:17,35-39`                                                                                   |
+| 0.16 | M   | Privacy "no secrets in renderer" checks 5 of 28 stores; no model API key in `SECRETS`                                                                                       | `e2e/privacy.spec.ts:10,22-28`                                                                                       |
+| 0.17 | M   | `release_readiness` MCP tool is in no group (shows under "Other") and undocumented                                                                                          | `main/mcp/tools/releases.ts:40`, `shared/mcp.ts:49-206`                                                              |
+| 0.18 | L   | `STORE_SCOPE` is unused and already wrong (`app.theme` is per account)                                                                                                      | `shared/stores.ts:176`                                                                                               |
+| 0.19 | L–M | Browser bridge socket has no auth handshake (MCP bridge has HMAC proof)                                                                                                     | `main/browser/bridge.ts:90-104`                                                                                      |
 
 ---
 
@@ -49,6 +49,7 @@ The four-role rules mostly hold, but several stated rules rely on discipline onl
 Issue lists go through `IssuesViewContainer` + `useIssueListKeys`; Rules, Skills, Playbooks, Errors and Captures each hand-wire selection, keys, menus and deletes; the epic page is a third copy.
 
 ### 2a. Page structure
+
 - **H** Epic page re-implements the "page with a head" pipeline (layout, filter bar, list/board/calendar/timeline switch) that Project and Release get from `IssuesPageContainer`'s `head`; its View menu lacks Sync, its loading/error branches differ. `EpicPageContainer.tsx:100-185`, `EpicIssuesContainer.tsx:58-111` vs `IssuesPageContainer.tsx:580-700,790-800`.
 - **H** Four page side-panel containers are the same 30 lines (Project, Release, Releases, Epic), plus Week, Errors, Captures, Search repeating the wiring. `ProjectPanelContainer.tsx:15-47` etc.
 - **M** Captures and Errors are copy-paste siblings across hook, list container, row presenter and view-model. `useCapturesPage.ts`/`useErrorsPage.ts`, `capturesPage.ts:68-78`/`errorsPage.ts:50-60`.
@@ -57,6 +58,7 @@ Issue lists go through `IssuesViewContainer` + `useIssueListKeys`; Rules, Skills
 - **H** `IssuesPageContainer.tsx` is 811 lines with a whole merge/sort/filter/group/pin/fold pipeline (313-560) and an if/else body chooser (564-700); it also defines Timeline types five containers import.
 
 ### 2b. Lists and keyboard
+
 - **M** Standup list inside an Inbox item: local selection, no row menu, no ⌥ keys/X/Space, no ⌘K, Enter peeks instead of opening, renders `null` while loading. `StandupContainer.tsx:21,40-47`.
 - **M** Activity signals tree: no row menu, no ⌘K selection, selection not kept. `ActivityBucketContainer.tsx:41,62-129`.
 - **M** Search draws issue rows outside the shared issue list (no ticking, bulk bar, View options). `SearchListContainer.tsx`.
@@ -67,22 +69,26 @@ Issue lists go through `IssuesViewContainer` + `useIssueListKeys`; Rules, Skills
 - **L** Esc means three things (clear open issue / return to open item / keep). **L** Some lists select the first row on arrival, issue lists select nothing. **L** Only Inbox and the issue cursor come back after relaunch. `useIssueSelection.ts:19-29`, `useListPageCursor`, `useRememberSelection.ts:15-23`.
 
 ### 2c. Side panels and states
+
 - **M** Empty side panel drawn three ways: `EmptyPanelPresenter`; `MessagePresenter` under the header (Errors, Captures); `MessagePresenter` with no header (Rules, Skills, Playbooks). Plus `SettingsEmpty`.
 - **M** Issue panel's missing/failed state differs from the issue page (no Jira lookup, header disappears, error status unhandled). `IssueInspectorContainer.tsx:85-96` vs `IssuePageContainer.tsx:65-110`.
 - **M** Search shows read errors as "Nothing found". `useSearchFound.ts:49-51`.
 - **L** Timesheet has no loader (`WeekPageContainer.tsx:63-69`); Activity's empty state is plain text (`ActivityBucketPresenter.tsx:36`).
 
 ### 2d. Actions in toolbars
+
 - **M** Button rows in panel bodies: Errors detail, Search preview (no test ids either), Activity notice ("Link Repositories…"). `ErrorDetailPresenter.tsx:46-58`, `SearchPreviewPresenter.tsx:50`, `ActivityPageContainer.tsx:119`. Captures' `tools` is the right pattern.
 - **M** Rule/Skill/Playbook editors put Delete/Save/Restore in a footer. `RuleEditorPanelContainer.tsx:51-69`.
 - **L** Search's panel toggle sits in its chips row. `SearchChipsPresenter.tsx:36`.
 
 ### 2e. Undo
+
 - **M** Rules, Skills, Playbooks confirm a delete that is already undoable ("Undo puts both back"). `useRulesPage.ts:45,125`, `useSkillsPage.ts:46,89`, `usePlaybooksPage.ts:30,70`.
 - **M** Triage keys on a multi-selection make one undo step per issue. `TriagePageContainer.tsx:71`.
 - (Errors permanent delete: 0.8.)
 
 ### 2f. View state
+
 - **M** No rule for how widely view state is shared: Project/Release share layout + folds across every project/release but keep View options per page; Epic is the reverse. `ProjectPageContainer.tsx:84`, `useEpicViewMode.ts:8`, `useEpicIssues.ts:37`.
 - **M** View state is split between main stores (`issues.display`, `issues.filters`) and renderer `usePersistentState` (layout mode, folds, Inbox/Rules/Skills/Errors/Captures filters), so `issues.showList` etc. can't run headless. `IssuesPageContainer.tsx:280-292`.
 
@@ -91,6 +97,7 @@ Issue lists go through `IssuesViewContainer` + `useIssueListKeys`; Rules, Skills
 ## 3. Shared components and roles
 
 ### 3a. Near-duplicate components
+
 - **H** Two status pills; `StatusPill` is dead, `StatePill` (`primitives/Rail.tsx:449`) is the one used.
 - **H** Assistant's issue card redraws title and labels and reuses `issue-title`/`issue-status`/`issue-assignee` test ids. `AssistantContextPresenter.tsx:93-140`.
 - **H** Two checklist rows/headings: `PickerItem`/`PickerHeading` vs `PaletteItem`/`PaletteHeading menu` (docs say the latter).
@@ -103,9 +110,11 @@ Issue lists go through `IssuesViewContainer` + `useIssueListKeys`; Rules, Skills
 - **L** `ClearDataConfirmPresenter` ≈ `ConfirmPresenter` + list.
 
 ### 3b. Names that hide reuse
+
 - **L** Rule-named pieces used everywhere (`RuleTag`, `RulesPageLayout`, `--rule-row-min-h`, `--rule-check`, `RuleValuePickerPresenter`); `IssuesViewLayout` hosts Errors/Captures/History; `EpicHeadPresenter` heads project/release pages; `StandupContainer` is Inbox's standup item; `MonthCalendarContainer` is the Timesheet month.
 
 ### 3c. Role drift
+
 - **H** Two hooks draw presenters (`useMentions.ts:15`, `useIssueAttachments.ts:50`).
 - **M** ~25 hooks and ~15 view-models import `*View` types from presenter files (types on the wrong side).
 - **M** Presenters call view-model functions while rendering (`IssueUnavailablePresenter:15`, `IssuePageHeaderPresenter:112`, `SettingsRowPresenter:27`, `IssueRailPresenter:34-38`, +4).
@@ -117,6 +126,7 @@ Issue lists go through `IssuesViewContainer` + `useIssueListKeys`; Rules, Skills
 - **L** Dead exports: `CommandSearchPresenter.tsx`, `useDefaultAgent`, `SYNC_STATUS_LABELS`, `MAX_VIDEO_SECONDS`, `referencesOf`, `MEDIA_HOST`.
 
 ### 3d. Shapes and helpers re-typed
+
 - **M** Issue shapes re-declare `key/summary/status` (`RelatedIssue`, `HandoverIssue`, `ReadinessIssue`, `CandidateIssue`, `EpicRef`); person shapes (`PersonRef`, `HandoverPerson`, `UserRef`) instead of `Pick<Person>`.
 - **M** Error-message helper inlined 58× plus 7 `messageOf` copies.
 - **M** `plural` re-implemented 6×; "1 rules"/"1 keys" bugs (`settingsPage.ts:64`, `useInboxRowMenu.ts:69`).

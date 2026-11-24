@@ -286,14 +286,13 @@ Rules, Skills, Playbooks, Errors and Captures stop hand-wiring (§2b–2f).
 
 **You test:** nothing new in the app.
 
-## Decisions needed before Phase 2
+## Decisions (Nov 24)
 
-1. "chat" or "conversation"?
-2. "Release" or "Fix version"?
-3. "My work" or "My Work"? (Title Case would match Inbox and Timesheet only if page names are treated as proper nouns.)
-4. Title Case or sentence case for palette rows?
-5. Spelling: -ise or -ize? (Window captions follow the OS, which suggests -ize.)
-6. Command namespaces singular (`issue.*`, `rule.*`) or plural?
+1. "chat", not "conversation", everywhere: UI, commands, MCP, test ids.
+2. "Fix version" for the Jira field. The Releases page keeps its name.
+3. Sentence case everywhere: commands, ⌘K rows, menus (the menu bar included), buttons and page names ("My work").
+4. Spelling: -ize (matches the OS window captions).
+5. Command namespaces are plural (`issues.*`, `rules.*`, `skills.*`, `playbooks.*`, `timers.*`, `decisions.*`).
 
 ## Open (deferred)
 

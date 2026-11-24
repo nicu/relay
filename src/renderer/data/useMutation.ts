@@ -4,6 +4,7 @@ import type {
   MutationName,
   MutationParams,
 } from '../../shared/data/mutations';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * A write by registry name. `run` resolves once the change is committed
@@ -26,8 +27,7 @@ export function useMutation<M extends MutationName>(
         await window.relay.data.mutate(mutation, params, { undoable });
         return undefined;
       } catch (thrown) {
-        const message =
-          thrown instanceof Error ? thrown.message : String(thrown);
+        const message = errorMessage(thrown);
         setError(message);
         return message;
       } finally {

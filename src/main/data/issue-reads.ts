@@ -1,4 +1,7 @@
-import type { Issue } from '../../shared/data/models';
+import type { Issue, Person } from '../../shared/data/models';
+import { errorMessage } from '../../shared/errors';
+import { errorRefs, type ErrorRecorder } from '../errors/log';
+import { searchUsers } from '../jira/users';
 import { topics } from '../../shared/data/topics';
 import { draftKey, draftNumber, isLocalIssueKey } from '../../shared/new-issue';
 import { keepWindow } from '../../shared/settings';
@@ -22,15 +25,6 @@ import { ISSUE_ROW_TOPICS } from '../sync/relations';
 import type { SiteData } from '../sync/site-data';
 
 const USER_SEARCH_FRESH_FOR = HOUR;
-
-/** A user as Jira's search answers one. */
-interface FoundUser {
-  accountId?: string;
-  accountType?: string;
-  displayName?: string;
-  active?: boolean;
-  avatarUrls?: Record<string, string>;
-}
 
 /** Looked-up issues: keeps at most this many issues (each for the keep window after it was last opened). */
 const SEARCHED_CAP = 200;
@@ -73,6 +67,7 @@ interface IssueReadsDeps {
   storeExtras: (key: string, options?: { force?: boolean }) => Promise<void>;
   /** Stands in for Jira's text search (the offline demo's). */
   jiraText?: (text: string, limit: number) => IssueRow[];
+  errors: ErrorRecorder;
 }
 
 export type IssueReads = ReturnType<typeof createIssueReads>;
@@ -93,6 +88,7 @@ export function createIssueReads(deps: IssueReadsDeps) {
     sync,
     site,
     cache,
+    errors,
   } = deps;
 
   const expireSearched = (now: number) =>
@@ -362,30 +358,28 @@ export function createIssueReads(deps: IssueReadsDeps) {
       if (found.length >= limit || !query.trim() || !jira || !online())
         return found;
       try {
-        const users = await cache.read<FoundUser[]>(
-          `people:${limit}:${query.trim().toLowerCase()}`,
+        // Its own cache id: what's kept is people, not Jira's answer.
+        const users = await cache.read<Person[]>(
+          `users:${limit}:${query.trim().toLowerCase()}`,
           { window: USER_SEARCH_FRESH_FOR },
-          async () =>
-            (await jira.userSearch.findUsers({
-              query,
-              maxResults: limit,
-            })) as FoundUser[],
+          () => searchUsers(jira, query, limit),
         );
+        errors.recovered(errorRefs.searchPeople);
         const seen = new Set(found.map((person) => person.id));
         for (const user of users) {
-          if (!user.accountId || seen.has(user.accountId)) continue;
-          if (user.accountType && user.accountType !== 'atlassian') continue;
-          if (user.active === false) continue;
-          found.push({
-            id: user.accountId,
-            name: user.displayName ?? user.accountId,
-            avatarUrl: user.avatarUrls?.['48x48'],
-          });
-          seen.add(user.accountId);
+          if (seen.has(user.id)) continue;
+          found.push(user);
+          seen.add(user.id);
         }
       } catch (error) {
+        // Offline isn't a failure, and one from the cache was recorded then.
         if (!isOfflineError(error) && !(error instanceof CachedFailure))
-          console.warn('[jira] user search', error);
+          errors.record({
+            source: 'search',
+            command: 'people.search',
+            message: `Jira’s people search failed: ${errorMessage(error)}`,
+            ref: errorRefs.searchPeople,
+          });
       }
       return found.slice(0, limit);
     },

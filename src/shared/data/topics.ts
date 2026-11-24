@@ -186,6 +186,15 @@ export type TopicParts =
   | { kind: 'worklogs'; week: string }
   | { kind: NamedTopic };
 
+/**
+ * Whether a value from outside (a window's refresh) has a topic's shape: a
+ * lowercase name, then any parts after `:` on one line (`list:epic:ONE-12`).
+ */
+export const isTopic = (value: unknown): value is Topic =>
+  typeof value === 'string' &&
+  value.length <= 300 &&
+  /^[a-z][a-z-]*(?::[^\r\n]+)?$/.test(value);
+
 /** The inverse of `topics`: `issue:ONE-2` → `{ kind: 'issue', key: 'ONE-2' }`. */
 export function parseTopic(topic: Topic): TopicParts {
   const at = topic.indexOf(':');

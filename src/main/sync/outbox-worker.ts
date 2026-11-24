@@ -204,7 +204,7 @@ export class OutboxWorker {
     // Jira derives more than it answered (`updated`, the thread's order):
     // read the issue again, after any read that began before the push.
     await this.deps.settled(key);
-    await this.deps.refresh(key).catch(() => undefined);
+    await this.deps.refresh(key);
   }
 
   /** A field change the issue's screen can't take: undone, and said. */

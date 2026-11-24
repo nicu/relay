@@ -13,6 +13,7 @@ import { cleanIpcError } from '../lib/ipcError';
 import { isMenuKey } from '../primitives';
 import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
+import { errorMessage } from '../../shared/errors';
 
 const ARROWS: Record<string, CalendarArrow> = {
   ArrowLeft: 'left',
@@ -127,9 +128,7 @@ export function useIssueCalendarNavigation({
         },
         (error: unknown) =>
           void runCommand('app.toast', {
-            message: cleanIpcError(
-              error instanceof Error ? error.message : String(error),
-            ),
+            message: cleanIpcError(errorMessage(error)),
           }),
       );
       return;

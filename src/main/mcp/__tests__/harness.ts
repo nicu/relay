@@ -289,6 +289,7 @@ export function toolHarness(options: Options = {}) {
     online: () => options.online ?? true,
     now: () => NOW,
     newId: () => 'request-1',
+    errors,
   });
 
   /** Stores an issue as sync would, its details fetched. */

@@ -26,12 +26,10 @@ import {
   type PluginHost,
   type PluginProcess,
 } from '../plugins/host';
+import { errorMessage } from '../../shared/errors';
 
 /** The plugins that ship with Relay, each built to .vite/build/plugins/<id>.cjs. */
 const BUILT_IN: unknown[] = [worklogsCsv];
-
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 export function registerPlugins(
   { commands, stores, outbound, errors: errorLog, scope }: AppContext,
@@ -43,7 +41,7 @@ export function registerPlugins(
       manifests.push(parseManifest(raw));
     } catch (error) {
       console.warn(
-        `A built-in plugin's manifest is wrong: ${messageOf(error)}`,
+        `A built-in plugin's manifest is wrong: ${errorMessage(error)}`,
       );
     }
   }
@@ -154,14 +152,14 @@ export function registerPlugins(
       errorLog.record({
         source: 'plugin',
         command,
-        message: messageOf(error),
+        message: errorMessage(error),
         ref: errorRefs.plugin(manifest.id),
         details: { plugin: manifest.id },
       });
-      errors.set(manifest.id, messageOf(error));
+      errors.set(manifest.id, errorMessage(error));
       publish();
       void commands.run('app.toast', {
-        message: `${manifest.name}: ${messageOf(error)}`,
+        message: `${manifest.name}: ${errorMessage(error)}`,
       });
       throw error;
     }

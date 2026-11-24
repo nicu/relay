@@ -19,6 +19,7 @@ import { issueKeyProject } from '../../shared/issue-key';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import type { Skill } from '../../shared/skills';
 import type { Queries } from '../data/queries';
+import { errorMessage } from '../../shared/errors';
 
 /** Proposing a change set (features/change-sets.ts › `propose`). */
 export type ProposeChanges = (
@@ -116,7 +117,7 @@ export function proposeFromAnswer(
     return changeSetAnswer(result);
   } catch (error) {
     // The answer stays in the chat; the failure is said, not lost.
-    const why = error instanceof Error ? error.message : String(error);
+    const why = errorMessage(error);
     return `Couldn’t propose these changes (${why}):\n\n${input.answer}`;
   }
 }

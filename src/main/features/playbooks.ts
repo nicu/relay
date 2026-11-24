@@ -22,6 +22,7 @@ import type { AppContext } from '../core/context';
 import type { CommandContext } from '../core/commands';
 import type { Write } from '../data/mutations';
 import type { Topic } from '../../shared/data/topics';
+import { errorMessage } from '../../shared/errors';
 
 /** How each step of a run went. */
 export interface StepResult {
@@ -280,7 +281,7 @@ export function registerPlaybooks(
               id: step.id,
               label: step.label,
               state: 'failed',
-              reason: error instanceof Error ? error.message : String(error),
+              reason: errorMessage(error),
             });
           }
         }

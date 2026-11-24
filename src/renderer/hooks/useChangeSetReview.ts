@@ -9,11 +9,11 @@ import {
   type ChangeSetReviewState,
 } from '../view-models/changeSetReview';
 import { runCommand } from './useCommands';
+import { errorMessage } from '../../shared/errors';
 
 const EMPTY: ChangeSetReviewState = { toggled: new Set(), edits: {} };
 
-const messageOf = (error: unknown) =>
-  cleanIpcError(error instanceof Error ? error.message : String(error));
+const messageOf = (error: unknown) => cleanIpcError(errorMessage(error));
 
 /**
  * Reviewing the change set its dialog shows (docs/plans/change-sets.md):

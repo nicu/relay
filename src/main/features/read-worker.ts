@@ -14,6 +14,7 @@ import {
 } from '../../shared/data/read-worker';
 import { keepWindow } from '../../shared/settings';
 import type { AppContext } from '../core/context';
+import { errorRefs } from '../errors/log';
 import { createReadWorker, type ReadProcess } from '../reads/host';
 import type { ReadContext } from '../reads/registry';
 import type { SyncEngine } from '../sync/engine';
@@ -67,7 +68,17 @@ export function registerReadWorker(
     context: contextNow(),
     onMessage: (message) => {
       if (message.type === 'read') void sync.read(message.topic);
-      else took(message.query, message.ms);
+      else if (message.type === 'failed')
+        errors.record({
+          source: 'data',
+          command: message.query,
+          message: message.message,
+          ref: errorRefs.query(message.query),
+        });
+      else {
+        took(message.query, message.ms);
+        errors.recovered(errorRefs.query(message.query));
+      }
     },
     onReady: everyWindow,
     onLost: (code, gaveUp) => {
@@ -81,7 +92,7 @@ export function registerReadWorker(
           ? `Relay’s data process kept stopping (exit ${code}); the app reads from its main process instead.`
           : `Relay’s data process stopped (exit ${code}); it starts again.`,
         details: { crashed: true },
-        ref: 'read-worker',
+        ref: errorRefs.readWorker,
       });
     },
   });

@@ -3,7 +3,8 @@
 // server shell lists and calls them through `McpToolset` (../types.ts). The
 // order here is the order clients list them in.
 
-import type { McpToolset } from '../types';
+import { errorRefs } from '../../errors/log';
+import type { McpToolDef, McpToolset } from '../types';
 import { appReadTools } from './app-reads';
 import { attachmentTools } from './attachments';
 import { changeSetTools } from './change-sets';
@@ -67,5 +68,43 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...triageTools(deps),
     ...browserTools(deps),
   ];
-  return { tools: () => tools };
+  const recorded = input.errors ? recordFailures(tools, input.errors) : tools;
+  return { tools: () => recorded };
+}
+
+/**
+ * Each tool, its failed calls recorded: an MCP client's with the client's
+ * name, the Assistant's as the Assistant's, so the user (and `get_errors`)
+ * can read later what was tried and why it didn't work.
+ */
+function recordFailures(
+  tools: McpToolDef[],
+  errors: NonNullable<McpToolDeps['errors']>,
+): McpToolDef[] {
+  return tools.map((tool) => ({
+    ...tool,
+    async run(...call: Parameters<McpToolDef['run']>) {
+      const result = await tool.run(...call);
+      if (!result.ok) {
+        const [, caller] = call;
+        errors.record(
+          caller.local
+            ? {
+                source: 'assistant',
+                command: tool.name,
+                message: result.error,
+                ref: errorRefs.assistantTool(tool.name),
+              }
+            : {
+                source: 'mcp',
+                command: tool.name,
+                message: result.error,
+                details: { extra: { client: caller.client.label } },
+                ref: errorRefs.mcp(`tool:${tool.name}`),
+              },
+        );
+      }
+      return result;
+    },
+  }));
 }

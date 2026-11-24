@@ -6,6 +6,7 @@ import type { ZodRawShape } from 'zod';
 import type { McpClient } from '../../shared/mcp';
 import type { Preferences } from '../../shared/settings';
 import type { McpClients } from './clients';
+import type { ErrorRecorder } from '../errors/log';
 
 /** Who is calling: the authenticated client. */
 export interface McpCaller {
@@ -65,6 +66,8 @@ export interface McpAccount {
   disabledTools(): ReadonlySet<string>;
   /** A client is gone: its waiting requests in this account are denied. */
   clientRemoved(id: string): void;
+  /** Where the server's failures are recorded while it serves this account. */
+  errors: Pick<ErrorRecorder, 'record' | 'recovered'>;
 }
 
 /** The app's MCP server, which the open account attaches its tools to. */

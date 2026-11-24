@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { errorMessage } from '../../shared/errors';
 
 export const BRIDGE_FLAG = '--mcp-bridge';
 
@@ -277,7 +278,7 @@ export function runMcpBridge(options: {
       pending++;
       forward(message)
         .catch((error: unknown) => {
-          warn(error instanceof Error ? error.message : String(error));
+          warn(errorMessage(error));
           fail(message, -32603, 'The bridge could not reach Relay.');
         })
         .finally(() => {

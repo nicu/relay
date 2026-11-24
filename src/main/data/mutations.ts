@@ -14,6 +14,8 @@ import type { Topic } from '../../shared/data/topics';
 import { emptyState, type InboxRepository, type ItemState } from '../db/inbox';
 import type { BuiltInbox } from './inbox';
 import { combinePlans, type Revert, type UndoPlan } from './undo';
+import { errorMessage } from '../../shared/errors';
+import { errorRefs, type ErrorRecorder } from '../errors/log';
 
 export interface MutationImpl<P> {
   run(params: P): void;
@@ -293,8 +295,20 @@ export function createWrite(
   mutations: Mutations,
   recordUndo: RecordUndo,
   changed: (topics: Topic[]) => void,
+  /** Where a write that fails is recorded, once, whoever made it. */
+  errors?: Pick<ErrorRecorder, 'record' | 'recovered'>,
 ): Write {
-  const write: WriteOne = (mutation, params, { record, also }) => {
+  const failed = (mutation: MutationName, error: unknown) =>
+    errors?.record({
+      source: 'data',
+      command: mutation,
+      message: errorMessage(error),
+      ref: errorRefs.mutation(mutation),
+    });
+  const worked = (mutation: MutationName) =>
+    errors?.recovered(errorRefs.mutation(mutation));
+
+  const writeOne: WriteOne = (mutation, params, { record, also }) => {
     const touched = [
       ...writeTopics(mutations, mutation, params),
       ...(also?.topics ?? []),
@@ -310,6 +324,15 @@ export function createWrite(
     runMutation(mutations, mutation, params, touched, undo);
     if (also && !recorded) also.apply();
     changed(touched);
+  };
+  const write: WriteOne = (mutation, params, options) => {
+    try {
+      writeOne(mutation, params, options);
+    } catch (error) {
+      failed(mutation, error);
+      throw error;
+    }
+    worked(mutation);
   };
 
   const all: WriteAll = (calls, { record, step }) => {
@@ -327,7 +350,8 @@ export function createWrite(
           planned.push(index);
         } else impl.run(params);
       } catch (error) {
-        return { error: errorText(error) };
+        failed(mutation, error);
+        return { error: errorMessage(error) };
       }
       touched.push(...topics);
       return 'written';
@@ -337,8 +361,10 @@ export function createWrite(
         recordUndo(combinePlans(plans, step(plans.length)), touched);
       } catch (error) {
         // One transaction: none of the step was made.
-        for (const index of planned)
-          results[index] = { error: errorText(error) };
+        for (const index of planned) {
+          results[index] = { error: errorMessage(error) };
+          failed(calls[index].mutation, error);
+        }
       }
     }
     if (touched.length > 0) changed(touched);
@@ -347,9 +373,6 @@ export function createWrite(
 
   return Object.assign(write, { all });
 }
-
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 export function runMutation<M extends MutationName>(
   mutations: Mutations,

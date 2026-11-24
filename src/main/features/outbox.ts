@@ -1,4 +1,5 @@
 import { app, net } from 'electron';
+import { isRateLimitError } from 'jira.js';
 import type { CommandResult } from '../../shared/commands';
 import { topics } from '../../shared/data/topics';
 import { TOAST_MS } from '../../shared/undo';
@@ -11,7 +12,7 @@ import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
 import { errorRefs } from '../errors/log';
-import { payloadSummary } from '../../shared/errors';
+import { errorMessage, payloadSummary } from '../../shared/errors';
 import {
   fetchMoveAsks,
   fetchTransitions,
@@ -72,12 +73,28 @@ export function registerOutbox(
     // Whatever its freshness, once per push: a read begun before it would
     // put the old value back. The rest waits for the window (moves are kept
     // by the status they're for, so a new status reads its own).
+    // Never rejects: an issue Jira wouldn't give is its topic's failure
+    // (storeDetails), anything else is recorded here, and the next read
+    // that works resolves it.
     refresh: async (key) => {
-      await data.storeDetails(
-        [key],
-        () => undefined,
-        () => false,
-      );
+      const ref = errorRefs.refresh(topics.issue(key));
+      try {
+        await data.storeDetails(
+          [key],
+          () => undefined,
+          () => false,
+        );
+        context.errors.recovered(ref);
+      } catch (error) {
+        if (isOfflineError(error) || isRateLimitError(error)) return;
+        context.errors.record({
+          source: 'sync',
+          key,
+          command: topics.issue(key),
+          message: `${key} couldn’t be read again after a change: ${errorMessage(error)}`,
+          ref,
+        });
+      }
     },
     changed: (keys, touched = []) => {
       sync.changed([...keys.map((key) => topics.issue(key)), ...touched]);
@@ -88,6 +105,7 @@ export function registerOutbox(
     siteUrl: () => settings.get('jira.site')?.url ?? null,
     fieldName: data.fieldName,
     files,
+    errors: context.errors,
     // Undone already. A move Jira turned down opens the dialog to log work
     // and make it again (its screen's fields are asked for too), Jira's
     // reason on top; with no window showing, a toast until it's closed

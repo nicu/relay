@@ -42,6 +42,8 @@ import { registerWindowIpc } from './main/windows/ipc';
 import { hardenEveryContents } from './main/windows/harden';
 import { WindowManager } from './main/windows/manager';
 import { registerBuiltinModels } from './main/assistant/builtin-models';
+import { errorMessage } from './shared/errors';
+import { errorRefs } from './main/errors/log';
 
 // `Relay --mcp-bridge`: the MCP stdio bridge for Claude Desktop
 // (docs/mcp-server.md). Packaged builds disable the RunAsNode fuse, so the
@@ -263,7 +265,7 @@ function startApp() {
           source: 'auth',
           command: 'switch account',
           message: `That account couldn’t open, so Relay shows ${shown ? 'the one before' : 'sign-in'} instead.`,
-          ref: 'accounts:open',
+          ref: errorRefs.accountOpen,
         });
       }
       // Every page starts again on the account now open: its stores, its
@@ -346,8 +348,8 @@ function startApp() {
             account.errors.record({
               source: 'auth',
               command: 'remove all data',
-              message: `Some of that account’s data couldn’t be removed: ${failure instanceof Error ? failure.message : String(failure)}`,
-              ref: 'accounts:remove',
+              message: `Some of that account’s data couldn’t be removed: ${errorMessage(failure)}`,
+              ref: errorRefs.accountRemove,
             });
         }),
     }));

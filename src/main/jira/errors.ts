@@ -1,4 +1,5 @@
 import { isApiError, isNetworkError, isOAuthError } from 'jira.js';
+import { errorMessage } from '../../shared/errors';
 
 export type JiraAuthErrorCode =
   /** API token: the email/token pair was rejected. */
@@ -85,13 +86,9 @@ export function toJiraAuthError(error: unknown): JiraAuthError {
       },
     );
   }
-  return new JiraAuthError(
-    'unknown',
-    error instanceof Error ? error.message : String(error),
-    {
-      cause: error,
-    },
-  );
+  return new JiraAuthError('unknown', errorMessage(error), {
+    cause: error,
+  });
 }
 
 /**
@@ -126,5 +123,5 @@ export function jiraMessage(error: unknown): string {
     if (error.status === 404) return 'Jira can’t find the issue any more.';
     return `Jira refused it (${error.status}).`;
   }
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 }

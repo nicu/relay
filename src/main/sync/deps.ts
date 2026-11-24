@@ -1,5 +1,6 @@
 import type { StoreHub } from '../core/stores';
 import type { Database } from '../db/database';
+import type { ErrorRecorder } from '../errors/log';
 import type { IssueRepository } from '../db/issues';
 import type { Settings } from '../db/settings';
 import type { SyncStateRepository } from '../db/sync-state';
@@ -26,4 +27,6 @@ export interface TopicDeps {
   sync: SyncEngine;
   site: SiteData;
   cache: ReadCache;
+  /** Where what fails beside a topic's own sync is recorded. */
+  errors: ErrorRecorder;
 }

@@ -13,6 +13,7 @@ import { imageHeaders } from './bytes';
 import type { AttachmentCache } from './cache';
 import { createImageSource, type FileSources } from './images';
 import { createVideoSource, refuse } from './videos';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * What the attachment scheme answers (docs/data-layer.md). Only PNG, JPEG,
@@ -68,9 +69,7 @@ export function createAttachmentServer({
     } catch (error) {
       // The player dropped the request (a seek): nothing went wrong.
       if (request.signal.aborted) return refuse(502);
-      console.warn(
-        `Video ${id} could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      console.warn(`Video ${id} could not be loaded: ${errorMessage(error)}`);
       return refuse(502);
     }
   };
@@ -100,7 +99,7 @@ export function createAttachmentServer({
         found = await images.image(attachment, variant);
       } catch (error) {
         console.warn(
-          `Attachment ${id} (${variant}) could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
+          `Attachment ${id} (${variant}) could not be loaded: ${errorMessage(error)}`,
         );
         return refuse(502);
       }

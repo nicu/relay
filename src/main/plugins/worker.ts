@@ -12,6 +12,7 @@ import dgram from 'node:dgram';
 import net from 'node:net';
 import type { FromPluginWorker, ToPluginWorker } from './protocol';
 import { createPluginSandbox, type PluginSandbox } from './sandbox';
+import { errorMessage } from '../../shared/errors';
 
 const refused = () =>
   Object.assign(new Error('A plugin has no network.'), {
@@ -46,9 +47,6 @@ const calls = new Map<number, (ok: boolean, text: string) => void>();
 let sandbox: PluginSandbox | null = null;
 let failedLoad: string | null = null;
 
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
 function load(plugin: string, code: string) {
   sandbox = createPluginSandbox(plugin, code, {
     call(method, args, done) {
@@ -66,7 +64,7 @@ port.on('message', ({ data }: { data: ToPluginWorker }) => {
       try {
         load(data.plugin, data.code);
       } catch (error) {
-        failedLoad = messageOf(error);
+        failedLoad = errorMessage(error);
       }
       return;
     case 'run': {
@@ -81,7 +79,7 @@ port.on('message', ({ data }: { data: ToPluginWorker }) => {
             type: 'done',
             id: data.id,
             ok: false,
-            error: messageOf(error),
+            error: errorMessage(error),
           }),
       );
       return;

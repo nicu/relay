@@ -1,6 +1,7 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import { itemActions } from '../view-models/inboxDetail';
 import { assistantReady, runCommand } from './useCommands';
+import { errorMessage } from '../../shared/errors';
 
 /** Approves what a rule asked; a move that wants more opens its dialog. */
 async function approveAsk(id: string, key: string | undefined) {
@@ -16,7 +17,7 @@ async function approveAsk(id: string, key: string | undefined) {
     }
   } catch (error) {
     void runCommand('app.toast', {
-      message: error instanceof Error ? error.message : String(error),
+      message: errorMessage(error),
     });
   }
 }

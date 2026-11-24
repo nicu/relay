@@ -5,6 +5,7 @@ import type { Topic } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { StoreId, StoreMap } from '../../../shared/stores';
 import { testDatabase } from '../../../test/db';
+import { fakeErrors } from '../../../test/errors';
 import { createIssueData } from '../../data/issue-data';
 import { createSettings } from '../../db/settings';
 import type { JiraClient } from '../../jira';
@@ -128,6 +129,7 @@ export function issueHarness({
   const announced: Topic[][] = [];
   const statuses: TopicSyncStatus[] = [];
   const settings = createSettings(db);
+  const errors = fakeErrors();
   const composed = createIssueData({
     db,
     settings,
@@ -138,6 +140,7 @@ export function issueHarness({
       announceChanged: (changed) => announced.push(changed),
       announceStatus: (status) => statuses.push(status),
     },
+    errors,
   });
   return {
     ...composed,
@@ -148,6 +151,7 @@ export function issueHarness({
     net,
     announced,
     statuses,
+    errors,
     keys: (list: Parameters<typeof composed.data.issues.list>[0]) =>
       composed.data.issues
         .list(list)

@@ -15,9 +15,8 @@ import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
 import { registerIssueDisplay } from './issue-display';
 import { registerViewState } from './view-state';
+import { errorMessage } from '../../shared/errors';
 
-/** Search Jira's failures, kept as one entry on the Errors page. */
-const SEARCH_JIRA_REF = 'search:jira';
 import type { JiraService } from './jira-connection';
 
 export type { IssueData } from '../data/issue-data';
@@ -83,6 +82,7 @@ export function registerIssues(
     stores,
     client: () => jira.client(),
     host: windowsHost(context.errors, onAnnounce),
+    errors: context.errors,
     jiraText,
   });
   const { sync } = data;
@@ -106,14 +106,15 @@ export function registerIssues(
   commands.handle('search.jira', async ({ query, limit, again }) => {
     try {
       const found = await reads.searchJira(query, limit, again);
-      context.errors.resolve(SEARCH_JIRA_REF, 'succeeded');
+      context.errors.resolve(errorRefs.searchJira, 'succeeded');
       return found;
     } catch (error) {
+      // Kept as one entry on the Errors page, whatever the query.
       context.errors.record({
-        source: 'sync',
+        source: 'search',
         command: 'search.jira',
-        message: error instanceof Error ? error.message : String(error),
-        ref: SEARCH_JIRA_REF,
+        message: errorMessage(error),
+        ref: errorRefs.searchJira,
       });
       throw error;
     }

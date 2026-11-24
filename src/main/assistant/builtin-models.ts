@@ -26,6 +26,7 @@ import {
   modelOnDisk,
   removeModel,
 } from '../models/download';
+import { errorMessage } from '../../shared/errors';
 
 /** userData/models/: where Built-in models are kept. */
 export const modelsDir = () => path.join(app.getPath('userData'), 'models');
@@ -119,7 +120,7 @@ export function registerBuiltinModels(context: AppContext) {
         error:
           error instanceof ModelRefused
             ? error.message
-            : `The download failed: ${error instanceof Error ? error.message : String(error)}`,
+            : `The download failed: ${errorMessage(error)}`,
       });
     } finally {
       running.delete(id);

@@ -51,7 +51,7 @@ export function registerUndo(
   sync: SyncEngine,
 ): { record: RecordUndo } {
   const { commands, stores, db } = context;
-  const stack = new UndoStack(DEPTH);
+  const stack = new UndoStack(DEPTH, context.errors);
 
   stores.define('app.undo', { canUndo: false, canRedo: false });
   stores.define('app.toast', null);

@@ -8,6 +8,7 @@ import type { Write } from '../data/mutations';
 import type { Queries } from '../data/queries';
 import type { ChangeSetRepository } from '../db/change-sets';
 import type { Topic } from '../../shared/data/topics';
+import { errorMessage } from '../../shared/errors';
 
 export function registerChangeSets(
   context: AppContext,
@@ -33,7 +34,7 @@ export function registerChangeSets(
       context.errors.record({
         source: params.source.kind === 'mcp' ? 'mcp' : 'assistant',
         command: 'changes.propose',
-        message: `Changes from ${params.source.label} couldn’t be kept for review: ${error instanceof Error ? error.message : String(error)}`,
+        message: `Changes from ${params.source.label} couldn’t be kept for review: ${errorMessage(error)}`,
       });
       throw error;
     }

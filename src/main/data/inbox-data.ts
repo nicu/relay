@@ -114,8 +114,11 @@ interface InboxDataDeps {
   timed?: (name: string, ms: number) => void;
   /** The browser bridge's captures (the app's), and telling of a change. */
   captures: CaptureHub;
-  /** The error log, for the Errors page's deletes. */
-  errors: Pick<ErrorLog, 'repository' | 'changed'>;
+  /** The error log: what the sync records, and the Errors page's deletes. */
+  errors: Pick<
+    ErrorLog,
+    'repository' | 'changed' | 'record' | 'resolve' | 'recovered'
+  >;
 }
 
 /** What the dock's or taskbar's badge says: Inbox items, never all open issues. */
@@ -214,6 +217,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     inbox,
     rules,
     rulesService,
+    errors: deps.errors,
   });
 
   // Inbox never expires: its items' issues stay stored (a list of their

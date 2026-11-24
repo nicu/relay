@@ -304,7 +304,7 @@ export class Outbox {
       this.cancelOp(op);
     });
     this.deps.changed([op.issueKey], this.topicsOf(op, ...dependent));
-    if (this.deps.online()) void this.deps.refresh(op.issueKey).catch(() => {});
+    if (this.deps.online()) void this.deps.refresh(op.issueKey);
   }
 
   /** Tries a failed change again now. */

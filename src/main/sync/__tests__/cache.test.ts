@@ -7,6 +7,7 @@ import { settle } from '../../../test/settle';
 import { createStatusRepository } from '../../db/statuses';
 import { toIssueRow } from '../../jira/issues';
 import { registerStatusTopic } from '../topics/statuses';
+import { fakeErrors } from '../../../test/errors';
 import {
   fakeJira,
   issueDto,
@@ -61,6 +62,7 @@ describe('the projects’ statuses', () => {
       cache: data.cache,
       issues: data.issues,
       statuses,
+      errors: fakeErrors(),
     } as never);
     const hold = (...keys: string[]) =>
       data.issues.replaceList(

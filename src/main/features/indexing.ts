@@ -1,8 +1,9 @@
 import { topics } from '../../shared/data/topics';
 import type { MentionRepository } from '../db/mentions';
-import type { ErrorLog } from '../errors/log';
+import { errorRefs, type ErrorLog } from '../errors/log';
 import type { SearchRepository } from '../db/search';
 import type { SyncEngine } from '../sync/engine';
+import { errorMessage } from '../../shared/errors';
 
 /** Issues rebuilt per tick, per index: a tick never holds main up for long. */
 export const INDEX_CHUNK = 100;
@@ -48,8 +49,8 @@ export function registerIndexing({
       errors.record({
         source: 'sync',
         command: 'search index',
-        message: `Search couldn’t index the latest changes: ${error instanceof Error ? error.message : String(error)}`,
-        ref: 'indexing',
+        message: `Search couldn’t index the latest changes: ${errorMessage(error)}`,
+        ref: errorRefs.indexing,
       });
     }
     running = false;

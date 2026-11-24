@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ModelTest } from '../view-models/settingsPage';
 import { runCommand } from './useCommands';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * Test connection, shared by the Model page's rows (its models, the key);
@@ -25,7 +26,7 @@ export function useModelTest(baseUrl: string, shown: boolean) {
         if (run === testRun.current) {
           setTest({
             testing: false,
-            error: error instanceof Error ? error.message : String(error),
+            error: errorMessage(error),
             url: baseUrl,
           });
         }

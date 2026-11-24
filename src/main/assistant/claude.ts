@@ -7,6 +7,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { asSchema, type ToolSet } from 'ai';
 import { FINISH_NOW } from './prompts';
 import type { HistoryMessage } from './protocol';
+import { errorMessage } from '../../shared/errors';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
@@ -219,7 +220,7 @@ async function runTool(
           context: undefined,
         });
       } catch (error) {
-        output = error instanceof Error ? error.message : String(error);
+        output = errorMessage(error);
         failed = true;
       }
     }

@@ -5,6 +5,8 @@ import type { JiraClient } from '../../jira/client';
 import { attachmentMediaId } from '../../jira/attachment-writes';
 import { isObject } from '../../data/derive/issue-fields';
 import type { OpContext } from './types';
+import { errorMessage } from '../../../shared/errors';
+import { errorRefs } from '../../errors/log';
 
 /** A node of Jira's rich text, as resolveMedia walks it. */
 interface AdfNode {
@@ -46,7 +48,7 @@ export function localMediaIds(value: unknown): Set<string> {
  * the node takes the file's media id; failing that, a link to the file.
  */
 export async function resolveMedia<T>(
-  { outbox, siteUrl }: Pick<OpContext, 'outbox' | 'siteUrl'>,
+  { outbox, siteUrl, errors }: Pick<OpContext, 'outbox' | 'siteUrl' | 'errors'>,
   client: JiraClient,
   doc: T,
 ): Promise<T> {
@@ -63,7 +65,15 @@ export async function resolveMedia<T>(
       const name = String(media.attrs?.alt ?? 'file');
       const jiraId = outbox.jiraId(local);
       const mediaId = jiraId
-        ? await attachmentMediaId(client, jiraId).catch(() => null)
+        ? await attachmentMediaId(client, jiraId).catch((error: unknown) => {
+            errors?.record({
+              source: 'sync',
+              command: 'attachment media id',
+              message: `${name}’s media id couldn’t be read, so the text links to it instead: ${errorMessage(error)}`,
+              ref: errorRefs.attachment(jiraId),
+            });
+            return null;
+          })
         : null;
       if (mediaId) {
         return [

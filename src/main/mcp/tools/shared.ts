@@ -20,6 +20,8 @@ import {
 import { topics } from '../../../shared/data/topics';
 import type { Rule } from '../../../shared/rules/model';
 import type { McpCaller, McpToolDef, McpToolResult } from '../types';
+import { errorMessage } from '../../../shared/errors';
+import type { ErrorRecorder } from '../../errors/log';
 
 export interface McpToolDeps {
   /** The query registry's implementations (run with `runQuery`). */
@@ -45,13 +47,15 @@ export interface McpToolDeps {
   online?: () => boolean;
   now?: () => number;
   newId?: () => string;
+  /**
+   * Where a call that fails is recorded, once, for MCP clients and the
+   * Assistant alike (by `caller.local`).
+   */
+  errors?: Pick<ErrorRecorder, 'record'>;
 }
 
 export const ok = (data: unknown): McpToolResult => ({ ok: true, data });
 export const fail = (error: string): McpToolResult => ({ ok: false, error });
-
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * A tool whose `run` gets checked, typed arguments; anything thrown becomes
@@ -90,7 +94,7 @@ export function tool<S extends ZodRawShape>(def: {
       try {
         return await def.run(parsed.data, caller);
       } catch (error) {
-        return fail(messageOf(error));
+        return fail(errorMessage(error));
       }
     },
   };

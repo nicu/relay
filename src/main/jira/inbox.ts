@@ -440,7 +440,7 @@ async function searchMentions(
     // Only what Jira refuses is passed over: after any other failure the
     // next sync must look from the same time, or those mentions are lost.
     if (!isRefusal(failure)) throw failure;
-    console.warn('[jira] mentions search failed', failure);
+    refusals?.refused?.('the mentions search; no mentions were read', failure);
     return [];
   }
 }
@@ -449,6 +449,8 @@ async function searchMentions(
 export interface Refusals {
   has(id: string): boolean;
   add(id: string): void;
+  /** Jira refused `what`; it was read another way (the error log's). */
+  refused?(what: string, error: unknown): void;
 }
 
 /** A stored issue whose links are looked through for status changes. */
@@ -496,6 +498,7 @@ async function searchLinked(
   client: JiraClient,
   keys: string[],
   updated: string,
+  refusals?: Refusals,
 ) {
   try {
     // Only the changelog is read; `status` keeps the payload minimal.
@@ -507,7 +510,7 @@ async function searchLinked(
     );
   } catch (error) {
     if (!isApiError(error) || error.status !== 400) throw error;
-    console.warn('[jira] linked issues refused; fetched by key', error);
+    refusals?.refused?.('the linked issues’ search; fetched by key', error);
     const found = await client.issues.bulkFetchIssues({
       issueIdsOrKeys: keys,
       fields: ['status'],
@@ -573,7 +576,7 @@ export async function fetchInboxActivity(
       involvedDtos = await searchInvolved(byDay);
       // Kept only once the same search by the day was answered.
       changed.refusals?.add(EXACT_REFUSED);
-      console.warn('[jira] exact times refused; reading by the day', error);
+      changed.refusals?.refused?.('exact times; read by the day', error);
     }
   } else {
     involvedDtos = await searchInvolved(
@@ -711,7 +714,12 @@ export async function fetchInboxActivity(
   for (let start = 0; start < linked.length; start += LINKED_BATCH) {
     const keys = linked.slice(start, start + LINKED_BATCH);
     // Only the changelog is read; `status` keeps the payload minimal.
-    const others = await searchLinked(client, keys, updated);
+    const others = await searchLinked(
+      client,
+      keys,
+      updated,
+      mentions?.refusals ?? changed?.refusals,
+    );
     for (const other of others) {
       if (!other.key) continue;
       const status = other.fields?.status;
@@ -846,7 +854,7 @@ export async function fetchOwnActivity(
     } catch (error) {
       if (!isRefusal(error)) throw error;
       refusals?.add(UPDATED_BY_REFUSED);
-      console.warn('[jira] updatedBy refused; reading watched issues', error);
+      refusals?.refused?.('updatedBy; read watched issues', error);
       return read(byDay);
     }
   };

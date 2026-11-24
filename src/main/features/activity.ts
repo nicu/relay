@@ -23,15 +23,17 @@ import { mapLimit } from '../jira/worklogs';
 import { wasRateLimited } from '../jira/requests';
 import { FRESH_FOR } from '../sync/engine';
 import { nextPass, passed, readPasses } from '../sync/passes';
+import { cachedRefusals } from '../sync/topics/inbox';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
+import { errorMessage } from '../../shared/errors';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Repositories scanned at once: one, as git-commits' CONCURRENCY says. */
 const SCANS = 1;
 
 export function registerActivity(
-  { commands, stores, settings, db }: AppContext,
+  { commands, stores, settings, db, errors: errorLog }: AppContext,
   jira: JiraService,
   data: IssueData,
 ) {
@@ -67,7 +69,7 @@ export function registerActivity(
       } catch (error) {
         errors.push({
           repo: repo.name,
-          message: error instanceof Error ? error.message : String(error),
+          message: errorMessage(error),
         });
       }
     })
@@ -107,10 +109,7 @@ export function registerActivity(
       client,
       account.id,
       since,
-      {
-        has: (id) => cache.holds(id, DAY),
-        add: (id) => cache.mark(id),
-      },
+      cachedRefusals(cache, errorLog),
       { changed: !full },
     );
     if (stale()) return;

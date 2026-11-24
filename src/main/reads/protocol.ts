@@ -15,5 +15,7 @@ export type ToReadWorker =
 export type FromReadWorker =
   /** A window read this topic: main refreshes it if stale (`sync.read`). */
   | { type: 'read'; topic: Topic }
-  /** How long a read took here (the load log). */
-  | { type: 'took'; query: string; ms: number };
+  /** How long a read took here (the load log); it worked. */
+  | { type: 'took'; query: string; ms: number }
+  /** A read that failed here: main records it (the error log). */
+  | { type: 'failed'; query: string; message: string };

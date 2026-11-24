@@ -10,13 +10,14 @@ import type { Topic } from '../../shared/data/topics';
 import { isParams } from '../core/ipc-params';
 import type { createWorkerQueries } from './registry';
 import type { FromReadWorker } from './protocol';
+import { errorMessage } from '../../shared/errors';
 
 type WorkerQueries = ReturnType<typeof createWorkerQueries>;
 
 /**
  * Answers one read: only WORKER_QUERIES, with params as `paramsOfQuery`
  * reads them. Tells main the topic read (so it refreshes it if stale,
- * unless `{ sync: false }`) and how long the read took.
+ * unless `{ sync: false }`) and how long the read took, or that it failed.
  */
 export function serveRead(
   queries: WorkerQueries,
@@ -37,10 +38,8 @@ export function serveRead(
     tell({ type: 'took', query, ms: performance.now() - at });
     return { id, ok: true, value };
   } catch (error) {
-    return {
-      id,
-      ok: false,
-      message: error instanceof Error ? error.message : String(error),
-    };
+    const message = errorMessage(error);
+    tell({ type: 'failed', query, message });
+    return { id, ok: false, message };
   }
 }

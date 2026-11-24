@@ -10,6 +10,7 @@ import type { AttachmentsFeature } from './attachments';
 import type { AvatarsFeature } from './avatars';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
+import { errorMessage } from '../../shared/errors';
 
 /** Per-issue reads (links, development, images) in flight at once. */
 const PARALLEL = 4;
@@ -332,7 +333,7 @@ export function registerOffline(
         done,
         total,
         finished,
-        error: error instanceof Error ? error.message : String(error),
+        error: errorMessage(error),
       });
       throw error;
     }

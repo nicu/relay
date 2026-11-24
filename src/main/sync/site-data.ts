@@ -26,6 +26,8 @@ import {
 import { fetchLinkTypes } from '../jira/issue-links';
 import { fetchProjects } from '../jira/projects';
 import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
+import { errorMessage } from '../../shared/errors';
+import { errorRefs, type ErrorRecorder } from '../errors/log';
 import type { ClientSource, Stores } from './deps';
 import { isWithin } from './engine';
 import { CachedFailure, DAY, HOUR, type ReadCache } from './read-cache';
@@ -44,15 +46,31 @@ interface SiteDeps {
   /** Announces changed topics (sync.changed): the Settings modal's fields. */
   changed: (topics: Topic[]) => void;
   cache: ReadCache;
+  errors: ErrorRecorder;
 }
 
 /** What isn't the user's to see: not asked again for the window. */
 const UNSEEN = new Set([403, 404]);
 
-/** Logs what Jira just refused; a failure from the cache was logged then. */
-const warn = (what: string) => (error: unknown) => {
-  if (isOfflineError(error) || error instanceof CachedFailure) return;
-  console.warn(`[jira] ${what}`, error);
+/**
+ * How one of the site's reads went, for `.then(...settled(errors, what))`:
+ * what Jira just refused is recorded (a failure from the cache was recorded
+ * then, and offline isn't one), and the next read that works resolves it.
+ */
+const settled = (errors: ErrorRecorder, what: string) => {
+  const ref = errorRefs.site(what);
+  return [
+    () => errors.recovered(ref),
+    (error: unknown) => {
+      if (isOfflineError(error) || error instanceof CachedFailure) return;
+      errors.record({
+        source: 'sync',
+        command: `site ${what}`,
+        message: `The site’s ${what} couldn’t be read: ${errorMessage(error)}`,
+        ref,
+      });
+    },
+  ] as const;
 };
 
 export type SiteData = ReturnType<typeof createSiteData>;
@@ -81,6 +99,7 @@ function siteFields({
   client,
   changed,
   cache,
+  errors,
 }: SiteDeps) {
   // The site's custom fields: kept (`jira.fields`) so points, sprint and
   // start date work offline from the start, and read again once a day,
@@ -137,7 +156,7 @@ function siteFields({
           stores.set('jira.projects', keys);
         stores.set('jira.projectList', projects);
       })
-      .catch(warn('projects not read'));
+      .then(...settled(errors, 'projects'));
   };
 
   // The priority menu's choices, kept for offline; a failure keeps the
@@ -157,7 +176,7 @@ function siteFields({
           settings.set('jira.priorities', priorities);
         },
       )
-      .catch(warn('priorities not read'));
+      .then(...settled(errors, 'priorities'));
   // The link menu's choices, likewise.
   const readLinkTypes = (jira: JiraClient, forced: boolean) =>
     cache
@@ -174,7 +193,7 @@ function siteFields({
           settings.set('jira.linkTypes', linkTypes);
         },
       )
-      .catch(warn('link types not read'));
+      .then(...settled(errors, 'link types'));
 
   // Disconnecting forgets the site's setup; the next connection reads it again.
   stores.subscribe((id, value) => {
@@ -216,8 +235,9 @@ function siteFields({
           changed([topics.settings()]);
         },
       );
+      settled(errors, 'fields')[0]();
     } catch (error) {
-      warn('fields not read')(error);
+      settled(errors, 'fields')[1](error);
       return;
     }
     if (fetched || fieldsRead) return;
@@ -286,7 +306,7 @@ function siteFields({
 
 /** What the menus and the New issue form offer, kept for offline. */
 function siteChoices(
-  { settings, issues, client, online, cache }: SiteDeps,
+  { settings, issues, client, online, cache, errors }: SiteDeps,
   {
     sprintField,
     readPriorities,
@@ -326,7 +346,7 @@ function siteChoices(
           });
         },
       )
-      .catch(warn('sprints not read'));
+      .then(...settled(errors, `sprints of ${projectKey}`));
   };
 
   // The fix versions menu's choices: a project's unreleased versions as
@@ -379,7 +399,7 @@ function siteChoices(
           return undefined;
         } catch (error) {
           if (!isApiError(error) || !UNSEEN.has(error.status)) throw error;
-          warn(`${projectKey}: versions not read`)(error);
+          settled(errors, `versions of ${projectKey}`)[1](error);
           return { unseen: true };
         }
       },
@@ -388,7 +408,9 @@ function siteChoices(
   };
   const refreshVersions = async (projectKey: string) => {
     if (!online()) return;
-    await readVersions(projectKey).catch(warn('versions not read'));
+    await readVersions(projectKey).then(
+      ...settled(errors, `versions of ${projectKey}`),
+    );
   };
 
   return {
@@ -438,7 +460,7 @@ function siteChoices(
               });
             },
           )
-          .catch(warn('issue types not read'));
+          .then(...settled(errors, `issue types of ${projectKey}`));
       }
       let types: { id: string; name: string }[] =
         kept()?.filter((type) => !type.subtask) ?? [];

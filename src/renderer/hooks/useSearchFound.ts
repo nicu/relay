@@ -9,6 +9,7 @@ import { cleanIpcError } from '../lib/ipcError';
 import type { JiraSearchState } from '../view-models/searchPage';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useDebouncedValue } from './useDebouncedValue';
+import { errorMessage } from '../../shared/errors';
 
 /** Typing settles this long before the page searches again. */
 const SETTLE_MS = 120;
@@ -117,9 +118,7 @@ export function useSearchJira(query: string, enabled: boolean) {
           query: words,
           status: 'failed',
           keys: [],
-          error: cleanIpcError(
-            error instanceof Error ? error.message : String(error),
-          ),
+          error: cleanIpcError(errorMessage(error)),
         }),
       );
   };

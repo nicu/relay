@@ -25,6 +25,7 @@ import {
   tool,
   type McpToolDeps,
 } from './shared';
+import { errorMessage } from '../../../shared/errors';
 
 /** How long get_issue waits for a first fetch of the description and comments. */
 export const FIRST_FETCH_WAIT = 8_000;
@@ -130,7 +131,7 @@ async function jqlSearch(deps: McpToolDeps, jql: string, limit?: number) {
     if (!online(deps)) return fail(offlineJql);
     // The command words each failure itself: not connected, offline,
     // or Jira's own complaint about the query.
-    return fail(error instanceof Error ? error.message : String(error));
+    return fail(errorMessage(error));
   }
 }
 
@@ -389,7 +390,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
         try {
           from = since ? dateTime(since) : undefined;
         } catch (error) {
-          return fail(error instanceof Error ? error.message : String(error));
+          return fail(errorMessage(error));
         }
         const { data, syncedAt } = read(deps, 'comments', {
           author,

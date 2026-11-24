@@ -8,6 +8,7 @@ import type { IssueDetailsRepository } from '../../db/issue-details';
 import type { IssueRepository } from '../../db/issues';
 import type { OutboxOp, OutboxRepository } from '../../db/outbox';
 import type { WorklogRepository } from '../../db/worklogs';
+import type { ErrorRecorder } from '../../errors/log';
 import type { JiraClient } from '../../jira/client';
 import type { TransitionRefused } from '../../jira/transitions';
 
@@ -28,7 +29,10 @@ export interface OutboxDeps {
   online: () => boolean;
   /** Resolves once the issue's refresh in flight, if any, has settled. */
   settled: (key: string) => Promise<void>;
-  /** Reads the issue from Jira again, whatever its freshness. */
+  /**
+   * Reads the issue from Jira again, whatever its freshness. Never rejects:
+   * a failure is recorded (the error log) where it's made.
+   */
   refresh: (key: string) => Promise<void>;
   /**
    * These issues' rows or ops changed (local writes, pushes, failures), and
@@ -72,6 +76,8 @@ export interface OutboxDeps {
   finished?: (op: OutboxOp, how: 'succeeded' | 'discarded') => void;
   /** What a custom field is called in the list of changes ("Points"). */
   fieldName?: (id: string) => string | null;
+  /** Where what fails beside an op itself is recorded (a file's media id). */
+  errors?: Pick<ErrorRecorder, 'record'>;
   now?: () => number;
 }
 
@@ -90,6 +96,7 @@ export interface OpContext extends Pick<
   | 'files'
   | 'renamed'
   | 'fieldName'
+  | 'errors'
 > {
   /** Puts pending ops back over these issues' rows (all when none given). */
   reapply(keys?: string[]): void;

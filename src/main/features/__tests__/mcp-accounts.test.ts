@@ -12,6 +12,7 @@ import { openAppDatabase } from '../../db/app-database';
 import type { McpCaller, McpToolDef } from '../../mcp/types';
 import type { SecretName, Secrets } from '../../secrets';
 import { registerMcpServer } from '../mcp';
+import { fakeErrors } from '../../../test/errors';
 
 const userData = vi.hoisted(() => ({ dir: '' }));
 vi.mock('electron', () => {
@@ -102,6 +103,7 @@ function setUp() {
     mode: () => 'off',
     disabledTools: () => new Set(),
     clientRemoved: () => {},
+    errors: fakeErrors(),
   });
   const { client } = host.clients.add('claude-code', 'Claude Code');
   const caller = (): McpCaller => ({
@@ -135,6 +137,7 @@ describe('MCP clients bound to their account', () => {
       mode: () => 'off',
       disabledTools: () => new Set(),
       clientRemoved: () => {},
+      errors: fakeErrors(),
     });
     expect(await tool('get_issue').run({ key: 'S-1' }, caller())).toEqual({
       ok: false,
@@ -170,6 +173,7 @@ describe('The MCP server across a switch', () => {
     mode: () => mode,
     disabledTools: () => new Set<string>(),
     clientRemoved: () => {},
+    errors: fakeErrors(),
   });
 
   it('keeps listening from one account to the next, and stops for one with MCP off', async () => {

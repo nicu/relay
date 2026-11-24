@@ -22,6 +22,7 @@ import { outline } from './outline';
 import { firstLines, git, NO_DRIVERS, trim } from './run';
 import type { CodeRepo } from './resolve';
 import { searchHits, searchText } from './search';
+import { errorMessage } from '../../../shared/errors';
 
 /** What the repository holds for an issue's key: its branch and changes. */
 export interface IssueCode {
@@ -61,7 +62,7 @@ async function answer(body: () => Promise<string>): Promise<string> {
   try {
     return trim(await body(), MAX_OUTPUT);
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    return errorMessage(error);
   }
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PaletteLookup } from '../view-models/commandPaletteRows';
 import { runCommand } from './useCommands';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * ⌘K's lookup in Jira of what was typed, as a key. Found: the palette closes
@@ -29,7 +30,7 @@ export function usePaletteLookup(close: () => void) {
         query: typed,
         state: 'failed',
         key,
-        error: error instanceof Error ? error.message : String(error),
+        error: errorMessage(error),
       });
     }
   };

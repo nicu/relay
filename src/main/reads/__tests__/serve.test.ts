@@ -42,7 +42,7 @@ describe('a window’s read in the worker', () => {
     expect(told.map((m) => m.type)).toEqual(['took']);
   });
 
-  it('refuses what main’s data:read would, and queries it doesn’t serve', () => {
+  it('refuses what main’s data:read would, and queries it doesn’t serve, telling main', () => {
     const tell = vi.fn();
     expect(
       serveRead(queries, { id: 2, query: 'inbox', params: {} }, tell),
@@ -50,6 +50,14 @@ describe('a window’s read in the worker', () => {
     expect(
       serveRead(queries, { id: 3, query: 'people', params: 'x' }, tell),
     ).toMatchObject({ id: 3, ok: false });
-    expect(tell).not.toHaveBeenCalled();
+    // Neither reaches the topic or the load log; main records each.
+    expect(tell.mock.calls.map(([m]) => m)).toEqual([
+      { type: 'failed', query: 'inbox', message: 'Unknown query: inbox' },
+      {
+        type: 'failed',
+        query: 'people',
+        message: 'people: params must be an object.',
+      },
+    ]);
   });
 });

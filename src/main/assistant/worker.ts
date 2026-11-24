@@ -36,6 +36,7 @@ import { createCodeTools, findIssueCode } from './tools';
 import { resolveRepos, type ResolvedRepos } from './tools/resolve';
 import { stopAll, stopSignal } from './tools/run';
 import { demoAllows, guardFetch } from '../demo/network';
+import { errorMessage } from '../../shared/errors';
 
 // Demo mode (src/main/demo/): a model on this machine only, as main allows.
 if (process.env.RELAY_DEMO)
@@ -726,7 +727,7 @@ const UNREACHABLE = new Set([
 /** An error in words for the user. */
 function userError(error: unknown, endpoint: ModelEndpoint) {
   if (endpoint.builtin) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessage(error);
     return /context/i.test(message) && /too long|exceed|overflow/i.test(message)
       ? `This chat is too long for ${endpoint.builtin.label}. Start a new chat, or choose a bigger model in Settings › Model.`
       : `${endpoint.builtin.label} couldn't answer: ${shorten(message)}`;

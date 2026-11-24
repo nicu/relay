@@ -11,6 +11,7 @@ import {
   type FromPluginWorker,
   type ToPluginWorker,
 } from './protocol';
+import { errorMessage } from '../../shared/errors';
 
 /** What the host needs of a utility process. */
 export interface PluginProcess {
@@ -78,7 +79,7 @@ export function createPluginHost(options: {
           type: 'answer',
           id,
           ok: false,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorMessage(error),
         }),
     );
 

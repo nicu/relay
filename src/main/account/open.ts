@@ -356,10 +356,15 @@ export function openAccount(base: AppBase): AccountContext {
         releasedVersions: () => settings.get('jira.releasedVersions') ?? {},
       }),
     };
-    const write = createWrite(inbox.mutations, undo.record, (touched) =>
-      data.sync.changed(touched),
+    const write = createWrite(
+      inbox.mutations,
+      undo.record,
+      (touched) => data.sync.changed(touched),
+      context.errors,
     );
-    scope.add(registerDataIpc(queries, write, data.sync, load.read));
+    scope.add(
+      registerDataIpc(queries, write, data.sync, context.errors, load.read),
+    );
     // The heavy reads, off main: windows ask the data process directly.
     registerReadWorker(context, {
       dbFile,
@@ -476,6 +481,7 @@ export function openAccount(base: AppBase): AccountContext {
       sync: data.sync,
       requests: inbox.requests,
       online: () => net.isOnline(),
+      errors: context.errors,
     });
     registerAssistant(context, {
       queries,

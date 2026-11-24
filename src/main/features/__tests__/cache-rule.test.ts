@@ -15,6 +15,7 @@ import { issueDto, refused } from '../../sync/__tests__/issue-data-harness';
 import { registerIssues } from '../issues';
 import { registerOffline } from '../offline';
 import { registerOutbox } from '../outbox';
+import { fakeErrors } from '../../../test/errors';
 
 // The rule (docs/data-layer.md › The cache rule): a manual refresh bypasses
 // the cache, and everything else uses it until it's outside the window. On
@@ -59,7 +60,7 @@ function boot() {
     scope,
     settings: createSettings(db),
     commands: new CommandBus(),
-    errors: { record: () => undefined, resolve: () => undefined },
+    errors: fakeErrors(),
   } as unknown as AppContext;
   const jira = fakeJira();
   const addComment = vi.fn(async () => {

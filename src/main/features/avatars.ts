@@ -11,6 +11,7 @@ import {
 import type { AppContext } from '../core/context';
 import { sniff } from '../attachments/bytes';
 import { DAY, type ReadCache } from '../sync/read-cache';
+import { errorMessage } from '../../shared/errors';
 
 /** An avatar is a small picture: anything bigger isn't one. */
 const MAX_AVATAR_BYTES = 1024 * 1024;
@@ -104,9 +105,7 @@ export function registerAvatars(
     try {
       bytes = await load(url);
     } catch (error) {
-      console.warn(
-        `Avatar not loaded: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      console.warn(`Avatar not loaded: ${errorMessage(error)}`);
       return refuse(502);
     }
     const type = bytes && sniff(bytes);

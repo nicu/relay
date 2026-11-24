@@ -13,7 +13,9 @@ import {
   type QueryParams,
 } from '../../shared/data/queries';
 import { DATA_IPC } from '../../shared/data/sync';
-import type { Topic } from '../../shared/data/topics';
+import { isTopic } from '../../shared/data/topics';
+import { errorMessage } from '../../shared/errors';
+import { errorRefs, type ErrorRecorder } from '../errors/log';
 import type { Write } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { SyncEngine } from '../sync/engine';
@@ -30,6 +32,8 @@ export function registerDataIpc(
   queries: Queries,
   write: Write,
   sync: SyncEngine,
+  /** Where a read that fails is recorded (a write records in `write`). */
+  errors: Pick<ErrorRecorder, 'record' | 'recovered'>,
   /** Each read and its time on main's thread (the load log). */
   onRead?: (query: QueryName, ms: number) => void,
 ) {
@@ -60,12 +64,21 @@ export function registerDataIpc(
       // A page an account switch left behind reloads on the next account:
       // nothing it reads now is its to show.
       if (isLeftBehind(event.sender)) return null;
+      const ref = errorRefs.query(query);
       try {
-        return await read(query, paramsOfQuery(query, raw), options);
+        const answer = await read(query, paramsOfQuery(query, raw), options);
+        errors.recovered(ref);
+        return answer;
       } catch (error) {
         // A read under way as its account closed: answered empty, not a
         // failure.
         if (isLeftBehind(event.sender)) return null;
+        errors.record({
+          source: 'data',
+          command: query,
+          message: errorMessage(error),
+          ref,
+        });
         throw error;
       }
     },
@@ -92,8 +105,10 @@ export function registerDataIpc(
 
   ipcMain.handle(DATA_IPC.refresh, (event, topic: unknown) => {
     assertAppSender(event);
-    if (typeof topic !== 'string') throw new Error('Unknown topic.');
-    return sync.refresh(topic as Topic, { force: true });
+    if (!isTopic(topic)) throw new Error('Unknown topic.');
+    // A page an account switch left behind refreshes nothing of this one.
+    if (isLeftBehind(event.sender)) return;
+    return sync.refresh(topic, { force: true });
   });
 
   ipcMain.handle(DATA_IPC.syncStatusGet, (event) => {

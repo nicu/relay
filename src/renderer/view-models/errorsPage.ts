@@ -24,6 +24,8 @@ export const ERROR_FILTERS: readonly SegmentedOption<ErrorsFilter>[] = [
   { value: 'assistant', label: 'Assistant' },
   { value: 'mcp', label: 'MCP' },
   { value: 'outbound', label: 'Links' },
+  { value: 'data', label: 'Data' },
+  { value: 'search', label: 'Search' },
 ];
 
 const ICONS: Record<ErrorSource, IconName> = {
@@ -35,6 +37,8 @@ const ICONS: Record<ErrorSource, IconName> = {
   outbound: 'link',
   rules: 'flow',
   auth: 'lock',
+  data: 'database',
+  search: 'search',
 };
 
 /** One row: the source's icon, red while failing, the issue, what was said, when. */

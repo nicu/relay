@@ -59,6 +59,7 @@ import timerEntries from './migrations/0056_timer_entries.sql?raw';
 import dropProductKnowledge from './migrations/0057_drop_product_knowledge.sql?raw';
 import statusHistory from './migrations/0058_status_history.sql?raw';
 import readCache from './migrations/0059_read_cache.sql?raw';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -324,9 +325,9 @@ export function migrate(
         (one) => !migrations.some((known) => known.name === one),
       );
       throw new Error(
-        `Relay's database couldn't be brought up to date: migration ${name} failed (${
-          error instanceof Error ? error.message : String(error)
-        }).${
+        `Relay's database couldn't be brought up to date: migration ${name} failed (${errorMessage(
+          error,
+        )}).${
           unknown.length > 0
             ? ` It was last opened by a build with other migrations (${unknown.join(', ')}).`
             : ''

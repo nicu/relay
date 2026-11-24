@@ -7,6 +7,7 @@ import {
 import { cleanIpcError } from '../lib/ipcError';
 import { runCommand } from './useCommands';
 import { useStore } from './useStore';
+import { errorMessage } from '../../shared/errors';
 
 /** px the pointer travels before a press becomes a drag (a click stays a click). */
 export const DRAG_THRESHOLD = 4;
@@ -266,7 +267,7 @@ export function useBlockDrag({
         (error: unknown) => {
           setDrag(null);
           void runCommand('app.toast', {
-            message: `Couldn’t ${mode} it: ${cleanIpcError(error instanceof Error ? error.message : String(error))}`,
+            message: `Couldn’t ${mode} it: ${cleanIpcError(errorMessage(error))}`,
           });
         },
       );

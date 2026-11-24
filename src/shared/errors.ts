@@ -13,6 +13,8 @@ export const ERROR_SOURCES = [
   'outbound',
   'rules',
   'auth',
+  'data',
+  'search',
 ] as const;
 
 export type ErrorSource = (typeof ERROR_SOURCES)[number];
@@ -27,7 +29,14 @@ export const ERROR_SOURCE_LABELS: Record<ErrorSource, string> = {
   outbound: 'Link',
   rules: 'Rules',
   auth: 'Sign-in',
+  data: 'Data',
+  search: 'Jira search',
 };
+
+/** What any thrown value says: an error's message, anything else as text. */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 /**
  * What happened next: `succeeded` (tried again and it worked), `discarded`

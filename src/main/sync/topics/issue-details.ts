@@ -19,6 +19,8 @@ import {
 import { fetchEditScreenRichFields } from '../../jira/fields';
 import { countRequests } from '../../jira/requests';
 import { fetchTransitions } from '../../jira/transitions';
+import { errorMessage } from '../../../shared/errors';
+import { errorRefs } from '../../errors/log';
 import type { ClientSource, TopicDeps } from '../deps';
 
 /** Issue topics due within this long of each other share one bulk fetch. */
@@ -91,14 +93,41 @@ function createExtrasReader({
   settings,
   site,
   online,
-}: Pick<TopicDeps, 'settings'> & { site: Fields; online: () => boolean }) {
-  const skipped =
-    (key: string, what: string, passed: () => void) => (error: unknown) => {
-      if (isRateLimitError(error) || (isOfflineError(error) && !online()))
-        passed();
-      console.warn(`[jira] ${key}: ${what} not read`, error);
-      return undefined;
-    };
+  errors,
+}: Pick<TopicDeps, 'settings' | 'errors'> & {
+  site: Fields;
+  online: () => boolean;
+}) {
+  // A part that failed is recorded (not offline or a rate limit, which
+  // only pass); the next read of it that works resolves it.
+  const part = <T>(
+    read: Promise<T>,
+    key: string,
+    what: string,
+    passed: () => void,
+  ): Promise<T | undefined> => {
+    const ref = errorRefs.issuePart(key, what);
+    return read.then(
+      (value) => {
+        errors.recovered(ref);
+        return value;
+      },
+      (error: unknown) => {
+        if (isRateLimitError(error) || isOfflineError(error)) {
+          if (isRateLimitError(error) || !online()) passed();
+          return undefined;
+        }
+        errors.record({
+          source: 'sync',
+          key,
+          command: topics.issue(key),
+          message: `${key}’s ${what} couldn’t be read: ${errorMessage(error)}`,
+          ref,
+        });
+        return undefined;
+      },
+    );
+  };
   const readDevelopment = (
     client: JiraClient,
     key: string,
@@ -107,9 +136,7 @@ function createExtrasReader({
   ) =>
     settings.get('jira.auth') === 'oauth'
       ? Promise.resolve(undefined)
-      : fetchIssueDevelopment(client, id).catch(
-          skipped(key, 'development', passed),
-        );
+      : part(fetchIssueDevelopment(client, id), key, 'development', passed);
   const readExtras = async (
     client: JiraClient,
     key: string,
@@ -119,18 +146,17 @@ function createExtrasReader({
     const passed = () => void (holds = false);
     const [remoteLinks, development, transitions, fieldScreen] =
       await Promise.all([
-        fetchRemoteLinks(client, key).catch(
-          skipped(key, 'remote links', passed),
-        ),
+        part(fetchRemoteLinks(client, key), key, 'remote links', passed),
         id ? readDevelopment(client, key, id, passed) : undefined,
-        fetchTransitions(client, key).catch(
-          skipped(key, 'transitions', passed),
-        ),
+        part(fetchTransitions(client, key), key, 'transitions', passed),
         // Which rich-text fields its edit screen has (its tabs); only on a
         // site that has any.
         site.richFieldIds().length > 0
-          ? fetchEditScreenRichFields(client, key).catch(
-              skipped(key, 'edit screen', passed),
+          ? part(
+              fetchEditScreenRichFields(client, key),
+              key,
+              'edit screen',
+              passed,
             )
           : undefined,
       ]);
@@ -157,7 +183,7 @@ function createExtrasReader({
 
 type IssueTopicDeps = Pick<
   TopicDeps,
-  'client' | 'db' | 'issues' | 'settings' | 'site' | 'sync' | 'cache'
+  'client' | 'db' | 'issues' | 'settings' | 'site' | 'sync' | 'cache' | 'errors'
 > & {
   issueDetails: IssueDetailsRepository;
   /** Tells the user something the sync can't show (an issue out of reach). */
@@ -282,7 +308,6 @@ export function registerIssueTopics(deps: IssueTopicDeps) {
         // as its own refresh's would be; one read now clears an earlier one.
         for (const [key, result] of results) {
           if (result instanceof Error) {
-            console.warn(`[fetch] ${key} could not be read`, result.message);
             sync.recordFailure(topics.issue(key), result);
             onFailed?.(key, result);
           } else {

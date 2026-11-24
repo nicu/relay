@@ -371,6 +371,7 @@ export function registerRules(
     cache: data.cache,
     issues: data.issues,
     statuses: inbox.statuses,
+    errors: context.errors,
   });
   recheckOnWorklogs(context, sync, inbox);
   // None stored while issues are (an earlier fetch ran before the lists

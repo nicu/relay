@@ -65,6 +65,20 @@ describe('the error log on a real schema', () => {
     );
   });
 
+  it('resolves on the next success only what this run recorded', () => {
+    const { errors } = log();
+    const ref = errorRefs.query('issueList');
+    const id = errors.record({ source: 'data', message: 'broke', ref })!;
+    errors.recovered(errorRefs.query('people'));
+    expect(errors.repository.get(id)?.resolution).toBeNull();
+    errors.recovered(ref);
+    expect(errors.repository.get(id)?.resolution).toBe('succeeded');
+    // Known resolved: nothing more is asked of the table.
+    const resolve = vi.spyOn(errors.repository, 'resolve');
+    errors.recovered(ref);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
   it('filters by source, issue and time, a page at a time', () => {
     const { errors, tick } = log();
     for (let i = 0; i < 5; i++) {

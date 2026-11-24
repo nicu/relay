@@ -24,6 +24,7 @@ import type { IssueDetailsRepository } from '../db/issue-details';
 import type { PendingFileStore } from '../sync/pending-files';
 import type { ReadCache } from '../sync/read-cache';
 import type { JiraService } from './jira-connection';
+import { errorMessage } from '../../shared/errors';
 
 export interface AttachmentsFeature {
   /** What the cache holds on disk. */
@@ -166,7 +167,7 @@ export function registerAttachments(
       }
     } catch (error) {
       console.warn(
-        `Attachment ${id} could not be copied: ${error instanceof Error ? error.message : String(error)}`,
+        `Attachment ${id} could not be copied: ${errorMessage(error)}`,
       );
     }
     if (!picture || picture.isEmpty()) {

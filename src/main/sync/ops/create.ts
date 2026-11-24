@@ -122,7 +122,7 @@ export function createKinds(ctx: OpContext): Record<'issue.create', KindImpl> {
     ctx.changed([created.key]);
     // Its own waiting changes now go under the real key; and Jira's view
     // of it (status, key, created) is read.
-    void ctx.refresh(created.key).catch(() => undefined);
+    void ctx.refresh(created.key);
     queueMicrotask(() => ctx.kick());
   };
 

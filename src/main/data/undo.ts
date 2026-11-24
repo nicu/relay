@@ -5,6 +5,8 @@
 
 import type { CommandCall } from '../../shared/commands';
 import type { Topic } from '../../shared/data/topics';
+import { errorMessage } from '../../shared/errors';
+import { errorRefs, type ErrorRecorder } from '../errors/log';
 
 /** Puts back what a write changed. */
 export type Revert = () => void;
@@ -99,13 +101,31 @@ export class UndoStack {
   private done: UndoEntry[] = [];
   private undone: UndoEntry[] = [];
 
-  constructor(private readonly depth = 50) {}
+  constructor(
+    private readonly depth = 50,
+    /** Where a step whose release failed is recorded. */
+    private readonly errors?: Pick<ErrorRecorder, 'record'>,
+  ) {}
+
+  /** Frees what a step kept; a failure there never stops the stack. */
+  private release = (entry: UndoEntry | undefined) => {
+    try {
+      entry?.plan.release?.();
+    } catch (error) {
+      this.errors?.record({
+        source: 'data',
+        command: 'undo',
+        message: `Releasing the undo step “${entry?.plan.label}” failed: ${errorMessage(error)}`,
+        ref: errorRefs.undo,
+      });
+    }
+  };
 
   /** Records a step that has just been applied; clears the redo side. */
   push(plan: UndoPlan, topics: Topic[], revert: Revert, place?: string) {
     this.done.push({ plan, topics, revert, place });
-    if (this.done.length > this.depth) release(this.done.shift());
-    this.undone.splice(0).forEach(release);
+    if (this.done.length > this.depth) this.release(this.done.shift());
+    this.undone.splice(0).forEach(this.release);
   }
 
   /** The step Undo would revert, taken off the stack. */
@@ -137,15 +157,6 @@ export class UndoStack {
   }
 
   clear() {
-    [...this.done.splice(0), ...this.undone.splice(0)].forEach(release);
-  }
-}
-
-/** Frees what a step kept; a failure there never stops the stack. */
-function release(entry: UndoEntry | undefined) {
-  try {
-    entry?.plan.release?.();
-  } catch (error) {
-    console.warn('[undo] releasing a step failed', error);
+    [...this.done.splice(0), ...this.undone.splice(0)].forEach(this.release);
   }
 }

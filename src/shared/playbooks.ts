@@ -1,3 +1,4 @@
+import { errorMessage } from './errors';
 // Playbooks (docs/plans/playbooks.md › Playbooks): named lists of steps
 // run on an issue, each one of the app's own actions (a move along its
 // route, assigning, a timer, a comment, the Assistant, an outside app,
@@ -231,7 +232,7 @@ export function playbookProblem(
     );
     return null;
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    return errorMessage(error);
   }
 }
 

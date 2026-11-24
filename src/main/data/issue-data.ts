@@ -31,6 +31,7 @@ import { isOfflineError, type SiteField } from '../jira';
 import type { PriorityRef, VersionRef } from '../jira/issue-edits';
 import type { SprintRef } from '../jira/sprints';
 import type { Topic } from '../../shared/data/topics';
+import type { ErrorRecorder } from '../errors/log';
 import type { ClientSource, Stores, TopicDeps } from '../sync/deps';
 import { SyncEngine, type SyncHost } from '../sync/engine';
 import { createReadCache, type ReadCache } from '../sync/read-cache';
@@ -160,6 +161,8 @@ export interface IssueDataDeps {
   client: ClientSource;
   /** Whether Jira may be reachable, and how clients hear of changes. */
   host: SyncHost;
+  /** Where what fails beside a topic's own sync is recorded. */
+  errors: ErrorRecorder;
   /**
    * Stands in for Jira's text search (`search.jira`): the offline demo's
    * issues stored nowhere yet (demo/remote.ts).
@@ -184,6 +187,7 @@ export function createIssueData({
   stores,
   client,
   host,
+  errors,
   jiraText,
 }: IssueDataDeps): ComposedIssueData {
   const interval = () =>
@@ -223,6 +227,7 @@ export function createIssueData({
     issues,
     changed: (changed) => sync.changed(changed),
     cache,
+    errors,
   });
 
   const toast = (message: string) => {
@@ -244,6 +249,7 @@ export function createIssueData({
     sync,
     site,
     cache,
+    errors,
   };
   registerListTopics(deps);
   registerSiteTopic(deps);
@@ -296,6 +302,7 @@ export function createIssueData({
     storeDetails,
     storeExtras,
     jiraText,
+    errors,
   });
   reads.expireSearched(Date.now());
 

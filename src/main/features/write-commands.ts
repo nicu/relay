@@ -31,6 +31,7 @@ import { isDraftIssueKey } from '../../shared/new-issue';
 import { isRichFieldId } from '../../shared/rich-fields';
 import { isDraftId } from '../../shared/timesheet';
 import { isTimerId } from '../../shared/timers';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * Commands that change data and need no window: each runs the same from a
@@ -215,7 +216,7 @@ export function registerWriteCommands(
         return {
           state: 'failed',
           key,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorMessage(error),
         };
       }
       // Its draft epic went with it: watched too, so a refused one is a
@@ -240,7 +241,7 @@ export function registerWriteCommands(
     try {
       write('issueDraftPublish', { keys: drafts }, { record: !!origin.window });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       return drafts.map((key) => ({
         state: 'failed' as const,
         key,

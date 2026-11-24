@@ -10,6 +10,7 @@ import {
 import { Readable } from 'node:stream';
 import { MAX_VIDEO_BYTES, type VideoType } from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
+import { fetchAttachmentRange } from '../jira/attachments';
 import { takeBody } from '../jira/requests';
 import { DAY } from '../sync/read-cache';
 import {
@@ -24,6 +25,7 @@ import {
 import { MB, PART } from './cache';
 import type { AttachmentCache } from './cache';
 import type { FileSources } from './images';
+import { errorMessage } from '../../shared/errors';
 
 /** While Jira ignores `Range`: how often a request checks the download's progress. */
 const PART_POLL_MS = 200;
@@ -168,11 +170,8 @@ function createVideoRequests({
   };
 
   /**
-   * Bytes `start`-`end` of a file from Jira: the response, its body unread.
-   * jira.js's getAttachmentContent takes no headers, so this is the same
-   * request through the client's `sendRequest` with a `Range` header; auth,
-   * token refresh and retries stay jira.js's (`takeBody` only takes the
-   * body). Null offline or signed out.
+   * Bytes `start`-`end` of a file from Jira (`fetchAttachmentRange`): the
+   * response, its body unread. Null offline or signed out.
    */
   const fetchRange = async (
     id: string,
@@ -182,23 +181,7 @@ function createVideoRequests({
   ) => {
     const jira = client();
     if (!jira || !online()) return null;
-    const taken: {
-      response?: Response & { body: ReadableStream<Uint8Array> };
-    } = {};
-    await takeBody(
-      `/attachment/content/${id}`,
-      (response) => {
-        taken.response = response;
-      },
-      () =>
-        jira.sendRequest<unknown>({
-          url: `/rest/api/3/attachment/content/${encodeURIComponent(id)}`,
-          searchParams: { redirect: false },
-          headers: { Range: `bytes=${start}-${end}` },
-          signal,
-        }),
-    );
-    return taken.response ?? null;
+    return fetchAttachmentRange(jira, id, start, end, signal);
   };
 
   return { downloadTo, fetchRange };
@@ -435,7 +418,7 @@ function createVideoProxy(
       reads.fail(rangeFailed(id), error);
       // Jira refused the range (416, an error page): the download may not.
       console.warn(
-        `Video ${id}: range from Jira failed: ${error instanceof Error ? error.message : String(error)}`,
+        `Video ${id}: range from Jira failed: ${errorMessage(error)}`,
       );
       return null;
     }
@@ -516,7 +499,7 @@ export function createVideoSource(
       if (!onDisk(id)) {
         videoFile(attachment).catch((error: unknown) => {
           console.warn(
-            `Video ${id} could not be downloaded: ${error instanceof Error ? error.message : String(error)}`,
+            `Video ${id} could not be downloaded: ${errorMessage(error)}`,
           );
         });
         const written = await servePart(attachment, range);

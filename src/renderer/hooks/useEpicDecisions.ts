@@ -10,6 +10,7 @@ import {
 import { runCommand } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { useNow } from './useNow';
+import { errorMessage } from '../../shared/errors';
 
 const NONE: Decision[] = [];
 
@@ -17,7 +18,7 @@ const NONE: Decision[] = [];
 const run = (promise: Promise<unknown>) =>
   void promise.catch((error: unknown) =>
     runCommand('app.toast', {
-      message: error instanceof Error ? error.message : String(error),
+      message: errorMessage(error),
     }),
   );
 

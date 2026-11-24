@@ -24,6 +24,7 @@ import type {
 import { runMutation, type MutationImpl, type Mutations } from './mutations';
 import type { Queries } from './queries';
 import type { UndoPlan } from './undo';
+import { errorMessage } from '../../shared/errors';
 
 export interface McpCallDeps {
   /** The composed mutations (late-bound: they include these). */
@@ -40,9 +41,6 @@ export interface McpWriteDone {
   /** A command's own result (rules.run's result). */
   result?: unknown;
 }
-
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * Runs a stored call now, outside the undo stack (MCP writes are never
@@ -131,7 +129,7 @@ export function createMcpMutations(
           result: { status: 'done', message: `Done: ${request.summary}.` },
         });
       } catch (error) {
-        requests.decide(id, 'approved', now(), { error: messageOf(error) });
+        requests.decide(id, 'approved', now(), { error: errorMessage(error) });
       }
       return;
     }
@@ -147,7 +145,7 @@ export function createMcpMutations(
             result,
           },
         }),
-      (error: unknown) => landed(id, { error: messageOf(error) }),
+      (error: unknown) => landed(id, { error: errorMessage(error) }),
     );
   };
 

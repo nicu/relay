@@ -3,6 +3,7 @@ import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 import { createSurfaceClient, type JiraClient } from './client';
 import { JiraAuthError } from './errors';
 import { countingFetch } from './requests';
+import { errorMessage } from '../../shared/errors';
 
 export interface ApiTokenCredentials {
   /** Normalised site URL, `https://your-team.atlassian.net`. */
@@ -109,13 +110,9 @@ export async function verifyApiToken(
         },
       );
     }
-    throw new JiraAuthError(
-      'unknown',
-      error instanceof Error ? error.message : String(error),
-      {
-        cause: error,
-      },
-    );
+    throw new JiraAuthError('unknown', errorMessage(error), {
+      cause: error,
+    });
   }
 
   const site: JiraSite = {

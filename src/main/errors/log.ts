@@ -20,6 +20,12 @@ export interface ErrorLog {
   record(error: NewError): number | null;
   /** What failed about `ref` worked, or was dropped. */
   resolve(ref: string, resolution: ErrorResolution): void;
+  /**
+   * What failed about `ref` works again: resolved `succeeded` when this run
+   * recorded it, else nothing, with no read of the table, so a read or a
+   * write may call it on every success.
+   */
+  recovered(ref: string): void;
   /** The table, for reads and upkeep. */
   readonly repository: ErrorLogRepository;
   /** Called after every change (recorded, resolved, seen, cleared). */
@@ -28,12 +34,58 @@ export interface ErrorLog {
   changed(): void;
 }
 
-/** `ref`s by source, so recording and resolving name the same thing. */
+/** What a part of the app needs to record and resolve errors, and no more. */
+export type ErrorRecorder = Pick<ErrorLog, 'record' | 'resolve' | 'recovered'>;
+
+/**
+ * Every `ref` the app records, in one table, so recording and resolving
+ * name the same thing (docs/data-layer.md › Error log). A ref is what the
+ * error is about: the same unresolved ref and message counts once more.
+ */
 export const errorRefs = {
+  /** An outbox op Jira refused. */
   outbox: (opId: number) => `outbox:${opId}`,
+  /** A sync topic that failed. */
   sync: (topic: string) => `sync:${topic}`,
+  /** A plugin's command or process. */
   plugin: (plugin: string) => `plugin:${plugin}`,
-};
+  /** One of the site's own reads (`fields`, `projects`, `versions:PAY`). */
+  site: (what: string) => `site:${what}`,
+  /** A part of an issue's read beside its details (`remote links`). */
+  issuePart: (key: string, what: string) => `issue:${key}:${what}`,
+  /** An attachment by Jira's id (its media id, for rich text). */
+  attachment: (id: string) => `attachment:${id}`,
+  /** A search Jira refused, read another way instead (`mentions`). */
+  refused: (what: string) => `refused:${what}`,
+  /** A query that failed, by name. */
+  query: (name: string) => `query:${name}`,
+  /** A mutation that failed, by name. */
+  mutation: (name: string) => `mutation:${name}`,
+  /** A background refresh after a write (`issue:KEY`). */
+  refresh: (what: string) => `refresh:${what}`,
+  /** An MCP server listener (`listen`, `requests`). */
+  mcp: (what: string) => `mcp:${what}`,
+  /** An Assistant data tool, by name. */
+  assistantTool: (name: string) => `assistant-tool:${name}`,
+  /** The Search page's Search Jira. */
+  searchJira: 'search:jira',
+  /** Looking people up in Jira (a people menu, @mentions). */
+  searchPeople: 'search:people',
+  /** The read worker stopping. */
+  readWorker: 'read-worker',
+  /** The search index and backlinks catching up. */
+  indexing: 'indexing',
+  /** Releasing an undo step's resources. */
+  undo: 'undo',
+  /** A browser capture's video. */
+  browserVideo: 'browser:video',
+  /** Listening for the browser extension. */
+  browserListen: 'browser:listen',
+  /** An account that couldn't open. */
+  accountOpen: 'accounts:open',
+  /** An account's data that couldn't all be removed. */
+  accountRemove: 'accounts:remove',
+} as const;
 
 export function createErrorLog(
   db: Database,
@@ -51,6 +103,8 @@ export function createErrorLog(
 ): ErrorLog {
   const repository = createErrorLogRepository(db);
   const listeners = new Set<() => void>();
+  /** Refs this run recorded and nothing resolved since. */
+  const open = new Set<string>();
   const changed = () => {
     for (const listener of listeners) {
       try {
@@ -60,11 +114,21 @@ export function createErrorLog(
       }
     }
   };
+  const resolve: ErrorLog['resolve'] = (ref, resolution) => {
+    if (closed()) return;
+    open.delete(ref);
+    try {
+      if (repository.resolve(ref, resolution, now()) > 0) changed();
+    } catch (failure) {
+      console.warn('[errors] not resolved', failure);
+    }
+  };
   return {
     record(error) {
       if (closed()) return null;
       try {
         const id = repository.add(redactError(error), now());
+        if (error.ref) open.add(error.ref);
         changed();
         return id;
       } catch (failure) {
@@ -73,13 +137,9 @@ export function createErrorLog(
         return null;
       }
     },
-    resolve(ref, resolution) {
-      if (closed()) return;
-      try {
-        if (repository.resolve(ref, resolution, now()) > 0) changed();
-      } catch (failure) {
-        console.warn('[errors] not resolved', failure);
-      }
+    resolve,
+    recovered(ref) {
+      if (open.has(ref)) resolve(ref, 'succeeded');
     },
     repository,
     onChange(listener) {

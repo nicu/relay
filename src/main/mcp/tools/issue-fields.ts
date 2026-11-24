@@ -15,6 +15,7 @@ import { runQuery } from '../../data/queries';
 import type { McpCaller, McpToolDef, McpToolResult } from '../types';
 import { details, whoIs, write } from './issue-helpers';
 import { fail, issueKey, ok, tool, type McpToolDeps } from './shared';
+import { errorMessage } from '../../../shared/errors';
 
 /** A field's new value, as set_field and set_fields take it. */
 const fieldInput = z
@@ -180,8 +181,7 @@ export async function setManyFields(
   const results: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(fields)) {
     const result = await setOneField(deps, caller, key, field, value).catch(
-      (error: unknown) =>
-        fail(error instanceof Error ? error.message : String(error)),
+      (error: unknown) => fail(errorMessage(error)),
     );
     results[field] = result.ok ? result.data : { error: result.error };
   }

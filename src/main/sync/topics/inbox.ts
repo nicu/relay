@@ -15,7 +15,10 @@ import type { RulesService } from '../../rules/service';
 import { wasRateLimited } from '../../jira/requests';
 import { copySources, withCurrentCopies } from '../issue-copies';
 import { nextPass, passed, readPasses } from '../passes';
-import { DAY } from '../read-cache';
+import { DAY, type ReadCache } from '../read-cache';
+import { errorMessage } from '../../../shared/errors';
+import { errorRefs, type ErrorRecorder } from '../../errors/log';
+import type { Refusals } from '../../jira/inbox';
 import type { TopicDeps } from '../deps';
 
 /**
@@ -47,9 +50,30 @@ function sinceFirstMention(
   );
 }
 
+/**
+ * What Jira refused, held in the read cache for a day (asked the other way
+ * straight off), each refusal on the Errors page once.
+ */
+export function cachedRefusals(
+  cache: Pick<ReadCache, 'holds' | 'mark'>,
+  errors: ErrorRecorder,
+): Refusals {
+  return {
+    has: (id) => cache.holds(id, DAY),
+    add: (id) => cache.mark(id),
+    refused: (what, error) =>
+      errors.record({
+        source: 'sync',
+        command: 'refused',
+        message: `Jira refused ${what}: ${errorMessage(error)}`,
+        ref: errorRefs.refused(what),
+      }),
+  };
+}
+
 interface InboxTopicDeps extends Pick<
   TopicDeps,
-  'client' | 'settings' | 'stores'
+  'client' | 'settings' | 'stores' | 'errors'
 > {
   data: Pick<
     IssueData,
@@ -92,14 +116,12 @@ export function registerInboxTopic({
   inbox,
   rules,
   rulesService,
+  errors,
 }: InboxTopicDeps) {
   const { issues, syncState, sync, cache } = data;
   const inboxTopic = topics.inbox();
   let quietNext = false;
-  const refusals = {
-    has: (id: string) => cache.holds(id, DAY),
-    add: (id: string) => cache.mark(id),
-  };
+  const refusals = cachedRefusals(cache, errors);
 
   sync.register(inboxTopic, async (stale, forced, alongside) => {
     const jira = client();

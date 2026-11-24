@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWrite, type Mutations } from '../mutations';
 import type { UndoPlan } from '../undo';
+import { fakeErrors } from '../../../test/errors';
 
 // A write and what goes with it, as one undo step.
 
@@ -140,6 +141,58 @@ describe('several writes made together', () => {
       'assign NW-2',
       'assign NW-3',
       'assign NW-4',
+    ]);
+  });
+});
+
+describe('a write that fails', () => {
+  function failing() {
+    let broken = true;
+    const mutations = {
+      issueAssign: {
+        run: () => {
+          if (broken) throw new Error('Not stored.');
+        },
+      },
+    } as unknown as Mutations;
+    const errors = fakeErrors();
+    const write = createWrite(
+      mutations,
+      () => undefined,
+      () => undefined,
+      errors,
+    );
+    return { write, errors, mend: () => void (broken = false) };
+  }
+  const params = { key: 'NW-1', accountId: 'ana' };
+
+  it('is recorded once, whoever made it, and the next that works resolves it', () => {
+    const t = failing();
+    expect(() =>
+      t.write('issueAssign', params, { record: false }),
+    ).toThrowError('Not stored.');
+    expect(t.errors.recorded).toEqual([
+      {
+        source: 'data',
+        command: 'issueAssign',
+        message: 'Not stored.',
+        ref: 'mutation:issueAssign',
+      },
+    ]);
+    t.mend();
+    t.write('issueAssign', params, { record: false });
+    expect(t.errors.resolved).toEqual(['mutation:issueAssign']);
+  });
+
+  it('of several is recorded as it’s answered', () => {
+    const t = failing();
+    const results = t.write.all([{ mutation: 'issueAssign', params }], {
+      record: false,
+      step: () => ({ label: '', done: '' }),
+    });
+    expect(results).toEqual([{ error: 'Not stored.' }]);
+    expect(t.errors.recorded.map((e) => e.ref)).toEqual([
+      'mutation:issueAssign',
     ]);
   });
 });

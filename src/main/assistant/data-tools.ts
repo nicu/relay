@@ -7,6 +7,7 @@ import type { McpCaller, McpToolDef } from '../mcp/types';
 import { lean } from './lean';
 import type { DataToolSpec } from './protocol';
 import { RULE_TOOL_PREFIX } from './rule-tools';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * Said with a tool's picture (a screenshot): the chat shows it under the
@@ -174,6 +175,6 @@ export async function runDataTool(
       ? `${text.slice(0, DATA_TOOL_MAX)}\n… (cut)`
       : text;
   } catch (error) {
-    return `Error: ${error instanceof Error ? error.message : String(error)}`;
+    return `Error: ${errorMessage(error)}`;
   }
 }

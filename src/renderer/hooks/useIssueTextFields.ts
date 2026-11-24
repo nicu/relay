@@ -20,6 +20,7 @@ import { useMutation } from '../data/useMutation';
 import { useIssueRichFields } from '../data/useRichFields';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useFieldTabRequest, useWaitingSuggestion } from './useFieldTabRequest';
+import { errorMessage } from '../../shared/errors';
 
 /** What is being edited in place: a field's text, or a suggestion first. */
 type Editing = {
@@ -107,7 +108,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
         setFailed({
           key: issueKey,
           field,
-          text: error instanceof Error ? error.message : String(error),
+          text: errorMessage(error),
         }),
       );
   };

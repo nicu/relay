@@ -3,6 +3,8 @@ import { RULE_SCOPE } from '../../../shared/data/queries';
 import { topics } from '../../../shared/data/topics';
 import type { StatusRepository } from '../../db/statuses';
 import { fetchProjectStatuses } from '../../jira/statuses';
+import { errorMessage } from '../../../shared/errors';
+import { errorRefs } from '../../errors/log';
 import type { TopicDeps } from '../deps';
 import { DAY } from '../read-cache';
 
@@ -22,7 +24,8 @@ export function registerStatusTopic({
   cache,
   issues,
   statuses,
-}: Pick<TopicDeps, 'client' | 'sync' | 'cache' | 'issues'> & {
+  errors,
+}: Pick<TopicDeps, 'client' | 'sync' | 'cache' | 'issues' | 'errors'> & {
   statuses: StatusRepository;
 }) {
   const idOf = (project: string) => `statuses:${project}`;
@@ -39,10 +42,16 @@ export function registerStatusTopic({
         if (stale()) return;
         statuses.replaceProject(project, rows);
         cache.mark(idOf(project));
+        errors.recovered(errorRefs.site(`statuses of ${project}`));
       } catch (error) {
         if (isApiError(error) && UNSEEN.has(error.status)) {
           cache.mark(idOf(project));
-          console.warn(`[jira] ${project}: statuses not read`, error);
+          errors.record({
+            source: 'sync',
+            command: topics.statuses(),
+            message: `${project}’s statuses couldn’t be read: ${errorMessage(error)}`,
+            ref: errorRefs.site(`statuses of ${project}`),
+          });
         } else {
           cache.fail(idOf(project), error);
           failure ??= error;

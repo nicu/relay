@@ -28,9 +28,9 @@ const CALLERS = {
     'attachments/images.ts':
       'issueAttachments.getAttachmentContent issueAttachments.getAttachmentThumbnail',
     'attachments/videos.ts':
-      'issueAttachments.getAttachmentContent sendRequest',
+      'fetchAttachmentRange issueAttachments.getAttachmentContent',
     'data/issue-reads.ts':
-      'lookupIssueKey searchJiraText×2 searchJql userSearch.findUsers',
+      'lookupIssueKey searchJiraText×2 searchJql searchUsers',
     'features/avatars.ts': 'net.fetch',
     'features/outbox.ts': 'fetchMoveAsks fetchTransitions',
     'sync/site-data.ts':

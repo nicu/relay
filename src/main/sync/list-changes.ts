@@ -14,6 +14,8 @@ import {
 import { transaction } from '../db/database';
 import type { IssueRow } from '../db/issues';
 import { fetchChangedIssues, type JiraClient } from '../jira';
+import { errorMessage } from '../../shared/errors';
+import { errorRefs } from '../errors/log';
 import type { TopicDeps } from './deps';
 import { copySources, withCurrentCopies } from './issue-copies';
 import { DAY } from './read-cache';
@@ -37,7 +39,8 @@ export function createListChanges({
   issues,
   site,
   stores,
-}: Pick<TopicDeps, 'cache' | 'db' | 'issues' | 'site' | 'stores'>) {
+  errors,
+}: Pick<TopicDeps, 'cache' | 'db' | 'issues' | 'site' | 'stores' | 'errors'>) {
   let gathering: Waiting[] | null = null;
 
   const search = async (client: JiraClient, waiting: Waiting[]) => {
@@ -56,7 +59,12 @@ export function createListChanges({
       }
       // Refused as a query: each list is read whole, as before it.
       cache.mark(REFUSED);
-      console.warn('[jira] search of what changed refused', error);
+      errors.record({
+        source: 'sync',
+        command: 'changed issues',
+        message: `Jira refused the search of what changed, so lists are read whole for a day: ${errorMessage(error)}`,
+        ref: errorRefs.refused('changed issues'),
+      });
       for (const one of waiting) one.resolve(null);
     }
   };

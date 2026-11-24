@@ -15,6 +15,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { McpClient } from '../../shared/mcp';
 import { NONCE_HEADER, PROOF_HEADER, PROOF_PATH, proofOf } from './bridge';
 import type { McpCaller, McpToolDef, McpToolResult, McpToolset } from './types';
+import { errorMessage } from '../../shared/errors';
 
 export type McpServeMode = 'read' | 'read-write';
 
@@ -60,7 +61,7 @@ export function listenError(error: unknown, port: number) {
   const code = (error as NodeJS.ErrnoException | undefined)?.code;
   if (code === 'EADDRINUSE') return `Port ${port} is in use by another app.`;
   if (code === 'EACCES') return `Not allowed to listen on port ${port}.`;
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -99,8 +100,7 @@ function registerTools(
         try {
           return toCallResult(await tool.run(args ?? {}, caller));
         } catch (error) {
-          const message =
-            error instanceof Error ? error.message : String(error);
+          const message = errorMessage(error);
           log(`MCP tool ${tool.name} failed: ${message}`);
           return toCallResult({ ok: false, error: message });
         }
@@ -282,9 +282,7 @@ export function startMcpHttpServer(
 
   const http = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {
-      log(
-        `MCP: request failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      log(`MCP: request failed: ${errorMessage(error)}`);
       if (!res.headersSent) jsonRpcError(res, 500, -32603, 'Internal error.');
       else res.end();
     });

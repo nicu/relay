@@ -41,6 +41,7 @@ import type { CommandBus } from '../core/commands';
 import type { ChangeSetRepository } from '../db/change-sets';
 import type { Write, WriteCall } from './mutations';
 import { runQuery, type Queries } from './queries';
+import { errorMessage } from '../../shared/errors';
 
 /** Kinds anything may propose now. */
 export const PROPOSABLE: readonly ChangeOpKind[] = [
@@ -64,9 +65,6 @@ export interface ChangeSetDeps {
 
 /** How one op is written, or why it can't be. */
 type Resolved = { call: WriteCall; draftKey?: string } | { error: string };
-
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 export function createChangeSets(deps: ChangeSetDeps) {
   const { repo, write, queries, commands } = deps;
@@ -363,7 +361,7 @@ export function createChangeSets(deps: ChangeSetDeps) {
       try {
         resolved = await resolve(op);
       } catch (error) {
-        resolved = { error: messageOf(error) };
+        resolved = { error: errorMessage(error) };
       }
       if ('error' in resolved) {
         refused.push({ opId: op.id, error: resolved.error });

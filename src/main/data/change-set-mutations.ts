@@ -17,14 +17,12 @@ import type {
 import type { ChangeSetRepository } from '../db/change-sets';
 import type { MutationImpl, Mutations } from './mutations';
 import { combinePlans, type UndoPlan } from './undo';
+import { errorMessage } from '../../shared/errors';
 
 export type ChangeSetMutations = {
   changeSetDismiss: MutationImpl<MutationParams<'changeSetDismiss'>>;
   changeSetApply: MutationImpl<MutationParams<'changeSetApply'>>;
 };
-
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 export function createChangeSetMutations(deps: {
   changeSets: ChangeSetRepository;
@@ -100,7 +98,7 @@ export function createChangeSetMutations(deps: {
         impl(call).run(call.params);
         done(call, outcome);
       } catch (error) {
-        outcome.refused.push({ opId: call.opId, error: messageOf(error) });
+        outcome.refused.push({ opId: call.opId, error: errorMessage(error) });
       }
     }
     settle(set, outcome);
@@ -126,7 +124,7 @@ export function createChangeSetMutations(deps: {
           : draftPlan(call);
         return { call, plan, direct: !mutation.undoable && !plan };
       } catch (error) {
-        return { call, plan: null, direct: false, error: messageOf(error) };
+        return { call, plan: null, direct: false, error: errorMessage(error) };
       }
     });
     const plans = planned.flatMap(({ plan }) => (plan ? [plan] : []));
@@ -142,7 +140,10 @@ export function createChangeSetMutations(deps: {
           impl(call).run(call.params);
           done(call, outcome);
         } catch (failed) {
-          outcome.refused.push({ opId: call.opId, error: messageOf(failed) });
+          outcome.refused.push({
+            opId: call.opId,
+            error: errorMessage(failed),
+          });
         }
       }
     }

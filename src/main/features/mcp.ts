@@ -12,6 +12,8 @@ import {
 } from '../../shared/mcp';
 import { TOAST_MS } from '../../shared/undo';
 import { topics, type Topic } from '../../shared/data/topics';
+import { errorMessage } from '../../shared/errors';
+import { errorRefs } from '../errors/log';
 import type { AppContext } from '../core/context';
 import type { CommandBus } from '../core/commands';
 import type { StoreHub } from '../core/stores';
@@ -51,8 +53,6 @@ const CLIPBOARD_CLEAR_MS = 60_000;
 /** A failed listen is retried after this long, doubling up to the max. */
 const RETRY_FIRST = 30_000;
 const RETRY_MAX = 5 * 60_000;
-
-const log = (message: string) => console.warn(message);
 
 /**
  * A tool's description up to its first sentence's end, for Settings: a `.`
@@ -116,6 +116,20 @@ export function registerMcpServer({
   const prefs = () => stores.get('app.preferences');
 
   let attached: McpAccount | null = null;
+  /**
+   * The server's failures (a listen, a request, a refusal), in the shown
+   * account's error log; none open, a console warning.
+   */
+  const report = (what: string) => (message: string) => {
+    if (!attached) return console.warn(message);
+    attached.errors.record({
+      source: 'mcp',
+      command: `MCP ${what}`,
+      message,
+      ref: errorRefs.mcp(what),
+    });
+  };
+  const log = report('server');
 
   /** A site's host, from an account's key or the registry. */
   const hostOf = (key: string) => {
@@ -190,7 +204,9 @@ export function registerMcpServer({
       writeFileSync(portFile, JSON.stringify(file), { mode: 0o600 });
       chmodSync(portFile, 0o600);
     } catch (error) {
-      log(`MCP: could not write ${PORT_FILE}: ${String(error)}`);
+      report('port file')(
+        `MCP: could not write ${PORT_FILE}: ${errorMessage(error)}`,
+      );
     }
   };
   const removePortFile = () => rmSync(portFile, { force: true });
@@ -231,10 +247,13 @@ export function registerMcpServer({
       });
       writePortFile({ port: server.port, pid: process.pid, key });
       publish({ listening: true, port: server.port, error: undefined });
+      attached?.errors.recovered(errorRefs.mcp('listen'));
       return true;
     } catch (error) {
       const message = listenError(error, port);
-      log(`MCP: could not listen on 127.0.0.1:${port}: ${message}`);
+      report('listen')(
+        `MCP: could not listen on 127.0.0.1:${port}: ${message}`,
+      );
       publish({ listening: false, port, error: message });
       return false;
     }
@@ -436,35 +455,19 @@ export function registerMcp(
       db.prepare('DELETE FROM mcp_clients').run();
     }
 
-    // A call that fails goes in the error log, so the user (and `get_errors`)
-    // can read later what an outside app tried and why it didn't work.
-    const loggedTools = toolset.tools().map((tool) => ({
-      ...tool,
-      async run(...call: Parameters<typeof tool.run>) {
-        const result = await tool.run(...call);
-        if (!result.ok) {
-          context.errors.record({
-            source: 'mcp',
-            command: tool.name,
-            message: result.error,
-            details: { extra: { client: call[1].client.label } },
-          });
-        }
-        return result;
-      },
-    }));
-
     const prefs = () => stores.get('app.preferences');
     context.scope.add(
       host.attach({
         key,
-        toolset: { tools: () => loggedTools },
+        // Its failed calls are recorded as the toolset was made.
+        toolset,
         mode: () => prefs().mcpMode,
         disabledTools: () => new Set(prefs().mcpDisabledTools),
         clientRemoved: (id) => {
           if (requests.denyClient(id, Date.now()) > 0)
             changed([topics.requests()]);
         },
+        errors: context.errors,
       }),
     );
   };

@@ -15,6 +15,7 @@ import {
 import { homedir } from 'node:os';
 import { app, clipboard, ClipboardItem, nativeImage, protocol } from 'electron';
 import type { AppContext } from '../core/context';
+import { errorRefs } from '../errors/log';
 import { isEqual } from '../../shared/equal';
 import {
   NO_BROWSER,
@@ -41,6 +42,7 @@ import {
 } from '../../shared/har';
 import { hostFiles, hostPlaces, type HostCommand } from '../browser/install';
 import { checkWebLink } from '../outbound/links';
+import { errorMessage } from '../../shared/errors';
 
 /** Said with an empty list, which a model otherwise can't see (`lean`). */
 const NO_TOOLS =
@@ -184,19 +186,19 @@ export function registerBrowser(
           context.errors.record({
             source: 'outbound',
             command: 'browser video',
-            message: `A browser video couldn’t be kept: ${failure instanceof Error ? failure.message : String(failure)}`,
-            ref: 'browser:video',
+            message: `A browser video couldn’t be kept: ${errorMessage(failure)}`,
+            ref: errorRefs.browserVideo,
           }),
       ),
   });
   stores.define('browser.status', NO_BROWSER);
   bridge.start().then(publish, (failure: unknown) => {
-    error = `Relay couldn’t listen for the browser extension: ${failure instanceof Error ? failure.message : String(failure)}`;
+    error = `Relay couldn’t listen for the browser extension: ${errorMessage(failure)}`;
     context.errors.record({
       source: 'outbound',
       command: 'browser bridge',
       message: error,
-      ref: 'browser:listen',
+      ref: errorRefs.browserListen,
     });
     publish();
   });

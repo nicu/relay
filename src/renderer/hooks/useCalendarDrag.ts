@@ -9,6 +9,7 @@ import {
 import { cleanIpcError } from '../lib/ipcError';
 import { DRAG_THRESHOLD, DROP_SETTLE_MS, dayAt } from './useBlockDrag';
 import { runCommand } from './useCommands';
+import { errorMessage } from '../../shared/errors';
 
 interface Drag {
   key: string;
@@ -88,7 +89,7 @@ export function useCalendarDrag(issues: readonly DatedIssue[], by: CalendarBy) {
       ).catch((error: unknown) => {
         setDrag(null);
         void runCommand('app.toast', {
-          message: `Couldn’t move it: ${cleanIpcError(error instanceof Error ? error.message : String(error))}`,
+          message: `Couldn’t move it: ${cleanIpcError(errorMessage(error))}`,
         });
       });
     };

@@ -40,7 +40,12 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
     if (refused) throw new Error(refused);
     const window = BrowserWindow.fromWebContents(event.sender);
     // Widening asks the user first; Cancel leaves everything as it was.
-    const ask = askFromWindow(id, params, stores.get('app.preferences'));
+    const ask = askFromWindow(
+      id,
+      params,
+      stores.get('app.preferences'),
+      stores.get('plugins.list') ?? [],
+    );
     if (ask && !(await confirmed(ask, window))) return undefined;
     return commands.run(id, paramsOfCommand(id, params), window);
   });

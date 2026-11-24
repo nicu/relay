@@ -4,6 +4,7 @@ import {
   DEFAULT_PREFERENCES,
   type Preferences,
 } from '../../../shared/settings';
+import type { PluginInfo } from '../../../shared/plugins/manifest';
 import { askFromWindow, refusedFromWindow } from '../ipc-params';
 
 vi.mock('electron', () => {
@@ -74,6 +75,68 @@ describe('a window widening access asks the user first', () => {
         prefs(),
       ),
     ).toBeNull();
+  });
+
+  describe('a plugin given more access', () => {
+    const plugin = (access: 'read' | 'read-write'): PluginInfo => ({
+      manifest: {
+        id: 'p',
+        name: 'Export CSV',
+        version: '1.0.0',
+        description: 'Exports.',
+        access,
+        files: [],
+        commands: [],
+        contributions: [],
+      },
+      access: 'off',
+      error: null,
+      stopped: null,
+    });
+    const ask = (
+      access: string,
+      before: Record<string, 'off' | 'read' | 'read-write'>,
+      asks: 'read' | 'read-write' = 'read-write',
+    ) =>
+      askFromWindow(
+        'plugins.setAccess',
+        { plugin: 'p', access },
+        prefs({ pluginAccess: before }),
+        [plugin(asks)],
+      );
+
+    it('asks before it reads, and before it writes', () => {
+      expect(ask('read', {})?.message).toBe(
+        'Let Export CSV read your Jira data?',
+      );
+      expect(ask('read-write', { p: 'read' })?.message).toBe(
+        'Let Export CSV read and change your Jira data?',
+      );
+      expect(ask('read-write', {})?.confirm).toBe('Allow Changes');
+    });
+
+    it('asks nothing narrowing it, nor beyond what its manifest asks', () => {
+      expect(ask('off', { p: 'read-write' })).toBeNull();
+      expect(ask('read', { p: 'read-write' })).toBeNull();
+      expect(ask('read', { p: 'read' })).toBeNull();
+      // A read plugin set to read-write gets read: nothing new.
+      expect(ask('read-write', { p: 'read' }, 'read')).toBeNull();
+      expect(ask('read-write', {}, 'read')?.message).toBe(
+        'Let Export CSV read your Jira data?',
+      );
+    });
+
+    it('asks nothing for a plugin it doesn’t know or an odd access', () => {
+      expect(
+        askFromWindow(
+          'plugins.setAccess',
+          { plugin: 'other', access: 'read' },
+          prefs(),
+          [plugin('read')],
+        ),
+      ).toBeNull();
+      expect(ask('everything', {})).toBeNull();
+    });
   });
 
   it.each([

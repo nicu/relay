@@ -79,6 +79,34 @@ describe('the plugin bridge', () => {
     });
   });
 
+  it('refuses a query no plugin may read, even with read-write', async () => {
+    const { bridge, query } = bridgeWith('read-write', {
+      access: 'read-write',
+    });
+    for (const name of ['mcpRequests', 'conversations', 'errors', 'captures'])
+      await expect(bridge('query', [name, {}])).rejects.toThrow(
+        `may not read ${name}`,
+      );
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('refuses a mutation no plugin may run: approvals, imports, deletes', async () => {
+    const { bridge, mutate } = bridgeWith('read-write', {
+      access: 'read-write',
+    });
+    for (const name of [
+      'mcpRequestApprove',
+      'changeSetApply',
+      'rulesImport',
+      'ruleCreate',
+      'captureDelete',
+    ])
+      await expect(bridge('mutate', [name, { id: 'r1' }])).rejects.toThrow(
+        `may not run ${name}`,
+      );
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
   it('refuses unknown queries and mutations, and params that are no object', async () => {
     const { bridge } = bridgeWith('read-write', { access: 'read-write' });
     await expect(bridge('query', ['rawSql', {}])).rejects.toThrow(

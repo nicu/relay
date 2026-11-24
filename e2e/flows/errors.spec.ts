@@ -6,6 +6,7 @@ import {
 import { mainWindow } from '../app';
 import { expect, test, type FakeJira } from '../fake-jira';
 import {
+  approveNextDialog,
   palette,
   press,
   ready,
@@ -52,6 +53,8 @@ async function failedSync(page: Page, jira: FakeJira) {
 
 /** The Worklogs CSV plugin runs once, then its process dies. */
 async function crashedPlugin(app: ElectronApplication, page: Page) {
+  // Turning it on asks first, in main's own dialog.
+  await approveNextDialog(app);
   await palette(page, 'Settings › Plugins');
   await page
     .getByTestId('palette-item')

@@ -1,5 +1,10 @@
 import type { CommandId } from '../../shared/commands';
 import {
+  grantedAccess,
+  type PluginAccess,
+  type PluginInfo,
+} from '../../shared/plugins/manifest';
+import {
   DEFAULT_PREFERENCES,
   normalizePreferences,
   type Preferences,
@@ -149,6 +154,37 @@ const WIDENING: {
       : null,
 };
 
+const PLUGIN_ACCESS: PluginAccess[] = ['off', 'read', 'read-write'];
+
+/** A plugin given more than it has: read, or read and change. */
+function pluginWidened(
+  given: Record<string, unknown>,
+  prefs: Preferences,
+  plugins: PluginInfo[],
+): WindowAsk | null {
+  const manifest = plugins.find(
+    (plugin) => plugin.manifest.id === given.plugin,
+  )?.manifest;
+  if (!manifest || !PLUGIN_ACCESS.includes(given.access as PluginAccess))
+    return null;
+  const before = grantedAccess(manifest, prefs.pluginAccess[manifest.id]);
+  const after = grantedAccess(manifest, given.access as PluginAccess);
+  if (PLUGIN_ACCESS.indexOf(after) <= PLUGIN_ACCESS.indexOf(before))
+    return null;
+  return after === 'read-write'
+    ? {
+        message: `Let ${manifest.name} read and change your Jira data?`,
+        detail:
+          'Its commands will edit issues, comments and worklogs, sent to Jira through the outbox.',
+        confirm: 'Allow Changes',
+      }
+    : {
+        message: `Let ${manifest.name} read your Jira data?`,
+        detail: 'Its commands will read your issues and worklogs.',
+        confirm: 'Turn On',
+      };
+}
+
 function widened<Key extends keyof Preferences>(
   key: Key,
   before: Preferences,
@@ -168,8 +204,11 @@ export function askFromWindow(
   id: CommandId,
   params: unknown,
   prefs: Preferences,
+  /** The plugins the app has (store `plugins.list`): their names and asks. */
+  plugins: PluginInfo[] = [],
 ): WindowAsk | null {
   const given = (params ?? {}) as Record<string, unknown>;
+  if (id === 'plugins.setAccess') return pluginWidened(given, prefs, plugins);
   if (id === 'mcp.setClientAccess' && given.access === 'read-write') {
     return {
       message: 'Let this MCP client change your Jira data?',

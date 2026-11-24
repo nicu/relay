@@ -1,7 +1,15 @@
 import type { ElectronApplication, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '../app';
-import { palette, pick, press, ready, show, toast } from '../helpers';
+import {
+  approveNextDialog,
+  palette,
+  pick,
+  press,
+  ready,
+  show,
+  toast,
+} from '../helpers';
 
 /** The files demo mode was asked to open (it records them instead). */
 const opened = (app: ElectronApplication) =>
@@ -22,7 +30,13 @@ const exportButton = (page: Page) =>
     '[data-testid="plugin-action"][data-command="worklogs-csv.export"]',
   );
 
-async function setAccess(page: Page, access: 'off' | 'read') {
+async function setAccess(
+  app: ElectronApplication,
+  page: Page,
+  access: 'off' | 'read',
+) {
+  // Turning it on asks first, in main's own dialog.
+  if (access !== 'off') await approveNextDialog(app);
   await palette(page, 'Settings › Plugins');
   await page
     .getByTestId('palette-item')
@@ -56,7 +70,7 @@ test('Export CSV: a plugin’s button on the Timesheet exports the month it show
   // Off until turned on: nothing drawn.
   await expect(exportButton(page)).toHaveCount(0);
 
-  await setAccess(page, 'read');
+  await setAccess(app, page, 'read');
   await show(page, 'timesheet');
   await expect(exportButton(page)).toBeVisible();
 
@@ -98,7 +112,7 @@ test('Export CSV folds into ⋯ first, and goes when turned off', async ({
   page,
 }) => {
   await ready(page);
-  await setAccess(page, 'read');
+  await setAccess(app, page, 'read');
   await show(page, 'timesheet');
   await expect(exportButton(page)).toBeVisible();
 
@@ -125,7 +139,7 @@ test('Export CSV folds into ⋯ first, and goes when turned off', async ({
   await pick(page, 'export-month-as-csv');
   await lastCsv(app, 1);
 
-  await setAccess(page, 'off');
+  await setAccess(app, page, 'off');
   await show(page, 'timesheet');
   await expect(exportButton(page)).toHaveCount(0);
   await press(page, 'Mod+K');

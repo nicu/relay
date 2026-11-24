@@ -1,6 +1,7 @@
 // The one door between a plugin and the app (docs/plugins.md › The API). Each
 // `relay` call a plugin makes is checked here against what the user granted
-// it, then run through the same query and mutation registries the windows
+// it and against what any plugin may reach (`shared/plugins/allowed.ts`),
+// then run through the same query and mutation registries the windows
 // and MCP use. Electron-free: what reaches the system is handed in.
 
 import {
@@ -15,6 +16,7 @@ import {
   type QueryName,
   type QueryParams,
 } from '../../shared/data/queries';
+import { pluginMayMutate, pluginMayQuery } from '../../shared/plugins/allowed';
 import type { PluginFile, PluginFileOutcome } from '../../shared/plugins/api';
 import type {
   PluginAccess,
@@ -91,6 +93,7 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         const [name, params = {}] = args;
         if (!isQueryName(name))
           throw new Error(`Unknown query: ${String(name)}`);
+        if (!pluginMayQuery(name)) refuse(`read ${name}`);
         if (!isParams(params))
           throw new Error(`${name}: params must be an object.`);
         return deps.query(name, paramsOfQuery(name, params));
@@ -100,6 +103,7 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         const [name, params = {}] = args;
         if (!isMutationName(name))
           throw new Error(`Unknown mutation: ${String(name)}`);
+        if (!pluginMayMutate(name)) refuse(`run ${name}`);
         if (!isParams(params))
           throw new Error(`${name}: params must be an object.`);
         deps.mutate(name, paramsOfMutation(name, params));

@@ -88,7 +88,7 @@ import type { DecisionSource } from './decisions';
 import type { TimerOrigin, TimerSource } from './timers';
 import type { DayOver } from './timesheet';
 import type { StatusRoute } from './status-routes';
-import type { Playbook, PlannedStep } from './playbooks';
+import type { Playbook, PlannedStep, PlaybookTrigger } from './playbooks';
 import type { ViewState } from './view-state';
 
 /**
@@ -579,6 +579,12 @@ export interface CommandMap {
   /** The shown chat's skills as a menu; the pick runs in the chat. */
   'assistant.skills': Spec;
   /**
+   * Window: the issue quick actions' checklist in a dialog (preference
+   * `quickActions`; docs/assistant.md › Quick actions): the composer's and
+   * Ask the Assistant's "Edit quick actions…".
+   */
+  'quickActions.edit': Spec;
+  /**
    * The ask box's `/` menu: Skills, People and Issues, each its own
    * submenu; a person or an issue goes in at the caret. `atCaret` (`/`
    * typed) opens it there, else under the box's `/` button.
@@ -767,6 +773,16 @@ export interface CommandMap {
   'playbooks.saveDraft': Spec;
   /** Drops the open playbook's draft. */
   'playbooks.restore': Spec;
+  /**
+   * Main: the playbook a trigger offers (docs/plans/playbooks.md ›
+   * Triggers): a new branch or a merge, `id` null for none. One playbook
+   * per trigger; it replaces the one before.
+   */
+  'playbooks.setTrigger': Spec<{ trigger: PlaybookTrigger; id: string | null }>;
+  /** Window: the open playbook offered on a new branch, or not. */
+  'playbooks.toggleBranchTrigger': Spec;
+  /** Window: the open playbook offered on a merge, or not. */
+  'playbooks.toggleMergeTrigger': Spec;
   /** Copies a new branch's name for the issue, by Settings › Repositories' pattern. */
   'issue.copyBranchName': Spec<{ key: string }, { name: string }>;
   /** A menu of the playbooks, to run one on the issue asked for or shown. */
@@ -1639,6 +1655,17 @@ export interface CommandMap {
    */
   'rules.resort': Spec;
   /**
+   * Main: rules run after each sync, or only on schedule and on demand
+   * (preference `rulesRunAfterSync`; the Rules page's menu).
+   */
+  'rules.toggleRunAfterSync': Spec;
+  /**
+   * Window: the Testing instructions condition's field and template
+   * (preferences `testField`, `testTemplate`) in a dialog; the condition's
+   * own value in a rule opens the same.
+   */
+  'rules.editTestingInstructions': Spec;
+  /**
    * Main: what deciding the stored changes of the last 30 days with `rules`
    * (the whole list as it would be; absent: as saved) would move in Inbox.
    */
@@ -1859,7 +1886,7 @@ export interface CommandMap {
     { command: string; params?: unknown; context?: unknown },
     unknown
   >;
-  /** What a plugin may do (Settings › Plugins): never more than it asks for. */
+  /** What a plugin may do (Settings › Access): never more than it asks for. */
   'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': Spec<{ plugin: string }>;
@@ -2126,17 +2153,15 @@ export interface PaletteSpec<K extends CommandId> {
   entries?: { title: string; params: CommandParams<K> }[];
 }
 
-/** ⌘K: "Settings", then "Settings › <row>" for every available row. */
+/** ⌘K: "Settings", then "Settings › <row>" for every row. */
 const SETTINGS_ENTRIES: PaletteSpec<'settings.open'>['entries'] = [
   { title: 'Settings', params: undefined },
   ...SETTINGS.flatMap((section) =>
     section.groups.flatMap((group) =>
-      group.rows
-        .filter((row) => row.available !== false)
-        .map((row) => ({
-          title: `Settings › ${row.paletteLabel ?? row.label}`,
-          params: { section: section.id, row: row.id },
-        })),
+      group.rows.map((row) => ({
+        title: `Settings › ${row.paletteLabel ?? row.label}`,
+        params: { section: section.id, row: row.id },
+      })),
     ),
   ),
 ];
@@ -2744,6 +2769,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'remove assistant conversation',
     },
   },
+  'quickActions.edit': {
+    host: 'window',
+    title: 'Edit Quick Actions…',
+    palette: {
+      section: 'assistant',
+      keywords: 'assistant skills quick actions order menu',
+    },
+  },
   'assistant.skills': {
     host: 'window',
     title: 'Skills…',
@@ -2925,6 +2958,25 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Restore Playbook',
     palette: { appliesTo: 'playbook' },
+  },
+  'playbooks.setTrigger': { host: 'main', title: 'Set Playbook Trigger' },
+  'playbooks.toggleBranchTrigger': {
+    host: 'window',
+    title: 'Offer on a New Branch',
+    palette: {
+      appliesTo: 'playbook',
+      single: true,
+      keywords: 'trigger git branch start',
+    },
+  },
+  'playbooks.toggleMergeTrigger': {
+    host: 'window',
+    title: 'Offer on a Merge',
+    palette: {
+      appliesTo: 'playbook',
+      single: true,
+      keywords: 'trigger git branch merged review',
+    },
   },
   'git.rescan': {
     host: 'main',
@@ -3994,6 +4046,22 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'rules',
       keywords: 'apply rules existing events resort',
+    },
+  },
+  'rules.toggleRunAfterSync': {
+    host: 'main',
+    title: 'Run Rules After Sync',
+    palette: {
+      section: 'rules',
+      keywords: 'sync schedule automatic on off',
+    },
+  },
+  'rules.editTestingInstructions': {
+    host: 'window',
+    title: 'Testing Instructions Field…',
+    palette: {
+      section: 'rules',
+      keywords: 'test template custom field condition',
     },
   },
   'rules.toggle': {

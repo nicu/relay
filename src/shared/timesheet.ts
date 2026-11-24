@@ -65,31 +65,16 @@ const listOf = (text: string | null | undefined) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
-/** The weights' preferences (Settings › Timesheet), one per kind it offers. */
-export const WEIGHT_PREFS = {
-  commit: 'weightCommit',
-  comment: 'weightComment',
-  status: 'weightStatus',
-  created: 'weightCreated',
-  assigned: 'weightAssigned',
-  handoff: 'weightHandoff',
-  field: 'weightField',
-} as const satisfies Partial<Record<ActivityKind, string>>;
-
-type WeightPrefs = Record<
-  (typeof WEIGHT_PREFS)[keyof typeof WEIGHT_PREFS],
-  number
->;
-
-/** The rules the preferences set (weights per kind, ignored fields, excluded). */
-export function draftRules(
-  prefs: WeightPrefs & { draftIgnoredFields: string; draftExcluded: string },
-): DraftRules {
-  const weights = { ...SIGNAL_WEIGHTS };
-  for (const [kind, pref] of Object.entries(WEIGHT_PREFS))
-    weights[kind as ActivityKind] = prefs[pref];
+/**
+ * The rules the preferences set (ignored fields, excluded); each signal
+ * weighs `SIGNAL_WEIGHTS` (no longer a setting).
+ */
+export function draftRules(prefs: {
+  draftIgnoredFields: string;
+  draftExcluded: string;
+}): DraftRules {
   return {
-    weights,
+    weights: { ...SIGNAL_WEIGHTS },
     ignoredFields: listOf(prefs.draftIgnoredFields).map((f) => f.toLowerCase()),
     excluded: listOf(prefs.draftExcluded).map((k) => k.toUpperCase()),
   };

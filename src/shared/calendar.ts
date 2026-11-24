@@ -133,7 +133,7 @@ export function monthDays(value: string) {
 }
 
 // ── Working days ─────────────────────────────────────────────────────────
-// Which days are worked: the weekdays of Settings › General › Region
+// Which days are worked: the weekdays of Settings › Schedule
 // (`workingDays`) minus the days off (`daysOff`). The Timesheet and the
 // rules read them through these helpers, never on their own.
 
@@ -201,7 +201,7 @@ export interface FeedDayOff extends DayOff {
 }
 
 /**
- * The calendar feed (Settings › General › Days off; store `calendar.feed`):
+ * The calendar feed (Settings › Schedule › Days off; store `calendar.feed`):
  * the days its out-of-office events cover, as last read. The feed's URL
  * stays in main's keychain.
  */

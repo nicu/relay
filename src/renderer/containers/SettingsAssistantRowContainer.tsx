@@ -25,21 +25,37 @@ import { patchAssistant, setPref } from '../hooks/settingsCommands';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
-import { Segmented, SettingsBlock } from '../primitives';
+import { Segmented } from '../primitives';
 import { modelTestLine, type SettingsRowOf } from '../view-models/settingsPage';
-import { SettingsAnswerTimesContainer } from './SettingsAnswerTimesContainer';
-import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
 import { SettingsSecretContainer } from './SettingsSecretContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
 
 type Row = SettingsRowOf<'assistant'>;
 
+/**
+ * The provider, with its one status line beside it: the connection test
+ * and Test (a Built-in model's is its Download row).
+ */
 function ProviderRow(props: Row) {
-  const { row, prefs, onTestModel } = props;
+  const { row, prefs, modelTest, onTestModel } = props;
   const assistant = prefs.assistant;
+  const tested =
+    assistant.provider !== 'off' && assistant.provider !== 'builtin';
+  const line = modelTestLine(modelTest);
   return (
-    <SettingsRowPresenter {...props}>
+    <SettingsRowPresenter
+      {...props}
+      description={tested && line.detail ? line.detail : row.description}
+    >
+      {tested && (
+        <>
+          <SettingsStatusPresenter tone={line.tone} text={line.text} />
+          <SettingsActionsPresenter
+            actions={[{ label: 'Test', onClick: onTestModel }]}
+          />
+        </>
+      )}
       <Segmented
         label={row.label}
         options={PROVIDERS}
@@ -189,39 +205,10 @@ function DownloadRow(props: Row & { id: CatalogModelId; ready?: string }) {
   );
 }
 
-function StatusRow(props: Row) {
-  const { modelTest, onTestModel, prefs } = props;
-  const builtin = builtinModel(prefs.assistant.model);
-  if (prefs.assistant.provider === 'builtin' && builtin) {
-    return <DownloadRow {...props} id={builtin.id} />;
-  }
-  const line = modelTestLine(modelTest);
-  return (
-    <SettingsRowPresenter {...props} description={line.detail}>
-      <SettingsStatusPresenter tone={line.tone} text={line.text} />
-      <SettingsActionsPresenter
-        actions={[{ label: 'Test', onClick: onTestModel }]}
-      />
-    </SettingsRowPresenter>
-  );
-}
-
-function TimingsRow({ row, prefs, flash }: Row) {
-  return (
-    <SettingsBlock rowId={row.id} flash={flash}>
-      <SettingsAnswerTimesContainer model={prefs.assistant.model} />
-    </SettingsBlock>
-  );
-}
-
-function QuickActionsRow({ row, prefs, onClose }: Row) {
-  return (
-    <SettingsQuickActionsContainer
-      rowId={row.id}
-      prefs={prefs}
-      onClose={onClose}
-    />
-  );
+/** A Built-in model's download, for the model chosen. */
+function BuiltinDownloadRow(props: Row) {
+  const builtin = builtinModel(props.prefs.assistant.model);
+  return builtin ? <DownloadRow {...props} id={builtin.id} /> : null;
 }
 
 function PrivacyRow(props: Row) {
@@ -238,9 +225,7 @@ const PARTS: Record<AssistantPart, ComponentType<Row>> = {
   baseUrl: BaseUrlRow,
   model: ModelRow,
   apiKey: ApiKeyRow,
-  status: StatusRow,
-  timings: TimingsRow,
-  quickActions: QuickActionsRow,
+  download: BuiltinDownloadRow,
   privacy: PrivacyRow,
 };
 

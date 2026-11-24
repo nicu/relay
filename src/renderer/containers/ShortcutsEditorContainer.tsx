@@ -14,7 +14,7 @@ import {
 } from '../view-models/shortcutRows';
 
 /**
- * Settings → Keyboard shortcuts: every bindable command, grouped, with its
+ * Settings › Keyboard: every bindable command, grouped, with its
  * keys. Click the keys to record new ones (`useShortcutRecorder`); the search
  * (`useShortcutSearch`) takes text, or with Record keys on a key press.
  */

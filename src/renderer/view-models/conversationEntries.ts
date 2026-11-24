@@ -40,8 +40,6 @@ import {
 import { appliedLabel, applyLabel, type Skill } from '../../shared/skills';
 import { isIconName, type IconName } from '../primitives/Icon';
 
-// Answer times (`answerTimes.ts`) still read the chat's durations from here.
-
 /** A row's last message, cut to one line's worth. */
 const LAST_CHARS = 140;
 /** A pause this long before a question shows its age over it. */

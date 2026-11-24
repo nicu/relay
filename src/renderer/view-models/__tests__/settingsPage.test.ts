@@ -1,35 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  DEFAULT_PREFERENCES,
-  searchSettings,
-  type SettingsInfo,
-} from '../../../shared/settings';
+import { searchSettings } from '../../../shared/settings';
 import type { UpdateStatus } from '../../../shared/updates';
 import {
   accountView,
   activeSection,
   dangerConfirm,
   describedWith,
-  rowSoon,
   searchPage,
   sectionPage,
   settingsNav,
-  testFieldChoice,
+  toolsOnText,
+  mcpStatusLine,
   themeChoices,
   updateActions,
   updateStatusLine,
   weekDayChips,
 } from '../settingsPage';
-
-const offAssistant = {
-  ...DEFAULT_PREFERENCES.assistant,
-  provider: 'off',
-} as const;
-const onAssistant = {
-  ...DEFAULT_PREFERENCES.assistant,
-  provider: 'anthropic',
-  model: 'claude',
-} as const;
 
 const handlers = () => ({
   check: vi.fn(),
@@ -123,10 +109,22 @@ describe('updateActions', () => {
 });
 
 describe('row bits', () => {
-  it('flags a row whose feature doesn’t exist yet', () => {
-    const row = { id: 'x', label: 'X', control: { type: 'themes' } } as const;
-    expect(rowSoon(row)).toBeUndefined();
-    expect(rowSoon({ ...row, available: false })).toBe('Coming soon');
+  it('counts the tools on under Choose tools…', () => {
+    expect(toolsOnText(3, [])).toBe('All 3 tools on');
+    expect(toolsOnText(3, ['a'])).toBe('2 of 3 tools on');
+  });
+
+  it('says the server is off whatever its last state', () => {
+    const status = {
+      listening: true,
+      port: 47824,
+      clients: [],
+      tools: [],
+    };
+    expect(mcpStatusLine(status, false).text).toBe('Off');
+    expect(mcpStatusLine(status, true).text).toBe(
+      'Listening on 127.0.0.1:47824',
+    );
   });
 
   it('joins a description and its live value', () => {
@@ -170,49 +168,20 @@ describe('row bits', () => {
   });
 });
 
-describe('testFieldChoice', () => {
-  const info = {
-    fields: [{ id: 'cf1', name: 'Testing' }],
-    testField: 'cf1',
-  } as unknown as SettingsInfo;
-
-  it('shows what finding by name found', () => {
-    expect(testFieldChoice(info, null).shown).toBe('Find by name · Testing');
-  });
-
-  it('shows the field picked, or its id when the site lost it', () => {
-    expect(testFieldChoice(info, 'cf1').shown).toBe('Testing');
-    expect(testFieldChoice(info, 'cf9').shown).toBe('cf9');
-  });
-
-  it('offers no separator before the site’s fields are known', () => {
-    expect(testFieldChoice(undefined, null).options).toHaveLength(1);
-    expect(testFieldChoice(info, null).options).toHaveLength(3);
-  });
-});
-
 describe('the modal', () => {
-  it('hides Settings › Assistant until a model is set up', () => {
-    const ids = (assistant: typeof onAssistant | typeof offAssistant) =>
-      settingsNav([], false, assistant).flatMap((group) =>
-        group.items.map((item) => item.id),
-      );
-    expect(ids(offAssistant)).not.toContain('assistant');
-    expect(ids(offAssistant)).toContain('model');
-    expect(ids(onAssistant)).toContain('assistant');
-  });
-
-  it('opens a hidden section as General', () => {
-    expect(sectionPage('assistant', offAssistant).title).toBe(
-      sectionPage('general', offAssistant).title,
+  it('lists every section, Access and AI model whether or not a model is set', () => {
+    const ids = settingsNav([], false).flatMap((group) =>
+      group.items.map((item) => item.id),
     );
+    expect(ids).toEqual(
+      expect.arrayContaining(['schedule', 'model', 'access']),
+    );
+    expect(ids).not.toContain('licenses');
   });
 
   it('counts hits and dims sections without any', () => {
     const results = searchSettings('theme');
-    const items = settingsNav(results, true, onAssistant).flatMap(
-      (group) => group.items,
-    );
+    const items = settingsNav(results, true).flatMap((group) => group.items);
     expect(items.find((i) => i.id === 'appearance')?.hits).toBeGreaterThan(0);
     expect(items.some((i) => i.dimmed)).toBe(true);
   });
@@ -223,11 +192,11 @@ describe('the modal', () => {
     expect(activeSection('model', false)).toBe('model');
   });
 
-  it('draws the editors’ pages bare', () => {
-    expect(sectionPage('keyboard', onAssistant).groups).toEqual([
-      { key: 'shortcuts', bare: 'shortcuts' },
-    ]);
-    expect(sectionPage('licenses', onAssistant).groups).toEqual([
+  it('draws the editors’ pages bare, beside the rows of their section', () => {
+    const keyboard = sectionPage('keyboard').groups;
+    expect(keyboard[0]).toHaveProperty('rows');
+    expect(keyboard[1]).toMatchObject({ bare: 'shortcuts', title: 'In Relay' });
+    expect(sectionPage('licenses').groups).toEqual([
       { key: 'licenses', bare: 'licenses' },
     ]);
   });

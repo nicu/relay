@@ -9,7 +9,7 @@ import {
 import type { WindowFrameInfo } from '../../shared/window-frame';
 import { useStore } from './useStore';
 
-/** The keymap after the user's overrides (Settings → Keyboard shortcuts). */
+/** The keymap after the user's overrides (Settings › Keyboard). */
 export function useEffectiveKeymap(): Keymap {
   return effectiveKeymap(useStore('app.preferences')?.shortcuts);
 }

@@ -39,7 +39,6 @@ const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {
 const DEAD_COMMANDS: Partial<Record<CommandId, string>> = {
   'playbooks.save': 'Phase 9: nothing runs it, and it bypasses undo',
   'handover.post': 'Phase 9: nothing runs it',
-  'mcp.revealToken': 'Phase 9: nothing runs it',
   'timer.discard': 'Phase 9: nothing runs it',
 };
 

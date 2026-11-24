@@ -44,7 +44,7 @@ export function installAppMenu(
 ) {
   const { commands, stores, windows } = context;
 
-  // The user's shortcut overrides (Settings → Keyboard shortcuts). Guarded
+  // The user's shortcut overrides (Settings › Keyboard). Guarded
   // so the menu still builds if the preferences store isn't defined yet.
   const overrides = (): ShortcutOverrides | undefined => {
     try {

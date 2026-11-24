@@ -1,4 +1,3 @@
-import { runCommand } from '../hooks/useCommands';
 import { runRowCommand } from '../hooks/settingsCommands';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
@@ -43,13 +42,13 @@ export function SettingsLicensesRowContainer(props: SettingsRowOf<'licenses'>) {
 
 /** Runs a command, with a live value beside its description. */
 export function SettingsButtonRowContainer(props: SettingsRowOf<'button'>) {
-  const { row, control, info, now } = props;
+  const { row, control, info } = props;
   return (
     <SettingsRowPresenter
       {...props}
       description={describedWith(
         row.description,
-        detailText(control.detail, info, now),
+        detailText(control.detail, info),
       )}
     >
       <SettingsActionsPresenter
@@ -59,27 +58,6 @@ export function SettingsButtonRowContainer(props: SettingsRowOf<'button'>) {
             onClick: () => void runRowCommand(control.command),
           },
         ]}
-      />
-    </SettingsRowPresenter>
-  );
-}
-
-/** Several commands in one row. */
-export function SettingsButtonsRowContainer(props: SettingsRowOf<'buttons'>) {
-  const { row, control, info, now } = props;
-  return (
-    <SettingsRowPresenter
-      {...props}
-      description={describedWith(
-        row.description,
-        detailText(control.detail, info, now),
-      )}
-    >
-      <SettingsActionsPresenter
-        actions={control.buttons.map((button) => ({
-          label: button.label,
-          onClick: () => void runRowCommand(button.command),
-        }))}
       />
     </SettingsRowPresenter>
   );
@@ -118,37 +96,6 @@ export function SettingsClearDataRowContainer(
           },
         ]}
       />
-    </SettingsRowPresenter>
-  );
-}
-
-/** Leaves Settings for a page. */
-export function SettingsLinkRowContainer(props: SettingsRowOf<'link'>) {
-  const { control, onClose } = props;
-  return (
-    <SettingsRowPresenter {...props}>
-      <SettingsActionsPresenter
-        actions={[
-          {
-            label: control.label,
-            icon: 'arrow-up-right',
-            onClick: () => {
-              void runCommand('nav.open', { page: control.page });
-              onClose();
-            },
-          },
-        ]}
-      />
-    </SettingsRowPresenter>
-  );
-}
-
-/** A live value, to read. */
-export function SettingsValueRowContainer(props: SettingsRowOf<'value'>) {
-  const { control, info, now } = props;
-  return (
-    <SettingsRowPresenter {...props}>
-      <SettingsActionsPresenter value={detailText(control.detail, info, now)} />
     </SettingsRowPresenter>
   );
 }

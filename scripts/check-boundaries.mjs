@@ -247,6 +247,11 @@ const MAIN_EXCEPTIONS = [
     why: 'the MCP port file the stdio bridge reads',
   },
   {
+    file: 'src/main/browser/proof.ts',
+    kind: 'file write',
+    why: 'the browser bridge key file the native host reads, as the MCP port file',
+  },
+  {
     file: 'src/main/features/avatars.ts',
     kind: 'file write',
     why: 'the avatar cache',

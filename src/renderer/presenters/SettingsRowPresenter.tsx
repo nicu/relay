@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { SettingRow } from '../../shared/settings';
 import { SettingsRow } from '../primitives';
-import { rowSoon } from '../view-models/settingsPage';
 
 /** A setting's line: its label and description, its control at the end. */
 export function SettingsRowPresenter({
@@ -24,7 +23,6 @@ export function SettingsRowPresenter({
       label={row.label}
       match={match}
       description={description}
-      soon={rowSoon(row)}
       flash={flash}
     >
       {children}

@@ -27,17 +27,20 @@ const TITLES = [
   MCP_OTHER_GROUP,
 ];
 
-/** Who gets it, on the right: write tools only read & write clients. */
+/** What it does, on the right (`TOOL_EFFECTS`): who gets it, whether it asks. */
 const MODE_NOTE: Record<McpToolInfo['mode'], string | undefined> = {
   read: undefined,
-  local: 'local',
-  write: 'write',
+  draft: 'draft',
+  local: 'changes Relay',
+  setup: 'changes setup',
+  jira: 'changes Jira',
+  external: 'acts on pages',
 };
 
 /**
- * The tools MCP clients get (store `mcp.status`), by feature, as a grouped
- * outline like My work's, under a search (Settings › MCP & integrations ›
- * Tools). A tool's switch or Space on it, a feature's switch or Space on its
+ * The tools the Assistant and MCP clients get (store `mcp.status`), by
+ * feature, as a grouped outline like My work's, under a search (Settings ›
+ * Access › Choose tools…). A tool's switch or Space on it, a feature's switch or Space on its
  * header, All and None change preference `mcpDisabledTools` at once; it
  * lists the off ones, so a tool added later starts on.
  */

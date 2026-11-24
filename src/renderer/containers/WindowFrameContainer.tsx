@@ -131,7 +131,7 @@ export function WindowFrameContainer() {
                 tabs={navigation.tabs}
                 activeTab={navigation.activeTab}
                 recentTabs={navigation.recentTabs}
-                keptAlive={prefs.tabsKeptAlive}
+                keptAlive={1}
                 typeOf={typeOf}
               />
             }

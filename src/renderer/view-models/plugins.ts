@@ -102,7 +102,7 @@ const FILE_WORDS: Record<PluginFileGrant, string> = {
   save: 'save',
 };
 
-/** Settings › Plugins' row: the access it may get, and what it says of itself. */
+/** Settings › Access' row: the access it may get, and what it says of itself. */
 export function pluginRowView({
   manifest,
   access,

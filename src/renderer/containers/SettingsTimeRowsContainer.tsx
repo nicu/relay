@@ -73,19 +73,8 @@ export function SettingsDaysOffRowContainer({
 export function SettingsCalendarFeedRowContainer(
   props: SettingsRowOf<'calendar-feed'>,
 ) {
-  const { row, control, now } = props;
+  const { row, now } = props;
   const feed = useStore('calendar.feed');
-  if (control.part === 'url') {
-    return (
-      <SettingsRowPresenter {...props}>
-        <SettingsSecretContainer
-          label={row.label}
-          stored={feed.connected}
-          save={(url) => void runCommand('calendar.setFeedUrl', { url })}
-        />
-      </SettingsRowPresenter>
-    );
-  }
   const line = feedStatusLine(feed, now);
   return (
     <SettingsRowPresenter {...props}>
@@ -100,6 +89,11 @@ export function SettingsCalendarFeedRowContainer(
           ]}
         />
       )}
+      <SettingsSecretContainer
+        label={row.label}
+        stored={feed.connected}
+        save={(url) => void runCommand('calendar.setFeedUrl', { url })}
+      />
     </SettingsRowPresenter>
   );
 }

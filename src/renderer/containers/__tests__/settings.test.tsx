@@ -5,6 +5,7 @@ import {
   SETTINGS,
   type SettingsInfo,
 } from '../../../shared/settings';
+import { DEFAULT_PROVIDER_MODEL } from '../../../shared/assistant';
 import { renderApp } from '../../../test/render';
 import { expectEveryControlHasTestId } from '../../../test/testIds';
 import { SettingsContainer } from '../SettingsContainer';
@@ -70,13 +71,80 @@ describe('Settings', () => {
     );
   });
 
-  it('hides Assistant until a model is set up', () => {
-    globalThis.fakeBridge.setPreferences({
-      assistant: { ...assistant, provider: 'off' },
-    });
-    openOn('general');
-    expect(nav('assistant')).toBeNull();
-    expect(nav('model')).toBeInTheDocument();
+  it('lists the Assistant, each MCP client and each plugin with one access control', async () => {
+    globalThis.fakeBridge.setStore('mcp.status', {
+      listening: true,
+      port: 47824,
+      clients: [
+        {
+          id: 'c1',
+          kind: 'claude-code',
+          label: 'Claude Code',
+          account: 'work',
+          access: 'read',
+          createdAt: 0,
+          lastUsedAt: null,
+          reportedName: null,
+          reportedVersion: null,
+        },
+      ],
+      tools: [],
+    } as never);
+    globalThis.fakeBridge.setStore('plugins.list', [
+      {
+        manifest: {
+          id: 'worklogs-csv',
+          name: 'Export CSV',
+          version: '1.0.0',
+          description: 'Exports.',
+          access: 'read',
+          files: [],
+          commands: [],
+          contributions: [],
+        },
+        access: 'off',
+        error: null,
+        stopped: null,
+      },
+    ] as never);
+    const { user, bridge } = renderApp(
+      <SettingsContainer
+        request={{ section: 'access' }}
+        onClose={() => undefined}
+      />,
+    );
+    const rows = [
+      ...document.querySelectorAll<HTMLElement>('[data-testid="access-level"]'),
+    ].map((each) => each.dataset.accessRow);
+    expect(rows).toEqual(['assistant', 'client:c1', 'plugin:worklogs-csv']);
+    // The server level is gone: the server is On or Off.
+    expect(
+      document.querySelector('[data-testid="mcp-server-switch"]'),
+    ).toBeInTheDocument();
+    const client = document.querySelector<HTMLElement>(
+      '[data-access-row="client:c1"]',
+    )!;
+    await user.click(within(client).getByText('Read & write'));
+    expect(bridge.calls).toContainEqual(
+      expect.objectContaining({
+        kind: 'command',
+        name: 'mcp.setClientAccess',
+        params: { id: 'c1', access: 'read-write' },
+      }),
+    );
+    expect(screen.queryByText(/Inbox/)).toBeNull();
+  });
+
+  it('opens a section that went at the one that took its rows', () => {
+    renderApp(
+      <SettingsContainer
+        request={{ section: 'integrations' as never }}
+        onClose={() => undefined}
+      />,
+    );
+    expect(
+      document.querySelector('[data-setting-row="access.mcpServer"]'),
+    ).toBeInTheDocument();
   });
 
   it('tests the model once when its page shows', async () => {
@@ -138,7 +206,7 @@ describe('Settings', () => {
 
 describe('every kind of row', () => {
   const props = {
-    // A custom frame on, so its rows (shown only then) draw too.
+    // A custom frame on, as its rows show only then (`rowShown`, the page's).
     prefs: { ...DEFAULT_PREFERENCES, assistant, customFrame: true },
     info: INFO,
     now: Date.UTC(2026, 9, 5),
@@ -158,26 +226,26 @@ describe('every kind of row', () => {
   it.each(rows.map((row) => [row.id, row] as const))(
     'draws %s',
     async (_id, row) => {
+      // A Built-in model's rows draw for Built-in.
+      const prefs =
+        row.shownWhen === 'builtin'
+          ? {
+              ...props.prefs,
+              assistant: {
+                ...props.prefs.assistant,
+                provider: 'builtin' as const,
+                model: DEFAULT_PROVIDER_MODEL.builtin ?? '',
+              },
+            }
+          : props.prefs;
       const { container } = renderApp(
-        <SettingsRowContainer row={row} {...props} />,
+        <SettingsRowContainer row={row} {...props} prefs={prefs} />,
       );
       await act(async () => undefined);
       expect(container).not.toBeEmptyDOMElement();
       expectEveryControlHasTestId(container);
     },
   );
-
-  it('hides a custom frame’s colours while it’s off', () => {
-    const row = rows.find((r) => r.id === 'appearance.frameAccent')!;
-    const { container } = renderApp(
-      <SettingsRowContainer
-        row={row}
-        {...props}
-        prefs={{ ...props.prefs, customFrame: false }}
-      />,
-    );
-    expect(container).toBeEmptyDOMElement();
-  });
 
   it('shows Show only for search hits on a page of its own', () => {
     const row = rows.find((r) => r.control.type === 'shortcuts')!;

@@ -1,7 +1,7 @@
 import { ListRow, Switch, Text } from '../primitives';
 import styles from './McpToolRowPresenter.module.css';
 
-/** Name · what it does · `write` / `local` · switch (Settings › MCP tools). */
+/** Name · what it does · `write` / `local` · switch (Settings › Access › Choose tools…). */
 export function McpToolRowPresenter({
   name,
   summary,

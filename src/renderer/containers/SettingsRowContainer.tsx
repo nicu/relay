@@ -1,34 +1,28 @@
 import type { ComponentType } from 'react';
 import type { SettingControl } from '../../shared/settings';
-import { glassSupported } from '../../shared/window-frame';
-import { usePlatform } from '../hooks/usePlatform';
 import type {
   SettingsRowOf,
   SettingsRowProps,
 } from '../view-models/settingsPage';
 import {
   SettingsButtonRowContainer,
-  SettingsButtonsRowContainer,
   SettingsClearDataRowContainer,
   SettingsDangerRowContainer,
   SettingsLicensesRowContainer,
-  SettingsLinkRowContainer,
   SettingsShortcutsRowContainer,
-  SettingsValueRowContainer,
 } from './SettingsActionRowsContainer';
 import {
+  SettingsAccessListRowContainer,
   SettingsAccountRowContainer,
-  SettingsMcpClientsRowContainer,
-  SettingsMcpStatusRowContainer,
+  SettingsAttachmentCacheRowContainer,
+  SettingsMcpServerRowContainer,
   SettingsMcpToolsRowContainer,
-  SettingsPluginsRowContainer,
   SettingsReposRowContainer,
   SettingsThemesRowContainer,
   SettingsUpdateRowContainer,
 } from './SettingsAppRowsContainer';
 import { SettingsAssistantRowContainer } from './SettingsAssistantRowContainer';
 import {
-  SettingsFieldPickerRowContainer,
   SettingsNumberRowContainer,
   SettingsBackgroundRowContainer,
   SettingsFrameRowContainer,
@@ -61,7 +55,6 @@ const ROWS: {
   segmented: SettingsSegmentedRowContainer,
   text: SettingsTextRowContainer,
   number: SettingsNumberRowContainer,
-  'field-picker': SettingsFieldPickerRowContainer,
   'time-range': SettingsTimeRangeRowContainer,
   weekdays: SettingsWeekdaysRowContainer,
   'days-off': SettingsDaysOffRowContainer,
@@ -70,35 +63,27 @@ const ROWS: {
   schedule: SettingsScheduleRowContainer,
   themes: SettingsThemesRowContainer,
   account: SettingsAccountRowContainer,
-  'mcp-status': SettingsMcpStatusRowContainer,
+  'mcp-server': SettingsMcpServerRowContainer,
   update: SettingsUpdateRowContainer,
-  'mcp-clients': SettingsMcpClientsRowContainer,
+  'access-list': SettingsAccessListRowContainer,
   'mcp-tools': SettingsMcpToolsRowContainer,
-  plugins: SettingsPluginsRowContainer,
+  'attachment-cache': SettingsAttachmentCacheRowContainer,
   repos: SettingsReposRowContainer,
   shortcuts: SettingsShortcutsRowContainer,
   licenses: SettingsLicensesRowContainer,
   button: SettingsButtonRowContainer,
-  buttons: SettingsButtonsRowContainer,
   danger: SettingsDangerRowContainer,
   'clear-data': SettingsClearDataRowContainer,
-  link: SettingsLinkRowContainer,
-  value: SettingsValueRowContainer,
   assistant: SettingsAssistantRowContainer,
 };
 
 /**
  * One settings row: draws the kind its control names. Each reads its value
  * and changes it through `settings.set` (or the command the row names).
+ * Whether it shows at all (`rowShown`) is the page's to decide.
  */
 export function SettingsRowContainer(props: Omit<SettingsRowProps, 'control'>) {
-  const frame = usePlatform();
   const control = props.row.control;
-  // A custom frame's colours only while it's on.
-  const when = props.row.shownWhen;
-  if (when === 'glass') {
-    if (!glassSupported(frame)) return null;
-  } else if (when && !props.prefs[when]) return null;
   const Row = ROWS[control.type] as ComponentType<SettingsRowProps>;
   return <Row {...props} control={control} />;
 }

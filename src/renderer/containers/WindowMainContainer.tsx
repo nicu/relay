@@ -32,7 +32,7 @@ import { WeekPageContainer } from './WeekPageContainer';
 
 /**
  * The main area: the shown tab's page, and the tabs shown just before it
- * kept mounted but hidden in `<Activity>` (preference `tabsKeptAlive`: no
+ * kept mounted but hidden in `<Activity>` (`keptAlive`, 1 for now: no
  * effects, no renders while hidden), so going back to one is instant. A tab
  * not kept comes back from its snapshot (`useTabSnapshots`).
  */

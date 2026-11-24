@@ -1,11 +1,13 @@
 import { useRef, useState, type ComponentType } from 'react';
 import {
   DEFAULT_PREFERENCES,
+  rowShown,
   searchSettings,
   type Preferences,
   type SettingRow,
 } from '../../shared/settings';
 import { matchIn } from '../../shared/text-match';
+import { glassSupported } from '../../shared/window-frame';
 import { useSettingsInfo } from '../data/useSettingsInfo';
 import { useModelTest } from '../hooks/useModelTest';
 import { useNow } from '../hooks/useNow';
@@ -67,7 +69,14 @@ export function SettingsContainer({
   const assistant = prefs.assistant;
   const info = useSettingsInfo().data;
   const now = useNow();
-  const { shortcutFor } = usePlatform();
+  const frame = usePlatform();
+  const { shortcutFor } = frame;
+  // Rows for another provider, platform or frame stay out, searches too.
+  const shown = (row: SettingRow) =>
+    rowShown(row, prefs, {
+      platform: frame.platform,
+      glass: glassSupported(frame),
+    });
   const findKey = shortcutFor('page.find');
   const [confirm, setConfirm] = useState<SettingsConfirm>();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -95,10 +104,8 @@ export function SettingsContainer({
     onClose,
   });
 
-  const results = searchSettings(query, assistant);
-  const page = searching
-    ? searchPage(results, query)
-    : sectionPage(section, assistant);
+  const results = searchSettings(query, shown);
+  const page = searching ? searchPage(results, query) : sectionPage(section);
 
   const rowNode = (row: SettingRow) => (
     <SettingsRowContainer
@@ -119,9 +126,10 @@ export function SettingsContainer({
     />
   );
   const groups = page.groups.map((group) => {
-    if (!('bare' in group)) return { ...group, rows: group.rows.map(rowNode) };
+    if (!('bare' in group))
+      return { ...group, rows: group.rows.filter(shown).map(rowNode) };
     const Page = BARE_PAGES[group.bare];
-    return { key: group.key, bare: true, rows: <Page /> };
+    return { key: group.key, title: group.title, bare: true, rows: <Page /> };
   });
 
   return (
@@ -148,7 +156,7 @@ export function SettingsContainer({
           }
           nav={
             <SettingsNavPresenter
-              groups={settingsNav(results, searching, assistant)}
+              groups={settingsNav(results, searching)}
               activeId={activeSection(section, searching)}
               onSelect={showSection}
             />

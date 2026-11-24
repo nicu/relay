@@ -11,7 +11,7 @@ export interface ChecklistSearch {
 
 /**
  * A checklist with its search and All / None (the Projects setup step,
- * Settings › Projects, Settings › MCP tools). `fill`: the list takes the
+ * Settings › Projects, Settings › Access › Choose tools…). `fill`: the list takes the
  * room left.
  */
 export function ChecklistPresenter({

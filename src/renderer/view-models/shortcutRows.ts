@@ -1,4 +1,4 @@
-// Settings › Keyboard shortcuts: a command's row, and what the search says.
+// Settings › Keyboard: a command's row, and what the search says.
 
 import type { CommandId } from '../../shared/commands';
 import {

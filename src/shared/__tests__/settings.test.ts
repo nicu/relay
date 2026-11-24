@@ -1,36 +1,151 @@
 import { describe, expect, it } from 'vitest';
 import {
+  currentSectionId,
   SETTINGS,
+  SETTINGS_NAV,
   DEFAULT_PREFERENCES,
+  mergePreferences,
   movedCommandId,
+  MOVED_ROWS,
   normalizePreferences,
+  rowShown,
   searchGroups,
   searchSettings,
   sectionOfRow,
-  sectionShown,
+  type Preferences,
 } from '../settings';
+import { widens } from '../access';
 
-const offAssistant = {
-  ...DEFAULT_PREFERENCES.assistant,
-  provider: 'off',
-} as const;
-const onAssistant = {
-  ...DEFAULT_PREFERENCES.assistant,
-  provider: 'anthropic',
-  model: 'claude',
-} as const;
+const rows = SETTINGS.flatMap((section) =>
+  section.groups.flatMap((group) => group.rows),
+);
+const row = (id: string) => rows.find((each) => each.id === id)!;
 
 describe('settings sections', () => {
-  it('finds a row’s section', () => {
+  it('finds a row’s section, a moved row’s where it went', () => {
     expect(sectionOfRow('model.model')).toBe('model');
+    expect(sectionOfRow('general.workingHours')).toBe('schedule');
+    expect(sectionOfRow('integrations.mcpMode')).toBe('access');
     expect(sectionOfRow('nope')).toBeUndefined();
     expect(sectionOfRow(undefined)).toBeUndefined();
   });
 
-  it('shows Settings › Assistant only once a model is set up', () => {
-    expect(sectionShown('assistant', offAssistant)).toBe(false);
-    expect(sectionShown('assistant', onAssistant)).toBe(true);
-    expect(sectionShown('model', offAssistant)).toBe(true);
+  it('opens a section that went at the one that took its rows', () => {
+    expect(currentSectionId('integrations')).toBe('access');
+    expect(currentSectionId('plugins')).toBe('access');
+    expect(currentSectionId('advanced')).toBe('appearance');
+    expect(currentSectionId('model')).toBe('model');
+    expect(currentSectionId('nope')).toBeUndefined();
+  });
+
+  it('groups the nav as App, Work, Connections and Data', () => {
+    expect(SETTINGS_NAV).toEqual([
+      {
+        name: 'App',
+        sections: ['general', 'appearance', 'keyboard', 'notifications'],
+      },
+      { name: 'Work', sections: ['schedule', 'timesheet'] },
+      {
+        name: 'Connections',
+        sections: ['jira', 'repositories', 'model', 'access'],
+      },
+      { name: 'Data', sections: ['data', 'about'] },
+    ]);
+  });
+
+  it('every moved row points at a row that exists', () => {
+    for (const [from, to] of Object.entries(MOVED_ROWS)) {
+      expect(
+        rows.some((each) => each.id === from),
+        from,
+      ).toBe(false);
+      expect(row(to), `${from} → ${to}`).toBeDefined();
+    }
+  });
+
+  it('every row id is unique and named after its section', () => {
+    const ids = rows.map((each) => each.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const section of SETTINGS)
+      for (const group of section.groups)
+        for (const each of group.rows)
+          expect(each.id.startsWith(`${section.id}.`), each.id).toBe(true);
+  });
+
+  it('drops the rows that left Settings', () => {
+    for (const id of [
+      'timesheet.weightCommit',
+      'advanced.tabsKeptAlive',
+      'model.timings',
+      'general.showInMenuBar',
+      'data.crashReports',
+      'about.version',
+      'about.errors',
+      'jira.lastSync',
+      'notifications.rules',
+      'flow.importExport',
+      'flow.runAfterSync',
+      'flow.testField',
+      'repositories.branchPlaybook',
+      'assistant.quickActions',
+    ])
+      expect(
+        rows.some((each) => each.id === id),
+        id,
+      ).toBe(false);
+  });
+
+  it('offers every sidebar page to open to', () => {
+    const control = row('general.openTo').control;
+    const values =
+      control.type === 'select' ? control.options.map((o) => o.value) : [];
+    expect(values).toEqual(
+      expect.arrayContaining(['activity', 'releases', 'skills', 'playbooks']),
+    );
+  });
+});
+
+describe('rows shown for the provider, platform and frame', () => {
+  const prefs = (
+    provider: Preferences['assistant']['provider'],
+    baseUrl = 'http://localhost:1234/v1',
+  ) => ({
+    customFrame: false,
+    assistant: { provider, baseUrl, model: 'm' },
+  });
+  const mac = { platform: 'darwin', glass: false };
+  const shown = (id: string, p: ReturnType<typeof prefs>) =>
+    rowShown(row(id), p, mac);
+
+  it('asks for an API key only where one is used', () => {
+    expect(shown('model.apiKey', prefs('anthropic'))).toBe(true);
+    expect(shown('model.apiKey', prefs('openai-compatible'))).toBe(false);
+    expect(
+      shown('model.apiKey', prefs('openai-compatible', 'https://x.example/v1')),
+    ).toBe(true);
+    expect(shown('model.apiKey', prefs('builtin'))).toBe(false);
+    expect(shown('model.apiKey', prefs('off'))).toBe(false);
+  });
+
+  it('keeps Built-in’s rows for Built-in, the endpoint for a compatible server', () => {
+    expect(shown('model.builtinKeepLoaded', prefs('builtin'))).toBe(true);
+    expect(shown('model.builtinKeepLoaded', prefs('openai-compatible'))).toBe(
+      false,
+    );
+    expect(shown('model.baseUrl', prefs('openai-compatible'))).toBe(true);
+    expect(shown('model.baseUrl', prefs('anthropic'))).toBe(false);
+    expect(shown('model.model', prefs('off'))).toBe(false);
+  });
+
+  it('offers the system title bar on Linux only', () => {
+    const p = prefs('off');
+    expect(rowShown(row('appearance.windowFrame'), p, mac)).toBe(false);
+    expect(
+      rowShown(row('appearance.windowFrame'), p, {
+        platform: 'linux',
+        glass: false,
+      }),
+    ).toBe(true);
   });
 });
 
@@ -39,11 +154,21 @@ describe('searchSettings', () => {
     expect(searchSettings('  ')).toEqual([]);
   });
 
-  it('leaves out the hidden sections when told what is set up', () => {
-    const sections = (assistant?: typeof offAssistant | typeof onAssistant) =>
-      searchSettings('assistant', assistant).map((r) => r.section.id);
-    expect(sections(onAssistant)).toContain('assistant');
-    expect(sections(offAssistant)).not.toContain('assistant');
+  it('finds moved settings where they are now', () => {
+    const where = (query: string) =>
+      searchSettings(query).flatMap((r) => r.rows.map((hit) => hit.row.id));
+    expect(where('search from anywhere')).toContain(
+      'keyboard.spotlightShortcut',
+    );
+    expect(where('keep history')).toContain('data.keepDays');
+    expect(where('ask before changes')).toContain('access.askBeforeChanges');
+    expect(where('jira searches')).toContain('access.allowJql');
+    expect(where('claude code opens in')).toContain('access.claudeCodeIn');
+  });
+
+  it('leaves out rows not shown', () => {
+    const hits = searchSettings('api key', () => false);
+    expect(hits).toEqual([]);
   });
 
   it('groups the hits by each section’s groups', () => {
@@ -57,6 +182,106 @@ describe('searchSettings', () => {
         hit.rows.filter((r) => r.group === group).map((r) => r.row),
       );
     }
+  });
+});
+
+describe('Access preferences from before (never widening)', () => {
+  const levels = ['off', 'read', 'read-write'] as const;
+
+  it('starts off, asking, the Assistant at Read', () => {
+    const prefs = normalizePreferences({});
+    expect(prefs).toMatchObject({
+      mcpServer: false,
+      mcpClientsCap: null,
+      askBeforeChanges: true,
+      assistantAccess: 'read',
+    });
+  });
+
+  it('turns the server level into On or Off, and caps clients below Read & write', () => {
+    expect(normalizePreferences({ mcpMode: 'off' })).toMatchObject({
+      mcpServer: false,
+      mcpClientsCap: 'read',
+    });
+    expect(normalizePreferences({ mcpMode: 'read' })).toMatchObject({
+      mcpServer: true,
+      mcpClientsCap: 'read',
+    });
+    expect(normalizePreferences({ mcpMode: 'read-write' })).toMatchObject({
+      mcpServer: true,
+      mcpClientsCap: null,
+    });
+  });
+
+  it('keeps one toggle on when either ask was on', () => {
+    const ask = (mcp?: boolean, assistant?: boolean) =>
+      normalizePreferences({
+        mcpAskBeforeWrite: mcp,
+        assistantAskBeforeWrite: assistant,
+      }).askBeforeChanges;
+    expect(ask(true, false)).toBe(true);
+    expect(ask(false, true)).toBe(true);
+    expect(ask(false, false)).toBe(false);
+    expect(ask(undefined, false)).toBe(false);
+    expect(ask()).toBe(true);
+  });
+
+  it('never gives any client or the Assistant more than it had', () => {
+    for (const mode of levels)
+      for (const client of ['read', 'read-write'] as const) {
+        const prefs = normalizePreferences({ mcpMode: mode });
+        // What the client could do before: the lower of both.
+        const before =
+          mode === 'off' ? 'off' : mode === 'read' ? 'read' : client;
+        const after =
+          mode === 'off'
+            ? 'off'
+            : prefs.mcpClientsCap === 'read'
+              ? 'read'
+              : client;
+        expect(widens(before, after), `${mode} / ${client}`).toBe(false);
+      }
+    for (const access of ['read', 'read-write'] as const)
+      expect(
+        normalizePreferences({ assistantAccess: access }).assistantAccess,
+      ).toBe(access);
+  });
+
+  it('reads them from an account’s stored copy, and saves only the new keys', () => {
+    const prefs = mergePreferences(
+      {},
+      {
+        mcpMode: 'read',
+        mcpAskBeforeWrite: false,
+        assistantAskBeforeWrite: true,
+      },
+    );
+    expect(prefs).toMatchObject({
+      mcpServer: true,
+      mcpClientsCap: 'read',
+      askBeforeChanges: true,
+    });
+    expect(prefs).not.toHaveProperty('mcpMode');
+    expect(prefs).not.toHaveProperty('mcpAskBeforeWrite');
+  });
+
+  it('keeps the new values once stored, the marker cleared too', () => {
+    expect(
+      normalizePreferences({
+        mcpMode: 'read',
+        mcpServer: false,
+        mcpClientsCap: null,
+        askBeforeChanges: false,
+      }),
+    ).toMatchObject({
+      mcpServer: false,
+      mcpClientsCap: null,
+      askBeforeChanges: false,
+    });
+  });
+
+  it('defaults keep today’s behaviour', () => {
+    expect(DEFAULT_PREFERENCES.assistantAccess).toBe('read');
   });
 });
 
@@ -78,15 +303,6 @@ describe('settings saved while skills were recipes', () => {
   it('moves a command id to its new name', () => {
     expect(movedCommandId('assistant.runRecipe')).toBe('assistant.runSkill');
     expect(movedCommandId('issue.copyKey')).toBe('issue.copyKey');
-  });
-});
-
-describe('tabs kept ready', () => {
-  it('stays between 1 and 10, 1 by default', () => {
-    expect(normalizePreferences({}).tabsKeptAlive).toBe(1);
-    expect(normalizePreferences({ tabsKeptAlive: 40 }).tabsKeptAlive).toBe(10);
-    expect(normalizePreferences({ tabsKeptAlive: 0 }).tabsKeptAlive).toBe(1);
-    expect(normalizePreferences({ tabsKeptAlive: 'x' }).tabsKeptAlive).toBe(1);
   });
 });
 

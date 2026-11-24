@@ -8,10 +8,7 @@ import { runCommand } from '../hooks/useCommands';
 import { setPref } from '../hooks/settingsCommands';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SeedPicker, Segmented, Switch, Slider } from '../primitives';
-import {
-  testFieldChoice,
-  type SettingsRowOf,
-} from '../view-models/settingsPage';
+import type { SettingsRowOf } from '../view-models/settingsPage';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
@@ -174,7 +171,7 @@ export function SettingsSegmentedRowContainer(
 
 /** Words kept in a preference. */
 export function SettingsTextRowContainer(props: SettingsRowOf<'text'>) {
-  const { row, control, prefs, info } = props;
+  const { row, control, prefs } = props;
   const value = prefs[control.pref];
   return (
     <SettingsRowPresenter {...props}>
@@ -184,10 +181,7 @@ export function SettingsTextRowContainer(props: SettingsRowOf<'text'>) {
         onSave={(next) =>
           void runCommand('settings.set', { key: control.pref, value: next })
         }
-        placeholder={
-          (control.pref === 'testTemplate' && info?.testTemplate) ||
-          control.placeholder
-        }
+        placeholder={control.placeholder}
       />
     </SettingsRowPresenter>
   );
@@ -205,25 +199,6 @@ export function SettingsNumberRowContainer(props: SettingsRowOf<'number'>) {
         value={typeof value === 'number' ? value : control.min}
         min={control.min}
         max={control.max}
-      />
-    </SettingsRowPresenter>
-  );
-}
-
-/** The field testing instructions go to: found by name, or picked. */
-export function SettingsFieldPickerRowContainer(
-  props: SettingsRowOf<'field-picker'>,
-) {
-  const { row, prefs, info } = props;
-  const { options, shown } = testFieldChoice(info, prefs.testField);
-  return (
-    <SettingsRowPresenter {...props}>
-      <SettingsSelectContainer
-        label={row.label}
-        options={options}
-        value={prefs.testField}
-        shown={shown}
-        onSelect={(value) => void setPref('testField', value)}
       />
     </SettingsRowPresenter>
   );

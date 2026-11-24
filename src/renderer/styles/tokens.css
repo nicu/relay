@@ -950,7 +950,7 @@
   --sheet-shadow: var(--settings-shadow);
 }
 
-/* Settings → Keyboard shortcuts: a row's keys as 22px caps, clickable to
+/* Settings › Keyboard: a row's keys as 22px caps, clickable to
    record a new binding. Colours follow the theme's own tokens. */
 :root {
   --shortcut-cap: 20px;

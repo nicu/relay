@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { sectionOfRow, type SettingsSectionId } from '../../shared/settings';
+import {
+  currentRowId,
+  currentSectionId,
+  sectionOfRow,
+  type SettingsSectionId,
+} from '../../shared/settings';
 
 /** What `settings.open` asked for; a new object each time it runs. */
 export interface SettingsRequest {
@@ -31,9 +36,14 @@ export function useSettingsNavigation(
 
   if (request !== seen) {
     setSeen(request);
-    setSection(request.section ?? sectionOfRow(request.row) ?? lastSection);
+    // A section or row that moved (a link saved before) opens where it went.
+    setSection(
+      currentSectionId(request.section) ??
+        sectionOfRow(request.row) ??
+        lastSection,
+    );
     setQuery('');
-    setFlash(request.row);
+    setFlash(request.row && currentRowId(request.row));
   }
 
   useEffect(() => {
@@ -56,7 +66,7 @@ export function useSettingsNavigation(
   }, [flash, request, contentRef]);
 
   const showSection = (id: string) => {
-    setSection(id as SettingsSectionId);
+    setSection(currentSectionId(id) ?? 'general');
     setQuery('');
   };
 

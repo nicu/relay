@@ -1,6 +1,5 @@
 // What Settings' rows say: sizes, statuses and test results as sentences.
 
-import type { AssistantSettings } from '../../shared/assistant';
 import type { CommandResult, PlainCommandId } from '../../shared/commands';
 import { SHORT_DAY_NAMES, type CalendarFeed } from '../../shared/calendar';
 import {
@@ -13,7 +12,6 @@ import { siteHost } from '../../shared/jira-connection';
 import type { McpClient, McpStatus } from '../../shared/mcp';
 import {
   searchGroups,
-  sectionShown,
   SETTINGS_NAV,
   settingsSection,
   type Preferences,
@@ -40,34 +38,55 @@ import type { IconName } from '../primitives';
 export function detailText(
   detail: SettingDetail | undefined,
   info: SettingsInfo | undefined,
-  now: number,
 ) {
   if (!detail || detail === 'none' || !info) return undefined;
   switch (detail) {
     case 'dbSize':
       return formatStorageSize(info.dbSize);
-    case 'attachmentCache': {
-      const { bytes, files } = info.attachmentCache;
-      return files === 0
-        ? 'Empty'
-        : `${formatStorageSize(bytes)} · ${plural(files, 'file')}`;
-    }
-    case 'lastSync':
-      return info.lastSync === null
-        ? 'Not synced yet'
-        : `${formatAgo(info.lastSync, now)} · ${plural(info.issueCount, 'issue')}`;
     case 'version':
       return info.buildDate
         ? `${info.version} (${info.buildDate})`
         : info.version;
-    case 'ruleCount':
-      return `${info.ruleCount} rules · ${info.rulesOn} on`;
   }
 }
 
+/** The attachment cache's size: "12 MB · 3 files", or "Empty". */
+export function attachmentCacheText(info: SettingsInfo | undefined) {
+  if (!info) return undefined;
+  const { bytes, files } = info.attachmentCache;
+  return files === 0
+    ? 'Empty'
+    : `${formatStorageSize(bytes)} · ${plural(files, 'file')}`;
+}
+
+/** Choose tools…'s count: "All 120 tools on", "112 of 120 tools on". */
+export function toolsOnText(total: number, disabled: readonly string[]) {
+  const on = Math.max(0, total - disabled.length);
+  return on === total
+    ? `All ${plural(total, 'tool')} on`
+    : `${on} of ${plural(total, 'tool')} on`;
+}
+
+/** The attachment cache's size limits. */
+export const CACHE_LIMITS: SettingsSelectOption<
+  Preferences['attachmentsMaxMB']
+>[] = [
+  { label: '250 MB', value: 250 },
+  { label: '500 MB', value: 500 },
+  { label: '1 GB', value: 1000 },
+  { label: '2 GB', value: 2000 },
+];
+
+/** What the attachment cache's Clear menu offers. */
+export const CACHE_CLEARS: { label: string; command: PlainCommandId }[] = [
+  { label: 'Clear older than 7 days', command: 'attachments.clearOld' },
+  { label: 'Clear over 5 MB', command: 'attachments.clearLarge' },
+  { label: 'Clear all', command: 'attachments.clearAll' },
+];
+
 /** The server's line: listening, its error, starting, or off. */
-export function mcpStatusLine(status: McpStatus, mode: Preferences['mcpMode']) {
-  if (mode === 'off') return { tone: 'muted' as const, text: 'Off' };
+export function mcpStatusLine(status: McpStatus, on: Preferences['mcpServer']) {
+  if (!on) return { tone: 'muted' as const, text: 'Off' };
   if (status.listening) {
     return {
       tone: 'ok' as const,
@@ -204,10 +223,6 @@ export type SettingsRowOf<T extends SettingControl['type']> = SettingsRowProps<
   Extract<SettingControl, { type: T }>
 >;
 
-/** The row's flag while its feature doesn't exist yet. */
-export const rowSoon = (row: SettingRow) =>
-  row.available === false ? 'Coming soon' : undefined;
-
 /** A row's description and its live value in one line. */
 export const describedWith = (
   description: string | undefined,
@@ -296,31 +311,6 @@ export function accountView(connection: StoreMap['jira.connection']) {
   };
 }
 
-const FIND_BY_NAME = 'Find by name';
-
-/** The testing field's picker: by name, or one of the site's fields. */
-export function testFieldChoice(
-  info: SettingsInfo | undefined,
-  chosen: string | null,
-) {
-  const fields = info?.fields ?? [];
-  const found = info?.testField
-    ? fields.find((field) => field.id === info.testField)
-    : undefined;
-  const shown =
-    chosen === null
-      ? found
-        ? `${FIND_BY_NAME} · ${found.name}`
-        : FIND_BY_NAME
-      : (fields.find((field) => field.id === chosen)?.name ?? chosen);
-  const options: SettingsSelectOption<string | null>[] = [
-    { value: null, label: FIND_BY_NAME },
-    ...(fields.length ? [{ separator: true as const }] : []),
-    ...fields.map((field) => ({ value: field.id, label: field.name })),
-  ];
-  return { options, shown };
-}
-
 /** A destructive row's question: the button, less its `…`, confirms it. */
 export const dangerConfirm = (
   label: string,
@@ -347,15 +337,12 @@ const SECTION_ICONS: Record<SettingsSectionId, IconName> = {
   appearance: 'contrast',
   notifications: 'bell',
   keyboard: 'keyboard',
-  advanced: 'gear',
-  jira: 'sync',
-  flow: 'flow',
+  schedule: 'lucide:clock',
   timesheet: 'calendar',
+  jira: 'sync',
   repositories: 'repo',
-  assistant: 'sparkle',
   model: 'sparkle',
-  integrations: 'plug',
-  plugins: 'lucide:puzzle',
+  access: 'plug',
   data: 'database',
   about: 'info',
   licenses: 'info',
@@ -365,23 +352,20 @@ const SECTION_ICONS: Record<SettingsSectionId, IconName> = {
 export function settingsNav(
   results: SettingsSearchResults,
   searching: boolean,
-  assistant: AssistantSettings,
 ) {
   const hits = new Map(results.map((r) => [r.section.id, r.rows.length]));
   return SETTINGS_NAV.map((group) => ({
     name: group.name,
-    items: group.sections
-      .filter((id) => sectionShown(id, assistant))
-      .map((id): SettingsNavEntry => {
-        const count = hits.get(id) ?? 0;
-        return {
-          id,
-          label: settingsSection(id).title,
-          icon: SECTION_ICONS[id],
-          hits: searching ? count : undefined,
-          dimmed: searching && count === 0,
-        };
-      }),
+    items: group.sections.map((id): SettingsNavEntry => {
+      const count = hits.get(id) ?? 0;
+      return {
+        id,
+        label: settingsSection(id).title,
+        icon: SECTION_ICONS[id],
+        hits: searching ? count : undefined,
+        dimmed: searching && count === 0,
+      };
+    }),
   }));
 }
 
@@ -423,31 +407,37 @@ export function searchPage(
   };
 }
 
-const BARE_PAGES: Partial<Record<SettingsSectionId, SettingsBarePage>> = {
-  keyboard: 'shortcuts',
-  licenses: 'licenses',
-};
+/** A group that is one page-filling editor (the keymap), drawn bare. */
+const barePageOf = (rows: SettingRow[]): SettingsBarePage | undefined =>
+  rows.length === 1 && rows[0].control.type === 'shortcuts'
+    ? 'shortcuts'
+    : undefined;
 
-/** A section's page; a hidden one (Assistant, with no model) opens as General. */
-export function sectionPage(
-  section: SettingsSectionId,
-  assistant: AssistantSettings,
-): SettingsPageView {
-  const page = settingsSection(
-    sectionShown(section, assistant) ? section : 'general',
-  );
-  const bare = BARE_PAGES[page.id];
+/** A section's page: its groups, a page-filling editor's drawn bare. */
+export function sectionPage(section: SettingsSectionId): SettingsPageView {
+  const page = settingsSection(section);
+  if (page.id === 'licenses') {
+    return {
+      title: page.title,
+      description: page.description,
+      groups: [{ key: 'licenses', bare: 'licenses' }],
+    };
+  }
   return {
     title: page.title,
     description: page.description,
-    groups: bare
-      ? [{ key: bare, bare }]
-      : page.groups.map((group, index) => ({
-          key: `${index}:${group.title}`,
-          title: group.title || undefined,
-          crumb: group.note && `· ${group.note}`,
-          rows: group.rows,
-        })),
+    groups: page.groups.map((group, index) => {
+      const key = `${index}:${group.title}`;
+      const bare = barePageOf(group.rows);
+      return bare
+        ? { key, title: group.title || undefined, bare }
+        : {
+            key,
+            title: group.title || undefined,
+            crumb: group.note && `· ${group.note}`,
+            rows: group.rows,
+          };
+    }),
   };
 }
 

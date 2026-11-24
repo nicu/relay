@@ -1,4 +1,4 @@
-// Settings › Keyboard shortcuts as plain decisions: which commands take a
+// Settings › Keyboard as plain decisions: which commands take a
 // shortcut, where they list, which keys they may have, and what a search
 // shows. The renderer records keys and draws; the rules are here.
 

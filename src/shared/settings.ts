@@ -12,9 +12,9 @@ import {
 import {
   ANY_PROJECT,
   ASSISTANT_PROVIDERS,
-  assistantSetUp,
   DEFAULT_ASSISTANT,
   folderName,
+  isLocalEndpoint,
   repositoriesFromRepoMap,
   type AssistantSettings,
   type RepoMap,
@@ -35,9 +35,9 @@ import {
   DEFAULT_CONTRAST,
 } from './background';
 import type { CommandId, PlainCommandId } from './commands';
+import { accessLevelOf, type AccessLevel } from './access';
 import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
-import { SIGNAL_WEIGHTS } from './timesheet';
 
 /** "HH:MM", local time. */
 export type ClockTime = string;
@@ -62,9 +62,8 @@ export interface Preferences {
     | 'Alt+Space'
     | 'Control+Space'
     | 'Shift+CommandOrControl+Space';
-  /** `last`: where the window was when the app last closed. */
-  openTo: 'last' | 'needs-me' | 'my-work' | 'week' | 'rules';
-  showInMenuBar: boolean;
+  /** `last`: where the window was when the app last closed; else a sidebar page. */
+  openTo: OpenTo;
   dockBadge: 'needs_me' | 'unread' | 'off';
   /** 0 = Sunday … 6 = Saturday. */
   weekStartsOn: number;
@@ -90,17 +89,7 @@ export interface Preferences {
    * after each answer.
    */
   builtinKeepLoadedMinutes: 0 | 2 | 5 | 10 | 30 | 60;
-  /**
-   * Timesheet drafts (Settings › Timesheet): how much each kind of signal
-   * weighs when a day's time is shared out (shared/timesheet.ts).
-   */
-  weightCommit: number;
-  weightComment: number;
-  weightStatus: number;
-  weightCreated: number;
-  weightAssigned: number;
-  weightHandoff: number;
-  weightField: number;
+
   /** Fields whose changes are no signal, comma-separated (`Rank, Sprint`). */
   draftIgnoredFields: string;
   /** Projects and issues that never get drafts, comma-separated (`SUPPORT, PAY-12`). */
@@ -135,7 +124,7 @@ export interface Preferences {
    * background. Off: the frame is the sidebar's tone of the background.
    */
   customFrame: boolean;
-  /** The right panel against the page: a step darker, the same, or lighter. */
+  /** The side panel against the page: a step darker, the same, or lighter. */
   panelTone: 'darker' | 'same' | 'lighter';
   frameBackground: string;
   frameAccent: string;
@@ -150,12 +139,7 @@ export interface Preferences {
   clay: boolean;
   fontSize: 12 | 14;
   sidebarEpics: boolean;
-  /**
-   * How many recently shown tabs stay mounted, hidden, so going back to one
-   * is instant (1 to 10; 1: only the shown one). The rest restore from a
-   * snapshot (docs/ui-structure.md › Tabs).
-   */
-  tabsKeptAlive: number;
+
   /**
    * Linux's window frame: `auto` (the app's own row with drawn buttons, the
    * system's frame under a tiling window manager), `app` or `system`.
@@ -198,16 +182,30 @@ export interface Preferences {
   cacheAttachments: boolean;
   /** The cache's size limit; the least recently viewed go first. */
   attachmentsMaxMB: 250 | 500 | 1000 | 2000;
-  crashReports: boolean;
-  // MCP server (docs/mcp-server.md)
-  mcpMode: 'off' | 'read' | 'read-write';
+  // Access (docs/security.md › Access; shared/access.ts)
+  /** The local MCP server listens (Settings › Access); each client has its own level. */
+  mcpServer: boolean;
   mcpPort: number;
-  mcpAskBeforeWrite: boolean;
-  /** `jql_search`: clients may query Jira itself, beyond what the app has stored. */
+  /**
+   * Set while this account's MCP clients still have to be lowered to read
+   * only (from a server level of Read or Off, before each client carried
+   * its own): main does it once, then clears it. Never set from a window.
+   */
+  mcpClientsCap: 'read' | null;
+  /**
+   * "Ask before changes", for everything in Settings › Access (the
+   * Assistant, every MCP client): changes to Jira, setup and outside
+   * actions wait for the user's OK in the review dialog.
+   */
+  askBeforeChanges: boolean;
+  /**
+   * "Allow Jira searches", for everything in Settings › Access: `jql_search`
+   * and `issues.jqlSearch` reach Jira itself, beyond what the app has stored.
+   */
   mcpAllowJql: boolean;
   /**
-   * Tools MCP clients don't get (Settings › MCP & integrations › Tools), by
-   * name: listed off, so a tool added later starts on. The Assistant ignores it.
+   * Tools nobody gets (Settings › Access › Choose tools…), MCP clients and
+   * the Assistant alike, by name: listed off, so a tool added later starts on.
    */
   mcpDisabledTools: string[];
   // Plugins (docs/plugins.md)
@@ -261,14 +259,24 @@ export interface Preferences {
   /** Answers and drafts may read the linked repositories. */
   useCode: boolean;
   /**
-   * What the Assistant may change: `read` (the default) only reads;
-   * `read-write` also gets the MCP server's write tools (timesheet drafts,
-   * Jira changes, Inbox triage), whatever the MCP server's own mode.
+   * What Relay's Assistant may do with the app's data (Settings › Access):
+   * `off` gives it no data tools, `read` (the default) reads and drafts,
+   * `read-write` also changes, as an MCP client at that level does.
    */
-  assistantAccess: 'read' | 'read-write';
-  /** With `read-write`: its writes wait in Inbox for your OK, as MCP's do. */
-  assistantAskBeforeWrite: boolean;
+  assistantAccess: AccessLevel;
 }
+
+/** What Open to offers: where you left off, or any sidebar page. */
+export type OpenTo =
+  | 'last'
+  | 'needs-me'
+  | 'my-work'
+  | 'week'
+  | 'activity'
+  | 'releases'
+  | 'rules'
+  | 'skills'
+  | 'playbooks';
 
 export type PreferenceKey = keyof Preferences;
 
@@ -291,7 +299,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   openAtLogin: false,
   spotlightShortcut: 'Alt+Space',
   openTo: 'last',
-  showInMenuBar: false,
   dockBadge: 'unread',
   weekStartsOn: 1,
   timeFormat: '24h',
@@ -300,13 +307,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   worklogStepMinutes: 15,
   autoFitDrafts: false,
   builtinKeepLoadedMinutes: 10,
-  weightCommit: SIGNAL_WEIGHTS.commit,
-  weightComment: SIGNAL_WEIGHTS.comment,
-  weightStatus: SIGNAL_WEIGHTS.status,
-  weightCreated: SIGNAL_WEIGHTS.created,
-  weightAssigned: SIGNAL_WEIGHTS.assigned,
-  weightHandoff: SIGNAL_WEIGHTS.handoff,
-  weightField: SIGNAL_WEIGHTS.field,
+
   draftIgnoredFields: 'Rank, Sprint',
   draftExcluded: '',
   workingDays: WORK_WEEK,
@@ -325,7 +326,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
-  tabsKeptAlive: 1,
+
   windowFrame: 'auto',
   threadOldestFirst: false,
   worklogsMineOnly: true,
@@ -342,10 +343,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   testTemplate: null,
   cacheAttachments: true,
   attachmentsMaxMB: 500,
-  crashReports: false,
-  mcpMode: 'off',
+  mcpServer: false,
   mcpPort: 47824,
-  mcpAskBeforeWrite: true,
+  mcpClientsCap: null,
+  askBeforeChanges: true,
   mcpAllowJql: false,
   mcpDisabledTools: [],
   pluginAccess: {},
@@ -362,7 +363,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   quickActions: null,
   useCode: true,
   assistantAccess: 'read',
-  assistantAskBeforeWrite: true,
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -370,14 +370,6 @@ const isTime = (value: unknown): value is ClockTime =>
 
 const oneOf = <T>(value: unknown, options: readonly T[], fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
-
-/** What a signal can weigh (Settings › Timesheet's choices). */
-const WEIGHTS = [0, 0.25, 0.5, 1, 2, 3] as const;
-
-const WEIGHT_OPTIONS: SettingOption[] = WEIGHTS.map((w) => ({
-  label: w === 0 ? 'None' : `×${w}`,
-  value: w,
-}));
 
 const bool = (value: unknown, fallback: boolean) =>
   typeof value === 'boolean' ? value : fallback;
@@ -546,7 +538,6 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   openAtLogin: 'app',
   spotlightShortcut: 'app',
   openTo: 'account',
-  showInMenuBar: 'app',
   dockBadge: 'account',
   weekStartsOn: 'app',
   timeFormat: 'app',
@@ -555,13 +546,7 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   worklogStepMinutes: 'account',
   autoFitDrafts: 'account',
   builtinKeepLoadedMinutes: 'app',
-  weightCommit: 'account',
-  weightComment: 'account',
-  weightStatus: 'account',
-  weightCreated: 'account',
-  weightAssigned: 'account',
-  weightHandoff: 'account',
-  weightField: 'account',
+
   draftIgnoredFields: 'account',
   draftExcluded: 'account',
   workingDays: 'account',
@@ -580,7 +565,7 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   clay: 'account',
   fontSize: 'account',
   sidebarEpics: 'account',
-  tabsKeptAlive: 'app',
+
   windowFrame: 'app',
   threadOldestFirst: 'account',
   worklogsMineOnly: 'account',
@@ -597,10 +582,10 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   testTemplate: 'account',
   cacheAttachments: 'account',
   attachmentsMaxMB: 'account',
-  crashReports: 'app',
-  mcpMode: 'account',
+  mcpServer: 'account',
   mcpPort: 'app',
-  mcpAskBeforeWrite: 'account',
+  mcpClientsCap: 'account',
+  askBeforeChanges: 'account',
   mcpAllowJql: 'account',
   mcpDisabledTools: 'account',
   pluginAccess: 'account',
@@ -617,6 +602,17 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   quickActions: 'account',
   useCode: 'account',
   assistantAccess: 'account',
+};
+
+/**
+ * Preferences that are gone, kept where they were kept only so loading can
+ * read them into what replaced them (`normalizePreferences`), never saved.
+ */
+const LEGACY_SCOPE: Record<string, 'app' | 'account'> = {
+  // The server's level, and an ask toggle each for MCP and the Assistant
+  // (Settings › Access took them over).
+  mcpMode: 'account',
+  mcpAskBeforeWrite: 'account',
   assistantAskBeforeWrite: 'account',
 };
 
@@ -627,10 +623,10 @@ export function preferencesIn(
 ): Partial<Preferences> {
   if (!value || typeof value !== 'object') return {};
   return Object.fromEntries(
-    Object.entries(value).filter(
-      ([key]) =>
-        Object.hasOwn(PREFERENCE_SCOPE, key) &&
-        PREFERENCE_SCOPE[key as PreferenceKey] === scope,
+    Object.entries(value).filter(([key]) =>
+      Object.hasOwn(PREFERENCE_SCOPE, key)
+        ? PREFERENCE_SCOPE[key as PreferenceKey] === scope
+        : LEGACY_SCOPE[key] === scope,
     ),
   ) as Partial<Preferences>;
 }
@@ -717,10 +713,9 @@ export function normalizePreferences(value: unknown): Preferences {
     openTo: oneOf(
       // The Rules page was called Flow.
       v.openTo === 'flow' ? 'rules' : v.openTo,
-      ['last', 'needs-me', 'my-work', 'week', 'rules'],
+      OPEN_TO,
       d.openTo,
     ),
-    showInMenuBar: bool(v.showInMenuBar, d.showInMenuBar),
     dockBadge: oneOf(v.dockBadge, ['needs_me', 'unread', 'off'], d.dockBadge),
     weekStartsOn: oneOf(v.weekStartsOn, [0, 1, 2, 3, 4, 5, 6], d.weekStartsOn),
     timeFormat: oneOf(v.timeFormat, ['24h', '12h'], d.timeFormat),
@@ -741,13 +736,7 @@ export function normalizePreferences(value: unknown): Preferences {
       [0, 2, 5, 10, 30, 60] as const,
       d.builtinKeepLoadedMinutes,
     ),
-    weightCommit: oneOf(v.weightCommit, WEIGHTS, d.weightCommit),
-    weightComment: oneOf(v.weightComment, WEIGHTS, d.weightComment),
-    weightStatus: oneOf(v.weightStatus, WEIGHTS, d.weightStatus),
-    weightCreated: oneOf(v.weightCreated, WEIGHTS, d.weightCreated),
-    weightAssigned: oneOf(v.weightAssigned, WEIGHTS, d.weightAssigned),
-    weightHandoff: oneOf(v.weightHandoff, WEIGHTS, d.weightHandoff),
-    weightField: oneOf(v.weightField, WEIGHTS, d.weightField),
+
     draftIgnoredFields:
       typeof v.draftIgnoredFields === 'string'
         ? v.draftIgnoredFields
@@ -787,10 +776,7 @@ export function normalizePreferences(value: unknown): Preferences {
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
-    tabsKeptAlive:
-      typeof v.tabsKeptAlive === 'number' && Number.isFinite(v.tabsKeptAlive)
-        ? Math.min(10, Math.max(1, Math.round(v.tabsKeptAlive)))
-        : d.tabsKeptAlive,
+
     windowFrame: oneOf(
       v.windowFrame,
       ['auto', 'app', 'system'] as const,
@@ -841,15 +827,13 @@ export function normalizePreferences(value: unknown): Preferences {
       [250, 500, 1000, 2000] as const,
       d.attachmentsMaxMB,
     ),
-    crashReports: bool(v.crashReports, d.crashReports),
-    mcpMode: oneOf(v.mcpMode, ['off', 'read', 'read-write'], d.mcpMode),
+    ...accessPreferences(v),
     mcpPort:
       Number.isInteger(v.mcpPort) &&
       (v.mcpPort as number) >= 1024 &&
       (v.mcpPort as number) <= 65535
         ? (v.mcpPort as number)
         : d.mcpPort,
-    mcpAskBeforeWrite: bool(v.mcpAskBeforeWrite, d.mcpAskBeforeWrite),
     mcpAllowJql: bool(v.mcpAllowJql, d.mcpAllowJql),
     mcpDisabledTools: Array.isArray(v.mcpDisabledTools)
       ? [
@@ -900,15 +884,59 @@ export function normalizePreferences(value: unknown): Preferences {
     projectRepos: projectRepos(v.projectRepos),
     quickActions: quickActions(v.quickActions),
     useCode: bool(v.useCode, d.useCode),
-    assistantAccess: oneOf(
-      v.assistantAccess,
-      ['read', 'read-write'],
-      d.assistantAccess,
-    ),
-    assistantAskBeforeWrite: bool(
-      v.assistantAskBeforeWrite,
-      d.assistantAskBeforeWrite,
-    ),
+  };
+}
+
+/** Where Open to may open (Settings › General): any sidebar page. */
+const OPEN_TO: readonly OpenTo[] = [
+  'last',
+  'needs-me',
+  'my-work',
+  'week',
+  'activity',
+  'releases',
+  'rules',
+  'skills',
+  'playbooks',
+];
+
+/**
+ * Settings › Access's preferences, from what's stored now or from what
+ * came before it, never giving anything more than it had
+ * (docs/settings.md › Access):
+ * - The server's level (`mcpMode`) becomes the server On or Off; each
+ *   client keeps its own level, lowered to read only (`mcpClientsCap`,
+ *   applied by main to the clients' rows) unless the server was Read & write.
+ * - The two ask toggles become one, on if either was.
+ * - The Assistant's Read or Read & write stays as it was.
+ */
+function accessPreferences(
+  v: Partial<Record<string, unknown>>,
+): Pick<
+  Preferences,
+  'mcpServer' | 'mcpClientsCap' | 'askBeforeChanges' | 'assistantAccess'
+> {
+  const d = DEFAULT_PREFERENCES;
+  const legacyMode = (['off', 'read', 'read-write'] as const).find(
+    (mode) => mode === v.mcpMode,
+  );
+  const legacyAsk = [v.mcpAskBeforeWrite, v.assistantAskBeforeWrite].filter(
+    (ask): ask is boolean => typeof ask === 'boolean',
+  );
+  // Stored now, else what came before it, else the default.
+  const serverBefore =
+    legacyMode === undefined ? undefined : legacyMode !== 'off';
+  const capBefore =
+    legacyMode === undefined || legacyMode === 'read-write' ? null : 'read';
+  const askBefore = legacyAsk.length ? legacyAsk.some(Boolean) : undefined;
+  return {
+    mcpServer: bool(v.mcpServer, serverBefore ?? d.mcpServer),
+    mcpClientsCap:
+      v.mcpClientsCap === 'read' || v.mcpClientsCap === null
+        ? v.mcpClientsCap
+        : capBefore,
+    askBeforeChanges: bool(v.askBeforeChanges, askBefore ?? d.askBeforeChanges),
+    assistantAccess: accessLevelOf(v.assistantAccess, d.assistantAccess),
   };
 }
 
@@ -917,21 +945,30 @@ export function normalizePreferences(value: unknown): Preferences {
 export type SettingsSectionId =
   | 'general'
   | 'appearance'
-  | 'notifications'
   | 'keyboard'
-  | 'advanced'
-  | 'jira'
-  | 'flow'
+  | 'notifications'
+  | 'schedule'
   | 'timesheet'
+  | 'jira'
   | 'repositories'
-  | 'assistant'
   | 'model'
-  | 'integrations'
-  | 'plugins'
+  | 'access'
   | 'data'
   | 'about'
   /** Opened from About › Licenses; not in the nav. */
   | 'licenses';
+
+/**
+ * Sections that are gone, and where their rows went: `settings.open` with an
+ * old id (a link saved before) opens the new one.
+ */
+export const MOVED_SECTIONS: Record<string, SettingsSectionId> = {
+  advanced: 'appearance',
+  flow: 'general',
+  assistant: 'access',
+  integrations: 'access',
+  plugins: 'access',
+};
 
 export interface SettingOption<V = unknown> {
   label: string;
@@ -948,8 +985,8 @@ export type SettingControl =
   | { type: 'weekdays'; pref: 'workingDays' }
   /** daysOff: the list of days and ranges, with Add and Remove. */
   | { type: 'days-off'; pref: 'daysOff' }
-  /** The calendar feed (store `calendar.feed`): its URL, or how its last read went. */
-  | { type: 'calendar-feed'; part: 'url' | 'status' }
+  /** The calendar feed (store `calendar.feed`): its URL, how its last read went, Refresh. */
+  | { type: 'calendar-feed' }
   /** quietHours: on/off, start–end, weekends. */
   | { type: 'quiet-hours'; pref: 'quietHours' }
   /** digest: on/off, days, time. */
@@ -968,46 +1005,40 @@ export type SettingControl =
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
   | { type: 'shortcuts' }
-  /** The search operators reference (shared/issue-search.ts). */
   /** Shows the Licenses page (the open-source packages Relay ships with). */
   | { type: 'licenses' }
-  /** The MCP server's state (store `mcp.status`): listening, port, error. */
-  | { type: 'mcp-status' }
+  /** The local MCP server: On / Off and its state (store `mcp.status`). */
+  | { type: 'mcp-server' }
   /** The version, the latest release and getting it (store `app.update`). */
   | { type: 'update' }
-  /** MCP clients: one row each (copy config, regenerate, remove) and Add client. */
-  | { type: 'mcp-clients' }
   /**
-   * The tools MCP clients get (preference `mcpDisabledTools`), ticked on or
-   * off, grouped by mode (store `mcp.status`'s `tools`).
+   * Everything that can act on the data, one row each with the same
+   * Off / Read / Read & write: Relay's Assistant, each MCP client (store
+   * `mcp.status`; Copy config, Regenerate, Remove in its menu), each plugin
+   * (store `plugins.list`), and Add client.
+   */
+  | { type: 'access-list' }
+  /**
+   * The tools anything in Access may call (preference `mcpDisabledTools`),
+   * ticked on or off, folded under "Choose tools…" (store `mcp.status`'s
+   * `tools`).
    */
   | { type: 'mcp-tools' }
-  /** Every plugin (store `plugins.list`): what it does and asks for, Off / Read / Read & write. */
-  | { type: 'plugins' }
+  /** The attachment cache: on or off, its limit, its size and clearing it. */
+  | { type: 'attachment-cache' }
   /** A whole number (e.g. a port). */
   | { type: 'number'; pref: PreferenceKey; min: number; max: number }
-  /** The testing instructions field picker (site fields). */
-  | { type: 'field-picker'; pref: 'testField' }
   | { type: 'text'; pref: PreferenceKey; placeholder?: string }
-  /** Runs a command; `detail` names a live value the modal shows (`dbSize`, `lastSync`, `version`). */
+  /** Runs a command; `detail` names a live value the modal shows (`dbSize`, `version`). */
   | {
       type: 'button';
       label: string;
       command: PlainCommandId;
       detail?: SettingDetail;
     }
-  | {
-      type: 'buttons';
-      buttons: { label: string; command: PlainCommandId }[];
-      detail?: SettingDetail;
-    }
   | { type: 'danger'; label: string; command: PlainCommandId; confirm: string }
   /** Clear data…: a checklist of CLEAR_DATA, then `settings.clearData`. */
   | { type: 'clear-data' }
-  /** Navigates somewhere (a page id for `nav.open`). */
-  | { type: 'link'; label: string; page: string }
-  /** Read-only text, from a live value. */
-  | { type: 'value'; detail: SettingDetail }
   /**
    * One part of the Assistant's model (preference `assistant`, the
    * keychain's API key, `assistant.testConnection`).
@@ -1021,25 +1052,32 @@ export type SettingControl =
 
 /** What an `assistant` row shows or edits. */
 export type AssistantPart =
+  /** The provider, with its status line and Test beside it. */
   | 'provider'
   | 'baseUrl'
   | 'model'
   | 'apiKey'
-  | 'status'
-  | 'privacy'
-  /** How long its answers take: a histogram of the model in use's. */
-  | 'timings'
-  /** The quick actions checklist: drag to reorder, needs code, Custom prompt…. */
-  | 'quickActions';
+  /** A Built-in model's download. */
+  | 'download'
+  | 'privacy';
 
 /** Live values the modal reads from the `settingsInfo` query. */
-export type SettingDetail =
-  | 'dbSize'
-  | 'attachmentCache'
-  | 'lastSync'
-  | 'version'
-  | 'ruleCount'
-  | 'none';
+export type SettingDetail = 'dbSize' | 'version' | 'none';
+
+/**
+ * When a row shows (`rowShown`): while the custom frame is on, where the
+ * window can show glass, on Linux, or for the Assistant's provider in use
+ * (`endpoint`: an OpenAI-compatible server; `apiKey`: a provider that takes
+ * one, not a local endpoint; `builtin`; `model`: any provider but Off).
+ */
+export type RowShownWhen =
+  | 'customFrame'
+  | 'glass'
+  | 'linux'
+  | 'endpoint'
+  | 'apiKey'
+  | 'builtin'
+  | 'model';
 
 export interface SettingRow {
   /** Stable id: `<section>.<name>`. */
@@ -1049,19 +1087,14 @@ export interface SettingRow {
   paletteLabel?: string;
   description?: string;
   control: SettingControl;
-  /** False: the feature doesn't exist yet; shown disabled, "Coming soon". */
-  available?: false;
-  /**
-   * Shown only while this switch is on (a custom frame's colours), or
-   * `glass`: only where the window can show the system's frosted glass.
-   */
-  shownWhen?: 'customFrame' | 'glass';
+  /** Shown only then (`rowShown`). */
+  shownWhen?: RowShownWhen;
 }
 
 export interface SettingsGroup {
   title: string;
   rows: SettingRow[];
-  /** A quiet line beside the title ("drag to reorder"). */
+  /** A quiet line beside the title. */
   note?: string;
 }
 
@@ -1078,24 +1111,46 @@ export const SETTINGS_NAV: {
 }[] = [
   {
     name: 'App',
-    sections: [
-      'general',
-      'appearance',
-      'notifications',
-      'keyboard',
-      'advanced',
-    ],
+    sections: ['general', 'appearance', 'keyboard', 'notifications'],
   },
+  { name: 'Work', sections: ['schedule', 'timesheet'] },
   {
-    name: 'Jira',
-    sections: ['jira', 'flow', 'timesheet', 'repositories'],
-  },
-  {
-    name: 'Assistant',
-    sections: ['assistant', 'model', 'integrations', 'plugins'],
+    name: 'Connections',
+    sections: ['jira', 'repositories', 'model', 'access'],
   },
   { name: 'Data', sections: ['data', 'about'] },
 ];
+
+/** Whether a row shows now (`shownWhen`); `glass` is the window's to say. */
+export function rowShown(
+  row: Pick<SettingRow, 'shownWhen'>,
+  prefs: Pick<Preferences, 'customFrame' | 'assistant'>,
+  window: { platform: string; glass: boolean },
+): boolean {
+  const { provider, baseUrl } = prefs.assistant;
+  switch (row.shownWhen) {
+    case undefined:
+      return true;
+    case 'customFrame':
+      return prefs.customFrame;
+    case 'glass':
+      return window.glass;
+    case 'linux':
+      return window.platform === 'linux';
+    case 'endpoint':
+      return provider === 'openai-compatible';
+    case 'apiKey':
+      return (
+        provider === 'anthropic' ||
+        provider === 'openai' ||
+        (provider === 'openai-compatible' && !isLocalEndpoint(baseUrl))
+      );
+    case 'builtin':
+      return provider === 'builtin';
+    case 'model':
+      return provider !== 'off';
+  }
+}
 
 export const SETTINGS: SettingsSection[] = [
   {
@@ -1113,23 +1168,6 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'toggle', pref: 'openAtLogin' },
           },
           {
-            id: 'general.spotlightShortcut',
-            label: 'Search from anywhere',
-            paletteLabel: 'Global search shortcut',
-            description:
-              'Opens Go to issue over any app, while Relay runs: comments, operators and all.',
-            control: {
-              type: 'segmented',
-              pref: 'spotlightShortcut',
-              options: [
-                { label: 'Off', value: 'off' },
-                { label: '⌥Space', value: 'Alt+Space' },
-                { label: '⌃Space', value: 'Control+Space' },
-                { label: '⇧⌘Space', value: 'Shift+CommandOrControl+Space' },
-              ],
-            },
-          },
-          {
             id: 'general.openTo',
             label: 'Open to',
             description: 'The screen you see first.',
@@ -1141,16 +1179,13 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Inbox', value: 'needs-me' },
                 { label: 'My work', value: 'my-work' },
                 { label: 'Timesheet', value: 'week' },
+                { label: 'Activity', value: 'activity' },
+                { label: 'Releases', value: 'releases' },
                 { label: 'Rules', value: 'rules' },
+                { label: 'Skills', value: 'skills' },
+                { label: 'Playbooks', value: 'playbooks' },
               ],
             },
-          },
-          {
-            id: 'general.showInMenuBar',
-            label: 'Show in menu bar',
-            description: 'A tray icon with the Inbox count.',
-            control: { type: 'toggle', pref: 'showInMenuBar' },
-            available: false,
           },
           {
             id: 'general.dockBadge',
@@ -1165,89 +1200,6 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Off', value: 'off' },
               ],
             },
-          },
-        ],
-      },
-      {
-        title: 'Region',
-        rows: [
-          {
-            id: 'general.weekStartsOn',
-            label: 'Week starts on',
-            description: 'Used by the Timesheet and worklog totals.',
-            control: {
-              type: 'select',
-              pref: 'weekStartsOn',
-              options: [1, 0, 6].map((d) => ({
-                label: DAY_NAMES[d],
-                value: d,
-              })),
-            },
-          },
-          {
-            id: 'general.timeFormat',
-            label: 'Time format',
-            control: {
-              type: 'segmented',
-              pref: 'timeFormat',
-              options: [
-                { label: '24h', value: '24h' },
-                { label: '12h', value: '12h' },
-              ],
-            },
-          },
-          {
-            id: 'general.workingHours',
-            label: 'Working hours',
-            description: 'Gaps outside these hours are never suggested.',
-            control: { type: 'time-range', pref: 'workingHours' },
-          },
-          {
-            id: 'general.breakMinutes',
-            label: 'Break',
-            description:
-              'Taken within working hours; the rest is a working day, the Timesheet’s target and the rules’ working day.',
-            control: {
-              type: 'select',
-              pref: 'breakMinutes',
-              options: [
-                { label: 'None', value: 0 },
-                { label: '30 min', value: 30 },
-                { label: '45 min', value: 45 },
-                { label: '1h', value: 60 },
-                { label: '1h 30', value: 90 },
-              ],
-            },
-          },
-          {
-            id: 'general.workingDays',
-            label: 'Working days',
-            description: 'The days of the week you work.',
-            control: { type: 'weekdays', pref: 'workingDays' },
-          },
-        ],
-      },
-      {
-        title: 'Days off',
-        rows: [
-          {
-            id: 'general.daysOff',
-            label: 'Days off',
-            description: 'Holidays and leave: not working days.',
-            control: { type: 'days-off', pref: 'daysOff' },
-          },
-          {
-            id: 'general.calendarFeed',
-            label: 'Calendar feed',
-            description:
-              'Your calendar’s private iCal address (Google: Secret address in iCal format; Outlook: a published calendar’s ICS link). Days it shows you out of office are days off.',
-            control: { type: 'calendar-feed', part: 'url' },
-          },
-          {
-            id: 'general.calendarFeedStatus',
-            label: 'Out of office',
-            description: 'Read hourly and when you Refresh.',
-            control: { type: 'calendar-feed', part: 'status' },
           },
         ],
       },
@@ -1274,7 +1226,7 @@ export const SETTINGS: SettingsSection[] = [
   {
     id: 'appearance',
     title: 'Appearance',
-    description: 'Theme and what the sidebar shows.',
+    description: 'Theme, the window’s frame and what the sidebar shows.',
     groups: [
       {
         title: 'Theme',
@@ -1319,10 +1271,10 @@ export const SETTINGS: SettingsSection[] = [
           },
           {
             id: 'appearance.panelTone',
-            label: 'Right panel',
-            paletteLabel: 'Theme right panel',
+            label: 'Side panel tone',
+            paletteLabel: 'Theme side panel tone',
             description:
-              'The panel beside the page: a step darker, the same, or a step lighter.',
+              'The side panel beside the page: a step darker, the same, or a step lighter.',
             control: {
               type: 'segmented',
               pref: 'panelTone',
@@ -1333,6 +1285,19 @@ export const SETTINGS: SettingsSection[] = [
               ],
             },
           },
+          {
+            id: 'appearance.clay',
+            label: 'Clay',
+            paletteLabel: 'Theme Clay',
+            description:
+              'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills.',
+            control: { type: 'toggle', pref: 'clay' },
+          },
+        ],
+      },
+      {
+        title: 'Window frame',
+        rows: [
           {
             id: 'appearance.customFrame',
             label: 'Custom window frame',
@@ -1373,12 +1338,21 @@ export const SETTINGS: SettingsSection[] = [
             shownWhen: 'glass',
           },
           {
-            id: 'appearance.clay',
-            label: 'Clay',
-            paletteLabel: 'Theme Clay',
+            id: 'appearance.windowFrame',
+            label: 'Title bar',
+            paletteLabel: 'Window frame on Linux',
             description:
-              'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills.',
-            control: { type: 'toggle', pref: 'clay' },
+              'Relay’s own row holds the tabs and the window buttons; the system’s frame adds its title bar above it. Applies to new windows.',
+            control: {
+              type: 'select',
+              pref: 'windowFrame',
+              options: [
+                { label: 'Automatic', value: 'auto' },
+                { label: 'Relay’s', value: 'app' },
+                { label: 'The system’s', value: 'system' },
+              ],
+            },
+            shownWhen: 'linux',
           },
         ],
       },
@@ -1401,6 +1375,47 @@ export const SETTINGS: SettingsSection[] = [
             id: 'appearance.sidebarEpics',
             label: 'Show projects and epics in the sidebar',
             control: { type: 'toggle', pref: 'sidebarEpics' },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'keyboard',
+    title: 'Keyboard',
+    description:
+      'Relay’s shortcut over any app, and every shortcut inside it: click one to record a new one.',
+    groups: [
+      {
+        title: 'Anywhere',
+        rows: [
+          {
+            id: 'keyboard.spotlightShortcut',
+            label: 'Search from anywhere',
+            paletteLabel: 'Global search shortcut',
+            description:
+              'Opens Go to issue over any app, while Relay runs: comments, operators and all.',
+            control: {
+              type: 'segmented',
+              pref: 'spotlightShortcut',
+              options: [
+                { label: 'Off', value: 'off' },
+                { label: '⌥Space', value: 'Alt+Space' },
+                { label: '⌃Space', value: 'Control+Space' },
+                { label: '⇧⌘Space', value: 'Shift+CommandOrControl+Space' },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        title: 'In Relay',
+        rows: [
+          {
+            id: 'keyboard.shortcuts',
+            paletteLabel: 'Keyboard shortcuts',
+            label: 'Shortcuts',
+            control: { type: 'shortcuts' },
           },
         ],
       },
@@ -1457,147 +1472,93 @@ export const SETTINGS: SettingsSection[] = [
           },
         ],
       },
-      {
-        title: 'Rules',
-        rows: [
-          {
-            id: 'notifications.rules',
-            label: 'Notification rules',
-            description:
-              'What reaches Inbox and what notifies lives on the Rules page.',
-            control: { type: 'link', label: 'Open rules', page: 'rules' },
-          },
-        ],
-      },
     ],
   },
   {
-    id: 'keyboard',
-    title: 'Keyboard shortcuts',
-    description: 'Click a shortcut to record a new one.',
+    id: 'schedule',
+    title: 'Schedule',
+    description:
+      'Your working time: the Timesheet’s target, the rules’ working day and when you’re away.',
     groups: [
       {
-        title: '',
+        title: 'Week',
         rows: [
           {
-            id: 'keyboard.shortcuts',
-            paletteLabel: 'Keyboard shortcuts',
-            label: 'Shortcuts',
-            control: { type: 'shortcuts' },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'advanced',
-    title: 'Advanced',
-    description: 'How the window keeps pages and draws its frame.',
-    groups: [
-      {
-        title: 'Tabs',
-        rows: [
-          {
-            id: 'advanced.tabsKeptAlive',
-            label: 'Tabs kept ready',
-            description:
-              'Recently shown tabs stay loaded, so going back to one is instant; the rest reload where you left them. More uses more memory.',
+            id: 'schedule.weekStartsOn',
+            label: 'Week starts on',
+            description: 'Used by the Timesheet and worklog totals.',
             control: {
               type: 'select',
-              pref: 'tabsKeptAlive',
-              options: [1, 2, 3, 5, 10].map((n) => ({
-                label: n === 1 ? 'Only the shown tab' : `${n} tabs`,
-                value: n,
+              pref: 'weekStartsOn',
+              options: [1, 0, 6].map((d) => ({
+                label: DAY_NAMES[d],
+                value: d,
               })),
             },
           },
-        ],
-      },
-      {
-        title: 'Window',
-        rows: [
           {
-            id: 'advanced.windowFrame',
-            label: 'Window frame on Linux',
-            description:
-              'Relay’s own row holds the tabs and the window buttons; the system’s frame adds its title bar above it. Applies to new windows.',
+            id: 'schedule.timeFormat',
+            label: 'Time format',
             control: {
-              type: 'select',
-              pref: 'windowFrame',
+              type: 'segmented',
+              pref: 'timeFormat',
               options: [
-                { label: 'Automatic', value: 'auto' },
-                { label: 'Relay’s', value: 'app' },
-                { label: 'The system’s', value: 'system' },
+                { label: '24h', value: '24h' },
+                { label: '12h', value: '12h' },
               ],
             },
           },
         ],
       },
-    ],
-  },
-  {
-    id: 'jira',
-    title: 'Account & sync',
-    description: 'Your Atlassian connection and how often Jira is checked.',
-    groups: [
       {
-        title: 'Account',
+        title: 'Working time',
         rows: [
           {
-            id: 'jira.account',
-            paletteLabel: 'Jira account',
-            label: 'Account',
-            control: { type: 'account' },
+            id: 'schedule.workingDays',
+            label: 'Working days',
+            description: 'The days of the week you work.',
+            control: { type: 'weekdays', pref: 'workingDays' },
+          },
+          {
+            id: 'schedule.workingHours',
+            label: 'Working hours',
+            description: 'Gaps outside these hours are never suggested.',
+            control: { type: 'time-range', pref: 'workingHours' },
+          },
+          {
+            id: 'schedule.breakMinutes',
+            label: 'Break',
+            description:
+              'Taken within working hours; the rest is a working day, the Timesheet’s target and the rules’ working day.',
+            control: {
+              type: 'select',
+              pref: 'breakMinutes',
+              options: [
+                { label: 'None', value: 0 },
+                { label: '30 min', value: 30 },
+                { label: '45 min', value: 45 },
+                { label: '1h', value: 60 },
+                { label: '1h 30', value: 90 },
+              ],
+            },
           },
         ],
       },
       {
-        title: 'Sync',
+        title: 'Days off',
         rows: [
           {
-            id: 'jira.syncEvery',
-            paletteLabel: 'Sync every (cache interval)',
-            label: 'Sync every',
+            id: 'schedule.daysOff',
+            label: 'Days off',
+            description: 'Holidays and leave: not working days.',
+            control: { type: 'days-off', pref: 'daysOff' },
+          },
+          {
+            id: 'schedule.calendarFeed',
+            label: 'Calendar feed',
             description:
-              'How long Jira data stays cached. Pages, menus and searches ask Jira only for what’s older, and a failed read waits as long; Refresh reads it now. Notifications can come this late.',
-            control: {
-              type: 'select',
-              pref: 'syncEveryMinutes',
-              options: [5, 15, 30, 60].map((n) => ({
-                label: n === 60 ? '1 hour' : `${n} minutes`,
-                value: n,
-              })),
-            },
-          },
-          {
-            id: 'jira.syncOnWake',
-            label: 'Sync when the computer wakes',
-            control: { type: 'toggle', pref: 'syncOnWake' },
-          },
-          {
-            id: 'jira.keepDays',
-            label: 'Keep history for',
-            description:
-              'Done issues, activity, rule runs and unviewed images. Inbox items stay until you clear them.',
-            control: {
-              type: 'select',
-              pref: 'keepDays',
-              options: [7, 14, 30, 90].map((n) => ({
-                label: `${n} days`,
-                value: n,
-              })),
-            },
-          },
-          {
-            id: 'jira.lastSync',
-            paletteLabel: 'Sync now',
-            label: 'Last sync',
-            control: {
-              type: 'button',
-              label: 'Sync now',
-              command: 'issues.refresh',
-              detail: 'lastSync',
-            },
+              'Your calendar’s private iCal address (Google: Secret address in iCal format; Outlook: a published calendar’s ICS link). Days it shows you out of office are days off; read hourly and when you Refresh.',
+            control: { type: 'calendar-feed' },
           },
         ],
       },
@@ -1659,289 +1620,46 @@ export const SETTINGS: SettingsSection[] = [
           },
         ],
       },
-      {
-        title: 'Signal weights',
-        note: 'a day’s time is shared by these',
-        rows: [
-          {
-            id: 'timesheet.weightCommit',
-            label: 'Commit',
-            paletteLabel: 'Commit weight',
-            description: 'A commit of yours naming the issue.',
-            control: {
-              type: 'select',
-              pref: 'weightCommit',
-              options: WEIGHT_OPTIONS,
-            },
-          },
-          {
-            id: 'timesheet.weightComment',
-            label: 'Comment',
-            paletteLabel: 'Comment weight',
-            description: 'A comment you wrote.',
-            control: {
-              type: 'select',
-              pref: 'weightComment',
-              options: WEIGHT_OPTIONS,
-            },
-          },
-          {
-            id: 'timesheet.weightStatus',
-            label: 'Status move',
-            paletteLabel: 'Status move weight',
-            description:
-              'Each further move the same day counts half the one before.',
-            control: {
-              type: 'select',
-              pref: 'weightStatus',
-              options: WEIGHT_OPTIONS,
-            },
-          },
-          {
-            id: 'timesheet.weightCreated',
-            label: 'Created',
-            paletteLabel: 'Created weight',
-            description: 'An issue you created.',
-            control: {
-              type: 'select',
-              pref: 'weightCreated',
-              options: WEIGHT_OPTIONS,
-            },
-          },
-          {
-            id: 'timesheet.weightAssigned',
-            label: 'Assigned to you',
-            paletteLabel: 'Assigned to you weight',
-            description: 'Fades like status moves.',
-            control: {
-              type: 'select',
-              pref: 'weightAssigned',
-              options: WEIGHT_OPTIONS,
-            },
-          },
-          {
-            id: 'timesheet.weightHandoff',
-            label: 'Hand-off',
-            paletteLabel: 'Hand-off weight',
-            description:
-              'Assigning it to someone else; only alongside other work that day. Fades like status moves.',
-            control: {
-              type: 'select',
-              pref: 'weightHandoff',
-              options: WEIGHT_OPTIONS,
-            },
-          },
-          {
-            id: 'timesheet.weightField',
-            label: 'Other field change',
-            paletteLabel: 'Other field change weight',
-            description: 'Fades like status moves.',
-            control: {
-              type: 'select',
-              pref: 'weightField',
-              options: WEIGHT_OPTIONS,
-            },
-          },
-        ],
-      },
     ],
   },
   {
-    id: 'flow',
-    title: 'Workflow & rules',
-    description: 'Rule defaults, testing instructions and import/export.',
+    id: 'jira',
+    title: 'Jira',
+    description: 'Your Atlassian connection and how often Jira is checked.',
     groups: [
       {
-        title: 'Rules',
+        title: 'Account',
         rows: [
           {
-            id: 'flow.runAfterSync',
-            label: 'Run rules after sync',
-            description: 'Off: rules only run on schedule and on demand.',
-            control: { type: 'toggle', pref: 'rulesRunAfterSync' },
-          },
-          {
-            id: 'flow.importExport',
-            paletteLabel: 'Import or export rules',
-            label: 'Rules',
-            control: {
-              type: 'buttons',
-              buttons: [
-                { label: 'Import…', command: 'rules.import' },
-                { label: 'Export…', command: 'rules.export' },
-              ],
-            },
+            id: 'jira.account',
+            paletteLabel: 'Jira account',
+            label: 'Account',
+            control: { type: 'account' },
           },
         ],
       },
       {
-        title: 'Testing instructions',
+        title: 'Sync',
         rows: [
           {
-            id: 'flow.testField',
-            paletteLabel: 'Testing instructions field',
-            label: 'Field',
-            description: 'Used by the Testing instructions condition.',
-            control: { type: 'field-picker', pref: 'testField' },
-          },
-          {
-            id: 'flow.testTemplate',
-            paletteLabel: 'Testing instructions template',
-            label: 'Template text',
+            id: 'jira.syncEvery',
+            paletteLabel: 'Sync every (cache interval)',
+            label: 'Sync every',
             description:
-              'Instructions still equal to this count as not filled. Empty: learned from your issues.',
-            control: {
-              type: 'text',
-              pref: 'testTemplate',
-              placeholder: 'Learned from your issues',
-            },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'assistant',
-    title: 'Assistant',
-    description:
-      'What the Assistant offers you by default. Everything here can be changed per chat.',
-    groups: [
-      {
-        title: 'Quick actions',
-        note: 'drag to reorder',
-        rows: [
-          {
-            id: 'assistant.quickActions',
-            label: 'Quick actions',
-            paletteLabel: 'Assistant quick actions',
-            control: { type: 'assistant', part: 'quickActions' },
-          },
-        ],
-      },
-      {
-        title: 'Code',
-        rows: [
-          {
-            id: 'assistant.useCode',
-            label: 'Use code from repositories',
-            description:
-              'Lets answers and drafts read branches, commits and files linked to the issue.',
-            control: { type: 'toggle', pref: 'useCode' },
-          },
-        ],
-      },
-      {
-        title: 'Changes',
-        rows: [
-          {
-            id: 'assistant.access',
-            label: 'Assistant can',
-            paletteLabel: 'Assistant access',
-            description:
-              'Read & write lets it make timesheet drafts, change issues, comment, log work and triage Inbox, as an MCP client with write access can.',
-            control: {
-              type: 'segmented',
-              pref: 'assistantAccess',
-              options: [
-                { label: 'Read', value: 'read' },
-                { label: 'Read & write', value: 'read-write' },
-              ],
-            },
-          },
-          {
-            id: 'assistant.askBeforeWrite',
-            label: 'Ask before changes',
-            description:
-              'Its changes wait in Inbox for your OK. Timesheet drafts and triage run directly: drafts stay here until you accept them.',
-            control: { type: 'toggle', pref: 'assistantAskBeforeWrite' },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'model',
-    title: 'Model',
-    description: 'The assistant is optional. Everything else works without it.',
-    groups: [
-      {
-        title: 'Assistant',
-        rows: [
-          {
-            id: 'model.provider',
-            label: 'Provider',
-            paletteLabel: 'Assistant provider',
-            description:
-              'Claude or OpenAI (GPT, Codex) with your API key, or any server with an OpenAI-compatible API, on this computer or remote. Off turns the Assistant off.',
-            control: { type: 'assistant', part: 'provider' },
-          },
-        ],
-      },
-      {
-        title: 'Connection',
-        rows: [
-          {
-            id: 'model.baseUrl',
-            label: 'Endpoint',
-            paletteLabel: 'Model endpoint',
-            description:
-              'The server’s OpenAI-compatible base URL, usually ending in /v1.',
-            control: { type: 'assistant', part: 'baseUrl' },
-          },
-          {
-            id: 'model.model',
-            label: 'Model',
-            paletteLabel: 'Model name',
-            control: { type: 'assistant', part: 'model' },
-          },
-          {
-            id: 'model.apiKey',
-            label: 'API key',
-            paletteLabel: 'Model API key',
-            control: { type: 'assistant', part: 'apiKey' },
-          },
-          {
-            id: 'model.status',
-            label: 'Status',
-            paletteLabel: 'Test model connection',
-            control: { type: 'assistant', part: 'status' },
-          },
-          {
-            id: 'model.privacy',
-            label: 'What leaves this computer',
-            control: { type: 'assistant', part: 'privacy' },
-          },
-        ],
-      },
-      {
-        title: 'Speed',
-        rows: [
-          {
-            id: 'model.builtinKeepLoaded',
-            label: 'Keep Built-in loaded',
-            paletteLabel: 'Keep Built-in model loaded',
-            description:
-              'After an answer, a Built-in model stays in memory this long so the next answer starts at once; it unloads when it’s idle longer. About 5 GB while loaded.',
+              'How long Jira data stays cached. Pages, menus and searches ask Jira only for what’s older, and a failed read waits as long; Refresh reads it now. Notifications can come this late.',
             control: {
               type: 'select',
-              pref: 'builtinKeepLoadedMinutes',
-              options: [
-                { label: 'Unload after each answer', value: 0 },
-                { label: '2 min', value: 2 },
-                { label: '5 min', value: 5 },
-                { label: '10 min', value: 10 },
-                { label: '30 min', value: 30 },
-                { label: '1 hour', value: 60 },
-              ],
+              pref: 'syncEveryMinutes',
+              options: [5, 15, 30, 60].map((n) => ({
+                label: n === 60 ? '1 hour' : `${n} minutes`,
+                value: n,
+              })),
             },
           },
           {
-            id: 'model.timings',
-            label: 'Answer times',
-            paletteLabel: 'Model answer times',
-            description:
-              'How long the model in use took to answer lately, whole turns: compare models or settings.',
-            control: { type: 'assistant', part: 'timings' },
+            id: 'jira.syncOnWake',
+            label: 'Sync when the computer wakes',
+            control: { type: 'toggle', pref: 'syncOnWake' },
           },
         ],
       },
@@ -1965,6 +1683,26 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'repos' },
           },
           {
+            id: 'repositories.useCode',
+            label: 'Assistant reads their code',
+            paletteLabel: 'Assistant: use code from repositories',
+            description:
+              'Answers and drafts may read branches, commits and files linked to the issue. Off, a new chat starts without its Code chip.',
+            control: { type: 'toggle', pref: 'useCode' },
+          },
+          {
+            id: 'repositories.commitEmails',
+            label: 'Your commit emails',
+            paletteLabel: 'Commit emails',
+            description:
+              'Comma-separated. Your commits are the ones by these or by the repository’s git user.email; git’s config stays as it is.',
+            control: {
+              type: 'text',
+              pref: 'commitEmails',
+              placeholder: 'you@company.com',
+            },
+          },
+          {
             id: 'repositories.branchName',
             label: 'Branch name',
             description:
@@ -1982,101 +1720,105 @@ export const SETTINGS: SettingsSection[] = [
               ],
             },
           },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'model',
+    title: 'AI model',
+    description:
+      'The model Relay’s Assistant runs on. It is optional: everything else works without it.',
+    groups: [
+      {
+        title: 'Model',
+        rows: [
           {
-            id: 'repositories.branchPlaybook',
-            label: 'On a new branch',
+            id: 'model.provider',
+            label: 'Provider',
+            paletteLabel: 'Assistant provider',
             description:
-              'A branch naming an issue appears in a linked repository: Relay offers to run this playbook on it.',
-            control: {
-              type: 'select',
-              pref: 'branchPlaybook',
-              options: [
-                { label: 'Offer Start work', value: 'start-work' },
-                { label: 'Offer Ready for review', value: 'ready-for-review' },
-                { label: 'Offer Done', value: 'done' },
-                { label: 'Nothing', value: '' },
-              ],
-            },
+              'Claude or OpenAI (GPT, Codex) with your API key, any server with an OpenAI-compatible API, on this computer or remote, or Built-in. Off turns the Assistant off.',
+            control: { type: 'assistant', part: 'provider' },
           },
           {
-            id: 'repositories.mergePlaybook',
-            label: 'On a merge',
+            id: 'model.baseUrl',
+            label: 'Endpoint',
+            paletteLabel: 'Model endpoint',
             description:
-              'An issue’s branch is merged (seen after you pull or fetch): Relay offers to run this playbook on it.',
-            control: {
-              type: 'select',
-              pref: 'mergePlaybook',
-              options: [
-                { label: 'Offer Ready for review', value: 'ready-for-review' },
-                { label: 'Offer Done', value: 'done' },
-                { label: 'Offer Start work', value: 'start-work' },
-                { label: 'Nothing', value: '' },
-              ],
-            },
+              'The server’s OpenAI-compatible base URL, usually ending in /v1.',
+            control: { type: 'assistant', part: 'baseUrl' },
+            shownWhen: 'endpoint',
           },
           {
-            id: 'repositories.commitEmails',
-            label: 'Your commit emails',
-            paletteLabel: 'Commit emails',
+            id: 'model.apiKey',
+            label: 'API key',
+            paletteLabel: 'Model API key',
+            control: { type: 'assistant', part: 'apiKey' },
+            shownWhen: 'apiKey',
+          },
+          {
+            id: 'model.model',
+            label: 'Model',
+            paletteLabel: 'Model name',
+            control: { type: 'assistant', part: 'model' },
+            shownWhen: 'model',
+          },
+          {
+            id: 'model.download',
+            label: 'Download',
+            paletteLabel: 'Built-in model download',
+            control: { type: 'assistant', part: 'download' },
+            shownWhen: 'builtin',
+          },
+          {
+            id: 'model.builtinKeepLoaded',
+            label: 'Keep loaded',
+            paletteLabel: 'Keep Built-in model loaded',
             description:
-              'Comma-separated. Your commits are the ones by these or by the repository’s git user.email; git’s config stays as it is.',
+              'After an answer, the model stays in memory this long so the next answer starts at once; it unloads when it’s idle longer. About 5 GB while loaded.',
             control: {
-              type: 'text',
-              pref: 'commitEmails',
-              placeholder: 'you@company.com',
+              type: 'select',
+              pref: 'builtinKeepLoadedMinutes',
+              options: [
+                { label: 'Unload after each answer', value: 0 },
+                { label: '2 min', value: 2 },
+                { label: '5 min', value: 5 },
+                { label: '10 min', value: 10 },
+                { label: '30 min', value: 30 },
+                { label: '1 hour', value: 60 },
+              ],
             },
+            shownWhen: 'builtin',
+          },
+          {
+            id: 'model.privacy',
+            label: 'What leaves this computer',
+            control: { type: 'assistant', part: 'privacy' },
           },
         ],
       },
     ],
   },
   {
-    id: 'integrations',
-    title: 'MCP & integrations',
-    description: 'Let agents and other tools use Relay.',
+    id: 'access',
+    title: 'Access',
+    description:
+      'Everything that can read or change your data through Relay: its Assistant, apps using its MCP server, and plugins.',
     groups: [
       {
-        title: 'MCP server',
+        title: 'Local MCP server',
         rows: [
           {
-            id: 'integrations.mcpMode',
+            id: 'access.mcpServer',
             label: 'Local MCP server',
             paletteLabel: 'MCP server',
             description:
-              'Agents like Claude Code, Claude Desktop, Codex and ChatGPT can read issues, triage Inbox and work with rules.',
-            control: {
-              type: 'segmented',
-              pref: 'mcpMode',
-              options: [
-                { label: 'Off', value: 'off' },
-                { label: 'Read', value: 'read' },
-                { label: 'Read & write', value: 'read-write' },
-              ],
-            },
+              'Lets AI apps on this computer (Claude Code, Claude Desktop, Codex and ChatGPT, Cursor) use Relay, each as far as its row below allows.',
+            control: { type: 'mcp-server' },
           },
           {
-            id: 'integrations.mcpStatus',
-            label: 'Status',
-            paletteLabel: 'MCP server status',
-            control: { type: 'mcp-status' },
-          },
-          {
-            id: 'integrations.mcpAskBeforeWrite',
-            label: 'Ask before write tools',
-            description:
-              'Rule changes from MCP wait in Inbox for your OK. Triage runs directly.',
-            control: { type: 'toggle', pref: 'mcpAskBeforeWrite' },
-          },
-          {
-            id: 'integrations.mcpAllowJql',
-            label: 'Allow Jira searches',
-            paletteLabel: 'MCP: allow Jira searches',
-            description:
-              'Lets clients run JQL on Jira with your account, beyond the issues stored here.',
-            control: { type: 'toggle', pref: 'mcpAllowJql' },
-          },
-          {
-            id: 'integrations.mcpPort',
+            id: 'access.mcpPort',
             label: 'Port',
             paletteLabel: 'MCP port',
             description: 'Local only (127.0.0.1).',
@@ -2085,27 +1827,37 @@ export const SETTINGS: SettingsSection[] = [
         ],
       },
       {
-        title: 'Clients',
+        title: 'Who can act on your data',
         rows: [
           {
-            id: 'integrations.mcpClients',
-            label: 'Clients',
-            paletteLabel: 'MCP clients',
+            id: 'access.list',
+            label: 'Access',
+            paletteLabel: 'Access: Assistant, MCP clients and plugins',
             description:
-              'Each client gets its own token; remove one to cut it off. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.',
-            control: { type: 'mcp-clients' },
+              'Off: it can’t use Relay. Read: it reads, and makes drafts and proposals that wait for you. Read & write: it may also change issues, Inbox, rules and pages. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.',
+            control: { type: 'access-list' },
           },
-        ],
-      },
-      {
-        title: 'Tools',
-        rows: [
           {
-            id: 'integrations.mcpTools',
+            id: 'access.askBeforeChanges',
+            label: 'Ask before changes',
+            description:
+              'Changes to Jira, rules and skills, and actions on web pages wait for your OK in the review dialog, from the Assistant and every app alike. Drafts never ask: they wait for you anyway.',
+            control: { type: 'toggle', pref: 'askBeforeChanges' },
+          },
+          {
+            id: 'access.allowJql',
+            label: 'Allow Jira searches',
+            paletteLabel: 'Access: allow Jira searches',
+            description:
+              'Lets them run JQL on Jira with your account, beyond the issues stored here.',
+            control: { type: 'toggle', pref: 'mcpAllowJql' },
+          },
+          {
+            id: 'access.tools',
             label: 'Tools',
             paletteLabel: 'MCP tools',
             description:
-              'What clients may call. A tool ticked off isn’t listed to any client; Relay’s Assistant keeps all of them.',
+              'What they may call, the Assistant included. A tool ticked off is offered to none of them.',
             control: { type: 'mcp-tools' },
           },
         ],
@@ -2114,7 +1866,7 @@ export const SETTINGS: SettingsSection[] = [
         title: 'Open in',
         rows: [
           {
-            id: 'integrations.agentDefault',
+            id: 'access.agentDefault',
             label: 'Default app',
             paletteLabel: 'Open in: default app',
             description:
@@ -2129,7 +1881,7 @@ export const SETTINGS: SettingsSection[] = [
             },
           },
           {
-            id: 'integrations.claudeCodeIn',
+            id: 'access.claudeCodeIn',
             label: 'Claude Code opens in',
             paletteLabel: 'Open in: Claude Code opens in',
             description:
@@ -2142,26 +1894,6 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Terminal', value: 'terminal' },
               ],
             },
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'plugins',
-    title: 'Plugins',
-    description:
-      'Add buttons and commands to Relay. A plugin uses Relay’s own buttons and menus, and only does what you let it.',
-    groups: [
-      {
-        title: 'Plugins',
-        rows: [
-          {
-            id: 'plugins.list',
-            label: 'Plugins',
-            description:
-              'Off: it draws nothing and never runs. Read: it reads what Relay has stored. Read & write: it may also change issues.',
-            control: { type: 'plugins' },
           },
         ],
       },
@@ -2187,43 +1919,26 @@ export const SETTINGS: SettingsSection[] = [
             },
           },
           {
-            id: 'data.cacheAttachments',
-            label: 'Cache attachments',
+            id: 'data.keepDays',
+            label: 'Keep history for',
             description:
-              'Keeps images and videos you view for offline viewing. Other files open in Jira.',
-            control: { type: 'toggle', pref: 'cacheAttachments' },
-          },
-          {
-            id: 'data.attachmentsMaxMB',
-            label: 'Attachment cache limit',
-            description: 'The least recently viewed go first.',
+              'Done issues, activity, rule runs and unviewed images. Inbox items stay until you clear them.',
             control: {
               type: 'select',
-              pref: 'attachmentsMaxMB',
-              options: [
-                { label: '250 MB', value: 250 },
-                { label: '500 MB', value: 500 },
-                { label: '1 GB', value: 1000 },
-                { label: '2 GB', value: 2000 },
-              ],
+              pref: 'keepDays',
+              options: [7, 14, 30, 90].map((n) => ({
+                label: `${n} days`,
+                value: n,
+              })),
             },
           },
           {
             id: 'data.attachmentCache',
-            label: 'Cached attachments',
-            paletteLabel: 'Clear attachment cache',
-            control: {
-              type: 'buttons',
-              detail: 'attachmentCache',
-              buttons: [
-                {
-                  label: 'Clear older than 7 days',
-                  command: 'attachments.clearOld',
-                },
-                { label: 'Clear over 5 MB', command: 'attachments.clearLarge' },
-                { label: 'Clear all', command: 'attachments.clearAll' },
-              ],
-            },
+            label: 'Attachment cache',
+            paletteLabel: 'Attachment cache',
+            description:
+              'Keeps images and videos you view for offline viewing, up to the limit; the least recently viewed go first. Other files open in Jira.',
+            control: { type: 'attachment-cache' },
           },
           {
             id: 'data.clearData',
@@ -2231,18 +1946,6 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Pick what to clear: copies of Jira data download again; your own data is gone.',
             control: { type: 'clear-data' },
-          },
-        ],
-      },
-      {
-        title: 'Privacy',
-        rows: [
-          {
-            id: 'data.crashReports',
-            label: 'Send crash reports',
-            description: 'No issue content is ever included.',
-            control: { type: 'toggle', pref: 'crashReports' },
-            available: false,
           },
         ],
       },
@@ -2285,10 +1988,14 @@ export const SETTINGS: SettingsSection[] = [
         title: '',
         rows: [
           {
-            id: 'about.version',
-            paletteLabel: 'About Relay',
-            label: 'Version',
-            control: { type: 'value', detail: 'version' },
+            id: 'about.releaseNotes',
+            label: 'Release notes',
+            description: 'What changed in this version.',
+            control: {
+              type: 'button',
+              label: 'Open',
+              command: 'updates.openReleaseNotes',
+            },
           },
           {
             id: 'about.logs',
@@ -2298,22 +2005,6 @@ export const SETTINGS: SettingsSection[] = [
               type: 'button',
               label: 'Show in Finder',
               command: 'settings.showLogs',
-            },
-          },
-          {
-            id: 'about.errors',
-            label: 'Errors',
-            description: 'What failed lately: syncs, writes, the Assistant.',
-            control: { type: 'link', label: 'Open errors', page: 'errors' },
-          },
-          {
-            id: 'about.releaseNotes',
-            label: 'Release notes',
-            description: 'What changed in this version.',
-            control: {
-              type: 'button',
-              label: 'Open',
-              command: 'updates.openReleaseNotes',
             },
           },
           {
@@ -2346,43 +2037,87 @@ export const SETTINGS: SettingsSection[] = [
   },
 ];
 
+/**
+ * Row ids that moved, by their old id: `settings.open { row }` with an old
+ * one (a link saved before) lights the row where it went.
+ */
+export const MOVED_ROWS: Record<string, string> = {
+  'general.spotlightShortcut': 'keyboard.spotlightShortcut',
+  'general.weekStartsOn': 'schedule.weekStartsOn',
+  'general.timeFormat': 'schedule.timeFormat',
+  'general.workingHours': 'schedule.workingHours',
+  'general.breakMinutes': 'schedule.breakMinutes',
+  'general.workingDays': 'schedule.workingDays',
+  'general.daysOff': 'schedule.daysOff',
+  'general.calendarFeed': 'schedule.calendarFeed',
+  'general.calendarFeedStatus': 'schedule.calendarFeed',
+  'advanced.windowFrame': 'appearance.windowFrame',
+  'jira.keepDays': 'data.keepDays',
+  'assistant.useCode': 'repositories.useCode',
+  'assistant.access': 'access.list',
+  'assistant.askBeforeWrite': 'access.askBeforeChanges',
+  'integrations.mcpMode': 'access.mcpServer',
+  'integrations.mcpStatus': 'access.mcpServer',
+  'integrations.mcpAskBeforeWrite': 'access.askBeforeChanges',
+  'integrations.mcpAllowJql': 'access.allowJql',
+  'integrations.mcpPort': 'access.mcpPort',
+  'integrations.mcpClients': 'access.list',
+  'integrations.mcpTools': 'access.tools',
+  'integrations.agentDefault': 'access.agentDefault',
+  'integrations.claudeCodeIn': 'access.claudeCodeIn',
+  'plugins.list': 'access.list',
+  'model.status': 'model.provider',
+  'data.cacheAttachments': 'data.attachmentCache',
+  'data.attachmentsMaxMB': 'data.attachmentCache',
+};
+
 export const settingsSection = (id: SettingsSectionId) =>
   SETTINGS.find((section) => section.id === id) as SettingsSection;
 
-/** The section holding a row (`settings.open`'s target). */
+/** A row's id now, for one that moved (`MOVED_ROWS`). */
+export const currentRowId = (rowId: string) => MOVED_ROWS[rowId] ?? rowId;
+
+/** A section's id now, for one that went (`MOVED_SECTIONS`); else none. */
+export function currentSectionId(
+  id: string | undefined,
+): SettingsSectionId | undefined {
+  if (!id) return undefined;
+  if (SETTINGS.some((section) => section.id === id))
+    return id as SettingsSectionId;
+  return MOVED_SECTIONS[id];
+}
+
+/** The section holding a row (`settings.open`'s target), moved ones too. */
 export function sectionOfRow(rowId: string | undefined) {
   if (!rowId) return undefined;
+  const id = currentRowId(rowId);
   return SETTINGS.find((section) =>
-    section.groups.some((group) => group.rows.some((r) => r.id === rowId)),
+    section.groups.some((group) => group.rows.some((r) => r.id === id)),
   )?.id;
 }
 
 /**
- * Settings › Assistant (quick actions, code) only once a model is set up;
- * Model, where it's set up, always shows.
- */
-export const sectionShown = (
-  id: SettingsSectionId,
-  assistant: AssistantSettings,
-) => id !== 'assistant' || assistantSetUp(assistant);
-
-/**
  * Rows matching a search, grouped by section, with each row's group title;
- * with `assistant`, only in the sections shown.
+ * with `shown`, only the rows it shows now (`rowShown`).
  */
-export function searchSettings(query: string, assistant?: AssistantSettings) {
+export function searchSettings(
+  query: string,
+  shown: (row: SettingRow) => boolean = () => true,
+) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const shown = assistant
-    ? SETTINGS.filter((section) => sectionShown(section.id, assistant))
-    : SETTINGS;
-  return shown.flatMap((section) => {
+  return SETTINGS.flatMap((section) => {
     const rows = section.groups.flatMap((group) =>
       group.rows
+        .filter(shown)
         .filter((row) =>
-          [row.label, row.description, group.title, section.title].some((t) =>
-            (t ?? '').toLowerCase().includes(q),
-          ),
+          [
+            row.label,
+            row.paletteLabel,
+            row.description,
+            group.title,
+            section.title,
+          ].some((t) => (t ?? '').toLowerCase().includes(q)),
         )
         .map((row) => ({ row, group: group.title })),
     );

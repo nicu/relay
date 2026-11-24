@@ -26,6 +26,7 @@ import type { UpdateStatus } from './updates';
 import type { TimersState } from './timers';
 import type { Playbook } from './playbooks';
 import type { BrowserStatus } from './browser';
+import type { ViewStates } from './view-state';
 
 /**
  * Fetch Everything's phases, in the order they run: the sidebar's epics'
@@ -115,6 +116,8 @@ export interface StoreMap {
   /** The browser extension's bridge (docs/plans/browser-bridge.md). */
   'browser.status': BrowserStatus;
   'inbox.display': InboxDisplay;
+  /** How each view shows: layout, folded groups, filter (shared/view-state.ts). */
+  views: ViewStates;
   /** What Undo / Redo would do now (menus, ⌘K). */
   'app.undo': UndoState;
   /** The releases repository's latest release and getting it (docs/updates.md). */
@@ -192,6 +195,7 @@ const EVERY_STORE: Record<StoreId, true> = {
   playbooks: true,
   'browser.status': true,
   'inbox.display': true,
+  views: true,
   'app.undo': true,
   'app.update': true,
   'app.toast': true,

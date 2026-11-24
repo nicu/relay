@@ -14,6 +14,7 @@ import { coalesceTopics } from '../sync/announce';
 import type { SyncHost } from '../sync/engine';
 import { startSyncSchedule } from '../sync/schedule';
 import { registerIssueDisplay } from './issue-display';
+import { registerViewState } from './view-state';
 
 /** Search Jira's failures, kept as one entry on the Errors page. */
 const SEARCH_JIRA_REF = 'search:jira';
@@ -163,6 +164,7 @@ export function registerIssues(
   });
 
   registerIssueDisplay(context);
+  registerViewState(context);
 
   commands.handle('issue.openInBrowser', async ({ key, commentId }) => {
     const jiraSite = settings.get('jira.site');

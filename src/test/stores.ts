@@ -36,6 +36,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'week.display': normalizeWeekDisplay(undefined),
   'activity.scan': { state: 'idle' } as never,
   'inbox.display': normalizeInboxDisplay(undefined),
+  views: {},
   'app.undo': { canUndo: false, canRedo: false },
   'app.update': { state: 'idle', version: '1.0.0' } as never,
   'app.toast': null,

@@ -20,6 +20,7 @@ import type { KeptPause } from '../jira/rate-limit';
 import type { IssueTypeRef } from '../jira/issue-create';
 import type { ProjectRef } from '../../shared/projects';
 import type { SetupStepId } from '../../shared/setup';
+import type { ViewStates } from '../../shared/view-state';
 import type { Database } from './database';
 import type { Placement } from '../windows/placement';
 
@@ -97,6 +98,8 @@ export interface SettingsMap {
   /** The demo's own day off (`placeDemoDayOff`): moved on at every launch. */
   'demo.dayOff': string;
   'inbox.display': InboxDisplay;
+  /** How each view shows (store `views`, shared/view-state.ts). */
+  views: ViewStates;
   /** Upgrades to the built-in rules already applied (rules/service.ts). */
   'rules.upgrades': string[];
   /** When each schedule rule last ran (epoch ms), by rule id. */

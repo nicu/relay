@@ -73,7 +73,7 @@ export type MoveOutcome =
   | { state: 'asks'; to: IssueStatus; asks: MoveAsks; missing: string[] };
 
 /**
- * What publishing a draft came to (`issue.publishDraft`): in Jira under its
+ * What publishing a draft came to (`issues.publishDraft`): in Jira under its
  * key; waiting to reach Jira under its `NEW-` key (offline, signed out, or
  * Jira not answering yet), which becomes Jira's once it does; or refused,
  * still the draft it was, with Jira's reason.

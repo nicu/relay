@@ -244,15 +244,15 @@ export const MUTATION_ACCESS: { [M in MutationName]: Effect | null } = {
  */
 export const COMMAND_ACCESS: Partial<Record<CommandId, Effect>> = {
   'people.search': 'read',
-  'playbook.plan': 'read',
+  'playbooks.plan': 'read',
   'rules.run': 'read',
-  'issues.refresh': 'read',
+  'sync.refreshAll': 'read',
   'activity.refresh': 'read',
-  'timer.start': 'local',
-  'timer.switch': 'local',
-  'timer.stop': 'local',
-  'timer.stopAll': 'local',
-  'issue.move': 'jira',
+  'timers.start': 'local',
+  'timers.switch': 'local',
+  'timers.stop': 'local',
+  'timers.stopAll': 'local',
+  'issues.move': 'jira',
 };
 
 /** Commands that also need "Allow Jira searches": they reach Jira itself. */

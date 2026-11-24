@@ -156,7 +156,7 @@ test('select two drafts, discard both from the menu, and undo both at once', asy
   await expect(page.getByText('2 selected')).toBeVisible();
   await page
     .locator(
-      '[data-testid^="menu-item-issue-discard-drafts"]:not([data-testid$="-label"])',
+      '[data-testid^="menu-item-issues-discard-drafts"]:not([data-testid$="-label"])',
     )
     .click();
   await expect(drafts(page)).toHaveCount(0);

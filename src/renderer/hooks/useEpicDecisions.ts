@@ -41,7 +41,7 @@ export function useEpicDecisions(epicKey: string) {
 
   const open = (row: DecisionRowView) => {
     const source = byId(row)?.source;
-    if (source) void runCommand('issue.open', { key: source.issueKey });
+    if (source) void runCommand('issues.open', { key: source.issueKey });
   };
 
   return {
@@ -59,9 +59,9 @@ export function useEpicDecisions(epicKey: string) {
                   run: () => open(row),
                 },
                 commandEntry(
-                  'issue.openInBrowser',
+                  'issues.openInBrowser',
                   () =>
-                    void runCommand('issue.openInBrowser', {
+                    void runCommand('issues.openInBrowser', {
                       key: source.issueKey,
                       ...(source.kind === 'comment'
                         ? { commentId: source.commentId }
@@ -84,12 +84,11 @@ export function useEpicDecisions(epicKey: string) {
           ),
           { separator: true } as const,
           commandEntry(
-            'decisions.openEditor',
-            () =>
-              void runCommand('decisions.openEditor', { epicKey, id: row.id }),
+            'decisions.edit',
+            () => void runCommand('decisions.edit', { epicKey, id: row.id }),
           ),
-          commandEntry('decisions.remove', () =>
-            run(runCommand('decisions.remove', { id: row.id })),
+          commandEntry('decisions.delete', () =>
+            run(runCommand('decisions.delete', { id: row.id })),
           ),
         ],
         at,

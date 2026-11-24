@@ -34,7 +34,7 @@ export interface IssueRichFieldPresenterProps {
   editing?: FieldEditing;
   /** The Assistant's suggestion waiting for it (`FieldSuggestionPresenter`). */
   suggestion?: ReactNode;
-  /** A generation (`issue.generateField`) couldn't start: why. */
+  /** A generation (`issues.generateField`) couldn't start: why. */
   error?: string;
   sectionRef?: Ref<HTMLElement>;
 }

@@ -16,14 +16,14 @@ import { usePlatform } from './usePlatform';
 
 /** List keys that act on the row under the cursor's issue, by its key. */
 const ROW_ISSUE_COMMANDS = [
-  'issue.changeStatus',
-  'issue.changeAssignee',
-  'issue.changePriority',
-  'issue.changeEpic',
-  'issue.assignToMe',
-  'issue.addBlocker',
-  'issue.addRelationToRow',
-  'comment.reply',
+  'issues.changeStatus',
+  'issues.changeAssignee',
+  'issues.changePriority',
+  'issues.changeEpic',
+  'issues.assignToMe',
+  'issues.addBlocker',
+  'issues.addRelationToRow',
+  'comments.reply',
 ] as const;
 
 const isRowIssueCommand = (
@@ -52,17 +52,17 @@ export function useInboxListKeys({
   const runListKey = (command: CommandId, item: InboxItem | undefined) => {
     if (command === 'list.toggleSelect') {
       if (item) picks.toggle(item.id);
-    } else if (command === 'issue.peek') {
+    } else if (command === 'issues.peek') {
       if (item) setCursor({ current: item.id });
-      void runCommand('view.showInspector', undefined);
-    } else if (command === 'issue.openInBrowser') {
+      void runCommand('view.showSidePanel', undefined);
+    } else if (command === 'issues.openInBrowser') {
       openInBrowser(targets());
     } else if (isRowIssueCommand(command)) {
       const key = item?.issue?.key;
       if (key) void runCommand(command, { key });
-    } else if (command === 'issue.copyKey' || command === 'issue.copyLink') {
+    } else if (command === 'issues.copyKey' || command === 'issues.copyLink') {
       const ids = picking ? picked : item ? [item.id] : targets();
-      copy(ids, command === 'issue.copyKey' ? 'key' : 'link');
+      copy(ids, command === 'issues.copyKey' ? 'key' : 'link');
     } else {
       void runCommand(command, undefined);
     }

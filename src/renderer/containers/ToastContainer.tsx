@@ -26,13 +26,13 @@ export function ToastContainer() {
         (() => {
           // A sticky toast's action is its answer: it goes once acted on.
           if (toast.sticky) void runCommand('app.dismissToast', undefined);
-          if (action.command === 'issue.changeStatus')
+          if (action.command === 'issues.changeStatus')
             void runCommand(action.command, action.params);
-          else if (action.command === 'issue.moveWithFields')
+          else if (action.command === 'issues.moveWithFields')
             void runCommand(action.command, action.params);
           else if (action.command === 'updates.download')
             void runCommand(action.command, undefined);
-          else if (action.command === 'playbook.open')
+          else if (action.command === 'playbooks.open')
             void runCommand(action.command, action.params);
           else if (action.command === 'timesheet.accept')
             void runCommand(action.command, action.params);

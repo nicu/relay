@@ -18,9 +18,9 @@ import { readStore } from './useStore';
 /**
  * Ask the Assistant about an issue: the quick actions (Settings ›
  * Assistant), the issue's other skills in a submenu, each running
- * `issue.runSkill`; then a chat about it (`assistant.chatAbout`: `#KEY` in
+ * `issues.runSkill`; then a chat about it (`assistant.chatAbout`: `#KEY` in
  * the box) and the Skills page. The issue menu's submenu and
- * `issue.askAssistant`'s menu. Skills that need code stay out while no
+ * `issues.askAssistant`'s menu. Skills that need code stay out while no
  * repository is linked.
  */
 export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
@@ -37,7 +37,7 @@ export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
     skillMenuEntry(
       skill,
       () =>
-        void runCommand('issue.runSkill', {
+        void runCommand('issues.runSkill', {
           key,
           skillId: skill.id,
           ...(text && skill.reads.includes('text') ? { text } : {}),
@@ -75,7 +75,7 @@ export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
 /**
  * The window's Assistant commands that show something: running a skill
  * on an issue in a new chat tagging it, then showing that chat
- * (`assistant.showConversation`: in the window's chat, or on the Assistant
+ * (`assistant.showChat`: in the window's chat, or on the Assistant
  * page while it shows), the skills menu, and the Assistant page's
  * conversation and New conversation dialog. Mount once per window, with
  * `showAssistant` going to the Assistant page; while it's shown
@@ -94,14 +94,14 @@ export function useAssistantCommands(
   // Assistant page's context, the Activity entry). With none named, the
   // card showing the issue picks it.
   useCommandHandler(
-    'issue.showSuggestion',
+    'issues.showSuggestion',
     ({ key, field }) => {
       if (field) showFieldInIssue(key, field);
     },
     true,
     true,
   );
-  useCommandHandler('issue.runSkill', ({ key, skillId, text }) => {
+  useCommandHandler('issues.runSkill', ({ key, skillId, text }) => {
     // Given, else what's selected now, for a skill that reads text.
     const picked = text ?? selectedText();
     void readSkills()
@@ -116,14 +116,14 @@ export function useAssistantCommands(
       .then(
         (started) =>
           started &&
-          runCommand('assistant.showConversation', {
+          runCommand('assistant.showChat', {
             id: started.conversationId,
           }),
       );
   });
   // A chat by id where the chat shows: the page's while it's open, else
   // the window's chat, pinned as its tab.
-  useCommandHandler('assistant.showConversation', ({ id }) => {
+  useCommandHandler('assistant.showChat', ({ id }) => {
     if (assistantShown) {
       selectConversation(id);
       return;
@@ -131,19 +131,19 @@ export function useAssistantCommands(
     showChat({ conversationId: id });
     requestChatFocus();
   });
-  useCommandHandler('issue.askAssistant', ({ key }) => {
+  useCommandHandler('issues.askAssistant', ({ key }) => {
     void issueSkillEntries(key).then((entries) =>
       openMenu([{ header: 'Ask the Assistant' }, ...entries], menuOrigin(), {
         label: `Ask the Assistant about ${key}`,
       }),
     );
   });
-  useCommandHandler('assistant.openConversation', ({ id }) => {
+  useCommandHandler('assistant.openChat', ({ id }) => {
     selectConversation(id);
     showAssistant();
   });
   useCommandHandler(
-    'assistant.newConversation',
+    'assistant.newChat',
     () => {
       setCursor({ composing: true });
       showAssistant();

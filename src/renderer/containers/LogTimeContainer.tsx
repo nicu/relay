@@ -12,9 +12,9 @@ import { runCommand } from '../hooks/useCommands';
 import { LogTimePresenter } from '../presenters/LogTimePresenter';
 
 /**
- * Log Time (`worklog.log`), Edit Worklog (`worklog.edit`), Edit Draft
+ * Log Time (`worklogs.log`), Edit Worklog (`worklogs.edit`), Edit Draft
  * (`timesheet.editDraft`, which accepts it as changed) and a timer's entry
- * (edited, or time added with `timer.addTime`): one dialog; a worklog goes
+ * (edited, or time added with `timers.addTime`): one dialog; a worklog goes
  * to Jira through the outbox, so it works offline and undoes; a timer's
  * time stays the timer's, real time.
  */
@@ -50,7 +50,7 @@ export function LogTimeContainer({
     if (timed) {
       // A running one keeps running; the time it holds changes only when
       // its duration was changed here.
-      void runCommand('timer.adjust', {
+      void runCommand('timers.adjust', {
         id: timed.id,
         startedAt: fields.startedAt,
         ...(values.duration !== initialDuration
@@ -58,7 +58,7 @@ export function LogTimeContainer({
           : {}),
       });
     } else {
-      void runCommand('timer.add', {
+      void runCommand('timers.add', {
         key,
         startedAt: fields.startedAt,
         seconds: fields.seconds,
@@ -98,7 +98,7 @@ export function LogTimeContainer({
     submitLabel = 'Save';
     onDelete = () => {
       onClose();
-      void runCommand('worklog.delete', { ids: [timed.id] });
+      void runCommand('worklogs.delete', { ids: [timed.id] });
     };
   } else if (addingTime) {
     title = `Add timer time on ${key}`;

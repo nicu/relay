@@ -68,7 +68,7 @@ export function openChat() {
 
 /**
  * Shows a conversation in the floating chat (a tab, a Chats pick, the
- * page's chat coming back, `issue.openConversation`); null: a new chat.
+ * page's chat coming back, `issues.openChat`); null: a new chat.
  */
 export function showChat(chat: { conversationId: string | null }) {
   updateAssistantChat((current) => ({

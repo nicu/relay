@@ -173,8 +173,8 @@ function setup(
 describe('an issue calendar’s ⌥← ⌥→', () => {
   it('moves the due date a day, an undo step from a window only', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.dueDateLater', { key: 'A-1' })).toBe('2026-12-01');
-    expect(await run('issue.dueDateEarlier', { key: 'A-1' }, headless)).toBe(
+    expect(await run('issues.dueDateLater', { key: 'A-1' })).toBe('2026-12-01');
+    expect(await run('issues.dueDateEarlier', { key: 'A-1' }, headless)).toBe(
       '2026-11-29',
     );
     expect(writes).toEqual([
@@ -193,10 +193,10 @@ describe('an issue calendar’s ⌥← ⌥→', () => {
 
   it('refuses an issue with no due date, or not stored', async () => {
     const { run, writes } = setup();
-    await expect(run('issue.dueDateLater', { key: 'A-2' })).rejects.toThrow(
+    await expect(run('issues.dueDateLater', { key: 'A-2' })).rejects.toThrow(
       'A-2 has no due date.',
     );
-    await expect(run('issue.dueDateLater', { key: 'GONE-1' })).rejects.toThrow(
+    await expect(run('issues.dueDateLater', { key: 'GONE-1' })).rejects.toThrow(
       'isn’t stored',
     );
     expect(writes).toEqual([]);
@@ -220,7 +220,7 @@ describe('the Errors page’s deletes', () => {
 describe('publishing a draft', () => {
   it('publishes it and answers with what it came to', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.publishDraft', { key: 'D-1' })).toEqual({
+    expect(await run('issues.publishDraft', { key: 'D-1' })).toEqual({
       state: 'published',
       key: 'NW-D-1',
     });
@@ -231,7 +231,7 @@ describe('publishing a draft', () => {
 
   it('publishes the draft epic it goes in with it, and answers for the draft', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.publishDraft', { key: 'D-3' })).toEqual({
+    expect(await run('issues.publishDraft', { key: 'D-3' })).toEqual({
       state: 'published',
       key: 'NW-D-3',
     });
@@ -242,7 +242,7 @@ describe('publishing a draft', () => {
 
   it('says so when the key isn’t a draft, and writes nothing', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.publishDraft', { key: 'A-1' })).toEqual({
+    expect(await run('issues.publishDraft', { key: 'A-1' })).toEqual({
       state: 'failed',
       key: 'A-1',
       error: 'A-1 isn’t a draft.',
@@ -263,7 +263,7 @@ describe('moving an issue', () => {
 
   it('moves straight away when nothing is wanted', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.move', { key: 'A-1', statusId: 's2' })).toEqual({
+    expect(await run('issues.move', { key: 'A-1', statusId: 's2' })).toEqual({
       state: 'moved',
     });
     expect(writes).toEqual([
@@ -277,7 +277,7 @@ describe('moving an issue', () => {
 
   it('changes nothing and says what a screen wants', async () => {
     const { run, writes } = setup({ asks: screen });
-    const outcome = await run('issue.move', { key: 'A-1', statusId: 's2' });
+    const outcome = await run('issues.move', { key: 'A-1', statusId: 's2' });
     expect(outcome).toMatchObject({ state: 'asks', missing: ['Resolution'] });
     expect(writes).toEqual([]);
   });
@@ -285,7 +285,7 @@ describe('moving an issue', () => {
   it('runs with no window once given what it wants, off the undo stack', async () => {
     const { run, writes } = setup({ asks: screen });
     const fields = [{ id: 'f1', kind: 'text', value: 'Fixed' }];
-    await run('issue.move', { key: 'A-1', statusId: 's2', fields }, headless);
+    await run('issues.move', { key: 'A-1', statusId: 's2', fields }, headless);
     expect(writes).toEqual([
       {
         name: 'issueTransition',
@@ -312,7 +312,7 @@ describe('moving an issue', () => {
   it('logs time before the move, in that order', async () => {
     const { run, writes } = setup();
     const logFirst = { startedAt: 1, seconds: 60 };
-    await run('issue.move', { key: 'A-1', statusId: 's2', logFirst });
+    await run('issues.move', { key: 'A-1', statusId: 's2', logFirst });
     expect(writes.map((one) => one.name)).toEqual([
       'worklogAdd',
       'issueTransition',
@@ -323,7 +323,7 @@ describe('moving an issue', () => {
     const { run, writes } = setup({
       asks: { state: 'gone', to: null, asks: null },
     });
-    expect(await run('issue.move', { key: 'A-1', statusId: 's2' })).toEqual({
+    expect(await run('issues.move', { key: 'A-1', statusId: 's2' })).toEqual({
       state: 'gone',
     });
     expect(writes).toEqual([]);
@@ -419,7 +419,7 @@ describe('approving what a rule asked', () => {
 describe('several drafts at once (a selection’s menu)', () => {
   it('discards the drafts among the keys as one undo step', async () => {
     const { run, writes } = setup();
-    await run('issue.discardDrafts', { keys: ['D-1', 'NW-5', 'D-2', 'D-1'] });
+    await run('issues.discardDrafts', { keys: ['D-1', 'NW-5', 'D-2', 'D-1'] });
     expect(writes).toEqual([
       {
         name: 'issueDraftDiscard',
@@ -431,10 +431,12 @@ describe('several drafts at once (a selection’s menu)', () => {
 
   it('publishes them together and answers for each', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.publishDrafts', { keys: ['D-1', 'D-2'] })).toEqual([
-      { state: 'published', key: 'NW-D-1' },
-      { state: 'published', key: 'NW-D-2' },
-    ]);
+    expect(await run('issues.publishDrafts', { keys: ['D-1', 'D-2'] })).toEqual(
+      [
+        { state: 'published', key: 'NW-D-1' },
+        { state: 'published', key: 'NW-D-2' },
+      ],
+    );
     expect(writes).toEqual([
       {
         name: 'issueDraftPublish',
@@ -446,11 +448,13 @@ describe('several drafts at once (a selection’s menu)', () => {
 
   it('publishes the draft epics they go in first, and answers for those too', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.publishDrafts', { keys: ['D-3', 'D-1'] })).toEqual([
-      { state: 'published', key: 'NW-D-9' },
-      { state: 'published', key: 'NW-D-3' },
-      { state: 'published', key: 'NW-D-1' },
-    ]);
+    expect(await run('issues.publishDrafts', { keys: ['D-3', 'D-1'] })).toEqual(
+      [
+        { state: 'published', key: 'NW-D-9' },
+        { state: 'published', key: 'NW-D-3' },
+        { state: 'published', key: 'NW-D-1' },
+      ],
+    );
     expect(writes).toEqual([
       {
         name: 'issueDraftPublish',
@@ -462,8 +466,8 @@ describe('several drafts at once (a selection’s menu)', () => {
 
   it('does nothing with no draft among them', async () => {
     const { run, writes } = setup();
-    expect(await run('issue.publishDrafts', { keys: ['NW-5'] })).toEqual([]);
-    await run('issue.discardDrafts', { keys: ['NW-5'] });
+    expect(await run('issues.publishDrafts', { keys: ['NW-5'] })).toEqual([]);
+    await run('issues.discardDrafts', { keys: ['NW-5'] });
     expect(writes).toEqual([]);
   });
 });
@@ -499,8 +503,8 @@ describe('discarding a change', () => {
 describe('inbox commands', () => {
   it('marks read while any is unread, else unread', async () => {
     const { run, writes } = setup();
-    await run('inbox.toggleReadOf', { ids: ['a', 'b'] });
-    await run('inbox.toggleReadOf', { ids: ['b'] });
+    await run('inbox.toggleRead', { ids: ['a', 'b'] });
+    await run('inbox.toggleRead', { ids: ['b'] });
     expect(writes.map((one) => one.name)).toEqual([
       'inboxMarkRead',
       'inboxMarkUnread',
@@ -509,8 +513,8 @@ describe('inbox commands', () => {
 
   it('moves and resizes a draft locally, a worklog through its own write', async () => {
     const { run, writes } = setup();
-    await run('worklog.move', { id: 'draft-1', startedAt: 5 });
-    await run('worklog.resize', { id: 'w2', seconds: 1800 });
+    await run('worklogs.move', { id: 'draft-1', startedAt: 5 });
+    await run('worklogs.resize', { id: 'w2', seconds: 1800 });
     expect(writes).toMatchObject([
       { name: 'worklogDraftsMove', params: { id: 'draft-1', startedAt: 5 } },
       { name: 'worklogMove', params: { id: 'w2', seconds: 1800 } },
@@ -519,7 +523,7 @@ describe('inbox commands', () => {
 
   it('splits a delete into drafts and logged time', async () => {
     const { run, writes } = setup();
-    await run('worklog.delete', { ids: ['draft-1', 'w2'] });
+    await run('worklogs.delete', { ids: ['draft-1', 'w2'] });
     expect(writes.map((one) => one.name)).toEqual([
       'worklogDraftsDiscard',
       'worklogDelete',
@@ -530,7 +534,7 @@ describe('inbox commands', () => {
 describe('changing several issues at once', () => {
   it('assigns them all in one undo step', async () => {
     const { run, batches } = setup();
-    const outcome = await run('issue.assignMany', {
+    const outcome = await run('issues.assignMany', {
       keys: ['A-1', 'a-2', 'A-1'],
       accountId: 'ana',
       person: { name: 'Ana' },
@@ -570,7 +574,7 @@ describe('changing several issues at once', () => {
           : undefined,
     });
     expect(
-      await run('issue.assignMany', {
+      await run('issues.assignMany', {
         keys: ['A-1', 'A-2', 'A-3', 'A-4'],
         accountId: null,
       }),
@@ -587,7 +591,7 @@ describe('changing several issues at once', () => {
   it('isn’t an undo step without a window', async () => {
     const { run, batches } = setup();
     await run(
-      'issue.setFieldMany',
+      'issues.setFieldMany',
       { keys: ['A-1'], field: 'priority', value: '2' },
       headless,
     );
@@ -604,7 +608,7 @@ describe('changing several issues at once', () => {
 
   it('adds a label to each, keeping what each has', async () => {
     const { run, batches } = setup();
-    const outcome = await run('issue.editListMany', {
+    const outcome = await run('issues.editListMany', {
       keys: ['A-1', 'A-2'],
       field: 'labels',
       add: ['ui'],
@@ -621,7 +625,7 @@ describe('changing several issues at once', () => {
 
   it('adds a fix version by name, keeping the ones it has', async () => {
     const { run, batches } = setup();
-    const outcome = await run('issue.editListMany', {
+    const outcome = await run('issues.editListMany', {
       keys: ['A-1'],
       field: 'fixVersions',
       add: ['2.0', '9.9'],
@@ -631,7 +635,7 @@ describe('changing several issues at once', () => {
       refused: [{ key: 'A-1', error: 'Its project has no version 9.9.' }],
     });
 
-    await run('issue.editListMany', {
+    await run('issues.editListMany', {
       keys: ['A-1'],
       field: 'fixVersions',
       add: ['2.0'],
@@ -654,7 +658,7 @@ describe('changing several issues at once', () => {
               moves: [MockIssueStatus({ id: 's2', name: 'In Review' })],
             },
     });
-    const outcome = await run('issue.moveMany', {
+    const outcome = await run('issues.moveMany', {
       keys: ['A-1', 'B-1', 'GONE-1'],
       to: { id: 's2', name: 'In Review' },
     });
@@ -683,7 +687,7 @@ describe('changing several issues at once', () => {
       worklog: null,
     };
     const { run, batches } = setup({ asks: { state: 'ready', to, asks } });
-    const outcome = await run('issue.moveMany', {
+    const outcome = await run('issues.moveMany', {
       keys: ['A-1'],
       to: { id: 's2', name: 'In Review' },
     });
@@ -698,9 +702,9 @@ describe('changing several issues at once', () => {
 describe('linking an issue that mentions another (backlinks)', () => {
   it('links it as Relates to unless a type is asked for, an undo step from a window', async () => {
     const { run, writes } = setup();
-    await run('issue.linkMention', { key: 'A-1', otherKey: 'A-7' });
+    await run('issues.linkMention', { key: 'A-1', otherKey: 'A-7' });
     await run(
-      'issue.linkMention',
+      'issues.linkMention',
       { key: 'A-1', otherKey: 'A-8', type: 'Blocks', side: 'inward' },
       headless,
     );
@@ -725,7 +729,7 @@ describe('linking an issue that mentions another (backlinks)', () => {
 
   it('keeps the link with a draft that mentions it, seen from its side', async () => {
     const { run, writes } = setup();
-    await run('issue.linkMention', {
+    await run('issues.linkMention', {
       key: 'A-1',
       otherKey: 'D-2',
       type: 'Blocks',

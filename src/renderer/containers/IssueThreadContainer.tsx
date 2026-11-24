@@ -66,7 +66,7 @@ export function IssueThreadContainer({
   const { state, message, mine, issue } = panel;
 
   const reply = (id: string) =>
-    void runCommand('comment.reply', { key: issueKey, id });
+    void runCommand('comments.reply', { key: issueKey, id });
   const commentBox = (replyBox?: boolean) =>
     composer && (
       <IssueComposerContainer
@@ -141,7 +141,7 @@ export function IssueThreadContainer({
   // The Assistant's suggestion of a field, or its acceptance.
   const assistantRow = (event: FieldAssistantEvent, index: number) => {
     const show = () =>
-      void runCommand('issue.showSuggestion', {
+      void runCommand('issues.showSuggestion', {
         key: issueKey,
         field: event.field,
       });

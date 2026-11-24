@@ -10,12 +10,12 @@ import { usePlatform } from './usePlatform';
 /** Edit and Delete, for a menu of one of the user's comments. */
 export const ownCommentEntries = (key: string, id: string): MenuEntry[] => [
   commandEntry(
-    'comment.edit',
-    () => void runCommand('comment.edit', { key, id }),
+    'comments.edit',
+    () => void runCommand('comments.edit', { key, id }),
   ),
   commandEntry(
-    'comment.delete',
-    () => void runCommand('comment.delete', { key, id }),
+    'comments.delete',
+    () => void runCommand('comments.delete', { key, id }),
   ),
 ];
 
@@ -45,13 +45,13 @@ export function useActivityMenu() {
           ? [
               { separator: true },
               commandEntry(
-                'comment.reply',
+                'comments.reply',
                 () =>
-                  void runCommand('comment.reply', {
+                  void runCommand('comments.reply', {
                     key: issueKey,
                     id: commentId,
                   }),
-                { accelerator: acceleratorFor('comment.reply') },
+                { accelerator: acceleratorFor('comments.reply') },
               ),
               commandEntry(
                 'decisions.record',

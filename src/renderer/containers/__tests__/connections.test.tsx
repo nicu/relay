@@ -61,7 +61,7 @@ const WEB_LINKS: IssueWebLink[] = [
 /** What a window mounts: the issue write commands, menus, and opening. */
 function Window({ children }: { children?: React.ReactNode }) {
   useIssueWriteCommands();
-  useCommandHandler('issue.open', ({ key }) => opened(key));
+  useCommandHandler('issues.open', ({ key }) => opened(key));
   return (
     <>
       {children}
@@ -81,7 +81,7 @@ function Folding({ children }: { children: React.ReactNode }) {
 
 const linkCalls = () =>
   globalThis.fakeBridge.calls.filter(
-    (call) => call.kind === 'command' && call.name === 'issue.linkMention',
+    (call) => call.kind === 'command' && call.name === 'issues.linkMention',
   );
 
 beforeEach(() => {
@@ -190,7 +190,7 @@ describe('an issue’s Connections', () => {
       expect(linkCalls()).toEqual([
         {
           kind: 'command',
-          name: 'issue.linkMention',
+          name: 'issues.linkMention',
           params: { key: 'NW-1', otherKey: 'NW-3' },
         },
       ]),
@@ -216,7 +216,7 @@ describe('an issue’s Connections', () => {
 
   it('⌘K’s entry lists the issues not linked yet, and a pick links it', async () => {
     await section();
-    globalThis.fakeBridge.dispatch('issue.linkMentions', { key: 'NW-1' });
+    globalThis.fakeBridge.dispatch('issues.linkMentions', { key: 'NW-1' });
     const pick = await waitFor(() => {
       const found = document.querySelector<HTMLElement>(
         '[data-testid="menu-item-issue"][data-issue-key="NW-3"]',

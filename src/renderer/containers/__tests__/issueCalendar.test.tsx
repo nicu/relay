@@ -90,7 +90,7 @@ describe('an issue calendar', () => {
   // ⌥→ is bound only while the layout is offered (CALENDAR_LAYOUT_SHOWN).
   it.runIf(CALENDAR_LAYOUT_SHOWN)('moves the due date with ⌥→', async () => {
     const { props, bridge } = calendar();
-    bridge.onCommand('issue.dueDateLater', () => '2026-11-05');
+    bridge.onCommand('issues.dueDateLater', () => '2026-11-05');
     const grid = screen.getByTestId('issue-calendar');
     fireEvent.focus(grid);
     fireEvent.mouseDown(within(day('2026-11-04')!).getByTestId('month-chip'));
@@ -98,7 +98,7 @@ describe('an issue calendar', () => {
     await waitFor(() =>
       expect(bridge.calls).toContainEqual({
         kind: 'command',
-        name: 'issue.dueDateLater',
+        name: 'issues.dueDateLater',
         params: { key: 'NW-1' },
       }),
     );

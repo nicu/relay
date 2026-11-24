@@ -25,7 +25,7 @@ export function usePaletteLookup(close: () => void) {
         return;
       }
       close();
-      void runCommand('issue.open', { key: result.key });
+      void runCommand('issues.open', { key: result.key });
     } catch (error) {
       setLookup({
         query: typed,

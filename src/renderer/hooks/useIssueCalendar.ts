@@ -113,16 +113,20 @@ export function useIssueCalendar({
         // Previous and Next show no keys: here ⌥← ⌥→ move a due date.
         const step = (
           label: string,
-          id: 'week.today' | 'week.previous' | 'week.next',
+          id: 'timesheet.today' | 'timesheet.previous' | 'timesheet.next',
         ) => ({
           label,
-          accelerator: id === 'week.today' ? acceleratorFor(id) : undefined,
+          accelerator:
+            id === 'timesheet.today' ? acceleratorFor(id) : undefined,
           run: () => void runCommand(id, undefined),
         });
         const show = (
           label: string,
           value: typeof range,
-          id: 'week.showDay' | 'week.showWeek' | 'week.showMonth',
+          id:
+            | 'timesheet.showDay'
+            | 'timesheet.showWeek'
+            | 'timesheet.showMonth',
         ) => ({
           label,
           checked: range === value,
@@ -130,13 +134,13 @@ export function useIssueCalendar({
           run: () => stepper.onRangeChange(value),
         });
         void menu.show([
-          step('Today', 'week.today'),
-          step(stepper.previousLabel, 'week.previous'),
-          step(stepper.nextLabel, 'week.next'),
+          step('Today', 'timesheet.today'),
+          step(stepper.previousLabel, 'timesheet.previous'),
+          step(stepper.nextLabel, 'timesheet.next'),
           { separator: true },
-          show('Day', 'day', 'week.showDay'),
-          show('Week', 'week', 'week.showWeek'),
-          show('Month', 'month', 'week.showMonth'),
+          show('Day', 'day', 'timesheet.showDay'),
+          show('Week', 'week', 'timesheet.showWeek'),
+          show('Month', 'month', 'timesheet.showMonth'),
           { separator: true },
           {
             label: 'Calendar by',

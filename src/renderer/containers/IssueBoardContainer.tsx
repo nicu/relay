@@ -78,7 +78,7 @@ export function IssueBoardContainer({
     releases.length > 0 ? releases : undefined,
   );
   useCommandHandler(
-    'issue.moveToColumn',
+    'issues.moveToColumn',
     ({ key, keys, column, at }) =>
       void (keys && keys.length > 1
         ? moves.moveManyTo(keys, column, at)
@@ -86,12 +86,12 @@ export function IssueBoardContainer({
     moves.enabled,
   );
   useCommandHandler(
-    'issue.moveToNextColumn',
+    'issues.moveToNextColumn',
     ({ key }) => void moves.moveBy(key, 1),
     moves.enabled,
   );
   useCommandHandler(
-    'issue.moveToPreviousColumn',
+    'issues.moveToPreviousColumn',
     ({ key }) => void moves.moveBy(key, -1),
     moves.enabled,
   );
@@ -112,7 +112,7 @@ export function IssueBoardContainer({
       if (move) {
         event.preventDefault();
         if (focused)
-          void runCommand(move as 'issue.moveToNextColumn', {
+          void runCommand(move as 'issues.moveToNextColumn', {
             key: focused.issueKey,
           });
         return true;

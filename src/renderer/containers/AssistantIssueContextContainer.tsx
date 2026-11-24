@@ -45,7 +45,7 @@ export function AssistantIssueContextContainer({
       header={
         <AssistantContextHeaderPresenter
           scope={{ label: issueKey, isKey: true }}
-          onOpen={() => void runCommand('issue.open', { key: issueKey })}
+          onOpen={() => void runCommand('issues.open', { key: issueKey })}
           openLabel={`Open ${issueKey}`}
         />
       }
@@ -64,7 +64,7 @@ export function AssistantIssueContextContainer({
             )}
             // The field on the issue's page, unfolded (its suggestion too).
             onOpen={(field) =>
-              void runCommand('issue.showSuggestion', {
+              void runCommand('issues.showSuggestion', {
                 key: issueKey,
                 field: field.field,
               })

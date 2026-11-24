@@ -10,9 +10,9 @@ import type { Navigation } from './useNavigation';
 import { lookupIssue } from '../data/jiraReads';
 
 /**
- * The window's handlers for opening an issue: `issue.open` (its page, in
- * this tab or a new one), `issue.peek` (a list's panel) and
- * `issue.openInTab` on the issue shown. `pageIssue` is the issue whose page
+ * The window's handlers for opening an issue: `issues.open` (its page, in
+ * this tab or a new one), `issues.peek` (a list's panel) and
+ * `issues.openInTab` on the issue shown. `pageIssue` is the issue whose page
  * shows (an issue's, or an epic's), `pageEpic` that issue when it is an epic;
  * `issuesPage` says the page's right panel shows the open issue;
  * `showInspector` opens that panel.
@@ -45,7 +45,7 @@ export function useIssueOpenCommands({
   // hold is looked up in Jira first (and kept a while); one Jira
   // doesn't have opens there. The epic of an issue it holds is known to
   // exist: its page fetches it.
-  useCommandHandler('issue.open', ({ key, tab, reveal }) => {
+  useCommandHandler('issues.open', ({ key, tab, reveal }) => {
     const showIssue = (key: string) => {
       if (tab) void navigation.openTab(issuePage(key), { quiet: reveal });
       else navigation.go(issuePage(key));
@@ -61,18 +61,18 @@ export function useIssueOpenCommands({
       if (details) return showIssue(key);
       const found = await lookupIssue(key).catch(() => undefined);
       if (found?.found) showIssue(found.key);
-      else void runCommand('issue.openInBrowser', { key });
+      else void runCommand('issues.openInBrowser', { key });
     });
   });
 
   // A draft published here waits for Jira's answer, then opens what it
   // came to when it was the page shown, or says why Jira refused it.
-  useCommandHandler('issue.publishDraftAndOpen', async ({ key }) => {
+  useCommandHandler('issues.publishDraftAndOpen', async ({ key }) => {
     const onDraftPage = pageIssue === key;
-    const outcome = await runCommand('issue.publishDraft', { key });
+    const outcome = await runCommand('issues.publishDraft', { key });
     if (!outcome) return;
     const next = afterPublish(key, outcome, { onDraftPage });
-    if (next.open) void runCommand('issue.open', { key: next.open });
+    if (next.open) void runCommand('issues.open', { key: next.open });
     if (next.toast) void runCommand('app.toast', { message: next.toast });
   });
 
@@ -89,19 +89,19 @@ export function useIssueOpenCommands({
       ? inboxItems?.find((i) => i.id === inboxCursor.current)?.issue?.key
       : null;
   };
-  useCommandHandler('issue.openInTab', (params) => {
+  useCommandHandler('issues.openInTab', (params) => {
     const key = params?.key ?? shownIssue();
     if (key && key !== activeIssue)
-      void runCommand('issue.open', { key, tab: true });
+      void runCommand('issues.open', { key, tab: true });
   });
   // ⌘↵ / ⇧⌘C outside a list, ⌘L and ⇧⌘J anywhere: on the issue shown.
-  useCommandHandler('issue.runOnShown', ({ id }) => {
+  useCommandHandler('issues.runOnSelected', ({ id }) => {
     const key = shownIssue();
     if (key) void runCommand(id, { key });
   });
   // Peek: the issue panel of the list on show (My work, an epic's issues),
   // else its Inbox item, else My work's panel; else its own page.
-  useCommandHandler('issue.peek', ({ key }) => {
+  useCommandHandler('issues.peek', ({ key }) => {
     void runCommand('tabs.visit', { key });
     const assignedIssue = assigned?.some((i) => i.key === key);
     const shownList = navigation.activeId === 'my-work' ? assigned : undefined;
@@ -133,6 +133,6 @@ export function useIssueOpenCommands({
       showInspector();
       return;
     }
-    void runCommand('issue.open', { key });
+    void runCommand('issues.open', { key });
   });
 }

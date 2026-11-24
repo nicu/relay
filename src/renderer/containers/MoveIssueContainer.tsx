@@ -22,7 +22,7 @@ interface MoveTarget {
 const NOTHING: MoveAsks = { fields: [], worklog: null };
 
 /**
- * Move to a status through its screen (`issue.moveWithFields`), as Jira
+ * Move to a status through its screen (`issues.moveWithFields`), as Jira
  * described it just before (`issues.moveAsks`): the fields Jira requires,
  * and time: sent with the move when its screen has a Log Work field, else
  * (`logWork` after a refusal) logged as a worklog first. Both go through the
@@ -128,7 +128,7 @@ export function MoveIssueContainer({
       time = read;
     }
     onClose();
-    void runCommand('issue.move', {
+    void runCommand('issues.move', {
       key,
       statusId,
       fields,
@@ -196,7 +196,7 @@ export function MoveIssueContainer({
       onCancel={onClose}
       onOpenInJira={() => {
         onClose();
-        void runCommand('issue.openInBrowser', { key });
+        void runCommand('issues.openInBrowser', { key });
       }}
     />
   );

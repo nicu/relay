@@ -43,8 +43,8 @@ export function IssueComposerContainer({
       empty={box.empty}
       onSend={box.send}
       onCancel={composer.reply && reply ? composer.reply.close : undefined}
-      onAttach={() => void runCommand('comment.attachFile', { key: issueKey })}
-      attachShortcut={shortcutFor('comment.attachFile')}
+      onAttach={() => void runCommand('comments.attachFile', { key: issueKey })}
+      attachShortcut={shortcutFor('comments.attachFile')}
     />
   );
 }

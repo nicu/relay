@@ -18,8 +18,8 @@ import { usePaletteContext } from './usePaletteContext';
 
 /**
  * The Assistant page's chats and which one is open: the list (filtered by
- * `query`), the cursor, starting and deleting (`assistant.newConversation`,
- * `assistant.deleteConversation`). A chat started here stays open while the
+ * `query`), the cursor, starting and deleting (`assistant.newChat`,
+ * `assistant.deleteChat`). A chat started here stays open while the
  * list catches up.
  */
 export function useAssistantPageChats(query: string) {
@@ -73,7 +73,7 @@ export function useAssistantPageChats(query: string) {
 
   usePaletteContext(chatPaletteSelection(current));
 
-  // ── Delete (`assistant.deleteConversation`, ⌘⌫) ─────────────────────
+  // ── Delete (`assistant.deleteChat`, ⌘⌫) ─────────────────────
   const remove = useMutation('conversationDelete');
   const deleteConversation = (summary: ConversationSummary | undefined) => {
     if (!summary) return;
@@ -85,15 +85,13 @@ export function useAssistantPageChats(query: string) {
     open(next ? next.conversation.id : null);
   };
   useCommandHandler(
-    'assistant.deleteConversation',
+    'assistant.deleteChat',
     () => deleteConversation(current),
     !!current && !cursor.composing,
   );
 
-  // ── New chat (`assistant.newConversation`, ⌘N here) ─────────────────
-  useCommandHandler('assistant.newConversation', () =>
-    setCursor({ composing: true }),
-  );
+  // ── New chat (`assistant.newChat`, ⌘N here) ─────────────────
+  useCommandHandler('assistant.newChat', () => setCursor({ composing: true }));
 
   return {
     cursor,

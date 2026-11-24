@@ -37,29 +37,29 @@ export function useIssueTools(
       {
         icon: 'clock',
         label: 'Log time',
-        shortcut: shortcutFor('worklog.log'),
-        onClick: () => void runCommand('worklog.log', { key: issueKey }),
+        shortcut: shortcutFor('worklogs.log'),
+        onClick: () => void runCommand('worklogs.log', { key: issueKey }),
       },
       {
         icon: 'paperclip',
         label: 'Attach file',
-        shortcut: shortcutFor('issue.attachFile'),
-        onClick: () => void runCommand('issue.attachFile', { key: issueKey }),
+        shortcut: shortcutFor('issues.attachFile'),
+        onClick: () => void runCommand('issues.attachFile', { key: issueKey }),
       },
       {
         // With the way out: the first to fold.
         priority: LEAVE,
         icon: 'link',
         label: 'Copy link',
-        shortcut: shortcutFor('issue.copyLink'),
-        onClick: () => void runCommand('issue.copyLink', { key: issueKey }),
+        shortcut: shortcutFor('issues.copyLink'),
+        onClick: () => void runCommand('issues.copyLink', { key: issueKey }),
       },
     ],
-    onOpenInTab: () => void runCommand('issue.openInTab', { key: issueKey }),
-    openInTabShortcut: shortcutFor('issue.openInTab'),
+    onOpenInTab: () => void runCommand('issues.openInTab', { key: issueKey }),
+    openInTabShortcut: shortcutFor('issues.openInTab'),
     onOpenInJira: () =>
-      void runCommand('issue.openInBrowser', { key: issueKey }),
-    openInJiraShortcut: shortcutFor('issue.openInBrowser'),
+      void runCommand('issues.openInBrowser', { key: issueKey }),
+    openInJiraShortcut: shortcutFor('issues.openInBrowser'),
   };
 }
 
@@ -67,8 +67,8 @@ export function useIssueTools(
 export function draftActions(key: string): DraftActions | undefined {
   if (!isDraftIssueKey(key)) return undefined;
   return {
-    onPublish: () => void runCommand('issue.publishDraftAndOpen', { key }),
-    onDiscard: () => void runCommand('issue.discardDraft', { key }),
+    onPublish: () => void runCommand('issues.publishDraftAndOpen', { key }),
+    onDiscard: () => void runCommand('issues.discardDraft', { key }),
   };
 }
 
@@ -85,7 +85,7 @@ export function useTimerToggle(issueKey: string, from: TimerOrigin) {
     running,
     onToggle: () =>
       void (running
-        ? runCommand('timer.stop', { key: issueKey })
-        : runCommand('timer.start', { key: issueKey, from })),
+        ? runCommand('timers.stop', { key: issueKey })
+        : runCommand('timers.start', { key: issueKey, from })),
   };
 }

@@ -62,7 +62,7 @@ export function ReleasesRailContainer() {
                   />
                 )}
                 onOpen={(lane) =>
-                  void runCommand('release.open', { name: lane.name })
+                  void runCommand('releases.open', { name: lane.name })
                 }
               />
             }

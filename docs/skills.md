@@ -61,7 +61,7 @@ Page `skills`, not in the sidebar: **Skills** in the Assistant page's header (`A
 
 ## On an issue
 
-The Assistant part of every issue menu (`issueSkillEntries`) lists the quick actions first (`quickActionsFor`), then the other `issue`-scope skills under More skills ▸. ⌘K lists every `issue`-scope skill for the issue in focus. Both leave out skills that need code while no repository is linked. Each runs `issue.runSkill { key, skillId, text? }`; a skill that reads `text` gets the selection as the menu opened (or as the command ran), quoted in its request.
+The Assistant part of every issue menu (`issueSkillEntries`) lists the quick actions first (`quickActionsFor`), then the other `issue`-scope skills under More skills ▸. ⌘K lists every `issue`-scope skill for the issue in focus. Both leave out skills that need code while no repository is linked. Each runs `issues.runSkill { key, skillId, text? }`; a skill that reads `text` gets the selection as the menu opened (or as the command ran), quoted in its request.
 
 ## Quick actions
 

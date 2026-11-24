@@ -25,8 +25,8 @@ interface Drag {
  * or start date; none when placed by when it was created or updated, which
  * don't drag) moves as many days as the drop is from the day it was picked
  * up on. While dragged (and once dropped, until the new date arrives) the
- * issue is drawn at `datesOf`; the drop runs `issue.changeDueDate` or
- * `issue.changeStartDate` with the day, an undo step.
+ * issue is drawn at `datesOf`; the drop runs `issues.changeDueDate` or
+ * `issues.changeStartDate` with the day, an undo step.
  */
 export function useCalendarDrag(issues: readonly DatedIssue[], by: CalendarBy) {
   const field = movedField(by);
@@ -84,7 +84,9 @@ export function useCalendarDrag(issues: readonly DatedIssue[], by: CalendarBy) {
       setDrag({ key: issue.key, date, dropped: true });
       // Refused: back where it was, and the toast says why.
       runCommand(
-        field === 'startDate' ? 'issue.changeStartDate' : 'issue.changeDueDate',
+        field === 'startDate'
+          ? 'issues.changeStartDate'
+          : 'issues.changeDueDate',
         { key: issue.key, day: date },
       ).catch((error: unknown) => {
         setDrag(null);

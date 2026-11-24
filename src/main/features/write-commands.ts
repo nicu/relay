@@ -91,7 +91,7 @@ export function registerWriteCommands(
     write('inboxWake', { ids }, { record: !!origin.window }),
   );
   // Read if any of them is unread, else all back to unread.
-  commands.handle('inbox.toggleReadOf', ({ ids }, origin) => {
+  commands.handle('inbox.toggleRead', ({ ids }, origin) => {
     const { items } = runQuery(queries, 'inbox', {}).data;
     const record = !!origin.window;
     if (anyUnread(items, ids)) write('inboxMarkRead', { ids }, { record });
@@ -105,7 +105,7 @@ export function registerWriteCommands(
 
   // A calendar entry is time logged, a draft of it, or a timer's entry
   // (docs/plans/playbooks.md › Timers): each goes its own way.
-  commands.handle('worklog.delete', ({ ids }, origin) => {
+  commands.handle('worklogs.delete', ({ ids }, origin) => {
     const record = !!origin.window;
     const drafts = ids.filter(isDraftId);
     if (drafts.length > 0) {
@@ -122,7 +122,7 @@ export function registerWriteCommands(
 
   // A drag on the Timesheet: a draft or a timer's entry changes locally, a
   // worklog through the outbox.
-  commands.handle('worklog.move', ({ id, startedAt }, origin) => {
+  commands.handle('worklogs.move', ({ id, startedAt }, origin) => {
     const record = !!origin.window;
     if (isTimerId(id)) {
       write('timerAdjust', { id, startedAt }, { record });
@@ -134,7 +134,7 @@ export function registerWriteCommands(
       { record },
     );
   });
-  commands.handle('worklog.resize', ({ id, seconds }, origin) => {
+  commands.handle('worklogs.resize', ({ id, seconds }, origin) => {
     const record = !!origin.window;
     if (isTimerId(id)) {
       write('timerAdjust', { id, seconds }, { record });
@@ -156,7 +156,7 @@ export function registerWriteCommands(
     } else outbox.discard(id);
   });
 
-  commands.handle('issue.assignToMe', ({ key }, origin) => {
+  commands.handle('issues.assignToMe', ({ key }, origin) => {
     const connection = stores.get('jira.connection');
     if (connection?.status !== 'connected') {
       throw new Error('Connect to Jira to take an issue.');
@@ -167,17 +167,17 @@ export function registerWriteCommands(
       { record: !!origin.window },
     );
   });
-  commands.handle('issue.unassign', ({ key }, origin) =>
+  commands.handle('issues.unassign', ({ key }, origin) =>
     write('issueAssign', { key, accountId: null }, { record: !!origin.window }),
   );
 
-  commands.handle('issue.removeRelation', (params, origin) =>
+  commands.handle('issues.removeRelation', (params, origin) =>
     write('issueRelationRemove', params, { record: !!origin.window }),
   );
   // Backlinks: a mentioning issue linked to the one it names (Relates to
   // unless asked), kept with a draft when the mentioning one is a draft.
   commands.handle(
-    'issue.linkMention',
+    'issues.linkMention',
     ({ key, otherKey, type, side }, origin) => {
       const types = runQuery(queries, 'issueFields', { key }).data?.linkTypes;
       const fallback = defaultMentionLink(types ?? []);
@@ -191,17 +191,17 @@ export function registerWriteCommands(
       return write('issueRelationAdd', params, { record: !!origin.window });
     },
   );
-  commands.handle('issue.removeAttachment', (params, origin) =>
+  commands.handle('issues.deleteAttachment', (params, origin) =>
     write('issueAttachmentRemove', params, { record: !!origin.window }),
   );
-  commands.handle('comment.delete', ({ key, id }, origin) =>
+  commands.handle('comments.delete', ({ key, id }, origin) =>
     write('issueCommentDelete', { key, id }, { record: !!origin.window }),
   );
 
   // Waits for Jira's answer: the window opens what it came to, or stays on
   // the draft (outbox.whenPublished).
   commands.handle(
-    'issue.publishDraft',
+    'issues.publishDraft',
     async ({ key }, origin): Promise<DraftPublishOutcome> => {
       if (!isDraftIssueKey(key)) {
         return { state: 'failed', key, error: `${key} isn’t a draft.` };
@@ -229,12 +229,12 @@ export function registerWriteCommands(
       return outcome;
     },
   );
-  commands.handle('issue.discardDraft', ({ key }, origin) => {
+  commands.handle('issues.discardDraft', ({ key }, origin) => {
     if (isDraftIssueKey(key)) {
       write('issueDraftDiscard', { keys: [key] }, { record: !!origin.window });
     }
   });
-  commands.handle('issue.publishDrafts', async ({ keys }, origin) => {
+  commands.handle('issues.publishDrafts', async ({ keys }, origin) => {
     // With the draft epics they go in, epics first.
     const drafts = outbox.draftsToPublish([...new Set(keys)]);
     if (drafts.length === 0) return [];
@@ -250,7 +250,7 @@ export function registerWriteCommands(
     }
     return Promise.all(drafts.map((key) => outbox.whenPublished(key)));
   });
-  commands.handle('issue.discardDrafts', ({ keys }, origin) => {
+  commands.handle('issues.discardDrafts', ({ keys }, origin) => {
     const drafts = [...new Set(keys)].filter(isDraftIssueKey);
     if (drafts.length > 0) {
       write('issueDraftDiscard', { keys: drafts }, { record: !!origin.window });
@@ -298,36 +298,39 @@ export function registerWriteCommands(
     return outcome;
   };
 
-  commands.handle('issue.assignMany', ({ keys, accountId, person }, origin) => {
-    const connection = stores.get('jira.connection');
-    const me = connection?.status === 'connected' ? connection.account : null;
-    const name =
-      accountId === null
-        ? null
-        : (person?.name ?? (accountId === me?.id ? me.name : accountId));
-    return batch(
-      distinct(keys).map((key) => ({
-        key,
-        call: {
-          mutation: 'issueAssign',
-          params: { key, accountId, ...(person ? { person } : {}) },
+  commands.handle(
+    'issues.assignMany',
+    ({ keys, accountId, person }, origin) => {
+      const connection = stores.get('jira.connection');
+      const me = connection?.status === 'connected' ? connection.account : null;
+      const name =
+        accountId === null
+          ? null
+          : (person?.name ?? (accountId === me?.id ? me.name : accountId));
+      return batch(
+        distinct(keys).map((key) => ({
+          key,
+          call: {
+            mutation: 'issueAssign',
+            params: { key, accountId, ...(person ? { person } : {}) },
+          },
+        })),
+        { kind: 'assign' },
+        (sent) => {
+          const what = batchName(sent);
+          return name
+            ? {
+                label: `Assign ${what} to ${name}`,
+                done: `Assigned ${what} to ${name}`,
+              }
+            : { label: `Unassign ${what}`, done: `Unassigned ${what}` };
         },
-      })),
-      { kind: 'assign' },
-      (sent) => {
-        const what = batchName(sent);
-        return name
-          ? {
-              label: `Assign ${what} to ${name}`,
-              done: `Assigned ${what} to ${name}`,
-            }
-          : { label: `Unassign ${what}`, done: `Unassigned ${what}` };
-      },
-      origin,
-    );
-  });
+        origin,
+      );
+    },
+  );
 
-  commands.handle('issue.setFieldMany', ({ keys, ...edit }, origin) => {
+  commands.handle('issues.setFieldMany', ({ keys, ...edit }, origin) => {
     const name = isRichFieldId(edit.field) ? 'field' : FIELD_NAMES[edit.field];
     return batch(
       distinct(keys).map((key) => ({
@@ -355,17 +358,17 @@ export function registerWriteCommands(
     write('issueSetField', { key, field: 'duedate', value }, { record });
     return value;
   };
-  commands.handle('issue.dueDateEarlier', async ({ key }, origin) =>
+  commands.handle('issues.dueDateEarlier', async ({ key }, origin) =>
     shiftDueDate(key, -1, !!origin.window),
   );
-  commands.handle('issue.dueDateLater', async ({ key }, origin) =>
+  commands.handle('issues.dueDateLater', async ({ key }, origin) =>
     shiftDueDate(key, 1, !!origin.window),
   );
 
   // Each issue keeps what it has, less what's taken off, plus what's added.
   // Fix versions go by name: each issue takes its own project's.
   commands.handle(
-    'issue.editListMany',
+    'issues.editListMany',
     async ({ keys, field, add = [], remove = [] }, origin) => {
       const edit = async (key: string): Promise<Planned['call']> => {
         const fields = runQuery(queries, 'issueFields', { key }).data;
@@ -427,10 +430,10 @@ export function registerWriteCommands(
   );
 
   // Each issue by its own workflow (`planBatchMove`); one whose screen wants
-  // more comes back unmade, for a window's dialog or another `issue.move`
+  // more comes back unmade, for a window's dialog or another `issues.move`
   // with what it names.
   commands.handle(
-    'issue.moveMany',
+    'issues.moveMany',
     async ({ keys, to }, origin): Promise<BatchMoveOutcome> => {
       const all = distinct(keys);
       const candidates = (
@@ -509,7 +512,7 @@ export function registerWriteCommands(
       logFirst,
       checked,
       approves,
-    }: CommandParams<'issue.move'>,
+    }: CommandParams<'issues.move'>,
     origin: CommandContext,
   ): Promise<MoveOutcome> => {
     let fields = given;
@@ -554,7 +557,7 @@ export function registerWriteCommands(
     );
     return { state: 'moved' };
   };
-  commands.handle('issue.move', move);
+  commands.handle('issues.move', move);
 
   // A rule's Jira action, once the user agrees: the same verbs anyone runs.
   commands.handle('inbox.approveAsk', async ({ id }, origin) => {

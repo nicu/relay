@@ -97,11 +97,11 @@ export function installAppMenu(
       ...running.map((entry) => ({
         label: `Stop timer on ${entry.issueKey}`,
         sublabel: entry.summary,
-        click: () => void commands.run('timer.stop', { key: entry.issueKey }),
+        click: () => void commands.run('timers.stop', { key: entry.issueKey }),
       })),
       { type: 'separator' as const },
-      item('timer.stopAll', undefined),
-      item('timer.show', undefined),
+      item('timers.stopAll', undefined),
+      item('timers.show', undefined),
     ];
   };
 
@@ -131,11 +131,11 @@ export function installAppMenu(
   // Open in browser, Copy link and Link to issue on the issue the window
   // shows, with their keys' accelerators.
   const shown = (
-    id: 'issue.openInBrowser' | 'issue.copyLink' | 'issue.addRelation',
+    id: 'issues.openInBrowser' | 'issues.copyLink' | 'issues.addRelation',
   ) => {
     const binding = keymap[id];
     return item(
-      'issue.runOnShown',
+      'issues.runOnSelected',
       { id },
       {
         label: COMMANDS[id].title,
@@ -273,8 +273,8 @@ export function installAppMenu(
         submenu: [
           item('view.toggleSidebar', undefined),
           item('view.toggleSidebarClosed', undefined),
-          item('view.toggleInspector', undefined),
-          item('assistant.toggleSidebar', undefined),
+          item('view.toggleSidePanel', undefined),
+          item('assistant.toggleFloat', undefined),
           item('assistant.toggleHistory', undefined, {
             enabled: stores.get('app.page') === 'assistant',
           }),
@@ -289,20 +289,20 @@ export function installAppMenu(
           item('issues.toggleDisplayOptions', undefined),
           item('issues.toggleSortDirection', undefined),
           item('view.refresh', undefined, { enabled: connected }),
-          item('issues.refresh', undefined, { enabled: connected }),
+          item('sync.refreshAll', undefined, { enabled: connected }),
           { type: 'separator' },
           // A group is a submenu named for it, its rows the catalog's titles
           // (⌘K says "Timesheet › Day" for the same row).
           {
             label: COMMANDS['nav.timesheet'].title,
             submenu: [
-              item('week.showDay', undefined),
-              item('week.showWeek', undefined),
-              item('week.showMonth', undefined),
+              item('timesheet.showDay', undefined),
+              item('timesheet.showWeek', undefined),
+              item('timesheet.showMonth', undefined),
               { type: 'separator' },
-              item('week.today', undefined),
-              item('week.previous', undefined),
-              item('week.next', undefined),
+              item('timesheet.today', undefined),
+              item('timesheet.previous', undefined),
+              item('timesheet.next', undefined),
               { type: 'separator' },
               item('timesheet.generate', undefined),
               item('timesheet.acceptAllDrafts', undefined, {
@@ -314,7 +314,7 @@ export function installAppMenu(
                 enabled: stores.get('app.page') === 'week',
               }),
               { type: 'separator' },
-              item('week.toggleDisplayOptions', undefined),
+              item('timesheet.toggleDisplayOptions', undefined),
             ],
           },
           { type: 'separator' },
@@ -397,17 +397,17 @@ export function installAppMenu(
         // The issue the window shows: its page, or the open panel's.
         label: 'Issue',
         submenu: [
-          item('issue.create', undefined),
+          item('issues.create', undefined),
           { type: 'separator' },
-          item('issue.openInTab', undefined),
-          shown('issue.openInBrowser'),
-          shown('issue.copyLink'),
+          item('issues.openInTab', undefined),
+          shown('issues.openInBrowser'),
+          shown('issues.copyLink'),
           item('tabs.togglePin', undefined),
           { type: 'separator' },
-          item('worklog.log', undefined),
-          shown('issue.addRelation'),
-          item('issue.toggleThreadOrder', undefined),
-          item('issue.toggleOwnWorklogs', undefined, {
+          item('worklogs.log', undefined),
+          shown('issues.addRelation'),
+          item('issues.toggleThreadOrder', undefined),
+          item('issues.toggleOwnWorklogs', undefined, {
             type: 'checkbox',
             checked: stores.get('app.preferences').worklogsMineOnly,
           }),
@@ -423,10 +423,10 @@ export function installAppMenu(
         // The open item, or the ticked ones; only while Inbox shows.
         label: 'Inbox',
         submenu: [
-          inbox('inbox.toggleRead'),
-          inbox('inbox.snooze'),
-          inbox('inbox.done'),
-          inbox('inbox.dismiss'),
+          inbox('inbox.toggleReadSelected'),
+          inbox('inbox.snoozeSelected'),
+          inbox('inbox.doneSelected'),
+          inbox('inbox.dismissSelected'),
           { type: 'separator' },
           inbox('inbox.markAllRead'),
           inbox('inbox.clearRead'),

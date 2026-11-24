@@ -1,9 +1,9 @@
 // Release readiness's actions (shared/release-readiness.ts), each with
 // explicit targets so a window, ⌘K, MCP or a plugin runs them alike:
-// `release.moveToNext` and `release.addIssues` edit fix versions through
-// `issue.editListMany` (the outbox, one undo step from a window);
-// `release.reopen` moves a done issue back to work through `issue.move`;
-// `release.copyNotes` copies the notes draft; `release.editNote` keeps a
+// `releases.moveToNext` and `releases.add` edit fix versions through
+// `issues.editListMany` (the outbox, one undo step from a window);
+// `releases.reopen` moves a done issue back to work through `issues.move`;
+// `releases.copyNotes` copies the notes draft; `releases.setNote` keeps a
 // line's own words (local only, never Jira).
 
 import type { BatchOutcome } from '../../shared/batch';
@@ -36,10 +36,10 @@ export function registerReleases(
 
   // Each issue to its own project's next release (a release across
   // projects: `project` left out). Projects whose next is the same release
-  // move in one `issue.editListMany`, one undo step; versions match however
+  // move in one `issues.editListMany`, one undo step; versions match however
   // each project spells them.
   commands.handle(
-    'release.moveToNext',
+    'releases.moveToNext',
     async ({ keys, project, release }, origin) => {
       if (keys.length === 0) return { to: null, outcome: null };
       const byProject = new Map<string, string[]>();
@@ -81,7 +81,7 @@ export function registerReleases(
           ]),
         ];
         const outcome = await commands.run(
-          'issue.editListMany',
+          'issues.editListMany',
           { keys: group.keys, field: 'fixVersions', add: [to], remove },
           origin.window,
         );
@@ -98,19 +98,19 @@ export function registerReleases(
     },
   );
 
-  commands.handle('release.addIssues', async ({ keys, release }, origin) => {
+  commands.handle('releases.add', async ({ keys, release }, origin) => {
     const names =
       keys.length > 0 ? await versionNames(keys[0], origin.window) : [];
     const name = names.find((one) => sameRelease(one, release)) ?? release;
     const outcome = await commands.run(
-      'issue.editListMany',
+      'issues.editListMany',
       { keys, field: 'fixVersions', add: [name] },
       origin.window,
     );
     return outcome ?? { changed: [], unchanged: [], refused: [] };
   });
 
-  commands.handle('release.reopen', async ({ key }, origin) => {
+  commands.handle('releases.reopen', async ({ key }, origin) => {
     const issue = runQuery(queries, 'issueFields', { key }).data?.issue;
     if (!issue)
       return { to: null, outcome: null, reason: `${key} isn’t stored.` };
@@ -140,14 +140,14 @@ export function registerReleases(
       };
     }
     const outcome: MoveOutcome | undefined = await commands.run(
-      'issue.move',
+      'issues.move',
       { key, statusId: to.id },
       origin.window,
     );
     return { to, outcome: outcome ?? null };
   });
 
-  commands.handle('release.copyNotes', async ({ project, release }) => {
+  commands.handle('releases.copyNotes', async ({ project, release }) => {
     const { notes } = project
       ? runQuery(queries, 'releaseReadiness', { project, release }).data
       : runQuery(queries, 'releasePage', { release }).data;
@@ -159,7 +159,7 @@ export function registerReleases(
     return { text };
   });
 
-  commands.handle('release.editNote', (params, origin) => {
+  commands.handle('releases.setNote', (params, origin) => {
     write('releaseNoteEdit', params, { record: !!origin.window });
   });
 }

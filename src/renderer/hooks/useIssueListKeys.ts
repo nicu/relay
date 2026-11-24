@@ -20,27 +20,27 @@ import { usePlatform } from './usePlatform';
 
 /** S, A, P, E, B, L: the row's status, assignee, priority, epic menu; its links. */
 const FIELD_KEYS: readonly CommandId[] = [
-  'issue.changeStatus',
-  'issue.changeAssignee',
-  'issue.changePriority',
-  'issue.changeEpic',
-  'issue.addBlocker',
-  'issue.addRelationToRow',
+  'issues.changeStatus',
+  'issues.changeAssignee',
+  'issues.changePriority',
+  'issues.changeEpic',
+  'issues.addBlocker',
+  'issues.addRelationToRow',
 ];
 /** Those that change a field: on a row in a selection, all of it. */
 const SELECTION_FIELD_KEYS: readonly CommandId[] = [
-  'issue.changeStatus',
-  'issue.changeAssignee',
-  'issue.changePriority',
-  'issue.changeEpic',
+  'issues.changeStatus',
+  'issues.changeAssignee',
+  'issues.changePriority',
+  'issues.changeEpic',
 ];
 type FieldKey =
-  | 'issue.changeStatus'
-  | 'issue.changeAssignee'
-  | 'issue.changePriority'
-  | 'issue.changeEpic'
-  | 'issue.addBlocker'
-  | 'issue.addRelationToRow';
+  | 'issues.changeStatus'
+  | 'issues.changeAssignee'
+  | 'issues.changePriority'
+  | 'issues.changeEpic'
+  | 'issues.addBlocker'
+  | 'issues.addRelationToRow';
 
 /**
  * The keys, key strip and row menu of an issue list or board (My work,
@@ -53,13 +53,13 @@ type FieldKey =
  * The bindings are the keymap's `LIST_KEYS`. A click on the empty space around the rows deselects them too
  * (`onRegionMouseDown`, on the region holding the list or board).
  * `open` is the issue the right panel shows (⌘K's Select / Deselect);
- * `peek` shows an issue in it, `issue.peek` unless the view has its own.
+ * `peek` shows an issue in it, `issues.peek` unless the view has its own.
  */
 export function useIssueListKeys({
   selection,
   onSelectionChange,
   open,
-  peek = (key) => void runCommand('issue.peek', { key }),
+  peek = (key) => void runCommand('issues.peek', { key }),
 }: {
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
@@ -99,7 +99,7 @@ export function useIssueListKeys({
     const people = viewCommandForKeyPress(event, platform, PEOPLE_KEYS, keymap);
     if (people && canRunCommand(people)) {
       event.preventDefault();
-      void runCommand(people as 'epic.onlyMine', undefined);
+      void runCommand(people as 'epics.onlyMine', undefined);
       return true;
     }
     const id = viewCommandForKeyPress(event, platform, LIST_KEYS, keymap);
@@ -112,14 +112,14 @@ export function useIssueListKeys({
       return true;
     }
     const field = FIELD_KEYS.includes(id);
-    const onRow = id === 'list.toggleSelect' || id === 'issue.peek' || field;
+    const onRow = id === 'list.toggleSelect' || id === 'issues.peek' || field;
     const keys = targets(focused);
     if (onRow ? !focused : keys.length === 0) return false;
     event.preventDefault();
     const hrefOf = (key: string) => linkFor(key).href;
     if (id === 'list.toggleSelect') {
       if (focused) toggle(focused);
-    } else if (id === 'issue.peek') {
+    } else if (id === 'issues.peek') {
       if (focused) peek(focused);
     } else if (field) {
       // On a row inside a selection of several, the selection's menu.
@@ -130,14 +130,14 @@ export function useIssueListKeys({
           all ? { key: focused, keys: [...selection] } : { key: focused },
         );
       }
-    } else if (id === 'issue.assignToMe') {
+    } else if (id === 'issues.assignToMe') {
       // ⇧⌥A: the selection, else the row under the cursor, each to you.
-      for (const key of keys) void runCommand('issue.assignToMe', { key });
-    } else if (id === 'issue.openInBrowser') {
+      for (const key of keys) void runCommand('issues.assignToMe', { key });
+    } else if (id === 'issues.openInBrowser') {
       openIssues(keys, 'browser');
-    } else if (id === 'issue.copyKey') {
+    } else if (id === 'issues.copyKey') {
       copyIssues(keys, 'key', hrefOf);
-    } else if (id === 'issue.copyLink') {
+    } else if (id === 'issues.copyLink') {
       copyIssues(keys, 'link', hrefOf);
     }
     return true;

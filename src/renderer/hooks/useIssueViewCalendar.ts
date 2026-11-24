@@ -6,7 +6,8 @@ import { releaseGroupOpen, type IssueViewGroup } from '../view-models/issueRow';
 import { runCommand } from './useCommands';
 import { useIssueCalendar } from './useIssueCalendar';
 
-const openRelease = (name: string) => void runCommand('release.open', { name });
+const openRelease = (name: string) =>
+  void runCommand('releases.open', { name });
 
 /**
  * A view of issues' Calendar (`useIssueCalendar`, while it shows): its day

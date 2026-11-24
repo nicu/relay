@@ -78,7 +78,7 @@ test('the Skills page, running one, Open in…, and from a rule', async ({
 
   // From an issue's menu: Ask the Assistant ▸ Testing instructions.
   await issueRow(page, 'NW-118').click({ button: 'right' });
-  await page.getByTestId('menu-item-issue-ask-assistant').hover();
+  await page.getByTestId('menu-item-issues-ask-assistant').hover();
   await expect(
     page.getByTestId('menu-item-testing-instructions'),
   ).toBeVisible();
@@ -92,7 +92,7 @@ test('the Skills page, running one, Open in…, and from a rule', async ({
 
   // Open in ▸ Claude Code: the issue as it is, or with a skill.
   await issueRow(page, 'NW-118').click({ button: 'right' });
-  await page.getByTestId('menu-item-issue-open-in-agent').hover();
+  await page.getByTestId('menu-item-issues-open-in-agent').hover();
   await page.getByTestId('menu-item-claude-code').hover();
   const asItIs = page.getByText('NW-118 as it is', { exact: true });
   await expect(asItIs).toBeVisible();

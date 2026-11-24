@@ -197,7 +197,7 @@ export function useIssueFieldMenus() {
         label: `Assign ${plural(keys.length, 'issue')} to`,
         nobody: 'Unassigned',
         pick: (person) =>
-          void changeMany('issue.assignMany', {
+          void changeMany('issues.assignMany', {
             keys: [...keys],
             accountId: person?.id ?? null,
             ...(person

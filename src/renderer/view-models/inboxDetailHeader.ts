@@ -9,7 +9,7 @@ export interface DetailHeaderTool {
   icon: IconName;
   label: string;
   /**
-   * What it runs, when it's a command (`errors.retry`): tests find it by
+   * What it runs, when it's a command (`errors.retryChange`): tests find it by
    * that (`data-tool`), whatever its words; else by its label.
    */
   command?: string;

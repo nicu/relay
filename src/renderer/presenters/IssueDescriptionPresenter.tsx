@@ -42,7 +42,7 @@ export interface IssueDescriptionPresenterProps {
   editing?: FieldEditing;
   /** The Assistant's suggestion waiting for it (`FieldSuggestionPresenter`), over the text. */
   suggestion?: ReactNode;
-  /** A generation (`issue.generateField`) couldn't start: why. */
+  /** A generation (`issues.generateField`) couldn't start: why. */
   error?: string;
   sectionRef?: Ref<HTMLElement>;
 }

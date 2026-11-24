@@ -22,13 +22,13 @@ export function IssueLabelsContainer({
 }) {
   const change = (
     command:
-      | 'issue.changeStatus'
-      | 'issue.changeAssignee'
-      | 'issue.changePriority'
-      | 'issue.changeEpic'
-      | 'issue.changeSprint'
-      | 'issue.addRelation'
-      | 'issue.showFields',
+      | 'issues.changeStatus'
+      | 'issues.changeAssignee'
+      | 'issues.changePriority'
+      | 'issues.changeEpic'
+      | 'issues.changeSprint'
+      | 'issues.addRelation'
+      | 'issues.showFields',
     allowed: unknown = data,
   ) =>
     allowed ? () => void runCommand(command, { key: issueKey }) : undefined;
@@ -48,17 +48,20 @@ export function IssueLabelsContainer({
         blockers,
         onBlockedBy:
           blockers[0] &&
-          (() => void runCommand('issue.open', { key: blockers[0].key })),
-        onStatus: change('issue.changeStatus'),
-        onAssignee: change('issue.changeAssignee'),
+          (() => void runCommand('issues.open', { key: blockers[0].key })),
+        onStatus: change('issues.changeStatus'),
+        onAssignee: change('issues.changeAssignee'),
         onPriority: change(
-          'issue.changePriority',
+          'issues.changePriority',
           data && data.priorityChoices.length > 0,
         ),
-        onEpic: change('issue.changeEpic', data && data.epicChoices.length > 0),
-        onSprint: change('issue.changeSprint', data?.canSprint),
-        onLink: change('issue.addRelation'),
-        onMore: change('issue.showFields'),
+        onEpic: change(
+          'issues.changeEpic',
+          data && data.epicChoices.length > 0,
+        ),
+        onSprint: change('issues.changeSprint', data?.canSprint),
+        onLink: change('issues.addRelation'),
+        onMore: change('issues.showFields'),
         sprintSync: syncMarkView('sprint', data?.pendingFields.fields.sprint),
         prioritySync: syncMarkView(
           'priority',

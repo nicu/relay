@@ -25,10 +25,10 @@ const ARROWS: Record<string, CalendarArrow> = {
 /** The Timesheet's page keys an issue calendar runs too: ⌥T today, ⌥D ⌥W ⌥M. */
 const PAGE_KEYS = WEEK_KEYS.filter(
   (id) =>
-    id === 'week.today' ||
-    id === 'week.showDay' ||
-    id === 'week.showWeek' ||
-    id === 'week.showMonth',
+    id === 'timesheet.today' ||
+    id === 'timesheet.showDay' ||
+    id === 'timesheet.showWeek' ||
+    id === 'timesheet.showMonth',
 );
 
 /**
@@ -121,9 +121,9 @@ export function useIssueCalendarNavigation({
       event.preventDefault();
       event.stopPropagation();
       if (!focused) return;
-      runCommand(move as 'issue.dueDateLater', { key: focused }).then(
+      runCommand(move as 'issues.dueDateLater', { key: focused }).then(
         () => {
-          const arrow = move === 'issue.dueDateEarlier' ? -1 : 1;
+          const arrow = move === 'issues.dueDateEarlier' ? -1 : 1;
           onDateChange(addDays(date, arrow));
         },
         (error: unknown) =>
@@ -138,8 +138,8 @@ export function useIssueCalendarNavigation({
       event.preventDefault();
       event.stopPropagation();
       void runCommand(
-        pageKey as 'week.today',
-        (pageKey === 'week.showDay' ? { date } : undefined) as never,
+        pageKey as 'timesheet.today',
+        (pageKey === 'timesheet.showDay' ? { date } : undefined) as never,
       );
       return;
     }

@@ -14,7 +14,7 @@ import { errorMessage } from '../../shared/errors';
 /**
  * The decision dialog (docs/plans/decision-record.md): the user edits the
  * words (and the day) before saving, which runs `decisions.add` or
- * `decisions.edit`, an undo step; a refusal stays in the dialog.
+ * `decisions.change`, an undo step; a refusal stays in the dialog.
  */
 export function DecisionDialogContainer({
   request,
@@ -34,7 +34,7 @@ export function DecisionDialogContainer({
     const run =
       request.mode === 'add'
         ? runCommand('decisions.add', { ...request.draft, text, decidedAt })
-        : runCommand('decisions.edit', {
+        : runCommand('decisions.change', {
             id: request.decision.id,
             text,
             ...(decidedAt !== start.decidedAt ? { decidedAt } : {}),

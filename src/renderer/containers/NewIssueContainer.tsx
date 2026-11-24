@@ -25,7 +25,7 @@ interface Options {
 }
 
 /**
- * New issue (`issue.create`, ⌘N): created at once under a temporary key,
+ * New issue (`issues.create`, ⌘N): created at once under a temporary key,
  * opened in its tab, and sent to Jira through the outbox, offline too.
  */
 export function NewIssueContainer({
@@ -111,7 +111,7 @@ export function NewIssueContainer({
           })
           .then(() => key);
       })
-      .then((key) => void runCommand('issue.open', { key }));
+      .then((key) => void runCommand('issues.open', { key }));
   };
 
   return (

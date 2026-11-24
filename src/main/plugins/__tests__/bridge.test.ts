@@ -50,12 +50,12 @@ describe('the plugin bridge', () => {
     await reader.bridge('run', ['people.search', { query: 'ana' }]);
     expect(reader.run).toHaveBeenCalledWith('people.search', { query: 'ana' });
     await expect(
-      reader.bridge('run', ['issue.move', { key: 'ONE-1', to: 'done' }]),
+      reader.bridge('run', ['issues.move', { key: 'ONE-1', to: 'done' }]),
     ).rejects.toThrow(/may only read/);
 
     const writer = bridgeWith('read-write', { access: 'read-write' });
     await expect(
-      writer.bridge('run', ['issue.move', { key: 'ONE-1', to: 'done' }]),
+      writer.bridge('run', ['issues.move', { key: 'ONE-1', to: 'done' }]),
     ).resolves.toEqual({ moved: true });
   });
 

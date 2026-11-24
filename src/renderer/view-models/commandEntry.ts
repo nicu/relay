@@ -11,7 +11,7 @@ export type MenuItemEntry = Extract<MenuEntry, { label: string }>;
 /**
  * `id`'s row: `COMMANDS[id].title`, `menu-item-<id>`, and `run`. `extra`
  * adds its shortcut, whether it's enabled, or a toggle's label for its
- * state ("Mark as unread" for `inbox.toggleRead`); the test id stays.
+ * state ("Mark as unread" for `inbox.toggleReadSelected`); the test id stays.
  */
 export function commandEntry(
   id: CommandId,

@@ -123,7 +123,7 @@ describe('⌘P', () => {
     );
     expect(bridge.calls).toContainEqual({
       kind: 'command',
-      name: 'issue.openInBrowser',
+      name: 'issues.openInBrowser',
       params: { key: 'APP-7' },
     });
   });

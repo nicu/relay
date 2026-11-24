@@ -10,7 +10,7 @@ import { errorMessage } from '../../shared/errors';
 
 /**
  * An issue that isn't stored and that nothing is fetching, looked up in
- * Jira (`issue.refresh`, which the cache answers inside Sync every: not
+ * Jira (`issues.refresh`, which the cache answers inside Sync every: not
  * found or failed too, docs/data-layer.md), wherever it's shown: its page
  * and every side panel. Returns why it isn't here once that's known
  * (Jira's reason, a discarded draft), else the read's own error; nothing
@@ -48,7 +48,7 @@ export function useIssueLookup(
       return;
     }
     setLookup({ state: 'running' });
-    runCommand('issue.refresh', { key: issueKey, ifStale: true }).then(
+    runCommand('issues.refresh', { key: issueKey, ifStale: true }).then(
       (found) =>
         // Found: the stored issue shows as soon as the read catches up.
         setLookup(

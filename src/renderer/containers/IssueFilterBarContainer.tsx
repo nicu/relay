@@ -232,7 +232,7 @@ export function IssueFilterBarContainer({
 
   // F: the people alone; ⇧⌘F: every field, or the one asked for.
   useCommandHandler(
-    'epic.choosePeople',
+    'epics.choosePeople',
     () =>
       void openMenu(peopleRows(), menuOrigin(), {
         label: 'Assignee',
@@ -261,8 +261,8 @@ export function IssueFilterBarContainer({
               picked.length > 0
                 ? `Assignee: ${peopleSummary}`
                 : 'Assignee: anyone',
-            title: shortcutFor('epic.choosePeople')
-              ? `Filter by assignee (${shortcutFor('epic.choosePeople')})`
+            title: shortcutFor('epics.choosePeople')
+              ? `Filter by assignee (${shortcutFor('epics.choosePeople')})`
               : 'Filter by assignee',
             icon: 'person' as const,
             faces: picked

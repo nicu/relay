@@ -43,7 +43,7 @@ function setup({ assigneeId = null as string | null } = {}) {
           ran.push({ id, params });
           if (id === 'issues.transitions')
             return { state: 'ready', moves: [status('2', 'Approved')] };
-          if (id === 'issue.routes')
+          if (id === 'issues.routes')
             return {
               routes: [
                 {
@@ -75,7 +75,7 @@ function setup({ assigneeId = null as string | null } = {}) {
 describe('playbooks', () => {
   it('plans Start work: its move needs a status on this project', async () => {
     const { run } = setup();
-    const plan = (await run('playbook.plan', {
+    const plan = (await run('playbooks.plan', {
       id: 'start-work',
       key: 'ins-1',
     })) as {
@@ -91,7 +91,7 @@ describe('playbooks', () => {
 
   it('runs each step as its command, and remembers the status picked', async () => {
     const { run, ran, settings } = setup();
-    const result = (await run('playbook.run', {
+    const result = (await run('playbooks.run', {
       id: 'start-work',
       keys: ['INS-1'],
       statuses: { s1: '3' },
@@ -109,11 +109,11 @@ describe('playbooks', () => {
         .filter(
           (one) =>
             !one.id.startsWith('issue') ||
-            one.id === 'issue.moveTo' ||
-            one.id === 'issue.assignToMe',
+            one.id === 'issues.moveTo' ||
+            one.id === 'issues.assignToMe',
         )
         .map((one) => one.id),
-    ).toEqual(['issue.moveTo', 'issue.assignToMe', 'timer.start']);
+    ).toEqual(['issues.moveTo', 'issues.assignToMe', 'timers.start']);
     const kept = settings.get('playbooks') as {
       id: string;
       steps: { action: { byProject?: Record<string, string> } }[];

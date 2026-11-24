@@ -8,10 +8,10 @@ import { runCommand } from '../useCommands';
 import type { SetField } from './fieldMenu';
 
 type ChangeMany =
-  | 'issue.assignMany'
-  | 'issue.setFieldMany'
-  | 'issue.editListMany'
-  | 'issue.moveMany';
+  | 'issues.assignMany'
+  | 'issues.setFieldMany'
+  | 'issues.editListMany'
+  | 'issues.moveMany';
 
 /**
  * A change to several issues (a selection's field menu); what's left for a
@@ -38,7 +38,7 @@ export async function changeMany<K extends ChangeMany>(
   }
   const [first] = outcome.asks ?? [];
   if (first) {
-    void runCommand('issue.moveWithFields', {
+    void runCommand('issues.moveWithFields', {
       key: first.key,
       statusId: first.statusId,
       prepared: { to: first.to, asks: first.asks },
@@ -50,6 +50,6 @@ export async function changeMany<K extends ChangeMany>(
 export const setFieldOfAll =
   (keys: readonly string[]): SetField =>
   async ({ key: _key, ...edit }) => {
-    await changeMany('issue.setFieldMany', { keys: [...keys], ...edit });
+    await changeMany('issues.setFieldMany', { keys: [...keys], ...edit });
     return undefined;
   };

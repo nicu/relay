@@ -11,7 +11,7 @@ export function useWeekDisplayMenu(range: CalendarRange) {
   const display = useStore('week.display');
   const { timeFormat, workStart } = useCalendarPrefs();
   const menu = useMenuButton();
-  useCommandHandler('week.toggleDisplayOptions', () => {
+  useCommandHandler('timesheet.toggleDisplayOptions', () => {
     // The month sizes its entries; the time grid (day and week) stacks them.
     if (range === 'month') {
       void menu.show([
@@ -19,7 +19,7 @@ export function useWeekDisplayMenu(range: CalendarRange) {
           label: 'Size entries by time',
           checked: display.proportional,
           run: () =>
-            void runCommand('week.setDisplay', {
+            void runCommand('timesheet.setDisplay', {
               change: { proportional: !display.proportional },
             }),
         },
@@ -29,9 +29,9 @@ export function useWeekDisplayMenu(range: CalendarRange) {
     const from = formatClockTime(workStart, timeFormat);
     void menu.show([
       commandEntry(
-        'week.setDisplay',
+        'timesheet.setDisplay',
         () =>
-          void runCommand('week.setDisplay', {
+          void runCommand('timesheet.setDisplay', {
             change: { stacked: !display.stacked },
           }),
         { label: `Stack worklogs from ${from}`, checked: display.stacked },

@@ -10,7 +10,7 @@ export function useEpicPeek(epicKey: string) {
   return (key: string) => {
     void runCommand('tabs.visit', { key });
     setIssueCursor({ view: epicCursorView(epicKey), key });
-    void runCommand('view.showInspector', undefined);
+    void runCommand('view.showSidePanel', undefined);
     void runCommand('panel.showIssue', undefined);
   };
 }

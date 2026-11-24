@@ -76,7 +76,7 @@ export function useChatCommands(
         ) => Extract<MenuEntry, { label: string }>['status'],
         onPick: (picked) =>
           showChat({ conversationId: picked.conversation.id }),
-        onNew: () => void runCommand('assistant.newSidebarChat', undefined),
+        onNew: () => void runCommand('assistant.newFloatChat', undefined),
         onAll: () => void runCommand('nav.assistant', undefined),
         allShortcut: shortcutFor('nav.assistant'),
       }),
@@ -84,7 +84,7 @@ export function useChatCommands(
     );
   });
 
-  useCommandHandler('assistant.newSidebarChat', () => {
+  useCommandHandler('assistant.newFloatChat', () => {
     updateAssistantChat((state) => ({ ...newChat(state), open: true }));
     requestChatFocus();
   });
@@ -93,7 +93,7 @@ export function useChatCommands(
   // takes its place.
   const remove = useMutation('conversationDelete');
   useCommandHandler(
-    'assistant.deleteSidebarChat',
+    'assistant.deleteFloatChat',
     () => {
       if (!conversation) return;
       void remove.run({ ids: [conversation.id] });
@@ -105,14 +105,14 @@ export function useChatCommands(
     !!conversation,
   );
   // The page: this chat there, or (none asked yet) a new chat there.
-  useCommandHandler('assistant.openInMain', () => {
+  useCommandHandler('assistant.openAsPage', () => {
     if (!conversation) {
       // A project's scope goes with it; tags are in the box's draft.
       const scoped = trail.find((l) => l.current);
       if (scoped?.key && scoped.kind === 'project') {
         setNewChatAbout({ kind: 'project', key: scoped.key.slice(8) });
       }
-      void runCommand('assistant.newConversation', undefined);
+      void runCommand('assistant.newChat', undefined);
       return;
     }
     selectConversation(conversation.id);

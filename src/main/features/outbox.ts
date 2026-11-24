@@ -131,7 +131,7 @@ export function registerOutbox(
           : null;
       const main = context.windows.get('main');
       if (again && main?.isVisible()) {
-        void commands.run('issue.moveWithFields', again, main);
+        void commands.run('issues.moveWithFields', again, main);
         return;
       }
       stores.set('app.toast', {
@@ -141,12 +141,12 @@ export function registerOutbox(
         action: again
           ? {
               label: 'Log work and move…',
-              command: 'issue.moveWithFields',
+              command: 'issues.moveWithFields',
               params: again,
             }
           : {
               label: 'Change status…',
-              command: 'issue.changeStatus',
+              command: 'issues.changeStatus',
               params: { key: op.issueKey },
             },
       });

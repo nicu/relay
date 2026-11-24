@@ -94,7 +94,7 @@ export function ReleaseRailContainer({ releaseKey }: { releaseKey: string }) {
               return { project, release: spelling.get(project) ?? name };
             }}
             onCopy={() =>
-              void runCommand('release.copyNotes', { release: name })
+              void runCommand('releases.copyNotes', { release: name })
             }
           />
         )}

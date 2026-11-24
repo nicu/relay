@@ -77,14 +77,14 @@ export function SidebarContainer({
         now,
         clock: (at) => formatClock(at, timeFormat),
         actions: {
-          endAt: (id, at) => void runCommand('timer.stop', { ids: [id], at }),
+          endAt: (id, at) => void runCommand('timers.stop', { ids: [id], at }),
           start: (key) =>
-            void runCommand('timer.start', { key, from: 'sidebar' }),
-          stop: (key) => void runCommand('timer.stop', { key }),
+            void runCommand('timers.start', { key, from: 'sidebar' }),
+          stop: (key) => void runCommand('timers.stop', { key }),
           switchTo: (key) =>
-            void runCommand('timer.switch', { key, from: 'sidebar' }),
-          hide: (key) => void runCommand('timer.hide', { key }),
-          stopAll: () => void runCommand('timer.stopAll', undefined),
+            void runCommand('timers.switch', { key, from: 'sidebar' }),
+          hide: (key) => void runCommand('timers.hide', { key }),
+          stopAll: () => void runCommand('timers.stopAll', undefined),
         },
       }),
     [timers, now, timeFormat],

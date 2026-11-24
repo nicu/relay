@@ -22,17 +22,17 @@ export function useAgentCommands() {
       ...(skillId ? { skillId } : {}),
     });
   };
-  useCommandHandler('issue.openInAgent', ({ key, target, skillId }) =>
+  useCommandHandler('issues.openInAgent', ({ key, target, skillId }) =>
     openIssue(key, target, skillId),
   );
-  useCommandHandler('issue.openInClaudeCode', ({ key }) =>
+  useCommandHandler('issues.openInClaudeCode', ({ key }) =>
     openIssue(key, 'claude-code'),
   );
-  useCommandHandler('issue.openInClaude', ({ key }) =>
+  useCommandHandler('issues.openInClaude', ({ key }) =>
     openIssue(key, 'claude'),
   );
-  useCommandHandler('issue.openInCodex', ({ key }) => openIssue(key, 'codex'));
-  useCommandHandler('issue.openInChatGPT', ({ key }) =>
+  useCommandHandler('issues.openInCodex', ({ key }) => openIssue(key, 'codex'));
+  useCommandHandler('issues.openInChatGPT', ({ key }) =>
     openIssue(key, 'chatgpt'),
   );
 }
@@ -55,7 +55,7 @@ export async function issueAgentEntries(key: string): Promise<MenuEntry[]> {
       {
         label: `${key} as it is`,
         run: () =>
-          void runCommand('issue.openInAgent', { key, target: info.target }),
+          void runCommand('issues.openInAgent', { key, target: info.target }),
       },
       ...(quick.length + others.length > 0
         ? [{ separator: true } as const]
@@ -84,6 +84,6 @@ export async function issueAgentEntries(key: string): Promise<MenuEntry[]> {
   }));
 
   function openSkill(target: AgentTarget, skillId: string) {
-    return runCommand('issue.openInAgent', { key, target, skillId });
+    return runCommand('issues.openInAgent', { key, target, skillId });
   }
 }

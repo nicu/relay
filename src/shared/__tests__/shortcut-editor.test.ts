@@ -34,8 +34,8 @@ describe('SHORTCUT_GROUPS', () => {
   it('sorts commands where they work', () => {
     const inGroup = (title: string) =>
       SHORTCUT_GROUPS.find((group) => group.title === title)?.ids ?? [];
-    expect(inGroup('Lists and Inbox')).toContain('issue.peek');
-    expect(inGroup('Timesheet')).toContain('week.next');
+    expect(inGroup('Lists and Inbox')).toContain('issues.peek');
+    expect(inGroup('Timesheet')).toContain('timesheet.next');
     expect(inGroup('Rules')).toContain('rules.new');
     expect(inGroup('Everywhere')).toContain('view.focusSearch');
   });
@@ -45,11 +45,11 @@ describe('the hidden Calendar layout', () => {
   it('lists none of its commands, and binds none of its keys', () => {
     const listed = SHORTCUT_GROUPS.flatMap((group) => group.ids);
     expect(listed).not.toContain('issues.showCalendar');
-    expect(listed).not.toContain('issue.dueDateLater');
+    expect(listed).not.toContain('issues.dueDateLater');
     expect(keymap['issues.showCalendar']).toBeUndefined();
-    expect(keymap['issue.dueDateEarlier']).toBeUndefined();
+    expect(keymap['issues.dueDateEarlier']).toBeUndefined();
     // ⌥← ⌥→ are the Timesheet's alone.
-    expect(bindingClash(keymap, 'week.next', 'Alt+ArrowRight')).toBeUndefined();
+    expect(bindingClash(keymap, 'timesheet.next', 'Alt+ArrowRight')).toBeUndefined();
   });
 });
 
@@ -58,7 +58,7 @@ describe('⌥M only mine', () => {
 
   it('runs on a page that filters by people, from its list or board', () => {
     expect(viewCommandForKeyPress(altM, 'macos', PEOPLE_KEYS, keymap)).toBe(
-      'epic.onlyMine',
+      'epics.onlyMine',
     );
     // Pressed with nothing focused, it reaches the shown page's list.
     expect(isPageKeyPress(altM, 'macos', keymap)).toBe(true);
@@ -67,15 +67,15 @@ describe('⌥M only mine', () => {
   });
 
   it('shares ⌥M with the Timesheet’s month, each on its own page', () => {
-    expect(keymap['epic.onlyMine']).toBe(keymap['week.showMonth']);
-    expect(mayShareKey('epic.onlyMine', 'week.showMonth')).toBe(true);
-    expect(bindingClash(keymap, 'epic.onlyMine', 'Alt+M')).toBeUndefined();
+    expect(keymap['epics.onlyMine']).toBe(keymap['timesheet.showMonth']);
+    expect(mayShareKey('epics.onlyMine', 'timesheet.showMonth')).toBe(true);
+    expect(bindingClash(keymap, 'epics.onlyMine', 'Alt+M')).toBeUndefined();
   });
 });
 
 describe('shortcutLabel', () => {
   it('reads well out of its menu, with no trailing dots', () => {
-    expect(shortcutLabel('comment.reply')).toBe('Reply to comment');
+    expect(shortcutLabel('comments.reply')).toBe('Reply to comment');
     expect(shortcutLabel('view.focusSearch')).not.toMatch(/…$/);
   });
 });
@@ -88,7 +88,7 @@ describe('bindingProblem', () => {
   });
 
   it('lets a command have its own default back', () => {
-    expect(bindingProblem('Mod+C', 'issue.copyKey', 'macos')).toBeUndefined();
+    expect(bindingProblem('Mod+C', 'issues.copyKey', 'macos')).toBeUndefined();
   });
 
   it('refuses a bare letter, naming the platform’s modifier', () => {
@@ -105,7 +105,7 @@ describe('bindingProblem', () => {
   });
 
   it('takes a view key without Mod', () => {
-    expect(bindingProblem('Alt+K', 'issue.peek', 'macos')).toBeUndefined();
+    expect(bindingProblem('Alt+K', 'issues.peek', 'macos')).toBeUndefined();
   });
 });
 
@@ -121,13 +121,13 @@ describe('bindingClash', () => {
   });
 
   it('clashes only within a scope', () => {
-    const copy = keymap['issue.copyKey'] as string;
-    expect(bindingClash(keymap, 'issue.peek', copy)).toBe('issue.copyKey');
+    const copy = keymap['issues.copyKey'] as string;
+    expect(bindingClash(keymap, 'issues.peek', copy)).toBe('issues.copyKey');
     expect(bindingClash(keymap, 'view.focusSearch', copy)).toBeUndefined();
   });
 
   it('allows keys shared on purpose', () => {
-    const shared = keymap['issue.create'] as string;
+    const shared = keymap['issues.create'] as string;
     expect(bindingClash(keymap, 'rules.new', shared)).toBeUndefined();
   });
 });
@@ -216,7 +216,7 @@ describe('shownShortcutGroups', () => {
       keymap,
       'macos',
     );
-    expect(group.rows[0]).toEqual({ id: 'comment.reply', match: [0, 8] });
+    expect(group.rows[0]).toEqual({ id: 'comments.reply', match: [0, 8] });
   });
 
   it('finds a command by keys typed as text', () => {

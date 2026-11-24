@@ -156,7 +156,7 @@ function catalogRows({
   return rows;
 }
 
-/** One issue selected: each of its skills runs on it (`issue.runSkill`). */
+/** One issue selected: each of its skills runs on it (`issues.runSkill`). */
 function skillRows({
   selection,
   skills,
@@ -164,7 +164,7 @@ function skillRows({
   canRun,
 }: CommandPaletteInput): CommandPaletteRow[] {
   const key = skillIssueKey(selection);
-  if (!key || !canRun('issue.runSkill')) return [];
+  if (!key || !canRun('issues.runSkill')) return [];
   return issueSkills([...skills])
     .filter((skill) => hasRepositories || !skill.needsCode)
     .map((skill) => ({
@@ -175,7 +175,7 @@ function skillRows({
       label: `${skill.name} for ${key}`,
       keys: [],
       global: false,
-      action: run('issue.runSkill', { key, skillId: skill.id }),
+      action: run('issues.runSkill', { key, skillId: skill.id }),
     }));
 }
 
@@ -186,16 +186,16 @@ function playbookRows({
   canRun,
 }: CommandPaletteInput): CommandPaletteRow[] {
   const key = skillIssueKey(selection);
-  if (!key || !canRun('playbook.open')) return [];
+  if (!key || !canRun('playbooks.open')) return [];
   return playbooks.map((playbook) => ({
     id: `palette:playbook:${playbook.id}`,
     section: 'selection',
     context: 'playbook run steps workflow',
-    icon: commandIcon('playbook.pick'),
+    icon: commandIcon('playbooks.pick'),
     label: `Run “${playbook.name}” on ${key}`,
     keys: [],
     global: false,
-    action: run('playbook.open', { id: playbook.id, key }),
+    action: run('playbooks.open', { id: playbook.id, key }),
   }));
 }
 
@@ -225,16 +225,16 @@ export function releaseRows({
   releases = [],
   canRun,
 }: CommandPaletteInput): CommandPaletteRow[] {
-  if (!canRun('release.open')) return [];
+  if (!canRun('releases.open')) return [];
   return releases.map((release) => ({
     id: `palette:release:${release.key}`,
     section: 'go',
     context: `${PALETTE_SECTIONS.go} release fix version ${release.projects.join(' ')}`,
-    icon: commandIcon('release.open'),
+    icon: commandIcon('releases.open'),
     label: `Go to release ${release.name}`,
     keys: [],
     global: true,
-    action: run('release.open', { name: release.name }),
+    action: run('releases.open', { name: release.name }),
   }));
 }
 
@@ -370,7 +370,7 @@ function searchRows({
     meta: issue.status.name,
     keys: [],
     global: false,
-    action: run('issue.open', { key: issue.key }),
+    action: run('issues.open', { key: issue.key }),
   }));
   // Nothing stored matches: offer to look it up in Jira, as a key (⌘P also
   // searches Jira's text).

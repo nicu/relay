@@ -92,7 +92,7 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
                 popoverRef={popover.popoverRef}
                 onOpen={(key) => {
                   popover.close();
-                  void runCommand('issue.open', { key });
+                  void runCommand('issues.open', { key });
                 }}
                 onCopy={(text) => void runCommand('app.copyText', { text })}
                 onDiscard={(id) => void runCommand('outbox.discard', { id })}
@@ -100,7 +100,7 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
                 onOpenFailure={(failure) => {
                   popover.close();
                   if (failure.issueKey)
-                    void runCommand('issue.open', { key: failure.issueKey });
+                    void runCommand('issues.open', { key: failure.issueKey });
                   else if (failure.page)
                     void runCommand(failure.page, undefined);
                 }}

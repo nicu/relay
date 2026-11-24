@@ -70,7 +70,7 @@ export function useComposerSend(
     }
     if (id) void runCommand('assistant.send', { conversationId: id, text });
     else if (hasStart) {
-      void runCommand('assistant.startConversation', {
+      void runCommand('assistant.startChat', {
         ...starting,
         text,
       }).then((made) => started(made?.conversationId));

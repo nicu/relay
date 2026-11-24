@@ -103,7 +103,7 @@ export function useDraftMenus() {
         commandEntry(
           'timesheet.discardDrafts',
           () => void runCommand('timesheet.discardDrafts', { ids: [draft.id] }),
-          { label: 'Discard', accelerator: acceleratorFor('worklog.delete') },
+          { label: 'Discard', accelerator: acceleratorFor('worklogs.delete') },
         ),
         { separator: true },
         commandEntry(

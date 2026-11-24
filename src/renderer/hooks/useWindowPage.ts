@@ -73,7 +73,7 @@ export function useWindowPage() {
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.skills', () => navigation.go('skills'));
   // A release's page, across projects: here, or in a tab of its own.
-  useCommandHandler('release.open', ({ name, tab }) => {
+  useCommandHandler('releases.open', ({ name, tab }) => {
     const page = releasePage(name);
     if (tab) void navigation.openTab(page);
     else navigation.go(page);

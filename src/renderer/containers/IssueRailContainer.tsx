@@ -78,7 +78,7 @@ function IssueRail({
         change: (command) => () =>
           void runCommand(command, { key: data.issue.key }),
         editor,
-        openRelease: (name) => void runCommand('release.open', { name }),
+        openRelease: (name) => void runCommand('releases.open', { name }),
         offScreen: offScreen[issueKeyProject(data.issue.key)],
       })}
       related

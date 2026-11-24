@@ -56,11 +56,11 @@ export function openIssueCall(
   how: OpenHow,
   { standalone }: { standalone: boolean },
 ): PaletteCall {
-  if (how === 'jira') return { id: 'issue.openInBrowser', params: { key } };
+  if (how === 'jira') return { id: 'issues.openInBrowser', params: { key } };
   if (how === 'background') return { id: 'tabs.open', params: { key } };
   return standalone
     ? { id: 'spotlight.openIssue', params: { key } }
-    : { id: 'issue.open', params: { key } };
+    : { id: 'issues.open', params: { key } };
 }
 
 const MAX_RECENT = 8;

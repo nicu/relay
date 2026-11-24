@@ -105,7 +105,7 @@ describe('the Assistant page', () => {
       ).toBeInTheDocument(),
     );
     await act(async () => {
-      await runCommand('assistant.deleteConversation', undefined);
+      await runCommand('assistant.deleteChat', undefined);
     });
     expect(bridge.calls).toContainEqual({
       kind: 'mutation',
@@ -232,7 +232,7 @@ describe('the window’s chat', () => {
     await waitFor(() =>
       expect(
         globalThis.fakeBridge.calls
-          .filter((call) => call.name === 'assistant.startConversation')
+          .filter((call) => call.name === 'assistant.startChat')
           .map((call) => call.params),
       ).toEqual([
         expect.objectContaining({ tags: ['A-1'], text: 'why late?' }),

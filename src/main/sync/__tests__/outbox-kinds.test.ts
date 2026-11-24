@@ -627,7 +627,10 @@ describe('comments', () => {
     const h = outboxHarness();
     h.seed('NW-1');
     stored(h);
-    h.write('comment.edit', 'NW-1', '9', { body: 'After', adf: text('After') });
+    h.write('comment.edit', 'NW-1', '9', {
+      body: 'After',
+      adf: text('After'),
+    });
     await h.flush();
     expect(h.jira.issueComments.updateComment).toHaveBeenCalledWith({
       issueIdOrKey: 'NW-1',

@@ -25,48 +25,48 @@ export function useIssueWriteCommands() {
   const several = (keys: readonly string[] | undefined) =>
     keys && keys.length > 1 ? keys : null;
 
-  useCommandHandler('issue.changeStatus', ({ key, keys }) => {
+  useCommandHandler('issues.changeStatus', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.status(all) : menus.status(key)).then(show);
   });
-  useCommandHandler('issue.changePriority', ({ key, keys }) => {
+  useCommandHandler('issues.changePriority', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.priority(all) : menus.priority(key)).then(show);
   });
-  useCommandHandler('issue.changeEpic', ({ key, keys }) => {
+  useCommandHandler('issues.changeEpic', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.epic(all) : menus.epic(key)).then(show);
   });
-  useCommandHandler('issue.changeSprint', ({ key, keys }) => {
+  useCommandHandler('issues.changeSprint', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.sprint(all) : menus.sprint(key)).then(show);
   });
-  useCommandHandler('issue.changeFixVersions', ({ key, keys }) => {
+  useCommandHandler('issues.changeFixVersions', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.fixVersions(all) : menus.fixVersions(key)).then(
       show,
     );
   });
-  useCommandHandler('issue.changeAssignee', ({ key, keys }) => {
+  useCommandHandler('issues.changeAssignee', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.assignee(all) : menus.people(key, 'assignee')).then(
       show,
     );
   });
-  useCommandHandler('issue.changeReporter', ({ key }) => {
+  useCommandHandler('issues.changeReporter', ({ key }) => {
     void menus.people(key, 'reporter').then(show);
   });
-  useCommandHandler('issue.changePoints', ({ key }) => {
+  useCommandHandler('issues.changePoints', ({ key }) => {
     void menus.points(key).then(show);
   });
-  useCommandHandler('issue.changeLabels', ({ key, keys }) => {
+  useCommandHandler('issues.changeLabels', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.labels(all) : menus.labels(key)).then(show);
   });
   // With a day (a calendar's drop), no menu: main sets it, an undo step.
-  useCommandHandler('issue.changeDueDate', ({ key, day }) => {
+  useCommandHandler('issues.changeDueDate', ({ key, day }) => {
     if (day !== undefined) {
-      void runCommand('issue.setFieldMany', {
+      void runCommand('issues.setFieldMany', {
         keys: [key],
         field: 'duedate',
         value: day,
@@ -75,9 +75,9 @@ export function useIssueWriteCommands() {
     }
     void menus.date(key, 'duedate').then(show);
   });
-  useCommandHandler('issue.changeStartDate', ({ key, day }) => {
+  useCommandHandler('issues.changeStartDate', ({ key, day }) => {
     if (day !== undefined) {
-      void runCommand('issue.setFieldMany', {
+      void runCommand('issues.setFieldMany', {
         keys: [key],
         field: 'startDate',
         value: day,
@@ -86,27 +86,27 @@ export function useIssueWriteCommands() {
     }
     void menus.date(key, 'startDate').then(show);
   });
-  useCommandHandler('issue.showFields', ({ key }) => {
+  useCommandHandler('issues.showFields', ({ key }) => {
     void menus.fields(key).then(show);
   });
 
   // Issue links: Related's +, ⌘L, ⌥L, ⌥B, ⌘K, an issue's menu.
   const relations = useRelationMenus();
-  useCommandHandler('issue.addRelation', ({ key }) => {
+  useCommandHandler('issues.addRelation', ({ key }) => {
     void relations.relation(key).then(show);
   });
-  useCommandHandler('issue.addRelationToRow', ({ key }) => {
+  useCommandHandler('issues.addRelationToRow', ({ key }) => {
     void relations.relation(key).then(show);
   });
-  useCommandHandler('issue.addBlocker', ({ key }) => {
+  useCommandHandler('issues.addBlocker', ({ key }) => {
     void relations.blocker(key).then(show);
   });
 
   // Backlinks: ⌘K's issues that mention one with no link to it.
   const mentionLinks = useMentionLinks();
-  useCommandHandler('issue.linkMentions', ({ key }) => {
+  useCommandHandler('issues.linkMentions', ({ key }) => {
     void mentionLinks.unlinked(key).then(show);
   });
 
-  useCommandHandler('comment.edit', ({ id }) => setCommentEditing(id));
+  useCommandHandler('comments.edit', ({ id }) => setCommentEditing(id));
 }

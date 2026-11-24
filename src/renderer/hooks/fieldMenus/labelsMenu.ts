@@ -48,7 +48,7 @@ export async function labelsMenuMany(
     .filter(({ count }) => count === lists.length)
     .map(({ value }) => value);
   const edit = (change: { add?: string[]; remove?: string[] }) =>
-    void changeMany('issue.editListMany', {
+    void changeMany('issues.editListMany', {
       keys: [...keys],
       field: 'labels',
       ...change,

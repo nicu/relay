@@ -43,7 +43,7 @@ export function useTimesheetCommands(showTimesheet: () => void) {
   // timer, the range kept, its entry selected and scrolled into view.
   const [, setSelection] = useTimesheetSelection();
   const { entries } = useStore('timers');
-  useCommandHandler('timer.show', (params) => {
+  useCommandHandler('timers.show', (params) => {
     const key = params?.key;
     const entry = entries
       .filter((one) => !key || one.issueKey === key)

@@ -130,7 +130,7 @@ describe('recording by hand', () => {
     }) as { id: string };
     expect(t.record().map((one) => one.text)).toEqual(['Newer', 'Older']);
 
-    t.command('decisions.edit', { id: older.id, text: 'Older, reworded' });
+    t.command('decisions.change', { id: older.id, text: 'Older, reworded' });
     expect(t.record()[1]).toMatchObject({
       text: 'Older, reworded',
       decidedAt: NOW - 10 * 86_400_000,
@@ -138,7 +138,7 @@ describe('recording by hand', () => {
     t.steps.at(-1)?.revert();
     expect(t.record()[1].text).toBe('Older');
 
-    t.command('decisions.remove', { id: newer.id });
+    t.command('decisions.delete', { id: newer.id });
     expect(t.record().map((one) => one.text)).toEqual(['Older']);
     t.steps.at(-1)?.revert();
     expect(t.record()[0]).toMatchObject({

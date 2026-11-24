@@ -5,8 +5,8 @@ import type { CommandResult } from '../../shared/commands';
 import type { IssueStatus } from '../../shared/data/models';
 import { plural } from '../../shared/format';
 
-type Plan = CommandResult<'playbook.plan'>;
-type Runs = CommandResult<'playbook.run'>['runs'];
+type Plan = CommandResult<'playbooks.plan'>;
+type Runs = CommandResult<'playbooks.run'>['runs'];
 
 /** The dialog's rows, picks and button, as the plan and the choices so far say. */
 export function playbookRunView(

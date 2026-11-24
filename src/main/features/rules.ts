@@ -63,7 +63,7 @@ function registerNotifications(
         windows.open('main');
         if (single?.issueKey) {
           // Its Inbox item, where the change is.
-          void commands.run('issue.peek', { key: single.issueKey });
+          void commands.run('issues.peek', { key: single.issueKey });
         } else {
           void commands.run('nav.open', { page: 'needs-me' });
         }

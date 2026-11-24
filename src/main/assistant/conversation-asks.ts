@@ -106,7 +106,7 @@ export function createConversationAsks(deps: {
     });
   };
 
-  const start = (params: CommandParams<'assistant.startConversation'>) => {
+  const start = (params: CommandParams<'assistant.startChat'>) => {
     const skill = params.skillId ? needSkill(params.skillId) : null;
     const text = params.text?.trim();
     const conversation = chats.create({

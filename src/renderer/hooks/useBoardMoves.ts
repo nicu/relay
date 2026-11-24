@@ -44,7 +44,7 @@ export interface ReleaseColumn {
  * On a board grouped by release (`releases`, the Releases page's), a card
  * moved to another release's column changes its fix version instead: the
  * release added, the board's other releases taken off, one undo step
- * (`issue.editListMany`).
+ * (`issues.editListMany`).
  */
 export function useBoardMoves(
   columns: readonly IssueColumn[] | undefined,
@@ -59,7 +59,7 @@ export function useBoardMoves(
     if (!target || !releases) return;
     const moving = keys.filter((key) => !target.keys.includes(key));
     if (moving.length === 0) return;
-    void changeMany('issue.editListMany', {
+    void changeMany('issues.editListMany', {
       keys: moving,
       field: 'fixVersions',
       add: [target.name],
@@ -89,7 +89,7 @@ export function useBoardMoves(
     const [details, choices, routed] = await Promise.all([
       readIssueFields(key),
       runCommand('issues.transitions', { key }),
-      runCommand('issue.routes', { key }),
+      runCommand('issues.routes', { key }),
     ]);
     if (!details || choices?.state !== 'ready') return null;
     return new Set([
@@ -129,7 +129,7 @@ export function useBoardMoves(
     if (plan.state === 'none') {
       // Several moves away: its route into the column, offered to pick.
       const routes = (
-        (await runCommand('issue.routes', { key }))?.routes ?? []
+        (await runCommand('issues.routes', { key }))?.routes ?? []
       ).filter((route) => columnHolding(route.to, ordered) === target);
       if (routes.length > 0) {
         void openMenu(
@@ -197,7 +197,7 @@ export function useBoardMoves(
         `${plural(moving.length, 'issue')} can’t move to ${target.title}: Jira’s workflows have no way there.`,
       );
     } else if (choices.length === 1) {
-      void changeMany('issue.moveMany', {
+      void changeMany('issues.moveMany', {
         keys: moving,
         to: { id: only.id, name: only.name },
       });
@@ -301,14 +301,14 @@ export function useBoardMoves(
         setReachable(null);
         const at = { x: event.clientX, y: event.clientY };
         if (dragged && dragged.keys.length > 1)
-          void runCommand('issue.moveToColumn', {
+          void runCommand('issues.moveToColumn', {
             key: dragged.keys[0],
             keys: dragged.keys,
             column: group,
             at,
           });
         else if (dragged && dragged.from !== group)
-          void runCommand('issue.moveToColumn', {
+          void runCommand('issues.moveToColumn', {
             key: dragged.keys[0],
             column: group,
             at,

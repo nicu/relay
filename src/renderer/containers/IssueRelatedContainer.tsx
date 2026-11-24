@@ -29,7 +29,7 @@ const WEB_LINKS = 'Web links';
  * relates (Parent, Subtasks, Blocked by, Blocks, …; what's still open
  * first), then its Web links (Jira's remote links). A click opens one; an
  * issue's menu is the issue's own plus Remove link for a link, a web
- * link's Open and Copy; + links another issue (`issue.addRelation`). In
+ * link's Open and Copy; + links another issue (`issues.addRelation`). In
  * the rail (`panel` off) or under the description in the issue panel. What
  * Relay finds that Jira doesn't hold is Connections'.
  */
@@ -70,7 +70,7 @@ export function IssueRelatedContainer({
     <IssueRelatedPresenter
       panel={panel}
       count={related.length + links.views.length}
-      onAdd={() => void runCommand('issue.addRelation', { key: issueKey })}
+      onAdd={() => void runCommand('issues.addRelation', { key: issueKey })}
       list={
         <RailListContainer<RelatedRow>
           items={rows}
@@ -106,7 +106,7 @@ export function IssueRelatedContainer({
           }
           onOpen={(row) => {
             if (row.kind === 'issue')
-              void runCommand('issue.open', { key: row.item.key });
+              void runCommand('issues.open', { key: row.item.key });
             if (row.kind === 'link') links.open(row.view);
           }}
           onMenu={(row, at) => {
@@ -119,9 +119,9 @@ export function IssueRelatedContainer({
                 actions: linkId
                   ? [
                       commandEntry(
-                        'issue.removeRelation',
+                        'issues.removeRelation',
                         () =>
-                          void runCommand('issue.removeRelation', {
+                          void runCommand('issues.removeRelation', {
                             key: issueKey,
                             otherKey: key,
                             id: linkId,

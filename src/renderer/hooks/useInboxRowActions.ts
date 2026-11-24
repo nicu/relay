@@ -19,13 +19,13 @@ export function useInboxRowActions(
     (key: string) => {
       const item = allRef.current.find((i) => i.issue?.key === key);
       if (!item) {
-        void runCommand('issue.open', { key });
+        void runCommand('issues.open', { key });
         return;
       }
       // Shown under Unread too, as an item read on this visit is.
       keepUnderUnread(item.id);
       setCursor({ current: item.id, snoozeMenu: false });
-      void runCommand('view.showInspector', undefined);
+      void runCommand('view.showSidePanel', undefined);
     },
     [setCursor, keepUnderUnread],
   );
@@ -35,7 +35,7 @@ export function useInboxRowActions(
     linkFor,
     openInApp: (id: string) => {
       setCursor({ current: id });
-      void runCommand('view.showInspector', undefined);
+      void runCommand('view.showSidePanel', undefined);
     },
     openInBrowser: (ids: string[]) =>
       openIssues(issueKeysOf(all, ids), 'browser'),

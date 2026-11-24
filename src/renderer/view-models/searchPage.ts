@@ -363,7 +363,7 @@ export function openCall(
   if (row.kind === 'issue') {
     return how === 'tab'
       ? call('tabs.open', { key: row.issue.issueKey })
-      : call('issue.open', { key: row.issue.issueKey });
+      : call('issues.open', { key: row.issue.issueKey });
   }
   if (row.kind === 'jira') return call('search.searchJiraShown', undefined);
   if (row.kind === 'recent') return call('search.open', { query: row.query });
@@ -373,7 +373,7 @@ export function openCall(
   const { target } = row;
   return how === 'tab'
     ? call('tabs.open', { key: target.key })
-    : call('issue.open', { key: target.key });
+    : call('issues.open', { key: target.key });
 }
 
 /** The issue a row is about, for the preview's issue pane and menus. */

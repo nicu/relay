@@ -33,7 +33,7 @@ test('Ctrl+K acts on what the page has selected', async ({ page }) => {
   );
   await page.getByTestId('command-palette-input').fill('done');
   await page
-    .locator('[data-testid="palette-item"][data-item-id$="inbox.done"]')
+    .locator('[data-testid="palette-item"][data-item-id$="inbox.doneSelected"]')
     .click();
 
   await expect(inboxRow(page, 'NW-118')).toHaveCount(0);

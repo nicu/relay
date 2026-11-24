@@ -23,14 +23,14 @@ export interface ChangeSetReviewRequest {
 
 /**
  * What the decision dialog shows: a decision to record (`decisions.record`,
- * prefilled) or one recorded, to edit (`decisions.openEditor`).
+ * prefilled) or one recorded, to edit (`decisions.edit`).
  */
 export type DecisionRequest =
   | { mode: 'add'; draft: DecisionDraft }
   | { mode: 'edit'; decision: Decision };
 
-/** A move the dialog makes (`issue.moveWithFields`). */
-export type MoveRequest = CommandParams<'issue.moveWithFields'>;
+/** A move the dialog makes (`issues.moveWithFields`). */
+export type MoveRequest = CommandParams<'issues.moveWithFields'>;
 
 /** What the form starts with: the page's project and epic, when it has them. */
 export interface NewIssueRequest {

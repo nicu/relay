@@ -8,7 +8,7 @@ async function approveAsk(id: string, key: string | undefined) {
   try {
     const outcome = await runCommand('inbox.approveAsk', { id });
     if (outcome?.state === 'asks' && key) {
-      void runCommand('issue.moveWithFields', {
+      void runCommand('issues.moveWithFields', {
         key,
         statusId: outcome.to.id,
         prepared: { to: outcome.to, asks: outcome.asks },
@@ -28,11 +28,11 @@ export function useInboxItemActions(item: InboxItem) {
     assistantOn: assistantReady(),
     approveAsk: (id, key) => void approveAsk(id, key),
     openConversation: ({ conversationId }) =>
-      void runCommand('assistant.showConversation', { id: conversationId }),
-    done: () => void runCommand('inbox.done', undefined),
+      void runCommand('assistant.showChat', { id: conversationId }),
+    done: () => void runCommand('inbox.doneSelected', undefined),
     logTime: (day) => {
       void runCommand('nav.open', { page: 'week' });
-      if (day) void runCommand('week.showDay', { date: day });
+      if (day) void runCommand('timesheet.showDay', { date: day });
     },
     openWeek: () => void runCommand('nav.open', { page: 'week' }),
     showStandup: (date) => void runCommand('standup.show', { date }),

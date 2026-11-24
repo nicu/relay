@@ -20,9 +20,9 @@ export function usePeopleFilter(viewId: string, enabled = true) {
   const onlyMine = () =>
     me && set('assignee', chosen.length === 1 && chosen[0] === me ? [] : [me]);
 
-  useCommandHandler('epic.togglePerson', ({ id }) => toggle(id), enabled);
-  useCommandHandler('epic.clearPeople', clear, enabled && chosen.length > 0);
-  useCommandHandler('epic.onlyMine', onlyMine, enabled && !!me);
+  useCommandHandler('epics.togglePerson', ({ id }) => toggle(id), enabled);
+  useCommandHandler('epics.clearPeople', clear, enabled && chosen.length > 0);
+  useCommandHandler('epics.onlyMine', onlyMine, enabled && !!me);
 
   return { chosen, me, toggle, clear, onlyMine };
 }

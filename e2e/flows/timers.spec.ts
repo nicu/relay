@@ -72,8 +72,8 @@ test('a timer row opens its issue, and its menu switches to it', async ({
 }) => {
   await ready(page);
   const [first, second] = [FIRST, SECOND];
-  await run(page, 'timer.start', { key: first });
-  await run(page, 'timer.start', { key: second });
+  await run(page, 'timers.start', { key: first });
+  await run(page, 'timers.start', { key: second });
   await expect(timerRows(page)).toHaveCount(2);
 
   await timerRow(page, second).click();

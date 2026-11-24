@@ -37,7 +37,7 @@ export async function fixVersionsMenuMany(
   const countOf = (name: string) =>
     tally.find(({ value }) => value === name)?.count ?? 0;
   const edit = (change: { add?: string[]; remove?: string[] }) =>
-    void changeMany('issue.editListMany', {
+    void changeMany('issues.editListMany', {
       keys: [...keys],
       field: 'fixVersions',
       ...change,

@@ -39,7 +39,7 @@ const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {
 const DEAD_COMMANDS: Partial<Record<CommandId, string>> = {
   'playbooks.save': 'Phase 9: nothing runs it, and it bypasses undo',
   'handover.post': 'Phase 9: nothing runs it',
-  'timer.discard': 'Phase 9: nothing runs it',
+  'timers.discard': 'Phase 9: nothing runs it',
 };
 
 const SRC = path.resolve(__dirname, '../..');
@@ -139,10 +139,10 @@ const UNVIEWED_KEYS: Partial<Record<CommandId, string>> = {};
  * declared. TODO(Phase 9): declare them with the shortcut grammar's fix.
  */
 const UNDECLARED_SHARED_KEYS: readonly (readonly [CommandId, CommandId])[] = [
-  ['issue.changeAssignee', 'timesheet.acceptDrafts'],
-  ['issue.assignToMe', 'timesheet.acceptAllDrafts'],
+  ['issues.changeAssignee', 'timesheet.acceptDrafts'],
+  ['issues.assignToMe', 'timesheet.acceptAllDrafts'],
   ['inbox.clearRead', 'timesheet.discardAllDrafts'],
-  ['inbox.done', 'week.showDay'],
+  ['inbox.doneSelected', 'timesheet.showDay'],
 ];
 
 describe('the keymap', () => {

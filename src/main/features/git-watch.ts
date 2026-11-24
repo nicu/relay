@@ -88,7 +88,7 @@ export function registerGitWatch(
   const { commands, stores, settings } = context;
   const read = deps.read ?? readBranches;
 
-  commands.handle('issue.copyBranchName', ({ key }) => {
+  commands.handle('issues.copyBranchName', ({ key }) => {
     const issueKey = key.trim().toUpperCase();
     const issue = deps.issue(issueKey);
     const name = branchName(stores.get('app.preferences').branchName, {
@@ -117,7 +117,7 @@ export function registerGitWatch(
       sticky: true,
       action: {
         label: `Run ${playbook.name}`,
-        command: 'playbook.open',
+        command: 'playbooks.open',
         params: { id: playbook.id, key: event.key },
       },
     });
@@ -128,7 +128,7 @@ export function registerGitWatch(
         silent: prefs.sound === 'off',
         onClick: () => {
           context.windows.open('main');
-          void commands.run('playbook.open', {
+          void commands.run('playbooks.open', {
             id: playbook.id,
             key: event.key,
           });

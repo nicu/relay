@@ -6,7 +6,7 @@ import { useChatEscape } from '../../hooks/useChatEscape';
 import { useCommandHandler } from '../../hooks/useCommands';
 
 function Harness({ onFold }: { onFold: () => void }) {
-  useCommandHandler('assistant.minimise', onFold);
+  useCommandHandler('assistant.minimize', onFold);
   const { ref } = useChatEscape();
   return (
     <section ref={ref}>

@@ -147,7 +147,7 @@ export function IssueConnectionsContainer({
           }}
           onOpen={(row) => {
             if (row.kind === 'link') links.open(row.view);
-            else void runCommand('issue.open', { key: row.issueKey });
+            else void runCommand('issues.open', { key: row.issueKey });
           }}
           onMenu={(row, at) => {
             if (row.kind === 'link') return links.menu(row.view, at);

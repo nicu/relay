@@ -78,9 +78,9 @@ export function useIssueAttachments(
           ...entries(attachment),
           { separator: true },
           commandEntry(
-            'issue.removeAttachment',
+            'issues.deleteAttachment',
             () =>
-              void runCommand('issue.removeAttachment', {
+              void runCommand('issues.deleteAttachment', {
                 key: issueKey,
                 id,
               }),

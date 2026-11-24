@@ -257,7 +257,7 @@ export function timerSection(
               {
                 id: 'stop-all',
                 label: commandTitle(
-                  running > 1 ? 'timer.stopAll' : 'timer.stop',
+                  running > 1 ? 'timers.stopAll' : 'timers.stop',
                 ),
                 icon: 'stop',
                 onClick: actions.stopAll,
@@ -313,7 +313,7 @@ function timerRow(
       ? [
           {
             id: 'switch',
-            label: commandTitle('timer.switch'),
+            label: commandTitle('timers.switch'),
             icon: 'arrow-left-right' as const,
             onClick: () => actions.switchTo(key),
           },
@@ -321,7 +321,7 @@ function timerRow(
       : []),
     {
       id: 'stop',
-      label: commandTitle('timer.stop'),
+      label: commandTitle('timers.stop'),
       icon: 'stop',
       onClick: () => actions.stop(key),
     },
@@ -329,13 +329,13 @@ function timerRow(
   const stopped: SideRowAction[] = [
     {
       id: 'start',
-      label: commandTitle('timer.start'),
+      label: commandTitle('timers.start'),
       icon: 'play',
       onClick: () => actions.start(key),
     },
     {
       id: 'remove',
-      label: commandTitle('timer.hide'),
+      label: commandTitle('timers.hide'),
       icon: 'close',
       onClick: () => actions.hide(key),
     },

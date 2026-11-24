@@ -34,18 +34,18 @@ export function IssueThreadTabsContainer({
               label="Only my worklogs"
               iconOnly
               pressed={worklogsMineOnly}
-              shortcut={shortcutFor('issue.toggleOwnWorklogs')}
+              shortcut={shortcutFor('issues.toggleOwnWorklogs')}
               onClick={() =>
-                void runCommand('issue.toggleOwnWorklogs', undefined)
+                void runCommand('issues.toggleOwnWorklogs', undefined)
               }
             />
           )}
           <SortDirectionPresenter
             ordering="Date"
             direction={threadOldestFirst ? 'asc' : 'desc'}
-            shortcut={shortcutFor('issue.toggleThreadOrder')}
+            shortcut={shortcutFor('issues.toggleThreadOrder')}
             onToggle={() =>
-              void runCommand('issue.toggleThreadOrder', undefined)
+              void runCommand('issues.toggleThreadOrder', undefined)
             }
           />
         </>

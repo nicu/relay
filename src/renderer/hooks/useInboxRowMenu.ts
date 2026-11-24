@@ -38,15 +38,19 @@ export function useInboxRowMenu({
     const key = item.issue?.key;
     const issue = entriesFor(key);
     const readEntry = commandEntry(
-      'inbox.toggleRead',
-      () => runOn(ids, 'inbox.toggleRead'),
+      'inbox.toggleReadSelected',
+      () => runOn(ids, 'inbox.toggleReadSelected'),
       {
         label: anyUnread(all, ids) ? 'Mark as read' : 'Mark as unread',
-        accelerator: acceleratorFor('inbox.toggleRead'),
+        accelerator: acceleratorFor('inbox.toggleReadSelected'),
       },
     );
     const triage = (
-      ['inbox.snooze', 'inbox.done', 'inbox.dismiss'] as const
+      [
+        'inbox.snoozeSelected',
+        'inbox.doneSelected',
+        'inbox.dismissSelected',
+      ] as const
     ).map((id) =>
       commandEntry(id, () => runOn(ids, id), {
         accelerator: acceleratorFor(id),
@@ -60,9 +64,9 @@ export function useInboxRowMenu({
           readEntry,
           ...triage,
           { separator: true },
-          commandEntry('issue.copyKey', () => copy(ids, 'key'), {
+          commandEntry('issues.copyKey', () => copy(ids, 'key'), {
             label: `Copy ${plural(keys.length, 'key')}`,
-            accelerator: acceleratorFor('issue.copyKey'),
+            accelerator: acceleratorFor('issues.copyKey'),
             enabled: keys.length > 0,
           }),
         ],
@@ -78,7 +82,7 @@ export function useInboxRowMenu({
           ...issue,
           openInTab: {
             ...issue.openInTab,
-            accelerator: acceleratorFor('issue.openInTab'),
+            accelerator: acceleratorFor('issues.openInTab'),
           },
           peek: {
             ...issue.peek,

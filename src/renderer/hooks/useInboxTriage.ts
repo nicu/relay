@@ -9,10 +9,10 @@ import type { InboxPicks } from './useInboxPicks';
 
 /** Commands that act on "the targets": the ticked rows, else the open item. */
 export type TargetCommand =
-  | 'inbox.done'
-  | 'inbox.dismiss'
-  | 'inbox.snooze'
-  | 'inbox.toggleRead';
+  | 'inbox.doneSelected'
+  | 'inbox.dismissSelected'
+  | 'inbox.snoozeSelected'
+  | 'inbox.toggleReadSelected';
 
 /**
  * Inbox's window commands: each resolves its targets, then clears, snoozes
@@ -73,11 +73,11 @@ export function useInboxTriage({
     void clear.run({ ids, how });
   };
 
-  useCommandHandler('inbox.done', () => finish('done'));
-  useCommandHandler('inbox.dismiss', () => finish('dismissed'));
+  useCommandHandler('inbox.doneSelected', () => finish('done'));
+  useCommandHandler('inbox.dismissSelected', () => finish('dismissed'));
   // While rows are ticked the menu opens from the bulk bar; otherwise from
   // the detail panel. Never both.
-  useCommandHandler('inbox.snooze', () => {
+  useCommandHandler('inbox.snoozeSelected', () => {
     const ids = targets();
     if (ids.length === 0) return;
     if (picking) {
@@ -90,9 +90,9 @@ export function useInboxTriage({
       current: ids[0],
       snoozeMenu: ids[0] !== cursor.current || !cursor.snoozeMenu,
     });
-    void runCommand('view.showInspector', undefined);
+    void runCommand('view.showSidePanel', undefined);
   });
-  useCommandHandler('inbox.snoozeWith', ({ until, condition }) => {
+  useCommandHandler('inbox.snoozeSelectedUntil', ({ until, condition }) => {
     const ids = bulkSnooze.ids ?? targets();
     if (ids.length === 0) return;
     moveOn(ids);
@@ -100,12 +100,12 @@ export function useInboxTriage({
   });
   useCommandHandler('inbox.comment', () => {
     const key = currentItem?.issue?.key;
-    if (key) void runCommand('issue.comment', { key });
+    if (key) void runCommand('issues.comment', { key });
   });
   // Read if any is unread; otherwise all unread again.
-  useCommandHandler('inbox.toggleRead', () => {
+  useCommandHandler('inbox.toggleReadSelected', () => {
     const ids = targets();
-    if (ids.length > 0) void runCommand('inbox.toggleReadOf', { ids });
+    if (ids.length > 0) void runCommand('inbox.toggleRead', { ids });
   });
 
   return {

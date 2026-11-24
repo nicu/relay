@@ -101,13 +101,13 @@ export function errorTools(entry: ErrorEntry) {
     tools.push(
       {
         icon: 'refused',
-        label: commandTitle('errors.retry'),
-        command: 'errors.retry',
+        label: commandTitle('errors.retryChange'),
+        command: 'errors.retryChange',
       },
       {
         icon: 'trash',
-        label: commandTitle('errors.discard'),
-        command: 'errors.discard',
+        label: commandTitle('errors.discardChange'),
+        command: 'errors.discardChange',
       },
     );
   }

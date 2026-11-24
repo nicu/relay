@@ -780,7 +780,7 @@ describe('drafts', () => {
     expect(plan.label).toBe('Discard draft “One”');
     expect(plan.done).toBe('Discarded draft “One”');
     expect(plan.afterUndo).toEqual({
-      id: 'issue.open',
+      id: 'issues.open',
       // Shown again without an undo step of its own.
       params: { key: 'D-1', reveal: true },
     });

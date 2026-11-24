@@ -1,5 +1,5 @@
 // An epic's decision record (docs/plans/decision-record.md): `decisions.add`,
-// `decisions.edit` and `decisions.remove`, each with explicit targets, over
+// `decisions.change` and `decisions.delete`, each with explicit targets, over
 // the local-only mutations `decisionAdd`, `decisionEdit`, `decisionRemove`.
 // A change from a window is the user's own action, an undo step; MCP and
 // automation aren't recorded. Nothing reaches Jira.
@@ -19,10 +19,10 @@ export function registerDecisions(
     write('decisionAdd', { ...params, id }, { record: !!origin.window });
     return { id };
   });
-  commands.handle('decisions.edit', (params, origin) => {
+  commands.handle('decisions.change', (params, origin) => {
     write('decisionEdit', params, { record: !!origin.window });
   });
-  commands.handle('decisions.remove', ({ id }, origin) => {
+  commands.handle('decisions.delete', ({ id }, origin) => {
     write('decisionRemove', { id }, { record: !!origin.window });
   });
 }

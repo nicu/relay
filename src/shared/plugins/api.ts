@@ -32,7 +32,7 @@ export interface RelayApi {
     params: MutationParams<M>,
   ): Promise<void>;
   /**
-   * Runs one of the app's main commands by id (`issue.move`, `timer.start`,
+   * Runs one of the app's main commands by id (`issues.move`, `timers.start`,
    * `people.search`, ...), as a shortcut or MCP does, and answers its
    * result. Only those its level allows (`COMMAND_ACCESS` in
    * shared/access.ts); never a window's, a setting's or another plugin's.

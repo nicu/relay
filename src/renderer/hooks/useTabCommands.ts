@@ -46,7 +46,7 @@ export function useTabCommands({
     },
     !!activeTab,
   );
-  useCommandHandler('issue.openLinks', (params) => {
+  useCommandHandler('issues.openLinks', (params) => {
     const key = params?.key ?? activeIssue;
     if (key) void openIssueLinks([key]);
   });

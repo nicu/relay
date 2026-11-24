@@ -114,7 +114,7 @@ export interface IssuesViewProps {
   /** A note on a calendar day's header, by day (an epic's target). */
   dayNotes?: Readonly<Record<string, string>>;
   /** What New issue presets (a project's page: its project). */
-  newIssue?: CommandParams<'issue.create'>;
+  newIssue?: CommandParams<'issues.create'>;
   /** A quiet line in the header while nothing else is said there ("Syncing · 3 of 8 epics"). */
   status?: string;
   /**
@@ -138,7 +138,7 @@ export interface IssuesViewProps {
   };
   /** The view's own entries in a row's menu (Triage's Suggestions ▸). */
   rowMenu?: (key: string) => MenuEntry[];
-  /** Space on a row: shows it in this page's own panel (an epic's); else `issue.peek`. */
+  /** Space on a row: shows it in this page's own panel (an epic's); else `issues.peek`. */
   peek?: (key: string) => void;
   /** What ⌘K's commands apply to while nothing is selected (an epic's page: the epic). */
   pagePalette?: PaletteSelection | null;

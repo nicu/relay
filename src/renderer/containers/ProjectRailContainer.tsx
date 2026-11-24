@@ -91,7 +91,7 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
                 />
               )}
               onOpen={(release) =>
-                void runCommand('release.open', { name: release.name })
+                void runCommand('releases.open', { name: release.name })
               }
             />
           }

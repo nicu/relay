@@ -51,7 +51,7 @@ export function WeekPageContainer() {
   });
   const { onEntryMenu, onActivate } = useWeekEntries(drafts, selection);
   const openDay = (day: string) =>
-    void runCommand('week.showDay', { date: day });
+    void runCommand('timesheet.showDay', { date: day });
   const openDayFromWeek = range === 'week' ? openDay : undefined;
   const plugins = usePluginSlot('timesheet.header', {
     range,
@@ -118,7 +118,7 @@ export function WeekPageContainer() {
           displayOpen={displayMenu.open}
           displayButtonRef={displayMenu.buttonRef}
           onToggleDisplay={() =>
-            void runCommand('week.toggleDisplayOptions', undefined)
+            void runCommand('timesheet.toggleDisplayOptions', undefined)
           }
           onToggleDrafts={() =>
             void runCommand('timesheet.draftsMenu', undefined)

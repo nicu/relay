@@ -48,7 +48,7 @@ export function unlinkedIssues<T extends { key: string }>(
   return offered;
 }
 
-/** The relation `issue.addBlocker` opens: "is blocked by", else the first. */
+/** The relation `issues.addBlocker` opens: "is blocked by", else the first. */
 export function blockedByChoice(choices: readonly Choice[]) {
   return (
     choices.find((one) => isBlocksType(one.type) && one.side === 'inward') ??

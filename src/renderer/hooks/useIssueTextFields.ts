@@ -31,13 +31,13 @@ type Editing = {
   messageId?: string;
 };
 
-/** A generation (`issue.generateField`) that couldn't start, and why. */
+/** A generation (`issues.generateField`) that couldn't start, and why. */
 type GenerateError = { key: string; field: FieldTarget; text: string };
 
 /**
  * The description and the issue's rich-text fields: which are unfolded, the
- * one being edited, and the window's `issue.editDescription`,
- * `issue.editField`, `issue.generateField` and `issue.*Suggestion` commands
+ * one being edited, and the window's `issues.editDescription`,
+ * `issues.editField`, `issues.generateField` and `issue.*Suggestion` commands
  * for this issue. `fetched`: there's text to edit.
  */
 export function useIssueTextFields(issueKey: string, fetched: boolean) {
@@ -99,7 +99,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
     runCommand('assistant.generateField', { issueKey, field })
       .then((started) =>
         started
-          ? runCommand('assistant.showConversation', {
+          ? runCommand('assistant.showChat', {
               id: started.conversationId,
             })
           : undefined,
@@ -144,21 +144,21 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
   const mine = (key: string) => key === issueKey;
   const waiting = assistant.suggestions.length > 0;
   useWaitingSuggestion(issueKey, waiting);
-  useCommandHandler('issue.editDescription', ({ key }) => {
+  useCommandHandler('issues.editDescription', ({ key }) => {
     if (mine(key) && fetched) startEdit('description');
   });
-  useCommandHandler('issue.editField', ({ key, field }) => {
+  useCommandHandler('issues.editField', ({ key, field }) => {
     if (mine(key) && richField(field)) startEdit(field);
   });
   useCommandHandler(
-    'issue.generateField',
+    'issues.generateField',
     ({ key, field }) => {
       if (mine(key)) runGenerate(field ?? 'description');
     },
     fetched,
   );
   useCommandHandler(
-    'issue.acceptSuggestion',
+    'issues.acceptSuggestion',
     ({ key, field }) => {
       const suggestion = mine(key) ? pick(field) : undefined;
       if (suggestion) accept(suggestion);
@@ -166,7 +166,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
     waiting,
   );
   useCommandHandler(
-    'issue.editSuggestion',
+    'issues.editSuggestion',
     ({ key, field }) => {
       const suggestion = mine(key) ? pick(field) : undefined;
       if (suggestion) editFirst(suggestion);
@@ -174,7 +174,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
     waiting,
   );
   useCommandHandler(
-    'issue.discardSuggestion',
+    'issues.discardSuggestion',
     ({ key, field }) => {
       const suggestion = mine(key) ? pick(field) : undefined;
       if (suggestion) discard(suggestion);
@@ -182,7 +182,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
     waiting,
   );
   useCommandHandler(
-    'issue.showSuggestion',
+    'issues.showSuggestion',
     ({ key, field }) => {
       // A named field comes through `showFieldInIssue` (the window's
       // handler); with none named, the newest suggestion's.

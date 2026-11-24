@@ -76,11 +76,11 @@ export function useWindowPanels(page: PageView) {
   );
   // Offered only while the page shown has a panel that hides.
   useCommandHandler(
-    'view.toggleInspector',
+    'view.toggleSidePanel',
     () => setInspectorOpen((open) => !open),
     kind !== null,
   );
-  useCommandHandler('view.showInspector', () => setInspectorOpen(() => true));
+  useCommandHandler('view.showSidePanel', () => setInspectorOpen(() => true));
 
   // A narrow window gives the page the room: the sidebar as its rail.
   const narrow = useNarrowerThan(useTokenPx('--window-narrow-w'));

@@ -47,7 +47,7 @@ export function TriagePageContainer() {
     (key) => suggestionCount(suggestions[key]) > 0,
   );
   useCommandHandler(
-    'triage.acceptAllShown',
+    'triage.acceptAllSelected',
     () => void runCommand('triage.acceptAll', { keys: withSuggestions }),
     withSuggestions.length > 0,
   );
@@ -59,8 +59,8 @@ export function TriagePageContainer() {
     selected: string[],
   ) => {
     const targets = selected.length > 0 ? selected : focused ? [focused] : [];
-    if (id === 'triage.acceptAllShown') {
-      void runCommand('triage.acceptAllShown', undefined);
+    if (id === 'triage.acceptAllSelected') {
+      void runCommand('triage.acceptAllSelected', undefined);
     } else if (id === 'triage.acceptSuggestions') {
       if (targets.length > 0)
         void runCommand('triage.acceptSuggestions', {

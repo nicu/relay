@@ -11,7 +11,7 @@ import { iconLead } from '../view-models/menuLeads';
 
 /** Links `other` to `key`: Relates to, unless a type is picked. */
 const link = (key: string, other: Pick<IssueSummary, 'key'>) =>
-  void runCommand('issue.linkMention', { key, otherKey: other.key });
+  void runCommand('issues.linkMention', { key, otherKey: other.key });
 
 /** Link as ▸ each relation, read from `key`'s side: `Blocked by NW-221`. */
 const linkAs = async (
@@ -25,7 +25,7 @@ const linkAs = async (
       label: `${choice.label} ${other.key}`,
       lead: iconLead(isBlocksType(choice.type) ? 'ban' : 'link'),
       run: () =>
-        void runCommand('issue.linkMention', {
+        void runCommand('issues.linkMention', {
           key,
           otherKey: other.key,
           type: choice.type.name,
@@ -59,7 +59,7 @@ const MENTION_LINKS = { link, linkAs, unlinked };
 
 /**
  * Backlinks' links (docs/plans/notion-obsidian.md § 1): an issue whose text
- * names `key` linked to it with `issue.linkMention` (Relates to, or a type
+ * names `key` linked to it with `issues.linkMention` (Relates to, or a type
  * picked from the site's), through the outbox and undo. Read as a menu
  * opens, so nothing here watches the mentions.
  */

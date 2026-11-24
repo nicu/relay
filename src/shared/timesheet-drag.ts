@@ -1,5 +1,5 @@
 // Dragging a Timesheet block: where a move or a resize lands, snapped to the worklog step and kept in its day.
-// The calendar previews with these and runs `worklog.move` / `worklog.resize`
+// The calendar previews with these and runs `worklogs.move` / `worklogs.resize`
 // with what they return.
 
 import { dayStart, HOUR_MS, isoDate } from './calendar';

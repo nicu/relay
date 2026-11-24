@@ -10,12 +10,12 @@ import { playbookRunView, runSummary } from '../view-models/playbookRun';
 import type { PlaybookRunRequest } from '../view-models/dialogRequests';
 import { errorMessage } from '../../shared/errors';
 
-type Plan = CommandResult<'playbook.plan'>;
+type Plan = CommandResult<'playbooks.plan'>;
 
 /**
  * A playbook's run dialog (docs/plans/playbooks.md › Playbooks): its plan
- * on the issue (`playbook.plan`), the optional steps to tick and the
- * statuses to pick, then `playbook.run`. With nothing to choose, it runs at
+ * on the issue (`playbooks.plan`), the optional steps to tick and the
+ * statuses to pick, then `playbooks.run`. With nothing to choose, it runs at
  * once; how it went is a toast.
  */
 export function PlaybookRunContainer({
@@ -38,7 +38,7 @@ export function PlaybookRunContainer({
     picked: Record<string, IssueStatus>,
   ) => {
     onClose();
-    const result = await runCommand('playbook.run', {
+    const result = await runCommand('playbooks.run', {
       id: request.id,
       keys: [planned.key],
       skip: [...unticked],
@@ -56,7 +56,7 @@ export function PlaybookRunContainer({
 
   useEffect(() => {
     let live = true;
-    void runCommand('playbook.plan', request).then(
+    void runCommand('playbooks.plan', request).then(
       (planned) => {
         if (!live || !planned) return;
         const initial = new Set(

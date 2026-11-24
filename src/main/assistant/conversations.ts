@@ -1,6 +1,6 @@
 // Conversations with the Assistant (docs/assistant.md › Conversations): the
 // app's shell around conversation-engine.ts. Store `assistant.turns`;
-// `assistant.startConversation`, `assistant.send`, `assistant.runSkill`,
+// `assistant.startChat`, `assistant.send`, `assistant.runSkill`,
 // `assistant.stop`, `assistant.regenerate`, `assistant.applyDraft`, and the
 // repository question's answers. Turns queue and run one at a time, each in
 // its own utility process (worker.ts); what they write is stored in
@@ -103,7 +103,7 @@ export function registerConversations(
     engine;
 
   commands.handle('agents.logHandoff', (params) => chats.logHandoff(params));
-  commands.handle('assistant.startConversation', (params, { window }) => {
+  commands.handle('assistant.startChat', (params, { window }) => {
     const started = asks.start(params);
     if (params.skillId) {
       noteWindow(started.conversationId, window, params.origin);

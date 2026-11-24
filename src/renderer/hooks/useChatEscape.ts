@@ -4,7 +4,7 @@ import { runCommand } from './useCommands';
 
 /**
  * Esc inside the floating chat folds it into its status bar tab
- * (`assistant.minimise`), unless something in it took the press first (a
+ * (`assistant.minimize`), unless something in it took the press first (a
  * menu closing). The ask box handles its own
  * (ProseMirror claims every Esc): it stops a turn, else leaves the box for
  * the chat (`leaveBox`), so a second Esc folds it away.
@@ -21,7 +21,7 @@ export function useChatEscape() {
         return;
       }
       event.preventDefault();
-      void runCommand('assistant.minimise', undefined);
+      void runCommand('assistant.minimize', undefined);
     };
     // Where focus came from, to go back to when the chat closes.
     const onFocusIn = (event: FocusEvent) => noteFocusFrom(event.relatedTarget);

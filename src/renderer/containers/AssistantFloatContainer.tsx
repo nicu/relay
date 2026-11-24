@@ -77,10 +77,10 @@ export function AssistantFloatContainer() {
       head={
         <AssistantChatHeadPresenter
           title={chat.title}
-          onMinimize={() => void runCommand('assistant.minimise', undefined)}
+          onMinimize={() => void runCommand('assistant.minimize', undefined)}
           minimiseShortcut={bindingLabel('Escape', platform)}
-          onExpand={() => void runCommand('assistant.openInMain', undefined)}
-          expandShortcut={shortcutFor('assistant.openInMain')}
+          onExpand={() => void runCommand('assistant.openAsPage', undefined)}
+          expandShortcut={shortcutFor('assistant.openAsPage')}
           onClose={() => void runCommand('assistant.close', undefined)}
         />
       }

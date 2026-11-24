@@ -77,10 +77,12 @@ export function InboxItemDetailContainer({
           keyLink={issue ? linkFor(issue.key) : undefined}
           actions={{
             read: readToggleView(item.unread),
-            onToggleRead: () => void runCommand('inbox.toggleRead', undefined),
-            onSnooze: () => void runCommand('inbox.snooze', undefined),
-            onDone: () => void runCommand('inbox.done', undefined),
-            onDismiss: () => void runCommand('inbox.dismiss', undefined),
+            onToggleRead: () =>
+              void runCommand('inbox.toggleReadSelected', undefined),
+            onSnooze: () => void runCommand('inbox.snoozeSelected', undefined),
+            onDone: () => void runCommand('inbox.doneSelected', undefined),
+            onDismiss: () =>
+              void runCommand('inbox.dismissSelected', undefined),
             onHideLikeThis:
               issue && item.events.length > 0
                 ? () => void runCommand('rules.fromEvent', { itemId: item.id })

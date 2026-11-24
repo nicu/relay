@@ -5,10 +5,10 @@ import { bindingLabel } from '../../shared/keymap';
 export function useInboxShortcuts() {
   const { shortcutFor, platform } = usePlatform();
   return {
-    toggleRead: shortcutFor('inbox.toggleRead'),
-    snooze: shortcutFor('inbox.snooze'),
-    done: shortcutFor('inbox.done'),
-    dismiss: shortcutFor('inbox.dismiss'),
+    toggleRead: shortcutFor('inbox.toggleReadSelected'),
+    snooze: shortcutFor('inbox.snoozeSelected'),
+    done: shortcutFor('inbox.doneSelected'),
+    dismiss: shortcutFor('inbox.dismissSelected'),
     /** Esc clears the ticks. */
     clear: bindingLabel('Escape', platform),
   };

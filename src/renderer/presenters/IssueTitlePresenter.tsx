@@ -27,7 +27,7 @@ export function IssueTitlePresenter({
   text: string;
   page?: boolean;
   editable?: boolean;
-  /** The input shows (clicked, or `issue.rename`). */
+  /** The input shows (clicked, or `issues.rename`). */
   editing?: boolean;
   /** A title change not in Jira yet, or refused. */
   mark?: SyncMarkView;

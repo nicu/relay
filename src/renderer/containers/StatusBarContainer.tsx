@@ -89,11 +89,11 @@ function AssistantTabsContainer({ shown }: { shown: boolean }) {
       onTabMenu={tabMenu}
       onNew={() =>
         void runCommand(
-          tabs.newShown ? 'assistant.minimise' : 'assistant.newSidebarChat',
+          tabs.newShown ? 'assistant.minimize' : 'assistant.newFloatChat',
           undefined,
         )
       }
-      newShortcut={shortcutFor('assistant.newSidebarChat')}
+      newShortcut={shortcutFor('assistant.newFloatChat')}
       historyRef={history.buttonRef}
       historyOpen={history.open}
       onHistory={() => void runCommand('assistant.history', undefined)}

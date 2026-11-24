@@ -6,11 +6,11 @@ import { useWeekCursor, type WeekCursor } from './useWeekCursor';
 
 const SHOW: Record<
   CalendarRange,
-  'week.showDay' | 'week.showWeek' | 'week.showMonth'
+  'timesheet.showDay' | 'timesheet.showWeek' | 'timesheet.showMonth'
 > = {
-  day: 'week.showDay',
-  week: 'week.showWeek',
-  month: 'week.showMonth',
+  day: 'timesheet.showDay',
+  week: 'timesheet.showWeek',
+  month: 'timesheet.showMonth',
 };
 
 /**
@@ -26,25 +26,25 @@ export function useCalendarNavigation(
   const { range, date } = cursor;
   const step = (direction: 1 | -1) =>
     setCursor({ date: stepDate(range, date, direction) });
-  useCommandHandler('week.previous', () => step(-1), enabled);
-  useCommandHandler('week.next', () => step(1), enabled);
+  useCommandHandler('timesheet.previous', () => step(-1), enabled);
+  useCommandHandler('timesheet.next', () => step(1), enabled);
   useCommandHandler(
-    'week.today',
+    'timesheet.today',
     () => setCursor({ date: isoDate(new Date()) }),
     enabled,
   );
   useCommandHandler(
-    'week.showDay',
+    'timesheet.showDay',
     (params) => setCursor({ range: 'day', date: params?.date ?? date }),
     enabled,
   );
   useCommandHandler(
-    'week.showWeek',
+    'timesheet.showWeek',
     () => setCursor({ range: 'week' }),
     enabled,
   );
   useCommandHandler(
-    'week.showMonth',
+    'timesheet.showMonth',
     () => setCursor({ range: 'month' }),
     enabled,
   );
@@ -54,9 +54,9 @@ export function useCalendarNavigation(
     nextLabel: STEP_LABELS[range][1],
     onRangeChange: (next: CalendarRange) =>
       void runCommand(SHOW[next], undefined),
-    onPrevious: () => void runCommand('week.previous', undefined),
-    onToday: () => void runCommand('week.today', undefined),
-    onNext: () => void runCommand('week.next', undefined),
+    onPrevious: () => void runCommand('timesheet.previous', undefined),
+    onToday: () => void runCommand('timesheet.today', undefined),
+    onNext: () => void runCommand('timesheet.next', undefined),
   };
 }
 

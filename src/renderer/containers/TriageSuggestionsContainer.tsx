@@ -84,7 +84,7 @@ export function TriageSuggestionsContainer({ issueKey }: { issueKey: string }) {
                 focused={state.focused}
               />
             )}
-            onOpen={(row) => void runCommand('issue.open', { key: row.key })}
+            onOpen={(row) => void runCommand('issues.open', { key: row.key })}
             onMenu={(row, at) =>
               void openMenu(
                 issueMenu(row.key, entriesFor(row.key, { localKeys: false }), {

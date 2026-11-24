@@ -241,13 +241,13 @@ export interface CommandMap {
 
   // Issues
   /** The issue's Jira page, or with `commentId` that comment on it. */
-  'issue.openInBrowser': Spec<{ key: string; commentId?: string }>;
+  'issues.openInBrowser': Spec<{ key: string; commentId?: string }>;
   /**
    * Shows an issue's page in the window's tab (its own tab with `tab`, as
    * ⌘-click and middle-click do). `reveal`: showing what an undo brought
    * back, so a tab it opens is no undo step of its own.
    */
-  'issue.open': Spec<{
+  'issues.open': Spec<{
     key: string;
     tab?: boolean;
     reveal?: boolean;
@@ -256,11 +256,11 @@ export interface CommandMap {
    * Shows an issue in a list's right panel without opening a tab: its Inbox
    * item, else My work's panel; else its page.
    */
-  'issue.peek': Spec<{ key: string }>;
-  'issue.copyKey': Spec<{ key: string }>;
+  'issues.peek': Spec<{ key: string }>;
+  'issues.copyKey': Spec<{ key: string }>;
   /** Copies the issue's Jira link, or with `commentId` the comment's. */
-  'issue.copyLink': Spec<{ key: string; commentId?: string }>;
-  'issues.refresh': Spec;
+  'issues.copyLink': Spec<{ key: string; commentId?: string }>;
+  'sync.refreshAll': Spec;
   /**
    * ⌘R: reads again from Jira everything the window shows now (the page's
    * list, the epic, the open issue, its comments, the inbox, worklogs).
@@ -271,7 +271,7 @@ export interface CommandMap {
    * development. False when Jira didn't return it. `ifStale`: not asked by
    * hand, so the last try (found, not found or failed) holds for Sync every.
    */
-  'issue.refresh': Spec<{ key: string; ifStale?: boolean }, boolean>;
+  'issues.refresh': Spec<{ key: string; ifStale?: boolean }, boolean>;
 
   // Assistant (docs/assistant.md): the model.
   /** Reaches the model endpoint; lists its models when it can, and says whether a key is stored. */
@@ -356,7 +356,7 @@ export interface CommandMap {
    * with a scope that is no issue (a rule, a project, My work). With
    * `skillId` or `text` its first turn starts too.
    */
-  'assistant.startConversation': Spec<
+  'assistant.startChat': Spec<
     {
       tags?: string[];
       scope?: ConversationScope;
@@ -448,21 +448,21 @@ export interface CommandMap {
 
   // Assistant v2 (window): where the conversation is shown.
   /** The window's chat about the issue: `assistant.chatAbout { key }` (`#KEY` in its box). */
-  'issue.openConversation': Spec<{ key: string }>;
+  'issues.openChat': Spec<{ key: string }>;
   /**
    * Runs a skill on the issue in a new chat tagging it, and shows that
    * chat. `text`: what it runs on (else the page's selected text, for a
    * skill that reads it).
    */
-  'issue.runSkill': Spec<{ key: string; skillId: string; text?: string }>;
+  'issues.runSkill': Spec<{ key: string; skillId: string; text?: string }>;
   /** The issue's skills as a menu (and a chat about it); the pick runs. */
-  'issue.askAssistant': Spec<{ key: string }>;
+  'issues.askAssistant': Spec<{ key: string }>;
   /**
    * Shows a chat by id in the window's chat, where it was last used (the
    * Assistant page while it shows), its box focused: where a skill run or
    * a field's suggestion runs.
    */
-  'assistant.showConversation': Spec<{ id: string }>;
+  'assistant.showChat': Spec<{ id: string }>;
   // Open in… (docs/open-in-apps.md)
   /**
    * Starts a conversation in an outside AI app with a chat's subject (an
@@ -496,37 +496,37 @@ export interface CommandMap {
    * The issue in the default outside app (preference `agentDefault`), or in
    * `target`; with a skill's ask when `skillId` is given.
    */
-  'issue.openInAgent': Spec<{
+  'issues.openInAgent': Spec<{
     key: string;
     target?: AgentTarget;
     skillId?: string;
   }>;
-  'issue.openInClaudeCode': Spec<{ key: string }>;
-  'issue.openInClaude': Spec<{ key: string }>;
-  'issue.openInCodex': Spec<{ key: string }>;
-  'issue.openInChatGPT': Spec<{ key: string }>;
+  'issues.openInClaudeCode': Spec<{ key: string }>;
+  'issues.openInClaude': Spec<{ key: string }>;
+  'issues.openInCodex': Spec<{ key: string }>;
+  'issues.openInChatGPT': Spec<{ key: string }>;
   /**
    * The shown conversation (an issue's Assistant tab, the Assistant page's
    * panel): applies its newest waiting draft (Post as comment, Save to
    * field), edits it in place, or discards it; regenerates its newest
    * answer; stops its turn.
    */
-  'assistant.applyShownDraft': Spec;
-  'assistant.editShownDraft': Spec;
-  'assistant.discardShownDraft': Spec;
-  'assistant.regenerateShown': Spec;
-  'assistant.stopShown': Spec;
+  'assistant.applyDraftSelected': Spec;
+  'assistant.editDraftSelected': Spec;
+  'assistant.discardDraftSelected': Spec;
+  'assistant.regenerateSelected': Spec;
+  'assistant.stopSelected': Spec;
   /**
    * Add as comment on the shown chat (⌘K): the answer named, else its
    * newest plain one, through `assistant.postAnswer`.
    */
   'assistant.addAsComment': Spec<{ messageId?: string } | undefined>;
   /** Opens a conversation on the Assistant page. */
-  'assistant.openConversation': Spec<{ id: string }>;
+  'assistant.openChat': Spec<{ id: string }>;
   /** Assistant page: a general conversation (asks for its scope). */
-  'assistant.newConversation': Spec;
+  'assistant.newChat': Spec;
   /** Assistant page: deletes the selected conversation (`conversationDelete`). */
-  'assistant.deleteConversation': Spec;
+  'assistant.deleteChat': Spec;
   /** Assistant page: puts the cursor in the conversations' search. */
   'assistant.find': Spec;
   /** Assistant page: shows or hides its list of chats (the history column). */
@@ -536,9 +536,9 @@ export interface CommandMap {
   // floating over the page above the status bar, whose tabs are its chats,
   // or the Assistant page; the page changing never closes it.
   /** Shows the floating chat (⌘J) as it was, or folds it into its tab. */
-  'assistant.toggleSidebar': Spec;
+  'assistant.toggleFloat': Spec;
   /** Folds the floating chat into its status bar tab (Esc in it, –). */
-  'assistant.minimise': Spec;
+  'assistant.minimize': Spec;
   /**
    * Closes the floating chat and its tab (×); the chat stays in Chats.
    */
@@ -553,9 +553,9 @@ export interface CommandMap {
   /** A status bar tab closed; the chat stays in Chats. */
   'assistant.closeTab': Spec<{ conversationId: string }>;
   /** The chat moves to the Assistant page (the main area). */
-  'assistant.openInMain': Spec;
+  'assistant.openAsPage': Spec;
   /** The Assistant page's open chat goes back to the floating chat. */
-  'assistant.moveToSidebar': Spec;
+  'assistant.float': Spec;
   /**
    * The chats as a menu (Chats): All chats, the ones about what the side
    * panel shows, then Recent, searchable; the pick shows in the chat.
@@ -570,12 +570,12 @@ export interface CommandMap {
    */
   'assistant.chatAbout': Spec<{ key: string | null }>;
   /** The window's chat starts over: a new chat, nothing tagged yet. */
-  'assistant.newSidebarChat': Spec;
+  'assistant.newFloatChat': Spec;
   /**
    * Deletes the chat shown (⌘K; undoable). No shortcut: ⌘⌫ there would act
    * from anywhere on the page.
    */
-  'assistant.deleteSidebarChat': Spec;
+  'assistant.deleteFloatChat': Spec;
   /** The shown chat's skills as a menu; the pick runs in the chat. */
   'assistant.skills': Spec;
   /**
@@ -608,30 +608,30 @@ export interface CommandMap {
     { conversationId: string; turnId: string }
   >;
   /** ✦ Generate for the issue's field (`field`, else the description), then shows the chat it runs in. */
-  'issue.generateField': Spec<{ key: string; field?: FieldTarget }>;
+  'issues.generateField': Spec<{ key: string; field?: FieldTarget }>;
   /**
    * A field suggestion (`field`, else the newest waiting): Accept writes
    * it to Jira (`assistant.applyDraft`), Edit first opens it in the field's
    * inline editor, Discard drops it (`messageDraftState`, undoable), Show
    * unfolds its field and scrolls to it (the chat card's Show in issue).
    */
-  'issue.acceptSuggestion': Spec<{ key: string; field?: FieldTarget }>;
-  'issue.editSuggestion': Spec<{ key: string; field?: FieldTarget }>;
-  'issue.discardSuggestion': Spec<{ key: string; field?: FieldTarget }>;
-  'issue.showSuggestion': Spec<{ key: string; field?: FieldTarget }>;
+  'issues.acceptSuggestion': Spec<{ key: string; field?: FieldTarget }>;
+  'issues.editSuggestion': Spec<{ key: string; field?: FieldTarget }>;
+  'issues.discardSuggestion': Spec<{ key: string; field?: FieldTarget }>;
+  'issues.showSuggestion': Spec<{ key: string; field?: FieldTarget }>;
   /**
    * Puts the cursor in the issue's comment box, where the issue is shown;
    * with `text` (Markdown), drafts it there first, to edit and send.
    */
-  'issue.comment': Spec<{ key: string; text?: string }>;
+  'issues.comment': Spec<{ key: string; text?: string }>;
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
-  'issue.changeStatus': Spec<SelectionField>;
+  'issues.changeStatus': Spec<SelectionField>;
   /**
    * Moves the issue to a status through a dialog asking what the move's
    * screen wants (its required fields, a worklog); `logWork` asks for time
    * even when the screen doesn't (Jira turned the move down without it).
    */
-  'issue.moveWithFields': Spec<{
+  'issues.moveWithFields': Spec<{
     key: string;
     statusId: string;
     logWork?: boolean;
@@ -648,7 +648,7 @@ export interface CommandMap {
    * is, a menu of them when there are several, a toast when none. `at`: where
    * a menu opens (the drop).
    */
-  'issue.moveToColumn': Spec<{
+  'issues.moveToColumn': Spec<{
     key: string;
     /** Several cards dragged together (a selection): all of them move. */
     keys?: string[];
@@ -656,10 +656,10 @@ export interface CommandMap {
     at?: { x: number; y: number };
   }>;
   /** The same, into the board's next or previous column. */
-  'issue.moveToNextColumn': Spec<{ key: string }>;
-  'issue.moveToPreviousColumn': Spec<{ key: string }>;
+  'issues.moveToNextColumn': Spec<{ key: string }>;
+  'issues.moveToPreviousColumn': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
-  'issue.changeAssignee': Spec<SelectionField>;
+  'issues.changeAssignee': Spec<SelectionField>;
   /**
    * People to mention whose name contains `query`: those the app holds,
    * then Jira's user search when online (at most `limit`, default 8).
@@ -722,7 +722,7 @@ export interface CommandMap {
    * flattened in), each to run or skipped with why, and for each move its
    * status found by name, else the statuses to pick from.
    */
-  'playbook.plan': Spec<
+  'playbooks.plan': Spec<
     { id: string; key: string },
     {
       key: string;
@@ -736,7 +736,7 @@ export interface CommandMap {
    * the optional steps unticked, `statuses` a move step's picked status by
    * step id (`remember`: kept for the issue's project).
    */
-  'playbook.run': Spec<
+  'playbooks.run': Spec<
     {
       id: string;
       keys: string[];
@@ -759,7 +759,7 @@ export interface CommandMap {
   /** Replaces the account's playbooks (checked: none may run itself). */
   'playbooks.save': Spec<{ playbooks: Playbook[] }>;
   /** Opens a playbook's run dialog on the issue asked for, else the one shown. */
-  'playbook.open': Spec<{ id: string; key?: string }>;
+  'playbooks.open': Spec<{ id: string; key?: string }>;
   /** Reads the linked repositories' branches now: new and merged ones offer their playbook. */
   'git.rescan': Spec;
   // The Playbooks page (window): like the Skills page.
@@ -784,25 +784,25 @@ export interface CommandMap {
   /** Window: the open playbook offered on a merge, or not. */
   'playbooks.toggleMergeTrigger': Spec;
   /** Copies a new branch's name for the issue, by Settings › Repositories' pattern. */
-  'issue.copyBranchName': Spec<{ key: string }, { name: string }>;
+  'issues.copyBranchName': Spec<{ key: string }, { name: string }>;
   /** A menu of the playbooks, to run one on the issue asked for or shown. */
-  'playbook.pick': Spec<{ key: string } | undefined>;
+  'playbooks.pick': Spec<{ key: string } | undefined>;
   /**
    * The statuses a route reaches from where the issue is (docs/plans/
    * playbooks.md › Status routes), beyond its direct moves: each with the
    * statuses it passes through, the shortest first.
    */
-  'issue.routes': Spec<{ key: string }, { routes: StatusRoute[] }>;
+  'issues.routes': Spec<{ key: string }, { routes: StatusRoute[] }>;
   /**
-   * Moves an issue to a status: one move as `issue.move`, or several along
+   * Moves an issue to a status: one move as `issues.move`, or several along
    * its route (`via`), queued as one change walked in Jira from wherever
-   * the issue is then. No route seen: as `issue.move`.
+   * the issue is then. No route seen: as `issues.move`.
    */
-  'issue.moveTo': Spec<
+  'issues.moveTo': Spec<
     { key: string; statusId: string },
     MoveOutcome | { state: 'moved'; via: IssueStatus[] }
   >;
-  'issue.move': Spec<
+  'issues.move': Spec<
     MoveInput & {
       key: string;
       statusId: string;
@@ -880,7 +880,7 @@ export interface CommandMap {
     { sprints: { id: number; name: string; active: boolean }[] }
   >;
   /** Opens the sprint menu of an issue (its sprints, and the backlog). */
-  'issue.changeSprint': Spec<SelectionField>;
+  'issues.changeSprint': Spec<SelectionField>;
   /**
    * The versions an issue's fix versions can be: its project's unreleased
    * versions in Jira's order, from Jira when reachable, else as last looked
@@ -892,39 +892,39 @@ export interface CommandMap {
     { versions: { id: string; name: string; unreleased: boolean }[] }
   >;
   /** Opens the fix versions menu of an issue (a checklist). */
-  'issue.changeFixVersions': Spec<SelectionField>;
+  'issues.changeFixVersions': Spec<SelectionField>;
   /** Opens the people picker for an issue's reporter. */
-  'issue.changeReporter': Spec<{ key: string }>;
+  'issues.changeReporter': Spec<{ key: string }>;
   /** Opens an issue's story points menu (the usual sizes, or one typed). */
-  'issue.changePoints': Spec<{ key: string }>;
+  'issues.changePoints': Spec<{ key: string }>;
   /** Opens an issue's labels menu (its labels to take off, one typed to add). */
-  'issue.changeLabels': Spec<SelectionField>;
+  'issues.changeLabels': Spec<SelectionField>;
   /**
    * Opens an issue's due date menu (near days, or one typed); with `day`,
    * sets it to that day (null: none) without asking (a calendar's drop).
    */
-  'issue.changeDueDate': Spec<{ key: string; day?: string | null }>;
+  'issues.changeDueDate': Spec<{ key: string; day?: string | null }>;
   /**
    * The issue's due date a day earlier or later (an issue calendar's ⌥←
    * ⌥→), an undo step; back with the new day. Refused without a due date.
    */
-  'issue.dueDateEarlier': Spec<{ key: string }, string>;
-  'issue.dueDateLater': Spec<{ key: string }, string>;
+  'issues.dueDateEarlier': Spec<{ key: string }, string>;
+  'issues.dueDateLater': Spec<{ key: string }, string>;
   /**
    * Opens an issue's start date menu, where the site has the field; with
    * `day`, sets it to that day (null: none) without asking (a calendar's drop).
    */
-  'issue.changeStartDate': Spec<{ key: string; day?: string | null }>;
+  'issues.changeStartDate': Spec<{ key: string; day?: string | null }>;
   /**
    * Opens the menu of an issue's fields its labels leave out (reporter,
    * type, sprint, fix versions, points, labels, dates), each with its value.
    */
-  'issue.showFields': Spec<{ key: string }>;
+  'issues.showFields': Spec<{ key: string }>;
   /**
    * Opens the New issue form; `projectKey` and `epicKey` preset it, `type`
    * its type (`epic`: the project's epic type, New epic).
    */
-  'issue.create': Spec<
+  'issues.create': Spec<
     { projectKey?: string; epicKey?: string; type?: 'epic' } | undefined
   >;
   /** An issue created in the app got its Jira key: its tabs follow it. */
@@ -936,41 +936,41 @@ export interface CommandMap {
    * comment's author mentioned. Without an id, the comment Inbox opened at,
    * else the last one by someone else.
    */
-  'comment.reply': Spec<{ key: string; id?: string }>;
+  'comments.reply': Spec<{ key: string; id?: string }>;
   /** Picks files for the comment being written on the issue, into its text. */
-  'comment.attachFile': Spec<{ key: string }>;
+  'comments.attachFile': Spec<{ key: string }>;
   /** Opens one of the user's comments for editing, where it is shown. */
-  'comment.edit': Spec<{ key: string; id: string }>;
+  'comments.edit': Spec<{ key: string; id: string }>;
   /** Deletes a comment (undoable). */
-  'comment.delete': Spec<{ key: string; id: string }>;
+  'comments.delete': Spec<{ key: string; id: string }>;
   /** Puts the cursor in the issue's title, where the issue is shown. */
-  'issue.rename': Spec<{ key: string }>;
+  'issues.rename': Spec<{ key: string }>;
   /** Opens the issue's description for editing, where the issue is shown. */
-  'issue.editDescription': Spec<{ key: string }>;
+  'issues.editDescription': Spec<{ key: string }>;
   /** Opens one of the issue's rich-text fields for editing in place, where the issue is shown. */
-  'issue.editField': Spec<{ key: string; field: RichFieldId }>;
+  'issues.editField': Spec<{ key: string; field: RichFieldId }>;
   /** The site's priorities, as a menu; the pick goes to Jira. */
-  'issue.changePriority': Spec<SelectionField>;
+  'issues.changePriority': Spec<SelectionField>;
   /** The project's known epics (and No epic), as a menu; the pick goes to Jira. */
-  'issue.changeEpic': Spec<SelectionField>;
+  'issues.changeEpic': Spec<SelectionField>;
   /**
    * Links an issue to another: a menu of relations (Blocked by, Blocks,
    * Relates to…), each opening the issues to pick; the link goes to Jira.
    */
-  'issue.addRelation': Spec<{ key: string }>;
+  'issues.addRelation': Spec<{ key: string }>;
   /** The same, from a list's row (⌥L). */
-  'issue.addRelationToRow': Spec<{ key: string }>;
+  'issues.addRelationToRow': Spec<{ key: string }>;
   /** The issues to pick one this issue is blocked by (a Blocks link). */
-  'issue.addBlocker': Spec<{ key: string }>;
+  'issues.addBlocker': Spec<{ key: string }>;
   /**
    * Attaches files to an issue, picked from disk (drafts' wait for Publish).
    * Without a key: the issue the window shows.
    */
-  'issue.attachFile': Spec<{ key: string } | undefined>;
+  'issues.attachFile': Spec<{ key: string } | undefined>;
   /** Removes a file from an issue, in Jira too; undoable while Jira has it. */
-  'issue.removeAttachment': Spec<{ key: string; id: string }>;
+  'issues.deleteAttachment': Spec<{ key: string; id: string }>;
   /** Removes an issue link (`id` as Related lists it), in Jira too; undoable. */
-  'issue.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
+  'issues.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
   // Backlinks (docs/plans/notion-obsidian.md § 1): an issue whose text
   // names `key` and has no link to it (its rail's Connections).
   /**
@@ -978,30 +978,30 @@ export interface CommandMap {
    * side `key` is on as `issueRelationAdd` takes them, else Relates to
    * (`defaultMentionLink`). Through the outbox; undoable from a window.
    */
-  'issue.linkMention': Spec<{
+  'issues.linkMention': Spec<{
     key: string;
     otherKey: string;
     type?: string;
     side?: LinkSide;
   }>;
   /** The issues that mention `key` with no link to it, as a menu: a pick links it (Relates to). */
-  'issue.linkMentions': Spec<{ key: string }>;
+  'issues.linkMentions': Spec<{ key: string }>;
   /**
    * Log time on an issue: a dialog for how long, when, and a comment.
    * Without a key: the issue the window shows (its page, or a panel's).
    */
-  'worklog.log': Spec<{ key: string } | undefined>;
+  'worklogs.log': Spec<{ key: string } | undefined>;
   /** The same dialog over one of the user's worklogs. */
-  'worklog.edit': Spec<{ worklog: Worklog }>;
+  'worklogs.edit': Spec<{ worklog: Worklog }>;
   /** Deletes worklogs (the Timesheet's selection, ⌫). */
-  'worklog.delete': Spec<{ ids: string[] }>;
+  'worklogs.delete': Spec<{ ids: string[] }>;
   /**
    * Moves a worklog or a draft to a new start, on any day, its length kept
    * (a drag on the Timesheet). Undoable; a worklog's goes through the outbox.
    */
-  'worklog.move': Spec<{ id: string; startedAt: number }>;
+  'worklogs.move': Spec<{ id: string; startedAt: number }>;
   /** Changes how long a worklog or a draft runs (its bottom edge dragged). Undoable. */
-  'worklog.resize': Spec<{ id: string; seconds: number }>;
+  'worklogs.resize': Spec<{ id: string; seconds: number }>;
   /**
    * Makes timesheet drafts from the activity signals (docs/plans/activity.md
    * › Timesheet generation) for a month (any day of it, or `last`; default
@@ -1069,7 +1069,7 @@ export interface CommandMap {
    * Starts a timer on an issue (now, or at `startedAt`, epoch ms). An issue
    * already timed keeps its running timer: `started` false.
    */
-  'timer.start': Spec<
+  'timers.start': Spec<
     {
       key: string;
       startedAt?: number;
@@ -1080,7 +1080,7 @@ export interface CommandMap {
     { id: string; started: boolean }
   >;
   /** Stop Other Timers: the issue's timer runs (started if it wasn't), every other one stops. */
-  'timer.switch': Spec<
+  'timers.switch': Spec<
     { key: string; source?: TimerSource; from?: TimerOrigin },
     { id: string }
   >;
@@ -1088,68 +1088,68 @@ export interface CommandMap {
    * Stops running timers: these entries, and the running entries of `key`
    * or `keys`; at `at` (epoch ms) or now.
    */
-  'timer.stop': Spec<
+  'timers.stop': Spec<
     { key?: string; keys?: string[]; ids?: string[]; at?: number },
     { stopped: number }
   >;
   /** Stops every running timer. */
-  'timer.stopAll': Spec<void, { stopped: number }>;
+  'timers.stopAll': Spec<void, { stopped: number }>;
   /**
    * Sets a timer entry's start or the time it holds (a drag, the dialog);
    * a running one runs on from there.
    */
-  'timer.adjust': Spec<{ id: string; startedAt?: number; seconds?: number }>;
+  'timers.adjust': Spec<{ id: string; startedAt?: number; seconds?: number }>;
   /** Drops timers and the time they hold. */
-  'timer.discard': Spec<{ ids: string[] }>;
+  'timers.discard': Spec<{ ids: string[] }>;
   /** Opens the dialog to add time you forgot to time, on the issue asked for or shown. */
-  'timer.addTime': Spec<{ key: string } | undefined>;
+  'timers.addTime': Spec<{ key: string } | undefined>;
   /**
    * Opens the Timesheet on the day of the issue's timer (today's), its
    * range kept, with the timer's entry selected.
    */
-  'timer.show': Spec<{ key: string } | undefined>;
+  'timers.show': Spec<{ key: string } | undefined>;
   /** Takes an issue off the sidebar's Timers until it runs again (×). */
-  'timer.hide': Spec<{ key: string }>;
+  'timers.hide': Spec<{ key: string }>;
   /** Adds time the user forgot to time, to the issue's entry for that day. */
-  'timer.add': Spec<
+  'timers.add': Spec<
     { key: string; startedAt: number; seconds: number },
     { id: string }
   >;
-  'issue.assignToMe': Spec<{ key: string }>;
+  'issues.assignToMe': Spec<{ key: string }>;
   /**
    * A draft goes to Jira as a new issue, with its fields (`issueDraftPublish`),
    * and waits for Jira's answer: what it came to (its key in Jira, its `NEW-`
    * key while it waits, or Jira's reason, still a draft).
    */
-  'issue.publishDraft': Spec<{ key: string }, DraftPublishOutcome>;
+  'issues.publishDraft': Spec<{ key: string }, DraftPublishOutcome>;
   /** Publishes a draft and opens what it came to (the window's). */
-  'issue.publishDraftAndOpen': Spec<{ key: string }>;
+  'issues.publishDraftAndOpen': Spec<{ key: string }>;
   /** Drops a draft and everything under it; undoable (`issueDraftDiscard`). */
-  'issue.discardDraft': Spec<{ key: string }>;
+  'issues.discardDraft': Spec<{ key: string }>;
   /**
    * Publishes several drafts at once (a selection's menu): each waits for
    * Jira as one does, and comes back with its own outcome.
    */
-  'issue.publishDrafts': Spec<{ keys: string[] }, DraftPublishOutcome[]>;
+  'issues.publishDrafts': Spec<{ keys: string[] }, DraftPublishOutcome[]>;
   /** Drops several drafts, as one undo step. Keys that aren't drafts are left. */
-  'issue.discardDrafts': Spec<{ keys: string[] }>;
+  'issues.discardDrafts': Spec<{ keys: string[] }>;
   /**
    * Changes the same field of several issues at once (a selection's menu,
    * ⌘K, MCP): each issue's own write, all of them one undo step. Comes back
    * once Jira answers or they're on their way, with the issues refused (by
    * the app or by Jira) and why.
    */
-  'issue.assignMany': Spec<
+  'issues.assignMany': Spec<
     { keys: string[]; accountId: string | null; person?: Face },
     BatchOutcome
   >;
   /** A field set to one value on every issue (priority, epic, sprint, …). */
-  'issue.setFieldMany': Spec<{ keys: string[] } & FieldEdit, BatchOutcome>;
+  'issues.setFieldMany': Spec<{ keys: string[] } & FieldEdit, BatchOutcome>;
   /**
    * Labels or fix versions added to and taken off every issue, the others
    * each has kept. Fix versions by name: each issue takes its own project's.
    */
-  'issue.editListMany': Spec<
+  'issues.editListMany': Spec<
     {
       keys: string[];
       field: 'labels' | 'fixVersions';
@@ -1163,11 +1163,11 @@ export interface CommandMap {
    * (`planBatchMove`): the moves that need nothing more are made, one undo
    * step; those whose screen wants more come back in `asks`, unmade.
    */
-  'issue.moveMany': Spec<
+  'issues.moveMany': Spec<
     { keys: string[]; to: { id?: string; name: string } },
     BatchMoveOutcome
   >;
-  'issue.unassign': Spec<{ key: string }>;
+  'issues.unassign': Spec<{ key: string }>;
 
   // Changes not in Jira yet (docs/data-layer.md › Outbox)
   /** Sends a change Jira refused (or one waiting) again now. */
@@ -1262,7 +1262,7 @@ export interface CommandMap {
   /** Folds one of a view's groups, or unfolds it again. */
   'views.toggleFold': Spec<{ view: string; group: string }>;
   /** Changes some of the Timesheet's display options. */
-  'week.setDisplay': Spec<{ change: Partial<WeekDisplay> }>;
+  'timesheet.setDisplay': Spec<{ change: Partial<WeekDisplay> }>;
   /**
    * Online only: Jira's free-text search (summary, description, comments;
    * not keys), newest first, default 8; stores the issues in no list.
@@ -1352,13 +1352,13 @@ export interface CommandMap {
    * Opens an issue in a new tab: `key`, else the one shown (on its page, or
    * in a list's panel: Inbox, My work…).
    */
-  'issue.openInTab': Spec<{ key?: string } | undefined>;
+  'issues.openInTab': Spec<{ key?: string } | undefined>;
   /** Opens Recently viewed, under the title bar's clock: any page, newest first. */
   'nav.recent': Spec;
   /** Opens the shown issue's web links in the browser. */
-  'issue.openLinks': Spec<{ key?: string } | undefined>;
+  'issues.openLinks': Spec<{ key?: string } | undefined>;
   /** Starts adding a link to the shown issue (its page's Links). */
-  'issue.addLink': Spec;
+  'issues.addLink': Spec;
   /** ⌘P: go to an issue, recent first. */
   'view.quickOpen': Spec;
   /**
@@ -1387,7 +1387,7 @@ export interface CommandMap {
   'sidebar.collapseAll': Spec<{ key?: string } | undefined>;
   /** Unfolds the sidebar row `key` and every row under it; no key, all. */
   'sidebar.expandAll': Spec<{ key?: string } | undefined>;
-  'view.toggleInspector': Spec;
+  'view.toggleSidePanel': Spec;
   /** Opens ⌘K (closes it if open); with `query`, open with that typed. */
   'view.focusSearch': Spec<{ query?: string } | undefined>;
   /**
@@ -1443,14 +1443,14 @@ export interface CommandMap {
     { id: string }
   >;
   /** Changes a decision's text, date or who decided (an undo step from a window). */
-  'decisions.edit': Spec<{
+  'decisions.change': Spec<{
     id: string;
     text?: string;
     decidedAt?: number;
     decidedBy?: Person | null;
   }>;
   /** Removes a decision (an undo step from a window). */
-  'decisions.remove': Spec<{ id: string }>;
+  'decisions.delete': Spec<{ id: string }>;
   /**
    * Opens the decision dialog prefilled from an issue (its epic, or itself
    * when it's one) and, with `commentId`, that comment: `text` (else the
@@ -1458,18 +1458,18 @@ export interface CommandMap {
    * `decisions.add`.
    */
   'decisions.record': Spec<{ key: string; commentId?: string; text?: string }>;
-  /** Opens one of an epic's decisions in the decision dialog; saving runs `decisions.edit`. */
-  'decisions.openEditor': Spec<{ epicKey: string; id: string }>;
+  /** Opens one of an epic's decisions in the decision dialog; saving runs `decisions.change`. */
+  'decisions.edit': Spec<{ epicKey: string; id: string }>;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C), ⌘L or ⇧⌘J: runs it on the
    * issue the window shows, its page's or its open panel's.
    */
-  'issue.runOnShown': Spec<{
+  'issues.runOnSelected': Spec<{
     id:
-      | 'issue.openInBrowser'
-      | 'issue.copyLink'
-      | 'issue.addRelation'
-      | 'issue.openInAgent';
+      | 'issues.openInBrowser'
+      | 'issues.copyLink'
+      | 'issues.addRelation'
+      | 'issues.openInAgent';
   }>;
   /**
    * The main window tells main which page and tab it shows (store
@@ -1485,7 +1485,7 @@ export interface CommandMap {
   >;
   /** Undo / redo going back to where a step was made: the tab showing it, else here. */
   'nav.revisit': Spec<{ page: string }>;
-  'view.showInspector': Spec;
+  'view.showSidePanel': Spec;
   /**
    * A list's X: ticks or unticks the row under the cursor (Inbox), or
    * adds it to or takes it out of the selection (issue lists and boards).
@@ -1500,11 +1500,14 @@ export interface CommandMap {
    */
   'list.clearSelection': Spec;
   // Inbox: act on the selected items.
-  'inbox.done': Spec;
-  'inbox.dismiss': Spec;
-  'inbox.snooze': Spec;
+  'inbox.doneSelected': Spec;
+  'inbox.dismissSelected': Spec;
+  'inbox.snoozeSelected': Spec;
   /** Snoozes the selected items until a time or a condition. */
-  'inbox.snoozeWith': Spec<{ until?: number; condition?: SnoozeCondition }>;
+  'inbox.snoozeSelectedUntil': Spec<{
+    until?: number;
+    condition?: SnoozeCondition;
+  }>;
   'inbox.wake': Spec<{ ids: string[] }>;
   /**
    * "Hide changes like this": a rule pre-filled from one of an item's events
@@ -1519,9 +1522,9 @@ export interface CommandMap {
   'inbox.reveal': Spec<{ ids: string[] }>;
   'inbox.comment': Spec;
   /** Marks the selected items read, or unread if they all are read. */
-  'inbox.toggleRead': Spec;
+  'inbox.toggleReadSelected': Spec;
   /** These items read if any is unread, else back to unread. */
-  'inbox.toggleReadOf': Spec<{ ids: string[] }>;
+  'inbox.toggleRead': Spec<{ ids: string[] }>;
   /** An Inbox item unread again from one of its changes (`from`, epoch ms) on. */
   'inbox.markUnreadFrom': Spec<{ id: string; from: number }>;
   'inbox.toggleDisplayOptions': Spec;
@@ -1548,11 +1551,11 @@ export interface CommandMap {
   /** Which of their dates places issues on the calendar. */
   'issues.calendarBy': Spec<{ by: CalendarBy }>;
   /** Opens the epic page's people list, to filter its issues by assignee. */
-  'epic.choosePeople': Spec;
+  'epics.choosePeople': Spec;
   /** Filters the epic page to your issues, or back to everyone's. */
-  'epic.onlyMine': Spec;
+  'epics.onlyMine': Spec;
   /** Shows every issue of the epic again. */
-  'epic.clearPeople': Spec;
+  'epics.clearPeople': Spec;
   /**
    * Opens the filter bar's Filter menu (an epic's page, My work): the
    * fields to filter by, each its values; `field` opens that one's.
@@ -1581,7 +1584,7 @@ export interface CommandMap {
   /** Clears every filter of a view; undoable. */
   'issues.resetFilters': Spec<{ view: string }>;
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
-  'epic.togglePerson': Spec<{ id: string }>;
+  'epics.togglePerson': Spec<{ id: string }>;
   /**
    * A page's right panel (an epic's, the Timesheet's): the page's own pane
    * (the epic's Releases and Details, the week's summary).
@@ -1617,21 +1620,21 @@ export interface CommandMap {
    * Flips an issue's Comments and Activity between newest and oldest first
    * (preference `threadOldestFirst`, for every issue).
    */
-  'issue.toggleThreadOrder': Spec;
+  'issues.toggleThreadOrder': Spec;
   /**
    * An issue's Worklogs tab between the user's own and everyone's
    * (preference `worklogsMineOnly`, for every issue).
    */
-  'issue.toggleOwnWorklogs': Spec;
+  'issues.toggleOwnWorklogs': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
-  'week.previous': Spec;
-  'week.next': Spec;
-  'week.today': Spec;
+  'timesheet.previous': Spec;
+  'timesheet.next': Spec;
+  'timesheet.today': Spec;
   /** Shows one day (the given ISO date, or the current one). */
-  'week.showDay': Spec<{ date?: string } | undefined>;
-  'week.showWeek': Spec;
-  'week.showMonth': Spec;
-  'week.toggleDisplayOptions': Spec;
+  'timesheet.showDay': Spec<{ date?: string } | undefined>;
+  'timesheet.showWeek': Spec;
+  'timesheet.showMonth': Spec;
+  'timesheet.toggleDisplayOptions': Spec;
 
   // Rules (main): the engine and files.
   /**
@@ -1910,9 +1913,9 @@ export interface CommandMap {
   /** The selected error's issue, in its tab. */
   'errors.openIssue': Spec;
   /** Tries the selected error's change again (`outbox.retry`). */
-  'errors.retry': Spec;
+  'errors.retryChange': Spec;
   /** Discards the selected error's change (`outbox.discard`). */
-  'errors.discard': Spec;
+  'errors.discardChange': Spec;
   /** Restarts the selected error's plugin (`plugins.restart`). */
   'errors.restartPlugin': Spec;
   /** Copies the selected error's details (`errors.copy`). */
@@ -1998,16 +2001,16 @@ export interface CommandMap {
    */
   'triage.dismissSuggestions': Spec<{ key: string; keys?: string[] }>;
   /** Accepts every suggestion on Triage's list, one undo step (⇧⌥Y; the page's). */
-  'triage.acceptAllShown': Spec;
+  'triage.acceptAllSelected': Spec;
 
   // Release readiness (shared/release-readiness.ts): a project's release
   // against its git tags. `main` ones take explicit targets; the window's
   // act on the project page's shown release and selection.
   /**
    * Moves issues from a release to the one after it (`nextRelease`), as
-   * `issue.editListMany` does; `to`: null when there's none.
+   * `issues.editListMany` does; `to`: null when there's none.
    */
-  'release.moveToNext': Spec<
+  'releases.moveToNext': Spec<
     {
       keys: string[];
       /** The release's project; none: each issue's own (a release across projects). */
@@ -2017,24 +2020,24 @@ export interface CommandMap {
     { to: string | null; outcome: BatchOutcome | null }
   >;
   /** Adds a release to issues' fix versions (each keeps what it has). */
-  'release.addIssues': Spec<{ keys: string[]; release: string }, BatchOutcome>;
+  'releases.add': Spec<{ keys: string[]; release: string }, BatchOutcome>;
   /**
    * Moves a done issue back to work: the first In progress status its
-   * workflow leads to, else To do (`reopenTarget`), through `issue.move`.
+   * workflow leads to, else To do (`reopenTarget`), through `issues.move`.
    * `to`: null with `reason` when there's no way back from here.
    */
-  'release.reopen': Spec<
+  'releases.reopen': Spec<
     { key: string },
     { to: IssueStatus | null; outcome: MoveOutcome | null; reason?: string }
   >;
   /** Copies a release's notes draft as Markdown; returns the text. */
   /** Without `project`: the release's notes across every project it's in. */
-  'release.copyNotes': Spec<
+  'releases.copyNotes': Spec<
     { project?: string; release: string },
     { text: string }
   >;
   /** Sets one line of a release's notes (local only); null or empty: the summary again. */
-  'release.editNote': Spec<{
+  'releases.setNote': Spec<{
     project: string;
     release: string;
     key: string;
@@ -2045,15 +2048,15 @@ export interface CommandMap {
    * names (`4.2`, `v4.2.0`): in the window's tab, or a new one with `tab`
    * (docs/plans/releases.md).
    */
-  'release.open': Spec<{ name: string; tab?: boolean }>;
+  'releases.open': Spec<{ name: string; tab?: boolean }>;
   /** The shown release's selected issues to the next release. */
-  'release.moveSelectedToNext': Spec<SelectionField>;
+  'releases.moveToNextSelected': Spec<SelectionField>;
   /** The selected issues into the shown release. */
-  'release.addSelected': Spec<SelectionField>;
-  /** The selected done issue back to work (`release.reopen`). */
-  'release.reopenSelected': Spec<{ key: string }>;
-  /** Copies the shown release's notes (`release.copyNotes`). */
-  'release.copyShownNotes': Spec;
+  'releases.addSelected': Spec<SelectionField>;
+  /** The selected done issue back to work (`releases.reopen`). */
+  'releases.reopenSelected': Spec<{ key: string }>;
+  /** Copies the shown release's notes (`releases.copyNotes`). */
+  'releases.copyNotesSelected': Spec;
 }
 
 /** What Accept made: each issue's changes, and what couldn't be. */
@@ -2151,7 +2154,7 @@ export interface PaletteSpec<K extends CommandId> {
   keywords?: string;
   /**
    * The command whose shortcut does the same for the shown issue, when this
-   * one has none of its own (Open in tab: `issue.openInTab`'s ⌘T).
+   * one has none of its own (Open in tab: `issues.openInTab`'s ⌘T).
    */
   keysOf?: CommandId;
   /** One palette row per entry, each with fixed params (Go to › a page). */
@@ -2275,17 +2278,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
 
-  'issue.openInBrowser': {
+  'issues.openInBrowser': {
     host: 'main',
     title: 'Open in browser',
     palette: { appliesTo: 'issue', title: 'Open {key} in browser' },
   },
-  'issue.open': {
+  'issues.open': {
     host: 'window',
     title: 'Open',
     palette: { appliesTo: 'issue', single: true, title: 'Open' },
   },
-  'issue.peek': {
+  'issues.peek': {
     host: 'window',
     title: 'Peek',
     palette: { appliesTo: 'issue', single: true, title: 'Peek' },
@@ -2329,7 +2332,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Previous tab',
     palette: { section: 'tabs' },
   },
-  'issue.openInTab': {
+  'issues.openInTab': {
     host: 'window',
     title: 'Open in new tab',
     palette: { section: 'tabs', title: 'Open issue in new tab' },
@@ -2344,12 +2347,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Recently viewed',
     palette: { section: 'go' },
   },
-  'issue.openLinks': {
+  'issues.openLinks': {
     host: 'window',
     title: 'Open issue links in browser',
     palette: { section: 'tabs' },
   },
-  'issue.addLink': {
+  'issues.addLink': {
     host: 'window',
     title: 'Add web link…',
     palette: { section: 'tabs' },
@@ -2364,19 +2367,19 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'spotlight.openIssue': { host: 'main', title: 'Open issue' },
   'spotlight.shown': { host: 'window', title: 'Search shown' },
   'spotlight.resize': { host: 'main', title: 'Fit search' },
-  'issue.copyKey': {
+  'issues.copyKey': {
     host: 'main',
     title: 'Copy key',
     palette: { appliesTo: 'issue', single: true, title: 'Copy {key}' },
   },
-  'issue.copyLink': {
+  'issues.copyLink': {
     host: 'main',
     title: 'Copy link',
     palette: { appliesTo: 'issue', single: true, title: 'Copy link to {key}' },
   },
   'issues.jqlSearch': { host: 'main', title: 'Search Jira with JQL' },
   'issues.lookup': { host: 'main', title: 'Look up issue in Jira' },
-  'issues.refresh': {
+  'sync.refreshAll': {
     host: 'main',
     title: 'Refresh all from Jira',
     palette: {
@@ -2495,7 +2498,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Start clean (remove default skills)…',
     palette: { section: 'assistant', keywords: 'reset built-in empty' },
   },
-  'assistant.startConversation': { host: 'main', title: 'Start chat' },
+  'assistant.startChat': { host: 'main', title: 'Start chat' },
   'assistant.send': { host: 'main', title: 'Ask the Assistant' },
   'assistant.runSkill': { host: 'main', title: 'Run skill' },
   'assistant.stop': { host: 'main', title: 'Stop Assistant' },
@@ -2522,8 +2525,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.answerTargetQuestion': { host: 'main', title: 'Use issue' },
   'assistant.changeTargetAnswer': { host: 'main', title: 'Change issue' },
-  'assistant.showConversation': { host: 'window', title: 'Show chat' },
-  'issue.openConversation': {
+  'assistant.showChat': { host: 'window', title: 'Show chat' },
+  'issues.openChat': {
     host: 'window',
     title: 'Open Assistant chat',
     palette: {
@@ -2533,8 +2536,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat',
     },
   },
-  'issue.runSkill': { host: 'window', title: 'Run skill' },
-  'issue.askAssistant': {
+  'issues.runSkill': { host: 'window', title: 'Run skill' },
+  'issues.askAssistant': {
     host: 'window',
     title: 'Ask the Assistant…',
     palette: {
@@ -2546,7 +2549,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'agents.open': { host: 'main', title: 'Open in another app' },
   'agents.logHandoff': { host: 'main', title: 'Note a handoff' },
-  'issue.openInAgent': {
+  'issues.openInAgent': {
     host: 'window',
     title: 'Open in default app',
     palette: {
@@ -2556,7 +2559,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'claude codex chatgpt ai agent deeplink',
     },
   },
-  'issue.openInClaudeCode': {
+  'issues.openInClaudeCode': {
     host: 'window',
     title: 'Open in Claude Code',
     palette: {
@@ -2566,7 +2569,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'claude code ai agent',
     },
   },
-  'issue.openInClaude': {
+  'issues.openInClaude': {
     host: 'window',
     title: 'Open in Claude',
     palette: {
@@ -2576,7 +2579,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'claude desktop ai chat',
     },
   },
-  'issue.openInCodex': {
+  'issues.openInCodex': {
     host: 'window',
     title: 'Open in Codex / ChatGPT',
     palette: {
@@ -2586,7 +2589,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'codex chatgpt openai ai agent',
     },
   },
-  'issue.openInChatGPT': {
+  'issues.openInChatGPT': {
     host: 'window',
     title: 'Open in ChatGPT (web)',
     palette: {
@@ -2596,7 +2599,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'chatgpt openai ai chat web',
     },
   },
-  'assistant.applyShownDraft': {
+  'assistant.applyDraftSelected': {
     host: 'window',
     title: 'Apply draft',
     palette: {
@@ -2605,7 +2608,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai comment field send',
     },
   },
-  'assistant.editShownDraft': {
+  'assistant.editDraftSelected': {
     host: 'window',
     title: 'Edit draft',
     palette: {
@@ -2614,7 +2617,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai change',
     },
   },
-  'assistant.discardShownDraft': {
+  'assistant.discardDraftSelected': {
     host: 'window',
     title: 'Discard draft',
     palette: {
@@ -2623,7 +2626,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai drop reject',
     },
   },
-  'assistant.regenerateShown': {
+  'assistant.regenerateSelected': {
     host: 'window',
     title: 'Regenerate',
     palette: {
@@ -2632,7 +2635,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai again retry',
     },
   },
-  'assistant.stopShown': {
+  'assistant.stopSelected': {
     host: 'window',
     title: 'Stop Assistant',
     palette: {
@@ -2650,11 +2653,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai post jira reply',
     },
   },
-  'assistant.openConversation': {
+  'assistant.openChat': {
     host: 'window',
     title: 'Open chat',
   },
-  'assistant.newConversation': {
+  'assistant.newChat': {
     host: 'window',
     title: 'New chat',
     palette: {
@@ -2679,7 +2682,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant history chats conversations list column hide show',
     },
   },
-  'assistant.deleteConversation': {
+  'assistant.deleteChat': {
     host: 'window',
     title: 'Delete chat',
     palette: {
@@ -2687,7 +2690,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'remove assistant conversation',
     },
   },
-  'assistant.toggleSidebar': {
+  'assistant.toggleFloat': {
     host: 'window',
     title: 'Show Assistant',
     palette: {
@@ -2696,7 +2699,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat floating panel toggle set up model',
     },
   },
-  'assistant.minimise': {
+  'assistant.minimize': {
     host: 'window',
     title: 'Minimize Assistant',
     palette: {
@@ -2729,7 +2732,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat context issue clear remove x',
     },
   },
-  'assistant.openInMain': {
+  'assistant.openAsPage': {
     host: 'window',
     title: 'Open in main area',
     palette: {
@@ -2738,7 +2741,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat pop out expand page',
     },
   },
-  'assistant.moveToSidebar': {
+  'assistant.float': {
     host: 'window',
     title: 'Float chat',
     palette: {
@@ -2756,7 +2759,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai history conversations',
     },
   },
-  'assistant.newSidebarChat': {
+  'assistant.newFloatChat': {
     host: 'window',
     title: 'New chat',
     palette: {
@@ -2765,7 +2768,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai conversation fresh',
     },
   },
-  'assistant.deleteSidebarChat': {
+  'assistant.deleteFloatChat': {
     host: 'window',
     title: 'Delete chat',
     palette: {
@@ -2822,7 +2825,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'assistant.generateField': { host: 'main', title: 'Generate field' },
-  'issue.generateField': {
+  'issues.generateField': {
     host: 'window',
     title: 'Generate with Assistant',
     palette: {
@@ -2833,7 +2836,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         'assistant ai write draft description testing release instructions',
     },
   },
-  'issue.acceptSuggestion': {
+  'issues.acceptSuggestion': {
     host: 'window',
     title: 'Accept suggestion',
     palette: {
@@ -2843,7 +2846,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai save field write jira',
     },
   },
-  'issue.editSuggestion': {
+  'issues.editSuggestion': {
     host: 'window',
     title: 'Edit suggestion first',
     palette: {
@@ -2853,7 +2856,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai change field',
     },
   },
-  'issue.discardSuggestion': {
+  'issues.discardSuggestion': {
     host: 'window',
     title: 'Discard suggestion',
     palette: {
@@ -2863,7 +2866,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai drop reject field',
     },
   },
-  'issue.showSuggestion': {
+  'issues.showSuggestion': {
     host: 'window',
     title: 'Show in issue',
     palette: {
@@ -2873,7 +2876,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai field',
     },
   },
-  'issue.refresh': {
+  'issues.refresh': {
     host: 'main',
     title: 'Refresh issues from Jira',
     palette: {
@@ -2882,13 +2885,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'fetch sync reload',
     },
   },
-  'issue.comment': {
+  'issues.comment': {
     host: 'window',
     title: 'Comment',
     palette: { appliesTo: 'issue', single: true, title: 'Comment on {key}' },
   },
-  'issue.moveWithFields': { host: 'window', title: 'Move…' },
-  'issue.changeStatus': {
+  'issues.moveWithFields': { host: 'window', title: 'Move…' },
+  'issues.changeStatus': {
     host: 'window',
     title: 'Change status…',
     palette: {
@@ -2898,8 +2901,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'transition move',
     },
   },
-  'issue.moveToColumn': { host: 'window', title: 'Move to column' },
-  'issue.moveToNextColumn': {
+  'issues.moveToColumn': { host: 'window', title: 'Move to column' },
+  'issues.moveToNextColumn': {
     host: 'window',
     title: 'Move to next column',
     palette: {
@@ -2909,7 +2912,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'board status transition right',
     },
   },
-  'issue.moveToPreviousColumn': {
+  'issues.moveToPreviousColumn': {
     host: 'window',
     title: 'Move to previous column',
     palette: {
@@ -2928,10 +2931,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.priorities': { host: 'main', title: 'Priorities' },
   'issues.transitions': { host: 'main', title: 'Status choices' },
   'issues.moveAsks': { host: 'main', title: 'Move requirements' },
-  'issue.move': { host: 'main', title: 'Move issue' },
-  'issue.routes': { host: 'main', title: 'Status routes' },
-  'playbook.plan': { host: 'main', title: 'Plan playbook' },
-  'playbook.run': { host: 'main', title: 'Run playbook' },
+  'issues.move': { host: 'main', title: 'Move issue' },
+  'issues.routes': { host: 'main', title: 'Status routes' },
+  'playbooks.plan': { host: 'main', title: 'Plan playbook' },
+  'playbooks.run': { host: 'main', title: 'Run playbook' },
   'playbooks.save': { host: 'main', title: 'Save playbooks' },
   'nav.playbooks': {
     host: 'window',
@@ -2988,7 +2991,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Check repositories now',
     palette: { section: 'app', keywords: 'git branches merged refresh' },
   },
-  'issue.copyBranchName': {
+  'issues.copyBranchName': {
     host: 'main',
     title: 'Copy branch name',
     palette: {
@@ -2997,8 +3000,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Copy branch name for {key}',
     },
   },
-  'playbook.open': { host: 'window', title: 'Run playbook…' },
-  'playbook.pick': {
+  'playbooks.open': { host: 'window', title: 'Run playbook…' },
+  'playbooks.pick': {
     host: 'window',
     title: 'Run a playbook…',
     palette: {
@@ -3007,7 +3010,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Run a playbook on {key}…',
     },
   },
-  'issue.moveTo': { host: 'main', title: 'Move issue along its route' },
+  'issues.moveTo': { host: 'main', title: 'Move issue along its route' },
   'inbox.approveAsk': { host: 'main', title: 'Approve' },
   'changes.propose': { host: 'main', title: 'Propose changes' },
   'changes.apply': { host: 'main', title: 'Apply changes' },
@@ -3022,12 +3025,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issues.versionChoices': { host: 'main', title: 'Fix version choices' },
-  'issue.create': {
+  'issues.create': {
     host: 'window',
     title: 'New issue…',
     palette: { section: 'app', keywords: 'create add ticket task story bug' },
   },
-  'comment.reply': {
+  'comments.reply': {
     host: 'window',
     title: 'Reply to comment',
     palette: {
@@ -3037,9 +3040,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'answer respond mention',
     },
   },
-  'comment.edit': { host: 'window', title: 'Edit comment' },
-  'comment.delete': { host: 'main', title: 'Delete comment' },
-  'issue.rename': {
+  'comments.edit': { host: 'window', title: 'Edit comment' },
+  'comments.delete': { host: 'main', title: 'Delete comment' },
+  'issues.rename': {
     host: 'window',
     title: 'Rename…',
     palette: {
@@ -3049,7 +3052,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'title summary',
     },
   },
-  'issue.editDescription': {
+  'issues.editDescription': {
     host: 'window',
     title: 'Edit description',
     palette: {
@@ -3058,8 +3061,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Edit description of {key}',
     },
   },
-  'issue.editField': { host: 'window', title: 'Edit field' },
-  'issue.changePriority': {
+  'issues.editField': { host: 'window', title: 'Edit field' },
+  'issues.changePriority': {
     host: 'window',
     title: 'Change priority…',
     palette: {
@@ -3068,7 +3071,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Change priority of {key}…',
     },
   },
-  'issue.changeEpic': {
+  'issues.changeEpic': {
     host: 'window',
     title: 'Change epic…',
     palette: {
@@ -3078,7 +3081,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'parent move',
     },
   },
-  'issue.addRelation': {
+  'issues.addRelation': {
     host: 'window',
     title: 'Link to issue…',
     palette: {
@@ -3088,8 +3091,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'relates blocks related dependency duplicate',
     },
   },
-  'issue.addRelationToRow': { host: 'window', title: 'Link row to issue…' },
-  'issue.addBlocker': {
+  'issues.addRelationToRow': { host: 'window', title: 'Link row to issue…' },
+  'issues.addBlocker': {
     host: 'window',
     title: 'Blocked by…',
     palette: {
@@ -3099,9 +3102,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'blocker blocks dependency depends link',
     },
   },
-  'issue.removeRelation': { host: 'main', title: 'Remove link' },
-  'issue.linkMention': { host: 'main', title: 'Link mentioning issue' },
-  'issue.linkMentions': {
+  'issues.removeRelation': { host: 'main', title: 'Remove link' },
+  'issues.linkMention': { host: 'main', title: 'Link mentioning issue' },
+  'issues.linkMentions': {
     host: 'window',
     title: 'Link an issue that mentions it…',
     palette: {
@@ -3111,7 +3114,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'backlinks mentioned unlinked mentions relates',
     },
   },
-  'comment.attachFile': {
+  'comments.attachFile': {
     host: 'window',
     title: 'Add file to comment…',
     palette: {
@@ -3121,7 +3124,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'upload attachment image screenshot document',
     },
   },
-  'issue.attachFile': {
+  'issues.attachFile': {
     host: 'window',
     title: 'Attach file…',
     palette: {
@@ -3131,8 +3134,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'upload attachment image screenshot document',
     },
   },
-  'issue.removeAttachment': { host: 'main', title: 'Remove file' },
-  'issue.changeSprint': {
+  'issues.deleteAttachment': { host: 'main', title: 'Remove file' },
+  'issues.changeSprint': {
     host: 'window',
     title: 'Change sprint…',
     palette: {
@@ -3142,7 +3145,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'sprint backlog iteration',
     },
   },
-  'issue.changeFixVersions': {
+  'issues.changeFixVersions': {
     host: 'window',
     title: 'Change fix version…',
     palette: {
@@ -3152,7 +3155,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'release version',
     },
   },
-  'issue.changeReporter': {
+  'issues.changeReporter': {
     host: 'window',
     title: 'Change reporter…',
     palette: {
@@ -3162,7 +3165,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'person creator',
     },
   },
-  'issue.changePoints': {
+  'issues.changePoints': {
     host: 'window',
     title: 'Change points…',
     palette: {
@@ -3172,7 +3175,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'estimate size story points',
     },
   },
-  'issue.changeLabels': {
+  'issues.changeLabels': {
     host: 'window',
     title: 'Change labels…',
     palette: {
@@ -3182,7 +3185,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'tag label',
     },
   },
-  'issue.changeDueDate': {
+  'issues.changeDueDate': {
     host: 'window',
     title: 'Change due date…',
     palette: {
@@ -3192,7 +3195,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'deadline target day',
     },
   },
-  'issue.dueDateEarlier': {
+  'issues.dueDateEarlier': {
     host: 'main',
     title: 'Due a day earlier',
     // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
@@ -3205,7 +3208,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         }
       : undefined,
   },
-  'issue.dueDateLater': {
+  'issues.dueDateLater': {
     host: 'main',
     title: 'Due a day later',
     // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
@@ -3218,7 +3221,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         }
       : undefined,
   },
-  'issue.changeStartDate': {
+  'issues.changeStartDate': {
     host: 'window',
     title: 'Change start date…',
     palette: {
@@ -3228,7 +3231,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'begin day',
     },
   },
-  'issue.showFields': {
+  'issues.showFields': {
     host: 'window',
     title: 'More fields…',
     palette: {
@@ -3254,7 +3257,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       ],
     },
   },
-  'worklog.log': {
+  'worklogs.log': {
     host: 'window',
     title: 'Log time…',
     palette: {
@@ -3264,7 +3267,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'worklog timesheet hours',
     },
   },
-  'worklog.edit': { host: 'window', title: 'Edit worklog…' },
+  'worklogs.edit': { host: 'window', title: 'Edit worklog…' },
   'timesheet.editDraft': { host: 'window', title: 'Edit draft…' },
   'timesheet.draftSignals': {
     host: 'window',
@@ -3296,7 +3299,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'timesheet.discardDrafts': {
     host: 'window',
     title: 'Discard drafts',
-    palette: { section: 'calendar', keysOf: 'worklog.delete' },
+    palette: { section: 'calendar', keysOf: 'worklogs.delete' },
   },
   'timesheet.pinDrafts': {
     host: 'window',
@@ -3324,10 +3327,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Discard all drafts in view',
     palette: { section: 'calendar' },
   },
-  'worklog.delete': { host: 'main', title: 'Delete worklog' },
-  'worklog.move': { host: 'main', title: 'Move worklog' },
-  'worklog.resize': { host: 'main', title: 'Resize worklog' },
-  'issue.changeAssignee': {
+  'worklogs.delete': { host: 'main', title: 'Delete worklog' },
+  'worklogs.move': { host: 'main', title: 'Move worklog' },
+  'worklogs.resize': { host: 'main', title: 'Resize worklog' },
+  'issues.changeAssignee': {
     host: 'window',
     title: 'Change assignee…',
     palette: {
@@ -3336,12 +3339,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Change assignee of {key}…',
     },
   },
-  'timer.start': {
+  'timers.start': {
     host: 'main',
     title: 'Start timer',
     palette: { appliesTo: 'issue', title: 'Start timer on {key}' },
   },
-  'timer.switch': {
+  'timers.switch': {
     host: 'main',
     title: 'Stop other timers',
     palette: {
@@ -3350,20 +3353,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Stop other timers, keep {key} running',
     },
   },
-  'timer.stop': {
+  'timers.stop': {
     host: 'main',
     title: 'Stop timer',
     palette: { appliesTo: 'issue', title: 'Stop timer on {key}' },
   },
-  'timer.stopAll': {
+  'timers.stopAll': {
     host: 'main',
     title: 'Stop all timers',
     palette: { section: 'timers' },
   },
-  'timer.adjust': { host: 'main', title: 'Adjust timer' },
+  'timers.adjust': { host: 'main', title: 'Adjust timer' },
   'timesheet.accept': { host: 'main', title: 'Accept' },
-  'timer.discard': { host: 'main', title: 'Discard timer' },
-  'timer.addTime': {
+  'timers.discard': { host: 'main', title: 'Discard timer' },
+  'timers.addTime': {
     host: 'window',
     title: 'Add timer time…',
     palette: {
@@ -3372,7 +3375,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Add timer time on {key}…',
     },
   },
-  'timer.show': {
+  'timers.show': {
     host: 'window',
     title: 'Show timer in Timesheet',
     palette: {
@@ -3381,20 +3384,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Show the timer of {key} in Timesheet',
     },
   },
-  'timer.hide': { host: 'main', title: 'Remove from timers' },
-  'timer.add': { host: 'main', title: 'Add timer time' },
-  'issue.assignToMe': {
+  'timers.hide': { host: 'main', title: 'Remove from timers' },
+  'timers.add': { host: 'main', title: 'Add timer time' },
+  'issues.assignToMe': {
     host: 'main',
     title: 'Assign to me',
     palette: { appliesTo: 'issue', title: 'Assign {key} to me' },
   },
-  'issue.unassign': {
+  'issues.unassign': {
     host: 'main',
     title: 'Unassign',
     palette: { appliesTo: 'issue', title: 'Unassign {key}' },
   },
-  'issue.publishDraft': { host: 'main', title: 'Publish draft' },
-  'issue.publishDraftAndOpen': {
+  'issues.publishDraft': { host: 'main', title: 'Publish draft' },
+  'issues.publishDraftAndOpen': {
     host: 'window',
     title: 'Publish draft',
     palette: {
@@ -3402,20 +3405,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'draft send create jira submit',
     },
   },
-  'issue.discardDraft': {
+  'issues.discardDraft': {
     host: 'main',
     title: 'Discard draft',
     palette: { appliesTo: 'issue', keywords: 'draft delete remove' },
   },
-  'issue.publishDrafts': { host: 'main', title: 'Publish drafts' },
-  'issue.discardDrafts': { host: 'main', title: 'Discard drafts' },
-  'issue.assignMany': { host: 'main', title: 'Assign issues' },
-  'issue.setFieldMany': { host: 'main', title: 'Change issues’ field' },
-  'issue.editListMany': {
+  'issues.publishDrafts': { host: 'main', title: 'Publish drafts' },
+  'issues.discardDrafts': { host: 'main', title: 'Discard drafts' },
+  'issues.assignMany': { host: 'main', title: 'Assign issues' },
+  'issues.setFieldMany': { host: 'main', title: 'Change issues’ field' },
+  'issues.editListMany': {
     host: 'main',
     title: 'Edit issues’ labels or fix versions',
   },
-  'issue.moveMany': { host: 'main', title: 'Move issues' },
+  'issues.moveMany': { host: 'main', title: 'Move issues' },
   'outbox.retry': { host: 'main', title: 'Retry' },
   'outbox.retryAll': {
     host: 'main',
@@ -3534,7 +3537,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Set view options as default',
   },
-  'week.setDisplay': { host: 'main', title: 'Timesheet view options' },
+  'timesheet.setDisplay': { host: 'main', title: 'Timesheet view options' },
   'inbox.setDisplay': { host: 'main', title: 'Inbox view options' },
   'views.set': { host: 'main', title: 'Change view' },
   'views.toggleFold': { host: 'main', title: 'Fold group' },
@@ -3588,7 +3591,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'unfold projects epics groups',
     },
   },
-  'view.toggleInspector': {
+  'view.toggleSidePanel': {
     host: 'window',
     title: 'Show/hide side panel',
     palette: { section: 'view' },
@@ -3678,8 +3681,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'reads.stop': { host: 'main', title: 'Stop the data process' },
   'decisions.add': { host: 'main', title: 'Record decision' },
-  'decisions.edit': { host: 'main', title: 'Edit decision' },
-  'decisions.remove': { host: 'main', title: 'Remove decision' },
+  'decisions.change': { host: 'main', title: 'Edit decision' },
+  'decisions.delete': { host: 'main', title: 'Remove decision' },
   'decisions.record': {
     host: 'window',
     title: 'Record as decision…',
@@ -3690,12 +3693,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'decision record why decided agreed log adr',
     },
   },
-  'decisions.openEditor': { host: 'window', title: 'Edit decision…' },
-  'issue.runOnShown': { host: 'window', title: 'On the shown issue' },
+  'decisions.edit': { host: 'window', title: 'Edit decision…' },
+  'issues.runOnSelected': { host: 'window', title: 'On the shown issue' },
   'nav.shown': { host: 'main', title: 'Page shown' },
   'nav.rememberSelection': { host: 'main', title: 'Remember selection' },
   'nav.revisit': { host: 'window', title: 'Go back to' },
-  'view.showInspector': { host: 'window', title: 'Show side panel' },
+  'view.showSidePanel': { host: 'window', title: 'Show side panel' },
   'list.toggleSelect': {
     host: 'window',
     title: 'Select/deselect',
@@ -3706,29 +3709,29 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Deselect all',
     palette: { section: 'view', keywords: 'clear selection none unselect' },
   },
-  'inbox.done': {
+  'inbox.doneSelected': {
     host: 'window',
     title: 'Done',
     palette: { appliesTo: 'inboxItem' },
   },
-  'inbox.dismiss': {
+  'inbox.dismissSelected': {
     host: 'window',
     title: 'Not mine',
     palette: { appliesTo: 'inboxItem' },
   },
-  'inbox.snooze': {
+  'inbox.snoozeSelected': {
     host: 'window',
     title: 'Snooze…',
     palette: { appliesTo: 'inboxItem' },
   },
-  'inbox.snoozeWith': { host: 'window', title: 'Snooze' },
+  'inbox.snoozeSelectedUntil': { host: 'window', title: 'Snooze' },
   'rules.fromEvent': {
     host: 'window',
     title: 'Hide changes like this…',
     palette: { appliesTo: 'inboxItem', single: true },
   },
   'inbox.wake': { host: 'main', title: 'Bring back' },
-  'inbox.toggleReadOf': { host: 'main', title: 'Mark as read/unread' },
+  'inbox.toggleRead': { host: 'main', title: 'Mark as read/unread' },
   'inbox.markUnreadFrom': { host: 'main', title: 'Mark as unread from here' },
   'inbox.reveal': { host: 'window', title: 'Show in Inbox' },
   'inbox.comment': {
@@ -3736,7 +3739,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Comment',
     palette: { appliesTo: 'inboxItem', single: true, title: 'Comment' },
   },
-  'inbox.toggleRead': {
+  'inbox.toggleReadSelected': {
     host: 'window',
     title: 'Mark as read/unread',
     palette: { appliesTo: 'inboxItem' },
@@ -3825,7 +3828,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         }
       : undefined,
   },
-  'epic.choosePeople': {
+  'epics.choosePeople': {
     host: 'window',
     title: 'Filter by person…',
     palette: {
@@ -3834,7 +3837,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assignee people team who',
     },
   },
-  'epic.onlyMine': {
+  'epics.onlyMine': {
     host: 'window',
     title: 'Only mine',
     palette: {
@@ -3860,7 +3863,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Clear filters',
     palette: { section: 'view', keywords: 'filter reset show all' },
   },
-  'epic.clearPeople': {
+  'epics.clearPeople': {
     host: 'window',
     title: 'Clear filter',
     palette: {
@@ -3869,7 +3872,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'filter clear assignee people',
     },
   },
-  'epic.togglePerson': { host: 'window', title: 'Filter by person' },
+  'epics.togglePerson': { host: 'window', title: 'Filter by person' },
   'panel.showPage': {
     host: 'window',
     title: 'Page',
@@ -3881,12 +3884,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'view', title: 'Show selected issue in side panel' },
   },
   'panel.showEvent': { host: 'window', title: 'Show in side panel' },
-  'issue.toggleThreadOrder': {
+  'issues.toggleThreadOrder': {
     host: 'main',
     title: 'Reverse comments and activity order',
     palette: { section: 'view' },
   },
-  'issue.toggleOwnWorklogs': {
+  'issues.toggleOwnWorklogs': {
     host: 'main',
     title: 'Show only my worklogs',
     palette: { section: 'view', keywords: 'everyone mine time logged' },
@@ -3921,37 +3924,37 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Reverse sort order',
     palette: { section: 'view' },
   },
-  'week.previous': {
+  'timesheet.previous': {
     host: 'window',
     title: 'Previous',
     palette: { section: 'calendar' },
   },
-  'week.next': {
+  'timesheet.next': {
     host: 'window',
     title: 'Next',
     palette: { section: 'calendar' },
   },
-  'week.today': {
+  'timesheet.today': {
     host: 'window',
     title: 'Today',
     palette: { section: 'calendar' },
   },
-  'week.showDay': {
+  'timesheet.showDay': {
     host: 'window',
     title: 'Day',
     palette: { section: 'calendar', title: 'Show day' },
   },
-  'week.showWeek': {
+  'timesheet.showWeek': {
     host: 'window',
     title: 'Week',
     palette: { section: 'calendar', title: 'Show week' },
   },
-  'week.showMonth': {
+  'timesheet.showMonth': {
     host: 'window',
     title: 'Month',
     palette: { section: 'calendar', title: 'Show month' },
   },
-  'week.toggleDisplayOptions': {
+  'timesheet.toggleDisplayOptions': {
     host: 'window',
     title: 'Timesheet view options…',
     palette: { section: 'calendar' },
@@ -4135,12 +4138,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Open issue',
     palette: { appliesTo: 'error', single: true },
   },
-  'errors.retry': {
+  'errors.retryChange': {
     host: 'window',
     title: 'Retry change',
     palette: { appliesTo: 'error', single: true, keywords: 'again send' },
   },
-  'errors.discard': {
+  'errors.discardChange': {
     host: 'window',
     title: 'Discard change',
     palette: { appliesTo: 'error', single: true, keywords: 'drop' },
@@ -4247,18 +4250,18 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'triage suggested',
     },
   },
-  'triage.acceptAllShown': {
+  'triage.acceptAllSelected': {
     host: 'window',
     title: 'Accept all suggestions',
     palette: { section: 'view', keywords: 'triage suggested epic assignee' },
   },
-  'release.moveToNext': { host: 'main', title: 'Move to next release' },
-  'release.addIssues': { host: 'main', title: 'Add to release' },
-  'release.reopen': { host: 'main', title: 'Reopen' },
-  'release.copyNotes': { host: 'main', title: 'Copy release notes' },
-  'release.editNote': { host: 'main', title: 'Edit release note' },
-  'release.open': { host: 'window', title: 'Open release' },
-  'release.moveSelectedToNext': {
+  'releases.moveToNext': { host: 'main', title: 'Move to next release' },
+  'releases.add': { host: 'main', title: 'Add to release' },
+  'releases.reopen': { host: 'main', title: 'Reopen' },
+  'releases.copyNotes': { host: 'main', title: 'Copy release notes' },
+  'releases.setNote': { host: 'main', title: 'Edit release note' },
+  'releases.open': { host: 'window', title: 'Open release' },
+  'releases.moveToNextSelected': {
     host: 'window',
     title: 'Move to next release',
     palette: {
@@ -4267,7 +4270,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'release fix version postpone slip next later readiness',
     },
   },
-  'release.addSelected': {
+  'releases.addSelected': {
     host: 'window',
     title: 'Add to this release',
     palette: {
@@ -4276,7 +4279,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'release fix version tag include readiness',
     },
   },
-  'release.reopenSelected': {
+  'releases.reopenSelected': {
     host: 'window',
     title: 'Reopen',
     palette: {
@@ -4285,7 +4288,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'release reopen not merged undone back to work readiness',
     },
   },
-  'release.copyShownNotes': {
+  'releases.copyNotesSelected': {
     host: 'window',
     title: 'Copy release notes',
     palette: {
@@ -4311,7 +4314,7 @@ export const paramsOfCommand = <K extends CommandId>(_id: K, params: unknown) =>
 /** Settings › Model's own: they set the Assistant up, so they always show. */
 const ASSISTANT_SETUP = new Set<CommandId>([
   // ⌘J without a model opens Settings › Model to set one up.
-  'assistant.toggleSidebar',
+  'assistant.toggleFloat',
   'assistant.testConnection',
   'assistant.setApiKey',
   'assistant.downloadModel',
@@ -4328,11 +4331,11 @@ const ASSISTANT_SETUP = new Set<CommandId>([
 const ASSISTANT_ENTRIES = new Set<CommandId>([
   'nav.assistant',
   'nav.skills',
-  'issue.askAssistant',
-  'issue.generateField',
-  'issue.runSkill',
-  'issue.openConversation',
-  'issue.showSuggestion',
+  'issues.askAssistant',
+  'issues.generateField',
+  'issues.runSkill',
+  'issues.openChat',
+  'issues.showSuggestion',
 ]);
 
 /**

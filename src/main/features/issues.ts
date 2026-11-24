@@ -119,7 +119,7 @@ export function registerIssues(
       throw error;
     }
   });
-  commands.handle('issue.refresh', ({ key, ifStale }) =>
+  commands.handle('issues.refresh', ({ key, ifStale }) =>
     reads.refreshIssue(key, { ifStale }),
   );
   commands.handle('people.search', ({ query, limit }) =>
@@ -136,7 +136,7 @@ export function registerIssues(
     site.versionChoices(key),
   );
 
-  commands.handle('issues.refresh', async () => {
+  commands.handle('sync.refreshAll', async () => {
     const client = jira.client();
     await Promise.all([
       sync.refreshAll({ force: true }),
@@ -167,17 +167,17 @@ export function registerIssues(
   registerIssueDisplay(context);
   registerViewState(context);
 
-  commands.handle('issue.openInBrowser', async ({ key, commentId }) => {
+  commands.handle('issues.openInBrowser', async ({ key, commentId }) => {
     const jiraSite = settings.get('jira.site');
     if (!jiraSite) return;
     await commands.run('app.openExternal', {
       url: issueUrl(jiraSite.url, key, commentId),
     });
   });
-  commands.handle('issue.copyKey', async ({ key }) => {
+  commands.handle('issues.copyKey', async ({ key }) => {
     await commands.run('app.copyText', { text: key });
   });
-  commands.handle('issue.copyLink', async ({ key, commentId }) => {
+  commands.handle('issues.copyLink', async ({ key, commentId }) => {
     const jiraSite = settings.get('jira.site');
     if (!jiraSite) return;
     await commands.run('app.copyText', {

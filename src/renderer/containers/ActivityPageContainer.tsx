@@ -25,7 +25,11 @@ import {
 } from '../view-models/activityHeatmap';
 
 /** The Timesheet's stepping keys, which step the day here. */
-const DAY_KEYS = ['week.previous', 'week.next', 'week.today'] as const;
+const DAY_KEYS = [
+  'timesheet.previous',
+  'timesheet.next',
+  'timesheet.today',
+] as const;
 
 /**
  * What the user did, from Jira and the linked repositories, as heatmaps
@@ -52,9 +56,9 @@ export function ActivityPageContainer() {
   // Days to come have nothing to show.
   const show = (day: string) =>
     setCursor({ day: day > today ? today : day, picked: null });
-  useCommandHandler('week.previous', () => show(addDays(cursor.day, -1)));
-  useCommandHandler('week.next', () => show(addDays(cursor.day, 1)));
-  useCommandHandler('week.today', () => show(today));
+  useCommandHandler('timesheet.previous', () => show(addDays(cursor.day, -1)));
+  useCommandHandler('timesheet.next', () => show(addDays(cursor.day, 1)));
+  useCommandHandler('timesheet.today', () => show(today));
 
   const onKeyDown = (event: KeyboardEvent) => {
     const id = viewCommandForKeyPress(event, platform, DAY_KEYS, keymap);
@@ -123,9 +127,9 @@ export function ActivityPageContainer() {
       title={formatDay(parseIsoDate(cursor.day))}
       previousLabel="Previous day"
       nextLabel="Next day"
-      onPrevious={() => void runCommand('week.previous', undefined)}
-      onToday={() => void runCommand('week.today', undefined)}
-      onNext={() => void runCommand('week.next', undefined)}
+      onPrevious={() => void runCommand('timesheet.previous', undefined)}
+      onToday={() => void runCommand('timesheet.today', undefined)}
+      onNext={() => void runCommand('timesheet.next', undefined)}
       // Where to link one: the header's, not a button in the notice.
       tools={
         activity && activity.lanes.length === 1

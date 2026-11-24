@@ -42,10 +42,10 @@ function Window() {
   useCommandHandler('decisions.record', (params) =>
     ran('decisions.record', params),
   );
-  useCommandHandler('decisions.openEditor', (params) =>
-    ran('decisions.openEditor', params),
+  useCommandHandler('decisions.edit', (params) =>
+    ran('decisions.edit', params),
   );
-  useCommandHandler('issue.open', (params) => ran('issue.open', params));
+  useCommandHandler('issues.open', (params) => ran('issues.open', params));
   return <MenuHostContainer />;
 }
 
@@ -81,7 +81,7 @@ describe('an epic’s Decisions', () => {
     expect(row).toHaveTextContent('Ana Pop');
     fireEvent.mouseDown(row);
     await waitFor(() =>
-      expect(ran).toHaveBeenCalledWith('issue.open', { key: 'NW-12' }),
+      expect(ran).toHaveBeenCalledWith('issues.open', { key: 'NW-12' }),
     );
   });
 
@@ -89,19 +89,17 @@ describe('an epic’s Decisions', () => {
     const root = await rail(DECISIONS);
     const row = await within(root).findByTestId('decision-row');
     fireEvent.contextMenu(row);
-    fireEvent.click(
-      await screen.findByTestId('menu-item-decisions-open-editor'),
-    );
+    fireEvent.click(await screen.findByTestId('menu-item-decisions-edit'));
     await waitFor(() =>
-      expect(ran).toHaveBeenCalledWith('decisions.openEditor', {
+      expect(ran).toHaveBeenCalledWith('decisions.edit', {
         epicKey: 'NW-100',
         id: 'decision-1',
       }),
     );
     fireEvent.contextMenu(row);
-    fireEvent.click(await screen.findByTestId('menu-item-decisions-remove'));
+    fireEvent.click(await screen.findByTestId('menu-item-decisions-delete'));
     await waitFor(() =>
-      expect(commands('decisions.remove')).toEqual([
+      expect(commands('decisions.delete')).toEqual([
         expect.objectContaining({ params: { id: 'decision-1' } }),
       ]),
     );

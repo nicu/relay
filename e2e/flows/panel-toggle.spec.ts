@@ -10,7 +10,7 @@ const panel = (page: Page) => page.getByTestId('window-frame-inspector');
 /** ⌘K's row for the toggle (not "Look up … in Jira"). */
 const toggleRow = (page: Page) =>
   page.locator(
-    '[data-testid="palette-item"][data-item-id="palette:view.toggleInspector"]',
+    '[data-testid="palette-item"][data-item-id="palette:view.toggleSidePanel"]',
   );
 
 /** The toggle on the page's own toolbar, not the title bar's. */

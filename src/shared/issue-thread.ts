@@ -187,7 +187,7 @@ export function replyTarget(
 }
 
 /**
- * The comment `comment.reply` answers: the one named, else the one Inbox
+ * The comment `comments.reply` answers: the one named, else the one Inbox
  * opened at, else the last one by someone else.
  */
 export function replyComment(

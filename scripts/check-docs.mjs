@@ -7,7 +7,7 @@
 // - a path with a slash and a file extension, or ending in a slash
 //   (`src/main/features/write-commands.ts`, `features/`), found from the repo
 //   root, from src/, or as the tail of a file's path;
-// - a dotted name (`issue.move`, `context.outbound`), found as a chain of
+// - a dotted name (`issues.move`, `context.outbound`), found as a chain of
 //   names in the code;
 // - a camelCase name (`planColumnMove`, `useIssueDetails`), found as a name
 //   in the code. A call's arguments are dropped (`checkLink(url)`).

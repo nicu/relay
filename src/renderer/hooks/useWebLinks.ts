@@ -55,11 +55,11 @@ export function useWebLinks(issueKey: string, links: readonly IssueWebLink[]) {
   };
 }
 
-/** Adding a link here (`issue.addLink`): the field, while it's open. */
+/** Adding a link here (`issues.addLink`): the field, while it's open. */
 export function useAddLink(issueKey: string) {
   const addLink = useMutation('issueLinkAdd');
   const [adding, setAdding] = useState<string | null>(null);
-  useCommandHandler('issue.addLink', () => setAdding(''));
+  useCommandHandler('issues.addLink', () => setAdding(''));
   return {
     /** What's typed in the add-a-link field, while it's open. */
     adding,

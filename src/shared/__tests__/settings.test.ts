@@ -302,7 +302,11 @@ describe('settings saved while skills were recipes', () => {
 
   it('moves a command id to its new name', () => {
     expect(movedCommandId('assistant.runRecipe')).toBe('assistant.runSkill');
-    expect(movedCommandId('issue.copyKey')).toBe('issue.copyKey');
+    expect(movedCommandId('issues.copyKey')).toBe('issues.copyKey');
+    expect(movedCommandId('issue.copyKey')).toBe('issues.copyKey');
+    expect(movedCommandId('week.showDay')).toBe('timesheet.showDay');
+    expect(movedCommandId('inbox.toggleRead')).toBe('inbox.toggleReadSelected');
+    expect(movedCommandId('assistant.minimise')).toBe('assistant.minimize');
   });
 });
 

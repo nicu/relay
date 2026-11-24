@@ -7,7 +7,7 @@ import { SidePanelSwitchContainer } from '../SidePanelSwitchContainer';
 function panel(lookup: () => unknown) {
   const bridge = globalThis.fakeBridge;
   bridge.answer('issueDetails', null as never);
-  bridge.onCommand('issue.refresh', lookup);
+  bridge.onCommand('issues.refresh', lookup);
   return renderApp(
     <SidePanelSwitchContainer
       firstLabel="Issue"
@@ -28,7 +28,7 @@ describe('an issue panel whose issue isn’t stored', () => {
     ).toBeTruthy();
     expect(
       bridge.calls.some(
-        (call) => call.kind === 'command' && call.name === 'issue.refresh',
+        (call) => call.kind === 'command' && call.name === 'issues.refresh',
       ),
     ).toBe(true);
     // The switch's header stays, as the issue page's breadcrumb does.

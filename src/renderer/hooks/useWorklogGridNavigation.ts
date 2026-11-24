@@ -104,15 +104,15 @@ export function useWorklogGridNavigation({
         return;
       }
     }
-    // ⌫ (the keymap's `worklog.delete`): the selection, else the cursor's.
-    if (viewCommandForKeyPress(event, platform, ['worklog.delete'], keymap)) {
+    // ⌫ (the keymap's `worklogs.delete`): the selection, else the cursor's.
+    if (viewCommandForKeyPress(event, platform, ['worklogs.delete'], keymap)) {
       const focused = ordered[navigation.focusedIndex]?.worklog.id;
       const ids =
         selection.size > 0 ? [...selection] : focused ? [focused] : [];
       if (ids.length > 0) {
         event.preventDefault();
         event.stopPropagation();
-        void runCommand('worklog.delete', { ids });
+        void runCommand('worklogs.delete', { ids });
         return;
       }
     }
@@ -120,7 +120,7 @@ export function useWorklogGridNavigation({
     const pageKey = viewCommandForKeyPress(
       event,
       platform,
-      WEEK_KEYS.filter((id) => id !== 'worklog.delete'),
+      WEEK_KEYS.filter((id) => id !== 'worklogs.delete'),
       keymap,
     );
     if (pageKey) {

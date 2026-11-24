@@ -9,7 +9,7 @@ import { useInboxCursor } from './useInboxCursor';
 import { useStore } from './useStore';
 
 const pick = (until?: number, condition?: SnoozeCondition) =>
-  void runCommand('inbox.snoozeWith', { until, condition });
+  void runCommand('inbox.snoozeSelectedUntil', { until, condition });
 
 /**
  * H or the Snooze button: the snooze menu, under the button the returned ref

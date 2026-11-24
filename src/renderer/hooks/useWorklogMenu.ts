@@ -16,15 +16,15 @@ export const ownWorklogEntries = (
   deleteKey?: string,
 ): MenuEntry[] => [
   commandEntry(
-    'worklog.edit',
-    () => void runCommand('worklog.edit', { worklog }),
+    'worklogs.edit',
+    () => void runCommand('worklogs.edit', { worklog }),
     {
       enabled: ids.length === 1,
     },
   ),
   commandEntry(
-    'worklog.delete',
-    () => void runCommand('worklog.delete', { ids }),
+    'worklogs.delete',
+    () => void runCommand('worklogs.delete', { ids }),
     {
       ...(ids.length > 1 ? { label: `Delete ${ids.length} worklogs` } : {}),
       accelerator: deleteKey,
@@ -49,7 +49,7 @@ export function useWorklogMenu() {
         actions: ownWorklogEntries(
           worklog,
           ids,
-          acceleratorFor('worklog.delete'),
+          acceleratorFor('worklogs.delete'),
         ),
       }),
       at,

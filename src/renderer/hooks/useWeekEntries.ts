@@ -53,20 +53,20 @@ export function useWeekEntries(
               { label: 'Edit timer…' },
             ),
             commandEntry(
-              'timer.addTime',
-              () => void runCommand('timer.addTime', { key }),
+              'timers.addTime',
+              () => void runCommand('timers.addTime', { key }),
               { label: 'Add time…' },
             ),
             { separator: true },
             commandEntry(
-              'issue.open',
-              () => void runCommand('issue.open', { key }),
+              'issues.open',
+              () => void runCommand('issues.open', { key }),
               { label: 'Open issue' },
             ),
             { separator: true },
             commandEntry(
-              'worklog.delete',
-              () => void runCommand('worklog.delete', { ids: [entry.id] }),
+              'worklogs.delete',
+              () => void runCommand('worklogs.delete', { ids: [entry.id] }),
               { label: 'Delete timer' },
             ),
           ],
@@ -91,7 +91,7 @@ export function useWeekEntries(
       } else if (isWorklogDraft(first)) {
         void runCommand('timesheet.editDraft', { draft: first });
       } else {
-        void runCommand('worklog.edit', { worklog: first });
+        void runCommand('worklogs.edit', { worklog: first });
       }
     },
   };

@@ -65,7 +65,7 @@ export function testPart(
 
 /**
  * The id of a control that runs a command: its kind, then the command's id
- * in kebab case (`menu-item-timer-stop`, `button-inbox-mark-all-read`). It
+ * in kebab case (`menu-item-timers-stop`, `button-inbox-mark-all-read`). It
  * names the action, not its words, so a copy change keeps it, and the same
  * action has the same id wherever it's drawn.
  */

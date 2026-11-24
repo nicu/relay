@@ -137,10 +137,11 @@ export function EpicPageContainer({
               size: epic.data ? epicSize(all, progress) : undefined,
               // Its status and lead change as an issue's do, from its chips.
               onStatus: () =>
-                void runCommand('issue.changeStatus', { key: issueKey }),
+                void runCommand('issues.changeStatus', { key: issueKey }),
               onAssignee: () =>
-                void runCommand('issue.changeAssignee', { key: issueKey }),
-              onFixVersion: (name) => void runCommand('release.open', { name }),
+                void runCommand('issues.changeAssignee', { key: issueKey }),
+              onFixVersion: (name) =>
+                void runCommand('releases.open', { name }),
             })}
           />
         ),

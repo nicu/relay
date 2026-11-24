@@ -86,19 +86,19 @@ export function issuesPaletteSelection(
 
 // Shown only while a selected issue is a draft.
 const DRAFT_COMMANDS = new Set<CommandId>([
-  'issue.publishDraftAndOpen',
-  'issue.discardDraft',
+  'issues.publishDraftAndOpen',
+  'issues.discardDraft',
 ]);
 
 // Already where they'd take you on the issue's own page.
-const LIST_ONLY_COMMANDS = new Set<CommandId>(['issue.open', 'issue.peek']);
+const LIST_ONLY_COMMANDS = new Set<CommandId>(['issues.open', 'issues.peek']);
 
 // Shown for the selected issue only while a suggestion waits for it.
 const SUGGESTION_COMMANDS = new Set<CommandId>([
-  'issue.acceptSuggestion',
-  'issue.editSuggestion',
-  'issue.discardSuggestion',
-  'issue.showSuggestion',
+  'issues.acceptSuggestion',
+  'issues.editSuggestion',
+  'issues.discardSuggestion',
+  'issues.showSuggestion',
 ]);
 
 /** What was typed into ⌘K, as the palette reads it. */

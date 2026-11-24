@@ -22,7 +22,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'app.redo': 'Mod+Shift+Z',
   'view.toggleSidebar': 'Mod+\\',
   'view.toggleSidebarClosed': 'Mod+Alt+Shift+\\',
-  'view.toggleInspector': 'Mod+Alt+\\',
+  'view.toggleSidePanel': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
   // The Search page (the sidebar's Search): issues, comments, code, docs.
   'search.open': 'Mod+Shift+K',
@@ -54,14 +54,14 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'tabs.new': 'Mod+T',
-  'issue.openInTab': 'Mod+Shift+T',
+  'issues.openInTab': 'Mod+Shift+T',
   // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
   // conversation on the Assistant page).
-  'issue.create': 'Mod+N',
+  'issues.create': 'Mod+N',
   'rules.new': 'Mod+N',
   'skills.new': 'Mod+N',
   'playbooks.new': 'Mod+N',
-  'assistant.newConversation': 'Mod+N',
+  'assistant.newChat': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
   // ⌘F: find in the page, on every page; ⌘G its next match (⇧↵ in the bar
@@ -69,14 +69,14 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'page.find': 'Mod+F',
   'page.findNext': 'Mod+G',
   // ⌥⌘F: the page's own search or filter (an epic's people, the chats).
-  'epic.choosePeople': 'Mod+Alt+F',
+  'epics.choosePeople': 'Mod+Alt+F',
   'assistant.find': 'Mod+Alt+F',
-  'epic.onlyMine': 'Alt+M',
+  'epics.onlyMine': 'Alt+M',
   'issues.addFilter': 'Mod+Shift+F',
   // The issue the window shows (its page, or the open panel's).
-  'worklog.log': 'Mod+Shift+L',
-  'issue.attachFile': 'Mod+Shift+U',
-  'comment.attachFile': 'Mod+Alt+U',
+  'worklogs.log': 'Mod+Shift+L',
+  'issues.attachFile': 'Mod+Shift+U',
+  'comments.attachFile': 'Mod+Alt+U',
   'tabs.togglePin': 'Mod+Alt+P',
   // A page's right panel (an epic's, the Timesheet's), by its panes'
   // order: the page's own, then the selected issue.
@@ -94,50 +94,50 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // An issue view's ordering, ascending or descending.
   'issues.toggleSortDirection': 'Mod+Shift+O',
   // An issue's Comments and Activity, newest or oldest first.
-  'issue.toggleThreadOrder': 'Mod+Alt+O',
-  'issue.toggleOwnWorklogs': 'Mod+Alt+Y',
+  'issues.toggleThreadOrder': 'Mod+Alt+O',
+  'issues.toggleOwnWorklogs': 'Mod+Alt+Y',
   // View keys of every list (Inbox, issue lists and boards), handled by
   // the list with focus: the row under the cursor, or the selection. Open
   // in browser and Copy link also work on the issue the window shows.
   'list.toggleSelect': 'Alt+X',
   'list.clearSelection': 'Escape',
-  'issue.peek': 'Space',
-  'issue.openInBrowser': 'Mod+Enter',
-  'issue.copyKey': 'Mod+C',
-  'issue.copyLink': 'Mod+Shift+C',
+  'issues.peek': 'Space',
+  'issues.openInBrowser': 'Mod+Enter',
+  'issues.copyKey': 'Mod+C',
+  'issues.copyLink': 'Mod+Shift+C',
   // A row's fields, by their letter with ⌥.
-  'issue.changeStatus': 'Alt+S',
-  'issue.changeAssignee': 'Alt+A',
-  'issue.changePriority': 'Alt+P',
-  'issue.changeEpic': 'Alt+E',
+  'issues.changeStatus': 'Alt+S',
+  'issues.changeAssignee': 'Alt+A',
+  'issues.changePriority': 'Alt+P',
+  'issues.changeEpic': 'Alt+E',
   // Picking work up (a project's Unclaimed): the row, or the selection.
-  'issue.assignToMe': 'Alt+Shift+A',
-  'issue.addBlocker': 'Alt+B',
-  'issue.addRelationToRow': 'Alt+L',
+  'issues.assignToMe': 'Alt+Shift+A',
+  'issues.addBlocker': 'Alt+B',
+  'issues.addRelationToRow': 'Alt+L',
   // Link the issue shown to another, from anywhere.
-  'issue.addRelation': 'Mod+L',
+  'issues.addRelation': 'Mod+L',
   // The comment under a thread's cursor, or the one an Inbox row is about.
-  'comment.reply': 'Alt+R',
+  'comments.reply': 'Alt+R',
   // A board's: the card under the cursor a column on.
-  'issue.moveToNextColumn': 'Shift+ArrowRight',
-  'issue.moveToPreviousColumn': 'Shift+ArrowLeft',
+  'issues.moveToNextColumn': 'Shift+ArrowRight',
+  'issues.moveToPreviousColumn': 'Shift+ArrowLeft',
   // View keys: the inbox list handles them while it has focus. They act on
   // its ticked rows, else the open item. ⇧ is the same on all of them.
   'inbox.markAllRead': 'Alt+Shift+U',
   'inbox.clearRead': 'Shift+Backspace',
-  'inbox.done': 'Alt+D',
-  'inbox.snooze': 'Alt+Z',
-  'inbox.dismiss': 'Alt+N',
+  'inbox.doneSelected': 'Alt+D',
+  'inbox.snoozeSelected': 'Alt+Z',
+  'inbox.dismissSelected': 'Alt+N',
   'inbox.comment': 'Alt+C',
-  'inbox.toggleRead': 'Alt+U',
+  'inbox.toggleReadSelected': 'Alt+U',
   // View keys of the Timesheet: handled by its calendar while it has focus.
-  'worklog.delete': 'Backspace',
-  'week.previous': 'Alt+ArrowLeft',
-  'week.next': 'Alt+ArrowRight',
-  'week.today': 'Alt+T',
-  'week.showDay': 'Alt+D',
-  'week.showWeek': 'Alt+W',
-  'week.showMonth': 'Alt+M',
+  'worklogs.delete': 'Backspace',
+  'timesheet.previous': 'Alt+ArrowLeft',
+  'timesheet.next': 'Alt+ArrowRight',
+  'timesheet.today': 'Alt+T',
+  'timesheet.showDay': 'Alt+D',
+  'timesheet.showWeek': 'Alt+W',
+  'timesheet.showMonth': 'Alt+M',
   'timesheet.acceptDrafts': 'Alt+A',
   'timesheet.acceptAllDrafts': 'Alt+Shift+A',
   'timesheet.discardAllDrafts': 'Shift+Backspace',
@@ -161,30 +161,30 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'playbooks.saveDraft': 'Mod+S',
   // The Assistant page: the open conversation; its list of chats, beside
   // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
-  'assistant.deleteConversation': 'Mod+Backspace',
+  'assistant.deleteChat': 'Mod+Backspace',
   'assistant.toggleHistory': 'Mod+Shift+\\',
   // The shown conversation (an issue's Assistant tab, the Assistant page):
   // its newest waiting draft, its newest answer, its turn.
-  'assistant.applyShownDraft': 'Mod+Shift+Enter',
-  'assistant.editShownDraft': 'Mod+Shift+E',
-  'assistant.discardShownDraft': 'Mod+Shift+Backspace',
-  'assistant.regenerateShown': 'Mod+Alt+R',
-  'assistant.stopShown': 'Mod+.',
+  'assistant.applyDraftSelected': 'Mod+Shift+Enter',
+  'assistant.editDraftSelected': 'Mod+Shift+E',
+  'assistant.discardDraftSelected': 'Mod+Shift+Backspace',
+  'assistant.regenerateSelected': 'Mod+Alt+R',
+  'assistant.stopSelected': 'Mod+.',
   // The window's floating chat: shown or folded into its tab. ⇧⌘J is Open
   // in AI app.
-  'assistant.toggleSidebar': 'Mod+J',
-  'issue.openInAgent': 'Mod+Shift+J',
+  'assistant.toggleFloat': 'Mod+J',
+  'issues.openInAgent': 'Mod+Shift+J',
   // The chat between floating and the Assistant page: one key, each side
   // handling its own.
-  'assistant.openInMain': 'Mod+Shift+A',
-  'assistant.moveToSidebar': 'Mod+Shift+A',
+  'assistant.openAsPage': 'Mod+Shift+A',
+  'assistant.float': 'Mod+Shift+A',
   // The Calendar layout's, while it's offered (CALENDAR_LAYOUT_SHOWN): ⌥⌘C,
   // and ⌥← ⌥→ on the issue under its cursor.
   ...(CALENDAR_LAYOUT_SHOWN
     ? {
         'issues.showCalendar': 'Mod+Alt+C',
-        'issue.dueDateEarlier': 'Alt+ArrowLeft',
-        'issue.dueDateLater': 'Alt+ArrowRight',
+        'issues.dueDateEarlier': 'Alt+ArrowLeft',
+        'issues.dueDateLater': 'Alt+ArrowRight',
       }
     : {}),
   // Triage's view keys (TRIAGE_KEYS): a row's suggestions, or the
@@ -193,13 +193,13 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'triage.acceptAssignee': 'Alt+Shift+O',
   'triage.acceptSuggestions': 'Alt+Y',
   'triage.dismissSuggestions': 'Alt+Shift+D',
-  'triage.acceptAllShown': 'Alt+Shift+Y',
+  'triage.acceptAllSelected': 'Alt+Shift+Y',
   // A project's shown release (release readiness): its selected issues to
   // the next release or into this one, reopen one, copy its notes.
-  'release.moveSelectedToNext': 'Mod+Alt+V',
-  'release.addSelected': 'Mod+Alt+Shift+V',
-  'release.reopenSelected': 'Mod+Alt+Shift+O',
-  'release.copyShownNotes': 'Mod+Alt+Shift+L',
+  'releases.moveToNextSelected': 'Mod+Alt+V',
+  'releases.addSelected': 'Mod+Alt+Shift+V',
+  'releases.reopenSelected': 'Mod+Alt+Shift+O',
+  'releases.copyNotesSelected': 'Mod+Alt+Shift+L',
 };
 
 /**
@@ -208,32 +208,32 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   [
-    'issue.create',
+    'issues.create',
     'rules.new',
     'skills.new',
     'playbooks.new',
-    'assistant.newConversation',
+    'assistant.newChat',
   ],
-  ['epic.choosePeople', 'assistant.find'],
+  ['epics.choosePeople', 'assistant.find'],
   ['rules.save', 'skills.save', 'playbooks.saveDraft'],
   ['rules.duplicate', 'skills.duplicate', 'playbooks.duplicate'],
   [
     'rules.delete',
     'skills.delete',
     'playbooks.delete',
-    'assistant.deleteConversation',
+    'assistant.deleteChat',
     'errors.deleteSelected',
     'captures.deleteSelected',
   ],
-  ['assistant.openInMain', 'assistant.moveToSidebar'],
+  ['assistant.openAsPage', 'assistant.float'],
   // The Timesheet steps its range; an issue calendar moves a due date.
-  ['week.previous', 'issue.dueDateEarlier'],
-  ['week.next', 'issue.dueDateLater'],
+  ['timesheet.previous', 'issues.dueDateEarlier'],
+  ['timesheet.next', 'issues.dueDateLater'],
   // ⌥M: an epic's or project's only mine; the Timesheet's month.
-  ['epic.onlyMine', 'week.showMonth'],
+  ['epics.onlyMine', 'timesheet.showMonth'],
   // A list page's row keys: Space and ⌘C on what that list holds.
-  ['issue.peek', 'rules.toggle'],
-  ['issue.copyKey', 'errors.copySelected', 'captures.copySelected'],
+  ['issues.peek', 'rules.toggle'],
+  ['issues.copyKey', 'errors.copySelected', 'captures.copySelected'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */
@@ -249,17 +249,17 @@ export function mayShareKey(a: CommandId, b: CommandId) {
 export const LIST_KEYS: readonly CommandId[] = [
   'list.toggleSelect',
   'list.clearSelection',
-  'issue.peek',
-  'issue.openInBrowser',
-  'issue.copyKey',
-  'issue.copyLink',
-  'issue.changeStatus',
-  'issue.changeAssignee',
-  'issue.changePriority',
-  'issue.changeEpic',
-  'issue.assignToMe',
-  'issue.addBlocker',
-  'issue.addRelationToRow',
+  'issues.peek',
+  'issues.openInBrowser',
+  'issues.copyKey',
+  'issues.copyLink',
+  'issues.changeStatus',
+  'issues.changeAssignee',
+  'issues.changePriority',
+  'issues.changeEpic',
+  'issues.assignToMe',
+  'issues.addBlocker',
+  'issues.addRelationToRow',
 ];
 
 /**
@@ -267,8 +267,8 @@ export const LIST_KEYS: readonly CommandId[] = [
  * has focus: ⇧← ⇧→ move the card under the cursor a column.
  */
 export const BOARD_KEYS: readonly CommandId[] = [
-  'issue.moveToNextColumn',
-  'issue.moveToPreviousColumn',
+  'issues.moveToNextColumn',
+  'issues.moveToPreviousColumn',
 ];
 
 /**
@@ -281,7 +281,7 @@ export const TRIAGE_KEYS: readonly CommandId[] = [
   'triage.acceptAssignee',
   'triage.acceptSuggestions',
   'triage.dismissSuggestions',
-  'triage.acceptAllShown',
+  'triage.acceptAllSelected',
 ];
 
 /**
@@ -289,7 +289,7 @@ export const TRIAGE_KEYS: readonly CommandId[] = [
  * its issue lists or boards has focus: ⌥M only mine. A view without the
  * filter leaves them alone.
  */
-export const PEOPLE_KEYS: readonly CommandId[] = ['epic.onlyMine'];
+export const PEOPLE_KEYS: readonly CommandId[] = ['epics.onlyMine'];
 
 /**
  * The list pages' view keys (Rules, Skills, Playbooks, Errors, Captures:
@@ -305,7 +305,7 @@ export const ENTITY_LIST_KEYS: readonly CommandId[] = [
 ];
 
 /** A thread's view keys, while it has focus: the entry under the cursor. */
-export const THREAD_KEYS: readonly CommandId[] = ['comment.reply'];
+export const THREAD_KEYS: readonly CommandId[] = ['comments.reply'];
 
 /**
  * Keys that work window-wide on the issue the window shows (its page, or
@@ -313,10 +313,10 @@ export const THREAD_KEYS: readonly CommandId[] = ['comment.reply'];
  * app. ⌘C stays the list's: elsewhere it copies text.
  */
 export const SHOWN_ISSUE_KEYS: readonly CommandId[] = [
-  'issue.openInBrowser',
-  'issue.copyLink',
-  'issue.addRelation',
-  'issue.openInAgent',
+  'issues.openInBrowser',
+  'issues.copyLink',
+  'issues.addRelation',
+  'issues.openInAgent',
 ];
 
 /**
@@ -326,12 +326,12 @@ export const SHOWN_ISSUE_KEYS: readonly CommandId[] = [
  */
 export const INBOX_LIST_KEYS: readonly CommandId[] = [
   ...LIST_KEYS,
-  'inbox.done',
-  'inbox.dismiss',
-  'inbox.snooze',
+  'inbox.doneSelected',
+  'inbox.dismissSelected',
+  'inbox.snoozeSelected',
   'inbox.comment',
-  'comment.reply',
-  'inbox.toggleRead',
+  'comments.reply',
+  'inbox.toggleReadSelected',
   'inbox.markAllRead',
   'inbox.markAllUnread',
   'inbox.clearRead',
@@ -341,13 +341,13 @@ export const INBOX_LIST_KEYS: readonly CommandId[] = [
 
 /** The Timesheet calendar's view keys, while it has focus. */
 export const WEEK_KEYS: readonly CommandId[] = [
-  'worklog.delete',
-  'week.previous',
-  'week.next',
-  'week.today',
-  'week.showDay',
-  'week.showWeek',
-  'week.showMonth',
+  'worklogs.delete',
+  'timesheet.previous',
+  'timesheet.next',
+  'timesheet.today',
+  'timesheet.showDay',
+  'timesheet.showWeek',
+  'timesheet.showMonth',
   'timesheet.acceptDrafts',
   'timesheet.acceptAllDrafts',
   'timesheet.discardAllDrafts',
@@ -358,8 +358,8 @@ export const WEEK_KEYS: readonly CommandId[] = [
  * date of the issue under the cursor.
  */
 export const CALENDAR_KEYS: readonly CommandId[] = [
-  'issue.dueDateEarlier',
-  'issue.dueDateLater',
+  'issues.dueDateEarlier',
+  'issues.dueDateLater',
 ];
 
 /** Overrides on top of KEYMAP: a binding, or null to unbind. */

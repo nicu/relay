@@ -81,8 +81,8 @@ export function useKeymap(platform: Platform) {
       closeMenu();
       // A list key outside its list: the issue the window shows.
       if (SHOWN_ISSUE_KEYS.includes(ids[0])) {
-        void runCommand('issue.runOnShown', {
-          id: ids[0] as CommandParams<'issue.runOnShown'>['id'],
+        void runCommand('issues.runOnSelected', {
+          id: ids[0] as CommandParams<'issues.runOnSelected'>['id'],
         });
         return;
       }

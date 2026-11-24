@@ -22,20 +22,20 @@ export function useChatRowMenu(open: (id: string) => void) {
     const key = chatTarget(summary.conversation);
     const own: MenuEntry[] = [
       commandEntry(
-        'assistant.moveToSidebar',
-        () => void runCommand('assistant.moveToSidebar', undefined),
+        'assistant.float',
+        () => void runCommand('assistant.float', undefined),
         {
           label: 'Move to sidebar',
-          accelerator: acceleratorFor('assistant.moveToSidebar'),
+          accelerator: acceleratorFor('assistant.float'),
         },
       ),
       { separator: true },
       commandEntry(
-        'assistant.deleteConversation',
-        () => void runCommand('assistant.deleteConversation', undefined),
+        'assistant.deleteChat',
+        () => void runCommand('assistant.deleteChat', undefined),
         {
           label: 'Delete',
-          accelerator: acceleratorFor('assistant.deleteConversation'),
+          accelerator: acceleratorFor('assistant.deleteChat'),
         },
       ),
     ];

@@ -157,7 +157,7 @@ test('a block’s menu edits and deletes it, on the week and the month', async (
   // The keyboard's way to the same menu.
   await blocks(page).first().click();
   await press(page, 'Shift+F10');
-  await expect(page.getByTestId('menu-item-worklog-delete')).toBeVisible();
+  await expect(page.getByTestId('menu-item-worklogs-delete')).toBeVisible();
   await press(page, 'Escape');
 
   await page.getByTestId('week-header-range-month').click();

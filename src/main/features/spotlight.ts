@@ -86,7 +86,7 @@ export function registerSpotlight(context: AppContext) {
     const main = windows.open('main');
     if (process.platform === 'darwin') app.focus({ steal: true });
     if (!existed) await ready(main);
-    void commands.run('issue.open', { key }, main);
+    void commands.run('issues.open', { key }, main);
   });
 
   // The shortcut, kept in step with the preference; one another app holds

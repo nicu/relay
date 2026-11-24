@@ -13,7 +13,7 @@ const toast = (message: string) => void runCommand('app.toast', { message });
  * The shown release's window commands (a project page filtered to one
  * release, or a release's own page across projects: no `project`): each
  * resolves the page's selection, then runs the `main` command that takes
- * explicit targets (release.moveToNext, addIssues, reopen, copyNotes), so
+ * explicit targets (releases.moveToNext, addIssues, reopen, copyNotes), so
  * ⌘K, shortcuts and buttons do the same.
  */
 export function useReleaseCommands(
@@ -21,12 +21,12 @@ export function useReleaseCommands(
 ) {
   const shown = release !== null;
   useCommandHandler(
-    'release.moveSelectedToNext',
+    'releases.moveToNextSelected',
     (params) => {
       if (!release) return;
       const keys = targets(params);
       if (keys.length === 0) return;
-      void runCommand('release.moveToNext', {
+      void runCommand('releases.moveToNext', {
         keys,
         project: release.project,
         release: release.name,
@@ -38,21 +38,21 @@ export function useReleaseCommands(
     shown,
   );
   useCommandHandler(
-    'release.addSelected',
+    'releases.addSelected',
     (params) => {
       if (!release) return;
       const keys = targets(params);
       if (keys.length === 0) return;
-      void runCommand('release.addIssues', { keys, release: release.name });
+      void runCommand('releases.add', { keys, release: release.name });
     },
     shown,
   );
   useCommandHandler(
-    'release.reopenSelected',
+    'releases.reopenSelected',
     (params) => {
       const key = params?.key ?? targets(undefined)[0];
       if (!key) return;
-      void runCommand('release.reopen', { key }).then((result) => {
+      void runCommand('releases.reopen', { key }).then((result) => {
         if (!result) return;
         if (!result.to) {
           if (result.reason) toast(result.reason);
@@ -60,7 +60,7 @@ export function useReleaseCommands(
         }
         // The move wants more (a field, a worklog): the move dialog asks.
         if (result.outcome?.state === 'asks')
-          void runCommand('issue.moveWithFields', {
+          void runCommand('issues.moveWithFields', {
             key,
             statusId: result.to.id,
           });
@@ -69,10 +69,10 @@ export function useReleaseCommands(
     shown,
   );
   useCommandHandler(
-    'release.copyShownNotes',
+    'releases.copyNotesSelected',
     () => {
       if (!release) return;
-      void runCommand('release.copyNotes', {
+      void runCommand('releases.copyNotes', {
         project: release.project,
         release: release.name,
       });

@@ -147,7 +147,7 @@ export function ActivityEntryContainer({
         }
         mark={mark && <SyncMark {...mark} />}
         onReply={onReply}
-        replyShortcut={onReply && shortcutFor('comment.reply')}
+        replyShortcut={onReply && shortcutFor('comments.reply')}
         reply={reply}
       />
     );

@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react';
 import { createLocalStore, useLocalStore } from './localStore';
 
 // One per window: the Timesheet entry to bring into view once it's drawn
-// (`timer.show`: Show in Timesheet), then forgotten.
+// (`timers.show`: Show in Timesheet), then forgotten.
 const revealing = createLocalStore<string | null>(null);
 
 /** Asks the Timesheet to scroll `id`'s block into view when it shows it. */

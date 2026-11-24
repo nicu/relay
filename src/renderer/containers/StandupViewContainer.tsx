@@ -34,18 +34,18 @@ export function StandupViewContainer() {
   // Days to come have nothing to say.
   const show = (day: string) =>
     setCursor({ day: day > today ? today : day, picked: null });
-  useCommandHandler('week.previous', () => show(addDays(date, -1)));
-  useCommandHandler('week.next', () => show(addDays(date, 1)));
-  useCommandHandler('week.today', () => show(today));
+  useCommandHandler('timesheet.previous', () => show(addDays(date, -1)));
+  useCommandHandler('timesheet.next', () => show(addDays(date, 1)));
+  useCommandHandler('timesheet.today', () => show(today));
   // The same header as My work's: title and count, then this day.
   const day = {
     label: formatDay(parseIsoDate(date)),
     stepper: {
       previousLabel: 'Previous day',
       nextLabel: 'Next day',
-      onPrevious: () => void runCommand('week.previous', undefined),
-      onToday: () => void runCommand('week.today', undefined),
-      onNext: () => void runCommand('week.next', undefined),
+      onPrevious: () => void runCommand('timesheet.previous', undefined),
+      onToday: () => void runCommand('timesheet.today', undefined),
+      onNext: () => void runCommand('timesheet.next', undefined),
     },
   };
 

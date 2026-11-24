@@ -160,7 +160,7 @@ describe('the cache rule', () => {
 
   it('Refresh Everything bypasses it', async () => {
     const { context, asked, before } = await cached();
-    await context.commands.run('issues.refresh', undefined, null);
+    await context.commands.run('sync.refreshAll', undefined, null);
     expect(asked()).toBeGreaterThan(before);
   });
 
@@ -221,10 +221,10 @@ describe('nothing automatic bypasses it', () => {
     jira.answers.bulk = () => [];
     // Bulk fetch asks for what it didn't answer on its own.
     jira.getIssue.mockRejectedValue(refused(404, 'No such issue'));
-    const look = () => run('issue.refresh', { key: 'NW-9', ifStale: true });
+    const look = () => run('issues.refresh', { key: 'NW-9', ifStale: true });
     for (let i = 0; i < 3; i++) await look();
     expect(jira.bulkFetchIssues).toHaveBeenCalledTimes(1);
-    await run('issue.refresh', { key: 'NW-9' });
+    await run('issues.refresh', { key: 'NW-9' });
     expect(jira.bulkFetchIssues).toHaveBeenCalledTimes(2);
   });
 

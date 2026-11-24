@@ -154,8 +154,8 @@ export function useQuickOpen(standalone: boolean) {
   // The app's own keys for these: Open in browser (⌘↵), Open in tab (⌘T,
   // in the background here), Pin.
   const pinBinding = keymap['tabs.togglePin'];
-  const browserBinding = keymap['issue.openInBrowser'];
-  const tabBinding = keymap['issue.openInTab'];
+  const browserBinding = keymap['issues.openInBrowser'];
+  const tabBinding = keymap['issues.openInTab'];
   const pressed = (binding: string | undefined, event: KeyPress) =>
     !!binding && matchesBinding(binding, event, platform);
 

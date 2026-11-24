@@ -125,8 +125,8 @@ describe('what a plugin may reach directly', () => {
     for (const id of Object.keys(COMMAND_ACCESS))
       expect(COMMANDS[id as keyof typeof COMMANDS].host).toBe('main');
     expect(mayRunCommand('read', 'people.search')).toBe(true);
-    expect(mayRunCommand('read', 'issue.move')).toBe(false);
-    expect(mayRunCommand('read-write', 'issue.move')).toBe(true);
+    expect(mayRunCommand('read', 'issues.move')).toBe(false);
+    expect(mayRunCommand('read-write', 'issues.move')).toBe(true);
     for (const id of [
       'plugins.run',
       'plugins.setAccess',

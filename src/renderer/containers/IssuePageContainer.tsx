@@ -106,23 +106,23 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       onLogTime={
         isEpic
           ? undefined
-          : () => void runCommand('worklog.log', { key: issueKey })
+          : () => void runCommand('worklogs.log', { key: issueKey })
       }
-      onAttach={() => void runCommand('issue.attachFile', { key: issueKey })}
+      onAttach={() => void runCommand('issues.attachFile', { key: issueKey })}
       shortcuts={{
         pin: shortcutFor('tabs.togglePin'),
-        logTime: shortcutFor('worklog.log'),
-        attach: shortcutFor('issue.attachFile'),
-        copyLink: shortcutFor('issue.copyLink'),
-        openInJira: shortcutFor('issue.openInBrowser'),
+        logTime: shortcutFor('worklogs.log'),
+        attach: shortcutFor('issues.attachFile'),
+        copyLink: shortcutFor('issues.copyLink'),
+        openInJira: shortcutFor('issues.openInBrowser'),
       }}
       // The issue, as the star shows it: any tab on it pinned is pinned.
       onTogglePin={() =>
         void runCommand('tabs.setPinned', { key: issueKey, pinned: !pinned })
       }
-      onCopyLink={() => void runCommand('issue.copyLink', { key: issueKey })}
+      onCopyLink={() => void runCommand('issues.copyLink', { key: issueKey })}
       onOpenInJira={() =>
-        void runCommand('issue.openInBrowser', { key: issueKey })
+        void runCommand('issues.openInBrowser', { key: issueKey })
       }
       draft={draftActions(issueKey)}
     />

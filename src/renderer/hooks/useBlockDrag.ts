@@ -115,7 +115,7 @@ export function pxPerHour(
  * Dragging the Timesheet's blocks: a block's body moves it to another time
  * and day, its bottom edge changes its length, both in worklog steps. While
  * dragged (and once dropped, until its new times arrive) the block is drawn
- * at `timesOf`; the drop runs `worklog.move` or `worklog.resize`, an undo
+ * at `timesOf`; the drop runs `worklogs.move` or `worklogs.resize`, an undo
  * step. `dayOnly`: start times aren't drawn (stacked, the month), so a move
  * changes only the day; lengths still are, so the edge still resizes.
  */
@@ -241,17 +241,17 @@ export function useBlockDrag({
       setDrag({ id: entry.id, times, dropped: true, droppedAt: Date.now() });
       const done =
         mode === 'move'
-          ? runCommand('worklog.move', {
+          ? runCommand('worklogs.move', {
               id: entry.id,
               startedAt: times.startedAt,
             })
           : times.startedAt !== original.startedAt
-            ? runCommand('timer.adjust', {
+            ? runCommand('timers.adjust', {
                 id: entry.id,
                 startedAt: times.startedAt,
                 seconds: times.seconds,
               })
-            : runCommand('worklog.resize', {
+            : runCommand('worklogs.resize', {
                 id: entry.id,
                 seconds: times.seconds,
               });

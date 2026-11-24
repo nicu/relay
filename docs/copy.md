@@ -18,7 +18,7 @@ test ids.
 | issue link                    | link, relation                      | "Link to issue…": blocks, relates to, duplicates. "Remove link" removes either, in its own section.                                                                                  |
 | side panel                    | right panel, inspector              | The panel beside a page ("Show/hide side panel").                                                                                                                                    |
 | worklog                       | work log, time entry                | The thing logged. The action is "Log time…".                                                                                                                                         |
-| Not mine                      | dismiss                             | Inbox's triage verb (`inbox.dismiss`).                                                                                                                                               |
+| Not mine                      | dismiss                             | Inbox's triage verb (`inbox.dismissSelected`).                                                                                                                                       |
 | Bring back                    | wake, unsnooze                      | A snoozed or cleared item.                                                                                                                                                           |
 | Mark as read / Mark as unread | Mark read, Mark Read                | A toggle's menu row says the one it will do; its catalog title is "Mark as read/unread".                                                                                             |
 | Show/hide X                   | Toggle X, Show or hide X            | A view or a part of the window.                                                                                                                                                      |
@@ -100,7 +100,7 @@ A command's title is in `COMMANDS` (`shared/commands.ts`) and nowhere else.
 
 - In-app menus build command rows with `commandEntry(id, run, extra)`
   (`view-models/commandEntry.ts`) or `useCommandEntry()`: the title, and a
-  test id from the command id (`menu-item-timer-stop`), so rewording never
+  test id from the command id (`menu-item-timers-stop`), so rewording never
   breaks a test and the same action has the same id everywhere. A label in `extra`
   only for a toggle's state or a count ("Mark as unread", "Copy 3 keys").
 - Rows that are values (a status, a person, a grouping, a playbook) keep
@@ -119,8 +119,8 @@ follow it now.
 | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Namespaces are plural                                                                                  | `issues.*`, `rules.*`, `skills.*`, `playbooks.*`, `timers.*`, `decisions.*` |
 | Acting on the page's selection ends in `Selected`; the same with explicit targets takes them as params | `errors.deleteSelected` → `errors.delete { ids }`                           |
-| delete                                                                                                 | Gone from Relay and Jira, undoable through undo                             | `worklog.delete`, `comment.delete`          |
-| remove                                                                                                 | Taken out of a list or relation; the thing stays                            | `issue.removeRelation`, `timer.hide`        |
+| delete                                                                                                 | Gone from Relay and Jira, undoable through undo                             | `worklogs.delete`, `comments.delete`        |
+| remove                                                                                                 | Taken out of a list or relation; the thing stays                            | `issues.removeRelation`, `timers.hide`      |
 | discard                                                                                                | Something not yet sent or kept: a draft, a waiting change, a suggestion     | `timesheet.discardDrafts`, `outbox.discard` |
 | edit                                                                                                   | Opens an editor; changing data is `set…`, `change…`, `save`                 | `rules.edit` opens it, `rules.save` writes  |
 | Toggles say what they toggle                                                                           | `toggle…`, titled "Show/hide X" or "Turn X on/off"                          | `view.toggleSidebar`                        |

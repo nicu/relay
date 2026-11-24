@@ -18,7 +18,7 @@ import { RailListContainer } from './RailListContainer';
 
 /**
  * A release's notes draft in its page's rail, across projects: grouped by
- * project and epic, ↵ or a click edits a line in place (`release.editNote`,
+ * project and epic, ↵ or a click edits a line in place (`releases.setNote`,
  * an undo step, under the project and release `noteOf` names for its
  * issue), Copy runs `onCopy`.
  */
@@ -48,7 +48,7 @@ export function ReleaseNotesContainer({
     );
     setEditing(null);
     if (line?.kind === 'line' && line.text === editing.text) return;
-    void runCommand('release.editNote', {
+    void runCommand('releases.setNote', {
       ...noteOf(editing.key),
       key: editing.key,
       text: editing.text,

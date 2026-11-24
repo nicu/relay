@@ -26,7 +26,7 @@ export function usePanelToggle(): PanelToggleView | undefined {
   return {
     open,
     label: open ? 'Hide right panel' : 'Show right panel',
-    shortcut: shortcutFor('view.toggleInspector'),
-    onToggle: () => void runCommand('view.toggleInspector', undefined),
+    shortcut: shortcutFor('view.toggleSidePanel'),
+    onToggle: () => void runCommand('view.toggleSidePanel', undefined),
   };
 }

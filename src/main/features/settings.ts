@@ -128,7 +128,7 @@ export function registerSettings(
     save(normalize({ ...stores.get('app.preferences'), [key]: value }));
   });
 
-  commands.handle('issue.toggleThreadOrder', () =>
+  commands.handle('issues.toggleThreadOrder', () =>
     save(
       normalize({
         ...stores.get('app.preferences'),
@@ -137,7 +137,7 @@ export function registerSettings(
     ),
   );
 
-  commands.handle('issue.toggleOwnWorklogs', () =>
+  commands.handle('issues.toggleOwnWorklogs', () =>
     save(
       normalize({
         ...stores.get('app.preferences'),

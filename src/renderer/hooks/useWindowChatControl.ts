@@ -17,11 +17,11 @@ import { runCommand, useCommandHandler } from './useCommands';
 
 /**
  * The window's chat from outside it (docs/assistant.md › Where it shows):
- * whether the floating chat shows, ⌘J (`assistant.toggleSidebar`: shows it
+ * whether the floating chat shows, ⌘J (`assistant.toggleFloat`: shows it
  * with its box focused, or folds it into its tab when focus is already in
  * it), Minimise, Close, the status bar's tabs (`assistant.showTab`,
  * `assistant.closeTab`), ✦ (`assistant.chatAbout`: a new chat about what a
- * side panel shows), `issue.openConversation`, and an Inbox item with a
+ * side panel shows), `issues.openChat`, and an Inbox item with a
  * draft to review showing its chat. The Assistant page shows chats itself,
  * so the floating chat hides there.
  */
@@ -43,10 +43,10 @@ export function useWindowChatControl({
     requestChatFocus();
   };
   useCommandHandler(
-    'assistant.toggleSidebar',
+    'assistant.toggleFloat',
     () => {
       if (onPage) {
-        void runCommand('assistant.moveToSidebar', undefined);
+        void runCommand('assistant.float', undefined);
         return;
       }
       if (shown && chatHasFocus()) hideChat();
@@ -56,11 +56,11 @@ export function useWindowChatControl({
   );
   // No model yet: ⌘J (and ✦) sets one up.
   useCommandHandler(
-    'assistant.toggleSidebar',
+    'assistant.toggleFloat',
     () => void runCommand('settings.open', { section: 'model' }),
     !assistantOn,
   );
-  useCommandHandler('assistant.minimise', hideChat, shown);
+  useCommandHandler('assistant.minimize', hideChat, shown);
   useCommandHandler('assistant.close', closeChat, shown);
 
   // The status bar's tabs: a press shows its chat or folds it away.
@@ -68,7 +68,7 @@ export function useWindowChatControl({
     'assistant.showTab',
     ({ conversationId }) => {
       if (onPage) {
-        void runCommand('assistant.showConversation', { id: conversationId });
+        void runCommand('assistant.showChat', { id: conversationId });
         return;
       }
       const next = pressTab(readAssistantChat(), conversationId);
@@ -103,7 +103,7 @@ export function useWindowChatControl({
     () => void runCommand('settings.open', { section: 'model' }),
     !assistantOn,
   );
-  useCommandHandler('issue.openConversation', ({ key }) => chatAboutKey(key));
+  useCommandHandler('issues.openChat', ({ key }) => chatAboutKey(key));
 
   // An Inbox item with an Assistant draft to review shows that chat, once
   // as the cursor lands on it; focus stays in the Inbox.

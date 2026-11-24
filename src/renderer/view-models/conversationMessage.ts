@@ -371,7 +371,7 @@ export function answerMenu(
       ? [
           {
             label: draft.apply,
-            accelerator: key('assistant.applyShownDraft', shownDraft),
+            accelerator: key('assistant.applyDraftSelected', shownDraft),
             run: () => actions.apply(id),
           },
         ]
@@ -383,7 +383,7 @@ export function answerMenu(
       ? [
           {
             label: 'Edit',
-            accelerator: key('assistant.editShownDraft', shownDraft),
+            accelerator: key('assistant.editDraftSelected', shownDraft),
             run: () => actions.startEdit(id),
           },
         ]
@@ -392,19 +392,22 @@ export function answerMenu(
     context.busy
       ? {
           label: 'Stop',
-          accelerator: key('assistant.stopShown', true),
+          accelerator: key('assistant.stopSelected', true),
           run: actions.stop,
         }
       : {
           label: 'Regenerate',
-          accelerator: key('assistant.regenerateShown', id === context.lastId),
+          accelerator: key(
+            'assistant.regenerateSelected',
+            id === context.lastId,
+          ),
           run: () => actions.regenerate(id),
         },
     ...(drafting || !draft
       ? [
           {
             label: 'Discard',
-            accelerator: key('assistant.discardShownDraft', shownDraft),
+            accelerator: key('assistant.discardDraftSelected', shownDraft),
             run: () => actions.discard(id),
           },
         ]

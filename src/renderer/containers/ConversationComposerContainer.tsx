@@ -26,7 +26,7 @@ import { askLabel } from '../view-models/composer';
  * The Assistant's ask box, the same wherever the chat sits (the side
  * panel, the Assistant page's chat and its new chat). Asking sends a
  * follow-up (`assistant.send`); a new chat's first question starts it
- * with its scope (`assistant.startConversation`, `startNewChat`), then `onStarted` has
+ * with its scope (`assistant.startChat`, `startNewChat`), then `onStarted` has
  * its id. `/` (typed, or its button: `assistant.addToQuestion`) opens
  * Skills, People and Issues as submenus, the skills `skills` from where
  * the chat is; `@` mentions someone (the

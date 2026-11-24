@@ -35,6 +35,7 @@ import {
   DEFAULT_CONTRAST,
 } from './background';
 import type { CommandId, PlainCommandId } from './commands';
+import { MOVED_COMMANDS } from './command-moves';
 import { accessLevelOf, type AccessLevel } from './access';
 import { currentToolName } from './mcp';
 import type { PluginAccess } from './plugins/manifest';
@@ -485,12 +486,16 @@ function projectRepos(value: unknown): Record<string, string[]> {
 
 /**
  * A command's id as it is now, for shortcuts saved before it moved: Go ›
- * Rules was `nav.flow`, and skills were recipes (`recipes.new`,
- * `assistant.runRecipe`, ...).
+ * Rules was `nav.flow`, skills were recipes (`recipes.new`,
+ * `assistant.runRecipe`, ...), and the overhaul's renames (`MOVED_COMMANDS`:
+ * `issue.copyKey` is `issues.copyKey`). An old id that names another command
+ * now (`inbox.toggleRead` was the selection's) takes params, so no saved
+ * shortcut means the new one.
  */
 export function movedCommandId(id: string): string {
   if (id === 'nav.flow') return 'nav.rules';
-  return id.replace(/Recipe/g, 'Skill').replace(/recipe/g, 'skill');
+  const skill = id.replace(/Recipe/g, 'Skill').replace(/recipe/g, 'skill');
+  return MOVED_COMMANDS[skill] ?? skill;
 }
 
 /** The quick actions checklist; null (the shipped defaults) when not a list. */

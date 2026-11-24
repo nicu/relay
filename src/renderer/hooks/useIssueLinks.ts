@@ -30,7 +30,7 @@ export interface IssueLinkTarget extends IssueLinkActions {
 export interface IssueLinkOptions {
   /**
    * Peek (Space in the menu): show the issue without leaving the view. Views
-   * with a preview panel pass their own; otherwise `issue.peek` shows it in
+   * with a preview panel pass their own; otherwise `issues.peek` shows it in
    * the panel of the list that holds it.
    */
   peek?: (key: string) => void;
@@ -77,7 +77,7 @@ export interface IssueEntryOptions extends IssueLinkOptions {
  * (the lists' own are in it, `LIST_KEYS`).
  */
 const LOCAL_KEYS: Partial<Record<CommandId, string>> = {
-  'issue.open': 'Enter',
+  'issues.open': 'Enter',
 };
 
 /**
@@ -115,44 +115,47 @@ export function useIssueEntries() {
         });
       return {
         openInTab: entry(
-          'issue.openInTab',
+          'issues.openInTab',
           undefined,
-          (key) => void runCommand('issue.openInTab', { key }),
+          (key) => void runCommand('issues.openInTab', { key }),
         ),
         openInBrowser: entry(
-          'issue.openInBrowser',
+          'issues.openInBrowser',
           comment ? 'Open comment in browser' : undefined,
           (key) =>
-            void runCommand('issue.openInBrowser', { key, commentId: comment }),
+            void runCommand('issues.openInBrowser', {
+              key,
+              commentId: comment,
+            }),
         ),
-        peek: entry('issue.peek', undefined, (key) =>
-          peek ? peek(key) : void runCommand('issue.peek', { key }),
+        peek: entry('issues.peek', undefined, (key) =>
+          peek ? peek(key) : void runCommand('issues.peek', { key }),
         ),
         copyKey: entry(
-          'issue.copyKey',
+          'issues.copyKey',
           key ? `Copy ${key}` : undefined,
-          (key) => void runCommand('issue.copyKey', { key }),
+          (key) => void runCommand('issues.copyKey', { key }),
         ),
         copyLink: entry(
-          'issue.copyLink',
+          'issues.copyLink',
           comment ? 'Copy link to comment' : undefined,
           (key) =>
-            void runCommand('issue.copyLink', { key, commentId: comment }),
+            void runCommand('issues.copyLink', { key, commentId: comment }),
         ),
         askAssistant: {
           ...entry(
-            'issue.askAssistant',
+            'issues.askAssistant',
             'Ask the Assistant',
-            (key) => void runCommand('issue.askAssistant', { key }),
+            (key) => void runCommand('issues.askAssistant', { key }),
           ),
           // Its skills, read when it opens.
           submenu: () => (key ? issueSkillEntries(key) : []),
         },
         openIn: {
           ...entry(
-            'issue.openInAgent',
+            'issues.openInAgent',
             'Open in',
-            (key) => void runCommand('issue.openInAgent', { key }),
+            (key) => void runCommand('issues.openInAgent', { key }),
           ),
           submenu: () => (key ? issueAgentEntries(key) : []),
         },
@@ -163,25 +166,25 @@ export function useIssueEntries() {
         ),
         timer: running.some((timer) => timer.issueKey === key)
           ? entry(
-              'timer.stop',
+              'timers.stop',
               undefined,
-              (key) => void runCommand('timer.stop', { key }),
+              (key) => void runCommand('timers.stop', { key }),
             )
           : entry(
-              'timer.start',
+              'timers.start',
               undefined,
-              (key) => void runCommand('timer.start', { key, from: 'menu' }),
+              (key) => void runCommand('timers.start', { key, from: 'menu' }),
             ),
         copyBranchName: entry(
-          'issue.copyBranchName',
+          'issues.copyBranchName',
           undefined,
-          (key) => void runCommand('issue.copyBranchName', { key }),
+          (key) => void runCommand('issues.copyBranchName', { key }),
         ),
         playbooks: {
           ...entry(
-            'playbook.pick',
+            'playbooks.pick',
             'Run a playbook',
-            (key) => void runCommand('playbook.pick', { key }),
+            (key) => void runCommand('playbooks.pick', { key }),
           ),
           submenu: () =>
             key
@@ -189,7 +192,7 @@ export function useIssueEntries() {
                   ...playbooks.map((one) => ({
                     label: one.name,
                     run: () =>
-                      void runCommand('playbook.open', { id: one.id, key }),
+                      void runCommand('playbooks.open', { id: one.id, key }),
                   })),
                   { separator: true as const },
                   commandEntry(
@@ -242,12 +245,12 @@ export function issueMenu(
     isDraftIssueKey(key)
       ? [
           commandEntry(
-            'issue.publishDraftAndOpen',
-            () => void runCommand('issue.publishDraftAndOpen', { key }),
+            'issues.publishDraftAndOpen',
+            () => void runCommand('issues.publishDraftAndOpen', { key }),
           ),
           commandEntry(
-            'issue.discardDraft',
-            () => void runCommand('issue.discardDraft', { key }),
+            'issues.discardDraft',
+            () => void runCommand('issues.discardDraft', { key }),
           ),
         ]
       : [],
@@ -297,22 +300,22 @@ export function issuesMenu(
     drafts.length > 0
       ? [
           commandEntry(
-            'issue.publishDrafts',
+            'issues.publishDrafts',
             () => void publishDrafts(drafts),
             {
               label: `Publish ${plural(drafts.length, 'draft')}`,
             },
           ),
           commandEntry(
-            'issue.discardDrafts',
-            () => void runCommand('issue.discardDrafts', { keys: drafts }),
+            'issues.discardDrafts',
+            () => void runCommand('issues.discardDrafts', { keys: drafts }),
             { label: `Discard ${plural(drafts.length, 'draft')}` },
           ),
         ]
       : [],
     [
       commandEntry(
-        'issue.openInTab',
+        'issues.openInTab',
         () => {
           for (const key of all) void runCommand('tabs.open', { key });
         },
@@ -321,29 +324,29 @@ export function issuesMenu(
       ...(inJira.length > 0
         ? [
             commandEntry(
-              'issue.openInBrowser',
+              'issues.openInBrowser',
               () => openIssues(inJira, 'browser'),
               {
                 label: `Open ${plural(inJira.length, 'issue')} in browser`,
-                accelerator: acceleratorFor('issue.openInBrowser'),
+                accelerator: acceleratorFor('issues.openInBrowser'),
               },
             ),
           ]
         : []),
     ],
     [
-      commandEntry('issue.copyKey', () => copyIssues(all, 'key', hrefOf), {
+      commandEntry('issues.copyKey', () => copyIssues(all, 'key', hrefOf), {
         label: `Copy ${plural(all.length, 'key')}`,
-        accelerator: acceleratorFor('issue.copyKey'),
+        accelerator: acceleratorFor('issues.copyKey'),
       }),
       ...(inJira.length > 0
         ? [
             commandEntry(
-              'issue.copyLink',
+              'issues.copyLink',
               () => copyIssues(inJira, 'link', hrefOf),
               {
                 label: `Copy ${plural(inJira.length, 'link')}`,
-                accelerator: acceleratorFor('issue.copyLink'),
+                accelerator: acceleratorFor('issues.copyLink'),
               },
             ),
           ]
@@ -361,7 +364,7 @@ export function issuesMenu(
 
 /** Publishes drafts together; each one Jira refuses says why, in a toast. */
 async function publishDrafts(keys: string[]) {
-  const outcomes = (await runCommand('issue.publishDrafts', { keys })) ?? [];
+  const outcomes = (await runCommand('issues.publishDrafts', { keys })) ?? [];
   for (const outcome of outcomes) {
     if (outcome.state === 'failed')
       void runCommand('app.toast', {
@@ -392,9 +395,9 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
     (key: string): IssueLinkTarget => ({
       href: issueUrl(site, key),
       known: inKnownProject(key, projects),
-      onOpen: () => void runCommand('issue.open', { key }),
-      onOpenInTab: () => void runCommand('issue.open', { key, tab: true }),
-      onOpenExternal: () => void runCommand('issue.openInBrowser', { key }),
+      onOpen: () => void runCommand('issues.open', { key }),
+      onOpenInTab: () => void runCommand('issues.open', { key, tab: true }),
+      onOpenExternal: () => void runCommand('issues.openInBrowser', { key }),
       onPreview: (element) => previewIssue(key, element),
       onMenu: (at) =>
         openMenu(

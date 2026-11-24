@@ -1,6 +1,6 @@
 import { createLocalStore, useLocalStore } from './localStore';
 
-// The comment being edited in this window (`comment.edit`), if any: its
+// The comment being edited in this window (`comments.edit`), if any: its
 // thread entry draws the editor in place of its text.
 const editing = createLocalStore<string | null>(null);
 

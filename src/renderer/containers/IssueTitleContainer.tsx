@@ -5,7 +5,7 @@ import type { IssuePanel } from '../hooks/useIssuePanel';
 import { IssueTitlePresenter } from '../presenters/IssueTitlePresenter';
 import { syncMarkView } from '../view-models/syncStatus';
 
-/** An issue's title, edited in place (`issue.rename` or a click). */
+/** An issue's title, edited in place (`issues.rename` or a click). */
 export function IssueTitleContainer({
   issueKey,
   panel,
@@ -22,7 +22,7 @@ export function IssueTitleContainer({
   const setField = useMutation('issueSetField');
   const [draft, setDraft] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  useCommandHandler('issue.rename', ({ key }) => {
+  useCommandHandler('issues.rename', ({ key }) => {
     if (key === issueKey) setEditing(true);
   });
   const stop = () => {

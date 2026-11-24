@@ -128,12 +128,12 @@ export function InboxPageContainer() {
             <BulkBarPresenter
               count={picked.length}
               anyUnread={anyUnread(all, [...cursor.picked])}
-              onToggleRead={() => runOn(picked, 'inbox.toggleRead')}
-              onSnooze={() => runOn(picked, 'inbox.snooze')}
+              onToggleRead={() => runOn(picked, 'inbox.toggleReadSelected')}
+              onSnooze={() => runOn(picked, 'inbox.snoozeSelected')}
               snoozeRef={triage.snoozeRef}
               snoozeOpen={triage.snoozeOpen}
-              onDone={() => runOn(picked, 'inbox.done')}
-              onDismiss={() => runOn(picked, 'inbox.dismiss')}
+              onDone={() => runOn(picked, 'inbox.doneSelected')}
+              onDismiss={() => runOn(picked, 'inbox.dismissSelected')}
               onClear={triage.stopPicking}
               shortcuts={shortcuts}
             />

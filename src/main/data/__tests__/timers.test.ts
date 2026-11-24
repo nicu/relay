@@ -154,9 +154,9 @@ function setup() {
 describe('timers', () => {
   it('runs several at once, one entry per issue, and the store follows', () => {
     const { command, store } = setup();
-    command('timer.start', { key: 'pay-1' });
-    command('timer.start', { key: 'PAY-2' });
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'pay-1' });
+    command('timers.start', { key: 'PAY-2' });
+    command('timers.start', { key: 'PAY-1' });
     expect(store().entries.map((entry) => entry.issueKey)).toEqual([
       'PAY-1',
       'PAY-2',
@@ -166,13 +166,13 @@ describe('timers', () => {
 
   it('resumes: started again, the day’s entry keeps its start and adds on', () => {
     const { command, tick, today } = setup();
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(10);
-    command('timer.stop', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
     tick(30);
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(5);
-    command('timer.stop', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
     const [entry] = today();
     expect(today()).toHaveLength(1);
     expect(entry.seconds).toBe(15 * 60);
@@ -182,9 +182,9 @@ describe('timers', () => {
 
   it('stops, and undo runs it again', () => {
     const { command, steps, tick, today } = setup();
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(30);
-    command('timer.stop', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
     expect(today()[0].seconds).toBe(30 * 60);
     expect(steps.at(-1)?.plan.done).toBe('Stopped timer on PAY-1');
     steps.at(-1)?.revert();
@@ -193,10 +193,10 @@ describe('timers', () => {
 
   it('switches: the others stop, in one undo step', () => {
     const { command, steps, tick, repo } = setup();
-    command('timer.start', { key: 'PAY-1' });
-    command('timer.start', { key: 'PAY-2' });
+    command('timers.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-2' });
     tick(10);
-    command('timer.switch', { key: 'PAY-3' });
+    command('timers.switch', { key: 'PAY-3' });
     expect(repo.running().map((entry) => entry.issueKey)).toEqual(['PAY-3']);
     expect(steps.at(-1)?.plan.done).toBe(
       'Started timer on PAY-3; stopped 2 issues',
@@ -210,65 +210,65 @@ describe('timers', () => {
 
   it('takes a stopped one off the sidebar until it runs again', () => {
     const { command, tick, store } = setup();
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(5);
-    command('timer.stop', { key: 'PAY-1' });
-    command('timer.hide', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
+    command('timers.hide', { key: 'PAY-1' });
     expect(store().entries[0].hidden).toBe(true);
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     expect(store().entries[0].hidden).toBeFalsy();
   });
 
   it('adds forgotten time to the day’s entry, and refuses the future', () => {
     const { command, tick, today } = setup();
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(10);
-    command('timer.stop', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
     tick(60);
     const early = new Date('2026-11-18T08:00:00').getTime();
-    command('timer.add', { key: 'PAY-1', startedAt: early, seconds: 20 * 60 });
+    command('timers.add', { key: 'PAY-1', startedAt: early, seconds: 20 * 60 });
     expect(today().map((one) => [one.startedAt, one.seconds])).toEqual([
       [early, 30 * 60],
     ]);
     expect(() =>
-      command('timer.adjust', { id: today()[0].id, seconds: 10 * 3600 }),
+      command('timers.adjust', { id: today()[0].id, seconds: 10 * 3600 }),
     ).toThrow(/future/);
   });
 
   it('a drag sets its start or its time; a running one runs on', () => {
     const { command, tick, today } = setup();
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(30);
     const { id } = today()[0];
     const start = new Date('2026-11-18T08:45:00').getTime();
-    command('worklog.move', { id, startedAt: start });
-    command('worklog.resize', { id, seconds: 20 * 60 });
+    command('worklogs.move', { id, startedAt: start });
+    command('worklogs.resize', { id, seconds: 20 * 60 });
     let [entry] = today();
     expect([entry.startedAt, entry.seconds]).toEqual([start, 20 * 60]);
     expect(entry.runningSince).not.toBeNull();
     tick(5);
-    command('timer.stop', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
     [entry] = today();
     expect(entry.seconds).toBe(25 * 60);
-    command('worklog.delete', { ids: [id] });
+    command('worklogs.delete', { ids: [id] });
     expect(today()).toEqual([]);
   });
 
   it('is not an undo step from MCP or automation', () => {
     const { command, steps, store } = setup();
-    command('timer.start', { key: 'PAY-1' }, false);
+    command('timers.start', { key: 'PAY-1' }, false);
     expect(steps).toEqual([]);
     expect(store().entries[0].source).toBe('agent');
   });
 
   it('keeps where each start came from', () => {
     const { command, repo, today, tick } = setup();
-    command('timer.start', { key: 'PAY-1', from: 'sidebar' });
+    command('timers.start', { key: 'PAY-1', from: 'sidebar' });
     tick(1);
     // A window's command with nothing more said: ⌘K or a shortcut.
-    command('timer.start', { key: 'PAY-2' });
+    command('timers.start', { key: 'PAY-2' });
     // Automation says nothing: unknown.
-    command('timer.start', { key: 'PAY-3' }, false);
+    command('timers.start', { key: 'PAY-3' }, false);
     expect(today().map((entry) => entry.startedFrom)).toEqual([
       'sidebar',
       'window',
@@ -282,9 +282,9 @@ describe('timers', () => {
   it('accepts a timer rounded up, when the day keeps to its hours', () => {
     const { command, tick, today, logs, logged } = setup();
     logged.seconds = 6 * 3600;
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(22);
-    command('timer.stop', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
     const { id } = today()[0];
     expect(command('timesheet.accept', { ids: [id] })).toEqual({
       state: 'done',
@@ -300,9 +300,9 @@ describe('timers', () => {
   it('past the working day, says which day and logs nothing until confirmed', () => {
     const { command, tick, today, logs, logged } = setup();
     logged.seconds = 7 * 3600 + 45 * 60;
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(22);
-    command('timer.stop', { key: 'PAY-1' });
+    command('timers.stop', { key: 'PAY-1' });
     const { id } = today()[0];
     expect(command('timesheet.accept', { ids: [id] })).toEqual({
       state: 'over',
@@ -320,7 +320,7 @@ describe('timers', () => {
 
   it('waits for a running timer to stop before accepting it', () => {
     const { command, tick, today } = setup();
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(10);
     expect(command('timesheet.accept', { ids: [today()[0].id] })).toEqual({
       state: 'nothing',
@@ -329,7 +329,7 @@ describe('timers', () => {
 
   it('marks a lock on a running timer, offers to end it there, and tells once', () => {
     const { command, tick, power, notified, store, repo, today } = setup();
-    command('timer.start', { key: 'PAY-1' });
+    command('timers.start', { key: 'PAY-1' });
     tick(20);
     power.get('lock-screen')?.();
     tick(60);
@@ -350,7 +350,7 @@ describe('timers', () => {
     power.get('unlock-screen')?.();
     expect(notified).toHaveLength(1);
     // Ended there: 20 minutes, the hour away left out.
-    command('timer.stop', { ids: [id], at: suggested?.at });
+    command('timers.stop', { ids: [id], at: suggested?.at });
     expect(today()[0].seconds).toBe(20 * 60);
   });
 });

@@ -21,11 +21,11 @@ export interface Toast {
   /** Undo / Redo, or what to do about it (a refused move: Change status…). */
   action?:
     | { label: string; command: Extract<CommandId, 'app.undo' | 'app.redo'> }
-    | { label: string; command: 'issue.changeStatus'; params: { key: string } }
+    | { label: string; command: 'issues.changeStatus'; params: { key: string } }
     /** A move Jira turned down: log work and make it again. */
     | {
         label: string;
-        command: 'issue.moveWithFields';
+        command: 'issues.moveWithFields';
         params: {
           key: string;
           statusId: string;
@@ -38,7 +38,7 @@ export interface Toast {
     /** A branch started or merged: run the playbook offered for it. */
     | {
         label: string;
-        command: 'playbook.open';
+        command: 'playbooks.open';
         params: { id: string; key: string };
       }
     /** A capture kept (a video stopped in the browser): open it. */

@@ -22,7 +22,7 @@ export function useBulkSnooze(all: readonly InboxItem[]) {
         snoozeTitle(ids.length, issueKeysOf(all, ids)[0]),
         snoozeTimes(
           Date.now(),
-          (until) => void runCommand('inbox.snoozeWith', { until }),
+          (until) => void runCommand('inbox.snoozeSelectedUntil', { until }),
           prefs,
         ),
       ),

@@ -23,7 +23,7 @@ Layout comes from structure (grid tracks, flex, stacking alternatives in one cel
 
 The same functionality runs from a click, a command, an MCP tool, automation, and later plugins. The UI is one client of it, connected through hooks, callbacks and selectors.
 
-- Behaviour lives behind a named query, mutation or `main` command, and returns a result. Only a choice or a dialog is the window's: it shows what the command returned (`issue.move` returns `asks`; the window opens the dialog).
+- Behaviour lives behind a named query, mutation or `main` command, and returns a result. Only a choice or a dialog is the window's: it shows what the command returned (`issues.move` returns `asks`; the window opens the dialog).
 - A `window` command is for what has no meaning without a window: focus, panels, menus, navigation, the page's selection. If it changes data and needs no choosing, it's a `main` command (`features/write-commands.ts`). One that acts on the selection only resolves it, then runs something that takes explicit targets.
 - Decisions are pure functions in `src/shared` (`planColumnMove`), so main, MCP and the renderer all make them the same way.
 - Judge a new API by whether a plugin could call it unchanged.

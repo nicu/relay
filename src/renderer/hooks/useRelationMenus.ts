@@ -48,7 +48,7 @@ async function inJira(query: string): Promise<Issue[]> {
 }
 
 /**
- * An issue's link menus (`issue.addRelation`, `issue.addBlocker`): the
+ * An issue's link menus (`issues.addRelation`, `issues.addBlocker`): the
  * relations the site has (Blocked by and Blocks first), each opening the
  * issues to link it to: its epic's open ones, then the recently open and
  * My work's; typing finds any stored issue, and online asks Jira when few

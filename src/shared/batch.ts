@@ -108,7 +108,7 @@ export function batchMoveChoices(
  * others move to a status of that column their workflow leads to. `choices`:
  * those statuses, once by name, with how many can go to each (one: it's
  * made; several: the user picks; none: nothing can go). `moving`: the keys
- * the pick is made for, those that can't saying why when `issue.moveMany`
+ * the pick is made for, those that can't saying why when `issues.moveMany`
  * runs them.
  */
 export function planColumnMoveMany(

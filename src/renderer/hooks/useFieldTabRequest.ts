@@ -52,7 +52,7 @@ export function useFieldTabRequest(
  * issue opened with that field unfolded.
  */
 export function showFieldInIssue(key: string, field: FieldTarget) {
-  if (!requestFieldTab(key, field)) void runCommand('issue.open', { key });
+  if (!requestFieldTab(key, field)) void runCommand('issues.open', { key });
 }
 
 // ── Which issues show a suggestion waiting ─────────────────────────────

@@ -51,13 +51,13 @@ export function useWindowDialogs({
     'quickActions' | 'testingInstructions' | null
   >(null);
 
-  useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
+  useCommandHandler('worklogs.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('timesheet.editDraft', ({ draft }) =>
     setLogTime({ draft }),
   );
   // New issue: in the page's project (an issue's key names it) and, on an
   // epic's page, in that epic.
-  useCommandHandler('issue.create', (params) =>
+  useCommandHandler('issues.create', (params) =>
     setNewIssue({
       projectKey:
         params?.projectKey ?? projectOfShown(page.pageIssue ?? listIssue),
@@ -70,24 +70,24 @@ export function useWindowDialogs({
     }),
   );
   // Log time on the issue asked for, else the one the window shows.
-  useCommandHandler('worklog.log', (params) => {
+  useCommandHandler('worklogs.log', (params) => {
     const key = params?.key ?? shownIssue();
     if (key) setLogTime({ key });
   });
   // Timer time you forgot to time, on the issue asked for or shown.
-  useCommandHandler('timer.addTime', (params) => {
+  useCommandHandler('timers.addTime', (params) => {
     const key = params?.key ?? shownIssue();
     if (key) setLogTime({ key, timer: true });
   });
   // A playbook's run (docs/plans/playbooks.md › Playbooks): its dialog on
   // the issue asked for, else the one shown; or a menu of them to pick.
-  useCommandHandler('playbook.open', ({ id, key }) => {
+  useCommandHandler('playbooks.open', ({ id, key }) => {
     const issue = key ?? shownIssue();
     if (issue) setPlaybook({ id, key: issue });
   });
   const playbooks = useStore('playbooks');
   const openMenu = useContextMenu();
-  useCommandHandler('playbook.pick', (params) => {
+  useCommandHandler('playbooks.pick', (params) => {
     const key = params?.key ?? shownIssue();
     if (!key) return;
     void openMenu(
@@ -110,10 +110,10 @@ export function useWindowDialogs({
     );
   });
   // A move whose screen wants something: its dialog.
-  useCommandHandler('issue.moveWithFields', (params) => setMove(params));
+  useCommandHandler('issues.moveWithFields', (params) => setMove(params));
   // Attach files from disk to the issue asked for, else the one shown.
   const attachToIssue = useAttachToIssue();
-  useCommandHandler('issue.attachFile', (params) => {
+  useCommandHandler('issues.attachFile', (params) => {
     const key = params?.key ?? shownIssue();
     if (!key) return;
     void pickFiles().then((files) => {
@@ -156,7 +156,7 @@ export function useWindowDialogs({
     });
   });
   // One of an epic's decisions, to edit.
-  useCommandHandler('decisions.openEditor', ({ epicKey, id }) => {
+  useCommandHandler('decisions.edit', ({ epicKey, id }) => {
     void readDecisions(epicKey).then((decisions) => {
       const found = decisions.find((one) => one.id === id);
       if (found) setDecision({ mode: 'edit', decision: found });

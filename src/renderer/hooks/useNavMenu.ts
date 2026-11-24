@@ -30,7 +30,7 @@ export function useNavMenu() {
           entry('rules.resort'),
         ];
       } else if (id === 'my-work') {
-        rest = [{ separator: true }, entry('issues.refresh')];
+        rest = [{ separator: true }, entry('sync.refreshAll')];
       }
       if (rest.length === 0) return Promise.resolve();
       return openMenu(

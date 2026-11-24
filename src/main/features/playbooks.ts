@@ -1,7 +1,7 @@
 // Playbooks (docs/plans/playbooks.md › Playbooks): the `playbooks` store
-// (the account's, the starters until changed), `playbook.plan` (what a run
+// (the account's, the starters until changed), `playbooks.plan` (what a run
 // on an issue would do, and which move steps need their status picked) and
-// `playbook.run` (each step as the app's own command, in order). A run from
+// `playbooks.run` (each step as the app's own command, in order). A run from
 // a window is the user's, each step an undo step; MCP's and automation's
 // aren't recorded.
 
@@ -92,7 +92,7 @@ export function registerPlaybooks(
   const reachable = async (key: string, origin: CommandContext) => {
     const [moves, routed] = await Promise.all([
       commands.run('issues.transitions', { key }, origin.window),
-      commands.run('issue.routes', { key }, origin.window),
+      commands.run('issues.routes', { key }, origin.window),
     ]);
     const direct = moves?.state === 'ready' ? moves.moves : [];
     const routes: StatusRoute[] = routed?.routes ?? [];
@@ -102,7 +102,7 @@ export function registerPlaybooks(
     ];
   };
 
-  commands.handle('playbook.plan', async ({ id, key }, origin) => {
+  commands.handle('playbooks.plan', async ({ id, key }, origin) => {
     const facts = factsOf(key);
     const steps = planPlaybook(find(id), facts, stored());
     const options = await reachable(facts.key, origin);
@@ -190,7 +190,7 @@ export function registerPlaybooks(
         if (!statusId)
           return result('skipped', `no status ${action.status} to move to`);
         const moved = await commands.run(
-          'issue.moveTo',
+          'issues.moveTo',
           { key, statusId },
           win,
         );
@@ -201,17 +201,17 @@ export function registerPlaybooks(
         return result('done');
       }
       case 'assignToMe':
-        await commands.run('issue.assignToMe', { key }, win);
+        await commands.run('issues.assignToMe', { key }, win);
         return result('done');
       case 'startTimer':
         await commands.run(
-          'timer.start',
+          'timers.start',
           { key, source: 'playbook', from: 'playbook' },
           win,
         );
         return result('done');
       case 'stopTimer':
-        await commands.run('timer.stop', { key }, win);
+        await commands.run('timers.stop', { key }, win);
         return result('done');
       case 'comment':
         deps.write(
@@ -241,7 +241,7 @@ export function registerPlaybooks(
   };
 
   commands.handle(
-    'playbook.run',
+    'playbooks.run',
     async (
       { id, keys, skip = [], statuses = {}, remember: keepPicks },
       origin,

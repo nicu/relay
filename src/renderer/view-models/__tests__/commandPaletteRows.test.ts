@@ -75,14 +75,14 @@ describe('commandPaletteRows', () => {
       }),
     );
     const browser = rows.find(
-      (row) => row.id === 'palette:issue.openInBrowser',
+      (row) => row.id === 'palette:issues.openInBrowser',
     );
     expect(browser?.section).toBe('selection');
     expect(browser?.action).toEqual({
       kind: 'run',
       calls: [
-        { id: 'issue.openInBrowser', params: { key: 'APP-1' } },
-        { id: 'issue.openInBrowser', params: { key: 'APP-2' } },
+        { id: 'issues.openInBrowser', params: { key: 'APP-1' } },
+        { id: 'issues.openInBrowser', params: { key: 'APP-2' } },
       ],
     });
   });
@@ -128,7 +128,7 @@ describe('commandPaletteRows', () => {
       kind: 'run',
       calls: [
         {
-          id: 'issue.runSkill',
+          id: 'issues.runSkill',
           params: { key: 'APP-1', skillId: coded?.id },
         },
       ],
@@ -147,7 +147,7 @@ describe('commandPaletteRows', () => {
       meta: 'In review',
       action: {
         kind: 'run',
-        calls: [{ id: 'issue.open', params: { key: 'APP-7' } }],
+        calls: [{ id: 'issues.open', params: { key: 'APP-7' } }],
       },
     });
   });
@@ -336,7 +336,7 @@ describe('Go to Release', () => {
       label: 'Go to release 4.2',
       action: {
         kind: 'run',
-        calls: [{ id: 'release.open', params: { name: '4.2' } }],
+        calls: [{ id: 'releases.open', params: { name: '4.2' } }],
       },
     });
     expect(row?.context).toContain('SHIP');

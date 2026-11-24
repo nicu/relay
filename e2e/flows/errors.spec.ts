@@ -134,7 +134,7 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     await expect(next.getByTestId('error-detail-facts')).toContainText(
       'Still failing',
     );
-    await tool(next, 'errors.retry').click();
+    await tool(next, 'errors.retryChange').click();
     const created = await jira.request({
       method: 'POST',
       path: `${API}/issue`,

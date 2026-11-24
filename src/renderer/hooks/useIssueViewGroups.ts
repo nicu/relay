@@ -25,7 +25,8 @@ import { useReleaseCalendar } from './useReleaseCalendar';
 import { useReleaseSchedule } from './useReleaseSchedule';
 import { useStore } from './useStore';
 
-const openRelease = (name: string) => void runCommand('release.open', { name });
+const openRelease = (name: string) =>
+  void runCommand('releases.open', { name });
 
 /**
  * A view of issues' pipeline, from its read to its groups: drafts first

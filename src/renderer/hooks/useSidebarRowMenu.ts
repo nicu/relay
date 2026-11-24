@@ -30,9 +30,9 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
           ...(row.suggested
             ? [
                 commandEntry(
-                  'timer.stop',
+                  'timers.stop',
                   () =>
-                    void runCommand('timer.stop', {
+                    void runCommand('timers.stop', {
                       ids: [row.suggested?.id ?? ''],
                       at: row.suggested?.at,
                     }),
@@ -42,28 +42,28 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
               ]
             : []),
           commandEntry(
-            'timer.show',
-            () => void runCommand('timer.show', { key }),
+            'timers.show',
+            () => void runCommand('timers.show', { key }),
           ),
           commandEntry(
-            'issue.open',
-            () => void runCommand('issue.open', { key }),
+            'issues.open',
+            () => void runCommand('issues.open', { key }),
           ),
           row.running
             ? commandEntry(
-                'timer.stop',
-                () => void runCommand('timer.stop', { key }),
+                'timers.stop',
+                () => void runCommand('timers.stop', { key }),
               )
             : commandEntry(
-                'timer.start',
-                () => void runCommand('timer.start', { key, from: 'sidebar' }),
+                'timers.start',
+                () => void runCommand('timers.start', { key, from: 'sidebar' }),
               ),
           ...(row.running && row.others
             ? [
                 commandEntry(
-                  'timer.switch',
+                  'timers.switch',
                   () =>
-                    void runCommand('timer.switch', { key, from: 'sidebar' }),
+                    void runCommand('timers.switch', { key, from: 'sidebar' }),
                 ),
               ]
             : []),
@@ -71,8 +71,8 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
             ? []
             : [
                 commandEntry(
-                  'timer.hide',
-                  () => void runCommand('timer.hide', { key }),
+                  'timers.hide',
+                  () => void runCommand('timers.hide', { key }),
                 ),
               ]),
         ],

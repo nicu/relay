@@ -111,8 +111,8 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
           },
           {
             label: 'Delete',
-            shortcut: shortcutFor('worklog.delete'),
-            onClick: () => void runCommand('worklog.delete', ids),
+            shortcut: shortcutFor('worklogs.delete'),
+            onClick: () => void runCommand('worklogs.delete', ids),
           },
         ]}
       />
@@ -172,7 +172,7 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
             },
         {
           label: 'Discard',
-          shortcut: shortcutFor('worklog.delete'),
+          shortcut: shortcutFor('worklogs.delete'),
           onClick: () => void runCommand('timesheet.discardDrafts', ids),
         },
       ]}

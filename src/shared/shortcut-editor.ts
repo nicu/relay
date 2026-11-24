@@ -51,10 +51,10 @@ function groups(): ShortcutGroup[] {
   const tabs: CommandId[] = [];
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
-    if (id.startsWith('week.') || onCalendar(id)) calendar.push(id);
+    if (onCalendar(id)) calendar.push(id);
     else if (id.startsWith('rules.')) rules.push(id);
     else if (id.startsWith('inbox.') || isViewKey(id)) lists.push(id);
-    else if (id.startsWith('tabs.') || id.startsWith('issue.')) tabs.push(id);
+    else if (id.startsWith('tabs.') || id === 'issues.openInTab') tabs.push(id);
     else everywhere.push(id);
   }
   return [
@@ -65,8 +65,8 @@ function groups(): ShortcutGroup[] {
       ids: lists,
     },
     {
-      title: 'Issue tabs',
-      note: 'They act on the shown issue and its group.',
+      title: 'Tabs',
+      note: 'They act on the tab strip: the shown tab, or a new one.',
       ids: tabs,
     },
     { title: 'Rules', note: 'On the Rules page.', ids: rules },
@@ -84,14 +84,14 @@ export const SHORTCUT_GROUPS = groups();
 
 /** Row titles where the catalog's reads wrong out of its menu. */
 const LABELS: Partial<Record<CommandId, string>> = {
-  'comment.reply': 'Reply to comment',
-  'comment.attachFile': 'Add file to comment',
+  'comments.reply': 'Reply to comment',
+  'comments.attachFile': 'Add file to comment',
   'issues.toggleDisplayOptions': 'Issue view options',
-  'week.previous': 'Previous week or month',
-  'week.next': 'Next week or month',
-  'week.toggleDisplayOptions': 'View options',
-  'issue.dueDateEarlier': 'Due date a day earlier',
-  'issue.dueDateLater': 'Due date a day later',
+  'timesheet.previous': 'Previous week or month',
+  'timesheet.next': 'Next week or month',
+  'timesheet.toggleDisplayOptions': 'View options',
+  'issues.dueDateEarlier': 'Due date a day earlier',
+  'issues.dueDateLater': 'Due date a day later',
 };
 
 export const shortcutLabel = (id: CommandId) =>

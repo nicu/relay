@@ -264,13 +264,13 @@ export function releaseView(release: EpicRelease): ReleaseRowView {
 
 /** The Details rows that open a field's menu. */
 export type FieldCommand =
-  | 'issue.changeStatus'
-  | 'issue.changeAssignee'
-  | 'issue.changeReporter'
-  | 'issue.changePriority'
-  | 'issue.changeEpic'
-  | 'issue.changeSprint'
-  | 'issue.changeFixVersions';
+  | 'issues.changeStatus'
+  | 'issues.changeAssignee'
+  | 'issues.changeReporter'
+  | 'issues.changePriority'
+  | 'issues.changeEpic'
+  | 'issues.changeSprint'
+  | 'issues.changeFixVersions';
 
 /** What a row can do: open a field's menu, or edit in place. */
 export interface FieldActions {
@@ -392,20 +392,20 @@ export function issueFieldViews(
       value: issue.status.name,
       dot: { status: statusKind(issue.status) },
       mark: syncMarkView('status', data.pendingFields.status),
-      onChange: change('issue.changeStatus'),
+      onChange: change('issues.changeStatus'),
     },
     {
       label: 'Assignee',
       ...personField(data.assignee, 'Unassigned'),
       mark: syncMarkView('assignee', data.pendingFields.assignee),
-      onChange: change('issue.changeAssignee'),
+      onChange: change('issues.changeAssignee'),
     },
     {
       label: 'Reporter',
       ...personField(data.reporter, 'None'),
       mark: syncMarkView('reporter', changed.reporter),
       ...unless(offScreen, 'reporter', {
-        onChange: change('issue.changeReporter'),
+        onChange: change('issues.changeReporter'),
       }),
     },
     {
@@ -414,7 +414,7 @@ export function issueFieldViews(
       dot: priority ? { priority } : undefined,
       mark: syncMarkView('priority', changed.priority),
       ...unless(offScreen, 'priority', {
-        onChange: change('issue.changePriority'),
+        onChange: change('issues.changePriority'),
       }),
     },
     { label: 'Type', value: issue.type },
@@ -427,7 +427,7 @@ export function issueFieldViews(
             mark: syncMarkView('epic', changed.epic),
             onChange:
               data.epicChoices.length > 0 && !offScreen?.includes('epic')
-                ? change('issue.changeEpic')
+                ? change('issues.changeEpic')
                 : undefined,
           },
         ]
@@ -440,7 +440,7 @@ export function issueFieldViews(
             mark: syncMarkView('sprint', changed.sprint),
             onChange:
               data.canSprint && !offScreen?.includes('sprint')
-                ? change('issue.changeSprint')
+                ? change('issues.changeSprint')
                 : undefined,
           },
         ]
@@ -450,7 +450,7 @@ export function issueFieldViews(
       value: listValue(data.fixVersions),
       mark: syncMarkView('fix versions', changed.fixVersions),
       ...unless(offScreen, 'fixVersions', {
-        onChange: change('issue.changeFixVersions'),
+        onChange: change('issues.changeFixVersions'),
       }),
       opens: openRelease
         ? data.fixVersions.map((name) => ({
@@ -504,7 +504,7 @@ export function epicFieldViews(
       label: 'Lead',
       ...personField(data.assignee, 'None'),
       mark: syncMarkView('lead', data.pendingFields.assignee),
-      onChange: change('issue.changeAssignee'),
+      onChange: change('issues.changeAssignee'),
     },
     ...startField(data, editor, day(data.startDate)),
     {

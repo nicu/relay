@@ -75,36 +75,36 @@ describe('isCompletingOperator', () => {
 
 describe('appliesToSelection', () => {
   const never = () => false;
-  const peek = COMMANDS['issue.peek'].palette!;
+  const peek = COMMANDS['issues.peek'].palette!;
 
   it('needs the kind of thing selected', () => {
-    expect(appliesToSelection('issue.peek', peek, target(), never)).toBe(true);
+    expect(appliesToSelection('issues.peek', peek, target(), never)).toBe(true);
     expect(
       appliesToSelection(
-        'issue.peek',
+        'issues.peek',
         peek,
         target({ kinds: ['rule'] }),
         never,
       ),
     ).toBe(false);
-    expect(appliesToSelection('issue.peek', peek, null, never)).toBe(false);
+    expect(appliesToSelection('issues.peek', peek, null, never)).toBe(false);
   });
 
   it('leaves single-item commands out with several selected', () => {
     expect(
-      appliesToSelection('issue.peek', peek, target({ count: 2 }), never),
+      appliesToSelection('issues.peek', peek, target({ count: 2 }), never),
     ).toBe(false);
   });
 
   it('leaves Open and Peek out on the issue’s own page', () => {
     expect(
-      appliesToSelection('issue.peek', peek, target({ page: true }), never),
+      appliesToSelection('issues.peek', peek, target({ page: true }), never),
     ).toBe(false);
   });
 
   it('offers a suggestion’s commands only while one waits', () => {
-    const palette = COMMANDS['issue.showSuggestion'].palette!;
-    const id = 'issue.showSuggestion';
+    const palette = COMMANDS['issues.showSuggestion'].palette!;
+    const id = 'issues.showSuggestion';
     expect(appliesToSelection(id, palette, target(), never)).toBe(false);
     expect(
       appliesToSelection(id, palette, target(), (key) => key === 'APP-1'),
@@ -112,8 +112,8 @@ describe('appliesToSelection', () => {
   });
 
   it('offers a draft’s commands only with a draft selected', () => {
-    const palette = COMMANDS['issue.publishDraftAndOpen'].palette!;
-    const id = 'issue.publishDraftAndOpen';
+    const palette = COMMANDS['issues.publishDraftAndOpen'].palette!;
+    const id = 'issues.publishDraftAndOpen';
     expect(appliesToSelection(id, palette, target(), never)).toBe(false);
     expect(
       appliesToSelection(
@@ -130,14 +130,14 @@ describe('selectionIssueKeys', () => {
   it('stops at five issues: a stray Enter never opens dozens', () => {
     const keys = Array.from({ length: 9 }, (_, i) => `APP-${i}`);
     const selection = target({ issueKeys: keys, count: 9 });
-    expect(selectionIssueKeys('issue.peek', selection)).toHaveLength(5);
+    expect(selectionIssueKeys('issues.peek', selection)).toHaveLength(5);
   });
 
   it('runs a draft’s command on the drafts alone', () => {
     const selection = target({ issueKeys: ['APP-1', 'D-1'], count: 2 });
-    expect(selectionIssueKeys('issue.publishDraftAndOpen', selection)).toEqual([
-      'D-1',
-    ]);
+    expect(selectionIssueKeys('issues.publishDraftAndOpen', selection)).toEqual(
+      ['D-1'],
+    );
   });
 });
 
@@ -310,36 +310,38 @@ describe('issuesPaletteSelection', () => {
 });
 
 describe('selectionCalls', () => {
-  const assignee = COMMANDS['issue.changeAssignee'].palette!;
+  const assignee = COMMANDS['issues.changeAssignee'].palette!;
 
   it('opens one field menu for all of several selected issues', () => {
     const keys = Array.from({ length: 7 }, (_, i) => `APP-${i}`);
     const selection = target({ issueKeys: keys, count: 7 });
     expect(
       appliesToSelection(
-        'issue.changeAssignee',
+        'issues.changeAssignee',
         assignee,
         selection,
         () => false,
       ),
     ).toBe(true);
-    expect(selectionCalls('issue.changeAssignee', assignee, selection)).toEqual(
-      [{ id: 'issue.changeAssignee', params: { key: 'APP-0', keys } }],
-    );
+    expect(
+      selectionCalls('issues.changeAssignee', assignee, selection),
+    ).toEqual([
+      { id: 'issues.changeAssignee', params: { key: 'APP-0', keys } },
+    ]);
   });
 
   it('opens one issue’s own menu for one', () => {
-    expect(selectionCalls('issue.changeAssignee', assignee, target())).toEqual([
-      { id: 'issue.changeAssignee', params: { key: 'APP-1' } },
-    ]);
+    expect(selectionCalls('issues.changeAssignee', assignee, target())).toEqual(
+      [{ id: 'issues.changeAssignee', params: { key: 'APP-1' } }],
+    );
   });
 
   it('runs any other command once per issue', () => {
     const selection = target({ issueKeys: ['APP-1', 'APP-2'], count: 2 });
-    const palette = COMMANDS['issue.assignToMe'].palette!;
-    expect(selectionCalls('issue.assignToMe', palette, selection)).toEqual([
-      { id: 'issue.assignToMe', params: { key: 'APP-1' } },
-      { id: 'issue.assignToMe', params: { key: 'APP-2' } },
+    const palette = COMMANDS['issues.assignToMe'].palette!;
+    expect(selectionCalls('issues.assignToMe', palette, selection)).toEqual([
+      { id: 'issues.assignToMe', params: { key: 'APP-1' } },
+      { id: 'issues.assignToMe', params: { key: 'APP-2' } },
     ]);
   });
 });

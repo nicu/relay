@@ -64,7 +64,7 @@ export function ProjectRoadmapContainer({
           action={{
             label: 'New epic',
             onClick: () =>
-              void runCommand('issue.create', { projectKey, type: 'epic' }),
+              void runCommand('issues.create', { projectKey, type: 'epic' }),
           }}
         />
       }

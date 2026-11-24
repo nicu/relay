@@ -57,7 +57,7 @@ export function useConversationActions({
       void runCommand('assistant.editQuestion', { messageId: id }),
     showField: (field) => {
       if (issueKey) {
-        void runCommand('issue.showSuggestion', { key: issueKey, field });
+        void runCommand('issues.showSuggestion', { key: issueKey, field });
       }
     },
     copy: (text) => void runCommand('app.copyText', { text }),

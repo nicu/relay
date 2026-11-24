@@ -45,7 +45,7 @@ export function useChatStarters(chat: WindowChat) {
     // `#` picked.
     start: startWith
       ? (skillId) =>
-          void runCommand('assistant.startConversation', {
+          void runCommand('assistant.startChat', {
             ...startWith,
             skillId,
           }).then((made) => made && keepShown(made.conversationId))
@@ -82,7 +82,7 @@ export function useChatStarters(chat: WindowChat) {
       });
       return;
     }
-    void runCommand('assistant.startConversation', {
+    void runCommand('assistant.startChat', {
       scope: asked,
       text,
     }).then((made) => made && keepShown(made.conversationId));

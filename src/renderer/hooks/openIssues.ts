@@ -12,14 +12,14 @@ export function openIssues(
   where: 'app' | 'browser' = 'app',
 ) {
   for (const key of [...new Set(keys)].slice(0, MAX_OPEN)) {
-    if (where === 'app') void runCommand('issue.open', { key });
-    else void runCommand('issue.openInBrowser', { key });
+    if (where === 'app') void runCommand('issues.open', { key });
+    else void runCommand('issues.openInBrowser', { key });
   }
 }
 
 /**
  * Copies these issues' keys or links, one per line: one issue through its
- * own command (`issue.copyKey`, `issue.copyLink`), several as one text.
+ * own command (`issues.copyKey`, `issues.copyLink`), several as one text.
  */
 export function copyIssues(
   keys: readonly string[],
@@ -30,7 +30,7 @@ export function copyIssues(
   if (unique.length === 0) return;
   if (unique.length === 1) {
     const [key] = unique;
-    void runCommand(what === 'key' ? 'issue.copyKey' : 'issue.copyLink', {
+    void runCommand(what === 'key' ? 'issues.copyKey' : 'issues.copyLink', {
       key,
     });
     return;

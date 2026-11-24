@@ -20,17 +20,17 @@ interface ConversationHeaderPresenterProps {
   keyLink?: IssueLinkActions & { href: string };
   /** Without an issue type: what leads the title (✦; a rule's chat ≡). */
   icon?: IconName;
-  /** New chat (`assistant.newConversation`). */
+  /** New chat (`assistant.newChat`). */
   onNew: () => void;
   newShortcut?: string;
-  /** Delete chat (`assistant.deleteConversation`); none for a new chat. */
+  /** Delete chat (`assistant.deleteChat`); none for a new chat. */
   onDelete?: () => void;
   deleteShortcut?: string;
   /** The page's list of chats shows (`assistant.toggleHistory`). */
   historyOpen: boolean;
   onToggleHistory: () => void;
   historyShortcut?: string;
-  /** Back to the floating chat (`assistant.moveToSidebar`). */
+  /** Back to the floating chat (`assistant.float`). */
   onFloat: () => void;
   floatShortcut?: string;
 }

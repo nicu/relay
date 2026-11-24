@@ -32,22 +32,22 @@ export function useShownConversationCommands({
   issueKey: string | undefined;
 }) {
   useCommandHandler(
-    'assistant.applyShownDraft',
+    'assistant.applyDraftSelected',
     () => waitingId && actions.apply(waitingId),
     !!waitingId,
   );
   useCommandHandler(
-    'assistant.editShownDraft',
+    'assistant.editDraftSelected',
     () => waitingId && actions.startEdit(waitingId),
     !!waitingId && editingId !== waitingId,
   );
   useCommandHandler(
-    'assistant.discardShownDraft',
+    'assistant.discardDraftSelected',
     () => waitingId && actions.discard(waitingId),
     !!waitingId,
   );
   useCommandHandler(
-    'assistant.regenerateShown',
+    'assistant.regenerateSelected',
     () => lastId && actions.regenerate(lastId),
     !!lastId && !turning,
   );
@@ -61,7 +61,7 @@ export function useShownConversationCommands({
     !!newest && !!issueKey,
   );
   useCommandHandler(
-    'assistant.stopShown',
+    'assistant.stopSelected',
     () => actions.stop(),
     turning && stoppable,
   );

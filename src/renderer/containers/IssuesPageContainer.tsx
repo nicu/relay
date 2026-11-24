@@ -172,8 +172,8 @@ export function IssuesViewContainer(props: IssuesViewProps) {
   );
 
   const controls: IssueViewControls = {
-    onNewIssue: () => void runCommand('issue.create', props.newIssue),
-    newIssueShortcut: shortcutFor('issue.create'),
+    onNewIssue: () => void runCommand('issues.create', props.newIssue),
+    newIssueShortcut: shortcutFor('issues.create'),
     ...(head ? {} : viewControls),
   };
   const header = props.header?.(controls) ?? (

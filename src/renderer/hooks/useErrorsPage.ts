@@ -22,7 +22,7 @@ const idOf = (entry: ErrorEntry) => String(entry.id);
 export const errorCommands = {
   openIssue: (entry: ErrorEntry) => {
     const { issue } = errorActions(entry);
-    if (issue) void runCommand('issue.open', { key: issue });
+    if (issue) void runCommand('issues.open', { key: issue });
   },
   retry: (entry: ErrorEntry) => {
     const { opId } = errorActions(entry);
@@ -84,7 +84,7 @@ export function useErrorsPage() {
           entry('errors.openIssue', undefined, { label: `Open ${can.issue}` }),
         );
       if (can.opId !== null) {
-        rows.push(entry('errors.retry'), entry('errors.discard'));
+        rows.push(entry('errors.retryChange'), entry('errors.discardChange'));
       }
       if (can.plugin) rows.push(entry('errors.restartPlugin'));
       rows.push(entry('errors.copySelected'));
@@ -113,12 +113,12 @@ export function useErrorsPage() {
     !!actions?.issue,
   );
   useCommandHandler(
-    'errors.retry',
+    'errors.retryChange',
     on(errorCommands.retry),
     actions?.opId != null,
   );
   useCommandHandler(
-    'errors.discard',
+    'errors.discardChange',
     on(errorCommands.discard),
     actions?.opId != null,
   );

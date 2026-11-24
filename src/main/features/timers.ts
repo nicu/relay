@@ -158,7 +158,7 @@ export function registerTimers(
         silent: prefs.sound === 'off',
         onClick: () => {
           context.windows.open('main');
-          void commands.run('timer.show', { key: entry.issueKey });
+          void commands.run('timers.show', { key: entry.issueKey });
         },
       });
     }
@@ -233,24 +233,27 @@ export function registerTimers(
     runningOn([key])[0] ??
     timers.onDay(key.toUpperCase(), dayOf(Date.now())).at(-1);
 
-  commands.handle('timer.start', ({ key, startedAt, source, from }, origin) => {
-    const already = runningOn([key])[0];
-    if (already) return { id: already.id, started: false };
-    write(
-      'timerStart',
-      {
-        id: newTimerId(),
-        key,
-        at: startedAt,
-        source: sourceOf(source, origin),
-        from: fromOf(from, origin),
-      },
-      { record: !!origin.window },
-    );
-    return { id: entryOf(key)?.id ?? '', started: true };
-  });
+  commands.handle(
+    'timers.start',
+    ({ key, startedAt, source, from }, origin) => {
+      const already = runningOn([key])[0];
+      if (already) return { id: already.id, started: false };
+      write(
+        'timerStart',
+        {
+          id: newTimerId(),
+          key,
+          at: startedAt,
+          source: sourceOf(source, origin),
+          from: fromOf(from, origin),
+        },
+        { record: !!origin.window },
+      );
+      return { id: entryOf(key)?.id ?? '', started: true };
+    },
+  );
 
-  commands.handle('timer.switch', ({ key, source, from }, origin) => {
+  commands.handle('timers.switch', ({ key, source, from }, origin) => {
     write(
       'timerStart',
       {
@@ -265,7 +268,7 @@ export function registerTimers(
     return { id: entryOf(key)?.id ?? '' };
   });
 
-  commands.handle('timer.stop', ({ ids, key, keys, at }, origin) => {
+  commands.handle('timers.stop', ({ ids, key, keys, at }, origin) => {
     const stopping = [
       ...(ids ?? []),
       ...runningOn([...(key ? [key] : []), ...(keys ?? [])]).map(
@@ -281,25 +284,25 @@ export function registerTimers(
     return { stopped: new Set(stopping).size };
   });
 
-  commands.handle('timer.stopAll', (_params, origin) => {
+  commands.handle('timers.stopAll', (_params, origin) => {
     const ids = timers.running().map((entry) => entry.id);
     if (ids.length) write('timerStop', { ids }, { record: !!origin.window });
     return { stopped: ids.length };
   });
 
-  commands.handle('timer.adjust', (params, origin) => {
+  commands.handle('timers.adjust', (params, origin) => {
     write('timerAdjust', params, { record: !!origin.window });
   });
 
-  commands.handle('timer.discard', ({ ids }, origin) => {
+  commands.handle('timers.discard', ({ ids }, origin) => {
     write('timerDiscard', { ids }, { record: !!origin.window });
   });
 
-  commands.handle('timer.hide', ({ key }, origin) => {
+  commands.handle('timers.hide', ({ key }, origin) => {
     write('timerHide', { key }, { record: !!origin.window });
   });
 
-  commands.handle('timer.add', ({ key, startedAt, seconds }, origin) => {
+  commands.handle('timers.add', ({ key, startedAt, seconds }, origin) => {
     const id = newTimerId();
     write(
       'timerAdd',

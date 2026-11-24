@@ -46,7 +46,7 @@ interface IssueDescriptionContainerProps {
 /**
  * The description, then the issue's rich-text fields (Testing instructions,
  * Release instructions…) as quiet rows under it. Each is edited in place;
- * `issue.generateField` (⌘K, a skill or the chat) asks the Assistant (its
+ * `issues.generateField` (⌘K, a skill or the chat) asks the Assistant (its
  * progress shows in the issue's chat), whose text waits in the field's section as a suggestion until it is
  * accepted, edited first or discarded (`useIssueTextFields`).
  */
@@ -108,13 +108,13 @@ export function IssueDescriptionContainer({
           ) : undefined
         }
         onAccept={() =>
-          void runCommand('issue.acceptSuggestion', { key: issueKey, field })
+          void runCommand('issues.acceptSuggestion', { key: issueKey, field })
         }
         onEditFirst={() =>
-          void runCommand('issue.editSuggestion', { key: issueKey, field })
+          void runCommand('issues.editSuggestion', { key: issueKey, field })
         }
         onDiscard={() =>
-          void runCommand('issue.discardSuggestion', { key: issueKey, field })
+          void runCommand('issues.discardSuggestion', { key: issueKey, field })
         }
       />
     );
@@ -132,7 +132,7 @@ export function IssueDescriptionContainer({
       renderAttachment={renderAttachment}
       onEdit={
         fetched
-          ? () => void runCommand('issue.editDescription', { key: issueKey })
+          ? () => void runCommand('issues.editDescription', { key: issueKey })
           : undefined
       }
       mark={syncMarkView(
@@ -180,7 +180,7 @@ export function IssueDescriptionContainer({
               onEdit={
                 fetched
                   ? () =>
-                      void runCommand('issue.editField', {
+                      void runCommand('issues.editField', {
                         key: issueKey,
                         field: field.id,
                       })

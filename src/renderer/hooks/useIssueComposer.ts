@@ -26,8 +26,8 @@ type Replying = { key: string; id: string } & ReturnType<typeof replyTarget>;
 /**
  * The comments being written on an issue: the box at the end of its
  * Comments tab, and the reply box one comment has open under it. Each is
- * kept per issue while shown. Handles `issue.comment`, `comment.attachFile`
- * and `comment.reply`, which stay handled while neither box is drawn:
+ * kept per issue while shown. Handles `issues.comment`, `comments.attachFile`
+ * and `comments.reply`, which stay handled while neither box is drawn:
  * `onShowComments` brings the Comments tab up first. Jira's API has no
  * threads, so a reply is a comment that mentions the person: the empty box
  * says whom it answers and takes the mention with the first thing typed.
@@ -60,7 +60,7 @@ export function useIssueComposer({
   const draftAdf = draft?.key === issueKey ? editorToAdf(draft.doc) : null;
   const written = !!draftAdf && !isEmptyAdf(draftAdf);
   const editor = useRef<RichTextEditorHandle>(null);
-  // `issue.comment` from another tab: focus once the box has drawn.
+  // `issues.comment` from another tab: focus once the box has drawn.
   const [focusWanted, setFocusWanted] = useState(false);
   // oxlint-disable-next-line react/exhaustive-deps -- after every render on purpose: the box may draw renders later; the guard stops it once focused
   useEffect(() => {
@@ -95,7 +95,7 @@ export function useIssueComposer({
     void addComment.run({ key: issueKey, body: replyAdf });
   };
 
-  useCommandHandler('issue.comment', ({ key, text }) => {
+  useCommandHandler('issues.comment', ({ key, text }) => {
     if (key !== issueKey) return;
     onShowComments();
     // A drafted comment (Comment for QA…): in the box, to edit and send.
@@ -108,8 +108,8 @@ export function useIssueComposer({
     else setFocusWanted(true);
   });
   // Into the text being written (a reply's, else the box's), as a pasted
-  // file; `issue.attachFile` is the issue's own.
-  useCommandHandler('comment.attachFile', ({ key }) => {
+  // file; `issues.attachFile` is the issue's own.
+  useCommandHandler('comments.attachFile', ({ key }) => {
     if (key !== issueKey) return;
     const into = replying ? replyEditor : editor;
     void pickFiles()
@@ -119,7 +119,7 @@ export function useIssueComposer({
       });
   });
   useCommandHandler(
-    'comment.reply',
+    'comments.reply',
     ({ key, id }) => {
       if (key !== issueKey) return;
       const comment = replyComment(comments, id ?? focusComment, mine);

@@ -94,10 +94,10 @@ export function IssuesViewBodyContainer({
         events={calendar.events}
         today={isoDate(new Date(now))}
         {...rows}
-        onOpenDay={(date) => void runCommand('week.showDay', { date })}
+        onOpenDay={(date) => void runCommand('timesheet.showDay', { date })}
         dayNotes={dayNotes}
         dayReleases={calendar.dayReleases}
-        onOpenRelease={(name) => void runCommand('release.open', { name })}
+        onOpenRelease={(name) => void runCommand('releases.open', { name })}
       />
     );
   } else if (body.kind === 'board') {

@@ -70,7 +70,7 @@ describe('openIssueCall', () => {
 
   it('opens the issue in the window', () => {
     expect(openIssueCall('APP-1', 'show', window)).toEqual({
-      id: 'issue.open',
+      id: 'issues.open',
       params: { key: 'APP-1' },
     });
   });
@@ -78,7 +78,7 @@ describe('openIssueCall', () => {
   it('opens a tab behind, or Jira, as asked', () => {
     expect(openIssueCall('APP-1', 'background', window).id).toBe('tabs.open');
     expect(openIssueCall('APP-1', 'jira', window).id).toBe(
-      'issue.openInBrowser',
+      'issues.openInBrowser',
     );
   });
 

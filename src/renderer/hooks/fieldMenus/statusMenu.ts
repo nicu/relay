@@ -16,13 +16,13 @@ import { statusLead } from '../../view-models/menuLeads';
  * the dialog for what its screen wants (required fields, a worklog).
  */
 export async function moveIssue(key: string, statusId: string) {
-  const outcome = await runCommand('issue.move', { key, statusId });
+  const outcome = await runCommand('issues.move', { key, statusId });
   if (outcome?.state === 'gone') {
     void runCommand('app.toast', {
       message: `Couldn’t move ${key}: Jira’s workflow no longer leads there from where it is.`,
     });
   } else if (outcome?.state === 'asks') {
-    void runCommand('issue.moveWithFields', {
+    void runCommand('issues.moveWithFields', {
       key,
       statusId,
       prepared: { to: outcome.to, asks: outcome.asks },
@@ -35,13 +35,13 @@ export async function moveIssue(key: string, statusId: string) {
  * walked along its route; a window shows how it went, as for one move.
  */
 export async function moveIssueAlong(key: string, statusId: string) {
-  const outcome = await runCommand('issue.moveTo', { key, statusId });
+  const outcome = await runCommand('issues.moveTo', { key, statusId });
   if (outcome?.state === 'gone') {
     void runCommand('app.toast', {
       message: `Couldn’t move ${key}: Jira’s workflow no longer leads there from where it is.`,
     });
   } else if (outcome?.state === 'asks') {
-    void runCommand('issue.moveWithFields', {
+    void runCommand('issues.moveWithFields', {
       key,
       statusId,
       prepared: { to: outcome.to, asks: outcome.asks },
@@ -71,7 +71,7 @@ export async function statusMenu(
   const [details, choices, routed] = await Promise.all([
     readIssueFields(key),
     runCommand('issues.transitions', { key }),
-    runCommand('issue.routes', { key }),
+    runCommand('issues.routes', { key }),
   ]);
   if (!details || !choices) return null;
   const current = details.issue.status;
@@ -121,7 +121,7 @@ export async function statusMenu(
 
 /**
  * A status several issues can move to, as a menu row: how many of them can,
- * when not all; the pick moves every one that can (`issue.moveMany`).
+ * when not all; the pick moves every one that can (`issues.moveMany`).
  */
 export function moveManyRow(
   keys: readonly string[],
@@ -132,7 +132,7 @@ export function moveManyRow(
     lead: statusLead(statusKind(to)),
     meta: to.count < keys.length ? `${to.count} of ${keys.length}` : undefined,
     run: () =>
-      void changeMany('issue.moveMany', {
+      void changeMany('issues.moveMany', {
         keys: [...keys],
         to: { id: to.id, name: to.name },
       }),
@@ -142,7 +142,7 @@ export function moveManyRow(
 /**
  * Where a selection can move: each status any of them can reach by its own
  * workflow (`batchMoveChoices`), grouped as one issue's are, with how many
- * can when not all; a pick moves every one that can (`issue.moveMany`).
+ * can when not all; a pick moves every one that can (`issues.moveMany`).
  */
 export async function statusMenuMany(
   keys: readonly string[],

@@ -60,7 +60,7 @@ export function AssistantGeneralContextContainer({
                 <RelatedRowPresenter item={item} focused={state.focused} />
               )}
               onOpen={(item) =>
-                void runCommand('issue.open', { key: item.key })
+                void runCommand('issues.open', { key: item.key })
               }
               onMenu={(item, at) => rowMenu(item.key, at)}
             />
@@ -86,7 +86,7 @@ export function AssistantGeneralContextContainer({
                 <RelatedRowPresenter item={item} focused={state.focused} />
               )}
               onOpen={(item) =>
-                void runCommand('issue.open', { key: item.key })
+                void runCommand('issues.open', { key: item.key })
               }
               onMenu={(item, at) => rowMenu(item.key, at)}
             />
@@ -111,7 +111,7 @@ export function AssistantGeneralContextContainer({
                 />
               )}
               onOpen={(epic) =>
-                void runCommand('issue.open', { key: epic.key })
+                void runCommand('issues.open', { key: epic.key })
               }
               onMenu={(epic, at) => rowMenu(epic.key, at)}
             />

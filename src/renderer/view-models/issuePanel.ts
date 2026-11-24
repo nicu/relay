@@ -173,7 +173,7 @@ export interface IssueLabelsInput {
   onLink?: () => void;
   /** Set where the issue's other fields show: a last chip opens their menu. */
   onMore?: () => void;
-  /** A fix version's chip opens its release's page (`release.open`). */
+  /** A fix version's chip opens its release's page (`releases.open`). */
   onFixVersion?: (name: string) => void;
   /** A change not in Jira yet, or refused (and why). */
   statusSync?: SyncMarkView;

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { SettingControl } from '../../shared/settings';
 import { glassSupported } from '../../shared/window-frame';
+import { usePlatform } from '../hooks/usePlatform';
 import type {
   SettingsRowOf,
   SettingsRowProps,
@@ -91,11 +92,12 @@ const ROWS: {
  * and changes it through `settings.set` (or the command the row names).
  */
 export function SettingsRowContainer(props: Omit<SettingsRowProps, 'control'>) {
+  const frame = usePlatform();
   const control = props.row.control;
   // A custom frame's colours only while it's on.
   const when = props.row.shownWhen;
   if (when === 'glass') {
-    if (!glassSupported(window.relay.frame)) return null;
+    if (!glassSupported(frame)) return null;
   } else if (when && !props.prefs[when]) return null;
   const Row = ROWS[control.type] as ComponentType<SettingsRowProps>;
   return <Row {...props} control={control} />;

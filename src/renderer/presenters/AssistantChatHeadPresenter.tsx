@@ -8,14 +8,14 @@ import styles from './AssistantChatHeadPresenter.module.css';
  */
 export function AssistantChatHeadPresenter({
   title,
-  onMinimise,
+  onMinimize,
   minimiseShortcut,
   onExpand,
   expandShortcut,
   onClose,
 }: {
   title: string;
-  onMinimise: () => void;
+  onMinimize: () => void;
   minimiseShortcut?: string;
   /** Opens the chat as the Assistant page. */
   onExpand: () => void;
@@ -36,7 +36,7 @@ export function AssistantChatHeadPresenter({
           icon="minus"
           label="Minimize"
           shortcut={minimiseShortcut}
-          onClick={onMinimise}
+          onClick={onMinimize}
         />
         <ToolButton
           testId="chat-window-expand"

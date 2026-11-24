@@ -219,7 +219,7 @@ test.describe('an issue', () => {
     await expect(key).toBeVisible();
     const shown = await key.getAttribute('data-issue-key');
     await key.click({ button: 'right' });
-    await expect(page.getByTestId('menu-item-open-in-new-tab')).toBeVisible();
+    await expect(page.getByTestId('menu-item-issue-open-in-tab')).toBeVisible();
     await press(page, 'Escape');
     expect(shown).toBeTruthy();
   });
@@ -636,7 +636,7 @@ test.describe('the frame of a page', () => {
     await page.getByTestId('inbox-detail-snooze').click();
     await page.locator('[data-testid^="menu-item-tomorrow"]').first().click();
     await page.getByTestId('list-page-header-menu').click();
-    await pick(page, 'show-snoozed');
+    await pick(page, 'inbox-toggle-snoozed');
     const snoozed = page.locator(
       '[data-testid="snoozed-item"][data-issue-key="NW-112"]',
     );

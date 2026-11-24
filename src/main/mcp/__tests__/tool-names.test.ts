@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MCP_TOOL_GROUPS } from '../../../shared/mcp';
 import { toolHarness } from './harness';
@@ -104,11 +106,33 @@ const TOOLS = [
   'browser_video_stop',
 ];
 
+/** Tools docs/mcp-server.md doesn't name yet. TODO(Phase 10): document them. */
+const UNDOCUMENTED = new Set<string>([]);
+
 describe('the toolset', () => {
   const { tools } = toolHarness();
 
   it('keeps every tool, in order', () => {
     expect(tools.map((tool) => tool.name)).toEqual(TOOLS);
+  });
+
+  it('files every tool under a group, so none lands in Other', () => {
+    const grouped = new Set(MCP_TOOL_GROUPS.flatMap((group) => group.tools));
+    expect(TOOLS.filter((name) => !grouped.has(name))).toEqual([]);
+  });
+
+  it('names every tool in docs/mcp-server.md', () => {
+    const doc = readFileSync(
+      path.resolve(__dirname, '../../../../docs/mcp-server.md'),
+      'utf8',
+    );
+    const undocumented = TOOLS.filter(
+      (name) => !doc.includes(`\`${name}\``) && !UNDOCUMENTED.has(name),
+    );
+    expect(undocumented).toEqual([]);
+    expect(
+      [...UNDOCUMENTED].filter((name) => doc.includes(`\`${name}\``)),
+    ).toEqual([]);
   });
 
   it('files every grouped tool under a tool that exists', () => {

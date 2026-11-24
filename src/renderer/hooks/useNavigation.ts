@@ -16,9 +16,9 @@ import { readStore, useStore } from './useStore';
 // The fixed destinations. Other pages (an epic: `epic:ONE-12`) are reached by
 // id; `sidebarPages` picks the ones the sidebar lists, containers add counts.
 const NAV_ITEMS: NavListItem[] = [
-  'needs-me',
+  'inbox',
   'my-work',
-  'week',
+  'timesheet',
   'activity',
   'assistant',
   'rules',

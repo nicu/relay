@@ -45,7 +45,7 @@ export function useWindowCommands({
   useIssueWriteCommands();
   useMoveOldFilters();
   useViewRefresh();
-  useTimesheetCommands(() => navigation.go('week'));
+  useTimesheetCommands(() => navigation.go('timesheet'));
   useIssueOpenCommands({
     navigation,
     tabs,

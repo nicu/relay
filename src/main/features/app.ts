@@ -48,7 +48,7 @@ export function registerAppFeature({
   const place = normalizePlace(settings.get('app.place'));
   stores.define('app.place', place);
   const remember = (next: Parameters<typeof mergePlace>[1]) => {
-    const current = stores.get('app.place') ?? { page: 'needs-me' };
+    const current = stores.get('app.place') ?? { page: 'inbox' };
     const merged = mergePlace(current, next);
     settings.set('app.place', merged);
     stores.set('app.place', merged);

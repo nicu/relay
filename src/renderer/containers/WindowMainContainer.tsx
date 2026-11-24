@@ -93,7 +93,7 @@ function PageContainer({
 }) {
   const { id, pageIssue, projectKey, releaseKey } = page;
 
-  if (id === 'needs-me') return <InboxPageContainer />;
+  if (id === 'inbox') return <InboxPageContainer />;
   if (id === 'my-work') return <MyWorkContainer key="my-work" />;
   if (id === 'triage') return <TriagePageContainer />;
   if (id === 'releases') return <ReleasesPageContainer />;
@@ -107,7 +107,7 @@ function PageContainer({
       <ReleasePageContainer key={id} pageId={id} releaseKey={releaseKey} />
     );
   }
-  if (id === 'week') return <WeekPageContainer />;
+  if (id === 'timesheet') return <WeekPageContainer />;
   if (id === 'activity') return <ActivityPageContainer />;
   // My work's Standup view: a page of its own, so a tab keeps it.
   if (id === 'standup') return <StandupViewContainer />;
@@ -123,7 +123,7 @@ function PageContainer({
   // A page that's gone (a tab or a link kept from before): what replaced it,
   // else Inbox, one click away.
   const now = currentPage(id);
-  const to = now === id ? 'needs-me' : now;
+  const to = now === id ? 'inbox' : now;
   return (
     <ListPageLayout
       header={<IssuesViewHeaderPresenter title={label} />}
@@ -132,7 +132,7 @@ function PageContainer({
           testId="page-gone"
           title="This page isn’t here any more"
           detail={
-            to === 'needs-me'
+            to === 'inbox'
               ? 'It was removed or renamed.'
               : `It’s part of ${PAGE_NAMES[to]?.title ?? to} now.`
           }

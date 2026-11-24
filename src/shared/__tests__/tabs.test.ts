@@ -191,7 +191,7 @@ describe('saved tabs', () => {
     expect(state.tabs[0].history).toEqual(['triage', 'rules']);
     expect(state.recent).toEqual([
       { page: 'rules', at: 3 },
-      { page: 'needs-me', at: 1 },
+      { page: 'inbox', at: 1 },
     ]);
   });
 

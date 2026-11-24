@@ -1409,7 +1409,7 @@ export interface CommandMap {
   'page.closeFind': Spec;
   'nav.back': Spec;
   'nav.forward': Spec;
-  /** Shows a page by id (`needs-me`, `my-work`, `week`, `epic:ONE-12`). */
+  /** Shows a page by id (`inbox`, `my-work`, `timesheet`, `epic:ONE-12`). */
   'nav.open': Spec<{ page: string }>;
   /** The pages, each its own command so each has a shortcut (⌘1–⌘7). */
   'nav.inbox': Spec;

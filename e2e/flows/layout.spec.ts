@@ -33,7 +33,7 @@ test("the sidebar's counts end in one column, the selected row's too", async ({
   await project.locator('[data-fold]').click();
   // The cursor elsewhere, as with the mouse: a row with it shows its actions.
   await page
-    .locator('[data-testid="sidebar-nav"][data-nav-id="needs-me"]')
+    .locator('[data-testid="sidebar-nav"][data-nav-id="inbox"]')
     .click();
   await page.mouse.move(0, 0);
   const projectCount = project.getByTestId('sidebar-project-trailing');

@@ -51,13 +51,19 @@ describe('pageView', () => {
       issuesPage: true,
       projectKey: 'PAY',
     });
-    expect(page('week').issuesPage).toBe(false);
+    expect(page('timesheet').issuesPage).toBe(false);
   });
 });
 
 describe('the right panel', () => {
   it('shows a page with a panel of its own edge to edge', () => {
-    for (const id of ['needs-me', 'my-work', 'week', 'rules', 'issue:ONE-1']) {
+    for (const id of [
+      'inbox',
+      'my-work',
+      'timesheet',
+      'rules',
+      'issue:ONE-1',
+    ]) {
       expect(panelVariant(page(id))).toBe('detail');
     }
   });
@@ -76,22 +82,24 @@ describe('the right panel', () => {
   });
 
   it('switches to the Assistant only where a selection can scope it', () => {
-    expect(hasSwitchedPanel(page('needs-me'))).toBe(true);
+    expect(hasSwitchedPanel(page('inbox'))).toBe(true);
     expect(hasSwitchedPanel(page('rules'))).toBe(true);
-    expect(hasSwitchedPanel(page('week'))).toBe(false);
+    expect(hasSwitchedPanel(page('timesheet'))).toBe(false);
   });
 });
 
 describe('currentPage', () => {
   it('moves pages that are gone to what replaced them', () => {
-    expect(currentPage('notifications')).toBe('needs-me');
+    expect(currentPage('notifications')).toBe('inbox');
+    expect(currentPage('needs-me')).toBe('inbox');
+    expect(currentPage('week')).toBe('timesheet');
     expect(currentPage('flow')).toBe('rules');
     expect(currentPage('recipes')).toBe('skills');
     expect(currentPage('handover')).toBe('my-work');
   });
 
   it('opens Inbox for a page no window draws any more', () => {
-    expect(currentPage('product:concept:concept:avatar')).toBe('needs-me');
+    expect(currentPage('product:concept:concept:avatar')).toBe('inbox');
   });
 
   it('leaves the rest', () => {
@@ -169,7 +177,7 @@ describe('pageScope', () => {
       id: 'item',
       issue: MockInboxIssue({ key: 'ONE-2' }),
     });
-    expect(pageScope(page('needs-me'), { ...none, inboxItem })).toEqual({
+    expect(pageScope(page('inbox'), { ...none, inboxItem })).toEqual({
       kind: 'inboxItem',
       key: 'ONE-2',
       itemId: 'item',
@@ -178,7 +186,7 @@ describe('pageScope', () => {
 
   it('is nothing on an Inbox item without an issue', () => {
     const inboxItem = MockInboxItem();
-    expect(pageScope(page('needs-me'), { ...none, inboxItem })).toBeNull();
+    expect(pageScope(page('inbox'), { ...none, inboxItem })).toBeNull();
   });
 
   it('is a list’s open issue, on lists only', () => {
@@ -187,7 +195,7 @@ describe('pageScope', () => {
       kind: 'issue',
       key: 'ONE-3',
     });
-    expect(pageScope(page('week'), selection)).toBeNull();
+    expect(pageScope(page('timesheet'), selection)).toBeNull();
   });
 
   it('is a project with nothing selected on its page, and the open rule', () => {
@@ -208,7 +216,7 @@ describe('panelKind', () => {
   it('names the pages whose right panel can hide', () => {
     expect(panelKind(page('my-work'))).toBe('my-work');
     expect(panelKind(page('triage'))).toBe('triage');
-    expect(panelKind(page('week'))).toBe('week');
+    expect(panelKind(page('timesheet'))).toBe('week');
     expect(panelKind(page('activity'))).toBe('activity');
     // Every search's preview is one kind, kept like the others.
     expect(panelKind(page('search:diagram'))).toBe('search');
@@ -220,7 +228,7 @@ describe('panelKind', () => {
   });
 
   it('leaves out pages whose panel is what they are about', () => {
-    for (const id of ['needs-me', 'rules', 'skills', 'errors', 'assistant']) {
+    for (const id of ['inbox', 'rules', 'skills', 'errors', 'assistant']) {
       expect(panelKind(page(id))).toBeNull();
     }
   });
@@ -243,7 +251,7 @@ describe('a release’s page', () => {
     expect(view).toMatchObject({ releaseKey: '#4.2', issuesPage: true });
     expect(panelKind(view)).toBe('release');
     expect(currentPage('release:#4.2')).toBe('release:#4.2');
-    expect(currentPage('release:')).toBe('needs-me');
+    expect(currentPage('release:')).toBe('inbox');
   });
 
   it('is titled with its name, its issues’ spelling once known', () => {

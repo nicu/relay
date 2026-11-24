@@ -118,7 +118,7 @@ export function WindowInspectorContainer({
       />
     );
   }
-  if (id === 'needs-me') {
+  if (id === 'inbox') {
     return (
       <SidePanelSwitchContainer
         firstLabel="Issue"
@@ -145,7 +145,7 @@ export function WindowInspectorContainer({
       />
     );
   }
-  if (id === 'week') return <WeekPanelContainer />;
+  if (id === 'timesheet') return <WeekPanelContainer />;
   const activityView = activityViewOf(id);
   if (activityView)
     return <ActivityPanelContainer view={activityView} listIssue={listIssue} />;

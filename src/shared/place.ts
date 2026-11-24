@@ -3,7 +3,7 @@
 
 /** The page shown and what was open on it. */
 export interface Place {
-  /** `needs-me`, `my-work`, `issue:ONE-12`, `epic:ONE-5`… */
+  /** `inbox`, `my-work`, `issue:ONE-12`, `epic:ONE-5`… */
   page: string;
   /** The Inbox item open in its panel. */
   inboxItem?: string | null;

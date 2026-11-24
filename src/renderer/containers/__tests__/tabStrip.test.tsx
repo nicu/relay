@@ -56,7 +56,7 @@ function fakeMain({ late = false } = {}) {
 
 let navigation: ReturnType<typeof useNavigation>;
 function Window() {
-  navigation = useNavigation({ page: 'needs-me', home: 'needs-me' });
+  navigation = useNavigation({ page: 'inbox', home: 'inbox' });
   useTabCommands({ navigation });
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
@@ -89,7 +89,7 @@ it('starts on a tab of its own, and browses it with back and forward', async () 
   expect(stripTabs()).toEqual(['My work']);
 
   fireEvent.click(screen.getByTestId('history-nav-back'));
-  await waitFor(() => expect(shown()).toBe('needs-me'));
+  await waitFor(() => expect(shown()).toBe('inbox'));
   fireEvent.click(screen.getByTestId('history-nav-forward'));
   await waitFor(() => expect(shown()).toBe('my-work'));
 });
@@ -98,21 +98,21 @@ it('keeps each tab’s history its own', async () => {
   fakeMain();
   renderApp(<Window />);
   await waitFor(() => expect(stripTabs()).toHaveLength(1));
-  act(() => navigation.go('week'));
-  await waitFor(() => expect(shown()).toBe('week'));
+  act(() => navigation.go('timesheet'));
+  await waitFor(() => expect(shown()).toBe('timesheet'));
 
   // + : a new tab on the Open to page, shown.
   fireEvent.click(screen.getByTestId('tab-strip-new'));
   await waitFor(() => expect(stripTabs()).toEqual(['Timesheet', 'Inbox']));
-  expect(shown()).toBe('needs-me');
+  expect(shown()).toBe('inbox');
   expect(screen.getByTestId('history-nav-back')).toBeDisabled();
 
   // Back on the first tab: its back goes where it was.
   fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[0]);
-  await waitFor(() => expect(shown()).toBe('week'));
+  await waitFor(() => expect(shown()).toBe('timesheet'));
   fireEvent.click(screen.getByTestId('history-nav-back'));
-  await waitFor(() => expect(shown()).toBe('needs-me'));
-  expect(state.tabs.map(pageOf)).toEqual(['needs-me', 'needs-me']);
+  await waitFor(() => expect(shown()).toBe('inbox'));
+  expect(state.tabs.map(pageOf)).toEqual(['inbox', 'inbox']);
 });
 
 it('shows the tab beside one that closes, and a pinned one first, icon only', async () => {
@@ -136,7 +136,7 @@ it('shows the tab beside one that closes, and a pinned one first, icon only', as
 
   // Close the shown one (Rules) from its menu's command: the next shows.
   fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[1]);
-  await waitFor(() => expect(shown()).toBe('needs-me'));
+  await waitFor(() => expect(shown()).toBe('inbox'));
   fireEvent.click(
     screen.getAllByTestId('strip-tab')[1].querySelector('button')!,
   );
@@ -150,14 +150,14 @@ it('opens a tab when the last one closes', async () => {
   fakeMain();
   renderApp(<Window />);
   await waitFor(() => expect(stripTabs()).toHaveLength(1));
-  act(() => navigation.go('week'));
-  await waitFor(() => expect(shown()).toBe('week'));
+  act(() => navigation.go('timesheet'));
+  await waitFor(() => expect(shown()).toBe('timesheet'));
   fireEvent.click(
     screen.getAllByTestId('strip-tab')[0].querySelector('button')!,
   );
   // A fresh one on the Open to page.
   await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
-  expect(shown()).toBe('needs-me');
+  expect(shown()).toBe('inbox');
 });
 
 it('opens one tab at a time when the store arrives after the answer', async () => {
@@ -176,7 +176,7 @@ it('a page picked while a new tab is being made shows in the new tab, not the on
   const bridge = fakeMain();
   renderApp(<Window />);
   await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
-  act(() => navigation.go('week'));
+  act(() => navigation.go('timesheet'));
   await waitFor(() => expect(stripTabs()).toEqual(['Timesheet']));
 
   // Main takes a moment to make the tab (⌘T, then ⌘2 at once).
@@ -202,7 +202,7 @@ it('a page picked as the new tab arrives, before the window draws it, shows in t
   const bridge = fakeMain();
   renderApp(<Window />);
   await waitFor(() => expect(stripTabs()).toEqual(['Inbox']));
-  act(() => navigation.go('week'));
+  act(() => navigation.go('timesheet'));
   await waitFor(() => expect(stripTabs()).toEqual(['Timesheet']));
 
   let answered!: () => void;
@@ -235,7 +235,7 @@ it('pins one tab, then another', async () => {
     expect(stripTabs()).toEqual(['Activity (pinned)', 'Inbox']),
   );
   fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[1]);
-  await waitFor(() => expect(shown()).toBe('needs-me'));
+  await waitFor(() => expect(shown()).toBe('inbox'));
   act(() => void runCommand('tabs.togglePin', undefined));
   await waitFor(() =>
     expect(stripTabs()).toEqual(['Activity (pinned)', 'Inbox (pinned)']),
@@ -261,7 +261,7 @@ it('keeps a pinned tab on its page: browsing from it shows another tab', async (
   expect(shown()).toBe('my-work');
   // Back on the pinned tab, the same page again: the tab showing it.
   fireEvent.mouseDown(screen.getAllByTestId('strip-tab')[0]);
-  await waitFor(() => expect(shown()).toBe('needs-me'));
+  await waitFor(() => expect(shown()).toBe('inbox'));
   act(() => navigation.go('my-work'));
   await waitFor(() => expect(shown()).toBe('my-work'));
   expect(stripTabs()).toHaveLength(2);

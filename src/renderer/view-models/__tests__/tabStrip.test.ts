@@ -13,7 +13,7 @@ const tab = (id: string, page: string, pinned = false) => ({
 
 const view: TabsView = {
   tabs: [
-    tab('a', 'needs-me', true),
+    tab('a', 'inbox', true),
     tab('b', 'issue:ONE-12'),
     tab('c', 'epic:ONE-5'),
     tab('d', 'project:PAY'),

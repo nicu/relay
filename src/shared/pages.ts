@@ -1,5 +1,5 @@
 // What a window's page id says: which kind of page it is, what its right
-// panel is like, and where a new window opens. Page ids are `needs-me`,
+// panel is like, and where a new window opens. Page ids are `inbox`,
 // `my-work`, `issue:ONE-12`, `epic:ONE-5`, `project:PAY`…
 
 import type { InboxItem } from './data/inbox';
@@ -80,8 +80,8 @@ export function pageView(
 
 /** Pages whose panel shows edge to edge; only placeholders sit in the inset frame. */
 const DETAIL_PAGES = new Set([
-  'needs-me',
-  'week',
+  'inbox',
+  'timesheet',
   'activity',
   'standup',
   'errors',
@@ -143,9 +143,11 @@ export function panelKind(page: PageView): PanelKind | null {
     case 'my-work':
     case 'triage':
     case 'releases':
-    case 'week':
     case 'activity':
       return page.id;
+    // Its panel's kind keeps the name the Timesheet's widths were kept by.
+    case 'timesheet':
+      return 'week';
     // The Activity page on its Standup view: Activity's panel.
     case 'standup':
       return 'activity';
@@ -157,7 +159,7 @@ export function panelKind(page: PageView): PanelKind | null {
 /** The right panel can show the Assistant here (`SidePanelSwitchContainer`). */
 export const hasSwitchedPanel = (page: PageView) =>
   !!page.pageIssue ||
-  page.id === 'needs-me' ||
+  page.id === 'inbox' ||
   page.issuesPage ||
   page.id === 'rules';
 
@@ -167,9 +169,9 @@ export const isAssistantPage = (id: string) =>
 
 /** The pages a window draws by their id alone. */
 const FIXED_PAGES = new Set([
-  'needs-me',
+  'inbox',
   'my-work',
-  'week',
+  'timesheet',
   'activity',
   // The Activity page on its Standup view: a page of its own, so a tab keeps it.
   'standup',
@@ -188,7 +190,8 @@ const FIXED_PAGES = new Set([
 // `product:…`) opens Inbox too.
 export function currentPage(page: string): string {
   const moved = page
-    .replace(/^notifications$/, 'needs-me')
+    .replace(/^(notifications|needs-me)$/, 'inbox')
+    .replace(/^week$/, 'timesheet')
     .replace(/^flow$/, 'rules')
     .replace(/^recipes$/, 'skills')
     .replace(/^handover$/, 'my-work');
@@ -199,7 +202,7 @@ export function currentPage(page: string): string {
     keyAfter(PROJECT_PAGE, moved) !== null ||
     !!keyAfter(RELEASE_PAGE, moved) ||
     searchQueryOfPage(moved) !== null;
-  return drawn ? moved : 'needs-me';
+  return drawn ? moved : 'inbox';
 }
 
 /** Triage keeps an issue until someone has it or an epic holds it. */
@@ -329,9 +332,9 @@ export function pageScope(
 
 /** The fixed pages' names and icons, as the sidebar and the tabs show them. */
 export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
-  'needs-me': { title: 'Inbox', icon: 'inbox' },
+  inbox: { title: 'Inbox', icon: 'inbox' },
   'my-work': { title: 'My work', icon: 'my-work' },
-  week: { title: 'Timesheet', icon: 'calendar' },
+  timesheet: { title: 'Timesheet', icon: 'calendar' },
   activity: { title: 'Activity', icon: 'history' },
   standup: { title: 'Standup', icon: 'my-work' },
   assistant: { title: 'Assistant', icon: 'sparkle' },

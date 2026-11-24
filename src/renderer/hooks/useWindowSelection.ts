@@ -17,7 +17,7 @@ export function useWindowSelection(page: PageView) {
   const [inboxCursor] = useInboxCursor();
   const [issueCursor] = useIssueCursor();
   const openRule = useRulesCursor().current;
-  const onInbox = page.id === 'needs-me';
+  const onInbox = page.id === 'inbox';
   const inboxItem = onInbox
     ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
     : undefined;
@@ -34,7 +34,7 @@ export function useWindowSelection(page: PageView) {
   const shownIssue = () =>
     page.pageIssue ??
     (issueCursor.view === listView ||
-    (page.id === 'week' && issueCursor.view === WEEK_CURSOR_VIEW)
+    (page.id === 'timesheet' && issueCursor.view === WEEK_CURSOR_VIEW)
       ? issueCursor.key
       : null) ??
     inboxItem?.issue?.key;
@@ -49,7 +49,7 @@ export function useWindowSelection(page: PageView) {
       epicIssue,
       page.pageIssue,
       inboxItem?.issue?.key,
-      page.id === 'week' && issueCursor.view === WEEK_CURSOR_VIEW
+      page.id === 'timesheet' && issueCursor.view === WEEK_CURSOR_VIEW
         ? issueCursor.key
         : null,
     ],

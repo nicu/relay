@@ -19,7 +19,7 @@ describe('pagePanes', () => {
 
 describe('sidebarPages', () => {
   const items: NavListItem[] = [
-    { id: 'needs-me', label: 'Inbox', icon: 'inbox-clear' },
+    { id: 'inbox', label: 'Inbox', icon: 'inbox-clear' },
     { id: 'my-work', label: 'My work', icon: 'person' },
     { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
     { id: 'skills', label: 'Skills', icon: 'sparkle' },
@@ -38,7 +38,7 @@ describe('sidebarPages', () => {
 
   it('hides the Assistant until a model is set up', () => {
     const shown = sidebarPages(items, { ...facts, assistantOn: false });
-    expect(shown.map((item) => item.id)).toEqual(['needs-me', 'my-work']);
+    expect(shown.map((item) => item.id)).toEqual(['inbox', 'my-work']);
   });
 
   it('leaves Captures out: the palette and the Go menu reach it', () => {
@@ -62,7 +62,7 @@ describe('sidebarPages', () => {
       facts,
     );
     expect(shown.map((item) => item.id)).toEqual([
-      'needs-me',
+      'inbox',
       'my-work',
       'assistant',
     ]);

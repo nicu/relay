@@ -86,7 +86,7 @@ export function registerSettings(
   );
   // "Where you left off" became the default after Inbox was: installs
   // that never recorded a place yet (never chose otherwise since) move to it.
-  if (!settings.get('app.place') && loaded.openTo === 'needs-me') {
+  if (!settings.get('app.place') && loaded.openTo === 'inbox') {
     loaded.openTo = 'last';
   }
   stores.define('app.preferences', loaded);

@@ -85,7 +85,7 @@ export function useIssueOpenCommands({
         : pageIssue;
     if (issuesPage && issueCursor.view === navigation.activeId)
       return issueCursor.key;
-    return navigation.activeId === 'needs-me'
+    return navigation.activeId === 'inbox'
       ? inboxItems?.find((i) => i.id === inboxCursor.current)?.issue?.key
       : null;
   };
@@ -122,7 +122,7 @@ export function useIssueOpenCommands({
     }
     const item = inboxItems?.find((i) => i.issue?.key === key);
     if (item) {
-      navigation.go('needs-me');
+      navigation.go('inbox');
       setInboxCursor({ current: item.id });
       showInspector();
       return;

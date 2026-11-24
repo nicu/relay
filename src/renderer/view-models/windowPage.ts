@@ -36,9 +36,9 @@ export function pagePanes(
  * Go To command).
  */
 const SIDEBAR_PAGES = new Set([
-  'needs-me',
+  'inbox',
   'my-work',
-  'week',
+  'timesheet',
   'activity',
   'releases',
   'assistant',
@@ -67,7 +67,7 @@ export function sidebarPages(
         SIDEBAR_PAGES.has(item.id) && (assistantOn || item.id !== 'assistant'),
     )
     .map((item) => {
-      if (item.id === 'needs-me') return { ...item, badge: unread };
+      if (item.id === 'inbox') return { ...item, badge: unread };
       if (item.id === 'my-work') {
         return { ...item, trailing: String(open.length) };
       }

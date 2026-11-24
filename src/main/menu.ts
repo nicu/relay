@@ -145,7 +145,7 @@ export function installAppMenu(
   };
   const inbox = (id: PlainCommandId) =>
     item(id, undefined, {
-      enabled: stores.get('app.page') === 'needs-me',
+      enabled: stores.get('app.page') === 'inbox',
     });
 
   // Settings… opens a modal in the main window (a window-hosted command), so
@@ -307,11 +307,11 @@ export function installAppMenu(
               item('timesheet.generate', undefined),
               item('timesheet.acceptAllDrafts', undefined, {
                 // Handled by the Timesheet, while it shows.
-                enabled: stores.get('app.page') === 'week',
+                enabled: stores.get('app.page') === 'timesheet',
               }),
               item('timesheet.discardAllDrafts', undefined, {
                 // Handled by the Timesheet, while it shows.
-                enabled: stores.get('app.page') === 'week',
+                enabled: stores.get('app.page') === 'timesheet',
               }),
               { type: 'separator' },
               item('timesheet.toggleDisplayOptions', undefined),

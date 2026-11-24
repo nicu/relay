@@ -22,7 +22,7 @@ export function useNavMenu() {
   return useCallback(
     (id: string, label: string, at: At) => {
       let rest: MenuEntry[] = [];
-      if (id === 'needs-me') {
+      if (id === 'inbox') {
         rest = [
           { separator: true },
           ...inboxEntries,
@@ -42,7 +42,7 @@ export function useNavMenu() {
             {
               label: 'Open',
               accelerator: acceleratorFor(
-                id === 'needs-me' ? 'nav.inbox' : 'nav.myWork',
+                id === 'inbox' ? 'nav.inbox' : 'nav.myWork',
               ),
             },
           ),

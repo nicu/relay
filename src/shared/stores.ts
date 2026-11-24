@@ -45,7 +45,7 @@ export type FetchPhase = (typeof FETCH_PHASES)[number];
 
 export interface StoreMap {
   'app.theme': ThemePreference;
-  /** The page the main window shows (`nav.shown`): `needs-me`, `issue:ONE-12`… */
+  /** The page the main window shows (`nav.shown`): `inbox`, `issue:ONE-12`… */
   'app.page': string | null;
   /**
    * Where the main window was when last shown, as stored for this account:

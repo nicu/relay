@@ -22,7 +22,7 @@ export function useWindowPage() {
   // Read once: the window opens on its last tab, else a tab on the "Open
   // to" page (or where it was).
   const [start] = useState(() => {
-    const home = prefs.openTo === 'last' ? 'needs-me' : prefs.openTo;
+    const home = prefs.openTo === 'last' ? 'inbox' : prefs.openTo;
     const place = prefs.openTo === 'last' ? readStore('app.place') : null;
     return {
       home,
@@ -53,11 +53,11 @@ export function useWindowPage() {
   }, [renamed]);
 
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
-  useCommandHandler('nav.inbox', () => navigation.go('needs-me'));
+  useCommandHandler('nav.inbox', () => navigation.go('inbox'));
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
   useCommandHandler('nav.triage', () => navigation.go('triage'));
   useCommandHandler('nav.releases', () => navigation.go('releases'));
-  useCommandHandler('nav.timesheet', () => navigation.go('week'));
+  useCommandHandler('nav.timesheet', () => navigation.go('timesheet'));
   useCommandHandler('nav.activity', () => navigation.go('activity'));
   // My work's Standup view (page `standup`, so a tab keeps it), at the day
   // asked.
@@ -88,7 +88,7 @@ export function useWindowPage() {
   const assistantOn = assistantSetUp(prefs.assistant);
   const onAssistantPage = isAssistantPage(navigation.activeId);
   useEffect(() => {
-    if (!assistantOn && onAssistantPage) navigation.go('needs-me');
+    if (!assistantOn && onAssistantPage) navigation.go('inbox');
   }, [assistantOn, onAssistantPage, navigation]);
 
   return { navigation, prefs, assistantOn };

@@ -102,31 +102,31 @@ describe('tabs', () => {
 
   it('a window’s first tab is quiet', () => {
     const { tabs, plans } = setup();
-    tabs.open({ page: 'needs-me', quiet: true }, inWindow);
+    tabs.open({ page: 'inbox', quiet: true }, inWindow);
     expect(plans).toEqual([]);
   });
 
   it('browses within a tab, back and forward, with no undo step', () => {
     const { tabs, plans, state, idOf, pages } = setup();
-    tabs.open({ page: 'needs-me' }, headless);
-    const id = idOf('needs-me');
+    tabs.open({ page: 'inbox' }, headless);
+    const id = idOf('inbox');
     tabs.navigate(id, 'my-work');
     tabs.navigate(id, 'issue:NW-1');
     expect(pages()).toEqual(['issue:NW-1']);
     tabs.step(id, -1);
     tabs.step(id, -1);
-    expect(pages()).toEqual(['needs-me']);
+    expect(pages()).toEqual(['inbox']);
     tabs.step(id, 1);
     expect(pages()).toEqual(['my-work']);
     // A new page drops what was forward of it.
-    tabs.navigate(id, 'week');
-    expect(state().tabs[0].history).toEqual(['needs-me', 'my-work', 'week']);
+    tabs.navigate(id, 'timesheet');
+    expect(state().tabs[0].history).toEqual(['inbox', 'my-work', 'timesheet']);
     expect(plans).toEqual([]);
     // Each page shown, by browsing or stepping, is the latest viewed.
     expect(state().recent.map((r) => r.page)).toEqual([
-      'week',
+      'timesheet',
       'my-work',
-      'needs-me',
+      'inbox',
       'issue:NW-1',
     ]);
   });
@@ -186,14 +186,14 @@ describe('tabs', () => {
 
   it('closes others and all, keeping pinned tabs first', () => {
     const { tabs, pages, idOf } = setup();
-    for (const page of ['issue:NW-1', 'issue:NW-2', 'week'])
+    for (const page of ['issue:NW-1', 'issue:NW-2', 'timesheet'])
       tabs.open({ page }, headless);
-    tabs.setPinned({ id: idOf('week') }, true, headless);
-    expect(pages()).toEqual(['week', 'issue:NW-1', 'issue:NW-2']);
+    tabs.setPinned({ id: idOf('timesheet') }, true, headless);
+    expect(pages()).toEqual(['timesheet', 'issue:NW-1', 'issue:NW-2']);
     tabs.closeOthers(idOf('issue:NW-2'), headless);
-    expect(pages()).toEqual(['week', 'issue:NW-2']);
+    expect(pages()).toEqual(['timesheet', 'issue:NW-2']);
     tabs.closeAll(headless);
-    expect(pages()).toEqual(['week']);
+    expect(pages()).toEqual(['timesheet']);
   });
 
   it('pins several tabs, each after the pinned ones', () => {
@@ -288,14 +288,14 @@ describe('tabs', () => {
 
   it('undoing a close brings the tab back with its history', () => {
     const { tabs, undos, state, idOf } = setup();
-    tabs.open({ page: 'needs-me' }, headless);
-    const id = idOf('needs-me');
+    tabs.open({ page: 'inbox' }, headless);
+    const id = idOf('inbox');
     tabs.navigate(id, 'my-work');
     tabs.close({ ids: [id] }, inWindow);
     expect(state().tabs).toEqual([]);
     undos[0]();
     expect(state().tabs).toEqual([
-      { id, history: ['needs-me', 'my-work'], index: 1, pinned: false },
+      { id, history: ['inbox', 'my-work'], index: 1, pinned: false },
     ]);
   });
 });

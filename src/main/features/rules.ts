@@ -65,7 +65,7 @@ function registerNotifications(
           // Its Inbox item, where the change is.
           void commands.run('issues.peek', { key: single.issueKey });
         } else {
-          void commands.run('nav.open', { page: 'needs-me' });
+          void commands.run('nav.open', { page: 'inbox' });
         }
       },
     });

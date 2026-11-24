@@ -273,9 +273,9 @@ export interface Preferences {
 /** What Open to offers: where you left off, or any sidebar page. */
 export type OpenTo =
   | 'last'
-  | 'needs-me'
+  | 'inbox'
   | 'my-work'
-  | 'week'
+  | 'timesheet'
   | 'activity'
   | 'releases'
   | 'rules'
@@ -718,12 +718,7 @@ export function normalizePreferences(value: unknown): Preferences {
       ['off', 'Alt+Space', 'Control+Space', 'Shift+CommandOrControl+Space'],
       d.spotlightShortcut,
     ),
-    openTo: oneOf(
-      // The Rules page was called Flow.
-      v.openTo === 'flow' ? 'rules' : v.openTo,
-      OPEN_TO,
-      d.openTo,
-    ),
+    openTo: oneOf(MOVED_PAGES[String(v.openTo)] ?? v.openTo, OPEN_TO, d.openTo),
     dockBadge: oneOf(v.dockBadge, ['needs_me', 'unread', 'off'], d.dockBadge),
     weekStartsOn: oneOf(v.weekStartsOn, [0, 1, 2, 3, 4, 5, 6], d.weekStartsOn),
     timeFormat: oneOf(v.timeFormat, ['24h', '12h'], d.timeFormat),
@@ -898,12 +893,22 @@ export function normalizePreferences(value: unknown): Preferences {
   };
 }
 
+/**
+ * Open to's pages as saved before they moved: the Rules page was Flow, Inbox
+ * and the Timesheet were `needs-me` and `week`.
+ */
+const MOVED_PAGES: Record<string, OpenTo> = {
+  flow: 'rules',
+  'needs-me': 'inbox',
+  week: 'timesheet',
+};
+
 /** Where Open to may open (Settings › General): any sidebar page. */
 const OPEN_TO: readonly OpenTo[] = [
   'last',
-  'needs-me',
+  'inbox',
   'my-work',
-  'week',
+  'timesheet',
   'activity',
   'releases',
   'rules',
@@ -1189,9 +1194,9 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'openTo',
               options: [
                 { label: 'Where you left off', value: 'last' },
-                { label: 'Inbox', value: 'needs-me' },
+                { label: 'Inbox', value: 'inbox' },
                 { label: 'My work', value: 'my-work' },
-                { label: 'Timesheet', value: 'week' },
+                { label: 'Timesheet', value: 'timesheet' },
                 { label: 'Activity', value: 'activity' },
                 { label: 'Releases', value: 'releases' },
                 { label: 'Rules', value: 'rules' },

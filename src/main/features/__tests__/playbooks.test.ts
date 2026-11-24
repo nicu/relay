@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IssueStatus } from '../../../shared/data/models';
 import { registerPlaybooks } from '../playbooks';
 
-vi.mock('electron', () => ({}));
+vi.mock('electron', () => {
+  throw new Error('Playbooks need no Electron.');
+});
 
 // Playbooks (docs/plans/playbooks.md › Playbooks): planned on an issue,
 // then each step run as the app's own command.

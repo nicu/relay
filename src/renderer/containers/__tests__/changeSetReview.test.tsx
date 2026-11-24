@@ -10,6 +10,8 @@ import type { ChangeSet } from '../../../shared/change-sets/model';
 import type { PendingMcpRequest } from '../../../shared/mcp';
 import { pageView } from '../../../shared/pages';
 import { renderApp } from '../../../test/render';
+import { MockChangeSet } from '../../../test/mocks/src/shared/change-sets/model.mock';
+import { MockPendingMcpRequest } from '../../../test/mocks/src/shared/mcp.mock';
 import { useWindowDialogs } from '../../hooks/useWindowDialogs';
 import { ChangeSetReviewContainer } from '../ChangeSetReviewContainer';
 import { runCommand } from '../../hooks/useCommands';
@@ -23,7 +25,7 @@ import { reviewStatusTitle } from '../../view-models/review';
 
 const SOURCE = 'Ana: the export crashes on an empty list. PAY-12 moves to 2.4.';
 
-const SET: ChangeSet = {
+const SET = MockChangeSet({
   id: 'changes-1',
   source: { kind: 'mcp', label: 'Claude Code' },
   sourceText: SOURCE,
@@ -59,28 +61,26 @@ const SET: ChangeSet = {
   rejected: [{ op: { kind: 'comment' }, reason: "OPS-1 isn't in scope." }],
   status: 'pending',
   createdAt: 1,
-  decidedAt: null,
-};
+});
 
-const LATER: ChangeSet = {
+const LATER = MockChangeSet({
   id: 'changes-2',
   source: { kind: 'skill', label: 'Possible bugs', issueKey: 'PAY-3' },
   ops: [{ id: 'op-1', kind: 'comment', issueKey: 'PAY-3', body: 'A bug.' }],
   rejected: [],
   status: 'pending',
   createdAt: 2,
-  decidedAt: null,
-};
+});
 
 /** An MCP client's write waiting for approval, between the two sets. */
-const REQUEST: PendingMcpRequest = {
+const REQUEST = MockPendingMcpRequest({
   id: 'request-1',
   clientLabel: 'Claude Code',
   tool: 'add_comment',
   summary: 'Comment on PAY-12: “Done”',
   createdAt: 1.5,
   args: { key: 'PAY-12', body: 'Done' },
-};
+});
 
 let pending: ChangeSet[] = [];
 let requests: PendingMcpRequest[] = [];

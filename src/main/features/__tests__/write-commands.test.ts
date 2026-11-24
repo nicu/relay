@@ -1,9 +1,12 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockIssueStatus } from '../../../test/mocks/models.mock';
 import type { WriteAlso } from '../../data/mutations';
 import { registerWriteCommands } from '../write-commands';
 
-vi.mock('electron', () => ({}));
+vi.mock('electron', () => {
+  throw new Error('Write commands need no Electron.');
+});
 
 type Handler = (
   params: unknown,

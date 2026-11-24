@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectList, releaseList } from '../../../shared/data/queries';
 import { topics, type Topic } from '../../../shared/data/topics';
 import { testDatabase } from '../../../test/db';
+import { settle } from '../../../test/settle';
 import { createScope } from '../../account/scope';
 import { CommandBus } from '../../core/commands';
 import { toIssueRow } from '../../jira/issues';
@@ -25,7 +26,6 @@ const TOPIC = 'test:holes' as Topic;
 beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: T }));
 afterEach(() => void vi.useRealTimers());
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 const unreachable = () =>
   new NetworkError('fetch failed', { cause: null, transient: true });
 const limited = () => new RateLimitError('Slow down', 'Limited', {});

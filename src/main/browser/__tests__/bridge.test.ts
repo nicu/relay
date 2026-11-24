@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FromExtension, ToExtension } from '../../../shared/browser';
 import { BrowserBridge, NOT_CONNECTED } from '../bridge';
 import { LineDecoder } from '../host';
@@ -18,11 +18,8 @@ afterEach(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const until = async (check: () => boolean) => {
-  for (let i = 0; i < 100 && !check(); i++)
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  expect(check()).toBe(true);
-};
+const until = (check: () => boolean) =>
+  vi.waitFor(() => expect(check()).toBe(true));
 
 /** An extension on the other side of a host: says what it's told to, answers calls. */
 async function extension(answer: (call: ToExtension) => FromExtension) {

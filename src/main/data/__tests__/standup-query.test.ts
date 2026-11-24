@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { dayStart, HOUR_MS } from '../../../shared/calendar';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { testDatabase } from '../../../test/db';
+import { MockIssueRow } from '../../../test/rows';
 import { createActivityRepository } from '../../db/activity';
 import { createInboxRepository, type StoredEvent } from '../../db/inbox';
 import { createIssueRepository, type IssueRow } from '../../db/issues';
@@ -16,25 +17,16 @@ const FRIDAY = '2026-11-06';
 const MONDAY = '2026-11-09';
 const ME = 'me-1';
 
-const row = (key: string, fields: Partial<IssueRow> = {}): IssueRow => ({
-  key,
-  id: key.replace(/\D/g, ''),
-  project_key: key.split('-')[0],
-  summary: `${key} summary`,
-  status_id: '3',
-  status_name: 'In Progress',
-  status_category: 'indeterminate',
-  issue_type: 'Task',
-  parent_key: null,
-  parent_summary: null,
-  epic_key: null,
-  epic_summary: null,
-  assignee_id: ME,
-  created_at: 1,
-  updated_at: 1,
-  raw: '{}',
-  ...fields,
-});
+/** Mine, in progress. */
+const row = (key: string, fields: Partial<IssueRow> = {}) =>
+  MockIssueRow({
+    key,
+    status_id: '3',
+    status_name: 'In Progress',
+    status_category: 'indeterminate',
+    assignee_id: ME,
+    ...fields,
+  });
 
 const own = (id: string, key: string, at: number): StoredEvent => ({
   id,

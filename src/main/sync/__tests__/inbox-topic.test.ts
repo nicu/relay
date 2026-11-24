@@ -8,10 +8,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testDatabase } from '../../../test/db';
+import { MockIssueRow } from '../../../test/rows';
 import { openDatabase } from '../../db/database';
 import { createRulesRepository, type RuleAsk } from '../../db/rules';
 import { createInboxRepository } from '../../db/inbox';
-import { createIssueRepository, type IssueRow } from '../../db/issues';
+import { createIssueRepository } from '../../db/issues';
 import { keepMentioned } from '../topics/inbox';
 import { issueDto, issueHarness, type IssueDto } from './issue-data-harness';
 import { createCaptureHub } from '../../browser/capture-hub';
@@ -34,20 +35,7 @@ const draftAsk = (id: string): RuleAsk => ({
   resolvedAt: null,
 });
 
-const issueRow = (key: string) =>
-  ({
-    key,
-    id: key.replace(/\D/g, ''),
-    project_key: 'NW',
-    summary: key,
-    status_id: '1',
-    status_name: 'To Do',
-    status_category: 'new',
-    issue_type: 'Task',
-    updated_at: 1,
-    created_at: 1,
-    raw: '{}',
-  }) as IssueRow;
+const issueRow = (key: string) => MockIssueRow({ key, summary: key });
 
 function setup(onFile?: ReturnType<typeof testDatabase>) {
   const harness = issueHarness(onFile ? { db: onFile } : {});

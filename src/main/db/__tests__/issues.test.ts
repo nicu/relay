@@ -1,23 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { testDatabase } from '../../../test/db';
+import { MockIssueRow } from '../../../test/rows';
 import { createIssueRepository, type IssueRow } from '../issues';
 
 const row = (key: string, fields: Partial<IssueRow> = {}) =>
-  ({
-    key,
-    id: key.replace(/\D/g, ''),
-    project_key: 'NW',
-    summary: `${key} summary`,
-    status_id: '1',
-    status_name: 'To Do',
-    status_category: 'new',
-    issue_type: 'Task',
-    updated_at: 1,
-    created_at: 1,
-    raw: '{}',
-    ...fields,
-  }) as IssueRow;
+  MockIssueRow({ key, ...fields });
 
 describe('issues on a real schema', () => {
   it('keeps a list as replaced, and drops what no list holds', () => {

@@ -14,7 +14,9 @@ import { createIssueRepository } from '../../db/issues';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import type { UndoPlan } from '../undo';
 
-vi.mock('electron', () => ({}));
+vi.mock('electron', () => {
+  throw new Error('Timers need no Electron.');
+});
 
 // Timers (docs/plans/playbooks.md › Timers) on a real database: one entry
 // per issue per day, the `timer.*` commands an undo step each from a window,

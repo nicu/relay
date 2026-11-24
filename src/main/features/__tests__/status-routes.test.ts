@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IssueStatus } from '../../../shared/data/models';
 import { registerStatusRoutes } from '../status-routes';
 
-vi.mock('electron', () => ({}));
+vi.mock('electron', () => {
+  throw new Error('Status routes need no Electron.');
+});
 
 // `issue.moveTo` (docs/plans/playbooks.md › Status routes): one move as
 // `issue.move`; several along the route Relay has seen, as one change.

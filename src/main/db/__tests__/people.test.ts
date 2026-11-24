@@ -2,8 +2,9 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { testDatabase } from '../../../test/db';
+import { MockIssueRow } from '../../../test/rows';
 import { MIGRATIONS, migrate } from '../database';
-import { createIssueRepository, type IssueRow } from '../issues';
+import { createIssueRepository } from '../issues';
 import { createPeopleRepository } from '../people';
 
 const user = (id: string, name: string) => ({
@@ -12,23 +13,8 @@ const user = (id: string, name: string) => ({
   avatarUrls: { '48x48': `https://avatars/${id}.png` },
 });
 
-const row = (
-  key: string,
-  people: { assignee?: unknown; reporter?: unknown },
-): IssueRow =>
-  ({
-    key,
-    id: key.replace(/\D/g, ''),
-    project_key: 'NW',
-    summary: `${key} summary`,
-    status_id: '1',
-    status_name: 'To Do',
-    status_category: 'new',
-    issue_type: 'Task',
-    updated_at: 1,
-    created_at: 1,
-    raw: JSON.stringify({ key, fields: people }),
-  }) as IssueRow;
+const row = (key: string, people: { assignee?: unknown; reporter?: unknown }) =>
+  MockIssueRow({ key, raw: JSON.stringify({ key, fields: people }) });
 
 const ada = user('ada', 'Ada Lovelace');
 const alan = user('alan', 'Alan Turing');

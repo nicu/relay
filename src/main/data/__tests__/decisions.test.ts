@@ -8,7 +8,9 @@ import { createChangeSets } from '../change-sets';
 import { createWrite, type Mutations } from '../mutations';
 import type { UndoPlan } from '../undo';
 
-vi.mock('electron', () => ({}));
+vi.mock('electron', () => {
+  throw new Error('Decisions need no Electron.');
+});
 
 // An epic's decision record (docs/plans/decision-record.md) on a real
 // database with the app's mutations: recorded by hand (`decisions.*`

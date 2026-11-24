@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectList } from '../../../shared/data/queries';
 import { topics, type Topic } from '../../../shared/data/topics';
 import { testDatabase } from '../../../test/db';
+import { settle } from '../../../test/settle';
 import { toIssueRow } from '../../jira/issues';
 import {
   fakeJira,
@@ -20,7 +21,6 @@ const TOPIC = 'test:kept' as Topic;
 beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: T }));
 afterEach(() => void vi.useRealTimers());
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 const fail = () => {
   throw refused(500, 'Jira fell over');
 };

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { epicList, projectList } from '../../../shared/data/queries';
 import { topics, type Topic } from '../../../shared/data/topics';
 import { testDatabase } from '../../../test/db';
+import { settle } from '../../../test/settle';
 import { createStatusRepository } from '../../db/statuses';
 import { toIssueRow } from '../../jira/issues';
 import { registerStatusTopic } from '../topics/statuses';
@@ -23,7 +24,6 @@ beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: T }));
 afterEach(() => void vi.useRealTimers());
 
 /** Lets what a change set off run. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 describe('a failed read', () => {
   it('waits out the interval, however often it’s read', async () => {

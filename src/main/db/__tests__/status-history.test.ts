@@ -1,23 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { testDatabase } from '../../../test/db';
-import { createIssueRepository, type IssueRow } from '../issues';
+import { MockIssueRow } from '../../../test/rows';
+import { createIssueRepository } from '../issues';
 import { createStatusHistoryRepository, historyKeys } from '../status-history';
 
 const row = (key: string, updatedAt = 1, type = 'Task') =>
-  ({
-    key,
-    id: key.replace(/\D/g, ''),
-    project_key: 'NW',
-    summary: `${key} summary`,
-    status_id: '1',
-    status_name: 'To Do',
-    status_category: 'new',
-    issue_type: type,
-    updated_at: updatedAt,
-    created_at: 1,
-    raw: '{}',
-  }) as IssueRow;
+  MockIssueRow({ key, updated_at: updatedAt, issue_type: type });
 
 const moves = [{ at: 5, fromId: '1', from: 'To Do', toId: '2', to: 'Doing' }];
 

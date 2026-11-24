@@ -1,6 +1,7 @@
 import type { InboxItem } from '../../../shared/data/inbox';
 import type { Standup } from '../../../shared/standup';
 import { testDatabase } from '../../../test/db';
+import { MockIssueRow } from '../../../test/rows';
 import { createIssueMutations } from '../../data/issue-mutations';
 import { createMcpMutations } from '../../data/mcp-mutations';
 import type { Mutations } from '../../data/mutations';
@@ -296,25 +297,7 @@ export function toolHarness(options: Options = {}) {
     fields: Partial<IssueRow> = {},
     details: Partial<IssueDetailsRow> = {},
   ) => {
-    const row: IssueRow = {
-      key,
-      id: key.replace(/\D/g, ''),
-      project_key: key.split('-')[0],
-      summary: `${key} summary`,
-      status_id: '1',
-      status_name: 'To Do',
-      status_category: 'new',
-      issue_type: 'Task',
-      parent_key: null,
-      parent_summary: null,
-      epic_key: null,
-      epic_summary: null,
-      assignee_id: null,
-      created_at: 1,
-      updated_at: 1,
-      raw: '{}',
-      ...fields,
-    };
+    const row = MockIssueRow({ key, ...fields });
     issues.upsertRows([row]);
     issueDetails.replace(
       { key, description_md: '', comments: [], attachments: [], ...details },

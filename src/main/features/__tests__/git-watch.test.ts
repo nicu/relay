@@ -8,7 +8,9 @@ import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { STARTER_PLAYBOOKS } from '../../../shared/playbooks';
 import { readBranches, registerGitWatch } from '../git-watch';
 
-vi.mock('electron', () => ({}));
+vi.mock('electron', () => {
+  throw new Error('The git watcher needs no Electron.');
+});
 
 // The git watcher (docs/plans/playbooks.md › Triggers) on a real repository:
 // the first read is a baseline; a new branch naming an issue offers Start

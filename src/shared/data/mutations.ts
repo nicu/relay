@@ -551,7 +551,9 @@ export const MUTATION_TOPICS: {
   worklogDraftsMove: [topics.drafts()],
   worklogDraftsPin: [topics.drafts()],
   worklogDraftsAdd: [topics.drafts()],
-  mcpRequestApprove: [topics.requests(), topics.inbox(), topics.rules()],
+  // And the stored call's own topics, which main reads from the request
+  // (data/mcp-mutations.ts, `MutationImpl.topics`).
+  mcpRequestApprove: [topics.requests()],
   mcpRequestDeny: [topics.requests()],
   changeSetDismiss: [topics.changes()],
   changeSetApply: ({ calls }) => [

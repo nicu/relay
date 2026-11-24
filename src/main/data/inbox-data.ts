@@ -416,6 +416,7 @@ function allMutations(
       mutations: () => mutations,
       commands,
       requests,
+      changed: (touched) => data.sync.changed(touched),
     }),
     ...createChangeSetMutations({ changeSets, mutations: () => mutations }),
     // The Assistant's (docs/assistant.md): local only.

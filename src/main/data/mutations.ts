@@ -22,6 +22,12 @@ export interface MutationImpl<P> {
    * runs, or null when it would change nothing (nothing is recorded).
    */
   undoable?(params: P): UndoPlan | null;
+  /**
+   * The topics it touches when what's stored decides them (an MCP request
+   * runs its stored call), in place of `MUTATION_TOPICS`'. Read before it
+   * runs.
+   */
+  topics?(params: P): Topic[];
 }
 
 export type Mutations = {
@@ -273,6 +279,16 @@ const withAlso = (plan: UndoPlan, also: WriteAlso): UndoPlan => ({
   },
 });
 
+/** The topics a write touches: the mutation's own say, else the registry's. */
+export function writeTopics<M extends MutationName>(
+  mutations: Mutations,
+  mutation: M,
+  params: MutationParams<M>,
+): Topic[] {
+  const impl = mutations[mutation] as MutationImpl<MutationParams<M>>;
+  return impl.topics?.(params) ?? mutationTopics(mutation, params);
+}
+
 export function createWrite(
   mutations: Mutations,
   recordUndo: RecordUndo,
@@ -280,7 +296,7 @@ export function createWrite(
 ): Write {
   const write: WriteOne = (mutation, params, { record, also }) => {
     const touched = [
-      ...mutationTopics(mutation, params),
+      ...writeTopics(mutations, mutation, params),
       ...(also?.topics ?? []),
     ];
     // Recorded, `also` rides in the step; otherwise it runs after the write.
@@ -302,6 +318,7 @@ export function createWrite(
     const planned: number[] = [];
     const results = calls.map(({ mutation, params }, index): WriteResult => {
       const impl = mutations[mutation] as MutationImpl<typeof params>;
+      const topics = writeTopics(mutations, mutation, params);
       try {
         if (record && impl.undoable) {
           const plan = impl.undoable(params);
@@ -312,7 +329,7 @@ export function createWrite(
       } catch (error) {
         return { error: errorText(error) };
       }
-      touched.push(...mutationTopics(mutation, params));
+      touched.push(...topics);
       return 'written';
     });
     if (plans.length > 0) {

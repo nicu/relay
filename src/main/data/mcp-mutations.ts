@@ -15,7 +15,7 @@ import {
   paramsOfMutation,
   type MutationParams,
 } from '../../shared/data/mutations';
-import type { Topic } from '../../shared/data/topics';
+import { topics, type Topic } from '../../shared/data/topics';
 import type {
   McpRequestRepository,
   McpWriteCall,
@@ -55,9 +55,9 @@ export async function performMcpCall(
 ): Promise<McpWriteDone> {
   if ('mutation' in call) {
     const params = paramsOfMutation(call.mutation, call.params);
-    const topics = mutationTopics(call.mutation, params);
-    runMutation(deps.mutations(), call.mutation, params, topics);
-    deps.changed(topics);
+    const touched = mutationTopics(call.mutation, params);
+    runMutation(deps.mutations(), call.mutation, params, touched);
+    deps.changed(touched);
     return { status: 'done', message: `Done: ${summary}.` };
   }
   const result = await deps.commands.run(
@@ -74,7 +74,7 @@ export type McpMutations = {
 };
 
 export function createMcpMutations(
-  deps: Omit<McpCallDeps, 'changed'> & {
+  deps: McpCallDeps & {
     requests: McpRequestRepository;
     now?: () => number;
   },
@@ -91,6 +91,32 @@ export function createMcpMutations(
       throw new Error(`This request was already ${request.status}.`);
     }
     return request;
+  };
+
+  /**
+   * What approving touches: the review, and what the stored write does (a
+   * command's call announces its own as it runs).
+   */
+  const approvedTopics = (id: string): Topic[] => {
+    const call = requests.get(id)?.call;
+    return [
+      topics.requests(),
+      ...(call && 'mutation' in call
+        ? mutationTopics(
+            call.mutation,
+            paramsOfMutation(call.mutation, call.params),
+          )
+        : []),
+    ];
+  };
+
+  /** A command's outcome landed: the review shows it. */
+  const landed = (
+    id: string,
+    outcome: { result?: unknown; error?: string },
+  ) => {
+    requests.setOutcome(id, outcome);
+    deps.changed([topics.requests()]);
   };
 
   /** Not recorded: approve with no undo (or nothing to undo). */
@@ -114,14 +140,14 @@ export function createMcpMutations(
     const params = paramsOfCommand(call.command, call.params);
     deps.commands.run(call.command, params, null).then(
       (result) =>
-        requests.setOutcome(id, {
+        landed(id, {
           result: {
             status: 'done',
             message: `Done: ${request.summary}.`,
             result,
           },
         }),
-      (error: unknown) => requests.setOutcome(id, { error: messageOf(error) }),
+      (error: unknown) => landed(id, { error: messageOf(error) }),
     );
   };
 
@@ -168,6 +194,7 @@ export function createMcpMutations(
     mcpRequestApprove: {
       run: ({ id }) => approve(id),
       undoable: ({ id }) => approvePlan(id),
+      topics: ({ id }) => approvedTopics(id),
     },
     mcpRequestDeny: {
       run: ({ id }) => {

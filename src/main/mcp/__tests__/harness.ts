@@ -250,6 +250,8 @@ export function toolHarness(options: Options = {}) {
       commands,
       requests,
       now: () => NOW,
+      // As the toolset's: what approving announced lands with the rest.
+      changed: (touched) => announced.push(touched),
     }),
   );
 

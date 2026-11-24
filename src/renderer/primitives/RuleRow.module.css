@@ -39,7 +39,7 @@
 }
 
 .dragging {
-  opacity: 0.5;
+  opacity: var(--dragging);
 }
 
 .dropBefore::before,

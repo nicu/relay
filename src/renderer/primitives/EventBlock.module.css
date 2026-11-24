@@ -20,7 +20,7 @@
 }
 
 .dim .content {
-  opacity: 0.6;
+  opacity: var(--faded);
 }
 
 .content {

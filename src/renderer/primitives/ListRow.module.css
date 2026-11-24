@@ -78,7 +78,7 @@
 }
 
 .dim {
-  opacity: 0.8;
+  opacity: var(--faded);
 }
 
 /* Entry lead: an unread dot, swapped for a checkbox on hover or when picking. */

@@ -3,9 +3,8 @@ import { MockEpicChild } from '../../test/mocks/issue-models.mock';
 import { MockEpicProgress } from '../../test/mocks/src/shared/epic.mock';
 import { MockIssueStatus } from '../../test/mocks/models.mock';
 import { epicProgress, epicReleases } from '../epic';
-import { epicIssueGroups, epicSize, splitDrafts } from '../epic-page';
+import { epicSize, splitDrafts } from '../epic-page';
 import { epicTimeline } from '../epic-timeline';
-import { EPIC_COLUMNS } from '../workflow';
 
 const issuesKeyed = (...keys: string[]) =>
   keys.map((key) => MockEpicChild({ key }));
@@ -73,22 +72,6 @@ describe("an epic's counts leave its drafts out", () => {
     expect(timeline.unit).toBe('issues');
     expect(timeline.scopeNow).toBe(2);
     expect(Object.keys(timeline.bars)).toEqual(['A-1', 'A-2', 'D-1']);
-  });
-});
-
-describe('epicIssueGroups', () => {
-  const status = MockIssueStatus({ name: 'To Do', category: 'new' });
-
-  it('keeps drafts apart and groups the rest by the columns', () => {
-    const draft = MockEpicChild({ key: 'D-1', status });
-    const child = MockEpicChild({ key: 'A-1', status });
-    const { drafts, groups } = epicIssueGroups(
-      [draft, child],
-      'status',
-      EPIC_COLUMNS,
-    );
-    expect(drafts.map((d) => d.key)).toEqual(['D-1']);
-    expect(groups.flatMap((g) => g.issues.map((i) => i.key))).toEqual(['A-1']);
   });
 });
 

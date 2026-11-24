@@ -1,37 +1,40 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { epicDay, epicSize } from '../../shared/epic-page';
+import { EPIC_GROUPINGS } from '../../shared/issue-display';
 import { leadParagraph } from '../../shared/markdown';
+import { EPIC_EMPTY } from '../../shared/pages';
+import { issuesPaletteSelection, paletteIssue } from '../../shared/palette';
 import { epicTone, statusView } from '../../shared/workflow';
-import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
+import {
+  epicIssuesLoading,
+  useEpicChildren,
+  useEpicPage,
+} from '../data/useEpicPage';
 import { runCommand } from '../hooks/useCommands';
-import { useEpicIssues } from '../hooks/useEpicIssues';
-import { useEpicSelection } from '../hooks/useEpicSelection';
-import { useEpicViewMode } from '../hooks/useEpicViewMode';
-import { useIssueCalendar } from '../hooks/useIssueCalendar';
-import { CALENDAR_LAYOUT_SHOWN } from '../../shared/issue-calendar';
+import { useEpicPeek } from '../hooks/useEpicPeek';
+import { epicCursorView } from '../hooks/useIssueCursor';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
-import { usePlatform } from '../hooks/usePlatform';
-import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { Loader } from '../primitives';
-import { epicProgressView, VIEW_MODE_COMMANDS } from '../view-models/epicPage';
+import { epicProgressView } from '../view-models/epicPage';
 import { issueLabelsView } from '../view-models/issuePanel';
-import { EpicIssuesContainer } from './EpicIssuesContainer';
-import { IssueFilterBarContainer } from './IssueFilterBarContainer';
+import { EpicTimelineContainer } from './EpicTimelineContainer';
+import { IssuesViewContainer } from './IssuesPageContainer';
 
 /**
  * An epic's own page, in its tab: the breadcrumb, title, summary, labels and
- * progress over its issues (all of them, from Jira) as a grouped list, a
- * board, a timeline (burn-up and Gantt) or a calendar, switched, ordered and displayed from the header as My work's are
- * (display options of the view `epic`, shared by every epic). Its Releases,
- * Details, Development and Links are the right panel (`IssueRailContainer`).
+ * progress over its issues (all of them, from Jira), as a project's and a
+ * release's page: an issue view under a head (`IssuesViewContainer`), its
+ * Timeline the burn-up over the Gantt. Its view options, layout, folds and
+ * filters are this epic's (`epic:KEY`). Its Releases, Decisions, Details,
+ * Development and Links are the right panel (`EpicRailContainer`).
  */
 export function EpicPageContainer({
   issueKey,
@@ -40,37 +43,34 @@ export function EpicPageContainer({
 }: {
   issueKey: string;
   details: IssueDetails;
-  /** The issue page's header; given New issue. */
+  /** The issue page's header; given New issue and the view's controls. */
   header: (controls?: IssueViewControls) => ReactNode;
 }) {
-  const { shortcutFor } = usePlatform();
   const epic = useEpicPage(issueKey);
+  const read = useEpicChildren(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
-  const mode = useEpicViewMode();
+  const peek = useEpicPeek(issueKey);
   const { issue } = details;
-  const issues = useEpicIssues({
-    issueKey,
-    projectKey: issue.projectKey,
-    children: epic.data?.children,
-    mode,
-    now,
-  });
-  const selection = useEpicSelection(issue, issueKey, issues.children);
-  const { all, view, filters, people } = issues;
   const progress = epic.data?.progress;
-  // Its Calendar: the issues the filters let through, by due date.
-  const calendar = useIssueCalendar({
-    enabled: mode === 'calendar',
-    display: view.display,
-    setDisplay: view.setDisplay,
-    issues: issues.theirs,
-    groups: issues.groups,
-    now,
-  });
+  const viewId = epicCursorView(issueKey);
+  const newIssue = useMemo(() => ({ epicKey: issueKey }), [issueKey]);
+  // ⌘K's commands apply to the selected issues, else to the epic itself.
+  const pagePalette = issuesPaletteSelection(
+    [paletteIssue({ ...issue, key: issueKey })],
+    { page: true },
+  );
+  const dayNotes = useMemo(
+    () =>
+      details.dueDate
+        ? { [details.dueDate]: 'Epic target' }
+        : ({} as Record<string, string>),
+    [details.dueDate],
+  );
 
   // Its issues never fetched: the issue page's loader carries on while they
   // come (one loader, `issue:KEY`); else why they aren't here, in its place.
+  const all = read.data ?? [];
   const never = epic.syncedAt === null && all.length === 0;
   const phase = useLoaderVisible(epicIssuesLoading(epic), `issue:${issueKey}`);
   if (phase !== 'content') {
@@ -97,91 +97,69 @@ export function EpicPageContainer({
   }
 
   return (
-    <EpicPageLayout
-      header={header({
-        onNewIssue: () =>
-          void runCommand('issue.create', { epicKey: issueKey }),
-        newIssueShortcut: shortcutFor('issue.create'),
-      })}
-      head={
-        <EpicHeadPresenter
-          title={issue.summary || issueKey}
-          tone={epicTone(issueKey)}
-          summary={leadParagraph(details.description ?? '')}
-          linkFor={linkFor}
-        />
-      }
-      labels={
-        <IssueLabelsPresenter
-          view={issueLabelsView({
-            status: statusView(issue.status),
-            assignee: details.assignee,
-            assigneeRole: 'Lead',
-            target: details.dueDate ? epicDay(details.dueDate, now) : undefined,
-            fixVersions: details.fixVersions,
-            size: epic.data ? epicSize(all, progress) : undefined,
-            // Its status and lead change as an issue's do, from its chips.
-            onStatus: () =>
-              void runCommand('issue.changeStatus', { key: issueKey }),
-            onAssignee: () =>
-              void runCommand('issue.changeAssignee', { key: issueKey }),
-            onFixVersion: (name) => void runCommand('release.open', { name }),
-          })}
-        />
-      }
-      progress={
-        progress &&
-        progress.total > 0 && (
+    <IssuesViewContainer
+      viewId={viewId}
+      title={issue.summary || issueKey}
+      read={read}
+      ownDrafts
+      withPeople
+      without={['epic']}
+      groupings={EPIC_GROUPINGS}
+      projectKey={issue.projectKey}
+      storageKey={`relay.${viewId}`}
+      loading="Loading the epic’s issues"
+      empty={EPIC_EMPTY}
+      header={header}
+      newIssue={newIssue}
+      peek={peek}
+      pagePalette={pagePalette}
+      dayNotes={dayNotes}
+      burnupLine
+      head={{
+        head: (
+          <EpicHeadPresenter
+            title={issue.summary || issueKey}
+            tone={epicTone(issueKey)}
+            summary={leadParagraph(details.description ?? '')}
+            linkFor={linkFor}
+          />
+        ),
+        labels: (
+          <IssueLabelsPresenter
+            view={issueLabelsView({
+              status: statusView(issue.status),
+              assignee: details.assignee,
+              assigneeRole: 'Lead',
+              target: details.dueDate
+                ? epicDay(details.dueDate, now)
+                : undefined,
+              fixVersions: details.fixVersions,
+              size: epic.data ? epicSize(all, progress) : undefined,
+              // Its status and lead change as an issue's do, from its chips.
+              onStatus: () =>
+                void runCommand('issue.changeStatus', { key: issueKey }),
+              onAssignee: () =>
+                void runCommand('issue.changeAssignee', { key: issueKey }),
+              onFixVersion: (name) => void runCommand('release.open', { name }),
+            })}
+          />
+        ),
+        progress: progress && progress.total > 0 && (
           <EpicProgressPresenter {...epicProgressView(progress)} />
-        )
-      }
-      toolbar={
-        <IssueFilterBarContainer
-          without={['epic']}
-          issues={all}
-          filters={filters.filters}
-          onToggle={filters.toggle}
-          onClearField={(field) => filters.set(field, [])}
-          onClearAll={filters.clear}
-          people={{
-            people: issues.everyone,
-            chosen: people.chosen,
-            onToggle: people.toggle,
-            onClear: people.clear,
-          }}
-          total={all.length}
-          shown={issues.theirs.length}
-          controls={{
-            calendar: mode === 'calendar' ? calendar.controls : undefined,
-            display: {
-              open: view.menuOpen,
-              buttonRef: view.menuButtonRef,
-              onToggle: view.toggleMenu,
-            },
-            layout: {
-              mode,
-              timeline: true,
-              calendar: CALENDAR_LAYOUT_SHOWN,
-              onChange: (next) =>
-                void runCommand(VIEW_MODE_COMMANDS[next], undefined),
-            },
-          }}
-        />
-      }
-      body={
-        <EpicIssuesContainer
-          issues={issues}
-          selection={selection}
-          mode={mode}
-          calendar={calendar}
-          details={details}
-          error={epic.error}
+        ),
+      }}
+      timeline={(list, shown, rows) => (
+        <EpicTimelineContainer
+          epicKey={issueKey}
+          lineStatus={shown.lineStatus}
+          shown={rows.issues}
+          dueDate={details.dueDate}
+          people={shown.people}
           now={now}
           linkFor={linkFor}
+          list={{ ...list, groups: rows.groups }}
         />
-      }
-      fit={mode === 'board' || calendar.grid ? 'fill' : 'flow'}
-      onBodyMouseDown={selection.onRegionMouseDown}
+      )}
     />
   );
 }

@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
+import { splitDrafts } from '../../shared/epic-page';
 import { epicPeople } from '../../shared/epic-people';
 import { SHARED_GROUPINGS } from '../../shared/issue-display';
 import { filterIssues } from '../../shared/issue-filters';
-import { isDraftIssueKey } from '../../shared/new-issue';
 import { withReleaseDates } from '../../shared/release-lanes';
 import { groupIssues, statusColumns } from '../../shared/workflow';
 import { useFilterContext } from '../data/useFilterContext';
@@ -102,7 +102,7 @@ export function useIssueViewGroups(
       props.withDrafts
         ? sort(allDrafts.data ?? [])
         : props.ownDrafts
-          ? sort(listed.filter((issue) => isDraftIssueKey(issue.key)))
+          ? sort(splitDrafts(listed).drafts)
           : [],
     [props.withDrafts, props.ownDrafts, allDrafts.data, listed, sort],
   );

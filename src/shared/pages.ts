@@ -244,6 +244,12 @@ export const RELEASE_EMPTY = {
     'Issues whose fix version is this release, in any project, show up here.',
 };
 
+/** An epic's page with no issues in it. */
+export const EPIC_EMPTY = {
+  title: 'No issues in this epic',
+  detail: 'Issues added to it in Jira show up here.',
+};
+
 /**
  * What the Assistant's chat is about: what the page has selected. An
  * issue (its page, My work's row, an epic's selected issue), an epic (its

@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MockEpicChild } from '../../../test/mocks/issue-models.mock';
 import {
   MockEpicProgress,
   MockEpicProgressBucket,
 } from '../../../test/mocks/src/shared/epic.mock';
-import { MockIssueStatus } from '../../../test/mocks/models.mock';
 import type { EpicTimeline } from '../../../shared/epic-timeline';
-import { EPIC_COLUMNS } from '../../../shared/workflow';
 import {
   epicBurnupView,
-  epicGroups,
   epicProgressView,
   VIEW_MODE_COMMANDS,
 } from '../epicPage';
@@ -60,22 +56,6 @@ describe('epicProgressView', () => {
       'To do 15',
     ]);
     expect(epicProgressView(progress).legend[1].tone).toBe('track');
-  });
-});
-
-describe('epicGroups', () => {
-  const status = MockIssueStatus({ name: 'To Do', category: 'new' });
-  const child = MockEpicChild({ key: 'A-1', status });
-
-  it('groups issues by the columns', () => {
-    const groups = epicGroups([child], 'status', EPIC_COLUMNS, now);
-    const titles = groups
-      .filter((g) => g.issues.length > 0)
-      .map((g) => g.title);
-    expect(titles).toEqual(['To do']);
-    expect(groups.flatMap((g) => g.issues.map((i) => i.issueKey))).toEqual([
-      'A-1',
-    ]);
   });
 });
 

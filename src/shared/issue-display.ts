@@ -92,6 +92,13 @@ export const SHARED_GROUPINGS: readonly IssueGrouping[] = ISSUE_GROUPINGS.map(
   (g) => g.value,
 ).filter((g) => !OWN_GROUPINGS.includes(g));
 
+/** An epic's page: no Epic or Parent grouping, as every issue there shares both. */
+export const EPIC_GROUPINGS: readonly IssueGrouping[] = [
+  'status',
+  'statusGroup',
+  'none',
+];
+
 export const ISSUE_ORDERINGS: { value: IssueOrdering; label: string }[] = [
   { value: 'updated', label: 'Updated' },
   { value: 'created', label: 'Created' },

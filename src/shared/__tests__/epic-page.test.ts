@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { MockIssue } from '../../test/mocks/models.mock';
 import { dayStart } from '../calendar';
 import { formatDayMonth } from '../format';
 import {
@@ -8,28 +7,11 @@ import {
   paceDetail,
   paceOf,
   paceText,
-  shownEpicIssues,
 } from '../epic-page';
 
 const now = new Date(2026, 10, 1, 12).getTime();
-const DRAFT = 'D-1';
 const short = (day: string, year = false) =>
   formatDayMonth(dayStart(day), { year });
-
-describe('shownEpicIssues', () => {
-  it('keeps a draft the filters would hide', () => {
-    const bug = MockIssue({ key: 'A-1', type: 'Bug' });
-    const task = MockIssue({ key: 'A-2', type: 'Task' });
-    const draft = MockIssue({ key: DRAFT, type: 'Task' });
-    const shown = shownEpicIssues([bug, task, draft], { type: ['bug'] }, now);
-    expect(shown.map((issue) => issue.key)).toEqual(['A-1', DRAFT]);
-  });
-
-  it('shows everything without filters, each once', () => {
-    const draft = MockIssue({ key: DRAFT });
-    expect(shownEpicIssues([draft], {}, now)).toEqual([draft]);
-  });
-});
 
 describe('paceOf', () => {
   it('reads this pace with no people chosen', () => {

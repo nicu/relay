@@ -1,8 +1,9 @@
 import { useMemo, useState, type ComponentProps } from 'react';
-import type { EpicChild } from '../../shared/data/queries';
+import type { Issue } from '../../shared/data/models';
 import { paceOf } from '../../shared/epic-page';
 import { epicTimeline } from '../../shared/epic-timeline';
 import { epicList } from '../../shared/data/queries';
+import { useEpicChildren } from '../data/useEpicPage';
 import { useStatusLine } from '../hooks/useStatusLine';
 import { dayStart } from '../../shared/calendar';
 import { formatDayMonth } from '../../shared/format';
@@ -20,14 +21,15 @@ import { IssueListContainer } from './IssueListContainer';
 
 /**
  * An epic's timeline: every issue's weeks, with its due date as target: the
- * burn-up over the Gantt, whose rows are the list's. With a status chosen
+ * burn-up over the Gantt, whose rows are the list's (those the filter bar
+ * lets through, `shown`). With a status chosen
  * under View › Burn-up Line, the burn-up adds the issues that reached it,
  * from their changelogs (read only then).
  */
 export function EpicTimelineContainer({
   epicKey,
   lineStatus,
-  issues,
+  shown,
   dueDate,
   people,
   now,
@@ -37,7 +39,8 @@ export function EpicTimelineContainer({
   epicKey: string;
   /** The status line's status (`IssueDisplay.burnupStatus`), if any. */
   lineStatus: string | null;
-  issues: readonly EpicChild[];
+  /** The issues the list shows: drafts and what the filters let through. */
+  shown: readonly Pick<Issue, 'key'>[];
   dueDate?: string;
   /** Whom the people filter chose, for whose pace it reads. */
   people: { chosen: readonly string[]; me: string | null };
@@ -48,6 +51,11 @@ export function EpicTimelineContainer({
 }) {
   const { weekStartsOn } = useCalendarPrefs();
   const line = useStatusLine(epicList(epicKey), lineStatus);
+  const children = useEpicChildren(epicKey).data;
+  const issues = useMemo(() => {
+    const keys = new Set(shown.map((issue) => issue.key));
+    return (children ?? []).filter((child) => keys.has(child.key));
+  }, [children, shown]);
   const timeline = useMemo(
     () => epicTimeline(issues, { now, target: dueDate, weekStartsOn, line }),
     [issues, now, dueDate, weekStartsOn, line],

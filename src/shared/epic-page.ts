@@ -2,7 +2,6 @@
 // the pace.
 
 import { dayStart } from './calendar';
-import type { Issue } from './data/models';
 import {
   PACE_MIN_FINISHED,
   PACE_WEEKS,
@@ -10,15 +9,7 @@ import {
 } from './epic-timeline';
 import { formatDayMonth, formatDayTitle, plural } from './format';
 import { countedEpicIssues, formatPoints, type EpicProgress } from './epic';
-import type { IssueGrouping } from './issue-display';
-import {
-  filterIssues,
-  type FilterContext,
-  type IssueFilters,
-} from './issue-filters';
-import type { ReleaseSchedule } from './release-schedule';
 import { isDraftIssueKey } from './new-issue';
-import { groupIssues, type IssueColumn, type IssueGroup } from './workflow';
 
 /** How far along an epic is (`EpicProgress.done`, 0–1), as its bar says it: `50%`. */
 export const donePercent = (done: number) => `${Math.round(done * 100)}%`;
@@ -26,27 +17,6 @@ export const donePercent = (done: number) => `${Math.round(done * 100)}%`;
 /** A day on an epic's page: `Today`, `Mon, 5 Oct`, with its year if another. */
 export function epicDay(day: string, now: number) {
   return formatDayTitle(dayStart(day), now, { otherYear: true });
-}
-
-/**
- * Those the filter bar lets through. Drafts always show, whoever they're for
- * and whatever they are: their own column is how they're found before
- * they're published.
- */
-export function shownEpicIssues<T extends Issue>(
-  all: readonly T[],
-  filters: IssueFilters,
-  now: number,
-  context?: FilterContext,
-): T[] {
-  const chosen = filterIssues(all, filters, now, context);
-  const shown = new Set(chosen.map((child) => child.key));
-  return [
-    ...chosen,
-    ...all.filter(
-      (child) => isDraftIssueKey(child.key) && !shown.has(child.key),
-    ),
-  ];
 }
 
 /** Whose pace the timeline reads, with the people filter on it. */
@@ -137,23 +107,5 @@ export function splitDrafts<T extends { key: string }>(children: readonly T[]) {
   return {
     drafts: children.filter((child) => isDraftIssueKey(child.key)),
     rest: children.filter((child) => !isDraftIssueKey(child.key)),
-  };
-}
-
-/**
- * Drafts apart (they lead, in their own group, as on My work); the rest
- * grouped as the view says, by status in workflow order: the epic's columns
- * (Blocked split out), or one per Jira status.
- */
-export function epicIssueGroups<T extends Issue>(
-  children: readonly T[],
-  grouping: IssueGrouping,
-  columns: readonly IssueColumn[] | undefined,
-  schedule?: ReleaseSchedule,
-): { drafts: T[]; groups: IssueGroup<T>[] } {
-  const { drafts, rest } = splitDrafts(children);
-  return {
-    drafts,
-    groups: groupIssues(rest, grouping, columns, [], schedule),
   };
 }

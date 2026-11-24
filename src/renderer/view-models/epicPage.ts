@@ -1,12 +1,10 @@
-// An epic's page, shaped for its presenters: its progress bar, its groups of
-// issues and its burn-up. Its size and grouping are shared/epic-page.ts's.
+// An epic's page, shaped for its presenters: its progress bar and its
+// burn-up. Its size is shared/epic-page.ts's; its issues are an issue view's.
 
 import type { ComponentProps } from 'react';
 import { dayStart } from '../../shared/calendar';
-import type { EpicChild } from '../../shared/data/queries';
 import { formatPoints, type EpicProgress } from '../../shared/epic';
 import {
-  epicIssueGroups,
   paceDetail,
   paceText,
   type PaceOf,
@@ -14,13 +12,9 @@ import {
 } from '../../shared/epic-page';
 import type { EpicTimeline } from '../../shared/epic-timeline';
 import { formatDayMonth, plural } from '../../shared/format';
-import type { IssueGrouping } from '../../shared/issue-display';
-import type { ReleaseSchedule } from '../../shared/release-schedule';
-import type { IssueColumn } from '../../shared/workflow';
 import type { EpicBurnupPresenter } from '../presenters/EpicBurnupPresenter';
 import type { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
-import { draftsGroup, toViewItem, type IssueViewGroup } from './issueRow';
 
 /** The command each mode of the layout switch runs. */
 export const VIEW_MODE_COMMANDS = {
@@ -54,27 +48,6 @@ export function epicProgressView(
       }`,
     })),
   };
-}
-
-/** The epic's groups (`epicIssueGroups`), drafts first, as rows. */
-export function epicGroups(
-  children: readonly EpicChild[],
-  grouping: IssueGrouping,
-  columns: readonly IssueColumn[] | undefined,
-  now: number,
-  schedule?: ReleaseSchedule,
-): IssueViewGroup[] {
-  const item = (child: EpicChild) => toViewItem(child, now);
-  const { drafts, groups } = epicIssueGroups(
-    children,
-    grouping,
-    columns,
-    schedule,
-  );
-  return [
-    ...draftsGroup(drafts.map(item)),
-    ...groups.map((group) => ({ ...group, issues: group.issues.map(item) })),
-  ];
 }
 
 /** A week's title on the burn-up: the last before the pace is today. */

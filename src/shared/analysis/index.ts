@@ -1,6 +1,10 @@
 // The analyzer (docs/plans/text-analysis.md): one pure function from a text
 // and what the site knows to its signals, each with its evidence. No clock,
 // no storage, no settings: the same input always gives the same answer.
+//
+// Only `keywordsOf` has a caller on main today (change-sets/skill.ts). The
+// rest stays for Email (docs/plans/email.md), which reads urgency, tone, due
+// dates and references from it.
 
 import { actionRequired } from './action';
 import { clean } from './clean';

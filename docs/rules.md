@@ -139,7 +139,7 @@ At most one desktop notification per sync. One event: its notification opens tha
 
 ## UI: Rules
 
-The page is **Rules** (page `rules`, `nav.rules`, ⌘6), not in the sidebar: **Rules** in Inbox's header (`InboxHeaderPresenter`), Settings › Notifications › Open rules, or ⌘K › Go › Rules.
+The page is **Rules** (page `rules`, `nav.rules`, ⌘6), not in the sidebar: **Rules** in Inbox's header (`ListPageHeaderPresenter`'s `links`), Settings › Notifications › Open rules, or ⌘K › Go › Rules.
 
 - A flat, ordered list (order matters only for side effects and _Stop_), with a filter: All / Inbox / Hide / Act for me. Rules for specific issues sit in their own section, **For specific issues**, under the rest ([Rules for specific issues](#rules-for-specific-issues)). Each row: on/off switch and the rule as a sentence, which opens with when it runs (_When …_, _While …_, _On a workday …_, _Weekdays at 9:00, …_). Built-in rules look like any other; the editor offers Reset to default on them. Drag to reorder.
 - The right panel is the editor: name; **When**, one menu of the four kinds (_When something changes_, _While an issue is…_, _Each workday_, _Every … at …_) with the chosen one's description under it and, for a summary, its weekdays and time; then for change rules **What happened** and **On issues where** (for the other kinds one **If**), each with All / Any on its heading, one segmented row per condition and groups as one row with a popover, offering only the kind's fields; then Then (one segmented row per action; `+ Add action` offers only the kind's actions, grouped App · Notify · Jira; text fields hint the kind's placeholders); for change rules Options (_Stop other rules on match_); then **Heads-up** when there is something to say ([Heads-up](#heads-up)).

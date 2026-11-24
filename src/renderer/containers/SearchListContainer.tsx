@@ -87,7 +87,11 @@ export function SearchListContainer({ page }: { page: SearchPage }) {
       empty={
         <MessagePresenter
           testId="search-nothing"
-          title="Nothing found"
+          title={
+            page.query.trim()
+              ? `No results match “${page.query.trim()}”`
+              : 'No results match these filters'
+          }
           detail="Try fewer words, or Search Jira for issues not stored here."
         />
       }

@@ -27,7 +27,7 @@ function failureWords(failed: Partial<Record<Phase, number>>) {
       'issue (see Sync failed at the foot of the sidebar)',
       'issues (see Sync failed at the foot of the sidebar)',
     ],
-    links: ["issue's links", "issues' links"],
+    links: ['issue’s links', 'issues’ links'],
     images: ['image', 'images'],
     avatars: ['avatar', 'avatars'],
   };
@@ -185,11 +185,11 @@ export function registerOffline(
       });
       if (error) {
         void commands.run('app.toast', {
-          message: `Fetch Everything stopped: ${error}`,
+          message: `Couldn’t fetch everything for offline: ${error}`,
         });
       } else if (Object.keys(failed).length > 0) {
         void commands.run('app.toast', {
-          message: `Fetch Everything couldn't read ${failureWords(failed)}.`,
+          message: `Couldn’t fetch ${failureWords(failed)} for offline.`,
         });
       }
       return stored;

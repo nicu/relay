@@ -97,7 +97,7 @@ export function registerGitWatch(
       type: issue?.type,
     });
     void commands.run('app.copyText', { text: name });
-    void commands.run('app.toast', { message: `Copied ${name}` });
+    void commands.run('app.toast', { message: `Copied ${name}.` });
     return { name };
   });
 

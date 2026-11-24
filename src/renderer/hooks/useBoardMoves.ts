@@ -143,7 +143,7 @@ export function useBoardMoves(
         return;
       }
       toast(
-        `${key} can’t move to ${target.title}: Jira’s workflow has no way there from ${current.name}`,
+        `${key} can’t move to ${target.title}: Jira’s workflow has no way there from ${current.name}.`,
       );
     } else if (plan.state === 'one') {
       void move(key, plan.to.id);
@@ -194,7 +194,7 @@ export function useBoardMoves(
     const [only] = choices;
     if (!only) {
       toast(
-        `${plural(moving.length, 'issue')} can’t move to ${target.title}: Jira’s workflows have no way there`,
+        `${plural(moving.length, 'issue')} can’t move to ${target.title}: Jira’s workflows have no way there.`,
       );
     } else if (choices.length === 1) {
       void changeMany('issue.moveMany', {

@@ -201,7 +201,8 @@ describe('the history', () => {
 
   it('tells no chats from no matches', () => {
     expect(historyEmpty(false).title).toBe('No chats yet');
-    expect(historyEmpty(true).title).toBe('None here');
+    expect(historyEmpty(true).title).toBe('No chats here');
+    expect(historyEmpty(true, 'refund').title).toBe('No chats match “refund”');
   });
 
   it('offers ⌘K the one issue a chat is for', () => {

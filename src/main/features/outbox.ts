@@ -228,7 +228,7 @@ export function registerOutbox(
     const fresh = status.entries.find((e) => isRefused(e) && !failed.has(e.id));
     failed = now;
     if (fresh)
-      toast(`Jira refused a change on ${fresh.issueKey}: ${fresh.label}`);
+      toast(`Jira refused a change on ${fresh.issueKey}: ${fresh.label}.`);
   };
   stores.define('outbox', outbox.status());
   stores.define('issues.renamed', { seq: 0, recent: [] });

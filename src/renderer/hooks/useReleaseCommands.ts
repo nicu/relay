@@ -32,7 +32,7 @@ export function useReleaseCommands(
         release: release.name,
       }).then((result) => {
         if (result && result.to === null)
-          toast(`No release after ${release.name} to move to`);
+          toast(`No release after ${release.name} to move to.`);
       });
     },
     shown,

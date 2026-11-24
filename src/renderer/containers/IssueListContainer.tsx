@@ -164,7 +164,7 @@ export function IssueListContainer({
       label="Issues"
       stickyRoots={!flat}
       outerScroll={outerScroll}
-      empty={<MessagePresenter title="Nothing here" />}
+      empty={<MessagePresenter title="No issues here" />}
       renderItem={(row, state) => {
         if (row.kind === 'group') {
           return (

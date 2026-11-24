@@ -97,7 +97,9 @@ export function AssistantHistoryContainer({
         onItemContextMenu={(node, at) => {
           if (node.kind === 'chat') rowMenu(node.summary, at);
         }}
-        empty={<MessagePresenter {...historyEmpty(chats.anyChats)} />}
+        empty={
+          <MessagePresenter {...historyEmpty(chats.anyChats, search.query)} />
+        }
         renderItem={(node, state) =>
           node.kind === 'group' ? (
             <GroupHeaderPresenter

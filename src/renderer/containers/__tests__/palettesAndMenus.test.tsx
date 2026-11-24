@@ -224,7 +224,7 @@ describe('a menu', () => {
     const closed = show([item('Alpha'), item('Beta')]);
     await screen.findByText('Alpha');
     key('z');
-    await screen.findByText('Nothing matches.');
+    await screen.findByText('Nothing matches “z”');
     key('Escape');
     await screen.findByText('Alpha');
     key('Escape');
@@ -286,6 +286,8 @@ describe('the shortcuts editor', () => {
       screen.getByRole('textbox', { name: 'Search shortcuts' }),
       'zzzqq',
     );
-    expect(await screen.findByText('No shortcuts found')).toBeInTheDocument();
+    expect(
+      await screen.findByText('No shortcuts match “zzzqq”'),
+    ).toBeInTheDocument();
   });
 });

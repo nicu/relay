@@ -17,7 +17,9 @@ export function RuleEditorContainer() {
   const entry = all?.find((e) => e.rule.id === cursor.current);
   const phase = useLoaderVisible(rules.status === 'loading');
   if (phase !== 'content') {
-    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+    return phase === 'loader' ? (
+      <Loader size="panel" label="Loading rule…" />
+    ) : null;
   }
   if (!all || !entry) {
     // Nothing open: the empty panel, under the editor's own header row.

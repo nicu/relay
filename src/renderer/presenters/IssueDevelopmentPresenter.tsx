@@ -34,7 +34,7 @@ export function IssueDevelopmentPresenter({
           <Loader
             testId="issue-development-loader"
             size="inline"
-            label="Loading…"
+            label="Loading development…"
           />
         </RailHint>
       )}

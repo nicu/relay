@@ -77,7 +77,7 @@ export function ShortcutsEditorContainer() {
           ))
         ) : (
           <SettingsEmpty
-            title="No shortcuts found"
+            title={`No shortcuts match “${shortcutSearchValue(search, platform)}”`}
             note={shortcutsEmptyNote(search, platform)}
           />
         )

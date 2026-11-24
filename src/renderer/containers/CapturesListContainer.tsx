@@ -27,7 +27,7 @@ export function CapturesListContainer({ page }: { page: CapturesPage }) {
       getLabel={(capture) => captureRowView(capture, now, timeFormat).title}
       empty={
         <MessagePresenter
-          title={none ? 'No captures yet' : 'None of this kind'}
+          title={none ? 'No captures yet' : 'No captures here'}
           detail={
             none
               ? 'Screenshots, network recordings and videos of browser tabs, taken through Relay’s Chrome extension, are kept here, on this computer.'

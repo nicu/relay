@@ -57,7 +57,7 @@ export function ReleasesTimelineContainer({
     return (
       <MessagePresenter
         testId="releases-timeline-empty"
-        title="No releases to show"
+        title="No releases yet"
         detail="The Timeline shows what shipped last, what’s current and what’s next, once Jira’s versions are read."
         tone="quiet"
       />

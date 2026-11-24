@@ -295,8 +295,8 @@ export function menuKeyStep(
 
 /** What shows with no rows at all. */
 export function menuEmptyText(needle: string, busy: boolean) {
-  if (!needle) return 'Nothing to pick here.';
-  return busy ? 'Searching…' : 'Nothing matches.';
+  if (!needle) return 'Nothing to pick here';
+  return busy ? 'Searching…' : `Nothing matches “${needle}”`;
 }
 
 export interface MenuRowsInput {

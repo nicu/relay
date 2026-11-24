@@ -55,7 +55,7 @@ export function IssueTimesTimelineContainer({
     return (
       <MessagePresenter
         testId="issue-times-empty"
-        title="No issues to show"
+        title="No issues match these filters"
         detail="Change a filter, or clear them."
         tone="quiet"
       />

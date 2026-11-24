@@ -87,7 +87,7 @@ export function StandupViewContainer() {
       loading="Reading your activity"
       empty={{
         title: 'Nothing to report',
-        detail: standup?.empty ?? 'No activity for this day.',
+        detail: standup?.empty ?? 'No activity for this day',
       }}
     />
   );

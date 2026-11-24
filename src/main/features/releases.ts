@@ -113,9 +113,9 @@ export function registerReleases(
   commands.handle('release.reopen', async ({ key }, origin) => {
     const issue = runQuery(queries, 'issueFields', { key }).data?.issue;
     if (!issue)
-      return { to: null, outcome: null, reason: `${key} isn't stored.` };
+      return { to: null, outcome: null, reason: `${key} isn’t stored.` };
     if (issue.status.category !== 'done')
-      return { to: null, outcome: null, reason: `${key} isn't done.` };
+      return { to: null, outcome: null, reason: `${key} isn’t done.` };
     const { state, moves } = (await commands.run(
       'issues.transitions',
       { key },
@@ -127,8 +127,8 @@ export function registerReleases(
         outcome: null,
         reason:
           state === 'waiting'
-            ? `${key}'s last move isn't in Jira yet.`
-            : `${key}'s moves aren't known: Jira can't be asked now.`,
+            ? `${key}'s last move isn’t in Jira yet.`
+            : `${key}'s moves aren’t known: Jira can’t be asked now.`,
       };
     }
     const to = reopenTarget(moves, issue.status);
@@ -154,7 +154,7 @@ export function registerReleases(
     const text = releaseNotesText(release, notes);
     await commands.run('app.copyText', { text });
     await commands.run('app.toast', {
-      message: `Copied the notes for ${release}`,
+      message: `Copied the notes for ${release}.`,
     });
     return { text };
   });

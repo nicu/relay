@@ -145,7 +145,11 @@ export function SettingsMcpToolsContainer({
             }
             return false;
           }}
-          empty={<MessagePresenter title="No tools match" />}
+          empty={
+            <MessagePresenter
+              title={`No tools match “${search.value.trim()}”`}
+            />
+          }
           renderItem={(row, state) => {
             if (row.kind === 'tool') {
               return (

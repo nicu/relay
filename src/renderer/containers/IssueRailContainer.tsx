@@ -62,7 +62,9 @@ function IssueRail({
     );
   if (!data || phase !== 'content') {
     return framed(
-      phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null,
+      phase === 'loader' ? (
+        <Loader size="panel" label="Loading issue…" />
+      ) : null,
     );
   }
   if (issueTypeKind(data.issue.type) === 'epic') {

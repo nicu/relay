@@ -154,7 +154,7 @@ export function worklogSummary(
 
 /** What the Worklogs tab says with none to list. */
 export function noWorklogsText(logged: boolean) {
-  return logged ? 'You haven’t logged time here.' : 'No time logged yet.';
+  return logged ? 'You haven’t logged time here' : 'No worklogs yet';
 }
 
 /** Why an issue's text and thread aren't here. */

@@ -19,7 +19,7 @@ export async function moveIssue(key: string, statusId: string) {
   const outcome = await runCommand('issue.move', { key, statusId });
   if (outcome?.state === 'gone') {
     void runCommand('app.toast', {
-      message: `${key}: Jira’s workflow no longer leads there from where it is`,
+      message: `Couldn’t move ${key}: Jira’s workflow no longer leads there from where it is.`,
     });
   } else if (outcome?.state === 'asks') {
     void runCommand('issue.moveWithFields', {
@@ -38,7 +38,7 @@ export async function moveIssueAlong(key: string, statusId: string) {
   const outcome = await runCommand('issue.moveTo', { key, statusId });
   if (outcome?.state === 'gone') {
     void runCommand('app.toast', {
-      message: `${key}: Jira’s workflow no longer leads there from where it is`,
+      message: `Couldn’t move ${key}: Jira’s workflow no longer leads there from where it is.`,
     });
   } else if (outcome?.state === 'asks') {
     void runCommand('issue.moveWithFields', {

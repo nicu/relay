@@ -29,7 +29,7 @@ export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
       getLabel={(entry) => entry.message}
       empty={
         <MessagePresenter
-          title={none ? 'No errors' : 'No errors here'}
+          title={none ? 'No errors yet' : 'No errors here'}
           detail={
             none
               ? 'Changes Jira refuses, sync failures and plugin crashes show up here, to read again any time.'

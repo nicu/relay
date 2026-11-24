@@ -80,7 +80,7 @@ export function CommandPalettePresenter({
         listId={listId}
         sections={sections}
         activeId={activeId}
-        empty="No matching commands or issues"
+        empty={`No commands or issues match “${query.trim()}”`}
         onHover={onHover}
         onRun={onRun}
       />

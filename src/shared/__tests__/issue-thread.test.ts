@@ -202,8 +202,8 @@ describe('worklogSummary', () => {
 
 describe('empty and failed threads', () => {
   it('tells only mine from none at all', () => {
-    expect(noWorklogsText(true)).toBe('You haven’t logged time here.');
-    expect(noWorklogsText(false)).toBe('No time logged yet.');
+    expect(noWorklogsText(true)).toBe('You haven’t logged time here');
+    expect(noWorklogsText(false)).toBe('No worklogs yet');
   });
 
   it('gives Jira’s reason when there is one', () => {

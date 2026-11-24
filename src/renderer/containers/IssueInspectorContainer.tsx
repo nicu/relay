@@ -103,7 +103,7 @@ function IssueInspector({
     const body = failed ? (
       <MessagePresenter {...issueUnavailable(issueKey, failed)} />
     ) : (
-      phase === 'loader' && <Loader size="panel" label="Loading…" />
+      phase === 'loader' && <Loader size="panel" label="Loading issue…" />
     );
     return bare ? body : <DetailPanelLayout header={header} body={body} />;
   }

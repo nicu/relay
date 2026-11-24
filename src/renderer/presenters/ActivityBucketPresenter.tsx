@@ -6,7 +6,7 @@ import styles from './ActivityBucketPresenter.module.css';
 /**
  * What a picked dot holds (or the whole day): its heading and counts, over
  * its signals by issue (`list`, a tree that fills the rest and scrolls), or
- * "Nothing here."
+ * "No activity here"
  */
 export function ActivityBucketPresenter({
   heading,
@@ -36,7 +36,7 @@ export function ActivityBucketPresenter({
       {!list && (
         <MessagePresenter
           testId="activity-bucket-empty"
-          title="Nothing here"
+          title="No activity here"
           detail="What you did on your issues and in your linked repositories shows up here."
         />
       )}

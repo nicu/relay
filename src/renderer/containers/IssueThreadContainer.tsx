@@ -221,7 +221,7 @@ export function IssueThreadContainer({
           outerScroll
         />
       ),
-      empty: 'No comments yet.',
+      empty: 'No comments yet',
       earlier: earlier('comments', from, 'comment'),
       composer: commentBox(),
     };
@@ -272,7 +272,7 @@ export function IssueThreadContainer({
           outerScroll
         />
       ),
-      empty: `No activity in the last ${keepDays} days.`,
+      empty: `No activity in the last ${keepDays} days`,
       earlier: earlier('activity', from, 'change'),
     };
   };

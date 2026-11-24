@@ -32,7 +32,7 @@ export function SettingsDaysOffContainer({
 
   return (
     <SettingsListPresenter
-      empty="No days off yet."
+      empty="No days off yet"
       items={daysOff.map((off) => ({
         id: `${off.start}/${off.end}`,
         name: formatDayOff(off),

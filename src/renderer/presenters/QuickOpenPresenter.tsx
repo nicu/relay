@@ -77,7 +77,7 @@ export function QuickOpenPresenter({
         listId={listId}
         sections={sections}
         activeId={activeId}
-        empty="No matching issues"
+        empty={`No issues match “${query.trim()}”`}
         flushTop
         onHover={onHover}
         onRun={onRun}

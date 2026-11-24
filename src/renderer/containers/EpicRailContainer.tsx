@@ -28,7 +28,9 @@ export function EpicRailContainer({ issueKey }: { issueKey: string }) {
     !data && (details.status === 'loading' || details.refreshing),
   );
   if (!data || phase !== 'content') {
-    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+    return phase === 'loader' ? (
+      <Loader size="panel" label="Loading epic…" />
+    ) : null;
   }
   return <EpicRail key={issueKey} issueKey={issueKey} data={data} />;
 }
@@ -50,7 +52,9 @@ export function EpicRail({
   // While its issues load for the first time, as the page does.
   const phase = useLoaderVisible(epicIssuesLoading(epic));
   if (phase !== 'content') {
-    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+    return phase === 'loader' ? (
+      <Loader size="panel" label="Loading epic’s issues…" />
+    ) : null;
   }
   const releases = (epic.data?.releases ?? []).map(releaseView);
   return (

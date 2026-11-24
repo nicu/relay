@@ -61,11 +61,10 @@ export function MoveIssueContainer({
       if (!current || !read) return;
       if (!read.to) {
         void runCommand('app.toast', {
-          message: `${key}: ${
+          message:
             read.state === 'gone'
-              ? 'Jira’s workflow no longer leads there from where it is'
-              : 'Couldn’t ask Jira what this move needs'
-          }`,
+              ? `Couldn’t move ${key}: Jira’s workflow no longer leads there from where it is.`
+              : `Couldn’t ask Jira what moving ${key} needs.`,
         });
         close.current();
         return;

@@ -75,7 +75,7 @@ export function LicensesContainer() {
       ))
     ) : (
       <SettingsEmpty
-        title="No packages found"
+        title={`No packages match “${query.trim()}”`}
         note="Try “react”, “tiptap” or “MIT”."
       />
     );

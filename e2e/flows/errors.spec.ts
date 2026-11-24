@@ -193,5 +193,5 @@ test('delete an error from its menu, then every selected one at once', async ({
   // ⌘⌫ deletes the selection.
   await press(page, 'Mod+Backspace');
   await expect(rows).toHaveCount(0);
-  await expect(page.getByText('No errors', { exact: true })).toBeVisible();
+  await expect(page.getByText('No errors yet', { exact: true })).toBeVisible();
 });

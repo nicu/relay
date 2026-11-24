@@ -16,7 +16,9 @@ export function SkillEditorContainer() {
   const skill = skills.data?.find((r) => r.id === cursor.current);
   const phase = useLoaderVisible(skills.status === 'loading');
   if (phase !== 'content') {
-    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+    return phase === 'loader' ? (
+      <Loader size="panel" label="Loading skill…" />
+    ) : null;
   }
   if (!skill) {
     // Nothing open: the empty panel, under the editor's own header row.

@@ -26,7 +26,7 @@ export async function epicMenu(
       ),
       { separator: true },
       noneRow(
-        'No Epic',
+        'No epic',
         !many && !current,
         () => void setField({ key, field: 'epic', value: null }),
       ),

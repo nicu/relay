@@ -73,7 +73,7 @@ export function ConversationHandoffContainer({
       }
       onCopy={() => {
         void runCommand('app.copyText', { text: handoff.prompt });
-        void runCommand('app.toast', { message: 'Prompt copied' });
+        void runCommand('app.toast', { message: 'Copied the prompt.' });
       }}
       onToggle={() => setShown(!shown)}
     />

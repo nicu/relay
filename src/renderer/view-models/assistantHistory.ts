@@ -60,9 +60,13 @@ export const historyNodeLabel = (node: HistoryNode) =>
   node.kind === 'group' ? node.title : node.summary.conversation.title;
 
 /** What an empty history says. */
-export const historyEmpty = (anyChats: boolean) =>
+export const historyEmpty = (anyChats: boolean, query = '') =>
   anyChats
-    ? { title: 'None here', detail: 'Nothing matches the search.' }
+    ? {
+        title: query.trim()
+          ? `No chats match “${query.trim()}”`
+          : 'No chats here',
+      }
     : {
         title: 'No chats yet',
         detail: 'Ask about your work, # to tag an issue, or ✦ in a side panel.',

@@ -62,7 +62,7 @@ export function useRulesListQuestion(rules: Rule[] | undefined): {
     // The first list is where the page starts, not a change.
     if (before) setAsking(listAction(before, rules));
   }, [rules]);
-  const impact = useSaveImpact(asking ? undefined : null);
+  const impact = useSaveImpact(asking ? undefined : null).data;
   if (!asking || !impact) return null;
   return {
     impact,

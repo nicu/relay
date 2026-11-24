@@ -46,7 +46,7 @@ export function RuleFromEventContainer({
     () => (saved ? [draft, ...saved.map((entry) => entry.rule)] : null),
     [draft, saved],
   );
-  const impact = useSaveImpact(list);
+  const impact = useSaveImpact(list).data;
   const [apply, setApply] = useState(false);
 
   return (

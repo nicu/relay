@@ -26,25 +26,23 @@ async function imageSize(file: File) {
  * (docs/data-layer.md › Rich text).
  */
 export function useAttachFiles(issueKey: string) {
+  const hold = useMutation('issueAttachmentHold');
   return async (files: File[]): Promise<RichNode[]> => {
     const nodes: RichNode[] = [];
     for (const file of files) {
       const id = `local:${crypto.randomUUID()}`;
       const data = new Uint8Array(await file.arrayBuffer());
       // Only a file the app kept goes into the text: a reference to one it
-      // couldn't keep would never reach Jira.
-      try {
-        await window.relay.data.mutate('issueAttachmentHold', {
-          key: issueKey,
-          id,
-          name: file.name || 'pasted-image.png',
-          type: file.type,
-          data,
-        });
-      } catch (error) {
-        console.warn('A file could not be attached', error);
-        continue;
-      }
+      // couldn't keep would never reach Jira. One it couldn't is on the
+      // Errors page (main records every write that fails).
+      const failed = await hold.run({
+        key: issueKey,
+        id,
+        name: file.name || 'pasted-image.png',
+        type: file.type,
+        data,
+      });
+      if (failed) continue;
       const image = isImage({ mimeType: file.type });
       const size = image ? await imageSize(file) : null;
       const media = {

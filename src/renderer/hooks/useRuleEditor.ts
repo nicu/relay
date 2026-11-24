@@ -35,7 +35,7 @@ export function useRuleEditor(entry: RuleEntry, all: RuleEntry[]) {
       unsaved ? all.map((e) => (e.rule.id === id ? unsaved : e.rule)) : null,
     [all, id, unsaved],
   );
-  const impact = useSaveImpact(edited);
+  const impact = useSaveImpact(edited).data;
   const [apply, setApply] = useState(false);
 
   useLocalUndo((which) => stepRuleDraft(id, which));

@@ -450,6 +450,8 @@ A read hook returns
 - `status: 'loading'` only while there is no local data at all (first sync of a topic). Once SQLite has rows, the hook is `ready` and the user can interact.
 - `refreshing` is true while main is syncing that topic with Jira; containers turn it into a quiet loading indicator (the sidebar's sync status, a list header spinner), never a blocking state.
 
+Every read hook returns this shape, whatever it reads; a container picks its own default for no data yet (`useIssueTimes(keys).data ?? NO_TIMES`). A main command that only reads (`rules.check`, `rules.saveImpact`) is a data hook through `useCommandRead(id, params, { topic, also?, settle?, enabled? })`: cached under its topics, run again when they change and once its params settle, `refreshing` meanwhile. What a window asks of Jira on demand, as the user types or picks (people for a menu or `@`, ⌘K's lookup, a link picker's search, the Search page's Search Jira), is `renderer/data/jiraReads.ts` (`searchPeople`, `lookupIssue`, `searchJiraText`, `searchJira`), never `runCommand` from a hook; writes, `useAttachFiles`'s held files too, go through `useMutation`, and a write that fails is recorded by main.
+
 `useDataQuery(query, params, select?)`'s `select` picks what a caller needs: the same read and cache, and it renders again only when what it picked changes. Outside a component (a menu), `readIssueFields(key)` reads once; `readIssueDetails` only for what that leaves out.
 
 A write hook returns `{ run(params), pending, error }`. `run` resolves as soon as the local write commits; Jira sync state then arrives through `data:changed` and the entity's `pending` / `syncError` markers.

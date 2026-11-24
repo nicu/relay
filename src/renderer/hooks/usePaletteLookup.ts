@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { PaletteLookup } from '../view-models/commandPaletteRows';
 import { runCommand } from './useCommands';
 import { errorMessage } from '../../shared/errors';
+import { lookupIssue } from '../data/jiraReads';
 
 /**
  * ⌘K's lookup in Jira of what was typed, as a key. Found: the palette closes
@@ -18,7 +19,7 @@ export function usePaletteLookup(close: () => void) {
       (lookup.state === 'failed' || lookup.state === 'missing');
     setLookup({ query: typed, state: 'running', key });
     try {
-      const result = await runCommand('issues.lookup', { key: typed, again });
+      const result = await lookupIssue(typed, again);
       if (!result?.found) {
         setLookup({ query: typed, state: 'missing', key });
         return;

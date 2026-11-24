@@ -5,6 +5,9 @@ import { statusOrder } from '../../shared/workflow';
 import { useProjectStatuses } from '../data/useProjectStatuses';
 import { useStatusHistory } from '../data/useStatusHistory';
 
+/** None until the read arrives. */
+const NO_HISTORY = {};
+
 /**
  * A burn-up's status line (View › Burn-up Line, `status`) over a page's
  * issues (`list`: `epic:KEY`, `project:PAY`), for `epicTimeline`: their
@@ -15,7 +18,7 @@ export function useStatusLine(
   list: IssueListView,
   status: string | null,
 ): StatusLine | undefined {
-  const history = useStatusHistory(list, status !== null);
+  const history = useStatusHistory(list, status !== null).data ?? NO_HISTORY;
   const statuses = useProjectStatuses().data;
   return useMemo(
     () =>

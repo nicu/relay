@@ -10,7 +10,7 @@ import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
  * Apply re-decides them (undoable). Nothing to move: a short note.
  */
 export function RecheckInboxContainer({ onClose }: { onClose: () => void }) {
-  const impact = useSaveImpact(undefined);
+  const impact = useSaveImpact(undefined).data;
   const resort = useMutation('rulesResort');
   const title = 'Re-check Inbox';
   if (impact === undefined) {

@@ -1,9 +1,9 @@
 import { createElement } from 'react';
 import { Avatar } from '../primitives';
-import { runCommand } from './useCommands';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 import { useStore } from './useStore';
 import type { Person } from '../../shared/data/models';
+import { searchPeople } from '../data/jiraReads';
 
 export type { Person };
 
@@ -29,7 +29,7 @@ export function usePeopleMenu() {
     nobody?: string;
     pick: (person: Person | null) => void;
   }): Promise<{ entries: MenuEntry[]; options: MenuOptions }> => {
-    const known = await runCommand('people.search', { query: '', limit: 10 });
+    const known = await searchPeople('', 10);
     const row = (person: Person): MenuEntry => ({
       label: person.id === me?.id ? `${person.name} (you)` : person.name,
       lead: createElement(Avatar, {
@@ -58,15 +58,12 @@ export function usePeopleMenu() {
             ]
           : []),
         { separator: true },
-        ...(known ?? []).filter((person) => person.id !== me?.id).map(row),
+        ...known.filter((person) => person.id !== me?.id).map(row),
       ],
       options: {
         label,
         search: 'Find someone…',
-        find: async (query) =>
-          ((await runCommand('people.search', { query, limit: 12 })) ?? []).map(
-            row,
-          ),
+        find: async (query) => (await searchPeople(query, 12)).map(row),
       },
     };
   };

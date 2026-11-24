@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { MentionListPresenter } from '../presenters/MentionListPresenter';
 import type { MentionCandidate, MentionListState } from '../primitives';
-import { runCommand } from './useCommands';
+import { searchPeople } from '../data/jiraReads';
 
 /**
  * What a rich text editor needs for `@`: people from main (those the app
@@ -9,8 +9,8 @@ import { runCommand } from './useCommands';
  */
 export function useMentions() {
   return {
-    searchMentions: async (query: string): Promise<MentionCandidate[]> =>
-      (await runCommand('people.search', { query })) ?? [],
+    searchMentions: (query: string): Promise<MentionCandidate[]> =>
+      searchPeople(query),
     renderMentions: (list: MentionListState) =>
       createElement(MentionListPresenter, { list }),
   };

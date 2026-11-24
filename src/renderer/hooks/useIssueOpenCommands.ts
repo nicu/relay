@@ -7,6 +7,7 @@ import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
 import { epicCursorView, useIssueCursor } from './useIssueCursor';
 import type { Navigation } from './useNavigation';
+import { lookupIssue } from '../data/jiraReads';
 
 /**
  * The window's handlers for opening an issue: `issue.open` (its page, in
@@ -58,9 +59,7 @@ export function useIssueOpenCommands({
     if (known) return showIssue(key);
     void readIssueFields(key).then(async (details) => {
       if (details) return showIssue(key);
-      const found = await runCommand('issues.lookup', { key }).catch(
-        () => undefined,
-      );
+      const found = await lookupIssue(key).catch(() => undefined);
       if (found?.found) showIssue(found.key);
       else void runCommand('issue.openInBrowser', { key });
     });

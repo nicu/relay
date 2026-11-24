@@ -7,9 +7,10 @@ import { useIssueSearch } from '../data/useIssueSearch';
 import { useSearchComments, useSearchDecisions } from '../data/useSearchPage';
 import { cleanIpcError } from '../lib/ipcError';
 import type { JiraSearchState } from '../view-models/searchPage';
-import { runCommand, useCommandHandler } from './useCommands';
+import { useCommandHandler } from './useCommands';
 import { useDebouncedValue } from './useDebouncedValue';
 import { errorMessage } from '../../shared/errors';
+import { searchJira } from '../data/jiraReads';
 
 /** Typing settles this long before the page searches again. */
 const SETTLE_MS = 120;
@@ -109,7 +110,7 @@ export function useSearchJira(query: string, enabled: boolean) {
     if (!text) return;
     const again = run?.query === words && run.status === 'failed';
     setRun({ query: words, status: 'running', keys: [] });
-    runCommand('search.jira', { query: text, again })
+    searchJira(text, again)
       .then((found) =>
         setRun({ query: words, status: 'done', keys: found?.keys ?? [] }),
       )

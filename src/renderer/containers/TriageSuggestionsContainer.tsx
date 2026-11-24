@@ -28,7 +28,7 @@ import { RailListContainer } from './RailListContainer';
  */
 export function TriageSuggestionsContainer({ issueKey }: { issueKey: string }) {
   const keys = useMemo(() => [issueKey], [issueKey]);
-  const suggestions = useTriageSuggestions(keys)[issueKey];
+  const suggestions = useTriageSuggestions(keys).data?.[issueKey];
   const linkFor = useIssueLinks();
   const { shortcutFor } = usePlatform();
   const openMenu = useContextMenu();

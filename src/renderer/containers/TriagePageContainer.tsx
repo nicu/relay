@@ -11,6 +11,10 @@ import type { MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import type { TriageSuggestions } from '../../shared/triage/suggest';
+
+/** None until the read arrives. */
+const NO_SUGGESTIONS: Readonly<TriageSuggestions> = {};
 
 /** A row's suggestion keys, by their row-menu entry (Suggestions ▸). */
 const ROW_ENTRIES: CommandId[] = [
@@ -34,7 +38,7 @@ export function TriagePageContainer() {
     () => (list.data ?? []).filter(untaken).map((issue) => issue.key),
     [list.data],
   );
-  const suggestions = useTriageSuggestions(keys);
+  const suggestions = useTriageSuggestions(keys).data ?? NO_SUGGESTIONS;
   const suggestedOf = useCallback(
     (issue: Issue) => suggestionCount(suggestions[issue.key]),
     [suggestions],

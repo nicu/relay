@@ -15,7 +15,6 @@ import { findIssuesOnce } from '../data/useIssueSearch';
 import { useMutation } from '../data/useMutation';
 import { Icon } from '../primitives';
 import { nothing, type FieldMenu } from './fieldMenus/fieldMenu';
-import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import {
   candidateIssues,
@@ -23,6 +22,7 @@ import {
   issueMenuEntry,
 } from './useIssueCandidates';
 import { readStore } from './useStore';
+import { lookupIssue, searchJiraText } from '../data/jiraReads';
 
 /** Issues a relation's menu offers before anything is typed. */
 const OFFERED_MAX = 30;
@@ -38,12 +38,10 @@ async function inJira(query: string): Promise<Issue[]> {
   if (!navigator.onLine || query.length < 2) return [];
   const key = query.toUpperCase();
   const asked = isIssueKey(key)
-    ? runCommand('issues.lookup', { key }).then((found) =>
+    ? lookupIssue(key).then((found) =>
         found?.found ? findIssuesOnce(found.key, 1) : [],
       )
-    : runCommand('issues.textSearch', { text: query }).then(
-        (issues) => issues ?? [],
-      );
+    : searchJiraText(query).then((issues) => issues ?? []);
   return Promise.race([
     asked.catch((): Issue[] => []),
     new Promise<Issue[]>((done) => setTimeout(() => done([]), JIRA_WAIT)),

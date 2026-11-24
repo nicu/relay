@@ -3,6 +3,9 @@ import { dayStart } from '../../shared/calendar';
 import { formatDayMonth } from '../../shared/format';
 import { issueTimesTimeline } from '../../shared/issue-times';
 import { useIssueTimes } from '../data/useIssueTimes';
+
+/** None until the read arrives. */
+const NO_TIMES = {};
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
@@ -39,7 +42,7 @@ export function IssueTimesTimelineContainer({
   const linkFor = useIssueLinks();
   const { weekStartsOn } = useCalendarPrefs();
   const keys = useMemo(() => issues.map((issue) => issue.key), [issues]);
-  const times = useIssueTimes(keys);
+  const times = useIssueTimes(keys).data ?? NO_TIMES;
   const timeline = useMemo(
     () => issueTimesTimeline(issues, times, { now, weekStartsOn }),
     [issues, times, now, weekStartsOn],

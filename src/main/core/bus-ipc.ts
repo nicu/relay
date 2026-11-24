@@ -1,4 +1,5 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron';
+import { BrowserWindow, ipcMain } from 'electron';
+import { confirmed as answeredYes } from '../outbound/dialogs';
 import { BUS_IPC } from '../../shared/bridge';
 import { COMMANDS, isCommandId, paramsOfCommand } from '../../shared/commands';
 import type { StoreId } from '../../shared/stores';
@@ -12,20 +13,18 @@ import type { StoreHub } from './stores';
  * The user's answer, in a dialog main draws (a page can't draw or click it),
  * so a window alone never widens access or redirects a credential.
  */
-async function confirmed(ask: WindowAsk, window: BrowserWindow | null) {
-  const options = {
-    type: 'warning' as const,
-    buttons: [ask.confirm, 'Cancel'],
-    defaultId: 1,
-    cancelId: 1,
-    message: ask.message,
-    detail: ask.detail,
-  };
-  const { response } = window
-    ? await dialog.showMessageBox(window, options)
-    : await dialog.showMessageBox(options);
-  return response === 0;
-}
+const confirmed = (ask: WindowAsk, window: BrowserWindow | null) =>
+  answeredYes(
+    {
+      type: 'warning',
+      buttons: [ask.confirm, 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: ask.message,
+      detail: ask.detail,
+    },
+    window,
+  );
 
 /** Lets renderers run main-hosted commands and read stores. */
 export function registerBusIpc(commands: CommandBus, stores: StoreHub) {

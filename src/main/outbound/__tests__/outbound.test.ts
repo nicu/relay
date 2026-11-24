@@ -19,6 +19,7 @@ const fakeSystem = (): OutboundSystem => ({
   unregisterShortcuts: vi.fn(),
   notify: vi.fn(),
   relaunch: vi.fn(),
+  installUpdate: vi.fn(),
   download: vi.fn(async () => ({
     status: 200,
     body: (async function* () {})(),
@@ -68,6 +69,10 @@ describe('demo mode', () => {
     outbound.unregisterShortcut('Alt+Space');
     outbound.unregisterShortcuts();
     outbound.relaunch();
+    outbound.installUpdate();
+    await outbound.writeFiles([
+      { path: '/x/notes.md', content: 'x', mode: 0o644 },
+    ]);
     outbound.notify({
       title: 'ONE-1 moved',
       body: '',
@@ -97,6 +102,10 @@ describe('demo mode', () => {
       onClick: () => undefined,
     });
     outbound.relaunch();
+    outbound.installUpdate();
+    await outbound.writeFiles([
+      { path: '/x/notes.md', content: 'x', mode: 0o644 },
+    ]);
     // Nothing fetched: the caller is told it was recorded.
     expect(
       await outbound.download('https://huggingface.co/model.gguf', request()),
@@ -109,6 +118,8 @@ describe('demo mode', () => {
       { kind: 'shortcut', target: 'Alt+Space' },
       { kind: 'notification', target: 'ONE-1 moved' },
       { kind: 'relaunch', target: '' },
+      { kind: 'install', target: '' },
+      { kind: 'writeFile', target: '/x/notes.md' },
       { kind: 'download', target: 'https://huggingface.co/model.gguf' },
     ]);
   });

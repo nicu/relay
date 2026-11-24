@@ -1,7 +1,8 @@
 // Everything main hands the operating system or another app, in one place
 // (docs/security.md): links and AI apps, files shown in the file manager,
-// login items, system-wide shortcuts, desktop notifications, a relaunch, a
-// file downloaded at the user's request (a Built-in model), files another app
+// login items, system-wide shortcuts, desktop notifications, a relaunch or
+// an update's install, a file downloaded at the user's request (a Built-in
+// model, an update), files another app
 // reads (the browser extension's native host). Demo mode
 // (RELAY_DEMO) does none of it: each is recorded and answered as if it
 // happened, so flows go on and tests and guides can see what would have.
@@ -51,6 +52,8 @@ export interface OutboundSystem {
   notify(notification: OutboundNotification): void;
   /** Starts the app again once this one exits (an account switch, Remove all data). */
   relaunch(): void;
+  /** Quits and installs the update Squirrel downloaded (Windows), starting it after. */
+  installUpdate(): void;
   /** A GET of a file the user asked for, through Chromium's network stack. */
   download(url: string, request: DownloadRequest): Promise<Fetched>;
   /**
@@ -82,6 +85,7 @@ export type OutboundKind =
   | 'shortcut'
   | 'notification'
   | 'relaunch'
+  | 'install'
   | 'download'
   | 'writeFile'
   | 'registry'
@@ -153,6 +157,7 @@ export function createOutbound(
     notify: ({ title }) => record('notification', title),
     // A second app would outlive the test that started this one.
     relaunch: () => record('relaunch', ''),
+    installUpdate: () => record('install', ''),
     // Nothing is fetched: the caller says it was recorded.
     download: async (url) => {
       record('download', url);

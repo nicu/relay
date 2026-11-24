@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { runProcess } from '../outbound/process';
 import { release } from 'node:os';
 import {
   nativeTheme,
@@ -54,22 +54,25 @@ function hostHasGlass() {
 /** A frame to preview: a platform, or Linux with the OS-drawn frame (KDE). */
 export type FramePreview = Platform | 'linux-native';
 
+/** Which end GNOME puts the window buttons at, once read; the end before. */
+let gnomeSide: CaptionsSide = 'end';
+
 /**
- * Which end GNOME puts the window buttons at (its `button-layout`); the end
- * when it can't be read (another desktop, no gsettings).
+ * Reads which end GNOME puts the window buttons at (its `button-layout`),
+ * off main's thread, before the first window; the end when it can't be read
+ * (another desktop, no gsettings). Linux only.
  */
-function gnomeCaptionsSide(): CaptionsSide {
-  try {
-    const layout = execFileSync(
-      'gsettings',
-      ['get', 'org.gnome.desktop.wm.preferences', 'button-layout'],
-      { encoding: 'utf8', timeout: 500, stdio: ['ignore', 'pipe', 'ignore'] },
-    );
-    return captionsSideOf(layout);
-  } catch {
-    return 'end';
-  }
+export async function readDesktopCaptions() {
+  if (process.platform !== 'linux') return;
+  const { status, stdout } = await runProcess(
+    'gsettings',
+    ['get', 'org.gnome.desktop.wm.preferences', 'button-layout'],
+    { timeout: 500 },
+  );
+  gnomeSide = status === 0 ? captionsSideOf(stdout) : 'end';
 }
+
+const gnomeCaptionsSide = () => gnomeSide;
 
 /**
  * Resolves which platform frame to render: the host's, unless the Developer

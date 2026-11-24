@@ -7,7 +7,8 @@
 import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
+import type { BrowserWindow, OpenDialogOptions } from 'electron';
+import { pickToOpen } from '../outbound/dialogs';
 import {
   folderName,
   type Repository,
@@ -44,18 +45,19 @@ function uniqueName(name: string, others: Repository[]): string {
 }
 
 /** Asks for a folder; null when cancelled. */
-async function askFolder(title: string, current?: string) {
+async function askFolder(
+  from: BrowserWindow | null,
+  title: string,
+  current?: string,
+) {
   const options: OpenDialogOptions = {
     title,
     buttonLabel: 'Choose',
     defaultPath: current,
     properties: ['openDirectory'],
   };
-  const window = BrowserWindow.getFocusedWindow() ?? undefined;
-  const { canceled, filePaths } = window
-    ? await dialog.showOpenDialog(window, options)
-    : await dialog.showOpenDialog(options);
-  return canceled || !filePaths[0] ? null : filePaths[0];
+  const [chosen] = await pickToOpen(options, from);
+  return chosen ?? null;
 }
 
 /**
@@ -71,8 +73,8 @@ export function registerRepositories(context: AppContext) {
     commands.run('settings.set', { key: 'repositories', value: repositories });
 
   // The folder always comes from the dialog: a page can't link one by path.
-  commands.handle('assistant.addRepository', async () => {
-    const chosen = await askFolder('Add a repository');
+  commands.handle('assistant.addRepository', async (_params, { window }) => {
+    const chosen = await askFolder(window, 'Add a repository');
     if (!chosen) return null;
     const repositories = current();
     // The same folder again: it's linked already.
@@ -102,10 +104,14 @@ export function registerRepositories(context: AppContext) {
     await save(repositories.map((repo) => (repo.id === id ? next : repo)));
   });
 
-  commands.handle('assistant.pickRepositoryFolder', async ({ id }) => {
+  commands.handle('assistant.pickRepositoryFolder', async ({ id }, origin) => {
     const found = current().find((repo) => repo.id === id);
     if (!found) throw new Error('That repository isn’t linked any more.');
-    const chosen = await askFolder(`Folder for ${found.name}`, found.path);
+    const chosen = await askFolder(
+      origin.window,
+      `Folder for ${found.name}`,
+      found.path,
+    );
     if (!chosen || chosen === found.path) return;
     // Re-read: the dialog may have stayed open while something changed.
     await save(

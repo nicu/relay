@@ -1,4 +1,5 @@
-import { app, clipboard, dialog, type MessageBoxOptions } from 'electron';
+import { app, clipboard, type MessageBoxOptions } from 'electron';
+import { confirmed } from '../outbound/dialogs';
 import type { AppContext } from '../core/context';
 import { checkLink, type LinkConcern } from '../outbound/links';
 import { redactUrl } from '../../shared/errors';
@@ -96,10 +97,7 @@ export function registerAppFeature({
 Shown as ${link.shownHost}`
             : link.href,
       };
-      const { response } = window
-        ? await dialog.showMessageBox(window, options)
-        : await dialog.showMessageBox(options);
-      if (response !== 0) return;
+      if (!(await confirmed(options, window))) return;
     }
     try {
       await outbound.open(link);

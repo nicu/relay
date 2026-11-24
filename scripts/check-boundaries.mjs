@@ -160,17 +160,12 @@ const MAIN_EXCEPTIONS = [
   {
     file: 'src/main/features/updates.ts',
     kind: 'update',
-    why: 'downloads and installs updates; outbound.relaunch should own quitAndInstall',
+    why: 'checks for and downloads updates with Squirrel (installing is outbound.installUpdate)',
   },
   {
     file: 'src/main/demo/index.ts',
     kind: 'update',
     why: 'demo mode stubs autoUpdater so it never checks',
-  },
-  {
-    file: 'src/main/demo/seed.ts',
-    kind: 'child process',
-    why: 'builds the demo repository with its version control',
   },
   {
     file: 'src/main/demo/seed.ts',
@@ -183,59 +178,14 @@ const MAIN_EXCEPTIONS = [
     why: "the Assistant's read-only code tools in a linked repository",
   },
   {
-    file: 'src/main/updates/quarantine.ts',
-    kind: 'child process',
-    why: "xattr clears a downloaded update's quarantine",
-  },
-  {
-    file: 'src/main/windows/frame.ts',
-    kind: 'child process',
-    why: "gsettings reads GNOME's title-bar button layout",
-  },
-  {
-    file: 'src/main/core/bus-ipc.ts',
-    kind: 'dialog',
-    why: "a command's native confirmation",
-  },
-  {
-    file: 'src/main/features/app.ts',
-    kind: 'dialog',
-    why: 'native message boxes of app commands',
-  },
-  {
-    file: 'src/main/assistant/repositories.ts',
-    kind: 'dialog',
-    why: 'picks a repository folder to link',
-  },
-  {
-    file: 'src/main/assistant/skills.ts',
-    kind: 'dialog',
-    why: 'skills export and import pick a file',
-  },
-  {
     file: 'src/main/assistant/skills.ts',
     kind: 'file write',
     why: 'skills export saves the picked file',
   },
   {
     file: 'src/main/features/rules.ts',
-    kind: 'dialog',
-    why: 'rules export and import pick a file',
-  },
-  {
-    file: 'src/main/features/rules.ts',
     kind: 'file write',
     why: 'rules export saves the picked file',
-  },
-  {
-    file: 'src/main/features/plugins.ts',
-    kind: 'dialog',
-    why: "a plugin's saveFile picks where",
-  },
-  {
-    file: 'src/main/features/plugins.ts',
-    kind: 'file write',
-    why: "a plugin's saveFile writes there, unrecorded in demo mode",
   },
   {
     file: 'src/main/accounts.ts',

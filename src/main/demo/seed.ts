@@ -6,7 +6,8 @@
 // a day off added by hand, and what GitHub reports on a few issues through
 // Jira's Development panel. Dates are relative to the day it's seeded.
 
-import { spawnSync } from 'node:child_process';
+import { runProcessSync } from '../outbound/process';
+import { SAFE_CONFIG } from '../assistant/tools/run';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -667,12 +668,10 @@ function rawEpic(key: string, index: number, now: number) {
 /** A git repository of the user's commits, with a GitHub remote. */
 function seedRepository(dir: string, days: string[]) {
   mkdirSync(dir, { recursive: true });
+  // The same overrides as the Assistant's git: no hooks, pager or
+  // transport from anyone's config runs.
   const git = (args: string[], env: Record<string, string> = {}) =>
-    spawnSync('git', args, {
-      cwd: dir,
-      env: { ...process.env, ...env },
-      encoding: 'utf8',
-    });
+    runProcessSync('git', [...SAFE_CONFIG, ...args], { cwd: dir, env });
   if (git(['init', '-q', '-b', 'main']).status !== 0) return false;
   git(['config', 'user.email', EMAIL]);
   git(['config', 'user.name', ME.name]);

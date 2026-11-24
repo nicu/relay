@@ -41,6 +41,7 @@ import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
 import { hardenEveryContents } from './main/windows/harden';
 import { WindowManager } from './main/windows/manager';
+import { readDesktopCaptions } from './main/windows/frame';
 import { registerBuiltinModels } from './main/assistant/builtin-models';
 import { errorMessage } from './shared/errors';
 import { errorRefs } from './main/errors/log';
@@ -116,7 +117,7 @@ function startApp() {
       ? path.join(devIcons, 'icon.png')
       : undefined;
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     // Every window and view, kept on the app's pages; the links they try to
     // leave by go to `app.openExternal` (no window opens before `context`).
     hardenEveryContents(
@@ -165,6 +166,8 @@ function startApp() {
       mcpBridge,
       scope,
     });
+    // GNOME's button side, read before the first window draws its frame.
+    await readDesktopCaptions();
     const base: AppBase = {
       commands,
       stores,

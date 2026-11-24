@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BrowserWindow, dialog, powerMonitor } from 'electron';
+import { powerMonitor } from 'electron';
+import { pickToOpen, pickToSave } from '../outbound/dialogs';
 import type { AssistantTurn } from '../../shared/assistant';
 import type { RulesImportPreview } from '../../shared/commands';
 import { topics } from '../../shared/data/topics';
@@ -193,8 +194,6 @@ function registerRuleCommands(
       rulesService.examine({ draft, replaces }, statuses.all()),
   });
 
-  const focused = () => BrowserWindow.getFocusedWindow() ?? undefined;
-
   // The Rules page's menu, ⌘K: off, rules run only on schedule and on demand.
   commands.handle('rules.toggleRunAfterSync', () =>
     commands.run('settings.set', {
@@ -203,7 +202,7 @@ function registerRuleCommands(
     }),
   );
 
-  commands.handle('rules.export', async (params) => {
+  commands.handle('rules.export', async (params, from) => {
     const all = rules.list();
     const chosen = params?.ids
       ? all.filter((r) => params.ids?.includes(r.id))
@@ -213,11 +212,8 @@ function registerRuleCommands(
       defaultPath: exportFileName(chosen),
       filters: [{ name: 'Rules', extensions: ['json'] }],
     };
-    const window = focused();
-    const { canceled, filePath } = window
-      ? await dialog.showSaveDialog(window, options)
-      : await dialog.showSaveDialog(options);
-    if (canceled || !filePath) return;
+    const filePath = await pickToSave(options, from.window);
+    if (!filePath) return;
     await writeFile(
       filePath,
       `${JSON.stringify(toRulesFile(chosen), null, 2)}\n`,
@@ -226,16 +222,13 @@ function registerRuleCommands(
 
   commands.handle(
     'rules.readImport',
-    async (): Promise<RulesImportPreview | null> => {
+    async (_params, from): Promise<RulesImportPreview | null> => {
       const options = {
         properties: ['openFile' as const],
         filters: [{ name: 'Rules', extensions: ['json'] }],
       };
-      const window = focused();
-      const { canceled, filePaths } = window
-        ? await dialog.showOpenDialog(window, options)
-        : await dialog.showOpenDialog(options);
-      if (canceled || !filePaths[0]) return null;
+      const filePaths = await pickToOpen(options, from.window);
+      if (!filePaths[0]) return null;
       const incoming = parseRulesFile(await readFile(filePaths[0], 'utf8'));
       return {
         fileName: path.basename(filePaths[0]),

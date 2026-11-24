@@ -3,9 +3,10 @@
 // commands, each plugin in its own utility process (plugins/host.ts) behind
 // the bridge that checks its every call (plugins/bridge.ts).
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, utilityProcess } from 'electron';
+import { app, BrowserWindow, utilityProcess } from 'electron';
+import { pickToSave } from '../outbound/dialogs';
 import {
   grantedAccess,
   parseManifest,
@@ -65,14 +66,17 @@ export function registerPlugins(
 
   const exportsDir = (plugin: string) =>
     path.join(app.getPath('userData'), 'exports', plugin);
+  // A plugin has no window: the dialog is the focused one's sheet. The
+  // file goes through outbound, so demo mode records it instead.
   const saveFile = async (file: PluginFile) => {
-    const window = BrowserWindow.getFocusedWindow();
-    const options = { defaultPath: file.name };
-    const { canceled, filePath } = window
-      ? await dialog.showSaveDialog(window, options)
-      : await dialog.showSaveDialog(options);
-    if (canceled || !filePath) return null;
-    writeFileSync(filePath, file.contents, 'utf8');
+    const filePath = await pickToSave(
+      { defaultPath: file.name },
+      BrowserWindow.getFocusedWindow(),
+    );
+    if (!filePath) return null;
+    await outbound.writeFiles([
+      { path: filePath, content: file.contents, mode: 0o644 },
+    ]);
     return filePath;
   };
 
@@ -95,10 +99,10 @@ export function registerPlugins(
       allowJiraSearch: () => stores.get('app.preferences').mcpAllowJql,
       toast: (message) => void commands.run('app.toast', { message }),
       openFile: async (file) => {
-        const dir = exportsDir(manifest.id);
-        mkdirSync(dir, { recursive: true });
-        const target = path.join(dir, file.name);
-        writeFileSync(target, file.contents, 'utf8');
+        const target = path.join(exportsDir(manifest.id), file.name);
+        await outbound.writeFiles([
+          { path: target, content: file.contents, mode: 0o644 },
+        ]);
         return outbound.openPath(target);
       },
       saveFile,

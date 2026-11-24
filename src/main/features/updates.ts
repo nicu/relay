@@ -15,7 +15,7 @@ import {
 } from '../../shared/updates';
 import type { AppContext } from '../core/context';
 import { downloadAsset, fetchSmall, type Fetcher } from '../updates/download';
-import { netGet, RedirectRefused } from '../outbound/system';
+import { RedirectRefused } from '../outbound/system';
 import {
   isPlainName,
   manifestName,
@@ -36,21 +36,6 @@ const FIRST_CHECK_MS = 30_000;
 const CHECK_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 20_000;
 
-/**
- * A GET through `netGet` (outbound/system.ts), each redirect asked first:
- * an asset may only move between GitHub's hosts.
- */
-const fetcher: Fetcher = (url, allowRedirect) =>
-  netGet(url, {
-    from: 0,
-    allowRedirect,
-    signal: new AbortController().signal,
-  }).catch((error: unknown) => {
-    throw error instanceof RedirectRefused
-      ? new UpdateRefused('The update was redirected away from GitHub.')
-      : error;
-  });
-
 /** The release asset this build downloads (`releaseAssetFor`). */
 const assetFor = (assets: ReleaseAsset[]) =>
   releaseAssetFor(assets, process.platform, process.arch);
@@ -68,6 +53,27 @@ const methodFor = (asset: ReleaseAsset | undefined) =>
 export function registerUpdates(context: AppContext) {
   const { commands, stores, appSettings, outbound } = context;
   const version = app.getVersion();
+
+  /**
+   * A GET through `outbound.download`, each redirect asked first: an asset
+   * may only move between GitHub's hosts. Demo mode records it and
+   * downloads nothing.
+   */
+  const fetcher: Fetcher = async (url, allowRedirect) => {
+    const fetched = await outbound
+      .download(url, {
+        from: 0,
+        allowRedirect,
+        signal: new AbortController().signal,
+      })
+      .catch((error: unknown) => {
+        throw error instanceof RedirectRefused
+          ? new UpdateRefused('The update was redirected away from GitHub.')
+          : error;
+      });
+    if (!fetched) throw new Error('Demo mode downloads no updates.');
+    return fetched;
+  };
   stores.define('app.update', {
     state: 'idle',
     version,
@@ -347,7 +353,7 @@ export function registerUpdates(context: AppContext) {
   commands.handle('updates.install', () => {
     const status = stores.get('app.update');
     if (status.state !== 'ready') return;
-    if (status.method === 'install') autoUpdater.quitAndInstall();
+    if (status.method === 'install') outbound.installUpdate();
     else if (status.file) outbound.showItemInFolder(status.file);
   });
 

@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import path from 'node:path';
 import {
   app,
+  autoUpdater,
   globalShortcut,
   nativeImage,
   net,
@@ -109,6 +110,7 @@ const electronSystem: OutboundSystem = {
     notification.show();
   },
   relaunch: () => app.relaunch(),
+  installUpdate: () => autoUpdater.quitAndInstall(),
   download: netGet,
   writeFiles: async (files) => {
     for (const file of files) {

@@ -4,7 +4,7 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BrowserWindow, dialog } from 'electron';
+import { pickToOpen, pickToSave } from '../outbound/dialogs';
 import {
   parseSkillsFile,
   skillContent,
@@ -21,9 +21,8 @@ export interface SkillsDeps {
 export function registerSkills(context: AppContext, deps: SkillsDeps) {
   const { commands } = context;
   const list = () => deps.queries.skills({}).data;
-  const focused = () => BrowserWindow.getFocusedWindow() ?? undefined;
 
-  commands.handle('skills.export', async (params) => {
+  commands.handle('skills.export', async (params, from) => {
     const all = list();
     const chosen = params?.ids
       ? all.filter((r) => params.ids?.includes(r.id))
@@ -37,11 +36,8 @@ export function registerSkills(context: AppContext, deps: SkillsDeps) {
       defaultPath: name,
       filters: [{ name: 'Skills', extensions: ['json'] }],
     };
-    const window = focused();
-    const { canceled, filePath } = window
-      ? await dialog.showSaveDialog(window, options)
-      : await dialog.showSaveDialog(options);
-    if (canceled || !filePath) return;
+    const filePath = await pickToSave(options, from.window);
+    if (!filePath) return;
     // Which default a skill came from is this app's business, not the file's.
     const skills = chosen.map(({ builtIn: _builtIn, ...skill }) => skill);
     await writeFile(
@@ -52,16 +48,13 @@ export function registerSkills(context: AppContext, deps: SkillsDeps) {
 
   commands.handle(
     'skills.readImport',
-    async (): Promise<SkillsImportPreview | null> => {
+    async (_params, from): Promise<SkillsImportPreview | null> => {
       const options = {
         properties: ['openFile' as const],
         filters: [{ name: 'Skills', extensions: ['json'] }],
       };
-      const window = focused();
-      const { canceled, filePaths } = window
-        ? await dialog.showOpenDialog(window, options)
-        : await dialog.showOpenDialog(options);
-      if (canceled || !filePaths[0]) return null;
+      const filePaths = await pickToOpen(options, from.window);
+      if (!filePaths[0]) return null;
       const incoming = parseSkillsFile(await readFile(filePaths[0], 'utf8'));
       const current = list();
       const byId = new Map(current.map((skill) => [skill.id, skill]));

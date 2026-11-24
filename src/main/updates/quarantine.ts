@@ -2,8 +2,7 @@
 // set, so Gatekeeper checks the app inside before it first runs
 // (docs/updates.md). Electron-free.
 
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { runProcess } from '../outbound/process';
 
 /** `com.apple.quarantine`'s value: flags, the time in hex seconds, the agent. */
 export const quarantineValue = (now: number) =>
@@ -12,10 +11,11 @@ export const quarantineValue = (now: number) =>
 /** Sets the flag on `file` (no shell; xattr by its full path). macOS only. */
 export async function quarantine(file: string, now = Date.now()) {
   if (process.platform !== 'darwin') return;
-  await promisify(execFile)('/usr/bin/xattr', [
+  const { status, stderr } = await runProcess('/usr/bin/xattr', [
     '-w',
     'com.apple.quarantine',
     quarantineValue(now),
     file,
   ]);
+  if (status !== 0) throw new Error(stderr.trim() || 'xattr failed.');
 }

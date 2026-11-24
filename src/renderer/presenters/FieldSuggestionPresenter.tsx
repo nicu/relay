@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, SuggestionBlock, type IssueLinkActions } from '../primitives';
-import { RichTextPresenter } from './RichTextPresenter';
+import { ProsePresenter } from './ProsePresenter';
+import type { ProseBlock } from '../view-models/prose';
 
 /**
  * The Assistant's text for a field, waiting in its section: `✦ Suggested by
@@ -9,7 +10,7 @@ import { RichTextPresenter } from './RichTextPresenter';
  */
 export function FieldSuggestionPresenter({
   meta,
-  text,
+  blocks,
   linkFor,
   onOpenUrl,
   editor,
@@ -21,7 +22,8 @@ export function FieldSuggestionPresenter({
   /** "based on 6 files · northwind · 26m", or just its age. */
   meta: string;
   /** Markdown. */
-  text: string;
+  /** The suggested text as drawn (`markdownBlocks`, every link's host shown). */
+  blocks: ProseBlock[];
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
   /** Being edited first: the editor with its own Cancel and Save. */
@@ -69,12 +71,11 @@ export function FieldSuggestionPresenter({
       }
     >
       {editor ?? (
-        <RichTextPresenter
+        <ProsePresenter
           testId="field-suggestion-body"
-          text={text}
+          blocks={blocks}
           linkFor={linkFor}
           onOpenUrl={onOpenUrl}
-          revealLinkTargets
         />
       )}
     </SuggestionBlock>

@@ -1,5 +1,5 @@
-// What `RichTextPresenter` reads off stored ADF: each node's words and tone.
-// The walk over the document is the presenter's, since it is the drawing.
+// What stored ADF's nodes say: each node's words and tone, read by
+// `richBlocks` (view-models/prose.ts) as it walks the document.
 
 import type { RichNode } from '../../shared/rich-text';
 

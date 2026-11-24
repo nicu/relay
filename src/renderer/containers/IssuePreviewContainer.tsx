@@ -15,7 +15,8 @@ import {
 import { useIssueTools } from '../hooks/useIssueTools';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { IssuePreviewPresenter } from '../presenters/IssuePreviewPresenter';
-import { MarkdownPresenter } from '../presenters/MarkdownPresenter';
+import { ProsePresenter } from '../presenters/ProsePresenter';
+import { markdownBlocks } from '../view-models/prose';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
 import { Popover, Text } from '../primitives';
 import { commentEntryView } from '../view-models/activityEntry';
@@ -157,9 +158,9 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
         }
         description={
           description ? (
-            <MarkdownPresenter
+            <ProsePresenter
               testId="issue-preview-description"
-              text={description}
+              blocks={markdownBlocks(description)}
               linkFor={quietLinkFor}
               onOpenUrl={openUrl}
             />

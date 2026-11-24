@@ -16,7 +16,7 @@ import { isEdited } from '../../shared/issue-thread';
 import { plainMarkdown } from '../../shared/markdown';
 import type { RichNode } from '../../shared/rich-text';
 import { diffWords, lineCount, type DiffRun } from '../../shared/text-diff';
-import type { RenderAttachment } from '../presenters/MarkdownPresenter';
+import { type RenderAttachment, richBlocks, type ProseBlock } from './prose';
 
 /** A stored comment (Comments), or a change from Jira's history or Inbox. */
 export type ActivityEntry =
@@ -104,7 +104,7 @@ const commentBody = (
   ({
     kind: 'markdown',
     text: comment.body,
-    adf: comment.adf,
+    blocks: richBlocks(comment.adf, comment.body),
     onOpenUrl,
     renderAttachment,
   }) as const;
@@ -187,8 +187,8 @@ export type ThreadEntryBody =
   | {
       kind: 'markdown';
       text: string;
-      /** Jira's ADF, when it was stored with the comment. */
-      adf?: unknown;
+      /** The comment as drawn (from its ADF, when it was stored). */
+      blocks: ProseBlock[];
       onOpenUrl: (url: string) => void;
       /** Draws a file the comment embeds. */
       renderAttachment?: RenderAttachment;

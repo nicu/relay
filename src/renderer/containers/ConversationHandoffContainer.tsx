@@ -5,7 +5,8 @@ import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useOpenInAgent } from '../hooks/useOpenInAgent';
 import { ConversationHandoffPresenter } from '../presenters/ConversationHandoffPresenter';
-import { MarkdownPresenter } from '../presenters/MarkdownPresenter';
+import { ProsePresenter } from '../presenters/ProsePresenter';
+import { markdownBlocks } from '../view-models/prose';
 import type { IconName } from '../primitives';
 
 /**
@@ -44,8 +45,8 @@ export function ConversationHandoffContainer({
       time={age}
       ask={
         text ? (
-          <MarkdownPresenter
-            text={text}
+          <ProsePresenter
+            blocks={markdownBlocks(text)}
             linkFor={linkFor}
             onOpenUrl={openUrl}
           />
@@ -55,8 +56,8 @@ export function ConversationHandoffContainer({
       }
       prompt={
         shown && (
-          <MarkdownPresenter
-            text={handoff.prompt}
+          <ProsePresenter
+            blocks={markdownBlocks(handoff.prompt)}
             boxed
             linkFor={linkFor}
             onOpenUrl={openUrl}

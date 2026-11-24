@@ -8,8 +8,8 @@ import {
   type IssueLinkActions,
   type SyncMarkView,
 } from '../primitives';
-import type { RenderAttachment } from './MarkdownPresenter';
-import { RichTextPresenter } from './RichTextPresenter';
+import type { ProseBlock, RenderAttachment } from '../view-models/prose';
+import { ProsePresenter } from './ProsePresenter';
 import { TextEditPresenter } from './TextEditPresenter';
 import styles from './IssueDescriptionPresenter.module.css';
 
@@ -29,8 +29,8 @@ export interface IssueDescriptionPresenterProps {
   message?: string;
   /** Markdown; '' when the issue has none. */
   text: string;
-  /** Jira's ADF, when it was stored: drawn in place of the Markdown. */
-  adf?: unknown;
+  /** The text as drawn (`richBlocks`). */
+  blocks: ProseBlock[];
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
   renderAttachment?: RenderAttachment;
@@ -52,7 +52,7 @@ export function IssueDescriptionPresenter({
   state,
   message,
   text,
-  adf,
+  blocks,
   linkFor,
   onOpenUrl,
   renderAttachment,
@@ -89,10 +89,9 @@ export function IssueDescriptionPresenter({
     );
   } else if (text) {
     body = (
-      <RichTextPresenter
+      <ProsePresenter
         testId="issue-description-body"
-        adf={adf}
-        text={text}
+        blocks={blocks}
         linkFor={linkFor}
         onOpenUrl={onOpenUrl}
         renderAttachment={renderAttachment}

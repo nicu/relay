@@ -19,7 +19,7 @@ import { useNow } from '../hooks/useNow';
 import { useStore } from '../hooks/useStore';
 import type { useThreadEarlier } from '../hooks/useThreadEarlier';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
-import type { RenderAttachment } from '../presenters/MarkdownPresenter';
+import type { RenderAttachment } from '../view-models/prose';
 import { NewDivider } from '../primitives';
 import { commentFindText } from '../view-models/activityEntry';
 import { richImageOf } from '../view-models/richImages';

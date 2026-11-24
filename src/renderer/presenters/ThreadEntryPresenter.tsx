@@ -15,7 +15,7 @@ import {
   type MenuPoint,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
-import { RichTextPresenter } from './RichTextPresenter';
+import { ProsePresenter } from './ProsePresenter';
 import type { ThreadEntryBody } from '../view-models/activityEntry';
 
 interface ThreadEntryPresenterProps {
@@ -158,10 +158,9 @@ export function ThreadEntryPresenter({
         {!editor &&
           body?.kind === 'markdown' &&
           (body.text ? (
-            <RichTextPresenter
+            <ProsePresenter
               testId={testPart(target, 'body')}
-              adf={body.adf}
-              text={body.text}
+              blocks={body.blocks}
               linkFor={linkFor}
               onOpenUrl={body.onOpenUrl}
               renderAttachment={body.renderAttachment}

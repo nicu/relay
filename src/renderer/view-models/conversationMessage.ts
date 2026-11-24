@@ -11,6 +11,7 @@ import {
   type ConversationEntryView,
   type SourceItemView,
 } from './conversationEntries';
+import { markdownBlocks, type ProseBlock } from './prose';
 
 /** What a chat's rows can do, by message. */
 export interface ConversationActions {
@@ -88,6 +89,8 @@ export type MessageShape = MessageBase &
         /** A skill's name: the accent pill, in place of the words. */
         skill?: string;
         text: string;
+        /** `text`, as drawn. */
+        blocks: ProseBlock[];
         time: string;
         actions: ChatBubbleAction[];
       }
@@ -97,8 +100,8 @@ export type MessageShape = MessageBase &
         status: string;
         time: string;
         earlier: string[];
-        /** The answer so far. */
-        text?: string;
+        /** The answer so far, as drawn. */
+        blocks?: ProseBlock[];
         /** What it's on, until its first words. */
         current: string;
       }
@@ -110,6 +113,8 @@ export type MessageShape = MessageBase &
         dim: boolean;
         note?: string;
         text: string;
+        /** `text`, as drawn: every web link's host shown (a model wrote it). */
+        blocks: ProseBlock[];
         sources: { items: SourceItemView[]; plain: boolean } | null;
         primary?: MessageAction & { icon: IconName };
         event?: MessageEvent;
@@ -220,6 +225,7 @@ function answerShape(
     dim: discarded,
     note: entry.note,
     text: entry.text,
+    blocks: markdownBlocks(entry.text, { revealLinkTargets: true }),
     sources: sourceRow(answerSources(entry.sources, context.hasRepos)),
     primary: primary && { ...primary, icon: field ? 'file' : 'comment' },
     event: draftEvent(entry, actions, context),
@@ -313,6 +319,7 @@ export function messageShape(
         pause: entry.pause,
         skill: entry.skill,
         text: entry.text,
+        blocks: markdownBlocks(entry.text),
         time: entry.age,
         actions: questionActions(entry, actions, context),
       };
@@ -326,7 +333,7 @@ export function messageShape(
         status: entry.state === 'queued' ? 'will answer next' : 'writing…',
         time: entry.elapsed,
         earlier: entry.earlier,
-        text: entry.text,
+        blocks: entry.text ? markdownBlocks(entry.text) : undefined,
         current: entry.current,
       };
     case 'answer':

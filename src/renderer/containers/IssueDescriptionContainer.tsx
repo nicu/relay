@@ -19,7 +19,11 @@ import {
   IssueRichFieldPresenter,
   IssueRichFieldsPresenter,
 } from '../presenters/IssueRichFieldPresenter';
-import type { RenderAttachment } from '../presenters/MarkdownPresenter';
+import {
+  type RenderAttachment,
+  markdownBlocks,
+  richBlocks,
+} from '../view-models/prose';
 import { TextEditPresenter } from '../presenters/TextEditPresenter';
 import { RichTextEditor, type IssueLinkActions } from '../primitives';
 import { plainMarkdown } from '../../shared/markdown';
@@ -95,7 +99,7 @@ export function IssueDescriptionContainer({
     return (
       <FieldSuggestionPresenter
         meta={suggestionMeta(suggestion.basis, suggestion.createdAt, now)}
-        text={suggestion.text}
+        blocks={markdownBlocks(suggestion.text, { revealLinkTargets: true })}
         linkFor={linkFor}
         onOpenUrl={onOpenUrl}
         editor={
@@ -122,7 +126,7 @@ export function IssueDescriptionContainer({
       state={state}
       message={message}
       text={details?.description ?? ''}
-      adf={details?.descriptionAdf ?? undefined}
+      blocks={richBlocks(details?.descriptionAdf, details?.description ?? '')}
       linkFor={linkFor}
       onOpenUrl={onOpenUrl}
       renderAttachment={renderAttachment}
@@ -155,8 +159,7 @@ export function IssueDescriptionContainer({
             <IssueRichFieldPresenter
               key={field.id}
               name={field.name}
-              text={fieldText}
-              adf={field.adf ?? undefined}
+              blocks={richBlocks(field.adf, fieldText)}
               row={richFieldRow({
                 text: fieldText,
                 preview: plainMarkdown(fieldText),

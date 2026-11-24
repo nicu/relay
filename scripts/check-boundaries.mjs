@@ -21,8 +21,9 @@
 //   why, and later phases move them behind `context.outbound`;
 // - in the renderer, only hooks/ and data/ reach the preload bridge
 //   (`window.relay.`);
-// - presenters and primitives import only types from view-models/: a warning
-//   for now (docs/plans/overhaul.md, Phase 7 makes it an error).
+// - presenters and primitives import only types from view-models/: a
+//   container computes the values and passes them (VIEW_MODEL_EXCEPTIONS
+//   lists today's exceptions, each with why).
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -286,6 +287,14 @@ const BRIDGE_EXCEPTIONS = [
   },
 ];
 
+/** Presenters that still compute a value from view-models/, and why. */
+const VIEW_MODEL_EXCEPTIONS = [
+  {
+    file: 'src/renderer/presenters/SettingsRowPresenter.tsx',
+    why: 'Phase 4: the Settings rows move their values to their containers',
+  },
+];
+
 const problems = [];
 const warnings = [];
 const code = (dir) =>
@@ -379,8 +388,9 @@ for (const file of files('src/renderer')) {
   if (!/\.tsx?$/.test(file) || file.includes('__tests__')) continue;
   const source = readFileSync(file, 'utf8');
   if (DRAWS.test(file)) {
+    const excepted = VIEW_MODEL_EXCEPTIONS.some((entry) => entry.file === file);
     for (const line of viewModelValueImports(parse(file, source))) {
-      warnings.push(
+      (excepted ? warnings : problems).push(
         `${file}:${line}: presenters and primitives import only types from view-models/: a container computes the values`,
       );
     }
@@ -436,9 +446,9 @@ for (const file of files('src/renderer')) {
 }
 for (const warning of warnings) console.warn(`warning: ${warning}`);
 if (warnings.length > 0)
-  console.warn(`${warnings.length} boundary warning(s), not yet errors.\n`);
+  console.warn(`${warnings.length} boundary warning(s), excepted for now.\n`);
 console.log(
-  `Boundaries: ${MAIN_EXCEPTIONS.length} main outbound exception(s), ${BRIDGE_EXCEPTIONS.length} bridge exception(s).`,
+  `Boundaries: ${MAIN_EXCEPTIONS.length} main outbound exception(s), ${BRIDGE_EXCEPTIONS.length} bridge exception(s), ${VIEW_MODEL_EXCEPTIONS.length} view-model exception(s).`,
 );
 for (const problem of problems) console.error(problem);
 if (problems.length > 0) {

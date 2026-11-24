@@ -10,17 +10,16 @@ import {
 } from '../primitives';
 import type { RichFieldRow } from '../view-models/issuePanel';
 import type { FieldEditing } from './IssueDescriptionPresenter';
-import { RichTextPresenter } from './RichTextPresenter';
+import { ProsePresenter } from './ProsePresenter';
 import { TextEditPresenter } from './TextEditPresenter';
+import type { ProseBlock } from '../view-models/prose';
 import styles from './IssueRichFieldPresenter.module.css';
 
 export interface IssueRichFieldPresenterProps {
   /** "Testing instructions". */
   name: string;
-  /** Markdown; '' when Jira has none. */
-  text: string;
-  /** Jira's ADF, when it was stored: drawn in place of the Markdown. */
-  adf?: unknown;
+  /** The text as drawn (`richBlocks`). */
+  blocks: ProseBlock[];
   /** How it shows (`richFieldRow`). */
   row: RichFieldRow;
   /** The text shown under the heading. */
@@ -49,8 +48,7 @@ export interface IssueRichFieldPresenterProps {
  */
 export function IssueRichFieldPresenter({
   name,
-  text,
-  adf,
+  blocks,
   row,
   expanded,
   onToggle,
@@ -99,10 +97,9 @@ export function IssueRichFieldPresenter({
         />
       ) : (
         row.showsText && (
-          <RichTextPresenter
+          <ProsePresenter
             testId="issue-field-body"
-            adf={adf}
-            text={text}
+            blocks={blocks}
             linkFor={linkFor}
             onOpenUrl={onOpenUrl}
           />

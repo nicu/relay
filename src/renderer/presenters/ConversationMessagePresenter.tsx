@@ -16,7 +16,8 @@ import {
 } from '../primitives';
 import type { MessageShape } from '../view-models/conversationMessage';
 import type { IssueRefView } from '../view-models/issueKey';
-import { MarkdownPresenter, type RenderAttachment } from './MarkdownPresenter';
+import { ProsePresenter } from './ProsePresenter';
+import type { RenderAttachment } from '../view-models/prose';
 import styles from './ConversationMessagePresenter.module.css';
 
 interface ConversationMessagePresenterProps {
@@ -129,8 +130,8 @@ export function ConversationMessagePresenter({
               time={shape.time}
               actions={shape.actions}
             >
-              <MarkdownPresenter
-                text={shape.text}
+              <ProsePresenter
+                blocks={shape.blocks}
                 linkFor={linkFor}
                 onOpenUrl={onOpenUrl}
                 issueRef={issueRef}
@@ -163,9 +164,9 @@ export function ConversationMessagePresenter({
           {calls}
           {
             // The answer as it's written; until its first words, what it's on.
-            shape.text ? (
-              <MarkdownPresenter
-                text={shape.text}
+            shape.blocks ? (
+              <ProsePresenter
+                blocks={shape.blocks}
                 linkFor={linkFor}
                 onOpenUrl={onOpenUrl}
                 issueRef={issueRef}
@@ -284,13 +285,12 @@ export function ConversationMessagePresenter({
               // Editing: the editor; else the answer itself (`editor` may be
               // false, not only undefined).
               editor || (
-                <MarkdownPresenter
-                  text={shape.text}
+                <ProsePresenter
+                  blocks={shape.blocks}
                   linkFor={linkFor}
                   onOpenUrl={onOpenUrl}
                   issueRef={issueRef}
                   renderAttachment={renderAttachment}
-                  revealLinkTargets
                 />
               )
             }

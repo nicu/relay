@@ -232,7 +232,7 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'triage.acceptAssignee': 'Alt+Shift+O',
   'triage.acceptSuggestions': 'Alt+Y',
   'triage.dismissSuggestions': 'Alt+Shift+D',
-  'triage.acceptAllSelected': 'Alt+Shift+Y',
+  'triage.acceptAll': 'Alt+Shift+Y',
   // A project's shown release (release readiness): its selected issues to
   // the next release or into this one, reopen one, copy its notes.
   'releases.moveToNextSelected': 'Mod+Alt+V',
@@ -326,7 +326,7 @@ export const TRIAGE_KEYS: readonly CommandId[] = [
   'triage.acceptAssignee',
   'triage.acceptSuggestions',
   'triage.dismissSuggestions',
-  'triage.acceptAllSelected',
+  'triage.acceptAll',
 ];
 
 /**

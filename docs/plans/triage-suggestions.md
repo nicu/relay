@@ -49,7 +49,7 @@ Phases 1–3 are built, and phase 4's MCP part. Where the code differs from the 
 - **Resolver** of the reporter's issues is their assignee once done: the stored record has no resolver.
 - **Open epics** are the `epics` list's and any stored open epic of the site's projects.
 - **The user** is suggested only on two sources or more.
-- **Commands**: `triage.accept { key, kind, value? }`, `triage.acceptAll { keys }`, `triage.dismiss { key, kind, value? }` (main, explicit targets); for rows and ⌘K, `triage.acceptEpic` (⇧⌥E), `triage.acceptAssignee` (⇧⌥O), `triage.acceptSuggestions` (⌥Y, the selection's at once), `triage.dismissSuggestions` (⇧⌥D) and the page's `triage.acceptAllShown` (⇧⌥Y), Triage's view keys (`TRIAGE_KEYS`); the row menu's Suggestions ▸.
+- **Commands**: `triage.accept { key, kind, value? }`, `triage.acceptAll { keys? }` (no keys: every issue Triage lists, the page's ⇧⌥Y and ⌘K row), `triage.dismiss { key, kind, value? }` (main, explicit targets); for rows and ⌘K, `triage.acceptEpic` (⇧⌥E), `triage.acceptAssignee` (⇧⌥O), `triage.acceptSuggestions` (⌥Y, the selection's at once), `triage.dismissSuggestions` (⇧⌥D) and `triage.acceptAll` (⇧⌥Y), Triage's view keys (`TRIAGE_KEYS`); the row menu's Suggestions ▸.
 - **Dismissals**: `triage_dismissed` (migration 0047), mutation `triageDismiss`, undoable; Clear data › Triage dismissals.
 - **Left**: the _Triage this issue_ skill and Ask the Assistant, the Unclaimed group's block, the New issue form's Same words, the header's Accept all button (⇧⌥Y and ⌘K have it), and the performance budget for 500 issues.
 

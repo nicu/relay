@@ -1971,10 +1971,11 @@ export interface CommandMap {
     TriageAccepted
   >;
   /**
-   * Accepts every Epic and Assignee suggestion of these issues, one undo
-   * step (Same words stays the user's).
+   * Accepts every Epic and Assignee suggestion of these issues, else of
+   * every issue on Triage's list (⇧⌥Y), one undo step (Same words stays the
+   * user's).
    */
-  'triage.acceptAll': Spec<{ keys: string[] }, TriageAccepted>;
+  'triage.acceptAll': Spec<{ keys: string[] } | undefined, TriageAccepted>;
   /** Dismisses a suggestion: that value never returns for that issue; undoable. */
   'triage.dismiss': Spec<{ key: string; kind: TriageKind; value?: string }>;
   /**
@@ -2003,8 +2004,6 @@ export interface CommandMap {
    * selection's (`keys`), one undo step.
    */
   'triage.dismissSuggestions': Spec<{ key: string; keys?: string[] }>;
-  /** Accepts every suggestion on Triage's list, one undo step (⇧⌥Y; the page's). */
-  'triage.acceptAllSelected': Spec;
 
   // Release readiness (shared/release-readiness.ts): a project's release
   // against its git tags. `main` ones take explicit targets; the window's
@@ -4171,7 +4170,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   // Offered while a project's page shows (its handler mounts there).
   'triage.accept': { host: 'main', title: 'Accept suggestion' },
-  'triage.acceptAll': { host: 'main', title: 'Accept suggestions' },
+  'triage.acceptAll': {
+    host: 'main',
+    title: 'Accept all suggestions',
+    palette: {
+      section: 'view',
+      title: 'Accept all suggestions on Triage',
+      keywords: 'triage suggested epic assignee',
+    },
+  },
   'triage.dismiss': { host: 'main', title: 'Dismiss suggestion' },
   'triage.acceptEpic': {
     host: 'main',
@@ -4209,11 +4216,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Dismiss suggestions for {key}',
       keywords: 'triage suggested',
     },
-  },
-  'triage.acceptAllSelected': {
-    host: 'window',
-    title: 'Accept all suggestions',
-    palette: { section: 'view', keywords: 'triage suggested epic assignee' },
   },
   'releases.moveToNext': { host: 'main', title: 'Move to next release' },
   'releases.add': { host: 'main', title: 'Add to release' },

@@ -6,7 +6,7 @@ import { triageEmpty, untaken } from '../../shared/pages';
 import { suggestionCount } from '../../shared/triage/suggest';
 import { useIssueList } from '../data/useIssueList';
 import { useTriageSuggestions } from '../data/useTriage';
-import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -43,14 +43,6 @@ export function TriagePageContainer() {
     (issue: Issue) => suggestionCount(suggestions[issue.key]),
     [suggestions],
   );
-  const withSuggestions = keys.filter(
-    (key) => suggestionCount(suggestions[key]) > 0,
-  );
-  useCommandHandler(
-    'triage.acceptAllSelected',
-    () => void runCommand('triage.acceptAll', { keys: withSuggestions }),
-    withSuggestions.length > 0,
-  );
 
   // A row's key: the selection's when there is one, else the row's.
   const run = (
@@ -59,8 +51,8 @@ export function TriagePageContainer() {
     selected: string[],
   ) => {
     const targets = selected.length > 0 ? selected : focused ? [focused] : [];
-    if (id === 'triage.acceptAllSelected') {
-      void runCommand('triage.acceptAllSelected', undefined);
+    if (id === 'triage.acceptAll') {
+      void runCommand('triage.acceptAll', undefined);
     } else if (id === 'triage.acceptSuggestions') {
       if (targets.length > 0)
         void runCommand('triage.acceptSuggestions', {

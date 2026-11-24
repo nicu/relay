@@ -16,6 +16,7 @@ import {
   type TriageSuggestion,
 } from '../../shared/triage/suggest';
 import { listed } from '../../shared/format';
+import { untaken } from '../../shared/pages';
 
 /** Jira's link type for a duplicate: "duplicates" from the newer issue. */
 const DUPLICATE = { type: 'Duplicate', side: 'outward' as const };
@@ -174,8 +175,15 @@ export function registerTriage(
       ? acceptAll(keys, origin, 'assignee')
       : acceptOne(keys?.[0] ?? key, 'assignee', undefined, origin),
   );
-  commands.handle('triage.acceptAll', ({ keys }, origin) =>
-    acceptAll(keys, origin),
+  // Named issues, else every issue Triage lists (the page's ⇧⌥Y).
+  commands.handle('triage.acceptAll', async (params, origin) =>
+    acceptAll(
+      params?.keys ??
+        (await runQuery(queries, 'issueList', { view: 'triage' })).data
+          .filter(untaken)
+          .map((issue) => issue.key),
+      origin,
+    ),
   );
   commands.handle('triage.acceptSuggestions', ({ key, keys }, origin) =>
     acceptAll(keys && keys.length > 0 ? keys : [key], origin),

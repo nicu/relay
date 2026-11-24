@@ -4,7 +4,7 @@ import { topics } from '../../shared/data/topics';
 import type { SaveImpact } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import { impactMoves } from '../../shared/rules/text';
-import { runCommand } from '../hooks/useCommands';
+import { runRead } from './runRead';
 
 /** Edits settle this long before the question is counted again. */
 const SETTLE_MS = 300;
@@ -30,7 +30,7 @@ export function useSaveImpact(
     // Under the inbox topic, so a change there (a sync, a save) counts again.
     queryKey: [topics.inbox(), 'rules.saveImpact', settled],
     queryFn: () =>
-      runCommand(
+      runRead(
         'rules.saveImpact',
         settled === null || settled === '"*"'
           ? undefined

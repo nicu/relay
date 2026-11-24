@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { followIssueStatus } from '../../shared/rules/factory';
-import type { Rule } from '../../shared/rules/model';
 import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
@@ -17,15 +16,7 @@ import {
 import { RuleFromEventPresenter } from '../presenters/RuleFromEventPresenter';
 import { SaveImpactPresenter } from '../presenters/SaveImpactPresenter';
 import { RuleFormContainer } from './RuleFormContainer';
-
-/** What the rule dialog opens on: a draft, its title, where focus goes. */
-export interface RuleDraftRequest {
-  rule: Rule;
-  /** "Hide changes like this" unless given ("Notify me when…"). */
-  title?: string;
-  /** The first value left to pick takes focus (Notify me when…). */
-  focusEmpty?: boolean;
-}
+import type { RuleDraftRequest } from '../view-models/dialogRequests';
 
 /**
  * "Hide changes like this" (docs/rules.md › Rule from an event), "Notify me

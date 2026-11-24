@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import type { VirtualListHandle } from '../containers/VirtualListContainer';
+import type { VirtualListHandle } from './useVirtualList';
 
 /**
  * A list page's cursor and its list (the Rules page, Skills): starts on the

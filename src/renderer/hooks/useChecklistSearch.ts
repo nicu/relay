@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { matchIn } from '../../shared/text-match';
-import type { VirtualListHandle } from '../containers/VirtualListContainer';
+import type { VirtualListHandle } from './useVirtualList';
 
 /**
  * The search over a checklist (`ChecklistPresenter` with a

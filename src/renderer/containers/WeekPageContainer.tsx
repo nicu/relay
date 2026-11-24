@@ -1,6 +1,7 @@
 import { addDays, isoDate, rangeDaysOn } from '../../shared/calendar';
 import { gridKey, weekTitle } from '../../shared/week-view';
-import { useWorklogDrafts, useWorklogsInView } from '../data/useWorklogs';
+import { useWorklogsInView } from '../data/useWorklogs';
+import { useLiveWorklogDrafts } from '../hooks/useLiveWorklogDrafts';
 import { usePanelToggle } from '../hooks/usePanelToggle';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
@@ -30,7 +31,7 @@ export function WeekPageContainer() {
   // Timesheet drafts on the days the range's grid spans.
   const span = rangeDaysOn(range, date, weekStartsOn);
   const drafts =
-    useWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? [];
+    useLiveWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? [];
   const now = useNow();
   const today = isoDate(new Date(now));
   const title = weekTitle(range, date, weekStartsOn);

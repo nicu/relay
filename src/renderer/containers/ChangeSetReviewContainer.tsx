@@ -8,22 +8,7 @@ import { useChangeSetReview } from '../hooks/useChangeSetReview';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { ChangeSetDialogPresenter } from '../presenters/ChangeSetDialogPresenter';
 import { McpRequestReviewContainer } from './McpRequestReviewContainer';
-
-/**
- * What the review dialog shows (`changes.review`): a change set or an MCP
- * request, by id.
- */
-export interface ChangeSetReviewRequest {
-  id: string;
-  /**
-   * Opened on the oldest (the sidebar's review count, ⌘K): after each decision it steps
-   * to the next waiting. Opened on one (a skill run here, an undo): it
-   * closes.
-   */
-  queue: boolean;
-  /** Those this dialog already decided, while the lists may not say so yet. */
-  decided?: readonly string[];
-}
+import type { ChangeSetReviewRequest } from '../view-models/dialogRequests';
 
 /**
  * The review dialog (docs/plans/change-sets.md): what was asked for, while

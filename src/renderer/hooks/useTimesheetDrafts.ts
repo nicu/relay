@@ -1,7 +1,8 @@
 import { addDays, isoDate, rangeDaysOn } from '../../shared/calendar';
 import type { WorklogDraft } from '../../shared/data/models';
 import { weekSummaryHeading } from '../../shared/week-view';
-import { useWorklogDrafts, useWorklogsInView } from '../data/useWorklogs';
+import { useWorklogsInView } from '../data/useWorklogs';
+import { useLiveWorklogDrafts } from './useLiveWorklogDrafts';
 import type { DetailHeaderTool } from '../presenters/InboxDetailHeaderPresenter';
 import { acceptScope } from '../view-models/timesheetDraft';
 import { useCalendarPrefs } from './useCalendarPrefs';
@@ -29,7 +30,7 @@ export function useTimesheetDrafts() {
   const span = rangeDaysOn(cursor.range, cursor.date, weekStartsOn);
   const from = span[0];
   const to = addDays(span[span.length - 1], 1);
-  const inView = (useWorklogDrafts(from, to).data ?? []).filter((d) =>
+  const inView = (useLiveWorklogDrafts(from, to).data ?? []).filter((d) =>
     dates.includes(isoDate(new Date(d.startedAt))),
   );
   const [selection] = useTimesheetSelection();

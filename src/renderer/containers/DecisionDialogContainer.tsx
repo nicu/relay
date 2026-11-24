@@ -3,21 +3,12 @@ import {
   decidedOn,
   decisionDay,
   decisionSourceText,
-  type Decision,
-  type DecisionDraft,
 } from '../../shared/decisions';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { bindingLabel } from '../../shared/keymap';
 import { DecisionDialogPresenter } from '../presenters/DecisionDialogPresenter';
-
-/**
- * What the decision dialog shows: a decision to record (`decisions.record`,
- * prefilled) or one recorded, to edit (`decisions.openEditor`).
- */
-export type DecisionRequest =
-  | { mode: 'add'; draft: DecisionDraft }
-  | { mode: 'edit'; decision: Decision };
+import type { DecisionRequest } from '../view-models/dialogRequests';
 
 /**
  * The decision dialog (docs/plans/decision-record.md): the user edits the

@@ -39,7 +39,13 @@
       }
     },
     {
-      "files": ["src/main/**"],
+      "files": [
+        "src/main/**",
+        "src/main.ts",
+        "src/preload.ts",
+        "src/mcp-bridge.ts",
+        "src/browser-host.ts"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -48,6 +54,71 @@
               {
                 "group": ["**/renderer/**"],
                 "message": "Behaviour never depends on a UI: put what both need in src/shared."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/plugins/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "electron",
+                "message": "A plugin reaches the app only through `relay` (docs/plugins.md)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "**/main/**",
+                  "**/renderer/**",
+                  "**/shared/**",
+                  "!**/shared/plugins/api",
+                  "node:*"
+                ],
+                "message": "A plugin reaches the app only through its API, shared/plugins/api (docs/plugins.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/renderer/hooks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/containers/*", "**/containers"],
+                "message": "Hooks are what containers call: a type both need goes to view-models/ or src/shared (docs/ui-structure.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/renderer/data/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/hooks/*",
+                  "**/containers/*",
+                  "**/presenters/*",
+                  "**/layouts/*"
+                ],
+                "message": "Data hooks only read and change data: they know nothing of the UI's hooks or components (docs/data-layer.md)."
               }
             ]
           }

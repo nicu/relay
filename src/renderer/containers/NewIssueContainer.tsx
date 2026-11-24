@@ -15,14 +15,7 @@ import { useMentions } from '../hooks/useMentions';
 import { usePlatform } from '../hooks/usePlatform';
 import { NewIssuePresenter } from '../presenters/NewIssuePresenter';
 import { RichTextEditor } from '../primitives';
-
-/** What the form starts with: the page's project and epic, when it has them. */
-export interface NewIssueRequest {
-  projectKey?: string;
-  epicKey?: string;
-  /** Its type's kind to start with (New epic), else the project's default. */
-  type?: 'epic';
-}
+import type { NewIssueRequest } from '../view-models/dialogRequests';
 
 interface Options {
   projects: string[];

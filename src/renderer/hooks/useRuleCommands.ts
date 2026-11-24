@@ -1,6 +1,6 @@
 import type { InboxEvent, InboxItem } from '../../shared/data/inbox';
 import { ruleForIssue } from '../../shared/rules/factory';
-import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
+import type { RuleDraftRequest } from '../view-models/dialogRequests';
 import { useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
 import type { Navigation } from './useNavigation';

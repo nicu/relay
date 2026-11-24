@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { RuleCheck } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import { topics, type Topic } from '../../shared/data/topics';
-import { runCommand } from '../hooks/useCommands';
+import { runRead } from './runRead';
 import { isEqual } from '../../shared/equal';
 
 /** How long edits rest before the check runs again. */
@@ -91,7 +91,7 @@ export function useRuleCheck(
     'rules.check',
     { rule: draft, replaces },
     ({ rule, replaces: replaced }) =>
-      runCommand('rules.check', {
+      runRead('rules.check', {
         rule,
         ...(replaced ? { replaces: replaced } : {}),
       }),

@@ -6,16 +6,18 @@ import { useAttachToIssue } from '../data/useAttachFiles';
 import { readDecisions } from '../data/useDecisions';
 import { readIssueDetails } from '../data/useIssueDetails';
 import { selectedText } from '../lib/selectedText';
-import type { ChangeSetReviewRequest } from '../containers/ChangeSetReviewContainer';
-import type { DecisionRequest } from '../containers/DecisionDialogContainer';
-import type { MoveRequest } from '../containers/MoveIssueContainer';
-import type { NewIssueRequest } from '../containers/NewIssueContainer';
-import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
-import type { SettingsRequest } from '../containers/SettingsContainer';
+import type {
+  ChangeSetReviewRequest,
+  DecisionRequest,
+  MoveRequest,
+  NewIssueRequest,
+  RuleDraftRequest,
+  PlaybookRunRequest,
+} from '../view-models/dialogRequests';
+import type { SettingsRequest } from './useSettingsNavigation';
 import { pickFiles } from './pickFiles';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useReviewQueue } from './useReviewQueue';
-import type { PlaybookRunRequest } from '../containers/PlaybookRunContainer';
 import { useStore } from './useStore';
 import { useContextMenu } from './useContextMenu';
 import { menuOrigin } from './menuHost';

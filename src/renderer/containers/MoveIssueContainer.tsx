@@ -5,7 +5,6 @@ import {
   worklogFormValues,
   type WorklogFormValues,
 } from '../../shared/worklog-form';
-import type { CommandParams } from '../../shared/commands';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import {
@@ -14,9 +13,7 @@ import {
 } from '../presenters/MoveIssuePresenter';
 import { moveFieldInput } from '../view-models/moveField';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
-
-/** A move the dialog makes (`issue.moveWithFields`). */
-export type MoveRequest = CommandParams<'issue.moveWithFields'>;
+import type { MoveRequest } from '../view-models/dialogRequests';
 
 /** What the dialog knows of the move, once Jira's moves are read. */
 interface MoveTarget {

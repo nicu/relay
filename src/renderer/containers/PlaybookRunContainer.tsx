@@ -7,12 +7,7 @@ import { useContextMenu } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { PlaybookRunPresenter } from '../presenters/PlaybookRunPresenter';
 import { playbookRunView, runSummary } from '../view-models/playbookRun';
-
-/** Which playbook to run, on which issue. */
-export interface PlaybookRunRequest {
-  id: string;
-  key: string;
-}
+import type { PlaybookRunRequest } from '../view-models/dialogRequests';
 
 type Plan = CommandResult<'playbook.plan'>;
 

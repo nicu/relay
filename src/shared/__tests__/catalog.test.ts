@@ -11,6 +11,7 @@ import { COMMANDS, type CommandId } from '../commands';
 import {
   BOARD_KEYS,
   CALENDAR_KEYS,
+  ENTITY_LIST_KEYS,
   INBOX_LIST_KEYS,
   KEYMAP,
   LIST_KEYS,
@@ -127,6 +128,7 @@ const VIEW_KEY_LISTS = [
   INBOX_LIST_KEYS,
   WEEK_KEYS,
   CALENDAR_KEYS,
+  ENTITY_LIST_KEYS,
 ];
 
 /** Bindings without Mod outside every view's keys, today. */

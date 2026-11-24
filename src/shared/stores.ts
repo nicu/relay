@@ -166,3 +166,41 @@ export interface AccountView {
 }
 
 export type StoreId = keyof StoreMap;
+
+/** Every store, so a check can walk them all (a new store fails typecheck until it is listed). */
+const EVERY_STORE: Record<StoreId, true> = {
+  'app.theme': true,
+  'app.page': true,
+  'app.place': true,
+  'app.preferences': true,
+  'mcp.status': true,
+  'plugins.list': true,
+  'calendar.feed': true,
+  'jira.connection': true,
+  'jira.projects': true,
+  'jira.projectList': true,
+  'setup.flow': true,
+  'jira.siteFields': true,
+  'issues.display': true,
+  'issues.filters': true,
+  'jira.pausedUntil': true,
+  'issues.fetchEverything': true,
+  tabs: true,
+  'week.display': true,
+  'activity.scan': true,
+  timers: true,
+  playbooks: true,
+  'browser.status': true,
+  'inbox.display': true,
+  'app.undo': true,
+  'app.update': true,
+  'app.toast': true,
+  'issues.renamed': true,
+  outbox: true,
+  'assistant.turns': true,
+  'assistant.models': true,
+  'errors.unseen': true,
+  accounts: true,
+  'accounts.switching': true,
+};
+export const STORE_IDS = Object.keys(EVERY_STORE) as StoreId[];

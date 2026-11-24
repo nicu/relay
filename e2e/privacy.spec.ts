@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test } from './app';
 import { test as online } from './fake-jira';
-import { STORE_SCOPE } from '../src/shared/stores';
+import { STORE_IDS } from '../src/shared/stores';
 import {
   assistantOn,
   openIssue,
@@ -52,7 +52,7 @@ test('secrets never reach the renderer', async ({ app, page }) => {
       session: { ...sessionStorage },
       text: document.documentElement.outerHTML,
     });
-  }, Object.keys(STORE_SCOPE));
+  }, STORE_IDS);
   for (const secret of SECRETS) {
     expect(seen).not.toContain(secret);
     expect(logged.join('\n')).not.toContain(secret);

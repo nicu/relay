@@ -65,17 +65,18 @@ export function WindowFrameContainer() {
   const chatShown = useWindowChatControl({ page, inboxItem, assistantOn });
   // What the side panel shows: the chat's Chats menu lists the chats about it.
   const panelKey = scope?.key ?? null;
-  // The issues the page shows, for the `#` menu's This page group.
+  // The issues the page shows, for the `#` menu's This page group: kept
+  // while the selection's items are the same, whatever array they come in.
+  const selectedKeys = selection.selectedItems.join(' ');
   const pageKeys = useMemo(
     () => [
       ...new Set(
-        [panelKey, ...selection.selectedItems].filter(
+        [panelKey, ...(selectedKeys ? selectedKeys.split(' ') : [])].filter(
           (key): key is string => !!key && !keyScope(key),
         ),
       ),
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [panelKey, ...selection.selectedItems],
+    [panelKey, selectedKeys],
   );
 
   const open = useMemo(

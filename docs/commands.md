@@ -74,6 +74,12 @@ Every tab is a page with its own back and forward (`src/shared/tabs.ts`, feature
 
 A feature is one file in `src/main/features/` exporting `registerXxx(context: AppContext)`. It defines its stores, handles its commands, and may return a service object for other main modules (`registerJiraConnection` returns `JiraService`, which sync and MCP use to reach the live Jira client). `src/main.ts` only composes features; it holds no feature logic.
 
+Where they're composed:
+
+- **The app's own** (`src/main.ts`, once): updates, the spotlight, the browser bridge, the Built-in models, the menu, and the account session (`features/account-session.ts`: the open account and switching it in place, `accounts.*`).
+- **Each account's** (`openAccount`, `src/main/account/open.ts`, again on every switch): every feature on the account's data. Its stores are defined there through a scoped hub, so the next account defines them again.
+- **Not features, by necessity**: `registerImageSchemes` runs before the app is ready and `registerMcpServer` builds the server the context then carries, so neither can take `AppContext`; `registerIndexing` takes the data it indexes, not commands. The Assistant's handlers live with it in `main/assistant/` (`conversations.ts`, `repositories.ts`, `settings.ts`, `skills.ts`, `builtin-models.ts`) and the rule agent's in `rules/agent.ts`, each a `registerXxx(context)` that `features/assistant.ts` composes (`registerAssistant`; the Built-in models from `main.ts`), and `rules/agent.ts`'s `handleRuleAgent` from `features/rules.ts`; so do the stores of sync (`jira.projects`, `jira.siteFields`, `sync/site-data.ts`) and tabs (`data/tabs.ts`). Every store is in `stores.ts` whoever defines it.
+
 `AppContext` (`src/main/core/context.ts`) carries the shared services (the command bus, stores, windows, the account's database and settings, secrets, outbound, the error log, and more); its fields are documented there.
 
 ## Adding a capability

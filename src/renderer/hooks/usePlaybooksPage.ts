@@ -5,10 +5,11 @@ import {
   duplicatedPlaybook,
 } from '../view-models/playbooksPage';
 import { useCommandEntry } from './useCommandEntry';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
 import { useDragReorder } from './useDragReorder';
 import { useEntityListPage } from './useEntityListPage';
+import { useImportChecklist } from './useImportChecklist';
 import { usePlaybookTriggers } from './usePlaybookTriggers';
 import { useStore } from './useStore';
 
@@ -25,6 +26,7 @@ export function usePlaybooksPage() {
   const save = useMutation('playbookSave');
   const reorder = useMutation('playbookReorder');
   const remove = useMutation('playbookDelete');
+  const importPlaybooks = useMutation('playbooksImport');
   const playbooksMenu = useMenuButton();
 
   const page = useEntityListPage<Playbook>({
@@ -42,6 +44,7 @@ export function usePlaybooksPage() {
     header: (playbook) => playbook.name,
     menu: (playbook) => [
       entry('playbooks.duplicate', undefined, { label: 'Duplicate' }),
+      entry('playbooks.exportSelected', undefined, { label: 'Export…' }),
       { separator: true },
       ...triggers.entries(playbook.id),
     ],
@@ -68,8 +71,53 @@ export function usePlaybooksPage() {
     !!current,
   );
 
+  // Import and export, as the Skills page's: a checklist of what the
+  // file would add or replace, one undo step.
+  const importing = useImportChecklist(
+    () => runCommand('playbooks.readImport', undefined),
+    (e) => e.playbook.id,
+  );
+  const applyImport = () => {
+    if (!importing.state) return;
+    const { preview, chosen } = importing.state;
+    const ids = preview.entries
+      .filter((e) => e.state !== 'unchanged' && chosen.has(e.playbook.id))
+      .map((e) => e.playbook.id);
+    void importPlaybooks.run({
+      playbooks: preview.entries.map((e) => e.playbook),
+      ids,
+    });
+    importing.close();
+  };
+  useCommandHandler('playbooks.import', () => void importing.start());
+  useCommandHandler(
+    'playbooks.exportSelected',
+    () => {
+      if (current) void runCommand('playbooks.export', { ids: [current.id] });
+    },
+    !!current,
+  );
+
+  // The header's Playbooks menu: what acts on all of them.
   const openPlaybooksMenu = () =>
-    void playbooksMenu.show([entry('playbooks.new')]);
+    void playbooksMenu.show([
+      entry('playbooks.new'),
+      { separator: true },
+      entry('playbooks.import'),
+      {
+        label: 'Export',
+        submenu: () => [
+          entry('playbooks.export', undefined, { label: 'All playbooks…' }),
+          {
+            ...entry('playbooks.exportSelected', undefined, {
+              label: 'This playbook…',
+            }),
+            enabled: !!current,
+          },
+        ],
+        run: () => {},
+      },
+    ]);
 
   const reorderable = useDragReorder(
     all.map(idOf),
@@ -82,6 +130,8 @@ export function usePlaybooksPage() {
     playbooksMenu,
     openPlaybooksMenu,
     rowProps: reorderable.rowProps,
+    importing,
+    applyImport,
   };
 }
 

@@ -368,6 +368,8 @@ export interface MutationMap {
   playbookDelete: Spec<{ id: string }>;
   /** Puts the playbooks in this order (their ids). */
   playbookReorder: Spec<{ ids: string[] }>;
+  /** Adds the chosen playbooks of a file (`ids`; none: all), each replacing the one with its id. */
+  playbooksImport: Spec<{ playbooks: Playbook[]; ids?: string[] }>;
 
   // Captures (local files, undoable; docs/plans/browser-bridge.md › Captures).
   /** Sets captures aside; undo brings them back; the Trash has them once Relay quits. */
@@ -568,6 +570,7 @@ export const MUTATION_TOPICS: {
   playbookSave: [topics.playbooks()],
   playbookDelete: [topics.playbooks()],
   playbookReorder: [topics.playbooks()],
+  playbooksImport: [topics.playbooks()],
   captureDelete: [topics.captures()],
   errorDelete: [topics.errors()],
   errorsClear: [topics.errors()],

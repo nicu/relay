@@ -29,6 +29,7 @@ import type {
   WorkScope,
 } from './conversations';
 import type { SkillsImportPreview } from './skills';
+import type { PlaybooksImportPreview } from './playbooks-file';
 import type {
   ChangeSetOutcome,
   ChangeSetSource,
@@ -770,6 +771,14 @@ export interface CommandMap {
   'playbooks.saveDraft': Spec;
   /** Drops the open playbook's draft. */
   'playbooks.restore': Spec;
+  /** Main: saves these playbooks (all when no ids) to a file the user picks. */
+  'playbooks.export': Spec<{ ids?: string[] } | undefined>;
+  /** Main: asks for a playbooks file and returns its playbooks, each marked against the current list. */
+  'playbooks.readImport': Spec<void, PlaybooksImportPreview | null>;
+  /** Window (Playbooks page): the import flow (file picker, then the checklist). */
+  'playbooks.import': Spec;
+  /** Window (Playbooks page): exports the selected playbook. */
+  'playbooks.exportSelected': Spec;
   /**
    * Main: the playbook a trigger offers (docs/plans/playbooks.md ›
    * Triggers): a new branch or a merge, `id` null for none. One playbook
@@ -2938,6 +2947,26 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Restore playbook',
     palette: { appliesTo: 'playbook' },
+  },
+  'playbooks.export': {
+    host: 'main',
+    title: 'Export playbooks…',
+    palette: { section: 'playbooks', keywords: 'save file json' },
+  },
+  'playbooks.readImport': { host: 'main', title: 'Read playbooks file' },
+  'playbooks.import': {
+    host: 'window',
+    title: 'Import playbooks…',
+    palette: { section: 'playbooks', keywords: 'load file json' },
+  },
+  'playbooks.exportSelected': {
+    host: 'window',
+    title: 'Export playbook…',
+    palette: {
+      appliesTo: 'playbook',
+      single: true,
+      keywords: 'save file json',
+    },
   },
   'playbooks.setTrigger': { host: 'main', title: 'Set playbook trigger' },
   'playbooks.toggleBranchTrigger': {

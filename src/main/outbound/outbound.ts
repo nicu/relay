@@ -58,8 +58,9 @@ export interface OutboundSystem {
   /** A GET of a file the user asked for, through Chromium's network stack. */
   download(url: string, request: DownloadRequest): Promise<Fetched>;
   /**
-   * Writes files another app reads, each with its folders and mode: the
-   * browser extension's native host (its manifests and launcher).
+   * Writes files another app or the user reads, each with its folders and
+   * mode: the browser extension's native host (its manifests and launcher),
+   * a plugin's files, and rules', skills' and playbooks' exports.
    */
   writeFiles(files: OutboundFile[]): Promise<void>;
   /**

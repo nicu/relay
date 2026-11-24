@@ -55,6 +55,7 @@ import { registerDecisions } from '../features/decisions';
 import { registerTimers } from '../features/timers';
 import { registerStatusRoutes } from '../features/status-routes';
 import { registerPlaybooks } from '../features/playbooks';
+import { registerPlaybookFiles } from '../features/playbook-files';
 import { registerGitWatch } from '../features/git-watch';
 import { createStatusGraph } from '../db/status-graph';
 import { registerReleases } from '../features/releases';
@@ -360,6 +361,9 @@ export function openAccount(base: AppBase): AccountContext {
       },
       me: () => settings.get('jira.account')?.id ?? null,
       onChanged: (listener) => data.sync.onChanged(listener),
+    });
+    registerPlaybookFiles(context, {
+      playbooks: () => context.stores.get('playbooks'),
     });
     // The git watcher: a branch started or merged offers a playbook.
     registerGitWatch(context, {

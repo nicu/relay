@@ -222,6 +222,7 @@ export const MUTATION_ACCESS: { [M in MutationName]: Effect | null } = {
   playbookSave: null,
   playbookDelete: null,
   playbookReorder: null,
+  playbooksImport: null,
   decisionRemove: null,
   captureDelete: null,
   timerDiscard: null,

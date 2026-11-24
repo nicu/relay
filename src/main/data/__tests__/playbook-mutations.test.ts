@@ -90,4 +90,37 @@ describe('playbook mutations', () => {
     ]);
     expect(mutations.playbookReorder.undoable?.({ ids: ['done'] })).toBeNull();
   });
+
+  it('imports the chosen playbooks of a file, one undo step', () => {
+    const { mutations, apply, list } = setup();
+    const renamed = { ...STARTER_PLAYBOOKS[0], name: 'Start it' };
+    const imported = apply(mutations.playbooksImport, {
+      playbooks: [renamed, handBack, { ...handBack, id: 'left-out' }],
+      ids: [renamed.id, handBack.id],
+    });
+    expect(imported.done).toBe('Imported 2 playbooks');
+    expect(list().map((one) => [one.id, one.name])).toEqual([
+      ['start-work', 'Start it'],
+      ['ready-for-review', 'Ready for review'],
+      ['done', 'Done'],
+      ['hand-back', 'Hand back'],
+    ]);
+    imported.undo();
+    expect(list()).toEqual(STARTER_PLAYBOOKS);
+  });
+
+  it('refuses an import that would run itself, and records nothing when nothing is chosen', () => {
+    const { mutations } = setup();
+    const loop: Playbook = {
+      id: 'loop',
+      name: 'Loop',
+      steps: [{ id: 's1', action: { kind: 'playbook', id: 'loop' } }],
+    };
+    expect(() => mutations.playbooksImport.run({ playbooks: [loop] })).toThrow(
+      /runs itself/,
+    );
+    expect(
+      mutations.playbooksImport.undoable?.({ playbooks: [loop], ids: [] }),
+    ).toBe(null);
+  });
 });

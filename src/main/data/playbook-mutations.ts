@@ -3,6 +3,8 @@
 // it was. Nothing reaches Jira.
 
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
+import { plural } from '../../shared/format';
+import { importedPlaybooks } from '../../shared/playbooks-file';
 import {
   playbookProblem,
   STARTER_PLAYBOOKS,
@@ -75,6 +77,17 @@ export function createPlaybookMutations(deps: {
     return next.every((one, index) => one.id === list[index]?.id) ? null : next;
   };
 
+  const imported = ({ playbooks, ids }: MutationParams<'playbooksImport'>) => {
+    const next = importedPlaybooks(all(), playbooks, ids);
+    if (!next) return null;
+    // Checked as saving each would be: none may run itself.
+    for (const one of next) {
+      const problem = playbookProblem(one, next);
+      if (problem) throw new Error(`“${one.name}”: ${problem}`);
+    }
+    return next;
+  };
+
   const nameOf = (id: string) =>
     all().find((one) => one.id === id)?.name ?? 'playbook';
 
@@ -100,6 +113,22 @@ export function createPlaybookMutations(deps: {
         return plan(deleted(params), {
           label: `Delete playbook “${name}”`,
           done: `Deleted playbook “${name}”`,
+        });
+      },
+    },
+    playbooksImport: {
+      run: (params) => {
+        const next = imported(params);
+        if (next) deps.write(next);
+      },
+      undoable: (params) => {
+        const what = plural(
+          params.ids?.length ?? params.playbooks.length,
+          'playbook',
+        );
+        return plan(imported(params), {
+          label: `Import ${what}`,
+          done: `Imported ${what}`,
         });
       },
     },

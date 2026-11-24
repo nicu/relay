@@ -11,7 +11,9 @@ import {
   type PlaybookCondition,
   type PlaybookStep,
 } from '../../shared/playbooks';
+import type { PlaybooksImportPreview } from '../../shared/playbooks-file';
 import type { IconName, RuleActionTone } from '../primitives';
+import type { ImportChecklistRowView } from './skillsPage';
 import { plural } from '../../shared/format';
 
 export const newPlaybookId = () => `playbook-${crypto.randomUUID()}`;
@@ -30,6 +32,18 @@ export const duplicatedPlaybook = (playbook: Playbook): Playbook => ({
   id: newPlaybookId(),
   name: `${playbook.name} copy`,
 });
+
+/** An import's rows for its checklist (`importChecklistView`). */
+export const playbookImportRows = (
+  preview: PlaybooksImportPreview,
+  chosen: ReadonlySet<string>,
+): ImportChecklistRowView[] =>
+  preview.entries.map((entry) => ({
+    id: entry.playbook.id,
+    name: entry.playbook.name,
+    state: entry.state,
+    checked: chosen.has(entry.playbook.id),
+  }));
 
 /** What a step can do, in the order its menu offers them. */
 export const STEP_KINDS: {

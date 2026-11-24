@@ -61,7 +61,7 @@
 .visible::before {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--z-local);
   width: var(--size-32);
   height: var(--size-4);
   margin: auto;

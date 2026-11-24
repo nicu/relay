@@ -18,6 +18,8 @@
 }
 
 .button {
+  /* Its key hint (`Kbd`) drawn as an outline only. */
+  --cap-face: transparent;
   display: inline-flex;
   align-items: center;
   gap: var(--sp-4);
@@ -32,7 +34,7 @@
 
 .button:hover:not(:disabled),
 .on {
-  background: var(--widget);
+  background: var(--hover-control);
   box-shadow: var(--raised-sm-only);
 }
 
@@ -43,25 +45,6 @@
   align-items: center;
   justify-content: center;
   color: var(--muted);
-}
-
-.shortcut {
-  padding: 0 var(--sp-4);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--cap-shadow);
-  color: var(--muted);
-  font-family: var(--font-keys);
-  font-size: var(--text-small);
-  font-weight: var(--weight-regular);
-  letter-spacing: var(--tracking-keys);
-  line-height: 1.5;
-}
-
-.divider {
-  width: var(--hairline);
-  height: var(--icon-md);
-  margin: 0 var(--sp-4);
-  background: var(--line);
 }
 
 .button:disabled {

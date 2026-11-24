@@ -12,12 +12,12 @@
 
 .row:hover,
 .focused {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 .selected,
 .selected:hover {
-  background: var(--sel-soft);
+  background: var(--selected-row);
   box-shadow: inset var(--sel-bar) 0 0 var(--sel);
 }
 

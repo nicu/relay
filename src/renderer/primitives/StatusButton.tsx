@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Spinner } from './Spinner';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './StatusButton.module.css';
 
@@ -6,8 +7,8 @@ import styles from './StatusButton.module.css';
 export type StatusShape = 'inline' | 'row' | 'badge' | 'dot';
 
 /**
- * The sync status and its neighbours: a lead (a dot, or an icon that may
- * spin), a label, and a count pill. Every label it can show shares one cell,
+ * The sync status and its neighbours: a lead (a dot or an icon, or the
+ * quiet `Spinner` in its place while `spin`), a label, and a count pill. Every label it can show shares one cell,
  * so it is as wide as the longest and never shifts what's beside it. A
  * button when it opens something; `tone` `strong` while offline, `fail`
  * once Jira refused a change.
@@ -62,8 +63,8 @@ export function StatusButton({
     .join(' ');
   const content = (
     <>
-      <span className={spin ? `${styles.lead} ${styles.spin}` : styles.lead}>
-        {lead}
+      <span className={styles.lead}>
+        {spin ? <Spinner quiet label={label} /> : lead}
       </span>
       <span
         className={

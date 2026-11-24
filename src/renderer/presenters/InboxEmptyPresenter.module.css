@@ -22,8 +22,7 @@
 }
 
 .logKey {
-  display: flex;
-  flex: 0 0 calc(var(--key-w) + var(--icon-row) + var(--sp-4));
+  composes: keyTrack from './IssueRowPresenter.module.css';
   align-items: center;
   gap: var(--sp-4);
 }

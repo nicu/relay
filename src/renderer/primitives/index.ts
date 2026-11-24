@@ -25,7 +25,6 @@ export { Dot, type DotTone } from './Dot';
 export {
   FloatingBar,
   FloatingBarButton,
-  FloatingBarDivider,
   FloatingBarLabel,
   FloatingBarQuote,
 } from './FloatingBar';
@@ -217,7 +216,7 @@ export {
 export { ShortcutKeys } from './ShortcutKeys';
 export { ModalSheet } from './Sheet';
 export { ChipFaces, FilterChip } from './FilterChip';
-export { FilterBar, FilterCount, FilterSeparator } from './FilterBar';
+export { FilterBar, FilterCount } from './FilterBar';
 export {
   Floating,
   floatingLayerOf,
@@ -229,7 +228,7 @@ export { MenuEmpty, MenuSurface } from './Menu';
 // The Assistant redesign (reference/assistant): each part adds its new
 // primitives under its own heading.
 // Side panel chat (sidebar):
-export { ChatAnswer, ChatAnswerDivider, ChatAnswerTools } from './ChatAnswer';
+export { ChatAnswer, ChatAnswerTools } from './ChatAnswer';
 export { ChatBubble, type ChatBubbleAction } from './ChatBubble';
 export { ChatDivider } from './ChatDivider';
 export { ScopeChip } from './ScopeChip';

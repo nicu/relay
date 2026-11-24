@@ -35,6 +35,11 @@
   box-shadow: none;
 }
 
+.danger {
+  background: var(--bad);
+  color: var(--on-solid);
+}
+
 .tick {
   display: inline-flex;
   visibility: hidden;

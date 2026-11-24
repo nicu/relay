@@ -23,10 +23,3 @@
   color: var(--faint);
   text-overflow: ellipsis;
 }
-
-.separator {
-  width: var(--hairline);
-  height: var(--icon-md);
-  margin: 0 var(--sp-4);
-  background: var(--line);
-}

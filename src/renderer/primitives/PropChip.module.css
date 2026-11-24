@@ -21,7 +21,7 @@
 }
 
 .pressable:hover {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
@@ -48,7 +48,7 @@
 }
 
 .partPressable:hover {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
@@ -64,7 +64,7 @@
 }
 
 .remove:hover {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
@@ -78,7 +78,6 @@
   width: var(--size-8);
   height: var(--size-8);
   border-radius: var(--radius-round);
-  background: var(--faint);
 }
 
 .prio-highest {
@@ -95,43 +94,4 @@
 }
 .prio-lowest {
   background: var(--faint);
-}
-
-/* Status tones, as tones.module.css draws them. */
-.tone-muted {
-  background: var(--faint);
-}
-.tone-sel {
-  background: var(--sel);
-}
-.tone-info {
-  background: var(--info);
-}
-.tone-rev {
-  background: var(--rev);
-}
-.tone-ok {
-  background: var(--ok);
-}
-.tone-bad {
-  background: var(--bad);
-}
-
-.epic1 {
-  background: var(--epic-1);
-}
-.epic2 {
-  background: var(--epic-2);
-}
-.epic3 {
-  background: var(--epic-3);
-}
-.epic4 {
-  background: var(--epic-4);
-}
-.epic5 {
-  background: var(--epic-5);
-}
-.epic6 {
-  background: var(--epic-6);
 }

@@ -1,12 +1,15 @@
+/* A control holding a hint (a button, a toast's action) sets its face, edge
+   and ink (`--cap-face`, `--cap-edge`, `--cap-ink`) for its own fill. */
 .kbd {
   flex: none;
   padding: 0 var(--sp-4);
   border-radius: var(--radius-sm);
-  background: var(--widget);
-  box-shadow: var(--cap-shadow);
-  color: var(--muted);
+  background: var(--cap-face, var(--widget));
+  box-shadow: var(--cap-edge, var(--cap-shadow));
+  color: var(--cap-ink, var(--muted));
   font-family: var(--font-keys);
   font-size: var(--text-small);
+  font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-keys);
 }
 

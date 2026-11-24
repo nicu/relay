@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { EpicTone } from '../../shared/workflow';
 import { testAttrs, type TestId } from './testId';
 import styles from './Label.module.css';
+import tones from './tones.module.css';
 
 interface LabelProps {
   testId?: TestId;
@@ -19,7 +20,7 @@ export function Label({ testId, tone, icon, title, children }: LabelProps) {
   return (
     <span {...testAttrs(testId)} className={styles.label} title={title}>
       {icon ??
-        (tone && <span className={`${styles.dot} ${styles[`epic${tone}`]}`} />)}
+        (tone && <span className={`${styles.dot} ${tones[`epic${tone}`]}`} />)}
       <span className={styles.text}>{children}</span>
     </span>
   );

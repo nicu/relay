@@ -169,5 +169,5 @@
 }
 
 .missing:hover {
-  background: var(--widget);
+  background: var(--hover-control);
 }

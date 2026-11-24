@@ -42,8 +42,3 @@ export function FilterCount({
     </span>
   );
 }
-
-/** A short upright line between the bar's groups. */
-export function FilterSeparator() {
-  return <span className={styles.separator} aria-hidden="true" />;
-}

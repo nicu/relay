@@ -34,7 +34,7 @@
 }
 
 .on {
-  background: var(--widget);
+  background: var(--on-segment);
   box-shadow: var(--raised-sm);
   color: var(--text);
 }

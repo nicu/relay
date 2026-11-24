@@ -63,7 +63,12 @@ interface VirtualListLayoutProps {
   autoFocus?: boolean;
 }
 
-/** Deeper than any tree nests: a sticking row's z-index in its list. */
+/**
+ * Deeper than any tree nests: a sticking row's z-index in its list. Local to
+ * the list (its spacer is `isolation: isolate`), so it never meets the
+ * page's `--z-*` scale: the list as a whole stacks as one box under the
+ * page's bars, toasts and layers.
+ */
 const STICKY_DEPTH = 100;
 
 /**

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { Kbd } from './Kbd';
 import { Icon } from './Icon';
 import { leaveCopy } from './presence';
 import { testAttrs, testPart, type TestId } from './testId';
@@ -58,7 +59,7 @@ export function Toast({
           onClick={onAction}
         >
           {actionLabel}
-          {shortcut && <kbd className={styles.shortcut}>{shortcut}</kbd>}
+          {shortcut && <Kbd>{shortcut}</Kbd>}
         </button>
       )}
       {onDismiss && (

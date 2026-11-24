@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Kbd } from './Kbd';
 import { Icon, type IconName } from './Icon';
 import { testAttrs, type TestId } from './testId';
 import styles from './FloatingBar.module.css';
@@ -74,13 +75,9 @@ export function FloatingBarButton({
         </span>
       )}
       {label}
-      {shortcut && <kbd className={styles.shortcut}>{shortcut}</kbd>}
+      {shortcut && <Kbd>{shortcut}</Kbd>}
     </button>
   );
-}
-
-export function FloatingBarDivider() {
-  return <span className={styles.divider} aria-hidden="true" />;
 }
 
 /**

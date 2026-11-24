@@ -21,7 +21,7 @@
 }
 
 .tab:hover {
-  background: var(--hover);
+  background: var(--hover-row);
   color: var(--muted);
 }
 
@@ -31,14 +31,14 @@
 
 .active,
 .active:hover {
-  background: var(--widget);
+  background: var(--hover-control);
   box-shadow: var(--tab-on-shadow);
   color: var(--text);
 }
 
 .tab:focus-visible {
   outline: var(--focus-ring) solid var(--sel);
-  outline-offset: calc(-1 * var(--focus-ring));
+  outline-offset: var(--focus-offset-inset);
 }
 
 .pinned {
@@ -83,7 +83,7 @@
 }
 
 .close:hover {
-  background: var(--hover);
+  background: var(--hover-row);
   color: var(--text);
 }
 

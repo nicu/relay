@@ -4,14 +4,28 @@ import { testAttrs, type TestId } from './testId';
 import styles from './Checkbox.module.css';
 
 /**
- * The box alone, drawn as a checkbox's (a menu row's toggle, which runs
- * from the row's own click handling, not an input).
+ * The box alone, drawn as a checkbox's (a menu row's toggle, a list row's
+ * pick, a group's tick-all, which run from their own click handling, not an
+ * input). `mixed`: some of a group ticked (a dash). `danger`: ticking
+ * removes something (Clear data), filled in the danger colour.
  */
-export function CheckboxBox({ checked }: { checked: boolean }) {
+export function CheckboxBox({
+  checked,
+  mixed = false,
+  danger = false,
+}: {
+  checked: boolean;
+  mixed?: boolean;
+  danger?: boolean;
+}) {
+  const on = checked || mixed;
+  const className = [styles.box, on && styles.on, on && danger && styles.danger]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <span className={checked ? `${styles.box} ${styles.on}` : styles.box}>
+    <span className={className}>
       <span className={styles.tick}>
-        <Icon name="check" size="xs" />
+        <Icon name={mixed ? 'minus' : 'check'} size="xs" />
       </span>
     </span>
   );

@@ -27,7 +27,8 @@
 /* Keyboard focus, and while the link's own menu is open. */
 .link:focus-visible,
 .focus {
-  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
   text-decoration: none;
 }
 

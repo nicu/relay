@@ -44,7 +44,7 @@
 }
 
 .action:hover {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
@@ -92,7 +92,7 @@
 }
 
 .fieldButton:hover {
-  background: var(--widget);
+  background: var(--hover-control);
 }
 
 /* Fills its virtual row; the list bleeds into the section's side padding
@@ -114,14 +114,14 @@
 /* Its list's cursor, which the pointer moves (`pointerMovesCursor`), so no
    hover of its own: one highlight, never two. */
 .focused {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 /* What its page is filtered by (a release): the selected rows' tint, the
    cursor on it too. */
 .selected,
 .selected.focused {
-  background: var(--sel-soft);
+  background: var(--selected-row);
 }
 
 .lead {
@@ -209,7 +209,7 @@
 }
 
 .itemAction:hover {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 

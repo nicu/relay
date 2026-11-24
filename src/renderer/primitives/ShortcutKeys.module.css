@@ -12,18 +12,19 @@
 }
 
 .keys:hover {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 .keys:focus-visible,
 .recording {
-  outline: none;
-  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
 }
 
 .invalid,
 .invalid:focus-visible {
-  box-shadow: 0 0 0 var(--focus-ring) var(--bad);
+  outline: var(--focus-ring) solid var(--bad);
+  outline-offset: var(--focus-offset);
 }
 
 .cap {

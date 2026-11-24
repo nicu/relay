@@ -35,7 +35,7 @@
 }
 
 .pick:hover {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 .remove {
@@ -48,7 +48,7 @@
 }
 
 .remove:hover {
-  background: var(--hover);
+  background: var(--hover-row);
   color: var(--text);
 }
 

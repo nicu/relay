@@ -2,10 +2,10 @@ import type { MouseEvent, ReactNode } from 'react';
 import {
   Button,
   ChatAnswer,
-  ChatAnswerDivider,
   ChatAnswerTools,
   ChatBubble,
   ChatDivider,
+  Divider,
   EventBlock,
   Loader,
   Note,
@@ -244,7 +244,7 @@ export function ConversationMessagePresenter({
               disabled={!tools.regenerate}
               onClick={tools.regenerate}
             />
-            <ChatAnswerDivider />
+            <Divider vertical />
             <ToolButton
               testId="chat-answer-discard"
               size="header"

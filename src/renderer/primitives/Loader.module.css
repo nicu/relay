@@ -173,13 +173,7 @@
   border: var(--stroke-thin) solid var(--line);
   border-top-color: var(--sel);
   border-radius: var(--radius-round);
-  animation: spin var(--spin-period) linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
-  }
+  animation: global(spin) var(--spin-period) linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

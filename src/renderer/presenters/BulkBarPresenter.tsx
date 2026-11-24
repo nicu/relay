@@ -1,8 +1,8 @@
 import type { Ref } from 'react';
 import {
+  Divider,
   FloatingBar,
   FloatingBarButton,
-  FloatingBarDivider,
   FloatingBarLabel,
 } from '../primitives';
 import styles from './BulkBarPresenter.module.css';
@@ -47,7 +47,7 @@ export function BulkBarPresenter({
       <FloatingBarLabel testId="bulk-bar-count">
         {count} selected
       </FloatingBarLabel>
-      <FloatingBarDivider />
+      <Divider vertical />
       <FloatingBarButton
         testId="bulk-bar-toggle-read"
         label={anyUnread ? 'Mark read' : 'Mark unread'}
@@ -79,7 +79,7 @@ export function BulkBarPresenter({
         shortcut={shortcuts.dismiss}
         onClick={onDismiss}
       />
-      <FloatingBarDivider />
+      <Divider vertical />
       <FloatingBarButton
         testId="bulk-bar-clear"
         label="✕"

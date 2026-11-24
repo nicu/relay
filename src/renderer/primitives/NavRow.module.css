@@ -16,7 +16,7 @@
 }
 
 .row:hover:not(.active) {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 

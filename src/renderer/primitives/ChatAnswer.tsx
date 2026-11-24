@@ -99,12 +99,7 @@ export function ChatAnswer({
   );
 }
 
-/** The footer's quiet icon tools, at its end; `ChatAnswerDivider` between groups. */
+/** The footer's quiet icon tools, at its end; a vertical `Divider` between groups. */
 export function ChatAnswerTools({ children }: { children: ReactNode }) {
   return <span className={styles.tools}>{children}</span>;
-}
-
-/** A hairline between the footer's tools (before Discard). */
-export function ChatAnswerDivider() {
-  return <span className={styles.divider} role="separator" />;
 }

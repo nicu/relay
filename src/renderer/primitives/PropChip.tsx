@@ -7,6 +7,7 @@ import type {
 } from '../../shared/workflow';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './PropChip.module.css';
+import tones from './tones.module.css';
 import { Icon, type IconName } from './Icon';
 import { StatusIcon } from './StatusIcon';
 
@@ -26,10 +27,10 @@ export type PropDot =
   | { plain: true };
 
 function dotClass(dot: Exclude<PropDot, { status: StatusKind }>) {
-  if ('plain' in dot) return '';
-  if ('tone' in dot) return styles[`tone-${dot.tone}`];
+  if ('plain' in dot) return tones.muted;
+  if ('tone' in dot) return tones[dot.tone];
   if ('priority' in dot) return styles[`prio-${dot.priority}`];
-  return styles[`epic${dot.epic}`];
+  return tones[`epic${dot.epic}`];
 }
 
 /** A status's icon, or the dot. */

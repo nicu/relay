@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon } from './Icon';
+import { CheckboxBox } from './Checkbox';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './ListRow.module.css';
 
@@ -86,7 +86,7 @@ export function ListRow({
               lead.onToggleCheck(event.shiftKey);
             }}
           >
-            {lead.checked && <Icon name="check" size="xs" />}
+            <CheckboxBox checked={lead.checked} />
           </button>
         </span>
       )}

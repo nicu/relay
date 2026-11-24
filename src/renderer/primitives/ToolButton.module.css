@@ -13,7 +13,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
@@ -48,11 +48,11 @@
 }
 
 .round:hover:not(:disabled) {
-  background: var(--widget);
+  background: var(--hover-control);
 }
 
 .button[aria-expanded='true'] {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
@@ -75,7 +75,7 @@
 }
 
 .bar[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--hover-control);
 }
 
 /* A panel's toggle (`quiet`) elsewhere: on sits in a well, as a segmented
@@ -88,7 +88,7 @@
 }
 
 .bar:hover:not(:disabled) {
-  background: var(--hover);
+  background: var(--hover-control);
 }
 
 .enter {
@@ -112,11 +112,11 @@
   }
 
   .bar[aria-pressed='true']:hover:not(:disabled) {
-    background: var(--hover);
+    background: var(--hover-control);
   }
 
   .bar:hover:not(:disabled) {
-    background: var(--hover);
+    background: var(--hover-control);
   }
 
   .enter {

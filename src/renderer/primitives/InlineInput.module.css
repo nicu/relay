@@ -15,7 +15,7 @@
 }
 
 .title:hover {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 .pageTitle {
@@ -35,7 +35,7 @@
 }
 
 .pageTitle:hover {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 /* A title over as many lines as it takes (InlineInputArea and its text). */
@@ -113,7 +113,7 @@
 }
 
 .name:hover {
-  background: var(--widget);
+  background: var(--hover-control);
 }
 
 .name:focus-visible,

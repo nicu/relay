@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon } from './Icon';
+import { CheckboxBox } from './Checkbox';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './CheckList.module.css';
 
@@ -8,29 +8,6 @@ import styles from './CheckList.module.css';
  * something for good (red ticks, red tag).
  */
 type CheckTone = 'safe' | 'danger';
-
-function Box({
-  state,
-  tone,
-}: {
-  state: 'on' | 'some' | 'off';
-  tone: CheckTone;
-}) {
-  return (
-    <span
-      className={[
-        styles.box,
-        state !== 'off' && styles.boxOn,
-        state !== 'off' && tone === 'danger' && styles.boxDanger,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    >
-      {state === 'on' && <Icon name="check" size="xs" />}
-      {state === 'some' && <Icon name="minus" size="xs" />}
-    </span>
-  );
-}
 
 /**
  * A card of choices under a header that ticks them all: the header's box
@@ -69,7 +46,11 @@ export function CheckGroup({
         className={styles.head}
         onClick={onToggle}
       >
-        <Box state={state} tone={tone} />
+        <CheckboxBox
+          checked={state === 'on'}
+          mixed={state === 'some'}
+          danger={tone === 'danger'}
+        />
         <span
           {...testAttrs(testPart(target, 'title'))}
           className={styles.title}
@@ -121,7 +102,7 @@ export function CheckRow({
       className={checked ? styles.row : `${styles.row} ${styles.off}`}
       onClick={() => onChange(!checked)}
     >
-      <Box state={checked ? 'on' : 'off'} tone={tone} />
+      <CheckboxBox checked={checked} danger={tone === 'danger'} />
       <span className={styles.text}>
         <span
           {...testAttrs(testPart(target, 'label'))}

@@ -24,6 +24,8 @@
 }
 
 .action {
+  /* Its key hint (`Kbd`) drawn as an outline only. */
+  --cap-face: transparent;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -69,27 +71,9 @@
   white-space: nowrap;
 }
 
-.shortcut {
-  padding: 0 var(--sp-4);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--cap-shadow);
-  color: var(--muted);
-  font-family: var(--font-keys);
-  font-size: var(--text-small);
-  font-weight: var(--weight-regular);
-  letter-spacing: var(--tracking-keys);
-  line-height: 1.5;
-}
-
 /* Its copy fading out where it was (leaveCopy). */
 .leaving {
-  animation: fade-out var(--dur-fast) var(--ease-in-out) forwards;
-}
-
-@keyframes fade-out {
-  to {
-    opacity: 0;
-  }
+  animation: global(fade-out) var(--dur-fast) var(--ease-in-out) forwards;
 }
 
 /* Slides up into place (reduced motion: fades). */

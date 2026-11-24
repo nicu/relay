@@ -85,7 +85,8 @@
 
 .focused,
 .focused:hover {
-  box-shadow: inset 0 0 0 var(--focus-ring) var(--sel);
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset-inset);
 }
 
 /* A draft fades a little beside logged time; picked (selected or the

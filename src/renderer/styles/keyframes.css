@@ -1,0 +1,24 @@
+/*
+ * The motions every part shares, defined once and global, so a module plays
+ * them by name: `animation: global(spin) var(--spin-period) linear
+ * infinite`, `global(fade-in)`, `global(fade-out)` (a module's own names are
+ * its own; `global()` reaches these). Timing comes from the motion tokens.
+ */
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -20,14 +20,14 @@
 }
 
 .row:not(.heading):hover:not(.active) {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
 /* What the page has selected or shows is this row's: tinted, under the
    page's own selection. */
 .marked {
-  background: var(--sel-soft);
+  background: var(--selected-row);
 }
 
 .focused:not(.active) {
@@ -231,7 +231,7 @@
 }
 
 .action:hover {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 

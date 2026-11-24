@@ -4,6 +4,7 @@
 @import '@fontsource/geist-mono/400.css';
 @import '@fontsource/geist-mono/500.css';
 @import './tokens.css';
+@import './keyframes.css';
 
 *,
 *::before,

@@ -11,7 +11,7 @@
 }
 
 .button:hover {
-  background: var(--widget);
+  background: var(--hover-control);
 }
 
 .close:hover {

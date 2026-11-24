@@ -15,7 +15,7 @@
 
 .pressable:hover,
 .pressed {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 
@@ -32,22 +32,6 @@
   display: inline-flex;
   align-items: center;
   line-height: 0;
-}
-
-.spin {
-  animation: spin 1.6s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Every label in one cell: the widest sets the width. */

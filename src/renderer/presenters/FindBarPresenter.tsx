@@ -1,7 +1,7 @@
 import type { KeyboardEvent, Ref } from 'react';
 import {
+  Divider,
   FloatingBar,
-  FloatingBarDivider,
   FloatingBarLabel,
   FloatingBarQuote,
   SearchField,
@@ -65,7 +65,7 @@ export function FindBarPresenter({
               }
             />
           </span>
-          <FloatingBarDivider />
+          <Divider vertical />
           <ToolButton
             testId="find-previous"
             icon="chevron-up"

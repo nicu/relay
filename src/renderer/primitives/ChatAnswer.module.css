@@ -79,7 +79,7 @@
 .foot {
   position: sticky;
   bottom: 0;
-  z-index: 1;
+  z-index: var(--z-local);
   container-type: scroll-state;
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
 }
@@ -109,11 +109,4 @@
   align-items: center;
   gap: var(--sp-1);
   margin-left: auto;
-}
-
-.divider {
-  width: var(--hairline);
-  height: var(--sp-12);
-  margin: 0 var(--sp-3);
-  background: var(--line);
 }

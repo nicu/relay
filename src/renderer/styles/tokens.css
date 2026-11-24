@@ -237,18 +237,8 @@
   --tab-on-shadow:
     inset 0 0 0 var(--hairline) var(--ring), 0 1px 2px rgb(0 0 0 / 0.12);
 
-  /*
-   * What one primitive hands the ones inside it, declared so they always
-   * have a value: a glyph's ink and what's under it (a status on the
-   * accent), a key hint's ink, a key cap's face and ink (on a lit row);
-   * the glyph sizes a row draws its status and epic swatch at (SideRow
-   * draws them a step up).
-   */
-  --glyph-ink: currentColor;
-  --on-glyph: var(--on-solid);
-  --key-ink: var(--faint);
-  --cap-face: var(--key-cap-bg);
-  --cap-ink: var(--muted);
+  /* The glyph sizes a row draws its status and epic swatch at (SideRow
+     draws them a step up). */
   --status-icon: var(--icon-sm);
   --epic-swatch: var(--size-8);
 
@@ -286,12 +276,11 @@
      list's window starts below it. */
   --virtual-sticky-top: 0px;
   --column-min-w: 200px;
-  /* An issue's key column: room for the longest key in Geist Mono at
-     --text-small (one character's advance), its type icon and a gap. Every
-     row that lines up under issue rows takes this track. */
+  /* An issue's key column: its least width, and one Geist Mono character's
+     advance at --text-small to fit the list's longest key
+     (IssueRowPresenter's keyTrack). */
   --key-w: 68px;
   --key-char-w: 6.5px;
-  --key-track: calc(var(--key-w) + var(--icon-row) + var(--sp-4));
   /* A row's tag (a shared file's name): longer ones end in an ellipsis. */
   --row-tag-max-w: 160px;
 
@@ -674,6 +663,43 @@
   --panel-lighter: oklch(
     from var(--area) min(1, calc(l + 0.04 * var(--k))) c h
   );
+}
+
+/*
+ * What one primitive hands the ones inside it (a lit row to its glyphs, key
+ * hints and caps): a glyph's ink and what's under it (a status on the
+ * accent), a key hint's ink, a key cap's face, edge and ink. Unset, each falls
+ * back to its own colour where it's drawn (`var(--glyph-ink, var(--ok))`),
+ * which follows the surface it's on.
+ */
+@property --glyph-ink {
+  syntax: '*';
+  inherits: true;
+}
+
+@property --on-glyph {
+  syntax: '*';
+  inherits: true;
+}
+
+@property --key-ink {
+  syntax: '*';
+  inherits: true;
+}
+
+@property --cap-face {
+  syntax: '*';
+  inherits: true;
+}
+
+@property --cap-ink {
+  syntax: '*';
+  inherits: true;
+}
+
+@property --cap-edge {
+  syntax: '*';
+  inherits: true;
 }
 
 /* Reduced motion: nothing travels, and every fade is the short one. */
@@ -1692,4 +1718,13 @@
     var(--text) calc(var(--frame-k) * 16%),
     transparent
   );
+}
+
+/* The states read the surface's own tones: on the frame (a custom frame,
+   glass) they follow its hover and fills. */
+[data-frame-surface] {
+  --hover-row: var(--hover);
+  --hover-control: var(--widget);
+  --selected-row: var(--sel-soft);
+  --on-segment: var(--widget);
 }

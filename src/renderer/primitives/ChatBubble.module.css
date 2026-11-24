@@ -78,11 +78,11 @@
 }
 
 .action:hover {
-  background: var(--hover);
+  background: var(--hover-row);
   color: var(--text);
 }
 
 .action:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
 }

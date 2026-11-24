@@ -10,7 +10,7 @@
 }
 
 .row:hover {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 /* The change: its mark, key, what changed, and when or its actions. */

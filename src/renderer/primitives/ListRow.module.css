@@ -25,7 +25,7 @@
 }
 
 .item:hover {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 .group {
@@ -59,7 +59,7 @@
 }
 
 .entry:hover {
-  background: var(--hover);
+  background: var(--hover-row);
 }
 
 .entry.selected,
@@ -100,20 +100,14 @@
   background: var(--sel);
 }
 
+/* The pick: a bare button around the checkbox's box. */
 .check {
   display: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-12);
-  height: var(--size-12);
   margin-top: var(--sp-3);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
-  cursor: default;
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--faint);
-  color: var(--on-sel);
+  cursor: default;
 }
 
 .entry:hover .check,
@@ -126,11 +120,6 @@
 .picking .dot,
 .checked .dot {
   display: none;
-}
-
-.checked .check {
-  background: var(--sel);
-  box-shadow: none;
 }
 
 .entry.checked,

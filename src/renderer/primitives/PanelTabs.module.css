@@ -70,17 +70,17 @@
 /* Lighter than the selected pill, so a clicked tab visibly turns on
    while the pointer is still over it. */
 .tab:hover:not(.on) {
-  background: var(--hover);
+  background: var(--hover-row);
   color: var(--text);
 }
 
 .tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
 }
 
 .on {
-  background: var(--widget);
+  background: var(--on-segment);
   box-shadow: var(--raised-sm-only);
   color: var(--text);
 }
@@ -112,7 +112,7 @@
 }
 
 .line .tab:focus-visible {
-  box-shadow: none;
+  outline: none;
 }
 
 .line .tab:focus-visible::before {
@@ -120,7 +120,8 @@
   position: absolute;
   inset: var(--sp-8) calc(-1 * var(--sp-4));
   border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 var(--focus-ring) var(--sel);
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset-inset);
 }
 
 .line .on::after {

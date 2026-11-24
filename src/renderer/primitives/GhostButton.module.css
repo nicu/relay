@@ -18,7 +18,7 @@
 
 .ghost:hover,
 .on {
-  background: var(--widget);
+  background: var(--hover-control);
   color: var(--text);
 }
 

@@ -1,12 +1,22 @@
+/* The key column: room for the list's longest key (`--key-chars`, set on
+   the row), and with its type icon the key track. Every row that lines up
+   under issue rows takes the track (`composes: keyTrack`). */
 .key,
-.typedKey {
-  --key-column: max(var(--key-w), calc(var(--key-chars) * var(--key-char-w)));
+.keyTrack {
+  --key-column: max(
+    var(--key-w),
+    calc(var(--key-chars, 0) * var(--key-char-w))
+  );
   flex: 0 0 var(--key-column);
   display: flex;
 }
 
-.typedKey {
+.keyTrack {
   flex-basis: calc(var(--key-column) + var(--icon-row) + var(--sp-4));
+}
+
+.typedKey {
+  composes: keyTrack;
 }
 
 .title {

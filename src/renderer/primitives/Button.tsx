@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { Kbd } from './Kbd';
 import { Icon, type IconName } from './Icon';
 import { menuAnchor, type MenuPoint } from './menuAnchor';
 import { testAttrs, type TestId } from './testId';
@@ -92,7 +93,7 @@ export function Button({
         </span>
       )}
       {children}
-      {shortcut && <kbd className={styles.shortcut}>{shortcut}</kbd>}
+      {shortcut && <Kbd>{shortcut}</Kbd>}
       {pick && (
         <span className={styles.icon}>
           <Icon name="chevron-down" size="xs" />

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveKeymap, type KeyPress } from '../keymap';
+import {
+  commandsForKeyPress,
+  effectiveKeymap,
+  isPageKeyPress,
+  mayShareKey,
+  PEOPLE_KEYS,
+  viewCommandForKeyPress,
+  type KeyPress,
+} from '../keymap';
 import {
   bindingClash,
   bindingProblem,
@@ -42,6 +50,26 @@ describe('the hidden Calendar layout', () => {
     expect(keymap['issue.dueDateEarlier']).toBeUndefined();
     // ⌥← ⌥→ are the Timesheet's alone.
     expect(bindingClash(keymap, 'week.next', 'Alt+ArrowRight')).toBeUndefined();
+  });
+});
+
+describe('⌥M only mine', () => {
+  const altM = press('µ', { code: 'KeyM', altKey: true });
+
+  it('runs on a page that filters by people, from its list or board', () => {
+    expect(viewCommandForKeyPress(altM, 'macos', PEOPLE_KEYS, keymap)).toBe(
+      'epic.onlyMine',
+    );
+    // Pressed with nothing focused, it reaches the shown page's list.
+    expect(isPageKeyPress(altM, 'macos', keymap)).toBe(true);
+    // A view key: never window-wide, so typing an M with ⌥ stays text.
+    expect(commandsForKeyPress(altM, 'macos', keymap)).toEqual([]);
+  });
+
+  it('shares ⌥M with the Timesheet’s month, each on its own page', () => {
+    expect(keymap['epic.onlyMine']).toBe(keymap['week.showMonth']);
+    expect(mayShareKey('epic.onlyMine', 'week.showMonth')).toBe(true);
+    expect(bindingClash(keymap, 'epic.onlyMine', 'Alt+M')).toBeUndefined();
   });
 });
 

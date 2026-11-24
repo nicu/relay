@@ -224,6 +224,8 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   // The Timesheet steps its range; an issue calendar moves a due date.
   ['week.previous', 'issue.dueDateEarlier'],
   ['week.next', 'issue.dueDateLater'],
+  // ⌥M: an epic's or project's only mine; the Timesheet's month.
+  ['epic.onlyMine', 'week.showMonth'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */
@@ -273,6 +275,13 @@ export const TRIAGE_KEYS: readonly CommandId[] = [
   'triage.dismissSuggestions',
   'triage.acceptAllShown',
 ];
+
+/**
+ * The people filter's view keys (an epic's page, a project's), while one of
+ * its issue lists or boards has focus: ⌥M only mine. A view without the
+ * filter leaves them alone.
+ */
+export const PEOPLE_KEYS: readonly CommandId[] = ['epic.onlyMine'];
 
 /** A thread's view keys, while it has focus: the entry under the cursor. */
 export const THREAD_KEYS: readonly CommandId[] = ['comment.reply'];
@@ -490,6 +499,7 @@ export function isViewKey(id: CommandId) {
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
     BOARD_KEYS.includes(id) ||
     TRIAGE_KEYS.includes(id) ||
+    PEOPLE_KEYS.includes(id) ||
     THREAD_KEYS.includes(id) ||
     WEEK_KEYS.includes(id) ||
     CALENDAR_KEYS.includes(id)

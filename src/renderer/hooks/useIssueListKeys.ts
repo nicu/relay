@@ -1,9 +1,13 @@
 import type { CommandId } from '../../shared/commands';
 import type { KeyboardEvent, MouseEvent } from 'react';
-import { LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
+import {
+  LIST_KEYS,
+  PEOPLE_KEYS,
+  viewCommandForKeyPress,
+} from '../../shared/keymap';
 import { isEmptySpacePress } from '../lib/emptySpace';
 import { copyIssues, openIssues } from './openIssues';
-import { runCommand, useCommandHandler } from './useCommands';
+import { canRunCommand, runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
 import {
@@ -44,7 +48,8 @@ type FieldKey =
  * they apply: X adds the row under the cursor to the selection or takes it
  * out, Space peeks at it, S / A / P / E change its status, assignee,
  * priority or epic, ⇧A assigns it to you, B links what blocks it, L links another, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
- * copy its keys or links, Esc deselects them all (`list.clearSelection`).
+ * copy its keys or links, Esc deselects them all (`list.clearSelection`),
+ * ⌥M only mine where the page filters by people (`PEOPLE_KEYS`).
  * The bindings are the keymap's `LIST_KEYS`. A click on the empty space around the rows deselects them too
  * (`onRegionMouseDown`, on the region holding the list or board).
  * `open` is the issue the right panel shows (⌘K's Select / Deselect);
@@ -90,6 +95,13 @@ export function useIssueListKeys({
    * With neither (a group header under the cursor), the list keeps the key.
    */
   const onKeyDown = (event: KeyboardEvent, focused: string | undefined) => {
+    // ⌥M only mine, where the page filters by people (an epic's, a project's).
+    const people = viewCommandForKeyPress(event, platform, PEOPLE_KEYS, keymap);
+    if (people && canRunCommand(people)) {
+      event.preventDefault();
+      void runCommand(people as 'epic.onlyMine', undefined);
+      return true;
+    }
     const id = viewCommandForKeyPress(event, platform, LIST_KEYS, keymap);
     if (!id) return false;
     // Esc with nothing selected: whoever is under the list (a panel) has it.

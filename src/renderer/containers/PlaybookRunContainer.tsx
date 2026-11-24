@@ -8,6 +8,7 @@ import { useStore } from '../hooks/useStore';
 import { PlaybookRunPresenter } from '../presenters/PlaybookRunPresenter';
 import { playbookRunView, runSummary } from '../view-models/playbookRun';
 import type { PlaybookRunRequest } from '../view-models/dialogRequests';
+import { errorMessage } from '../../shared/errors';
 
 type Plan = CommandResult<'playbook.plan'>;
 
@@ -76,7 +77,7 @@ export function PlaybookRunContainer({
       (error: unknown) => {
         onClose();
         void runCommand('app.toast', {
-          message: error instanceof Error ? error.message : String(error),
+          message: errorMessage(error),
         });
       },
     );

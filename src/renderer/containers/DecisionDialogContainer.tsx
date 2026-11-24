@@ -9,6 +9,7 @@ import { usePlatform } from '../hooks/usePlatform';
 import { bindingLabel } from '../../shared/keymap';
 import { DecisionDialogPresenter } from '../presenters/DecisionDialogPresenter';
 import type { DecisionRequest } from '../view-models/dialogRequests';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * The decision dialog (docs/plans/decision-record.md): the user edits the
@@ -38,9 +39,7 @@ export function DecisionDialogContainer({
             text,
             ...(decidedAt !== start.decidedAt ? { decidedAt } : {}),
           });
-    void run.then(onClose, (failed: unknown) =>
-      setError(failed instanceof Error ? failed.message : String(failed)),
-    );
+    void run.then(onClose, (failed: unknown) => setError(errorMessage(failed)));
   };
 
   const where = decisionSourceText(start.source);

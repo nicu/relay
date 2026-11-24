@@ -5,6 +5,7 @@ import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
 import type { ReadResult } from '../data/useDataQuery';
 import { useSyncStatus } from '../data/useSyncStatus';
 import { runCommand } from './useCommands';
+import { errorMessage } from '../../shared/errors';
 
 /**
  * An issue that isn't stored and that nothing is fetching, looked up in
@@ -61,7 +62,7 @@ export function useIssueLookup(
       (error: unknown) =>
         setLookup({
           state: 'failed',
-          error: error instanceof Error ? error.message : String(error),
+          error: errorMessage(error),
           retry: true,
         }),
     );

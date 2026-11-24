@@ -263,7 +263,8 @@ export function startMcpHttpServer(
         : options.toolset
             .tools()
             .filter((tool) => allows(level, tool.mode))
-            .filter((tool) => !disabled.has(tool.name))
+            // An old name goes with its new one.
+            .filter((tool) => !disabled.has(tool.aliasOf ?? tool.name))
             .filter((tool) => tool.available?.() ?? true);
     if (level !== 'off') registerTools(server, tools, { client, level }, log);
 

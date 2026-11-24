@@ -154,7 +154,7 @@ function registerRuleCommands(
 ) {
   const { rules, rulesService, statuses } = inbox;
 
-  // A dry run of every kind over the stored data (MCP `rules_run`): nothing
+  // A dry run of every kind over the stored data (MCP `preview_rules`): nothing
   // is stored, nothing notifies. Applying is Re-check Inbox.
   commands.handle('rules.run', (params) => {
     const result = rulesService.run({

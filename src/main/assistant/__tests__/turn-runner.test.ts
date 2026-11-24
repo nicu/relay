@@ -308,25 +308,25 @@ describe('the queue', () => {
         ...more,
       });
     stub('get_issue');
-    stub('jql_search', { available: () => jql });
-    stub('rules_draft');
-    stub('rules_run');
-    stub('rules_save', { mode: 'setup' });
+    stub('search_jira', { available: () => jql });
+    stub('draft_rule');
+    stub('preview_rules');
+    stub('save_rule', { mode: 'setup' });
     general(h, 'First');
     await flush();
     const names = () => h.worker().turn.dataTools.map((tool) => tool.name);
-    expect(names()).toEqual(['get_issue', 'rules_draft']);
-    expect(h.worker().turn.instructions).not.toContain('jql_search');
+    expect(names()).toEqual(['get_issue', 'draft_rule']);
+    expect(h.worker().turn.instructions).not.toContain('search_jira');
 
     h.worker().answer('One');
     jql = true;
     general(h, 'Second');
     await flush();
-    expect(names()).toEqual(['get_issue', 'jql_search', 'rules_draft']);
-    expect(h.worker().turn.instructions).toContain('jql_search');
+    expect(names()).toEqual(['get_issue', 'search_jira', 'draft_rule']);
+    expect(h.worker().turn.instructions).toContain('search_jira');
   });
 
-  it('puts the rule card rules_propose made on the turn’s answer', async () => {
+  it('puts the rule card propose_rule made on the turn’s answer', async () => {
     const h = chatHarness();
     const { conversationId } = general(h, 'Make a rule');
     await flush();

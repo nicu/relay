@@ -172,11 +172,13 @@ export function registerMcpServer({
   };
 
   const toolInfo = (): McpToolInfo[] =>
-    (attached?.toolset.tools() ?? []).map((tool) => ({
-      name: tool.name,
-      mode: tool.mode,
-      summary: summaryOf(tool.description),
-    }));
+    (attached?.toolset.tools() ?? [])
+      .filter((tool) => !tool.aliasOf)
+      .map((tool) => ({
+        name: tool.name,
+        mode: tool.mode,
+        summary: summaryOf(tool.description),
+      }));
 
   let status: McpStatus = {
     listening: false,

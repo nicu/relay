@@ -17,7 +17,7 @@ describe('the timer tools run the app’s timer commands', () => {
     const { call, ran } = toolHarness({
       commands: { 'timer.start': { id: 'timer-1', started: true } },
     });
-    const answer = data(await call('timer_start', { issueKey: 'nw-1' }));
+    const answer = data(await call('start_timer', { issueKey: 'nw-1' }));
     expect(answer).toMatchObject({ status: 'running' });
     expect(ran).toEqual([
       {
@@ -31,7 +31,7 @@ describe('the timer tools run the app’s timer commands', () => {
     const { call, ran } = toolHarness({
       commands: { 'timer.switch': { id: 'timer-1' } },
     });
-    await call('timer_start', { issueKey: 'NW-1', switch: true });
+    await call('start_timer', { issueKey: 'NW-1', switch: true });
     expect(ran.map((one) => one.id)).toEqual(['timer.switch']);
   });
 
@@ -40,7 +40,7 @@ describe('the timer tools run the app’s timer commands', () => {
       timers: [running('NW-1')],
       commands: { 'timer.start': { id: 'timer-NW-1', started: false } },
     });
-    const answer = data(await call('timer_start', { issueKey: 'NW-1' }));
+    const answer = data(await call('start_timer', { issueKey: 'NW-1' }));
     expect(answer).toMatchObject({
       status: 'already running',
       timer: { issueKey: 'NW-1' },
@@ -49,18 +49,18 @@ describe('the timer tools run the app’s timer commands', () => {
 
   it('stops one issue’s timer, or all of them', async () => {
     const one = toolHarness({ timers: [running('NW-1'), running('NW-2')] });
-    await one.call('timer_stop', { issueKey: 'NW-1' });
+    await one.call('stop_timer', { issueKey: 'NW-1' });
     expect(one.ran).toEqual([{ id: 'timer.stop', params: { key: 'NW-1' } }]);
 
     const all = toolHarness({ timers: [running('NW-1'), running('NW-2')] });
-    const answer = data(await all.call('timer_stop', { all: true }));
+    const answer = data(await all.call('stop_timer', { all: true }));
     expect(all.ran).toEqual([{ id: 'timer.stopAll', params: undefined }]);
     expect(answer).toMatchObject({ status: 'stopped' });
   });
 
   it('runs nothing when nothing runs', async () => {
     const { call, ran } = toolHarness();
-    const answer = data(await call('timer_stop', { issueKey: 'NW-1' }));
+    const answer = data(await call('stop_timer', { issueKey: 'NW-1' }));
     expect(answer).toEqual({ status: 'nothing running', issueKey: 'NW-1' });
     expect(ran).toEqual([]);
   });

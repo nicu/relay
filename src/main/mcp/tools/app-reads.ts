@@ -20,7 +20,7 @@ import {
 } from './shared';
 
 /**
- * The preferences settings_get shows: what reading issues, worklogs and rules
+ * The preferences get_settings shows: what reading issues, worklogs and rules
  * needs (the calendar, sync and keep windows). Never the MCP server's own
  * settings, the Assistant's, linked repositories or anything else with a path
  * or a URL.
@@ -176,7 +176,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'settings_get',
+      name: 'get_settings',
       description:
         "The user's calendar and sync preferences: week start, time format, working hours, break, working days, days off, sync interval, how many days data is kept, whether rules run after sync, and what notifies. Read only: the user changes them in Settings; no tool can.",
       input: {},

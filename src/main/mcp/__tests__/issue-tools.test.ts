@@ -37,7 +37,7 @@ describe('an issue the app has not stored', () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "NW-404 isn't stored locally. Find it with search_issues, or, when Jira searches are allowed, fetch it with jql_search (`key = NW-404`), then try again.",
+        "NW-404 isn't stored locally. Find it with search_issues, or, when Jira searches are allowed, fetch it with search_jira (`key = NW-404`), then try again.",
     });
   });
 
@@ -557,7 +557,7 @@ describe('worklogs', () => {
   it('logs a duration Jira-style, starting now', async () => {
     const { call } = withWorklogs();
     const answer = data(
-      await call('log_work', { key: 'NW-1', duration: '1h 30m' }),
+      await call('add_worklog', { key: 'NW-1', duration: '1h 30m' }),
     );
     expect(answer).toMatchObject({
       message: 'Done: Log 1h 30m on NW-1.',
@@ -567,12 +567,12 @@ describe('worklogs', () => {
 
   it('refuses what isn’t a duration or a date', async () => {
     const { call } = withWorklogs();
-    const duration = await call('log_work', {
+    const duration = await call('add_worklog', {
       key: 'NW-1',
       duration: 'soon',
     });
     expect(!duration.ok && duration.error).toMatch(/isn't a duration/);
-    const date = await call('log_work', {
+    const date = await call('add_worklog', {
       key: 'NW-1',
       duration: '1h',
       startedAt: 'monday',
@@ -640,7 +640,7 @@ describe('links', () => {
     const { addIssue, call } = toolHarness();
     addIssue('NW-1');
     const added = data(
-      await call('add_link', {
+      await call('add_web_link', {
         key: 'NW-1',
         url: 'https://example.com/spec',
         title: 'Spec',
@@ -648,10 +648,10 @@ describe('links', () => {
     );
     const links = added.local['links' as never] as { id: string }[];
     expect(links).toMatchObject([{ title: 'Spec' }]);
-    const kept = await call('remove_link', { key: 'NW-1', id: 'jira-1' });
+    const kept = await call('remove_web_link', { key: 'NW-1', id: 'jira-1' });
     expect(!kept.ok && kept.error).toMatch(/Only links added in Relay/);
     expect(
-      data(await call('remove_link', { key: 'NW-1', id: links[0].id })),
+      data(await call('remove_web_link', { key: 'NW-1', id: links[0].id })),
     ).toMatchObject({ local: { links: [] } });
   });
 });

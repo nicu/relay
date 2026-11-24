@@ -83,7 +83,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
 
   return [
     tool({
-      name: 'inbox_mark_read',
+      name: 'mark_read',
       description:
         'Marks Inbox items read up to their newest event. They stay in Inbox.',
       input: { ids },
@@ -96,7 +96,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         ),
     }),
     tool({
-      name: 'inbox_mark_unread',
+      name: 'mark_unread',
       description: 'Marks Inbox items unread again, from their first event.',
       input: { ids },
       run: ({ ids }, caller) =>
@@ -108,9 +108,9 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         ),
     }),
     tool({
-      name: 'inbox_done',
+      name: 'mark_done',
       description:
-        "Marks Inbox items done: they leave Inbox until something new happens on them. Use inbox_dismiss instead when the item isn't the user's to handle." +
+        "Marks Inbox items done: they leave Inbox until something new happens on them. Use mark_not_mine instead when the item isn't the user's to handle." +
         MANY,
       input: { ids },
       run: ({ ids }, caller) =>
@@ -122,13 +122,13 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
             params: { ids: found, how: 'done' },
           }),
           (w) => `mark ${w} as done`,
-          { tool: 'inbox_done', args: { ids } },
+          { tool: 'mark_done', args: { ids } },
         ),
     }),
     tool({
-      name: 'inbox_dismiss',
+      name: 'mark_not_mine',
       description:
-        'Dismisses Inbox items as "not mine": they leave Inbox until something new happens on them, logged as dismissed rather than done.' +
+        'Marks Inbox items Not mine: they leave Inbox until something new happens on them, logged as not mine rather than done.' +
         MANY,
       input: { ids },
       run: ({ ids }, caller) =>
@@ -139,14 +139,14 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
             mutation: 'inboxClear',
             params: { ids: found, how: 'dismissed' },
           }),
-          (w) => `dismiss ${w}`,
-          { tool: 'inbox_dismiss', args: { ids } },
+          (w) => `mark ${w} as not mine`,
+          { tool: 'mark_not_mine', args: { ids } },
         ),
     }),
     tool({
-      name: 'inbox_snooze',
+      name: 'snooze',
       description:
-        'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; inbox_wake brings them back early.' +
+        'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; bring_back brings them back early.' +
         MANY,
       input: {
         ids,
@@ -186,12 +186,12 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
             params: { ids: found, until: at, condition: snoozeCondition },
           }),
           (w) => `snooze ${w}`,
-          { tool: 'inbox_snooze', args: { ids, until, condition } },
+          { tool: 'snooze', args: { ids, until, condition } },
         );
       },
     }),
     tool({
-      name: 'inbox_wake',
+      name: 'bring_back',
       description: 'Brings snoozed Inbox items back now.',
       input: { ids },
       run: ({ ids }, caller) =>

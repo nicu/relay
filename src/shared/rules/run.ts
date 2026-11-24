@@ -8,7 +8,7 @@ import type { ActionKind } from './model';
  * Which rules a run looks at (docs/rules.md › Engine): `change` runs change
  * rules over new events; `sync` state and day rules over the issues and
  * workdays as they are; `schedule` the summary rules due; `check` every
- * kind, as a dry run (MCP `rules_run`).
+ * kind, as a dry run (MCP `preview_rules`).
  */
 export type RunTrigger = 'change' | 'sync' | 'schedule' | 'check';
 

@@ -53,14 +53,14 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: [
       'list_issues',
       'search_issues',
-      'search',
+      'search_all',
       'list_epic_issues',
-      'release_readiness',
-      'jql_search',
+      'get_release_readiness',
+      'search_jira',
       'get_issue',
       'get_mentions',
       'find_people',
-      'triage_suggestions',
+      'get_triage_suggestions',
     ],
   },
   {
@@ -72,16 +72,16 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'set_fields',
       'link_issues',
       'unlink_issues',
-      'add_link',
-      'remove_link',
+      'add_web_link',
+      'remove_web_link',
       'remove_attachment',
-      'changes_propose',
+      'propose_changes',
     ],
   },
   {
     title: 'Comments',
     tools: [
-      'get_comments',
+      'get_issue_comments',
       'list_comments',
       'add_comment',
       'edit_comment',
@@ -93,17 +93,17 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: [
       'get_inbox',
       'get_notifications',
-      'inbox_mark_read',
-      'inbox_mark_unread',
-      'inbox_done',
-      'inbox_dismiss',
-      'inbox_snooze',
-      'inbox_wake',
+      'mark_read',
+      'mark_unread',
+      'mark_done',
+      'mark_not_mine',
+      'snooze',
+      'bring_back',
     ],
   },
   {
     title: 'Worklogs',
-    tools: ['get_worklogs', 'log_work', 'edit_worklog', 'delete_worklog'],
+    tools: ['get_worklogs', 'add_worklog', 'edit_worklog', 'delete_worklog'],
   },
   {
     title: 'Timesheet',
@@ -115,7 +115,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'add_timesheet_drafts',
       'accept_timesheet_drafts',
       'discard_timesheet_drafts',
-      'handover',
+      'get_handover',
     ],
   },
   {
@@ -130,52 +130,52 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   {
     title: 'Rules',
     tools: [
-      'rules_list',
-      'rules_get',
-      'rules_export',
-      'rules_history',
-      'rules_run',
-      'rules_find_status',
-      'rules_draft',
-      'rules_check',
-      'rules_save',
-      'rules_delete',
-      'rules_toggle',
-      'rules_reorder',
-      'rules_import',
-      'rules_resort',
+      'list_rules',
+      'get_rule',
+      'export_rules',
+      'get_rule_history',
+      'preview_rules',
+      'find_status',
+      'draft_rule',
+      'check_rule',
+      'save_rule',
+      'delete_rules',
+      'set_rules_enabled',
+      'reorder_rules',
+      'import_rules',
+      'apply_rules',
     ],
   },
   {
     title: 'Tabs',
-    tools: ['tabs_list', 'tabs_open', 'tabs_close', 'tabs_pin'],
+    tools: ['list_tabs', 'open_tabs', 'close_tabs', 'pin_tabs'],
   },
   {
     title: 'Assistant',
     tools: [
-      'skills_list',
-      'skills_save',
-      'skills_delete',
-      'chats_list',
-      'chats_get',
-      'chats_delete',
+      'list_skills',
+      'save_skill',
+      'delete_skills',
+      'list_chats',
+      'get_chat',
+      'delete_chats',
     ],
   },
   {
     title: 'Decision record',
-    tools: ['decisions_list', 'decisions_add'],
+    tools: ['list_decisions', 'add_decision'],
   },
   {
     title: 'Timers',
-    tools: ['timers_list', 'timer_start', 'timer_stop'],
+    tools: ['list_timers', 'start_timer', 'stop_timer'],
   },
   {
     title: 'Playbooks',
-    tools: ['playbooks_list', 'playbook_plan'],
+    tools: ['list_playbooks', 'plan_playbook'],
   },
   {
     title: 'Plugins',
-    tools: ['plugins_run'],
+    tools: ['run_plugin'],
   },
   {
     title: 'Browser',
@@ -200,11 +200,78 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'get_sync_status',
       'get_errors',
       'refresh',
-      'settings_get',
+      'get_settings',
       'get_request',
     ],
   },
 ];
+
+/**
+ * Tools' old names, kept for one release as deprecated aliases
+ * (docs/mcp-server.md › Tool names): an MCP client still lists and calls
+ * them, described as the old name of the new one, and a saved
+ * `mcpDisabledTools` moves to the new names. The Assistant and Settings
+ * see only the new names. Old name → new name.
+ */
+export const MCP_TOOL_ALIASES: Readonly<Record<string, string>> = {
+  search: 'search_all',
+  jql_search: 'search_jira',
+  release_readiness: 'get_release_readiness',
+  triage_suggestions: 'get_triage_suggestions',
+  add_link: 'add_web_link',
+  remove_link: 'remove_web_link',
+  changes_propose: 'propose_changes',
+  get_comments: 'get_issue_comments',
+  inbox_mark_read: 'mark_read',
+  inbox_mark_unread: 'mark_unread',
+  inbox_done: 'mark_done',
+  inbox_dismiss: 'mark_not_mine',
+  inbox_snooze: 'snooze',
+  inbox_wake: 'bring_back',
+  log_work: 'add_worklog',
+  handover: 'get_handover',
+  rules_list: 'list_rules',
+  rules_get: 'get_rule',
+  rules_export: 'export_rules',
+  rules_history: 'get_rule_history',
+  rules_run: 'preview_rules',
+  rules_find_status: 'find_status',
+  rules_draft: 'draft_rule',
+  rules_check: 'check_rule',
+  rules_save: 'save_rule',
+  rules_delete: 'delete_rules',
+  rules_toggle: 'set_rules_enabled',
+  rules_reorder: 'reorder_rules',
+  rules_import: 'import_rules',
+  rules_resort: 'apply_rules',
+  tabs_list: 'list_tabs',
+  tabs_open: 'open_tabs',
+  tabs_close: 'close_tabs',
+  tabs_pin: 'pin_tabs',
+  skills_list: 'list_skills',
+  skills_save: 'save_skill',
+  skills_delete: 'delete_skills',
+  chats_list: 'list_chats',
+  chats_get: 'get_chat',
+  chats_delete: 'delete_chats',
+  decisions_list: 'list_decisions',
+  decisions_add: 'add_decision',
+  timers_list: 'list_timers',
+  timer_start: 'start_timer',
+  timer_stop: 'stop_timer',
+  playbooks_list: 'list_playbooks',
+  playbook_plan: 'plan_playbook',
+  plugins_run: 'run_plugin',
+  settings_get: 'get_settings',
+};
+
+/** A tool's current name: an old one's new name, else itself. */
+export const currentToolName = (name: string) =>
+  Object.hasOwn(MCP_TOOL_ALIASES, name) ? MCP_TOOL_ALIASES[name] : name;
+
+/** How an old name describes itself in a client's list. */
+export const aliasDescription = (name: string) =>
+  `Old name of ${name}, kept for one release: call ${name} instead. It works the same.`;
 
 export const MCP_OTHER_GROUP = 'Other';
 
@@ -238,7 +305,7 @@ export type McpRequestStatus = 'pending' | 'approved' | 'denied' | 'expired';
 
 /**
  * A write a client asked for, waiting for the user in Relay's review (the
- * title bar's `N to review`, beside the change sets), never Inbox.
+ * sidebar's `N to review`, beside the change sets), never Inbox.
  */
 export interface McpRequest {
   id: string;
@@ -268,7 +335,7 @@ export interface PendingMcpRequest {
   createdAt: number;
   /** The tool's input as the client sent it, as JSON. */
   args?: unknown;
-  /** `rules_import` / `rules_save`: names of the rules it would replace ("Blocked (built-in)"). */
+  /** `import_rules` / `save_rule`: names of the rules it would replace ("Blocked (built-in)"). */
   replaces?: string[];
 }
 

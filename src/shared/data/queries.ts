@@ -272,7 +272,7 @@ export interface QueryMap {
   changeSets: Spec<Record<string, never>, ChangeSet[]>;
   /**
    * An epic's decision record, newest first (docs/plans/decision-record.md):
-   * its rail's Decisions and MCP's `decisions_list`. Local only.
+   * its rail's Decisions and MCP's `list_decisions`. Local only.
    */
   decisions: Spec<{ epicKey: string }, Decision[]>;
   /**

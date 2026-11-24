@@ -10,7 +10,7 @@ import { ruleCardView } from '../view-models/ruleCard';
 
 /**
  * The rule card on an answer (docs/assistant.md › Rule tools): the rule
- * `rules_propose` put there. Create rule runs `ruleCreate` (or `ruleSave`
+ * `propose_rule` put there. Create rule runs `ruleCreate` (or `ruleSave`
  * over the rule it changes) with the stored-changes answer, one undo step;
  * the card then reads Created while the rules hold it, so ⌘Z brings it
  * back. Edit… opens the rule dialog over it (`rules.openDraft`), Open rule

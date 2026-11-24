@@ -64,9 +64,9 @@ const op = z
 export function changeSetTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'changes_propose',
+      name: 'propose_changes',
       description:
-        "Proposes Jira changes for the user to review in Relay instead of making them: new issues (as drafts), comments, field changes (status, fix versions, due date, labels, priority…), links and decisions (kept in an epic's decision record in Relay, never Jira), each with the words of sourceText that justify it. They wait in Relay's review as one change set (the title bar shows `N to review`; not in Inbox); the user opens it, ticks, edits and applies them (one undo step) or dismisses them, and nothing is written before. Use it for changes drawn from text you were given (an email, a chat, meeting notes). Issues must be stored in Relay; what can't be proposed comes back in `rejected` with why.",
+        "Proposes Jira changes for the user to review in Relay instead of making them: new issues (as drafts), comments, field changes (status, fix versions, due date, labels, priority…), links and decisions (kept in an epic's decision record in Relay, never Jira), each with the words of sourceText that justify it. They wait in Relay's review as one change set (the sidebar shows `N to review`; never in Inbox); the user opens it, ticks, edits and applies them (one undo step) or dismisses them, and nothing is written before. Use it for changes drawn from text you were given (an email, a chat, meeting notes). Issues must be stored in Relay; what can't be proposed comes back in `rejected` with why.",
       input: {
         ops: z.array(op).min(1).max(50).describe('The changes, in order.'),
         sourceText: z

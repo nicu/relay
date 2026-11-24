@@ -44,7 +44,9 @@ describe('reading issues', () => {
       updated_at: Number(id),
     });
     addIssue('NW-1', {}, { comments: [row('1'), row('2'), row('3')] });
-    const answer = data(await call('get_comments', { key: 'nw-1', limit: 2 }));
+    const answer = data(
+      await call('get_issue_comments', { key: 'nw-1', limit: 2 }),
+    );
     expect(answer).toMatchObject({
       key: 'NW-1',
       total: 3,
@@ -54,7 +56,7 @@ describe('reading issues', () => {
   });
 });
 
-describe('search', () => {
+describe('search_all', () => {
   it('finds every kind at once, the words in bold', async () => {
     const { addIssue, call, catchUpSearch, decisions } = toolHarness();
     addIssue(
@@ -86,7 +88,7 @@ describe('search', () => {
       createdAt: NOW,
     });
     catchUpSearch();
-    const answer = data(await call('search', { text: 'diagram' }, READER));
+    const answer = data(await call('search_all', { text: 'diagram' }, READER));
     expect(answer).toMatchObject({
       issues: [{ key: 'NW-1' }],
       comments: [
@@ -104,22 +106,22 @@ describe('search', () => {
   it('gives only the kinds asked', async () => {
     const { call } = toolHarness();
     const answer = data(
-      await call('search', { text: 'diagram', kinds: ['issues'] }, READER),
+      await call('search_all', { text: 'diagram', kinds: ['issues'] }, READER),
     );
     expect(Object.keys(answer)).toEqual(['issues']);
   });
 });
 
-describe('jql_search', () => {
+describe('search_jira', () => {
   it('stays off until the user allows it', async () => {
     const { call } = toolHarness();
-    const result = await call('jql_search', { jql: 'project = NW' });
+    const result = await call('search_jira', { jql: 'project = NW' });
     expect(!result.ok && result.error).toMatch(/Jira searches are off/);
   });
 
   it('points at search_issues offline', async () => {
     const { call } = toolHarness({ allowJql: true, online: false });
-    const result = await call('jql_search', { jql: 'project = NW' });
+    const result = await call('search_jira', { jql: 'project = NW' });
     expect(!result.ok && result.error).toMatch(/Use search_issues/);
   });
 
@@ -128,7 +130,7 @@ describe('jql_search', () => {
       allowJql: true,
       commands: { 'issues.jqlSearch': [{ key: 'NW-1' }] },
     });
-    expect(data(await call('jql_search', { jql: 'project = NW' }))).toEqual({
+    expect(data(await call('search_jira', { jql: 'project = NW' }))).toEqual({
       count: 1,
       issues: [{ key: 'NW-1' }],
       syncedAt: NOW,
@@ -232,7 +234,7 @@ describe('rules', () => {
 
   it('lists them with their ids', async () => {
     const { call } = withRules();
-    const answer = data(await call('rules_list', {}, READER));
+    const answer = data(await call('list_rules', {}, READER));
     expect(answer.rules).toMatchObject([
       { id: 'r1', name: 'Blocked', enabled: true },
       { id: 'r2', name: 'Mine', enabled: false },
@@ -241,30 +243,34 @@ describe('rules', () => {
 
   it('names an id that is no rule', async () => {
     const { call } = withRules();
-    expect(await call('rules_toggle', { ids: ['r9'], enabled: true })).toEqual({
+    expect(
+      await call('set_rules_enabled', { ids: ['r9'], enabled: true }),
+    ).toEqual({
       ok: false,
       error:
-        'No rule with id r9. Use rules_list to see the rules and their ids.',
+        'No rule with id r9. Use list_rules to see the rules and their ids.',
     });
   });
 
   it('turns only what changes, and says when nothing does', async () => {
     const { call, rules } = withRules();
     expect(
-      data(await call('rules_toggle', { ids: ['r1'], enabled: true })),
+      data(await call('set_rules_enabled', { ids: ['r1'], enabled: true })),
     ).toEqual({
       status: 'done',
       message: 'Nothing to change: rule “Blocked” is already on.',
     });
     expect(
-      data(await call('rules_toggle', { ids: ['r1', 'r2'], enabled: false })),
+      data(
+        await call('set_rules_enabled', { ids: ['r1', 'r2'], enabled: false }),
+      ),
     ).toMatchObject({ message: 'Done: Turn off rule “Blocked”.' });
     expect(rules.list().map((rule) => rule.enabled)).toEqual([false, false]);
   });
 
   it('waits for approval, naming the rule', async () => {
     const { call, requests, rules } = withRules(true);
-    const answer = data(await call('rules_delete', { ids: ['r2'] }));
+    const answer = data(await call('delete_rules', { ids: ['r2'] }));
     expect(answer).toMatchObject({ status: 'pending' });
     expect(requests.get('request-1')).toMatchObject({
       summary: 'Delete rule “Mine”',
@@ -275,14 +281,14 @@ describe('rules', () => {
 
   it('refuses a read-only client', async () => {
     const { call } = withRules();
-    const result = await call('rules_resort', {}, READER);
+    const result = await call('apply_rules', {}, READER);
     expect(!result.ok && result.error).toMatch(/may only read in Relay/);
   });
 
   it('refuses to delete a built-in', async () => {
     const { call, rules } = withRules();
     rules.replaceAll([MockRule({ id: 'b1', name: 'Core', builtIn: 'core' })]);
-    const result = await call('rules_delete', { ids: ['b1'] });
+    const result = await call('delete_rules', { ids: ['b1'] });
     expect(!result.ok && result.error).toMatch(
       /“Core” is a built-in rule and can't be deleted/,
     );
@@ -290,7 +296,7 @@ describe('rules', () => {
 
   it('says when the order is the same', async () => {
     const { call } = withRules();
-    expect(data(await call('rules_reorder', { ids: ['r1'] }))).toEqual({
+    expect(data(await call('reorder_rules', { ids: ['r1'] }))).toEqual({
       status: 'done',
       message: 'Nothing to change: the rules are already in that order.',
     });
@@ -298,14 +304,14 @@ describe('rules', () => {
 
   it('turns away what is no rule', async () => {
     const { call } = withRules();
-    const result = await call('rules_save', { rule: { id: ' ' } });
+    const result = await call('save_rule', { rule: { id: ' ' } });
     expect(!result.ok && result.error).toMatch(/^That isn't a rule/);
   });
 
   it('adds a rule with a new id', async () => {
     const { call, requests } = withRules(true);
     const rule = MockRule({ id: 'r3', name: 'New one' });
-    await call('rules_save', { rule: { ...rule } });
+    await call('save_rule', { rule: { ...rule } });
     expect(requests.get('request-1')).toMatchObject({
       summary: 'Add rule “New one”',
       call: { mutation: 'ruleCreate', params: { rule: { id: 'r3' } } },
@@ -315,7 +321,7 @@ describe('rules', () => {
   it('imports over a rule with the same id', async () => {
     const { call, requests } = withRules(true);
     const rule = MockRule({ id: 'r1', name: 'Renamed' });
-    await call('rules_save', { rule: { ...rule } });
+    await call('save_rule', { rule: { ...rule } });
     expect(requests.get('request-1')).toMatchObject({
       summary: 'Update rule “Blocked”',
       call: { mutation: 'rulesImport' },
@@ -325,7 +331,7 @@ describe('rules', () => {
   it('keeps a built-in’s flag when it re-decides stored changes', async () => {
     const { call, requests, rules } = withRules(true);
     rules.replaceAll([MockRule({ id: 'b1', name: 'Core', builtIn: 'core' })]);
-    await call('rules_save', {
+    await call('save_rule', {
       rule: { ...MockRule({ id: 'b1', name: 'Core' }) },
       apply: true,
     });
@@ -340,7 +346,7 @@ describe('rules', () => {
 
   it('needs Jira for what runs the engine', async () => {
     const { call } = withRules();
-    const result = await call('rules_find_status', { query: 'done' });
+    const result = await call('find_status', { query: 'done' });
     expect(result).toEqual({
       ok: false,
       error: 'Connect Relay to Jira to run rules.',
@@ -371,7 +377,7 @@ describe('rules', () => {
       },
     });
     const answer = data(
-      await call('rules_check', { rule: MockRule({ id: 'x' }) }, READER),
+      await call('check_rule', { rule: MockRule({ id: 'x' }) }, READER),
     );
     expect(answer).toEqual({
       warnings: [
@@ -398,7 +404,7 @@ describe('rules', () => {
     const harness = toolHarness({
       commands: { 'rules.draft': { rule: null, unresolved: [] } },
     });
-    await harness.call('rules_draft', {
+    await harness.call('draft_rule', {
       change: 'status',
       then: { level: 'inbox', notify: true },
     });
@@ -448,7 +454,7 @@ describe('reading the error log', () => {
   });
 });
 
-describe('release_readiness', () => {
+describe('get_release_readiness', () => {
   it('answers the shipped, current and next releases without a release', async () => {
     const { addIssue, call, issues } = toolHarness({
       versions: {
@@ -471,7 +477,7 @@ describe('release_readiness', () => {
     addIssue('NW-2', { raw: inRelease('4.2') });
     issues.joinList('release:#4.1', 'NW-1');
     issues.joinList('release:#4.2', 'NW-2');
-    const answer = data(await call('release_readiness', {}));
+    const answer = data(await call('get_release_readiness', {}));
     expect(
       (
         answer.releases as {
@@ -499,7 +505,9 @@ describe('release_readiness', () => {
       status_name: 'Done',
     });
     for (const key of ['NW-1', 'PAY-2']) issues.joinList('release:#4.2', key);
-    const answer = data(await call('release_readiness', { release: 'v4.2' }));
+    const answer = data(
+      await call('get_release_readiness', { release: 'v4.2' }),
+    );
     expect(answer).toMatchObject({ key: '#4.2', open: 1, done: 1, total: 2 });
     expect(
       (answer.projects as { project: string; release: string }[]).map(

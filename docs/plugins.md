@@ -43,7 +43,7 @@ A process that exits on its own, or a command cut off after a minute, stops the 
 
 ## Commands and slots
 
-- A plugin's command is `<plugin>.<name>` (`pluginCommandId`), run through the one catalog command `plugins.run { command, context?, params? }`, so clicks, ⌘K, MCP and automation all go the same way. MCP's `plugins_run { command?, params? }` runs it for a client at least as trusted as the plugin (`mayRunPlugin`: a read client runs only a read plugin's commands); without `command` it lists those it may run. Its result is the handler's; a failure toasts `<Plugin>: <why>` and shows in Settings until it runs again.
+- A plugin's command is `<plugin>.<name>` (`pluginCommandId`), run through the one catalog command `plugins.run { command, context?, params? }`, so clicks, ⌘K, MCP and automation all go the same way. MCP's `run_plugin { command?, params? }` runs it for a client at least as trusted as the plugin (`mayRunPlugin`: a read client runs only a read plugin's commands); without `command` it lists those it may run. Its result is the handler's; a failure toasts `<Plugin>: <why>` and shows in Settings until it runs again.
 - A view fills a slot with `usePluginSlot(slot, context)`: the contributions of plugins that are on (`pluginActions`), and `run(command)`. While mounted, the slot and its context are in the window's `shownSlots`, so ⌘K lists the plugin's commands that have a `palette` section (`pluginPaletteEntries`, `pluginRows`), run with that context.
 - `timesheet.header` draws each contribution as a `ToolButton` in a `HeaderItem` (`plugin-action`, `data-command`): `low` is priority −10, below the header's own buttons, so it folds into ⋯ first (`HEADER_PRIORITY`).
 

@@ -646,7 +646,7 @@ function describeCall(tool: string, input: unknown) {
       const key = arg('key');
       return key ? `Reading ${key}` : 'Reading an issue';
     }
-    case 'get_comments': {
+    case 'get_issue_comments': {
       const key = arg('key');
       return key ? `Reading the comments on ${key}` : 'Reading comments';
     }
@@ -667,7 +667,7 @@ function describeCall(tool: string, input: unknown) {
       const key = arg('key');
       return key ? `Listing the issues in ${key}` : 'Listing an epic’s issues';
     }
-    case 'jql_search':
+    case 'search_jira':
       return 'Running a JQL search';
     case 'list_issues':
       return 'Listing issues';
@@ -697,18 +697,18 @@ function describeCall(tool: string, input: unknown) {
       return 'Publishing issue drafts';
     case 'discard_issue_drafts':
       return 'Discarding issue drafts';
-    case 'rules_list':
-    case 'rules_get':
+    case 'list_rules':
+    case 'get_rule':
       return 'Reading the rules';
-    case 'rules_find_status': {
+    case 'find_status': {
       const query = arg('query');
       return query ? `Looking for status ${query}` : 'Looking for a status';
     }
-    case 'rules_draft':
+    case 'draft_rule':
       return 'Drafting a rule';
-    case 'rules_check':
+    case 'check_rule':
       return 'Checking the rule against the others';
-    case 'rules_propose':
+    case 'propose_rule':
       return 'Proposing the rule';
     default:
       return `Using ${tool.replace(/_/g, ' ')}`;

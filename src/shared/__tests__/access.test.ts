@@ -152,20 +152,20 @@ describe('MCP tools', () => {
   it('a read client gets reads, drafts and proposals, never changes', () => {
     expect(mayCallTool('read', 'get_issue')).toBe(true);
     expect(mayCallTool('read', 'create_issue_draft')).toBe(true);
-    expect(mayCallTool('read', 'changes_propose')).toBe(true);
-    expect(mayCallTool('read', 'rules_propose')).toBe(true);
+    expect(mayCallTool('read', 'propose_changes')).toBe(true);
+    expect(mayCallTool('read', 'propose_rule')).toBe(true);
     for (const name of [
       'add_comment',
       'assign_issue',
       'set_field',
       'link_issues',
       'edit_comment',
-      'tabs_open',
-      'timer_start',
-      'inbox_done',
+      'open_tabs',
+      'start_timer',
+      'mark_done',
       'browser_page_call',
-      'skills_save',
-      'rules_save',
+      'save_skill',
+      'save_rule',
     ])
       expect(mayCallTool('read', name), name).toBe(false);
     expect(mayCallTool('off', 'get_issue')).toBe(false);

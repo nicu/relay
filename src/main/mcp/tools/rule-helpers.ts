@@ -6,10 +6,10 @@ import { z } from 'zod';
 export const ruleIds = z
   .array(z.string().min(1))
   .min(1)
-  .describe('Rule ids, as rules_list returns them.');
+  .describe('Rule ids, as list_rules returns them.');
 
 export const NOT_A_RULE =
-  "That isn't a rule. Build one with rules_draft, or start from rules_get on an existing rule for the shape.";
+  "That isn't a rule. Build one with draft_rule, or start from get_rule on an existing rule for the shape.";
 
 /**
  * A rule's `when`, the one choice that decides what it looks at

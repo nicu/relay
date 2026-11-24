@@ -18,8 +18,8 @@ import {
 export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'rules_list',
-      description: `The user's rules in list order (they run top to bottom), each with id, name, whether it's on, its \`when\` and any problem. ${WHEN_KINDS_TEXT} Use rules_get for one rule's full conditions and actions.`,
+      name: 'list_rules',
+      description: `The user's rules in list order (they run top to bottom), each with id, name, whether it's on, its \`when\` and any problem. ${WHEN_KINDS_TEXT} Use get_rule for one rule's full conditions and actions.`,
       input: {},
       run: () => {
         const { data, syncedAt } = read(deps, 'rules', {});
@@ -39,15 +39,15 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'rules_get',
-      description: `One rule in full (\`when\`, event and issue conditions, actions, options), in the same JSON shape rules_save takes and rules_export writes. ${WHEN_KINDS_TEXT}`,
+      name: 'get_rule',
+      description: `One rule in full (\`when\`, event and issue conditions, actions, options), in the same JSON shape save_rule takes and export_rules writes. ${WHEN_KINDS_TEXT}`,
       input: { id: z.string().min(1).describe('The rule id.') },
       run: ({ id }) => {
         const { data, syncedAt } = read(deps, 'rules', {});
         const entry = data.rules.find(({ rule }) => rule.id === id);
         if (!entry) {
           throw new Error(
-            `No rule with id ${id}. Use rules_list to see the rules and their ids.`,
+            `No rule with id ${id}. Use list_rules to see the rules and their ids.`,
           );
         }
         return ok({ rule: entry.rule, syncedAt });
@@ -55,9 +55,9 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'rules_export',
+      name: 'export_rules',
       description:
-        "The rules as an export file's JSON (`{ app, kind: 'rules', version, exportedAt, rules }`), the format rules_import reads and the app's Import accepts. All rules, or only `ids`. Returns the content; it doesn't write a file.",
+        "The rules as an export file's JSON (`{ app, kind: 'rules', version, exportedAt, rules }`), the format import_rules reads and the app's Import accepts. All rules, or only `ids`. Returns the content; it doesn't write a file.",
       input: { ids: ruleIds.optional() },
       run: ({ ids }) => {
         const rules = allRules(deps);
@@ -71,7 +71,7 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'rules_history',
+      name: 'get_rule_history',
       description:
         'Recent rule runs, newest first: when, what triggered them (`change`: new changes; `sync`: state and day rules after a sync; `schedule`: summary rules at their time, `catch-up` for slots missed while the app was closed), whether it was a dry run, and counts of subjects, matches and actions.',
       input: {
@@ -90,9 +90,9 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'rules_run',
+      name: 'preview_rules',
       description:
-        "A dry run of the rules over the stored data: change rules over the stored changes, state and day rules over the issues and workdays as they are now, summary rules as if their time had come. Returns the engine's result per subject: which rules matched, each condition's trace and what each action would do. Nothing changes and nothing notifies. To apply the rules to the stored changes, use rules_resort (Re-check Inbox).",
+        "A dry run of the rules over the stored data: change rules over the stored changes, state and day rules over the issues and workdays as they are now, summary rules as if their time had come. Returns the engine's result per subject: which rules matched, each condition's trace and what each action would do. Nothing changes and nothing notifies. To apply the rules to the stored changes, use apply_rules (Re-check Inbox).",
       input: {
         ruleIds: ruleIds
           .optional()

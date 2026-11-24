@@ -1159,7 +1159,7 @@ function seedErrors({ errors }: AppContext, now: number) {
         source: 'mcp',
         command: 'get_issue',
         message:
-          'NW-999 isn’t stored locally. Use search_issues, or jql_search with `key = NW-999` to fetch it from Jira, then try again.',
+          'NW-999 isn’t stored locally. Use search_issues, or search_jira with `key = NW-999` to fetch it from Jira, then try again.',
         details: { extra: { client: 'Claude Code' } },
       },
       past(3),

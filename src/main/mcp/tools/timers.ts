@@ -37,7 +37,7 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
 
   return [
     tool({
-      name: 'timers_list',
+      name: 'list_timers',
       description:
         "The user's timers today: one per issue, when it was first started, the time it holds and whether it runs now. Several may run at once (parallel work). Kept in Relay only; time reaches Jira when the user accepts its timesheet draft.",
       input: {},
@@ -52,7 +52,7 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
-      name: 'timer_start',
+      name: 'start_timer',
       description:
         'Starts the timer on an issue for the work you are doing on it now; if it ran earlier today, it resumes. An issue already running keeps running. Other timers keep running unless `switch` is true. Kept in Relay only, never sent to Jira: the user reviews the time on their Timesheet. Only issues are timed; for work with no issue, create a draft issue first (create_issue_draft).',
       input: {
@@ -81,7 +81,7 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
-      name: 'timer_stop',
+      name: 'stop_timer',
       description:
         'Stops running timers: the one on `issueKey`, or every running timer when `all` is true. The time they ran stays on the issue for today. Kept in Relay only, never sent to Jira.',
       input: {

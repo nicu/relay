@@ -297,7 +297,7 @@ describe('settings saved while skills were recipes', () => {
       'nav.rules': 'Mod+9',
     });
     expect(prefs.quickActions).toEqual([{ skillId: 'summary', enabled: true }]);
-    expect(prefs.mcpDisabledTools).toEqual(['skills_delete']);
+    expect(prefs.mcpDisabledTools).toEqual(['delete_skills']);
   });
 
   it('moves a command id to its new name', () => {

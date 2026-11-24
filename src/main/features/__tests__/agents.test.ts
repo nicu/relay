@@ -95,7 +95,7 @@ describe('Open in…', () => {
     expect(opened).toHaveLength(1);
     expect(opened[0]).toMatch(/^claude:\/\/claude\.ai\/new\?q=/);
     expect(promptOf(opened[0])).toBe(
-      'Work on PAY-12: Fix refund rounding.\n\nUse Relay’s MCP tools (get_issue, get_comments, search_issues, list_issues, jql_search…) to read Jira.',
+      'Work on PAY-12: Fix refund rounding.\n\nUse Relay’s MCP tools (get_issue, get_issue_comments, search_issues, list_issues, search_jira…) to read Jira.',
     );
     expect(asked('agents.logHandoff')).toEqual([
       expect.objectContaining({

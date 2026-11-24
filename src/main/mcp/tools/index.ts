@@ -4,6 +4,7 @@
 // order here is the order clients list them in.
 
 import { errorRefs } from '../../errors/log';
+import { aliasDescription, MCP_TOOL_ALIASES } from '../../../shared/mcp';
 import type { McpToolDef, McpToolset } from '../types';
 import { appReadTools } from './app-reads';
 import { attachmentTools } from './attachments';
@@ -71,7 +72,29 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...browserTools(deps),
   ];
   const recorded = input.errors ? recordFailures(tools, input.errors) : tools;
-  return { tools: () => recorded };
+  const listed = [...recorded, ...aliasesOf(recorded)];
+  return { tools: () => listed };
+}
+
+/**
+ * The old names, after the tools (`MCP_TOOL_ALIASES`): each runs its new
+ * tool as it is, so a client written against them works for a release.
+ */
+function aliasesOf(tools: McpToolDef[]): McpToolDef[] {
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  return Object.entries(MCP_TOOL_ALIASES).flatMap(([old, now]) => {
+    const tool = byName.get(now);
+    return tool
+      ? [
+          {
+            ...tool,
+            name: old,
+            description: aliasDescription(now),
+            aliasOf: now,
+          },
+        ]
+      : [];
+  });
 }
 
 /**

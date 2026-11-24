@@ -49,7 +49,7 @@ describe('the Built-in provider’s turns', () => {
       },
     });
     // A short prompt; the issue just before what is asked, which is last.
-    expect(turn.instructions).not.toContain('rules_draft');
+    expect(turn.instructions).not.toContain('draft_rule');
     expect(turn.instructions.length).toBeLessThan(1500);
     expect(turn.request).toMatch(
       /^# Issue NW-1[\s\S]*---\n\nWrite testing instructions\./,

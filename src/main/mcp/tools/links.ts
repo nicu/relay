@@ -132,7 +132,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'add_link',
+      name: 'add_web_link',
       description:
         "Adds a web link to an issue's Links, in Relay only: it doesn't reach Jira. May wait for approval.",
       input: {
@@ -148,7 +148,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
           deps,
           caller,
           {
-            tool: 'add_link',
+            tool: 'add_web_link',
             args: { key: upper, url, title },
             call: {
               mutation: 'issueLinkAdd',
@@ -162,7 +162,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'remove_link',
+      name: 'remove_web_link',
       description:
         "Removes a web link added in Relay, by its `id` in get_issue's `links` (`local:…`). Links from Jira stay. May wait for approval.",
       input: { key: issueKey, id: z.string().min(1).describe('The link id.') },
@@ -177,7 +177,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
           deps,
           caller,
           {
-            tool: 'remove_link',
+            tool: 'remove_web_link',
             args: { key: upper, id },
             call: { mutation: 'issueLinkRemove', params: { key: upper, id } },
             summary: `Remove a link from ${upper}`,

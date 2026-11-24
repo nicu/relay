@@ -1,7 +1,7 @@
 // Timesheet draft tools (docs/plans/activity.md › Timesheet generation):
 // read, generate, add and discard change only local drafts (`local` mode:
 // read-only callers get them too); accepting logs time in Jira, so it's a
-// write and goes through approval when that's on, like log_work.
+// write and goes through approval when that's on, like add_worklog.
 
 import { z } from 'zod';
 import {

@@ -219,7 +219,7 @@ describe('dismissing', () => {
   });
 });
 
-describe('changes_propose', () => {
+describe('propose_changes', () => {
   it('lands a change set for review instead of writing', async () => {
     const harness = toolHarness({
       commands: {
@@ -227,7 +227,7 @@ describe('changes_propose', () => {
       },
     });
     const result = data(
-      await harness.call('changes_propose', {
+      await harness.call('propose_changes', {
         ops: [{ kind: 'comment', issueKey: 'NW-1', body: 'Hi' }],
         sourceText: 'hello',
       }),
@@ -239,10 +239,10 @@ describe('changes_propose', () => {
     });
   });
 
-  it('is a draft: a read client proposes too, as the Assistant’s rules_propose', async () => {
+  it('is a draft: a read client proposes too, as the Assistant’s propose_rule', async () => {
     const harness = toolHarness();
     const result = await harness.call(
-      'changes_propose',
+      'propose_changes',
       { ops: [{ kind: 'comment', issueKey: 'NW-1', body: 'Hi' }] },
       READER,
     );

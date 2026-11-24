@@ -22,7 +22,7 @@ const COMMITS_MAX = 15;
 /**
  * The names of the tools a turn offers the model (its data and rule tools;
  * the code tools go by `withCode`). Every prompt here is built from them and
- * names no tool the turn doesn't offer: `jql_search` only with Allow Jira
+ * names no tool the turn doesn't offer: `search_jira` only with Allow Jira
  * searches, the change tools only at Read & write, none ticked off.
  */
 export type OfferedTools = ReadonlySet<string>;
@@ -47,15 +47,15 @@ const optional = (text: string | null) => (text ? [text] : []);
 
 /** How to read an issue the prompt doesn't hold; '' when no tool can. */
 function readIssueText(tools: OfferedTools, key: string) {
-  const jql = tools.has('jql_search');
+  const jql = tools.has('search_jira');
   const ways: string[] = [];
   if (tools.has('get_issue')) {
     ways.push(
-      `get_issue for its fields, description, comments and links${jql ? ` (jql_search \`key = ${key}\` first when Relay doesn't hold it)` : ` (one Relay doesn't hold can't be read while Jira searches are off: say so)`}`,
+      `get_issue for its fields, description, comments and links${jql ? ` (search_jira \`key = ${key}\` first when Relay doesn't hold it)` : ` (one Relay doesn't hold can't be read while Jira searches are off: say so)`}`,
     );
   }
   if (jql) {
-    ways.push(`for an epic, jql_search \`parent = ${key}\` lists its issues`);
+    ways.push(`for an epic, search_jira \`parent = ${key}\` lists its issues`);
   } else if (tools.has('list_epic_issues')) {
     ways.push('for an epic, list_epic_issues lists its issues');
   }
@@ -84,27 +84,27 @@ const RULE_KINDS = `Relay's rules decide which Jira changes reach the user's Inb
  */
 function ruleStepsText(tools: OfferedTools) {
   const has = (name: string) => tools.has(name);
-  const reads = ['rules_list', 'rules_get'].filter(has);
-  const drafts = has('rules_draft') && has('rules_propose');
+  const reads = ['list_rules', 'get_rule'].filter(has);
+  const drafts = has('draft_rule') && has('propose_rule');
   if (!drafts && reads.length === 0) return null;
   const lines = ["# Relay's rules"];
   if (drafts) {
     const steps = [
-      ...(has('rules_find_status')
+      ...(has('find_status')
         ? [
-            'Resolve every status they name with rules_find_status. When it is ambiguous (several unrelated matches, or none), ask which they mean and stop there.',
+            'Resolve every status they name with find_status. When it is ambiguous (several unrelated matches, or none), ask which they mean and stop there.',
           ]
         : []),
-      'rules_draft the rule from a short description; never write a rule\'s JSON yourself. Name the issues when the user names issues (a rule for specific issues); a general rule when they speak of every issue ("whenever anything of mine moves to …").',
-      ...(has('rules_check')
+      'draft_rule the rule from a short description; never write a rule\'s JSON yourself. Name the issues when the user names issues (a rule for specific issues); a general rule when they speak of every issue ("whenever anything of mine moves to …").',
+      ...(has('check_rule')
         ? [
-            'rules_check it and read its warnings. A duplicate, or extends: propose changing that rule instead of adding one. Covered: say which rule already does it, and propose only if the user still wants the difference. Never matches, or no effect: fix the rule first. Say any other warning in its words.',
+            'check_rule it and read its warnings. A duplicate, or extends: propose changing that rule instead of adding one. Covered: say which rule already does it, and propose only if the user still wants the difference. Never matches, or no effect: fix the rule first. Say any other warning in its words.',
           ]
         : []),
-      "rules_propose it: a card under your answer where the user creates, edits or dismisses it. You can't save rules; nothing changes until they click.",
+      "propose_rule it: a card under your answer where the user creates, edits or dismisses it. You can't save rules; nothing changes until they click.",
     ];
     lines.push(
-      `${RULE_KINDS} rules_draft builds the first kind; for the others, say the user can make them in Rules. When the user asks for a rule ("notify me when PAY-12 moves to ready to test dev", "hide comments from bots"):`,
+      `${RULE_KINDS} draft_rule builds the first kind; for the others, say the user can make them in Rules. When the user asks for a rule ("notify me when PAY-12 moves to ready to test dev", "hide comments from bots"):`,
       ...steps.map((step, i) => `${i + 1}. ${step}`),
     );
   } else {
@@ -122,7 +122,7 @@ const ROLE = `You are the Assistant in Relay, a Jira app. You help the user with
 const toolsText = (tools: OfferedTools) =>
   tools.size === 0
     ? 'You have no tools here: answer from what you were given.'
-    : tools.has('jql_search')
+    : tools.has('search_jira')
       ? 'Read more with the tools: they answer from what Relay holds, and some reach Jira.'
       : 'Read more with the tools: they answer from what Relay holds (Jira searches are off: the user can allow them in Settings › Access).';
 
@@ -163,7 +163,7 @@ function draftRoleText(tools: OfferedTools) {
 
 /** What a general conversation may change (Settings › Access). */
 function changesText(tools: OfferedTools) {
-  const card = tools.has('rules_propose');
+  const card = tools.has('propose_rule');
   return offersChanges(tools)
     ? `When the user asks, you may change Jira with the write tools (status, assignee, fields, comments, worklogs, Inbox). A change may wait for the user's approval in Relay's review (the sidebar's "N to review"): when a tool says so, tell them.${card ? ' Suggest rules as a card.' : ''}`
     : `You can't change Jira; suggest changes in words${card ? ' (a rule as a card)' : ''} and the user decides.`;
@@ -419,10 +419,10 @@ function tagSections(
   );
   if (missing.length > 0) {
     const one = missing.length === 1;
-    // get_issue reads what Relay holds; jql_search fetches the rest.
+    // get_issue reads what Relay holds; search_jira fetches the rest.
     const read =
-      tools.has('get_issue') && tools.has('jql_search')
-        ? `Read ${one ? 'it' : 'each'} with get_issue (jql_search \`key = ${missing[0]}\` first) before answering about ${one ? 'it' : 'them'}.`
+      tools.has('get_issue') && tools.has('search_jira')
+        ? `Read ${one ? 'it' : 'each'} with get_issue (search_jira \`key = ${missing[0]}\` first) before answering about ${one ? 'it' : 'them'}.`
         : `You can't read ${one ? 'it' : 'them'} here${tools.has('get_issue') ? ' while Jira searches are off' : ''}: say so rather than guess.`;
     sections.push(
       `# Tagged, not in Relay\n${missing.join(', ')}: Relay doesn't hold ${one ? 'it' : 'them'}. ${read}`,
@@ -444,11 +444,11 @@ function tagSections(
 /** A rule chat's steps: explain the rule, why it fired or didn't, change it. */
 function ruleChatText(tools: OfferedTools) {
   const has = (name: string) => tools.has(name);
-  const check = has('rules_check')
-    ? " rules_check this rule's JSON for what it would match now (its examples) and its warnings."
+  const check = has('check_rule')
+    ? " check_rule this rule's JSON for what it would match now (its examples) and its warnings."
     : '';
-  const change = has('rules_propose')
-    ? `- To change it: ${has('rules_get') ? 'rules_get it by its id, change' : 'change'} only what the user asked for in that JSON (keep its id)${has('rules_check') ? ', rules_check it' : ''}, then rules_propose it. The card saves over this rule once the user accepts; nothing changes before.`
+  const change = has('propose_rule')
+    ? `- To change it: ${has('get_rule') ? 'get_rule it by its id, change' : 'change'} only what the user asked for in that JSON (keep its id)${has('check_rule') ? ', check_rule it' : ''}, then propose_rule it. The card saves over this rule once the user accepts; nothing changes before.`
     : '- To change it: say what to change; the user changes it in Rules.';
   return `# This rule
 The user asks about one of their rules, shown below with the runs it matched in.
@@ -570,13 +570,13 @@ function scopeWhat(
   tools: OfferedTools | undefined,
 ) {
   const has = (name: string) => !tools || tools.has(name);
-  const jql = has('jql_search');
+  const jql = has('search_jira');
   const search = has('search_issues');
   const readOne = has('get_issue') ? '; read one with get_issue' : '';
   switch (scope?.kind) {
     case 'project':
       return jql
-        ? `The project ${scope.key}: its epics and issues. Find them with jql_search ("project = ${scope.key}"), the epics with ("project = ${scope.key} AND issuetype = Epic")${readOne}.`
+        ? `The project ${scope.key}: its epics and issues. Find them with search_jira ("project = ${scope.key}"), the epics with ("project = ${scope.key} AND issuetype = Epic")${readOne}.`
         : search
           ? `The project ${scope.key}: its epics and issues. Find those Relay holds with search_issues ("project:${scope.key}"), the epics with ("project:${scope.key} type:epic")${readOne}.`
           : `The project ${scope.key}: its epics and issues.`;
@@ -590,14 +590,14 @@ function scopeWhat(
         : 'The open sprint of the user’s issues.';
       if (jql) {
         return scope.name
-          ? `${what} Find its issues with jql_search (sprint = "${scope.name}").`
-          : `${what} Find them with jql_search ("sprint in openSprints() AND assignee = currentUser()").`;
+          ? `${what} Find its issues with search_jira (sprint = "${scope.name}").`
+          : `${what} Find them with search_jira ("sprint in openSprints() AND assignee = currentUser()").`;
       }
       return `${what} ${SEARCHES_OFF}, so its issues can't be listed: work from the issues the user tags${has('list_issues') ? ', or list_issues (view "assigned") for theirs' : ''}.`;
     }
     case 'jql':
       return jql
-        ? `The issues of this JQL query: ${scope.jql}\nRun it with jql_search.`
+        ? `The issues of this JQL query: ${scope.jql}\nRun it with search_jira.`
         : `The issues of this JQL query: ${scope.jql}\n${SEARCHES_OFF}, so it can't be run${search ? ': search_issues finds the matching issues Relay holds (it reads simple JQL too)' : ''}.`;
     case 'rule':
       return `One of the user’s rules (below), and the issues and changes it acts on.${finding(has)}`;
@@ -606,9 +606,9 @@ function scopeWhat(
   }
 }
 
-/** " Find issues with search_issues or jql_search, and read one with get_issue." */
+/** " Find issues with search_issues or search_jira, and read one with get_issue." */
 function finding(has: (name: string) => boolean) {
-  const finders = ['search_issues', 'jql_search'].filter(has);
+  const finders = ['search_issues', 'search_jira'].filter(has);
   const read = has('get_issue');
   if (finders.length) {
     return ` Find issues with ${either(finders)}${read ? ', and read one with get_issue' : ''}.`;

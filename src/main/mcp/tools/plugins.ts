@@ -1,5 +1,5 @@
 // Plugins (docs/plugins.md › Commands and slots): what an MCP client can run
-// of them. `plugins_run` runs a plugin's command through `plugins.run`, as a
+// of them. `run_plugin` runs a plugin's command through `plugins.run`, as a
 // click or ⌘K does, for a caller at least as trusted as the plugin
 // (`mayRunPlugin`): a read client never runs a read & write plugin's command.
 
@@ -17,7 +17,7 @@ export function pluginTools(deps: McpToolDeps): McpToolDef[] {
   const plugins = (): PluginInfo[] => deps.stores.get('plugins.list') ?? [];
   return [
     tool({
-      name: 'plugins_run',
+      name: 'run_plugin',
       description:
         "Runs one of a plugin's commands (`<plugin>.<command>`, e.g. `worklogs-csv.export`) with `params`, as the user's click does, and returns its result. Only plugins the user turned on, and only ones that may do no more than this client may: a read client runs read plugins' commands. Without `command`, lists the commands it may run.",
       input: {
@@ -54,7 +54,7 @@ export function pluginTools(deps: McpToolDeps): McpToolDef[] {
           !plugin?.manifest.commands.some((c) => c.name === named.name)
         )
           throw new Error(
-            `No plugin command ${command}. Call plugins_run without a command to list them.`,
+            `No plugin command ${command}. Call run_plugin without a command to list them.`,
           );
         if (plugin.access === 'off')
           throw new Error(

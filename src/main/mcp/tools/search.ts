@@ -19,8 +19,8 @@ const iso = (at: number) => new Date(at).toISOString();
 export function searchTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'search',
-      description: `Searches everything Relay stores, as its Search page does, every kind at once: issues (full-text over key, summary, description and comments, with operators, as search_issues), comments and descriptions (the line holding the most of the words, under its issue) and decision records. Matched words are in **bold**. Works offline; finds only what is stored: for Jira's own text search, the Search page's Search Jira, or jql_search with \`text ~\` when Jira searches are allowed. Operators:\n${searchOperatorsText()}`,
+      name: 'search_all',
+      description: `Searches everything Relay stores, as its Search page does, every kind at once: issues (full-text over key, summary, description and comments, with operators, as search_issues), comments and descriptions (the line holding the most of the words, under its issue) and decision records. Matched words are in **bold**. Works offline; finds only what is stored: for Jira's own text search, the Search page's Search Jira, or search_jira with \`text ~\` when Jira searches are allowed. Operators:\n${searchOperatorsText()}`,
       input: {
         text: z
           .string()

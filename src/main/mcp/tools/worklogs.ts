@@ -51,7 +51,7 @@ function seconds(text: string) {
 export function worklogTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'log_work',
+      name: 'add_worklog',
       description:
         "Logs time on an issue as the user (1 minute to 24 hours), starting now unless `startedAt` says when. Shows in the app (the Timesheet, the issue's worklogs) at once and syncs to Jira in the background. May wait for approval.",
       input: {
@@ -74,7 +74,7 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
           deps,
           caller,
           {
-            tool: 'log_work',
+            tool: 'add_worklog',
             args: { key: upper, duration: spent, startedAt: start, comment },
             call: { mutation: 'worklogAdd', params },
             summary: `Log ${formatDuration(params.seconds)} on ${upper}`,

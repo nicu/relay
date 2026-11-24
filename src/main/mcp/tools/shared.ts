@@ -121,7 +121,7 @@ export const issueKey = z.string().min(1).describe('Issue key, e.g. ONE-12.');
 
 /** Why a tool can't work on an issue the app hasn't stored. */
 export const notStored = (key: string) =>
-  `${key} isn't stored locally. Find it with search_issues, or, when Jira searches are allowed, fetch it with jql_search (\`key = ${key}\`), then try again.`;
+  `${key} isn't stored locally. Find it with search_issues, or, when Jira searches are allowed, fetch it with search_jira (\`key = ${key}\`), then try again.`;
 
 /** An ISO 8601 date-time as epoch ms; throws a sentence otherwise. */
 export function dateTime(text: string) {
@@ -175,7 +175,7 @@ export function requireRules(rules: Rule[], ids: string[]) {
   const unknown = ids.filter((id) => !rules.some((r) => r.id === id));
   if (unknown.length) {
     throw new Error(
-      `No rule with id ${unknown.join(', ')}. Use rules_list to see the rules and their ids.`,
+      `No rule with id ${unknown.join(', ')}. Use list_rules to see the rules and their ids.`,
     );
   }
 }

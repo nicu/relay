@@ -29,7 +29,7 @@ import { errorMessage } from '../../../shared/errors';
 
 /** How long get_issue waits for a first fetch of the description and comments. */
 export const FIRST_FETCH_WAIT = 8_000;
-/** get_comments: how many it returns, unless asked, and at most. */
+/** get_issue_comments: how many it returns, unless asked, and at most. */
 const COMMENTS_DEFAULT = 5;
 const COMMENTS_MAX = 50;
 /** list_comments: how many it returns, unless asked, and at most. */
@@ -140,7 +140,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'list_issues',
       description:
-        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Inbox, which get_inbox lists), optionally only those the user worked on in a window. Works offline. Use search_issues to find an issue by key or words; jql_search (when Jira searches are allowed) for anything else in Jira.",
+        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Inbox, which get_inbox lists), optionally only those the user worked on in a window. Works offline. Use search_issues to find an issue by key or words; search_jira (when Jira searches are allowed) for anything else in Jira.",
       input: {
         view: z
           .enum(['assigned', 'involved'])
@@ -172,7 +172,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'search_issues',
-      description: `Full-text search of issues stored locally: every word must appear in the key, summary, description or comments (stemmed, so 'locations' finds 'location'; the last word also matches as a prefix). "Quoted phrases", -negation (before any term) and Gmail-style operators narrow it; values take quotes for spaces, names match from their start, me is the user:\n${searchOperatorsText()}\nBest matches first (key and summary weigh most), newest first when only operators are given. When the match is in the description, comments or a field, \`match\` says which (a field by \`name\`) and gives an excerpt with the matched words in **bold**. Fast and works offline, but only knows issues the app has stored (the user's lists and anything opened or found before), and descriptions, comments and fields only for issues whose details were fetched. For issues the user isn't involved in, jql_search, when Jira searches are allowed.`,
+      description: `Full-text search of issues stored locally: every word must appear in the key, summary, description or comments (stemmed, so 'locations' finds 'location'; the last word also matches as a prefix). "Quoted phrases", -negation (before any term) and Gmail-style operators narrow it; values take quotes for spaces, names match from their start, me is the user:\n${searchOperatorsText()}\nBest matches first (key and summary weigh most), newest first when only operators are given. When the match is in the description, comments or a field, \`match\` says which (a field by \`name\`) and gives an excerpt with the matched words in **bold**. Fast and works offline, but only knows issues the app has stored (the user's lists and anything opened or found before), and descriptions, comments and fields only for issues whose details were fetched. For issues the user isn't involved in, search_jira, when Jira searches are allowed.`,
       input: {
         text: z
           .string()
@@ -248,7 +248,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'jql_search',
+      name: 'search_jira',
       // It reaches past what the app stores, so the user opts in.
       available: {
         now: () => deps.stores.get('app.preferences').mcpAllowJql,
@@ -277,7 +277,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'get_issue',
       description:
-        "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it, and `suggestions`: Triage's suggested epic, assignee and same-words issues with their evidence (triage_suggestions). The issue must be stored locally: find keys with search_issues or list_issues first (or jql_search, when Jira searches are allowed).",
+        "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it, and `suggestions`: Triage's suggested epic, assignee and same-words issues with their evidence (get_triage_suggestions). The issue must be stored locally: find keys with search_issues or list_issues first (or search_jira, when Jira searches are allowed).",
       input: { key: issueKey },
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();
@@ -285,7 +285,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
         if (!snapshot) return fail(notStored(upper));
         const details = snapshot.data;
         if (!details) return fail(`${upper} isn't stored locally any more.`);
-        // Triage's suggestions with their evidence (triage_suggestions).
+        // Triage's suggestions with their evidence (get_triage_suggestions).
         const suggestions = await Promise.resolve()
           .then(() =>
             runQuery(deps.queries, 'triageSuggestions', { keys: [upper] }),
@@ -304,9 +304,9 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'get_comments',
+      name: 'get_issue_comments',
       description:
-        "The newest comments on an issue, oldest of them first, with each one's author, date and Markdown body. `total` says how many it has. Prefer it to get_issue when only the conversation matters, such as answering the last comment. The issue must be stored locally: find keys with search_issues or list_issues first (or jql_search, when Jira searches are allowed).",
+        "The newest comments on an issue, oldest of them first, with each one's author, date and Markdown body. `total` says how many it has. Prefer it to get_issue when only the conversation matters, such as answering the last comment. The issue must be stored locally: find keys with search_issues or list_issues first (or search_jira, when Jira searches are allowed).",
       input: {
         key: issueKey,
         limit: z
@@ -333,7 +333,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
             .slice(-limit)
             .map(({ adf: _adf, ...comment }) => comment),
           ...(details.detailsSyncedAt === null
-            ? { note: notFetched(deps, 'get_comments') }
+            ? { note: notFetched(deps, 'get_issue_comments') }
             : {}),
           syncedAt: snapshot.syncedAt,
         });

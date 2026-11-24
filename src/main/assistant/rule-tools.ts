@@ -1,8 +1,8 @@
 // The Assistant's own rule tool (docs/rules.md › From the Assistant and MCP;
-// docs/assistant.md › Rule tools). The others (`rules_list`, `rules_get`,
-// `rules_find_status`, `rules_draft`, `rules_check`) are the MCP server's,
+// docs/assistant.md › Rule tools). The others (`list_rules`, `get_rule`,
+// `find_status`, `draft_rule`, `check_rule`) are the MCP server's,
 // taken as they are with the data tools (`dataTools`). In place of MCP's
-// `rules_save` the Assistant has `rules_propose`, which saves nothing: it
+// `save_rule` the Assistant has `propose_rule`, which saves nothing: it
 // puts a rule card on the turn's answer for the user to create, edit or
 // dismiss.
 
@@ -32,17 +32,17 @@ export const sentenceOf = (rule: Rule) =>
     .map((token) => token.text)
     .join(' ');
 
-/** `rules_propose`: the rule card under the turn's answer. */
+/** `propose_rule`: the rule card under the turn's answer. */
 export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'rules_propose',
+      name: 'propose_rule',
       description:
-        'Shows the user a rule card under your answer: the rule as a sentence, what rules_check warned about, and Create rule, Edit… and Dismiss. Saves nothing; only the user creates it. Call it last, once rules_check is done, with rules_draft’s rule (or a saved rule, changed, with its id: the card then saves over that rule). One card per answer: a second call replaces the first. Then say in a sentence or two what the rule does and what the check found.',
+        'Shows the user a rule card under your answer: the rule as a sentence, what check_rule warned about, and Create rule, Edit… and Dismiss. Saves nothing; only the user creates it. Call it last, once check_rule is done, with draft_rule’s rule (or a saved rule, changed, with its id: the card then saves over that rule). One card per answer: a second call replaces the first. Then say in a sentence or two what the rule does and what the check found.',
       input: {
         rule: z
           .record(z.string(), z.unknown())
-          .describe('The rule, as rules_draft or rules_get returns it.'),
+          .describe('The rule, as draft_rule or get_rule returns it.'),
       },
       run: async ({ rule: raw }) => {
         const rule = normalizeRule({ ...raw, id: raw.id ?? randomUUID() });

@@ -19,7 +19,7 @@ const ASK_MAX = 80;
 
 /** Every prompt ends with this: the app reads Jira itself. */
 const USE_TOOLS =
-  'Use Relay’s MCP tools (get_issue, get_comments, search_issues, list_issues, jql_search…) to read Jira.';
+  'Use Relay’s MCP tools (get_issue, get_issue_comments, search_issues, list_issues, search_jira…) to read Jira.';
 
 /**
  * Open in… (docs/open-in-apps.md): `agents.open` starts a conversation in
@@ -194,7 +194,7 @@ function subjectLine(
   }
   if (scope?.kind === 'rule') {
     const name = gatherRuleContext(queries, scope.id)?.rule.name;
-    return `About the rule ${name ? `“${name}” ` : ''}(id ${scope.id}). Read it with rules_get.`;
+    return `About the rule ${name ? `“${name}” ` : ''}(id ${scope.id}). Read it with get_rule.`;
   }
   return scope ? scopeText(scope) : '';
 }

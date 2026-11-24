@@ -17,16 +17,16 @@ const ids = (what: string) =>
 export function libraryTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'skills_list',
+      name: 'list_skills',
       description:
         "Lists the Assistant's skills: what each one asks and reads, where it's offered and where its answer goes.",
       input: {},
       run: () => ok(read(deps, 'skills', {})),
     }),
     tool({
-      name: 'skills_save',
+      name: 'save_skill',
       description:
-        'Saves a skill, shaped as skills_list returns one: updates the one with its id, or adds a new one when the id is left out or unknown. May wait for approval.',
+        'Saves a skill, shaped as list_skills returns one: updates the one with its id, or adds a new one when the id is left out or unknown. May wait for approval.',
       input: {
         skill: z
           .object({ id: z.string().optional() })
@@ -41,7 +41,7 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
           (stored) => stored.id === clean.id,
         );
         return writeOrAsk(deps, caller, {
-          tool: 'skills_save',
+          tool: 'save_skill',
           args: { skill },
           call: {
             mutation: known ? 'skillSave' : 'skillCreate',
@@ -52,12 +52,12 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
-      name: 'skills_delete',
+      name: 'delete_skills',
       description: 'Deletes skills by id. May wait for approval.',
-      input: { ids: ids('Skill ids, as skills_list returns them') },
+      input: { ids: ids('Skill ids, as list_skills returns them') },
       run: ({ ids }, caller) =>
         writeOrAsk(deps, caller, {
-          tool: 'skills_delete',
+          tool: 'delete_skills',
           args: { ids },
           call: { mutation: 'skillDelete', params: { ids } },
           summary:
@@ -65,9 +65,9 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
         }),
     }),
     tool({
-      name: 'chats_list',
+      name: 'list_chats',
       description:
-        "Lists the user's chats with the Assistant, most recently updated first: each one's title, group (chats, or scheduled: started by a rule), the issues it tags (`conversation.tags`; `target`: the one its skills and drafts are for), its scope and its last message. `mentions` lists only the chats that tag an issue. chats_get reads one.",
+        "Lists the user's chats with the Assistant, most recently updated first: each one's title, group (chats, or scheduled: started by a rule), the issues it tags (`conversation.tags`; `target`: the one its skills and drafts are for), its scope and its last message. `mentions` lists only the chats that tag an issue. get_chat reads one.",
       input: {
         mentions: z
           .string()
@@ -94,23 +94,23 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
-      name: 'chats_get',
+      name: 'get_chat',
       description:
-        'One chat with the Assistant and its messages, by id from chats_list.',
+        'One chat with the Assistant and its messages, by id from list_chats.',
       input: { id: z.string().min(1).describe('The chat id.') },
       run: ({ id }) => {
         const { data } = read(deps, 'conversation', { id });
-        if (!data) throw new Error(`No chat ${id}. chats_list lists them.`);
+        if (!data) throw new Error(`No chat ${id}. list_chats lists them.`);
         return ok(data);
       },
     }),
     tool({
-      name: 'chats_delete',
+      name: 'delete_chats',
       description: 'Deletes chats by id. May wait for approval.',
-      input: { ids: ids('Chat ids, from chats_list') },
+      input: { ids: ids('Chat ids, from list_chats') },
       run: ({ ids }, caller) =>
         writeOrAsk(deps, caller, {
-          tool: 'chats_delete',
+          tool: 'delete_chats',
           args: { ids },
           call: { mutation: 'conversationDelete', params: { ids } },
           summary:

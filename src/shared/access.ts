@@ -8,6 +8,7 @@
 import type { CommandId } from './commands';
 import type { MutationName } from './data/mutations';
 import type { QueryName } from './data/queries';
+import { currentToolName } from './mcp';
 
 /** One row of Settings › Access: what it may do. */
 export type AccessLevel = 'off' | 'read' | 'read-write';
@@ -270,14 +271,14 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   // Issues
   list_issues: 'read',
   search_issues: 'read',
-  search: 'read',
+  search_all: 'read',
   list_epic_issues: 'read',
-  release_readiness: 'read',
-  jql_search: 'read',
+  get_release_readiness: 'read',
+  search_jira: 'read',
   get_issue: 'read',
   get_mentions: 'read',
   find_people: 'read',
-  triage_suggestions: 'read',
+  get_triage_suggestions: 'read',
   // Issue changes. A draft issue's (D-1) changes stay in Relay until it is
   // published, so on a draft they run at once, never asking.
   transition_issue: 'jira',
@@ -286,12 +287,12 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   set_fields: 'jira',
   link_issues: 'jira',
   unlink_issues: 'jira',
-  add_link: 'jira',
-  remove_link: 'jira',
+  add_web_link: 'jira',
+  remove_web_link: 'jira',
   remove_attachment: 'jira',
-  changes_propose: 'draft',
+  propose_changes: 'draft',
   // Comments
-  get_comments: 'read',
+  get_issue_comments: 'read',
   list_comments: 'read',
   add_comment: 'jira',
   edit_comment: 'jira',
@@ -299,15 +300,15 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   // Inbox
   get_inbox: 'read',
   get_notifications: 'read',
-  inbox_mark_read: 'local',
-  inbox_mark_unread: 'local',
-  inbox_done: 'local',
-  inbox_dismiss: 'local',
-  inbox_snooze: 'local',
-  inbox_wake: 'local',
+  mark_read: 'local',
+  mark_unread: 'local',
+  mark_done: 'local',
+  mark_not_mine: 'local',
+  snooze: 'local',
+  bring_back: 'local',
   // Worklogs
   get_worklogs: 'read',
-  log_work: 'jira',
+  add_worklog: 'jira',
   edit_worklog: 'jira',
   delete_worklog: 'jira',
   // Timesheet
@@ -318,52 +319,52 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   add_timesheet_drafts: 'draft',
   accept_timesheet_drafts: 'jira',
   discard_timesheet_drafts: 'draft',
-  handover: 'read',
+  get_handover: 'read',
   // Draft issues
   create_issue_draft: 'draft',
   list_issue_drafts: 'read',
   publish_issue_drafts: 'jira',
   discard_issue_drafts: 'draft',
   // Rules
-  rules_list: 'read',
-  rules_get: 'read',
-  rules_export: 'read',
-  rules_history: 'read',
-  rules_run: 'read',
-  rules_find_status: 'read',
-  rules_draft: 'read',
-  rules_check: 'read',
-  rules_propose: 'draft',
-  rules_save: 'setup',
-  rules_delete: 'setup',
-  rules_toggle: 'setup',
-  rules_reorder: 'setup',
-  rules_import: 'setup',
-  rules_resort: 'setup',
+  list_rules: 'read',
+  get_rule: 'read',
+  export_rules: 'read',
+  get_rule_history: 'read',
+  preview_rules: 'read',
+  find_status: 'read',
+  draft_rule: 'read',
+  check_rule: 'read',
+  propose_rule: 'draft',
+  save_rule: 'setup',
+  delete_rules: 'setup',
+  set_rules_enabled: 'setup',
+  reorder_rules: 'setup',
+  import_rules: 'setup',
+  apply_rules: 'setup',
   // Tabs
-  tabs_list: 'read',
-  tabs_open: 'local',
-  tabs_close: 'local',
-  tabs_pin: 'local',
+  list_tabs: 'read',
+  open_tabs: 'local',
+  close_tabs: 'local',
+  pin_tabs: 'local',
   // Assistant
-  skills_list: 'read',
-  skills_save: 'setup',
-  skills_delete: 'setup',
-  chats_list: 'read',
-  chats_get: 'read',
-  chats_delete: 'setup',
+  list_skills: 'read',
+  save_skill: 'setup',
+  delete_skills: 'setup',
+  list_chats: 'read',
+  get_chat: 'read',
+  delete_chats: 'setup',
   // Decision record
-  decisions_list: 'read',
-  decisions_add: 'local',
+  list_decisions: 'read',
+  add_decision: 'local',
   // Timers
-  timers_list: 'read',
-  timer_start: 'local',
-  timer_stop: 'local',
+  list_timers: 'read',
+  start_timer: 'local',
+  stop_timer: 'local',
   // Playbooks
-  playbooks_list: 'read',
-  playbook_plan: 'read',
+  list_playbooks: 'read',
+  plan_playbook: 'read',
   // Plugins: needs the plugin's own level too (`pluginsRunLevel`).
-  plugins_run: 'read',
+  run_plugin: 'read',
   // Browser
   browser_tabs: 'read',
   browser_page_tools: 'read',
@@ -381,19 +382,22 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   get_sync_status: 'read',
   get_errors: 'read',
   refresh: 'read',
-  settings_get: 'read',
+  get_settings: 'read',
   get_request: 'read',
 };
 
-/** A tool's effect; throws for a tool this table doesn't decide. */
+/**
+ * A tool's effect, an old name's by its new one (`MCP_TOOL_ALIASES`);
+ * throws for a tool this table doesn't decide.
+ */
 export function toolEffect(name: string): Effect {
-  const effect = TOOL_EFFECTS[name];
+  const effect = TOOL_EFFECTS[currentToolName(name)];
   if (!effect) throw new Error(`No access decided for the MCP tool ${name}.`);
   return effect;
 }
 
 /** Tools that also need "Allow Jira searches" (`mcpAllowJql`). */
-export const JIRA_SEARCH_TOOLS: ReadonlySet<string> = new Set(['jql_search']);
+export const JIRA_SEARCH_TOOLS: ReadonlySet<string> = new Set(['search_jira']);
 
 // ── Checks ─────────────────────────────────────────────────────────────────
 
@@ -417,11 +421,11 @@ export function mayRunCommand(
 }
 
 export const mayCallTool = (level: AccessLevel, name: string) =>
-  name in TOOL_EFFECTS && allows(level, toolEffect(name));
+  currentToolName(name) in TOOL_EFFECTS && allows(level, toolEffect(name));
 
 /**
  * Whether a caller at `caller` may run a command of a plugin granted
- * `plugin` (MCP's `plugins_run`): never one that may do more than it.
+ * `plugin` (MCP's `run_plugin`): never one that may do more than it.
  */
 export const mayRunPlugin = (caller: AccessLevel, plugin: AccessLevel) =>
   plugin !== 'off' && caller !== 'off' && !widens(caller, plugin);

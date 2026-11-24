@@ -48,14 +48,14 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
 
   return [
     tool({
-      name: 'tabs_list',
+      name: 'list_tabs',
       description:
         "The pages the user keeps open as tabs in the app's title bar, in order (pinned first): each tab's id, the page it shows (an issue's `issue:ONE-12`, `my-work`, `epic:ONE-5`…, with the issue's key and status), and the pages viewed most recently. Use it to see what the user is working on right now.",
       input: {},
       run: () => ok(list()),
     }),
     tool({
-      name: 'tabs_open',
+      name: 'open_tabs',
       description:
         "Opens issues as tabs in the user's title bar, one new tab each. It doesn't switch what the user is looking at. Returns the tabs after.",
       input: { keys },
@@ -67,16 +67,16 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
-      name: 'tabs_close',
+      name: 'close_tabs',
       description:
-        'Closes tabs: those showing these issues (`keys`), or by id (`ids`, as tabs_list returns them). Returns the tabs after.',
+        'Closes tabs: those showing these issues (`keys`), or by id (`ids`, as list_tabs returns them). Returns the tabs after.',
       input: {
         keys: keys.optional(),
         ids: z
           .array(z.string().min(1))
           .min(1)
           .optional()
-          .describe('Tab ids, as tabs_list returns them.'),
+          .describe('Tab ids, as list_tabs returns them.'),
       },
       run: async ({ keys, ids }) => {
         if (!keys && !ids) throw new Error('Give `keys` or `ids`.');
@@ -85,7 +85,7 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
-      name: 'tabs_pin',
+      name: 'pin_tabs',
       description:
         'Pins issues (opening a tab on each if none shows it) or unpins their tabs. Pinned tabs lead the strip and survive "Close all".',
       input: {

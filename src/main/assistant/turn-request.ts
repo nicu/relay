@@ -222,7 +222,7 @@ export function createTurnPreparer(deps: {
   queries: TurnQueries;
   mcpTools: McpToolset;
   /**
-   * The Assistant's own rule tool (`rules_propose`), beside the MCP rule
+   * The Assistant's own rule tool (`propose_rule`), beside the MCP rule
    * tools its data tools take; offered unless the Assistant is off.
    */
   ruleTools: McpToolDef[];

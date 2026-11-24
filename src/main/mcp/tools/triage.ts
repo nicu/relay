@@ -12,7 +12,7 @@ import { notStored, ok, tool, type McpToolDeps } from './shared';
 export function triageTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
-      name: 'triage_suggestions',
+      name: 'get_triage_suggestions',
       description:
         'What the stored record suggests for picking up each issue, as Triage shows it: its epic (from issues it links or names, issues sharing its code, and where the reporter’s similar issues went), its assignee (who has its linked issues, who committed to the files its related issues changed, who resolved the reporter’s similar issues) and issues with the same words in their summary (a search, never a verdict of duplicate). Each suggestion has `kind`, `value` (the epic’s key, the person’s account id, the other issue’s key), `label` and `evidence` (sentences, each with the `keys`, `files` and `people` it rests on). Weak evidence suggests nothing; dismissed suggestions are left out. Works offline, over stored issues.',
       input: {

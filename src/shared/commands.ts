@@ -1637,7 +1637,7 @@ export interface CommandMap {
   /**
    * A dry run of every kind of rule over the stored data: the given rules
    * (default: every enabled one) over the given issues (default: every
-   * involved issue). Nothing is stored (MCP `rules_run`).
+   * involved issue). Nothing is stored (MCP `preview_rules`).
    */
   'rules.run': Spec<
     { ruleIds?: string[]; issueKeys?: string[] } | undefined,

@@ -69,7 +69,7 @@ interface Running {
   dataTools: Map<string, McpToolDef>;
   /** What of Jira the turn was given, for the answer's basis. */
   read: PreparedTurn['read'];
-  /** The rule `rules_propose` put on the answer (the last call's). */
+  /** The rule `propose_rule` put on the answer (the last call's). */
   proposal?: MessageRule;
 }
 
@@ -399,7 +399,7 @@ export function createTurnRunner(deps: {
       : undefined;
   };
 
-  /** `rules_propose`'s card, on the running turn. */
+  /** `propose_rule`'s card, on the running turn. */
   const propose = (proposal: MessageRule) => {
     if (running) running.proposal = proposal;
   };

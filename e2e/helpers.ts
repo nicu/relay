@@ -338,7 +338,7 @@ export const mcpRequest = (
     ],
   });
 
-/** An MCP client proposes a comment on NW-118, as `changes_propose` does. */
+/** An MCP client proposes a comment on NW-118, as `propose_changes` does. */
 export const propose = (page: Page) =>
   run(page, 'changes.propose', {
     source: { kind: 'mcp', label: 'Claude Code' },

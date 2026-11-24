@@ -318,7 +318,7 @@ export interface MessageDraft {
 }
 
 /**
- * A rule the Assistant proposed (`rules_propose`, docs/rules.md › From the
+ * A rule the Assistant proposed (`propose_rule`, docs/rules.md › From the
  * Assistant and MCP): a rule card on its answer. Nothing is saved until the
  * user clicks Create rule (`ruleCreate`, or `ruleSave` when it changes a
  * saved rule); the card counts as created while the rules hold it.

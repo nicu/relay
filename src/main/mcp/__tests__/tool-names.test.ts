@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MCP_TOOL_GROUPS } from '../../../shared/mcp';
-import { TOOL_EFFECTS } from '../../../shared/access';
+import { MCP_TOOL_ALIASES, MCP_TOOL_GROUPS } from '../../../shared/mcp';
+import { TOOL_EFFECTS, toolEffect } from '../../../shared/access';
+import { normalizePreferences } from '../../../shared/settings';
 import { toolHarness } from './harness';
 
 // Clients depend on these names, and on the order they're listed in.
@@ -11,25 +12,25 @@ const TOOLS = [
   'list_issues',
   'search_issues',
   'list_epic_issues',
-  'jql_search',
+  'search_jira',
   'get_issue',
-  'get_comments',
+  'get_issue_comments',
   'list_comments',
-  'search',
+  'search_all',
   'get_inbox',
   'get_worklogs',
   'get_notifications',
   'get_sync_status',
   'get_errors',
   'refresh',
-  'settings_get',
+  'get_settings',
   'get_request',
-  'inbox_mark_read',
-  'inbox_mark_unread',
-  'inbox_done',
-  'inbox_dismiss',
-  'inbox_snooze',
-  'inbox_wake',
+  'mark_read',
+  'mark_unread',
+  'mark_done',
+  'mark_not_mine',
+  'snooze',
+  'bring_back',
   'create_issue_draft',
   'list_issue_drafts',
   'publish_issue_drafts',
@@ -45,10 +46,10 @@ const TOOLS = [
   'get_mentions',
   'link_issues',
   'unlink_issues',
-  'add_link',
-  'remove_link',
+  'add_web_link',
+  'remove_web_link',
   'remove_attachment',
-  'log_work',
+  'add_worklog',
   'edit_worklog',
   'delete_worklog',
   'get_activity',
@@ -58,42 +59,42 @@ const TOOLS = [
   'add_timesheet_drafts',
   'accept_timesheet_drafts',
   'discard_timesheet_drafts',
-  'rules_list',
-  'rules_get',
-  'rules_export',
-  'rules_history',
-  'rules_run',
-  'rules_find_status',
-  'rules_draft',
-  'rules_check',
-  'rules_save',
-  'rules_delete',
-  'rules_toggle',
-  'rules_reorder',
-  'rules_import',
-  'rules_resort',
-  'tabs_list',
-  'tabs_open',
-  'tabs_close',
-  'tabs_pin',
-  'skills_list',
-  'skills_save',
-  'skills_delete',
-  'chats_list',
-  'chats_get',
-  'chats_delete',
-  'release_readiness',
-  'decisions_list',
-  'decisions_add',
-  'timers_list',
-  'timer_start',
-  'timer_stop',
-  'playbooks_list',
-  'playbook_plan',
-  'plugins_run',
-  'changes_propose',
-  'handover',
-  'triage_suggestions',
+  'list_rules',
+  'get_rule',
+  'export_rules',
+  'get_rule_history',
+  'preview_rules',
+  'find_status',
+  'draft_rule',
+  'check_rule',
+  'save_rule',
+  'delete_rules',
+  'set_rules_enabled',
+  'reorder_rules',
+  'import_rules',
+  'apply_rules',
+  'list_tabs',
+  'open_tabs',
+  'close_tabs',
+  'pin_tabs',
+  'list_skills',
+  'save_skill',
+  'delete_skills',
+  'list_chats',
+  'get_chat',
+  'delete_chats',
+  'get_release_readiness',
+  'list_decisions',
+  'add_decision',
+  'list_timers',
+  'start_timer',
+  'stop_timer',
+  'list_playbooks',
+  'plan_playbook',
+  'run_plugin',
+  'propose_changes',
+  'get_handover',
+  'get_triage_suggestions',
   'browser_tabs',
   'browser_page_tools',
   'browser_open',
@@ -111,11 +112,67 @@ const TOOLS = [
 /** Tools docs/mcp-server.md doesn't name yet. TODO(Phase 10): document them. */
 const UNDOCUMENTED = new Set<string>([]);
 
-describe('the toolset', () => {
-  const { tools } = toolHarness();
+/** What a tool's name starts with: the verb, then what it works on. */
+const VERBS =
+  /^(list|get|search|find|create|add|edit|delete|remove|discard|set|assign|transition|link|unlink|mark|snooze|bring|propose|publish|generate|accept|export|import|preview|draft|check|save|reorder|apply|open|close|pin|start|stop|plan|run|refresh)(_|$)/;
 
-  it('keeps every tool, in order', () => {
+describe('the toolset', () => {
+  const harness = toolHarness();
+  const all = harness.tools;
+  const tools = all.filter((tool) => !tool.aliasOf);
+  const aliases = all.filter((tool) => tool.aliasOf);
+
+  it('keeps every tool, in order, then the old names', () => {
     expect(tools.map((tool) => tool.name)).toEqual(TOOLS);
+    expect(aliases.map((tool) => tool.name)).toEqual(
+      Object.keys(MCP_TOOL_ALIASES),
+    );
+  });
+
+  it('names every tool verb first (the browser’s keep their prefix)', () => {
+    expect(
+      TOOLS.filter((name) => !name.startsWith('browser_') && !VERBS.test(name)),
+    ).toEqual([]);
+  });
+
+  it('keeps each old name as the tool it now is, saying so', async () => {
+    for (const [old, now] of Object.entries(MCP_TOOL_ALIASES)) {
+      const tool = tools.find((one) => one.name === now);
+      const alias = aliases.find((one) => one.name === old);
+      expect(tool, now).toBeDefined();
+      expect(TOOLS, old).not.toContain(old);
+      expect(alias).toMatchObject({
+        aliasOf: now,
+        mode: tool?.mode,
+        input: tool?.input,
+        description: `Old name of ${now}, kept for one release: call ${now} instead. It works the same.`,
+      });
+      expect(toolEffect(old)).toBe(TOOL_EFFECTS[now]);
+    }
+    // And runs it: the same answer under either name.
+    harness.addIssue('NW-1');
+    expect(await harness.call('get_comments', { key: 'NW-1' })).toEqual(
+      await harness.call('get_issue_comments', { key: 'NW-1' }),
+    );
+  });
+
+  it('moves a saved list of tools switched off to the new names', () => {
+    expect(
+      normalizePreferences({
+        mcpDisabledTools: ['inbox_dismiss', 'list_issues'],
+      }).mcpDisabledTools,
+    ).toEqual(['mark_not_mine', 'list_issues']);
+  });
+
+  it('lists each old name in docs/mcp-server.md beside its new one', () => {
+    const doc = readFileSync(
+      path.resolve(__dirname, '../../../../docs/mcp-server.md'),
+      'utf8',
+    );
+    const rows = [
+      ...doc.matchAll(/^\| `([a-z_]+)` +\| `([a-z_]+)` +\|$/gm),
+    ].map(([, old, now]) => [old, now]);
+    expect(rows).toEqual(Object.entries(MCP_TOOL_ALIASES));
   });
 
   it('files every tool under a group, so none lands in Other', () => {
@@ -148,7 +205,7 @@ describe('the toolset', () => {
     // Every effect the table names is a tool that exists.
     expect(
       Object.keys(TOOL_EFFECTS).filter(
-        (name) => name !== 'rules_propose' && !TOOLS.includes(name),
+        (name) => name !== 'propose_rule' && !TOOLS.includes(name),
       ),
     ).toEqual([]);
   });
@@ -158,7 +215,7 @@ describe('the toolset', () => {
     expect(modes).toMatchObject({
       get_issue: 'read',
       create_issue_draft: 'draft',
-      changes_propose: 'draft',
+      propose_changes: 'draft',
       generate_timesheet_drafts: 'draft',
       set_field: 'jira',
       assign_issue: 'jira',
@@ -166,15 +223,15 @@ describe('the toolset', () => {
       edit_comment: 'jira',
       link_issues: 'jira',
       transition_issue: 'jira',
-      tabs_open: 'local',
-      timer_start: 'local',
-      inbox_done: 'local',
-      decisions_add: 'local',
-      rules_save: 'setup',
-      skills_save: 'setup',
+      open_tabs: 'local',
+      start_timer: 'local',
+      mark_done: 'local',
+      add_decision: 'local',
+      save_rule: 'setup',
+      save_skill: 'setup',
       browser_page_call: 'external',
       browser_open: 'read',
-      plugins_run: 'read',
+      run_plugin: 'read',
     });
   });
 });

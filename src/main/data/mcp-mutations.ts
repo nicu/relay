@@ -1,7 +1,7 @@
 // MCP approval requests (docs/mcp-server.md › Modes and approval). A write tool
 // in the approval set doesn't run: it stores the call it resolved to, and the
 // request waits in Relay's review (query `mcpRequests`: the review dialog and
-// the title bar's `N to review`, never Inbox). Approve runs that call as the
+// the sidebar's `N to review`, never Inbox). Approve runs that call as the
 // user's action (undoable when the underlying mutation is); Deny discards it.
 // The same `performMcpCall` runs a tool's write directly when approval is off,
 // so both paths share one implementation.

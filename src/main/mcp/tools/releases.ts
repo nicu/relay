@@ -37,7 +37,7 @@ export function releaseTools(deps: McpToolDeps): McpToolDef[] {
   const now = deps.now ?? Date.now;
   return [
     tool({
-      name: 'release_readiness',
+      name: 'get_release_readiness',
       description:
         "A release's readiness, from Jira. With `project`: that project's fix version, its date and the working days left before it, `open` (the issues in the release not done, each with its status), how many are `done` of the `total`, the next release, and the release notes draft grouped by epic (lines as edited in Relay). Without `project`: the release across every project it's in (`4.2` and `v4.2.0` are the same release): each project's readiness as above but the notes, the totals, the earliest and latest dates, and the working days left to the earliest; the first time, it waits briefly for Jira. Without `release` either: each release line's (`BE`, `FE`) shipped (`recent`), current and next version by semantic versioning, merged across projects, listed in date order, each with its role, date, projects, `open`, `done`, `total` and working days left (negative: late): what just shipped and what makes which cut.",
       input: {

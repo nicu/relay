@@ -104,8 +104,8 @@ describe('instructions name only the tools offered', () => {
     missing: ['OPS-3'],
   };
 
-  it('never name jql_search while Jira searches are off', () => {
-    const tools = without(READ, 'jql_search');
+  it('never name search_jira while Jira searches are off', () => {
+    const tools = without(READ, 'search_jira');
     for (const scope of [
       undefined,
       { kind: 'project', key: 'NW' },
@@ -119,7 +119,7 @@ describe('instructions name only the tools offered', () => {
         tools,
         tags: missing,
       });
-      expect(text).not.toContain('jql_search');
+      expect(text).not.toContain('search_jira');
       expect(text).toContain('Jira searches are off');
     }
     expect(chat(tools)).toContain('list_epic_issues lists its issues');
@@ -132,15 +132,15 @@ describe('instructions name only the tools offered', () => {
     ).toContain('search_issues ("project:NW")');
   });
 
-  it('name jql_search once it is offered', () => {
+  it('name search_jira once it is offered', () => {
     const text = chatInstructions({
       scope: { kind: 'project', key: 'NW' },
       withCode: false,
       tools: READ,
       tags: missing,
     });
-    expect(text).toContain('jql_search ("project = NW")');
-    expect(text).toContain('jql_search `key = OPS-3` first');
+    expect(text).toContain('search_jira ("project = NW")');
+    expect(text).toContain('search_jira `key = OPS-3` first');
     expect(text).not.toContain('Jira searches are off');
   });
 
@@ -159,11 +159,11 @@ describe('instructions name only the tools offered', () => {
 
   it('leave out what is ticked off', () => {
     const text = chat(
-      without(READ, 'rules_draft', 'generate_timesheet_drafts', 'get_issue'),
+      without(READ, 'draft_rule', 'generate_timesheet_drafts', 'get_issue'),
       { tags: missing },
     );
     for (const name of [
-      'rules_draft',
+      'draft_rule',
       'generate_timesheet_drafts',
       'get_issue',
     ]) {
@@ -171,22 +171,22 @@ describe('instructions name only the tools offered', () => {
     }
     expect(text).toContain("You can't draft rules here");
     expect(text).toContain("You can't read it here");
-    expect(chat(without(READ, 'jql_search'), { tags: missing })).toContain(
+    expect(chat(without(READ, 'search_jira'), { tags: missing })).toContain(
       "You can't read it here while Jira searches are off",
     );
   });
 
   it('take the rule steps from the rule tools offered', () => {
     const text = chat(READ);
-    expect(text).toMatch(/1\. Resolve every status .*rules_find_status/);
-    expect(text).toContain('rules_propose it');
+    expect(text).toMatch(/1\. Resolve every status .*find_status/);
+    expect(text).toContain('propose_rule it');
     const rule = chatInstructions({
       scope: { kind: 'rule', id: 'r1' },
       withCode: false,
-      tools: without(READ, 'rules_check'),
+      tools: without(READ, 'check_rule'),
     });
-    expect(rule).toContain('then rules_propose it');
-    expect(rule).not.toContain('rules_check');
+    expect(rule).toContain('then propose_rule it');
+    expect(rule).not.toContain('check_rule');
   });
 
   it('say nothing of tools to a turn with none', () => {
@@ -203,7 +203,7 @@ describe('instructions name only the tools offered', () => {
       named(builtinInstructions({ scope: undefined, tools: NO_TOOLS })),
     ).toEqual([]);
     expect(builtinRequest(missing, 'Asked', offered)).not.toContain(
-      'jql_search',
+      'search_jira',
     );
   });
 });

@@ -3,6 +3,7 @@
 
 import { z } from 'zod';
 import { allows } from '../../shared/access';
+import { mcpToolGroup } from '../../shared/mcp';
 import type { Preferences } from '../../shared/settings';
 import type { McpCaller, McpToolDef } from '../mcp/types';
 import { lean } from './lean';
@@ -30,36 +31,35 @@ const DATA_TOOL_MAX = 16_000;
 const DATA_TOOLS_LEFT_OUT = new Set([
   'refresh',
   'get_request',
-  'settings_get',
-  'tabs_list',
-  'skills_list',
-  'chats_list',
-  'chats_get',
+  'get_settings',
+  'list_tabs',
+  'list_skills',
+  'list_chats',
+  'get_chat',
 ]);
 
 /**
  * The MCP server's rule tools a conversation takes as they are: it reads
- * the rules and drafts and checks one; in place of `rules_save` it has its
- * own `rules_propose` (rule-tools.ts). Its other rule tools (runs, export,
+ * the rules and drafts and checks one; in place of `save_rule` it has its
+ * own `propose_rule` (rule-tools.ts). Its other rule tools (runs, export,
  * history, every rule write) are left out.
  */
 export const RULE_TOOLS_TAKEN: ReadonlySet<string> = new Set([
-  'rules_list',
-  'rules_get',
-  'rules_find_status',
-  'rules_draft',
-  'rules_check',
+  'list_rules',
+  'get_rule',
+  'find_status',
+  'draft_rule',
+  'check_rule',
 ]);
 
 /**
  * Tools a conversation never gets even at Read & write: rules are proposed
- * as a card (`rules_propose`), tabs, skills and chats are app plumbing.
+ * as a card (`propose_rule`), tabs, skills and chats are app plumbing.
  */
 const CHANGES_LEFT_OUT = (name: string) =>
-  name.startsWith('rules_') ||
-  name.startsWith('tabs_') ||
-  name.startsWith('skills_') ||
-  name.startsWith('chats_');
+  ['Rules', 'Tabs', 'Assistant'].includes(mcpToolGroup(name));
+
+const isRuleTool = (name: string) => mcpToolGroup(name) === 'Rules';
 
 /**
  * Where a chat's issue drafts go: its target's project and epic (an
@@ -128,7 +128,7 @@ const callerOf = (prefs: Preferences): McpCaller => ({
  * The MCP server's tools a general conversation may call: those its level
  * in Settings › Access allows (`shared/access.ts`), less the tools ticked
  * off under Choose tools… (`mcpDisabledTools`, for every caller alike),
- * those switched off (`jql_search` without Allow Jira searches) and app
+ * those switched off (`search_jira` without Allow Jira searches) and app
  * plumbing; of the rule tools only `RULE_TOOLS_TAKEN`. None while it is
  * off.
  */
@@ -138,11 +138,13 @@ export function dataTools(all: McpToolDef[], prefs: Preferences) {
   const disabled = new Set(prefs.mcpDisabledTools);
   return all.filter(
     (tool) =>
+      // Old names are for outside clients written against them.
+      !tool.aliasOf &&
       allows(level, tool.mode) &&
       (tool.mode === 'read' || !CHANGES_LEFT_OUT(tool.name)) &&
       !disabled.has(tool.name) &&
       !DATA_TOOLS_LEFT_OUT.has(tool.name) &&
-      (!tool.name.startsWith('rules_') || RULE_TOOLS_TAKEN.has(tool.name)) &&
+      (!isRuleTool(tool.name) || RULE_TOOLS_TAKEN.has(tool.name)) &&
       (tool.available?.() ?? true),
   );
 }

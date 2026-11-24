@@ -181,25 +181,26 @@ describe('a conversation’s data tools', () => {
   const all = [
     tool('search_issues'),
     tool('refresh'),
-    tool('settings_get'),
-    tool('rules_list'),
-    tool('rules_draft'),
-    tool('rules_run'),
-    tool('rules_history'),
-    tool('rules_save', { mode: 'setup' }),
+    tool('get_settings'),
+    tool('list_rules'),
+    tool('draft_rule'),
+    tool('preview_rules'),
+    tool('get_rule_history'),
+    tool('save_rule', { mode: 'setup' }),
     tool('add_timesheet_drafts', { mode: 'draft' }),
-    tool('inbox_done', { mode: 'local' }),
+    tool('mark_done', { mode: 'local' }),
     tool('add_comment', { mode: 'jira' }),
-    tool('tabs_open', { mode: 'local' }),
+    tool('open_tabs', { mode: 'local' }),
     tool('off_in_settings', { available: () => false }),
+    tool('rules_list', { aliasOf: 'list_rules' }),
   ];
   const names = (tools: McpToolDef[]) => tools.map((t) => t.name);
 
-  it('reads and drafts by default, never app plumbing', () => {
+  it('reads and drafts by default, never app plumbing or an old name', () => {
     expect(names(dataTools(all, prefs()))).toEqual([
       'search_issues',
-      'rules_list',
-      'rules_draft',
+      'list_rules',
+      'draft_rule',
       'add_timesheet_drafts',
     ]);
   });
@@ -209,10 +210,10 @@ describe('a conversation’s data tools', () => {
       names(dataTools(all, prefs({ assistantAccess: 'read-write' }))),
     ).toEqual([
       'search_issues',
-      'rules_list',
-      'rules_draft',
+      'list_rules',
+      'draft_rule',
       'add_timesheet_drafts',
-      'inbox_done',
+      'mark_done',
       'add_comment',
     ]);
   });
@@ -220,8 +221,8 @@ describe('a conversation’s data tools', () => {
   it('gives none while it is off, and none ticked off', () => {
     expect(dataTools(all, prefs({ assistantAccess: 'off' }))).toEqual([]);
     expect(
-      names(dataTools(all, prefs({ mcpDisabledTools: ['rules_draft'] }))),
-    ).not.toContain('rules_draft');
+      names(dataTools(all, prefs({ mcpDisabledTools: ['draft_rule'] }))),
+    ).not.toContain('draft_rule');
   });
 
   it('fills a draft’s project and epic unless the model says otherwise', async () => {

@@ -36,17 +36,17 @@ function saveCall(rule: Rule, existing: Rule | undefined, apply?: boolean) {
 
 const rulesSave = (deps: McpToolDeps) =>
   tool({
-    name: 'rules_save',
-    description: `Adds a rule (at the top of the list) or replaces the one with the same id, from a rule object as rules_draft or rules_get returns it; omit \`id\` to add a new one. ${WHEN_KINDS_TEXT} What its \`when\` doesn't allow is dropped (event rows on other kinds, Hide or Clear off change rules, Jira actions on day rules, ...); rules_get shows what was saved. The last step after rules_draft and rules_check: when the check found a duplicate, save nothing; when it found \`extends\`, save that rule with the new keys added to its Issue is instead. Statuses are matched to this Jira site's by id, then name; a rule naming an unknown status is saved turned off with a problem. \`apply\` answers rules_check's \`impact\`: true also re-decides the stored changes of the last 30 days with it (in the same undo step); otherwise it applies to new changes only. May wait for approval.`,
+    name: 'save_rule',
+    description: `Adds a rule (at the top of the list) or replaces the one with the same id, from a rule object as draft_rule or get_rule returns it; omit \`id\` to add a new one. ${WHEN_KINDS_TEXT} What its \`when\` doesn't allow is dropped (event rows on other kinds, Hide or Clear off change rules, Jira actions on day rules, ...); get_rule shows what was saved. The last step after draft_rule and check_rule: when the check found a duplicate, save nothing; when it found \`extends\`, save that rule with the new keys added to its Issue is instead. Statuses are matched to this Jira site's by id, then name; a rule naming an unknown status is saved turned off with a problem. \`apply\` answers check_rule's \`impact\`: true also re-decides the stored changes of the last 30 days with it, in the same change; otherwise it applies to new changes only. May wait for approval.`,
     input: {
       rule: z
         .record(z.string(), z.unknown())
-        .describe('A rule object, as rules_draft or rules_get returns one.'),
+        .describe('A rule object, as draft_rule or get_rule returns one.'),
       apply: z
         .boolean()
         .optional()
         .describe(
-          "Also re-decide the stored changes rules_check's `impact` counted (default false). Ask the user first.",
+          "Also re-decide the stored changes check_rule's `impact` counted (default false). Ask the user first.",
         ),
     },
     run: ({ rule: raw, apply }, caller) => {
@@ -58,7 +58,7 @@ const rulesSave = (deps: McpToolDeps) =>
       const existing = rules.find((r) => r.id === rule.id);
       const applying = apply ? ', applied to stored changes' : '';
       return writeOrAsk(deps, caller, {
-        tool: 'rules_save',
+        tool: 'save_rule',
         args: { rule, ...(apply ? { apply } : {}) },
         call: saveCall(rule, existing, apply),
         summary:
@@ -71,9 +71,9 @@ const rulesSave = (deps: McpToolDeps) =>
 
 const rulesImport = (deps: McpToolDeps) =>
   tool({
-    name: 'rules_import',
+    name: 'import_rules',
     description:
-      "Adds rules from an export file's content (rules_export's `file`, as an object or a JSON string, or just an array of rules), replacing rules with the same id; only `ids` of them when given. Statuses are matched to this site's; unknown ones leave a rule off with a problem. May wait for approval.",
+      "Adds rules from an export file's content (export_rules's `file`, as an object or a JSON string, or just an array of rules), replacing rules with the same id; only `ids` of them when given. Statuses are matched to this site's; unknown ones leave a rule off with a problem. May wait for approval.",
     input: {
       file: z
         .union([
@@ -110,7 +110,7 @@ const rulesImport = (deps: McpToolDeps) =>
         ? `, replacing ${replaced.map((r) => `“${r.name}”${r.builtIn ? ' (built-in)' : ''}`).join(', ')}`
         : '';
       return writeOrAsk(deps, caller, {
-        tool: 'rules_import',
+        tool: 'import_rules',
         args: { rules: chosen, ...(ids ? { ids } : {}) },
         call: { mutation: 'rulesImport', params: { rules: chosen } },
         summary:
@@ -126,9 +126,9 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
     rulesSave(deps),
 
     tool({
-      name: 'rules_delete',
+      name: 'delete_rules',
       description:
-        "Deletes rules. Built-in rules can't be deleted, only turned off with rules_toggle. May wait for approval.",
+        "Deletes rules. Built-in rules can't be deleted, only turned off with set_rules_enabled. May wait for approval.",
       input: { ids: ruleIds },
       run: ({ ids }, caller) => {
         const rules = allRules(deps);
@@ -136,11 +136,11 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
         const builtIn = rules.filter((r) => ids.includes(r.id) && r.builtIn);
         if (builtIn.length) {
           throw new Error(
-            `${builtIn.map((r) => `“${r.name}”`).join(', ')} ${builtIn.length === 1 ? 'is a built-in rule' : 'are built-in rules'} and can't be deleted; turn ${builtIn.length === 1 ? 'it' : 'them'} off with rules_toggle instead.`,
+            `${builtIn.map((r) => `“${r.name}”`).join(', ')} ${builtIn.length === 1 ? 'is a built-in rule' : 'are built-in rules'} and can't be deleted; turn ${builtIn.length === 1 ? 'it' : 'them'} off with set_rules_enabled instead.`,
           );
         }
         return writeOrAsk(deps, caller, {
-          tool: 'rules_delete',
+          tool: 'delete_rules',
           args: { ids },
           call: { mutation: 'ruleDelete', params: { ids } },
           summary: `Delete ${rulesPhrase(rules, ids)}`,
@@ -149,7 +149,7 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'rules_toggle',
+      name: 'set_rules_enabled',
       description: 'Turns rules on or off. May wait for approval.',
       input: {
         ids: ruleIds,
@@ -170,7 +170,7 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
           });
         }
         return writeOrAsk(deps, caller, {
-          tool: 'rules_toggle',
+          tool: 'set_rules_enabled',
           args: { ids: changing, enabled },
           call: { mutation: 'ruleToggle', params: { ids: changing, enabled } },
           summary: `Turn ${enabled ? 'on' : 'off'} ${rulesPhrase(rules, changing)}`,
@@ -179,7 +179,7 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'rules_reorder',
+      name: 'reorder_rules',
       description:
         'Sets the order rules run in (top first), by id. Rules left out keep their order after the ones given. May wait for approval.',
       input: { ids: ruleIds.describe('Rule ids in the new order.') },
@@ -195,7 +195,7 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
           });
         }
         return writeOrAsk(deps, caller, {
-          tool: 'rules_reorder',
+          tool: 'reorder_rules',
           args: { ids },
           call: { mutation: 'ruleReorder', params: { ids: order } },
           summary: 'Reorder the rules',
@@ -206,13 +206,13 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
     rulesImport(deps),
 
     tool({
-      name: 'rules_resort',
+      name: 'apply_rules',
       description:
         'Re-check Inbox: re-decides the stored changes with the current rules (normally rule changes apply to new changes only). Brings in what a rule sends to Inbox and takes out what no rule sends there any more (a rule turned off, edited or deleted, or one that hides or clears it). Done and Not mine stay done. No notifications or Jira changes. May wait for approval.',
       input: {},
       run: (_args, caller) =>
         writeOrAsk(deps, caller, {
-          tool: 'rules_resort',
+          tool: 'apply_rules',
           args: {},
           call: { mutation: 'rulesResort', params: {} },
           summary: 'Re-check Inbox with the current rules',

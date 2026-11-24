@@ -40,7 +40,7 @@ export interface AnswerFrame {
   /** The model, for the answer's basis. */
   model: string;
   read: TurnReads;
-  /** The rule `rules_propose` put on the answer (the last call's). */
+  /** The rule `propose_rule` put on the answer (the last call's). */
   proposal?: MessageRule;
 }
 

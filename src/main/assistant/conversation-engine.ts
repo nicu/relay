@@ -45,7 +45,7 @@ export interface ConversationEngineDeps {
   browserTabs?: () => number;
   /** Starts a turn's worker; may throw. */
   fork: () => TurnWorker;
-  /** The rule tools, given how `rules_propose` reaches the running turn. */
+  /** The rule tools, given how `propose_rule` reaches the running turn. */
   ruleTools: (propose: (proposal: MessageRule) => void) => McpToolDef[];
   setProjectRepos: (value: Preferences['projectRepos']) => Promise<unknown>;
   linkRepository: () => Promise<{ id: string } | null | undefined>;

@@ -36,6 +36,7 @@ import {
 } from './background';
 import type { CommandId, PlainCommandId } from './commands';
 import { accessLevelOf, type AccessLevel } from './access';
+import { currentToolName } from './mcp';
 import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
 import { formatMinutes, formatDays } from './format';
@@ -200,7 +201,7 @@ export interface Preferences {
    */
   askBeforeChanges: boolean;
   /**
-   * "Allow Jira searches", for everything in Settings › Access: `jql_search`
+   * "Allow Jira searches", for everything in Settings › Access: `search_jira`
    * and `issues.jqlSearch` reach Jira itself, beyond what the app has stored.
    */
   mcpAllowJql: boolean;
@@ -843,8 +844,11 @@ export function normalizePreferences(value: unknown): Preferences {
               .filter(
                 (name): name is string => typeof name === 'string' && !!name,
               )
-              // The skills_ tools were recipes_.
-              .map((name) => name.replace(/^recipes_/, 'skills_')),
+              // The skills_ tools were recipes_, and old names move to
+              // their new ones (`MCP_TOOL_ALIASES`).
+              .map((name) =>
+                currentToolName(name.replace(/^recipes_/, 'skills_')),
+              ),
           ),
         ]
       : d.mcpDisabledTools,

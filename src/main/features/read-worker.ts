@@ -19,6 +19,7 @@ import { createReadWorker, type ReadProcess } from '../reads/host';
 import type { ReadContext } from '../reads/registry';
 import type { SyncEngine } from '../sync/engine';
 import { isAppUrl } from '../windows/app-url';
+import { ipcSender } from '../windows/ipc-sender';
 
 /**
  * Relay's data process (docs/data-layer.md › Read worker): windows read the
@@ -99,7 +100,9 @@ export function registerReadWorker(
 
   // Each page asks as its preload starts (a window reloaded on a switch
   // too), before its first reads, so none of them runs on main's thread.
-  const ask = (event: Electron.IpcMainEvent) => connect(event.sender);
+  const ask = (event: Electron.IpcMainEvent) => {
+    if (ipcSender(event)) connect(event.sender);
+  };
   ipcMain.on(READ_PORT_ASK_CHANNEL, ask);
   context.scope.add(() => void ipcMain.off(READ_PORT_ASK_CHANNEL, ask));
   stores.subscribe((id) => {

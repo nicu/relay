@@ -94,15 +94,6 @@ export function isAppUrl(url: string | undefined) {
   );
 }
 
-/** Throws unless the IPC came from a frame showing one of the app's pages. */
-export function assertAppSender(
-  event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
-) {
-  if (!isAppUrl(event.senderFrame?.url)) {
-    throw new Error('IPC from an unknown sender was rejected.');
-  }
-}
-
 /**
  * Keeps a window on the app's own pages: new windows are denied and links
  * open outside through `open` (`app.openExternal`, which checks them).
@@ -122,6 +113,12 @@ export function hardenContents(
   });
   contents.on('will-redirect', (event, url) => {
     if (isAppUrl(url)) return;
+    event.preventDefault();
+  });
+  // A frame inside the page (an iframe the CSP missed, a frame a page
+  // made) stays on the app's pages too; the main frame is will-navigate's.
+  contents.on('will-frame-navigate', (event) => {
+    if (event.isMainFrame || isAppUrl(event.url)) return;
     event.preventDefault();
   });
   // No embedded pages, even if a <webview> got into the DOM.

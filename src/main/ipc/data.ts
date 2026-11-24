@@ -20,7 +20,7 @@ import type { Write } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { SyncEngine } from '../sync/engine';
 import { isParams } from '../core/ipc-params';
-import { assertAppSender } from '../windows/app-url';
+import { appSender } from '../windows/ipc-sender';
 import { isLeftBehind } from '../windows/left-behind';
 
 /**
@@ -56,14 +56,14 @@ export function registerDataIpc(
   ipcMain.handle(
     DATA_IPC.read,
     async (event, query: unknown, raw: unknown, options: unknown) => {
-      assertAppSender(event);
+      const from = appSender(event);
       if (!isQueryName(query))
         throw new Error(`Unknown query: ${String(query)}`);
       if (!isParams(raw))
         throw new Error(`${query}: params must be an object.`);
       // A page an account switch left behind reloads on the next account:
       // nothing it reads now is its to show.
-      if (isLeftBehind(event.sender)) return null;
+      if (from.leftBehind) return null;
       const ref = errorRefs.query(query);
       try {
         const answer = await read(query, paramsOfQuery(query, raw), options);
@@ -87,7 +87,7 @@ export function registerDataIpc(
   ipcMain.handle(
     DATA_IPC.mutate,
     (event, mutation: unknown, raw: unknown, options: unknown) => {
-      assertAppSender(event);
+      const from = appSender(event);
       if (!isMutationName(mutation)) {
         throw new Error(`Unknown mutation: ${String(mutation)}`);
       }
@@ -95,7 +95,7 @@ export function registerDataIpc(
         throw new Error(`${mutation}: params must be an object.`);
       }
       // Written from a page an account switch left behind: not this account's.
-      if (isLeftBehind(event.sender)) return;
+      if (from.leftBehind) return;
       const undoable = (options as MutateOptions | undefined)?.undoable;
       write(mutation, paramsOfMutation(mutation, raw), {
         record: undoable !== false,
@@ -104,15 +104,16 @@ export function registerDataIpc(
   );
 
   ipcMain.handle(DATA_IPC.refresh, (event, topic: unknown) => {
-    assertAppSender(event);
+    const from = appSender(event);
     if (!isTopic(topic)) throw new Error('Unknown topic.');
     // A page an account switch left behind refreshes nothing of this one.
-    if (isLeftBehind(event.sender)) return;
+    if (from.leftBehind) return;
     return sync.refresh(topic, { force: true });
   });
 
   ipcMain.handle(DATA_IPC.syncStatusGet, (event) => {
-    assertAppSender(event);
+    // Left behind: the next account's sync isn't its to show.
+    if (appSender(event).leftBehind) return [];
     return sync.status();
   });
 

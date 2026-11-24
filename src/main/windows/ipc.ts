@@ -11,7 +11,7 @@ import {
   type WindowFrameInfo,
   type WindowState,
 } from '../../shared/window-frame';
-import { isAppUrl } from './app-url';
+import { ipcSender } from './ipc-sender';
 import { applyGlass } from './frame';
 
 function windowState(win: BrowserWindow): WindowState {
@@ -23,12 +23,9 @@ function windowState(win: BrowserWindow): WindowState {
 }
 
 /** The sender's window, or null for anything that isn't the app's own page. */
-function senderWindow(
+const senderWindow = (
   event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
-) {
-  if (!isAppUrl(event.senderFrame?.url)) return null;
-  return BrowserWindow.fromWebContents(event.sender);
-}
+) => ipcSender(event)?.window ?? null;
 
 /**
  * Registers the window-chrome IPC handlers once for the whole app.

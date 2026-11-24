@@ -2,7 +2,7 @@
 // `skills.readImport`, like rules' (features/rules.ts). The list itself is
 // data (query `skills`, `skill*` mutations).
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pickToOpen, pickToSave } from '../outbound/dialogs';
 import {
@@ -40,10 +40,14 @@ export function registerSkills(context: AppContext, deps: SkillsDeps) {
     if (!filePath) return;
     // Which default a skill came from is this app's business, not the file's.
     const skills = chosen.map(({ builtIn: _builtIn, ...skill }) => skill);
-    await writeFile(
-      filePath,
-      `${JSON.stringify(toSkillsFile(skills), null, 2)}\n`,
-    );
+    // Through outbound, so demo mode records it.
+    await context.outbound.writeFiles([
+      {
+        path: filePath,
+        content: `${JSON.stringify(toSkillsFile(skills), null, 2)}\n`,
+        mode: 0o644,
+      },
+    ]);
   });
 
   commands.handle(

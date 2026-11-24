@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { powerMonitor } from 'electron';
 import { pickToOpen, pickToSave } from '../outbound/dialogs';
@@ -150,7 +150,7 @@ function recheckOnWorklogs(
 
 /** Dry runs, what a save would move, the rule tools, import and export. */
 function registerRuleCommands(
-  { commands, stores }: AppContext,
+  { commands, stores, outbound }: AppContext,
   inbox: InboxFeature,
 ) {
   const { rules, rulesService, statuses } = inbox;
@@ -218,10 +218,14 @@ function registerRuleCommands(
     };
     const filePath = await pickToSave(options, from.window);
     if (!filePath) return;
-    await writeFile(
-      filePath,
-      `${JSON.stringify(toRulesFile(chosen), null, 2)}\n`,
-    );
+    // Through outbound, so demo mode records it.
+    await outbound.writeFiles([
+      {
+        path: filePath,
+        content: `${JSON.stringify(toRulesFile(chosen), null, 2)}\n`,
+        mode: 0o644,
+      },
+    ]);
   });
 
   commands.handle(

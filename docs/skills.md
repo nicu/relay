@@ -45,7 +45,7 @@ Those without a target named here answer as a note. An install that already hold
 
 ## Export and import
 
-- `skills.export { ids? }` writes a `SkillsFile` (`{ app: 'relay', kind: 'skills', version: 1, exportedAt, skills }`) to a file the user picks; without `ids`, every skill. Which default a skill came from is left out.
+- `skills.export { ids? }` writes a `SkillsFile` (`{ app: 'relay', kind: 'skills', version: 1, exportedAt, skills }`) to a file the user picks, through `outbound.writeFiles` (demo mode records it), as rules' and playbooks'; without `ids`, every skill. Which default a skill came from is left out.
 - A file holds at most 200 skills; an id is letters, digits, `_` and `-` (at most 100), a name is cut at 120 characters and instructions at 50,000.
 - `skills.readImport` reads a file and marks each skill against the list: **new**, **replaces** (same id, other content) or **unchanged** (the same content is already here, under any id).
 - The checklist (`ImportChecklistPresenter`) ticks new and replacing ones; unchanged ones show, disabled. `skillsImport { skills, ids }` adds the ticked ones at the end or replaces by id; a replaced default stays that default.

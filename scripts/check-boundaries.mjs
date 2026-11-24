@@ -178,16 +178,6 @@ const MAIN_EXCEPTIONS = [
     why: "the Assistant's read-only code tools in a linked repository",
   },
   {
-    file: 'src/main/assistant/skills.ts',
-    kind: 'file write',
-    why: 'skills export saves the picked file',
-  },
-  {
-    file: 'src/main/features/rules.ts',
-    kind: 'file write',
-    why: 'rules export saves the picked file',
-  },
-  {
     file: 'src/main/accounts.ts',
     kind: 'file write',
     why: "the accounts list in the app's data folder",

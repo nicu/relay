@@ -1,4 +1,5 @@
 import { useViewerChrome } from '../hooks/useTheme';
+import { commandEntry } from '../view-models/commandEntry';
 import { useEffect, useRef, useState } from 'react';
 import {
   attachmentUrl,
@@ -69,10 +70,11 @@ export function AttachmentViewerContainer({
         run: () => zoom.current?.actualSize(),
       },
       { separator: true },
-      {
-        label: 'Open in Jira',
-        run: () => void runCommand('attachments.openInJira', { id: item.id }),
-      },
+      commandEntry(
+        'attachments.openInJira',
+        () => void runCommand('attachments.openInJira', { id: item.id }),
+        { label: 'Open in Jira' },
+      ),
     ]);
   };
 

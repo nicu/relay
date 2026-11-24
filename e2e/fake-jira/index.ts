@@ -53,15 +53,15 @@ export async function goOnline(app: ElectronApplication, page: Page) {
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
 }
 
-/** Refresh Everything from the palette, with Jira's search failing once: an error recorded. */
+/** Refresh all from Jira, from the palette, with Jira's search failing once: an error recorded. */
 export async function failedSync(page: Page, jira: FakeJira) {
   jira.failNext({ method: 'GET', path: `${API}/search/jql` }, 400, [
     'The search is down for maintenance.',
   ]);
-  await palette(page, 'Refresh Everything');
+  await palette(page, 'Refresh all lists');
   await page
     .getByTestId('palette-item')
-    .filter({ hasText: 'Refresh Everything' })
+    .filter({ hasText: 'Refresh all lists' })
     .first()
     .click();
   await jira.request({

@@ -94,10 +94,10 @@ test('Export CSV: a plugin’s button on the Timesheet exports the month it show
   expect(month).toEqual(week);
 
   // ⌘K offers it while the Timesheet shows.
-  await palette(page, 'Export Timesheet Month as CSV');
+  await palette(page, 'Export Timesheet month as CSV');
   await page
     .getByTestId('palette-item')
-    .filter({ hasText: 'Export Timesheet Month as CSV' })
+    .filter({ hasText: 'Export Timesheet month as CSV' })
     .first()
     .click();
   await lastCsv(app, 4);

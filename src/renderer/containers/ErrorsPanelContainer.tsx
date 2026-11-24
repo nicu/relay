@@ -26,6 +26,7 @@ export function ErrorsPanelContainer() {
     tools: error
       ? errorTools(error).map(({ command, ...tool }) => ({
           ...tool,
+          command,
           shortcut: shortcutFor(command),
           onClick: () => void runCommand(command, undefined),
         }))

@@ -65,8 +65,8 @@ export function useCapturesPage() {
     }),
     header: (target) => CAPTURE_KINDS[target.kind],
     menu: (target) => [
-      entry('captures.openSelected', 'Open'),
-      entry('captures.revealSelected', 'Show in Finder'),
+      entry('captures.openSelected', undefined, { label: 'Open' }),
+      entry('captures.revealSelected', undefined, { label: 'Show in Finder' }),
       ...(target.kind === 'screenshot' ? [entry('captures.copySelected')] : []),
     ],
     remove: {

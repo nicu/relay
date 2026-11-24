@@ -494,7 +494,7 @@ test('write a comment, delete it, undo', async ({ page }) => {
 
   await mine.hover();
   await mine.getByTestId('comment-menu').click();
-  await pick(page, 'delete-comment');
+  await pick(page, 'comment-delete');
   // A delete asks first when it's someone's words.
   const confirm = page.getByTestId('confirm-accept');
   if (await confirm.isVisible().catch(() => false)) await confirm.click();

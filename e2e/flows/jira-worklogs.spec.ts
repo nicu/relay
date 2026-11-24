@@ -28,9 +28,9 @@ const WEEK_SEARCH = {
   where: (read: Received) => read.query.jql?.startsWith('worklogAuthor'),
 };
 
-/** Refresh Everything, from the palette, as a user asks for it. */
+/** Refresh all from Jira, from the palette, as a user asks for it. */
 async function refreshEverything(page: Page) {
-  await palette(page, 'Refresh everything');
+  await palette(page, 'Refresh all lists');
   await press(page, 'Enter');
 }
 
@@ -57,7 +57,7 @@ test('edit and delete a worklog, each undone, read back through what changed sin
   expect(jira.received({ path: /^\/rest\/api\/3\/worklog\// })).toEqual([]);
 
   await block.click({ button: 'right' });
-  await pick(page, 'edit-worklog');
+  await pick(page, 'worklog-edit');
   await page.getByTestId('worklog-fields-duration').fill('3h 15m');
   await page.getByTestId('log-time-submit').click();
   const edited = await jira.request({
@@ -119,7 +119,7 @@ test('edit and delete a worklog, each undone, read back through what changed sin
   await expect(block.getByTestId('worklog-block-duration')).toHaveText(before);
 
   await block.click({ button: 'right' });
-  await pick(page, 'delete-worklog');
+  await pick(page, 'worklog-delete');
   const deleted = await jira.request({ method: 'DELETE', path: edited.path });
   expect(deleted.body).toBeNull();
   await allSent(page);

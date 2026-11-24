@@ -83,6 +83,7 @@ export function MenuLevelPresenter({
           <PaletteItem
             key={row.index}
             id={row.id}
+            testId={row.testId}
             menu
             submenu={row.submenu}
             checked={row.checked}

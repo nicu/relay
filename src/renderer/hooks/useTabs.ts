@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import { readIssueDetails } from '../data/useIssueDetails';
 import {
   EMPTY_TABS,
@@ -55,31 +56,37 @@ export function useTabs() {
       const tab = view.tabs.find((t) => t.id === id);
       if (!tab) return [];
       const own: MenuEntry[] = [
-        {
-          label: tab.pinned ? 'Unpin' : 'Pin',
-          accelerator: acceleratorFor('tabs.togglePin'),
-          run: () =>
-            void runCommand('tabs.setPinned', { id, pinned: !tab.pinned }),
-        },
+        commandEntry(
+          'tabs.togglePin',
+          () => void runCommand('tabs.setPinned', { id, pinned: !tab.pinned }),
+          {
+            label: tab.pinned ? 'Unpin' : 'Pin',
+            accelerator: acceleratorFor('tabs.togglePin'),
+          },
+        ),
       ];
       const closing: MenuEntry[] = [
-        {
-          label: 'Close',
-          accelerator: acceleratorFor('tabs.closeActive'),
-          run: () => void runCommand('tabs.close', { ids: [id] }),
-        },
-        {
-          label: 'Close other tabs',
-          accelerator: acceleratorFor('tabs.closeOthers'),
-          enabled: view.tabs.some((t) => !t.pinned && t.id !== id),
-          run: () => void runCommand('tabs.closeOthers', { id }),
-        },
-        {
-          label: 'Close all tabs',
-          accelerator: acceleratorFor('tabs.closeAll'),
-          enabled: view.tabs.some((t) => !t.pinned),
-          run: () => void runCommand('tabs.closeAll', undefined),
-        },
+        commandEntry(
+          'tabs.close',
+          () => void runCommand('tabs.close', { ids: [id] }),
+          { accelerator: acceleratorFor('tabs.closeActive') },
+        ),
+        commandEntry(
+          'tabs.closeOthers',
+          () => void runCommand('tabs.closeOthers', { id }),
+          {
+            accelerator: acceleratorFor('tabs.closeOthers'),
+            enabled: view.tabs.some((t) => !t.pinned && t.id !== id),
+          },
+        ),
+        commandEntry(
+          'tabs.closeAll',
+          () => void runCommand('tabs.closeAll', undefined),
+          {
+            accelerator: acceleratorFor('tabs.closeAll'),
+            enabled: view.tabs.some((t) => !t.pinned),
+          },
+        ),
       ];
       const key = issueOfPage(pageOf(tab));
       if (!key) return [...own, { separator: true }, ...closing];

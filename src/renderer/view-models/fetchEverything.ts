@@ -12,16 +12,16 @@ const PHASES = {
   avatars: 'Avatars',
 } as const;
 
-/** "Images 12 / 85": the phase it's in, and how far along. */
+/** "Images 12 of 85": the phase it's in, and how far along. */
 export function fetchProgress(state: StoreMap['issues.fetchEverything']) {
-  return `${PHASES[state.phase]} ${state.done} / ${state.total}`;
+  return `${PHASES[state.phase]} ${state.done} of ${state.total}`;
 }
 
 /** One phase in the title bar's list: done, under way or still to come. */
 export interface FetchStepView {
   label: string;
   state: 'done' | 'running' | 'waiting';
-  /** "24 / 70" under way, "70" done, empty to come. */
+  /** "24 of 70" under way, "70" done, empty to come. */
   count: string;
 }
 
@@ -48,7 +48,7 @@ export function fetchHeading(state: StoreMap['issues.fetchEverything']): {
         index < at
           ? String(state.finished?.[phase] ?? '')
           : index === at
-            ? `${state.done} / ${state.total}`
+            ? `${state.done} of ${state.total}`
             : '';
       // What it couldn't read, beside the count: "184 · 3 failed".
       const failed = state.failed?.[phase];

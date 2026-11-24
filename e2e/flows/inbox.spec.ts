@@ -107,7 +107,7 @@ test('snooze hides it until it is brought back', async ({ page }) => {
 
   // The View menu shows what's asleep, each with a way back.
   await page.getByTestId('list-page-header-menu').click();
-  await pick(page, 'show-snoozed');
+  await pick(page, 'inbox-toggle-snoozed');
   const snoozed = page.locator(
     '[data-testid="snoozed-item"][data-issue-key="NW-112"]',
   );

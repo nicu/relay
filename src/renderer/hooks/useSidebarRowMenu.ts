@@ -1,3 +1,4 @@
+import { commandEntry } from '../view-models/commandEntry';
 import type { ProjectNavItem, SidebarRow } from '../view-models/sidebar';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -28,49 +29,51 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
           { header: `${key} · ${row.elapsed} today` },
           ...(row.suggested
             ? [
-                {
-                  label: row.suggested.label,
-                  meta: row.suggested.reason,
-                  run: () =>
+                commandEntry(
+                  'timer.stop',
+                  () =>
                     void runCommand('timer.stop', {
                       ids: [row.suggested?.id ?? ''],
                       at: row.suggested?.at,
                     }),
-                },
+                  { label: row.suggested.label, meta: row.suggested.reason },
+                ),
                 { separator: true as const },
               ]
             : []),
-          {
-            label: 'Show in Timesheet',
-            run: () => void runCommand('timer.show', { key }),
-          },
-          { label: 'Open', run: () => void runCommand('issue.open', { key }) },
+          commandEntry(
+            'timer.show',
+            () => void runCommand('timer.show', { key }),
+          ),
+          commandEntry(
+            'issue.open',
+            () => void runCommand('issue.open', { key }),
+          ),
           row.running
-            ? {
-                label: 'Stop timer',
-                run: () => void runCommand('timer.stop', { key }),
-              }
-            : {
-                label: 'Start timer',
-                run: () =>
-                  void runCommand('timer.start', { key, from: 'sidebar' }),
-              },
+            ? commandEntry(
+                'timer.stop',
+                () => void runCommand('timer.stop', { key }),
+              )
+            : commandEntry(
+                'timer.start',
+                () => void runCommand('timer.start', { key, from: 'sidebar' }),
+              ),
           ...(row.running && row.others
             ? [
-                {
-                  label: 'Stop other timers',
-                  run: () =>
+                commandEntry(
+                  'timer.switch',
+                  () =>
                     void runCommand('timer.switch', { key, from: 'sidebar' }),
-                },
+                ),
               ]
             : []),
           ...(row.running
             ? []
             : [
-                {
-                  label: 'Remove from timers',
-                  run: () => void runCommand('timer.hide', { key }),
-                },
+                commandEntry(
+                  'timer.hide',
+                  () => void runCommand('timer.hide', { key }),
+                ),
               ]),
         ],
         at,

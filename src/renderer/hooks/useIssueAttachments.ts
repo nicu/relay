@@ -1,3 +1,4 @@
+import { commandEntry } from '../view-models/commandEntry';
 import { useCallback, useState } from 'react';
 import { copyableImage } from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
@@ -34,11 +35,11 @@ export function useIssueAttachments(
     { label: attachmentAction(attachment), run: () => open(attachment) },
     ...(copyableImage(attachment)
       ? [
-          {
-            label: 'Copy image',
-            run: () =>
+          commandEntry(
+            'attachments.copyImage',
+            () =>
               void runCommand('attachments.copyImage', { id: attachment.id }),
-          },
+          ),
         ]
       : []),
   ];
@@ -76,14 +77,14 @@ export function useIssueAttachments(
         [
           ...entries(attachment),
           { separator: true },
-          {
-            label: 'Remove file',
-            run: () =>
+          commandEntry(
+            'issue.removeAttachment',
+            () =>
               void runCommand('issue.removeAttachment', {
                 key: issueKey,
                 id,
               }),
-          },
+          ),
         ],
         at,
       );

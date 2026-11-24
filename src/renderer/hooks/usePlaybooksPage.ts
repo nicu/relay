@@ -41,7 +41,7 @@ export function usePlaybooksPage() {
     }),
     header: (playbook) => playbook.name,
     menu: (playbook) => [
-      entry('playbooks.duplicate', 'Duplicate'),
+      entry('playbooks.duplicate', undefined, { label: 'Duplicate' }),
       { separator: true },
       ...triggers.entries(playbook.id),
     ],

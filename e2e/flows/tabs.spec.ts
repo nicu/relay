@@ -94,7 +94,7 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
 
   // Closed from its menu, then back with ⌘Z.
   await stripTab(page, 'Timesheet').click({ button: 'right' });
-  await pick(page, 'close');
+  await pick(page, 'tabs-close');
   await expect(stripTab(page, 'Timesheet')).toHaveCount(0);
   await undo(page, 'Close Timesheet');
   await expect(stripTab(page, 'Timesheet')).toHaveCount(1);

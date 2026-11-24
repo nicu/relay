@@ -65,8 +65,8 @@ export function useRulesPage() {
     }),
     header: (target) => target.rule.name,
     menu: () => [
-      entry('rules.duplicate', 'Duplicate'),
-      entry('rules.exportSelected', 'Export…'),
+      entry('rules.duplicate', undefined, { label: 'Duplicate' }),
+      entry('rules.exportSelected', undefined, { label: 'Export…' }),
     ],
     remove: {
       command: 'rules.delete',
@@ -136,9 +136,11 @@ export function useRulesPage() {
       {
         label: 'Export',
         submenu: () => [
-          entry('rules.export', 'All Rules…'),
+          entry('rules.export', undefined, { label: 'All rules…' }),
           {
-            ...entry('rules.exportSelected', 'This Rule…'),
+            ...entry('rules.exportSelected', undefined, {
+              label: 'This rule…',
+            }),
             enabled: !!current,
           },
         ],

@@ -27,7 +27,7 @@ describe('plugin slots', () => {
     expect(pluginActions(exportCsv('read'), 'timesheet.header')).toEqual([
       {
         command: 'worklogs-csv.export',
-        title: 'Export Month as CSV',
+        title: 'Export month as CSV',
         icon: 'lucide:file-down',
         priority: -10,
         disabled: false,
@@ -64,7 +64,7 @@ describe('plugin slots', () => {
     ).toEqual([
       {
         command: 'worklogs-csv.export',
-        title: 'Export Timesheet Month as CSV',
+        title: 'Export Timesheet month as CSV',
         icon: 'lucide:file-down',
         section: 'calendar',
         context: week,

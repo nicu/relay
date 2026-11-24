@@ -1,4 +1,4 @@
-import { COMMANDS } from '../../shared/commands';
+import { commandEntry } from '../view-models/commandEntry';
 import type { InboxGrouping } from '../../shared/data/inbox';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
@@ -41,18 +41,21 @@ export function useInboxDisplayMenu({
         run: () => {},
       },
       { separator: true },
-      {
-        label: COMMANDS['inbox.toggleSnoozed'].title,
-        checked: showSnoozed,
-        accelerator: acceleratorFor('inbox.toggleSnoozed'),
-        run: () => void runCommand('inbox.toggleSnoozed', undefined),
-      },
+      commandEntry(
+        'inbox.toggleSnoozed',
+        () => void runCommand('inbox.toggleSnoozed', undefined),
+        {
+          checked: showSnoozed,
+          accelerator: acceleratorFor('inbox.toggleSnoozed'),
+        },
+      ),
       ...inboxActions,
       { separator: true },
-      {
-        label: 'Edit rules…',
-        run: () => void runCommand('nav.open', { page: 'rules' }),
-      },
+      commandEntry(
+        'nav.open',
+        () => void runCommand('nav.open', { page: 'rules' }),
+        { label: 'Edit rules…' },
+      ),
     ]);
   });
 

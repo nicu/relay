@@ -1,4 +1,5 @@
 import { chatState } from '../../shared/assistant';
+import { commandEntry } from '../view-models/commandEntry';
 import type { ConversationSummary } from '../../shared/conversations';
 import { useChatCommands } from '../hooks/useChatCommands';
 import { useChatPanelKey } from '../hooks/useChatPanelKey';
@@ -57,11 +58,11 @@ function AssistantTabsContainer({ shown }: { shown: boolean }) {
   const tabMenu = (id: string, at: { x: number; y: number }) =>
     void openMenu(
       [
-        {
-          label: 'Show',
-          run: () =>
-            void runCommand('assistant.showTab', { conversationId: id }),
-        },
+        commandEntry(
+          'assistant.showTab',
+          () => void runCommand('assistant.showTab', { conversationId: id }),
+          { label: 'Show' },
+        ),
         { separator: true },
         { label: 'Close tab', run: () => close(id) },
         {

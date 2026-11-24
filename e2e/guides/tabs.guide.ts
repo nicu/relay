@@ -40,9 +40,9 @@ test('the strip, Recently viewed, a pinned tab, ⌘P’s Pinned', async ({
     .getByTestId('strip-tab')
     .filter({ hasText: 'NW-118' })
     .click({ button: 'right' });
-  await expect(page.getByTestId('menu-item-pin')).toBeVisible();
+  await expect(page.getByTestId('menu-item-tabs-toggle-pin')).toBeVisible();
   await page.keyboard.type('close');
-  await expect(page.getByTestId('menu-item-close-all-tabs')).toBeVisible();
+  await expect(page.getByTestId('menu-item-tabs-close-all')).toBeVisible();
   await shot('tabs/tab-menu');
   await press(page, 'Escape');
   await press(page, 'Escape');

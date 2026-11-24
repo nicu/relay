@@ -2,6 +2,7 @@
 // each source looks like. What an error says and what can be done about it
 // are `shared/errors.ts`'s.
 
+import { commandTitle } from './commandEntry';
 import {
   formatAge,
   formatDayClock,
@@ -98,20 +99,36 @@ export function errorTools(entry: ErrorEntry) {
   }
   if (can.opId !== null) {
     tools.push(
-      { icon: 'refused', label: 'Retry', command: 'errors.retry' },
-      { icon: 'trash', label: 'Discard', command: 'errors.discard' },
+      {
+        icon: 'refused',
+        label: commandTitle('errors.retry'),
+        command: 'errors.retry',
+      },
+      {
+        icon: 'trash',
+        label: commandTitle('errors.discard'),
+        command: 'errors.discard',
+      },
     );
   }
   if (can.plugin) {
     tools.push({
       icon: 'plug',
-      label: 'Restart plugin',
+      label: commandTitle('errors.restartPlugin'),
       command: 'errors.restartPlugin',
     });
   }
   tools.push(
-    { icon: 'copy', label: 'Copy details', command: 'errors.copySelected' },
-    { icon: 'trash', label: 'Delete error', command: 'errors.deleteSelected' },
+    {
+      icon: 'copy',
+      label: commandTitle('errors.copySelected'),
+      command: 'errors.copySelected',
+    },
+    {
+      icon: 'trash',
+      label: commandTitle('errors.deleteSelected'),
+      command: 'errors.deleteSelected',
+    },
   );
   return tools;
 }

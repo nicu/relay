@@ -11,10 +11,10 @@ import {
   sidebarStatus,
 } from '../helpers';
 
-/** One of the panel toolbar's buttons, by its label. */
-const tool = (page: Page, label: string) =>
+/** One of the panel toolbar’s buttons, by the command it runs. */
+const tool = (page: Page, command: string) =>
   page.locator(
-    `[data-testid="switched-panel-header-tool"][data-tool="${label}"]`,
+    `[data-testid="switched-panel-header-tool"][data-tool="${command}"]`,
   );
 
 const errorRow = (page: Page, text: string) =>
@@ -111,7 +111,7 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     'worklogs-csv',
   );
   // What can be done is on the panel's toolbar.
-  await expect(tool(page, 'Restart Plugin')).toBeVisible();
+  await expect(tool(page, 'errors.restartPlugin')).toBeVisible();
 
   // A restart keeps them all.
   await app.close();
@@ -134,7 +134,7 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     await expect(next.getByTestId('error-detail-facts')).toContainText(
       'Still failing',
     );
-    await tool(next, 'Retry').click();
+    await tool(next, 'errors.retry').click();
     const created = await jira.request({
       method: 'POST',
       path: `${API}/issue`,
@@ -179,7 +179,7 @@ test('delete an error from its menu, then every selected one at once', async ({
   const heading = page.getByTestId('menu-heading');
   await expect(heading).toContainText('NW-118');
   await expect(heading).not.toContainText('Priority is locked');
-  await page.getByTestId('menu-item-delete-error').click();
+  await page.getByTestId('menu-item-errors-delete-selected').click();
   await expect(refused).toHaveCount(0);
   await expect(rows).toHaveCount(2);
 

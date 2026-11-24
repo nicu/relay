@@ -1,3 +1,4 @@
+import { commandEntry } from '../view-models/commandEntry';
 import { agentLabel, type AgentSubject } from '../../shared/agents';
 import type { Conversation } from '../../shared/conversations';
 import {
@@ -132,16 +133,15 @@ export function useChatSkills({
     // An issue's quick actions are the user's pick; the other places' fixed.
     ...(place === 'issue'
       ? [
-          {
-            label: 'Edit quick actions…',
-            run: () => void runCommand('quickActions.edit', undefined),
-          },
+          commandEntry(
+            'quickActions.edit',
+            () => void runCommand('quickActions.edit', undefined),
+          ),
         ]
       : []),
-    {
+    commandEntry('nav.skills', () => void runCommand('nav.skills', undefined), {
       label: 'Edit skills…',
-      run: () => void runCommand('nav.skills', undefined),
-    },
+    }),
   ];
 
   return {

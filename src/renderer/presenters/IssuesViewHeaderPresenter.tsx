@@ -15,7 +15,7 @@ interface IssuesViewHeaderPresenterProps {
   count?: number;
   /** New issue, Display, sort and the layout switch, when the view has them. */
   controls?: IssueViewControls;
-  /** A quiet line before the actions ("Fetching details 40 / 120"). */
+  /** A quiet line before the actions ("Fetching details 40 of 120"). */
   status?: string;
   /**
    * A view of one day (Standup's): `Today ‹ ›  Sun, Nov 15` after the title

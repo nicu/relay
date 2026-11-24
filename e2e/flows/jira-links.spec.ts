@@ -47,7 +47,7 @@ test('link a blocker, remove the link, undo: Jira has it the right way round', a
   ).toHaveCount(0);
 
   await relatedRow(page, 'NW-121').click({ button: 'right' });
-  await pick(page, 'remove-link');
+  await pick(page, 'issue-remove-relation');
   const removed = await jira.request({
     method: 'DELETE',
     path: `${path}/${link.id}`,

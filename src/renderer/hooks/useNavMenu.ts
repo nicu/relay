@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import type { PlainCommandId } from '../../shared/commands';
+import { commandEntry } from '../view-models/commandEntry';
+import { useCommandEntry } from './useCommandEntry';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useInboxWideEntries } from './useInboxCommands';
@@ -16,44 +17,40 @@ export function useNavMenu() {
   const openMenu = useContextMenu();
   const { acceleratorFor } = usePlatform();
   const inboxEntries = useInboxWideEntries();
+  const entry = useCommandEntry();
 
   return useCallback(
     (id: string, label: string, at: At) => {
-      const entry = (command: PlainCommandId, text: string): MenuEntry => ({
-        label: text,
-        accelerator: acceleratorFor(command),
-        run: () => void runCommand(command, undefined),
-      });
       let rest: MenuEntry[] = [];
       if (id === 'needs-me') {
         rest = [
           { separator: true },
           ...inboxEntries,
           { separator: true },
-          entry('rules.resort', 'Re-check Inbox'),
+          entry('rules.resort'),
         ];
       } else if (id === 'my-work') {
-        rest = [
-          { separator: true },
-          entry('issues.refresh', 'Refresh Everything from Jira'),
-        ];
+        rest = [{ separator: true }, entry('issues.refresh')];
       }
       if (rest.length === 0) return Promise.resolve();
       return openMenu(
         [
           { header: label },
-          {
-            label: 'Open',
-            accelerator: acceleratorFor(
-              id === 'needs-me' ? 'nav.inbox' : 'nav.myWork',
-            ),
-            run: () => void runCommand('nav.open', { page: id }),
-          },
+          commandEntry(
+            'nav.open',
+            () => void runCommand('nav.open', { page: id }),
+            {
+              label: 'Open',
+              accelerator: acceleratorFor(
+                id === 'needs-me' ? 'nav.inbox' : 'nav.myWork',
+              ),
+            },
+          ),
           ...rest,
         ],
         at,
       );
     },
-    [openMenu, acceleratorFor, inboxEntries],
+    [openMenu, acceleratorFor, inboxEntries, entry],
   );
 }

@@ -1,4 +1,4 @@
-import { COMMANDS } from '../../shared/commands';
+import { commandEntry } from '../view-models/commandEntry';
 import { fetchProgress } from '../view-models/fetchEverything';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
@@ -19,18 +19,21 @@ export function useSyncMenu(status?: string) {
     {
       label: 'Sync',
       submenu: () => [
-        {
-          label: COMMANDS['view.refresh'].title,
-          accelerator: acceleratorFor('view.refresh'),
-          run: () => void runCommand('view.refresh', undefined),
-        },
-        {
-          label: fetchAll.running
-            ? `Fetching Everything… ${progress}`
-            : COMMANDS['issues.fetchEverything'].title,
-          enabled: !fetchAll.running,
-          run: () => void runCommand('issues.fetchEverything', undefined),
-        },
+        commandEntry(
+          'view.refresh',
+          () => void runCommand('view.refresh', undefined),
+          { accelerator: acceleratorFor('view.refresh') },
+        ),
+        commandEntry(
+          'issues.fetchEverything',
+          () => void runCommand('issues.fetchEverything', undefined),
+          {
+            ...(fetchAll.running
+              ? { label: `Fetching everything · ${progress.toLowerCase()}` }
+              : {}),
+            enabled: !fetchAll.running,
+          },
+        ),
       ],
       run: () => {},
     },

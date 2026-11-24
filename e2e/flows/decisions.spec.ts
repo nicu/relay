@@ -16,7 +16,7 @@ test('record a decision from a comment and see it in the epic’s rail', async (
     .filter({ hasText: 'Design is final' });
   await theirs.hover();
   await theirs.getByTestId('comment-menu').click();
-  await pick(page, 'record-as-decision');
+  await pick(page, 'decisions-record');
 
   // Prefilled from the comment: its words, its author, where it was made.
   const dialog = page.getByTestId('decision-dialog');

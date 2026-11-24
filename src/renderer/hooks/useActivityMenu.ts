@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { COMMANDS } from '../../shared/commands';
+import { commandEntry } from '../view-models/commandEntry';
 import { selectedText } from '../lib/selectedText';
 import type { MenuPoint } from '../primitives';
 import { runCommand } from './useCommands';
@@ -9,14 +9,14 @@ import { usePlatform } from './usePlatform';
 
 /** Edit and Delete, for a menu of one of the user's comments. */
 export const ownCommentEntries = (key: string, id: string): MenuEntry[] => [
-  {
-    label: COMMANDS['comment.edit'].title,
-    run: () => void runCommand('comment.edit', { key, id }),
-  },
-  {
-    label: COMMANDS['comment.delete'].title,
-    run: () => void runCommand('comment.delete', { key, id }),
-  },
+  commandEntry(
+    'comment.edit',
+    () => void runCommand('comment.edit', { key, id }),
+  ),
+  commandEntry(
+    'comment.delete',
+    () => void runCommand('comment.delete', { key, id }),
+  ),
 ];
 
 /**
@@ -44,24 +44,24 @@ export function useActivityMenu() {
         issueKey && commentId
           ? [
               { separator: true },
-              {
-                label: COMMANDS['comment.reply'].title,
-                accelerator: acceleratorFor('comment.reply'),
-                run: () =>
+              commandEntry(
+                'comment.reply',
+                () =>
                   void runCommand('comment.reply', {
                     key: issueKey,
                     id: commentId,
                   }),
-              },
-              {
-                label: COMMANDS['decisions.record'].title,
-                run: () =>
+                { accelerator: acceleratorFor('comment.reply') },
+              ),
+              commandEntry(
+                'decisions.record',
+                () =>
                   void runCommand('decisions.record', {
                     key: issueKey,
                     commentId,
                     ...(text ? { text } : {}),
                   }),
-              },
+              ),
             ]
           : [];
       // The shared entries first, in the order every issue menu keeps,

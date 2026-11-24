@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import { projectOfShown, type PageView } from '../../shared/pages';
 import type { LogTimeRequest } from '../../shared/worklog-form';
 import { decisionDraft } from '../../shared/decisions';
@@ -98,10 +99,11 @@ export function useWindowDialogs({
           run: () => setPlaybook({ id: one.id, key }),
         })),
         { separator: true },
-        {
-          label: 'Edit playbooks…',
-          run: () => void runCommand('nav.playbooks', undefined),
-        },
+        commandEntry(
+          'nav.playbooks',
+          () => void runCommand('nav.playbooks', undefined),
+          { label: 'Edit playbooks…' },
+        ),
       ],
       menuOrigin(),
       { label: `Run a playbook on ${key}` },

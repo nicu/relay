@@ -17,6 +17,7 @@ import { epicView, type EpicTone } from '../../shared/workflow';
 import type { SideRowAction, IconName } from '../primitives';
 import type { NavListItem } from './windowPage';
 import { dayOf } from '../../shared/calendar';
+import { commandTitle } from './commandEntry';
 
 const SECTIONS: SidebarSection[] = ['timers', 'epics'];
 
@@ -255,7 +256,9 @@ export function timerSection(
           ? [
               {
                 id: 'stop-all',
-                label: running > 1 ? 'Stop All Timers' : 'Stop Timer',
+                label: commandTitle(
+                  running > 1 ? 'timer.stopAll' : 'timer.stop',
+                ),
                 icon: 'stop',
                 onClick: actions.stopAll,
               },
@@ -310,7 +313,7 @@ function timerRow(
       ? [
           {
             id: 'switch',
-            label: 'Stop other timers',
+            label: commandTitle('timer.switch'),
             icon: 'arrow-left-right' as const,
             onClick: () => actions.switchTo(key),
           },
@@ -318,7 +321,7 @@ function timerRow(
       : []),
     {
       id: 'stop',
-      label: 'Stop timer',
+      label: commandTitle('timer.stop'),
       icon: 'stop',
       onClick: () => actions.stop(key),
     },
@@ -326,13 +329,13 @@ function timerRow(
   const stopped: SideRowAction[] = [
     {
       id: 'start',
-      label: 'Start timer',
+      label: commandTitle('timer.start'),
       icon: 'play',
       onClick: () => actions.start(key),
     },
     {
       id: 'remove',
-      label: 'Remove from timers',
+      label: commandTitle('timer.hide'),
       icon: 'close',
       onClick: () => actions.hide(key),
     },

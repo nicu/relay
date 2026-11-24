@@ -8,6 +8,11 @@ export interface DetailHeaderTool {
   priority?: number;
   icon: IconName;
   label: string;
+  /**
+   * What it runs, when it's a command (`errors.retry`): tests find it by
+   * that (`data-tool`), whatever its words; else by its label.
+   */
+  command?: string;
   shortcut?: string;
   pressed?: boolean;
   disabled?: boolean;

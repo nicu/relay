@@ -164,7 +164,9 @@ export function AssistantChatContainer({
       <AssistantPageChatLayout
         header={header}
         centred
-        body={phase === 'loader' && <Loader size="page" label="Loading chat…" />}
+        body={
+          phase === 'loader' && <Loader size="page" label="Loading chat…" />
+        }
       />
     );
   }

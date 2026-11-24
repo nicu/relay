@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import { plural } from '../../shared/format';
 import type { WorklogDraft } from '../../shared/data/models';
 import type { AcceptScope } from '../view-models/timesheetDraft';
@@ -31,25 +32,33 @@ export function useDraftMenus() {
       { separator: true },
       // The selection's when something is selected, else all in view; the
       // rows say which.
-      {
-        label: scope.accept.label,
-        accelerator: acceleratorFor('timesheet.acceptAllDrafts'),
-        enabled: scope.accept.ids.length > 0,
-        run: () => void runCommand('timesheet.acceptAllDrafts', undefined),
-      },
-      {
-        label: scope.discard.label,
-        accelerator: acceleratorFor('timesheet.discardAllDrafts'),
-        enabled: scope.discard.ids.length > 0,
-        run: () => void runCommand('timesheet.discardAllDrafts', undefined),
-      },
+      commandEntry(
+        'timesheet.acceptAllDrafts',
+        () => void runCommand('timesheet.acceptAllDrafts', undefined),
+        {
+          label: scope.accept.label,
+          accelerator: acceleratorFor('timesheet.acceptAllDrafts'),
+          enabled: scope.accept.ids.length > 0,
+        },
+      ),
+      commandEntry(
+        'timesheet.discardAllDrafts',
+        () => void runCommand('timesheet.discardAllDrafts', undefined),
+        {
+          label: scope.discard.label,
+          accelerator: acceleratorFor('timesheet.discardAllDrafts'),
+          enabled: scope.discard.ids.length > 0,
+        },
+      ),
       { separator: true },
-      {
-        label: 'Auto-fit drafts',
-        accelerator: acceleratorFor('timesheet.toggleAutoFit'),
-        checked: autoFitDrafts,
-        run: () => void runCommand('timesheet.toggleAutoFit', undefined),
-      },
+      commandEntry(
+        'timesheet.toggleAutoFit',
+        () => void runCommand('timesheet.toggleAutoFit', undefined),
+        {
+          accelerator: acceleratorFor('timesheet.toggleAutoFit'),
+          checked: autoFitDrafts,
+        },
+      ),
     ],
     [acceleratorFor, autoFitDrafts],
   );
@@ -60,44 +69,53 @@ export function useDraftMenus() {
       const day = { ids: dayDrafts.map((d) => d.id) };
       return [
         { header: draft.issueKey },
-        {
-          label: 'Accept',
-          accelerator: acceleratorFor('timesheet.acceptDrafts'),
-          run: () =>
-            void runCommand('timesheet.acceptDrafts', { ids: [draft.id] }),
-        },
-        {
-          label: 'Edit…',
-          run: () => void runCommand('timesheet.editDraft', { draft }),
-        },
+        commandEntry(
+          'timesheet.acceptDrafts',
+          () => void runCommand('timesheet.acceptDrafts', { ids: [draft.id] }),
+          {
+            label: 'Accept',
+            accelerator: acceleratorFor('timesheet.acceptDrafts'),
+          },
+        ),
+        commandEntry(
+          'timesheet.editDraft',
+          () => void runCommand('timesheet.editDraft', { draft }),
+          { label: 'Edit…' },
+        ),
         draft.pinned
-          ? {
-              label: 'Unpin',
-              accelerator: acceleratorFor('timesheet.unpinDrafts'),
-              run: () =>
+          ? commandEntry(
+              'timesheet.unpinDrafts',
+              () =>
                 void runCommand('timesheet.unpinDrafts', { ids: [draft.id] }),
-            }
-          : {
-              label: 'Pin',
-              accelerator: acceleratorFor('timesheet.pinDrafts'),
-              run: () =>
-                void runCommand('timesheet.pinDrafts', { ids: [draft.id] }),
-            },
-        {
-          label: 'Discard',
-          accelerator: acceleratorFor('worklog.delete'),
-          run: () =>
-            void runCommand('timesheet.discardDrafts', { ids: [draft.id] }),
-        },
+              {
+                label: 'Unpin',
+                accelerator: acceleratorFor('timesheet.unpinDrafts'),
+              },
+            )
+          : commandEntry(
+              'timesheet.pinDrafts',
+              () => void runCommand('timesheet.pinDrafts', { ids: [draft.id] }),
+              {
+                label: 'Pin',
+                accelerator: acceleratorFor('timesheet.pinDrafts'),
+              },
+            ),
+        commandEntry(
+          'timesheet.discardDrafts',
+          () => void runCommand('timesheet.discardDrafts', { ids: [draft.id] }),
+          { label: 'Discard', accelerator: acceleratorFor('worklog.delete') },
+        ),
         { separator: true },
-        {
-          label: `Accept the day’s ${plural(dayDrafts.length, 'draft')}`,
-          run: () => void runCommand('timesheet.acceptDrafts', day),
-        },
-        {
-          label: `Discard the day’s ${plural(dayDrafts.length, 'draft')}`,
-          run: () => void runCommand('timesheet.discardDrafts', day),
-        },
+        commandEntry(
+          'timesheet.acceptDrafts',
+          () => void runCommand('timesheet.acceptDrafts', day),
+          { label: `Accept the day’s ${plural(dayDrafts.length, 'draft')}` },
+        ),
+        commandEntry(
+          'timesheet.discardDrafts',
+          () => void runCommand('timesheet.discardDrafts', day),
+          { label: `Discard the day’s ${plural(dayDrafts.length, 'draft')}` },
+        ),
       ];
     },
     [acceleratorFor],

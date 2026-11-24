@@ -126,7 +126,7 @@ test('with Auto-fit on, a draft made shorter gives its time to its day’s other
   await ready(page);
   await draftsThisWeek(page);
   await page.getByTestId('week-header-drafts').click();
-  await pick(page, 'auto-fit-drafts');
+  await pick(page, 'timesheet-toggle-auto-fit');
 
   const day = await busiestDay(page);
   test.skip((await day.count()) < 2, 'No day with two drafts this week.');
@@ -202,7 +202,7 @@ test('a resized draft is pinned; its menu unpins it, and undo pins it back', asy
   await expect(draft).toHaveAttribute('data-pinned', 'true');
 
   await block.click({ button: 'right' });
-  await pick(page, 'unpin');
+  await pick(page, 'timesheet-unpin-drafts');
   await expect(toast(page)).toHaveText(`Unpinned draft on ${key}`);
   await expect(draft).not.toHaveAttribute('data-pinned', 'true');
 

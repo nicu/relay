@@ -342,6 +342,7 @@ export function menuRowViews({
         kind: 'item',
         index,
         id: rowId(index),
+        testId: entry.testId,
         submenu: !!entry.submenu,
         // A row that toggles keeps its box wherever it's found.
         checked:
@@ -373,6 +374,8 @@ export type MenuRowView =
       kind: 'item';
       index: number;
       id: string;
+      /** A command's row: its test id from the command (`MenuEntry.testId`). */
+      testId?: string;
       submenu: boolean;
       checked?: boolean;
       /** Its checkbox toggles on its own (`MenuEntry.toggle`). */

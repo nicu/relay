@@ -1,4 +1,5 @@
 import { issueSkills, quickActionsFor, type Skill } from '../../shared/skills';
+import { commandEntry } from '../view-models/commandEntry';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { readSkills } from '../data/useSkills';
 import { selectedText } from '../lib/selectedText';
@@ -56,18 +57,18 @@ export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
         ]
       : []),
     ...(quick.length + others.length > 0 ? [{ separator: true } as const] : []),
-    {
-      label: 'Chat about it',
-      run: () => void runCommand('assistant.chatAbout', { key }),
-    },
-    {
-      label: 'Edit quick actions…',
-      run: () => void runCommand('quickActions.edit', undefined),
-    },
-    {
+    commandEntry(
+      'assistant.chatAbout',
+      () => void runCommand('assistant.chatAbout', { key }),
+      { label: 'Chat about it' },
+    ),
+    commandEntry(
+      'quickActions.edit',
+      () => void runCommand('quickActions.edit', undefined),
+    ),
+    commandEntry('nav.skills', () => void runCommand('nav.skills', undefined), {
       label: 'Edit skills…',
-      run: () => void runCommand('nav.skills', undefined),
-    },
+    }),
   ];
 }
 

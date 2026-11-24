@@ -55,7 +55,7 @@ A contribution's `icon` is a Lucide name; `Icon` takes it as `lucide:<name>` (`p
 
 `src/plugins/<id>/`: `plugin.json`, `index.ts` (imports only `shared/plugins/api` and its own files) and its tests. `vite.plugins.config.mts` builds each to `.vite/build/plugins/<id>.cjs` (an entry in `forge.config.mts` too), and `BUILT_IN` in `features/plugins.ts` lists its manifest.
 
-**Export CSV** (`worklogs-csv`, `read`, files `open` and `save`): the Timesheet header's _Export Month as CSV_ (`file-down`, `low`) and ⌘K's _Export Timesheet Month as CSV_. Whatever the Timesheet shows (day, week or month), it exports the whole month of the slot's `date` (`monthDays`): it reads `worklogs` for every Monday week the month touches (`mondaysOf`), keeps the worklogs in the month, and writes `Issue,Duration`, one `[KEY]: Summary` row per issue, the most time first, then `,<total>` (`csv.ts`), named `worklogs-<YYYY-MM>.csv`. From outside the header it takes `{ date }`. The toast: `Exported November 2026 · 5 issues · 12h 30m`, or `No worklogs in November 2026`.
+**Export CSV** (`worklogs-csv`, `read`, files `open` and `save`): the Timesheet header's _Export month as CSV_ (`file-down`, `low`) and ⌘K's _Export Timesheet month as CSV_. Whatever the Timesheet shows (day, week or month), it exports the whole month of the slot's `date` (`monthDays`): it reads `worklogs` for every Monday week the month touches (`mondaysOf`), keeps the worklogs in the month, and writes `Issue,Duration`, one `[KEY]: Summary` row per issue, the most time first, then `,<total>` (`csv.ts`), named `worklogs-<YYYY-MM>.csv`. From outside the header it takes `{ date }`. The toast: `Exported November 2026 · 5 issues · 12h 30m`, or `No worklogs in November 2026`.
 
 ## Tests
 

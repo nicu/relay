@@ -1,4 +1,5 @@
 import type { Worklog } from '../../shared/data/models';
+import { commandEntry } from '../view-models/commandEntry';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
@@ -14,16 +15,21 @@ export const ownWorklogEntries = (
   ids: string[] = [worklog.id],
   deleteKey?: string,
 ): MenuEntry[] => [
-  {
-    label: 'Edit worklog…',
-    enabled: ids.length === 1,
-    run: () => void runCommand('worklog.edit', { worklog }),
-  },
-  {
-    label: ids.length > 1 ? `Delete ${ids.length} Worklogs` : 'Delete Worklog',
-    accelerator: deleteKey,
-    run: () => void runCommand('worklog.delete', { ids }),
-  },
+  commandEntry(
+    'worklog.edit',
+    () => void runCommand('worklog.edit', { worklog }),
+    {
+      enabled: ids.length === 1,
+    },
+  ),
+  commandEntry(
+    'worklog.delete',
+    () => void runCommand('worklog.delete', { ids }),
+    {
+      ...(ids.length > 1 ? { label: `Delete ${ids.length} worklogs` } : {}),
+      accelerator: deleteKey,
+    },
+  ),
 ];
 
 /** A logged calendar block's menu: its issue's, then the worklog's own. */

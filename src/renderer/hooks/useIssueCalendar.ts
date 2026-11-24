@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import { isoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import type { IssueDisplay } from '../../shared/issue-display';
@@ -148,12 +149,11 @@ export function useIssueCalendar({
               })),
             run: () => {},
           },
-          {
-            label: 'Calendar events',
-            checked: display.calendarEvents,
-            run: () =>
-              void runCommand('issues.toggleCalendarEvents', undefined),
-          },
+          commandEntry(
+            'issues.toggleCalendarEvents',
+            () => void runCommand('issues.toggleCalendarEvents', undefined),
+            { checked: display.calendarEvents },
+          ),
         ]);
       },
     },

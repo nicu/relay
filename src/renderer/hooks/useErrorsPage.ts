@@ -79,12 +79,15 @@ export function useErrorsPage() {
     menu: (target) => {
       const can = errorActions(target);
       const rows: MenuEntry[] = [];
-      if (can.issue) rows.push(entry('errors.openIssue', `Open ${can.issue}`));
+      if (can.issue)
+        rows.push(
+          entry('errors.openIssue', undefined, { label: `Open ${can.issue}` }),
+        );
       if (can.opId !== null) {
         rows.push(entry('errors.retry'), entry('errors.discard'));
       }
       if (can.plugin) rows.push(entry('errors.restartPlugin'));
-      rows.push(entry('errors.copySelected', 'Copy Details'));
+      rows.push(entry('errors.copySelected'));
       return rows;
     },
     remove: {

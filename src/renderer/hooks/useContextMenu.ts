@@ -11,6 +11,11 @@ import { closeMenu, lastPointer, requestMenu } from './menuHost';
 export type MenuEntry =
   | {
       label: string;
+      /**
+       * A command's row: `commandTestId('menu-item', id)` (`commandEntry`),
+       * so its id names the action, not its words. Else from the label.
+       */
+      testId?: string;
       accelerator?: string;
       enabled?: boolean;
       checked?: boolean;

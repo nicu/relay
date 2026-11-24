@@ -98,7 +98,7 @@ test('attach a file from the issue page, undo takes it off Jira, redo and remove
 
   // Removed from its menu: Jira deletes it.
   await fileTile(page, 'copy-notes.txt').click({ button: 'right' });
-  await pick(page, 'remove-file');
+  await pick(page, 'issue-remove-attachment');
   const deleted = await jira.request({
     method: 'DELETE',
     path: `${API}/attachment/${back.id}`,
@@ -159,7 +159,7 @@ test('a file removed while offline and undone never leaves Jira', async ({
 
   await goOffline(app);
   await fileTile(page, 'checklist.txt').click({ button: 'right' });
-  await pick(page, 'remove-file');
+  await pick(page, 'issue-remove-attachment');
   await expect(fileTile(page, 'checklist.txt')).toHaveCount(0);
   await expect(waiting(page)).toHaveText('1');
 

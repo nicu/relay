@@ -10,6 +10,7 @@ import type { TargetCommand } from './useInboxTriage';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
 import { issueMenu, useIssueEntries } from './useIssueLinks';
 import { usePlatform } from './usePlatform';
+import { commandEntry } from '../view-models/commandEntry';
 
 /**
  * A row's menu. Right-click on a ticked row (several ticked) acts on all of
@@ -36,28 +37,21 @@ export function useInboxRowMenu({
     const { many, ids } = rowTargets(item.id, cursor.picked, picked);
     const key = item.issue?.key;
     const issue = entriesFor(key);
-    const readEntry = {
-      label: anyUnread(all, ids) ? 'Mark as read' : 'Mark as unread',
-      accelerator: acceleratorFor('inbox.toggleRead'),
-      run: () => runOn(ids, 'inbox.toggleRead'),
-    };
-    const triage = [
+    const readEntry = commandEntry(
+      'inbox.toggleRead',
+      () => runOn(ids, 'inbox.toggleRead'),
       {
-        label: 'Snooze…',
-        accelerator: acceleratorFor('inbox.snooze'),
-        run: () => runOn(ids, 'inbox.snooze'),
+        label: anyUnread(all, ids) ? 'Mark as read' : 'Mark as unread',
+        accelerator: acceleratorFor('inbox.toggleRead'),
       },
-      {
-        label: 'Done',
-        accelerator: acceleratorFor('inbox.done'),
-        run: () => runOn(ids, 'inbox.done'),
-      },
-      {
-        label: 'Not mine',
-        accelerator: acceleratorFor('inbox.dismiss'),
-        run: () => runOn(ids, 'inbox.dismiss'),
-      },
-    ];
+    );
+    const triage = (
+      ['inbox.snooze', 'inbox.done', 'inbox.dismiss'] as const
+    ).map((id) =>
+      commandEntry(id, () => runOn(ids, id), {
+        accelerator: acceleratorFor(id),
+      }),
+    );
     if (many) {
       const keys = issueKeysOf(all, ids);
       void openMenu(
@@ -66,12 +60,11 @@ export function useInboxRowMenu({
           readEntry,
           ...triage,
           { separator: true },
-          {
+          commandEntry('issue.copyKey', () => copy(ids, 'key'), {
             label: `Copy ${plural(keys.length, 'key')}`,
             accelerator: acceleratorFor('issue.copyKey'),
             enabled: keys.length > 0,
-            run: () => copy(ids, 'key'),
-          },
+          }),
         ],
         at,
       );
@@ -98,12 +91,11 @@ export function useInboxRowMenu({
           actions: [
             readEntry,
             ...triage,
-            {
-              label: 'Hide changes like this…',
-              enabled: item.events.length > 0,
-              run: () =>
-                void runCommand('rules.fromEvent', { itemId: item.id }),
-            },
+            commandEntry(
+              'rules.fromEvent',
+              () => void runCommand('rules.fromEvent', { itemId: item.id }),
+              { enabled: item.events.length > 0 },
+            ),
           ],
         },
       ),

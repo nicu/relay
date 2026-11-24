@@ -193,10 +193,9 @@ export function useEntityListPage<T, R = T>({
         [
           { header: `${many.length} selected` },
           {
-            ...entry(
-              remove.command,
-              remove.many?.(many.length) ?? `Delete ${many.length}`,
-            ),
+            ...entry(remove.command, undefined, {
+              label: remove.many?.(many.length) ?? `Delete ${many.length}`,
+            }),
             enabled: many.some(may),
           },
         ],

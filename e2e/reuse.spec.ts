@@ -397,7 +397,7 @@ test.describe('a menu', () => {
     const board = await opened(issueCard(page, 'NW-118'));
 
     expect(myWork.rows).toContain('menu-item-status');
-    expect(myWork.rows).toContain('menu-item-open-in-new-tab');
+    expect(myWork.rows).toContain('menu-item-issue-open-in-tab');
     expect(epic).toEqual(myWork);
     expect(board).toEqual(myWork);
     // Inbox has the same rows, then its own.
@@ -496,7 +496,7 @@ test.describe('a menu', () => {
       });
       // Its menu is an issue's, as a calendar block's is.
       await chip.click({ button: 'right' });
-      await expect(page.getByTestId('menu-item-open-in-new-tab')).toBeVisible();
+      await expect(page.getByTestId('menu-item-issue-open-in-tab')).toBeVisible();
       await press(page, 'Escape');
     }
     // The Timesheet's month sizes a chip by its time; an issue's is one line.

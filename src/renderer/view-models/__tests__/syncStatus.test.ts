@@ -74,8 +74,8 @@ describe('sidebarSyncView', () => {
     expect(
       sidebarSyncView(
         { state: 'fetching' },
-        { ...at, fetching: 'issues 40 / 120' },
+        { ...at, fetching: 'issues 40 of 120' },
       ),
-    ).toMatchObject({ label: 'Fetching everything · issues 40 / 120' });
+    ).toMatchObject({ label: 'Fetching everything · issues 40 of 120' });
   });
 });

@@ -58,8 +58,8 @@ export function useSkillsPage() {
     }),
     header: (skill) => skill.name,
     menu: () => [
-      entry('skills.duplicate', 'Duplicate'),
-      entry('skills.exportSelected', 'Export…'),
+      entry('skills.duplicate', undefined, { label: 'Duplicate' }),
+      entry('skills.exportSelected', undefined, { label: 'Export…' }),
     ],
     remove: {
       command: 'skills.delete',
@@ -128,9 +128,11 @@ export function useSkillsPage() {
       {
         label: 'Export',
         submenu: () => [
-          entry('skills.export', 'All Skills…'),
+          entry('skills.export', undefined, { label: 'All skills…' }),
           {
-            ...entry('skills.exportSelected', 'This Skill…'),
+            ...entry('skills.exportSelected', undefined, {
+              label: 'This skill…',
+            }),
             enabled: !!current,
           },
         ],
@@ -138,7 +140,7 @@ export function useSkillsPage() {
       },
       { separator: true },
       entry('skills.restoreDefaults'),
-      entry('skills.startClean', 'Start Clean…'),
+      entry('skills.startClean', undefined, { label: 'Start Clean…' }),
     ]);
 
   // The full order goes to main.

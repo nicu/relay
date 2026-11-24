@@ -8,7 +8,7 @@
   "commands": [
     {
       "name": "export",
-      "title": "Export Timesheet Month as CSV",
+      "title": "Export Timesheet month as CSV",
       "palette": "calendar"
     }
   ],
@@ -16,7 +16,7 @@
     {
       "slot": "timesheet.header",
       "command": "export",
-      "title": "Export Month as CSV",
+      "title": "Export month as CSV",
       "icon": "file-down",
       "priority": "low"
     }

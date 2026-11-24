@@ -155,10 +155,13 @@ export function InboxDetailHeaderPresenter({
               )}
             </>
           )}
-          {tools?.map(({ priority = TOOL, ...tool }) => (
+          {tools?.map(({ priority = TOOL, command, ...tool }) => (
             <HeaderItem key={tool.label} priority={priority}>
               <ToolButton
-                testId={{ id: 'inbox-detail-tool', 'data-tool': tool.label }}
+                testId={{
+                  id: 'inbox-detail-tool',
+                  'data-tool': command ?? tool.label,
+                }}
                 size="header"
                 {...tool}
               />

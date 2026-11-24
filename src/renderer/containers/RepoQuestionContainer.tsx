@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import {
   answerText,
   notFoundText,
@@ -79,10 +80,10 @@ export function RepoQuestionContainer({
     void runCommand('assistant.answerWithoutCode', { messageId });
   const skip = () =>
     void runCommand('assistant.skipRepoQuestion', { messageId });
-  const linkFolder: MenuEntry = {
-    label: 'Link a folder…',
-    run: () => void runCommand('assistant.linkRepoForQuestion', { messageId }),
-  };
+  const linkFolder: MenuEntry = commandEntry(
+    'assistant.linkRepoForQuestion',
+    () => void runCommand('assistant.linkRepoForQuestion', { messageId }),
+  );
 
   const tickAll = () => setTicked(pick === 'all' ? [] : 'all');
   const tick = (id: string) =>

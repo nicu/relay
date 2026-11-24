@@ -1,4 +1,5 @@
 import type { McpClient } from '../../shared/mcp';
+import { commandEntry } from '../view-models/commandEntry';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { MenuButton } from '../primitives';
@@ -24,14 +25,16 @@ export function SettingsMcpClientMenuContainer({
         expanded={menu.open}
         onMenu={() =>
           void menu.show([
-            {
-              label: 'Copy config',
-              run: () => void runCommand('mcp.copyConfig', { id: client.id }),
-            },
-            {
-              label: 'Copy token',
-              run: () => void runCommand('mcp.revealToken', { id: client.id }),
-            },
+            commandEntry(
+              'mcp.copyConfig',
+              () => void runCommand('mcp.copyConfig', { id: client.id }),
+              { label: 'Copy config' },
+            ),
+            commandEntry(
+              'mcp.revealToken',
+              () => void runCommand('mcp.revealToken', { id: client.id }),
+              { label: 'Copy token' },
+            ),
             { separator: true },
             {
               label: 'Regenerate token…',

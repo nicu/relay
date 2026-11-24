@@ -26,7 +26,7 @@ test('each page kind keeps its own right panel, through a restart', async ({
   // Inbox's panel is its item: it has no toggle, and ⌘K doesn't offer one.
   await expect(toggle(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
-  await palette(page, 'Toggle Right Panel');
+  await palette(page, 'Show/hide side panel');
   await expect(page.getByTestId('palette-item').first()).toBeVisible();
   await expect(toggleRow(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -35,7 +35,7 @@ test('each page kind keeps its own right panel, through a restart', async ({
   await show(page, 'myWork');
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
   // Here ⌘K offers it.
-  await palette(page, 'Toggle Right Panel');
+  await palette(page, 'Show/hide side panel');
   await expect(toggleRow(page)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await toggle(page).click();

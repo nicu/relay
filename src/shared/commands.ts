@@ -3488,7 +3488,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       section: 'app',
       // By hand: past the cache, as the pages' own reads aren't.
       entries: [
-        { title: 'Refresh activity from Git and Jira', params: { force: true } },
+        {
+          title: 'Refresh activity from Git and Jira',
+          params: { force: true },
+        },
       ],
       keywords: 'scan commits repositories heatmap',
     },
@@ -3503,10 +3506,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       entries: [
         { title: 'Fetch for offline › Everything', params: undefined },
         { title: 'Fetch for offline › Epics', params: { phases: ['epics'] } },
-        { title: 'Fetch for offline › Issues', params: { phases: ['details'] } },
+        {
+          title: 'Fetch for offline › Issues',
+          params: { phases: ['details'] },
+        },
         { title: 'Fetch for offline › Links', params: { phases: ['links'] } },
         { title: 'Fetch for offline › Images', params: { phases: ['images'] } },
-        { title: 'Fetch for offline › Avatars', params: { phases: ['avatars'] } },
+        {
+          title: 'Fetch for offline › Avatars',
+          params: { phases: ['avatars'] },
+        },
       ],
     },
   },

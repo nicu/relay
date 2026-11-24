@@ -1,3 +1,4 @@
+import { commandEntry } from '../view-models/commandEntry';
 import {
   isWorklogDraft,
   type Worklog,
@@ -36,34 +37,38 @@ export function useWeekEntries(
             { header: `${key} · timer` },
             ...(entry.timer.runningSince === null
               ? [
-                  {
-                    label: 'Accept',
-                    run: () =>
+                  commandEntry(
+                    'timesheet.acceptDrafts',
+                    () =>
                       void runCommand('timesheet.acceptDrafts', {
                         ids: [entry.id],
                       }),
-                  },
+                    { label: 'Accept' },
+                  ),
                 ]
               : []),
-            {
-              label: 'Edit timer…',
-              run: () =>
-                void runCommand('timesheet.editDraft', { draft: entry }),
-            },
-            {
-              label: 'Add time…',
-              run: () => void runCommand('timer.addTime', { key }),
-            },
+            commandEntry(
+              'timesheet.editDraft',
+              () => void runCommand('timesheet.editDraft', { draft: entry }),
+              { label: 'Edit timer…' },
+            ),
+            commandEntry(
+              'timer.addTime',
+              () => void runCommand('timer.addTime', { key }),
+              { label: 'Add time…' },
+            ),
             { separator: true },
-            {
-              label: 'Open issue',
-              run: () => void runCommand('issue.open', { key }),
-            },
+            commandEntry(
+              'issue.open',
+              () => void runCommand('issue.open', { key }),
+              { label: 'Open issue' },
+            ),
             { separator: true },
-            {
-              label: 'Delete timer',
-              run: () => void runCommand('worklog.delete', { ids: [entry.id] }),
-            },
+            commandEntry(
+              'worklog.delete',
+              () => void runCommand('worklog.delete', { ids: [entry.id] }),
+              { label: 'Delete timer' },
+            ),
           ],
           at,
         );

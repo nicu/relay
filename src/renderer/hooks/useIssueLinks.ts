@@ -16,6 +16,7 @@ import { useEffectiveKeymap } from './usePlatform';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
 import { useStore } from './useStore';
 import { isRunning } from '../../shared/timers';
+import { commandEntry } from '../view-models/commandEntry';
 
 export interface IssueLinkTarget extends IssueLinkActions {
   href: string;
@@ -100,39 +101,41 @@ export function useIssueEntries() {
         return localKeys ? LOCAL_KEYS[id] : undefined;
       };
       const comment = commentId ?? undefined;
+      // The command's title, unless this menu words its state (a comment's
+      // link, the key to copy).
       const entry = (
         id: CommandId,
-        label: string,
+        label: string | undefined,
         run: (key: string) => void,
-      ): MenuAction => ({
-        label,
-        accelerator: accelerator(id),
-        enabled: !!key,
-        run: () => key && run(key),
-      });
+      ): MenuAction =>
+        commandEntry(id, () => key && run(key), {
+          ...(label ? { label } : {}),
+          accelerator: accelerator(id),
+          enabled: !!key,
+        });
       return {
         openInTab: entry(
           'issue.openInTab',
-          'Open in new tab',
+          undefined,
           (key) => void runCommand('issue.openInTab', { key }),
         ),
         openInBrowser: entry(
           'issue.openInBrowser',
-          comment ? 'Open comment in browser' : 'Open in browser',
+          comment ? 'Open comment in browser' : undefined,
           (key) =>
             void runCommand('issue.openInBrowser', { key, commentId: comment }),
         ),
-        peek: entry('issue.peek', 'Peek', (key) =>
+        peek: entry('issue.peek', undefined, (key) =>
           peek ? peek(key) : void runCommand('issue.peek', { key }),
         ),
         copyKey: entry(
           'issue.copyKey',
-          key ? `Copy ${key}` : 'Copy key',
+          key ? `Copy ${key}` : undefined,
           (key) => void runCommand('issue.copyKey', { key }),
         ),
         copyLink: entry(
           'issue.copyLink',
-          comment ? 'Copy link to comment' : 'Copy link',
+          comment ? 'Copy link to comment' : undefined,
           (key) =>
             void runCommand('issue.copyLink', { key, commentId: comment }),
         ),
@@ -155,29 +158,29 @@ export function useIssueEntries() {
         },
         notifyMe: entry(
           'rules.forIssue',
-          'Notify me when…',
+          undefined,
           (key) => void runCommand('rules.forIssue', { key }),
         ),
         timer: running.some((timer) => timer.issueKey === key)
           ? entry(
               'timer.stop',
-              'Stop timer',
+              undefined,
               (key) => void runCommand('timer.stop', { key }),
             )
           : entry(
               'timer.start',
-              'Start timer',
+              undefined,
               (key) => void runCommand('timer.start', { key, from: 'menu' }),
             ),
         copyBranchName: entry(
           'issue.copyBranchName',
-          'Copy branch name',
+          undefined,
           (key) => void runCommand('issue.copyBranchName', { key }),
         ),
         playbooks: {
           ...entry(
             'playbook.pick',
-            'Run Playbook',
+            'Run a playbook',
             (key) => void runCommand('playbook.pick', { key }),
           ),
           submenu: () =>
@@ -189,10 +192,11 @@ export function useIssueEntries() {
                       void runCommand('playbook.open', { id: one.id, key }),
                   })),
                   { separator: true as const },
-                  {
-                    label: 'Edit playbooks…',
-                    run: () => void runCommand('nav.playbooks', undefined),
-                  },
+                  commandEntry(
+                    'nav.playbooks',
+                    () => void runCommand('nav.playbooks', undefined),
+                    { label: 'Edit playbooks…' },
+                  ),
                 ]
               : [],
         },
@@ -237,14 +241,14 @@ export function issueMenu(
     fields,
     isDraftIssueKey(key)
       ? [
-          {
-            label: 'Publish draft',
-            run: () => void runCommand('issue.publishDraftAndOpen', { key }),
-          },
-          {
-            label: 'Discard draft',
-            run: () => void runCommand('issue.discardDraft', { key }),
-          },
+          commandEntry(
+            'issue.publishDraftAndOpen',
+            () => void runCommand('issue.publishDraftAndOpen', { key }),
+          ),
+          commandEntry(
+            'issue.discardDraft',
+            () => void runCommand('issue.discardDraft', { key }),
+          ),
         ]
       : [],
     local
@@ -292,46 +296,56 @@ export function issuesMenu(
     fields,
     drafts.length > 0
       ? [
-          {
-            label: `Publish ${plural(drafts.length, 'draft')}`,
-            run: () => void publishDrafts(drafts),
-          },
-          {
-            label: `Discard ${plural(drafts.length, 'draft')}`,
-            run: () => void runCommand('issue.discardDrafts', { keys: drafts }),
-          },
+          commandEntry(
+            'issue.publishDrafts',
+            () => void publishDrafts(drafts),
+            {
+              label: `Publish ${plural(drafts.length, 'draft')}`,
+            },
+          ),
+          commandEntry(
+            'issue.discardDrafts',
+            () => void runCommand('issue.discardDrafts', { keys: drafts }),
+            { label: `Discard ${plural(drafts.length, 'draft')}` },
+          ),
         ]
       : [],
     [
-      {
-        label: `Open ${plural(all.length, 'issue')} in tabs`,
-        run: () => {
+      commandEntry(
+        'issue.openInTab',
+        () => {
           for (const key of all) void runCommand('tabs.open', { key });
         },
-      },
+        { label: `Open ${plural(all.length, 'issue')} in tabs` },
+      ),
       ...(inJira.length > 0
         ? [
-            {
-              label: `Open ${plural(inJira.length, 'issue')} in browser`,
-              accelerator: acceleratorFor('issue.openInBrowser'),
-              run: () => openIssues(inJira, 'browser'),
-            },
+            commandEntry(
+              'issue.openInBrowser',
+              () => openIssues(inJira, 'browser'),
+              {
+                label: `Open ${plural(inJira.length, 'issue')} in browser`,
+                accelerator: acceleratorFor('issue.openInBrowser'),
+              },
+            ),
           ]
         : []),
     ],
     [
-      {
+      commandEntry('issue.copyKey', () => copyIssues(all, 'key', hrefOf), {
         label: `Copy ${plural(all.length, 'key')}`,
         accelerator: acceleratorFor('issue.copyKey'),
-        run: () => copyIssues(all, 'key', hrefOf),
-      },
+      }),
       ...(inJira.length > 0
         ? [
-            {
-              label: `Copy ${plural(inJira.length, 'link')}`,
-              accelerator: acceleratorFor('issue.copyLink'),
-              run: () => copyIssues(inJira, 'link', hrefOf),
-            },
+            commandEntry(
+              'issue.copyLink',
+              () => copyIssues(inJira, 'link', hrefOf),
+              {
+                label: `Copy ${plural(inJira.length, 'link')}`,
+                accelerator: acceleratorFor('issue.copyLink'),
+              },
+            ),
           ]
         : []),
     ],

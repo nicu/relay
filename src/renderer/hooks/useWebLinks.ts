@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import type { IssueWebLink } from '../../shared/data/models';
 import { linkUrl } from '../../shared/issue-rail';
 import { useMutation } from '../data/useMutation';
@@ -32,10 +33,11 @@ export function useWebLinks(issueKey: string, links: readonly IssueWebLink[]) {
       void openMenu(
         [
           { label: 'Open in browser', run: () => openUrl(link.url) },
-          {
-            label: 'Copy link',
-            run: () => void runCommand('app.copyText', { text: link.url }),
-          },
+          commandEntry(
+            'app.copyText',
+            () => void runCommand('app.copyText', { text: link.url }),
+            { label: 'Copy link' },
+          ),
           ...(link.source === 'local'
             ? [
                 { separator: true } as const,

@@ -1,3 +1,4 @@
+import { commandEntry } from '../view-models/commandEntry';
 import {
   chatTarget,
   type ConversationSummary,
@@ -20,17 +21,23 @@ export function useChatRowMenu(open: (id: string) => void) {
     open(summary.conversation.id);
     const key = chatTarget(summary.conversation);
     const own: MenuEntry[] = [
-      {
-        label: 'Move to sidebar',
-        accelerator: acceleratorFor('assistant.moveToSidebar'),
-        run: () => void runCommand('assistant.moveToSidebar', undefined),
-      },
+      commandEntry(
+        'assistant.moveToSidebar',
+        () => void runCommand('assistant.moveToSidebar', undefined),
+        {
+          label: 'Move to sidebar',
+          accelerator: acceleratorFor('assistant.moveToSidebar'),
+        },
+      ),
       { separator: true },
-      {
-        label: 'Delete',
-        accelerator: acceleratorFor('assistant.deleteConversation'),
-        run: () => void runCommand('assistant.deleteConversation', undefined),
-      },
+      commandEntry(
+        'assistant.deleteConversation',
+        () => void runCommand('assistant.deleteConversation', undefined),
+        {
+          label: 'Delete',
+          accelerator: acceleratorFor('assistant.deleteConversation'),
+        },
+      ),
     ];
     const entries: MenuEntry[] = key
       ? issueMenu(key, entriesFor(key, { localKeys: false }), {

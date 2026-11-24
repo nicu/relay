@@ -1,4 +1,5 @@
 import type { CalendarRange } from '../../shared/calendar';
+import { commandEntry } from '../view-models/commandEntry';
 import { formatClockTime } from '../../shared/format';
 import { useCalendarPrefs } from './useCalendarPrefs';
 import { runCommand, useCommandHandler } from './useCommands';
@@ -27,14 +28,14 @@ export function useWeekDisplayMenu(range: CalendarRange) {
     }
     const from = formatClockTime(workStart, timeFormat);
     void menu.show([
-      {
-        label: `Stack worklogs from ${from}`,
-        checked: display.stacked,
-        run: () =>
+      commandEntry(
+        'week.setDisplay',
+        () =>
           void runCommand('week.setDisplay', {
             change: { stacked: !display.stacked },
           }),
-      },
+        { label: `Stack worklogs from ${from}`, checked: display.stacked },
+      ),
     ]);
   });
   return { ...menu, display };

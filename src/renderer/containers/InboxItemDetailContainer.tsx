@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import type { InboxEvent, InboxItem } from '../../shared/data/inbox';
 import { itemAsk, itemReason } from '../../shared/inbox-notes';
 import { statusView } from '../../shared/workflow';
@@ -43,18 +44,19 @@ export function InboxItemDetailContainer({
 
   // Atop an Activity change's menu: what Inbox can do from that change.
   const eventMenu = (event: InboxEvent): MenuEntry[] => [
-    {
-      label: 'Mark unread from here',
-      run: () =>
+    commandEntry(
+      'inbox.markUnreadFrom',
+      () =>
         void runCommand('inbox.markUnreadFrom', {
           id: item.id,
           from: event.at,
         }),
-    },
-    {
-      label: 'Hide changes like this…',
-      run: () => void runCommand('rules.fromEvent', { itemId: item.id, event }),
-    },
+      { label: 'Mark unread from here' },
+    ),
+    commandEntry(
+      'rules.fromEvent',
+      () => void runCommand('rules.fromEvent', { itemId: item.id, event }),
+    ),
   ];
 
   // Keyed by item so each one opens scrolled to the top.

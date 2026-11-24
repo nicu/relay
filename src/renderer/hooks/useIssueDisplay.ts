@@ -1,4 +1,5 @@
 import type { CalendarBy } from '../../shared/issue-calendar';
+import { commandEntry } from '../view-models/commandEntry';
 import { useCallback, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import {
@@ -237,11 +238,11 @@ export function useIssueDisplay(
         : []),
       { separator: true },
       ...(extra ? [...extra(), { separator: true } as const] : []),
-      {
-        label: 'Reset',
-        enabled: viewId in displayState.views,
-        run: () => void runCommand('issues.resetDisplay', { view: viewId }),
-      },
+      commandEntry(
+        'issues.resetDisplay',
+        () => void runCommand('issues.resetDisplay', { view: viewId }),
+        { label: 'Reset', enabled: viewId in displayState.views },
+      ),
       {
         label: 'Set as default',
         enabled: !isEqual(display, displayState.defaults),

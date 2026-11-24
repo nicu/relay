@@ -81,7 +81,7 @@ export function syncStatusView(sync: OverallSync): SyncStatusView {
 /**
  * The sidebar footer's status (docs/plans/shell-redesign.md › 3): the same
  * state in a sentence, its count in the words (`Synced 2 minutes ago`,
- * `Offline · 3 waiting`, `Fetching everything · issues 40 / 120`,
+ * `Offline · 3 waiting`, `Fetching everything · issues 40 of 120`,
  * `Sync failed · 1`). `fetching`: Fetch Everything's progress, while it runs.
  */
 export function sidebarSyncView(

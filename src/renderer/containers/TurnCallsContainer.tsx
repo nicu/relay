@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { commandEntry } from '../view-models/commandEntry';
 import { plural } from '../../shared/format';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
@@ -57,15 +58,16 @@ export function TurnCallsContainer({
             ...(recording || video
               ? []
               : [
-                  {
-                    label: 'Copy screenshot',
-                    run: () => void runCommand('browser.copyCapture', { id }),
-                  },
+                  commandEntry(
+                    'browser.copyCapture',
+                    () => void runCommand('browser.copyCapture', { id }),
+                  ),
                 ]),
-            {
-              label: 'Show in Finder',
-              run: () => void runCommand('browser.revealCapture', { id }),
-            },
+            commandEntry(
+              'browser.revealCapture',
+              () => void runCommand('browser.revealCapture', { id }),
+              { label: 'Show in Finder' },
+            ),
           ],
           at,
         )

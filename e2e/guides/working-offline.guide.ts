@@ -185,7 +185,7 @@ test('Fetch Everything, under way', async ({ app, page, shot }) => {
   // My work's View menu › Sync › Fetch Everything.
   await page.getByTestId('issue-view-controls-display').click();
   await page.getByTestId('menu-item-sync').hover();
-  await page.getByTestId('menu-item-fetch-everything').click();
+  await page.getByTestId('menu-item-issues-fetch-everything').click();
   await sidebarStatus(page).getByTestId('sync-status').click();
   const list = sidebarStatus(page).getByTestId('outbox-popover');
   await expect(list.getByTestId('outbox-popover-title')).toHaveText(

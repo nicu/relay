@@ -1,4 +1,5 @@
 import type { IssueWebLink, RelatedIssue } from '../../shared/data/models';
+import { commandEntry } from '../view-models/commandEntry';
 import { relatedGroups } from '../../shared/issue-relations';
 import { groupKey } from '../../shared/tree';
 import { runCommand } from '../hooks/useCommands';
@@ -117,15 +118,15 @@ export function IssueRelatedContainer({
                 fields: fieldEntries(key),
                 actions: linkId
                   ? [
-                      {
-                        label: 'Remove link',
-                        run: () =>
+                      commandEntry(
+                        'issue.removeRelation',
+                        () =>
                           void runCommand('issue.removeRelation', {
                             key: issueKey,
                             otherKey: key,
                             id: linkId,
                           }),
-                      },
+                      ),
                     ]
                   : [],
               }),

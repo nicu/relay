@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { COMMANDS } from '../../shared/commands';
+import { commandEntry } from '../view-models/commandEntry';
 import type { Decision } from '../../shared/decisions';
 import { useDecisions } from '../data/useDecisions';
 import type { MenuPoint } from '../primitives';
@@ -58,36 +58,39 @@ export function useEpicDecisions(epicKey: string) {
                   label: `Open ${source.issueKey}`,
                   run: () => open(row),
                 },
-                {
-                  label:
-                    source.kind === 'comment'
-                      ? 'Open comment in browser'
-                      : 'Open in browser',
-                  run: () =>
+                commandEntry(
+                  'issue.openInBrowser',
+                  () =>
                     void runCommand('issue.openInBrowser', {
                       key: source.issueKey,
                       ...(source.kind === 'comment'
                         ? { commentId: source.commentId }
                         : {}),
                     }),
-                },
+                  {
+                    label:
+                      source.kind === 'comment'
+                        ? 'Open comment in browser'
+                        : 'Open in browser',
+                  },
+                ),
                 { separator: true } as const,
               ]
             : []),
-          {
-            label: 'Copy text',
-            run: () => void runCommand('app.copyText', { text: row.text }),
-          },
+          commandEntry(
+            'app.copyText',
+            () => void runCommand('app.copyText', { text: row.text }),
+            { label: 'Copy text' },
+          ),
           { separator: true } as const,
-          {
-            label: COMMANDS['decisions.openEditor'].title,
-            run: () =>
+          commandEntry(
+            'decisions.openEditor',
+            () =>
               void runCommand('decisions.openEditor', { epicKey, id: row.id }),
-          },
-          {
-            label: COMMANDS['decisions.remove'].title,
-            run: () => run(runCommand('decisions.remove', { id: row.id })),
-          },
+          ),
+          commandEntry('decisions.remove', () =>
+            run(runCommand('decisions.remove', { id: row.id })),
+          ),
         ],
         at,
       );

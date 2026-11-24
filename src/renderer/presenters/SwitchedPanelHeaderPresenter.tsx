@@ -49,12 +49,12 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
           <DraftActionsPresenter {...draft} />
         </HeaderItem>
       )}
-      {tools.map(({ priority = TOOL, ...tool }) => (
+      {tools.map(({ priority = TOOL, command, ...tool }) => (
         <HeaderItem key={tool.label} priority={priority}>
           <ToolButton
             testId={{
               id: 'switched-panel-header-tool',
-              'data-tool': tool.label,
+              'data-tool': command ?? tool.label,
             }}
             size="header"
             {...tool}

@@ -4,9 +4,6 @@ import {
   Divider,
   HeaderBar,
   HeaderItem,
-  IssueLink,
-  IssueTypeIcon,
-  StatusIcon,
   Text,
   ToolButton,
   type IconName,
@@ -17,6 +14,7 @@ import {
   DraftActionsPresenter,
   type DraftActions,
 } from './DraftActionsPresenter';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './InboxDetailHeaderPresenter.module.css';
 
 /** The item's actions; shortcuts are labels for the tooltips. */
@@ -200,28 +198,15 @@ export function InboxDetailHeaderPresenter({
         </>
       }
     >
-      {status && (
-        <StatusIcon testId="inbox-detail-status-icon" kind={status.kind} />
-      )}
       <span className={styles.key}>
-        {type && (
-          <IssueTypeIcon
-            testId="inbox-detail-type"
-            kind={type.kind}
-            label={type.name}
-          />
-        )}
-        <Text testId="inbox-detail-key" variant="issueKey" truncate>
-          {keyLink ? (
-            <IssueLink
-              testId="inbox-detail-key-link"
-              issueKey={issueKey}
-              {...keyLink}
-            />
-          ) : (
-            issueKey
-          )}
-        </Text>
+        <IssueKeyPresenter
+          testId="inbox-detail-key"
+          issueKey={issueKey}
+          keyLink={keyLink}
+          status={status?.kind}
+          type={type}
+          header
+        />
       </span>
       {status && (
         <span className={styles.status}>

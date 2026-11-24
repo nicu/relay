@@ -142,7 +142,7 @@ test.describe('an issue', () => {
   test('its status icon is one component everywhere', async ({ page }) => {
     await ready(page);
     const icons = [
-      await look(page.getByTestId('inbox-detail-status-icon').first()),
+      await look(page.getByTestId('inbox-detail-key-status').first()),
     ];
     await show(page, 'myWork');
     icons.push(await look(page.getByTestId('issue-row-status').first()));

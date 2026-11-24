@@ -10,8 +10,10 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTabsView } from '../hooks/useTabs';
 import { issueTabs } from '../../shared/tabs';
+import { shownKey } from '../../shared/new-issue';
 import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter';
-import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { issueUnavailable, pinTool } from '../view-models/issuePanel';
 import { Loader } from '../primitives';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { EpicPageContainer } from './EpicPageContainer';
@@ -76,6 +78,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         },
       }}
       issueKey={issueKey}
+      keyLabel={shownKey(issueKey)}
       type={{
         kind: issueTypeKind(issue?.type),
         name: issue?.type ?? 'Issue',
@@ -98,6 +101,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         }
       }
       pinned={pinned}
+      pin={pinTool(pinned)}
       onLogTime={
         isEpic
           ? undefined
@@ -132,7 +136,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     return (
       <>
         {headerFor()}
-        <IssueUnavailablePresenter issueKey={issueKey} error={failed} />
+        <MessagePresenter {...issueUnavailable(issueKey, failed)} />
       </>
     );
   }

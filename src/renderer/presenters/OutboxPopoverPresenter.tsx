@@ -14,6 +14,7 @@ import {
 } from '../primitives';
 import type { Topic } from '../../shared/data/topics';
 import type { FetchStepView } from '../view-models/fetchEverything';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './OutboxPopoverPresenter.module.css';
 
 export interface OutboxRowView {
@@ -228,6 +229,12 @@ export function OutboxPopoverPresenter({
               title={row.title}
             />
           }
+          subject={
+            <IssueKeyPresenter
+              testId="outbox-change-key"
+              issueKey={row.issueKey}
+            />
+          }
           issueKey={row.issueKey}
           text={row.text}
           time={row.time}
@@ -261,7 +268,19 @@ export function OutboxPopoverPresenter({
           testId={{ id: 'outbox-failure', 'data-topic': failure.topic }}
           key={failure.topic}
           mark={<SyncMark state="failed" title={failure.title} />}
-          issueKey={failure.label}
+          subject={
+            failure.issueKey ? (
+              <IssueKeyPresenter
+                testId="outbox-failure-key"
+                issueKey={failure.issueKey}
+              />
+            ) : (
+              <Text testId="outbox-failure-key" variant="meta">
+                {failure.label}
+              </Text>
+            )
+          }
+          issueKey={failure.issueKey}
           text={failure.text}
           time={failure.time}
           title={failure.title}

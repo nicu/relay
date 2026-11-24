@@ -8,7 +8,8 @@ import { useIssueTools } from '../hooks/useIssueTools';
 import { useIssueLookup } from '../hooks/useIssueLookup';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
-import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { issueUnavailable } from '../view-models/issuePanel';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { issueTypeView } from '../view-models/issueRow';
 import { IssuePanelContainer } from './IssuePanelContainer';
@@ -100,7 +101,7 @@ function IssueInspector({
   );
   if (!details.data) {
     const body = failed ? (
-      <IssueUnavailablePresenter issueKey={issueKey} error={failed} />
+      <MessagePresenter {...issueUnavailable(issueKey, failed)} />
     ) : (
       phase === 'loader' && <Loader size="panel" label="Loading…" />
     );

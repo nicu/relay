@@ -4,7 +4,9 @@ import {
   ToneIcon,
   type IconName,
   type IconTone,
+  type IssueLinkActions,
 } from '../primitives';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './ErrorRowPresenter.module.css';
 
 /**
@@ -16,6 +18,7 @@ export function ErrorRowPresenter({
   icon,
   tone,
   issueKey,
+  keyLink,
   message,
   source,
   age,
@@ -27,6 +30,7 @@ export function ErrorRowPresenter({
   icon: IconName;
   tone: IconTone;
   issueKey: string | null;
+  keyLink?: IssueLinkActions & { href: string };
   message: string;
   /** `Sync`, `Jira refusal ×3`. */
   source: string;
@@ -51,9 +55,11 @@ export function ErrorRowPresenter({
     >
       <ToneIcon name={icon} tone={tone} size="sm" />
       {issueKey && (
-        <Text testId="error-row-key" variant="issueKey">
-          {issueKey}
-        </Text>
+        <IssueKeyPresenter
+          testId="error-row-key"
+          issueKey={issueKey}
+          keyLink={keyLink}
+        />
       )}
       <span className={styles.message}>
         <Text testId="error-row-message" variant="rowTitle" truncate>

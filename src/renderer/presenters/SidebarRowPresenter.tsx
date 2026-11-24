@@ -1,5 +1,6 @@
 import { SideRow, type IconName, type SideRowAction } from '../primitives';
 import type { SidebarRowView } from '../view-models/sidebar';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
 
@@ -119,6 +120,12 @@ export function SidebarRowPresenter({
           icon={row.suggested ? 'warning' : row.running ? 'clock' : 'stop'}
           leadTone={row.suggested ? 'bad' : row.running ? 'accent' : undefined}
           issueKey={row.issueKey}
+          keyMark={
+            <IssueKeyPresenter
+              testId="sidebar-timer-key"
+              issueKey={row.issueKey}
+            />
+          }
           {...view}
           actions={row.actions}
           active={selected}

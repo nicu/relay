@@ -7,6 +7,7 @@ import {
   TextField,
 } from '../primitives';
 import type { ChangeSetRowView } from '../view-models/changeSetReview';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './ChangeSetReviewPresenter.module.css';
 
 interface ChangeSetReviewPresenterProps {
@@ -44,7 +45,15 @@ export function ChangeSetReviewPresenter({
           <ChangeRow
             testId={{ id: 'change-set-row', 'data-op': row.id }}
             mark={<CheckboxBox checked={row.checked} />}
-            issueKey={row.issueKey ?? ''}
+            subject={
+              row.issueKey && (
+                <IssueKeyPresenter
+                  testId="change-set-row-key"
+                  issueKey={row.issueKey}
+                />
+              )
+            }
+            issueKey={row.issueKey}
             text={row.label}
             time={row.kind}
             detail={row.note}

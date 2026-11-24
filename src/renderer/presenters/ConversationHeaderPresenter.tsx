@@ -1,7 +1,6 @@
 import {
   HeaderBar,
   Icon,
-  IssueLink,
   IssueTypeIcon,
   Text,
   ToolButton,
@@ -9,6 +8,7 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import { PanelTogglePresenter } from './PanelTogglePresenter';
 
 interface ConversationHeaderPresenterProps {
@@ -110,17 +110,7 @@ export function ConversationHeaderPresenter({
         <Icon name={icon} size="sm" />
       )}
       {issueKey && (
-        <Text testId="issue-key" variant="issueKey">
-          {keyLink ? (
-            <IssueLink
-              testId="issue-key-link"
-              issueKey={issueKey}
-              {...keyLink}
-            />
-          ) : (
-            issueKey
-          )}
-        </Text>
+        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} header />
       )}
       <Text testId="conversation-header-title" variant="viewTitle" truncate>
         {title}

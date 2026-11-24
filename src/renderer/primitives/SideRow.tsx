@@ -1,5 +1,4 @@
 import type { DragEvent, ReactNode } from 'react';
-import { shownKey } from '../../shared/new-issue';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import { Badge } from './Badge';
 import { Disclosure } from './Disclosure';
@@ -45,9 +44,10 @@ interface SideRowProps {
   leadTone?: 'accent' | 'bad';
   swatch?: EpicTone;
   status?: StatusKind;
+  /** The issue it is, for its `data-issue-key`. */
   issueKey?: string;
-  /** Drawn right before `issueKey` (the issue type's icon). */
-  keyLead?: ReactNode;
+  /** Its issue's key, before the label (`IssueKeyPresenter`). */
+  keyMark?: ReactNode;
   /** Under a group or project: indented one step past its chevron. */
   nested?: boolean;
   /** The page shown. */
@@ -88,7 +88,7 @@ export function SideRow({
   swatch,
   status,
   issueKey,
-  keyLead,
+  keyMark,
   nested,
   active,
   marked,
@@ -214,13 +214,8 @@ export function SideRow({
           icon && <Icon name={icon} size="md" />
         )}
       </span>
-      {!compact && issueKey && (
-        <span className={styles.keyGroup}>
-          {keyLead}
-          <span {...testAttrs(testPart(target, 'key'))} className={styles.key}>
-            {shownKey(issueKey)}
-          </span>
-        </span>
+      {!compact && keyMark && (
+        <span className={styles.keyGroup}>{keyMark}</span>
       )}
       {!compact && (
         <span

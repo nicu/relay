@@ -6,7 +6,6 @@ import {
   GhostButton,
   Icon,
   InlineInput,
-  IssueTypeIcon,
   LinkTile,
   Loader,
   PropDotMark,
@@ -39,6 +38,7 @@ import {
 import type { DecisionRowView } from '../view-models/decisions';
 import type { ReleaseLaneView } from '../view-models/releaseLanes';
 import { GroupMarkerPresenter } from './GroupMarkerPresenter';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './IssueRailPresenter.module.css';
 
@@ -619,15 +619,12 @@ export function RelatedRowPresenter({
           <StatusIcon testId="related-row-status" kind={item.status} />
         )
       }
-      prefix={item.key}
-      prefixLead={
-        item.type && (
-          <IssueTypeIcon
-            testId="related-row-type"
-            kind={item.type.kind}
-            label={item.type.name}
-          />
-        )
+      prefix={
+        <IssueKeyPresenter
+          testId="related-row-key"
+          issueKey={item.key}
+          type={item.type}
+        />
       }
       label={item.summary}
       runs={item.runs}

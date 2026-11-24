@@ -2,7 +2,6 @@ import { useContext, type ReactNode } from 'react';
 import { ISSUE_KEY_SOURCE, ISSUE_KEY_START } from '../../shared/issue-key';
 import { mentionName } from '../../shared/mention-names';
 import {
-  IssueLink,
   MentionNamesContext,
   ProseMention,
   PullRequestLink,
@@ -92,13 +91,12 @@ export function LinkedTextPresenter({
     } else if (key && target) {
       const { known: _known, ...link } = target;
       parts.push(
-        <IssueLink
-          testId="linked-text-issue-link"
+        <IssueKeyPresenter
+          testId="linked-text-issue"
           key={index}
           issueKey={key}
-          variant={variant}
-          focusable={focusable}
-          {...link}
+          keyLink={link}
+          inline={variant === 'inline'}
         />,
       );
     } else if (pr) {

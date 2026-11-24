@@ -11,24 +11,3 @@
 .logHeading {
   padding: 0 var(--sp-8) var(--sp-4);
 }
-
-.logRow {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  height: var(--row-h);
-  padding: 0 var(--sp-8);
-  min-width: 0;
-}
-
-.logKey {
-  composes: keyTrack from './IssueRowPresenter.module.css';
-  align-items: center;
-  gap: var(--sp-4);
-}
-
-.logText {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-}

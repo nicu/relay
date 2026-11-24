@@ -1,11 +1,8 @@
-import { isIssueKey } from '../../shared/issue-key';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoundedListLayout } from '../layouts/BoundedListLayout';
-import {
-  ClearedRowPresenter,
-  type ClearedView,
-} from '../presenters/InboxEmptyPresenter';
+import { ClearedRowPresenter } from '../presenters/ClearedRowPresenter';
 import type { IssueLinkActions } from '../primitives';
+import type { ClearedView } from '../view-models/inboxTree';
 import { NO_SELECTION, VirtualListContainer } from './VirtualListContainer';
 
 /** Cleared today shows this many rows; more scroll. */
@@ -36,7 +33,7 @@ export function InboxClearedContainer({
         renderItem={(item) => (
           <ClearedRowPresenter
             item={item}
-            keyLink={isIssueKey(item.label) ? linkFor(item.label) : undefined}
+            keyLink={item.issueKey ? linkFor(item.issueKey) : undefined}
           />
         )}
       />

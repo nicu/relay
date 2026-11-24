@@ -7,6 +7,7 @@ import {
   PaletteSeparator,
   type FloatingAnchor,
 } from '../primitives';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 
 /** A menu's row; `index` is its place among the level's rows. */
 export type MenuRowView =
@@ -113,6 +114,14 @@ export function MenuLevelPresenter({
             disabled={row.disabled}
             lead={row.lead}
             issueKey={row.issueKey}
+            keyMark={
+              row.issueKey && (
+                <IssueKeyPresenter
+                  testId="menu-item-issue-key"
+                  issueKey={row.issueKey}
+                />
+              )
+            }
             label={row.label}
             match={row.match}
             path={row.path}

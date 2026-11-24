@@ -4,10 +4,10 @@
 import type { ClearedItem, InboxItem } from '../../shared/data/inbox';
 import type { EpicTone } from '../../shared/workflow';
 import type { TreeNode } from '../../shared/tree';
-import type { ClearedView } from '../presenters/InboxEmptyPresenter';
+import { isIssueKey } from '../../shared/issue-key';
 import type { IconName, SegmentedOption } from '../primitives';
 import { groupItems, itemKind, itemRow } from './inboxItem';
-import { issueTypeView } from './issueRow';
+import { issueTypeView, type IssueTypeView } from './issueRow';
 
 /** One row of Inbox's tree. */
 export type InboxRow =
@@ -89,9 +89,23 @@ export const readToggleView = (unread: boolean) =>
     label: unread ? 'Mark read' : 'Mark unread',
   }) as const;
 
+/** One item cleared today: `label` is an issue key, or `Worklog`. */
+export interface ClearedView {
+  id: string;
+  label: string;
+  /** `label`, when it is an issue's key. */
+  issueKey?: string;
+  type?: IssueTypeView;
+  text: string;
+}
+
 /** Cleared today's rows. */
 export const clearedViews = (cleared: readonly ClearedItem[]): ClearedView[] =>
-  cleared.map((item) => ({ ...item, type: issueTypeView(item.type) }));
+  cleared.map((item) => ({
+    ...item,
+    issueKey: isIssueKey(item.label) ? item.label : undefined,
+    type: issueTypeView(item.type),
+  }));
 
 export type InboxFilter = 'all' | 'unread';
 

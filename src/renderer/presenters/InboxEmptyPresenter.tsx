@@ -1,22 +1,7 @@
 import type { ReactNode } from 'react';
-import {
-  IssueLink,
-  IssueTypeIcon,
-  Text,
-  ToneIcon,
-  type IssueLinkActions,
-} from '../primitives';
-import type { IssueTypeView } from '../view-models/issueRow';
+import { Text, ToneIcon } from '../primitives';
 import { MessagePresenter } from './MessagePresenter';
 import styles from './InboxEmptyPresenter.module.css';
-
-/** One item cleared today: `label` is an issue key, or `Worklog`. */
-export interface ClearedView {
-  id: string;
-  label: string;
-  type?: IssueTypeView;
-  text: string;
-}
 
 interface InboxEmptyPresenterProps {
   /** What will show up here, and how much is snoozed. */
@@ -55,51 +40,5 @@ export function InboxEmptyPresenter({
         </div>
       )}
     </MessagePresenter>
-  );
-}
-
-/** `▢ ONE-12  Marked done  ✓`: an item cleared today. */
-export function ClearedRowPresenter({
-  item,
-  keyLink,
-}: {
-  item: ClearedView;
-  /** `label` is an issue key: it links to the issue. */
-  keyLink?: IssueLinkActions & { href: string };
-}) {
-  return (
-    <span
-      data-testid="cleared-row"
-      data-item-id={item.id}
-      className={styles.logRow}
-    >
-      <span className={styles.logKey}>
-        {item.type && (
-          <IssueTypeIcon
-            testId="cleared-row-type"
-            kind={item.type.kind}
-            label={item.type.name}
-          />
-        )}
-        <Text testId="cleared-row-key" variant="issueKey">
-          {keyLink ? (
-            <IssueLink
-              testId="cleared-row-key-link"
-              issueKey={item.label}
-              focusable={false}
-              {...keyLink}
-            />
-          ) : (
-            item.label
-          )}
-        </Text>
-      </span>
-      <span className={styles.logText}>
-        <Text testId="cleared-row-text" variant="detailMuted" truncate>
-          {item.text}
-        </Text>
-      </span>
-      <ToneIcon name="check" tone="ok" size="sm" />
-    </span>
   );
 }

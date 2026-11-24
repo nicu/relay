@@ -4,7 +4,6 @@ import {
   Dot,
   Icon,
   type IconName,
-  IssueTypeIcon,
   PaletteHeading,
   PaletteItem,
   StatusIcon,
@@ -12,6 +11,7 @@ import {
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './PaletteListPresenter.module.css';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 
 export interface PaletteListRowView {
   id: string;
@@ -102,9 +102,13 @@ export function PaletteListPresenter({
                 ) : undefined
               }
               issueKey={row.issueKey}
-              keyLead={
-                row.type && (
-                  <IssueTypeIcon kind={row.type.kind} label={row.type.name} />
+              keyMark={
+                row.issueKey && (
+                  <IssueKeyPresenter
+                    testId="palette-item-key"
+                    issueKey={row.issueKey}
+                    type={row.type}
+                  />
                 )
               }
               label={row.label}

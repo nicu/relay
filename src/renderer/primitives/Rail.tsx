@@ -223,7 +223,6 @@ export function RailItem({
   testId,
   lead,
   prefix,
-  prefixLead,
   label,
   mono,
   meta,
@@ -241,10 +240,8 @@ export function RailItem({
 }: {
   testId?: TestId;
   lead?: ReactNode;
-  /** Before the label, quiet and mono (an issue key). */
-  prefix?: string;
-  /** Drawn right before `prefix` (the issue type's icon). */
-  prefixLead?: ReactNode;
+  /** Before the label: an issue's key (`IssueKeyPresenter`). */
+  prefix?: ReactNode;
   label: string;
   mono?: boolean;
   meta?: string;
@@ -287,17 +284,7 @@ export function RailItem({
         <TreeFold testId={testPart(target, 'fold')} fold={fold} label="where" />
       )}
       {lead && <span className={styles.lead}>{lead}</span>}
-      {prefix && (
-        <span className={styles.prefix}>
-          {prefixLead}
-          <span
-            {...testAttrs(testPart(target, 'prefix'))}
-            className={`${styles.meta} ${styles.mono}`}
-          >
-            {prefix}
-          </span>
-        </span>
-      )}
+      {prefix && <span className={styles.prefix}>{prefix}</span>}
       <span
         {...testAttrs(testPart(target, 'label'))}
         className={mono ? `${styles.label} ${styles.mono}` : styles.label}

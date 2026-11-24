@@ -9,7 +9,6 @@ import { CheckboxBox } from './Checkbox';
 import { Kbd } from './Kbd';
 import { Floating } from './Floating';
 import { KeyStrip } from './KeyStrip';
-import { Text } from './Text';
 import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './Palette.module.css';
 
@@ -202,7 +201,7 @@ function labelRuns(label: string, match?: [number, number]) {
 /**
  * One palette row: lead glyph, key, label (with the matched run), meta, keys;
  * with an excerpt, a second line of where else it matched. The key is the
- * app's key face (`Text` `issueKey`), as in every row. `menu`: a menu's row,
+ * app's key (`IssueKeyPresenter`, `keyMark`), as in every row. `menu`: a menu's row,
  * its lead in one fixed slot (`--menu-lead-w`) so every menu's labels line
  * up, whatever leads them (a face, a type icon, a status, a dot); `checked`:
  * a chosen one, tinted, its check mark at the end (as a picker's,
@@ -219,7 +218,7 @@ export function PaletteItem({
   disabled,
   lead,
   issueKey,
-  keyLead,
+  keyMark,
   label,
   match,
   path,
@@ -243,9 +242,10 @@ export function PaletteItem({
   checked?: boolean;
   disabled?: boolean;
   lead?: ReactNode;
+  /** The issue it is, for its test id and `data-issue-key`. */
   issueKey?: string;
-  /** Drawn right before `issueKey` (the issue type's icon). */
-  keyLead?: ReactNode;
+  /** Its issue's key, before the label (`IssueKeyPresenter`). */
+  keyMark?: ReactNode;
   label: string;
   /** The matched run of `label`, `[start, end)`, drawn in the accent. */
   match?: [number, number];
@@ -285,16 +285,7 @@ export function PaletteItem({
     );
   const title = (
     <>
-      {issueKey && (
-        <span className={styles.keyGroup}>
-          {keyLead}
-          <span className={styles.key}>
-            <Text testId={testPart(target, 'key')} variant="issueKey">
-              {issueKey}
-            </Text>
-          </span>
-        </span>
-      )}
+      {keyMark && <span className={styles.keyGroup}>{keyMark}</span>}
       {path && (
         <span
           {...testAttrs(testPart(target, 'path'))}

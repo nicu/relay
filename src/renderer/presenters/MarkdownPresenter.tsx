@@ -9,7 +9,6 @@ import {
 import { richLink } from '../../shared/rich-link';
 import {
   AttachmentChip,
-  IssueLink,
   Prose,
   ProseCode,
   ProseCodeBlock,
@@ -90,11 +89,11 @@ export function RichLinkPresenter({
   }
   if (link.kind === 'issue') {
     return (
-      <IssueLink
+      <IssueKeyPresenter
         testId={{ id: 'issue-key', 'data-issue-key': link.key }}
         issueKey={link.key}
-        variant="inline"
-        {...linkFor(link.key)}
+        keyLink={linkFor(link.key)}
+        inline
       />
     );
   }

@@ -3,12 +3,14 @@ import { testAttrs, testPart, type TestId } from './testId';
 import styles from './ChangeRow.module.css';
 
 /**
- * One change in the list of changes not in Jira: its mark, the issue key,
- * what changed, and when. Hovered, the time gives way to its actions.
+ * One change in the list of changes not in Jira: its mark, what it's about
+ * (the issue's key, drawn by `IssueKeyPresenter`, or a page's name), what
+ * changed, and when. Hovered, the time gives way to its actions.
  */
 export function ChangeRow({
   testId,
   mark,
+  subject,
   issueKey,
   text,
   time,
@@ -19,7 +21,10 @@ export function ChangeRow({
 }: {
   testId?: TestId;
   mark: ReactNode;
-  issueKey: string;
+  /** What it's about: an issue's key (`IssueKeyPresenter`) or a page's name. */
+  subject: ReactNode;
+  /** The issue it's about, for its `data-issue-key`. */
+  issueKey?: string;
   text: string;
   time: string;
   /** The whole change, or why Jira refused it. */
@@ -50,9 +55,7 @@ export function ChangeRow({
           onClick={onOpen}
         >
           {mark}
-          <span {...testAttrs(testPart(target, 'key'))} className={styles.key}>
-            {issueKey}
-          </span>
+          <span className={styles.key}>{subject}</span>
           <span
             {...testAttrs(testPart(target, 'text'))}
             className={styles.text}

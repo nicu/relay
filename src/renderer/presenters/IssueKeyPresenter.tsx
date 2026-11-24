@@ -23,6 +23,8 @@ export interface IssueRefView {
  * icons when given (an answer's keys too, `inText` in the sentence's own
  * face): a quiet link out of the tab order when `keyLink` is given (the row
  * has its own menu), previewing its issue on hover; plain text otherwise.
+ * In a header (`header`) the key is focusable and doesn't preview: its issue
+ * is the one shown. In prose (`inline`) it is the accent's, and focusable.
  */
 export function IssueKeyPresenter({
   issueKey,
@@ -30,11 +32,17 @@ export function IssueKeyPresenter({
   type,
   status,
   inText = false,
+  header = false,
+  inline = false,
   testId = 'issue-key',
 }: {
   issueKey: string;
   /** In running text: the text's font and size, not the mono key face. */
   inText?: boolean;
+  /** A header's key: in the tab order, no preview. */
+  header?: boolean;
+  /** A link in prose (a comment's, a description's): accent, in the tab order. */
+  inline?: boolean;
   keyLink?: IssueLinkActions & { href: string };
   type?: IssueTypeView;
   status?: StatusKind;
@@ -47,9 +55,11 @@ export function IssueKeyPresenter({
         <IssueLink
           testId={testPart(testId, 'link')}
           issueKey={issueKey}
-          focusable={false}
+          label={shownKey(issueKey)}
+          focusable={header || inline}
+          variant={inline ? 'inline' : 'quiet'}
           face={inText ? 'text' : 'key'}
-          previews
+          previews={!header}
           {...keyLink}
         />
       ) : (

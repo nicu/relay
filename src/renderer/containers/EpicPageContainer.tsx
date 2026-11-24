@@ -20,7 +20,8 @@ import { useNow } from '../hooks/useNow';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
-import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { issueUnavailable } from '../view-models/issuePanel';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { Loader } from '../primitives';
 import { epicProgressView } from '../view-models/epicPage';
@@ -91,7 +92,7 @@ export function EpicPageContainer({
     return (
       <>
         {header()}
-        <IssueUnavailablePresenter issueKey={issueKey} error={epic.error} />
+        <MessagePresenter {...issueUnavailable(issueKey, epic.error)} />
       </>
     );
   }

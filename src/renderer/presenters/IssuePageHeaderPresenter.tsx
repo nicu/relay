@@ -11,7 +11,7 @@ import {
   type IssueLinkActions,
   ToolButton,
 } from '../primitives';
-import { pinTool } from '../view-models/issuePanel';
+import type { PinToolView } from '../view-models/issuePanel';
 import {
   IssueViewControlsPresenter,
   type IssueViewControls,
@@ -32,6 +32,8 @@ interface IssuePageHeaderPresenterProps {
   /** The project's key, first; a click opens the project in the browser. */
   project: { key: string; onOpen: () => void };
   issueKey: string;
+  /** How the key reads (a draft's `New`). */
+  keyLabel: string;
   /**
    * The issue's type ("Bug"), drawn as an icon before its key; an epic's in
    * its identity colour (`tone`).
@@ -46,6 +48,8 @@ interface IssuePageHeaderPresenterProps {
   /** A subtask's parent issue: a link to it. */
   parent?: { key: string; link: IssueLink };
   pinned: boolean;
+  /** The pin button's icon and label, for `pinned`. */
+  pin: PinToolView;
   /**
    * The timer's button (docs/plans/playbooks.md › Timers): Start timer, or
    * Stop timer while one runs on the issue; an epic's page has none.
@@ -83,12 +87,14 @@ interface IssuePageHeaderPresenterProps {
 export function IssuePageHeaderPresenter({
   project,
   issueKey,
+  keyLabel,
   type,
   name,
   link,
   epic,
   parent,
   pinned,
+  pin,
   timer,
   shortcuts,
   onTogglePin,
@@ -109,7 +115,7 @@ export function IssuePageHeaderPresenter({
           <ToolButton
             size="header"
             testId="issue-page-header-pin"
-            {...pinTool(pinned)}
+            {...pin}
             shortcut={shortcuts.pin}
             pressed={pinned}
             onClick={onTogglePin}
@@ -219,6 +225,7 @@ export function IssuePageHeaderPresenter({
               <IssueLink
                 testId="issue-page-header-parent"
                 issueKey={parent.key}
+                label={parent.key}
                 {...parent.link}
               />
             </span>
@@ -246,6 +253,7 @@ export function IssuePageHeaderPresenter({
             <IssueLink
               testId="issue-page-header-key"
               issueKey={issueKey}
+              label={keyLabel}
               lead={
                 name ? undefined : (
                   <IssueTypeIcon

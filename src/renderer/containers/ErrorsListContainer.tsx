@@ -1,5 +1,6 @@
 import type { ErrorEntry } from '../../shared/errors';
 import type { ErrorsPage } from '../hooks/useErrorsPage';
+import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { ErrorRowPresenter } from '../presenters/ErrorRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -10,6 +11,7 @@ import { EntityListContainer } from './EntityListContainer';
 export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
   const { errors } = page;
   const now = useNow();
+  const linkFor = useIssueLinks();
   const none = (errors.data?.total ?? 0) === 0;
   return (
     <EntityListContainer<ErrorEntry>
@@ -36,6 +38,7 @@ export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
       renderItem={(entry, state) => (
         <ErrorRowPresenter
           {...errorRowView(entry, now)}
+          keyLink={entry.key ? linkFor(entry.key) : undefined}
           selected={state.selected}
           focused={state.focused}
         />

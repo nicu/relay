@@ -63,13 +63,13 @@
 }
 
 .active .lead,
-.active .key,
 .active .trailing,
 .active .close {
   color: var(--on-sel);
 }
 
-.active .key {
+.active .keyGroup {
+  --key-ink: var(--on-sel);
   opacity: var(--faded);
 }
 
@@ -86,13 +86,6 @@
   flex: none;
   align-items: center;
   gap: var(--sp-4);
-}
-
-.key {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: var(--text-micro);
-  color: var(--faint);
 }
 
 .issue {

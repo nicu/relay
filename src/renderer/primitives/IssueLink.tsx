@@ -1,4 +1,3 @@
-import { shownKey } from '../../shared/new-issue';
 import {
   useState,
   type KeyboardEvent,
@@ -32,6 +31,8 @@ export interface IssueLinkActions {
 interface IssueLinkProps extends IssueLinkActions {
   testId?: TestId;
   issueKey: string;
+  /** How the key reads (a draft's `New`), unless `children` draw it. */
+  label?: string;
   /** The issue's Jira URL; for callers (copy, open in browser), never rendered as an `href`. */
   href: string;
   /** `quiet` in rows and headers; `inline` (accent) inside sentences and comments. */
@@ -58,6 +59,7 @@ interface IssueLinkProps extends IssueLinkActions {
 export function IssueLink({
   testId,
   issueKey,
+  label,
   variant = 'quiet',
   focusable = true,
   lead,
@@ -145,7 +147,7 @@ export function IssueLink({
       }}
     >
       {lead}
-      {children ?? shownKey(issueKey)}
+      {children ?? label ?? issueKey}
     </span>
   );
 }

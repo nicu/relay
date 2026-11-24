@@ -11,13 +11,14 @@ import { useActivityWeeks } from '../data/useActivity';
 import { useActivityCursor } from '../hooks/useActivityCursor';
 import { useActivitySignals } from '../hooks/useActivitySignals';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { openActivitySignal } from '../hooks/openActivitySignal';
 import { useViewFolds } from '../hooks/useListFilter';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { ActivityBucketPresenter } from '../presenters/ActivityBucketPresenter';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
-import { Text } from '../primitives';
+import { IssueKeyPresenter } from '../presenters/IssueKeyPresenter';
 import { SignalRowPresenter } from '../presenters/SignalRowPresenter';
 import {
   bucketTitle,
@@ -36,6 +37,7 @@ export function ActivityBucketContainer() {
   const [cursor] = useActivityCursor();
   const { weekStartsOn, timeFormat } = useCalendarPrefs();
   const today = isoDate(new Date(useNow()));
+  const linkFor = useIssueLinks();
   const view = useActivityWeeks(cursor.day, today, weekStartsOn);
   const rowHeight = useTokenPx('--list-row-h');
   const headerHeight = useTokenPx('--group-header-h');
@@ -100,7 +102,11 @@ export function ActivityBucketContainer() {
                 <GroupHeaderPresenter
                   lead={
                     node.key ? (
-                      <Text variant="issueKey">{node.key}</Text>
+                      <IssueKeyPresenter
+                        testId="activity-issue-key"
+                        issueKey={node.key}
+                        keyLink={linkFor(node.key)}
+                      />
                     ) : undefined
                   }
                   title={node.summary}

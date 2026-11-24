@@ -122,6 +122,9 @@ export function pinTool(pinned: boolean) {
     : ({ icon: 'star', label: 'Pin' } as const);
 }
 
+/** The pin button's look, pinned or not. */
+export type PinToolView = ReturnType<typeof pinTool>;
+
 /** Why a page isn't here: Jira's reason, else that it comes once online. */
 export function issueUnavailable(issueKey: string, error?: string) {
   return error

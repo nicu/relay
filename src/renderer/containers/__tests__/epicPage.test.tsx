@@ -70,7 +70,10 @@ describe('an epic’s page', () => {
       screen
         .getByTestId('epic-page-body')
         .querySelector('[data-testid="list-issues"]');
-    localStorage.setItem('relay.epic:APP-1.mode', JSON.stringify('board'));
+    // Kept by main, per page (store `views`).
+    globalThis.fakeBridge.setStore('views', {
+      'epic:APP-1': { layout: 'board' },
+    });
     const { unmount } = epicPage('APP-1');
     expect(await screen.findByText('A story')).toBeTruthy();
     expect(list()).toBeNull();

@@ -60,7 +60,7 @@ async function calendar(views: Record<string, IssueFilters> = {}) {
     defaults: BUILT_IN_DISPLAY,
     views: {},
   } as never);
-  localStorage.setItem('relay.releases.mode', JSON.stringify('calendar'));
+  bridge.setStore('views', { releases: { layout: 'calendar' } });
   const app = renderApp(<ReleasesPageContainer />);
   await screen.findByTestId('issue-calendar', {}, { timeout: 4000 });
   return app;

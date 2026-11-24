@@ -3,11 +3,11 @@
 // and changed only by commands (`views.set`, `views.toggleFold`), so any
 // window, ⌘K, MCP or a plugin changes a view the same way.
 //
-// The key says how widely it's shared. How a view shows (layout, View
-// options, folded groups) is per page kind (`my-work`, `epic`, `project`,
-// `rules`): every epic's page shows alike. What it narrows to (a filter) is
-// per page (`epic:ONE-5`) where pages of a kind hold different things, else
-// per kind (Inbox, Rules).
+// The key says how widely it's shared: per page. A page that is one of a
+// kind holding different things keeps its own (`project:PAY`, `epic:ONE-5`,
+// `release:…`), so laying out or filtering one project never changes
+// another; a page there is one of keeps its name (`my-work`, `inbox`,
+// `rules`, `errors`).
 
 /** A view's layout: the issue views' switch (`issues.showList`, …). */
 export type ViewLayout = 'list' | 'board' | 'timeline' | 'calendar';
@@ -23,6 +23,8 @@ export interface ViewState {
   layout?: ViewLayout;
   /** The groups folded (a list's group ids). */
   folded?: string[];
+  /** Where groups start folded (the Releases page's): those opened. */
+  opened?: string[];
   /** The page's filter switch (Inbox's `unread`, the Rules page's `hide`). */
   filter?: string;
 }
@@ -49,6 +51,8 @@ export function normalizeViewState(value: unknown): ViewState {
   }
   const folded = strings(v.folded);
   if (folded?.length) state.folded = folded;
+  const opened = strings(v.opened);
+  if (opened?.length) state.opened = opened;
   if (typeof v.filter === 'string' && v.filter) state.filter = v.filter;
   return state;
 }

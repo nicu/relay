@@ -23,6 +23,13 @@ export function useListFilter<F extends string = string>(
 const NONE: readonly string[] = [];
 
 /**
+ * The view id a page's storage key names (`relay.project:PAY` →
+ * `project:PAY`): its key in store `views`.
+ */
+export const viewIdOf = (storageKey: string) =>
+  storageKey.replace(/^relay\./, '');
+
+/**
  * A view's folded groups (store `views`), folded and unfolded by
  * `views.toggleFold`; `setFolded` puts them all at once.
  */

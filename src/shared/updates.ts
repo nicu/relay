@@ -64,6 +64,45 @@ export interface UpdateStatus {
   unsigned: boolean;
 }
 
+/** A file of a release, as GitHub's API lists it. */
+export interface ReleaseAsset {
+  name: string;
+  size: number;
+  browser_download_url: string;
+}
+
+/**
+ * The release asset a build downloads: on macOS the zip for its CPU
+ * (`Relay-darwin-arm64-1.4.0.zip`); elsewhere none (Windows installs through
+ * Squirrel, Linux opens the release page).
+ */
+export function releaseAssetFor(
+  assets: readonly ReleaseAsset[],
+  platform: string,
+  arch: string,
+): ReleaseAsset | undefined {
+  if (platform !== 'darwin') return undefined;
+  return assets.find(
+    (asset) =>
+      asset.name.endsWith('.zip') && asset.name.includes(`-darwin-${arch}-`),
+  );
+}
+
+/**
+ * How a build takes an update. Squirrel.Windows installs a packaged build in
+ * place; Squirrel.Mac needs a Developer ID signature, which builds don't
+ * have yet, so macOS gets the zip; the rest update through the release page.
+ */
+export function updateMethodFor(
+  asset: ReleaseAsset | undefined,
+  platform: string,
+  packaged: boolean,
+): UpdateMethod {
+  if (platform === 'win32' && packaged) return 'install';
+  if (asset) return 'download';
+  return 'page';
+}
+
 /** `1.10.0` > `1.9.2`; a `v` prefix and anything after `-` or `+` are ignored. */
 export function isNewerVersion(candidate: string, current: string) {
   const parts = (value: string) =>

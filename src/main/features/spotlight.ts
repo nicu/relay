@@ -1,13 +1,13 @@
 import { app, screen, type BrowserWindow } from 'electron';
+import {
+  shortcutTakenMessage,
+  spotlightHeight,
+  spotlightPosition,
+} from '../../shared/spotlight';
 import type { AppContext } from '../core/context';
 
-/** How far down the screen the spotlight sits, as Spotlight and Raycast do. */
-const FROM_TOP = 0.22;
 /** A just-created main window's renderer needs a moment to take commands. */
 const MOUNT_MS = 400;
-/** The spotlight's height, whatever its palette asks. */
-const MIN_HEIGHT = 60;
-const MAX_HEIGHT = 640;
 /**
  * Made this long after launch: a window costs main's thread a moment, and
  * launch is when the main window needs it.
@@ -55,14 +55,11 @@ export function registerSpotlight(context: AppContext) {
   const show = () => {
     const win = spotlight();
     // On the screen the pointer is on, centred, near the top.
-    const { x, y, width, height } = screen.getDisplayNearestPoint(
+    const area = screen.getDisplayNearestPoint(
       screen.getCursorScreenPoint(),
     ).workArea;
-    const [w] = win.getSize();
-    win.setPosition(
-      Math.round(x + (width - w) / 2),
-      Math.round(y + height * FROM_TOP),
-    );
+    const { x, y } = spotlightPosition(area, win.getSize()[0]);
+    win.setPosition(x, y);
     win.show();
     win.focus();
     void commands.run('spotlight.shown', undefined, win);
@@ -80,8 +77,7 @@ export function registerSpotlight(context: AppContext) {
     const win = windows.get('spotlight');
     if (!win) return;
     const [width] = win.getContentSize();
-    const fit = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.ceil(height)));
-    win.setContentSize(width, fit);
+    win.setContentSize(width, spotlightHeight(height));
   });
   commands.handle('spotlight.openIssue', async ({ key }) => {
     hide();
@@ -114,9 +110,7 @@ export function registerSpotlight(context: AppContext) {
         if (held) spotlight();
       }, PREPARE_AFTER_MS);
     } else {
-      void commands.run('app.toast', {
-        message: `${next.replace('CommandOrControl', 'Cmd').replace('Alt', 'Option')} is taken by another app. Pick another in Settings › General › Search from anywhere.`,
-      });
+      void commands.run('app.toast', { message: shortcutTakenMessage(next) });
     }
   };
   apply();

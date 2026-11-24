@@ -6,7 +6,10 @@ import {
   RELEASE_PUBLIC_KEYS,
   RELEASES_REPO,
   isNewerVersion,
+  releaseAssetFor,
   releaseUrl,
+  updateMethodFor,
+  type ReleaseAsset,
   type UpdateMethod,
   type UpdateStatus,
 } from '../../shared/updates';
@@ -33,12 +36,6 @@ const FIRST_CHECK_MS = 30_000;
 const CHECK_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 20_000;
 
-interface ReleaseAsset {
-  name: string;
-  size: number;
-  browser_download_url: string;
-}
-
 /**
  * A GET through `netGet` (outbound/system.ts), each redirect asked first:
  * an asset may only move between GitHub's hosts.
@@ -54,26 +51,13 @@ const fetcher: Fetcher = (url, allowRedirect) =>
       : error;
   });
 
-/** The release asset this platform downloads: the macOS zip for its CPU. */
+/** The release asset this build downloads (`releaseAssetFor`). */
 const assetFor = (assets: ReleaseAsset[]) =>
-  process.platform === 'darwin'
-    ? assets.find(
-        (asset) =>
-          asset.name.endsWith('.zip') &&
-          asset.name.includes(`-darwin-${process.arch}-`),
-      )
-    : undefined;
+  releaseAssetFor(assets, process.platform, process.arch);
 
-/**
- * How this build takes an update. Squirrel.Windows installs in place;
- * Squirrel.Mac needs a Developer ID signature, which builds don't have yet,
- * so macOS gets the zip; Linux packages update through the release page.
- */
-function methodFor(asset: ReleaseAsset | undefined): UpdateMethod {
-  if (process.platform === 'win32' && app.isPackaged) return 'install';
-  if (asset) return 'download';
-  return 'page';
-}
+/** How this build takes an update (`updateMethodFor`). */
+const methodFor = (asset: ReleaseAsset | undefined) =>
+  updateMethodFor(asset, process.platform, app.isPackaged);
 
 /**
  * Updates (docs/updates.md): the latest release of the public releases

@@ -28,7 +28,7 @@ export function RuleHeadsUpContainer({
   const items = (check.data?.warnings ?? []).map((warning): HeadsUpView => {
     const fix =
       warning.kind === 'noEffect' && !warning.above
-        ? { label: 'Turn on Stop', onClick: onStopOthers }
+        ? { label: 'Turn on stop', onClick: onStopOthers }
         : undefined;
     const open =
       'rule' in warning

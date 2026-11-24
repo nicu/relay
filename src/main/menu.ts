@@ -25,11 +25,11 @@ const FRAME_PREVIEWS: { id: FramePreview; label: string }[] = [
   { id: 'macos', label: 'macOS' },
   { id: 'windows', label: 'Windows 11' },
   { id: 'linux', label: 'Linux · GNOME' },
-  { id: 'linux-native', label: 'Linux · Native Frame (KDE)' },
+  { id: 'linux-native', label: 'Linux · native frame (KDE)' },
 ];
 
 const THEMES: { theme: ThemePreference; label: string }[] = [
-  { theme: 'system', label: 'Match System' },
+  { theme: 'system', label: 'Match system' },
   { theme: 'light', label: 'Light' },
   { theme: 'dark', label: 'Dark' },
 ];
@@ -85,10 +85,10 @@ export function installAppMenu(
   const timersMenu = (): MenuItemConstructorOptions[] => {
     const running = runningTimers();
     if (running.length === 0)
-      return [{ label: 'No Timer Running', enabled: false }];
+      return [{ label: 'No timer running', enabled: false }];
     return [
       ...running.map((entry) => ({
-        label: `Stop Timer on ${entry.issueKey}`,
+        label: `Stop timer on ${entry.issueKey}`,
         sublabel: entry.summary,
         click: () => void commands.run('timer.stop', { key: entry.issueKey }),
       })),
@@ -280,27 +280,27 @@ export function installAppMenu(
           item('view.refresh', undefined, { enabled: connected }),
           item('issues.refresh', undefined, { enabled: connected }),
           { type: 'separator' },
-          item('week.showDay', undefined, { label: 'Timesheet: Day' }),
-          item('week.showWeek', undefined, { label: 'Timesheet: Week' }),
-          item('week.showMonth', undefined, { label: 'Timesheet: Month' }),
-          item('week.today', undefined, { label: 'Timesheet: Today' }),
-          item('week.previous', undefined, { label: 'Timesheet: Previous' }),
-          item('week.next', undefined, { label: 'Timesheet: Next' }),
+          item('week.showDay', undefined, { label: 'Timesheet: day' }),
+          item('week.showWeek', undefined, { label: 'Timesheet: week' }),
+          item('week.showMonth', undefined, { label: 'Timesheet: month' }),
+          item('week.today', undefined, { label: 'Timesheet: today' }),
+          item('week.previous', undefined, { label: 'Timesheet: previous' }),
+          item('week.next', undefined, { label: 'Timesheet: next' }),
           item('timesheet.generate', undefined, {
-            label: 'Timesheet: Create Drafts for This Month',
+            label: 'Timesheet: create drafts for this month',
           }),
           item('timesheet.acceptAllDrafts', undefined, {
-            label: 'Timesheet: Accept All Drafts in View',
+            label: 'Timesheet: accept all drafts in view',
             // Handled by the Timesheet, while it shows.
             enabled: stores.get('app.page') === 'week',
           }),
           item('timesheet.discardAllDrafts', undefined, {
-            label: 'Timesheet: Discard All Drafts in View',
+            label: 'Timesheet: discard all drafts in view',
             // Handled by the Timesheet, while it shows.
             enabled: stores.get('app.page') === 'week',
           }),
           item('week.toggleDisplayOptions', undefined, {
-            label: 'Timesheet View Options…',
+            label: 'Timesheet view options…',
           }),
           { type: 'separator' },
           {
@@ -341,11 +341,11 @@ export function installAppMenu(
           { role: 'zoomOut' },
           { type: 'separator' },
           {
-            label: 'Timeline: Zoom',
+            label: 'Timeline: zoom',
             submenu: [
-              item('timeline.zoomIn', undefined, { label: 'Zoom In' }),
-              item('timeline.zoomOut', undefined, { label: 'Zoom Out' }),
-              item('timeline.zoomFit', undefined, { label: 'Fit to Width' }),
+              item('timeline.zoomIn', undefined, { label: 'Zoom in' }),
+              item('timeline.zoomOut', undefined, { label: 'Zoom out' }),
+              item('timeline.zoomFit', undefined, { label: 'Fit to width' }),
               { type: 'separator' },
               item('timeline.today', undefined, { label: 'Today' }),
             ],
@@ -424,7 +424,7 @@ export function installAppMenu(
               label: 'Develop',
               submenu: [
                 {
-                  label: 'Window Frame',
+                  label: 'Window frame',
                   submenu: FRAME_PREVIEWS.map(({ id, label }) => ({
                     label,
                     type: 'radio' as const,

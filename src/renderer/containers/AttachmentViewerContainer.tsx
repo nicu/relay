@@ -50,20 +50,20 @@ export function AttachmentViewerContainer({
     void openMenu([
       { header: item.filename },
       {
-        label: 'Copy Image',
+        label: 'Copy image',
         accelerator: 'CmdOrCtrl+C',
         enabled: copyableImage(item),
         run: copy,
       },
       { separator: true },
       {
-        label: 'Fit to Window',
+        label: 'Fit to window',
         accelerator: '0',
         enabled: !!shown && !shown.fitted,
         run: () => zoom.current?.fit(),
       },
       {
-        label: 'Actual Size',
+        label: 'Actual size',
         accelerator: '1',
         enabled: !!shown && !shown.actual,
         run: () => zoom.current?.actualSize(),

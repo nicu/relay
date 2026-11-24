@@ -58,7 +58,7 @@ export function TurnCallsContainer({
               ? []
               : [
                   {
-                    label: 'Copy Screenshot',
+                    label: 'Copy screenshot',
                     run: () => void runCommand('browser.copyCapture', { id }),
                   },
                 ]),

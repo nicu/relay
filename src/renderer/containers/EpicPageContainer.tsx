@@ -80,7 +80,7 @@ export function EpicPageContainer({
         {phase === 'loader' && (
           <Loader
             size="page"
-            label="Loading issue"
+            label="Loading issue…"
             detail="Fetching from Jira"
           />
         )}
@@ -107,7 +107,7 @@ export function EpicPageContainer({
       groupings={EPIC_GROUPINGS}
       projectKey={issue.projectKey}
       storageKey={`relay.${viewId}`}
-      loading="Loading the epic’s issues"
+      loading="Loading the epic’s issues…"
       empty={EPIC_EMPTY}
       header={header}
       newIssue={newIssue}

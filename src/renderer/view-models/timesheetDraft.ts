@@ -92,11 +92,11 @@ export function acceptScope(
       selected,
       accept: {
         ids: accept.map((entry) => entry.id),
-        label: `Accept ${accept.length} Selected`,
+        label: `Accept ${accept.length} selected`,
       },
       discard: {
         ids: discard.map((entry) => entry.id),
-        label: `Discard ${plural(discard.length, 'Selected Draft', 'Selected Drafts')}`,
+        label: `Discard ${plural(discard.length, 'selected draft', 'selected drafts')}`,
       },
     };
   }
@@ -104,11 +104,11 @@ export function acceptScope(
     selected,
     accept: {
       ids: acceptable.map((entry) => entry.id),
-      label: `Accept All ${acceptable.length} in ${where}`,
+      label: `Accept all ${acceptable.length} in ${where}`,
     },
     discard: {
       ids: discardable.map((entry) => entry.id),
-      label: `Discard All ${plural(discardable.length, 'Draft', 'Drafts')} in ${where}`,
+      label: `Discard all ${plural(discardable.length, 'draft', 'drafts')} in ${where}`,
     },
   };
 }

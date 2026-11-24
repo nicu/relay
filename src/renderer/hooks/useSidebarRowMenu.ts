@@ -47,18 +47,18 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
           { label: 'Open', run: () => void runCommand('issue.open', { key }) },
           row.running
             ? {
-                label: 'Stop Timer',
+                label: 'Stop timer',
                 run: () => void runCommand('timer.stop', { key }),
               }
             : {
-                label: 'Start Timer',
+                label: 'Start timer',
                 run: () =>
                   void runCommand('timer.start', { key, from: 'sidebar' }),
               },
           ...(row.running && row.others
             ? [
                 {
-                  label: 'Stop Other Timers',
+                  label: 'Stop other timers',
                   run: () =>
                     void runCommand('timer.switch', { key, from: 'sidebar' }),
                 },
@@ -68,7 +68,7 @@ export function useSidebarRowMenu(projects: ProjectNavItem[]) {
             ? []
             : [
                 {
-                  label: 'Remove from Timers',
+                  label: 'Remove from timers',
                   run: () => void runCommand('timer.hide', { key }),
                 },
               ]),

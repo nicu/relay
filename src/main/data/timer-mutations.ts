@@ -268,7 +268,7 @@ export function createTimerMutations(deps: {
       done: `Discarded timer on ${keyIn(made)}`,
     })),
     timerHide: of(hidden, (made) => ({
-      label: `Remove ${keyIn(made)} from Timers`,
+      label: `Remove ${keyIn(made)} from timers`,
       done: `Removed ${keyIn(made)} from Timers`,
     })),
     timerAdd: of(added, (made) => ({

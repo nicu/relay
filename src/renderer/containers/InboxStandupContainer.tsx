@@ -26,7 +26,7 @@ export function InboxStandupContainer({ date }: { date: string }) {
   const phase = useLoaderVisible(!standup || !issues);
   if (!standup || !issues) {
     return (
-      phase === 'loader' && <Loader size="inline" label="Loading standup" />
+      phase === 'loader' && <Loader size="inline" label="Loading standup…" />
     );
   }
 

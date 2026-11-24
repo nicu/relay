@@ -28,8 +28,8 @@ export const CALENDAR_LAYOUT_SHOWN = false;
 export type CalendarBy = 'due' | 'start' | 'created' | 'updated' | 'release';
 
 export const CALENDAR_BY: { value: CalendarBy; label: string }[] = [
-  { value: 'due', label: 'Due Date' },
-  { value: 'start', label: 'Start Date' },
+  { value: 'due', label: 'Due date' },
+  { value: 'start', label: 'Start date' },
   { value: 'created', label: 'Created' },
   { value: 'updated', label: 'Updated' },
   { value: 'release', label: 'Release' },

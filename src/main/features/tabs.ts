@@ -39,7 +39,7 @@ export function registerTabs(
   // The Search page's recent searches are Recently viewed's search pages.
   commands.handle('search.clearHistory', (_params, origin) =>
     tabs.forgetRecent(isSearchedPage, origin, {
-      label: 'Clear Search History',
+      label: 'Clear search history',
       done: 'Cleared search history',
     }),
   );

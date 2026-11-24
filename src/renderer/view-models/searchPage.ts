@@ -145,7 +145,7 @@ export function searchRowLabel(row: SearchRow): string {
     case 'recent':
       return row.label;
     case 'clearHistory':
-      return 'Clear History';
+      return 'Clear history';
   }
 }
 

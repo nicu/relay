@@ -148,7 +148,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         {phase === 'loader' && (
           <Loader
             size="page"
-            label="Loading issue"
+            label="Loading issue…"
             detail="Fetching from Jira"
           />
         )}

@@ -13,7 +13,7 @@ export function useInboxWideEntries(): MenuEntry[] {
   });
   return [
     {
-      label: 'Mark All',
+      label: 'Mark all',
       submenu: () => [
         entry('inbox.markAllRead', 'Read'),
         entry('inbox.markAllUnread', 'Unread'),

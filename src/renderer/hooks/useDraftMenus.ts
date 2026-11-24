@@ -45,7 +45,7 @@ export function useDraftMenus() {
       },
       { separator: true },
       {
-        label: 'Auto-fit Drafts',
+        label: 'Auto-fit drafts',
         accelerator: acceleratorFor('timesheet.toggleAutoFit'),
         checked: autoFitDrafts,
         run: () => void runCommand('timesheet.toggleAutoFit', undefined),
@@ -91,11 +91,11 @@ export function useDraftMenus() {
         },
         { separator: true },
         {
-          label: `Accept the Day’s ${plural(dayDrafts.length, 'Draft')}`,
+          label: `Accept the day’s ${plural(dayDrafts.length, 'draft')}`,
           run: () => void runCommand('timesheet.acceptDrafts', day),
         },
         {
-          label: `Discard the Day’s ${plural(dayDrafts.length, 'Draft')}`,
+          label: `Discard the day’s ${plural(dayDrafts.length, 'draft')}`,
           run: () => void runCommand('timesheet.discardDrafts', day),
         },
       ];

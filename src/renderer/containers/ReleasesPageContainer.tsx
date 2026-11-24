@@ -23,7 +23,7 @@ export function ReleasesPageContainer() {
       list={RELEASES_LIST}
       withPeople
       storageKey="relay.releases"
-      loading="Loading the releases’ issues"
+      loading="Loading the releases’ issues…"
       empty={RELEASES_EMPTY}
       defaultGrouping="release"
       lanes={lanes}

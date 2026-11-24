@@ -63,9 +63,9 @@ function AssistantTabsContainer({ shown }: { shown: boolean }) {
             void runCommand('assistant.showTab', { conversationId: id }),
         },
         { separator: true },
-        { label: 'Close Tab', run: () => close(id) },
+        { label: 'Close tab', run: () => close(id) },
         {
-          label: 'Close Other Tabs',
+          label: 'Close other tabs',
           enabled: tabs.tabs.length > 1,
           run: () => {
             for (const tab of tabs.tabs) if (tab.id !== id) close(tab.id);

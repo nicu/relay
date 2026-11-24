@@ -83,7 +83,7 @@ export function useSignalEntries() {
           ...(branch
             ? [
                 {
-                  label: `Open ${branch.branch} in Browser`,
+                  label: `Open ${branch.branch} in browser`,
                   lead: iconLead('branch'),
                   run: () => void runCommand('activity.openBranch', branch),
                 },

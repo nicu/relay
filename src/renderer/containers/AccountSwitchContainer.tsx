@@ -22,7 +22,7 @@ export function AccountSwitchContainer() {
       <ConfirmPresenter
         title={`Sending to ${fromName}…`}
         detail={`${waiting} left to reach Jira. ${toName} opens once they have.`}
-        confirmLabel="Switch Now"
+        confirmLabel="Switch now"
         onConfirm={now}
         onCancel={cancel}
       />
@@ -34,10 +34,10 @@ export function AccountSwitchContainer() {
       detail={`${waitingText(waiting)} reached Jira yet. ${
         stuck ? `${stuck} ` : ''
       }They’re saved, and go out the next time you open ${fromName}.`}
-      confirmLabel="Switch Now"
+      confirmLabel="Switch now"
       onConfirm={now}
       alternative={{
-        label: 'Wait Until Sent',
+        label: 'Wait until sent',
         onClick: () =>
           void runCommand('accounts.switchTo', {
             account: to,

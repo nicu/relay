@@ -35,7 +35,7 @@ export function useIssueAttachments(
     ...(copyableImage(attachment)
       ? [
           {
-            label: 'Copy Image',
+            label: 'Copy image',
             run: () =>
               void runCommand('attachments.copyImage', { id: attachment.id }),
           },

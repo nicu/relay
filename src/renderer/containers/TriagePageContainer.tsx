@@ -103,7 +103,7 @@ export function TriagePageContainer() {
       keep={untaken}
       byProject
       storageKey="relay.triage"
-      loading="Loading issues to pick up"
+      loading="Loading issues to pick up…"
       empty={triageEmpty(projects)}
       suggestedOf={suggestedOf}
       ownKeys={{ ids: TRIAGE_KEYS, run }}

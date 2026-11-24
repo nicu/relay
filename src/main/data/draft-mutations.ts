@@ -228,7 +228,7 @@ export function createDraftMutations(deps: {
     const what = rangeLabel(params.from, params.to);
     const count = made.made;
     return {
-      label: `Create Drafts for ${what}`,
+      label: `Create drafts for ${what}`,
       done: `Made ${count} timesheet ${count === 1 ? 'draft' : 'drafts'} for ${what}`,
       capture: () => {
         const before = deps.drafts.range(params.from, params.to);

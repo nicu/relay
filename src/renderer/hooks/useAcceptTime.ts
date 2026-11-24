@@ -20,7 +20,7 @@ export function useAcceptTime() {
       message: overtimeMessage(result.days),
       sticky: true,
       action: {
-        label: 'Log Overtime',
+        label: 'Log overtime',
         command: 'timesheet.accept',
         params: { ...params, overtime: true },
       },

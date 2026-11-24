@@ -147,7 +147,7 @@ export function IssueThreadContainer({
       });
     const extra = (): MenuEntry[] =>
       event.waiting
-        ? [{ label: 'Show Suggestion', run: show }, { separator: true }]
+        ? [{ label: 'Show suggestion', run: show }, { separator: true }]
         : [];
     return {
       id: event.id,

@@ -4,7 +4,7 @@ import { Button, Dialog, Text } from '../primitives';
 /**
  * A yes/no question ("Delete rule?") with Cancel and a confirm button; with
  * no confirm, a note closed by its one button (`cancelLabel`: OK). An
- * `alternative` is a second way to go on, between them ("Wait Until Sent").
+ * `alternative` is a second way to go on, between them ("Wait until sent").
  * What it asks about goes under the detail (`children`: Clear data's list
  * of what is gone for good); `danger` when the confirm can't be undone.
  */

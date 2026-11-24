@@ -87,13 +87,13 @@ const foldToggle = (
   open
     ? {
         id: 'expand-all',
-        label: 'Expand All',
+        label: 'Expand all',
         icon: 'expand-all',
         onClick: () => onFoldAll(key, true),
       }
     : {
         id: 'collapse-all',
-        label: 'Collapse All',
+        label: 'Collapse all',
         icon: 'collapse-all',
         onClick: () => onFoldAll(key, false),
       };
@@ -310,7 +310,7 @@ function timerRow(
       ? [
           {
             id: 'switch',
-            label: 'Stop Other Timers',
+            label: 'Stop other timers',
             icon: 'arrow-left-right' as const,
             onClick: () => actions.switchTo(key),
           },
@@ -318,7 +318,7 @@ function timerRow(
       : []),
     {
       id: 'stop',
-      label: 'Stop Timer',
+      label: 'Stop timer',
       icon: 'stop',
       onClick: () => actions.stop(key),
     },
@@ -326,13 +326,13 @@ function timerRow(
   const stopped: SideRowAction[] = [
     {
       id: 'start',
-      label: 'Start Timer',
+      label: 'Start timer',
       icon: 'play',
       onClick: () => actions.start(key),
     },
     {
       id: 'remove',
-      label: 'Remove from Timers',
+      label: 'Remove from timers',
       icon: 'close',
       onClick: () => actions.hide(key),
     },

@@ -144,7 +144,7 @@ export function Viewer({
             <ViewerButton
               testId={testPart(target, 'zoom-out')}
               icon="minus"
-              label="Zoom Out"
+              label="Zoom out"
               onClick={zoom.zoom.zoomOut}
               disabled={!zoom.canZoomOut}
             />
@@ -153,7 +153,7 @@ export function Viewer({
               {...testAttrs(testPart(target, 'zoom-level'))}
               type="button"
               className={styles.level}
-              title={zoom.zoomed ? 'Fit to Window' : 'Actual Size'}
+              title={zoom.zoomed ? 'Fit to window' : 'Actual Size'}
               aria-label={`${zoom.percent}%, ${zoom.zoomed ? 'fit to window' : 'actual size'}`}
               disabled={!zoom.zoomed && zoom.zoom.actual}
               onClick={zoom.zoomed ? zoom.zoom.fit : zoom.zoom.actualSize}
@@ -163,7 +163,7 @@ export function Viewer({
             <ViewerButton
               testId={testPart(target, 'zoom-in')}
               icon="plus"
-              label="Zoom In"
+              label="Zoom in"
               onClick={zoom.zoom.zoomIn}
               disabled={!zoom.canZoomIn}
             />

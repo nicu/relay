@@ -38,7 +38,7 @@ export function SearchListContainer({ page }: { page: SearchPage }) {
       />
     );
   }
-  if (phase === 'loader') return <Loader size="page" label="Searching" />;
+  if (phase === 'loader') return <Loader size="page" label="Searching…" />;
   // A read that failed is an error, never "Nothing found".
   if (page.failed) {
     return (
@@ -159,7 +159,7 @@ export function SearchListContainer({ page }: { page: SearchPage }) {
               <SearchActionRowPresenter
                 testId="search-clear-history"
                 icon="close"
-                label="Clear History"
+                label="Clear history"
                 selected={state.selected}
                 focused={state.focused}
               />

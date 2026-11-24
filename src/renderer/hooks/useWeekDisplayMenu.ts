@@ -15,7 +15,7 @@ export function useWeekDisplayMenu(range: CalendarRange) {
     if (range === 'month') {
       void menu.show([
         {
-          label: 'Size Entries by Time',
+          label: 'Size entries by time',
           checked: display.proportional,
           run: () =>
             void runCommand('week.setDisplay', {
@@ -28,7 +28,7 @@ export function useWeekDisplayMenu(range: CalendarRange) {
     const from = formatClockTime(workStart, timeFormat);
     void menu.show([
       {
-        label: `Stack Worklogs from ${from}`,
+        label: `Stack worklogs from ${from}`,
         checked: display.stacked,
         run: () =>
           void runCommand('week.setDisplay', {

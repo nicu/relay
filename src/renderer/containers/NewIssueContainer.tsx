@@ -162,7 +162,7 @@ export function NewIssueContainer({
                   ),
                   { separator: true },
                   {
-                    label: 'No Epic',
+                    label: 'No epic',
                     checked: !epicKey,
                     run: () => setEpicKey(null),
                   },

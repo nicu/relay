@@ -15,7 +15,7 @@ export const ownWorklogEntries = (
   deleteKey?: string,
 ): MenuEntry[] => [
   {
-    label: 'Edit Worklog…',
+    label: 'Edit worklog…',
     enabled: ids.length === 1,
     run: () => void runCommand('worklog.edit', { worklog }),
   },

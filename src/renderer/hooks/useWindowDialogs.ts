@@ -99,7 +99,7 @@ export function useWindowDialogs({
         })),
         { separator: true },
         {
-          label: 'Edit Playbooks…',
+          label: 'Edit playbooks…',
           run: () => void runCommand('nav.playbooks', undefined),
         },
       ],

@@ -50,7 +50,7 @@ export function useInboxDisplayMenu({
       ...inboxActions,
       { separator: true },
       {
-        label: 'Edit Rules…',
+        label: 'Edit rules…',
         run: () => void runCommand('nav.open', { page: 'rules' }),
       },
     ]);

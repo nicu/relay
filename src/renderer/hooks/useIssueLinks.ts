@@ -190,7 +190,7 @@ export function useIssueEntries() {
                   })),
                   { separator: true as const },
                   {
-                    label: 'Edit Playbooks…',
+                    label: 'Edit playbooks…',
                     run: () => void runCommand('nav.playbooks', undefined),
                   },
                 ]

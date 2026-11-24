@@ -46,22 +46,22 @@ export function useWeekEntries(
                 ]
               : []),
             {
-              label: 'Edit Timer…',
+              label: 'Edit timer…',
               run: () =>
                 void runCommand('timesheet.editDraft', { draft: entry }),
             },
             {
-              label: 'Add Time…',
+              label: 'Add time…',
               run: () => void runCommand('timer.addTime', { key }),
             },
             { separator: true },
             {
-              label: 'Open Issue',
+              label: 'Open issue',
               run: () => void runCommand('issue.open', { key }),
             },
             { separator: true },
             {
-              label: 'Delete Timer',
+              label: 'Delete timer',
               run: () => void runCommand('worklog.delete', { ids: [entry.id] }),
             },
           ],

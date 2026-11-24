@@ -45,7 +45,7 @@ export function EntityListContainer<T, R = T>({
   const phase = useLoaderVisible(read.status === 'loading');
   if (phase !== 'content') {
     return (
-      phase === 'loader' && <Loader size="page" label={`Loading ${noun}`} />
+      phase === 'loader' && <Loader size="page" label={`Loading ${noun}…`} />
     );
   }
   if (read.status === 'error' && !read.loaded) {

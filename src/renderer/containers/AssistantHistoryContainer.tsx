@@ -59,7 +59,7 @@ export function AssistantHistoryContainer({
   const phase = useLoaderVisible(conversations.status === 'loading');
   let list;
   if (phase !== 'content') {
-    list = phase === 'loader' && <Loader size="panel" label="Loading chats" />;
+    list = phase === 'loader' && <Loader size="panel" label="Loading chats…" />;
   } else if (conversations.status === 'error' && !conversations.data) {
     list = (
       <MessagePresenter

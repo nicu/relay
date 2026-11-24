@@ -82,7 +82,7 @@ export function ProjectPageContainer({
       withPeople
       more={more}
       storageKey={`relay.${pageId}`}
-      loading="Loading the project’s issues"
+      loading="Loading the project’s issues…"
       empty={PROJECT_EMPTY}
       head={{
         head: (

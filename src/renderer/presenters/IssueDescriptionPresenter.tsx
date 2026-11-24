@@ -123,7 +123,7 @@ export function IssueDescriptionPresenter({
             testId="issue-description-edit"
             icon="pencil"
             label="Edit"
-            title="Edit Description"
+            title="Edit description"
             iconOnly
             onClick={onEdit}
           />

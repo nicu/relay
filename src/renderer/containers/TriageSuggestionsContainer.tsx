@@ -91,7 +91,7 @@ export function TriageSuggestionsContainer({ issueKey }: { issueKey: string }) {
                   fields: fieldEntries(row.key),
                   actions: [
                     {
-                      label: 'Link as Duplicate',
+                      label: 'Link as duplicate',
                       run: () => linkDuplicate(row.key),
                     },
                   ],

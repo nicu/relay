@@ -138,7 +138,7 @@ export function useIssueCalendar({
           show('Month', 'month', 'week.showMonth'),
           { separator: true },
           {
-            label: 'Calendar By',
+            label: 'Calendar by',
             meta: CALENDAR_BY.find((one) => one.value === by)?.label,
             submenu: () =>
               CALENDAR_BY.map(({ value, label }) => ({
@@ -149,7 +149,7 @@ export function useIssueCalendar({
             run: () => {},
           },
           {
-            label: 'Calendar Events',
+            label: 'Calendar events',
             checked: display.calendarEvents,
             run: () =>
               void runCommand('issues.toggleCalendarEvents', undefined),

@@ -105,13 +105,13 @@ export function errorTools(entry: ErrorEntry) {
   if (can.plugin) {
     tools.push({
       icon: 'plug',
-      label: 'Restart Plugin',
+      label: 'Restart plugin',
       command: 'errors.restartPlugin',
     });
   }
   tools.push(
-    { icon: 'copy', label: 'Copy Details', command: 'errors.copySelected' },
-    { icon: 'trash', label: 'Delete Error', command: 'errors.deleteSelected' },
+    { icon: 'copy', label: 'Copy details', command: 'errors.copySelected' },
+    { icon: 'trash', label: 'Delete error', command: 'errors.deleteSelected' },
   );
   return tools;
 }

@@ -170,7 +170,7 @@ export function useIssueDisplay(
       },
       {
         // A board's status columns: every status, so any can take a card.
-        label: 'Empty Status Columns',
+        label: 'Empty status columns',
         checked: display.emptyColumns,
         run: () => setDisplay({ emptyColumns: !display.emptyColumns }),
       },
@@ -197,7 +197,7 @@ export function useIssueDisplay(
                 }),
                 { separator: true } as const,
                 {
-                  label: 'Show All',
+                  label: 'Show all',
                   enabled: columns.some(({ key }) =>
                     display.hiddenStatuses.includes(key),
                   ),
@@ -214,7 +214,7 @@ export function useIssueDisplay(
               // A third line on the Timeline's burn-up: issues that reached
               // a status or one past it (read from Jira's changelogs only
               // while one is chosen).
-              label: 'Burn-up Line',
+              label: 'Burn-up line',
               meta: lineChosen?.name ?? 'None',
               submenu: () => [
                 {
@@ -243,7 +243,7 @@ export function useIssueDisplay(
         run: () => void runCommand('issues.resetDisplay', { view: viewId }),
       },
       {
-        label: 'Set as Default',
+        label: 'Set as default',
         enabled: !isEqual(display, displayState.defaults),
         run: async () => {
           if (shown.grouping) {

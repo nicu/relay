@@ -1216,7 +1216,7 @@ export const SETTINGS: SettingsSection[] = [
           },
           {
             id: 'general.version',
-            paletteLabel: 'Check for Updates',
+            paletteLabel: 'Check for updates',
             label: 'Version',
             control: { type: 'update' },
           },
@@ -1441,7 +1441,7 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'notifyFor',
               options: [
                 { label: 'Inbox items', value: 'inbox' },
-                { label: 'Only Notify rules', value: 'rules' },
+                { label: 'Only notify rules', value: 'rules' },
                 { label: 'Nothing', value: 'off' },
               ],
             },
@@ -1775,7 +1775,7 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'model.builtinKeepLoaded',
             label: 'Keep loaded',
-            paletteLabel: 'Keep Built-in model loaded',
+            paletteLabel: 'Keep built-in model loaded',
             description:
               'After an answer, the model stays in memory this long so the next answer starts at once; it unloads when it’s idle longer. About 5 GB while loaded.',
             control: {

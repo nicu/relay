@@ -231,7 +231,7 @@ export function releaseRows({
     section: 'go',
     context: `${PALETTE_SECTIONS.go} release fix version ${release.projects.join(' ')}`,
     icon: commandIcon('release.open'),
-    label: `Go to Release ${release.name}`,
+    label: `Go to release ${release.name}`,
     keys: [],
     global: true,
     action: run('release.open', { name: release.name }),

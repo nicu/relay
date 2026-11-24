@@ -78,7 +78,7 @@ export function ActivityPageContainer() {
   } else if (!activity) {
     charts =
       shown === 'loader' ? (
-        <Loader size="page" label="Loading activity" />
+        <Loader size="page" label="Loading activity…" />
       ) : null;
   } else {
     charts = (
@@ -133,7 +133,7 @@ export function ActivityPageContainer() {
               {
                 id: 'link-repositories',
                 icon: 'repo',
-                label: 'Link Repositories…',
+                label: 'Link repositories…',
                 onClick: () =>
                   void runCommand('settings.open', {
                     section: 'repositories',

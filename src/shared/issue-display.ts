@@ -72,7 +72,7 @@ export interface IssueDisplayState {
 
 export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'status', label: 'Status' },
-  { value: 'statusGroup', label: 'Status Group' },
+  { value: 'statusGroup', label: 'Status group' },
   { value: 'epic', label: 'Epic' },
   { value: 'parent', label: 'Parent' },
   { value: 'project', label: 'Project' },

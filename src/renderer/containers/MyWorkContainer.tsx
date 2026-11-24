@@ -47,7 +47,7 @@ export function MyWorkContainer() {
       read={read}
       withDrafts
       storageKey="relay.issues"
-      loading="Loading your issues"
+      loading="Loading your issues…"
       empty={MY_WORK_EMPTY}
       tagOf={tagOf}
       views={useMyWorkViews('my-work')}

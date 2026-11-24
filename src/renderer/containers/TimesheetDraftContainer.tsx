@@ -106,7 +106,7 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
               ]
             : []),
           {
-            label: 'Edit Timer…',
+            label: 'Edit timer…',
             onClick: () => void runCommand('timesheet.editDraft', { draft }),
           },
           {

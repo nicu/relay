@@ -39,14 +39,14 @@ export function CapturesPanelContainer() {
             ? [
                 {
                   icon: 'copy' as const,
-                  label: 'Copy Screenshot',
+                  label: 'Copy screenshot',
                   onClick: () => captureCommands.copy(capture),
                 },
               ]
             : []),
           {
             icon: 'trash' as const,
-            label: 'Delete Capture',
+            label: 'Delete capture',
             shortcut: shortcutFor('captures.deleteSelected'),
             onClick: () =>
               void runCommand('captures.deleteSelected', undefined),

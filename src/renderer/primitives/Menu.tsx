@@ -87,7 +87,7 @@ export function MenuSurface({
               onChange={(event) => search.onChange(event.target.value)}
               onKeyDown={onKeyDown}
             />
-            {search.busy && <Spinner label="Searching" quiet />}
+            {search.busy && <Spinner label="Searching…" quiet />}
           </div>
         </div>
       )}

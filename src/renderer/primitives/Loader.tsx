@@ -33,7 +33,7 @@ export function Loader({
         {...testAttrs(target)}
         className={styles.ring}
         role="progressbar"
-        aria-label={label ?? 'Loading'}
+        aria-label={label ?? 'Loading…'}
       />
     );
   }
@@ -41,7 +41,7 @@ export function Loader({
     <span
       className={`${styles.rows} ${styles[size]}`}
       role="progressbar"
-      aria-label={label ? undefined : 'Loading'}
+      aria-label={label ? undefined : 'Loading…'}
       aria-labelledby={label ? labelId : undefined}
     >
       {[0, 1, 2].map((row) => (

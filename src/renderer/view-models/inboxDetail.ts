@@ -72,7 +72,7 @@ export function itemActions(
     const { day } = item.check;
     return [
       { label: 'Log time…', onClick: () => handlers.logTime(day) },
-      { label: 'Open Week', onClick: handlers.openWeek },
+      { label: 'Open week', onClick: handlers.openWeek },
     ];
   }
   return [];

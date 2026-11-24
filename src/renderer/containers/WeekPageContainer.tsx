@@ -95,7 +95,7 @@ export function WeekPageContainer() {
   const failed = worklogs.status === 'error' && !worklogs.data;
   const body =
     phase !== 'content' ? (
-      phase === 'loader' && <Loader size="page" label="Loading worklogs" />
+      phase === 'loader' && <Loader size="page" label="Loading worklogs…" />
     ) : failed ? (
       <MessagePresenter
         title="Couldn’t load worklogs"

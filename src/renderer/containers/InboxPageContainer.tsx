@@ -90,7 +90,7 @@ export function InboxPageContainer() {
   let body;
   if (phase !== 'content') {
     body = phase === 'loader' && (
-      <Loader size="page" label="Loading Inbox" detail="Fetching from Jira" />
+      <Loader size="page" label="Loading Inbox…" detail="Fetching from Jira" />
     );
   } else if (inbox.status === 'error' && !inbox.data) {
     body = (

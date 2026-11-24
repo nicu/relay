@@ -1,0 +1,36 @@
+/* A press may become a drag: never a text selection. */
+.entry {
+  user-select: none;
+}
+
+/* On a week's hours: placed by its time. */
+.week {
+  position: absolute;
+  /* Scrolled into view below the sticky day headers. */
+  scroll-margin-top: calc(var(--day-header-h) + var(--sp-8));
+  scroll-margin-bottom: var(--sp-8);
+}
+
+.week.dragging {
+  z-index: var(--z-sticky);
+}
+
+/* In a month's day: one line, its resize edge inside its bottom. */
+.month {
+  position: relative;
+  flex: none;
+  height: var(--month-chip-h);
+  scroll-margin-top: var(--sp-28);
+}
+
+/* Sized by its time: it grows by its share of the day (flex), never below a
+   sliver; the spare room is the time not logged. */
+.grow {
+  height: auto;
+  min-height: var(--size-4);
+  overflow: hidden;
+}
+
+.dragging {
+  cursor: grabbing;
+}

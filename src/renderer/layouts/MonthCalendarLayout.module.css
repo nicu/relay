@@ -47,28 +47,6 @@
   overflow: hidden;
 }
 
-.chip {
-  /* Its resize edge sits inside its bottom. */
-  position: relative;
-  flex: none;
-  height: var(--month-chip-h);
-  scroll-margin-top: var(--sp-28);
-  /* A press may become a drag: never a text selection. */
-  user-select: none;
-}
-
-.dragging {
-  cursor: grabbing;
-}
-
-/* Sized by its time: it grows by its share of the day (flex), never below a
-   sliver; the spare room is the time not logged. */
-.grow {
-  height: auto;
-  min-height: var(--size-4);
-  overflow: hidden;
-}
-
 .spare {
   min-height: 0;
 }

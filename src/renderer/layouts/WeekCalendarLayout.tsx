@@ -6,7 +6,13 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
-import { GridHeaderCell, NowLine, Text, TimeColumn } from '../primitives';
+import {
+  CalendarEntry,
+  GridHeaderCell,
+  NowLine,
+  Text,
+  TimeColumn,
+} from '../primitives';
 import styles from './WeekCalendarLayout.module.css';
 
 export interface CalendarBlockSlot {
@@ -143,37 +149,29 @@ export function WeekCalendarLayout({
             >
               <div className={styles.blocks}>
                 {day.blocks.map((block) => (
-                  <div
-                    data-testid="week-block"
-                    data-block-key={block.key}
+                  <CalendarEntry
+                    testId="week-block"
                     key={block.key}
+                    entryKey={block.key}
                     id={block.id}
-                    role={block.onMouseDown ? 'option' : undefined}
-                    aria-selected={
-                      block.onMouseDown ? block.selected : undefined
-                    }
-                    aria-label={block.label}
-                    className={[styles.block, block.dragging && styles.dragging]
-                      .filter(Boolean)
-                      .join(' ')}
-                    style={{
+                    label={block.label}
+                    selected={block.selected}
+                    place={{
+                      kind: 'week',
                       top: block.top,
                       height: block.height,
-                      left: `calc(${block.lane} / ${block.lanes} * 100%)`,
-                      width: `calc(100% / ${block.lanes} - var(--block-gap))`,
+                      lane: block.lane,
+                      lanes: block.lanes,
                     }}
-                    onMouseDown={(event) => {
-                      if (!block.onMouseDown) return;
-                      event.stopPropagation();
-                      block.onMouseDown(event);
-                    }}
+                    dragging={block.dragging}
+                    onMouseDown={block.onMouseDown}
                     onPointerDown={block.onPointerDown}
                     onDoubleClick={block.onDoubleClick}
                     onContextMenu={block.onContextMenu}
+                    resize={block.resize}
                   >
                     {block.content}
-                    {block.resize}
-                  </div>
+                  </CalendarEntry>
                 ))}
                 {day.nowTop !== undefined && (
                   <div className={styles.now} style={{ top: day.nowTop }}>

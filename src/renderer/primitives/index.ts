@@ -240,3 +240,4 @@ export { SourceIcon } from './SourceIcon';
 export { FloatWindow } from './FloatWindow';
 export { StripTab, type StripTabDrag } from './StripTab';
 export { Slider } from './Slider';
+export { CalendarEntry, type CalendarEntryPlace } from './CalendarEntry';

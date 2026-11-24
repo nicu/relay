@@ -6,7 +6,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
-import { GridHeaderCell, MonthCell, Text } from '../primitives';
+import { CalendarEntry, GridHeaderCell, MonthCell, Text } from '../primitives';
 import styles from './MonthCalendarLayout.module.css';
 
 export interface MonthChipSlot {
@@ -130,34 +130,23 @@ export function MonthCalendarLayout({
             </div>
             <div className={styles.chips} data-calendar-day={day.id}>
               {day.chips.map((chip) => (
-                <div
-                  data-testid="month-chip"
-                  data-block-key={chip.key}
+                <CalendarEntry
+                  testId="month-chip"
                   key={chip.key}
+                  entryKey={chip.key}
                   id={chip.id}
-                  role={chip.onMouseDown ? 'option' : undefined}
-                  aria-selected={chip.onMouseDown ? chip.selected : undefined}
-                  aria-label={chip.label}
-                  className={[
-                    styles.chip,
-                    chip.grow && styles.grow,
-                    chip.dragging && styles.dragging,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  style={chip.grow ? { flex: `${chip.grow} 1 0` } : undefined}
-                  onMouseDown={(event) => {
-                    if (!chip.onMouseDown) return;
-                    event.stopPropagation();
-                    chip.onMouseDown(event);
-                  }}
+                  label={chip.label}
+                  selected={chip.selected}
+                  place={{ kind: 'month', grow: chip.grow }}
+                  dragging={chip.dragging}
+                  onMouseDown={chip.onMouseDown}
                   onPointerDown={chip.onPointerDown}
                   onDoubleClick={chip.onDoubleClick}
                   onContextMenu={chip.onContextMenu}
+                  resize={chip.resize}
                 >
                   {chip.content}
-                  {chip.resize}
-                </div>
+                </CalendarEntry>
               ))}
               {!!day.spare && (
                 <div

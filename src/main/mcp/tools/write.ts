@@ -2,10 +2,9 @@
 // `local`: Relay's own state, Read & write only). They run directly and are
 // never recorded for undo, except that done, not mine and snooze on more
 // than a few items at once ask first when "Ask before changes" is on
-// (approved, they're the user's action and undoable).
-//
-// TODO(Phase 9): run the main commands for done, not mine and snooze
-// (taking explicit ids) once they exist; until then the inbox mutations.
+// (approved, they're the user's action and undoable). Done, not mine,
+// snooze and bring back run Inbox's main commands (`inbox.done`,
+// `inbox.dismiss`, `inbox.snooze`, `inbox.wake`), as the window's do.
 
 import { z } from 'zod';
 import type { SnoozeCondition } from '../../../shared/data/inbox';
@@ -117,10 +116,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         triage(
           caller,
           ids,
-          (found) => ({
-            mutation: 'inboxClear',
-            params: { ids: found, how: 'done' },
-          }),
+          (found) => ({ command: 'inbox.done', params: { ids: found } }),
           (w) => `mark ${w} as done`,
           { tool: 'mark_done', args: { ids } },
         ),
@@ -135,10 +131,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         triage(
           caller,
           ids,
-          (found) => ({
-            mutation: 'inboxClear',
-            params: { ids: found, how: 'dismissed' },
-          }),
+          (found) => ({ command: 'inbox.dismiss', params: { ids: found } }),
           (w) => `mark ${w} as not mine`,
           { tool: 'mark_not_mine', args: { ids } },
         ),
@@ -182,7 +175,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
           caller,
           ids,
           (found) => ({
-            mutation: 'inboxSnooze',
+            command: 'inbox.snooze',
             params: { ids: found, until: at, condition: snoozeCondition },
           }),
           (w) => `snooze ${w}`,
@@ -198,7 +191,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         triage(
           caller,
           ids,
-          (found) => ({ mutation: 'inboxWake', params: { ids: found } }),
+          (found) => ({ command: 'inbox.wake', params: { ids: found } }),
           (w) => `bring back ${w}`,
         ),
     }),

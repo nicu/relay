@@ -108,7 +108,7 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
             tool: 'transition_issue',
             args: { key: upper, status },
             call: {
-              command: 'issue.move',
+              command: 'issues.move',
               params: {
                 key: upper,
                 statusId: target.id,

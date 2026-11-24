@@ -320,7 +320,7 @@ describe('moving an issue', () => {
   it('takes the screen’s answers by field name, as a client gives them', async () => {
     const { run, writes } = setup({ asks: screen });
     await run(
-      'issue.move',
+      'issues.move',
       { key: 'A-1', statusId: 's2', named: { Resolution: 'Fixed' } },
       headless,
     );

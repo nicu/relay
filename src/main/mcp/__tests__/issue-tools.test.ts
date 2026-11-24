@@ -59,7 +59,7 @@ describe('transition_issue', () => {
 
   it('runs the app’s own move, with the status resolved by name', async () => {
     const { addIssue, call, ran } = toolHarness({
-      commands: { 'issue.move': { state: 'moved' } },
+      commands: { 'issues.move': { state: 'moved' } },
     });
     addIssue('NW-1');
     const answer = data(
@@ -72,13 +72,13 @@ describe('transition_issue', () => {
     });
     expect(answer.jira).toMatch(/syncs to Jira in the background/);
     expect(ran).toEqual([
-      { id: 'issue.move', params: { key: 'NW-1', statusId: 'review' } },
+      { id: 'issues.move', params: { key: 'NW-1', statusId: 'review' } },
     ]);
   });
 
   it('passes the screen’s answers by name, and the time to log first', async () => {
     const { addIssue, call, ran } = toolHarness({
-      commands: { 'issue.move': { state: 'moved' } },
+      commands: { 'issues.move': { state: 'moved' } },
     });
     addIssue('NW-1');
     await call('transition_issue', {
@@ -90,7 +90,7 @@ describe('transition_issue', () => {
       approves: 'ask-1',
     });
     expect(ran[0]).toEqual({
-      id: 'issue.move',
+      id: 'issues.move',
       params: {
         key: 'NW-1',
         statusId: 'review',
@@ -104,7 +104,7 @@ describe('transition_issue', () => {
   it('says what the screen wants when the move comes back asking', async () => {
     const { addIssue, call } = toolHarness({
       commands: {
-        'issue.move': {
+        'issues.move': {
           state: 'asks',
           to: { id: 'review', name: 'In Review' },
           asks,
@@ -126,7 +126,7 @@ describe('transition_issue', () => {
 
   it('refuses a move the workflow no longer offers', async () => {
     const { addIssue, call } = toolHarness({
-      commands: { 'issue.move': { state: 'gone' } },
+      commands: { 'issues.move': { state: 'gone' } },
     });
     addIssue('NW-1');
     const result = await call('transition_issue', {

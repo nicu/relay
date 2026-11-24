@@ -12,7 +12,7 @@ import { toolHarness, WRITER } from './harness';
 /** A client talking to the toolset through the MCP SDK, as Claude Code does. */
 async function connected() {
   const harness = toolHarness({
-    commands: { 'timer.start': { id: 't', started: true } },
+    commands: { 'timers.start': { id: 't', started: true } },
   });
   const server = new McpServer({ name: 'relay', version: '0' });
   registerTools(server, harness.tools, WRITER, () => undefined);
@@ -66,7 +66,7 @@ describe('arguments are checked once, by the tool', () => {
     });
     expect(harness.ran).toEqual([
       {
-        id: 'timer.start',
+        id: 'timers.start',
         params: { key: 'NW-1', source: 'agent', from: 'mcp' },
       },
     ]);

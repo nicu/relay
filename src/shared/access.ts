@@ -256,6 +256,7 @@ export const COMMAND_ACCESS: Partial<Record<CommandId, Effect>> = {
   'inbox.done': 'local',
   'inbox.dismiss': 'local',
   'inbox.snooze': 'local',
+  'inbox.wake': 'local',
 };
 
 /** Commands that also need "Allow Jira searches": they reach Jira itself. */

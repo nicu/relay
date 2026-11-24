@@ -50,7 +50,9 @@ describe('the hidden Calendar layout', () => {
     expect(keymap['issues.showCalendar']).toBeUndefined();
     expect(keymap['issues.dueDateEarlier']).toBeUndefined();
     // ⌥← ⌥→ are the Timesheet's alone.
-    expect(bindingClash(keymap, 'timesheet.next', 'Alt+ArrowRight')).toBeUndefined();
+    expect(
+      bindingClash(keymap, 'timesheet.next', 'Alt+ArrowRight'),
+    ).toBeUndefined();
   });
 });
 

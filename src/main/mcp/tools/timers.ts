@@ -67,8 +67,8 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
         // The app's own commands, from no window: the agent's source.
         const params = { key, source: 'agent' as const, from: 'mcp' as const };
         const started = stopOthers
-          ? await deps.commands.run('timer.switch', params, null)
-          : await deps.commands.run('timer.start', params, null);
+          ? await deps.commands.run('timers.switch', params, null)
+          : await deps.commands.run('timers.start', params, null);
         const entry = running().find((one) => one.issueKey === key);
         const timer = entry ? shown(entry, now()) : { issueKey: key };
         if (started && 'started' in started && !started.started)
@@ -105,8 +105,8 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
           });
         }
         await (all
-          ? deps.commands.run('timer.stopAll', undefined, null)
-          : deps.commands.run('timer.stop', { key: key ?? undefined }, null));
+          ? deps.commands.run('timers.stopAll', undefined, null)
+          : deps.commands.run('timers.stop', { key: key ?? undefined }, null));
         const at = now();
         return ok({
           status: 'stopped',

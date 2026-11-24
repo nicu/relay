@@ -1,8 +1,8 @@
 # Release readiness
 
-A release (a Jira fix version): what's still open in it, its date, and the notes drafted from it (the evidence mocks' board 2). Jira only: pure functions over stored issues and versions, `src/shared/release-readiness.ts`. Nothing is inferred from wording; weak evidence shows nothing.
+Status: Built. The git side (the release's tag, done-not-in-the-tag, in-the-tag-not-in-the-release, branches not merged) went with product knowledge on 19 Nov 2026.
 
-Status (19 Nov 2026): the git side (the release's tag, done-not-in-the-tag, in-the-tag-not-in-the-release, branches not merged) went with product knowledge.
+A release (a Jira fix version): what's still open in it, its date, and the notes drafted from it (the evidence mocks' board 2). Jira only: pure functions over stored issues and versions, `src/shared/release-readiness.ts`. Nothing is inferred from wording; weak evidence shows nothing.
 
 ## Where it shows
 

@@ -1,5 +1,7 @@
 # Standup
 
+Status: Built.
+
 Standup notes made from the user's activity, the same way every time: no model, no skill. They replace the shipped **Standup notes** skill. The signals, weights, exclusions, working days and carry-over are the timesheet drafts' (docs/plans/activity.md › Timesheet generation), so a standup and the day's drafts never disagree.
 
 ## Decisions

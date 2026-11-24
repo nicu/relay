@@ -1,5 +1,7 @@
 # Email
 
+Status: Planned. Its analysis core is on main (`src/shared/analysis/`, docs/plans/text-analysis.md › As built); the rest waits on branch `feature/mail-analysis`.
+
 Mail as a source beside Jira, to close the gap of conversations that happen outside it: Relay reads the mail the user picks, works out what each message asks and which issues it's about (docs/plans/text-analysis.md), puts what needs the user in Inbox through rules, and proposes the Jira changes it implies (a new issue, a comment, a link, a status) for the user to approve. Nothing about the mailbox changes, and no mail ever reaches a model.
 
 ## Decisions

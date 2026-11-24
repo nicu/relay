@@ -1,5 +1,7 @@
 # Triage suggestions
 
+Status: Built: phases 1–3 and phase 4's MCP part (› Status).
+
 Triage lists unassigned issues in no epic (docs/plans/projects.md). Picking one up means deciding three things: is it already reported, which epic does it belong to, who should have it. Relay should show what its stored data says about each, with the evidence, so the decision is one key instead of a search.
 
 ## Why

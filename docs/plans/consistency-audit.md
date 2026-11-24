@@ -1,6 +1,6 @@
 # Consistency audit (Nov 23, 2026)
 
-Status: findings only; no overhaul plan yet. Ten read-only audits (styling, duplication, page behaviour, commands, data, copy, architecture, docs, headless/security, tests) merged and deduplicated. Every item was checked in the code; line numbers are approximate (±2). Severity: **H** high, **M** medium, **L** low. Paths are under `src/` unless they start with `docs/`, `e2e/` or `scripts/`.
+Status: Building: findings only, worked through by [overhaul.md](overhaul.md). Ten read-only audits (styling, duplication, page behaviour, commands, data, copy, architecture, docs, headless/security, tests) merged and deduplicated. Every item was checked in the code; line numbers are approximate (±2). Severity: **H** high, **M** medium, **L** low. Paths are under `src/` unless they start with `docs/`, `e2e/` or `scripts/`.
 
 The groups are the likely overhaul workstreams. Group 0 is what's broken or risky today and doesn't need to wait for the plan.
 

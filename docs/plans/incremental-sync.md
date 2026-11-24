@@ -1,4 +1,6 @@
-# Incremental sync (built, not yet tried on a real site)
+# Incremental sync
+
+Status: Built, not yet tried on a real site.
 
 Ask Jira for what changed, not for everything again. The background sync keeps its cache rule (Sync every, ⌘R bypasses it, docs/data-layer.md › The cache rule) and needs no server, so it works with both sign-ins.
 

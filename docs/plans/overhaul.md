@@ -1,6 +1,6 @@
 # Overhaul plan (Nov 23, 2026)
 
-Status: plan, nothing built. Turns [consistency-audit.md](consistency-audit.md) (findings, referenced below as §N) and [settings-overhaul.md](settings-overhaul.md) (agreed) into phases.
+Status: Building. Turns [consistency-audit.md](consistency-audit.md) (findings, referenced below as §N) and [settings-overhaul.md](settings-overhaul.md) (agreed) into phases.
 
 ## How it runs
 

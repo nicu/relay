@@ -1,5 +1,7 @@
 # One theme
 
+Status: Built.
+
 Relay has one theme, Light and Dark (or the system's, the default), set by four preferences: a colour (`seed`), a background for each mode (`darkBackground`, `lightBackground`) and Clay on or off (`clay`). It replaced the fixed themes Graphite, Paper, Clay and Clay Dark, the Accent preference (Indigo, Mint, Emerald), and later the surfaces (`surfaces`: neutral, warm or tinted). Tokens: `tokens.css` › Light and Dark, and Clay; the same ramp in numbers: `src/shared/background.ts`.
 
 ## Decisions

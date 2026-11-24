@@ -1,10 +1,10 @@
 # Decision record
 
+Status: Built (merged into main).
+
 **Why is it like this?** Each epic keeps a short list of decisions: a sentence of what was decided, the day, who decided, and a link to the comment or issue it came from. In a real Jira (12 projects, ~9.8k issues) decisions are made in comments and descriptions are edited afterwards, so the why, the when and the who get lost. The record keeps them where someone managing the product looks: the epic.
 
 Kept **in Relay only** (relay.db, written by main): nothing goes to Jira, and Relay is personal. **Nothing goes to Inbox**: Inbox is for Jira issues only.
-
-Status: **first slice (Nov 12)**, on branch `decision-record`.
 
 ---
 

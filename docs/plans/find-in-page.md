@@ -1,5 +1,7 @@
 # Find in page
 
+Status: Built.
+
 ⌘F (Ctrl+F) on any page opens a small find bar; typing highlights every match in what the page shows, ↵ / ⌘G steps to the next, ⇧↵ / ⇧⌘G to the previous, Esc closes and clears. Works on every page (Inbox, My work, an issue, an epic, Timesheet, Activity, Rules, Settings, the Assistant) and the side panel, with no per-page code.
 
 ## Approach: in the renderer, CSS Custom Highlight API

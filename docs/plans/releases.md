@@ -1,4 +1,6 @@
-# Release page (plan)
+# Release page
+
+Status: Built.
 
 One release with every issue in it, across every project the user can browse and their epics: what ships, what's still open in each project, and the notes. Today a release is only seen from one project's page, through its Release filter (docs/plans/release-readiness.md).
 

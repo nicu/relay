@@ -1,5 +1,7 @@
 # Docs site
 
+Status: Building. Phases 1 and 2 are built; the remaining guides, the Plugin guide and publishing are next.
+
 A Docusaurus site with two sections: the **Guide**, for people using Relay (how to do things, with screenshots, and what's possible), and the **Plugin guide**, for people extending it (the ideas a plugin builds on, how to write rules, pages, views and logic, and the reference of what a plugin can call). Screenshots and reference pages come from the app itself, so they stay true as it changes.
 
 ## Why

@@ -1,5 +1,7 @@
 # Text analysis
 
+Status: Building. The pure core is on main (› As built); what reads mail or SQLite waits on branch `feature/mail-analysis` for docs/plans/email.md.
+
 A deterministic, local reader of text: it says whether a message asks something of the user, how urgent it is, its tone, when it's due, its keywords and main sentences, and which issues, epics, components, labels or versions it is about, each with the words that made it so. No model, no network, no package: the same text and the same vocabulary always give the same answer. It reads mail (docs/plans/email.md) and Jira text (descriptions, comments) alike, and feeds the rules, the UI, and, through a narrow projection, the Assistant and MCP.
 
 ## Decisions

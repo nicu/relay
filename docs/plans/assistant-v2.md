@@ -1,5 +1,7 @@
 # Assistant v2
 
+Status: Superseded: recipes became skills (docs/skills.md). docs/assistant.md is the Assistant as built.
+
 Builds on v1 (docs/assistant.md: one "Draft test instructions" job, one repo per project, a suggestion card on the issue's Assistant tab). v2 turns it into recipes, conversations and rule actions, over several repositories.
 
 ## Repositories

@@ -1,5 +1,7 @@
 # Assistant v3
 
+Status: Superseded: the Assistant floats (⌘J) instead of living in the side panel. docs/assistant.md is the Assistant as built.
+
 Builds on v2 (recipes, conversations, field tabs, the rule action, repositories). v3 is the designer's redesign: the Assistant moves into the right side panel, the issue's text fields take suggestions in place, and Settings › Assistant replaces profiles. The mockups are local only (`reference/assistant/`), so their decisions are summed up here.
 
 ## The designer's decisions

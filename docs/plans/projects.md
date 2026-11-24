@@ -1,5 +1,7 @@
 # Projects
 
+Status: Built, except project as a scope for the Assistant and rules.
+
 Projects become a concept of their own, the parent of epics: every project the user can browse decides what Relay shows beyond their own issues. The first use is finding new work: unassigned issues that belong to no epic.
 
 ## Why

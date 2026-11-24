@@ -1,5 +1,7 @@
 # Git → status
 
+Status: Building. The watcher and offering playbooks are built; git events as rule events are not.
+
 An issue's status follows the user's own git work, as in Linear: starting a branch for `PAY-123` moves it to In Progress, merging it moves it on. Relay reads the linked repositories; it never writes to them and never talks to GitHub.
 
 > Built so far (docs/plans/playbooks.md › Triggers): the watcher, Copy Branch Name, Check Repositories Now, and offering a playbook on a new or merged branch in its own prompt. Not yet: git events as rule and Inbox events, an issue's branches on the issue (the rail's Code section, where they were to go, went with product knowledge on 19 Nov 2026).

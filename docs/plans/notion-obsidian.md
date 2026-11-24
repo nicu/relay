@@ -1,5 +1,7 @@
 # Ideas from Notion and Obsidian
 
+Status: Building. §1 (backlinks) and §7 (calendar view, hidden) are built. §2 (macros) is superseded by playbooks (docs/plans/playbooks.md), and §4's Standup recipe by docs/plans/standup.md (built in, no model). §8 continues in docs/plans/plugins.md.
+
 Nine features borrowed from Notion and Obsidian, adapted to how Relay already works. The epic is tracked in Jira (project APP); each section below is one issue, and the sections are in build order.
 
 Every feature here follows CLAUDE.md:
@@ -9,7 +11,7 @@ Every feature here follows CLAUDE.md:
 - **Offline.** Everything reads local SQLite. Nothing waits for Jira.
 - **Nothing inferred.** A link or mention is shown only when the text literally contains it.
 
-Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebindable shortcuts (`shortcut-editor.ts`), the Assistant and recipes, and Rules.
+Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebindable shortcuts (`shortcut-editor.ts`), the Assistant and its skills, and Rules.
 
 ---
 
@@ -27,14 +29,18 @@ Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebi
 
 **Done when.** The rail shows mentions offline. Link turns a row into _linked_, and undo reverses it. There is an e2e flow on demo data, and `reuse.spec` covers the new rows.
 
+**Built**: the `mentions` table (`main/db/mentions.ts`, migration `0037_issue_mentions.sql`), query `issueMentions { key }` and MCP `get_mentions`. The search operator is `mentions:person` (who a text @mentions), not `mentioned:KEY`.
+
 ## 2. Macros (Notion buttons)
+
+**Superseded** by playbooks (docs/plans/playbooks.md): a named list of steps run on issues, from ⌘K, menus and rules, with a run dialog. The rest of this section is kept as it was planned.
 
 **What.** A macro is a named list of steps, where each step is a command id plus its arguments. Example: _Start work_ runs `issue.assignToMe` → `issue.changeStatus { status: "In Progress" }` → `issue.openInClaudeCode`.
 
 **How.**
 
 - Model `src/shared/macros.ts`: name, icon, scope (`issue` / `selection` / `general`) and steps. Arguments may use `{{issue.key}}`, `{{selection}}` and `{{today}}`; anything else is literal.
-- Stored in SQLite like recipes, with export and import as JSON, and a Settings › Macros list that copies the Recipes page.
+- Stored in SQLite like skills, with export and import as JSON, and a Settings › Macros list that copies the Skills page.
 - `macros.run { id, targets }` is a `main` command. It runs the steps in order through `context.commands.run` and stops at the first failure, reporting which step failed. The whole run is **one undo entry**.
 - A step that returns `asks` (for example `issue.move` needing fields) pauses the macro, the window shows the dialog, and the macro continues after it.
 - Each macro gets a ⌘K entry, an optional shortcut, and appears in the issue and selection menus. Rules may run a macro as an action (later).
@@ -48,7 +54,7 @@ Already covered, so not part of this plan: ⌘K / quick open, `issue.peek`, rebi
 
 **How.**
 
-- Model `src/shared/issue-templates.ts`, stored in SQLite and exported as JSON like recipes. A template belongs to a project or to any project.
+- Model `src/shared/issue-templates.ts`, stored in SQLite and exported as JSON like skills. A template belongs to a project or to any project.
 - `issue.createFromTemplate { template, project?, epic? }` builds the draft through the existing draft path (`issues.newDraftKey`, then `issue.publishDraft`), so a template never writes to Jira directly.
 - The description supports the same placeholders as macros (`{{today}}`, `{{me}}`, `{{epic}}`).
 - **Save as template** turns an existing issue's fields into a template.
@@ -72,10 +78,10 @@ A day picker moves between days, and every section is the existing presenter for
 **How.**
 
 - Query `today.get { date }` composes existing queries. It has no storage of its own except `day_notes(date, markdown)`.
-- **Standup** is a built-in recipe (`general` scope, `note` target) that reads `today.get` for yesterday and today.
+- **Standup** is built in, from stored activity with no model (docs/plans/standup.md), not a recipe or skill.
 - A plugin slot `today.section` (§8) lets a plugin add a section.
 
-**Done when.** Today opens from the sidebar and ⌘K, every section shows demo data offline, the note persists, and the Standup recipe runs.
+**Done when.** Today opens from the sidebar and ⌘K, every section shows demo data offline, and the note persists.
 
 ## 5. Offline JQL (Dataview)
 
@@ -166,7 +172,7 @@ Decide these before building.
 ## Order and dependencies
 
 1. Backlinks → (its `mentioned:` operator is used by) Offline JQL.
-2. Macros and Templates are independent. Templates can be a macro step.
+2. Templates are independent. A template can be a playbook step.
 3. Today page depends on nothing. Its plugin section waits for §8a.
 4. Offline JQL comes before Rollups, since formula `where` clauses reuse the JQL planner's field model.
 5. Calendar view depends on nothing.

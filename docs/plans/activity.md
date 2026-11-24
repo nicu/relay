@@ -1,5 +1,7 @@
 # Activity
 
+Status: Built. The Later list is open.
+
 A page that shows what the user did, from Jira and from their linked repositories, as heatmaps (visual spec `reference/heatmap/`). The same signals later fill timesheets, so they are kept by time, issue and source, not only drawn.
 
 ## Decisions

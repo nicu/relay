@@ -1,5 +1,7 @@
 # Handover
 
+Status: Built.
+
 Any day, My work says which of the user's open issues others wait on, and why: who waits as each row's pill, and, on an issue that blocks someone, a red banner naming whom when it's picked. On the last working day before the user's own day off, My work says so. No page, view or button of its own: it was a page, then a filter, then a view of My work, and each added nothing My work's rows and banners don't already say. The comment a handover would post (`handoverDraft`) is still made, for `handover.copy`, `handover.post` and MCP's `handover`. The evidence mocks' board 5. Relay knows only the user's days off (Settings › Region, the days off and the calendar feed), never a colleague's.
 
 ## Decisions

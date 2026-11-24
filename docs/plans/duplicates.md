@@ -1,5 +1,7 @@
 # Duplicates: finding the issues that may already report this one
 
+Status: Built (the no-model tier); the model tiers are later.
+
 Triage's Suggested block lists issues that may report the same problem as the one being triaged (docs/plans/triage-suggestions.md). The first version, _Same words_, searched the summary's words over other summaries. On real data it lists every issue about the same page: on "My account", every issue says "account", so they all match. This plan is what replaces it, from what research and practice say works.
 
 ## The rule: as much as possible without a model

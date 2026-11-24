@@ -1,4 +1,6 @@
-# Releases page (built)
+# Releases page
+
+Status: Built.
 
 One page answering: what shipped last, what's in the current release, what's in the next one, so I see which issues make which cut and what was just deployed. Today a release is only seen one at a time (`release:<key>`, docs/plans/releases.md) or as an issue's group in My work (docs/plans/release-attention.md). This page replaces that plan's phase 4 (a sidebar group): the sidebar gets one **Releases** row that opens it.
 

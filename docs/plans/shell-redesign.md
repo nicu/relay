@@ -1,5 +1,7 @@
 # Shell redesign
 
+Status: Built (streams A–E); stream F continues in docs/plans/multi-account.md.
+
 The window's frame works the way Linear's does. The title bar is a strip of tabs, and every tab is a page with its own history. The sidebar holds the account switcher, search and New issue at the top, and the sync status at the bottom. Each page has its own toggle for its right panel. Dark can be pure black, or any background the user picks. Motion is smooth throughout. Search gets a page of its own. Several Jira accounts are signed in, and the window switches between them.
 
 Visual spec: the canvas [Relay shell redesign](https://claude.ai/artifact/5EsLTem44CX3UD7syMnYtp) (Shell, Account switcher, Sidebar footer, Search page, Appearance, and the motion note). Its values go through tokens, as `reference/` does. Its issue rows are placeholders (below).
@@ -38,7 +40,7 @@ One row at the top holds the window controls and the tabs. There is no separate 
 
 ### 3. Sidebar header and footer
 
-- **Header**: the account switcher (decision 7: the current site's mark and name, with ▾), then two round buttons: Search (opens or focuses the Search page, `view.focusSearch`, ⌘F stays find-in-page) and New issue (`issue.new`). The title bar's ⌘K search field goes, though ⌘K and ⌘P stay.
+- **Header**: the account switcher (decision 7: the current site's mark and name, with ▾), then two round buttons: Search (opens or focuses the Search page, `view.focusSearch`, ⌘F stays find-in-page) and New issue (`issue.create`). The title bar's ⌘K search field goes, though ⌘K and ⌘P stay.
 - **Footer** (`SidebarLayout`'s existing `footer` slot): the sync status (a dot and a label: `Synced 2 min ago`, `Offline · 3 waiting`, `Fetching everything · 62%`, `1 sync failed`), then the errors badge and the review count, each shown only when it isn't zero. The status opens today's `OutboxPopoverPresenter`, now opening upward. The errors badge runs `nav.errors`, and the review count runs `changes.review`. `outbox.showChanges` anchors there. With the sidebar folded to a rail, the footer becomes one dot with the badges stacked as icons above it.
 - The title bar keeps only: the platform's captions or menu, the sidebar toggle, the clock, back and forward, the tab strip, and +.
 

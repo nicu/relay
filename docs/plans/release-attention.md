@@ -1,5 +1,7 @@
 # Release attention
 
+Status: Built (phase 4 as docs/plans/releases-page.md).
+
 When someone puts an issue of mine on a release, Inbox says so, and the work that ships soonest comes first wherever I look at my issues. No new page: each part extends a piece that already exists (rules, the shared groupings, the filter bar's Release field, the sidebar's rows). Built on its own branch, one phase at a time, each tried in the app before the next.
 
 Releases already have their page (`release:<key>`, docs/plans/releases.md), Go to Release in ⌘K, the rails' Releases rows and fix version pills. What's missing is time (how soon a release ships) and a view across releases.

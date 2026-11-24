@@ -1,5 +1,7 @@
 # Setup steps
 
+Status: Building. Phase 1 is built; the `setup.steps` store and the quiet Set up lines are next.
+
 Setup that appears only when something is missing: after connecting to Jira, and later wherever a missing piece stops a feature from working. Nothing is asked when Relay can work it out alone.
 
 ## Decisions

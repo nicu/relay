@@ -1,5 +1,7 @@
 # Browser bridge
 
+Status: Building. Phases 1–3 are built; screenshots, interaction and captures on issues are next.
+
 A Chrome extension (`extension/`) that connects Relay to pages open in the user's own Chrome. Relay hands an agent (an MCP client) the tools a page exposes with WebMCP, so it can act on a site the way the site meant: book a room on a booking site's staging, fill a form, walk a flow. Later phases add capture: screenshots, video walkthroughs, network logs as HAR, for reproducing bugs and showing new work.
 
 For dev environments: the extension is off on every site until the user turns a site on, and once on, any tool the page exposes can run.

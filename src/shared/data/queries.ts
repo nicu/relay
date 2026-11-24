@@ -177,8 +177,6 @@ export interface QueryMap {
   rules: Spec<Record<string, never>, RulesData>;
   /** The newest applied runs one rule matched in, newest first (a rule chat's context). */
   ruleRuns: Spec<{ id: string; limit?: number }, RuleRunEntry[]>;
-  /** One rule's matches within Keep history for, newest first. */
-  /** What re-sorting stored events with the current rules would change. */
   /** Statuses of the projects the user has issues in. */
   projectStatuses: Spec<Record<string, never>, ProjectStatuses[]>;
   /** Desktop notifications shown, newest first. */

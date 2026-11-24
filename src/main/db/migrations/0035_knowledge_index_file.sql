@@ -1,4 +1,4 @@
--- Product knowledge's index moved to its own file (db/knowledge-index.sql):
+-- Product knowledge's index moved to a file of its own (removed since):
 -- the copy an earlier build kept here goes, and the next run rebuilds it.
 
 DROP TABLE IF EXISTS knowledge_concepts;

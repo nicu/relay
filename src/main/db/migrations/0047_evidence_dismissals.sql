@@ -1,4 +1,4 @@
--- Evidence the user turned down (docs/plans/product-knowledge.md › 10): a
+-- Evidence the user turned down (product knowledge, removed Nov 19): a
 -- possible regression marked Not related, so it isn't suggested again. Local
 -- only, written by main; nothing reaches Jira. `kind` names the evidence
 -- ('regression'), `issue_key` the issue it was shown on, `other_key` the issue

@@ -32,7 +32,7 @@ interface ListPageHeaderPresenterProps<F extends string> {
   menuOpen: boolean;
   menuButtonRef: Ref<HTMLButtonElement>;
   onOpenMenu: () => void;
-  /** The filter switch, always last; none on a page without one (Knowledge). */
+  /** The filter switch, always last; none on a page without one. */
   filter?: {
     label: string;
     options: readonly SegmentedOption<F>[];

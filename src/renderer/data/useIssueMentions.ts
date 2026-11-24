@@ -4,7 +4,7 @@ import { useDataQuery, type ReadResult } from './useDataQuery';
 
 // Backlinks (docs/plans/notion-obsidian.md § 1): the stored places naming
 // an issue's key, local only. Any issue's text may name it, so the read
-// follows `search` (and `knowledge`, for commits).
+// follows `search`.
 
 /** The places naming `key`, each with whether its issue is linked to it. */
 export function useIssueMentions(key: string): ReadResult<IssueMention[]> {

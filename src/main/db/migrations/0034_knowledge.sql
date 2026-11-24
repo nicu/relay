@@ -1,8 +1,7 @@
--- Product knowledge (docs/plans/product-knowledge.md). `knowledge_items`
+-- Product knowledge (removed Nov 19; 0057 drops these). `knowledge_items`
 -- is the log: every version of every item a source gave, appended when its
 -- content changes, never edited. `knowledge_corrections` is what the user
--- changed. The index made of those two is in its own file
--- (db/knowledge-index.sql).
+-- changed. The index made of those two was kept in a file of its own.
 
 CREATE TABLE knowledge_items (
   id          TEXT NOT NULL,

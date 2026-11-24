@@ -1,4 +1,4 @@
--- Doc sources (docs/plans/doc-sources.md). `project_docs`: the docs a
+-- Doc sources (product knowledge, removed Nov 19). `project_docs`: the docs a
 -- project lists, in Relay only (an issue's and an epic's are its web
 -- links). `doc_fetches`: each doc's last fetch, by its address; the
 -- snapshots themselves are in the knowledge log (`doc:<url>` items).

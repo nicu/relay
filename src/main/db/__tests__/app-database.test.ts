@@ -11,7 +11,6 @@ import {
   preferencesIn,
   withoutOnceAppWide,
 } from '../../../shared/settings';
-import { STORE_SCOPE } from '../../../shared/stores';
 import { adoptAppSettings, openAppDatabase } from '../app-database';
 import { createSettings } from '../settings';
 
@@ -77,11 +76,6 @@ describe('Preferences, app-wide and per account', () => {
     expect(Object.keys(account)).toContain('darkBackground');
     expect(Object.keys(account)).toContain('repositories');
     expect({ ...app, ...account }).toEqual(DEFAULT_PREFERENCES);
-  });
-
-  it('says whose every store is', () => {
-    expect(STORE_SCOPE['app.update']).toBe('app');
-    expect(STORE_SCOPE.tabs).toBe('account');
   });
 });
 

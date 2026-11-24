@@ -2,7 +2,6 @@ import {
   Chip,
   Dot,
   Icon,
-  type IconName,
   PaletteHeading,
   PaletteItem,
   StatusIcon,

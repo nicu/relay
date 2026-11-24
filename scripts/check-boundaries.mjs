@@ -288,12 +288,7 @@ const BRIDGE_EXCEPTIONS = [
 ];
 
 /** Presenters that still compute a value from view-models/, and why. */
-const VIEW_MODEL_EXCEPTIONS = [
-  {
-    file: 'src/renderer/presenters/SettingsRowPresenter.tsx',
-    why: 'Phase 4: the Settings rows move their values to their containers',
-  },
-];
+const VIEW_MODEL_EXCEPTIONS = [];
 
 const problems = [];
 const warnings = [];

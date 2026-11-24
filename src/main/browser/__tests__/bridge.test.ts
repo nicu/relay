@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FromExtension, ToExtension } from '../../../shared/browser';
 import { BrowserBridge, NOT_CONNECTED } from '../bridge';
 import { LineDecoder } from '../host';
+import { answer, readBrowserKeyFile } from '../proof';
 
 let dir: string;
 let bridge: BrowserBridge;
@@ -21,16 +22,26 @@ afterEach(async () => {
 const until = (check: () => boolean) =>
   vi.waitFor(() => expect(check()).toBe(true));
 
-/** An extension on the other side of a host: says what it's told to, answers calls. */
-async function extension(answer: (call: ToExtension) => FromExtension) {
+/**
+ * An extension on the other side of a host: proves itself with the key file's
+ * key, then says what it's told to and answers calls.
+ */
+async function extension(reply: (call: ToExtension) => FromExtension) {
   const socket = net.connect(path.join(dir, 'browser.sock'));
   sockets.push(socket);
   await new Promise((resolve) => socket.once('connect', resolve));
+  const key = readBrowserKeyFile(path.join(dir, 'browser.json'))?.key ?? '';
   const lines = new LineDecoder();
+  let proven = false;
   socket.on('data', (chunk) => {
-    for (const call of lines.push(chunk))
-      socket.write(`${JSON.stringify(answer(call as ToExtension))}\n`);
+    for (const message of lines.push(chunk)) {
+      if (!proven) {
+        proven = true;
+        socket.write(`${JSON.stringify(answer(key, message))}\n`);
+      } else socket.write(`${JSON.stringify(reply(message as ToExtension))}\n`);
+    }
   });
+  await until(() => proven);
   const say = (message: FromExtension) =>
     socket.write(`${JSON.stringify(message)}\n`);
   return { socket, say };
@@ -119,5 +130,30 @@ describe('the browser bridge', () => {
     socket.destroy();
     await expect(tools).rejects.toThrow('disconnected');
     await until(() => bridge.connected().length === 0);
+  });
+
+  it('closes a socket that doesn’t prove itself, before it says anything', async () => {
+    dir = mkdtempSync(path.join(tmpdir(), 'relay-bridge-'));
+    bridge = new BrowserBridge({
+      socketPath: path.join(dir, 'browser.sock'),
+      proofMs: 50,
+    });
+    await bridge.start();
+    const socket = net.connect(path.join(dir, 'browser.sock'));
+    sockets.push(socket);
+    await new Promise((resolve) => socket.once('connect', resolve));
+    let closed = false;
+    socket.on('close', () => (closed = true));
+    socket.write(`${JSON.stringify({ type: 'hello', version: '0.1.0' })}\n`);
+    await until(() => closed);
+    expect(bridge.connected()).toEqual([]);
+
+    // Silent: dropped when its time is up.
+    const silent = net.connect(path.join(dir, 'browser.sock'));
+    sockets.push(silent);
+    let gone = false;
+    silent.on('close', () => (gone = true));
+    await until(() => gone);
+    expect(bridge.connected()).toEqual([]);
   });
 });

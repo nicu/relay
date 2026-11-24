@@ -2,7 +2,8 @@
 // in `userData` that native hosts connect to, one connection per browser
 // profile running the extension. It keeps what each extension reports (its
 // version, its tabs) and sends calls, each answered by id or failed by its
-// time limit. Electron-free.
+// time limit. A connection counts only once it proves it holds this launch's
+// key (`proof.ts`): until then nothing it says is read. Electron-free.
 
 import { chmodSync, rmSync } from 'node:fs';
 import net from 'node:net';
@@ -19,6 +20,16 @@ import {
   type VideoStopped,
 } from '../../shared/browser';
 import { LineDecoder } from './host';
+import {
+  browserKeyFile,
+  challenge,
+  freshKey,
+  PROOF_BYTES,
+  PROOF_MS,
+  proves,
+  removeBrowserKeyFile,
+  writeBrowserKeyFile,
+} from './proof';
 
 /** How long each kind of call may take before it fails. */
 export const CALL_LIMITS: Record<BridgeMethod, number> = {
@@ -67,8 +78,65 @@ export class BrowserError extends Error {}
 export const NOT_CONNECTED =
   'No browser is connected. Install Relay’s Chrome extension, run ⌘K › Connect Chrome Extension in Relay, and turn the extension on for the site.';
 
+/** What {@link admit} needs of a socket. */
+export interface AdmitSocket {
+  write(line: string): unknown;
+  destroy(): unknown;
+  on(event: 'data', listener: (chunk: Buffer) => void): unknown;
+  on(event: 'close', listener: () => void): unknown;
+}
+
+/**
+ * Sends the connection a nonce and reads nothing from it until it answers
+ * HMAC(key, nonce): a wrong or missing answer, anything else first, more than
+ * {@link PROOF_BYTES} before it, or no answer within `timeoutMs` closes it.
+ * Once proven, `onAdmit` gives what receives every message after the proof.
+ */
+export function admit(
+  socket: AdmitSocket,
+  options: {
+    key: string;
+    timeoutMs?: number;
+    onAdmit: () => (message: unknown) => void;
+  },
+) {
+  const asked = challenge();
+  let deliver: ((message: unknown) => void) | null = null;
+  let refused = false;
+  let received = 0;
+  const refuse = () => {
+    refused = true;
+    clearTimeout(timer);
+    socket.destroy();
+  };
+  const timer = setTimeout(() => {
+    if (!deliver) refuse();
+  }, options.timeoutMs ?? PROOF_MS);
+  const lines = new LineDecoder();
+  socket.on('data', (chunk) => {
+    if (refused) return;
+    if (!deliver) received += chunk.length;
+    for (const message of lines.push(chunk)) {
+      if (deliver) {
+        deliver(message);
+        continue;
+      }
+      if (!proves(options.key, asked.nonce, message)) return refuse();
+      clearTimeout(timer);
+      deliver = options.onAdmit();
+    }
+    if (!deliver && received > PROOF_BYTES) refuse();
+  });
+  socket.on('close', () => clearTimeout(timer));
+  socket.write(`${JSON.stringify(asked)}\n`);
+}
+
 export class BrowserBridge {
   private server: net.Server | null = null;
+  /** Every socket, proven or not, so stopping closes them all. */
+  private sockets = new Set<net.Socket>();
+  /** This launch's key, in the key file while listening. */
+  private key: string | null = null;
   private connections = new Map<string, Connection>();
   private next = 1;
   private nextCall = 1;
@@ -84,30 +152,60 @@ export class BrowserBridge {
       onVideoReady?: (tab: string, video: VideoStopped) => void;
       limits?: Partial<Record<BridgeMethod, number>>;
       platform?: NodeJS.Platform;
+      /** Where hosts read the key; beside the socket by default. */
+      keyFile?: string;
+      /** How long a connection has to prove itself. */
+      proofMs?: number;
     },
   ) {}
 
-  /** Listens on the socket, readable and writable by this user only. */
+  /** The key file hosts read while this bridge listens. */
+  keyFile() {
+    return (
+      this.options.keyFile ??
+      browserKeyFile(this.options.socketPath, this.options.platform)
+    );
+  }
+
+  /**
+   * Listens on the socket, readable and writable by this user only, with a
+   * fresh key in the key file (mode `0600`) for hosts to prove themselves.
+   */
   async start() {
     const { socketPath } = this.options;
     const unix = (this.options.platform ?? process.platform) !== 'win32';
-    // One app holds the lock, so a socket file left here is a crashed one's.
+    // One app holds the lock, so a socket or key file left here is a crashed
+    // one's: both are replaced.
     if (unix) rmSync(socketPath, { force: true });
-    const server = net.createServer((socket) => this.accept(socket));
-    await new Promise<void>((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(socketPath, () => {
-        server.off('error', reject);
-        resolve();
-      });
+    const key = freshKey();
+    writeBrowserKeyFile(this.keyFile(), {
+      socket: socketPath,
+      pid: process.pid,
+      key,
     });
+    this.key = key;
+    const server = net.createServer((socket) => this.accept(socket));
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(socketPath, () => {
+          server.off('error', reject);
+          resolve();
+        });
+      });
+    } catch (error) {
+      removeBrowserKeyFile(this.keyFile(), key);
+      this.key = null;
+      throw error;
+    }
     if (unix) chmodSync(socketPath, 0o600);
     this.server = server;
   }
 
   async stop() {
-    for (const connection of this.connections.values())
-      connection.socket.destroy();
+    for (const socket of this.sockets) socket.destroy();
+    if (this.key) removeBrowserKeyFile(this.keyFile(), this.key);
+    this.key = null;
     const server = this.server;
     this.server = null;
     if (server)
@@ -210,28 +308,39 @@ export class BrowserBridge {
   }
 
   private accept(socket: net.Socket) {
-    const connection: Connection = {
-      id: `c${this.next++}`,
-      socket,
-      version: null,
-      tabs: [],
-      pending: new Map(),
-    };
-    this.connections.set(connection.id, connection);
-    const lines = new LineDecoder();
-    socket.on('data', (chunk) => {
-      for (const message of lines.push(chunk))
-        this.receive(connection, message as FromExtension);
-    });
+    const key = this.key;
     socket.on('error', () => undefined);
-    socket.on('close', () => {
-      this.connections.delete(connection.id);
-      for (const call of connection.pending.values()) {
-        clearTimeout(call.timer);
-        call.reject(new BrowserError('The browser disconnected.'));
-      }
-      connection.pending.clear();
-      this.options.onChange?.();
+    if (!key) {
+      socket.destroy();
+      return;
+    }
+    this.sockets.add(socket);
+    socket.on('close', () => this.sockets.delete(socket));
+    // Only a proven host becomes a connection: before that it has no id, no
+    // tabs, and nothing it says is read.
+    admit(socket, {
+      key,
+      timeoutMs: this.options.proofMs,
+      onAdmit: () => {
+        const connection: Connection = {
+          id: `c${this.next++}`,
+          socket,
+          version: null,
+          tabs: [],
+          pending: new Map(),
+        };
+        this.connections.set(connection.id, connection);
+        socket.on('close', () => {
+          this.connections.delete(connection.id);
+          for (const call of connection.pending.values()) {
+            clearTimeout(call.timer);
+            call.reject(new BrowserError('The browser disconnected.'));
+          }
+          connection.pending.clear();
+          this.options.onChange?.();
+        });
+        return (message) => this.receive(connection, message as FromExtension);
+      },
     });
   }
 

@@ -1,7 +1,8 @@
 // The browser extension's native host (docs/plans/browser-bridge.md ›
 // Transport): Chrome starts it when the extension connects, and it pipes
 // native messaging (a 4-byte length, then JSON) on stdio to Relay's socket
-// (one JSON message per line) and back. It holds nothing and decides nothing.
+// (one JSON message per line) and back. It holds nothing and decides nothing,
+// but answers Relay's challenge with the key file's key first (`proof.ts`).
 // Plain Node: it runs inside the app binary (`Relay --browser-host`) and as
 // the dev script.
 
@@ -9,6 +10,7 @@ import { createHash } from 'node:crypto';
 import net from 'node:net';
 import path from 'node:path';
 import { BROWSER_SOCKET, type RelayState } from '../../shared/browser';
+import { answer, browserKeyFile, liveBrowserKey } from './proof';
 
 export const BROWSER_HOST_FLAG = '--browser-host';
 
@@ -118,6 +120,8 @@ export class LineDecoder {
 
 export function runBrowserHost(options: {
   socketPath: string;
+  /** Where Relay keeps this launch's key; beside the socket by default. */
+  keyFile?: string;
   exit: (code: number) => void;
   input?: NodeJS.ReadableStream;
   output?: NodeJS.WritableStream;
@@ -129,6 +133,7 @@ export function runBrowserHost(options: {
   const output: NodeJS.WritableStream = options.output ?? process.stdout;
   const retryMs = options.retryMs ?? 2000;
   const connect = options.connect ?? ((at: string) => net.connect(at));
+  const keyFile = options.keyFile ?? browserKeyFile(options.socketPath);
   const toExtension = (message: unknown) => output.write(encodeNative(message));
   const tell = (connected: boolean) =>
     toExtension({ type: 'relay', connected } satisfies RelayState);
@@ -144,15 +149,31 @@ export function runBrowserHost(options: {
     const lines = new LineSplitter();
     const next = connect(options.socketPath);
     socket = next;
-    next.on('connect', () => {
+    // Relay's first line is its challenge: answered with the key file's key
+    // (read now: it's new each launch). No key, or no challenge: dropped, and
+    // tried again.
+    let dropped = false;
+    const prove = (line: Buffer) => {
+      const key = liveBrowserKey(keyFile, options.socketPath);
+      const proof = key ? answer(key, parse(line)[0]) : null;
+      if (!proof) {
+        dropped = true;
+        next.destroy();
+        return;
+      }
+      next.write(`${JSON.stringify(proof)}\n`);
       connected = true;
       // The extension says hello and sends its tabs again on this.
       tell(true);
-    });
-    // Relay's lines are JSON already: framed as they are, never parsed.
+    };
+    // Relay's lines after it are JSON already: framed as they are, never
+    // parsed.
     next.on('data', (chunk) => {
-      for (const line of lines.push(chunk))
-        if (line.length > 0) output.write(frameNative(line));
+      for (const line of lines.push(chunk)) {
+        if (line.length === 0 || dropped) continue;
+        if (!connected) prove(line);
+        else output.write(frameNative(line));
+      }
     });
     next.on('error', () => undefined);
     next.on('close', () => {

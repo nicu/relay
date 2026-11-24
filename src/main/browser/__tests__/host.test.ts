@@ -1,8 +1,12 @@
 // @vitest-environment node
 import { EventEmitter } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
 import type net from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { proofOf } from '../../mcp/bridge';
 import {
   browserSocketPath,
   encodeNative,
@@ -10,6 +14,7 @@ import {
   NativeDecoder,
   runBrowserHost,
 } from '../host';
+import { writeBrowserKeyFile } from '../proof';
 
 /** A socket that records what's written and connects when told. */
 class FakeSocket extends EventEmitter {
@@ -78,6 +83,31 @@ describe('native messaging framing', () => {
 });
 
 describe('the native host', () => {
+  const KEY = 'c'.repeat(64);
+  const NONCE = 'd'.repeat(64);
+  const SOCKET = '/x/browser.sock';
+  let dir: string;
+  let keyFile: string;
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'relay-host-'));
+    keyFile = path.join(dir, 'browser.json');
+    writeBrowserKeyFile(keyFile, {
+      socket: SOCKET,
+      pid: process.pid,
+      key: KEY,
+    });
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** Relay accepting the host: it connects, then Relay sends its challenge. */
+  const challenge = (socket: FakeSocket) => {
+    socket.emit('connect');
+    socket.emit(
+      'data',
+      Buffer.from(`${JSON.stringify({ type: 'challenge', nonce: NONCE })}\n`),
+    );
+  };
+
   const start = () => {
     const input = new PassThrough();
     const { output, messages } = extensionSide();
@@ -85,7 +115,8 @@ describe('the native host', () => {
     const exit = vi.fn();
     vi.useFakeTimers();
     runBrowserHost({
-      socketPath: '/x/browser.sock',
+      socketPath: SOCKET,
+      keyFile,
       input,
       output,
       exit,
@@ -107,21 +138,47 @@ describe('the native host', () => {
     input.emit('data', encodeNative({ type: 'hello', version: '0.1.0' }));
     expect(sockets[0].written).toEqual([]);
 
+    // Connected, but not proven yet: still not there for the extension.
     sockets[0].emit('connect');
+    expect(out.at(-1)).toEqual({ type: 'relay', connected: false });
+
+    challenge(sockets[0]);
     expect(out.at(-1)).toEqual({ type: 'relay', connected: true });
+    // The challenge isn't passed to the extension.
+    expect(out).not.toContainEqual(expect.objectContaining({ nonce: NONCE }));
     input.emit('data', encodeNative({ type: 'hello', version: '0.1.0' }));
     expect(sockets[0].written).toEqual([
+      `${JSON.stringify({ type: 'proof', proof: proofOf(KEY, NONCE) })}\n`,
       '{"type":"hello","version":"0.1.0"}\n',
     ]);
+    expect(sockets[0].written.join('')).not.toContain(KEY);
 
     sockets[0].emit('data', Buffer.from('{"type":"call","id":1}\n'));
     expect(out.at(-1)).toEqual({ type: 'call', id: 1 });
     vi.useRealTimers();
   });
 
+  it('drops a socket that isn’t Relay with this launch’s key, and tries again', () => {
+    const { out, sockets } = start();
+    // Not a challenge first.
+    sockets[0].emit('connect');
+    sockets[0].emit('data', Buffer.from('{"type":"call","id":1}\n'));
+    expect(sockets[0].written).toEqual([]);
+    expect(out).toEqual([{ type: 'relay', connected: false }]);
+    vi.advanceTimersByTime(1000);
+    expect(sockets).toHaveLength(2);
+
+    // No key file for this socket (Relay quit, or crashed): no answer.
+    rmSync(keyFile);
+    challenge(sockets[1]);
+    expect(sockets[1].written).toEqual([]);
+    expect(out).toEqual([{ type: 'relay', connected: false }]);
+    vi.useRealTimers();
+  });
+
   it('says when Relay goes, and connects again', () => {
     const { out, sockets } = start();
-    sockets[0].emit('connect');
+    challenge(sockets[0]);
     sockets[0].emit('close');
     expect(out.at(-1)).toEqual({ type: 'relay', connected: false });
     vi.advanceTimersByTime(1000);

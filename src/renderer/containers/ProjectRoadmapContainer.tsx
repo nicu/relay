@@ -43,7 +43,10 @@ export function ProjectRoadmapContainer({
       epics={epics}
       loose={loose}
       // A project holds many issues: its epics start folded.
-      folds={{ storageKey: 'relay.project.roadmapFolds', openByDefault: false }}
+      folds={{
+        storageKey: `relay.project:${projectKey}.roadmapFolds`,
+        openByDefault: false,
+      }}
       hasEpics={(data?.epics.length ?? 0) > 0}
       roadmap={roadmap}
       issues={data?.issues}

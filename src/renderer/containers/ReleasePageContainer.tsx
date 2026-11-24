@@ -37,7 +37,7 @@ export function ReleasePageContainer({
       list={list}
       withPeople
       byProject
-      storageKey="relay.release"
+      storageKey={`relay.${pageId}`}
       loading="Loading the release’s issues"
       empty={RELEASE_EMPTY}
       head={{

@@ -40,7 +40,10 @@ export function ReleaseRoadmapContainer({
       epics={roadmap.epics}
       loose={roadmap.loose}
       // A release holds few issues: its epics start open.
-      folds={{ storageKey: 'relay.release.roadmapFolds', openByDefault: true }}
+      folds={{
+        storageKey: `relay.release:${releaseKey}.roadmapFolds`,
+        openByDefault: true,
+      }}
       hasEpics={roadmap.hasEpics}
       roadmap={roadmap.roadmap}
       issues={roadmap.issues}

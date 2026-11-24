@@ -5,6 +5,8 @@
 
 import { topics } from '../../shared/data/topics';
 import {
+  authoredHits,
+  commentAuthors,
   commentHits,
   commentQueries,
   commentScope,
@@ -28,7 +30,7 @@ const limitOf = (limit: number | undefined) => clampLimit(limit, LIMIT, MAX);
 export type SearchPageQueryName = 'searchComments' | 'searchDecisions';
 
 export function createSearchPageQueries(deps: {
-  search: Pick<SearchRepository, 'search' | 'texts'>;
+  search: Pick<SearchRepository, 'search' | 'texts' | 'comments'>;
   decisions: Pick<DecisionRepository, 'holding'>;
 }): Pick<Queries, SearchPageQueryName> {
   return {
@@ -36,6 +38,24 @@ export function createSearchPageQueries(deps: {
       // A scope pill picks where to look; its words are plain again.
       const { query: text, places } = commentScope(asked);
       const queries = commentQueries(text);
+      const size = limitOf(limit);
+      // No words, only who wrote them (`by:`, `from:`): their comments, on
+      // the issues the query's other operators let through.
+      const authors = places.includes('comment') ? commentAuthors(text) : [];
+      if (!queries && authors.length > 0) {
+        const issues = new Map(
+          deps.search
+            .search(text, CANDIDATES)
+            .map((issue) => [issue.key, issue]),
+        );
+        const written = authors.flatMap(
+          (author) => deps.search.comments({ author, limit: MAX }).comments,
+        );
+        return {
+          data: pageOf(authoredHits(issues, written, size + 1), size),
+          syncedAt: null,
+        };
+      }
       if (!queries) return { data: { items: [], more: false }, syncedAt: null };
       // The issues whose comments hold the words (and the query's
       // operators), and those whose description does: FTS ranks them.
@@ -50,7 +70,6 @@ export function createSearchPageQueries(deps: {
       );
       const { comments } = deps.search.texts(commented.map((i) => i.key));
       const { descriptions } = deps.search.texts(described.map((i) => i.key));
-      const size = limitOf(limit);
       return {
         data: pageOf(
           commentHits(text, { issues, comments, descriptions }, size + 1),

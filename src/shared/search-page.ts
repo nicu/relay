@@ -322,6 +322,76 @@ export function commentHits(
   return rankFound(hits).slice(0, limit);
 }
 
+/**
+ * The people a query names as comments' writers (`by:`, `from:`) when it
+ * has no words to look for: Comments then lists what they wrote.
+ */
+export function commentAuthors(query: string): string[] {
+  const { terms } = parseSearch(query);
+  const words = terms.some(
+    (term) => term.kind === 'text' && !term.negated && HAS_TEXT.test(term.text),
+  );
+  if (words) return [];
+  return terms.flatMap((term) =>
+    term.kind === 'operator' &&
+    !term.negated &&
+    (term.name === 'by' || term.name === 'from') &&
+    term.value
+      ? [term.value]
+      : [],
+  );
+}
+
+/** A comment's first line, as read: what Comments shows when no words picked one. */
+const FIRST_LINE_CHARS = 200;
+const firstLine = (body: string) => {
+  const line =
+    body
+      .split(/\n+/)
+      .map((part) =>
+        part
+          .replace(/\s+/g, ' ')
+          .trim()
+          .replace(/^(?:[-*+>]|\d+\.)\s+/, ''),
+      )
+      .find((part) => part !== '') ?? '';
+  return line.length > FIRST_LINE_CHARS
+    ? `${line.slice(0, FIRST_LINE_CHARS - 1)}…`
+    : line;
+};
+
+/**
+ * Comments a person wrote (`commentAuthors`) on the found issues, each with
+ * its first line, newest first, at most `limit`; each comment once.
+ */
+export function authoredHits(
+  issues: ReadonlyMap<string, Issue>,
+  comments: readonly StoredComment[],
+  limit: number,
+): CommentSearchHit[] {
+  const seen = new Set<string>();
+  const hits: CommentSearchHit[] = [];
+  for (const comment of [...comments].sort(
+    (a, b) => b.createdAt - a.createdAt,
+  )) {
+    const issue = issues.get(comment.issueKey);
+    if (!issue || seen.has(comment.id)) continue;
+    seen.add(comment.id);
+    hits.push({
+      id: `comment:${comment.id}`,
+      issue,
+      place: 'comment',
+      commentId: comment.id,
+      ...(comment.author ? { author: comment.author } : {}),
+      line: [{ text: firstLine(comment.body) }],
+      score: 0,
+      at: comment.createdAt,
+    });
+    if (hits.length >= limit) break;
+  }
+  return hits;
+}
+
 // ── Decisions (`searchDecisions`) ───────────────────────────────────
 
 /** A decision whose text holds the words. */

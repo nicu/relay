@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MockIssue, MockPerson } from '../../test/mocks/models.mock';
 import type { Decision } from '../decisions';
 import {
+  authoredHits,
+  commentAuthors,
   commentHits,
   commentQueries,
   decisionHits,
@@ -159,6 +161,53 @@ describe('commentHits', () => {
     ]);
     expect(marked(hits[0].line)).toBe('Upload the [price] [list] as CSV.');
     expect(hits[1].author?.name).toBe('Priya Nair');
+  });
+});
+
+describe('commentAuthors', () => {
+  it('names who wrote them when the query has no words', () => {
+    expect(commentAuthors('comment: by:sabau')).toEqual(['sabau']);
+    expect(commentAuthors('from:"Ana Pop" project:NW')).toEqual(['Ana Pop']);
+  });
+
+  it('is empty with words to look for, or a negated person', () => {
+    expect(commentAuthors('by:sabau deploy')).toEqual([]);
+    expect(commentAuthors('-by:sabau')).toEqual([]);
+    expect(commentAuthors('project:NW')).toEqual([]);
+  });
+});
+
+describe('authoredHits', () => {
+  const issue = MockIssue({ key: 'NW-1', summary: 'Import' });
+  const issues = new Map([[issue.key, issue]]);
+  const by = MockPerson({ id: 'u1', name: 'Daniel Sabau' });
+
+  it('lists each comment once, newest first, with its first line', () => {
+    const hits = authoredHits(
+      issues,
+      [
+        { id: 'c1', issueKey: 'NW-1', author: by, body: 'Old', createdAt: 1 },
+        {
+          id: 'c2',
+          issueKey: 'NW-1',
+          author: by,
+          body: '\n- Deploy both together.\nThen the rest',
+          createdAt: 2,
+        },
+        { id: 'c2', issueKey: 'NW-1', author: by, body: 'x', createdAt: 2 },
+        {
+          id: 'c3',
+          issueKey: 'NW-9',
+          author: by,
+          body: 'Elsewhere',
+          createdAt: 3,
+        },
+      ],
+      10,
+    );
+    expect(hits.map((hit) => hit.id)).toEqual(['comment:c2', 'comment:c1']);
+    expect(marked(hits[0].line)).toBe('Deploy both together.');
+    expect(hits[0].author).toEqual(by);
   });
 });
 

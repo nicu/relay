@@ -1,0 +1,22 @@
+.dot {
+  flex: none;
+  width: var(--size-8);
+  height: var(--size-8);
+  border-radius: var(--radius-round);
+}
+
+.prio-highest {
+  background: var(--prio-highest);
+}
+.prio-high {
+  background: var(--muted);
+}
+.prio-medium {
+  background: var(--faint);
+}
+.prio-low {
+  background: var(--faint);
+}
+.prio-lowest {
+  background: var(--faint);
+}

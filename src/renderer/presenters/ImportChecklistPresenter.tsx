@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Label, Text } from '../primitives';
+import { Button, Checkbox, Chip, Dialog, Text } from '../primitives';
 import styles from './ImportChecklistPresenter.module.css';
 
 export interface ImportChecklistRowView {
@@ -103,9 +103,14 @@ export function ImportChecklistPresenter({
               {row.name}
             </Checkbox>
             <span className={styles.state}>
-              <Label testId="import-checklist-row-state">
+              <Chip
+                variant="outlined"
+                shape="pill"
+                size="sm"
+                testId="import-checklist-row-state"
+              >
                 {STATE_LABELS[row.state]}
-              </Label>
+              </Chip>
             </span>
           </span>
           {row.detail && (

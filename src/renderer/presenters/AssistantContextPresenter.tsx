@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   Avatar,
+  Chip,
   HeaderBar,
-  PropChip,
+  PropDotMark,
   RailHint,
   RailItem,
   RailSection,
@@ -102,36 +103,40 @@ export function ContextIssueCardPresenter({
           {issue.summary}
         </Text>
         <span className={styles.chips}>
-          <PropChip
+          <Chip
+            variant="outlined"
+            lead={<PropDotMark dot={{ status: issue.status }} />}
             testId="issue-status"
-            dot={{ status: issue.status }}
+
             title="Status"
           >
             {issue.statusName}
-          </PropChip>
+          </Chip>
           {issue.assignee && (
-            <PropChip
-              testId="issue-assignee"
-              title="Assignee"
-              avatar={
+            <Chip
+              variant="outlined"
+              lead={
                 <Avatar
                   name={issue.assignee.name}
                   src={issue.assignee.avatarUrl}
                   size="xs"
                 />
               }
+              testId="issue-assignee"
+              title="Assignee"
             >
               {issue.assignee.name}
-            </PropChip>
+            </Chip>
           )}
           {issue.fixVersions.map((version) => (
-            <PropChip
+            <Chip
+              variant="outlined"
               testId={{ id: 'issue-fix-versions', 'data-version': version }}
               key={version}
               title="Fix version"
             >
               {version}
-            </PropChip>
+            </Chip>
           ))}
         </span>
       </div>
@@ -169,9 +174,13 @@ export function ContextRuleCardPresenter({ rule }: { rule: ContextRuleView }) {
           ))}
         </RuleSentence>
         <span className={styles.chips}>
-          <PropChip testId="assistant-context-rule-state" title="State">
+          <Chip
+            variant="outlined"
+            testId="assistant-context-rule-state"
+            title="State"
+          >
             {rule.state}
-          </PropChip>
+          </Chip>
           <Text testId="assistant-context-rule-matched" variant="age">
             {rule.lastMatched}
           </Text>

@@ -12,7 +12,7 @@ export { Button } from './Button';
 export { CaptionButton } from './CaptionButton';
 export { Card } from './Card';
 export { CheckGroup, CheckPresets, CheckRow } from './CheckList';
-export { Chip } from './Chip';
+export { Chip, ChipFaces } from './Chip';
 export { Composer } from './Composer';
 export { ChangeCount, DiffText } from './DiffText';
 export { Disclosure } from './Disclosure';
@@ -43,7 +43,6 @@ export { IssueTypeIcon, IssueTypeSlot } from './IssueTypeIcon';
 export { IssueLink, PullRequestLink, type IssueLinkActions } from './IssueLink';
 export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';
-export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
 export {
   ChartKey,
@@ -116,12 +115,7 @@ export {
   ProseUnderline,
   proseMentionClass,
 } from './Prose';
-export {
-  PropChip,
-  PropDotMark,
-  type PriorityLevel,
-  type PropDot,
-} from './PropChip';
+export { PropDotMark, type PriorityLevel, type PropDot } from './PropDot';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
 export { ResizeHandle } from './ResizeHandle';
 export { RoundButton } from './RoundButton';
@@ -215,7 +209,6 @@ export {
 } from './Settings';
 export { ShortcutKeys } from './ShortcutKeys';
 export { ModalSheet } from './Sheet';
-export { ChipFaces, FilterChip } from './FilterChip';
 export { FilterBar, FilterCount } from './FilterBar';
 export {
   Floating,
@@ -231,7 +224,6 @@ export { MenuEmpty, MenuSurface } from './Menu';
 export { ChatAnswer, ChatAnswerTools } from './ChatAnswer';
 export { ChatBubble, type ChatBubbleAction } from './ChatBubble';
 export { ChatDivider } from './ChatDivider';
-export { ScopeChip } from './ScopeChip';
 export { SourceCode, SourceLine, SourceRow } from './SourceLine';
 // Assistant page (page):
 export { StarterCard, StarterMark } from './StarterCard';

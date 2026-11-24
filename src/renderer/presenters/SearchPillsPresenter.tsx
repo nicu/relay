@@ -1,4 +1,4 @@
-import { Chip } from '../primitives';
+import { Chip, Icon } from '../primitives';
 import styles from './SearchPillsPresenter.module.css';
 
 /** A search pill: Comments, By Ana Pop ×, Not done. */
@@ -41,13 +41,15 @@ export function SearchPillsPresenter({
         <div key={group[0]?.id} className={styles.group}>
           {group.map((pill) => (
             <Chip
+              on={pill.selected}
+              pressed={pill.selected}
+              onClick={() => onPill(pill.id)}
+              mark={pill.removable && <Icon name="close" size="sm" />}
               testId={{ id: 'search-pill', 'data-pill-id': pill.id }}
               key={pill.id}
               id={domId(pill.id)}
-              selected={pill.selected}
-              removable={pill.removable}
+
               active={pill.id === cursor}
-              onToggle={() => onPill(pill.id)}
             >
               {pill.label}
             </Chip>

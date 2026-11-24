@@ -76,10 +76,11 @@ export function RuleValuePickerPresenter({
         <span className={styles.row}>
           {chips.map((chip) => (
             <Chip
+              on={true}
+              pressed={true}
+              onClick={() => onRemoveChip?.(chip.id)}
               testId={{ id: 'rule-value-picker-chip', 'data-chip-id': chip.id }}
               key={chip.id}
-              selected
-              onToggle={() => onRemoveChip?.(chip.id)}
             >
               {`${chip.label} ×`}
             </Chip>

@@ -1,12 +1,13 @@
 import {
   Avatar,
-  Label,
+  Chip,
+  Dot,
+  type SideRowDrag,
   StatePill,
   StatusIcon,
   SyncMark,
   Text,
   Tile,
-  type SideRowDrag,
 } from '../primitives';
 import type { IssueSummaryProps } from './IssueRowPresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
@@ -103,11 +104,26 @@ export function IssueCardPresenter({
             </span>
           )}
           {epic && (
-            <Label testId="issue-card-epic" tone={epic.tone}>
+            <Chip
+              variant="outlined"
+              shape="pill"
+              size="sm"
+              lead={<Dot tone={epic.tone} />}
+              testId="issue-card-epic"
+            >
               {epic.name}
-            </Label>
+            </Chip>
           )}
-          {points && <Label testId="issue-card-points">{points}</Label>}
+          {points && (
+            <Chip
+              variant="outlined"
+              shape="pill"
+              size="sm"
+              testId="issue-card-points"
+            >
+              {points}
+            </Chip>
+          )}
           {(age || assignee || assigneeMark) && (
             <span className={styles.age}>
               {age && (

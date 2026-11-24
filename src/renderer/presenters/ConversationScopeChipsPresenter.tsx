@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { ScopeChip } from '../primitives';
+import { Chip } from '../primitives';
 
 /**
  * The ask box's row of chips: `/`, the menu of what to add (skills,
@@ -15,8 +15,9 @@ export function ConversationScopeChipsPresenter({
   };
 }) {
   return (
-    <ScopeChip
+    <Chip
       testId="composer-add"
+      size="lg"
       mono
       popup="menu"
       pressed={add.open}
@@ -25,6 +26,6 @@ export function ConversationScopeChipsPresenter({
       onClick={add.onClick}
     >
       /
-    </ScopeChip>
+    </Chip>
   );
 }

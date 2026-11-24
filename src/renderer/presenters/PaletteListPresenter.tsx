@@ -1,13 +1,14 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
+  Chip,
+  Dot,
   Icon,
+  type IconName,
   IssueTypeIcon,
-  Label,
   PaletteHeading,
   PaletteItem,
   StatusIcon,
   Text,
-  type IconName,
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './PaletteListPresenter.module.css';
@@ -111,13 +112,17 @@ export function PaletteListPresenter({
               excerpt={row.excerpt}
               aside={
                 row.epic && (
-                  <Label
+                  <Chip
+                    variant="outlined"
+                    shape="pill"
+                    size="sm"
+                    lead={<Dot tone={row.epic.tone} />}
                     testId="palette-item-epic"
-                    tone={row.epic.tone}
+
                     title={row.epic.name}
                   >
                     {row.epic.name}
-                  </Label>
+                  </Chip>
                 )
               }
               mark={row.mark}

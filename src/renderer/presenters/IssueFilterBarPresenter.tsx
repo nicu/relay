@@ -2,11 +2,12 @@ import type { Person } from '../../shared/data/models';
 import type { IconName } from '../primitives';
 import {
   Avatar,
+  Chip,
   ChipFaces,
   FilterBar,
   FilterCount,
   GhostButton,
-  PropChip,
+  Icon,
 } from '../primitives';
 import {
   IssueViewControlsPresenter,
@@ -63,11 +64,9 @@ export function IssueFilterBarPresenter({
   return (
     <FilterBar testId="issue-filter-bar" label="Filter issues">
       {pills.map((pill) => (
-        <PropChip
-          testId={{ id: 'issue-filter-bar-pill', 'data-filter-id': pill.id }}
-          key={pill.id}
-          icon={pill.faces?.length ? undefined : pill.icon}
-          avatar={
+        <Chip
+          variant="outlined"
+          lead={
             pill.faces?.length ? (
               <ChipFaces>
                 {pill.faces.map((face) => (
@@ -83,15 +82,20 @@ export function IssueFilterBarPresenter({
                   />
                 ))}
               </ChipFaces>
-            ) : undefined
+            ) : (
+              pill.icon && <Icon name={pill.icon} size="sm" />
+            )
           }
+          testId={{ id: 'issue-filter-bar-pill', 'data-filter-id': pill.id }}
+          key={pill.id}
+
           title={pill.title}
           onClick={() => onOpen(pill.id)}
           onRemove={pill.onRemove}
           removeLabel={pill.removeLabel}
         >
           {pill.text}
-        </PropChip>
+        </Chip>
       ))}
       <GhostButton
         testId="issue-filter-bar-add"

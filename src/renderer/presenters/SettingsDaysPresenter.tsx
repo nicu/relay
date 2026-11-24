@@ -23,10 +23,11 @@ export function SettingsDaysPresenter({
     <span className={styles.days} role="group" aria-label={label}>
       {days.map((day) => (
         <Chip
+          on={day.on}
+          pressed={day.on}
+          onClick={() => onDay(day.value)}
           testId={{ id: 'settings-day', 'data-day': day.value }}
           key={day.value}
-          selected={day.on}
-          onToggle={() => onDay(day.value)}
         >
           {day.label}
         </Chip>

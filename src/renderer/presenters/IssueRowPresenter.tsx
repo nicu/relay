@@ -2,17 +2,18 @@ import type { CSSProperties } from 'react';
 import type { Face } from '../../shared/data/models';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
-  type IssueLinkActions,
   Avatar,
-  Label,
+  Chip,
+  Dot,
+  type IssueLinkActions,
   ListRow,
   PullRequestLink,
   StatePill,
   StatusIcon,
   SyncMark,
+  type SyncMarkView,
   Text,
   ToneIcon,
-  type SyncMarkView,
 } from '../primitives';
 import type { IssueRowTag, IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
@@ -130,9 +131,15 @@ export function IssueRowPresenter({
       <span className={styles.fill} />
       {epic && (
         <span className={styles.epic}>
-          <Label testId="issue-row-epic" tone={epic.tone}>
+          <Chip
+            variant="outlined"
+            shape="pill"
+            size="sm"
+            lead={<Dot tone={epic.tone} />}
+            testId="issue-row-epic"
+          >
             {epic.name}
-          </Label>
+          </Chip>
         </span>
       )}
       {pullRequest && (
@@ -142,7 +149,16 @@ export function IssueRowPresenter({
           focusable={false}
         />
       )}
-      {points && <Label testId="issue-row-points">{points}</Label>}
+      {points && (
+        <Chip
+          variant="outlined"
+          shape="pill"
+          size="sm"
+          testId="issue-row-points"
+        >
+          {points}
+        </Chip>
+      )}
       {assigneeMark && (
         <SyncMark testId="issue-row-assignee-mark" {...assigneeMark} />
       )}

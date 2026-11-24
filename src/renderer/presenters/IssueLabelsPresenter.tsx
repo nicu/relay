@@ -1,7 +1,8 @@
 import {
   Avatar,
+  Chip,
   Icon,
-  PropChip,
+  PropDotMark,
   SyncMark,
   type SyncMarkView,
 } from '../primitives';
@@ -32,19 +33,21 @@ export function IssueLabelsPresenter({
 }) {
   return (
     <div className={styles.labels}>
-      <PropChip
+      <Chip
+        variant="outlined"
+        lead={<PropDotMark dot={{ status: status.kind }} />}
         testId="issue-status"
-        dot={{ status: status.kind }}
+
         title={status.title}
         mark={syncMark(status.mark, 'issue-status-mark')}
         onClick={status.onClick}
       >
         {status.name}
-      </PropChip>
+      </Chip>
       {assignee && (
-        <PropChip
-          testId="issue-assignee"
-          avatar={
+        <Chip
+          variant="outlined"
+          lead={
             assignee.person && (
               <Avatar
                 testId="issue-assignee-avatar"
@@ -54,56 +57,68 @@ export function IssueLabelsPresenter({
               />
             )
           }
+          testId="issue-assignee"
+
           title={assignee.title}
           mark={syncMark(assignee.mark, 'issue-assignee-mark')}
           onClick={assignee.onClick}
         >
           {assignee.name}
-        </PropChip>
+        </Chip>
       )}
       {priority && (
-        <PropChip
+        <Chip
+          variant="outlined"
+          lead={
+            priority.level && <PropDotMark dot={{ priority: priority.level }} />
+          }
           testId="issue-priority"
-          dot={priority.level ? { priority: priority.level } : undefined}
+
           title={priority.title}
           mark={syncMark(priority.mark, 'issue-priority-mark')}
           onClick={priority.onClick}
         >
           {priority.name}
-        </PropChip>
+        </Chip>
       )}
       {epic && (
-        <PropChip
+        <Chip
+          variant="outlined"
+          lead={<PropDotMark dot={{ epic: epic.tone }} />}
           testId="issue-epic"
-          dot={{ epic: epic.tone }}
+
           title={epic.title}
           mark={syncMark(epic.mark, 'issue-epic-mark')}
           onClick={epic.onClick}
         >
           {epic.name}
-        </PropChip>
+        </Chip>
       )}
       {sprint && (
-        <PropChip
+        <Chip
+          variant="outlined"
           testId="issue-sprint"
           title={sprint.title}
           mark={syncMark(sprint.mark, 'issue-sprint-mark')}
           onClick={sprint.onClick}
         >
           {sprint.name}
-        </PropChip>
+        </Chip>
       )}
       {target && (
-        <PropChip
+        <Chip
+          variant="outlined"
+          lead={<PropDotMark dot={{ plain: true }} />}
           testId="issue-due-date"
-          dot={{ plain: true }}
+
           title="Due date"
         >
           Target {target}
-        </PropChip>
+        </Chip>
       )}
       {fixVersions.map((version) => (
-        <PropChip
+        <Chip
+          variant="outlined"
           testId={{ id: 'issue-fix-versions', 'data-version': version }}
           key={version}
           title={
@@ -112,41 +127,46 @@ export function IssueLabelsPresenter({
           onClick={onFixVersion && (() => onFixVersion(version))}
         >
           {version}
-        </PropChip>
+        </Chip>
       ))}
       {size && (
-        <PropChip testId="issue-size" title="Size">
+        <Chip variant="outlined" testId="issue-size" title="Size">
           {size}
-        </PropChip>
+        </Chip>
       )}
       {blockedBy && (
-        <PropChip
+        <Chip
+          variant="outlined"
+          lead={<PropDotMark dot={{ tone: 'bad' }} />}
           testId="issue-blocked-by"
-          dot={{ tone: 'bad' }}
+
           title={blockedBy.title}
           onClick={blockedBy.onClick}
         >
           {blockedBy.text}
-        </PropChip>
+        </Chip>
       )}
       {onLink && (
-        <PropChip
+        <Chip
+          variant="outlined"
+          lead={<Icon name="link" size="sm" />}
           testId="issue-add-link"
-          icon="link"
+
           title="Link to issue"
           onClick={onLink}
         >
           Link
-        </PropChip>
+        </Chip>
       )}
       {onMore && (
-        <PropChip
+        <Chip
+          variant="outlined"
           testId="issue-more-fields"
           title="More fields"
           onClick={onMore}
         >
           <Icon name="more" size="sm" />
-        </PropChip>
+        </Chip>
       )}
     </div>
   );

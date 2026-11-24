@@ -9,7 +9,6 @@ import {
   CheckGroup,
   CheckPresets,
   CheckRow,
-  FilterChip,
   FloatingBarButton,
   FoldButton,
   FragInput,
@@ -27,7 +26,6 @@ import {
   PaletteItem,
   PanelTabs,
   Pressable,
-  PropChip,
   RailSection,
   RailField,
   ResizeHandle,
@@ -167,7 +165,7 @@ describe('primitives', () => {
         <Checkbox checked={false} onChange={noop}>
           Pick
         </Checkbox>
-        <Chip selected={false} onToggle={noop}>
+        <Chip pressed={false} onClick={noop}>
           Key
         </Chip>
         <ColorDot tone={1} label="Blue" selected={false} onSelect={noop} />
@@ -195,19 +193,11 @@ describe('primitives', () => {
         <FragPart onClick={noop}>Field</FragPart>
         <FragInput label="Days" value="" onChange={noop} />
         <FragRemove label="Remove" onClick={noop} />
-        <FilterChip
-          field="Status"
-          op="is"
-          value="Done"
-          onValue={noop}
-          removeLabel="Remove"
-          onRemove={noop}
-        />
-        <PropChip onClick={noop} onRemove={noop}>
+        <Chip onClick={noop} onRemove={noop}>
           High
-        </PropChip>
-        <PropChip onRemove={noop}>Low</PropChip>
-        <PropChip onClick={noop}>Medium</PropChip>
+        </Chip>
+        <Chip onRemove={noop}>Low</Chip>
+        <Chip onClick={noop}>Medium</Chip>
         <PanelTabs
           label="Panel"
           value="a"

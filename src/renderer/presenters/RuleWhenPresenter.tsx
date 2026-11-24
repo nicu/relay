@@ -46,9 +46,10 @@ export function RuleWhenPresenter({
           {slot.days.map(({ day, letter, name, selected }) => (
             <span key={day} title={name}>
               <Chip
+                on={selected}
+                pressed={selected}
+                onClick={() => onDayToggle(day)}
                 testId={{ id: 'rule-when-day', 'data-day': day }}
-                selected={selected}
-                onToggle={() => onDayToggle(day)}
               >
                 {letter}
               </Chip>

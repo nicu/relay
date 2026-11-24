@@ -546,7 +546,7 @@
   /* A status in progress or in QA: the accent's ink, quiet (StatusIcon). */
   --status-progress: var(--sel-ink);
   /* Priority: only the highest in colour, a Bug's; the rest in the text's
-     greys (PropChip). */
+     greys (PropDotMark). */
   --prio-highest: var(--type-bug);
   /* Activity's sources (reference/heatmap), one hue each; a lane that sums
      others (Git over its repositories) grey, so it never claims one's. */

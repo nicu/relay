@@ -1,20 +1,24 @@
+import type { EpicTone } from '../../shared/workflow';
 import styles from './Dot.module.css';
 import tones from './tones.module.css';
 
 export type DotTone = 'sel' | 'ok' | 'turn' | 'bad' | 'rev' | 'info' | 'muted';
 
-/** 6px status dot. Colour follows the "colour means one thing" rule. */
+/**
+ * A small dot: a status tone (colour follows the "colour means one thing"
+ * rule), or an epic's identity colour (its number).
+ */
 export function Dot({
   tone = 'sel',
   hidden,
 }: {
-  tone?: DotTone;
+  tone?: DotTone | EpicTone;
   /** Keeps the dot's space but draws nothing (an unread marker that is off). */
   hidden?: boolean;
 }) {
   return (
     <span
-      className={`${styles.dot} ${hidden ? styles.hidden : tones[tone]}`}
+      className={`${styles.dot} ${hidden ? styles.hidden : tones[typeof tone === 'number' ? `epic${tone}` : tone]}`}
       aria-hidden="true"
     />
   );

@@ -41,7 +41,7 @@ function answerChats(
   bridge.answer('conversation', detail as never);
   bridge.answer('skills', []);
   bridge.answer('rules', { rules: [] } as never);
-  bridge.answer('ruleRuns', []);
+  bridge.answer('ruleRuns', { items: [], more: false });
   bridge.answer('issueDetails', null as never);
   bridge.answer('issueRichFields', []);
   bridge.answer('issueFieldAssistant', { suggestions: [] } as never);

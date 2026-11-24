@@ -2,8 +2,8 @@ import type { NotificationEntry } from '../../shared/data/notifications';
 import { rowsOf, type Database } from './database';
 
 export interface NotificationRepository {
-  /** Newest first. */
-  list(limit: number): NotificationEntry[];
+  /** Newest first: at most `limit`, those after the one `before` names (its id). */
+  list(limit: number, before?: number): NotificationEntry[];
   add(entries: Omit<NotificationEntry, 'id'>[]): void;
   prune(before: number): void;
   clear(): void;
@@ -29,14 +29,25 @@ export function createNotificationRepository(
      LEFT JOIN issues i ON i.key = n.issue_key
      ORDER BY n.at DESC, n.id DESC LIMIT ?`,
   );
+  // After the page's last one, by when it showed.
+  const selectBefore = db.prepare(
+    `SELECT n.*, i.issue_type FROM notifications n
+     LEFT JOIN issues i ON i.key = n.issue_key
+     WHERE (n.at, n.id) < (SELECT at, id FROM notifications WHERE id = ?)
+     ORDER BY n.at DESC, n.id DESC LIMIT ?`,
+  );
   const insert = db.prepare(
     `INSERT INTO notifications (at, batch, title, body, issue_key, event_id, rule_id)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
   );
   const prune = db.prepare('DELETE FROM notifications WHERE at < ?');
   return {
-    list(limit) {
-      return rowsOf<Row>(select.all(limit)).map((row) => ({
+    list(limit, before) {
+      const rows =
+        before === undefined
+          ? select.all(limit)
+          : selectBefore.all(before, limit);
+      return rowsOf<Row>(rows).map((row) => ({
         id: row.id,
         at: row.at,
         batch: row.batch,

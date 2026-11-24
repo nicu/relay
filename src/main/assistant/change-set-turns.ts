@@ -52,7 +52,7 @@ function candidates(
     text,
     issue,
     search: (words) =>
-      queries.searchIssues({ text: words, limit: 3 }).data.map((hit) => ({
+      queries.searchIssues({ text: words, limit: 3 }).data.items.map((hit) => ({
         key: hit.key,
         summary: hit.summary,
         status: hit.status.name,

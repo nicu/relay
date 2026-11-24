@@ -139,7 +139,7 @@ describe('the read worker’s queries', () => {
       now: () => 0,
     }).catchUp();
     const worker = createWorkerQueries(read, () => DEFAULT_READ_CONTEXT);
-    const hits = worker.searchComments({ text: 'sync' }).data;
+    const hits = worker.searchComments({ text: 'sync' }).data.items;
     // One word each: the newer first (the description's issue was updated
     // after the comment was written).
     expect(hits.map((hit) => [hit.id, hit.issue.key])).toEqual([

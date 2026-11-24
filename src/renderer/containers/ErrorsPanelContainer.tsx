@@ -16,7 +16,7 @@ export function ErrorsPanelContainer() {
   const cursor = useErrorsCursor();
   const { shortcutFor } = usePlatform();
   const id = cursor.current ? Number(cursor.current) : null;
-  const error = useError(id).data?.entries[0] ?? null;
+  const error = useError(id).data?.items[0] ?? null;
   const page = {
     label: 'Error',
     lead: <Icon name="warning" size="sm" />,

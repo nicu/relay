@@ -75,7 +75,7 @@ describe('Open in Browser', () => {
       await open(url);
     expect(opened()).toEqual([]);
     expect(showMessageBox).not.toHaveBeenCalled();
-    const logged = errors.repository.list({ source: 'outbound' }).entries;
+    const logged = errors.repository.list({ source: 'outbound' }).items;
     expect(logged).toHaveLength(6);
     // Without the user and password it carried.
     expect(JSON.stringify(logged)).not.toContain('pass');

@@ -9,7 +9,7 @@ import {
 } from '../../shared/errors';
 import { rowsOf, transaction, type Database } from './database';
 import { parseJson } from './json';
-import { clampLimit } from '../../shared/data/params';
+import { clampLimit, pageOf, type Page } from '../../shared/data/params';
 
 interface Row {
   id: number;
@@ -64,7 +64,7 @@ export interface ErrorLogRepository {
   /** Sets the resolution of every unresolved error about `ref`; how many. */
   resolve(ref: string, resolution: ErrorResolution, at: number): number;
   /** Newest first (by when each last happened), a page at a time. */
-  list(query: ErrorsQuery): { entries: ErrorEntry[]; more: boolean };
+  list(query: ErrorsQuery): Page<ErrorEntry>;
   get(id: number): ErrorEntry | null;
   count(): number;
   unseen(): number;
@@ -191,10 +191,7 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
           )
           .all(...values, size + 1),
       );
-      return {
-        entries: rows.slice(0, size).map(toEntry),
-        more: rows.length > size,
-      };
+      return pageOf(rows.map(toEntry), size);
     },
     get(id) {
       const row = one.get(id) as Row | undefined;

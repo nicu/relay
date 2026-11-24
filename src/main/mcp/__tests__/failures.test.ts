@@ -18,7 +18,7 @@ describe('a tool call that fails', () => {
     const missing = await t.call('get_issue', { key: 'NW-404' }, READER);
     expect(missing.ok).toBe(false);
     await t.call('get_issue', { key: 'NW-404' }, ASSISTANT);
-    const { entries } = t.errors.repository.list({});
+    const { items: entries } = t.errors.repository.list({});
     expect(
       entries.map(({ source, command, details }) => ({
         source,
@@ -35,6 +35,6 @@ describe('a tool call that fails', () => {
     const t = toolHarness();
     t.addIssue('NW-1');
     expect((await t.call('get_issue', { key: 'NW-1' }, READER)).ok).toBe(true);
-    expect(t.errors.repository.list({}).entries).toEqual([]);
+    expect(t.errors.repository.list({}).items).toEqual([]);
   });
 });

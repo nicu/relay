@@ -26,7 +26,7 @@ describe('the error log on a real schema', () => {
       message: `Jira refused it, token=${TOKEN}`,
       details: { opId: 3, payload: `{"auth":"Bearer ${TOKEN}"}` },
     });
-    const { entries, more } = errors.repository.list({});
+    const { items: entries, more } = errors.repository.list({});
     expect(entries.map((e) => e.message)).toEqual([
       'Jira refused it, token=[redacted]',
       'first',
@@ -89,20 +89,16 @@ describe('the error log on a real schema', () => {
       });
       tick(10);
     }
-    expect(errors.repository.list({ source: 'plugin' }).entries).toHaveLength(
-      2,
-    );
-    expect(errors.repository.list({ key: 'NW-4' }).entries[0].message).toBe(
-      'e4',
-    );
-    expect(errors.repository.list({ since: 1_030 }).entries).toHaveLength(2);
+    expect(errors.repository.list({ source: 'plugin' }).items).toHaveLength(2);
+    expect(errors.repository.list({ key: 'NW-4' }).items[0].message).toBe('e4');
+    expect(errors.repository.list({ since: 1_030 }).items).toHaveLength(2);
     const first = errors.repository.list({ limit: 2 });
     expect(first.more).toBe(true);
     const next = errors.repository.list({
       limit: 2,
-      before: first.entries[1].id,
+      before: first.items[1].id,
     });
-    expect(next.entries.map((e) => e.message)).toEqual(['e2', 'e1']);
+    expect(next.items.map((e) => e.message)).toEqual(['e2', 'e1']);
   });
 
   it('counts unseen, marks them seen, follows a renamed issue, prunes and clears', () => {
@@ -117,7 +113,7 @@ describe('the error log on a real schema', () => {
     errors.repository.markSeen();
     expect(errors.repository.unseen()).toBe(0);
     errors.repository.renameKey('NW-new-1', 'NW-9');
-    expect(errors.repository.list({ key: 'NW-9' }).entries).toHaveLength(1);
+    expect(errors.repository.list({ key: 'NW-9' }).items).toHaveLength(1);
     expect(errors.repository.prune(1_050)).toBe(1);
     errors.repository.clear();
     expect(errors.repository.count()).toBe(0);
@@ -128,9 +124,9 @@ describe('the error log on a real schema', () => {
     errors.record({ source: 'sync', message: 'a' });
     errors.record({ source: 'mcp', message: 'b' });
     errors.record({ source: 'plugin', message: 'c' });
-    const [c, b] = errors.repository.list({}).entries;
+    const [c, b] = errors.repository.list({}).items;
     expect(errors.repository.remove([c.id, b.id, 999])).toBe(2);
-    expect(errors.repository.list({}).entries.map((e) => e.message)).toEqual([
+    expect(errors.repository.list({}).items.map((e) => e.message)).toEqual([
       'a',
     ]);
   });

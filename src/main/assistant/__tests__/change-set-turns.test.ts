@@ -32,9 +32,12 @@ const queries = {
           : null,
   }),
   searchIssues: () => ({
-    data: [
-      { key: 'PAY-7', summary: 'Export crashes', status: { name: 'To Do' } },
-    ],
+    data: {
+      items: [
+        { key: 'PAY-7', summary: 'Export crashes', status: { name: 'To Do' } },
+      ],
+      more: false,
+    },
   }),
 } as unknown as ChangeSetQueries;
 

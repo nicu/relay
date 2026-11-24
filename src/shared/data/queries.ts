@@ -56,6 +56,7 @@ import type { CommentSearchHit, DecisionSearchMatch } from '../search-page';
 import type { PendingMcpRequest } from '../mcp';
 import type { TriageSuggestions } from '../triage/suggest';
 import { topics, type IssueListView, type Topic } from './topics';
+import type { Page, PageParams } from './params';
 
 export type { IssueListView };
 export type {
@@ -152,19 +153,22 @@ export interface QueryMap {
    * summary, description or comments (the last word as a prefix), best
    * first, with an excerpt when the match is in the description or comments.
    */
-  searchIssues: Spec<{ text: string; limit?: number }, IssueSearchResult[]>;
+  searchIssues: Spec<{ text: string; limit?: number }, Page<IssueSearchResult>>;
   /**
    * Stored issues whose key and summary hold every word of `text`, the key
    * typed first, then the newest: a menu's field (`#`), fast as you type.
    */
-  findIssues: Spec<{ text: string; limit?: number }, Issue[]>;
+  findIssues: Spec<{ text: string; limit?: number }, Page<Issue>>;
   /**
    * The Search page's Comments: stored comments and descriptions holding
    * the words of `text`, on the issues its operators let through, each with
    * the line holding the most of them, marked; most words first, then the
    * newest (`shared/search-page.ts`).
    */
-  searchComments: Spec<{ text: string; limit?: number }, CommentSearchHit[]>;
+  searchComments: Spec<
+    { text: string; limit?: number },
+    Page<CommentSearchHit>
+  >;
   /** The Search page's Decisions: decision records holding the words of `text`, best first. */
   searchDecisions: Spec<
     { text: string; limit?: number },
@@ -179,11 +183,11 @@ export interface QueryMap {
   /** Every rule in list order, with match counts (Keep history for), and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
   /** The newest applied runs one rule matched in, newest first (a rule chat's context). */
-  ruleRuns: Spec<{ id: string; limit?: number }, RuleRunEntry[]>;
+  ruleRuns: Spec<{ id: string } & PageParams, Page<RuleRunEntry>>;
   /** Statuses of the projects the user has issues in. */
   projectStatuses: Spec<Record<string, never>, ProjectStatuses[]>;
-  /** Desktop notifications shown, newest first. */
-  notifications: Spec<{ limit?: number }, NotificationEntry[]>;
+  /** Desktop notifications shown, newest first, a page at a time (`before`: an id). */
+  notifications: Spec<PageParams, Page<NotificationEntry>>;
   /**
    * Every stored event on one issue (Keep history for), oldest first, with its level
    * and the rules that decided it.

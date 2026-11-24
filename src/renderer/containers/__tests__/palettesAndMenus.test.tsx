@@ -40,7 +40,7 @@ describe('⌘K', () => {
 
   it('runs the command picked, as it closes', async () => {
     const { bridge } = renderApp(<CommandPaletteContainer />);
-    bridge.answer('searchIssues', []);
+    bridge.answer('searchIssues', { items: [], more: false });
     const input = await open(bridge);
     type(input, '> mark all as read');
     await screen.findByText('Mark All as Read', { exact: false });
@@ -55,7 +55,7 @@ describe('⌘K', () => {
 
   it('lights a row under the pointer where it is; the keys bring theirs into view', async () => {
     const { bridge } = renderApp(<CommandPaletteContainer />);
-    bridge.answer('searchIssues', []);
+    bridge.answer('searchIssues', { items: [], more: false });
     const input = await open(bridge);
     type(input, '> ');
     await waitFor(() =>
@@ -77,9 +77,10 @@ describe('⌘K', () => {
 
   it('lists the issues a query finds', async () => {
     const { bridge } = renderApp(<CommandPaletteContainer />);
-    bridge.answer('searchIssues', [
-      MockIssueSearchResult({ key: 'APP-7', summary: 'Login fails' }),
-    ]);
+    bridge.answer('searchIssues', {
+      items: [MockIssueSearchResult({ key: 'APP-7', summary: 'Login fails' })],
+      more: false,
+    });
     type(await open(bridge), 'login');
     await shows('Login fails');
   });
@@ -93,7 +94,7 @@ describe('⌘P', () => {
 
   it('toggles a pill from the keyboard, and takes it off with ⌫', async () => {
     const { bridge } = renderApp(<QuickOpenContainer />);
-    bridge.answer('searchIssues', []);
+    bridge.answer('searchIssues', { items: [], more: false });
     const input = await open(bridge);
     const pressed = () =>
       screen
@@ -111,9 +112,10 @@ describe('⌘P', () => {
 
   it('opens the row picked in Jira with the browser key', async () => {
     const { bridge } = renderApp(<QuickOpenContainer />);
-    bridge.answer('searchIssues', [
-      MockIssueSearchResult({ key: 'APP-7', summary: 'Login fails' }),
-    ]);
+    bridge.answer('searchIssues', {
+      items: [MockIssueSearchResult({ key: 'APP-7', summary: 'Login fails' })],
+      more: false,
+    });
     const input = await open(bridge);
     type(input, 'login');
     await shows('Login fails');

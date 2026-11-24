@@ -15,7 +15,7 @@ import {
 import type { DecisionRepository } from '../db/decisions';
 import type { SearchRepository } from '../db/search';
 import type { Queries } from './queries';
-import { clampLimit } from '../../shared/data/params';
+import { clampLimit, pageOf } from '../../shared/data/params';
 
 /** Results of each kind by default, and at most. */
 const LIMIT = 50;
@@ -36,7 +36,7 @@ export function createSearchPageQueries(deps: {
       // A scope pill picks where to look; its words are plain again.
       const { query: text, places } = commentScope(asked);
       const queries = commentQueries(text);
-      if (!queries) return { data: [], syncedAt: null };
+      if (!queries) return { data: { items: [], more: false }, syncedAt: null };
       // The issues whose comments hold the words (and the query's
       // operators), and those whose description does: FTS ranks them.
       const commented = places.includes('comment')
@@ -50,11 +50,11 @@ export function createSearchPageQueries(deps: {
       );
       const { comments } = deps.search.texts(commented.map((i) => i.key));
       const { descriptions } = deps.search.texts(described.map((i) => i.key));
+      const size = limitOf(limit);
       return {
-        data: commentHits(
-          text,
-          { issues, comments, descriptions },
-          limitOf(limit),
+        data: pageOf(
+          commentHits(text, { issues, comments, descriptions }, size + 1),
+          size,
         ),
         syncedAt: null,
       };

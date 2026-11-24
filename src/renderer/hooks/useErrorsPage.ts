@@ -54,7 +54,7 @@ export function useErrorsPage() {
   const errors = useErrors(errorsFilterSource(filter));
   const unseen = useStore('errors.unseen');
   const errorsMenu = useMenuButton();
-  const all = useMemo(() => errors.data?.entries ?? [], [errors.data]);
+  const all = useMemo(() => errors.data?.items ?? [], [errors.data]);
 
   const page = useEntityListPage<ErrorEntry>({
     page: 'errors',

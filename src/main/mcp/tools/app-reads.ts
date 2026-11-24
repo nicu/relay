@@ -80,7 +80,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'get_notifications',
       description:
-        'Desktop notifications the app has shown (or held for quiet hours), newest first, each with its title, body, issue and the rule behind it.',
+        'Desktop notifications the app has shown (or held for quiet hours), newest first, each with its title, body, issue and the rule behind it. Pages with `before` (the last id shown) while `more` is true.',
       input: {
         limit: z
           .number()
@@ -89,10 +89,25 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
           .max(1000)
           .optional()
           .describe('At most this many (default 200).'),
+        before: z
+          .number()
+          .int()
+          .optional()
+          .describe(
+            'The next page: the `id` of the last notification already read.',
+          ),
       },
-      run: ({ limit }) => {
-        const { data, syncedAt } = read(deps, 'notifications', { limit });
-        return ok({ count: data.length, notifications: data, syncedAt });
+      run: ({ limit, before }) => {
+        const { data, syncedAt } = read(deps, 'notifications', {
+          limit,
+          ...(before === undefined ? {} : { before }),
+        });
+        return ok({
+          count: data.items.length,
+          notifications: data.items,
+          more: data.more,
+          syncedAt,
+        });
       },
     }),
 
@@ -151,7 +166,9 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
             : { since: typeof since === 'number' ? since : dateTime(since) }),
           ...(key ? { key: key.trim().toUpperCase() } : {}),
         });
-        return ok({ ...data, syncedAt: now(deps) });
+        // MCP's own shape: `entries`, as clients have it.
+        const { items, ...page } = data;
+        return ok({ entries: items, ...page, syncedAt: now(deps) });
       },
     }),
 

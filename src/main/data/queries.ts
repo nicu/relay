@@ -70,7 +70,7 @@ import {
   relatedOf,
   sprintOf,
 } from './derive/issue-fields';
-import { clampLimit } from '../../shared/data/params';
+import { clampLimit, pageOf } from '../../shared/data/params';
 
 export type Queries = {
   [Q in QueryName]: (params: QueryParams<Q>) => QueryAnswer<Q>;
@@ -416,14 +416,21 @@ export function createQueries(deps: {
       };
     },
     // The read's own topic (`search`), as every query's.
-    searchIssues: (params) => ({
-      data: deps.search.search(params.text, clampLimit(params.limit, 8, 50)),
-      syncedAt: synced(QUERY_TOPICS.searchIssues(params)),
-    }),
-    findIssues: ({ text, limit }) => ({
-      data: deps.search.find(text, clampLimit(limit, 8, 50)),
-      syncedAt: null,
-    }),
+    // Ranked, so `limit` alone: one more read says whether more match.
+    searchIssues: (params) => {
+      const limit = clampLimit(params.limit, 8, 50);
+      return {
+        data: pageOf(deps.search.search(params.text, limit + 1), limit),
+        syncedAt: synced(QUERY_TOPICS.searchIssues(params)),
+      };
+    },
+    findIssues: (params) => {
+      const limit = clampLimit(params.limit, 8, 50);
+      return {
+        data: pageOf(deps.search.find(params.text, limit + 1), limit),
+        syncedAt: null,
+      };
+    },
     comments: (filter) => ({
       data: deps.search.comments(filter),
       syncedAt: synced(QUERY_TOPICS.comments(filter)),
@@ -455,10 +462,16 @@ export function createQueries(deps: {
         syncedAt: synced(QUERY_TOPICS.rules(params)),
       };
     },
-    ruleRuns: (params) => ({
-      data: deps.rules.ruleRuns(params.id, clampLimit(params.limit, 10, 50)),
-      syncedAt: synced(QUERY_TOPICS.ruleRuns(params)),
-    }),
+    ruleRuns: (params) => {
+      const limit = clampLimit(params.limit, 10, 50);
+      return {
+        data: pageOf(
+          deps.rules.ruleRuns(params.id, limit + 1, params.before),
+          limit,
+        ),
+        syncedAt: synced(QUERY_TOPICS.ruleRuns(params)),
+      };
+    },
     // When each issue became the user's and went into progress, from its
     // stored events (shared/issue-times.ts decides). Read only: the worker
     // answers it.
@@ -493,10 +506,13 @@ export function createQueries(deps: {
       data: deps.statuses.all(),
       syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),
     }),
-    notifications: (params) => ({
-      data: deps.notifications.list(clampLimit(params.limit, 200, 1000)),
-      syncedAt: synced(QUERY_TOPICS.notifications(params)),
-    }),
+    notifications: (params) => {
+      const limit = clampLimit(params.limit, 200, 1000);
+      return {
+        data: pageOf(deps.notifications.list(limit + 1, params.before), limit),
+        syncedAt: synced(QUERY_TOPICS.notifications(params)),
+      };
+    },
     issueActivity: (params) => ({
       data: activityOf(params.key),
       syncedAt: synced(QUERY_TOPICS.issueActivity(params)),

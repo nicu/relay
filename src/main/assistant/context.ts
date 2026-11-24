@@ -137,7 +137,7 @@ export function gatherRuleContext(
     rule: data.rules[at].rule,
     position: at + 1,
     count: data.rules.length,
-    runs: queries.ruleRuns({ id, limit: RULE_RUNS }).data,
+    runs: queries.ruleRuns({ id, limit: RULE_RUNS }).data.items,
     latest: data.runs.slice(0, LATEST_RUNS),
   };
 }

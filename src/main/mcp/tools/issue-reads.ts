@@ -102,7 +102,10 @@ const notFetched = (deps: McpToolDeps, tool: string) =>
     : "The description and comments haven't been fetched yet and Jira can't be reached right now.";
 
 /** A search hit with its excerpt as one string, matched words in **bold**. */
-function searchHit({ match, ...issue }: QueryResult<'searchIssues'>[number]) {
+function searchHit({
+  match,
+  ...issue
+}: QueryResult<'searchIssues'>['items'][number]) {
   if (!match) return issue;
   return {
     ...issue,
@@ -197,10 +200,11 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
           text: query,
           limit,
         });
-        const issues = data.map(searchHit);
+        const issues = data.items.map(searchHit);
         return ok({
           count: issues.length,
           issues,
+          more: data.more,
           ...(asOperators ? { readAs: asOperators } : {}),
           ...(issues.length === 0 && looksLikeJql(query)
             ? { note: notJql }

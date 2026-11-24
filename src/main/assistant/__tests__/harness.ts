@@ -178,7 +178,7 @@ export function chatHarness(preferences: Partial<Preferences> = {}) {
     }),
     issueRichFields: () => ({ data: fields }),
     rules: () => ({ data: { rules: [], runs: [] } }),
-    ruleRuns: () => ({ data: [] }),
+    ruleRuns: () => ({ data: { items: [], more: false } }),
   } as unknown as TurnQueries;
 
   const write = (mutation: string) => ({

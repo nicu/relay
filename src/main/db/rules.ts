@@ -91,7 +91,7 @@ export interface RulesRepository {
   logRun(result: RunResult): number;
   runs(limit: number): RunLogEntry[];
   /** The newest applied runs this rule matched in, newest first. */
-  ruleRuns(ruleId: string, limit: number): RuleRunEntry[];
+  ruleRuns(ruleId: string, limit: number, before?: number): RuleRunEntry[];
 
   asks(): RuleAsk[];
   /** The asks still waiting (not resolved), oldest first. */
@@ -205,7 +205,8 @@ export function createRulesRepository(db: Database): RulesRepository {
   // A run's result names each rule that matched by its id.
   const selectRuleRuns = db.prepare(
     `SELECT id, at, trigger, source, dry_run, result FROM rule_runs
-     WHERE dry_run = 0 AND instr(result, ?) > 0 ORDER BY id DESC LIMIT ?`,
+     WHERE dry_run = 0 AND instr(result, ?) > 0 AND id < ?
+     ORDER BY id DESC LIMIT ?`,
   );
 
   const selectAsks = db.prepare('SELECT * FROM rule_asks ORDER BY created_at');
@@ -412,9 +413,9 @@ export function createRulesRepository(db: Database): RulesRepository {
         summary: parseJson(row.summary, {} as RunLogEntry['summary']),
       }));
     },
-    ruleRuns(ruleId, limit) {
+    ruleRuns(ruleId, limit, before = Number.MAX_SAFE_INTEGER) {
       const rows = rowsOf<Omit<RunRow, 'summary'> & { result: string }>(
-        selectRuleRuns.all(`"ruleId":${JSON.stringify(ruleId)}`, limit),
+        selectRuleRuns.all(`"ruleId":${JSON.stringify(ruleId)}`, before, limit),
       );
       return rows.map((row) => {
         const result = parseJson(row.result, {

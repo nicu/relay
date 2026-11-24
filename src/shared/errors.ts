@@ -3,6 +3,8 @@
 // bug report. Main writes it (`context.errors.record`); this file holds what
 // every side shares: the shapes, the redaction of secrets, the report text.
 
+import type { Page, PageParams } from './data/params';
+
 /** Where an error came from. */
 export const ERROR_SOURCES = [
   'outbox',
@@ -122,7 +124,7 @@ export interface NewError {
 }
 
 /** The `errors` query's params: newest first, a page at a time. */
-export interface ErrorsQuery {
+export interface ErrorsQuery extends PageParams {
   /** That one error alone. */
   id?: number;
   source?: ErrorSource;
@@ -130,18 +132,13 @@ export interface ErrorsQuery {
   since?: number;
   /** Only those about this issue. */
   key?: string;
-  /** The page after the one that ended with this id. */
-  before?: number;
-  /** At most this many (default and cap: ERRORS_PAGE). */
-  limit?: number;
+  // `before`: the page after the one that ended with this id; `limit`:
+  // at most this many (default and cap: ERRORS_PAGE).
 }
 
 export const ERRORS_PAGE = 200;
 
-export interface ErrorsPage {
-  entries: ErrorEntry[];
-  /** More match: ask again with `before` the last entry's id. */
-  more: boolean;
+export interface ErrorsPage extends Page<ErrorEntry> {
   /** Every error kept, whatever the filter. */
   total: number;
 }

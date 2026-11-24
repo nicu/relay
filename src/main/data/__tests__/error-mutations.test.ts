@@ -18,7 +18,7 @@ function setup() {
   ] as number[];
   changed.mockClear();
   const listed = () =>
-    errors.repository.list({}).entries.map((entry) => entry.message);
+    errors.repository.list({}).items.map((entry) => entry.message);
   return {
     errors,
     ids,

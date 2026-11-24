@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Snapshot } from '../../shared/data/models';
+import type { Page } from '../../shared/data/params';
 import {
   QUERY_TOPICS,
   type QueryName,
@@ -38,6 +39,9 @@ window.relay.data.onChanged((topics) => {
     },
   });
 });
+
+/** A paged read's items alone (`select` for a view that shows one page). */
+export const itemsOf = <T>(page: Page<T>): T[] => page.items;
 
 /**
  * A read outside a component (a menu, a command): what's stored, with no

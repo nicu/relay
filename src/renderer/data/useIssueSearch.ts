@@ -1,5 +1,6 @@
 import type { Issue, IssueSearchResult } from '../../shared/data/models';
 import { readOnce } from './client';
+import { itemsOf } from './client';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 /**
@@ -10,7 +11,7 @@ export function useIssueSearch(
   text: string,
   limit = 8,
 ): ReadResult<IssueSearchResult[]> {
-  return useDataQuery('searchIssues', { text: text.trim(), limit });
+  return useDataQuery('searchIssues', { text: text.trim(), limit }, itemsOf);
 }
 
 /**
@@ -22,5 +23,7 @@ export async function findIssuesOnce(
   text: string,
   limit = 8,
 ): Promise<Issue[]> {
-  return (await readOnce('findIssues', { text: text.trim(), limit })) ?? [];
+  return (
+    (await readOnce('findIssues', { text: text.trim(), limit }))?.items ?? []
+  );
 }

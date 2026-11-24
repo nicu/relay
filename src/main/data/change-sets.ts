@@ -77,10 +77,12 @@ export function createChangeSets(deps: ChangeSetDeps) {
 
   /** Stored issues like a title, best first, for duplicates. */
   const like = (text: string) =>
-    runQuery(queries, 'searchIssues', { text, limit: 5 }).data.map((hit) => ({
-      key: hit.key,
-      summary: hit.summary,
-    }));
+    runQuery(queries, 'searchIssues', { text, limit: 5 }).data.items.map(
+      (hit) => ({
+        key: hit.key,
+        summary: hit.summary,
+      }),
+    );
 
   /**
    * What a proposal may touch: `known`, every stored issue its ops name;

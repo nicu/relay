@@ -49,30 +49,33 @@ export function searchTools(deps: McpToolDeps): McpToolDef[] {
         const wanted = new Set<SearchKind>(kinds ?? SEARCH_KINDS);
         const out: Record<string, unknown> = {};
         if (wanted.has('issues')) {
-          out.issues = read(deps, 'searchIssues', { text, limit }).data.map(
-            ({ match, ...issue }) =>
-              match
-                ? {
-                    ...issue,
-                    match: {
-                      field: match.field,
-                      excerpt: excerptMarkdown(match.excerpt),
-                    },
-                  }
-                : issue,
+          out.issues = read(deps, 'searchIssues', {
+            text,
+            limit,
+          }).data.items.map(({ match, ...issue }) =>
+            match
+              ? {
+                  ...issue,
+                  match: {
+                    field: match.field,
+                    excerpt: excerptMarkdown(match.excerpt),
+                  },
+                }
+              : issue,
           );
         }
         if (wanted.has('comments')) {
-          out.comments = read(deps, 'searchComments', { text, limit }).data.map(
-            (hit) => ({
-              issue: { key: hit.issue.key, summary: hit.issue.summary },
-              place: hit.place,
-              ...(hit.commentId ? { commentId: hit.commentId } : {}),
-              ...(hit.author ? { author: hit.author.name } : {}),
-              line: excerptMarkdown(hit.line),
-              at: iso(hit.at),
-            }),
-          );
+          out.comments = read(deps, 'searchComments', {
+            text,
+            limit,
+          }).data.items.map((hit) => ({
+            issue: { key: hit.issue.key, summary: hit.issue.summary },
+            place: hit.place,
+            ...(hit.commentId ? { commentId: hit.commentId } : {}),
+            ...(hit.author ? { author: hit.author.name } : {}),
+            line: excerptMarkdown(hit.line),
+            at: iso(hit.at),
+          }));
         }
         if (wanted.has('decisions')) {
           const { data } = read(deps, 'searchDecisions', { text, limit });

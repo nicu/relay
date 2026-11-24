@@ -9,6 +9,7 @@ import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import {
   captionsSideOf,
   isTilingDesktop,
+  platformOf,
   type CaptionsSide,
   type Platform,
   type WindowFrameInfo,
@@ -37,11 +38,7 @@ const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
 /** Each mode's background (preferences `darkBackground`, `lightBackground`). */
 export type Backgrounds = Record<BackgroundMode, string>;
 
-function hostPlatform(): Platform {
-  if (process.platform === 'darwin') return 'macos';
-  if (process.platform === 'win32') return 'windows';
-  return 'linux';
-}
+const hostPlatform = (): Platform => platformOf(process.platform);
 
 /**
  * The system's frosted glass behind a window: macOS's vibrancy, Windows 11

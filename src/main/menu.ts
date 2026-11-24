@@ -17,7 +17,12 @@ import {
   type ShortcutOverrides,
   toAccelerator,
 } from '../shared/keymap';
-import type { ThemePreference } from '../shared/window-frame';
+import { midSentence } from '../shared/format';
+import {
+  platformOf,
+  fileManagerName,
+  type ThemePreference,
+} from '../shared/window-frame';
 import type { AppContext } from './core/context';
 import type { FramePreview } from './windows/frame';
 
@@ -28,11 +33,13 @@ const FRAME_PREVIEWS: { id: FramePreview; label: string }[] = [
   { id: 'linux-native', label: 'Linux · native frame (KDE)' },
 ];
 
-const THEMES: { theme: ThemePreference; label: string }[] = [
-  { theme: 'system', label: 'Match system' },
-  { theme: 'light', label: 'Light' },
-  { theme: 'dark', label: 'Dark' },
-];
+/** ⌘K's Theme › rows, the same words in View › Theme. */
+const THEMES = (COMMANDS['app.setTheme'].palette?.entries ?? []).map(
+  ({ title, params }) => ({
+    theme: params.theme as ThemePreference,
+    label: title.split(' › ')[1] ?? title,
+  }),
+);
 
 /**
  * The application menu, built entirely from the command catalog: every item
@@ -94,7 +101,7 @@ export function installAppMenu(
       })),
       { type: 'separator' as const },
       item('timer.stopAll', undefined),
-      item('timer.show', undefined, { label: 'Show in Timesheet' }),
+      item('timer.show', undefined),
     ];
   };
 
@@ -165,8 +172,8 @@ export function installAppMenu(
         ? item('updates.install', undefined, {
             label:
               update.method === 'install'
-                ? `Restart to Update to Relay ${update.latest?.version}`
-                : `Show Relay ${update.latest?.version} in Finder`,
+                ? `Restart to update to Relay ${update.latest?.version}`
+                : `Show Relay ${update.latest?.version} in ${fileManagerName(platformOf(process.platform))}`,
           })
         : update.state === 'available'
           ? item('updates.download', undefined, {
@@ -219,11 +226,15 @@ export function installAppMenu(
         // Undo / Redo are app commands; in a text field they edit the text.
         submenu: [
           item('app.undo', undefined, {
-            label: undo.undoLabel ? `Undo ${undo.undoLabel}` : 'Undo',
+            label: undo.undoLabel
+              ? `Undo ${midSentence(undo.undoLabel)}`
+              : 'Undo',
             enabled: undo.canUndo,
           }),
           item('app.redo', undefined, {
-            label: undo.redoLabel ? `Redo ${undo.redoLabel}` : 'Redo',
+            label: undo.redoLabel
+              ? `Redo ${midSentence(undo.redoLabel)}`
+              : 'Redo',
             enabled: undo.canRedo,
           }),
           { type: 'separator' },
@@ -280,28 +291,32 @@ export function installAppMenu(
           item('view.refresh', undefined, { enabled: connected }),
           item('issues.refresh', undefined, { enabled: connected }),
           { type: 'separator' },
-          item('week.showDay', undefined, { label: 'Timesheet: day' }),
-          item('week.showWeek', undefined, { label: 'Timesheet: week' }),
-          item('week.showMonth', undefined, { label: 'Timesheet: month' }),
-          item('week.today', undefined, { label: 'Timesheet: today' }),
-          item('week.previous', undefined, { label: 'Timesheet: previous' }),
-          item('week.next', undefined, { label: 'Timesheet: next' }),
-          item('timesheet.generate', undefined, {
-            label: 'Timesheet: create drafts for this month',
-          }),
-          item('timesheet.acceptAllDrafts', undefined, {
-            label: 'Timesheet: accept all drafts in view',
-            // Handled by the Timesheet, while it shows.
-            enabled: stores.get('app.page') === 'week',
-          }),
-          item('timesheet.discardAllDrafts', undefined, {
-            label: 'Timesheet: discard all drafts in view',
-            // Handled by the Timesheet, while it shows.
-            enabled: stores.get('app.page') === 'week',
-          }),
-          item('week.toggleDisplayOptions', undefined, {
-            label: 'Timesheet view options…',
-          }),
+          // A group is a submenu named for it, its rows the catalog's titles
+          // (⌘K says "Timesheet › Day" for the same row).
+          {
+            label: COMMANDS['nav.timesheet'].title,
+            submenu: [
+              item('week.showDay', undefined),
+              item('week.showWeek', undefined),
+              item('week.showMonth', undefined),
+              { type: 'separator' },
+              item('week.today', undefined),
+              item('week.previous', undefined),
+              item('week.next', undefined),
+              { type: 'separator' },
+              item('timesheet.generate', undefined),
+              item('timesheet.acceptAllDrafts', undefined, {
+                // Handled by the Timesheet, while it shows.
+                enabled: stores.get('app.page') === 'week',
+              }),
+              item('timesheet.discardAllDrafts', undefined, {
+                // Handled by the Timesheet, while it shows.
+                enabled: stores.get('app.page') === 'week',
+              }),
+              { type: 'separator' },
+              item('week.toggleDisplayOptions', undefined),
+            ],
+          },
           { type: 'separator' },
           {
             label: 'Theme',
@@ -341,13 +356,13 @@ export function installAppMenu(
           { role: 'zoomOut' },
           { type: 'separator' },
           {
-            label: 'Timeline: zoom',
+            label: 'Timeline',
             submenu: [
-              item('timeline.zoomIn', undefined, { label: 'Zoom in' }),
-              item('timeline.zoomOut', undefined, { label: 'Zoom out' }),
-              item('timeline.zoomFit', undefined, { label: 'Fit to width' }),
+              item('timeline.zoomIn', undefined),
+              item('timeline.zoomOut', undefined),
+              item('timeline.zoomFit', undefined),
               { type: 'separator' },
-              item('timeline.today', undefined, { label: 'Today' }),
+              item('timeline.today', undefined),
             ],
           },
         ],
@@ -447,7 +462,7 @@ export function installAppMenu(
           ...(isMac ? [] : [updateItem, { type: 'separator' } as const]),
           item('updates.openReleaseNotes', undefined),
           item('app.reportIssue', undefined),
-          item('nav.errors', undefined, { label: 'Show Errors' }),
+          item('nav.errors', undefined),
         ],
       },
     ];

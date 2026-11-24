@@ -3,6 +3,25 @@
 
 export type Platform = 'macos' | 'windows' | 'linux';
 
+/** The platform a Node `process.platform` is (main, utility processes). */
+export const platformOf = (os: string): Platform =>
+  os === 'darwin' ? 'macos' : os === 'win32' ? 'windows' : 'linux';
+
+/** What shows a file where it's stored: Finder, Explorer, the file manager. */
+export const fileManagerName = (platform: Platform) =>
+  platform === 'macos'
+    ? 'Finder'
+    : platform === 'windows'
+      ? 'Explorer'
+      : 'file manager';
+
+/**
+ * A button or menu row that shows a file in its folder: "Show in Finder",
+ * "Show in Explorer", "Show in file manager" (docs/copy.md › Platform text).
+ */
+export const revealLabel = (platform: Platform) =>
+  `Show in ${fileManagerName(platform)}`;
+
 /**
  * Who paints the minimize / maximize / close controls.
  * - `overlay`: the OS paints them on top of our title bar (macOS traffic

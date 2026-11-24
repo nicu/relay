@@ -8,6 +8,7 @@ import {
   type PaletteSpec,
   type SelectionKind,
 } from './commands';
+import { midSentence } from './format';
 import { hasSearchOperators, searchFreeText } from './issue-search';
 import { isDraftIssueKey } from './new-issue';
 import { scoreOf, type Scored } from './text-match';
@@ -188,7 +189,7 @@ export function undoRowLabels(
   undo: UndoState,
 ): Partial<Record<CommandId, string | null>> {
   const label = (verb: string, can: boolean, what?: string) =>
-    can ? (what ? `${verb} ${what}` : verb) : null;
+    can ? (what ? `${verb} ${midSentence(what)}` : verb) : null;
   return {
     'app.undo': label('Undo', undo.canUndo, undo.undoLabel),
     'app.redo': label('Redo', undo.canRedo, undo.redoLabel),

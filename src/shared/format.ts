@@ -170,6 +170,19 @@ export function initials(name: string) {
 export const sentenceCase = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
+/** Names that keep their capital inside a sentence (docs/copy.md › Casing). */
+const PROPER =
+  /^(Jira|Relay|Claude|ChatGPT|Codex|GitHub|Git|MCP|JQL|API|AI|Inbox|My work|Timesheet|Activity|Releases|Assistant|Triage|Errors|Captures|Settings)\b/;
+
+/**
+ * A title as the middle of a sentence: "Undo " + "Delete worklog" reads
+ * "Undo delete worklog". Names, issue keys and acronyms keep their case.
+ */
+export const midSentence = (text: string) =>
+  PROPER.test(text) || /^\p{Lu}[\p{Lu}\d-]/u.test(text)
+    ? text
+    : text.charAt(0).toLowerCase() + text.slice(1);
+
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
 /** "just now", "3 minutes ago", "2 hours ago", "yesterday". */

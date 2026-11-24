@@ -5,9 +5,7 @@ import { Icon } from '../primitives';
 import { useSelectedDraft } from '../hooks/useSelectedDraft';
 import { useTimesheetDraftTools } from '../hooks/useTimesheetDrafts';
 import type { InspectorFocus } from './IssueInspectorContainer';
-import { pagePanes, type PagePane } from '../view-models/windowPage';
-import { PagePanelContainer } from './PagePanelContainer';
-import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
+import { PageSidePanelContainer } from './PageSidePanelContainer';
 import { TimesheetDraftContainer } from './TimesheetDraftContainer';
 import { WeekSummaryContainer } from './WeekSummaryContainer';
 
@@ -49,19 +47,11 @@ export function WeekPanelContainer() {
     tools,
   };
   return (
-    <SidePanelSwitchContainer
-      panes={pagePanes(page, selected)}
-      preferred="issue"
-      reset={selected}
-      details={(sideSwitch, pane) => (
-        <PagePanelContainer
-          switched={{ sideSwitch, shown: pane as PagePane }}
-          page={page}
-          selected={selected}
-          selectedReason={draft && <TimesheetDraftContainer draft={draft} />}
-          selectedFocus={focus && focus.draft === draft?.id ? focus : null}
-        />
-      )}
+    <PageSidePanelContainer
+      page={page}
+      selected={selected}
+      selectedReason={draft && <TimesheetDraftContainer draft={draft} />}
+      selectedFocus={focus && focus.draft === draft?.id ? focus : null}
     />
   );
 }

@@ -1,18 +1,27 @@
 import type { ComponentType } from 'react';
 import { CapturesPanelContainer } from './CapturesPanelContainer';
 import { activityViewOf, type PageView } from '../../shared/pages';
+import {
+  projectList,
+  releaseList,
+  RELEASES_LIST,
+} from '../../shared/data/queries';
+import { epicTone } from '../../shared/workflow';
+import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
+import { Swatch, ToneIcon } from '../primitives';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { ErrorsPanelContainer } from './ErrorsPanelContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
-import { EpicPanelContainer } from './EpicPanelContainer';
+import { EpicRailContainer } from './EpicRailContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
 import { HandoverReasonContainer } from './HandoverReasonContainer';
-import { ProjectPanelContainer } from './ProjectPanelContainer';
-import { ReleasePanelContainer } from './ReleasePanelContainer';
-import { ReleasesPanelContainer } from './ReleasesPanelContainer';
+import { PageSidePanelContainer } from './PageSidePanelContainer';
+import { ProjectRailContainer } from './ProjectRailContainer';
+import { ReleaseRailContainer } from './ReleaseRailContainer';
+import { ReleasesRailContainer } from './ReleasesRailContainer';
 import { SkillEditorContainer } from './SkillEditorContainer';
 import { PlaybookEditorContainer } from './PlaybookEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
@@ -43,20 +52,62 @@ export function WindowInspectorContainer({
   listIssue: string | null;
 }) {
   const { id, pageIssue, epicPage, issuesPage, projectKey, releaseKey } = page;
+  const [cursor] = useIssueCursor();
+  // A page's own pane, and the issue selected in its list, board or
+  // Timeline (`PageSidePanelContainer`).
   if (pageIssue && epicPage) {
-    return <EpicPanelContainer epicKey={pageIssue} />;
+    return (
+      <PageSidePanelContainer
+        page={{
+          label: 'Epic',
+          lead: <Swatch tone={epicTone(pageIssue)} />,
+          body: <EpicRailContainer issueKey={pageIssue} />,
+        }}
+        selected={cursor.view === epicCursorView(pageIssue) ? cursor.key : null}
+        listed={{ epic: pageIssue }}
+        toolsKey={pageIssue}
+      />
+    );
   }
   if (projectKey) {
     return (
-      <ProjectPanelContainer projectKey={projectKey} selected={listIssue} />
+      <PageSidePanelContainer
+        page={{
+          label: 'Project',
+          lead: <ToneIcon name="board" tone="sel" size="sm" />,
+          body: <ProjectRailContainer projectKey={projectKey} />,
+        }}
+        selected={listIssue}
+        listed={{ list: projectList(projectKey) }}
+      />
     );
   }
   if (releaseKey) {
     return (
-      <ReleasePanelContainer releaseKey={releaseKey} selected={listIssue} />
+      <PageSidePanelContainer
+        page={{
+          label: 'Release',
+          lead: <ToneIcon name="release" tone="sel" size="sm" />,
+          body: <ReleaseRailContainer releaseKey={releaseKey} />,
+        }}
+        selected={listIssue}
+        listed={{ list: releaseList(releaseKey) }}
+      />
     );
   }
-  if (id === 'releases') return <ReleasesPanelContainer selected={listIssue} />;
+  if (id === 'releases') {
+    return (
+      <PageSidePanelContainer
+        page={{
+          label: 'Releases',
+          lead: <ToneIcon name="release" tone="sel" size="sm" />,
+          body: <ReleasesRailContainer />,
+        }}
+        selected={listIssue}
+        listed={{ list: RELEASES_LIST }}
+      />
+    );
+  }
   if (pageIssue) {
     return (
       <SidePanelSwitchContainer

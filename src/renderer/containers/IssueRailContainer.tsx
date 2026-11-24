@@ -20,7 +20,7 @@ export { EpicRailContainer } from './EpicRailContainer';
  * integration), Links (Jira's, yours, and those in the text) and Related.
  * An epic's: Releases (its issues' fix versions), Details, Development and
  * Links. `sideSwitch` (the side panel's switch) heads it.
- * An epic's page shows its rail in `EpicPanelContainer` instead.
+ * An epic's page shows its rail in `PageSidePanelContainer` instead.
  */
 export function IssueRailContainer({
   issueKey,

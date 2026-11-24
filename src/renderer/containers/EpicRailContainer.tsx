@@ -17,7 +17,7 @@ import { IssueRailSectionsContainer } from './IssueRailSectionsContainer';
 import { RailListContainer } from './RailListContainer';
 
 /**
- * An epic page's own pane (`EpicPanelContainer`): its rail, once the epic
+ * An epic page's own pane (`PageSidePanelContainer`): its rail, once the epic
  * has loaded.
  */
 export function EpicRailContainer({ issueKey }: { issueKey: string }) {

@@ -10,7 +10,6 @@ import {
   type McpStatus,
   type McpToolInfo,
 } from '../../shared/mcp';
-import { TOAST_MS } from '../../shared/undo';
 import { topics, type Topic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
 import { errorRefs } from '../errors/log';
@@ -307,14 +306,9 @@ export function registerMcpServer({
 
   // ---- Clients ------------------------------------------------------------
 
-  const toast = (message: string) => {
-    // Its own id space, far from the undo feature's counter.
-    const id = Date.now();
-    stores.set('app.toast', { id, message });
-    setTimeout(() => {
-      if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
-    }, TOAST_MS);
-  };
+  // As every toast: through the command that owns them.
+  const toast = (message: string) =>
+    void commands.run('app.toast', { message }, null);
 
   /**
    * Text holding a token, to the clipboard on the user's click: never to a

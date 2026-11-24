@@ -1,6 +1,6 @@
 # Settings overhaul (proposal, Nov 23, 2026)
 
-Status: Building. Agreed layout (Nov 23), built in docs/plans/overhaul.md's Settings phase. Built from `SETTINGS_NAV` and `SETTINGS` in `src/shared/settings.ts`: 4 groups, 15 sections, ~75 rows before it. Companion to [consistency-audit.md](consistency-audit.md).
+Status: Built (Nov 24): App / Work / Connections / Data and the Access list are in.
 
 ## What's wrong today
 

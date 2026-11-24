@@ -29,7 +29,10 @@ import { bindingClash } from '../shortcut-editor';
  * another way than a palette row, a key, a menu, a click, a setting or an
  * MCP tool.
  */
-const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {};
+const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {
+  'demo.seed':
+    'e2e specs seed demo data through it (registered in demo mode only)',
+};
 
 /** Main commands nothing runs today. TODO(Phase 9): delete them. */
 const DEAD_COMMANDS: Partial<Record<CommandId, string>> = {

@@ -27,6 +27,7 @@ import { createStatusHistoryRepository } from '../db/status-history';
 import { createSyncStateRepository } from '../db/sync-state';
 import { createWorklogRepository } from '../db/worklogs';
 import { createDecisionQueries } from '../data/decision-queries';
+import { createSkillQueries } from '../data/skill-queries';
 import { createSearchPageQueries } from '../data/search-queries';
 import { createReleaseQueries } from '../data/release-queries';
 import { createReleaseNotesRepository } from '../db/release-notes';
@@ -111,8 +112,8 @@ export function createWorkerQueries(
     attachmentCache: mainOnly('attachmentCache'),
     clearSizes: mainOnly('clearSizes'),
   });
-  // Besides main's core registry, the decision record's own read and the
-  // Search page's.
+  // Besides main's core registry, the decision record's own read, the
+  // Search page's and the Assistant's skills.
   const all = {
     ...core,
     ...createReleaseQueries({
@@ -127,6 +128,7 @@ export function createWorkerQueries(
       search,
       decisions,
     }),
+    ...createSkillQueries({ db }),
   };
   return Object.fromEntries(
     WORKER_QUERIES.map((name) => [name, all[name]]),

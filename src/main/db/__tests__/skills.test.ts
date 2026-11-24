@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { RETIRED_SKILLS, type Skill } from '../../../shared/skills';
+import {
+  DEFAULT_SKILLS,
+  RETIRED_SKILLS,
+  type Skill,
+} from '../../../shared/skills';
 import { testDatabase } from '../../../test/db';
 import { createSkillsRepository } from '../skills';
 
@@ -22,7 +26,9 @@ function stored(skills: Skill[]) {
       5,
     ),
   );
-  return createSkillsRepository(db);
+  const repo = createSkillsRepository(db);
+  repo.seed();
+  return repo;
 }
 
 describe('a retired default skill', () => {
@@ -43,5 +49,27 @@ describe('a retired default skill', () => {
     const skills = stored([]).list();
     expect(skills.length).toBeGreaterThan(0);
     expect(skills.map((s) => s.id)).not.toContain(STANDUP.id);
+  });
+});
+
+describe('seeding the defaults', () => {
+  it('is a write of its own: reading never seeds', () => {
+    const repo = createSkillsRepository(testDatabase());
+    expect(repo.list()).toEqual([]);
+    expect(repo.state()).toEqual({ skills: [], removed: [] });
+    expect(repo.seed()).toBe(true);
+    expect(repo.list().map((s) => s.id)).toEqual(
+      DEFAULT_SKILLS.map((s) => s.id),
+    );
+    // Nothing more to add: nothing to announce.
+    expect(repo.seed()).toBe(false);
+  });
+
+  it('leaves a removed default out', () => {
+    const repo = createSkillsRepository(testDatabase());
+    const [first] = DEFAULT_SKILLS;
+    repo.replace({ skills: [], removed: [first.builtIn!] });
+    repo.seed();
+    expect(repo.list().map((s) => s.id)).not.toContain(first.id);
   });
 });

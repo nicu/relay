@@ -18,15 +18,18 @@ export interface SkillsState {
 }
 
 export interface SkillsRepository {
-  /** Every skill, in list order; the defaults are seeded on the first read. */
+  /** Every skill, in list order. A read: it never writes. */
   list(): Skill[];
   state(): SkillsState;
   /** Replaces the list (order included) and the removed defaults in one transaction. */
   replace(state: SkillsState): void;
+  /**
+   * Adds the defaults neither stored nor removed, and drops retired ones
+   * still as shipped: once, as the account opens. True when it changed
+   * anything, for the caller to announce topic `skills`.
+   */
+  seed(): boolean;
 }
-
-/** Databases whose defaults were seeded by this process. */
-const seeded = new WeakSet<Database>();
 
 export function createSkillsRepository(db: Database): SkillsRepository {
   const selectSkills = db.prepare('SELECT body FROM skills ORDER BY position');
@@ -68,9 +71,7 @@ export function createSkillsRepository(db: Database): SkillsRepository {
 
   // Defaults neither here nor removed join the end of the list: on the first
   // open, and when a later version ships a new one. Retired ones go first.
-  const seed = () => {
-    if (seeded.has(db)) return;
-    seeded.add(db);
+  const seed = (): boolean => {
     const stored = read();
     // Retired defaults: an unchanged copy goes, a changed one is the user's.
     const kept = stored.skills.flatMap((skill) => withoutRetired(skill) ?? []);
@@ -87,7 +88,7 @@ export function createSkillsRepository(db: Database): SkillsRepository {
     );
     if (missing.length === 0) {
       if (retiring) replace(state);
-      return;
+      return retiring;
     }
     const now = Date.now();
     replace({
@@ -97,20 +98,13 @@ export function createSkillsRepository(db: Database): SkillsRepository {
         ...missing.map((skill) => ({ ...skill, updatedAt: now })),
       ],
     });
+    return true;
   };
 
   return {
-    list() {
-      seed();
-      return read().skills;
-    },
-    state() {
-      seed();
-      return read();
-    },
-    replace(state) {
-      seed();
-      replace(state);
-    },
+    list: () => read().skills,
+    state: read,
+    replace,
+    seed: () => transaction(db, seed),
   };
 }

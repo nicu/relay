@@ -31,7 +31,7 @@ Relay ships these (`DEFAULT_SKILLS`); their ids are their `builtIn` names.
 
 Those without a target named here answer as a note. An install that already holds the earlier Test instructions (a comment draft) keeps it until Restore defaults.
 
-- Seeded on the first read of the list: every default that is neither in the list nor removed joins the end, so a default added in a later version appears once.
+- Seeded once as the account opens (`account/open.ts`, announcing topic `skills` when it changed anything), never by a read: every default that is neither in the list nor removed joins the end, so a default added in a later version appears once.
 - **Delete** a default and it is remembered as removed (`skill_defaults_removed`), so it isn't seeded again.
 - **Start clean** removes every default, edited or not, and remembers them all; your own skills stay.
 - **Restore defaults** resets every default to its shipped content, adds back the missing ones at the end, and forgets the removed list.
@@ -39,7 +39,7 @@ Those without a target named here answer as a note. An install that already hold
 ## Storage and changes
 
 - Tables `skills` (id, position, built_in, body as JSON, updated_at) and `skill_defaults_removed` (0021_skills.sql), read and written by `src/main/db/skills.ts`.
-- Query `skills` returns the list in order (topic `skills`).
+- Query `skills` returns the list in order (topic `skills`); a pure read, answered by the read worker too.
 - Mutations, local only and undoable by restoring the whole stored state (list and removed defaults): `skillCreate`, `skillSave`, `skillDelete`, `skillDuplicate`, `skillReorder`, `skillRestoreDefaults`, `skillStartClean`, `skillsImport`. Undoing a change to one skill opens it again (`skills.edit`).
 - `skillSave` only updates: a save for a skill deleted meanwhile is skipped. It never changes which default a skill is.
 

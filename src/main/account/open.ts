@@ -22,6 +22,7 @@ import { registerInbox } from '../features/inbox';
 import { registerIssues } from '../features/issues';
 import { createQueries, type Queries } from '../data/queries';
 import { createSkillQueries } from '../data/skill-queries';
+import { createSkillsRepository } from '../db/skills';
 import { createConversationQueries } from '../data/conversation-queries';
 import { createFieldQueries } from '../data/field-queries';
 import { createMentionQueries } from '../data/mention-queries';
@@ -186,6 +187,9 @@ export function openAccount(base: AppBase): AccountContext {
     registerErrors(context, {
       changed: (changed) => data.sync.changed(changed),
     });
+    // The Assistant's default skills, once as the account opens, so reading
+    // them never writes (docs/skills.md).
+    if (createSkillsRepository(db).seed()) data.sync.changed([topics.skills()]);
     // A capture saved, deleted or brought back: this account's windows hear.
     context.scope.add(
       context.captures.onChange(() => data.sync.changed([topics.captures()])),

@@ -8,6 +8,7 @@ import { openDatabase, openReadConnection } from '../../db/database';
 import { createDecisionRepository } from '../../db/decisions';
 import { createIssueRepository } from '../../db/issues';
 import { createSearchRepository } from '../../db/search';
+import { createSkillsRepository } from '../../db/skills';
 import { toIssueRow } from '../../jira/issues';
 import { issueDto } from '../../sync/__tests__/issue-data-harness';
 import { createWorkerQueries, DEFAULT_READ_CONTEXT } from '../registry';
@@ -44,6 +45,8 @@ function opened() {
     source: { kind: 'comment', issueKey: 'NW-1', commentId: '10' },
     createdAt: 3,
   });
+  // As the account opens: the default skills, seeded by main.
+  createSkillsRepository(main).seed();
   const read = openReadConnection(file);
   return { main, issues, read };
 }
@@ -72,6 +75,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   releases: {},
   releaseLanes: {},
   releaseRoadmap: { release: '4.2' },
+  skills: {},
 };
 
 describe('the read worker’s queries', () => {
@@ -84,6 +88,12 @@ describe('the read worker’s queries', () => {
         (queries[name] as (params: unknown) => unknown)(PARAMS[name]);
       expect(run(worker), name).toEqual(run(same));
     }
+  });
+
+  it('read the skills main seeded', () => {
+    const { read } = opened();
+    const worker = createWorkerQueries(read, () => DEFAULT_READ_CONTEXT);
+    expect(worker.skills({}).data.length).toBeGreaterThan(0);
   });
 
   it('see what main committed since', () => {

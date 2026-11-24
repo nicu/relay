@@ -1,7 +1,6 @@
 import type { PendingMcpRequest } from '../../shared/mcp';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /**
  * MCP clients' writes waiting for approval, oldest first

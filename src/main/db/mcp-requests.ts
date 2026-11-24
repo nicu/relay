@@ -7,6 +7,7 @@ import {
 } from '../../shared/mcp';
 import { redactErrorText } from '../../shared/errors';
 import { rowsOf, type Database } from './database';
+import { parseJson } from './json';
 
 /** What an approved request runs: a mutation or a main-host command, by name. */
 export type McpWriteCall =
@@ -73,14 +74,8 @@ interface Row {
   error: string | null;
 }
 
-const parse = (text: string | null): unknown => {
-  if (text === null) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
+const parse = (text: string | null): unknown =>
+  parseJson<unknown>(text, undefined);
 
 const fromRow = (row: Row): StoredMcpRequest => ({
   id: row.id,

@@ -12,12 +12,14 @@ import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
 import type { IssueLinkType } from '../../shared/data/models';
 import type { FiltersByView } from '../../shared/issue-filters';
-import type { PriorityRef } from '../jira/issue-edits';
-import type { SiteField } from '../jira/fields';
-import type { SprintRef } from '../jira/sprints';
-import type { VersionRef } from '../jira/issue-edits';
-import type { KeptPause } from '../jira/rate-limit';
-import type { IssueTypeRef } from '../jira/issue-create';
+import type {
+  IssueTypeRef,
+  KeptPause,
+  PriorityRef,
+  SiteField,
+  VersionRef,
+} from '../../shared/jira-site';
+import type { SprintRef } from '../../shared/sprints';
 import type { ProjectRef } from '../../shared/projects';
 import type { SetupStepId } from '../../shared/setup';
 import type { ViewStates } from '../../shared/view-state';

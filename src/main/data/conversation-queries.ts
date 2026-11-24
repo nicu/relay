@@ -13,6 +13,7 @@ import {
 import type { ConversationsRepository } from '../db/conversations';
 import type { RulesRepository } from '../db/rules';
 import type { Queries } from './queries';
+import { clampLimit } from '../../shared/data/params';
 
 export type ConversationQueries = Pick<
   Queries,
@@ -114,7 +115,7 @@ export function createConversationQueries(deps: {
       syncedAt: null,
     }),
     turnTimings: ({ limit }) => ({
-      data: repo.turnTimings(Math.min(limit ?? 200, 1000)),
+      data: repo.turnTimings(clampLimit(limit, 200, 1000)),
       syncedAt: null,
     }),
     conversation: ({ id }) => ({

@@ -4,13 +4,19 @@ import {
   randomUUID,
   timingSafeEqual,
 } from 'node:crypto';
-import {
-  MCP_CLIENT_KINDS,
-  type McpClient,
-  type McpClientAccess,
-  type McpClientKind,
+import type {
+  McpClient,
+  McpClientAccess,
+  McpClientKind,
 } from '../../shared/mcp';
-import { rowsOf, type Database } from '../db/database';
+import type { Database } from '../db/database';
+import {
+  createMcpClientRepository,
+  mcpClientKind,
+  type LegacyMcpClient,
+} from '../db/mcp-clients';
+
+export type { LegacyMcpClient } from '../db/mcp-clients';
 import type { SecretName, Secrets } from '../secrets';
 
 /** `lastUsedAt` reaches SQLite at most this often per client. */
@@ -54,38 +60,6 @@ export interface McpClients {
   used(id: string, at: number): boolean;
 }
 
-interface Row {
-  id: string;
-  account: string;
-  kind: string;
-  label: string;
-  access: string;
-  created_at: number;
-  last_used_at: number | null;
-  reported_name: string | null;
-  reported_version: string | null;
-}
-
-/** A client as an account's database kept it before clients were the app's. */
-export type LegacyMcpClient = Omit<Row, 'account'>;
-
-const KINDS = MCP_CLIENT_KINDS.map((entry) => entry.kind);
-const kindOf = (kind: string): McpClientKind =>
-  KINDS.includes(kind as McpClientKind) ? (kind as McpClientKind) : 'other';
-
-const toClient = (row: Row): McpClient => ({
-  id: row.id,
-  account: row.account,
-  kind: kindOf(row.kind),
-  label: row.label,
-  // Anything unexpected reads as the narrower access.
-  access: row.access === 'read-write' ? 'read-write' : 'read',
-  createdAt: row.created_at,
-  lastUsedAt: row.last_used_at,
-  reportedName: row.reported_name,
-  reportedVersion: row.reported_version,
-});
-
 const secretName = (id: string): SecretName => `mcp.client.${id}`;
 
 const digest = (token: string) => createHash('sha256').update(token).digest();
@@ -98,32 +72,11 @@ export function createMcpClients(
   /** The account shown (its key); null while none is signed in. */
   shown: () => string | null,
 ): McpClients {
-  const selectAll = db.prepare('SELECT * FROM mcp_clients ORDER BY created_at');
-  const selectOf = db.prepare(
-    'SELECT * FROM mcp_clients WHERE account = ? ORDER BY created_at',
-  );
-  const selectOne = db.prepare('SELECT * FROM mcp_clients WHERE id = ?');
-  const insert = db.prepare(
-    'INSERT INTO mcp_clients (id, account, kind, label, access, created_at, last_used_at, reported_name, reported_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-  );
-  const updateLabel = db.prepare(
-    'UPDATE mcp_clients SET label = ? WHERE id = ?',
-  );
-  const updateAccess = db.prepare(
-    'UPDATE mcp_clients SET access = ? WHERE id = ?',
-  );
-  const updateReported = db.prepare(
-    'UPDATE mcp_clients SET reported_name = ?, reported_version = ? WHERE id = ?',
-  );
-  const updateUsed = db.prepare(
-    'UPDATE mcp_clients SET last_used_at = ? WHERE id = ?',
-  );
-  const deleteOne = db.prepare('DELETE FROM mcp_clients WHERE id = ?');
-
-  const rows = () => rowsOf<Row>(selectAll.all()).map(toClient);
+  const clients = createMcpClientRepository(db);
+  const rows = () => clients.all();
   const shownRows = () => {
     const account = shown();
-    return account ? rowsOf<Row>(selectOf.all(account)).map(toClient) : [];
+    return account ? clients.of(account) : [];
   };
   const loadDigest = (id: string) => {
     const token = secrets.get(secretName(id));
@@ -147,8 +100,8 @@ export function createMcpClients(
   };
 
   const get = (id: string) => {
-    const row = selectOne.get(id) as Row | undefined;
-    return row ? withUsed(toClient(row)) : undefined;
+    const client = clients.get(id);
+    return client ? withUsed(client) : undefined;
   };
 
   const existing = (id: string) => {
@@ -158,7 +111,7 @@ export function createMcpClients(
   };
 
   const remove = (id: string) => {
-    deleteOne.run(id);
+    clients.delete(id);
     secrets.delete(secretName(id));
     digests.delete(id);
     written.delete(id);
@@ -181,28 +134,28 @@ export function createMcpClients(
       if (!account) throw new Error('Sign in to a Jira account first.');
       const id = randomUUID();
       const token = storeToken(id);
-      insert.run(
+      clients.insert({
         id,
         account,
         kind,
         label,
-        'read',
-        Date.now(),
-        null,
-        null,
-        null,
-      );
+        access: 'read',
+        created_at: Date.now(),
+        last_used_at: null,
+        reported_name: null,
+        reported_version: null,
+      });
       return { client: existing(id), token };
     },
 
     rename(id, label) {
       existing(id);
-      updateLabel.run(label, id);
+      clients.setLabel(id, label);
     },
 
     setAccess(id, access) {
       existing(id);
-      updateAccess.run(access === 'read-write' ? 'read-write' : 'read', id);
+      clients.setAccess(id, access);
     },
 
     token(id) {
@@ -226,18 +179,13 @@ export function createMcpClients(
       let taken = 0;
       for (const old of legacy) {
         // Already the app's (the same database adopted before): kept.
-        if (selectOne.get(old.id)) continue;
-        insert.run(
-          old.id,
+        if (clients.get(old.id)) continue;
+        clients.insert({
+          ...old,
           account,
-          kindOf(old.kind),
-          old.label,
-          old.access === 'read-write' ? 'read-write' : 'read',
-          old.created_at,
-          old.last_used_at,
-          old.reported_name,
-          old.reported_version,
-        );
+          kind: mcpClientKind(old.kind),
+          access: old.access === 'read-write' ? 'read-write' : 'read',
+        });
         loadDigest(old.id);
         taken++;
       }
@@ -260,7 +208,7 @@ export function createMcpClients(
       if (client.reportedName === name && client.reportedVersion === version) {
         return false;
       }
-      updateReported.run(name, version, id);
+      clients.setReported(id, name, version);
       return true;
     },
 
@@ -269,7 +217,7 @@ export function createMcpClients(
       const last = written.get(id) ?? 0;
       if (at - last < USED_WRITE_MS) return false;
       written.set(id, at);
-      updateUsed.run(at, id);
+      clients.setUsed(id, at);
       return true;
     },
   };

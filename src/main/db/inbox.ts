@@ -7,6 +7,7 @@ import type {
 import type { Level } from '../../shared/rules/run';
 import { rowsOf, transaction, type Database } from './database';
 import type { EventLevel } from './rules';
+import { parseJson } from './json';
 
 /** A stored event; `self` marks the user's own activity on the issue. */
 export interface StoredEvent {
@@ -72,20 +73,24 @@ interface StateRow {
 }
 
 export const toEvent = (row: EventRow): StoredEvent => {
-  const payload = JSON.parse(row.payload) as Pick<
-    InboxEvent,
-    | 'from'
-    | 'to'
-    | 'fromId'
-    | 'toId'
-    | 'body'
-    | 'linkedKey'
-    | 'linkType'
-    | 'linkRelation'
-    | 'field'
-    | 'fieldId'
-    | 'self'
-  >;
+  const payload = parseJson<
+    Partial<
+      Pick<
+        InboxEvent,
+        | 'from'
+        | 'to'
+        | 'fromId'
+        | 'toId'
+        | 'body'
+        | 'linkedKey'
+        | 'linkType'
+        | 'linkRelation'
+        | 'field'
+        | 'fieldId'
+        | 'self'
+      >
+    >
+  >(row.payload, {});
   // Before rules, the user's own activity was stored as type `self`.
   const legacySelf = row.type === 'self';
   return {
@@ -158,7 +163,7 @@ const toState = (row: StateRow): ItemState => ({
   snoozedAt: row.snoozed_at,
   snoozeUntil: row.snooze_until,
   snoozeCondition: row.snooze_condition
-    ? (JSON.parse(row.snooze_condition) as SnoozeCondition)
+    ? parseJson<SnoozeCondition | null>(row.snooze_condition, null)
     : null,
 });
 
@@ -288,7 +293,7 @@ export function createInboxRepository(db: Database): InboxRepository {
           : {
               decided: {
                 level: row.level,
-                ruleIds: JSON.parse(row.rule_ids ?? '[]') as string[],
+                ruleIds: parseJson<string[]>(row.rule_ids, []),
               },
             }),
       }));

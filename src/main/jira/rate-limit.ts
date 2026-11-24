@@ -4,6 +4,9 @@
 // so paging, menus, the outbox and reads that swallow their errors all wait.
 
 import { markRateLimited } from './requests';
+import type { KeptPause } from '../../shared/jira-site';
+
+export type { KeptPause };
 
 /** The shortest pause: a burst limit's Retry-After is one second. */
 export const PAUSE_FIRST = 30_000;
@@ -36,14 +39,6 @@ function retryAfter(headers: Headers, now: number) {
     ? seconds * 1000
     : Date.parse(value) - now;
   return Number.isFinite(wait) ? Math.max(0, wait) : 0;
-}
-
-/** A pause as it's kept over a restart (setting `jira.pause`). */
-export interface KeptPause {
-  until: number;
-  repeats: number;
-  /** When it was kept. */
-  at: number;
 }
 
 export interface RequestPause {

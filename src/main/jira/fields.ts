@@ -4,16 +4,9 @@ import {
   type RichTextField,
 } from '../../shared/rich-fields';
 import type { JiraClient } from './client';
+import type { SiteField } from '../../shared/jira-site';
 
-export interface SiteField {
-  id: string;
-  name: string;
-  /**
-   * Its type (`schema.custom`, e.g. `…:textarea` for a Paragraph field);
-   * absent in lists kept before it was read.
-   */
-  custom?: string;
-}
+export type { SiteField };
 
 /** The site's custom fields, by name. */
 export async function fetchCustomFields(

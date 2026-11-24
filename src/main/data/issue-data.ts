@@ -13,9 +13,13 @@ import { createSearchRepository, type SearchRepository } from '../db/search';
 import type { Settings } from '../db/settings';
 import { type SyncStateRepository } from '../db/sync-state';
 import { type WorklogRepository } from '../db/worklogs';
-import { isOfflineError, type SiteField } from '../jira';
-import type { PriorityRef, VersionRef } from '../jira/issue-edits';
-import type { SprintRef } from '../jira/sprints';
+import { isOfflineError } from '../jira';
+import type {
+  PriorityRef,
+  SiteField,
+  VersionRef,
+} from '../../shared/jira-site';
+import type { SprintRef } from '../../shared/sprints';
 import type { Topic } from '../../shared/data/topics';
 import type { ErrorRecorder } from '../errors/log';
 import type { ClientSource, Stores, TopicDeps } from '../sync/deps';

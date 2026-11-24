@@ -1,7 +1,6 @@
 import type { Person } from '../../shared/data/models';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /** Everyone the app has seen in Jira, the most often seen first. */
 export function usePeople(): ReadResult<Person[]> {

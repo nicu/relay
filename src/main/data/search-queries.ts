@@ -15,6 +15,7 @@ import {
 import type { DecisionRepository } from '../db/decisions';
 import type { SearchRepository } from '../db/search';
 import type { Queries } from './queries';
+import { clampLimit } from '../../shared/data/params';
 
 /** Results of each kind by default, and at most. */
 const LIMIT = 50;
@@ -22,8 +23,7 @@ const MAX = 200;
 /** Issues whose comments (or descriptions) are read for their lines. */
 const CANDIDATES = 100;
 
-const limitOf = (limit: number | undefined) =>
-  Math.min(MAX, Math.max(1, Math.floor(limit ?? LIMIT) || LIMIT));
+const limitOf = (limit: number | undefined) => clampLimit(limit, LIMIT, MAX);
 
 export type SearchPageQueryName = 'searchComments' | 'searchDecisions';
 

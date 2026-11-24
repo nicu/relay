@@ -8,6 +8,7 @@ import type {
   RunResult,
 } from '../../shared/rules/run';
 import { rowsOf, transaction, type Database } from './database';
+import { parseJson } from './json';
 
 export interface EventLevel {
   eventId: string;
@@ -245,9 +246,10 @@ export function createRulesRepository(db: Database): RulesRepository {
   );
 
   const toAsk = (row: AskRow): RuleAsk => {
-    const { review, ...action } = JSON.parse(row.action) as Action & {
-      review?: AskReview;
-    };
+    const { review, ...action } = parseJson<Action & { review?: AskReview }>(
+      row.action,
+      {} as Action,
+    );
     return {
       id: row.id,
       ruleId: row.rule_id,
@@ -265,13 +267,13 @@ export function createRulesRepository(db: Database): RulesRepository {
     subject: row.subject,
     since: row.since,
     active: row.active === 1,
-    ...(row.keys ? { keys: JSON.parse(row.keys) as string[] } : {}),
+    ...(row.keys ? { keys: parseJson<string[]>(row.keys, []) } : {}),
   });
 
   return {
     list() {
       return (selectRules.all() as { body: string }[])
-        .map((row) => normalizeRule(JSON.parse(row.body)))
+        .map((row) => normalizeRule(parseJson<unknown>(row.body, null)))
         .filter((rule): rule is Rule => rule !== null);
     },
     replaceAll(rules) {
@@ -310,7 +312,7 @@ export function createRulesRepository(db: Database): RulesRepository {
               row.level === 'needs_me' || row.level === 'clears'
                 ? row.level
                 : 'hidden',
-            ruleIds: JSON.parse(row.rule_ids) as string[],
+            ruleIds: parseJson<string[]>(row.rule_ids, []),
           },
         ]),
       );
@@ -407,7 +409,7 @@ export function createRulesRepository(db: Database): RulesRepository {
         trigger: row.trigger,
         source: row.source,
         dryRun: row.dry_run === 1,
-        summary: JSON.parse(row.summary) as RunLogEntry['summary'],
+        summary: parseJson(row.summary, {} as RunLogEntry['summary']),
       }));
     },
     ruleRuns(ruleId, limit) {
@@ -415,7 +417,9 @@ export function createRulesRepository(db: Database): RulesRepository {
         selectRuleRuns.all(`"ruleId":${JSON.stringify(ruleId)}`, limit),
       );
       return rows.map((row) => {
-        const result = JSON.parse(row.result) as RunResult;
+        const result = parseJson(row.result, {
+          subjects: [],
+        } as unknown as RunResult);
         return {
           id: row.id,
           at: row.at,

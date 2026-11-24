@@ -220,6 +220,8 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     if (keys.join() === held) return;
     held = keys.join();
     issues.keep('needs-me', keys);
+    // A list like any other: whoever reads it hears it changed.
+    sync.changed([topics.list('needs-me')]);
   };
 
   // Built once per broadcast and shared by every window's read, instead of

@@ -1,8 +1,7 @@
 import type { RulesData } from '../../shared/data/rules';
 import type { RuleRunEntry } from '../../shared/rules/run';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /** Every rule in list order, with match counts (Keep history for), and recent runs. */
 export function useRules(): ReadResult<RulesData> {

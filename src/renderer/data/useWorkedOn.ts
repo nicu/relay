@@ -1,7 +1,6 @@
 import type { WorkedOn } from '../../shared/worked-on';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /**
  * The issues the user worked on this week, this month and last month (the

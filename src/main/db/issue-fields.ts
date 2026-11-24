@@ -8,6 +8,7 @@ import {
   type IssueRichField,
   type RichTextField,
 } from '../../shared/rich-fields';
+import { parseJson } from './json';
 
 /** One field's value: Markdown ('' when empty) and Jira's ADF (null when empty). */
 export interface StoredRichValue {
@@ -26,13 +27,8 @@ export interface IssueFieldsRow {
   screen: RichTextField[] | null;
 }
 
-const parse = (json: string | null | undefined): unknown => {
-  try {
-    return json ? (JSON.parse(json) as unknown) : null;
-  } catch {
-    return null;
-  }
-};
+const parse = (json: string | null | undefined): unknown =>
+  parseJson<unknown>(json, null);
 
 export function parseRichValues(json: string | null | undefined) {
   const parsed = parse(json);

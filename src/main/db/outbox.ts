@@ -5,6 +5,7 @@ import type {
 } from '../../shared/data/outbox';
 import { redactErrorText } from '../../shared/errors';
 import { rowsOf, transaction, type Database } from './database';
+import { parseJson } from './json';
 
 /** One `outbox` row, with its JSON columns parsed. */
 export interface OutboxOp {
@@ -45,13 +46,7 @@ interface Row {
   theirs: string | null;
 }
 
-const parse = (json: string): unknown => {
-  try {
-    return JSON.parse(json) as unknown;
-  } catch {
-    return null;
-  }
-};
+const parse = (json: string): unknown => parseJson<unknown>(json, null);
 
 const toOp = (row: Row): OutboxOp => ({
   id: row.id,

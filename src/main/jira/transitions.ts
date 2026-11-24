@@ -2,7 +2,6 @@
 // moves an issue has from its status, read for the status menu.
 
 import type {
-  IssueStatus,
   MoveAsks,
   MoveField,
   MoveFieldKind,
@@ -14,6 +13,9 @@ import { markdownAdf } from '../../shared/markdown-adf';
 import type { JiraClient } from './client';
 import { isRefusal, jiraMessage } from './errors';
 import { jiraTime } from './worklog-writes';
+import type { TransitionMove, TransitionSet } from '../../shared/jira-site';
+
+export type { TransitionMove, TransitionSet };
 
 const CATEGORIES: Record<string, StatusCategory> = {
   new: 'new',
@@ -36,18 +38,6 @@ interface TransitionDto {
   hasScreen?: boolean;
   fields?: Record<string, ScreenFieldDto>;
   to?: { id?: string; name?: string; statusCategory?: { key?: string } };
-}
-
-/** A move the workflow offers from a status: its transition, and where it leads. */
-export interface TransitionMove {
-  transitionId: string;
-  to: IssueStatus;
-}
-
-/** The moves an issue had from a status, as read (`from`: that status's id). */
-export interface TransitionSet {
-  from: string;
-  moves: TransitionMove[];
 }
 
 /**

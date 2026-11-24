@@ -1,7 +1,6 @@
 import type { IssueRichField, RichTextField } from '../../shared/rich-fields';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /** The rich-text fields on the issue's edit screen, with their values. */
 export function useIssueRichFields(key: string): ReadResult<IssueRichField[]> {

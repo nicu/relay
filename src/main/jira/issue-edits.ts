@@ -14,12 +14,9 @@ import {
   releaseLine,
   releaseVersion,
 } from '../../shared/release-names';
+import type { PriorityRef, VersionRef } from '../../shared/jira-site';
 
-/** A priority as the app keeps it. */
-export interface PriorityRef {
-  id: string;
-  name: string;
-}
+export type { PriorityRef, VersionRef };
 
 /** An epic (the `parent` field of a story, task or bug). */
 export interface EpicRef {
@@ -32,14 +29,6 @@ export interface PersonRef {
   accountId: string;
   name: string;
   avatarUrl?: string;
-}
-
-/** A project version (a fix version). */
-export interface VersionRef {
-  versionId: string;
-  name: string;
-  /** `YYYY-MM-DD`, when Jira has one (release readiness, the handover). */
-  releaseDate?: string;
 }
 
 /**

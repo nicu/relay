@@ -18,7 +18,7 @@ import type { AppContext } from '../core/context';
 import type { CommandBus } from '../core/commands';
 import type { StoreHub } from '../core/stores';
 import type { Accounts } from '../accounts';
-import { rowsOf, type Database } from '../db/database';
+import { type Database } from '../db/database';
 import type { McpRequestRepository } from '../db/mcp-requests';
 import type { Secrets } from '../secrets';
 import { accountView } from './accounts';
@@ -28,7 +28,8 @@ import {
   readPortFile,
   type PortFile,
 } from '../mcp/bridge';
-import { createMcpClients, type LegacyMcpClient } from '../mcp/clients';
+import { createMcpClients } from '../mcp/clients';
+import { legacyMcpClients } from '../db/mcp-clients';
 import {
   listenError,
   startMcpHttpServer,
@@ -447,12 +448,10 @@ export function registerMcp(
   // Its clients are the account's: known once it has signed in, which an
   // account opened to sign in for the first time does only while open.
   const start = (key: string) => {
-    const legacy = rowsOf<LegacyMcpClient>(
-      db.prepare('SELECT * FROM mcp_clients').all(),
-    );
-    if (legacy.length > 0) {
-      host.clients.adopt(legacy, key);
-      db.prepare('DELETE FROM mcp_clients').run();
+    const legacy = legacyMcpClients(db);
+    if (legacy.rows.length > 0) {
+      host.clients.adopt(legacy.rows, key);
+      legacy.clear();
     }
 
     const prefs = () => stores.get('app.preferences');

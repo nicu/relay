@@ -1,8 +1,7 @@
 import type { Skill } from '../../shared/skills';
 import { readOnce } from './client';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /** Every skill, in list order. */
 export function useSkills(): ReadResult<Skill[]> {

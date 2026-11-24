@@ -12,6 +12,7 @@ import type {
 } from '../../shared/conversations';
 import type { DraftBasis, TurnTiming } from '../../shared/assistant';
 import { rowsOf, transaction, type Database } from './database';
+import { parseJson } from './json';
 
 /** A conversation with every message row, to put back on undo. */
 export interface ConversationSnapshot {
@@ -130,14 +131,8 @@ interface MessageRow {
   created_at: number;
 }
 
-const json = <T>(text: string | null, fallback: T): T => {
-  if (text === null) return fallback;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return fallback;
-  }
-};
+const json = <T>(text: string | null, fallback: T): T =>
+  parseJson(text, fallback);
 const optional = <T>(text: string | null): T | undefined =>
   text === null ? undefined : json<T | undefined>(text, undefined);
 /** A handoff; one saved while skills were recipes names `recipeId`. */

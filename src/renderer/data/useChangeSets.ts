@@ -1,7 +1,6 @@
 import type { ChangeSet } from '../../shared/change-sets/model';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /**
  * Change sets waiting for review, oldest first (docs/plans/change-sets.md):

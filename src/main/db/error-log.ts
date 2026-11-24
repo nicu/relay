@@ -8,6 +8,8 @@ import {
   type NewError,
 } from '../../shared/errors';
 import { rowsOf, transaction, type Database } from './database';
+import { parseJson } from './json';
+import { clampLimit } from '../../shared/data/params';
 
 interface Row {
   id: number;
@@ -28,12 +30,8 @@ const COLUMNS =
   'id, at, last_at, count, source, issue_key, command, message, details, resolution, resolved_at, seen';
 
 const parseDetails = (json: string): ErrorDetails => {
-  try {
-    const value = JSON.parse(json) as unknown;
-    return value && typeof value === 'object' ? (value as ErrorDetails) : {};
-  } catch {
-    return {};
-  }
+  const value = parseJson<unknown>(json, null);
+  return value && typeof value === 'object' ? (value as ErrorDetails) : {};
 };
 
 const toEntry = (row: Row): ErrorEntry => ({
@@ -183,7 +181,7 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
         where.push('id < ?');
         values.push(before);
       }
-      const size = Math.max(1, Math.min(limit ?? ERRORS_PAGE, ERRORS_PAGE));
+      const size = clampLimit(limit, ERRORS_PAGE, ERRORS_PAGE);
       const rows = rowsOf<Row>(
         db
           .prepare(

@@ -10,7 +10,7 @@ import type {
 import type { SyncMarkers } from '../../../shared/data/outbox';
 import { isBlocksType, relationWords } from '../../../shared/issue-relations';
 import type { IssueRow } from '../../db/issues';
-import { openSprintOf } from '../../jira/sprints';
+import { openSprintOf } from '../../../shared/sprints';
 
 export type Fields = Record<string, unknown>;
 

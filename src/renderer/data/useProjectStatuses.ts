@@ -1,7 +1,6 @@
 import type { ProjectStatuses } from '../../shared/data/rules';
 import { useDataQuery, type ReadResult } from './useDataQuery';
-
-const NO_PARAMS = {};
+import { NO_PARAMS } from '../../shared/data/params';
 
 /**
  * Statuses of the projects the user has issues in, for the rule editor.

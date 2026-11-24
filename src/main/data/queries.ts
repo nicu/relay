@@ -3,7 +3,7 @@ import type { Person } from '../../shared/data/models';
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
 
-import { openSprintDatesOf } from '../jira/sprints';
+import { openSprintDatesOf } from '../../shared/sprints';
 import { statSync } from 'node:fs';
 import { epicProgress, epicReleases } from '../../shared/epic';
 import { projectSummary } from '../../shared/projects';
@@ -49,7 +49,7 @@ import {
 import { projectEpicRows } from '../db/project-epics';
 import { topics } from '../../shared/data/topics';
 import type { ClearDataTarget } from '../../shared/settings';
-import type { SiteField } from '../jira';
+import type { SiteField } from '../../shared/jira-site';
 import type { BuiltInbox } from './inbox';
 import { mergeLinks } from './links';
 import type { Outbox } from '../sync/outbox';
@@ -70,6 +70,7 @@ import {
   relatedOf,
   sprintOf,
 } from './derive/issue-fields';
+import { clampLimit } from '../../shared/data/params';
 
 export type Queries = {
   [Q in QueryName]: (params: QueryParams<Q>) => QueryAnswer<Q>;
@@ -414,19 +415,18 @@ export function createQueries(deps: {
         syncedAt: syncState.get(QUERY_TOPICS.inbox(params)).lastSyncedAt,
       };
     },
-    searchIssues: ({ text, limit }) => ({
-      data: deps.search.search(text, Math.min(limit ?? 8, 50)),
-      syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
-        .lastSyncedAt,
+    // The read's own topic (`search`), as every query's.
+    searchIssues: (params) => ({
+      data: deps.search.search(params.text, clampLimit(params.limit, 8, 50)),
+      syncedAt: synced(QUERY_TOPICS.searchIssues(params)),
     }),
     findIssues: ({ text, limit }) => ({
-      data: deps.search.find(text, Math.min(limit ?? 8, 50)),
+      data: deps.search.find(text, clampLimit(limit, 8, 50)),
       syncedAt: null,
     }),
     comments: (filter) => ({
       data: deps.search.comments(filter),
-      syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
-        .lastSyncedAt,
+      syncedAt: synced(QUERY_TOPICS.comments(filter)),
     }),
     person: ({ id }) => ({ data: deps.person(id), syncedAt: null }),
     people: () => ({ data: deps.people(), syncedAt: null }),
@@ -444,7 +444,7 @@ export function createQueries(deps: {
       };
     },
     ruleRuns: (params) => ({
-      data: deps.rules.ruleRuns(params.id, Math.min(params.limit ?? 10, 50)),
+      data: deps.rules.ruleRuns(params.id, clampLimit(params.limit, 10, 50)),
       syncedAt: synced(QUERY_TOPICS.ruleRuns(params)),
     }),
     // When each issue became the user's and went into progress, from its
@@ -482,7 +482,7 @@ export function createQueries(deps: {
       syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),
     }),
     notifications: (params) => ({
-      data: deps.notifications.list(Math.min(params.limit ?? 200, 1000)),
+      data: deps.notifications.list(clampLimit(params.limit, 200, 1000)),
       syncedAt: synced(QUERY_TOPICS.notifications(params)),
     }),
     issueActivity: (params) => ({

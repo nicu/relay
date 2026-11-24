@@ -5,13 +5,9 @@ import type { AdfDoc } from '../../shared/rich-text';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
 import { jqlString, searchJql } from './jql';
+import type { IssueTypeRef } from '../../shared/jira-site';
 
-/** An issue type the form offers. */
-export interface IssueTypeRef {
-  id: string;
-  name: string;
-  subtask: boolean;
-}
+export type { IssueTypeRef };
 
 /** What creating an issue sends (`POST /issue`). */
 export interface NewIssueFields {

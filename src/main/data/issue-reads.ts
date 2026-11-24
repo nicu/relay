@@ -23,6 +23,9 @@ import type { SyncEngine } from '../sync/engine';
 import { CachedFailure, HOUR, type ReadCache } from '../sync/read-cache';
 import { ISSUE_ROW_TOPICS } from '../sync/relations';
 import type { SiteData } from '../sync/site-data';
+import { clampLimit } from '../../shared/data/params';
+
+export { clampLimit };
 
 const USER_SEARCH_FRESH_FOR = HOUR;
 
@@ -40,13 +43,6 @@ const TEXT_MAX = 50;
 const TEXT_OFFLINE = 'Jira is offline; only stored issues can be searched.';
 const SEARCH_OFFLINE =
   'Jira is offline, so Search Jira can’t run; stored issues are still searched.';
-
-/** At least 1, at most `max`, and `fallback` for what isn't a number. */
-export const clampLimit = (
-  limit: number | undefined,
-  fallback: number,
-  max: number,
-) => Math.min(max, Math.max(1, Math.floor(limit ?? fallback) || fallback));
 
 interface IssueReadsDeps {
   client: ClientSource;

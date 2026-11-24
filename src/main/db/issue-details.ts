@@ -6,7 +6,7 @@ import type {
   IssueWorklog,
 } from '../../shared/data/models';
 import type { RichTextField } from '../../shared/rich-fields';
-import type { TransitionSet } from '../jira/transitions';
+import type { TransitionSet } from '../../shared/jira-site';
 import { rowsOf, transaction, type Database } from './database';
 import {
   parseRichValues,
@@ -15,6 +15,7 @@ import {
   type StoredRichValue,
 } from './issue-fields';
 import type { IssueRow } from './issues';
+import { parseJson } from './json';
 
 /** One `issue_attachments` row as sync writes it. */
 export interface IssueAttachmentRow {
@@ -158,12 +159,7 @@ const COMMENT_COLUMNS = [
 
 /** A stored ADF document, or undefined when none was kept (or unreadable). */
 function parseAdf(json: string | null | undefined): unknown {
-  if (!json) return undefined;
-  try {
-    return JSON.parse(json) as unknown;
-  } catch {
-    return undefined;
-  }
+  return parseJson<unknown>(json, undefined);
 }
 
 function toComment(row: IssueCommentRow): IssueComment {

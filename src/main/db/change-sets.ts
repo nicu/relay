@@ -11,6 +11,7 @@ import type {
 import { storedOps } from '../../shared/change-sets/normalize';
 import { redactErrorText } from '../../shared/errors';
 import { rowsOf, type Database } from './database';
+import { parseJson } from './json';
 
 /** Decided change sets are kept this long. */
 const KEEP_DECIDED = 14 * 24 * 60 * 60 * 1000;
@@ -43,14 +44,8 @@ interface Row {
   outcome: string | null;
 }
 
-const parse = (text: string | null): unknown => {
-  if (text === null) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
+const parse = (text: string | null): unknown =>
+  parseJson<unknown>(text, undefined);
 
 const STATUSES: readonly ChangeSetStatus[] = [
   'pending',

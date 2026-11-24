@@ -2,6 +2,7 @@ import type { Issue, StatusCategory } from '../../shared/data/models';
 import { isBlocksType } from '../../shared/issue-relations';
 import type { IssueListView } from '../../shared/data/queries';
 import { rowsOf, transaction, type Database } from './database';
+import { parseJson } from './json';
 
 /** One `issues` row as sync writes it. */
 export interface IssueRow {
@@ -119,8 +120,7 @@ function payloadFacts(row: FactColumns): PayloadFacts {
     };
   }
   if (row.fact_duedate) facts.dueDate = row.fact_duedate.slice(0, 10);
-  const links =
-    row.fact_links === null ? [] : (JSON.parse(row.fact_links) as LinkEntry[]);
+  const links = parseJson<LinkEntry[]>(row.fact_links, []);
   if (links.length > 0) facts.links = links.length;
   // Open ones only: a done blocker no longer blocks.
   const open = (issue?: LinkedIssue) =>
@@ -756,7 +756,7 @@ export function createIssueRepository(
               WHERE issues.project_key = ? AND item.type = 'object'`,
           )
           .all(projectKey) as { value: string }[]
-      ).map((row) => JSON.parse(row.value) as unknown);
+      ).map((row) => parseJson<unknown>(row.value, null));
     },
     row(key) {
       return (selectByKey.get(key) as IssueRow | undefined) ?? null;
@@ -780,7 +780,7 @@ export function createIssueRepository(
         selectListRaw.all(view),
       ).map((row) => ({
         issue: toIssue(row),
-        raw: JSON.parse(row.raw) as unknown,
+        raw: parseJson<unknown>(row.raw, null),
       }));
     },
     listsWithRaw(views) {
@@ -788,7 +788,7 @@ export function createIssueRepository(
         selectLists.all(JSON.stringify(views)),
       ).map((row) => ({
         issue: toIssue(row),
-        raw: JSON.parse(row.raw) as unknown,
+        raw: parseJson<unknown>(row.raw, null),
       }));
     },
     listKeys(views) {
@@ -866,7 +866,7 @@ export function createIssueRepository(
       if (!row) return null;
       return {
         issue: toIssue(row),
-        raw: JSON.parse(row.raw) as unknown,
+        raw: parseJson<unknown>(row.raw, null),
         seenAt: row.seen_at ?? null,
       };
     },

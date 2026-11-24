@@ -34,11 +34,12 @@ export function useRememberSelection(restore: boolean) {
   const lists = useListPageItems();
   const listsKey = JSON.stringify(lists);
   useEffect(() => {
+    const kept = JSON.parse(listsKey) as Record<string, string | null>;
     const timer = setTimeout(() => {
       void runCommand('nav.rememberSelection', {
         inboxItem,
         issue: { view, key },
-        lists,
+        lists: kept,
       });
     }, SETTLE);
     return () => clearTimeout(timer);

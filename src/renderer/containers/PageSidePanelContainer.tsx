@@ -10,9 +10,10 @@ import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 /**
  * A page's right panel under one switch (docs/ui-structure.md › Switched
  * side panels): the page's own pane (`Project`, `Release`, `Releases`,
- * `Epic`, `Timesheet`) and, while an issue is selected on the page, that
+ * `Epic`, `Timesheet`, `Error`, `Capture`, `Result`) and, while an issue is selected on the page, that
  * issue (`PAY-776`), led by its status from the page's own read
- * (`listed`), known at once. A new selection shows the issue.
+ * (`listed`), known at once. A new selection shows the issue (or, with
+ * `preferred="page"`, the page's pane: Errors, Captures, Search).
  */
 export function PageSidePanelContainer({
   page,
@@ -21,6 +22,8 @@ export function PageSidePanelContainer({
   selectedReason,
   selectedFocus,
   toolsKey,
+  preferred = 'issue',
+  reset = selected,
 }: {
   page: PagePaneSpec;
   /** The issue selected on the page. */
@@ -33,14 +36,21 @@ export function PageSidePanelContainer({
   selectedFocus?: InspectorFocus | null;
   /** Whose actions the header has on the page's pane (an epic's). */
   toolsKey?: string;
+  /**
+   * The pane a new selection shows: the issue, else the page's own (a list
+   * page's item, Errors' error before the issue it was about).
+   */
+  preferred?: PagePane;
+  /** What counts as a new selection; default the issue (a list page: its item). */
+  reset?: unknown;
 }) {
   const status = useListedStatus(listed, selected);
   const selectedLead = status && <StatusIcon kind={statusKind(status)} />;
   return (
     <SidePanelSwitchContainer
       panes={pagePanes(page, selected, selectedLead)}
-      preferred="issue"
-      reset={selected}
+      preferred={preferred}
+      reset={reset}
       details={(sideSwitch, pane) => (
         <PagePanelContainer
           switched={{ sideSwitch, shown: pane as PagePane }}

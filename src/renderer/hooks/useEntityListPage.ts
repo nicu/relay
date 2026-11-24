@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -8,7 +9,7 @@ import {
 import type { CommandId, PlainCommandId } from '../../shared/commands';
 import { ENTITY_LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
 import { nextAfterAll } from '../../shared/list-page';
-import type { VirtualListHandle } from '../containers/VirtualListContainer';
+import type { VirtualListHandle } from './useVirtualList';
 import { useCommandEntry } from './useCommandEntry';
 import { useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -96,7 +97,8 @@ export function useEntityListPage<T, R = T>({
   const pendingNew = useRef<string | null>(null);
   const revealed = useRef(false);
 
-  const current = all.find((item) => idOf(item) === cursor.current) ?? null;
+  const openId = cursor.current;
+  const current = all.find((item) => idOf(item) === openId) ?? null;
   const rowIndex = (id: string | null) =>
     rows.findIndex((row) => {
       const item = itemOf(row);
@@ -106,7 +108,7 @@ export function useEntityListPage<T, R = T>({
   // The cursor: the first shown row on arrival (and once the open one has
   // gone); a new item, once listed, brought into view; the one kept from
   // the last launch brought into view once.
-  useEffect(() => {
+  const follow = useEffectEvent(() => {
     const known = all.some((item) => idOf(item) === cursor.current);
     if (known && pendingNew.current === cursor.current) {
       pendingNew.current = null;
@@ -125,7 +127,8 @@ export function useEntityListPage<T, R = T>({
       const reveal = () => listRef.current?.reveal(index);
       if (index >= 0) requestAnimationFrame(reveal);
     }
-  }, [cursor.current, all, shown, status]);
+  });
+  useEffect(() => follow(), [openId, all, shown, status]);
 
   // The selection: the open item is among it; several selected keep it
   // while it's one of them.
@@ -133,10 +136,9 @@ export function useEntityListPage<T, R = T>({
     cursor.current ? new Set([cursor.current]) : new Set(),
   );
   useEffect(() => {
-    if (cursor.current && !ticked.has(cursor.current)) {
-      setTicked(new Set([cursor.current]));
-    }
-  }, [cursor.current]);
+    if (!openId) return;
+    setTicked((now) => (now.has(openId) ? now : new Set([openId])));
+  }, [openId]);
   const selection: ReadonlySet<string> = multiple
     ? ticked
     : cursor.current
@@ -159,7 +161,7 @@ export function useEntityListPage<T, R = T>({
   const picked = useMemo(() => {
     const listed = multiple ? all.filter((item) => ticked.has(idOf(item))) : [];
     return listed.length > 0 ? listed : current ? [current] : [];
-  }, [all, ticked, current, multiple]);
+  }, [all, ticked, current, multiple, idOf]);
 
   usePaletteContext(current ? palette(current, picked) : null);
 

@@ -3,10 +3,8 @@ import { useErrorsCursor } from '../hooks/useErrorsCursor';
 import { usePlatform } from '../hooks/usePlatform';
 import { Icon } from '../primitives';
 import { errorTools } from '../view-models/errorsPage';
-import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { ErrorDetailContainer } from './ErrorDetailContainer';
-import { PagePanelContainer } from './PagePanelContainer';
-import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
+import { PageSidePanelContainer } from './PageSidePanelContainer';
 import { useError } from '../data/useErrors';
 
 /**
@@ -35,16 +33,11 @@ export function ErrorsPanelContainer() {
   };
   const selected = error?.key ?? null;
   return (
-    <SidePanelSwitchContainer
-      panes={pagePanes(page, selected)}
+    <PageSidePanelContainer
+      page={page}
+      selected={selected}
+      preferred="page"
       reset={cursor.current}
-      details={(sideSwitch, pane) => (
-        <PagePanelContainer
-          switched={{ sideSwitch, shown: pane as PagePane }}
-          page={page}
-          selected={selected}
-        />
-      )}
     />
   );
 }

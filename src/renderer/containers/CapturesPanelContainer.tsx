@@ -4,11 +4,9 @@ import { useCapturesCursor } from '../hooks/useCapturesCursor';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { Icon } from '../primitives';
-import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { CAPTURE_KINDS } from '../view-models/capturesPage';
 import { CaptureDetailContainer } from './CaptureDetailContainer';
-import { PagePanelContainer } from './PagePanelContainer';
-import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
+import { PageSidePanelContainer } from './PageSidePanelContainer';
 
 /**
  * The Captures page's right panel: the selected capture (its picture, video
@@ -57,16 +55,11 @@ export function CapturesPanelContainer() {
       : [],
   };
   return (
-    <SidePanelSwitchContainer
-      panes={pagePanes(page, null)}
+    <PageSidePanelContainer
+      page={page}
+      selected={null}
+      preferred="page"
       reset={cursor.current}
-      details={(sideSwitch, pane) => (
-        <PagePanelContainer
-          switched={{ sideSwitch, shown: pane as PagePane }}
-          page={page}
-          selected={null}
-        />
-      )}
     />
   );
 }

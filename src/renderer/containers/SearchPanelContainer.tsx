@@ -9,9 +9,8 @@ import {
   rowIssue,
   searchPreview,
 } from '../view-models/searchPage';
-import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
-import { PagePanelContainer } from './PagePanelContainer';
+import { PageSidePanelContainer } from './PageSidePanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 /**
@@ -72,16 +71,11 @@ export function SearchPanelContainer() {
   };
   const selected = rowIssue(row);
   return (
-    <SidePanelSwitchContainer
-      panes={pagePanes(page, selected)}
+    <PageSidePanelContainer
+      page={page}
+      selected={selected}
+      preferred="page"
       reset={key}
-      details={(sideSwitch, pane) => (
-        <PagePanelContainer
-          switched={{ sideSwitch, shown: pane as PagePane }}
-          page={page}
-          selected={selected}
-        />
-      )}
     />
   );
 }

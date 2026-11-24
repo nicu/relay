@@ -11,7 +11,6 @@
   "docs/plugins.md": ["context.outbound.openPath"],
   "docs/rules.md": ["review.noChange", "review.note"],
   "docs/security.md": ["globalThis.__relayOutbound"],
-  "docs/testing.md": ["model.requests"],
   "docs/ui-structure.md": [
     "atComposer",
     "glyphsFor",

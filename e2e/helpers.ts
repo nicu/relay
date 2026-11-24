@@ -158,6 +158,17 @@ export async function openIssue(page: Page, key: string) {
   await expect(page.getByTestId('issue-page-header-key')).toHaveText(key);
 }
 
+/** A comment in the issue's thread shown, by what it says. */
+export const comment = (page: Page, text: string) =>
+  page.getByTestId('comment').filter({ hasText: text });
+
+/** Writes a comment in the issue page's composer and sends it. */
+export async function writeComment(page: Page, text: string) {
+  await page.getByTestId('editor-comment').click();
+  await page.keyboard.type(text);
+  await page.getByTestId('issue-composer-comment').click();
+}
+
 /**
  * A tab of the title bar's strip, by its name (a pinned tab shows only its
  * icon, so not by the words it shows).

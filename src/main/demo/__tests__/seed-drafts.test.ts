@@ -17,7 +17,7 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-// e2e/flows/drafts.spec.ts drafts this week, whatever day it runs on.
+// e2e/flows/worklog-drafts.spec.ts drafts this week, whatever day it runs on.
 it.each([16, 17, 18, 19, 20, 21, 22])(
   'the demo leaves a working day of this week to draft on Nov %i',
   (date) => {

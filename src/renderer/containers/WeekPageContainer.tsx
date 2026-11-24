@@ -63,16 +63,8 @@ export function WeekPageContainer() {
   const phase = useLoaderVisible(
     worklogs.status === 'loading' && !worklogs.data,
   );
-  const body =
-    phase !== 'content' ? (
-      phase === 'loader' && <Loader size="page" label="Loading worklogs" />
-    ) : worklogs.status === 'error' && !worklogs.data ? (
-      <MessagePresenter
-        title="Couldn’t load worklogs"
-        detail={worklogs.error}
-        tone="error"
-      />
-    ) : range === 'month' ? (
+  const calendar =
+    range === 'month' ? (
       <MonthCalendarContainer
         date={date}
         proportional={display.proportional}
@@ -99,6 +91,19 @@ export function WeekPageContainer() {
         stacked={display.stacked}
         rangeKey={gridKey(range, date, weekStartsOn, display.stacked)}
       />
+    );
+  const failed = worklogs.status === 'error' && !worklogs.data;
+  const body =
+    phase !== 'content' ? (
+      phase === 'loader' && <Loader size="page" label="Loading worklogs" />
+    ) : failed ? (
+      <MessagePresenter
+        title="Couldn’t load worklogs"
+        detail={worklogs.error}
+        tone="error"
+      />
+    ) : (
+      calendar
     );
 
   return (

@@ -19,11 +19,10 @@ export interface RichTextField {
 }
 
 /** One rich-text field on one issue's edit screen, with its value. */
-export interface IssueRichField extends RichTextField {
+/** With an edit not in Jira yet, or refused: its `SyncMarkers`. */
+export interface IssueRichField extends RichTextField, SyncMarkers {
   /** Markdown; null when empty or not read yet. */
   text: string | null;
   /** Jira's rich text (ADF) for the editor; null when empty or not read yet. */
   adf: unknown;
-  /** An edit not in Jira yet, or refused. */
-  pending?: SyncMarkers;
 }

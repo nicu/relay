@@ -7,6 +7,7 @@
 import { keywordsOf } from '../analysis';
 import { issueKeysIn } from '../issue-key';
 import { CHANGE_FIELDS, type ChangeOp } from './model';
+import type { IssueRef } from '../data/models';
 
 /** Kinds a skill's answer may hold (`none`: nothing to do). */
 const ANSWER_KINDS = [
@@ -78,9 +79,8 @@ export const CHANGE_SET_SCHEMA: Record<string, unknown> = {
 };
 
 /** An issue the model may name: one in context, or a stored one like the text. */
-export interface CandidateIssue {
-  key: string;
-  summary: string;
+export interface CandidateIssue extends IssueRef {
+  /** Its status's name (the model reads words, not `IssueStatus`). */
   status?: string;
 }
 

@@ -165,7 +165,7 @@ async function setOneField(
         key: upper,
         field,
         value: fieldNow(fresh, field),
-        pending: fresh.pending.fields[field],
+        pending: fresh.pendingFields.fields[field],
       };
     },
   );

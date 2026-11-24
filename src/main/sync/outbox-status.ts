@@ -53,7 +53,7 @@ export function markersOf(ops: OutboxOp[]): Map<string, SyncMarkers> {
 
 /** Status and assignee markers of every issue with such a change waiting. */
 export function issuePendingOf(ops: OutboxOp[]) {
-  const pending = new Map<string, NonNullable<Issue['pending']>>();
+  const pending = new Map<string, NonNullable<Issue['pendingFields']>>();
   for (const op of ops) {
     if (op.kind !== 'transition' && op.kind !== 'assign') continue;
     const field = op.kind === 'transition' ? 'status' : 'assignee';
@@ -89,7 +89,7 @@ export function waitingMarkers(
       );
     },
     /** Status and assignee markers of every issue with such a change waiting. */
-    issuePending(): Map<string, NonNullable<Issue['pending']>> {
+    issuePending(): Map<string, NonNullable<Issue['pendingFields']>> {
       return issuePendingOf(waiting(outbox.byKinds(['transition', 'assign'])));
     },
   };

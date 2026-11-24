@@ -34,7 +34,7 @@ export function IssueTitleContainer({
       text={title ?? draft ?? issue?.summary ?? issueKey ?? ''}
       page={page}
       editable={!title && !!data}
-      mark={syncMarkView('title', data?.pending.fields.summary)}
+      mark={syncMarkView('title', data?.pendingFields.fields.summary)}
       editing={editing}
       onEdit={() => setEditing(true)}
       onChange={setDraft}

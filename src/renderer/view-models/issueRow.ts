@@ -156,8 +156,8 @@ export function toViewItem(
     points: points === undefined ? undefined : formatPoints(points),
     // Where its list reads them: an epic's, a project's.
     assignee: issue.assignee,
-    statusMark: syncMarkView('status', issue.pending?.status),
-    assigneeMark: syncMarkView('assignee', issue.pending?.assignee),
+    statusMark: syncMarkView('status', issue.pendingFields?.status),
+    assigneeMark: syncMarkView('assignee', issue.pendingFields?.assignee),
     blocked: issue.blockedBy && `Blocked by ${issue.blockedBy.join(', ')}`,
     blocking: blockingView(issue.blocks),
   };

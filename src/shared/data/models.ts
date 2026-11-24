@@ -127,8 +127,11 @@ export interface Issue extends IssueSummary {
   updatedAt: number;
   /** Looked-up issues only: when it was found or last opened. */
   openedAt?: number;
-  /** Its status or assignee changed in the app and isn't in Jira yet, or was refused. */
-  pending?: { status?: SyncMarkers; assignee?: SyncMarkers };
+  /**
+   * Its status or assignee changed in the app and isn't in Jira yet, or was
+   * refused: each field's markers (an entity's own are `SyncMarkers`).
+   */
+  pendingFields?: { status?: SyncMarkers; assignee?: SyncMarkers };
   /** What blocks it and isn't done, by key (its Blocks links, as last read). */
   blockedBy?: string[];
   /** What it blocks that isn't done, by key. */
@@ -233,12 +236,11 @@ export interface Attachment {
 }
 
 /** Another issue this one relates to, for the issue page's Related list. */
-export interface RelatedIssue extends SyncMarkers {
-  key: string;
-  summary: string;
-  status: IssueStatus;
-  /** Issue type name, when Jira nests it. */
-  type?: string;
+export interface RelatedIssue
+  extends
+    Pick<IssueSummary, 'key' | 'summary' | 'status'>,
+    Partial<Pick<IssueSummary, 'type'>>,
+    SyncMarkers {
   /**
    * How it relates, as Jira words it from this issue's side: "Subtask",
    * "Parent", "Blocked by", "Blocks", "Relates to", "Clones"…

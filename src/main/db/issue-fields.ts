@@ -77,13 +77,13 @@ export function issueRichFieldsOf(
     );
   return fields.map((field) => {
     const value = stored.values[field.id];
-    const pending = markers.get(field.id);
+    const marker = markers.get(field.id);
     return {
       id: field.id,
       name: field.name,
       text: value?.md.trim() ? value.md : null,
       adf: value?.md.trim() ? (value.adf ?? null) : null,
-      ...(pending ? { pending } : {}),
+      ...marker,
     };
   });
 }

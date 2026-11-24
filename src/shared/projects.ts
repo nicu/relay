@@ -186,8 +186,8 @@ export const goneQuiet = (issue: Issue, now: number, calendar: WorkCalendar) =>
   issue.status.category !== 'done' &&
   issueTypeKind(issue.type) !== 'epic' &&
   !unclaimed(issue) &&
-  !issue.pending?.status?.pending &&
-  !issue.pending?.assignee?.pending &&
+  !issue.pendingFields?.status?.pending &&
+  !issue.pendingFields?.assignee?.pending &&
   // Fewer calendar days can't hold that many working days: skip the count.
   now - issue.updatedAt > QUIET_DAYS * DAY_MS &&
   workingDaysBetween(issue.updatedAt, now, calendar) > QUIET_DAYS;

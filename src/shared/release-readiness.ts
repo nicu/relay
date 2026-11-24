@@ -4,7 +4,7 @@
 // and versions.
 
 import { dayStart, workingDaysBetween, type WorkCalendar } from './calendar';
-import type { IssueRef, IssueStatus } from './data/models';
+import type { IssueRef, IssueStatus, IssueSummary } from './data/models';
 import type { Evidence } from './evidence';
 import { issueKeyProject } from './issue-key';
 import {
@@ -16,12 +16,11 @@ import {
 } from './release-names';
 
 /** An issue as readiness reads it. */
-export interface ReadinessIssue {
-  key: string;
-  summary: string;
-  status: IssueStatus;
+export interface ReadinessIssue extends Pick<
+  IssueSummary,
+  'key' | 'summary' | 'status' | 'epic'
+> {
   fixVersions: string[];
-  epic?: IssueRef;
 }
 
 /** A Jira version of the project. */
@@ -43,11 +42,10 @@ export interface ReadinessInput {
 }
 
 /** One issue the release should look at, with why. */
-export interface ReadinessRow {
-  key: string;
-  summary: string;
-  status: IssueStatus;
-  fixVersions: string[];
+export interface ReadinessRow extends Pick<
+  ReadinessIssue,
+  'key' | 'summary' | 'status' | 'fixVersions'
+> {
   evidence: Evidence;
 }
 

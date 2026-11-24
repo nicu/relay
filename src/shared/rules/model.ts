@@ -4,6 +4,7 @@
 
 import type { WorkScope } from '../conversations';
 import { ROLE_LABELS } from '../involvement';
+import type { Person } from '../data/models';
 
 /**
  * A status as a rule stores it: matched by id, shown by name. An empty id
@@ -25,7 +26,7 @@ export function sameStatus(a: StatusRef, b: StatusRef) {
 }
 
 /** A person: the current user (`me`) or a Jira account. */
-export type UserRef = { id: 'me' } | { id: string; name: string };
+export type UserRef = { id: 'me' } | Pick<Person, 'id' | 'name'>;
 
 export const ME: UserRef = { id: 'me' };
 

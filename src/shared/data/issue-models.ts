@@ -74,8 +74,8 @@ export interface IssueDetails {
    * waiting) its project's statuses. The current one is left out.
    */
   statusChoices: IssueStatus[];
-  /** A status, assignee or field change not in Jira yet, or refused. */
-  pending: {
+  /** A status, assignee or field change not in Jira yet, or refused: each field's markers. */
+  pendingFields: {
     status?: SyncMarkers;
     assignee?: SyncMarkers;
     fields: Partial<Record<EditableField, SyncMarkers>>;

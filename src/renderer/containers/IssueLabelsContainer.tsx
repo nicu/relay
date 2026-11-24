@@ -59,11 +59,14 @@ export function IssueLabelsContainer({
         onSprint: change('issue.changeSprint', data?.canSprint),
         onLink: change('issue.addRelation'),
         onMore: change('issue.showFields'),
-        sprintSync: syncMarkView('sprint', data?.pending.fields.sprint),
-        prioritySync: syncMarkView('priority', data?.pending.fields.priority),
-        epicSync: syncMarkView('epic', data?.pending.fields.epic),
-        statusSync: syncMarkView('status', data?.pending.status),
-        assigneeSync: syncMarkView('assignee', data?.pending.assignee),
+        sprintSync: syncMarkView('sprint', data?.pendingFields.fields.sprint),
+        prioritySync: syncMarkView(
+          'priority',
+          data?.pendingFields.fields.priority,
+        ),
+        epicSync: syncMarkView('epic', data?.pendingFields.fields.epic),
+        statusSync: syncMarkView('status', data?.pendingFields.status),
+        assigneeSync: syncMarkView('assignee', data?.pendingFields.assignee),
       })}
     />
   );

@@ -337,7 +337,7 @@ function startField(
     {
       label: 'Start',
       value,
-      mark: syncMarkView('start date', data.pending.fields.startDate),
+      mark: syncMarkView('start date', data.pendingFields.fields.startDate),
       ...(data.hasStartDate
         ? unless(
             offScreen,
@@ -360,7 +360,7 @@ function sizeField(
       {
         label: 'Points',
         value: pointsValue(data.points),
-        mark: syncMarkView('story points', data.pending.fields.points),
+        mark: syncMarkView('story points', data.pendingFields.fields.points),
         ...unless(
           offScreen,
           'points',
@@ -382,7 +382,7 @@ export function issueFieldViews(
   data: IssueDetails,
   { change, editor, openRelease, offScreen }: FieldActions,
 ): FieldView[] {
-  const changed = data.pending.fields;
+  const changed = data.pendingFields.fields;
   const { issue } = data;
   const priority = data.priority ? priorityLevel(data.priority) : undefined;
   const epic = issue.epic && epicView(issue.epic);
@@ -391,13 +391,13 @@ export function issueFieldViews(
       label: 'Status',
       value: issue.status.name,
       dot: { status: statusKind(issue.status) },
-      mark: syncMarkView('status', data.pending.status),
+      mark: syncMarkView('status', data.pendingFields.status),
       onChange: change('issue.changeStatus'),
     },
     {
       label: 'Assignee',
       ...personField(data.assignee, 'Unassigned'),
-      mark: syncMarkView('assignee', data.pending.assignee),
+      mark: syncMarkView('assignee', data.pendingFields.assignee),
       onChange: change('issue.changeAssignee'),
     },
     {
@@ -496,14 +496,14 @@ export function epicFieldViews(
   { change, editor }: FieldActions,
   now: number,
 ): FieldView[] {
-  const changed = data.pending.fields;
+  const changed = data.pendingFields.fields;
   const day = (value: string | null | undefined) =>
     value ? epicDay(value, now) : 'None';
   return [
     {
       label: 'Lead',
       ...personField(data.assignee, 'None'),
-      mark: syncMarkView('lead', data.pending.assignee),
+      mark: syncMarkView('lead', data.pendingFields.assignee),
       onChange: change('issue.changeAssignee'),
     },
     ...startField(data, editor, day(data.startDate)),

@@ -127,7 +127,7 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
             return {
               key: upper,
               status: fresh.issue.status,
-              pending: fresh.pending.status,
+              pending: fresh.pendingFields.status,
             };
           },
         );
@@ -176,7 +176,7 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
             return {
               key: upper,
               assignee: fresh.assignee ?? null,
-              pending: fresh.pending.assignee,
+              pending: fresh.pendingFields.assignee,
             };
           },
         );

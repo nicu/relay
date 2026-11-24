@@ -375,7 +375,7 @@ export class Outbox {
   }
 
   /** Status and assignee markers of every issue with such a change waiting. */
-  issuePending(): Map<string, NonNullable<Issue['pending']>> {
+  issuePending(): Map<string, NonNullable<Issue['pendingFields']>> {
     return waitingMarkers(this.deps.outbox).issuePending();
   }
 

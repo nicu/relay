@@ -15,20 +15,19 @@ import {
   releaseVersion,
 } from '../../shared/release-names';
 import type { PriorityRef, VersionRef } from '../../shared/jira-site';
+import type { Face, IssueRef } from '../../shared/data/models';
 
 export type { PriorityRef, VersionRef };
 
 /** An epic (the `parent` field of a story, task or bug). */
-export interface EpicRef {
-  key: string;
-  summary: string;
-}
+export type EpicRef = IssueRef;
 
-/** A person in a people field (the reporter). */
-export interface PersonRef {
+/**
+ * A person in a people field (the reporter): a `Face` with Jira's
+ * `accountId`, the name field values keep it under (stored in the outbox).
+ */
+export interface PersonRef extends Face {
   accountId: string;
-  name: string;
-  avatarUrl?: string;
 }
 
 /**

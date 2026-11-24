@@ -2,7 +2,14 @@
 // A local model re-reads every result on each step, so each byte costs time.
 
 /** Keys a model never needs: pictures, Jira's rich text, local sync marks. */
-const DROPPED = new Set(['avatarUrl', 'iconUrl', 'adf', 'self', 'pending']);
+const DROPPED = new Set([
+  'avatarUrl',
+  'iconUrl',
+  'adf',
+  'self',
+  'pending',
+  'pendingFields',
+]);
 
 /** Epoch ms as the model reads a time: "2026-10-23 14:05", local. */
 export function when(ms: number) {

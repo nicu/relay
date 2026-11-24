@@ -169,15 +169,15 @@ describe('gone quiet', () => {
   it('lets go of one picked up: a status or assignee change on its way to Jira', () => {
     const pending = { pending: true };
     expect(
-      goneQuiet(issue({ pending: { assignee: pending } }), now, calendar),
+      goneQuiet(issue({ pendingFields: { assignee: pending } }), now, calendar),
     ).toBe(false);
     expect(
-      goneQuiet(issue({ pending: { status: pending } }), now, calendar),
+      goneQuiet(issue({ pendingFields: { status: pending } }), now, calendar),
     ).toBe(false);
     // Refused by Jira: nothing changed after all.
     expect(
       goneQuiet(
-        issue({ pending: { assignee: { syncError: 'No' } } }),
+        issue({ pendingFields: { assignee: { syncError: 'No' } } }),
         now,
         calendar,
       ),

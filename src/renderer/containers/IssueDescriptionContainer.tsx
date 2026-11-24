@@ -135,7 +135,10 @@ export function IssueDescriptionContainer({
           ? () => void runCommand('issue.editDescription', { key: issueKey })
           : undefined
       }
-      mark={syncMarkView('description', details?.pending.fields.description)}
+      mark={syncMarkView(
+        'description',
+        details?.pendingFields.fields.description,
+      )}
       editing={edit?.messageId ? undefined : descriptionEditing}
       suggestion={suggestionFor('description', descriptionEditing)}
       error={text.errorOf('description')}
@@ -173,7 +176,7 @@ export function IssueDescriptionContainer({
               onToggle={() => text.toggle(field.id)}
               linkFor={linkFor}
               onOpenUrl={onOpenUrl}
-              mark={syncMarkView(field.name, field.pending)}
+              mark={syncMarkView(field.name, field)}
               onEdit={
                 fetched
                   ? () =>

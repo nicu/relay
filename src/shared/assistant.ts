@@ -186,17 +186,6 @@ export interface DraftBasis {
   modelCalls?: number;
 }
 
-/** How long an answer took, for Settings › Model's answer times. */
-export interface TurnTiming {
-  /** When it answered. */
-  at: number;
-  model: string;
-  /** The whole turn. */
-  ms: number;
-  /** To its first words or tool call. */
-  firstMs?: number;
-}
-
 /** A tool the model called in a turn, as the chat lists it. */
 export interface TurnCall {
   /** The model's call id. */

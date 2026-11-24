@@ -83,7 +83,6 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   mcpRequests: {},
   conversations: {},
   conversation: { id: 'chat-1' },
-  turnTimings: {},
   issueMentions: { key: 'NW-1' },
   issueRichFields: { key: 'NW-1' },
   richTextFields: {},

@@ -136,7 +136,6 @@ export const QUERY_ACCESS: { [Q in QueryName]: 'read' | null } = {
   settingsInfo: null,
   conversations: null,
   conversation: null,
-  turnTimings: null,
   errors: null,
   captures: null,
   changeSets: null,

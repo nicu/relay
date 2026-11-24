@@ -1,5 +1,4 @@
-// Conversation reads (queries `conversations`, `conversation`,
-// `turnTimings`) from the `conversations` and `conversation_messages`
+// Conversation reads (queries `conversations`, `conversation`) from the `conversations` and `conversation_messages`
 // tables (0022_conversations.sql). Local only, so `syncedAt` is null.
 // See docs/assistant.md › Conversations.
 
@@ -13,11 +12,10 @@ import {
 import type { ConversationsRepository } from '../db/conversations';
 import type { RulesRepository } from '../db/rules';
 import type { Queries } from './queries';
-import { clampLimit } from '../../shared/data/params';
 
 export type ConversationQueries = Pick<
   Queries,
-  'conversations' | 'conversation' | 'turnTimings'
+  'conversations' | 'conversation'
 >;
 
 /** How much of the newest message the list shows. */
@@ -112,10 +110,6 @@ export function createConversationQueries(deps: {
         filter,
         new Map(rules.list().map((rule) => [rule.id, rule.name])),
       ),
-      syncedAt: null,
-    }),
-    turnTimings: ({ limit }) => ({
-      data: repo.turnTimings(clampLimit(limit, 200, 1000)),
       syncedAt: null,
     }),
     conversation: ({ id }) => ({

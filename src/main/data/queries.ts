@@ -97,7 +97,6 @@ export type AssistantQueryName =
   | 'skills'
   | 'conversations'
   | 'conversation'
-  | 'turnTimings'
   | 'issueRichFields'
   | 'richTextFields'
   | 'issueFieldAssistant';

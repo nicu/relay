@@ -43,7 +43,6 @@ export const WORKER_QUERIES = [
   'mcpRequests',
   'conversations',
   'conversation',
-  'turnTimings',
   'issueMentions',
   'issueRichFields',
   'richTextFields',

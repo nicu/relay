@@ -6,7 +6,6 @@ import type { ReleaseLane } from '../release-lanes';
 import type { Activity } from '../activity';
 import type { Standup } from '../standup';
 import type { Handover } from '../handover';
-import type { TurnTiming } from '../assistant';
 import type { Inbox, InboxEvent } from './inbox';
 import type {
   EpicChild,
@@ -227,8 +226,6 @@ export interface QueryMap {
   skills: Spec<Record<string, never>, Skill[]>;
   /** Conversations, most recently updated first, filtered for the Assistant page. */
   conversations: Spec<{ filter?: ConversationFilter }, ConversationSummary[]>;
-  /** The newest answers' timings, newest first: Settings › Model. */
-  turnTimings: Spec<{ limit?: number }, TurnTiming[]>;
   /** One conversation with its messages; null when it's gone. */
   conversation: Spec<{ id: string }, ConversationDetail | null>;
   /**
@@ -398,7 +395,6 @@ export const QUERY_TOPICS: {
   projectPage: ({ key }) => topics.list(projectList(key)),
   skills: () => topics.skills(),
   conversations: () => topics.conversations(),
-  turnTimings: () => topics.conversations(),
   conversation: () => topics.conversations(),
   issueRichFields: ({ key }) => topics.issue(key),
   richTextFields: () => topics.settings(),

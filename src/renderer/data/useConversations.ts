@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import {
   historyTree,
   type ConversationDetail,
@@ -6,12 +5,7 @@ import {
   type ConversationSummary,
   type HistoryNode,
 } from '../../shared/conversations';
-import type { TurnTiming } from '../../shared/assistant';
 import type { TreeNode } from '../../shared/tree';
-import {
-  turnTimingStats,
-  type TurnTimingStats,
-} from '../../shared/turn-timings';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 /** Conversations for the Assistant page, most recently updated first. */
@@ -33,19 +27,4 @@ export function useConversation(
   id: string,
 ): ReadResult<ConversationDetail | null> {
   return useDataQuery('conversation', { id });
-}
-
-/**
- * How the model has answered lately (Settings › Model): the newest answers'
- * timings as its stats, null under `MIN_ANSWERS`.
- */
-export function useTurnTimingStats(
-  model: string,
-  limit = 200,
-): ReadResult<TurnTimingStats | null> {
-  const stats = useCallback(
-    (timings: TurnTiming[]) => turnTimingStats(timings, model),
-    [model],
-  );
-  return useDataQuery('turnTimings', { limit }, stats);
 }

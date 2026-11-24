@@ -87,6 +87,21 @@ export function registerWriteCommands(
   commands.handle('errors.delete', ({ ids }, origin) =>
     write('errorDelete', { ids }, { record: !!origin.window }),
   );
+  // Inbox's triage on explicit items: the window's Done, Not mine and
+  // Snooze resolve the selection, then run these.
+  commands.handle('inbox.done', ({ ids }, origin) =>
+    write('inboxClear', { ids, how: 'done' }, { record: !!origin.window }),
+  );
+  commands.handle('inbox.dismiss', ({ ids }, origin) =>
+    write('inboxClear', { ids, how: 'dismissed' }, { record: !!origin.window }),
+  );
+  commands.handle('inbox.snooze', ({ ids, until, condition }, origin) =>
+    write(
+      'inboxSnooze',
+      { ids, until, condition },
+      { record: !!origin.window },
+    ),
+  );
   commands.handle('inbox.wake', ({ ids }, origin) =>
     write('inboxWake', { ids }, { record: !!origin.window }),
   );

@@ -88,7 +88,7 @@ import type { DecisionSource } from './decisions';
 import type { TimerOrigin, TimerSource } from './timers';
 import type { DayOver } from './timesheet';
 import type { StatusRoute } from './status-routes';
-import type { Playbook, PlannedStep, PlaybookTrigger } from './playbooks';
+import type { PlannedStep, PlaybookTrigger } from './playbooks';
 import type { ViewState } from './view-state';
 
 /**
@@ -746,8 +746,6 @@ export interface CommandMap {
       }[];
     }
   >;
-  /** Replaces the account's playbooks (checked: none may run itself). */
-  'playbooks.save': Spec<{ playbooks: Playbook[] }>;
   /** Opens a playbook's run dialog on the issue asked for, else the one shown. */
   'playbooks.open': Spec<{ id: string; key?: string }>;
   /** Reads the linked repositories' branches now: new and merged ones offer their playbook. */
@@ -1089,8 +1087,6 @@ export interface CommandMap {
    * a running one runs on from there.
    */
   'timers.adjust': Spec<{ id: string; startedAt?: number; seconds?: number }>;
-  /** Drops timers and the time they hold. */
-  'timers.discard': Spec<{ ids: string[] }>;
   /** Opens the dialog to add time you forgot to time, on the issue asked for or shown. */
   'timers.addTime': Spec<{ key: string } | undefined>;
   /**
@@ -1499,6 +1495,16 @@ export interface CommandMap {
     condition?: SnoozeCondition;
   }>;
   'inbox.wake': Spec<{ ids: string[] }>;
+  /** These items done: they leave Inbox (an undo step from a window). */
+  'inbox.done': Spec<{ ids: string[] }>;
+  /** These items Not mine: they leave Inbox (an undo step from a window). */
+  'inbox.dismiss': Spec<{ ids: string[] }>;
+  /** These items snoozed until a time or a condition (an undo step from a window). */
+  'inbox.snooze': Spec<{
+    ids: string[];
+    until?: number;
+    condition?: SnoozeCondition;
+  }>;
   /**
    * "Hide changes like this": a rule pre-filled from one of an item's events
    * (its latest when `eventId` is absent; the open item when no params), in a
@@ -1925,19 +1931,6 @@ export interface CommandMap {
   'captures.deleteSelected': Spec;
   /** Opens the captures folder in Finder (Explorer, the file manager). */
   'captures.showFolder': Spec;
-  /**
-   * Posts handover comments, each its issue's own write through the outbox,
-   * and hands the issues in `reassign` to someone else: from a window, all
-   * one undo step. What each came to, once Jira answered or they're on
-   * their way.
-   */
-  'handover.post': Spec<
-    {
-      comments: HandoverComment[];
-      reassign?: { key: string; accountId: string; name?: string }[];
-    },
-    BatchOutcome
-  >;
   /**
    * Copies handover comments as one message, each under its issue (the
    * waiting issues' prefilled ones when none are given); returns the text.
@@ -2876,7 +2869,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.routes': { host: 'main', title: 'Status routes' },
   'playbooks.plan': { host: 'main', title: 'Plan playbook' },
   'playbooks.run': { host: 'main', title: 'Run playbook' },
-  'playbooks.save': { host: 'main', title: 'Save playbooks' },
   'nav.playbooks': {
     host: 'window',
     title: 'Playbooks',
@@ -3306,7 +3298,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'timers.adjust': { host: 'main', title: 'Adjust timer' },
   'timesheet.accept': { host: 'main', title: 'Accept' },
-  'timers.discard': { host: 'main', title: 'Discard timer' },
   'timers.addTime': {
     host: 'window',
     title: 'Add timer time…',
@@ -3672,6 +3663,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { appliesTo: 'inboxItem', single: true },
   },
   'inbox.wake': { host: 'main', title: 'Bring back' },
+  'inbox.done': { host: 'main', title: 'Done' },
+  'inbox.dismiss': { host: 'main', title: 'Not mine' },
+  'inbox.snooze': { host: 'main', title: 'Snooze' },
   'inbox.toggleRead': { host: 'main', title: 'Mark as read/unread' },
   'inbox.markUnreadFrom': { host: 'main', title: 'Mark as unread from here' },
   'inbox.reveal': { host: 'window', title: 'Show in Inbox' },
@@ -4141,7 +4135,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'screenshots videos har finder files',
     },
   },
-  'handover.post': { host: 'main', title: 'Post handover comments' },
   'handover.copy': {
     host: 'main',
     title: 'Copy handover',

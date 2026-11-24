@@ -294,10 +294,6 @@ export function registerTimers(
     write('timerAdjust', params, { record: !!origin.window });
   });
 
-  commands.handle('timers.discard', ({ ids }, origin) => {
-    write('timerDiscard', { ids }, { record: !!origin.window });
-  });
-
   commands.handle('timers.hide', ({ key }, origin) => {
     write('timerHide', { key }, { record: !!origin.window });
   });

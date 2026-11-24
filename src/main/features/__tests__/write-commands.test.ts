@@ -217,6 +217,28 @@ describe('the Errors page’s deletes', () => {
   });
 });
 
+describe('Inbox’s triage on explicit items', () => {
+  it('clears or snoozes them: an undo step from a window, not from MCP', async () => {
+    const { run, writes } = setup();
+    await run('inbox.done', { ids: ['a'] });
+    await run('inbox.dismiss', { ids: ['b'] }, headless);
+    await run('inbox.snooze', { ids: ['c'], until: 5 });
+    expect(writes).toEqual([
+      { name: 'inboxClear', params: { ids: ['a'], how: 'done' }, record: true },
+      {
+        name: 'inboxClear',
+        params: { ids: ['b'], how: 'dismissed' },
+        record: false,
+      },
+      {
+        name: 'inboxSnooze',
+        params: { ids: ['c'], until: 5, condition: undefined },
+        record: true,
+      },
+    ]);
+  });
+});
+
 describe('publishing a draft', () => {
   it('publishes it and answers with what it came to', async () => {
     const { run, writes } = setup();

@@ -11,7 +11,6 @@ import {
   fillTemplate,
   planPlaybook,
   PLAYBOOK_TRIGGERS,
-  playbookProblem,
   STARTER_PLAYBOOKS,
   TRIGGER_PREFS,
   type Playbook,
@@ -292,14 +291,6 @@ export function registerPlaybooks(
       return { runs };
     },
   );
-
-  commands.handle('playbooks.save', ({ playbooks }) => {
-    for (const playbook of playbooks) {
-      const problem = playbookProblem(playbook, playbooks);
-      if (problem) throw new Error(problem);
-    }
-    keep(playbooks);
-  });
 
   // Triggers (docs/plans/playbooks.md › Triggers): the playbook a new branch
   // or a merge offers, through the preference git-watch reads.

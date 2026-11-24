@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import type { InboxItem } from '../../shared/data/inbox';
 import { inboxTargets, openAfterLeaving } from '../../shared/inbox-selection';
-import { useMutation } from '../data/useMutation';
 import { useBulkSnooze } from './useBulkSnooze';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
@@ -31,8 +30,6 @@ export function useInboxTriage({
 }) {
   const [cursor, setCursor] = useInboxCursor();
   const { picked, picking, anchor } = picks;
-  const clear = useMutation('inboxClear');
-  const snooze = useMutation('inboxSnooze');
   const bulkSnooze = useBulkSnooze(all);
 
   // A row menu acts on its own row(s): commands read these while they run.
@@ -66,15 +63,15 @@ export function useInboxTriage({
     });
   };
 
-  const finish = (how: 'done' | 'dismissed') => {
+  const finish = (id: 'inbox.done' | 'inbox.dismiss') => {
     const ids = targets();
     if (ids.length === 0) return;
     moveOn(ids);
-    void clear.run({ ids, how });
+    void runCommand(id, { ids });
   };
 
-  useCommandHandler('inbox.doneSelected', () => finish('done'));
-  useCommandHandler('inbox.dismissSelected', () => finish('dismissed'));
+  useCommandHandler('inbox.doneSelected', () => finish('inbox.done'));
+  useCommandHandler('inbox.dismissSelected', () => finish('inbox.dismiss'));
   // While rows are ticked the menu opens from the bulk bar; otherwise from
   // the detail panel. Never both.
   useCommandHandler('inbox.snoozeSelected', () => {
@@ -96,7 +93,7 @@ export function useInboxTriage({
     const ids = bulkSnooze.ids ?? targets();
     if (ids.length === 0) return;
     moveOn(ids);
-    void snooze.run({ ids, until, condition });
+    void runCommand('inbox.snooze', { ids, until, condition });
   });
   useCommandHandler('inbox.comment', () => {
     const key = currentItem?.issue?.key;

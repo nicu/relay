@@ -35,13 +35,6 @@ const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {
     'e2e specs seed demo data through it (registered in demo mode only)',
 };
 
-/** Main commands nothing runs today. TODO(Phase 9): delete them. */
-const DEAD_COMMANDS: Partial<Record<CommandId, string>> = {
-  'playbooks.save': 'Phase 9: nothing runs it, and it bypasses undo',
-  'handover.post': 'Phase 9: nothing runs it',
-  'timers.discard': 'Phase 9: nothing runs it',
-};
-
 const SRC = path.resolve(__dirname, '../..');
 
 const sources = () =>
@@ -101,17 +94,13 @@ describe('the command catalog', () => {
       (id) =>
         COMMANDS[id].host === 'main' &&
         !reached(id) &&
-        !(id in INTERNAL_COMMANDS) &&
-        !(id in DEAD_COMMANDS),
+        !(id in INTERNAL_COMMANDS),
     );
     expect(unreached).toEqual([]);
   });
 
   it('lists only commands that are still unreached', () => {
-    const listed = [
-      ...Object.keys(INTERNAL_COMMANDS),
-      ...Object.keys(DEAD_COMMANDS),
-    ] as CommandId[];
+    const listed = Object.keys(INTERNAL_COMMANDS) as CommandId[];
     expect(listed.filter((id) => !(id in COMMANDS) || reached(id))).toEqual([]);
   });
 });

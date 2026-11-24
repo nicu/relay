@@ -457,7 +457,7 @@ export function openAccount(base: AppBase): AccountContext {
     });
     registerAgents(context, { queries });
     registerStandup(context, { queries });
-    registerHandover(context, { queries, write, outbox, sync: data.sync });
+    registerHandover(context, { queries, sync: data.sync });
     const mcp = registerMcp(context, {
       host: context.mcp,
       toolset: mcpTools,

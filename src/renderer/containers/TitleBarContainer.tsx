@@ -10,6 +10,7 @@ import { HistoryNavPresenter } from '../presenters/HistoryNavPresenter';
 import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { TabStripPresenter } from '../presenters/TabStripPresenter';
 import { WindowCaptionsContainer } from './WindowCaptionsContainer';
+import { stripGroups } from '../view-models/tabStrip';
 
 interface TitleBarContainerProps {
   sidebarMode: SidebarMode;
@@ -80,7 +81,7 @@ export function TitleBarContainer({
       }
       tabs={
         <TabStripPresenter
-          tabs={strip.tabs}
+          {...stripGroups(strip.tabs)}
           closeLabel={strip.closeLabel}
           newShortcut={shortcutFor('tabs.new')}
           onSelect={strip.onSelect}

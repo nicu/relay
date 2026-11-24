@@ -193,6 +193,28 @@ export interface TimelineFilters {
   lineStatus: string | null;
 }
 
+const VIEW_MODES: SegmentedOption<IssuesViewMode>[] = [
+  { value: 'list', icon: 'list', label: 'List' },
+  { value: 'board', icon: 'board', label: 'Board' },
+  { value: 'timeline', icon: 'timeline', label: 'Timeline' },
+  { value: 'calendar', icon: 'calendar', label: 'Calendar' },
+];
+
+/**
+ * The layouts a view's switch offers: List and Board always, Timeline (an
+ * epic's issues) and Calendar (My work, a project's or an epic's) where
+ * the view has them.
+ */
+export const viewModeOptions = (offers: {
+  timeline?: boolean;
+  calendar?: boolean;
+}) =>
+  VIEW_MODES.filter(
+    (option) =>
+      (option.value !== 'timeline' || offers.timeline) &&
+      (option.value !== 'calendar' || offers.calendar),
+  );
+
 /**
  * The layout a view shows of the one kept: a Timeline kept from a page that
  * had one, on one that hasn't; a Bugs view kept from before it was removed;
@@ -346,10 +368,8 @@ export interface IssueViewControls {
   layout?: {
     mode: IssuesViewMode;
     onChange: (mode: IssuesViewMode) => void;
-    /** Offers Timeline (an epic's issues). */
-    timeline?: boolean;
-    /** Offers Calendar (My work, a project's or an epic's issues). */
-    calendar?: boolean;
+    /** The layouts it offers (`viewModeOptions`). */
+    options: SegmentedOption<IssuesViewMode>[];
   };
   /**
    * The Calendar's period, while it shows (`November 2026`): a menu to

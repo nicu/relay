@@ -1,20 +1,13 @@
 import { Button, Checkbox, Chip, Dialog, Text } from '../primitives';
-import type { ImportChecklistRowView } from '../view-models/skillsPage';
+import type { ImportChecklistView } from '../view-models/skillsPage';
 import styles from './ImportChecklistPresenter.module.css';
-
-const STATE_LABELS = {
-  new: 'new',
-  replaces: 'replaces',
-  unchanged: 'already here',
-} as const;
 
 interface ImportChecklistPresenterProps {
   /** "Import skills". */
   title: string;
   fileName: string;
-  /** What one row is, singular and plural: `['skill', 'skills']`. */
-  noun: readonly [string, string];
-  rows: ImportChecklistRowView[];
+  /** Its rows and words (`importChecklistView`). */
+  view: ImportChecklistView;
   onToggle: (id: string) => void;
   onApply: () => void;
   onCancel: () => void;
@@ -28,15 +21,11 @@ interface ImportChecklistPresenterProps {
 export function ImportChecklistPresenter({
   title,
   fileName,
-  noun: [one, many],
-  rows,
+  view,
   onToggle,
   onApply,
   onCancel,
 }: ImportChecklistPresenterProps) {
-  const chosen = rows.filter(
-    (row) => row.checked && row.state !== 'unchanged',
-  ).length;
   return (
     <Dialog
       testId="import-checklist"
@@ -55,21 +44,20 @@ export function ImportChecklistPresenter({
           <Button
             testId="import-checklist-apply"
             variant="primary"
-            disabled={chosen === 0}
+            disabled={!view.canApply}
             onClick={onApply}
           >
-            {`Import ${chosen} ${chosen === 1 ? one : many}`}
+            {view.applyLabel}
           </Button>
         </>
       }
     >
-      {rows.length === 0 && (
-        <Text
-          testId="import-checklist-empty"
-          variant="detailMuted"
-        >{`This file has no ${many}.`}</Text>
+      {view.rows.length === 0 && (
+        <Text testId="import-checklist-empty" variant="detailMuted">
+          {view.emptyText}
+        </Text>
       )}
-      {rows.map((row) => (
+      {view.rows.map((row) => (
         <div
           data-testid="import-checklist-row"
           data-row-id={row.id}
@@ -82,13 +70,9 @@ export function ImportChecklistPresenter({
                 id: 'import-checklist-row-check',
                 'data-row-id': row.id,
               }}
-              checked={row.checked && row.state !== 'unchanged'}
-              disabled={row.state === 'unchanged'}
-              title={
-                row.state === 'unchanged'
-                  ? `The same ${one} is already here.`
-                  : undefined
-              }
+              checked={row.ticked}
+              disabled={!!row.disabledTitle}
+              title={row.disabledTitle}
               onChange={() => onToggle(row.id)}
             >
               {row.name}
@@ -100,7 +84,7 @@ export function ImportChecklistPresenter({
                 size="sm"
                 testId="import-checklist-row-state"
               >
-                {STATE_LABELS[row.state]}
+                {row.stateLabel}
               </Chip>
             </span>
           </span>

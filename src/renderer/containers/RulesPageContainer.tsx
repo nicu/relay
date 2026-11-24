@@ -9,6 +9,7 @@ import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
 import { RULE_FILTERS, ruleImportRows } from '../view-models/rulesPage';
 import { RulesListContainer } from './RulesListContainer';
 import { RulesListQuestionContainer } from './RulesListQuestionContainer';
+import { importChecklistView } from '../view-models/skillsPage';
 
 /**
  * The Rules page: the ordered rule list with its filter, ⋯ import
@@ -49,11 +50,10 @@ export function RulesPageContainer() {
         importing.state && (
           <ImportChecklistPresenter
             title="Import rules"
-            noun={['rule', 'rules']}
             fileName={importing.state.preview.fileName}
-            rows={ruleImportRows(
-              importing.state.preview,
-              importing.state.chosen,
+            view={importChecklistView(
+              ruleImportRows(importing.state.preview, importing.state.chosen),
+              ['rule', 'rules'],
             )}
             onToggle={importing.toggle}
             onApply={page.applyImport}

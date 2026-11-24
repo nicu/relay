@@ -79,6 +79,12 @@ export const dropSide = (x: number, rect: { left: number; width: number }) =>
   x < rect.left + rect.width / 2 ? ('before' as const) : ('after' as const);
 
 /** One tab as the strip draws it. */
+/** The strip's tabs: the pinned ones first, then the rest. */
+export const stripGroups = (tabs: readonly StripTabView[]) => ({
+  pinned: tabs.filter((tab) => tab.pinned),
+  tabs: tabs.filter((tab) => !tab.pinned),
+});
+
 export interface StripTabView {
   id: string;
   label: string;

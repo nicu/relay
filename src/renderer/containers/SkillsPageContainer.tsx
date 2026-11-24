@@ -7,7 +7,11 @@ import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { startCleanText } from '../../shared/skills';
-import { SKILL_FILTERS, skillImportRows } from '../view-models/skillsPage';
+import {
+  SKILL_FILTERS,
+  skillImportRows,
+  importChecklistView,
+} from '../view-models/skillsPage';
 import { SkillsListContainer } from './SkillsListContainer';
 
 /**
@@ -49,10 +53,12 @@ export function SkillsPageContainer() {
             <ImportChecklistPresenter
               title="Import skills"
               fileName={importing.state.preview.fileName}
-              noun={['skill', 'skills']}
-              rows={skillImportRows(
-                importing.state.preview,
-                importing.state.chosen,
+              view={importChecklistView(
+                skillImportRows(
+                  importing.state.preview,
+                  importing.state.chosen,
+                ),
+                ['skill', 'skills'],
               )}
               onToggle={importing.toggle}
               onApply={page.applyImport}

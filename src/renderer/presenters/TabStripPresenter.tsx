@@ -11,6 +11,9 @@ import type { StripTabView } from '../view-models/tabStrip';
 import styles from './TabStripPresenter.module.css';
 
 interface TabStripPresenterProps {
+  /** The pinned tabs, first, icon only (`stripGroups`). */
+  pinned: StripTabView[];
+  /** The rest, in order. */
   tabs: StripTabView[];
   closeLabel: string;
   /** ⌘T, for the +'s tooltip. */
@@ -29,6 +32,7 @@ interface TabStripPresenterProps {
  * The space after it drags the window.
  */
 export function TabStripPresenter({
+  pinned,
   tabs,
   closeLabel,
   newShortcut,
@@ -39,8 +43,6 @@ export function TabStripPresenter({
   dragFor,
   stripRef,
 }: TabStripPresenterProps) {
-  const pinned = tabs.filter((tab) => tab.pinned);
-  const rest = tabs.filter((tab) => !tab.pinned);
   const draw = (tab: StripTabView) => (
     <StripTab
       key={tab.id}
@@ -77,8 +79,8 @@ export function TabStripPresenter({
         className={styles.strip}
       >
         {pinned.map(draw)}
-        {pinned.length > 0 && rest.length > 0 && <Divider vertical />}
-        {rest.map(draw)}
+        {pinned.length > 0 && tabs.length > 0 && <Divider vertical />}
+        {tabs.map(draw)}
       </div>
       <ToolButton
         testId="tab-strip-new"

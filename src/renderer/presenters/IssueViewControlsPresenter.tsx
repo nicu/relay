@@ -52,8 +52,7 @@ export function IssueViewControlsPresenter({
         <ViewModeSwitchPresenter
           key="layout"
           mode={layout.mode}
-          timeline={layout.timeline}
-          calendar={layout.calendar}
+          options={layout.options}
           onChange={layout.onChange}
         />
       )}

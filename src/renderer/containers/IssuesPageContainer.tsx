@@ -19,6 +19,7 @@ import {
   type IssueViewControls,
   issuesViewBody,
   type IssuesViewProps,
+  viewModeOptions,
 } from '../view-models/issuesView';
 import { VIEW_MODE_COMMANDS } from '../view-models/epicPage';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
@@ -128,8 +129,10 @@ export function IssuesViewContainer(props: IssuesViewProps) {
     calendar: mode === 'calendar' ? calendar.controls : undefined,
     layout: {
       mode,
-      timeline: !!timeline,
-      calendar: calendarLayout,
+      options: viewModeOptions({
+        timeline: !!timeline,
+        calendar: calendarLayout,
+      }),
       onChange: (next) => void runCommand(VIEW_MODE_COMMANDS[next], undefined),
     },
   };

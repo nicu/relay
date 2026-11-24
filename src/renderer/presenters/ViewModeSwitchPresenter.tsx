@@ -1,39 +1,24 @@
 import { Segmented, type SegmentedOption } from '../primitives';
 import type { IssuesViewMode } from '../view-models/epicPage';
 
-const MODES: SegmentedOption<IssuesViewMode>[] = [
-  { value: 'list', icon: 'list', label: 'List' },
-  { value: 'board', icon: 'board', label: 'Board' },
-  { value: 'timeline', icon: 'timeline', label: 'Timeline' },
-  { value: 'calendar', icon: 'calendar', label: 'Calendar' },
-];
-
 /**
  * The list / board switch at the end of a view's header (My work, an
  * epic's page, which adds its timeline): the one way issue views change
- * layout.
+ * layout. `options`: the layouts the view offers (`viewModeOptions`).
  */
 export function ViewModeSwitchPresenter({
   mode,
-  timeline,
-  calendar,
+  options,
   onChange,
 }: {
   mode: IssuesViewMode;
-  /** Offer the timeline too (an epic's page). */
-  timeline?: boolean;
-  /** Offer the calendar too (My work, a project's page). */
-  calendar?: boolean;
+  options: SegmentedOption<IssuesViewMode>[];
   onChange: (mode: IssuesViewMode) => void;
 }) {
   return (
     <Segmented
       testId="view-mode-switch"
-      options={MODES.filter(
-        (option) =>
-          (option.value !== 'timeline' || timeline) &&
-          (option.value !== 'calendar' || calendar),
-      )}
+      options={options}
       value={mode}
       label="Layout"
       onChange={onChange}

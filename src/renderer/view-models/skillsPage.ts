@@ -112,6 +112,53 @@ export function skillTargetEntries(
   ];
 }
 
+/** An import's checklist as its dialog draws it (`importChecklistView`). */
+export interface ImportChecklistView {
+  rows: (ImportChecklistRowView & {
+    /** Ticked to import: never what's already here. */
+    ticked: boolean;
+    /** Already here: shown, never picked, and why on hover. */
+    disabledTitle?: string;
+    /** `new`, `replaces`, `already here`. */
+    stateLabel: string;
+  })[];
+  /** `Import 2 skills`; disabled with none ticked. */
+  applyLabel: string;
+  canApply: boolean;
+  /** `This file has no skills.` */
+  emptyText: string;
+}
+
+const IMPORT_STATE_LABELS = {
+  new: 'new',
+  replaces: 'replaces',
+  unchanged: 'already here',
+} as const;
+
+/** What an import would add or replace, for its checklist; `noun`: `['skill', 'skills']`. */
+export function importChecklistView(
+  rows: readonly ImportChecklistRowView[],
+  [one, many]: readonly [string, string],
+): ImportChecklistView {
+  const chosen = rows.filter(
+    (row) => row.checked && row.state !== 'unchanged',
+  ).length;
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      ticked: row.checked && row.state !== 'unchanged',
+      disabledTitle:
+        row.state === 'unchanged'
+          ? `The same ${one} is already here.`
+          : undefined,
+      stateLabel: IMPORT_STATE_LABELS[row.state],
+    })),
+    applyLabel: `Import ${chosen} ${chosen === 1 ? one : many}`,
+    canApply: chosen > 0,
+    emptyText: `This file has no ${many}.`,
+  };
+}
+
 export interface ImportChecklistRowView {
   id: string;
   name: string;

@@ -329,3 +329,26 @@ describe('0059, the read cache', () => {
     db.close();
   });
 });
+
+describe('0060, the issues’ indexes', () => {
+  it('find a project’s, an epic’s and a parent’s issues, and an issue’s lists, without reading every row', () => {
+    const db = openDatabase(':memory:');
+    const plan = (sql: string) =>
+      (db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[])
+        .map((row) => row.detail)
+        .join(' ');
+    expect(plan("SELECT key FROM issues WHERE project_key = 'NW'")).toMatch(
+      /issues_project_key/,
+    );
+    expect(plan("SELECT key FROM issues WHERE epic_key = 'NW-1'")).toMatch(
+      /issues_epic_key/,
+    );
+    expect(plan("SELECT key FROM issues WHERE parent_key = 'NW-1'")).toMatch(
+      /issues_parent_key/,
+    );
+    expect(
+      plan("SELECT list FROM issue_lists WHERE issue_key = 'NW-1'"),
+    ).toMatch(/issue_lists_issue_key/);
+    db.close();
+  });
+});

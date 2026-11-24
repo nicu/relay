@@ -29,7 +29,7 @@ The helpers (`e2e/helpers.ts`, `e2e/app.ts`), so no spec keeps a copy:
 - `relaunch(folder, env)`: the app again on the same folder, launched as the fixture launches it (reduced motion, the test's `env` and switches), for what a restart keeps; close the test's `app` first. Returns `{ app, page }`.
 - `resize(app, page, width, height)`: the window's size, waited for until the page has laid out at it.
 - `seed(page, { ruleAsks, mcpRequests, lists })`: what the demo never makes on its own (a rule's ask after a sync, an MCP request waiting, issues on Triage), through `demo.seed`, a main command registered only with `RELAY_DEMO` (`src/main/demo/seed-command.ts`): main stores it through its repositories and announces it, so the window reads it as it reads a sync. `ruleAsks`, `mcpRequest`, `offerToTriage` and `putOn` are built on it. **A spec never writes the database while the app runs**: main holds it, and no window would hear of the change. Only a folder the app isn't running on may be written (`account-upgrade.spec.ts` makes an earlier build's).
-- `API` and `failedSync` (`e2e/fake-jira/`): Jira's REST path, and Refresh Everything failing once.
+- `API` and `failedSync` (`e2e/fake-jira/`): Jira's REST path, and Refresh all from Jira failing once.
 
 There is no smoke test: every test starts with `ready(page)`, so each checks first that the app opened on its own.
 

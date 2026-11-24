@@ -5,9 +5,11 @@ import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { Loader } from '../primitives';
 import { useIssueTools } from '../hooks/useIssueTools';
+import { useIssueLookup } from '../hooks/useIssueLookup';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
-import { MessagePresenter } from '../presenters/MessagePresenter';
+import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
+import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { issueTypeView } from '../view-models/issueRow';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
@@ -82,17 +84,27 @@ function IssueInspector({
   const tools = useIssueTools(issueKey);
   const issue = details.data?.issue;
 
-  const phase = useLoaderVisible(details.status === 'loading');
-  if (phase !== 'content') {
-    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
-  }
-  if (details.status === 'ready' && !details.data) {
-    return (
-      <MessagePresenter
-        title="Not stored locally"
-        detail={`${issueKey} isn’t in your synced issues yet.`}
-      />
+  // Not stored: looked up in Jira as its page does, under the same header
+  // (the side panel's switch stays); why it isn't here once that's known.
+  const failed = useIssueLookup(issueKey, details);
+  const phase = useLoaderVisible(!details.data && !failed);
+  const header = !bare && (
+    <InboxDetailHeaderPresenter
+      sideSwitch={sideSwitch}
+      issueKey={issueKey}
+      status={issue ? statusView(issue.status) : undefined}
+      type={issueTypeView(issue?.type)}
+      keyLink={linkFor(issueKey)}
+      {...tools}
+    />
+  );
+  if (!details.data) {
+    const body = failed ? (
+      <IssueUnavailablePresenter issueKey={issueKey} error={failed} />
+    ) : (
+      phase === 'loader' && <Loader size="panel" label="Loading…" />
     );
+    return bare ? body : <DetailPanelLayout header={header} body={body} />;
   }
 
   // The event by id, else the one at that time (drafts made before ids).
@@ -112,18 +124,7 @@ function IssueInspector({
       focusComment={focus?.comment}
       highlight={highlight}
       startTab={focus && !focus.comment ? (focus.tab ?? 'activity') : undefined}
-      header={
-        !bare && (
-          <InboxDetailHeaderPresenter
-            sideSwitch={sideSwitch}
-            issueKey={issueKey}
-            status={issue ? statusView(issue.status) : undefined}
-            type={issueTypeView(issue?.type)}
-            keyLink={linkFor(issueKey)}
-            {...tools}
-          />
-        )
-      }
+      header={header}
     />
   );
 }

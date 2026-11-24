@@ -83,20 +83,8 @@ export function registerReleaseListTopics(
     if (laneKeys().some((key) => !had.includes(key)))
       syncState.forget(lanesTopic);
   });
-  // A relation, one pass, not a change listener: announcing the page's list
-  // announces the release lists too (relations.ts), which a listener would
-  // answer with the page's list again, without end.
-  sync.relate((topic) =>
-    topic.startsWith(RELEASE_PREFIX) ||
-    topic === topics.releases() ||
-    // An issue on one of them: its own change (a push, an edit here)
-    // announces their lists, which one pass takes no further.
-    (topic.startsWith('issue:') &&
-      issues.listsHolding(topic.slice('issue:'.length), releaseList(''))
-        .length > 0)
-      ? [lanesTopic]
-      : [],
-  );
+  // Its releases' lists, the versions and an issue on one of them change
+  // it: a dependency, one pass, not a change listener (sync/depends-on.ts).
 
   return {
     releaseTopics,

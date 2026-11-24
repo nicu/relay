@@ -302,9 +302,7 @@ function startScheduler(
   context.scope.on(powerMonitor, 'unlock-screen', wake);
   context.scope.add(() => clearTimeout(timer));
   // Deferred: a scheduled run itself announces `rules`.
-  sync.onChanged((changed) => {
-    if (changed.includes(topics.rules())) setImmediate(wake);
-  });
+  sync.onTopic(topics.rules(), () => setImmediate(wake));
   return wake;
 }
 
@@ -358,9 +356,7 @@ function registerReviews(sync: Sync, { rulesService }: InboxFeature) {
   const resolveReviews = () => {
     if (rulesService.resolveReviews()) sync.changed([topics.inbox()]);
   };
-  sync.onChanged((changed) => {
-    if (changed.includes(topics.conversations())) resolveReviews();
-  });
+  sync.onTopic(topics.conversations(), resolveReviews);
   resolveReviews();
   return reviewTurns;
 }

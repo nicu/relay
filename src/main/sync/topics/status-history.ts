@@ -1,8 +1,4 @@
-import {
-  epicList,
-  projectList,
-  type IssueListView,
-} from '../../../shared/data/queries';
+import type { IssueListView } from '../../../shared/data/queries';
 import { topics, type Topic } from '../../../shared/data/topics';
 import { isIssueKey } from '../../../shared/issue-key';
 import {
@@ -71,11 +67,6 @@ export function registerStatusHistoryTopics(
       })),
     );
   });
-  const pages = [epicList(''), projectList('')];
-  sync.relate((topic) => {
-    const list = topic.startsWith('list:') ? topic.slice('list:'.length) : '';
-    return pages.some((page) => list.startsWith(page))
-      ? [topics.statusHistory(list as IssueListView)]
-      : [];
-  });
+  // An epic's or a project's list changing changes its status history
+  // (sync/depends-on.ts).
 }

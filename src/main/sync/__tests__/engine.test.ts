@@ -51,7 +51,22 @@ describe('SyncEngine', () => {
     const { sync, host } = setup();
     const heard = vi.fn();
     sync.register(TOPIC, async () => undefined);
-    sync.relate((topic) => (topic === TOPIC ? ['search' as Topic] : []));
+    sync.declareDependencies(
+      {
+        issues: { listsHolding: () => [] },
+        detailTopics: new Set(),
+        epicTopics: new Set(),
+        projectTopics: new Set(),
+        releaseTopics: new Set(),
+      },
+      [
+        {
+          name: 'search follows the topic',
+          topics: () => ['search' as Topic],
+          dependsOn: (changed) => changed === TOPIC,
+        },
+      ],
+    );
     sync.onChanged(heard);
     await sync.refresh(TOPIC);
     expect(host.changed).toEqual([[TOPIC, 'search']]);

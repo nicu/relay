@@ -131,31 +131,12 @@ export function registerActivity(
       syncState.setCursor(topic, passed(passes, { at: started, full }));
   });
 
-  // Own events arrive with the inbox too, worklogs by week.
-  // Drafts' status reads the same signals and worklogs.
-  sync.relate((changed) =>
-    changed === topics.inbox() || changed.startsWith('worklogs:')
-      ? [topic, topics.drafts()]
-      : changed === topic
-        ? [topics.drafts()]
-        : [],
-  );
-  // Standup notes (docs/plans/standup.md) read the signals, worklogs and the
-  // user's issues: any of them moving changes them.
-  const standup = topics.standup();
-  sync.relate((changed) =>
-    changed === topic ||
-    changed === topics.inbox() ||
-    changed.startsWith('worklogs:') ||
-    changed.startsWith('list:') ||
-    changed.startsWith('issue:')
-      ? [standup]
-      : [],
-  );
-  // So do the working days, days off and Settings › Timesheet's rules.
+  // Own activity, drafts' status and standup notes (docs/plans/standup.md)
+  // depend on the inbox, the weeks' worklogs and the user's issues: the
+  // table says so (sync/depends-on.ts). So do the working days, days off and Settings › Timesheet's rules.
   stores.subscribe((id) => {
     if (id === 'app.preferences' || id === 'calendar.feed')
-      sync.changed([standup]);
+      sync.changed([topics.standup()]);
   });
 
   commands.handle('activity.refresh', async (params) => {

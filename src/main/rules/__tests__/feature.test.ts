@@ -53,6 +53,7 @@ function launch(lastScheduled: Record<string, number>) {
     sync: {
       register: () => undefined,
       onChanged: () => undefined,
+      onTopic: () => undefined,
       refresh: async () => undefined,
       changed: () => undefined,
     },

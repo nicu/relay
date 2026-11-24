@@ -17,7 +17,6 @@ export function registerHandover(
   deps: {
     queries: Pick<Queries, 'handover'>;
     sync: {
-      relate: (related: (changed: Topic) => Topic[]) => void;
       changed: (topics: Topic[]) => void;
     };
   },
@@ -26,15 +25,7 @@ export function registerHandover(
   const handover = topics.handover();
 
   // It reads the user's issues, their events and details, and the
-  // releases' dates: any of them moving changes it.
-  sync.relate((changed) =>
-    changed === topics.inbox() ||
-    changed === topics.releases() ||
-    changed.startsWith('list:') ||
-    changed.startsWith('issue:')
-      ? [handover]
-      : [],
-  );
+  // releases' dates: any of them moving changes it (sync/depends-on.ts).
   // So do the working days and days off, the calendar feed's too.
   stores.subscribe((id) => {
     if (id === 'app.preferences' || id === 'calendar.feed')

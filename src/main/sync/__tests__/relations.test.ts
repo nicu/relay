@@ -5,9 +5,9 @@ import {
   type IssueListView,
   type Topic,
 } from '../../../shared/data/topics';
-import { ISSUE_ROW_TOPICS, relateTopics } from '../relations';
+import { dependentsOf, ISSUE_ROW_TOPICS } from '../depends-on';
 
-/** What changes with `topic`, by the relations alone. */
+/** What changes with `topic`, by the table alone (sync/depends-on.ts). */
 function relatedTo(
   topic: Topic,
   {
@@ -18,18 +18,15 @@ function relatedTo(
     holding = [] as IssueListView[],
   } = {},
 ) {
-  const relations: ((topic: Topic) => Topic[])[] = [];
-  relateTopics(
-    { relate: (related) => void relations.push(related) },
-    {
+  return new Set(
+    dependentsOf(topic, {
       issues: { listsHolding: () => holding },
       detailTopics: new Set(details),
       epicTopics: new Set(epics),
       projectTopics: new Set(projects),
       releaseTopics: new Set(releases),
-    },
+    }),
   );
-  return new Set(relations.flatMap((related) => related(topic)));
 }
 
 const search = topics.search();

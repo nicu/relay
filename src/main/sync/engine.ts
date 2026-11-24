@@ -3,6 +3,12 @@ import type { TopicSyncStatus } from '../../shared/data/sync';
 import { redactErrorText } from '../../shared/errors';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
+import {
+  DEPENDENCIES,
+  dependentsOf,
+  type Dependency,
+  type DependsOnContext,
+} from './depends-on';
 import { jiraMessage } from '../jira/errors';
 import { countRequests, wasRateLimited } from '../jira/requests';
 import { formatDuration } from '../../shared/format';
@@ -91,7 +97,11 @@ export class SyncEngine {
   /** Families never in the background sweep (`registerFamily`'s `warm`). */
   private cold = new Set<string>();
   private lastRead = new Map<Topic, number>();
-  private relations: ((topic: Topic) => Topic[])[] = [];
+  /** What depends on what (`depends-on.ts`), once declared. */
+  private dependencies: {
+    table: readonly Dependency[];
+    context: DependsOnContext;
+  } | null = null;
   private listeners = new Set<(topics: Topic[]) => void>();
   private inFlight = new Map<Topic, { run: Promise<void>; forced: boolean }>();
   /**
@@ -222,12 +232,18 @@ export class SyncEngine {
     return [...this.statuses.values()];
   }
 
-  /** Topics computed from others: when `topic` changes, so do these. */
-  relate(related: (topic: Topic) => Topic[]) {
-    this.relations.push(related);
+  /**
+   * Declares what depends on what (`DEPENDENCIES`, one table): a change
+   * announces the topics depending on it too, one pass.
+   */
+  declareDependencies(
+    context: DependsOnContext,
+    table: readonly Dependency[] = DEPENDENCIES,
+  ) {
+    this.dependencies = { table, context };
   }
 
-  /** Called after every committed change, with the related topics included. */
+  /** Called after every committed change, with the topics depending on it included. */
   onChanged(listener: (topics: Topic[]) => void) {
     this.listeners.add(listener);
     return () => {
@@ -238,9 +254,15 @@ export class SyncEngine {
   /** Announces committed changes to every window and main-side listener. */
   changed(topics: Topic[]) {
     const all = new Set(topics);
-    for (const topic of topics) {
-      for (const related of this.relations) {
-        for (const extra of related(topic)) all.add(extra);
+    const declared = this.dependencies;
+    if (declared) {
+      for (const topic of topics) {
+        for (const extra of dependentsOf(
+          topic,
+          declared.context,
+          declared.table,
+        ))
+          all.add(extra);
       }
     }
     const list = [...all];
@@ -261,6 +283,16 @@ export class SyncEngine {
    */
   timeListeners(report: (ms: number) => void) {
     this.timed = report;
+  }
+
+  /**
+   * Called when `topic` changes, or anything the table says it depends on
+   * (the inbox when My work syncs): the same list `onChanged` hears.
+   */
+  onTopic(topic: Topic, listener: (topics: Topic[]) => void) {
+    return this.onChanged((changed) => {
+      if (changed.includes(topic)) listener(changed);
+    });
   }
 
   /** Called when the connection comes back (`wentOnline`). */

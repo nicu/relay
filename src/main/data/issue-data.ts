@@ -25,7 +25,7 @@ import type { ErrorRecorder } from '../errors/log';
 import type { ClientSource, Stores, TopicDeps } from '../sync/deps';
 import { SyncEngine, type SyncHost } from '../sync/engine';
 import { createReadCache, type ReadCache } from '../sync/read-cache';
-import { relateTopics } from '../sync/relations';
+
 import { createSiteData, type SiteData } from '../sync/site-data';
 import { registerEpicTopics } from '../sync/topics/epics';
 import { registerStatusHistoryTopics } from '../sync/topics/status-history';
@@ -264,7 +264,8 @@ export function createIssueData({
         : []),
     ]);
   });
-  relateTopics(sync, {
+  // What depends on what: one table (sync/depends-on.ts).
+  sync.declareDependencies({
     issues,
     detailTopics,
     epicTopics,

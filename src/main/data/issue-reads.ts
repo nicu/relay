@@ -21,7 +21,7 @@ import {
 import type { ClientSource, Stores } from '../sync/deps';
 import type { SyncEngine } from '../sync/engine';
 import { CachedFailure, HOUR, type ReadCache } from '../sync/read-cache';
-import { ISSUE_ROW_TOPICS } from '../sync/relations';
+import { ISSUE_ROW_TOPICS } from '../sync/depends-on';
 import type { SiteData } from '../sync/site-data';
 import { clampLimit } from '../../shared/data/params';
 

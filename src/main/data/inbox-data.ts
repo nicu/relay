@@ -257,11 +257,13 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     visible = built.items.map((item) => item.id).join();
     return visible !== before;
   };
-  sync.onChanged((changed) => {
-    // Any change may be what an item shows: built again at the next read.
+  // Any change may be what an item shows: built again at the next read.
+  sync.onChanged(() => {
     latest = null;
-    if (changed.includes(inboxTopic)) refreshItems();
   });
+  // The inbox, or what it's computed from (My work, the weeks, the rules:
+  // sync/depends-on.ts), changed: its items now. After the line above.
+  sync.onTopic(inboxTopic, () => void refreshItems());
   refreshItems();
 
   const mutations = allMutations(deps, {

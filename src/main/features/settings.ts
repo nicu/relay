@@ -173,14 +173,8 @@ export function registerSettings(
     attachData({ data, inbox, mcp, attachments, avatars, tabs, jira }) {
       const { sync } = data;
 
-      // The modal's live values follow what they're computed from.
-      sync.relate((topic: Topic) =>
-        topic === topics.inbox() ||
-        topic === topics.rules() ||
-        topic.startsWith('list:')
-          ? [topics.settings()]
-          : [],
-      );
+      // The modal's live values follow what they're computed from: the
+      // table says so (sync/depends-on.ts).
 
       // Clear data: only what the user ticked. Settings, the Jira connection
       // and MCP clients are never touched here.

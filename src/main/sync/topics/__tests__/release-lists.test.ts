@@ -8,7 +8,6 @@ import { createSyncStateRepository } from '../../../db/sync-state';
 import { toIssueRow } from '../../../jira/issues';
 import { issueDto } from '../../__tests__/issue-data-harness';
 import { SyncEngine } from '../../engine';
-import { relateTopics } from '../../relations';
 import { registerReleaseListTopics } from '../release-lists';
 
 describe('the Releases page’s list', () => {
@@ -30,9 +29,9 @@ describe('the Releases page’s list', () => {
       sync,
       syncState,
     });
-    // A release's list read: the relations reach every release list.
+    // A release's list read: the table reaches every release list.
     releaseTopics.add(topics.list('release:#4.2'));
-    relateTopics(sync, {
+    sync.declareDependencies({
       issues,
       detailTopics: new Set(),
       epicTopics: new Set(),
@@ -66,6 +65,13 @@ describe('the Releases page’s list', () => {
       site: {} as never,
       sync,
       syncState,
+    });
+    sync.declareDependencies({
+      issues,
+      detailTopics: new Set(),
+      epicTopics: new Set(),
+      projectTopics: new Set(),
+      releaseTopics: new Set(),
     });
     for (const key of ['NW-1', 'NW-2'])
       issues.upsertRows([toIssueRow(issueDto(key))!]);

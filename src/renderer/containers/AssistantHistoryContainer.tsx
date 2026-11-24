@@ -8,7 +8,7 @@ import {
 } from '../hooks/useHistorySearch';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
-import { usePersistentState } from '../hooks/usePersistentState';
+import { useViewFolds } from '../hooks/useListFilter';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -46,10 +46,8 @@ export function AssistantHistoryContainer({
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
   const rowMenu = useChatRowMenu(open);
-  const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'relay.assistant.collapsed',
-    [],
-  );
+  const { folded: collapsed, setFolded: setCollapsed } =
+    useViewFolds('assistant');
   const expanded = useMemo(
     () =>
       new Set(

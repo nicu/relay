@@ -28,6 +28,7 @@ import { useContextMenu } from './useContextMenu';
 import { useIssueRowMenu } from './useIssueRowMenu';
 import { useNow } from './useNow';
 import { usePaletteContext } from './usePaletteContext';
+import { useListFilter, useViewFolds } from './useListFilter';
 import { usePersistentState } from './usePersistentState';
 import { selectSearchRow, useSearchCursor } from './useSearchCursor';
 import { useSearchFound, useSearchJira } from './useSearchFound';
@@ -83,14 +84,9 @@ export function useSearchPage(pageQuery: string) {
     pills.restore(next.pills, pills.filter);
   });
   useEffect(() => showQuery(pageQuery), [pageQuery]);
-  const [chip, setChip] = usePersistentState<SearchChip>(
-    'relay.search.chip',
-    'all',
-  );
-  const [folded, setFolded] = usePersistentState<string[]>(
-    'relay.search.folded',
-    [],
-  );
+  // The kind shown and the folded sections: the view's, kept by main.
+  const [chip, setChip] = useListFilter<SearchChip>('search');
+  const { folded, setFolded } = useViewFolds('search');
   const searched = useSearchFound(effective);
   const { settled, loading } = searched;
   // In tabs and Pinned: the issues with a tab (pinned), as in ⌘P.

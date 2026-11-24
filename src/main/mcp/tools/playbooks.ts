@@ -4,7 +4,7 @@
 
 import { z } from 'zod';
 import type { McpToolDef } from '../types';
-import { ok, tool, type McpToolDeps } from './shared';
+import { issueKey, ok, tool, type McpToolDeps } from './shared';
 
 export function playbookTools(deps: McpToolDeps): McpToolDef[] {
   return [
@@ -21,13 +21,13 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
         'What running a playbook on an issue would do, without doing it: each step, run or skipped and why, and the statuses its moves would go to (or the ones to pick from, when the project names them otherwise). The user runs it from Relay.',
       input: {
         id: z.string().min(1).describe('The playbook (list_playbooks).'),
-        issueKey: z.string().min(1).describe('The issue (PAY-123).'),
+        key: issueKey.describe('The issue (PAY-123).'),
       },
-      run: async ({ id, issueKey }) =>
+      run: async ({ id, key }) =>
         ok(
           await deps.commands.run('playbook.plan', {
             id,
-            key: issueKey.trim().toUpperCase(),
+            key: key.trim().toUpperCase(),
           }),
         ),
     }),

@@ -17,6 +17,7 @@ import type { McpClient } from '../../shared/mcp';
 import { NONCE_HEADER, PROOF_HEADER, PROOF_PATH, proofOf } from './bridge';
 import type { McpCaller, McpToolDef, McpToolResult, McpToolset } from './types';
 import { errorMessage } from '../../shared/errors';
+import { z, type ZodRawShape } from 'zod';
 
 /** Requests larger than this are refused (413). */
 const MAX_BODY = 4 * 1024 * 1024;
@@ -83,7 +84,25 @@ export function toCallResult(result: McpToolResult): CallToolResult {
   };
 }
 
-function registerTools(
+/**
+ * The schema the MCP SDK gets for a tool: the same fields, described and
+ * typed as the tool lists them, but taking anything, so the SDK doesn't
+ * check them a second time with its own words, and an old parameter name
+ * reaches the tool. The tool checks them (`tool()` in tools/shared.ts).
+ */
+export function listedInput(shape: ZodRawShape) {
+  return z.looseObject(
+    Object.fromEntries(
+      Object.entries(shape).map(([name, field]) => [
+        name,
+        // `ctx` is absent when the schema is drawn as JSON.
+        (field as z.ZodType).catch((ctx?: { input: unknown }) => ctx?.input),
+      ]),
+    ),
+  );
+}
+
+export function registerTools(
   server: McpServer,
   tools: McpToolDef[],
   caller: McpCaller,
@@ -92,7 +111,8 @@ function registerTools(
   for (const tool of tools) {
     server.registerTool(
       tool.name,
-      { description: tool.description, inputSchema: tool.input },
+      // Listed with its schema, checked once by the tool itself.
+      { description: tool.description, inputSchema: listedInput(tool.input) },
       async (args: Record<string, unknown>) => {
         try {
           return toCallResult(await tool.run(args ?? {}, caller));

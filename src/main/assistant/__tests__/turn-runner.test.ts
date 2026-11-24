@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { McpToolDef } from '../../mcp/types';
+import type { McpCaller, McpToolDef } from '../../mcp/types';
+import { tool } from '../../mcp/tools/shared';
 import { z } from 'zod';
 import { chatHarness, flush, MockSkill, repository } from './harness';
 
@@ -259,17 +260,19 @@ describe('the queue', () => {
 
   it('answers the worker’s tool calls, checked against the tool’s schema', async () => {
     const h = chatHarness();
-    const run = vi.fn<McpToolDef['run']>(async (args) => ({
-      ok: true,
+    const run = vi.fn(async (args: { limit: number }, _caller: McpCaller) => ({
+      ok: true as const,
       data: { echoed: args.limit },
     }));
-    h.tools.push({
-      name: 'get_issue',
-      description: 'Reads',
-      mode: 'read',
-      input: { limit: z.number().default(3) },
-      run,
-    });
+    // Checked by the tool, as for an MCP client: one sentence for a misfit.
+    h.tools.push(
+      tool({
+        name: 'get_issue',
+        description: 'Reads',
+        input: { limit: z.number().default(3) },
+        run,
+      }),
+    );
     general(h, 'Use a tool');
     await flush();
     const worker = h.worker();
@@ -288,7 +291,11 @@ describe('the queue', () => {
 
     expect(toolResults()).toEqual([
       { type: 'toolResult', callId: '2', text: 'There is no tool named nope.' },
-      expect.objectContaining({ callId: '3' }),
+      {
+        type: 'toolResult',
+        callId: '3',
+        text: "Error: The arguments don't fit get_issue: limit: Invalid input: expected number, received string.",
+      },
       { type: 'toolResult', callId: '1', text: '{"echoed":3}' },
     ]);
     expect(run).toHaveBeenCalledTimes(1);

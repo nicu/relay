@@ -8,6 +8,7 @@ import type { McpToolDef } from '../types';
 import { needsConnection, ruleIds, WHEN_KINDS_TEXT } from './rule-helpers';
 import {
   allRules,
+  issueKeys,
   ok,
   read,
   requireRules,
@@ -58,7 +59,9 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'export_rules',
       description:
         "The rules as an export file's JSON (`{ app, kind: 'rules', version, exportedAt, rules }`), the format import_rules reads and the app's Import accepts. All rules, or only `ids`. Returns the content; it doesn't write a file.",
-      input: { ids: ruleIds.optional() },
+      input: {
+        ids: ruleIds.optional().describe('Only these rules (default: all).'),
+      },
       run: ({ ids }) => {
         const rules = allRules(deps);
         if (ids) requireRules(rules, ids);
@@ -94,21 +97,20 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "A dry run of the rules over the stored data: change rules over the stored changes, state and day rules over the issues and workdays as they are now, summary rules as if their time had come. Returns the engine's result per subject: which rules matched, each condition's trace and what each action would do. Nothing changes and nothing notifies. To apply the rules to the stored changes, use apply_rules (Re-check Inbox).",
       input: {
-        ruleIds: ruleIds
+        ids: ruleIds
           .optional()
           .describe('Only these rules (default: every rule that is on).'),
-        issueKeys: z
-          .array(z.string().min(1))
-          .min(1)
+        keys: issueKeys
           .optional()
           .describe('Only these issues (default: every involved issue).'),
       },
-      run: async ({ ruleIds: only, issueKeys }) => {
+      aliases: { ruleIds: 'ids' },
+      run: async ({ ids: only, keys }) => {
         const rules = allRules(deps);
         if (only) requireRules(rules, only);
         const params: CommandParams<'rules.run'> = {
           ruleIds: only,
-          issueKeys: issueKeys?.map((k) => k.toUpperCase()),
+          issueKeys: keys?.map((k) => k.toUpperCase()),
         };
         return ok(
           needsConnection(await deps.commands.run('rules.run', params, null)),

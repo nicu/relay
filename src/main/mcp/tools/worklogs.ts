@@ -57,7 +57,11 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
       input: {
         key: issueKey,
         duration,
-        startedAt: startedAt.optional(),
+        startedAt: startedAt
+          .optional()
+          .describe(
+            'When the work started, ISO 8601 with offset (2026-10-12T09:00:00+02:00); default now.',
+          ),
         comment: z.string().optional().describe('What the time was spent on.'),
       },
       run: ({ key, duration: spent, startedAt: start, comment }, caller) => {
@@ -100,8 +104,12 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
       input: {
         key: issueKey.describe("The worklog's issue key, e.g. ONE-12."),
         id: worklogId,
-        duration: duration.optional(),
-        startedAt: startedAt.optional(),
+        duration: duration
+          .optional()
+          .describe('The new time spent, Jira-style: "1h 30m"; default kept.'),
+        startedAt: startedAt
+          .optional()
+          .describe('When the work started, ISO 8601; default kept.'),
         comment: z
           .string()
           .optional()

@@ -13,7 +13,7 @@ import {
   type TimerEntry,
 } from '../../../shared/timers';
 import type { McpToolDef } from '../types';
-import { ok, tool, type McpToolDeps } from './shared';
+import { issueKey, ok, tool, type McpToolDeps } from './shared';
 
 const upper = (key: string) => key.trim().toUpperCase();
 
@@ -56,14 +56,14 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
       description:
         'Starts the timer on an issue for the work you are doing on it now; if it ran earlier today, it resumes. An issue already running keeps running. Other timers keep running unless `switch` is true. Kept in Relay only, never sent to Jira: the user reviews the time on their Timesheet. Only issues are timed; for work with no issue, create a draft issue first (create_issue_draft).',
       input: {
-        issueKey: z.string().min(1).describe('The issue (PAY-123 or D-1).'),
+        key: issueKey.describe('The issue (PAY-123 or D-1).'),
         switch: z
           .boolean()
           .optional()
           .describe('Stop every other running timer (default false).'),
       },
-      run: async ({ issueKey, switch: stopOthers }) => {
-        const key = upper(issueKey);
+      run: async ({ key: given, switch: stopOthers }) => {
+        const key = upper(given);
         // The app's own commands, from no window: the agent's source.
         const params = { key, source: 'agent' as const, from: 'mcp' as const };
         const started = stopOthers
@@ -83,19 +83,18 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'stop_timer',
       description:
-        'Stops running timers: the one on `issueKey`, or every running timer when `all` is true. The time they ran stays on the issue for today. Kept in Relay only, never sent to Jira.',
+        'Stops running timers: the one on `key`, or every running timer when `all` is true. The time they ran stays on the issue for today. Kept in Relay only, never sent to Jira.',
       input: {
-        issueKey: z
-          .string()
+        key: issueKey
           .optional()
           .describe('The issue whose timer stops (PAY-123).'),
         all: z.boolean().optional().describe('Stop every running timer.'),
       },
-      run: async ({ issueKey, all }) => {
-        if (!issueKey && !all) {
+      run: async ({ key: given, all }) => {
+        if (!given && !all) {
           throw new Error('Give the issue whose timer stops, or all: true.');
         }
-        const key = issueKey ? upper(issueKey) : null;
+        const key = given ? upper(given) : null;
         const stopping = running().filter(
           (entry) => all || entry.issueKey === key,
         );

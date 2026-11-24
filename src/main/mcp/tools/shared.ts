@@ -64,10 +64,48 @@ export const ok = (data: unknown): McpToolResult => ({ ok: true, data });
 export const fail = (error: string): McpToolResult => ({ ok: false, error });
 
 /**
+ * Parameters' old names, read as their new one when a tool takes the new
+ * one and not the old (docs/mcp-server.md › Tool names): `key` is an issue
+ * everywhere, `keys` several.
+ */
+const PARAM_ALIASES: Readonly<Record<string, string>> = {
+  issueKey: 'key',
+  epicKey: 'key',
+  issueKeys: 'keys',
+};
+
+/** Arguments with old parameter names moved to the new ones. */
+export function renamedArgs(
+  args: unknown,
+  shape: ZodRawShape,
+  aliases: Readonly<Record<string, string>> = {},
+): unknown {
+  if (args === null || typeof args !== 'object' || Array.isArray(args))
+    return args;
+  const out: Record<string, unknown> = { ...args };
+  for (const [old, now] of Object.entries({ ...PARAM_ALIASES, ...aliases })) {
+    if (old in shape || !(now in shape) || !(old in out)) continue;
+    if (out[now] === undefined) out[now] = out[old];
+    delete out[old];
+  }
+  return out;
+}
+
+/**
+ * Why arguments don't fit a tool, as one sentence: the same for an MCP
+ * client and the Assistant, since only `tool()` checks them.
+ */
+export const argumentsProblem = (name: string, error: z.ZodError) =>
+  `The arguments don't fit ${name}: ${error.issues
+    .map((i) => `${i.path.join('.') || 'arguments'}: ${i.message}`)
+    .join('; ')}.`;
+
+/**
  * A tool whose `run` gets checked, typed arguments; anything thrown becomes
  * an error sentence. Its effect is the capability table's
  * (`TOOL_EFFECTS`): a caller whose level doesn't allow it, or a tool
  * switched off, refuses before it runs, even if a client calls it unlisted.
+ * Arguments are checked here only, once, for every caller.
  */
 export function tool<S extends ZodRawShape>(def: {
   name: string;
@@ -75,6 +113,8 @@ export function tool<S extends ZodRawShape>(def: {
   /** False: switched off in Settings; the sentence says how to turn it on. */
   available?: { now: () => boolean; off: string };
   input: S;
+  /** Its own old parameter names, old → new, beside `PARAM_ALIASES`. */
+  aliases?: Record<string, string>;
   run(
     args: z.infer<z.ZodObject<S>>,
     caller: McpCaller,
@@ -91,13 +131,11 @@ export function tool<S extends ZodRawShape>(def: {
     async run(args, caller) {
       if (!allows(caller.level, mode)) return fail(READ_ONLY);
       if (def.available && !def.available.now()) return fail(def.available.off);
-      const parsed = schema.safeParse(args ?? {});
-      if (!parsed.success) {
-        const problems = parsed.error.issues
-          .map((i) => `${i.path.join('.') || 'arguments'}: ${i.message}`)
-          .join('; ');
-        return fail(`The arguments don't fit ${def.name}: ${problems}.`);
-      }
+      const parsed = schema.safeParse(
+        renamedArgs(args ?? {}, def.input, def.aliases),
+      );
+      if (!parsed.success)
+        return fail(argumentsProblem(def.name, parsed.error));
       try {
         return await def.run(parsed.data, caller);
       } catch (error) {
@@ -118,6 +156,18 @@ export function read<Q extends QueryName>(
 }
 
 export const issueKey = z.string().min(1).describe('Issue key, e.g. ONE-12.');
+
+/** Several issues' keys. */
+export const issueKeys = z
+  .array(z.string().min(1))
+  .min(1)
+  .describe('Issue keys, e.g. ["ONE-12", "ONE-14"].');
+
+/** An ISO 8601 date-time, read with `dateTime`. */
+export const isoDateTime = z
+  .string()
+  .min(1)
+  .describe('An ISO 8601 date-time, e.g. 2026-10-12T09:00:00+02:00.');
 
 /** Why a tool can't work on an issue the app hasn't stored. */
 export const notStored = (key: string) =>

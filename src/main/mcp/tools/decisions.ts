@@ -15,6 +15,7 @@ import type { McpToolDef } from '../types';
 import { me } from './issue-helpers';
 import {
   dateTime,
+  issueKey,
   notStored,
   ok,
   read,
@@ -68,14 +69,10 @@ export function decisionTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "An epic's decision record, newest first: what was decided, when, by whom, and where (a comment on an issue, an issue). It answers why something is as it is when descriptions were edited since. Kept in Relay only, never in Jira. Give the epic's key, or any issue's key for its epic's record.",
       input: {
-        epicKey: z
-          .string()
-          .min(1)
-          .describe("The epic's key (PAY-760), or an issue in it."),
+        key: issueKey.describe("The epic's key (PAY-760), or an issue in it."),
       },
-      run: ({ epicKey }) => {
-        const key = upper(epicKey);
-        const epic = epicOf(deps, key);
+      run: ({ key }) => {
+        const epic = epicOf(deps, upper(key));
         const { data } = read(deps, 'decisions', { epicKey: epic });
         return ok({ epicKey: epic, decisions: data.map(shown) });
       },
@@ -83,25 +80,20 @@ export function decisionTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'add_decision',
       description:
-        "Records a decision in an epic's decision record: one sentence of what was decided, with where it was made (an issue, and the comment's id when it was a comment: get_issue_comments lists them), so its date and who decided default to that comment's. Kept in Relay only, never sent to Jira; the user sees it in the epic's rail and can edit or remove it. Give the issue it was decided on (its epic keeps it), or the epic's key alone.",
+        "Records a decision in an epic's decision record: one sentence of what was decided, with where it was made (an issue, and the comment's id when it was a comment: get_issue_comments lists them), so its date and who decided default to that comment's. Kept in Relay only, never sent to Jira; the user sees it in the epic's rail and can edit or remove it. `key` is the issue it was decided on (its epic keeps it), or the epic's own key when no issue is its source.",
       input: {
         text: z
           .string()
           .min(1)
           .max(2_000)
           .describe('What was decided, in a sentence or two.'),
-        issueKey: z
-          .string()
-          .optional()
-          .describe('The issue it was decided on (PAY-12): its source.'),
+        key: issueKey.describe(
+          'The issue it was decided on (PAY-12), or the epic (PAY-760) when no issue is its source.',
+        ),
         commentId: z
           .string()
           .optional()
-          .describe('The comment on issueKey it was decided in.'),
-        epicKey: z
-          .string()
-          .optional()
-          .describe("The epic's key, when no issue is its source."),
+          .describe('The comment on `key` it was decided in.'),
         decidedAt: z
           .string()
           .optional()
@@ -116,16 +108,10 @@ export function decisionTools(deps: McpToolDeps): McpToolDef[] {
           ),
       },
       run: async (args) => {
-        const issueKey = args.issueKey ? upper(args.issueKey) : undefined;
-        if (!issueKey && !args.epicKey) {
-          throw new Error('Give the issue it was decided on, or the epic.');
-        }
-        if (args.commentId && !issueKey) {
-          throw new Error('A comment is named with the issue it is on.');
-        }
-        const epicKey = issueKey
-          ? epicOf(deps, issueKey)
-          : epicOf(deps, upper(args.epicKey ?? ''));
+        const key = upper(args.key);
+        const epicKey = epicOf(deps, key);
+        // The epic itself, with no comment: no issue is its source.
+        const issueKey = key === epicKey && !args.commentId ? undefined : key;
         if (args.commentId && issueKey) {
           const comments =
             read(deps, 'issueDetails', { key: issueKey }).data?.comments ?? [];

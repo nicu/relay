@@ -47,7 +47,9 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
         "Opens a URL in the user's browser: in `tab`, or without one in a new tab. Only on sites turned on in Relay's extension (it refuses others). Waits for the page and returns its WebMCP tools, so you can go on from there. Use it to start a flow (the site's home or search page) or reach a page no tool leads to.",
       input: {
         url: z.string().url().describe('An http or https URL.'),
-        tab: tab.optional(),
+        tab: tab
+          .optional()
+          .describe('The tab to open it in (browser_tabs); default a new one.'),
       },
       run: async ({ url, tab }) =>
         ok(
@@ -78,7 +80,13 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .describe(
             'What the user should do: “Pay with the test card, then press Pay.”',
           ),
-        timeoutSeconds: z.number().int().min(10).max(1800).optional(),
+        timeoutSeconds: z
+          .number()
+          .int()
+          .min(10)
+          .max(1800)
+          .optional()
+          .describe('How long to wait, in seconds (600 by default).'),
       },
       run: async ({ tab, message, timeoutSeconds }) =>
         ok(
@@ -115,17 +123,32 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'browser_wait_for_tools',
       description:
-        "Waits until a tab's page exposes WebMCP tools (other than those named in `except`, the ones it had), up to `timeoutMs` (10 seconds by default, at most 60): for a page still loading or changing step on its own. Returns its tools then, and whether it timed out.",
+        "Waits until a tab's page exposes WebMCP tools (other than those named in `except`, the ones it had), up to `timeoutSeconds` (10 by default, at most 60): for a page still loading or changing step on its own. Returns its tools then, and whether it timed out.",
       input: {
         tab,
         except: z
           .array(z.string())
           .optional()
           .describe('Tool names to wait past: the tools before the change.'),
-        timeoutMs: z.number().int().min(100).max(60_000).optional(),
+        timeoutSeconds: z
+          .number()
+          .min(0.1)
+          .max(60)
+          .optional()
+          .describe('How long to wait, in seconds (10 by default).'),
+        timeoutMs: z
+          .number()
+          .int()
+          .min(100)
+          .max(60_000)
+          .optional()
+          .describe('Old name: the wait in milliseconds. Use timeoutSeconds.'),
       },
-      run: async ({ tab, except, timeoutMs }) =>
-        ok(
+      run: async ({ tab, except, timeoutSeconds, timeoutMs: oldMs }) => {
+        const timeoutMs = timeoutSeconds
+          ? Math.round(timeoutSeconds * 1000)
+          : oldMs;
+        return ok(
           await deps.commands.run(
             'browser.waitForTools',
             {
@@ -135,7 +158,8 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
             },
             null,
           ),
-        ),
+        );
+      },
     }),
     tool({
       name: 'browser_screenshot',
@@ -310,9 +334,27 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
         'Starts a video of what a tab shows, until browser_video_stop (or the user stops it in the extension, or 10 minutes pass): to record a walkthrough or a bug as it happens, whoever acts on the page (you through its tools, a script, the user). Up to `maxWidth` × `maxHeight` (1280 by default) at `fps` (30). Chrome shows its debugging bar meanwhile; only a tab on screen paints frames.',
       input: {
         tab,
-        maxWidth: z.number().int().min(320).max(3840).optional(),
-        maxHeight: z.number().int().min(240).max(3840).optional(),
-        fps: z.number().int().min(1).max(60).optional(),
+        maxWidth: z
+          .number()
+          .int()
+          .min(320)
+          .max(3840)
+          .optional()
+          .describe('Widest frame, in pixels (1280 by default).'),
+        maxHeight: z
+          .number()
+          .int()
+          .min(240)
+          .max(3840)
+          .optional()
+          .describe('Tallest frame, in pixels (1280 by default).'),
+        fps: z
+          .number()
+          .int()
+          .min(1)
+          .max(60)
+          .optional()
+          .describe('Frames per second (30 by default).'),
       },
       run: async ({ tab, maxWidth, maxHeight, fps }) =>
         ok(

@@ -36,14 +36,14 @@ describe('add_decision', () => {
     const t = setup();
     const refused = await t.call(
       'add_decision',
-      { text: 'CSV only.', issueKey: 'nw-12', commentId: '10' },
+      { text: 'CSV only.', key: 'nw-12', commentId: '10' },
       READER,
     );
     expect(refused.ok).toBe(false);
     const added = data(
       await t.call('add_decision', {
         text: 'CSV only.',
-        issueKey: 'nw-12',
+        key: 'nw-12',
         commentId: '10',
       }),
     );
@@ -55,7 +55,7 @@ describe('add_decision', () => {
       source: { kind: 'comment', issueKey: 'NW-12', commentId: '10' },
     });
     const listed = data(
-      await t.call('list_decisions', { epicKey: 'NW-12' }, READER),
+      await t.call('list_decisions', { key: 'NW-12' }, READER),
     );
     expect(listed.epicKey).toBe('NW-100');
     expect(listed.decisions).toHaveLength(1);
@@ -66,7 +66,7 @@ describe('add_decision', () => {
     const added = data(
       await t.call('add_decision', {
         text: 'Ship in v2.',
-        epicKey: 'NW-100',
+        key: 'NW-100',
         decidedAt: '2026-11-01',
         decidedBy: 'me',
       }),
@@ -85,17 +85,38 @@ describe('add_decision', () => {
       const result = await t.call('add_decision', { text: 'x', ...args });
       return !result.ok && result.error;
     };
-    expect(await errorOf({ issueKey: 'NW-7' })).toBe(
+    expect(await errorOf({ key: 'NW-7' })).toBe(
       'NW-7 is in no epic: a decision is kept on an epic.',
     );
-    expect(await errorOf({ issueKey: 'NW-12', commentId: '99' })).toBe(
+    expect(await errorOf({ key: 'NW-12', commentId: '99' })).toBe(
       'NW-12 has no stored comment 99; get_issue_comments lists them.',
     );
     expect(await errorOf({})).toBe(
-      'Give the issue it was decided on, or the epic.',
+      "The arguments don't fit add_decision: key: Invalid input: expected string, received undefined.",
     );
-    expect(await errorOf({ issueKey: 'NW-404' })).toMatch(
+    expect(await errorOf({ key: 'NW-404' })).toMatch(
       /NW-404 isn't stored locally/,
     );
+  });
+
+  it('still reads the old parameter names, issueKey and epicKey', async () => {
+    const t = setup();
+    const onIssue = data(
+      await t.call('decisions_add', {
+        text: 'CSV only.',
+        issueKey: 'nw-12',
+        commentId: '10',
+      }),
+    );
+    expect(onIssue.decision).toMatchObject({
+      epicKey: 'NW-100',
+      source: { kind: 'comment', issueKey: 'NW-12' },
+    });
+    const onEpic = data(
+      await t.call('add_decision', { text: 'Ship.', epicKey: 'NW-100' }),
+    );
+    expect(onEpic.decision).toMatchObject({ source: null });
+    const listed = data(await t.call('list_decisions', { epicKey: 'NW-12' }));
+    expect(listed.decisions).toHaveLength(2);
   });
 });

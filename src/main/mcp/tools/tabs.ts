@@ -71,7 +71,7 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
       description:
         'Closes tabs: those showing these issues (`keys`), or by id (`ids`, as list_tabs returns them). Returns the tabs after.',
       input: {
-        keys: keys.optional(),
+        keys: keys.optional().describe('Close the tabs of these issues.'),
         ids: z
           .array(z.string().min(1))
           .min(1)

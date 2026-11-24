@@ -10,7 +10,9 @@ import type { McpToolDef } from '../types';
 import { ERRORS_PAGE, ERROR_SOURCES } from '../../../shared/errors';
 import { now, online } from './issue-helpers';
 import {
+  dateTime,
   fail,
+  isoDateTime,
   isJiraWrite,
   JIRA_SYNC,
   ok,
@@ -122,10 +124,11 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe('Only errors about this issue key, e.g. PAY-12.'),
         since: z
-          .number()
+          // Epoch ms was its old form; still read for a release.
+          .union([isoDateTime, z.number()])
           .optional()
           .describe(
-            'Only errors that last happened at or after this (epoch ms).',
+            'Only errors that last happened at or after this, an ISO 8601 date-time (2026-10-12T09:00:00Z).',
           ),
         before: z
           .number()
@@ -140,9 +143,12 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe(`At most this many (default and most: ${ERRORS_PAGE}).`),
       },
-      run: ({ key, ...rest }) => {
+      run: ({ key, since, ...rest }) => {
         const { data } = read(deps, 'errors', {
           ...rest,
+          ...(since === undefined
+            ? {}
+            : { since: typeof since === 'number' ? since : dateTime(since) }),
           ...(key ? { key: key.trim().toUpperCase() } : {}),
         });
         return ok({ ...data, syncedAt: now(deps) });

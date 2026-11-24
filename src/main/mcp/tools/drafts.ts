@@ -24,6 +24,7 @@ import {
 import type { McpToolDef } from '../types';
 import {
   fail,
+  issueKey,
   ok,
   read,
   runLocal,
@@ -172,17 +173,15 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
           .array(z.enum(KINDS))
           .optional()
           .describe('Only these kinds of signal (default: all).'),
-        issue: z
-          .string()
-          .optional()
-          .describe('Only this issue key, e.g. PAY-12.'),
+        key: issueKey.optional().describe('Only this issue key, e.g. PAY-12.'),
       },
+      aliases: { issue: 'key' },
       run: async (args) => {
         const from = args.from ?? isoDate(new Date(now()));
         const to = args.to ?? addDays(from, 1);
         await refreshActivity();
         const { data } = read(deps, 'activity', { from, to });
-        const key = args.issue?.trim().toUpperCase();
+        const key = args.key?.trim().toUpperCase();
         const kinds = args.kinds?.length ? new Set(args.kinds) : null;
         const signals = data.signals.filter(
           (signal) =>
@@ -305,7 +304,8 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
                 .number()
                 .int()
                 .min(1)
-                .max(24 * 60),
+                .max(24 * 60)
+                .describe('How long, in minutes.'),
               reason: z
                 .string()
                 .max(200)
@@ -314,7 +314,8 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
             }),
           )
           .min(1)
-          .max(MAX_IDS),
+          .max(MAX_IDS)
+          .describe(`The drafts to add, at most ${MAX_IDS}.`),
       },
       run: async (args) => {
         const given = args.drafts as {

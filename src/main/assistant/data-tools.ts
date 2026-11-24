@@ -175,10 +175,12 @@ export async function runDataTool(
   const tool = tools?.get(name);
   if (!tool) return `There is no tool named ${name}.`;
   try {
-    // The worker doesn't validate: bounds and defaults apply here.
-    const parsed = z.object(tool.input).safeParse(input ?? {});
-    if (!parsed.success) return `Error: ${z.prettifyError(parsed.error)}`;
-    const result = await tool.run(parsed.data, callerOf(prefs));
+    // The worker doesn't validate: the tool checks its arguments, with
+    // bounds and defaults, and words a misfit as it does for MCP clients.
+    const result = await tool.run(
+      (input ?? {}) as Record<string, unknown>,
+      callerOf(prefs),
+    );
     // Lean: a local model re-reads every result on each step.
     // A picture goes to the user, not the model: it's told so in the result.
     const data =

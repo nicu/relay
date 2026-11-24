@@ -54,12 +54,21 @@ export interface ConditionValueContext {
   onValue: (value: ConditionValue, typing?: boolean) => void;
 }
 
+/**
+ * Testing instructions' value: no value of its own, but where it looks
+ * (the field and its template, the same for every rule), set in its picker.
+ */
+export const TESTING_INSTRUCTIONS_VALUE = 'Field and template…';
+
 /** A row's value: nothing, a number, a toggle, or a picker's button. */
 export function conditionValueView(
   row: ConditionRow,
   context: ConditionValueContext,
 ): ConditionValueView {
   const { workdayHours, open, autoFocus, onOpen, onIssues, onValue } = context;
+  if (row.field === 'testInstructions') {
+    return { mode: 'picker', text: TESTING_INSTRUCTIONS_VALUE, open, onOpen };
+  }
   if (!needsValue(row.op)) return { mode: 'none' };
   if (row.field === 'issue') {
     return {

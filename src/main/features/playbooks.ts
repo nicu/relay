@@ -10,8 +10,10 @@ import type { CommandParams } from '../../shared/commands';
 import {
   fillTemplate,
   planPlaybook,
+  PLAYBOOK_TRIGGERS,
   playbookProblem,
   STARTER_PLAYBOOKS,
+  TRIGGER_PREFS,
   type Playbook,
   type PlaybookFacts,
   type PlannedStep,
@@ -297,5 +299,18 @@ export function registerPlaybooks(
       if (problem) throw new Error(problem);
     }
     keep(playbooks);
+  });
+
+  // Triggers (docs/plans/playbooks.md › Triggers): the playbook a new branch
+  // or a merge offers, through the preference git-watch reads.
+  commands.handle('playbooks.setTrigger', ({ trigger, id }) => {
+    if (!PLAYBOOK_TRIGGERS.includes(trigger)) {
+      throw new Error(`No trigger “${String(trigger)}”.`);
+    }
+    if (id !== null) find(id);
+    return commands.run('settings.set', {
+      key: TRIGGER_PREFS[trigger],
+      value: id ?? '',
+    });
   });
 }

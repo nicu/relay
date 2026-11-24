@@ -9,6 +9,7 @@ import { useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
 import { useDragReorder } from './useDragReorder';
 import { useEntityListPage } from './useEntityListPage';
+import { usePlaybookTriggers } from './usePlaybookTriggers';
 import { useStore } from './useStore';
 
 const idOf = (playbook: Playbook) => playbook.id;
@@ -39,7 +40,11 @@ export function usePlaybooksPage() {
       issueKeys: [],
     }),
     header: (playbook) => playbook.name,
-    menu: () => [entry('playbooks.duplicate', 'Duplicate')],
+    menu: (playbook) => [
+      entry('playbooks.duplicate', 'Duplicate'),
+      { separator: true },
+      ...triggers.entries(playbook.id),
+    ],
     remove: {
       command: 'playbooks.delete',
       run: (targets) => {
@@ -48,6 +53,7 @@ export function usePlaybooksPage() {
     },
   });
   const { current, markNew, select } = page;
+  const triggers = usePlaybookTriggers(current?.id);
 
   const create = (playbook: Playbook) => {
     void save.run({ playbook });

@@ -1,0 +1,12 @@
+/* The field, then the template: each a label over its control. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}

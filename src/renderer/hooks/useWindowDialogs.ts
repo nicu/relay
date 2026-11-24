@@ -45,6 +45,10 @@ export function useWindowDialogs({
     useState<ChangeSetReviewRequest | null>(null);
   const [decision, setDecision] = useState<DecisionRequest | null>(null);
   const [playbook, setPlaybook] = useState<PlaybookRunRequest | null>(null);
+  // Controls of a page's own, in a dialog that saves as they change.
+  const [editing, setEditing] = useState<
+    'quickActions' | 'testingInstructions' | null
+  >(null);
 
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('timesheet.editDraft', ({ draft }) =>
@@ -160,6 +164,12 @@ export function useWindowDialogs({
         });
     });
   });
+  // The issue quick actions (the composer's and Ask the Assistant's "Edit
+  // quick actions…") and the Testing instructions condition's field.
+  useCommandHandler('quickActions.edit', () => setEditing('quickActions'));
+  useCommandHandler('rules.editTestingInstructions', () =>
+    setEditing('testingInstructions'),
+  );
   // The Settings modal, over whatever this window shows.
   useCommandHandler('settings.open', (params) =>
     setSettings({ section: params?.section, row: params?.row }),
@@ -176,6 +186,7 @@ export function useWindowDialogs({
     changeReview,
     decision,
     playbook,
+    editing,
     setSettings,
     setRuleDraft,
     setRecheck,
@@ -185,6 +196,7 @@ export function useWindowDialogs({
     setChangeReview,
     setDecision,
     setPlaybook,
+    setEditing,
   };
 }
 

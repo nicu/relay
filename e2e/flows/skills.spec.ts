@@ -1,6 +1,14 @@
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { assistantOn, press, ready, show, undo } from '../helpers';
+import {
+  assistantOn,
+  paletteRun,
+  preferences,
+  press,
+  ready,
+  show,
+  undo,
+} from '../helpers';
 
 const skill = (page: Page, name: string) =>
   page.locator(`[data-testid="skill-row"][data-skill-name="${name}"]`);
@@ -79,4 +87,27 @@ test('Restore drops a skill’s unsaved edits', async ({ app, page }) => {
   await expect(name(page)).toHaveValue('Edge cases');
   await expect(save(page)).toHaveCount(0);
   await expect(skill(page, 'Corner cases')).toHaveCount(0);
+});
+
+test('quick actions are picked in their own dialog, from ⌘K', async ({
+  page,
+}) => {
+  await ready(page);
+  expect((await preferences(page)).quickActions).toBeNull();
+  await paletteRun(page, '>Edit Quick Actions');
+  const dialog = page.getByTestId('quick-actions-dialog');
+  await expect(dialog.getByTestId('settings-quick-actions')).toBeVisible();
+
+  // Unticking the first keeps the rest, in their order.
+  const first = dialog.getByTestId('quick-action').first();
+  const id = await first.getAttribute('data-action-id');
+  await first.locator('label').click();
+  await expect
+    .poll(async () =>
+      (await preferences(page)).quickActions?.find((one) => one.skillId === id),
+    )
+    .toMatchObject({ enabled: false });
+
+  await dialog.getByTestId('edit-dialog-done').click();
+  await expect(dialog).toHaveCount(0);
 });

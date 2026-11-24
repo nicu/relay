@@ -8,6 +8,7 @@ import {
   type RulesFilter,
 } from '../../shared/rules/list';
 import type { Rule } from '../../shared/rules/model';
+import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { useCommandEntry } from './useCommandEntry';
@@ -19,6 +20,7 @@ import { useImportChecklist } from './useImportChecklist';
 import { useListFilter } from './useListFilter';
 
 const idOf = (entry: RuleEntry) => entry.rule.id;
+import { useStore } from './useStore';
 
 /**
  * The Rules page's state and handlers, on the list pages' hook
@@ -37,6 +39,7 @@ export function useRulesPage() {
   const remove = useMutation('ruleDelete');
   const importRules = useMutation('rulesImport');
   const rulesMenu = useMenuButton();
+  const prefs = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
 
   const all = useMemo(() => rules.data?.rules ?? [], [rules.data]);
   const { shown, rows } = useMemo(
@@ -123,6 +126,11 @@ export function useRulesPage() {
   const openRulesMenu = () =>
     void rulesMenu.show([
       entry('rules.resort'),
+      {
+        ...entry('rules.toggleRunAfterSync'),
+        checked: prefs.rulesRunAfterSync,
+      },
+      entry('rules.editTestingInstructions'),
       { separator: true },
       entry('rules.import'),
       {

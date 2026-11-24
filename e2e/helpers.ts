@@ -9,6 +9,7 @@ import type {
 } from '../src/shared/commands';
 import type { IssueListView } from '../src/shared/data/topics';
 import type { DemoSeed } from '../src/shared/demo-seed';
+import type { Preferences } from '../src/shared/settings';
 import { expect } from './app';
 
 /**
@@ -207,6 +208,22 @@ export async function palette(page: Page, query: string) {
   await press(page, 'Mod+K');
   await page.getByTestId('command-palette-input').fill(query);
 }
+
+/** Runs the palette's best match for `query`, as ↵ would. */
+export async function paletteRun(page: Page, query: string) {
+  await palette(page, query);
+  await page.keyboard.press('Enter');
+}
+
+/** The preferences as main has them now (store `app.preferences`). */
+export const preferences = (page: Page) =>
+  page.evaluate(() =>
+    (
+      window as unknown as {
+        relay: { stores: { get(id: string): Preferences } };
+      }
+    ).relay.stores.get('app.preferences'),
+  );
 
 export const paletteIssue = (page: Page, key: string) =>
   page.locator(`[data-testid="palette-item"][data-item-id$=":${key}"]`);

@@ -14,7 +14,7 @@ A skill is a reusable job for the Assistant (docs/assistant.md): what it is aske
 | `reads` › `text`       | The text it runs on (a selection in an issue), quoted under the request in the chat (`askWithText`)                                                                                                                            |
 | `target` › `changeSet` | Changes to review: the answer is JSON operations, proposed as a change set reviewed in its dialog (docs/plans/change-sets.md)                                                                                                  |
 | `scope`                | `issue` (runs on one issue: buttons, menus, ⌘K, quick starts) or `general` (runs on a scope such as an epic or My work; its answer is always a note)                                                                           |
-| `needsCode`            | It only makes sense with code (What's left in code?): marked `needs code` in Settings › Assistant, left out of quick actions while no repository is linked                                                                     |
+| `needsCode`            | It only makes sense with code (What's left in code?): marked `needs code` in Edit quick actions…, left out of quick actions while no repository is linked                                                                      |
 | `builtIn`              | On a default: which one it is, so Restore defaults finds it                                                                                                                                                                    |
 
 Fields are per Jira site, so a shipped skill can't know a field's id: its target is a `namedField`. `resolveTarget(target, issueRichFields)` settles it when the answer is written, to that field on the issue, else a comment draft; a draft's target (`DraftTarget`) is never a named field.
@@ -69,7 +69,7 @@ The pills at the top of a side panel's Assistant: a few skills that run at once.
 
 Each place takes its quick actions from the skills of its scope (`QuickActionPlace`: `issue`, `inbox`, `general`), with shipped defaults per place (`DEFAULT_QUICK_ACTIONS`):
 
-- On an issue or an epic: the quick actions the user ticked and ordered in Settings › Assistant › Quick actions (preference `quickActions`, docs/settings.md). Until the list is changed (null) the defaults stand: Description from code, Testing instructions, Release notes, Summary.
+- On an issue or an epic: the quick actions the user ticked and ordered in Edit quick actions… (`quickActions.edit`: the skills menus and ⌘K; preference `quickActions`, docs/assistant.md › Quick actions). Until the list is changed (null) the defaults stand: Description from code, Testing instructions, Release notes, Summary.
 - On an Inbox item: Why is this here?, Summarise, Draft a reply, Was it shipped? (Summarise is the Summary skill under Inbox's own word, `INBOX_PILL_LABELS`, while it keeps its shipped name). If none of those remain, the first `issue`-scope skills.
 - The Assistant page's new chat: the `general`-scope skills as starter cards (Weekly summary, What’s blocked?, Timesheet gaps), else the first general skills, custom ones included.
 - `quickActionRows(stored, skills)` gives Settings' checklist (the stored or default rows, then every other issue skill unticked; skills no longer there are dropped); `quickActionsFor(place, stored, skills, hasRepos)` gives the pills and cards, without skills that need code while no repository is linked.

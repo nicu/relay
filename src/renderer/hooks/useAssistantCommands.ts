@@ -61,6 +61,10 @@ export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
       run: () => void runCommand('assistant.chatAbout', { key }),
     },
     {
+      label: 'Edit quick actions…',
+      run: () => void runCommand('quickActions.edit', undefined),
+    },
+    {
       label: 'Edit skills…',
       run: () => void runCommand('nav.skills', undefined),
     },

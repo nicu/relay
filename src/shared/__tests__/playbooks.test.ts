@@ -5,6 +5,9 @@ import {
   planPlaybook,
   playbookProblem,
   STARTER_PLAYBOOKS,
+  toggledTrigger,
+  triggersOf,
+  triggersText,
   type Playbook,
   type PlaybookFacts,
 } from '../playbooks';
@@ -103,5 +106,29 @@ describe('branchName', () => {
     );
     expect(branchName('{key}', issue)).toBe('PAY-12');
     expect(slug('a'.repeat(30) + ' ' + 'b'.repeat(30))).toBe('a'.repeat(30));
+  });
+});
+
+describe('playbook triggers', () => {
+  const prefs = { branchPlaybook: 'start-work', mergePlaybook: 'start-work' };
+
+  it('says which triggers offer a playbook', () => {
+    expect(triggersOf(prefs, 'start-work')).toEqual(['branch', 'merge']);
+    expect(triggersOf(prefs, 'done')).toEqual([]);
+    expect(triggersText(['branch', 'merge'])).toBe(
+      'On a New Branch · On a Merge',
+    );
+    expect(triggersText([])).toBe('Only when run');
+  });
+
+  it('turns a trigger off for the playbook it offers, else to this one', () => {
+    expect(toggledTrigger(prefs, 'merge', 'start-work')).toEqual({
+      trigger: 'merge',
+      id: null,
+    });
+    expect(toggledTrigger(prefs, 'branch', 'done')).toEqual({
+      trigger: 'branch',
+      id: 'done',
+    });
   });
 });

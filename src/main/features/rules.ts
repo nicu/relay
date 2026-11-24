@@ -148,7 +148,10 @@ function recheckOnWorklogs(
 }
 
 /** Dry runs, what a save would move, the rule tools, import and export. */
-function registerRuleCommands({ commands }: AppContext, inbox: InboxFeature) {
+function registerRuleCommands(
+  { commands, stores }: AppContext,
+  inbox: InboxFeature,
+) {
   const { rules, rulesService, statuses } = inbox;
 
   // A dry run of every kind over the stored data (MCP `rules_run`): nothing
@@ -191,6 +194,14 @@ function registerRuleCommands({ commands }: AppContext, inbox: InboxFeature) {
   });
 
   const focused = () => BrowserWindow.getFocusedWindow() ?? undefined;
+
+  // The Rules page's menu, ⌘K: off, rules run only on schedule and on demand.
+  commands.handle('rules.toggleRunAfterSync', () =>
+    commands.run('settings.set', {
+      key: 'rulesRunAfterSync',
+      value: !stores.get('app.preferences').rulesRunAfterSync,
+    }),
+  );
 
   commands.handle('rules.export', async (params) => {
     const all = rules.list();

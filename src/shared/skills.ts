@@ -709,7 +709,7 @@ export const DEFAULT_SKILLS: Skill[] = [
   }),
 ];
 
-// ── Quick actions (Settings › Assistant › Quick actions) ─────────────────
+// ── Quick actions (Edit quick actions…, `quickActions.edit`) ─────────────
 
 /** Where quick actions show: a skill's scope, plus Inbox's items (issues). */
 export type QuickActionPlace = 'issue' | 'inbox' | 'general';

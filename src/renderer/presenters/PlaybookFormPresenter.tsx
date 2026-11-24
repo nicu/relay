@@ -1,5 +1,5 @@
 import type { DragEvent, KeyboardEvent, MouseEvent, Ref } from 'react';
-import { InlineInput, TextField } from '../primitives';
+import { Checkbox, InlineInput, TextField } from '../primitives';
 import type { PlaybookStepView } from '../view-models/playbooksPage';
 import { RuleActionRowPresenter } from './RuleActionRowPresenter';
 import { RuleEditorSectionPresenter } from './RuleEditorSectionPresenter';
@@ -13,6 +13,13 @@ export interface StepDrag {
   onDragLeave: () => void;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
   onDragEnd: () => void;
+}
+
+/** A git event that may offer this playbook, ticked while it does. */
+export interface PlaybookTriggerView {
+  id: string;
+  label: string;
+  checked: boolean;
 }
 
 /**
@@ -33,6 +40,8 @@ export function PlaybookFormPresenter({
   onOpenStep,
   onRemoveStep,
   onTextChange,
+  triggers,
+  onToggleTrigger,
 }: {
   name: string;
   nameRef?: Ref<HTMLInputElement>;
@@ -46,6 +55,9 @@ export function PlaybookFormPresenter({
   onOpenStep: (id: string, event: MouseEvent<HTMLElement>) => void;
   onRemoveStep: (id: string) => void;
   onTextChange: (id: string, text: string) => void;
+  /** Offered by git (docs/plans/playbooks.md › Triggers): saved at once. */
+  triggers: PlaybookTriggerView[];
+  onToggleTrigger: (id: string) => void;
 }) {
   return (
     <>
@@ -113,6 +125,21 @@ export function PlaybookFormPresenter({
             </span>
           );
         })}
+      </RuleEditorSectionPresenter>
+      <RuleEditorSectionPresenter title="Offered when">
+        {triggers.map((trigger) => (
+          <Checkbox
+            key={trigger.id}
+            testId={{
+              id: 'playbook-form-trigger',
+              'data-trigger': trigger.id,
+            }}
+            checked={trigger.checked}
+            onChange={() => onToggleTrigger(trigger.id)}
+          >
+            {trigger.label}
+          </Checkbox>
+        ))}
       </RuleEditorSectionPresenter>
     </>
   );

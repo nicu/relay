@@ -124,4 +124,17 @@ describe('playbooks', () => {
       INS: 'Construction',
     });
   });
+
+  it('sets the playbook a trigger offers through its preference', async () => {
+    const { run, ran } = setup();
+    await run('playbooks.setTrigger', { trigger: 'merge', id: 'done' });
+    await run('playbooks.setTrigger', { trigger: 'branch', id: null });
+    expect(ran.filter((one) => one.id === 'settings.set')).toEqual([
+      { id: 'settings.set', params: { key: 'mergePlaybook', value: 'done' } },
+      { id: 'settings.set', params: { key: 'branchPlaybook', value: '' } },
+    ]);
+    expect(() =>
+      run('playbooks.setTrigger', { trigger: 'merge', id: 'gone' }),
+    ).toThrow('no longer exists');
+  });
 });

@@ -130,6 +130,15 @@ export function useChatSkills({
       : []),
     ...rest.map(entry),
     { separator: true },
+    // An issue's quick actions are the user's pick; the other places' fixed.
+    ...(place === 'issue'
+      ? [
+          {
+            label: 'Edit quick actions…',
+            run: () => void runCommand('quickActions.edit', undefined),
+          },
+        ]
+      : []),
     {
       label: 'Edit skills…',
       run: () => void runCommand('nav.skills', undefined),

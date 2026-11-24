@@ -3,30 +3,26 @@ import {
   quickActionRows,
   type QuickActionPref,
 } from '../../shared/skills';
-import type { Preferences } from '../../shared/settings';
+import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { useMutation } from '../data/useMutation';
 import { useSkills } from '../data/useSkills';
 import { runCommand } from '../hooks/useCommands';
 import { useDragReorder } from '../hooks/useDragReorder';
-import { SettingsQuickActionsPresenter } from '../presenters/SettingsQuickActionsPresenter';
+import { useStore } from '../hooks/useStore';
+import { QuickActionsPresenter } from '../presenters/QuickActionsPresenter';
 
 const NEEDS_CODE = 'needs code';
 
 /**
- * Settings › Assistant › Quick actions: the issue skills as a checklist
- * (the shipped defaults ticked until the user changes it), ticked and dragged into `quickActions` through
- * `settings.set`. "+ Custom prompt…" makes a skill, ticks it and opens it
- * in the Skills editor.
+ * The issue quick actions (docs/assistant.md › Quick actions): the issue
+ * skills as a checklist (the shipped defaults ticked until the user changes
+ * it), ticked and dragged into `quickActions` through `settings.set`.
+ * "+ Custom prompt…" makes a skill, ticks it and opens it in the Skills
+ * editor (`onClose` closes what holds it). Drawn in `quickActions.edit`'s
+ * dialog.
  */
-export function SettingsQuickActionsContainer({
-  rowId,
-  prefs,
-  onClose,
-}: {
-  rowId: string;
-  prefs: Preferences;
-  onClose: () => void;
-}) {
+export function QuickActionsContainer({ onClose }: { onClose: () => void }) {
+  const prefs = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
   const skills = useSkills().data ?? [];
   const create = useMutation('skillCreate');
 
@@ -51,8 +47,8 @@ export function SettingsQuickActionsContainer({
   };
 
   return (
-    <SettingsQuickActionsPresenter
-      rowId={rowId}
+    <QuickActionsPresenter
+      rowId="assistant.quickActions"
       actions={rows.map((row) => {
         const skill = byId.get(row.skillId);
         return {

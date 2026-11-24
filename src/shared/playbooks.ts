@@ -290,3 +290,68 @@ export const STARTER_PLAYBOOKS: readonly Playbook[] = [
     ],
   },
 ];
+
+// ── Triggers (docs/plans/playbooks.md › Triggers) ───────────────────────
+// What git offers a playbook for: a new branch naming an issue, or its
+// branch merged. Each trigger offers one playbook or none, kept in the
+// preferences `branchPlaybook` / `mergePlaybook` ('' none); one playbook
+// may be offered for both.
+
+export type PlaybookTrigger = 'branch' | 'merge';
+
+export const PLAYBOOK_TRIGGERS: readonly PlaybookTrigger[] = [
+  'branch',
+  'merge',
+];
+
+/** The preference each trigger keeps its playbook in. */
+export const TRIGGER_PREFS = {
+  branch: 'branchPlaybook',
+  merge: 'mergePlaybook',
+} as const;
+
+/** Menus' and the editor's words for each trigger. */
+export const TRIGGER_LABELS: Record<PlaybookTrigger, string> = {
+  branch: 'On a New Branch',
+  merge: 'On a Merge',
+};
+
+/** The playbook editor's words: what happens in git. */
+export const TRIGGER_EVENTS: Record<PlaybookTrigger, string> = {
+  branch: 'A new branch names the issue',
+  merge: 'The issue’s branch is merged',
+};
+
+/** What each trigger offers now: a playbook id, or '' for none. */
+export type TriggerPrefs = Record<
+  (typeof TRIGGER_PREFS)[PlaybookTrigger],
+  string
+>;
+
+/** The triggers that offer this playbook, in order. */
+export const triggersOf = (
+  prefs: TriggerPrefs,
+  id: string,
+): PlaybookTrigger[] =>
+  PLAYBOOK_TRIGGERS.filter((trigger) => prefs[TRIGGER_PREFS[trigger]] === id);
+
+/**
+ * A trigger flipped for a playbook: on, it offers this one (instead of any
+ * other); off, it offers nothing.
+ */
+export function toggledTrigger(
+  prefs: TriggerPrefs,
+  trigger: PlaybookTrigger,
+  id: string,
+): { trigger: PlaybookTrigger; id: string | null } {
+  return {
+    trigger,
+    id: prefs[TRIGGER_PREFS[trigger]] === id ? null : id,
+  };
+}
+
+/** "On a New Branch · On a Merge", or "Only when run" with none. */
+export const triggersText = (triggers: readonly PlaybookTrigger[]): string =>
+  triggers.length
+    ? triggers.map((trigger) => TRIGGER_LABELS[trigger]).join(' · ')
+    : 'Only when run';

@@ -4,6 +4,8 @@ import {
   inboxRow,
   issueStatus,
   openIssue,
+  paletteRun,
+  preferences,
   press,
   ready,
   ruleAsks,
@@ -221,4 +223,39 @@ test('leaving an ask with Done changes nothing', async ({ page }) => {
 
   await expect(inboxRow(page, 'NW-220')).toHaveCount(0);
   await expect(waiting(page)).toHaveCount(0);
+});
+
+test('rules after sync turn off and on again from ⌘K', async ({ page }) => {
+  await ready(page);
+  expect((await preferences(page)).rulesRunAfterSync).toBe(true);
+
+  await paletteRun(page, '>Run Rules After Sync');
+  await expect
+    .poll(async () => (await preferences(page)).rulesRunAfterSync)
+    .toBe(false);
+
+  await paletteRun(page, '>Run Rules After Sync');
+  await expect
+    .poll(async () => (await preferences(page)).rulesRunAfterSync)
+    .toBe(true);
+});
+
+test('Testing instructions’ template is set where the condition is', async ({
+  page,
+}) => {
+  await ready(page);
+  await paletteRun(page, '>Testing Instructions Field');
+  const dialog = page.getByTestId('testing-instructions-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('settings-select')).toBeVisible();
+
+  await dialog
+    .getByTestId('input-testing-instructions-template')
+    .fill('Steps to test:');
+  await dialog.getByTestId('edit-dialog-done').click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect
+    .poll(async () => (await preferences(page)).testTemplate)
+    .toBe('Steps to test:');
 });

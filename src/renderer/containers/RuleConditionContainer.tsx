@@ -4,6 +4,7 @@ import type { RuleForm } from '../hooks/useRuleForm';
 import { RuleConditionRowPresenter } from '../presenters/RuleConditionRowPresenter';
 import { RuleFormPopoverPresenter } from '../presenters/RuleFormPopoverPresenter';
 import { RuleConditionPickerContainer } from './RuleConditionPickerContainer';
+import { TestingInstructionsContainer } from './TestingInstructionsContainer';
 
 /**
  * One condition row. Top level, its picker floats in the form's popover;
@@ -26,6 +27,13 @@ export function RuleConditionContainer({
         popover.pop.block === block &&
         popover.pop.index === index
       : popover.groupValue === inGroup;
+  // Testing instructions has no value: its picker is where it looks.
+  const picker =
+    row.field === 'testInstructions' ? (
+      <TestingInstructionsContainer />
+    ) : (
+      <RuleConditionPickerContainer form={form} path={path} />
+    );
   return (
     <RuleConditionRowPresenter
       field={label}
@@ -39,10 +47,7 @@ export function RuleConditionContainer({
       onOp={(event) => conditions.opMenu(path, event)}
       onRemove={() => conditions.setRow(path, null)}
       warnings={conditions.warningsFor(path)}
-      below={
-        inGroup !== undefined &&
-        open && <RuleConditionPickerContainer form={form} path={path} />
-      }
+      below={inGroup !== undefined && open && picker}
       popover={
         inGroup === undefined &&
         open && (
@@ -58,7 +63,7 @@ export function RuleConditionContainer({
               }
             }
           >
-            <RuleConditionPickerContainer form={form} path={path} />
+            {picker}
           </RuleFormPopoverPresenter>
         )
       }

@@ -10,10 +10,10 @@ export interface QuickActionView {
 }
 
 /**
- * Settings › Assistant › Quick actions: the checklist in its order, each
- * ticked or not and dragged (or moved with ⌥↑ / ⌥↓) to reorder, then "+ Custom prompt…".
+ * The issue quick actions: the checklist in its order, each ticked or not
+ * and dragged (or moved with ⌥↑ / ⌥↓) to reorder, then "+ Custom prompt…".
  */
-export function SettingsQuickActionsPresenter({
+export function QuickActionsPresenter({
   rowId,
   actions,
   dragging,

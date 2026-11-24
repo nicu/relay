@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
-import type { Playbook } from '../../shared/playbooks';
+import {
+  PLAYBOOK_TRIGGERS,
+  TRIGGER_EVENTS,
+  type Playbook,
+} from '../../shared/playbooks';
 import { runCommand } from '../hooks/useCommands';
 import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
 import { usePlaybookEditor } from '../hooks/usePlaybookEditor';
+import { usePlaybookTriggers } from '../hooks/usePlaybookTriggers';
 import { useStore } from '../hooks/useStore';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
@@ -25,6 +30,8 @@ export function PlaybookEditorPanelContainer({
   const playbooks = useStore('playbooks');
   const editor = usePlaybookEditor(playbook, focusEditor);
   const { draft, update } = editor;
+  const triggers = usePlaybookTriggers(undefined);
+  const offered = triggers.of(playbook.id);
   return (
     <DetailPanelLayout
       name="playbook-editor"
@@ -67,6 +74,15 @@ export function PlaybookEditorPanelContainer({
           onOpenStep={editor.openStep}
           onRemoveStep={editor.removeStep}
           onTextChange={editor.setText}
+          triggers={PLAYBOOK_TRIGGERS.map((trigger) => ({
+            id: trigger,
+            label: TRIGGER_EVENTS[trigger],
+            checked: offered.includes(trigger),
+          }))}
+          onToggleTrigger={(id) => {
+            const trigger = PLAYBOOK_TRIGGERS.find((one) => one === id);
+            if (trigger) triggers.toggle(trigger, playbook.id);
+          }}
         />
       }
     />

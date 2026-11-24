@@ -37,6 +37,19 @@ describe('conditionValueView', () => {
     expect(conditionValueView(row, context())).toEqual({ mode: 'none' });
   });
 
+  it('opens Testing instructions’ field and template in its picker', () => {
+    const row: ConditionRow = {
+      field: 'testInstructions',
+      op: 'isEmpty',
+      value: null,
+    };
+    expect(conditionValueView(row, context())).toMatchObject({
+      mode: 'picker',
+      text: 'Field and template…',
+      open: false,
+    });
+  });
+
   it('opens the # menu for Issue is, never a popover', () => {
     const row: ConditionRow = { field: 'issue', op: 'is', value: ['PAY-1'] };
     const handlers = context();

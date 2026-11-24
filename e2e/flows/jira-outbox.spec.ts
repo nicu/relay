@@ -52,6 +52,10 @@ test('a change Jira refuses shows Not saved, in Jira’s words', async ({
   await expect(sidebarStatus(page).getByTestId('outbox-change')).toContainText(
     'Priority is locked while the release is frozen.',
   );
+  // Its issue is named by its key, as every row names one.
+  await expect(sidebarStatus(page).getByTestId('outbox-change-key')).toHaveText(
+    'NW-118',
+  );
   await expect(toast(page)).toContainText('Jira refused a change on NW-118');
   expect(inJira(jira, 'NW-118').fields.priority).toMatchObject({
     name: 'Medium',

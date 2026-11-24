@@ -3,10 +3,14 @@ import { faker } from '@faker-js/faker';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { createFakeBridge, type FakeBridge } from './bridge';
+import { expectEveryControlHasTestId } from './testIds';
 
 declare global {
   // eslint-disable-next-line no-var
   var fakeBridge: FakeBridge;
+  /** Set by `renderApp`: the test's controls are checked for test ids. */
+  // eslint-disable-next-line no-var
+  var checkTestIds: boolean | undefined;
 }
 
 // `@vitest-environment node` tests (src/main) have no DOM and no bridge.
@@ -65,5 +69,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  if (hasDom) cleanup();
+  if (!hasDom) return;
+  const check = globalThis.checkTestIds;
+  globalThis.checkTestIds = false;
+  try {
+    // What a container test leaves on screen: every control has a test id.
+    if (check) expectEveryControlHasTestId(document.body);
+  } finally {
+    cleanup();
+  }
 });

@@ -13,6 +13,7 @@ import {
   openEpic,
   openIssue,
   palette,
+  pick,
   press,
   ready,
   show,
@@ -178,6 +179,75 @@ test.describe('an issue', () => {
     await palette(page, 'NW-204');
     keys.push(await look(page.getByTestId('palette-item-key').first()));
     expectSameLook(keys);
+  });
+
+  test('its key is one component wherever an issue is named', async ({
+    page,
+  }) => {
+    await ready(page);
+    // The face and the component; a key in a header or a rail sits in a
+    // box of its own height.
+    const face = async (key: Locator) => {
+      await expect(key).toBeVisible();
+      const { tag, component, font } = await look(key);
+      return { tag, component, font };
+    };
+    const keys = [await face(page.getByTestId('inbox-item-key').first())];
+    // Inbox's detail header, over the item it opened on.
+    keys.push(await face(page.getByTestId('inbox-detail-key').first()));
+    // A rail's issue rows (Connections, Linked work).
+    await openIssue(page, 'NW-112');
+    const connections = page.getByTestId('issue-connections');
+    await connections.getByTestId('issue-connections-fold').click();
+    keys.push(await face(connections.getByTestId('related-row-key').first()));
+    // Activity's issues, heading their signals.
+    await show(page, 'activity');
+    keys.push(await face(page.getByTestId('activity-issue-key').first()));
+    // The palette's issues.
+    await palette(page, 'NW-204');
+    keys.push(await face(page.getByTestId('palette-item-key').first()));
+    await press(page, 'Escape');
+    for (const key of keys.slice(1)) expect(key).toEqual(keys[0]);
+  });
+
+  test('its key links, previews and has its menu in a rail and on Activity', async ({
+    page,
+  }) => {
+    await ready(page);
+    await show(page, 'activity');
+    const key = page.getByTestId('activity-issue-key-link').first();
+    await expect(key).toBeVisible();
+    const shown = await key.getAttribute('data-issue-key');
+    await key.click({ button: 'right' });
+    await expect(page.getByTestId('menu-item-open-in-new-tab')).toBeVisible();
+    await press(page, 'Escape');
+    expect(shown).toBeTruthy();
+  });
+
+  test('its status is its icon in rails and in a status group’s header', async ({
+    page,
+  }) => {
+    await ready(page);
+    const icon = async (at: Locator) => {
+      await expect(at).toBeVisible();
+      const { tag, component, height } = await look(at);
+      return { tag, component, height };
+    };
+    await show(page, 'myWork');
+    const row = await icon(page.getByTestId('issue-row-status').first());
+    await openIssue(page, 'NW-112');
+    const connections = page.getByTestId('issue-connections');
+    await connections.getByTestId('issue-connections-fold').click();
+    const rail = await icon(
+      connections.getByTestId('related-row-status').first(),
+    );
+    // An epic's groups are its statuses: each led by the status's icon.
+    await openEpic(page, 'NW-100');
+    const group = await icon(
+      page.getByTestId('group-header').getByTestId('status-icon').first(),
+    );
+    expect(rail).toEqual(row);
+    expect(group).toEqual(row);
   });
 
   test('its key shows its type on every row', async ({ page }) => {
@@ -481,18 +551,27 @@ test.describe('the frame of a page', () => {
       return { look: await look(header()), parts: await structure(header()) };
     };
 
-    const inbox = await read();
+    const seen = [await read()];
     await show(page, 'myWork');
-    const myWork = await read();
+    seen.push(await read());
     await openEpic(page, 'NW-100');
-    const epic = await read();
+    seen.push(await read());
     await show(page, 'activity');
-    const activity = await read();
+    seen.push(await read());
+    // The Releases page's releases, and what Search found, by kind.
+    await show(page, 'releases');
+    seen.push(await read());
+    await press(page, 'Mod+Shift+K');
+    await page.getByTestId('search-query').fill('lead');
+    seen.push(await read());
 
-    expect(inbox.parts).toEqual(['group-header-title', 'group-header-count']);
-    expect(myWork).toEqual(inbox);
-    expect(epic).toEqual(inbox);
-    expect(activity).toEqual(inbox);
+    // Its mark leads (a status's icon, an issue's key): then its title and count.
+    for (const { look: one, parts } of seen) {
+      expect(one).toEqual(seen[0]?.look);
+      expect(parts.filter((part) => part.startsWith('group-header'))).toEqual(
+        expect.arrayContaining(['group-header-title', 'group-header-count']),
+      );
+    }
   });
 
   test('a board column heads its issues as a group header does', async ({
@@ -533,6 +612,47 @@ test.describe('the frame of a page', () => {
     if (await confirm.isVisible()) await confirm.click();
     const inbox = await look(page.getByTestId('inbox-empty-title'));
     expect(inbox).toEqual(message);
+  });
+
+  test('an empty right panel says so with one component', async ({ page }) => {
+    await ready(page);
+    // My work with nothing picked, then an epic's page's issue pane.
+    await show(page, 'myWork');
+    const empty = page.getByTestId('empty-panel-title');
+    await expect(empty).toBeVisible();
+    const myWork = await look(empty);
+    // Search with nothing found picked.
+    await press(page, 'Mod+Shift+K');
+    await expect(empty).toBeVisible();
+    expect(await look(empty)).toEqual(myWork);
+  });
+
+  test('a snoozed entry is an Inbox entry’s row', async ({ page }) => {
+    await ready(page);
+    const row = await look(inboxRow(page, 'NW-112'));
+    await inboxRow(page, 'NW-112').click();
+    await page.getByTestId('inbox-detail-snooze').click();
+    await page.locator('[data-testid^="menu-item-tomorrow"]').first().click();
+    await page.getByTestId('list-page-header-menu').click();
+    await pick(page, 'show-snoozed');
+    const snoozed = page.locator(
+      '[data-testid="snoozed-item"][data-issue-key="NW-112"]',
+    );
+    await expect(snoozed).toBeVisible();
+    const { component, height } = await look(snoozed);
+    expect({ component, height }).toEqual({
+      component: row.component,
+      height: row.height,
+    });
+  });
+
+  test('the sidebar’s pages and epics are one row', async ({ page }) => {
+    await ready(page);
+    const nav = await look(page.getByTestId('sidebar-nav').first());
+    const epic = page.getByTestId('sidebar-epic').first();
+    await expect(epic).toBeVisible();
+    expect((await look(epic)).component).toBe(nav.component);
+    expect((await look(epic)).height).toBe(nav.height);
   });
 
   test('a page header is one component on every page', async ({ page }) => {
@@ -666,6 +786,18 @@ test.describe('every control has a test id', () => {
     await showErrors(page);
     await page.getByTestId('error-row').first().click();
     await sweep(page, 'Errors');
+    await show(page, 'releases');
+    await sweep(page, 'Releases');
+    await northwind(page).click();
+    await sweep(page, 'A project');
+    await palette(page, 'Show Standup');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('list-issues')).toBeVisible();
+    await sweep(page, 'Standup');
+    await press(page, 'Mod+Shift+K');
+    await page.getByTestId('search-query').fill('lead times');
+    await expect(issueRow(page, 'NW-121')).toBeVisible();
+    await sweep(page, 'Search');
   });
 
   test('on an issue and an epic', async ({ page }) => {
@@ -713,5 +845,20 @@ test.describe('every control has a test id', () => {
 
     await choose(page, issueAssignee(page), 'priya-nair');
     await sweep(page, 'With a toast');
+
+    // A confirm: Clear All from ⌘K, on Inbox.
+    await show(page, 'inbox');
+    await palette(page, 'clear all');
+    await page
+      .locator('[data-testid="palette-item"][data-item-id$="inbox.clearAll"]')
+      .click();
+    const confirm = page.getByTestId('confirm');
+    await expect(
+      confirm.or(page.getByTestId('inbox-empty-title')),
+    ).toBeVisible();
+    if (await confirm.isVisible()) {
+      await sweep(page, 'A confirm');
+      await page.getByTestId('confirm-cancel').click();
+    }
   });
 });

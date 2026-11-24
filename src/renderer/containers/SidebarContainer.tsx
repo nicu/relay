@@ -11,13 +11,11 @@ import { isRunning } from '../../shared/timers';
 import { formatClock } from '../../shared/format';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
-import type { NavListItem } from '../presenters/NavListPresenter';
+import type { NavListItem } from '../view-models/windowPage';
+import { SidebarRowPresenter } from '../presenters/SidebarRowPresenter';
 import {
-  SidebarRowPresenter,
   type ProjectNavItem,
   type SidebarRow,
-} from '../presenters/SidebarRowPresenter';
-import {
   arrowsFold,
   isPageRow,
   markedRows,

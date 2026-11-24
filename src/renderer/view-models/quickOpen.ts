@@ -12,13 +12,10 @@ import {
 import type { IssueTab, TabsView } from '../../shared/tabs';
 import { matchIn } from '../../shared/text-match';
 import { epicView } from '../../shared/workflow';
-import type {
-  QuickOpenRowView,
-  QuickOpenSectionView,
-} from '../presenters/QuickOpenPresenter';
 import { SEARCH_NOTE } from './issueSearchMatch';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
 import { PERSON_PILLS, SCOPES } from './searchPills';
+import type { PaletteListRowView, PaletteListSectionView } from './paletteList';
 
 export interface QuickOpenRow extends QuickOpenRowView {
   /** The issue it opens; a lookup row opens a key Jira may not have. */
@@ -210,3 +207,18 @@ export function quickOpenNote(needle: string, project: string | undefined) {
 }
 
 export const QUICK_OPEN_PLACEHOLDER = 'Go to issue…';
+
+export interface QuickOpenRowView extends Omit<
+  PaletteListRowView,
+  'icon' | 'keys'
+> {
+  /**
+   * Rows that aren't an issue: look up a key in Jira, complete a search
+   * operator, all the operators, a person to pick.
+   */
+  icon?: 'search' | 'filter' | 'info' | 'person';
+  /** When it was last opened ("2h"), or a note. */
+  meta?: string;
+}
+
+export type QuickOpenSectionView = PaletteListSectionView<QuickOpenRowView>;

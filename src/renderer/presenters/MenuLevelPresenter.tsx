@@ -8,32 +8,7 @@ import {
   type FloatingAnchor,
 } from '../primitives';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
-
-/** A menu's row; `index` is its place among the level's rows. */
-export type MenuRowView =
-  | { kind: 'separator'; index: number }
-  | { kind: 'heading'; index: number; text: string }
-  | {
-      kind: 'item';
-      index: number;
-      id: string;
-      submenu: boolean;
-      checked?: boolean;
-      /** Its checkbox toggles on its own (`MenuEntry.toggle`). */
-      toggle: boolean;
-      disabled: boolean;
-      lead?: ReactNode;
-      issueKey?: string;
-      label: string;
-      match?: [number, number];
-      /** Where it lives, quieter and shortening; what was found stays whole. */
-      path?: string;
-      meta?: string;
-      metaMono?: boolean;
-      status?: ReactNode;
-      keys: string[];
-      active: boolean;
-    };
+import type { MenuRowView } from '../view-models/menuRows';
 
 /** One level of a menu: its field when it has one, and its rows. */
 export function MenuLevelPresenter({

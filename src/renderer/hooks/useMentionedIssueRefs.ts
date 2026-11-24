@@ -4,7 +4,7 @@ import {
   mentionedKeys,
 } from '../../shared/conversations';
 import { useIssuesDetails } from '../data/useAssistantContext';
-import type { IssueRefView } from '../presenters/IssueKeyPresenter';
+import type { IssueRefView } from '../view-models/issueKey';
 import { issueTypeView } from '../view-models/issueRow';
 
 /**

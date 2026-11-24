@@ -1,21 +1,6 @@
-import type { Face } from '../../shared/data/models';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Chip, InlineInput, Text } from '../primitives';
 import styles from './RuleValuePickerPresenter.module.css';
-
-export interface PickerOptionView {
-  id: string;
-  label: string;
-  checked: boolean;
-  meta?: string;
-  /** People's options show their face. */
-  person?: Face;
-}
-
-export interface PickerGroupView {
-  heading?: string;
-  options: PickerOptionView[];
-}
 
 interface RuleValuePickerPresenterProps {
   /** The options (a `PickerListContainer`); none when there are none. */

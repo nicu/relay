@@ -14,15 +14,9 @@ import {
   type TimedIssue,
   type TimersState,
 } from '../../shared/timers';
-import { epicView } from '../../shared/workflow';
-import type { EpicNavItem } from '../presenters/EpicNavPresenter';
-import type { NavListItem } from '../presenters/NavListPresenter';
-import type {
-  ProjectNavItem,
-  SidebarRow,
-  SidebarSection,
-} from '../presenters/SidebarRowPresenter';
-import type { SideRowAction } from '../primitives';
+import { epicView, type EpicTone } from '../../shared/workflow';
+import type { SideRowAction, IconName } from '../primitives';
+import type { NavListItem } from './windowPage';
 
 const SECTIONS: SidebarSection[] = ['timers', 'epics'];
 
@@ -453,4 +447,53 @@ export function sidebarRowView(
         trailing: row.item.count > 0 ? String(row.item.count) : undefined,
       };
   }
+}
+
+export interface EpicNavItem {
+  id: string;
+  name: string;
+  tone: EpicTone;
+  count: number;
+}
+
+export type SidebarSection = 'epics' | 'timers';
+/** One row of the sidebar's tree. */
+export type SidebarRow =
+  | { kind: 'nav'; item: NavListItem }
+  | {
+      kind: 'heading';
+      id: SidebarSection;
+      label: string;
+      icon?: IconName;
+      count?: number;
+      actions?: readonly SideRowAction[];
+    }
+  | {
+      kind: 'project';
+      key: string;
+      name: string;
+      count: number;
+      actions?: readonly SideRowAction[];
+    }
+  | { kind: 'epic'; item: EpicNavItem; nested: boolean }
+  | {
+      /** A running timer (docs/plans/playbooks.md › Timers). */
+      kind: 'timer';
+      issueKey: string;
+      summary: string;
+      /** Its day's real total so far: `1:42`. */
+      elapsed: string;
+      running: boolean;
+      /** Other timers run: Stop Other Timers is offered. */
+      others: boolean;
+      /** Running, it probably should have ended (`suggestTimerEnd`). */
+      suggested?: { id: string; at: number; label: string; reason: string };
+      actions?: readonly SideRowAction[];
+    };
+
+/** A project in the sidebar's Epics, with its epics. */
+export interface ProjectNavItem {
+  key: string;
+  name: string;
+  epics: EpicNavItem[];
 }

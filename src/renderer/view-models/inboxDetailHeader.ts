@@ -1,0 +1,23 @@
+// What `InboxDetailHeaderPresenter` draws, shaped.
+
+import type { IconName } from '../primitives';
+
+/** A header button: an issue's Log time, Copy link. */
+export interface DetailHeaderTool {
+  /** How long it stays as the header narrows (`LEAVE`: folds first). */
+  priority?: number;
+  icon: IconName;
+  label: string;
+  shortcut?: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/** Open in tab and Open in browser, after a divider at the row's end. */
+export interface DetailHeaderLeave {
+  onOpenInTab?: () => void;
+  openInTabShortcut?: string;
+  onOpenInJira?: () => void;
+  openInJiraShortcut?: string;
+}

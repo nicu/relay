@@ -1,15 +1,6 @@
-import { NavRow, type IconName } from '../primitives';
+import { NavRow } from '../primitives';
+import type { NavListItem } from '../view-models/windowPage';
 import styles from './NavListPresenter.module.css';
-
-export interface NavListItem {
-  id: string;
-  label: string;
-  icon: IconName;
-  badge?: number;
-  trailing?: string;
-  /** The keys that open it, drawn at the label's size. */
-  shortcut?: string;
-}
 
 interface NavListPresenterProps {
   items: NavListItem[];

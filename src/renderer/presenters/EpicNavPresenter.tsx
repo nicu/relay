@@ -1,13 +1,6 @@
-import type { EpicTone } from '../../shared/workflow';
 import { NavHeading, NavRow } from '../primitives';
+import type { EpicNavItem } from '../view-models/sidebar';
 import styles from './EpicNavPresenter.module.css';
-
-export interface EpicNavItem {
-  id: string;
-  name: string;
-  tone: EpicTone;
-  count: number;
-}
 
 interface EpicNavPresenterProps {
   heading: string;

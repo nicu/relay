@@ -1,11 +1,9 @@
 import { useMemo, type MouseEvent } from 'react';
 import type { TreeNode } from '../../shared/tree';
-import type {
-  ProjectNavItem,
-  SidebarRow,
-  SidebarSection,
-} from '../presenters/SidebarRowPresenter';
 import {
+  type ProjectNavItem,
+  type SidebarRow,
+  type SidebarSection,
   foldAllUnder,
   foldsAll,
   foldsFrom,

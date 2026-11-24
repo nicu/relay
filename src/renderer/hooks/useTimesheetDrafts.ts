@@ -3,7 +3,7 @@ import type { WorklogDraft } from '../../shared/data/models';
 import { weekSummaryHeading } from '../../shared/week-view';
 import { useWorklogsInView } from '../data/useWorklogs';
 import { useLiveWorklogDrafts } from './useLiveWorklogDrafts';
-import type { DetailHeaderTool } from '../presenters/InboxDetailHeaderPresenter';
+import type { DetailHeaderTool } from '../view-models/inboxDetailHeader';
 import { acceptScope } from '../view-models/timesheetDraft';
 import { useCalendarPrefs } from './useCalendarPrefs';
 import { runCommand } from './useCommands';

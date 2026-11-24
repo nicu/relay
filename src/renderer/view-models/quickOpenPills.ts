@@ -10,7 +10,6 @@ import {
   type SearchPills,
 } from '../../shared/issue-search';
 import type { TabFilter } from '../../shared/quick-open';
-import type { SearchPillView } from '../presenters/SearchPillsPresenter';
 import { PERSON_PILLS, SCOPES } from './searchPills';
 
 /** What the pills hold: the search's own, and the tab filter. */
@@ -200,4 +199,13 @@ export function pillKeyStep(
         ? { kind: 'leave', typed: true }
         : { kind: 'pass' };
   }
+}
+
+/** A search pill: Comments, By Ana Pop ×, Not done. */
+export interface SearchPillView {
+  id: string;
+  label: string;
+  selected: boolean;
+  /** Holds a value (a person): an × takes it off. */
+  removable?: boolean;
 }

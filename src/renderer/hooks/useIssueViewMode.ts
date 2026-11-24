@@ -1,4 +1,4 @@
-import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
+import type { IssuesViewMode } from '../view-models/epicPage';
 import { shownViewMode } from '../view-models/issuesView';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useStore } from './useStore';

@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssueRef } from '../../../test/mocks/models.mock';
-import type {
-  ProjectNavItem,
-  SidebarRow,
-} from '../../presenters/SidebarRowPresenter';
 import {
+  type ProjectNavItem,
+  type SidebarRow,
   markedRows,
   arrowsFold,
   foldAllUnder,

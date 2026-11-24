@@ -7,31 +7,11 @@ import {
   FragRow,
   Notice,
 } from '../primitives';
+import type {
+  ConditionValueView,
+  ConditionWarningView,
+} from '../view-models/ruleCondition';
 import styles from './RuleConditionRowPresenter.module.css';
-
-export type ConditionValueView =
-  | {
-      mode: 'picker';
-      text: string;
-      onOpen: (e: MouseEvent<HTMLElement>) => void;
-      open: boolean;
-      /** Focused as its dialog opens: the value left to pick. */
-      autoFocus?: boolean;
-    }
-  | {
-      mode: 'number';
-      text: string;
-      suffix?: string;
-      onChange: (text: string) => void;
-    }
-  | { mode: 'toggle'; text: string; onToggle: () => void }
-  | { mode: 'none' };
-
-export interface ConditionWarningView {
-  text: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}
 
 interface RuleConditionRowPresenterProps {
   field: string;

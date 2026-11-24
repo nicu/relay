@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue } from '../../../test/mocks/models.mock';
-import type { NavListItem } from '../../presenters/NavListPresenter';
-import { pagePanes, sidebarPages } from '../windowPage';
+import { type NavListItem, pagePanes, sidebarPages } from '../windowPage';
 
 describe('pagePanes', () => {
   it('is the page’s pane alone with nothing selected', () => {

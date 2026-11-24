@@ -7,7 +7,8 @@ import {
   PullRequestLink,
   type IssueLinkActions,
 } from '../primitives';
-import { IssueKeyPresenter, type IssueRefView } from './IssueKeyPresenter';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
+import type { IssueRefView } from '../view-models/issueKey';
 
 /**
  * Jira keys (`ONE-2318`), pull-request references (`PR #1490`) and

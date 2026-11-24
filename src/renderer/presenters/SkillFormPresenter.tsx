@@ -9,13 +9,8 @@ import {
   type SegmentedOption,
 } from '../primitives';
 import { RuleEditorSectionPresenter } from './RuleEditorSectionPresenter';
+import type { SkillReadView } from '../view-models/skillsPage';
 import styles from './SkillFormPresenter.module.css';
-
-export interface SkillReadView<R extends string> {
-  value: R;
-  label: string;
-  checked: boolean;
-}
 
 interface SkillFormPresenterProps<
   I extends string,

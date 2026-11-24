@@ -7,10 +7,8 @@ import {
 } from '../../shared/worklog-form';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
-import {
-  MoveIssuePresenter,
-  type MoveFieldView,
-} from '../presenters/MoveIssuePresenter';
+import { MoveIssuePresenter } from '../presenters/MoveIssuePresenter';
+import type { MoveFieldView } from '../view-models/moveIssue';
 import { moveFieldInput } from '../view-models/moveField';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 import type { MoveRequest } from '../view-models/dialogRequests';

@@ -1,31 +1,10 @@
 import type { KeyboardEventHandler } from 'react';
 import { PaletteDialog, PaletteFooter, PaletteInput } from '../primitives';
-import { pillDomId } from '../view-models/quickOpenPills';
-import {
-  PaletteListPresenter,
-  type PaletteListRowView,
-  type PaletteListSectionView,
-} from './PaletteListPresenter';
+import { pillDomId, type SearchPillView } from '../view-models/quickOpenPills';
+import { PaletteListPresenter } from './PaletteListPresenter';
 import styles from './QuickOpenPresenter.module.css';
-import {
-  SearchPillsPresenter,
-  type SearchPillView,
-} from './SearchPillsPresenter';
-
-export interface QuickOpenRowView extends Omit<
-  PaletteListRowView,
-  'icon' | 'keys'
-> {
-  /**
-   * Rows that aren't an issue: look up a key in Jira, complete a search
-   * operator, all the operators, a person to pick.
-   */
-  icon?: 'search' | 'filter' | 'info' | 'person';
-  /** When it was last opened ("2h"), or a note. */
-  meta?: string;
-}
-
-export type QuickOpenSectionView = PaletteListSectionView<QuickOpenRowView>;
+import { SearchPillsPresenter } from './SearchPillsPresenter';
+import type { QuickOpenSectionView } from '../view-models/quickOpen';
 
 /** ⌘P Go to issue (reference/issue-page 5, 6): recent first, then matches. */
 export function QuickOpenPresenter({

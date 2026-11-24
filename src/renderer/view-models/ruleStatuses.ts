@@ -8,7 +8,7 @@ import {
   nameKey,
   type StatusChoice,
 } from '../../shared/rules/statuses';
-import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
+import type { PickerGroupView } from './ruleCondition';
 
 /** One flat list, keyed by name; chosen statuses this site lacks go last. */
 export function statusGroups(

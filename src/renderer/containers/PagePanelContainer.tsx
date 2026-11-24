@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueTools } from '../hooks/useIssueTools';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
-import type { DetailHeaderTool } from '../presenters/InboxDetailHeaderPresenter';
+import type { DetailHeaderTool } from '../view-models/inboxDetailHeader';
 import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
 import { pagePanes, type PagePane } from '../view-models/windowPage';
 import {

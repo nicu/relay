@@ -1,4 +1,5 @@
 import { HeaderItem, ToolButton } from '../primitives';
+import type { PanelToggleView } from '../view-models/panelToggle';
 
 interface PanelTogglePresenterProps {
   side: 'left' | 'right';
@@ -30,14 +31,6 @@ export function PanelTogglePresenter({
       onClick={onToggle}
     />
   );
-}
-
-/** A page's right panel toggle: open, its name, shortcut and what it runs. */
-export interface PanelToggleView {
-  open: boolean;
-  label: string;
-  shortcut?: string;
-  onToggle: () => void;
 }
 
 /** Folds last of a toolbar's actions: the panel's toggle stays in reach. */

@@ -1,10 +1,5 @@
 import { Button, Divider, ToolButton } from '../primitives';
-
-/** A draft's Publish and Discard (nothing of it is in Jira yet). */
-export interface DraftActions {
-  onPublish: () => void;
-  onDiscard: () => void;
-}
+import type { DraftActions } from '../view-models/draftActions';
 
 /**
  * `🗑 [Publish] |` first in a draft's header: its page's and a side

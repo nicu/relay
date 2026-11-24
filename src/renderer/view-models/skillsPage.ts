@@ -22,8 +22,6 @@ import {
 } from '../../shared/skills';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import type { IconName, SegmentedOption } from '../primitives';
-import type { ImportChecklistRowView } from '../presenters/ImportChecklistPresenter';
-import type { SkillReadView } from '../presenters/SkillFormPresenter';
 import { skillIcon } from './conversationEntries';
 
 export const SKILL_FILTERS: SegmentedOption<SkillsFilter>[] = [
@@ -112,4 +110,20 @@ export function skillTargetEntries(
     { separator: true },
     plain('note', now.kind === 'note'),
   ];
+}
+
+export interface ImportChecklistRowView {
+  id: string;
+  name: string;
+  /** `unchanged`: already here with the same content, shown but not tickable. */
+  state: 'new' | 'replaces' | 'unchanged';
+  /** A line under it ("Unknown here: QA. It arrives turned off."). */
+  detail?: string;
+  checked: boolean;
+}
+
+export interface SkillReadView<R extends string> {
+  value: R;
+  label: string;
+  checked: boolean;
 }

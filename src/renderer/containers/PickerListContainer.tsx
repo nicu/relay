@@ -8,7 +8,7 @@ import {
   PaletteItem,
   deriveTestId,
 } from '../primitives';
-import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
+import type { PickerGroupView } from '../view-models/ruleCondition';
 import {
   VirtualListContainer,
   type VirtualListHandle,

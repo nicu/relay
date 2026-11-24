@@ -1,26 +1,14 @@
 import type { Ref } from 'react';
-import type { IssueTypeKind } from '../../shared/workflow';
 import {
   Divider,
   Icon,
   IssueTypeIcon,
   StripTab,
   ToolButton,
-  type IconName,
   type StripTabDrag,
 } from '../primitives';
+import type { StripTabView } from '../view-models/tabStrip';
 import styles from './TabStripPresenter.module.css';
-
-/** One tab as the strip draws it. */
-export interface StripTabView {
-  id: string;
-  label: string;
-  tooltip: string;
-  /** An issue's page shows its type; any other page its icon. */
-  lead: { icon: IconName } | { type: { kind: IssueTypeKind; name: string } };
-  pinned: boolean;
-  active: boolean;
-}
 
 interface TabStripPresenterProps {
   tabs: StripTabView[];

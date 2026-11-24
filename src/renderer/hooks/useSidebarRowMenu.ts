@@ -1,7 +1,4 @@
-import type {
-  ProjectNavItem,
-  SidebarRow,
-} from '../presenters/SidebarRowPresenter';
+import type { ProjectNavItem, SidebarRow } from '../view-models/sidebar';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useNavMenu } from './useNavMenu';

@@ -1,5 +1,4 @@
 import type { MouseEvent, ReactNode } from 'react';
-import type { DiffRun } from '../../shared/text-diff';
 import {
   Avatar,
   ChangeCount,
@@ -16,25 +15,8 @@ import {
   type MenuPoint,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
-import type { RenderAttachment } from './MarkdownPresenter';
 import { RichTextPresenter } from './RichTextPresenter';
-
-/**
- * What the entry quotes: a stored comment's rich text (its ADF, else its
- * Markdown), plain text, or a field's text with its word diff.
- */
-export type ThreadEntryBody =
-  | {
-      kind: 'markdown';
-      text: string;
-      /** Jira's ADF, when it was stored with the comment. */
-      adf?: unknown;
-      onOpenUrl: (url: string) => void;
-      /** Draws a file the comment embeds. */
-      renderAttachment?: RenderAttachment;
-    }
-  | { kind: 'text'; text: string }
-  | { kind: 'diff'; runs: DiffRun[] };
+import type { ThreadEntryBody } from '../view-models/activityEntry';
 
 interface ThreadEntryPresenterProps {
   actor: string;

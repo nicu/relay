@@ -6,7 +6,7 @@ import { unknownStatusesText, type RulesFilter } from '../../shared/rules/list';
 import type { Rule } from '../../shared/rules/model';
 import { ruleSentence } from '../../shared/rules/text';
 import type { SegmentedOption } from '../primitives';
-import type { ImportChecklistRowView } from '../presenters/ImportChecklistPresenter';
+import type { ImportChecklistRowView } from './skillsPage';
 
 export const RULE_FILTERS: SegmentedOption<RulesFilter>[] = [
   { value: 'all', label: 'All' },

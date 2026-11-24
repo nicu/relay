@@ -1,6 +1,5 @@
 import { Segmented, type SegmentedOption } from '../primitives';
-
-export type IssuesViewMode = 'list' | 'board' | 'timeline' | 'calendar';
+import type { IssuesViewMode } from '../view-models/epicPage';
 
 const MODES: SegmentedOption<IssuesViewMode>[] = [
   { value: 'list', icon: 'list', label: 'List' },

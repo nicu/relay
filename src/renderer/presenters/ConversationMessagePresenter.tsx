@@ -15,7 +15,7 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import type { MessageShape } from '../view-models/conversationMessage';
-import type { IssueRefView } from './IssueKeyPresenter';
+import type { IssueRefView } from '../view-models/issueKey';
 import { MarkdownPresenter, type RenderAttachment } from './MarkdownPresenter';
 import styles from './ConversationMessagePresenter.module.css';
 

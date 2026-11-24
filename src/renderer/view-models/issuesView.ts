@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import type { CommandId, CommandParams } from '../../shared/commands';
 import type { Issue } from '../../shared/data/models';
 import type { IssueGrouping } from '../../shared/issue-display';
@@ -14,11 +14,10 @@ import type { IssueListContainer } from '../containers/IssueListContainer';
 import type { ReadResult } from '../data/useDataQuery';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import type { CalendarStepperProps } from '../presenters/CalendarStepperPresenter';
-import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import type { MessagePresenter } from '../presenters/MessagePresenter';
-import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
-import type { HeaderViews } from '../presenters/WeekHeaderPresenter';
 import type { IssueRowTag, IssueViewGroup } from './issueRow';
+import type { IssuesViewMode } from './epicPage';
+import type { SegmentedOption } from '../primitives';
 
 /**
  * A view of issues (My work, Triage, a project's, a release's or an epic's
@@ -327,4 +326,42 @@ export function issuesViewBody({
   }
   if (mode === 'board') return { kind: 'board' };
   return { kind: 'list', day };
+}
+
+/** A button that opens its menu under it (`useMenuButton`). */
+export interface MenuButtonControl {
+  open: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
+  onToggle: () => void;
+}
+/**
+ * An issue list's controls, each drawn when given: New issue, View (its
+ * grouping, ordering and direction, what rows show), layout.
+ */
+export interface IssueViewControls {
+  /** New issue (⌘N); none where there's no project to create in. */
+  onNewIssue?: () => void;
+  newIssueShortcut?: string;
+  display?: MenuButtonControl;
+  layout?: {
+    mode: IssuesViewMode;
+    onChange: (mode: IssuesViewMode) => void;
+    /** Offers Timeline (an epic's issues). */
+    timeline?: boolean;
+    /** Offers Calendar (My work, a project's or an epic's issues). */
+    calendar?: boolean;
+  };
+  /**
+   * The Calendar's period, while it shows (`November 2026`): a menu to
+   * step it (today, previous, next) and pick its range (day, week, month).
+   */
+  calendar?: MenuButtonControl & { title: string };
+}
+
+/** A header's views switch (`My work | Standup`), right-most; `testId` the same wherever it's drawn. */
+export interface HeaderViews {
+  options: SegmentedOption<string>[];
+  value: string;
+  onChange: (view: string) => void;
+  testId?: string;
 }

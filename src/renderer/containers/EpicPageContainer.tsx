@@ -21,11 +21,10 @@ import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { issueUnavailable } from '../view-models/issuePanel';
-import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
+import { issueUnavailable, issueLabelsView } from '../view-models/issuePanel';
+import type { IssueViewControls } from '../view-models/issuesView';
 import { Loader } from '../primitives';
 import { epicProgressView } from '../view-models/epicPage';
-import { issueLabelsView } from '../view-models/issuePanel';
 import { EpicTimelineContainer } from './EpicTimelineContainer';
 import { IssuesViewContainer } from './IssuesPageContainer';
 

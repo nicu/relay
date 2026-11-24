@@ -6,10 +6,8 @@ import {
   startTitle,
 } from '../../shared/conversation-place';
 import { useStore } from '../hooks/useStore';
-import {
-  ConversationStartPresenter,
-  type StarterView,
-} from '../presenters/ConversationStartPresenter';
+import { ConversationStartPresenter } from '../presenters/ConversationStartPresenter';
+import type { StarterView } from '../view-models/conversationStart';
 import { ConversationThreadContainer } from './ConversationThreadContainer';
 
 /**

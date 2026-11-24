@@ -3,10 +3,8 @@ import type { Rule } from '../../shared/rules/model';
 import { warningKey, warningText, warningTone } from '../../shared/rules/text';
 import { useRuleCheck } from '../data/useRuleCheck';
 import { runCommand } from '../hooks/useCommands';
-import {
-  RuleHeadsUpPresenter,
-  type HeadsUpView,
-} from '../presenters/RuleHeadsUpPresenter';
+import { RuleHeadsUpPresenter } from '../presenters/RuleHeadsUpPresenter';
+import type { HeadsUpView } from '../view-models/ruleHeadsUp';
 
 /**
  * The editor's Heads-up (docs/rules.md › Heads-up) for `draft` in its place

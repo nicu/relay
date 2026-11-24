@@ -1,8 +1,6 @@
 import { useRef, type ComponentProps } from 'react';
-import {
-  RuleValuePickerPresenter,
-  type PickerGroupView,
-} from '../presenters/RuleValuePickerPresenter';
+import { RuleValuePickerPresenter } from '../presenters/RuleValuePickerPresenter';
+import type { PickerGroupView } from '../view-models/ruleCondition';
 import { PickerListContainer } from './PickerListContainer';
 import type { VirtualListHandle } from './VirtualListContainer';
 

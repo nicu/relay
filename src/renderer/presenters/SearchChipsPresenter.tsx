@@ -1,11 +1,5 @@
 import { HeaderBar, Segmented } from '../primitives';
-
-export interface SearchChipView {
-  id: string;
-  label: string;
-  /** What it found; none for All. */
-  count?: number;
-}
+import type { SearchChipView } from '../view-models/searchChips';
 
 /**
  * Under the Search page's field: which kind of result shows (All · Issues ·

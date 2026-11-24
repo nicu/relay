@@ -15,8 +15,8 @@ import {
 import { isEdited } from '../../shared/issue-thread';
 import { plainMarkdown } from '../../shared/markdown';
 import type { RichNode } from '../../shared/rich-text';
-import { diffWords, lineCount } from '../../shared/text-diff';
-import type { ThreadEntryBody } from '../presenters/ThreadEntryPresenter';
+import { diffWords, lineCount, type DiffRun } from '../../shared/text-diff';
+import type { RenderAttachment } from '../presenters/MarkdownPresenter';
 
 /** A stored comment (Comments), or a change from Jira's history or Inbox. */
 export type ActivityEntry =
@@ -178,3 +178,20 @@ export const acceptedEntryView = (fieldName: string, me: Face | undefined) => ({
   text: `accepted ${fieldName} from Assistant`,
   menuLabel: 'Event options',
 });
+
+/**
+ * What the entry quotes: a stored comment's rich text (its ADF, else its
+ * Markdown), plain text, or a field's text with its word diff.
+ */
+export type ThreadEntryBody =
+  | {
+      kind: 'markdown';
+      text: string;
+      /** Jira's ADF, when it was stored with the comment. */
+      adf?: unknown;
+      onOpenUrl: (url: string) => void;
+      /** Draws a file the comment embeds. */
+      renderAttachment?: RenderAttachment;
+    }
+  | { kind: 'text'; text: string }
+  | { kind: 'diff'; runs: DiffRun[] };

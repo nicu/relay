@@ -1,13 +1,6 @@
 import { Note } from '../primitives';
 import { RuleEditorSectionPresenter } from './RuleEditorSectionPresenter';
-
-/** One heads-up: its sentence, its tone, and a link (open the other rule, or a fix). */
-export interface HeadsUpView {
-  key: string;
-  tone: 'warning' | 'info';
-  text: string;
-  action?: { label: string; onClick: () => void };
-}
+import type { HeadsUpView } from '../view-models/ruleHeadsUp';
 
 /**
  * The rule editor's Heads-up (docs/rules.md › Heads-up), last under the

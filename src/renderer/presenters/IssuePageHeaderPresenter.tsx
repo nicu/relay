@@ -12,18 +12,12 @@ import {
   ToolButton,
 } from '../primitives';
 import type { PinToolView } from '../view-models/issuePanel';
-import {
-  IssueViewControlsPresenter,
-  type IssueViewControls,
-} from './IssueViewControlsPresenter';
-import {
-  DraftActionsPresenter,
-  type DraftActions,
-} from './DraftActionsPresenter';
-import {
-  headerPanelToggle,
-  type PanelToggleView,
-} from './PanelTogglePresenter';
+import { IssueViewControlsPresenter } from './IssueViewControlsPresenter';
+import type { IssueViewControls } from '../view-models/issuesView';
+import { DraftActionsPresenter } from './DraftActionsPresenter';
+import type { DraftActions } from '../view-models/draftActions';
+import { headerPanelToggle } from './PanelTogglePresenter';
+import type { PanelToggleView } from '../view-models/panelToggle';
 import styles from './IssuePageHeaderPresenter.module.css';
 
 type IssueLink = IssueLinkActions & { href: string };

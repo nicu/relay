@@ -11,7 +11,7 @@ import {
 import type { Action, WhenKind } from '../../shared/rules/model';
 import { placeholderHint } from '../../shared/rules/text';
 import type { SegmentedOption } from '../primitives';
-import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
+import type { PickerGroupView } from './ruleCondition';
 
 /** One line of an action's settings, drawn in order. */
 export type ActionSettingView =

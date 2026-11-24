@@ -9,7 +9,7 @@ import {
   type Tab,
   type TabsView,
 } from '../../shared/tabs';
-import type { NavListItem } from '../presenters/NavListPresenter';
+import type { NavListItem } from '../view-models/windowPage';
 import { runCommand } from './useCommands';
 import { readStore, useStore } from './useStore';
 

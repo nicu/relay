@@ -13,10 +13,8 @@ import {
 } from '../hooks/useContextMenu';
 import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
-import {
-  RepoQuestionPresenter,
-  type RepoQuestionView,
-} from '../presenters/RepoQuestionPresenter';
+import { RepoQuestionPresenter } from '../presenters/RepoQuestionPresenter';
+import type { RepoQuestionView } from '../view-models/repoQuestion';
 
 /** What's ticked: some repositories, or all of them (those linked later too). */
 type Pick = string[] | 'all';

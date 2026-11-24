@@ -1,7 +1,7 @@
 import { quickActionsFor, starterDetail } from '../../shared/skills';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { useSkills } from '../data/useSkills';
-import type { StarterView } from '../presenters/ConversationStartPresenter';
+import type { StarterView } from '../view-models/conversationStart';
 import { useChatSkills } from './useChatSkills';
 import { useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';

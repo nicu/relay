@@ -1,24 +1,9 @@
 import { Button, CheckGroup, CheckRow, Dialog, Text } from '../primitives';
+import type {
+  PlaybookPickView,
+  PlaybookStepView,
+} from '../view-models/playbookRun';
 import styles from './PlaybookRunPresenter.module.css';
-
-/** A step as the run dialog shows it. */
-export interface PlaybookStepView {
-  id: string;
-  label: string;
-  /** Why it's skipped, where it comes from, or that it always runs. */
-  description: string;
-  checked: boolean;
-  /** Only optional steps can be ticked off; skipped ones never run. */
-  toggles: boolean;
-}
-
-/** A move whose status the issue's project names otherwise: picked here. */
-export interface PlaybookPickView {
-  stepId: string;
-  /** `Status for “In Progress”: Construction`. */
-  label: string;
-  onPick: () => void;
-}
 
 /**
  * A playbook's run dialog (docs/plans/playbooks.md › Playbooks): its steps

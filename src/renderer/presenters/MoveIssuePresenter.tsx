@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { WorklogFormValues } from '../../shared/worklog-form';
 import {
   Button,
@@ -10,17 +10,7 @@ import {
 } from '../primitives';
 import styles from './MoveIssuePresenter.module.css';
 import { WorklogFieldsPresenter } from './WorklogFieldsPresenter';
-
-/** One field the move asks for, as the dialog shows it. */
-export interface MoveFieldView {
-  id: string;
-  name: string;
-  /** A typed field: how; a picked one gives `pick`. */
-  input?: 'text' | 'paragraph' | 'number' | 'date';
-  value?: string;
-  /** An option field's picker (a button dropping its options). */
-  pick?: ReactNode;
-}
+import type { MoveFieldView } from '../view-models/moveIssue';
 
 /**
  * Moving an issue to a status whose screen wants something: the fields Jira

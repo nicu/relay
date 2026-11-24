@@ -9,24 +9,14 @@ import {
   Text,
   ToolButton,
   type IconName,
-  type SegmentedOption,
 } from '../primitives';
 import {
   CalendarRangePresenter,
   CalendarStepperPresenter,
 } from './CalendarStepperPresenter';
-import {
-  headerPanelToggle,
-  type PanelToggleView,
-} from './PanelTogglePresenter';
-
-/** A header's views switch (`My work | Standup`), right-most; `testId` the same wherever it's drawn. */
-export interface HeaderViews {
-  options: SegmentedOption<string>[];
-  value: string;
-  onChange: (view: string) => void;
-  testId?: string;
-}
+import { headerPanelToggle } from './PanelTogglePresenter';
+import type { PanelToggleView } from '../view-models/panelToggle';
+import type { HeaderViews } from '../view-models/issuesView';
 
 interface WeekHeaderPresenterProps {
   title: string;

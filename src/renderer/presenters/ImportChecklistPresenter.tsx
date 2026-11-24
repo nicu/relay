@@ -1,15 +1,6 @@
 import { Button, Checkbox, Chip, Dialog, Text } from '../primitives';
+import type { ImportChecklistRowView } from '../view-models/skillsPage';
 import styles from './ImportChecklistPresenter.module.css';
-
-export interface ImportChecklistRowView {
-  id: string;
-  name: string;
-  /** `unchanged`: already here with the same content, shown but not tickable. */
-  state: 'new' | 'replaces' | 'unchanged';
-  /** A line under it ("Unknown here: QA. It arrives turned off."). */
-  detail?: string;
-  checked: boolean;
-}
 
 const STATE_LABELS = {
   new: 'new',

@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 import type { RichNode } from '../../shared/rich-text';
 import { ConversationMessagePresenter } from '../presenters/ConversationMessagePresenter';
-import type { IssueRefView } from '../presenters/IssueKeyPresenter';
+import type { IssueRefView } from '../view-models/issueKey';
 import { TextEditPresenter } from '../presenters/TextEditPresenter';
 import { RichTextEditor, type IssueLinkActions } from '../primitives';
 import type { ConversationEntryView } from '../view-models/conversationEntries';

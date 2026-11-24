@@ -3,16 +3,7 @@ import {
   AttachmentImage,
   AttachmentVideo,
 } from '../primitives';
-
-export type AttachmentRefView =
-  /** An image the app shows: its thumbnail inline, or a chip in a sentence. */
-  | { kind: 'image'; name: string; src: string; block: boolean }
-  /** A video the app plays: its poster inline, or a chip in a sentence. */
-  | { kind: 'video'; name: string; poster: string; block: boolean }
-  /** Any other file: a chip that opens it in Jira. */
-  | { kind: 'file'; name: string }
-  /** A name the issue no longer lists. */
-  | { kind: 'missing'; name: string };
+import type { AttachmentRefView } from '../view-models/issuePanel';
 
 interface AttachmentRefPresenterProps {
   view: AttachmentRefView;

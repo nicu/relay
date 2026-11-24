@@ -8,7 +8,7 @@ import { withReleaseDates } from '../../shared/release-lanes';
 import { groupIssues, statusColumns } from '../../shared/workflow';
 import { useFilterContext } from '../data/useFilterContext';
 import { useIssueList } from '../data/useIssueList';
-import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
+import type { IssuesViewMode } from '../view-models/epicPage';
 import {
   draftsGroup,
   releaseGroupOpen,

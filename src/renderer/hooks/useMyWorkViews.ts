@@ -1,5 +1,5 @@
 import type { MyWorkView } from '../../shared/pages';
-import type { HeaderViews } from '../presenters/WeekHeaderPresenter';
+import type { HeaderViews } from '../view-models/issuesView';
 import { runCommand } from './useCommands';
 
 const OPTIONS: { value: MyWorkView; label: string }[] = [

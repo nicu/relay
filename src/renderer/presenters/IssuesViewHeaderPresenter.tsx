@@ -1,13 +1,8 @@
 import { HeaderBar, Segmented, Text } from '../primitives';
-import {
-  IssueViewControlsPresenter,
-  type IssueViewControls,
-} from './IssueViewControlsPresenter';
-import {
-  headerPanelToggle,
-  type PanelToggleView,
-} from './PanelTogglePresenter';
-import type { HeaderViews } from './WeekHeaderPresenter';
+import { IssueViewControlsPresenter } from './IssueViewControlsPresenter';
+import type { IssueViewControls, HeaderViews } from '../view-models/issuesView';
+import { headerPanelToggle } from './PanelTogglePresenter';
+import type { PanelToggleView } from '../view-models/panelToggle';
 import type { CalendarRange } from '../../shared/calendar';
 import {
   CalendarRangePresenter,

@@ -3,7 +3,6 @@
 
 import type { CommandResult } from '../../shared/commands';
 import type { IssueStatus } from '../../shared/data/models';
-import type { PlaybookStepView } from '../presenters/PlaybookRunPresenter';
 
 type Plan = CommandResult<'playbook.plan'>;
 type Runs = CommandResult<'playbook.run'>['runs'];
@@ -78,4 +77,23 @@ export function runSummary(name: string, runs: Runs): string {
         : `${head}; ${failed.map((step) => `${step.label} failed (${step.reason ?? 'no reason'})`).join('; ')}`;
     })
     .join('. ');
+}
+
+/** A move whose status the issue's project names otherwise: picked here. */
+export interface PlaybookPickView {
+  stepId: string;
+  /** `Status for “In Progress”: Construction`. */
+  label: string;
+  onPick: () => void;
+}
+
+/** A step as the run dialog shows it. */
+export interface PlaybookStepView {
+  id: string;
+  label: string;
+  /** Why it's skipped, where it comes from, or that it always runs. */
+  description: string;
+  checked: boolean;
+  /** Only optional steps can be ticked off; skipped ones never run. */
+  toggles: boolean;
 }

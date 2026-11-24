@@ -1,12 +1,11 @@
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { isRunning, type TimerOrigin } from '../../shared/timers';
-import type { DraftActions } from '../presenters/DraftActionsPresenter';
-import {
-  DECIDE,
-  LEAVE,
-  type DetailHeaderLeave,
-  type DetailHeaderTool,
-} from '../presenters/InboxDetailHeaderPresenter';
+import type { DraftActions } from '../view-models/draftActions';
+import { DECIDE, LEAVE } from '../lib/headerPriority';
+import type {
+  DetailHeaderLeave,
+  DetailHeaderTool,
+} from '../view-models/inboxDetailHeader';
 import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';

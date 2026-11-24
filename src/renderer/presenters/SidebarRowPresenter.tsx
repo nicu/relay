@@ -1,51 +1,6 @@
-import { SideRow, type IconName, type SideRowAction } from '../primitives';
-import type { SidebarRowView } from '../view-models/sidebar';
+import { SideRow } from '../primitives';
+import type { SidebarRowView, SidebarRow } from '../view-models/sidebar';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
-import type { EpicNavItem } from './EpicNavPresenter';
-import type { NavListItem } from './NavListPresenter';
-
-export type SidebarSection = 'epics' | 'timers';
-
-/** A project in the sidebar's Epics, with its epics. */
-export interface ProjectNavItem {
-  key: string;
-  name: string;
-  epics: EpicNavItem[];
-}
-
-/** One row of the sidebar's tree. */
-export type SidebarRow =
-  | { kind: 'nav'; item: NavListItem }
-  | {
-      kind: 'heading';
-      id: SidebarSection;
-      label: string;
-      icon?: IconName;
-      count?: number;
-      actions?: readonly SideRowAction[];
-    }
-  | {
-      kind: 'project';
-      key: string;
-      name: string;
-      count: number;
-      actions?: readonly SideRowAction[];
-    }
-  | { kind: 'epic'; item: EpicNavItem; nested: boolean }
-  | {
-      /** A running timer (docs/plans/playbooks.md › Timers). */
-      kind: 'timer';
-      issueKey: string;
-      summary: string;
-      /** Its day's real total so far: `1:42`. */
-      elapsed: string;
-      running: boolean;
-      /** Other timers run: Stop Other Timers is offered. */
-      others: boolean;
-      /** Running, it probably should have ended (`suggestTimerEnd`). */
-      suggested?: { id: string; at: number; label: string; reason: string };
-      actions?: readonly SideRowAction[];
-    };
 
 interface SidebarRowPresenterProps {
   row: SidebarRow;

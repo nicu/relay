@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { PanelToggleView } from '../presenters/PanelTogglePresenter';
+import type { PanelToggleView } from '../view-models/panelToggle';
 import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
 

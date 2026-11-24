@@ -15,7 +15,7 @@ import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { issueUnavailable, pinTool } from '../view-models/issuePanel';
 import { Loader } from '../primitives';
-import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
+import type { IssueViewControls } from '../view-models/issuesView';
 import { EpicPageContainer } from './EpicPageContainer';
 import { IssuePanelContainer } from './IssuePanelContainer';
 

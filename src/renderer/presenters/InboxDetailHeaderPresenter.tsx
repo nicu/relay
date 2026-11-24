@@ -10,11 +10,14 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
-import {
-  DraftActionsPresenter,
-  type DraftActions,
-} from './DraftActionsPresenter';
+import { DraftActionsPresenter } from './DraftActionsPresenter';
+import type { DraftActions } from '../view-models/draftActions';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
+import { DECIDE, LEAVE, TOOL, TRIAGE } from '../lib/headerPriority';
+import type {
+  DetailHeaderLeave,
+  DetailHeaderTool,
+} from '../view-models/inboxDetailHeader';
 import styles from './InboxDetailHeaderPresenter.module.css';
 
 /** The item's actions; shortcuts are labels for the tooltips. */
@@ -33,37 +36,6 @@ export interface InboxDetailHeaderActions {
     done?: string;
     dismiss?: string;
   };
-}
-
-/**
- * Which buttons stay longest as the header narrows (lower folds into its
- * ⋯ first): a draft's Publish and Discard, Done and Not mine, then read
- * and Snooze, then the issue's tools, and the way out (Copy link, Open in
- * tab, Open in browser) first.
- */
-export const LEAVE = 0;
-export const TOOL = 1;
-const TRIAGE = 2;
-export const DECIDE = 3;
-
-/** A header button: an issue's Log time, Copy link. */
-export interface DetailHeaderTool {
-  /** How long it stays as the header narrows (`LEAVE`: folds first). */
-  priority?: number;
-  icon: IconName;
-  label: string;
-  shortcut?: string;
-  pressed?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}
-
-/** Open in tab and Open in browser, after a divider at the row's end. */
-export interface DetailHeaderLeave {
-  onOpenInTab?: () => void;
-  openInTabShortcut?: string;
-  onOpenInJira?: () => void;
-  openInJiraShortcut?: string;
 }
 
 interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {

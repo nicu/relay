@@ -5,9 +5,9 @@ import type { ProjectRef } from '../../shared/projects';
 import { pageTitle, PROJECT_PAGE, type PageTitle } from '../../shared/pages';
 import { pageOf, type TabsView } from '../../shared/tabs';
 import { shownKey } from '../../shared/new-issue';
-import type { IconName } from '../primitives';
-import type { StripTabView } from '../presenters/TabStripPresenter';
 import { issueTypeView } from './issueRow';
+import type { IssueTypeKind } from '../../shared/workflow';
+import type { IconName } from '../primitives';
 
 /** A page's title, with the stored issue or the project's name it shows. */
 export function titleOf(
@@ -77,3 +77,14 @@ export function recentRows(
 /** Which side of a tab a drag over it lands on, from the pointer's x. */
 export const dropSide = (x: number, rect: { left: number; width: number }) =>
   x < rect.left + rect.width / 2 ? ('before' as const) : ('after' as const);
+
+/** One tab as the strip draws it. */
+export interface StripTabView {
+  id: string;
+  label: string;
+  tooltip: string;
+  /** An issue's page shows its type; any other page its icon. */
+  lead: { icon: IconName } | { type: { kind: IssueTypeKind; name: string } };
+  pinned: boolean;
+  active: boolean;
+}

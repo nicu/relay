@@ -26,7 +26,6 @@ import {
 import { issueSkills, type Skill } from '../../shared/skills';
 import type { UndoState } from '../../shared/undo';
 import type { UpcomingRelease } from '../../shared/release-readiness';
-import type { PaletteRowView } from '../presenters/CommandPalettePresenter';
 import { skillIcon } from './conversationEntries';
 import type { PluginPaletteEntry } from './plugins';
 import type { AccountView } from '../../shared/stores';
@@ -34,6 +33,7 @@ import { commandIcon } from './commandIcons';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
+import type { PaletteListRowView } from './paletteList';
 
 /** What picking a row does. */
 export type PaletteAction =
@@ -429,4 +429,11 @@ export function selectionChip(
     type: selection.type ? issueTypeView(selection.type) : undefined,
     text: selection.title ?? '',
   };
+}
+
+export interface PaletteRowView extends Omit<
+  PaletteListRowView,
+  'epic' | 'mark' | 'keys'
+> {
+  keys: string[];
 }

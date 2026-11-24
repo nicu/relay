@@ -1,18 +1,6 @@
 import { AttachmentTile, Text } from '../primitives';
+import type { AttachmentTileView } from '../view-models/issuePanel';
 import styles from './IssueAttachmentsPresenter.module.css';
-
-export interface AttachmentTileView {
-  id: string;
-  name: string;
-  /** "240 KB · 2d". */
-  meta: string;
-  /** The thumbnail URL, for an image or video the app shows. */
-  thumbnail?: string;
-  /** A video: drawn with a play badge. */
-  video?: boolean;
-  /** What a click does: "View", "Play" or "Open in Jira". */
-  action: string;
-}
 
 interface IssueAttachmentsPresenterProps {
   items: AttachmentTileView[];

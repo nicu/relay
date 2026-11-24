@@ -14,7 +14,6 @@ import type { EpicTimeline } from '../../shared/epic-timeline';
 import { formatDayMonth, plural } from '../../shared/format';
 import type { EpicBurnupPresenter } from '../presenters/EpicBurnupPresenter';
 import type { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
-import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 
 /** The command each mode of the layout switch runs. */
 export const VIEW_MODE_COMMANDS = {
@@ -214,3 +213,5 @@ export function epicBurnupView(
     paceDetail: paceDetail(timeline.pace, whose, unit),
   };
 }
+
+export type IssuesViewMode = 'list' | 'board' | 'timeline' | 'calendar';

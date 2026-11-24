@@ -12,12 +12,6 @@ import {
 import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './IssueKeyPresenter.module.css';
 
-/** What a key in text knows of its issue, when Relay holds it. */
-export interface IssueRefView {
-  status?: StatusKind;
-  type?: IssueTypeView;
-}
-
 /**
  * A row's issue key in the mono key face, led by its status's and type's
  * icons when given (an answer's keys too, `inText` in the sentence's own

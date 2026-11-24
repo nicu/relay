@@ -15,42 +15,11 @@ import {
 import type { Topic } from '../../shared/data/topics';
 import type { FetchStepView } from '../view-models/fetchEverything';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
+import type {
+  OutboxRowView,
+  SyncFailureRowView,
+} from '../view-models/syncStatus';
 import styles from './OutboxPopoverPresenter.module.css';
-
-export interface OutboxRowView {
-  id: number;
-  issueKey: string;
-  /** "To Do → In Progress", "Comment: “Empty state done…”". */
-  text: string;
-  /** "10:44". */
-  time: string;
-  failed: boolean;
-  /** Changed in Jira since it was made here: the user picks a side. */
-  conflict?: boolean;
-  /** Why Jira refused it, or that it waits. */
-  title: string;
-  /** Refused: Jira's reason, shown under it. */
-  reason?: string;
-  /** The words it carries (a comment's): Copy text keeps them. */
-  copyText?: string;
-}
-
-/** A topic that failed to sync from Jira. */
-export interface SyncFailureRowView {
-  topic: Topic;
-  /** The issue key, or the page: "ONE-12", "Inbox". */
-  label: string;
-  /** "Couldn’t read this issue". */
-  text: string;
-  /** How long since it last synced ("3h"); empty if it never did. */
-  time: string;
-  /** Jira's reason, shown under it. */
-  reason: string;
-  title: string;
-  /** Where it shows: an issue (or epic) to open, or a page. */
-  issueKey?: string;
-  page?: 'nav.inbox' | 'nav.myWork' | 'nav.timesheet';
-}
 
 /**
  * The changes not in Jira yet, over the sync status: what the state

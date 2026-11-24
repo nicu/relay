@@ -4,8 +4,7 @@
 
 import type { Issue } from '../../shared/data/models';
 import { shownKey } from '../../shared/new-issue';
-import type { NavListItem } from '../presenters/NavListPresenter';
-import type { SegmentedOption } from '../primitives';
+import type { SegmentedOption, IconName } from '../primitives';
 
 export type PagePane = 'page' | 'issue';
 
@@ -74,4 +73,14 @@ export function sidebarPages(
       }
       return item;
     });
+}
+
+export interface NavListItem {
+  id: string;
+  label: string;
+  icon: IconName;
+  badge?: number;
+  trailing?: string;
+  /** The keys that open it, drawn at the label's size. */
+  shortcut?: string;
 }

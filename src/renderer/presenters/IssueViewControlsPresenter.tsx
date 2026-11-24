@@ -1,40 +1,6 @@
-import type { Ref } from 'react';
 import { GhostButton } from '../primitives';
-import {
-  ViewModeSwitchPresenter,
-  type IssuesViewMode,
-} from './ViewModeSwitchPresenter';
-
-/** A button that opens its menu under it (`useMenuButton`). */
-export interface MenuButtonControl {
-  open: boolean;
-  buttonRef?: Ref<HTMLButtonElement>;
-  onToggle: () => void;
-}
-
-/**
- * An issue list's controls, each drawn when given: New issue, View (its
- * grouping, ordering and direction, what rows show), layout.
- */
-export interface IssueViewControls {
-  /** New issue (⌘N); none where there's no project to create in. */
-  onNewIssue?: () => void;
-  newIssueShortcut?: string;
-  display?: MenuButtonControl;
-  layout?: {
-    mode: IssuesViewMode;
-    onChange: (mode: IssuesViewMode) => void;
-    /** Offers Timeline (an epic's issues). */
-    timeline?: boolean;
-    /** Offers Calendar (My work, a project's or an epic's issues). */
-    calendar?: boolean;
-  };
-  /**
-   * The Calendar's period, while it shows (`November 2026`): a menu to
-   * step it (today, previous, next) and pick its range (day, week, month).
-   */
-  calendar?: MenuButtonControl & { title: string };
-}
+import { ViewModeSwitchPresenter } from './ViewModeSwitchPresenter';
+import type { IssueViewControls } from '../view-models/issuesView';
 
 /**
  * `+ New issue  Zoom ▾ | November 2026 ▾  ⚙ View  ☰ ▦`: the layout switch last. A fragment, so a header calling it folds each on its own.

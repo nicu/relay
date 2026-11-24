@@ -22,12 +22,7 @@ import {
   sentenceCase,
   type TimeFormat,
 } from '../../shared/format';
-import type {
-  OutboxRowView,
-  SyncFailureRowView,
-} from '../presenters/OutboxPopoverPresenter';
-import type { SyncStatusView } from '../presenters/SyncStatusPresenter';
-import type { IconName, SyncMarkView } from '../primitives';
+import type { IconName, SyncMarkView, DotTone } from '../primitives';
 
 /** Every label the status can show, so it keeps one width. */
 export const SYNC_STATUS_LABELS = [
@@ -344,4 +339,52 @@ export function syncMarkView(
     };
   }
   return undefined;
+}
+
+export interface OutboxRowView {
+  id: number;
+  issueKey: string;
+  /** "To Do → In Progress", "Comment: “Empty state done…”". */
+  text: string;
+  /** "10:44". */
+  time: string;
+  failed: boolean;
+  /** Changed in Jira since it was made here: the user picks a side. */
+  conflict?: boolean;
+  /** Why Jira refused it, or that it waits. */
+  title: string;
+  /** Refused: Jira's reason, shown under it. */
+  reason?: string;
+  /** The words it carries (a comment's): Copy text keeps them. */
+  copyText?: string;
+}
+
+/** A topic that failed to sync from Jira. */
+export interface SyncFailureRowView {
+  topic: Topic;
+  /** The issue key, or the page: "ONE-12", "Inbox". */
+  label: string;
+  /** "Couldn’t read this issue". */
+  text: string;
+  /** How long since it last synced ("3h"); empty if it never did. */
+  time: string;
+  /** Jira's reason, shown under it. */
+  reason: string;
+  title: string;
+  /** Where it shows: an issue (or epic) to open, or a page. */
+  issueKey?: string;
+  page?: 'nav.inbox' | 'nav.myWork' | 'nav.timesheet';
+}
+
+/** What the status shows: a dot (Synced) or an icon (Syncing, Offline, Not saved). */
+export interface SyncStatusView {
+  lead: { dot: DotTone } | { icon: IconName; spin?: boolean };
+  label: string;
+  /** Changes waiting, or refused. */
+  count?: number;
+  /** In a sentence, the count's word: `Offline · 3 waiting`. */
+  countNoun?: string;
+  tone?: 'normal' | 'strong' | 'fail';
+  /** The tooltip: what it means now. */
+  detail?: string;
 }

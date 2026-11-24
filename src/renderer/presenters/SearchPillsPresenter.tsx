@@ -1,14 +1,6 @@
 import { Chip, Icon } from '../primitives';
+import type { SearchPillView } from '../view-models/quickOpenPills';
 import styles from './SearchPillsPresenter.module.css';
-
-/** A search pill: Comments, By Ana Pop ×, Not done. */
-export interface SearchPillView {
-  id: string;
-  label: string;
-  selected: boolean;
-  /** Holds a value (a person): an × takes it off. */
-  removable?: boolean;
-}
 
 /**
  * The search pills, in groups (where the words match, who, which issues):

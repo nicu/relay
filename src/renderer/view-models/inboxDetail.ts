@@ -8,7 +8,6 @@ import type {
 } from '../../shared/data/inbox';
 import { conditionId, snoozeConditions } from '../../shared/inbox-notes';
 import { snoozeText } from '../../shared/inbox-text';
-import type { ReasonAction } from '../presenters/IssueReasonPresenter';
 import type { SnoozeOption } from './snoozeMenu';
 
 /** What an item's buttons do. */
@@ -89,3 +88,10 @@ export const snoozeConditionOptions = (
     label: snoozeText(condition),
     onSelect: () => pick(condition),
   }));
+
+export interface ReasonAction {
+  label: string;
+  shortcut?: string;
+  disabled?: boolean;
+  onClick: () => void;
+}

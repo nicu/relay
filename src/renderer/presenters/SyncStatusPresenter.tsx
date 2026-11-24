@@ -4,24 +4,10 @@ import {
   Icon,
   StatusButton,
   ToolButton,
-  type DotTone,
-  type IconName,
   type StatusShape,
 } from '../primitives';
+import type { SyncStatusView } from '../view-models/syncStatus';
 import styles from './SyncStatusPresenter.module.css';
-
-/** What the status shows: a dot (Synced) or an icon (Syncing, Offline, Not saved). */
-export interface SyncStatusView {
-  lead: { dot: DotTone } | { icon: IconName; spin?: boolean };
-  label: string;
-  /** Changes waiting, or refused. */
-  count?: number;
-  /** In a sentence, the count's word: `Offline · 3 waiting`. */
-  countNoun?: string;
-  tone?: 'normal' | 'strong' | 'fail';
-  /** The tooltip: what it means now. */
-  detail?: string;
-}
 
 interface SyncStatusPresenterProps {
   status: SyncStatusView;

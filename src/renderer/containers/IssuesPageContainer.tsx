@@ -15,12 +15,12 @@ import { useSyncMenu } from '../hooks/useSyncMenu';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { ListPageLayout } from '../layouts/ListPageLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
-import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
-import { VIEW_MODE_COMMANDS } from '../view-models/epicPage';
 import {
+  type IssueViewControls,
   issuesViewBody,
   type IssuesViewProps,
 } from '../view-models/issuesView';
+import { VIEW_MODE_COMMANDS } from '../view-models/epicPage';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { IssuesViewBodyContainer } from './IssuesViewBodyContainer';
 

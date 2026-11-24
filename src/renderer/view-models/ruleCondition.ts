@@ -2,7 +2,6 @@
 // offers and what ticking a row gives, its warnings. The form wires the
 // handlers; everything decided here is pure.
 
-import type { MouseEvent } from 'react';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
@@ -33,12 +32,9 @@ import {
   type StatusChoice,
 } from '../../shared/rules/statuses';
 import { userName, valueText, workdayText } from '../../shared/rules/text';
-import type {
-  ConditionValueView,
-  ConditionWarningView,
-} from '../presenters/RuleConditionRowPresenter';
-import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { statusGroups } from './ruleStatuses';
+import type { MouseEvent } from 'react';
+import type { Face } from '../../shared/data/models';
 
 /** What the row's handlers do; the value is decided here. */
 export interface ConditionValueContext {
@@ -283,4 +279,41 @@ export function conditionPicker(
     default:
       return textPicker(row, label, list as string[]);
   }
+}
+
+export type ConditionValueView =
+  | {
+      mode: 'picker';
+      text: string;
+      onOpen: (e: MouseEvent<HTMLElement>) => void;
+      open: boolean;
+      /** Focused as its dialog opens: the value left to pick. */
+      autoFocus?: boolean;
+    }
+  | {
+      mode: 'number';
+      text: string;
+      suffix?: string;
+      onChange: (text: string) => void;
+    }
+  | { mode: 'toggle'; text: string; onToggle: () => void }
+  | { mode: 'none' };
+
+export interface ConditionWarningView {
+  text: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+export interface PickerOptionView {
+  id: string;
+  label: string;
+  checked: boolean;
+  meta?: string;
+  /** People's options show their face. */
+  person?: Face;
+}
+export interface PickerGroupView {
+  heading?: string;
+  options: PickerOptionView[];
 }

@@ -1,10 +1,8 @@
 import { targetQuestionText } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
 import { runCommand } from '../hooks/useCommands';
-import {
-  TargetQuestionPresenter,
-  type TargetQuestionView,
-} from '../presenters/TargetQuestionPresenter';
+import { TargetQuestionPresenter } from '../presenters/TargetQuestionPresenter';
+import type { TargetQuestionView } from '../view-models/targetQuestion';
 
 /**
  * "Which issue is this for?" in a conversation (docs/assistant.md › Tags):

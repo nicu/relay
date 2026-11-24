@@ -10,8 +10,6 @@ import type { Attachment, Face, RelatedIssue } from '../../shared/data/models';
 import { formatAge, formatBytes } from '../../shared/format';
 import type { ThreadTab } from '../../shared/issue-thread';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
-import type { AttachmentRefView } from '../presenters/AttachmentRefPresenter';
-import type { AttachmentTileView } from '../presenters/IssueAttachmentsPresenter';
 import type { PanelTab, PriorityLevel, SyncMarkView } from '../primitives';
 import { embeddedFile } from './richImages';
 
@@ -313,4 +311,27 @@ export function richFieldRow({
     hasBody: error || suggestion || editing || showsText,
     canEdit: !editing && editable && !empty,
   };
+}
+
+export type AttachmentRefView =
+  /** An image the app shows: its thumbnail inline, or a chip in a sentence. */
+  | { kind: 'image'; name: string; src: string; block: boolean }
+  /** A video the app plays: its poster inline, or a chip in a sentence. */
+  | { kind: 'video'; name: string; poster: string; block: boolean }
+  /** Any other file: a chip that opens it in Jira. */
+  | { kind: 'file'; name: string }
+  /** A name the issue no longer lists. */
+  | { kind: 'missing'; name: string };
+
+export interface AttachmentTileView {
+  id: string;
+  name: string;
+  /** "240 KB · 2d". */
+  meta: string;
+  /** The thumbnail URL, for an image or video the app shows. */
+  thumbnail?: string;
+  /** A video: drawn with a play badge. */
+  video?: boolean;
+  /** What a click does: "View", "Play" or "Open in Jira". */
+  action: string;
 }

@@ -1,14 +1,13 @@
 // A menu as plain data: its levels, its search through them, how the keyboard
 // walks its rows and what each row draws.
 
-import type { ReactNode } from 'react';
 import { bindingKeys, fromAccelerator } from '../../shared/keymap';
 import { matchIn } from '../../shared/text-match';
 import type { Platform } from '../../shared/window-frame';
 import type { MenuRequest } from '../hooks/menuHost';
 import type { MenuEntry } from '../hooks/useContextMenu';
-import type { MenuRowView } from '../presenters/MenuLevelPresenter';
 import type { FloatingAnchor } from '../primitives';
+import type { ReactNode } from 'react';
 
 /** How far Page Up / Page Down move. */
 const PAGE = 8;
@@ -365,3 +364,29 @@ export function menuRowViews({
     ];
   });
 }
+
+/** A menu's row; `index` is its place among the level's rows. */
+export type MenuRowView =
+  | { kind: 'separator'; index: number }
+  | { kind: 'heading'; index: number; text: string }
+  | {
+      kind: 'item';
+      index: number;
+      id: string;
+      submenu: boolean;
+      checked?: boolean;
+      /** Its checkbox toggles on its own (`MenuEntry.toggle`). */
+      toggle: boolean;
+      disabled: boolean;
+      lead?: ReactNode;
+      issueKey?: string;
+      label: string;
+      match?: [number, number];
+      /** Where it lives, quieter and shortening; what was found stays whole. */
+      path?: string;
+      meta?: string;
+      metaMono?: boolean;
+      status?: ReactNode;
+      keys: string[];
+      active: boolean;
+    };

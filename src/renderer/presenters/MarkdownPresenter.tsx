@@ -26,7 +26,8 @@ import {
   type IssueLinkActions,
   type TestId,
 } from '../primitives';
-import { IssueKeyPresenter, type IssueRefView } from './IssueKeyPresenter';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
+import type { IssueRefView } from '../view-models/issueKey';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
 
 /** Draws an embedded file, named by its file name. */

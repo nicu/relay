@@ -5,13 +5,7 @@ import {
   LinkedTextPresenter,
   type LinkedTextProps,
 } from './LinkedTextPresenter';
-
-export interface ReasonAction {
-  label: string;
-  shortcut?: string;
-  disabled?: boolean;
-  onClick: () => void;
-}
+import type { ReasonAction } from '../view-models/inboxDetail';
 
 interface IssueReasonPresenterProps {
   /**

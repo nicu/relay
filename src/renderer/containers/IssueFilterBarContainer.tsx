@@ -20,11 +20,9 @@ import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
-import {
-  IssueFilterBarPresenter,
-  type FilterPillView,
-} from '../presenters/IssueFilterBarPresenter';
-import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
+import { IssueFilterBarPresenter } from '../presenters/IssueFilterBarPresenter';
+import type { FilterPillView } from '../view-models/issueFilterBar';
+import type { IssueViewControls } from '../view-models/issuesView';
 import { Avatar, type IconName } from '../primitives';
 
 /** Each field's icon, in the menu and on its pill. */

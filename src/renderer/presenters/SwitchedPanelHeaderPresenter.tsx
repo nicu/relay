@@ -6,18 +6,14 @@ import {
   ToolButton,
   type SegmentedOption,
 } from '../primitives';
-import {
-  DraftActionsPresenter,
-  type DraftActions,
-} from './DraftActionsPresenter';
-import {
-  DECIDE,
-  DetailHeaderLeaveButtons,
-  LEAVE,
-  TOOL,
-  type DetailHeaderLeave,
-  type DetailHeaderTool,
-} from './InboxDetailHeaderPresenter';
+import { DraftActionsPresenter } from './DraftActionsPresenter';
+import type { DraftActions } from '../view-models/draftActions';
+import { DECIDE, LEAVE, TOOL } from '../lib/headerPriority';
+import type {
+  DetailHeaderLeave,
+  DetailHeaderTool,
+} from '../view-models/inboxDetailHeader';
+import { DetailHeaderLeaveButtons } from './InboxDetailHeaderPresenter';
 
 /**
  * A switched side panel's header: its panes as a `Segmented` (`■ Epic |

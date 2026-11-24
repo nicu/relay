@@ -8,20 +8,8 @@ import {
 import type { IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './CommandPalettePresenter.module.css';
-import {
-  PaletteListPresenter,
-  type PaletteListRowView,
-  type PaletteListSectionView,
-} from './PaletteListPresenter';
-
-export interface PaletteRowView extends Omit<
-  PaletteListRowView,
-  'epic' | 'mark' | 'keys'
-> {
-  keys: string[];
-}
-
-export type PaletteSectionView = PaletteListSectionView<PaletteRowView>;
+import { PaletteListPresenter } from './PaletteListPresenter';
+import type { PaletteSectionView } from '../view-models/commandPalette';
 
 interface CommandPalettePresenterProps {
   /** What the selection commands act on; none once removed. */

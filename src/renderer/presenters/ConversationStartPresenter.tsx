@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react';
 import { StarterCard, StarterMark, Text } from '../primitives';
+import type { StarterView } from '../view-models/conversationStart';
 import styles from './ConversationStartPresenter.module.css';
-
-/** A skill to start a chat with: its name and what it does in a line. */
-export interface StarterView {
-  id: string;
-  name: string;
-  detail: string;
-}
 
 interface ConversationStartPresenterProps {
   /** `Ask about PAY-12`, `Ask about your Jira work`. */

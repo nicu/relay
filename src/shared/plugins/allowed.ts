@@ -150,6 +150,8 @@ export const PLUGIN_MUTATIONS: { [M in MutationName]: boolean } = {
   messageDraftState: false,
   messageRuleState: false,
   messageDelete: false,
+  errorDelete: false,
+  errorsClear: false,
 };
 
 export const pluginMayQuery = (name: QueryName) => PLUGIN_QUERIES[name];

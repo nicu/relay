@@ -15,6 +15,8 @@ import { useWeekNavigation } from '../hooks/useWeekNavigation';
 import { useWeekSelection } from '../hooks/useWeekSelection';
 import { ListPageLayout } from '../layouts/ListPageLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
+import { Loader } from '../primitives';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
 import { MonthCalendarContainer } from './MonthCalendarContainer';
@@ -57,8 +59,14 @@ export function WeekPageContainer() {
     days: dates,
   });
 
+  // The first read of the range: the loader, never an empty grid.
+  const phase = useLoaderVisible(
+    worklogs.status === 'loading' && !worklogs.data,
+  );
   const body =
-    worklogs.status === 'error' && !worklogs.data ? (
+    phase !== 'content' ? (
+      phase === 'loader' && <Loader size="page" label="Loading worklogs" />
+    ) : worklogs.status === 'error' && !worklogs.data ? (
       <MessagePresenter
         title="Couldn’t load worklogs"
         detail={worklogs.error}

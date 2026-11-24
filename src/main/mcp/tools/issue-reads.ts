@@ -139,7 +139,6 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'list_issues',
-      mode: 'read',
       description:
         "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Inbox, which get_inbox lists), optionally only those the user worked on in a window. Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
       input: {
@@ -173,7 +172,6 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'search_issues',
-      mode: 'read',
       description: `Full-text search of issues stored locally: every word must appear in the key, summary, description or comments (stemmed, so 'locations' finds 'location'; the last word also matches as a prefix). "Quoted phrases", -negation (before any term) and Gmail-style operators narrow it; values take quotes for spaces, names match from their start, me is the user:\n${searchOperatorsText()}\nBest matches first (key and summary weigh most), newest first when only operators are given. When the match is in the description, comments or a field, \`match\` says which (a field by \`name\`) and gives an excerpt with the matched words in **bold**. Fast and works offline, but only knows issues the app has stored (the user's lists and anything opened or found before), and descriptions, comments and fields only for issues whose details were fetched. Prefer jql_search for issues the user isn't involved in.`,
       input: {
         text: z
@@ -214,7 +212,6 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'list_epic_issues',
-      mode: 'read',
       description:
         "Every issue in an epic, in Jira's order, each with its status, type, assignee, priority, story points, fix versions and due date, and the epic's progress (counts by status category). Works offline from what the app stores; the first time, it waits briefly for Jira. Use it for questions about an epic's issues: search_issues returns at most 50.",
       input: { key: issueKey.describe("The epic's key, e.g. PAY-776.") },
@@ -252,11 +249,10 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'jql_search',
-      mode: 'read',
       // It reaches past what the app stores, so the user opts in.
       available: {
         now: () => deps.stores.get('app.preferences').mcpAllowJql,
-        off: 'Jira searches are off in Relay. The user can allow them in Settings › MCP & integrations (Allow Jira searches); meanwhile search_issues searches the issues stored locally.',
+        off: 'Jira searches are off in Relay. The user can allow them in Settings › Access (Allow Jira searches); meanwhile search_issues searches the issues stored locally.',
       },
       description:
         'Runs a JQL query on Jira and returns the matching issues (they are also stored locally, so get_issue works on them afterwards). Needs a connection; offline it fails, and search_issues is the local alternative.',
@@ -280,7 +276,6 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_issue',
-      mode: 'read',
       description:
         "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it, and `suggestions`: Triage's suggested epic, assignee and same-words issues with their evidence (triage_suggestions). The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
       input: { key: issueKey },
@@ -310,7 +305,6 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_comments',
-      mode: 'read',
       description:
         "The newest comments on an issue, oldest of them first, with each one's author, date and Markdown body. `total` says how many it has. Prefer it to get_issue when only the conversation matters, such as answering the last comment. The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
       input: {
@@ -348,7 +342,6 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'list_comments',
-      mode: 'read',
       description:
         "Stored comments across issues, newest first, each whole: the issue, who wrote it (`author`), who it @-mentions (`mentions`, never its writer), when, and its Markdown body. `author` and `mentions` are different questions: comments someone wrote are `author`; comments asking or naming them are `mentions`. Say which in the answer, and start each comment listed with its `byline` (who wrote it → whom it mentions, e.g. `Timotei Hasas → Trudy Turner`) before the issue and the text, so a comment opening with someone's @-mention isn't read as theirs. Narrow by epic (its issues and the epic itself), project and date; give at least one. `more` says when there were more than `limit`. Works offline, over the comments the app has stored (the user's lists and anything opened or fetched).",
       input: {

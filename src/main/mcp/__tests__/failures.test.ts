@@ -10,7 +10,7 @@ vi.mock('electron', () => {
 // A call that fails is on the Errors page (docs/data-layer.md › Error log):
 // an MCP client's as MCP's, with its name; the Assistant's as its own.
 
-const ASSISTANT: McpCaller = { ...READER, local: { askFirst: false } };
+const ASSISTANT: McpCaller = { ...READER, assistant: true };
 
 describe('a tool call that fails', () => {
   it('is recorded once per tool, by whoever called it', async () => {

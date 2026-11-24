@@ -2,6 +2,7 @@
 // to each command. Every call crosses to main, which checks it against what
 // the user granted before it runs; a refused call rejects saying why.
 
+import type { CommandId, CommandParams, CommandResult } from '../commands';
 import type { MutationName, MutationParams } from '../data/mutations';
 import type { QueryName, QueryParams, QueryResult } from '../data/queries';
 import type { PluginSlotContexts, PluginSlotId } from './slots';
@@ -30,6 +31,16 @@ export interface RelayApi {
     name: M,
     params: MutationParams<M>,
   ): Promise<void>;
+  /**
+   * Runs one of the app's main commands by id (`issue.move`, `timer.start`,
+   * `people.search`, ...), as a shortcut or MCP does, and answers its
+   * result. Only those its level allows (`COMMAND_ACCESS` in
+   * shared/access.ts); never a window's, a setting's or another plugin's.
+   */
+  run<K extends CommandId>(
+    id: K,
+    params: CommandParams<K>,
+  ): Promise<CommandResult<K>>;
   /** The app's toast, at the foot of the window. */
   toast(message: string): Promise<void>;
   files: {

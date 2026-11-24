@@ -17,12 +17,13 @@ export type FromPluginWorker =
   /** How a `run` went. */
   | { type: 'done'; id: number; ok: true; value: unknown }
   | { type: 'done'; id: number; ok: false; error: string }
-  /** A `relay` call the command made: `query`, `mutate`, `toast`, `files.open`, `files.save`. */
+  /** A `relay` call the command made: `query`, `mutate`, `run`, `toast`, `files.open`, `files.save`. */
   | { type: 'call'; id: number; method: PluginMethod; args: unknown[] };
 
 export type PluginMethod =
   | 'query'
   | 'mutate'
+  | 'run'
   | 'toast'
   | 'files.open'
   | 'files.save';
@@ -30,6 +31,7 @@ export type PluginMethod =
 export const PLUGIN_METHODS: readonly PluginMethod[] = [
   'query',
   'mutate',
+  'run',
   'toast',
   'files.open',
   'files.save',

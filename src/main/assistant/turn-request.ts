@@ -15,6 +15,7 @@ import {
 } from '../../shared/assistant';
 import { isoDate } from '../../shared/calendar';
 import {
+  BUILTIN_TOOLS,
   builtinModel,
   builtinPrefetch,
   builtinTurnTools,
@@ -220,7 +221,10 @@ export function createTurnPreparer(deps: {
   repo: ConversationsRepository;
   queries: TurnQueries;
   mcpTools: McpToolset;
-  /** Rules, with or without code. */
+  /**
+   * The Assistant's own rule tool (`rules_propose`), beside the MCP rule
+   * tools its data tools take; offered unless the Assistant is off.
+   */
   ruleTools: McpToolDef[];
   turns: TurnStore;
   prefs: () => Preferences;
@@ -232,7 +236,14 @@ export function createTurnPreparer(deps: {
 }) {
   const { repo, queries } = deps;
 
-  const allowedTools = () => dataTools(deps.mcpTools.tools(), deps.prefs());
+  /** The data tools Access allows, then the Assistant's own (not when off). */
+  const allowedTools = () => {
+    const prefs = deps.prefs();
+    const data = dataTools(deps.mcpTools.tools(), prefs);
+    if (prefs.assistantAccess === 'off') return data;
+    const disabled = new Set(prefs.mcpDisabledTools);
+    return [...data, ...deps.ruleTools.filter((t) => !disabled.has(t.name))];
+  };
 
   /**
    * Where drafts made here go: the target's project and epic (an epic: the
@@ -352,7 +363,7 @@ export function createTurnPreparer(deps: {
     const rule =
       scope?.kind === 'rule' ? gatherRuleContext(queries, scope.id) : undefined;
     const home = draftHome(conversation, key);
-    const tools = [...withDraftHome(allowedTools(), home), ...deps.ruleTools];
+    const tools = withDraftHome(allowedTools(), home);
     const code = turnCode(conversation, skill, parts, key, origin);
     const target = key
       ? tags.issues.find((issue) => issue.key === key)
@@ -372,11 +383,18 @@ export function createTurnPreparer(deps: {
       ...endpoint.builtin,
       tools: builtinTurnTools(endpoint.builtin, { skill: !!skill }),
     };
-    const writes = deps.prefs().assistantAccess === 'read-write';
-    // The browser tools are offered: say what they reach.
-    const browser = tools.some((tool) => tool.name === 'browser_tabs');
-    // And a page is there to act on: a flow's room in steps and time.
-    const browserTurn = browser && (deps.browserTabs?.() ?? 0) > 0;
+    // The prompt names only the tools the model is offered: a Built-in
+    // model gets a few of them (the worker's filter), or none.
+    const offered = new Set(
+      tools
+        .map((tool) => tool.name)
+        .filter((name) =>
+          builtin ? builtin.tools && BUILTIN_TOOLS.includes(name) : true,
+        ),
+    );
+    // A page is there to act on: a flow's room in steps and time.
+    const browserTurn =
+      offered.has('browser_tabs') && (deps.browserTabs?.() ?? 0) > 0;
     const message: StartTurn = {
       type: 'turn',
       endpoint: builtin ? { ...endpoint, builtin } : endpoint,
@@ -384,20 +402,20 @@ export function createTurnPreparer(deps: {
         ? builtinInstructions({
             scope,
             rule,
-            tools: builtin.tools,
-            withCode: code !== null,
-            browser: builtin.tools && browser,
-            writes,
+            tools: offered,
+            withCode: builtin.tools && code !== null,
           })
         : // Code tools only with repositories to read.
-          `${chatInstructions({
-            scope,
-            tags,
-            withCode: code !== null,
-            writes,
-            browser,
-            rule,
-          })}\n\n${draftHomeText(home)}`,
+          [
+            chatInstructions({
+              scope,
+              tags,
+              withCode: code !== null,
+              tools: offered,
+              rule,
+            }),
+            ...(offered.has('create_issue_draft') ? [draftHomeText(home)] : []),
+          ].join('\n\n'),
       history: turnHistory(
         repo.messages(job.conversationId),
         job,
@@ -406,7 +424,11 @@ export function createTurnPreparer(deps: {
       ),
       // The first few not held are read first (prefetch), not named.
       request: builtin
-        ? builtinRequest({ ...tags, missing: tags.missing.slice(3) }, asked)
+        ? builtinRequest(
+            { ...tags, missing: tags.missing.slice(3) },
+            asked,
+            offered,
+          )
         : asked,
       ...(builtin
         ? {

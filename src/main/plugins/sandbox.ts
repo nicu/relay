@@ -63,6 +63,7 @@ const BOOTSTRAP = `(function (host) {
   const relay = freeze({
     query: (name, params) => call('query', [name, params]),
     mutate: (name, params) => call('mutate', [name, params]),
+    run: (id, params) => call('run', [id, params]),
     toast: (message) => call('toast', [message]),
     files: freeze({
       open: (file) => call('files.open', [file]),

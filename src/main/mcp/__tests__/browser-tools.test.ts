@@ -20,7 +20,7 @@ function setup() {
   return { run, stop };
 }
 
-const ASSISTANT_READ: McpCaller = { ...READER, local: { askFirst: false } };
+const ASSISTANT_READ: McpCaller = { ...READER, assistant: true };
 
 describe('browser_record_stop', () => {
   it('refuses redact: false to a caller that may only read', async () => {

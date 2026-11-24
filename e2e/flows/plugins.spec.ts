@@ -31,17 +31,19 @@ async function setAccess(
 ) {
   // Turning it on asks first, in main's own dialog.
   if (access !== 'off') await approveNextDialog(app);
-  await palette(page, 'Settings › Plugins');
+  await palette(page, 'Settings › Access: Assistant, MCP clients and plugins');
   await page
     .getByTestId('palette-item')
-    .filter({ hasText: 'Settings › Plugins' })
+    .filter({
+      hasText: 'Settings › Access: Assistant, MCP clients and plugins',
+    })
     .first()
     .click();
   const row = page.locator(
-    '[data-testid="plugin-row"][data-plugin="worklogs-csv"]',
+    '[data-testid="access-level"][data-access-row="plugin:worklogs-csv"]',
   );
-  await row.getByTestId(`plugin-row-access-${access}`).click();
-  await expect(row.getByTestId(`plugin-row-access-${access}`)).toHaveAttribute(
+  await row.getByTestId(`access-level-${access}`).click();
+  await expect(row.getByTestId(`access-level-${access}`)).toHaveAttribute(
     'aria-checked',
     'true',
   );

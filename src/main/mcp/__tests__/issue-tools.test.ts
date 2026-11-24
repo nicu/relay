@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { data, ME, NOW, READER, toolHarness } from './harness';
+import { data, ME, NOW, READER, toolHarness, WRITER } from './harness';
 import { createMcpRequestQueries } from '../../data/mcp-request-queries';
 
-const READ_ONLY = /read-only in Relay/;
+const READ_ONLY = /may only read in Relay/;
 
 const comment = (id: string, authorId: string, body = 'Hello') => ({
   id,
@@ -270,19 +270,15 @@ describe('read-only clients', () => {
     expect(!comment.ok && comment.error).toMatch(READ_ONLY);
   });
 
-  it('gets each field its own refusal from set_fields', async () => {
+  it('is refused set_fields as a whole, before any field', async () => {
     const { addIssue, call } = toolHarness();
     addIssue('NW-1');
-    const answer = data(
-      await call(
-        'set_fields',
-        { key: 'NW-1', fields: { priority: 'High' } },
-        READER,
-      ),
+    const result = await call(
+      'set_fields',
+      { key: 'NW-1', fields: { priority: 'High' } },
+      READER,
     );
-    expect((answer.fields as never)['priority']).toEqual({
-      error: expect.stringMatching(READ_ONLY),
-    });
+    expect(!result.ok && result.error).toMatch(READ_ONLY);
   });
 });
 
@@ -338,15 +334,22 @@ describe('draft issues', () => {
     });
   });
 
-  it('change at once, without approval', async () => {
+  it('change at once, without approval, for a client that may write', async () => {
     const { call, requests } = toolHarness({ commands, askFirst: true });
     await call(
       'create_issue_draft',
       { project: 'NW', type: 'Task', summary: 'One' },
       READER,
     );
+    // add_comment reaches Jira on any other issue: a reader doesn't get it.
+    const refused = await call(
+      'add_comment',
+      { key: 'D-1', body: 'Note' },
+      READER,
+    );
+    expect(!refused.ok && refused.error).toMatch(READ_ONLY);
     const answer = data(
-      await call('add_comment', { key: 'D-1', body: 'Note' }, READER),
+      await call('add_comment', { key: 'D-1', body: 'Note' }, WRITER),
     );
     expect(answer).toMatchObject({
       status: 'done',

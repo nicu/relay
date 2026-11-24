@@ -37,7 +37,6 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'find_people',
-      mode: 'read',
       description:
         "People whose name contains `query`, with their account ids: those the app knows first (offline too), then Jira's user search when online. Use the id with assign_issue.",
       input: {
@@ -64,7 +63,6 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'transition_issue',
-      mode: 'write',
       description:
         "Moves an issue to a status, by name or id: one of the issue's `statusChoices` from get_issue (where its workflow leads). Changes the app at once and syncs to Jira in the background; Jira may still refuse a move its workflow doesn't allow. May wait for approval.",
       input: {
@@ -139,7 +137,6 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'assign_issue',
       // Any caller on a draft; on others it needs write mode (in `write`).
-      mode: 'local',
       description:
         'Assigns an issue to someone (an account id from find_people, or "me"), or unassigns it (null). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it just changes the draft.',
       input: {

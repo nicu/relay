@@ -1,6 +1,7 @@
-// Triage tools: Inbox's read, done, not mine, snooze and wake. They run
-// directly and are never recorded for undo, except that done, not mine and
-// snooze on more than a few items at once go through approval when it's on
+// Triage tools: Inbox's read, done, not mine, snooze and wake (effect
+// `local`: Relay's own state, Read & write only). They run directly and are
+// never recorded for undo, except that done, not mine and snooze on more
+// than a few items at once ask first when "Ask before changes" is on
 // (approved, they're the user's action and undoable).
 
 import { z } from 'zod';
@@ -67,6 +68,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         ...clears,
         call: call(found),
         summary: phrase(what),
+        ask: true,
       });
       return result.ok
         ? ok({ ...(result.data as Record<string, unknown>), ...extra })
@@ -79,7 +81,6 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'inbox_mark_read',
-      mode: 'write',
       description:
         'Marks Inbox items read up to their newest event. They stay in Inbox.',
       input: { ids },
@@ -93,7 +94,6 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'inbox_mark_unread',
-      mode: 'write',
       description: 'Marks Inbox items unread again, from their first event.',
       input: { ids },
       run: ({ ids }, caller) =>
@@ -106,7 +106,6 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'inbox_done',
-      mode: 'write',
       description:
         "Marks Inbox items done: they leave Inbox until something new happens on them. Use inbox_dismiss instead when the item isn't the user's to handle." +
         MANY,
@@ -125,7 +124,6 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'inbox_dismiss',
-      mode: 'write',
       description:
         'Dismisses Inbox items as "not mine": they leave Inbox until something new happens on them, logged as dismissed rather than done.' +
         MANY,
@@ -144,7 +142,6 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'inbox_snooze',
-      mode: 'write',
       description:
         'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; inbox_wake brings them back early.' +
         MANY,
@@ -192,7 +189,6 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'inbox_wake',
-      mode: 'write',
       description: 'Brings snoozed Inbox items back now.',
       input: { ids },
       run: ({ ids }, caller) =>

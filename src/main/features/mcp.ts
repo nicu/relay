@@ -88,7 +88,7 @@ function summaryOf(description: string) {
  * port file, whichever account is shown. Each client belongs to one account
  * (app.db) and its calls run only while Relay shows it. The open account
  * attaches its tools (`registerMcp`); a switch swaps them without restarting
- * the server, which stops only while the shown account's mode is `off` and
+ * the server, which stops only while the shown account has it off and
  * restarts only when the port changes. Publishes `mcp.status` and handles
  * the `mcp.*` client commands. Copy confirmations show in the `app.toast`
  * store (defined by the undo feature).
@@ -145,10 +145,10 @@ export function registerMcpServer({
    * to only, and only while Relay shows it (docs/mcp-server.md › Accounts).
    */
   const refusal = (caller: McpCaller): string | null => {
-    if (caller.local) return null;
+    if (caller.assistant) return null;
     const own = caller.client.account;
     if (!accounts.list().some((entry) => entry.key === own))
-      return 'This client’s Jira account is no longer in Relay. Add a client in Settings › MCP for the account you want.';
+      return 'This client’s Jira account is no longer in Relay. Add a client in Settings › Access for the account you want.';
     const shown = attached?.key ?? accounts.shown();
     if (!attached || !shown)
       return `Relay has no Jira account open now. Open ${hostOf(own)} in Relay first.`;
@@ -231,8 +231,6 @@ export function registerMcpServer({
     try {
       server = await startMcpHttpServer({
         port,
-        // The shown account's, read per request: a switch needs no restart.
-        mode: () => (attached?.mode() === 'read-write' ? 'read-write' : 'read'),
         proofKey: key,
         toolset,
         disabledTools: () => attached?.disabledTools() ?? new Set<string>(),
@@ -263,10 +261,9 @@ export function registerMcpServer({
   let retry: ReturnType<typeof setTimeout> | null = null;
   let retryDelay = RETRY_FIRST;
 
-  /** Listens while the shown account's mode isn't `off`, on the chosen port. */
+  /** Listens while the shown account has its server on, on the chosen port. */
   const apply = () => {
-    const wanted =
-      attached && attached.mode() !== 'off' ? prefs().mcpPort : null;
+    const wanted = attached && attached.serverOn() ? prefs().mcpPort : null;
     if (wanted === running) return;
     if (retry) clearTimeout(retry);
     retry = null;
@@ -455,12 +452,22 @@ export function registerMcp(
     }
 
     const prefs = () => stores.get('app.preferences');
+    // From a server level of Read or Off (before each client carried its
+    // own): this account's clients drop to read only, once, so none gets
+    // more than it had (docs/settings.md › Access).
+    if (prefs().mcpClientsCap === 'read') {
+      host.clients.capToRead(key);
+      void context.commands.run('settings.set', {
+        key: 'mcpClientsCap',
+        value: null,
+      });
+    }
     context.scope.add(
       host.attach({
         key,
         // Its failed calls are recorded as the toolset was made.
         toolset,
-        mode: () => prefs().mcpMode,
+        serverOn: () => prefs().mcpServer,
         disabledTools: () => new Set(prefs().mcpDisabledTools),
         clientRemoved: (id) => {
           if (requests.denyClient(id, Date.now()) > 0)

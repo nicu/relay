@@ -3,22 +3,24 @@
 // shapes; tools never see HTTP, tokens or the SDK.
 
 import type { ZodRawShape } from 'zod';
+import type { AccessLevel, Effect } from '../../shared/access';
 import type { McpClient } from '../../shared/mcp';
-import type { Preferences } from '../../shared/settings';
 import type { McpClients } from './clients';
 import type { ErrorRecorder } from '../errors/log';
 
 /** Who is calling: the authenticated client. */
 export interface McpCaller {
   client: McpClient;
-  /** The server is read-write and so is this client. */
-  canWrite: boolean;
   /**
-   * Relay's own Assistant, not an MCP client: its write access is its own
-   * setting (`assistantAccess`), whatever the MCP server's mode, and
-   * `askFirst` says whether its writes wait for approval.
+   * What it may do now (Settings › Access, shared/access.ts): the client's
+   * own level, or the Assistant's. Never `off`: an off caller gets no tools.
    */
-  local?: { askFirst: boolean };
+  level: Exclude<AccessLevel, 'off'>;
+  /**
+   * Relay's own Assistant, not an MCP client: bound to no account (it runs
+   * in the open one) and its level is `assistantAccess`.
+   */
+  assistant?: true;
 }
 
 /** What a tool call returns; the server turns it into MCP content. */
@@ -36,12 +38,10 @@ export interface McpToolDef {
   /** For the model: what it returns, and when to prefer it over a neighbour. */
   description: string;
   /**
-   * `read` tools are listed to every client; `write` ones only to a client
-   * that may write (the server and the client both read-write). `local`
-   * ones change only what stays in Relay and never reaches Jira (timesheet
-   * drafts), so every client that reads gets them too.
+   * What it does (`TOOL_EFFECTS` in shared/access.ts): listed and callable
+   * only for a caller whose level allows it, and asking first by it.
    */
-  mode: 'read' | 'local' | 'write';
+  mode: Effect;
   /** False: switched off in Settings, so not listed (and refused if called). */
   available?: () => boolean;
   /** zod shape of the arguments. */
@@ -60,8 +60,8 @@ export interface McpAccount {
   key: string;
   /** Its tools, on its data. */
   toolset: McpToolset;
-  /** Its MCP mode: `off` stops the server while it is shown. */
-  mode(): Preferences['mcpMode'];
+  /** Its local MCP server is on (`mcpServer`): off stops it while shown. */
+  serverOn(): boolean;
   /** Its tools switched off in Settings. */
   disabledTools(): ReadonlySet<string>;
   /** A client is gone: its waiting requests in this account are denied. */

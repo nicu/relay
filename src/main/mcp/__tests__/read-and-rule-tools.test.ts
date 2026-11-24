@@ -276,7 +276,7 @@ describe('rules', () => {
   it('refuses a read-only client', async () => {
     const { call } = withRules();
     const result = await call('rules_resort', {}, READER);
-    expect(!result.ok && result.error).toMatch(/read-only in Relay/);
+    expect(!result.ok && result.error).toMatch(/may only read in Relay/);
   });
 
   it('refuses to delete a built-in', async () => {
@@ -344,6 +344,53 @@ describe('rules', () => {
     expect(result).toEqual({
       ok: false,
       error: 'Connect Relay to Jira to run rules.',
+    });
+  });
+
+  it('checks a rule for any reader: each warning in words, examples without every rule’s outcome', async () => {
+    const { call } = toolHarness({
+      commands: {
+        'rules.check': {
+          warnings: [
+            { kind: 'duplicate', rule: { id: 'r1', name: 'Blocked' } },
+          ],
+          examples: [
+            {
+              text: 'Ana moved it to Done',
+              issueKey: 'NW-1',
+              matched: true,
+              notifies: false,
+              notes: [],
+              outcomes: [{ ruleId: 'r1' }],
+              madeUp: false,
+              kind: 'match',
+            },
+          ],
+          impact: { comesIn: 2, leaves: 0, comesInKeys: [], leavesKeys: [] },
+        },
+      },
+    });
+    const answer = data(
+      await call('rules_check', { rule: MockRule({ id: 'x' }) }, READER),
+    );
+    expect(answer).toEqual({
+      warnings: [
+        {
+          kind: 'duplicate',
+          rule: { id: 'r1', name: 'Blocked' },
+          text: expect.stringContaining('Blocked'),
+        },
+      ],
+      examples: [
+        {
+          text: 'Ana moved it to Done',
+          issue: 'NW-1',
+          kind: 'match',
+          matched: true,
+          notifies: false,
+        },
+      ],
+      impact: { comesIn: 2, leaves: 0, comesInKeys: [], leavesKeys: [] },
     });
   });
 

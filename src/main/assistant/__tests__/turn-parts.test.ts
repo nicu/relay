@@ -183,24 +183,45 @@ describe('a conversation’s data tools', () => {
     tool('refresh'),
     tool('settings_get'),
     tool('rules_list'),
-    tool('add_timesheet_drafts', { mode: 'local' }),
-    tool('add_comment', { mode: 'write' }),
-    tool('tabs_open', { mode: 'write' }),
+    tool('rules_draft'),
+    tool('rules_run'),
+    tool('rules_history'),
+    tool('rules_save', { mode: 'setup' }),
+    tool('add_timesheet_drafts', { mode: 'draft' }),
+    tool('inbox_done', { mode: 'local' }),
+    tool('add_comment', { mode: 'jira' }),
+    tool('tabs_open', { mode: 'local' }),
     tool('off_in_settings', { available: () => false }),
   ];
   const names = (tools: McpToolDef[]) => tools.map((t) => t.name);
 
-  it('reads and local tools by default, never app plumbing', () => {
+  it('reads and drafts by default, never app plumbing', () => {
     expect(names(dataTools(all, prefs()))).toEqual([
       'search_issues',
+      'rules_list',
+      'rules_draft',
       'add_timesheet_drafts',
     ]);
   });
 
-  it('adds writes with Read & write, but not tabs or rules', () => {
+  it('adds changes with Read & write, but not tabs or rule writes', () => {
     expect(
       names(dataTools(all, prefs({ assistantAccess: 'read-write' }))),
-    ).toEqual(['search_issues', 'add_timesheet_drafts', 'add_comment']);
+    ).toEqual([
+      'search_issues',
+      'rules_list',
+      'rules_draft',
+      'add_timesheet_drafts',
+      'inbox_done',
+      'add_comment',
+    ]);
+  });
+
+  it('gives none while it is off, and none ticked off', () => {
+    expect(dataTools(all, prefs({ assistantAccess: 'off' }))).toEqual([]);
+    expect(
+      names(dataTools(all, prefs({ mcpDisabledTools: ['rules_draft'] }))),
+    ).not.toContain('rules_draft');
   });
 
   it('fills a draft’s project and epic unless the model says otherwise', async () => {
@@ -283,11 +304,11 @@ describe('a conversation’s data tools', () => {
       new Map([['t', tool('t', { run })]]),
       't',
       {},
-      prefs({ assistantAccess: 'read-write', assistantAskBeforeWrite: true }),
+      prefs({ assistantAccess: 'read-write' }),
     );
     expect(run.mock.calls[0][1]).toMatchObject({
-      canWrite: true,
-      local: { askFirst: true },
+      level: 'read-write',
+      assistant: true,
     });
   });
 });

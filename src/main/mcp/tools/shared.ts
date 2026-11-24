@@ -19,6 +19,12 @@ import {
 } from '../../../shared/data/queries';
 import { topics } from '../../../shared/data/topics';
 import type { Rule } from '../../../shared/rules/model';
+import {
+  allows,
+  EFFECT_ASKS,
+  toolEffect,
+  TOOL_EFFECTS,
+} from '../../../shared/access';
 import type { McpCaller, McpToolDef, McpToolResult } from '../types';
 import { errorMessage } from '../../../shared/errors';
 import type { ErrorRecorder } from '../../errors/log';
@@ -59,13 +65,13 @@ export const fail = (error: string): McpToolResult => ({ ok: false, error });
 
 /**
  * A tool whose `run` gets checked, typed arguments; anything thrown becomes
- * an error sentence. A write tool, or one switched off, refuses before it
- * runs, even if a client calls it unlisted.
+ * an error sentence. Its effect is the capability table's
+ * (`TOOL_EFFECTS`): a caller whose level doesn't allow it, or a tool
+ * switched off, refuses before it runs, even if a client calls it unlisted.
  */
 export function tool<S extends ZodRawShape>(def: {
   name: string;
   description: string;
-  mode: McpToolDef['mode'];
   /** False: switched off in Settings; the sentence says how to turn it on. */
   available?: { now: () => boolean; off: string };
   input: S;
@@ -75,14 +81,15 @@ export function tool<S extends ZodRawShape>(def: {
   ): Promise<McpToolResult> | McpToolResult;
 }): McpToolDef {
   const schema = z.object(def.input);
+  const mode = toolEffect(def.name);
   return {
     name: def.name,
     description: def.description,
-    mode: def.mode,
+    mode,
     available: def.available?.now,
     input: def.input,
     async run(args, caller) {
-      if (def.mode === 'write' && !caller.canWrite) return fail(READ_ONLY);
+      if (!allows(caller.level, mode)) return fail(READ_ONLY);
       if (def.available && !def.available.now()) return fail(def.available.off);
       const parsed = schema.safeParse(args ?? {});
       if (!parsed.success) {
@@ -174,37 +181,38 @@ export function requireRules(rules: Rule[], ids: string[]) {
 }
 
 const READ_ONLY =
-  'This client is read-only in Relay. The user can allow writes in Settings › MCP & integrations: the server set to Read & write, and this client too.';
+  'This caller may only read in Relay. The user can allow changes in Settings › Access: this client (or the Assistant) set to Read & write.';
 
-/**
- * Whether this caller may write: the server read-write now (the preference
- * is read live) and the client too.
- */
-export function requireWriteMode(deps: McpToolDeps, caller: McpCaller) {
-  if (
-    !caller.canWrite ||
-    (!caller.local &&
-      deps.stores.get('app.preferences').mcpMode !== 'read-write')
-  ) {
-    throw new Error(READ_ONLY);
-  }
+/** Whether this caller may change things (Read & write in Settings › Access). */
+export function requireWriteMode(_deps: McpToolDeps, caller: McpCaller) {
+  if (caller.level !== 'read-write') throw new Error(READ_ONLY);
 }
 
 /**
- * A write in the approval set: with "Ask before write tools" on, it is stored
- * as a request waiting in Relay's review (the title bar's `N to review`, with
- * the change sets; never Inbox) and the tool returns at once; otherwise it
- * runs now. Either way, the same call.
+ * A change that may wait for the user: with "Ask before changes" on and a
+ * tool whose effect asks (`EFFECT_ASKS`: Jira, setup, external; or `ask`
+ * for a call that asks whatever its tool, such as clearing many Inbox items
+ * at once), it is stored as a request waiting in Relay's review (the
+ * sidebar's `N to review`, with the change sets; never Inbox) and the tool
+ * returns at once; otherwise it runs now. Either way, the same call.
  */
 export async function writeOrAsk(
   deps: McpToolDeps,
   caller: McpCaller,
-  input: { tool: string; args: unknown; call: McpWriteCall; summary: string },
+  input: {
+    tool: string;
+    args: unknown;
+    call: McpWriteCall;
+    summary: string;
+    /** Asks whatever the tool's effect (bulk triage). */
+    ask?: boolean;
+  },
 ): Promise<McpToolResult> {
   requireWriteMode(deps, caller);
+  const effect = TOOL_EFFECTS[input.tool];
   const askFirst =
-    caller.local?.askFirst ??
-    deps.stores.get('app.preferences').mcpAskBeforeWrite;
+    deps.stores.get('app.preferences').askBeforeChanges &&
+    (input.ask === true || (effect !== undefined && EFFECT_ASKS[effect]));
   if (!askFirst) {
     return ok(await performMcpCall(callDeps(deps), input.call, input.summary));
   }
@@ -227,8 +235,9 @@ export async function writeOrAsk(
 }
 
 /**
- * A change that stays in Relay (timesheet drafts): runs for any caller,
- * read-only ones too, since nothing reaches Jira.
+ * A change that stays in Relay (a draft, a timer, a draft issue's edit):
+ * runs at once, never asking; the tool's own effect already decided who
+ * may call it.
  */
 export function runLocal(
   deps: McpToolDeps,

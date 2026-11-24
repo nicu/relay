@@ -19,12 +19,11 @@ const set = (key: string, value: unknown) => ({ key, value });
 
 describe('a window widening access asks the user first', () => {
   it.each([
-    ['mcpMode', 'read', prefs()],
-    ['mcpMode', 'read-write', prefs({ mcpMode: 'read' })],
-    ['mcpAskBeforeWrite', false, prefs()],
+    ['mcpServer', true, prefs()],
+    ['askBeforeChanges', false, prefs()],
     ['mcpAllowJql', true, prefs({ mcpAllowJql: false })],
     ['assistantAccess', 'read-write', prefs()],
-    ['assistantAskBeforeWrite', false, prefs()],
+    ['assistantAccess', 'read', prefs({ assistantAccess: 'off' })],
     ['useCode', true, prefs({ useCode: false })],
     ['mcpDisabledTools', [], prefs({ mcpDisabledTools: ['jira_update'] })],
   ] as const)('%s → %j', (key, value, before) => {
@@ -60,18 +59,40 @@ describe('a window widening access asks the user first', () => {
     ).toBeNull();
   });
 
-  it('asks before an MCP client may write', () => {
-    expect(
+  it('asks before an MCP client gets more, as the Assistant and plugins', () => {
+    const client = (access: 'off' | 'read' | 'read-write') => ({
+      id: 'c1',
+      kind: 'claude-code' as const,
+      label: 'Claude Code',
+      account: 'a',
+      access,
+      createdAt: 0,
+      lastUsedAt: null,
+      reportedName: null,
+      reportedVersion: null,
+    });
+    const ask = (from: 'off' | 'read' | 'read-write', to: string) =>
       askFromWindow(
         'mcp.setClientAccess',
-        { id: 'c1', access: 'read-write' },
+        { id: 'c1', access: to },
         prefs(),
-      ),
-    ).not.toBeNull();
+        [],
+        [client(from)],
+      );
+    expect(ask('read', 'read-write')?.message).toBe(
+      'Let Claude Code read and change your Jira data?',
+    );
+    expect(ask('off', 'read')?.message).toBe(
+      'Let Claude Code read your Jira data?',
+    );
+    expect(ask('read-write', 'read')).toBeNull();
+    expect(ask('read', 'off')).toBeNull();
+    expect(ask('read', 'read')).toBeNull();
+    // A client it doesn't know asks nothing (the command refuses it).
     expect(
       askFromWindow(
         'mcp.setClientAccess',
-        { id: 'c1', access: 'read' },
+        { id: 'x', access: 'read-write' },
         prefs(),
       ),
     ).toBeNull();
@@ -140,15 +161,10 @@ describe('a window widening access asks the user first', () => {
   });
 
   it.each([
-    ['mcpMode', 'off', prefs({ mcpMode: 'read-write' })],
-    ['mcpMode', 'read', prefs({ mcpMode: 'read-write' })],
-    ['mcpAskBeforeWrite', true, prefs({ mcpAskBeforeWrite: false })],
+    ['mcpServer', false, prefs({ mcpServer: true })],
+    ['askBeforeChanges', true, prefs({ askBeforeChanges: false })],
     ['assistantAccess', 'read', prefs({ assistantAccess: 'read-write' })],
-    [
-      'assistantAskBeforeWrite',
-      true,
-      prefs({ assistantAskBeforeWrite: false }),
-    ],
+    ['assistantAccess', 'off', prefs()],
     ['mcpDisabledTools', ['jira_update'], prefs({ mcpDisabledTools: [] })],
   ] as const)(
     'narrowing or anything else asks nothing: %s → %j',
@@ -159,7 +175,11 @@ describe('a window widening access asks the user first', () => {
 
   it('asks nothing for a value it would normalise away', () => {
     expect(
-      askFromWindow('settings.set', set('mcpMode', 'everything'), prefs()),
+      askFromWindow(
+        'settings.set',
+        set('assistantAccess', 'everything'),
+        prefs(),
+      ),
     ).toBeNull();
   });
 
@@ -167,5 +187,9 @@ describe('a window widening access asks the user first', () => {
     expect(refusedFromWindow('settings.set', set('repositories', []))).toMatch(
       'can’t be set from a window',
     );
+    // Clearing the clients' migration marker early would widen them.
+    expect(
+      refusedFromWindow('settings.set', set('mcpClientsCap', null)),
+    ).toMatch('can’t be set from a window');
   });
 });

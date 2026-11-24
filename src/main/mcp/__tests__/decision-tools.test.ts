@@ -32,14 +32,20 @@ function setup() {
 }
 
 describe('decisions_add', () => {
-  it('records on the issue’s epic, who and when from its comment, for a reader too', async () => {
+  it('records on the issue’s epic, who and when from its comment; a reader only lists them', async () => {
     const t = setup();
+    const refused = await t.call(
+      'decisions_add',
+      { text: 'CSV only.', issueKey: 'nw-12', commentId: '10' },
+      READER,
+    );
+    expect(refused.ok).toBe(false);
     const added = data(
-      await t.call(
-        'decisions_add',
-        { text: 'CSV only.', issueKey: 'nw-12', commentId: '10' },
-        READER,
-      ),
+      await t.call('decisions_add', {
+        text: 'CSV only.',
+        issueKey: 'nw-12',
+        commentId: '10',
+      }),
     );
     expect(added.decision).toMatchObject({
       epicKey: 'NW-100',

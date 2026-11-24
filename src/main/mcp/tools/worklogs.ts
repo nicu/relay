@@ -51,7 +51,6 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'log_work',
-      mode: 'write',
       description:
         "Logs time on an issue as the user (1 minute to 24 hours), starting now unless `startedAt` says when. Shows in the app (the Timesheet, the issue's worklogs) at once and syncs to Jira in the background. May wait for approval.",
       input: {
@@ -95,7 +94,6 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'edit_worklog',
-      mode: 'write',
       description:
         "Changes one of the user's own worklogs: its duration, start or comment (what isn't given stays). Changes the app at once and syncs to Jira in the background. May wait for approval.",
       input: {
@@ -150,7 +148,6 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'delete_worklog',
-      mode: 'write',
       description:
         "Deletes one of the user's own worklogs. Gone from the app at once; deleted in Jira in the background. May wait for approval.",
       input: {

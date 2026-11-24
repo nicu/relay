@@ -42,7 +42,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'get_inbox',
-      mode: 'read',
       description:
         "The user's inbox, as the app shows it: `items` (what needs the user now, newest first), `snoozed`, and `clearedToday`. Each item has an `id` (`issue:ONE-12`, `rule:<ruleId>:<subject>`, `ask:…`) that the inbox_* tools take, its group, issue, headline event, the rule that put it there, and whether it's unread; `unread` counts those. `ruleNames` maps rule ids to names.",
       input: {},
@@ -54,7 +53,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_worklogs',
-      mode: 'read',
       description:
         "The user's own worklogs for one week (Monday to Sunday), by start time, with the issue and seconds logged. Defaults to this week.",
       input: {
@@ -79,7 +77,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_notifications',
-      mode: 'read',
       description:
         'Desktop notifications the app has shown (or held for quiet hours), newest first, each with its title, body, issue and the rule behind it.',
       input: {
@@ -99,7 +96,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_sync_status',
-      mode: 'read',
       description:
         "Whether Jira is reachable, and each synced topic's state (`idle`, `syncing`, `error`, `offline`) with `lastSyncedAt` (epoch ms) and any error; `pausedUntil` (epoch ms) while Jira's rate limit pauses all of it. Use it to judge how fresh other results are, or why a refresh did nothing.",
       input: {},
@@ -114,7 +110,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_errors',
-      mode: 'read',
       description:
         "The app's error log, as its Errors page shows it, newest first: changes Jira refused (`outbox`, with the change, its HTTP status and attempts), sync failures (`sync`, by topic), plugin failures and crashes, Assistant turns that failed, MCP tool calls that failed, and links refused (`outbound`). Each has `message` as Jira or the app said it, the issue `key` or `command` it was about, how many times it happened, and `resolution`: `succeeded` (tried again and it worked), `discarded`, `restarted`, `dismissed`, or null (still failing). Secrets are never stored. Use it to explain what went wrong. Pages with `before` (the last id shown) while `more` is true.",
       input: {
@@ -156,7 +151,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'refresh',
-      mode: 'read',
       description:
         "Asks the app to sync whatever of its lists, Inbox and this week's worklogs is older than the user's Sync every interval, and waits for it; what's newer stays cached, so calling it again does nothing more. Only the user's own Refresh in the app reads past the cache: if they expect something that just changed in Jira, ask them to refresh.",
       input: {},
@@ -183,7 +177,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'settings_get',
-      mode: 'read',
       description:
         "The user's calendar and sync preferences: week start, time format, working hours, break, working days, days off, sync interval, how many days data is kept, whether rules run after sync, and what notifies. Read only: the user changes them in Settings; no tool can.",
       input: {},
@@ -200,7 +193,6 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_request',
-      mode: 'read',
       description:
         'The state of a write that waits for approval (the `requestId` a write tool returned with `status: "pending"`): `pending` while it waits in Relay\'s review ("N to review" at the foot of its sidebar), then `approved` (with its `result`, or an `error`), `denied` or `expired` (after 24 hours).',
       input: {

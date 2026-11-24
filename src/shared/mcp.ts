@@ -1,6 +1,8 @@
 // The MCP server's shared shapes (docs/mcp-server.md): clients, the status
 // store, approval requests, and the config snippets Settings copies.
 
+import type { AccessLevel, Effect } from './access';
+
 export type McpClientKind =
   | 'claude-code'
   | 'claude-desktop'
@@ -18,11 +20,10 @@ export const MCP_CLIENT_KINDS: { kind: McpClientKind; label: string }[] = [
 ];
 
 /**
- * What one client may do in its account, within that account's MCP mode: a
- * read-write client is read-only while the mode is. New clients start
- * read-only.
+ * What one client may do in its account (Settings › Access, shared/
+ * access.ts): off, read, or read and write. New clients start read-only.
  */
-export type McpClientAccess = 'read' | 'read-write';
+export type McpClientAccess = AccessLevel;
 
 /** A client allowed to call the server; its token lives in the OS credential store. */
 export interface McpClient {
@@ -173,6 +174,10 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     tools: ['playbooks_list', 'playbook_plan'],
   },
   {
+    title: 'Plugins',
+    tools: ['plugins_run'],
+  },
+  {
     title: 'Browser',
     tools: [
       'browser_tabs',
@@ -209,13 +214,12 @@ export const mcpToolGroup = (name: string) =>
   MCP_OTHER_GROUP;
 
 /**
- * A tool the server can offer, for Settings to tick on or off: `read` ones
- * go to every client, `local` ones change only what stays in Relay, `write`
- * ones only to clients that may write.
+ * A tool the server can offer, for Settings to tick on or off, with its
+ * effect (`TOOL_EFFECTS`): who gets it and whether it asks first.
  */
 export interface McpToolInfo {
   name: string;
-  mode: 'read' | 'local' | 'write';
+  mode: Effect;
   /** The first sentence of its description. */
   summary: string;
 }

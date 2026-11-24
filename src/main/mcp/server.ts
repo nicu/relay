@@ -12,12 +12,11 @@ import type { AddressInfo } from 'node:net';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { allows } from '../../shared/access';
 import type { McpClient } from '../../shared/mcp';
 import { NONCE_HEADER, PROOF_HEADER, PROOF_PATH, proofOf } from './bridge';
 import type { McpCaller, McpToolDef, McpToolResult, McpToolset } from './types';
 import { errorMessage } from '../../shared/errors';
-
-export type McpServeMode = 'read' | 'read-write';
 
 /** Requests larger than this are refused (413). */
 const MAX_BODY = 4 * 1024 * 1024;
@@ -26,8 +25,6 @@ const MAX_BATCH = 20;
 
 export interface McpHttpOptions {
   port: number;
-  /** Read per request when a function (the shown account's, which a switch changes). */
-  mode: McpServeMode | (() => McpServeMode);
   toolset: McpToolset;
   /** Tools switched off in Settings: not listed, so not callable. Read per request. */
   disabledTools?(): ReadonlySet<string>;
@@ -256,17 +253,19 @@ export function startMcpHttpServer(
       },
       { capabilities: { tools: {} } },
     );
-    // Writes need both the server and this client to be read-write.
-    const mode =
-      typeof options.mode === 'function' ? options.mode() : options.mode;
-    const canWrite = mode === 'read-write' && client.access === 'read-write';
+    // The client's own level (Settings › Access), read on every request:
+    // an off client gets no tools, a read one only what reads or drafts.
+    const level = client.access;
     const disabled = options.disabledTools?.() ?? new Set<string>();
-    const tools = options.toolset
-      .tools()
-      .filter((tool) => tool.mode !== 'write' || canWrite)
-      .filter((tool) => !disabled.has(tool.name))
-      .filter((tool) => tool.available?.() ?? true);
-    registerTools(server, tools, { client, canWrite }, log);
+    const tools =
+      level === 'off'
+        ? []
+        : options.toolset
+            .tools()
+            .filter((tool) => allows(level, tool.mode))
+            .filter((tool) => !disabled.has(tool.name))
+            .filter((tool) => tool.available?.() ?? true);
+    if (level !== 'off') registerTools(server, tools, { client, level }, log);
 
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

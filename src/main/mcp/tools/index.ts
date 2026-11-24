@@ -12,6 +12,7 @@ import { commentTools } from './comments';
 import { decisionTools } from './decisions';
 import { timerTools } from './timers';
 import { playbookTools } from './playbooks';
+import { pluginTools } from './plugins';
 import { draftTools } from './drafts';
 import { issueChangeTools } from './issue-changes';
 import { issueDraftTools } from './issue-drafts';
@@ -63,6 +64,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...decisionTools(deps),
     ...timerTools(deps),
     ...playbookTools(deps),
+    ...pluginTools(deps),
     ...changeSetTools(deps),
     ...handoverTools(deps),
     ...triageTools(deps),
@@ -88,7 +90,7 @@ function recordFailures(
       if (!result.ok) {
         const [, caller] = call;
         errors.record(
-          caller.local
+          caller.assistant
             ? {
                 source: 'assistant',
                 command: tool.name,

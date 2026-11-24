@@ -2,11 +2,11 @@
 // call, and running one for the worker (docs/assistant.md › Data tools).
 
 import { z } from 'zod';
+import { allows } from '../../shared/access';
 import type { Preferences } from '../../shared/settings';
 import type { McpCaller, McpToolDef } from '../mcp/types';
 import { lean } from './lean';
 import type { DataToolSpec } from './protocol';
-import { RULE_TOOL_PREFIX } from './rule-tools';
 import { errorMessage } from '../../shared/errors';
 
 /**
@@ -25,13 +25,10 @@ const DATA_TOOL_MAX = 16_000;
 
 /**
  * Read tools a conversation doesn't get: they fetch or reveal app plumbing
- * (a refresh, a rule run, approval requests, settings, tabs) rather than
- * Jira work.
+ * (a refresh, approval requests, settings, tabs) rather than Jira work.
  */
 const DATA_TOOLS_LEFT_OUT = new Set([
   'refresh',
-  'rules_run',
-  'rules_export',
   'get_request',
   'settings_get',
   'tabs_list',
@@ -41,11 +38,25 @@ const DATA_TOOLS_LEFT_OUT = new Set([
 ]);
 
 /**
- * Write tools a conversation never gets even with write access: rules are
- * its own (`rules_propose`'s card), tabs are app plumbing.
+ * The MCP server's rule tools a conversation takes as they are: it reads
+ * the rules and drafts and checks one; in place of `rules_save` it has its
+ * own `rules_propose` (rule-tools.ts). Its other rule tools (runs, export,
+ * history, every rule write) are left out.
  */
-const WRITE_TOOLS_LEFT_OUT = (name: string) =>
-  name.startsWith(RULE_TOOL_PREFIX) ||
+export const RULE_TOOLS_TAKEN: ReadonlySet<string> = new Set([
+  'rules_list',
+  'rules_get',
+  'rules_find_status',
+  'rules_draft',
+  'rules_check',
+]);
+
+/**
+ * Tools a conversation never gets even at Read & write: rules are proposed
+ * as a card (`rules_propose`), tabs, skills and chats are app plumbing.
+ */
+const CHANGES_LEFT_OUT = (name: string) =>
+  name.startsWith('rules_') ||
   name.startsWith('tabs_') ||
   name.startsWith('skills_') ||
   name.startsWith('chats_');
@@ -91,17 +102,17 @@ export const draftHomeText = (home: DraftHome | null) =>
     : "# Drafts here\nIssue drafts made in this chat go in no epic unless the user names one; ask which project when it isn't clear.";
 
 /**
- * The Assistant as an MCP caller, by Settings › Assistant › Changes:
- * read-only by default (write tools refuse; drafts, being local, run);
- * with Read & write its writes wait for approval when Ask before changes
- * is on, whatever the MCP server's own mode.
+ * The Assistant as an MCP caller, by its row in Settings › Access: at Read
+ * (the default) reads and drafts run and changes refuse; at Read & write
+ * its changes wait for approval while "Ask before changes" is on, as any
+ * client's do. Off, it gets no tools (`dataTools`), so it never calls.
  */
 const callerOf = (prefs: Preferences): McpCaller => ({
   client: {
     id: 'relay-assistant',
     kind: 'other',
     label: 'Relay Assistant',
-    // The open account's own, never bound elsewhere (`local` below).
+    // The open account's own, never bound elsewhere (`assistant` below).
     account: '',
     access: prefs.assistantAccess,
     createdAt: 0,
@@ -109,23 +120,29 @@ const callerOf = (prefs: Preferences): McpCaller => ({
     reportedName: null,
     reportedVersion: null,
   },
-  canWrite: prefs.assistantAccess === 'read-write',
-  local: { askFirst: prefs.assistantAskBeforeWrite },
+  level: prefs.assistantAccess === 'read-write' ? 'read-write' : 'read',
+  assistant: true,
 });
 
 /**
- * The MCP server's tools a general conversation may call: its read ones
- * and the local ones (timesheet drafts) always, its write ones with
- * Settings › Assistant › Changes on Read & write; its rule tools are the
- * Assistant's own set (`assistantRuleTools`).
+ * The MCP server's tools a general conversation may call: those its level
+ * in Settings › Access allows (`shared/access.ts`), less the tools ticked
+ * off under Choose tools… (`mcpDisabledTools`, for every caller alike),
+ * those switched off (`jql_search` without Allow Jira searches) and app
+ * plumbing; of the rule tools only `RULE_TOOLS_TAKEN`. None while it is
+ * off.
  */
 export function dataTools(all: McpToolDef[], prefs: Preferences) {
-  const writes = prefs.assistantAccess === 'read-write';
+  const level = prefs.assistantAccess;
+  if (level === 'off') return [];
+  const disabled = new Set(prefs.mcpDisabledTools);
   return all.filter(
     (tool) =>
-      (tool.mode !== 'write' || (writes && !WRITE_TOOLS_LEFT_OUT(tool.name))) &&
+      allows(level, tool.mode) &&
+      (tool.mode === 'read' || !CHANGES_LEFT_OUT(tool.name)) &&
+      !disabled.has(tool.name) &&
       !DATA_TOOLS_LEFT_OUT.has(tool.name) &&
-      !tool.name.startsWith(RULE_TOOL_PREFIX) &&
+      (!tool.name.startsWith('rules_') || RULE_TOOLS_TAKEN.has(tool.name)) &&
       (tool.available?.() ?? true),
   );
 }

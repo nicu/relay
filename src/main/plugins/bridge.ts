@@ -1,8 +1,8 @@
 // The one door between a plugin and the app (docs/plugins.md › The API). Each
 // `relay` call a plugin makes is checked here against what the user granted
-// it and against what any plugin may reach (`shared/plugins/allowed.ts`),
-// then run through the same query and mutation registries the windows
-// and MCP use. Electron-free: what reaches the system is handed in.
+// it and against the capability table (`shared/access.ts`), then run
+// through the same query and mutation registries and command bus the
+// windows and MCP use. Electron-free: what reaches the system is handed in.
 
 import {
   isMutationName,
@@ -16,7 +16,8 @@ import {
   type QueryName,
   type QueryParams,
 } from '../../shared/data/queries';
-import { pluginMayMutate, pluginMayQuery } from '../../shared/plugins/allowed';
+import { isCommandId, type CommandId } from '../../shared/commands';
+import { mayMutate, mayQuery, mayRunCommand } from '../../shared/access';
 import type { PluginFile, PluginFileOutcome } from '../../shared/plugins/api';
 import type {
   PluginAccess,
@@ -27,11 +28,15 @@ import type { PluginMethod } from './protocol';
 
 export interface PluginBridgeDeps {
   manifest: PluginManifest;
-  /** What the user granted it now (Settings › Plugins). */
+  /** What the user granted it now (Settings › Access). */
   access(): PluginAccess;
   query<Q extends QueryName>(name: Q, params: QueryParams<Q>): Promise<unknown>;
   /** A write by a plugin: never recorded for undo, as MCP's aren't. */
   mutate<M extends MutationName>(name: M, params: MutationParams<M>): void;
+  /** A main-host command by id (`relay.run`), as automation runs it. */
+  run(id: CommandId, params: unknown): Promise<unknown>;
+  /** "Allow Jira searches" (Settings › Access), read live. */
+  allowJiraSearch(): boolean;
   toast(message: string): void;
   /** Writes it beside the app's data and opens it; '' when it opened, else why not. */
   openFile(file: PluginFile): Promise<string>;
@@ -71,7 +76,7 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
   };
   const needs = (level: 'read' | 'read-write', what: string) => {
     const access = deps.access();
-    if (access === 'off') refuse('run: it’s off in Settings › Plugins');
+    if (access === 'off') refuse('run: it’s off in Settings › Access');
     if (level === 'read-write' && access !== 'read-write')
       refuse(`${what}: it may only read`);
   };
@@ -93,7 +98,7 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         const [name, params = {}] = args;
         if (!isQueryName(name))
           throw new Error(`Unknown query: ${String(name)}`);
-        if (!pluginMayQuery(name)) refuse(`read ${name}`);
+        if (!mayQuery(deps.access(), name)) refuse(`read ${name}`);
         if (!isParams(params))
           throw new Error(`${name}: params must be an object.`);
         return deps.query(name, paramsOfQuery(name, params));
@@ -103,11 +108,25 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         const [name, params = {}] = args;
         if (!isMutationName(name))
           throw new Error(`Unknown mutation: ${String(name)}`);
-        if (!pluginMayMutate(name)) refuse(`run ${name}`);
+        if (!mayMutate(deps.access(), name)) refuse(`run ${name}`);
         if (!isParams(params))
           throw new Error(`${name}: params must be an object.`);
         deps.mutate(name, paramsOfMutation(name, params));
         return undefined;
+      }
+      case 'run': {
+        needs('read', 'run commands');
+        const [id, params] = args;
+        if (!isCommandId(id)) throw new Error(`Unknown command: ${String(id)}`);
+        if (!mayRunCommand(deps.access(), id, deps.allowJiraSearch()))
+          refuse(
+            deps.access() === 'read-write'
+              ? `run ${id}`
+              : `run ${id}: it may only read`,
+          );
+        if (!isParams(params))
+          throw new Error(`${id}: params must be an object.`);
+        return deps.run(id, params);
       }
       case 'toast': {
         needs('read', 'show a toast');

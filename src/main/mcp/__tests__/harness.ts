@@ -52,7 +52,7 @@ const client = (id: string, canWrite: boolean): McpCaller => ({
     reportedName: null,
     reportedVersion: null,
   },
-  canWrite,
+  level: canWrite ? 'read-write' : 'read',
 });
 
 /** A client that may write, and one that may not. */
@@ -260,7 +260,7 @@ export function toolHarness(options: Options = {}) {
   const announced: string[][] = [];
   const preferences = {
     mcpMode: 'read-write',
-    mcpAskBeforeWrite: options.askFirst ?? false,
+    askBeforeChanges: options.askFirst ?? false,
     mcpAllowJql: options.allowJql ?? false,
     // Mon–Fri, no days off: release readiness's working days.
     workingDays: [1, 2, 3, 4, 5],

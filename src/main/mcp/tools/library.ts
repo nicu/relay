@@ -18,7 +18,6 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'skills_list',
-      mode: 'read',
       description:
         "Lists the Assistant's skills: what each one asks and reads, where it's offered and where its answer goes.",
       input: {},
@@ -26,7 +25,6 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'skills_save',
-      mode: 'write',
       description:
         'Saves a skill, shaped as skills_list returns one: updates the one with its id, or adds a new one when the id is left out or unknown. May wait for approval.',
       input: {
@@ -55,7 +53,6 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'skills_delete',
-      mode: 'write',
       description: 'Deletes skills by id. May wait for approval.',
       input: { ids: ids('Skill ids, as skills_list returns them') },
       run: ({ ids }, caller) =>
@@ -69,7 +66,6 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'chats_list',
-      mode: 'read',
       description:
         "Lists the user's chats with the Assistant, most recently updated first: each one's title, group (chats, or scheduled: started by a rule), the issues it tags (`conversation.tags`; `target`: the one its skills and drafts are for), its scope and its last message. `mentions` lists only the chats that tag an issue. chats_get reads one.",
       input: {
@@ -99,7 +95,6 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'chats_get',
-      mode: 'read',
       description:
         'One chat with the Assistant and its messages, by id from chats_list.',
       input: { id: z.string().min(1).describe('The chat id.') },
@@ -111,7 +106,6 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'chats_delete',
-      mode: 'write',
       description: 'Deletes chats by id. May wait for approval.',
       input: { ids: ids('Chat ids, from chats_list') },
       run: ({ ids }, caller) =>

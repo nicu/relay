@@ -45,6 +45,7 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
       params,
       stores.get('app.preferences'),
       stores.get('plugins.list') ?? [],
+      stores.get('mcp.status')?.clients ?? [],
     );
     if (ask && !(await confirmed(ask, window))) return undefined;
     return commands.run(id, paramsOfCommand(id, params), window);

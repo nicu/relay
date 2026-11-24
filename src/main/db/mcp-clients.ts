@@ -3,6 +3,7 @@
 // keeps those). An account's own database may still hold clients from
 // before they were the app's: `legacyMcpClients` reads them, to be taken.
 
+import { accessLevelOf } from '../../shared/access';
 import {
   MCP_CLIENT_KINDS,
   type McpClient,
@@ -35,7 +36,7 @@ const toClient = (row: McpClientRow): McpClient => ({
   kind: mcpClientKind(row.kind),
   label: row.label,
   // Anything unexpected reads as the narrower access.
-  access: row.access === 'read-write' ? 'read-write' : 'read',
+  access: accessLevelOf(row.access, 'read'),
   createdAt: row.created_at,
   lastUsedAt: row.last_used_at,
   reportedName: row.reported_name,
@@ -51,6 +52,8 @@ export interface McpClientRepository {
   insert(row: McpClientRow): void;
   setLabel(id: string, label: string): void;
   setAccess(id: string, access: McpClient['access']): void;
+  /** An account's clients that may write, lowered to read; how many. */
+  capToRead(account: string): number;
   setReported(id: string, name: string | null, version: string | null): void;
   setUsed(id: string, at: number): void;
   delete(id: string): void;
@@ -78,6 +81,9 @@ export function createMcpClientRepository(db: Database): McpClientRepository {
     'UPDATE mcp_clients SET last_used_at = ? WHERE id = ?',
   );
   const deleteOne = db.prepare('DELETE FROM mcp_clients WHERE id = ?');
+  const capToRead = db.prepare(
+    "UPDATE mcp_clients SET access = 'read' WHERE account = ? AND access = 'read-write'",
+  );
   return {
     all: () => rowsOf<McpClientRow>(selectAll.all()).map(toClient),
     of: (account) => rowsOf<McpClientRow>(selectOf.all(account)).map(toClient),
@@ -100,10 +106,8 @@ export function createMcpClientRepository(db: Database): McpClientRepository {
     },
     setLabel: (id, label) => void updateLabel.run(label, id),
     setAccess: (id, access) =>
-      void updateAccess.run(
-        access === 'read-write' ? 'read-write' : 'read',
-        id,
-      ),
+      void updateAccess.run(accessLevelOf(access, 'read'), id),
+    capToRead: (account) => Number(capToRead.run(account).changes),
     setReported: (id, name, version) =>
       void updateReported.run(name, version, id),
     setUsed: (id, at) => void updateUsed.run(at, id),

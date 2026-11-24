@@ -38,6 +38,32 @@ function setUp() {
 }
 
 describe('MCP clients, each bound to one account', () => {
+  it('carries its own level, Off included', () => {
+    const { clients } = setUp();
+    const { client } = clients.add('claude-code', 'Claude Code');
+    clients.setAccess(client.id, 'off');
+    expect(clients.get(client.id)?.access).toBe('off');
+    clients.setAccess(client.id, 'read-write');
+    expect(clients.get(client.id)?.access).toBe('read-write');
+  });
+
+  it('lowers only that account’s writing clients to read when migrating a server level', () => {
+    const { clients, shown } = setUp();
+    const writer = clients.add('claude-code', 'Writer').client;
+    const off = clients.add('cursor', 'Off').client;
+    clients.setAccess(writer.id, 'read-write');
+    clients.setAccess(off.id, 'off');
+    shown.key = 'side';
+    const other = clients.add('codex', 'Other').client;
+    clients.setAccess(other.id, 'read-write');
+
+    expect(clients.capToRead('work')).toBe(1);
+    expect(clients.get(writer.id)?.access).toBe('read');
+    // Never widened: an off client stays off.
+    expect(clients.get(off.id)?.access).toBe('off');
+    expect(clients.get(other.id)?.access).toBe('read-write');
+  });
+
   it('binds a new client to the account shown, read-only, and lists each account’s own', () => {
     const { clients, shown } = setUp();
     const { client, token } = clients.add('claude-code', 'Claude Code');

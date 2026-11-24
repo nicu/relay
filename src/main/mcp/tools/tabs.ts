@@ -49,7 +49,6 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'tabs_list',
-      mode: 'read',
       description:
         "The pages the user keeps open as tabs in the app's title bar, in order (pinned first): each tab's id, the page it shows (an issue's `issue:ONE-12`, `my-work`, `epic:ONE-5`…, with the issue's key and status), and the pages viewed most recently. Use it to see what the user is working on right now.",
       input: {},
@@ -57,7 +56,6 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'tabs_open',
-      mode: 'write',
       description:
         "Opens issues as tabs in the user's title bar, one new tab each. It doesn't switch what the user is looking at. Returns the tabs after.",
       input: { keys },
@@ -70,7 +68,6 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'tabs_close',
-      mode: 'write',
       description:
         'Closes tabs: those showing these issues (`keys`), or by id (`ids`, as tabs_list returns them). Returns the tabs after.',
       input: {
@@ -89,7 +86,6 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'tabs_pin',
-      mode: 'write',
       description:
         'Pins issues (opening a tab on each if none shows it) or unpins their tabs. Pinned tabs lead the strip and survive "Close all".',
       input: {

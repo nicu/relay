@@ -174,7 +174,7 @@ export function runMcpBridge(options: {
       fail(
         message,
         -32001,
-        'RELAY_MCP_TOKEN is not set. Copy the config again from Relay › Settings › MCP & integrations.',
+        'RELAY_MCP_TOKEN is not set. Copy the config again from Relay › Settings › Access.',
       );
       return;
     }
@@ -218,7 +218,7 @@ export function runMcpBridge(options: {
       return fail(
         message,
         -32001,
-        'Relay refused the token. Copy the config again from Settings › MCP & integrations.',
+        'Relay refused the token. Copy the config again from Settings › Access.',
       );
     }
     const text = await response.text();

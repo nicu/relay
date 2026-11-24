@@ -100,7 +100,7 @@ function setUp() {
   const detach = host.attach({
     key: WORK,
     toolset: { tools: () => [echoTool] },
-    mode: () => 'off',
+    serverOn: () => false,
     disabledTools: () => new Set(),
     clientRemoved: () => {},
     errors: fakeErrors(),
@@ -108,7 +108,7 @@ function setUp() {
   const { client } = host.clients.add('claude-code', 'Claude Code');
   const caller = (): McpCaller => ({
     client: host.clients.get(client.id)!,
-    canWrite: false,
+    level: 'read',
   });
   const tool = (name: string) =>
     host.toolset.tools().find((each) => each.name === name)!;
@@ -134,7 +134,7 @@ describe('MCP clients bound to their account', () => {
     host.attach({
       key: SIDE,
       toolset: { tools: () => [echoTool] },
-      mode: () => 'off',
+      serverOn: () => false,
       disabledTools: () => new Set(),
       clientRemoved: () => {},
       errors: fakeErrors(),
@@ -170,7 +170,7 @@ describe('The MCP server across a switch', () => {
   const account = (key: string, mode: 'off' | 'read' | 'read-write') => ({
     key,
     toolset: { tools: () => [] },
-    mode: () => mode,
+    serverOn: () => mode !== 'off',
     disabledTools: () => new Set<string>(),
     clientRemoved: () => {},
     errors: fakeErrors(),

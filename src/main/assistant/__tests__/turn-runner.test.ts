@@ -295,6 +295,37 @@ describe('the queue', () => {
     expect(run.mock.calls[0][1].client.id).toBe('relay-assistant');
   });
 
+  it('offers MCP’s rule tools and names only the tools it offers', async () => {
+    const h = chatHarness();
+    let jql = false;
+    const stub = (name: string, more: Partial<McpToolDef> = {}) =>
+      h.tools.push({
+        name,
+        description: name,
+        mode: 'read',
+        input: {},
+        run: async () => ({ ok: true, data: null }),
+        ...more,
+      });
+    stub('get_issue');
+    stub('jql_search', { available: () => jql });
+    stub('rules_draft');
+    stub('rules_run');
+    stub('rules_save', { mode: 'setup' });
+    general(h, 'First');
+    await flush();
+    const names = () => h.worker().turn.dataTools.map((tool) => tool.name);
+    expect(names()).toEqual(['get_issue', 'rules_draft']);
+    expect(h.worker().turn.instructions).not.toContain('jql_search');
+
+    h.worker().answer('One');
+    jql = true;
+    general(h, 'Second');
+    await flush();
+    expect(names()).toEqual(['get_issue', 'jql_search', 'rules_draft']);
+    expect(h.worker().turn.instructions).toContain('jql_search');
+  });
+
   it('puts the rule card rules_propose made on the turn’s answer', async () => {
     const h = chatHarness();
     const { conversationId } = general(h, 'Make a rule');

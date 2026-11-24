@@ -33,6 +33,8 @@ function bridgeWith(
     toast: vi.fn(),
     openFile: vi.fn(async () => opened),
     saveFile: vi.fn(async () => '/Users/me/worklogs.csv'),
+    run: vi.fn(async () => ({ moved: true })),
+    allowJiraSearch: vi.fn(() => false),
   };
   const bridge = createPluginBridge({
     manifest: manifest(over),
@@ -43,6 +45,45 @@ function bridgeWith(
 }
 
 describe('the plugin bridge', () => {
+  it('runs a read command at Read, a Jira change only at Read & write', async () => {
+    const reader = bridgeWith('read');
+    await reader.bridge('run', ['people.search', { query: 'ana' }]);
+    expect(reader.run).toHaveBeenCalledWith('people.search', { query: 'ana' });
+    await expect(
+      reader.bridge('run', ['issue.move', { key: 'ONE-1', to: 'done' }]),
+    ).rejects.toThrow(/may only read/);
+
+    const writer = bridgeWith('read-write', { access: 'read-write' });
+    await expect(
+      writer.bridge('run', ['issue.move', { key: 'ONE-1', to: 'done' }]),
+    ).resolves.toEqual({ moved: true });
+  });
+
+  it('never runs settings, access, approvals or other plugins', async () => {
+    const { bridge, run } = bridgeWith('read-write', { access: 'read-write' });
+    for (const id of [
+      'settings.set',
+      'plugins.setAccess',
+      'plugins.run',
+      'mcp.setClientAccess',
+    ])
+      await expect(bridge('run', [id, {}])).rejects.toThrow(/may not run/);
+    await expect(bridge('run', ['nope.nothing', {}])).rejects.toThrow(
+      /Unknown command/,
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('searches Jira only with Allow Jira searches on', async () => {
+    const { bridge, run, allowJiraSearch } = bridgeWith('read');
+    await expect(
+      bridge('run', ['issues.jqlSearch', { jql: 'project = ONE' }]),
+    ).rejects.toThrow(/may not run/);
+    allowJiraSearch.mockReturnValue(true);
+    await bridge('run', ['issues.jqlSearch', { jql: 'project = ONE' }]);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('lets a read plugin read', async () => {
     const { bridge, query } = bridgeWith('read');
     await expect(

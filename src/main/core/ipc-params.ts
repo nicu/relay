@@ -1,4 +1,6 @@
+import { accessLevelOf, widens, type AccessLevel } from '../../shared/access';
 import type { CommandId } from '../../shared/commands';
+import type { McpClient } from '../../shared/mcp';
 import {
   grantedAccess,
   type PluginAccess,
@@ -38,6 +40,9 @@ const MAIN_ONLY_PREFERENCES = new Set<string>([
   'projectRepos',
   // Through `plugins.setAccess`, which keeps it within what a plugin asks for.
   'pluginAccess',
+  // Main's own migration marker (Settings › Access): clearing it early
+  // would leave clients with more than they had.
+  'mcpClientsCap',
 ]);
 
 /**
@@ -69,8 +74,6 @@ export interface WindowAsk {
   confirm: string;
 }
 
-const MCP_MODES: Preferences['mcpMode'][] = ['off', 'read', 'read-write'];
-
 /** What each preference that widens access asks, given its value before and after. */
 const WIDENING: {
   [Key in keyof Preferences]?: (
@@ -78,31 +81,29 @@ const WIDENING: {
     after: Preferences[Key],
   ) => WindowAsk | null;
 } = {
-  mcpMode: (before, after) =>
-    MCP_MODES.indexOf(after) > MCP_MODES.indexOf(before)
+  mcpServer: (before, after) =>
+    !before && after
       ? {
-          message:
-            after === 'read-write'
-              ? 'Let MCP clients read and change your Jira data?'
-              : 'Let MCP clients read your Jira data?',
+          message: 'Turn on Relay’s MCP server?',
           detail:
-            'Apps on this computer holding a client token will reach your issues through Relay’s MCP server.',
+            'Apps on this computer holding a client token will reach your issues through Relay, each as far as its row in Settings › Access allows.',
           confirm: 'Turn On',
         }
       : null,
-  mcpAskBeforeWrite: (before, after) =>
+  askBeforeChanges: (before, after) =>
     before && !after
       ? {
-          message: 'Let MCP clients change Jira without asking?',
+          message:
+            'Let the Assistant and MCP clients change things without asking?',
           detail:
-            'Their changes will go to Jira without waiting in Inbox for your OK.',
+            'Their changes to Jira, rules and skills, and their actions on web pages, will run without waiting for your OK in Relay’s review.',
           confirm: 'Don’t Ask',
         }
       : null,
   mcpAllowJql: (before, after) =>
     !before && after
       ? {
-          message: 'Let MCP clients search Jira itself?',
+          message: 'Let the Assistant and MCP clients search Jira itself?',
           detail:
             'They will reach any issue your account can see, not only what Relay has stored.',
           confirm: 'Allow',
@@ -111,29 +112,13 @@ const WIDENING: {
   mcpDisabledTools: (before, after) =>
     before.some((tool) => !after.includes(tool))
       ? {
-          message: 'Give MCP clients more tools?',
+          message: 'Give the Assistant and MCP clients more tools?',
           detail: `Turns on ${before.filter((tool) => !after.includes(tool)).join(', ')}.`,
           confirm: 'Turn On',
         }
       : null,
   assistantAccess: (before, after) =>
-    before === 'read' && after === 'read-write'
-      ? {
-          message: 'Let the Assistant change your Jira data?',
-          detail:
-            'It gets the MCP server’s write tools: timesheet drafts, Jira changes and Inbox triage.',
-          confirm: 'Allow Changes',
-        }
-      : null,
-  assistantAskBeforeWrite: (before, after) =>
-    before && !after
-      ? {
-          message: 'Let the Assistant change Jira without asking?',
-          detail:
-            'Its changes will go to Jira without waiting in Inbox for your OK.',
-          confirm: 'Don’t Ask',
-        }
-      : null,
+    widens(before, after) ? levelAsk('the Assistant', after) : null,
   useCode: (before, after) =>
     !before && after
       ? {
@@ -154,6 +139,26 @@ const WIDENING: {
       : null,
 };
 
+/**
+ * What giving one row of Settings › Access more asks, the same for the
+ * Assistant, an MCP client and a plugin.
+ */
+function levelAsk(who: string, after: AccessLevel): WindowAsk {
+  return after === 'read-write'
+    ? {
+        message: `Let ${who} read and change your Jira data?`,
+        detail:
+          'It may change issues, comments, worklogs, Inbox and rules, sent to Jira through the outbox; with Ask before changes on, they wait for your OK.',
+        confirm: 'Allow Changes',
+      }
+    : {
+        message: `Let ${who} read your Jira data?`,
+        detail:
+          'It will read your issues, comments and worklogs, and may make drafts that wait for you.',
+        confirm: 'Turn On',
+      };
+}
+
 const PLUGIN_ACCESS: PluginAccess[] = ['off', 'read', 'read-write'];
 
 /** A plugin given more than it has: read, or read and change. */
@@ -169,20 +174,8 @@ function pluginWidened(
     return null;
   const before = grantedAccess(manifest, prefs.pluginAccess[manifest.id]);
   const after = grantedAccess(manifest, given.access as PluginAccess);
-  if (PLUGIN_ACCESS.indexOf(after) <= PLUGIN_ACCESS.indexOf(before))
-    return null;
-  return after === 'read-write'
-    ? {
-        message: `Let ${manifest.name} read and change your Jira data?`,
-        detail:
-          'Its commands will edit issues, comments and worklogs, sent to Jira through the outbox.',
-        confirm: 'Allow Changes',
-      }
-    : {
-        message: `Let ${manifest.name} read your Jira data?`,
-        detail: 'Its commands will read your issues and worklogs.',
-        confirm: 'Turn On',
-      };
+  if (!widens(before, after)) return null;
+  return levelAsk(manifest.name, after);
 }
 
 function widened<Key extends keyof Preferences>(
@@ -206,15 +199,17 @@ export function askFromWindow(
   prefs: Preferences,
   /** The plugins the app has (store `plugins.list`): their names and asks. */
   plugins: PluginInfo[] = [],
+  /** The shown account's MCP clients (store `mcp.status`), with their levels. */
+  clients: McpClient[] = [],
 ): WindowAsk | null {
   const given = (params ?? {}) as Record<string, unknown>;
   if (id === 'plugins.setAccess') return pluginWidened(given, prefs, plugins);
-  if (id === 'mcp.setClientAccess' && given.access === 'read-write') {
-    return {
-      message: 'Let this MCP client change your Jira data?',
-      detail: 'Its writes still need the MCP server in read-write mode.',
-      confirm: 'Allow Changes',
-    };
+  if (id === 'mcp.setClientAccess') {
+    const client = clients.find((each) => each.id === given.id);
+    const after = accessLevelOf(given.access, 'off');
+    return client && widens(client.access, after)
+      ? levelAsk(client.label, after)
+      : null;
   }
   if (id !== 'settings.set' || typeof given.key !== 'string') return null;
   if (!Object.hasOwn(DEFAULT_PREFERENCES, given.key)) return null;

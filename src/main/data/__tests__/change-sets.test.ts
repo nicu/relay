@@ -239,13 +239,15 @@ describe('changes_propose', () => {
     });
   });
 
-  it('is for clients that may write', async () => {
+  it('is a draft: a read client proposes too, as the Assistant’s rules_propose', async () => {
     const harness = toolHarness();
     const result = await harness.call(
       'changes_propose',
       { ops: [{ kind: 'comment', issueKey: 'NW-1', body: 'Hi' }] },
       READER,
     );
-    expect(result.ok).toBe(false);
+    // Nothing is refused for being read-only: the set waits in Relay's
+    // review and never writes.
+    expect(result.ok ? '' : result.error).not.toMatch(/may only read/);
   });
 });

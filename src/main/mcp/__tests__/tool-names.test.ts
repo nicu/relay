@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MCP_TOOL_GROUPS } from '../../../shared/mcp';
+import { TOOL_EFFECTS } from '../../../shared/access';
 import { toolHarness } from './harness';
 
 // Clients depend on these names, and on the order they're listed in.
@@ -89,6 +90,7 @@ const TOOLS = [
   'timer_stop',
   'playbooks_list',
   'playbook_plan',
+  'plugins_run',
   'changes_propose',
   'handover',
   'triage_suggestions',
@@ -140,45 +142,39 @@ describe('the toolset', () => {
     expect(grouped.filter((name) => !TOOLS.includes(name))).toEqual([]);
   });
 
-  it('keeps who gets a tool: read, local to every reader, write', () => {
+  it('takes every tool’s effect from the capability table', () => {
+    for (const tool of tools)
+      expect(tool.mode, tool.name).toBe(TOOL_EFFECTS[tool.name]);
+    // Every effect the table names is a tool that exists.
+    expect(
+      Object.keys(TOOL_EFFECTS).filter(
+        (name) => name !== 'rules_propose' && !TOOLS.includes(name),
+      ),
+    ).toEqual([]);
+  });
+
+  it('says what each tool does: reads, drafts, or changes Relay, setup, Jira or a page', () => {
     const modes = Object.fromEntries(tools.map((t) => [t.name, t.mode]));
     expect(modes).toMatchObject({
       get_issue: 'read',
-      find_people: 'read',
-      list_issue_drafts: 'read',
-      create_issue_draft: 'local',
-      discard_issue_drafts: 'local',
-      set_field: 'local',
-      set_fields: 'local',
-      assign_issue: 'local',
-      add_comment: 'local',
-      link_issues: 'local',
-      unlink_issues: 'local',
-      transition_issue: 'write',
-      publish_issue_drafts: 'write',
-      edit_comment: 'write',
-      delete_worklog: 'write',
-      rules_save: 'write',
-      release_readiness: 'read',
-      changes_propose: 'write',
-      decisions_list: 'read',
-      decisions_add: 'local',
-      timers_list: 'read',
+      create_issue_draft: 'draft',
+      changes_propose: 'draft',
+      generate_timesheet_drafts: 'draft',
+      set_field: 'jira',
+      assign_issue: 'jira',
+      add_comment: 'jira',
+      edit_comment: 'jira',
+      link_issues: 'jira',
+      transition_issue: 'jira',
+      tabs_open: 'local',
       timer_start: 'local',
-      timer_stop: 'local',
-      playbooks_list: 'read',
-      playbook_plan: 'read',
-      handover: 'read',
-      browser_tabs: 'read',
-      browser_page_tools: 'read',
-      browser_page_call: 'write',
+      inbox_done: 'local',
+      decisions_add: 'local',
+      rules_save: 'setup',
+      skills_save: 'setup',
+      browser_page_call: 'external',
       browser_open: 'read',
-      browser_wait_for_user: 'read',
-      browser_screenshot: 'read',
-      browser_record_start: 'read',
-      browser_record_stop: 'read',
-      browser_video_start: 'read',
-      browser_video_stop: 'read',
+      plugins_run: 'read',
     });
   });
 });

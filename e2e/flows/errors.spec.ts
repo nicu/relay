@@ -37,15 +37,19 @@ async function refusedCreate(page: Page, jira: FakeJira) {
 async function crashedPlugin(app: ElectronApplication, page: Page) {
   // Turning it on asks first, in main's own dialog.
   await approveNextDialog(app);
-  await palette(page, 'Settings › Plugins');
+  await palette(page, 'Settings › Access: Assistant, MCP clients and plugins');
   await page
     .getByTestId('palette-item')
-    .filter({ hasText: 'Settings › Plugins' })
+    .filter({
+      hasText: 'Settings › Access: Assistant, MCP clients and plugins',
+    })
     .first()
     .click();
   await page
-    .locator('[data-testid="plugin-row"][data-plugin="worklogs-csv"]')
-    .getByTestId('plugin-row-access-read')
+    .locator(
+      '[data-testid="access-level"][data-access-row="plugin:worklogs-csv"]',
+    )
+    .getByTestId('access-level-read')
     .click();
   await page.keyboard.press('Escape');
   await show(page, 'timesheet');

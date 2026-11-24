@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { MIME_TYPES, pictureSize } from '../../browser/captures';
 import { DEFAULT_NOISE, NOISE } from '../../../shared/har';
 import type { McpToolDef } from '../types';
-import { fail, ok, tool, type McpToolDeps } from './shared';
+import { fail, ok, tool, writeOrAsk, type McpToolDeps } from './shared';
 
 /** The longest side a picture sent to a client may have (Claude's limit). */
 const MAX_IMAGE_SIDE = 8000;
@@ -27,7 +27,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'browser_tabs',
-      mode: 'read',
       description:
         "The tabs open in the user's browser on sites Relay's extension is turned on for, the active ones first: each tab's id, URL, title and the WebMCP tools its page exposed when last read (name, description, input schema). Start here to find the page to act on; no tabs means no browser is connected or no site is turned on.",
       input: {},
@@ -36,7 +35,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_page_tools',
-      mode: 'read',
       description:
         "A tab's WebMCP tools, read from the page now: each tool's name, description, input schema and annotations. The tools change as the page does (each step of a flow can offer different ones).",
       input: { tab },
@@ -45,7 +43,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_open',
-      mode: 'read',
       description:
         "Opens a URL in the user's browser: in `tab`, or without one in a new tab. Only on sites turned on in Relay's extension (it refuses others). Waits for the page and returns its WebMCP tools, so you can go on from there. Use it to start a flow (the site's home or search page) or reach a page no tool leads to.",
       input: {
@@ -63,7 +60,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_back',
-      mode: 'read',
       description:
         "Goes back a page in a tab, as the browser's Back does, and returns that page's WebMCP tools.",
       input: { tab },
@@ -72,7 +68,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_wait_for_user',
-      mode: 'read',
       description:
         "Hands a step to the user, in their browser: a payment, a 3-D Secure check, a captcha, a sign-in, anything you mustn't or can't do. The extension's popup and Relay show `message` (say exactly what to do), and this waits until the page moves on (another URL or other tools), the user presses Done, or `timeoutSeconds` pass (600 by default, at most 1800). Returns the page's tools then and what ended the wait; on `timed out`, ask the user before going on.",
       input: {
@@ -96,9 +91,8 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_page_call',
-      mode: 'write',
       description:
-        "Runs one of a page's WebMCP tools with `input` (an object fitting its input schema), as the site's own code does it. Returns the tool's result (text, or null when it navigated to another page), the tab's URL after, and the page's tools then, so the next step's tools are there without asking. It acts on the site for real.",
+        "Runs one of a page's WebMCP tools with `input` (an object fitting its input schema), as the site's own code does it. Returns the tool's result (text, or null when it navigated to another page), the tab's URL after, and the page's tools then, so the next step's tools are there without asking. It acts on the site for real, so it may wait for the user's approval (`status: \"pending\"`, see get_request).",
       input: {
         tab,
         tool: z.string().min(1).describe('The tool’s name.'),
@@ -107,18 +101,19 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe('The tool’s input, fitting its input schema.'),
       },
-      run: async ({ tab, tool, input }) =>
-        ok(
-          await deps.commands.run(
-            'browser.pageCall',
-            { tab, tool, ...(input ? { input } : {}) },
-            null,
-          ),
-        ),
+      run: ({ tab, tool, input }, caller) =>
+        writeOrAsk(deps, caller, {
+          tool: 'browser_page_call',
+          args: { tab, tool, input },
+          call: {
+            command: 'browser.pageCall',
+            params: { tab, tool, ...(input ? { input } : {}) },
+          },
+          summary: `Run “${tool}” on the page in tab ${tab}`,
+        }),
     }),
     tool({
       name: 'browser_wait_for_tools',
-      mode: 'read',
       description:
         "Waits until a tab's page exposes WebMCP tools (other than those named in `except`, the ones it had), up to `timeoutMs` (10 seconds by default, at most 60): for a page still loading or changing step on its own. Returns its tools then, and whether it timed out.",
       input: {
@@ -144,7 +139,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_screenshot',
-      mode: 'read',
       description:
         "A picture of a tab: what it shows (its viewport) by default, the whole page with `fullPage`, or one element by CSS `selector` or by `text` (the smallest element showing those words). To check what a page looks like after a step, or to show a part of it. Relay keeps it in its captures folder (`path`, on the user's computer). The tab must be the one shown in its window.",
       input: {
@@ -228,7 +222,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_record_start',
-      mode: 'read',
       description:
         "Starts recording a tab's network (every request and response) and console (messages, uncaught exceptions, Chrome's own errors) until browser_record_stop. Use it to reproduce a bug: start, walk the steps with the page's tools, stop. `bodies` keeps text responses' bodies (JSON, HTML), up to 512 KB each. Chrome shows its debugging bar meanwhile.",
       input: {
@@ -249,7 +242,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_record_stop',
-      mode: 'read',
       description:
         "Stops recording a tab and keeps a HAR of its network and its console in Relay's captures folder (`path`, `consolePath`, on the user's computer). By default the HAR leaves out analytics and trackers, images, fonts, media, CORS preflights, data/blob URLs and extensions' requests, and redacts secrets (auth and cookie headers, token-like query parameters and JSON fields). Returns what went wrong in short: failed requests (errors, 4xx, 5xx), the slowest, console errors, and what was left out.",
       input: {
@@ -286,7 +278,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       run: async ({ tab, keep, drop, ...options }, caller) => {
         // Secrets kept on disk are a write (the Assistant at read access
         // and read-only clients can't ask for them).
-        if (options.redact === false && !caller.canWrite)
+        if (options.redact === false && caller.level !== 'read-write')
           return fail(UNREDACTED_READ_ONLY);
         const dropped = [...DEFAULT_NOISE, ...(drop ?? [])].filter(
           (kind) => !keep?.includes(kind),
@@ -314,7 +306,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_video_start',
-      mode: 'read',
       description:
         'Starts a video of what a tab shows, until browser_video_stop (or the user stops it in the extension, or 10 minutes pass): to record a walkthrough or a bug as it happens, whoever acts on the page (you through its tools, a script, the user). Up to `maxWidth` × `maxHeight` (1280 by default) at `fps` (30). Chrome shows its debugging bar meanwhile; only a tab on screen paints frames.',
       input: {
@@ -339,7 +330,6 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_video_stop',
-      mode: 'read',
       description:
         "Stops a tab's video and keeps it in Relay's captures folder as MP4 (`path`, on the user's computer): its length, size in pixels and in megabytes.",
       input: { tab },

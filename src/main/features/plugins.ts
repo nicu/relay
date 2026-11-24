@@ -89,6 +89,10 @@ export function registerPlugins(
         (await runQuery(deps.queries, name, params)).data,
       // Never an undo step: the user didn't make it, as with MCP.
       mutate: (name, params) => deps.write(name, params, { record: false }),
+      // As automation runs it: no window, never an undo step of the user's.
+      run: async (id, params) =>
+        (await commands.run(id, params as never, null)) ?? null,
+      allowJiraSearch: () => stores.get('app.preferences').mcpAllowJql,
       toast: (message) => void commands.run('app.toast', { message }),
       openFile: async (file) => {
         const dir = exportsDir(manifest.id);
@@ -134,11 +138,11 @@ export function registerPlugins(
       throw new Error(`No plugin command ${command}.`);
     if (accessOf(manifest) === 'off')
       throw new Error(
-        `${manifest.name} is off: turn it on in Settings › Plugins.`,
+        `${manifest.name} is off: turn it on in Settings › Access.`,
       );
     if (stopped.has(manifest.id))
       throw new Error(
-        `${manifest.name} stopped: restart it in Settings › Plugins.`,
+        `${manifest.name} stopped: restart it in Settings › Access.`,
       );
     try {
       const result = await hostOf(manifest).run(named.name, {

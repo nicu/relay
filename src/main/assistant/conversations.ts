@@ -42,7 +42,7 @@ export function registerConversations(
   const { commands, stores, secrets } = context;
   stores.define('assistant.turns', {});
 
-  const { queries, mcpTools } = deps;
+  const { queries } = deps;
 
   // The window a skill last ran from in the app, by conversation: a change
   // set its answer proposes opens for review there (`changes.review`),
@@ -91,8 +91,7 @@ export function registerConversations(
       utilityProcess.fork(path.join(__dirname, 'assistant-worker.cjs'), [], {
         serviceName: 'Relay Assistant',
       }),
-    ruleTools: (propose) =>
-      assistantRuleTools({ commands, queries, mcpTools, propose }),
+    ruleTools: (propose) => assistantRuleTools({ commands, queries, propose }),
     setProjectRepos: (value) =>
       commands.run('settings.set', { key: 'projectRepos', value }),
     linkRepository: () => commands.run('assistant.addRepository', undefined),

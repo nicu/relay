@@ -1,3 +1,4 @@
+import { accessLevelOf } from '../../shared/access';
 import {
   createHash,
   randomBytes,
@@ -37,8 +38,14 @@ export interface McpClients {
   /** Creates a client of the account shown, and its token. */
   add(kind: McpClientKind, label: string): { client: McpClient; token: string };
   rename(id: string, label: string): void;
-  /** What the client may do, within the server's mode. */
+  /** What the client may do (Settings › Access). */
   setAccess(id: string, access: McpClientAccess): void;
+  /**
+   * Lowers every client of `account` that may write to read only: the
+   * migration from a server level, so no client gets more than it had.
+   * Returns how many changed.
+   */
+  capToRead(account: string): number;
   /** The client's token, for an explicit user action only. */
   token(id: string): string | null;
   /** A new token; the old one stops working at once. */
@@ -158,6 +165,10 @@ export function createMcpClients(
       clients.setAccess(id, access);
     },
 
+    capToRead(account) {
+      return clients.capToRead(account);
+    },
+
     token(id) {
       existing(id);
       return secrets.get(secretName(id));
@@ -184,7 +195,7 @@ export function createMcpClients(
           ...old,
           account,
           kind: mcpClientKind(old.kind),
-          access: old.access === 'read-write' ? 'read-write' : 'read',
+          access: accessLevelOf(old.access, 'read'),
         });
         loadDigest(old.id);
         taken++;

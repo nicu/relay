@@ -24,7 +24,6 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'get_mentions',
-      mode: 'read',
       description:
         "An issue's backlinks: every stored place whose text names its key (other issues' descriptions, comments and rich-text fields, newest issue first). Each has its issue, what the place is (`source`, `label`), an excerpt with the key in **bold**, and `linked`: whether that issue already has a Jira link to this one (or is its parent, epic or subtask). Link one that isn't with link_issues. Only stored text counts: issues opened in the app or fetched with Fetch Everything.",
       input: { key: issueKey },
@@ -53,7 +52,6 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'link_issues',
       // Any caller when a draft is on either side; else write mode (in `write`).
-      mode: 'local',
       description:
         'Links two issues: `relation` is how `key` relates to `other`, one of the site\'s ("Blocked by", "Blocks", "Relates to", "Duplicates"…; get_issue\'s `related` lists an issue\'s links). Shows in the app (both issues\' Related) at once and syncs to Jira in the background. May wait for approval; with a draft on either side (D-1, D-2…) it waits with the draft and is linked once both are in Jira.',
       input: {
@@ -101,7 +99,6 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'unlink_issues',
-      mode: 'local',
       description:
         "Removes an issue link: `id` is the link's `linkId` in get_issue's `related` (the parent and subtasks aren't links). Gone from both issues in the app at once; removed in Jira in the background. May wait for approval; on a draft it runs at once.",
       input: {
@@ -136,7 +133,6 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'add_link',
-      mode: 'write',
       description:
         "Adds a web link to an issue's Links, in Relay only: it doesn't reach Jira. May wait for approval.",
       input: {
@@ -167,7 +163,6 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'remove_link',
-      mode: 'write',
       description:
         "Removes a web link added in Relay, by its `id` in get_issue's `links` (`local:…`). Links from Jira stay. May wait for approval.",
       input: { key: issueKey, id: z.string().min(1).describe('The link id.') },

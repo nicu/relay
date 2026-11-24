@@ -193,7 +193,6 @@ export function fieldTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'set_field',
       // Any caller on a draft; on others it needs write mode (in `write`).
-      mode: 'local',
       description:
         "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them); or a rich-text field by its name or id (Testing instructions, Acceptance criteria: Markdown). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it just changes the draft, so fill a draft's fields with it.",
       input: {
@@ -213,7 +212,6 @@ export function fieldTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'set_fields',
       // As set_field: any caller on a draft; others need write mode.
-      mode: 'local',
       description:
         "Changes several fields of one issue in one call, each as set_field takes it (title, description, labels, priority, points, epic, sprint, dates, reporter, fix versions, rich-text fields by name). Prefer it to several set_field calls. Returns each field's outcome; one that can't be set doesn't stop the others. On a draft issue (D-1, D-2…) they just change the draft; on others each may wait for approval.",
       input: { key: issueKey, fields: fieldsInput },

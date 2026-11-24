@@ -4,8 +4,8 @@
 }
 
 .sm {
-  width: var(--app-mark);
-  height: var(--app-mark);
+  width: var(--size-16);
+  height: var(--size-16);
 }
 
 .lg {
@@ -18,7 +18,7 @@
 }
 
 .ticket {
-  fill: var(--mark-ink);
+  fill: var(--on-solid);
 }
 
 .arrow {

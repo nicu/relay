@@ -5,10 +5,10 @@
   align-items: center;
   gap: var(--sp-8);
   padding: var(--sp-4) var(--sp-8);
-  border-radius: var(--radius-tile);
+  border-radius: var(--radius-md);
   background: var(--inset);
   color: var(--muted);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 .warning {

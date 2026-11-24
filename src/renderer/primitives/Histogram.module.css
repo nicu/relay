@@ -9,9 +9,9 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  gap: var(--histogram-gap);
+  gap: var(--sp-2);
   height: var(--histogram-h);
-  padding-top: var(--histogram-head);
+  padding-top: var(--sp-16);
 }
 
 .slot {
@@ -28,7 +28,7 @@
   min-height: var(--hairline);
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: var(--sel);
-  opacity: var(--histogram-bar);
+  opacity: var(--faded);
 }
 
 /* No values: a baseline tick, so the axis reads as continuous. */
@@ -46,8 +46,8 @@
   position: absolute;
   bottom: calc(100% + var(--sp-2));
   left: 50%;
-  width: var(--chart-hover-dot);
-  height: var(--chart-hover-dot);
+  width: var(--size-8);
+  height: var(--size-8);
   border-radius: 50%;
   background: var(--text);
   transform: translateX(-50%);

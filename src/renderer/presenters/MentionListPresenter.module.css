@@ -7,7 +7,7 @@
 .row {
   display: block;
   width: 100%;
-  height: var(--mention-row-h);
+  height: var(--row-h);
   text-align: left;
 }
 

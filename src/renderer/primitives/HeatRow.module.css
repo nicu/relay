@@ -4,9 +4,9 @@
   /* Each column grows with the room, from the smallest dot to the largest. */
   grid-template-columns: repeat(
     var(--heat-cols),
-    minmax(var(--heat-dot-min), var(--heat-dot-max))
+    minmax(var(--size-8), var(--size-12))
   );
-  gap: var(--heat-gap);
+  gap: var(--sp-4);
 }
 
 .dot {
@@ -21,7 +21,7 @@
 }
 
 .square .dot {
-  border-radius: var(--radius-heat-square);
+  border-radius: var(--radius-sm);
 }
 
 .muted {
@@ -44,7 +44,7 @@ button.selected:hover {
 
 /* The busiest: a ring inside, as a densest bin is outlined. */
 .peak {
-  box-shadow: inset 0 0 0 var(--heat-peak-ring) var(--text);
+  box-shadow: inset 0 0 0 var(--stroke-thin) var(--text);
 }
 
 /* What's in a dot, over it: the day, then its figure. */
@@ -58,7 +58,7 @@ button.selected:hover {
   padding: var(--sp-4) var(--sp-8);
   border-radius: var(--radius-md);
   background: var(--pop);
-  box-shadow: var(--float-shadow);
+  box-shadow: var(--elev-3);
   transform: translateX(-50%);
   white-space: nowrap;
   text-align: left;
@@ -106,13 +106,13 @@ button.selected:hover {
 
 /* One small row of fixed dots (a draft's strip). */
 .strip {
-  grid-template-columns: repeat(var(--heat-cols), var(--heat-strip-dot));
-  gap: var(--heat-strip-gap);
+  grid-template-columns: repeat(var(--heat-cols), var(--size-4));
+  gap: var(--sp-3);
 }
 
 .axis {
   font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-size: var(--text-micro);
   color: var(--faint);
 }
 

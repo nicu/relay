@@ -37,7 +37,7 @@
 .column {
   flex: none;
   gap: var(--sp-8);
-  height: var(--column-header-h);
+  height: var(--size-36);
   min-width: 0;
   padding: 0 var(--sp-12);
   border-bottom: 0;
@@ -55,7 +55,7 @@
 .entry {
   align-items: flex-start;
   gap: var(--sp-8);
-  padding: var(--entry-pad-y) var(--sp-16) var(--entry-pad-y) var(--sp-12);
+  padding: var(--sp-8) var(--sp-16) var(--sp-8) var(--sp-12);
 }
 
 .entry:hover {
@@ -86,7 +86,7 @@
   display: flex;
   flex: none;
   justify-content: center;
-  width: var(--inbox-lead);
+  width: var(--size-12);
 }
 
 .dot {
@@ -104,8 +104,8 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: var(--inbox-lead);
-  height: var(--inbox-lead);
+  width: var(--size-12);
+  height: var(--size-12);
   margin-top: var(--sp-3);
   padding: 0;
   border: 0;

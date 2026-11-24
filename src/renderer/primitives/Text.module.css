@@ -13,7 +13,7 @@
 }
 
 .page {
-  font-size: var(--text-page);
+  font-size: var(--text-title);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-tight);
 }
@@ -34,7 +34,7 @@
 }
 
 .meta {
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -62,33 +62,33 @@
 }
 
 .lead {
-  font-size: var(--text-lead);
-  line-height: var(--leading-lead);
+  font-size: var(--text-heading);
+  line-height: var(--leading-loose);
   color: var(--muted);
 }
 
 .detail {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .detailMuted {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   color: var(--muted);
 }
 
 .detailFaint {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   color: var(--faint);
 }
 
 .mono {
   font-family: var(--font-mono);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .figure {
   font-family: var(--font-mono);
-  font-size: var(--text-page);
+  font-size: var(--text-title);
   letter-spacing: var(--tracking-tight);
 }
 
@@ -99,12 +99,12 @@
 }
 
 .error {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   color: var(--bad);
 }
 
 .windowTitle {
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   font-weight: var(--weight-medium);
   color: var(--muted);
 }
@@ -115,12 +115,12 @@
 }
 
 .count {
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   color: var(--faint);
 }
 
 .groupTitle {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
 }
 
@@ -130,7 +130,7 @@
 
 .cardTitle {
   font-size: var(--text-base);
-  line-height: var(--leading-card);
+  line-height: var(--leading);
   /* A long identifier in a title (`CalculateCancellationOutcome`) breaks
      inside the card instead of running past it. */
   overflow-wrap: anywhere;
@@ -175,19 +175,19 @@
 }
 
 .dayLabel {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
 }
 
 .dayLabelToday {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
   color: var(--sel-ink);
 }
 
 .hourLabel {
   font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-size: var(--text-micro);
   color: var(--faint);
 }
 
@@ -211,7 +211,7 @@
 
 .blockMeta {
   font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-size: var(--text-micro);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -226,11 +226,11 @@
 }
 
 .entryActor {
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 .entryText {
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   color: var(--muted);
 }
 

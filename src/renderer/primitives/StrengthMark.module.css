@@ -10,23 +10,23 @@
 .bars {
   display: inline-flex;
   align-items: flex-end;
-  gap: var(--strength-bar-gap);
+  gap: var(--sp-2);
 }
 
 .bars span {
   width: var(--strength-bar-w);
-  border-radius: var(--radius-strength-bar);
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
 .bars span:nth-child(1) {
-  height: var(--strength-bar-1);
+  height: var(--size-4);
 }
 .bars span:nth-child(2) {
-  height: var(--strength-bar-2);
+  height: var(--size-8);
 }
 .bars span:nth-child(3) {
-  height: var(--strength-bar-3);
+  height: var(--size-12);
 }
 
 .s3 .bars span,

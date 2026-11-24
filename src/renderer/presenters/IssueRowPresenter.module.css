@@ -30,7 +30,7 @@
 
 .age {
   display: flex;
-  flex: 0 0 var(--age-w);
+  flex: 0 0 var(--size-32);
   justify-content: flex-end;
 }
 

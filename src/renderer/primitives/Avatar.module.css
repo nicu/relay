@@ -11,7 +11,7 @@
 
 .initials {
   background: linear-gradient(135deg, var(--avatar-from), var(--avatar-to));
-  color: var(--on-avatar);
+  color: var(--on-solid);
   font-size: var(--text-subtitle);
   font-weight: var(--weight-strong);
 }
@@ -28,7 +28,7 @@
 }
 
 .xs {
-  width: var(--avatar-xs);
-  height: var(--avatar-xs);
+  width: var(--size-12);
+  height: var(--size-12);
   font-size: var(--text-avatar-xs);
 }

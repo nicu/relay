@@ -56,9 +56,7 @@
    padding edge, the covered height from its top: less its top padding. */
 .sticky {
   position: sticky;
-  top: calc(
-    var(--virtual-sticky-top) - var(--virtual-sticky-pad) + var(--sticky-offset)
-  );
+  top: calc(var(--virtual-sticky-top) - 0 + var(--sticky-offset));
   pointer-events: auto;
   /* A layer of its own: the compositor keeps it stuck while it scrolls, so
      a fast scroll the page hasn't caught up with never moves it with the

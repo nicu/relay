@@ -5,11 +5,11 @@
   min-width: 0;
   padding: var(--sp-12) var(--sp-12);
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
   background: var(--side);
   box-shadow: var(--edge);
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   text-align: left;
 }
 
@@ -37,7 +37,7 @@
 
 .detail {
   color: var(--faint);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   line-height: 1.45;
 }
 
@@ -45,9 +45,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--starter-mark);
-  height: var(--starter-mark);
-  border-radius: var(--radius-xl);
+  width: var(--size-40);
+  height: var(--size-40);
+  border-radius: var(--radius-lg);
   background: var(--sel-soft);
   color: var(--sel-ink);
 }

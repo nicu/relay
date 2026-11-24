@@ -6,12 +6,12 @@
   gap: var(--sp-4) var(--sp-4);
   min-width: 0;
   color: var(--muted);
-  font-size: var(--text-control);
-  line-height: var(--rule-tok-h);
+  font-size: var(--text-base);
+  line-height: var(--size-20);
 }
 
 .dim {
-  opacity: var(--rule-off-opacity);
+  opacity: var(--disabled);
 }
 
 .word {
@@ -21,12 +21,12 @@
 .tok {
   display: inline-flex;
   align-items: center;
-  height: var(--rule-tok-h);
+  height: var(--size-20);
   padding: 0 var(--sp-8);
   border-radius: var(--radius-md);
   background: var(--rule-tok);
   color: var(--text);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 

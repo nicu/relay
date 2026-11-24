@@ -1,15 +1,15 @@
 .prose {
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   line-height: var(--leading);
   overflow-wrap: anywhere;
   user-select: text;
 }
 
 .boxed {
-  padding: var(--quote-pad);
-  border-radius: var(--radius-tile);
+  padding: var(--sp-8) var(--sp-8);
+  border-radius: var(--radius-md);
   background: var(--region);
   box-shadow: 0 0 0 var(--hairline) var(--line);
 }
@@ -21,7 +21,7 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--prose-gap);
+  gap: var(--sp-4);
   min-width: 0;
 }
 
@@ -31,7 +31,7 @@
 
 .heading {
   margin: var(--sp-4) 0 0;
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-weight: var(--weight-strong);
 }
 
@@ -44,7 +44,7 @@
   flex-direction: column;
   gap: var(--sp-2);
   margin: 0;
-  padding-left: var(--prose-indent);
+  padding-left: var(--sp-16);
 }
 
 .item {
@@ -63,7 +63,7 @@
   display: flex;
   gap: var(--sp-4);
   list-style: none;
-  margin-left: calc(var(--prose-indent) * -1);
+  margin-left: calc(var(--sp-16) * -1);
 }
 
 .box {
@@ -91,10 +91,10 @@
 .quote {
   display: flex;
   flex-direction: column;
-  gap: var(--prose-gap);
+  gap: var(--sp-4);
   margin: 0;
   padding-left: var(--sp-8);
-  box-shadow: inset var(--prose-quote-rule) 0 0 var(--line);
+  box-shadow: inset var(--stroke) 0 0 var(--line);
   color: var(--muted);
 }
 
@@ -108,9 +108,9 @@
 
 .codeBlock {
   margin: 0;
-  padding: var(--prose-code-pad);
+  padding: var(--sp-8) var(--sp-8);
   overflow: auto;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--inset);
   box-shadow: 0 0 0 var(--hairline) var(--line);
   color: var(--text);
@@ -123,7 +123,7 @@
 
 .code {
   padding: 0 var(--sp-3);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--inset);
   font-family: var(--font-mono);
   font-size: var(--text-small);
@@ -144,7 +144,7 @@
 
 .mention {
   padding: 0 var(--sp-3);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--sel) 16%, transparent);
   color: var(--sel-ink);
 }
@@ -152,7 +152,7 @@
 /* A status lozenge or a date; a tone tints it. */
 .chip {
   padding: 0 var(--sp-4);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--widget);
   color: var(--muted);
   font-size: var(--text-small);
@@ -190,7 +190,7 @@
 .link {
   color: var(--sel-ink);
   text-decoration: none;
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   outline: none;
   cursor: pointer;
 }
@@ -219,7 +219,7 @@
 }
 
 .cell {
-  padding: var(--prose-cell-pad);
+  padding: var(--sp-4) var(--sp-8);
   border: var(--hairline) solid var(--line);
   text-align: left;
   vertical-align: top;

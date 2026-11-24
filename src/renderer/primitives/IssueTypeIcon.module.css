@@ -15,9 +15,9 @@
 .tile {
   align-items: center;
   justify-content: center;
-  width: var(--epic-tile);
-  height: var(--epic-tile);
-  border-radius: var(--radius-xl);
+  width: var(--size-28);
+  height: var(--size-28);
+  border-radius: var(--radius-lg);
   background: color-mix(
     in srgb,
     currentColor var(--epic-tile-tint),
@@ -40,7 +40,7 @@
   color: var(--glyph-ink, var(--type-task));
 }
 .subtask {
-  color: var(--glyph-ink, var(--type-subtask));
+  color: var(--glyph-ink, var(--type-task));
 }
 
 .epic1 {

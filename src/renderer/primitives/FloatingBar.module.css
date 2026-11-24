@@ -3,11 +3,11 @@
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-12);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
   background: var(--pop);
-  box-shadow: var(--bulk-shadow);
+  box-shadow: var(--elev-2);
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   white-space: nowrap;
 }
 
@@ -24,10 +24,10 @@
   height: var(--control-h);
   padding: 0 var(--sp-8);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .button:hover:not(:disabled),
@@ -38,8 +38,8 @@
 
 .icon {
   display: inline-flex;
-  width: var(--inbox-lead);
-  height: var(--inbox-lead);
+  width: var(--size-12);
+  height: var(--size-12);
   align-items: center;
   justify-content: center;
   color: var(--muted);
@@ -47,11 +47,11 @@
 
 .shortcut {
   padding: 0 var(--sp-4);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   box-shadow: var(--cap-shadow);
   color: var(--muted);
   font-family: var(--font-keys);
-  font-size: var(--text-key);
+  font-size: var(--text-small);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-keys);
   line-height: 1.5;
@@ -59,13 +59,13 @@
 
 .divider {
   width: var(--hairline);
-  height: var(--icon-lg);
+  height: var(--icon-md);
   margin: 0 var(--sp-4);
   background: var(--line);
 }
 
 .button:disabled {
-  opacity: var(--disabled-opacity);
+  opacity: var(--disabled);
 }
 
 .quote {
@@ -73,14 +73,14 @@
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: pre;
 }
 
 /* As the page draws find's current match (::highlight(find-current)). */
 .hit {
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--find-current-bg);
   color: var(--text);
 }

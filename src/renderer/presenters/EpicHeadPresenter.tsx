@@ -33,14 +33,14 @@ export function EpicHeadPresenter({
     <div data-testid="epic-head" className={styles.head}>
       <span className={styles.title}>
         {mark ? (
-          <ToneIcon name={mark} tone="sel" size="lg" />
+          <ToneIcon name={mark} tone="sel" size="md" />
         ) : (
           <IssueTypeIcon
             testId="epic-head-icon"
             kind="epic"
             label="Epic"
             tone={tone}
-            size="lg"
+            size="md"
             tile
           />
         )}

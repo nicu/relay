@@ -6,9 +6,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-2xl);
   background: var(--area);
-  box-shadow: var(--sheet-shadow);
+  box-shadow: var(--elev-4);
   color: var(--text);
   text-align: left;
   outline: none;

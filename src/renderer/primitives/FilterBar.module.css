@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  height: var(--filter-bar-h);
+  height: var(--size-36);
   padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
   border-bottom: var(--hairline) solid var(--line);
   background: var(--area);

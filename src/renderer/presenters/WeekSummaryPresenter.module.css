@@ -7,7 +7,7 @@
 .total {
   display: flex;
   align-items: baseline;
-  gap: var(--summary-target-gap);
+  gap: var(--sp-4);
 }
 
 .rows {

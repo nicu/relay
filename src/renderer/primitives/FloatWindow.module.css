@@ -3,8 +3,8 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
   background: var(--chat-panel-bg);
-  box-shadow: var(--chat-float-shadow);
+  box-shadow: var(--elev-4), var(--chat-float-contact);
   color: var(--text);
 }

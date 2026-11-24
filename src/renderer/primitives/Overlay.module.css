@@ -12,11 +12,11 @@
 
 .scrim.sheet {
   z-index: var(--z-sheet);
-  background: var(--sheet-scrim);
+  background: var(--scrim-sheet);
 }
 
 .panel.sheet {
-  z-index: var(--z-sheet-panel);
+  z-index: calc(var(--z-sheet) + 1);
 }
 
 .scrim.dialog {
@@ -25,7 +25,7 @@
 }
 
 .panel.dialog {
-  z-index: var(--z-dialog-panel);
+  z-index: calc(var(--z-dialog) + 1);
 }
 
 /* Their copies fading out once it's closed (leaveCopy). */

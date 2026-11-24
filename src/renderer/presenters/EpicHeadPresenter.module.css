@@ -17,8 +17,8 @@
   margin: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--epic-title-lines);
-  line-clamp: var(--epic-title-lines);
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .summary {
@@ -27,6 +27,6 @@
   margin: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--epic-summary-lines);
-  line-clamp: var(--epic-summary-lines);
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }

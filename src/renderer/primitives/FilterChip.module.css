@@ -2,7 +2,7 @@
   display: inline-flex;
   flex: none;
   align-items: stretch;
-  height: var(--filter-chip-h);
+  height: var(--size-24);
   overflow: hidden;
   border-radius: var(--radius-md);
   box-shadow: var(--edge);
@@ -59,9 +59,9 @@
 }
 
 .faces > * + * {
-  margin-left: calc(var(--face-overlap) * -1);
+  margin-left: calc(var(--sp-3) * -1);
 }
 
 .faces > * {
-  box-shadow: 0 0 0 var(--face-ring-chip) var(--area);
+  box-shadow: 0 0 0 var(--stroke-thin) var(--area);
 }

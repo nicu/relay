@@ -1,6 +1,6 @@
 .bar {
   display: flex;
-  height: var(--bar-h);
+  height: var(--size-4);
   overflow: hidden;
   border-radius: var(--radius-round);
   background: var(--inset);

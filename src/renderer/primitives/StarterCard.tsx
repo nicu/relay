@@ -48,7 +48,7 @@ export function StarterCard({
 export function StarterMark() {
   return (
     <span className={styles.tile} aria-hidden="true">
-      <Icon name="sparkle" size="lg" />
+      <Icon name="sparkle" size="md" />
     </span>
   );
 }

@@ -1,8 +1,8 @@
 .legendKey {
   display: block;
   flex: none;
-  width: var(--chart-legend-key-w);
-  height: var(--chart-legend-key-h);
+  width: var(--size-16);
+  height: var(--size-4);
   overflow: visible;
 }
 
@@ -88,8 +88,8 @@
 
 .dot {
   position: absolute;
-  width: var(--chart-hover-dot);
-  height: var(--chart-hover-dot);
+  width: var(--size-8);
+  height: var(--size-8);
   border-radius: 50%;
   background: var(--tone);
   box-shadow: 0 0 0 var(--focus-ring) var(--card);
@@ -106,7 +106,7 @@
   padding: var(--sp-4) var(--sp-8);
   border-radius: var(--radius-md);
   background: var(--pop);
-  box-shadow: var(--float-shadow);
+  box-shadow: var(--elev-3);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -128,25 +128,25 @@
 }
 
 .key {
-  width: var(--chart-key);
-  height: var(--chart-key);
+  width: var(--size-8);
+  height: var(--size-8);
   border-radius: var(--radius-sm);
   background: var(--tone);
 }
 
 .solid {
-  stroke-width: var(--chart-stroke);
+  stroke-width: var(--stroke);
 }
 
 .dashed {
-  stroke-width: var(--chart-stroke-thin);
+  stroke-width: var(--stroke-thin);
   stroke-dasharray: var(--chart-dash);
 }
 
 .dotted {
-  stroke-width: var(--chart-stroke-thin);
+  stroke-width: var(--stroke-thin);
   stroke-dasharray: var(--chart-dot);
-  opacity: var(--chart-faded);
+  opacity: var(--faded);
 }
 
 .marker {
@@ -154,7 +154,7 @@
 }
 
 .faded {
-  opacity: var(--chart-faded);
+  opacity: var(--faded);
 }
 
 .dashedMarker {

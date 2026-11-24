@@ -50,7 +50,7 @@ export function PickerListContainer({
   /** False where the keys stay with the page until it's clicked (Settings). */
   autoFocus?: boolean;
 }) {
-  const optionHeight = useTokenPx('--palette-item-h');
+  const optionHeight = useTokenPx('--row-h');
   const headingHeight = useTokenPx('--picker-heading-h');
   const maxHeight = useTokenPx('--rule-picker-max-h');
 

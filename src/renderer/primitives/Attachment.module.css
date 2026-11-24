@@ -8,9 +8,9 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: var(--radius-attachment);
+  border-radius: var(--radius-md);
   background: var(--card);
-  box-shadow: var(--tile-shadow);
+  box-shadow: var(--elev-1);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -56,7 +56,7 @@
 
 .name {
   overflow: hidden;
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -74,7 +74,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: var(--radius-attachment);
+  border-radius: var(--radius-md);
   background: var(--inset);
   box-shadow: 0 0 0 var(--hairline) var(--line);
   vertical-align: top;
@@ -100,12 +100,12 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: var(--radius-attachment);
+  border-radius: var(--radius-md);
   background: var(--inset);
   box-shadow: 0 0 0 var(--hairline) var(--line);
   color: var(--faint);
   font: inherit;
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   vertical-align: top;
   cursor: pointer;
 }
@@ -125,8 +125,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--attachment-play);
-  height: var(--attachment-play);
+  width: var(--size-32);
+  height: var(--size-32);
   border-radius: var(--radius-round);
   background: var(--viewer-scrim);
   color: var(--viewer-ink);
@@ -141,14 +141,14 @@
   align-items: center;
   gap: var(--sp-4);
   max-width: 100%;
-  height: var(--attachment-chip-h);
+  height: var(--size-20);
   padding: 0 var(--sp-4);
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--widget);
   color: var(--text);
   font: inherit;
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   vertical-align: middle;
   cursor: pointer;
 }

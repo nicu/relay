@@ -215,7 +215,7 @@ export function ConversationMessagePresenter({
             {tools.postAsComment && (
               <ToolButton
                 testId="chat-answer-post-as-comment"
-                size="chat"
+                size="header"
                 icon="comment"
                 label="Post as comment"
                 onClick={tools.postAsComment}
@@ -223,7 +223,7 @@ export function ConversationMessagePresenter({
             )}
             <ToolButton
               testId="chat-answer-edit"
-              size="chat"
+              size="header"
               icon="pencil"
               label="Edit"
               disabled={tools.settled}
@@ -231,14 +231,14 @@ export function ConversationMessagePresenter({
             />
             <ToolButton
               testId="chat-answer-copy"
-              size="chat"
+              size="header"
               icon="copy"
               label="Copy"
               onClick={tools.copy}
             />
             <ToolButton
               testId="chat-answer-regenerate"
-              size="chat"
+              size="header"
               icon="regenerate"
               label="Regenerate"
               disabled={!tools.regenerate}
@@ -247,7 +247,7 @@ export function ConversationMessagePresenter({
             <ChatAnswerDivider />
             <ToolButton
               testId="chat-answer-discard"
-              size="chat"
+              size="header"
               icon="trash"
               label="Discard"
               disabled={tools.settled}

@@ -1,6 +1,6 @@
 .dot {
-  width: var(--group-color);
-  height: var(--group-color);
+  width: var(--size-16);
+  height: var(--size-16);
   padding: 0;
   border: 0;
   border-radius: var(--radius-round);
@@ -8,8 +8,8 @@
 
 .on {
   box-shadow:
-    0 0 0 var(--group-color-ring) var(--pop),
-    0 0 0 var(--group-color-ring-outer) var(--text);
+    0 0 0 var(--stroke) var(--pop),
+    0 0 0 calc(var(--stroke) + var(--stroke-thin)) var(--text);
 }
 
 .epic1 {

@@ -1,6 +1,6 @@
 .link {
   padding: 0 var(--sp-1);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   color: inherit;
   font-family: var(--font-mono);
   font-size: var(--text-small);

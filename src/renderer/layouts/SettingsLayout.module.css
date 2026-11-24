@@ -1,6 +1,6 @@
 .column {
   display: flex;
-  flex: 0 0 var(--settings-nav-w);
+  flex: 0 0 var(--sidebar-w);
   flex-direction: column;
   gap: var(--sp-8);
   min-height: 0;
@@ -30,7 +30,7 @@
 
 .header {
   flex: none;
-  padding: var(--settings-header-pad);
+  padding: var(--sp-28) var(--sp-36) var(--sp-16);
 }
 
 .content {
@@ -44,6 +44,6 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--settings-page-gap);
-  padding: var(--settings-page-pad);
+  gap: var(--sp-28);
+  padding: var(--sp-12) var(--sp-36) var(--sp-48);
 }

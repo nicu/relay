@@ -47,7 +47,7 @@ export function RailListContainer<T>({
    */
   selected?: readonly string[];
 }) {
-  const rowHeight = useTokenPx('--rail-item-h');
+  const rowHeight = useTokenPx('--row-h');
   const selection = useMemo(
     () => (selected?.length ? new Set(selected) : NO_SELECTION),
     [selected],

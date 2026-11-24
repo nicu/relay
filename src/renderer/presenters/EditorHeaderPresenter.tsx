@@ -68,7 +68,7 @@ export function EditorHeaderPresenter({
       >
         {!sideSwitch && (
           <>
-            <Icon name={icon} size="header" />
+            <Icon name={icon} size="sm" />
             <Text testId="editor-header-title" variant="windowTitle">
               {title}
             </Text>

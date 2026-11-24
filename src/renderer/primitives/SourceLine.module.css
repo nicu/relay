@@ -51,7 +51,7 @@
   min-width: 0;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-size: var(--text-micro);
   line-height: 1.4;
   white-space: nowrap;
 }

@@ -20,9 +20,9 @@
   border: var(--hairline) solid transparent;
   background-clip: padding-box;
   padding: 0 var(--row-pad-x);
-  border-radius: var(--radius-row);
+  border-radius: var(--radius-md);
   color: var(--text);
-  font-size: var(--text-row);
+  font-size: var(--text-base);
   text-align: left;
 }
 
@@ -35,14 +35,14 @@
    palettes draw theirs. */
 .item:hover,
 .focused {
-  background-color: var(--row-active);
-  color: var(--on-row-active);
-  --glyph-ink: var(--on-row-active);
-  --on-glyph: var(--row-active);
+  background-color: var(--sel);
+  color: var(--on-sel);
+  --glyph-ink: var(--on-sel);
+  --on-glyph: var(--sel);
 }
 
 :is(.item:hover, .focused) :where(.mark, .meta) {
-  color: var(--on-row-active);
+  color: var(--on-sel);
 }
 
 .mark {
@@ -62,5 +62,5 @@
 
 .meta {
   color: var(--faint);
-  font-size: var(--text-row);
+  font-size: var(--text-base);
 }

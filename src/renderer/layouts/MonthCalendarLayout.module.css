@@ -14,7 +14,7 @@
   display: grid;
   flex: none;
   grid-template-columns: repeat(7, minmax(var(--day-min-w), 1fr));
-  height: var(--month-weekday-h);
+  height: var(--size-28);
 }
 
 .weekday {
@@ -52,7 +52,7 @@
   position: relative;
   flex: none;
   height: var(--month-chip-h);
-  scroll-margin-top: var(--month-weekday-h);
+  scroll-margin-top: var(--sp-28);
   /* A press may become a drag: never a text selection. */
   user-select: none;
 }
@@ -65,7 +65,7 @@
    sliver; the spare room is the time not logged. */
 .grow {
   height: auto;
-  min-height: var(--month-chip-min-h);
+  min-height: var(--size-4);
   overflow: hidden;
 }
 

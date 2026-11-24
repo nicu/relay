@@ -45,7 +45,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: var(--timeline-today-w);
+  width: var(--stroke);
   background: var(--sel);
 }
 
@@ -53,15 +53,15 @@
 .bar {
   position: absolute;
   top: 50%;
-  height: var(--timeline-bar-h);
-  padding: 0 var(--timeline-bar-pad);
+  height: var(--size-16);
+  padding: 0 var(--sp-4);
   overflow: hidden;
   transform: translateY(-50%);
   border-radius: var(--radius-md);
-  color: var(--on-status);
+  color: var(--on-solid);
   font-family: var(--font-mono);
   font-size: var(--text-micro);
-  line-height: var(--timeline-bar-h);
+  line-height: var(--size-16);
   white-space: nowrap;
 }
 
@@ -71,7 +71,7 @@
    an outline's inside, across its label. */
 .capsule {
   background: var(--area);
-  color: var(--on-status);
+  color: var(--on-solid);
 }
 
 .rest,
@@ -84,7 +84,7 @@
 
 .rest {
   right: 0;
-  opacity: var(--timeline-bar-rest);
+  opacity: var(--dim);
 }
 
 .barLabel {
@@ -110,15 +110,15 @@
 .pace {
   position: absolute;
   top: 50%;
-  border-top: var(--timeline-pace-w) dotted currentColor;
+  border-top: var(--stroke) dotted currentColor;
   transform: translateY(-50%);
 }
 
 .paceDot {
   position: absolute;
   top: 50%;
-  width: var(--timeline-pace-dot);
-  height: var(--timeline-pace-dot);
+  width: var(--size-8);
+  height: var(--size-8);
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: currentColor;
@@ -137,7 +137,7 @@
 .lateGap {
   position: absolute;
   top: 50%;
-  height: var(--timeline-bar-h);
+  height: var(--size-16);
   transform: translateY(-50%);
   background: repeating-linear-gradient(
     135deg,
@@ -150,8 +150,8 @@
 .tick {
   position: absolute;
   top: 50%;
-  width: var(--timeline-today-w);
-  height: var(--timeline-tick-h);
+  width: var(--stroke);
+  height: var(--size-20);
   transform: translateY(-50%);
   background: var(--bad);
 }
@@ -161,8 +161,8 @@
 .mark {
   position: absolute;
   top: 50%;
-  width: var(--timeline-today-w);
-  height: var(--timeline-tick-h);
+  width: var(--stroke);
+  height: var(--size-20);
   transform: translate(-50%, -50%);
   background: var(--text);
   box-shadow: 0 0 0 var(--hairline) var(--area);

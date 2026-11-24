@@ -4,10 +4,10 @@
   width: var(--popover-w);
   max-width: calc(100vw - var(--gutter));
   overflow: hidden;
-  border-radius: var(--radius-popover);
+  border-radius: var(--radius-xl);
   /* Frosted glass, as the palette's sheet and menus. */
   background: var(--palette-bg);
-  box-shadow: var(--float-shadow);
+  box-shadow: var(--elev-3);
   color: var(--text);
   -webkit-backdrop-filter: var(--palette-blur);
   backdrop-filter: var(--palette-blur);
@@ -17,7 +17,7 @@
 
 .fit {
   width: max-content;
-  min-width: var(--popover-fit-min-w);
+  min-width: var(--menu-min-w);
   max-width: var(--popover-fit-max-w);
 }
 

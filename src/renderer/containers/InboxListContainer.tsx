@@ -77,7 +77,7 @@ export function InboxListContainer({
                   count={row.count}
                   lead={
                     row.icon ? (
-                      <ToneIcon name={row.icon} tone="faint" size="header" />
+                      <ToneIcon name={row.icon} tone="faint" size="sm" />
                     ) : (
                       row.swatch && <Swatch tone={row.swatch} />
                     )

@@ -37,7 +37,7 @@ export function RailTreeContainer<T>({
   onOpen?: (item: T) => void;
   onMenu?: (item: T, at: MenuPoint | undefined) => void;
 }) {
-  const rowHeight = useTokenPx('--rail-item-h');
+  const rowHeight = useTokenPx('--row-h');
   const shown = useMemo(() => flattenTree(roots, expanded), [roots, expanded]);
   if (roots.length === 0) return null;
   return (

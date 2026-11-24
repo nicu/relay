@@ -5,13 +5,13 @@
   min-width: 0;
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   line-height: var(--leading);
 }
 
 .well {
   padding: var(--sp-8) var(--sp-8);
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-md);
   background: var(--inset);
 }
 
@@ -20,13 +20,13 @@
 }
 
 .composer {
-  min-height: var(--composer-input-h);
+  min-height: var(--size-36);
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--prose-gap);
+  gap: var(--sp-4);
   min-height: inherit;
   outline: none;
   user-select: text;
@@ -56,7 +56,7 @@
 .content :global(h5),
 .content :global(h6) {
   margin: var(--sp-4) 0 0;
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-weight: var(--weight-strong);
 }
 
@@ -71,7 +71,7 @@
   flex-direction: column;
   gap: var(--sp-2);
   margin: 0;
-  padding-left: var(--prose-indent);
+  padding-left: var(--sp-16);
 }
 
 .content :global(li)::marker {
@@ -108,10 +108,10 @@
 .content :global(blockquote) {
   display: flex;
   flex-direction: column;
-  gap: var(--prose-gap);
+  gap: var(--sp-4);
   margin: 0;
   padding-left: var(--sp-8);
-  box-shadow: inset var(--prose-quote-rule) 0 0 var(--line);
+  box-shadow: inset var(--stroke) 0 0 var(--line);
   color: var(--muted);
 }
 
@@ -125,9 +125,9 @@
 
 .content :global(pre) {
   margin: 0;
-  padding: var(--prose-code-pad);
+  padding: var(--sp-8) var(--sp-8);
   overflow: auto;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--inset);
   box-shadow: 0 0 0 var(--hairline) var(--line);
   font-family: var(--font-mono);
@@ -137,7 +137,7 @@
 
 .content :global(code) {
   padding: 0 var(--sp-3);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--inset);
   font-family: var(--font-mono);
   font-size: var(--text-small);
@@ -165,7 +165,7 @@
 .chip,
 .chipBlock {
   padding: 0 var(--sp-4);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--widget);
   color: var(--muted);
   font-size: var(--text-small);
@@ -187,7 +187,7 @@
   height: var(--icon-sm);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--widget);
   color: var(--text);
   font-size: var(--text-small);
@@ -223,7 +223,7 @@
 .image img {
   max-width: 100%;
   max-height: var(--rich-image-max-h);
-  border-radius: var(--radius-attachment);
+  border-radius: var(--radius-md);
   box-shadow: 0 0 0 var(--hairline) var(--line);
 }
 

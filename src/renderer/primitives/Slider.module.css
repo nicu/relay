@@ -6,14 +6,14 @@
 
 .range {
   width: var(--slider-w);
-  height: var(--slider-knob);
+  height: var(--size-16);
   margin: 0;
   background: transparent;
   appearance: none;
 }
 
 .range::-webkit-slider-runnable-track {
-  height: var(--slider-track);
+  height: var(--size-4);
   border-radius: var(--radius-round);
   background: linear-gradient(
     to right,
@@ -23,9 +23,9 @@
 }
 
 .range::-webkit-slider-thumb {
-  width: var(--slider-knob);
-  height: var(--slider-knob);
-  margin-top: calc((var(--slider-track) - var(--slider-knob)) / 2);
+  width: var(--size-16);
+  height: var(--size-16);
+  margin-top: calc((var(--sp-4) - var(--sp-16)) / 2);
   border-radius: var(--radius-round);
   background: var(--knob);
   box-shadow: var(--knob-shadow);
@@ -41,9 +41,9 @@
 }
 
 .value {
-  min-width: var(--slider-value-w);
+  min-width: var(--size-24);
   color: var(--muted);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

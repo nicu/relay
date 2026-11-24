@@ -18,7 +18,7 @@ export function StatusPill({ testId, tone, icon, children }: StatusPillProps) {
       className={`${styles.pill} ${styles[tone]}`}
       role="status"
     >
-      {icon && <Icon name={icon} size="search" />}
+      {icon && <Icon name={icon} size="sm" />}
       {children}
     </span>
   );

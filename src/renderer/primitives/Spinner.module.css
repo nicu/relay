@@ -1,8 +1,8 @@
 .spinner {
   display: inline-block;
   flex: none;
-  width: var(--spinner);
-  height: var(--spinner);
+  width: var(--size-32);
+  height: var(--size-32);
   border: var(--spinner-ring) solid transparent;
   border-top-color: var(--sel);
   border-radius: var(--radius-round);
@@ -11,9 +11,9 @@
 }
 
 .quiet {
-  width: var(--spinner-sm);
-  height: var(--spinner-sm);
-  border-width: var(--spinner-sm-ring);
+  width: var(--size-12);
+  height: var(--size-12);
+  border-width: var(--stroke-thin);
   border-top-color: var(--faint);
   box-shadow: none;
 }

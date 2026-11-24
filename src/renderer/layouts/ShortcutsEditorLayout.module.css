@@ -1,7 +1,7 @@
 .editor {
   display: flex;
   flex-direction: column;
-  gap: var(--settings-page-gap);
+  gap: var(--sp-28);
 }
 
 .footer {

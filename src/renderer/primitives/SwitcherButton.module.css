@@ -7,10 +7,10 @@
   height: var(--row-h);
   padding: 0 var(--sp-8);
   border: 0;
-  border-radius: var(--radius-row);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
-  font-size: var(--text-row);
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
   text-align: left;
 }

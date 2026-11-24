@@ -1,6 +1,6 @@
 .head {
   display: flex;
-  height: var(--column-header-h);
+  height: var(--size-36);
 }
 
 /* The header's row spans the width, so its columns line up with the rows'. */

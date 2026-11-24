@@ -17,12 +17,12 @@ interface ToolButtonProps {
   /** `pin`: the icon in the pinned colour (a pinned issue's star). */
   tone?: 'pin';
   /**
-   * `md`: 30×28 (title bar, toolbars). `header`: 28×26 (a panel header's
-   * actions). `sm`: a 20×18 inline button (an event's ⋯ menu). `chat`:
-   * 26×24, an Assistant answer's footer tools. `round`: a row-tall circle
-   * on a soft fill (the sidebar header's Search and New issue).
+   * `md`: 28×28 (toolbars, an Assistant answer's footer tools). `header`:
+   * 28×24 (a panel header's actions). `bar`: the title bar's row, 26×24.
+   * `sm`: a 20×20 inline button (an event's ⋯ menu). `round`: a row-tall
+   * circle on a soft fill (the sidebar header's Search and New issue).
    */
-  size?: 'md' | 'header' | 'sm' | 'chat' | 'round' | 'bar';
+  size?: 'md' | 'header' | 'sm' | 'round' | 'bar';
   /** For buttons that open a menu. */
   popup?: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -36,16 +36,15 @@ const SIZE_CLASS = {
   md: styles.button,
   header: `${styles.button} ${styles.header}`,
   sm: `${styles.button} ${styles.sm}`,
-  chat: `${styles.button} ${styles.chat}`,
   round: `${styles.button} ${styles.round}`,
   bar: `${styles.button} ${styles.bar}`,
 };
 
-function glyphSize(size: keyof typeof SIZE_CLASS, icon: IconName) {
+function glyphSize(size: keyof typeof SIZE_CLASS) {
   if (size === 'sm') return 'sm';
   if (size === 'bar') return 'row';
-  if (size === 'header' || size === 'chat' || size === 'round') return 'header';
-  return icon === 'menu' ? 'md' : 'lg';
+  if (size === 'header' || size === 'round') return 'sm';
+  return 'md';
 }
 
 /** Borderless icon button used in the title bar, toolbars and panel headers. */
@@ -89,7 +88,7 @@ export function ToolButton({
       onClick={onClick}
       disabled={disabled}
     >
-      <Icon name={icon} size={glyphSize(size, icon)} />
+      <Icon name={icon} size={glyphSize(size)} />
     </button>
   );
 }

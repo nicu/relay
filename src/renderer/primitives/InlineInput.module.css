@@ -1,7 +1,7 @@
 .title {
   width: 100%;
   min-width: 0;
-  height: var(--rule-name-h);
+  height: var(--size-24);
   margin: 0 calc(-1 * var(--sp-4));
   padding: 0 var(--sp-4);
   border: 0;
@@ -21,15 +21,15 @@
 .pageTitle {
   width: 100%;
   min-width: 0;
-  height: var(--page-title-h);
+  height: var(--size-32);
   margin: 0 calc(-1 * var(--sp-4));
   padding: 0 var(--sp-4);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--text-page);
+  font-size: var(--text-title);
   font-weight: var(--weight-strong);
   letter-spacing: -0.01em;
 }
@@ -43,7 +43,7 @@
   display: block;
   height: auto;
   padding-block: var(--sp-4);
-  line-height: var(--leading-title);
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
   white-space: normal;
   resize: none;
@@ -76,14 +76,14 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: var(--rule-input-h);
+  height: var(--size-24);
   padding: 0 var(--sp-8);
   border: 0;
   border-radius: var(--radius-md);
   background: var(--inset);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .field:focus {
@@ -100,7 +100,7 @@
   width: 100%;
   max-width: var(--settings-input-w);
   min-width: 0;
-  height: var(--settings-name-h);
+  height: var(--size-24);
   margin: 0 calc(-1 * var(--sp-4));
   padding: 0 var(--sp-4);
   border: 0;
@@ -131,9 +131,9 @@
   flex: none;
   align-items: center;
   gap: var(--sp-4);
-  height: var(--settings-control-h);
+  height: var(--size-28);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   color: var(--text);
   font: inherit;
   white-space: nowrap;
@@ -146,7 +146,7 @@
   background: var(--settings-input-bg);
   box-shadow: var(--sunken);
   font-family: var(--font-mono);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   user-select: text;
 }
 
@@ -164,8 +164,8 @@
 .date {
   padding: 0 var(--sp-8);
   background: var(--widget);
-  box-shadow: var(--settings-control-shadow);
-  font-size: var(--text-control);
+  box-shadow: var(--raised);
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
 }
 

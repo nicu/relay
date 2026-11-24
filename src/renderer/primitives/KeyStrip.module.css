@@ -5,7 +5,7 @@
   flex: none;
   align-items: center;
   gap: var(--sp-12);
-  height: var(--keys-h);
+  height: var(--size-28);
   padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
   border-top: var(--hairline) solid var(--line);
   color: var(--faint);
@@ -14,7 +14,7 @@
 }
 
 .palette {
-  height: var(--palette-footer-h);
+  height: var(--size-32);
   padding: 0 var(--sp-12);
   border-top-color: var(--palette-line);
 }

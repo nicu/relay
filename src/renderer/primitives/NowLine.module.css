@@ -1,6 +1,6 @@
 .line {
   position: relative;
-  height: var(--now-h);
+  height: var(--stroke);
   background: var(--sel);
 }
 
@@ -10,8 +10,8 @@
   top: 50%;
   left: 0;
   translate: -50% -50%;
-  width: var(--now-dot);
-  height: var(--now-dot);
+  width: var(--size-8);
+  height: var(--size-8);
   border-radius: var(--radius-round);
   background: var(--sel);
 }

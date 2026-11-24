@@ -1,5 +1,5 @@
 .line {
-  height: var(--skeleton-h);
+  height: var(--size-8);
   border-radius: var(--radius-md);
   /* A light band sweeps across while it loads; sized to the bar itself, so
      every width shimmers the same way. */

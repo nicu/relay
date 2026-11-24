@@ -8,13 +8,13 @@
   width: var(--tab-max-w);
   gap: var(--sp-4);
   min-width: var(--tab-min-w);
-  height: var(--tab-h);
+  height: var(--size-24);
   padding: 0 var(--sp-4) 0 var(--sp-8);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   /* Tabs not shown fade back, as Linear's; the shown one is the frame's
      text on its pill. */
   color: var(--faint);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   cursor: default;
   user-select: none;
   -webkit-app-region: no-drag;
@@ -26,7 +26,7 @@
 }
 
 .tab:not(.active) .lead {
-  opacity: var(--tab-faded-opacity);
+  opacity: var(--faded);
 }
 
 .active,
@@ -44,7 +44,7 @@
 .pinned {
   flex: none;
   justify-content: center;
-  width: var(--tab-pinned-w);
+  width: var(--size-28);
   min-width: 0;
   padding: 0;
 }
@@ -67,8 +67,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--tab-close);
-  height: var(--tab-close);
+  width: var(--size-16);
+  height: var(--size-16);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);

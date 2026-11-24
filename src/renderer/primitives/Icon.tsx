@@ -324,16 +324,7 @@ export type IconName =
   | keyof typeof GLYPHS
   | keyof typeof LUCIDE_GLYPHS
   | LucideIconName;
-export type IconSize =
-  | 'xs'
-  | 'sm'
-  | 'search'
-  | 'header'
-  | 'row'
-  | 'disclosure'
-  | 'md'
-  | 'lg'
-  | 'hero';
+export type IconSize = 'xs' | 'sm' | 'row' | 'disclosure' | 'md' | 'hero';
 
 interface IconProps {
   name: IconName;

@@ -3,7 +3,7 @@
   flex: none;
   width: var(--epic-swatch);
   height: var(--epic-swatch);
-  border-radius: var(--radius-swatch);
+  border-radius: var(--radius-sm);
 }
 
 /* Epic and status colours come from tones.module.css; `track` is a

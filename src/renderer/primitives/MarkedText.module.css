@@ -9,12 +9,12 @@
 
 .quiet {
   color: var(--muted);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 /* As the page draws a find match (::highlight(find-match)). */
 .hit {
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--find-match-bg);
   color: var(--text);
 }

@@ -4,9 +4,9 @@
   gap: var(--sp-8);
   width: 100%;
   min-width: 0;
-  height: var(--field-h);
+  height: var(--size-28);
   padding: 0 var(--sp-8);
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-md);
   background: var(--inset);
   box-shadow: var(--well);
   color: var(--muted);

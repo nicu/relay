@@ -16,5 +16,5 @@
 
 .close:hover {
   background: var(--caption-close-hover);
-  color: var(--on-caption-close);
+  color: var(--on-solid);
 }

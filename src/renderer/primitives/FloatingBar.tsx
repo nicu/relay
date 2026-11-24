@@ -70,7 +70,7 @@ export function FloatingBarButton({
     >
       {icon && (
         <span className={styles.icon}>
-          <Icon name={icon} size="header" />
+          <Icon name={icon} size="sm" />
         </span>
       )}
       {label}

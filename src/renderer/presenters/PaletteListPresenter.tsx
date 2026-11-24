@@ -97,7 +97,7 @@ export function PaletteListPresenter({
                 row.status ? (
                   <StatusIcon kind={row.status} />
                 ) : row.icon ? (
-                  <Icon name={row.icon} size="lg" />
+                  <Icon name={row.icon} size="md" />
                 ) : undefined
               }
               issueKey={row.issueKey}

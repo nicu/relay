@@ -20,7 +20,7 @@
 }
 
 .outside {
-  opacity: var(--dim-opacity);
+  opacity: var(--dim);
 }
 
 .cursor {

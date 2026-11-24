@@ -5,9 +5,9 @@
 }
 
 .sm {
-  height: var(--nav-heading-h);
+  height: var(--size-16);
 }
 
 .md {
-  height: var(--nav-heading-h-md);
+  height: var(--size-20);
 }

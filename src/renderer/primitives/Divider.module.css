@@ -7,7 +7,7 @@
 .vertical {
   flex: none;
   width: var(--hairline);
-  height: var(--separator-h);
+  height: var(--size-16);
   margin: 0 var(--sp-4);
   background: var(--line);
 }

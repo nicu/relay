@@ -3,11 +3,6 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  /* The sidebar's larger glyphs, its tree's and its header's alike. */
-  --icon-md: var(--side-icon);
-  --icon-row: var(--side-glyph);
-  --status-icon: var(--side-glyph);
-  --epic-swatch: var(--side-swatch);
 }
 
 .tree {

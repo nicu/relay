@@ -11,7 +11,7 @@
 
 .head {
   flex: none;
-  height: var(--chat-head-h);
+  height: var(--size-40);
 }
 
 .messages {
@@ -19,7 +19,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: var(--chat-pad) var(--panel-pad-x) 0;
+  padding: var(--sp-12) var(--panel-pad-x) 0;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -27,7 +27,7 @@
 
 .composer {
   flex: none;
-  padding: var(--composer-dock-pad);
+  padding: var(--sp-8) var(--sp-12) var(--sp-12);
 }
 
 .chat:focus {

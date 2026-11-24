@@ -3,13 +3,13 @@
   flex: none;
   align-items: center;
   gap: var(--sp-4);
-  height: var(--ghost-h);
+  height: var(--size-24);
   padding: 0 var(--sp-8);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--muted);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 .iconOnly {

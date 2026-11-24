@@ -104,10 +104,10 @@ export function ConversationHeaderPresenter({
           testId="conversation-header-type"
           kind={type.kind}
           label={type.name}
-          size="header"
+          size="sm"
         />
       ) : (
-        <Icon name={icon} size="header" />
+        <Icon name={icon} size="sm" />
       )}
       {issueKey && (
         <Text testId="issue-key" variant="issueKey">

@@ -26,9 +26,10 @@ import {
 export type FrameStyle = Omit<WindowFrameInfo, 'kind'>;
 
 const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
+  // tokens.css --titlebar-h-macos, -windows, -linux: a dialog's row is
+  // the main window's.
   main: { macos: 38, windows: 36, linux: 38 },
-  // The setup dialog uses one compact bar everywhere.
-  setup: { macos: 40, windows: 40, linux: 40 },
+  setup: { macos: 38, windows: 36, linux: 38 },
   // The spotlight has none.
   spotlight: { macos: 0, windows: 0, linux: 0 },
 };

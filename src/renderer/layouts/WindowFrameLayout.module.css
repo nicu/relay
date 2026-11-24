@@ -42,12 +42,12 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  margin-right: var(--page-inset);
+  margin-right: var(--sp-8);
 }
 
 /* No sidebar: the card stands off the window's left edge as off its right. */
 .sidebarHidden > .work {
-  margin-left: var(--page-inset);
+  margin-left: var(--sp-8);
 }
 
 /* The page and the side panel, an inset card on the desk (its corners clip
@@ -120,7 +120,7 @@
 .toast {
   position: absolute;
   right: var(--sp-12);
-  bottom: var(--toast-bottom);
+  bottom: var(--sp-12);
   left: var(--sp-12);
   z-index: var(--z-toast);
   display: flex;
@@ -129,7 +129,7 @@
 }
 
 .raised {
-  bottom: calc(var(--toast-bottom) + var(--toast-raise));
+  bottom: calc(var(--sp-12) + var(--toast-raise));
 }
 
 @keyframes slide-in {

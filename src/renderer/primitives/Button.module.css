@@ -10,9 +10,9 @@
 }
 
 .xs {
-  height: var(--composer-button-h);
+  height: var(--size-24);
   padding: 0 var(--sp-4);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 .xs.primary {
@@ -22,21 +22,21 @@
 .sm {
   height: var(--control-h);
   padding: 0 var(--sp-8);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .md {
-  height: var(--control-h-md);
+  height: var(--size-28);
   padding: 0 var(--sp-16);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   font-size: var(--text-base);
 }
 
 .control {
-  height: var(--settings-control-h);
+  height: var(--size-28);
   padding: 0 var(--sp-12);
-  border-radius: var(--radius-lg);
-  font-size: var(--text-control);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
 }
 
 .default {
@@ -62,7 +62,7 @@
 .danger {
   background: var(--bad);
   box-shadow: var(--raised-accent);
-  color: var(--on-bad);
+  color: var(--on-solid);
 }
 
 .danger:hover:not(:disabled) {
@@ -83,7 +83,7 @@
 .raisedDanger,
 .pick {
   background: var(--widget);
-  box-shadow: var(--settings-control-shadow);
+  box-shadow: var(--raised);
   color: var(--text);
 }
 
@@ -103,13 +103,13 @@
 }
 
 .button:disabled {
-  opacity: var(--disabled-opacity);
+  opacity: var(--disabled);
 }
 
 .raised:disabled,
 .raisedDanger:disabled,
 .pick:disabled {
-  opacity: var(--settings-off-opacity);
+  opacity: var(--disabled);
 }
 
 .icon {
@@ -119,11 +119,11 @@
 
 .shortcut {
   padding: 0 var(--sp-4);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   box-shadow: var(--cap-shadow);
   color: var(--muted);
   font-family: var(--font-keys);
-  font-size: var(--text-key);
+  font-size: var(--text-small);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-keys);
   line-height: 1.5;

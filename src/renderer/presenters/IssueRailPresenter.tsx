@@ -434,7 +434,7 @@ export function DevRowPresenter({
         row.kind === 'checks' ? (
           <StatusIcon testId="dev-row-checks" kind={checksStatus(row.ok)} />
         ) : (
-          <Icon name={devRowIcon(row.kind)} size="header" />
+          <Icon name={devRowIcon(row.kind)} size="sm" />
         )
       }
       label={row.label}

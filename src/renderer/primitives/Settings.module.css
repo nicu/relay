@@ -46,7 +46,7 @@
   align-items: center;
   gap: var(--sp-16);
   min-height: var(--settings-row-min-h);
-  padding: var(--settings-row-pad);
+  padding: var(--sp-8) var(--sp-16);
 }
 
 .block {
@@ -79,7 +79,7 @@
 
 .description {
   color: var(--muted);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   line-height: var(--leading);
 }
 
@@ -87,7 +87,7 @@
   /* The tint bleeds past the letters without pushing them apart. */
   margin: 0 calc(-1 * var(--sp-1));
   padding: 0 var(--sp-1);
-  border-radius: var(--radius-mark);
+  border-radius: var(--radius-sm);
   background: var(--sel-soft);
   color: var(--text);
 }
@@ -95,9 +95,9 @@
 .soon {
   display: inline-flex;
   align-items: center;
-  height: var(--label-h);
+  height: var(--size-20);
   padding: 0 var(--sp-8);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-round);
   box-shadow: inset 0 0 0 var(--hairline) var(--line);
   color: var(--muted);
   font-size: var(--text-micro);
@@ -118,7 +118,7 @@
 
 .off .description,
 .off .control {
-  opacity: var(--settings-off-opacity);
+  opacity: var(--disabled);
 }
 
 .off .label {
@@ -149,7 +149,7 @@
   border: 0;
   background: transparent;
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   text-align: left;
 }
 
@@ -157,7 +157,7 @@
   display: flex;
   height: var(--settings-theme-h);
   overflow: hidden;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: 0 0 0 1px var(--line);
 }
 
@@ -180,7 +180,7 @@
 .previewMain i {
   display: block;
   height: var(--sp-4);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
 }
 
 .previewBar {
@@ -197,7 +197,7 @@
 
 .previewAccent {
   width: 40%;
-  background: var(--preview-accent);
+  background: var(--seed);
 }
 
 .system .previewSide,
@@ -227,7 +227,7 @@
 }
 
 .system .previewBar {
-  background: var(--preview-system-bar);
+  background: var(--preview-dark-bar);
 }
 
 .light .previewBar {
@@ -246,14 +246,14 @@
 }
 
 .radio {
-  width: var(--settings-radio);
-  height: var(--settings-radio);
+  width: var(--size-12);
+  height: var(--size-12);
   border-radius: var(--radius-round);
-  box-shadow: inset 0 0 0 var(--settings-radio-ring) var(--faint);
+  box-shadow: inset 0 0 0 var(--stroke-thin) var(--faint);
 }
 
 .themeOn .radio {
-  box-shadow: inset 0 0 0 var(--settings-radio-on) var(--sel);
+  box-shadow: inset 0 0 0 var(--size-4) var(--sel);
 }
 
 /* Account */
@@ -284,7 +284,7 @@
   align-items: center;
   gap: var(--sp-4);
   color: var(--ok);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 /* Empty search */
@@ -301,7 +301,7 @@
 
 .note {
   color: var(--faint);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   line-height: var(--leading);
 }
 
@@ -309,7 +309,7 @@
   margin: 0;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   line-height: var(--leading);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

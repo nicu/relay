@@ -4,9 +4,9 @@
   gap: var(--sp-4);
   min-width: 0;
   max-width: 100%;
-  height: var(--prop-chip-h);
-  padding: var(--prop-chip-pad);
-  border-radius: var(--radius-lg);
+  height: var(--size-20);
+  padding: 0 var(--sp-8);
+  border-radius: var(--radius-md);
   box-shadow: var(--edge);
   color: var(--muted);
   font-size: var(--text-small);
@@ -38,7 +38,7 @@
   gap: var(--sp-4);
   min-width: 0;
   height: 100%;
-  padding: var(--prop-chip-pad);
+  padding: 0 var(--sp-8);
   padding-right: var(--sp-4);
   border: 0;
   background: transparent;
@@ -75,8 +75,8 @@
 
 .dot {
   flex: none;
-  width: var(--prop-dot);
-  height: var(--prop-dot);
+  width: var(--size-8);
+  height: var(--size-8);
   border-radius: var(--radius-round);
   background: var(--faint);
 }
@@ -85,16 +85,16 @@
   background: var(--prio-highest);
 }
 .prio-high {
-  background: var(--prio-high);
+  background: var(--muted);
 }
 .prio-medium {
-  background: var(--prio-medium);
+  background: var(--faint);
 }
 .prio-low {
-  background: var(--prio-low);
+  background: var(--faint);
 }
 .prio-lowest {
-  background: var(--prio-lowest);
+  background: var(--faint);
 }
 
 /* Status tones, as tones.module.css draws them. */

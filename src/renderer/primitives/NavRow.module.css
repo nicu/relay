@@ -59,7 +59,7 @@
   margin-left: auto;
   color: var(--faint);
   font-family: var(--font-keys);
-  font-size: var(--text-key);
+  font-size: var(--text-small);
   letter-spacing: var(--tracking-keys);
 }
 
@@ -85,7 +85,7 @@
 }
 
 .dimmed .icon {
-  opacity: var(--settings-dim-opacity);
+  opacity: var(--dim);
 }
 
 .dimmed .label {

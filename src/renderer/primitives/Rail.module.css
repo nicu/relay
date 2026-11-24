@@ -52,14 +52,14 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  min-height: var(--control-h-md);
-  font-size: var(--text-control);
+  min-height: var(--size-28);
+  font-size: var(--text-base);
 }
 
 .fieldLabel {
   flex: 0 0 var(--issue-side-label-w);
   color: var(--faint);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 .fieldValue {
@@ -104,9 +104,9 @@
   min-width: 0;
   height: 100%;
   padding: 0 var(--sp-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   text-align: left;
   cursor: default;
 }
@@ -256,7 +256,7 @@
   height: var(--badge-h);
   padding: 0 var(--sp-4);
   border-radius: var(--radius-round);
-  font-size: var(--text-kbd);
+  font-size: var(--text-micro);
   font-weight: var(--weight-medium);
 }
 
@@ -301,10 +301,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--link-icon);
-  height: var(--link-icon);
+  width: var(--size-16);
+  height: var(--size-16);
   border-radius: var(--radius-md);
-  color: var(--on-brand);
+  color: var(--on-solid);
   font-size: var(--text-nano);
   font-weight: var(--weight-strong);
 }

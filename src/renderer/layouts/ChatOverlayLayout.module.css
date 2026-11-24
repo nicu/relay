@@ -1,8 +1,8 @@
 /* Over the panels' drag edges, under menus and dialogs, which open over it. */
 .floating {
   position: absolute;
-  inset: var(--chat-float-inset);
-  bottom: var(--chat-float-bottom);
+  inset: var(--sp-20);
+  bottom: var(--sp-8);
   z-index: var(--z-anchored);
   display: flex;
   align-items: flex-end;

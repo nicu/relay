@@ -3,10 +3,10 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--sp-2);
-  min-height: var(--change-row-h);
+  min-height: var(--size-32);
   padding: var(--sp-4) var(--sp-12);
   border-top: var(--hairline) solid var(--line);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .row:hover {

@@ -1,6 +1,6 @@
 .lights {
   display: inline-flex;
-  gap: var(--traffic-gap);
+  gap: var(--sp-8);
 }
 
 /* The native lights' room: where we place them (--traffic-x, main's
@@ -11,7 +11,6 @@
 .reserve {
   flex: none;
   width: calc(
-    var(--traffic-x) + var(--traffic-light) * 3 + var(--traffic-gap) * 2 -
-      var(--sp-12)
+    var(--traffic-x) + var(--size-12) * 3 + var(--size-8) * 2 - var(--sp-12)
   );
 }

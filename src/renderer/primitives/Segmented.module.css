@@ -2,7 +2,7 @@
   display: inline-flex;
   gap: var(--sp-1);
   padding: var(--sp-2);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--inset);
   box-shadow: var(--well);
 }
@@ -12,13 +12,13 @@
   align-items: center;
   justify-content: center;
   gap: var(--sp-4);
-  height: var(--segment-label-h);
+  height: var(--size-24);
   padding: 0 var(--sp-8);
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--muted);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   white-space: nowrap;
   /* A key in a segment's label is the segment's colour. */
   --key-ink: currentColor;
@@ -29,7 +29,7 @@
 }
 
 .icon {
-  width: var(--segment-w);
+  width: var(--size-24);
   padding: 0;
 }
 

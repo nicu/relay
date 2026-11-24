@@ -55,7 +55,7 @@ export function SearchField({
         aria-haspopup="dialog"
         onClick={onActivate}
       >
-        <Icon name="search" size="search" />
+        <Icon name="search" size="sm" />
         <span className={styles.placeholder}>{placeholder}</span>
         {trailing}
       </button>
@@ -63,7 +63,7 @@ export function SearchField({
   }
   return (
     <label className={styles.field}>
-      <Icon name="search" size="search" />
+      <Icon name="search" size="sm" />
       <input
         {...testAttrs(testId, 'input', label)}
         ref={ref}

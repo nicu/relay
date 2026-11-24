@@ -6,8 +6,8 @@
 
 .swatch {
   position: relative;
-  width: var(--seed-swatch);
-  height: var(--seed-swatch);
+  width: var(--size-20);
+  height: var(--size-20);
   padding: 0;
   border: 0;
   border-radius: var(--radius-round);
@@ -32,8 +32,8 @@
 .light {
   display: flex;
   overflow: hidden;
-  width: var(--bg-swatch-w);
-  height: var(--bg-swatch-h);
+  width: var(--size-40);
+  height: var(--size-28);
   border-radius: var(--radius-md);
 }
 

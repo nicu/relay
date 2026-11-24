@@ -29,16 +29,16 @@
   margin: auto;
   background: var(--sel);
   opacity: 0;
-  transition: opacity var(--dur) var(--ease-out) var(--dur-hover-delay);
+  transition: opacity var(--dur) var(--ease-out) var(--dur-fast);
   content: '';
 }
 
 .vertical::after {
-  width: var(--resize-line);
+  width: var(--stroke);
 }
 
 .horizontal::after {
-  height: var(--resize-line);
+  height: var(--stroke);
 }
 
 .handle:hover::after,
@@ -55,15 +55,15 @@
 
 /* Visible: a wider hit, and a grip in its middle at rest. */
 .visible.horizontal {
-  height: var(--resize-hit-wide);
+  height: var(--size-12);
 }
 
 .visible::before {
   position: absolute;
   inset: 0;
   z-index: 1;
-  width: var(--resize-grip-w);
-  height: var(--resize-grip-h);
+  width: var(--size-32);
+  height: var(--size-4);
   margin: auto;
   border-radius: var(--radius-round);
   background: var(--faint);

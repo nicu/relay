@@ -51,7 +51,7 @@
 }
 
 .rounded {
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
 }
 
 /* The page's card on the window's desk: a faint ring, a soft shadow. */
@@ -78,7 +78,7 @@
 
 /* Over its own tone, whatever it is: the sidebar's drop-into look. */
 .dropOff {
-  opacity: var(--dim-opacity);
+  opacity: var(--dim);
 }
 
 .dropHint {

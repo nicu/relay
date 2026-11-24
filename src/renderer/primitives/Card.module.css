@@ -4,7 +4,7 @@
   gap: var(--sp-12);
   width: 100%;
   padding: var(--sp-16);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
   background: var(--region);
   box-shadow: var(--raised);
   text-align: left;

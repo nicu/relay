@@ -65,8 +65,8 @@ button {
  * scrollbars, which reserve nothing.
  */
 :root:not([data-platform='macos']) ::-webkit-scrollbar {
-  width: var(--scrollbar-size);
-  height: var(--scrollbar-size);
+  width: var(--size-8);
+  height: var(--size-8);
   background: transparent;
 }
 
@@ -76,7 +76,7 @@ button {
 }
 
 :root:not([data-platform='macos']) ::-webkit-scrollbar-thumb {
-  border: var(--scrollbar-inset) solid transparent;
+  border: var(--stroke) solid transparent;
   border-radius: var(--radius-round);
   background-clip: padding-box;
   background-color: var(--scrollbar-thumb);

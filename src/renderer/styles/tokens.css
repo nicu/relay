@@ -1,7 +1,23 @@
 /*
  * Relay design tokens: one theme, Light and Dark, from one colour.
- * Every visual value used by primitives comes from here. One accent, and
- * colour means one thing:
+ * Every visual value a primitive draws comes from here, in three layers:
+ *
+ *   scales     space, sizes (16 · 20 · 24 · 28 · 32 for controls), radius,
+ *              type, lines, opacity, elevation, motion, stacking
+ *   states     what an interaction looks like, the same everywhere: hover
+ *              (a row, a control), selected, a segment that's on, disabled,
+ *              dim, dragging, focus (a ring inset or outset), hairlines
+ *   aliases    a part's own measure (the sidebar's width, a dialog's) when
+ *              no scale step is it, named for the part
+ *
+ * One `:root` block per theme: this one (shared), then the font size,
+ * Dark, Light, Clay (its radii, then its Light and Dark), the window's
+ * frame and glass. A scale step is named by its pixels (`--sp-8`,
+ * `--size-24`); a colour by what it is (`--sel`, `--line`), with `-ink`
+ * for its text on the page and `--on-` for what sits on it as a fill
+ * (`--sel-ink`, `--on-sel`, `--on-solid`).
+ *
+ * One accent, and colour means one thing:
  *   accent (sel)  selected, primary action, unread, your turn, changes requested
  *                 (the colour preference, indigo by default; below)
  *   accent ink    in progress, in QA (--status-progress)
@@ -12,64 +28,9 @@
  */
 
 :root {
-  /* Type */
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
-  /*
-   * Key hints (⇧⌘S, Ctrl+Shift+S): the system's own UI font, which has the
-   * modifier glyphs Geist lacks (they'd fall back mid-word, smaller and off
-   * the baseline).
-   */
-  --font-keys:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  /*
-   * Base text size (preference fontSize: 12 · 14, set as data-font-size on
-   * <html>). These are the 12px values (the mockups are drawn at 13); the
-   * `data-font-size='14'` block restates every size that follows the font
-   * size at 14.
-   */
-  --text-display: 26px;
-  --text-page: 20.5px;
-  --text-title: 18.5px;
-  --text-subtitle: 14px;
-  --text-heading: 12.5px;
-  --text-lead: 12.5px;
-  --text-base: 12px;
-  --text-control: 11.5px;
-  --text-meta: 11px;
-  --text-small: 10.5px;
-  --text-micro: 10px;
-  --text-kbd: 9.5px;
-  /* A key hint: a step under the control's text, still readable. */
-  --text-key: 11px;
-  --tracking-keys: 0.04em;
-  --text-nano: 8.5px;
-  --leading: 1.45;
-  --leading-lead: 1.55;
-  --leading-card: 1.4;
-  /* A title wrapped onto several lines (an issue's). */
-  --leading-title: 1.25;
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-strong: 600;
-  --tracking-tight: -0.02em;
-  --tracking-label: 0.06em;
+  /* ── Scales ─────────────────────────────────────────────────────────── */
 
-  /* The smallest pointer target (WCAG 2.5.8). */
-  --target-min: 24px;
-
-  /* Radius: 4 · 5 · 6 · 8 */
-  --radius-kbd: 3px;
-  --radius-sm: 4px;
-  --radius-md: 5px;
-  --radius-lg: 6px;
-  --radius-field: 7px;
-  --radius-xl: 8px;
-  --radius-card: 10px;
-  --radius-pill: 10px;
-  --radius-round: 999px;
-
-  /* Spacing (named by pixels) */
+  /* Space: gaps, paddings, insets, named by pixels. 1–3 are nudges. */
   --sp-1: 1px;
   --sp-2: 2px;
   --sp-3: 3px;
@@ -79,134 +40,191 @@
   --sp-16: 16px;
   --sp-20: 20px;
   --sp-24: 24px;
+  --sp-28: 28px;
   --sp-32: 32px;
+  --sp-36: 36px;
+  --sp-40: 40px;
+  --sp-48: 48px;
 
-  /* Sizes: controls 24 · rows 32–36 */
-  --control-h: 24px;
-  --control-h-md: 28px;
-
-  /* Every list row of one line: the sidebar, Settings' nav, and every row
-     you pick from (menus, pickers, the @ list, ⌘K, ⌘P). */
+  /*
+   * Sizes: a box's height or width, named by pixels. Controls are 16 · 20 ·
+   * 24 · 28 · 32 tall (a mini button, a chip, a button, a tool, a palette
+   * row); 4 · 8 · 12 are marks (dots, bars, a checkbox); 36 · 40 are bars
+   * (a toolbar, a header).
+   */
+  --size-4: 4px;
+  --size-8: 8px;
+  --size-12: 12px;
+  --size-16: 16px;
+  --size-20: 20px;
+  --size-24: 24px;
+  --size-28: 28px;
+  --size-32: 32px;
+  --size-36: 36px;
+  --size-40: 40px;
+  /* The smallest pointer target (WCAG 2.5.8). */
+  --target-min: var(--size-24);
+  /* A control's height (buttons, fields, segments, tabs). */
+  --control-h: var(--size-24);
+  /*
+   * Every list row of one line: the sidebar, Settings' nav, and every row
+   * you pick from (menus, pickers, the @ list, ⌘K, ⌘P); it follows the font
+   * size (below), and every pick list's rows and headings with it.
+   */
   --row-h: 28px;
-  /* Vertical padding of rows that size to their content (rule rows). */
-  --row-pad-y: 4px;
-  /* Inbox and notification entries (ListRow variant entry). */
-  --entry-pad-y: 8px;
-  /* Activity events in the inbox detail. */
-  --event-pad-y: 0px;
-  /* First guess at an event or comment row before it is measured (virtual threads). */
-  --event-intrinsic-h: 72px;
-  /* Board cards: their padding, and the space between two in a column. */
-  --tile-pad-y: 8px;
-  --board-card-gap: 8px;
-  --tool-w: 28px;
-  --tool-h: 28px;
-  --field-h: 28px;
-  --badge-h: 16px;
-  /* A count pill's sides, in its mono digits: one digit makes it round,
-     more grow it, and the last digit always ends this far in. */
-  --badge-pad: calc((var(--badge-h) - 1ch) / 2);
-  --badge-h-compact: 12px;
-  --badge-pad-compact: 3px;
-  --dot: 4px;
-  --skeleton-h: 8px;
-  --app-mark: 16px;
-  --app-icon: 64px;
-  --avatar: 44px;
-  --pill-h: 24px;
-  --spinner: 32px;
-  --spinner-ring: 3px;
-  /* Quiet: inside a field or a row (a menu's search on its way). */
-  --spinner-sm: 12px;
-  --spinner-sm-ring: 1.5px;
+
+  /* Icons: a glyph's box. A row's and a chevron follow the font size. */
   --icon-xs: 8px;
   --icon-sm: 12px;
-  --icon-search: 12px;
-  --icon-md: 16px;
-  --icon-lg: 16px;
-  --icon-header: 12px;
-  /* Icons beside row text (a row's lead, an issue's type): follow the font
-     size, 13px at the default 12. */
   --icon-row: 13px;
-  /* A tree's or a fold's chevron (`Disclosure`): follows the font size,
-     11px at the default 12, so it reads beside the row's text. */
   --icon-disclosure: 11px;
+  --icon-md: 16px;
   --icon-hero: 40px;
 
-  /* Setup dialog */
-  --setup-column: 400px;
-  --setup-column-wide: 460px;
-  --facts-label-w: 112px;
+  /* Radius: five steps and round. Clay rounds the steps (below). */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-round: 999px;
 
-  /* Regions */
-  --sidebar-w: 220px;
-  /* Sidebar drag bounds (full mode only; the rail is fixed). */
-  /* Narrower windows show the sidebar as its rail, whatever was picked. */
-  --window-narrow-w: 900px;
-  --sidebar-min-w: 180px;
-  --sidebar-max-w: 360px;
-  --rail-w: 56px;
-  /* A sidebar section's heading row: the gap above it, then its title. */
-  --side-heading-h: 40px;
-  --side-heading-h-rail: 16px;
-  --side-heading-box-h: 24px;
-  /* A group title in a nav column (NavHeading): the epics list, Settings. */
-  --nav-heading-h: 16px;
-  --nav-heading-h-md: 20px;
-  /* Where a dragged tab would land between two rows. */
-  --drop-line: 2px;
-  --inspector-w: 300px;
-  /* Right panel drag bounds; main keeps at least --main-min-w. */
-  --inspector-min-w: 260px;
-  --inspector-max-w: 640px;
-  --main-min-w: 360px;
-  --resize-hit: 6px;
-  --resize-line: 2px;
-  /* A drag edge that shows at rest (the docked chat's): its grip, and a
-     wider hit. */
-  --resize-grip-w: 32px;
-  --resize-grip-h: 4px;
-  --resize-hit-wide: 12px;
-  --gutter: 24px;
+  /*
+   * Type. Base text size follows the preference fontSize (12 · 14, set as
+   * data-font-size on <html>); these are the 12px values (the mockups are
+   * drawn at 13), and the `data-font-size='14'` block restates them at 14.
+   */
+  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+  /*
+   * Key hints (⇧⌘S, Ctrl+Shift+S): the system's own UI font, which has the
+   * modifier glyphs Geist lacks (they'd fall back mid-word, smaller and off
+   * the baseline).
+   */
+  --font-keys:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --text-display: 26px;
+  --text-title: 20px;
+  --text-subtitle: 14px;
+  --text-heading: 12.5px;
+  --text-base: 12px;
+  --text-small: 11px;
+  --text-micro: 10px;
+  --text-nano: 8.5px;
+  --leading: 1.45;
+  /* Reading text (a lead paragraph, an answer). */
+  --leading-loose: 1.55;
+  /* A title wrapped onto several lines (an issue's). */
+  --leading-tight: 1.25;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --tracking-tight: -0.02em;
+  --tracking-label: 0.06em;
+  --tracking-keys: 0.04em;
 
-  /* Window chrome */
-  /* The one row at the top, as compact as Linear's; each platform's own. */
-  --titlebar-h-macos: 38px;
-  --titlebar-h-windows: 36px;
-  --titlebar-h-linux: 38px;
-  /* The row's buttons (sidebar toggle, clock, back, forward, +). */
-  --titlebar-tool-w: 26px;
-  --titlebar-tool-h: 24px;
-  --titlebar-h-dialog: 40px;
-  --traffic-light: 12px;
-  /* The lights' left inset (main's trafficLightPosition.x, windows/frame.ts). */
-  --traffic-x: 14px;
-  --traffic-gap: 8px;
-  --caption-w: 46px;
-  --round-caption: 24px;
-  --gnome-caption-gap: 10px;
-  /* A level's slider (a theme's contrast). */
-  --slider-w: 220px;
-  --slider-track: 4px;
-  --slider-knob: 16px;
-  --slider-value-w: 24px;
-  /* The title bar's tab strip (docs/plans/shell-redesign.md › Tabs): a
-     tab's height, the widths it shrinks between (then the strip scrolls),
-     a pinned tab's (icon only), and its × on hover. */
-  --tab-h: 24px;
-  --tab-max-w: 200px;
-  --tab-min-w: 88px;
-  --tab-pinned-w: 28px;
-  --tab-close: 16px;
-  /* A tab not shown: its icon fades back with its name. */
-  --tab-faded-opacity: 0.7;
-  /* The page area below the row: an inset card on the frame, with a faint
-     ring and a soft shadow, as Linear's. */
-  --page-inset: var(--sp-8);
+  /* Lines: a hairline, a thin stroke (a ring, a chart's), a stroke (a bar, a
+     drop line, an underline). */
+  --hairline: 1px;
+  --stroke-thin: 1.5px;
+  --stroke: 2px;
+
+  /* Opacity. */
+  --disabled: 0.45;
+  /* Present but out of play (a day outside the month, a rule switched off). */
+  --dim: 0.45;
+  /* What's being dragged. */
+  --dragging: 0.5;
+  /* A step back, still read (a tab not shown, a draft beside logged time). */
+  --faded: 0.7;
+
+  /*
+   * Motion (docs/ui-structure.md › Motion). Three durations: `--dur-fast`
+   * for what leaves (a menu fading out) and tiny state changes, `--dur` for
+   * what arrives (a menu, a dialog, a chevron turning), `--dur-slow` for
+   * what moves across the window (a panel sliding in, the sidebar folding,
+   * a toast). Arrivals ease out; what moves in place eases in and out.
+   * How far things travel: a float rises, a dialog grows from a little
+   * smaller, a toast slides up. Reduced motion (below) keeps the fade only.
+   * Everything that turns turns at one speed (keyframes.module.css).
+   */
+  --dur-fast: 80ms;
+  --dur: 120ms;
+  --dur-slow: 180ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-rise: 4px;
+  --motion-scale: 0.98;
+  --motion-slide: 8px;
+  --spin-period: 0.9s;
+  --spin-period-reduced: 2.4s;
+  /* One sweep of a skeleton's shimmer. */
+  --skel-shimmer-period: 1.4s;
+
+  /*
+   * Stacking, lowest first: a part over its siblings inside a box (local),
+   * sticky headers inside a scroll box, then things floating over a page
+   * (bulk bar, toast, resize handles), anchored editors, and the modal
+   * layers: sheets, dialogs and the palette, the image viewer. A layer's
+   * panel sits one above its scrim.
+   */
+  --z-local: 1;
+  --z-sticky: 2;
+  --z-sticky-head: 3;
+  --z-float: 6;
+  --z-toast: 7;
+  --z-resizer: 8;
+  --z-anchored: 10;
+  --z-sheet: 30;
+  --z-dialog: 40;
+  --z-viewer: 50;
+
+  /* ── States ─────────────────────────────────────────────────────────── */
+
+  /* Under the pointer: a row (and a control drawn flat on its surface), a
+     step from the surface; a control with a fill, its fill raised. */
+  --hover-row: var(--hover);
+  --hover-control: var(--widget);
+  /* A row the page has selected or shows (not the accent fill of the
+     current page): a soft tint. A checked option in a pick list that isn't
+     under the pointer: a neutral one (--row-chosen, by theme). */
+  --selected-row: var(--sel-soft);
+  /* The segment, tab or tab strip's tab that's on. */
+  --on-segment: var(--widget);
+  /*
+   * Keyboard focus (focus.module.css): a ring of --focus-ring in the accent,
+   * outset by --focus-offset, or inset where the box is clipped or sits
+   * edge to edge (rows, cells).
+   */
+  --focus-ring: 2px;
+  --focus-offset: 2px;
+  --focus-offset-inset: -2px;
+  /* The bar on a row's leading edge that marks it selected or focused. */
+  --sel-bar: var(--stroke);
+  /* How a surface stands: raised (a card, a button) or sunken (a field);
+     an accent fill raised (a primary button). A hairline; soft
+     light-and-shade with Clay on. */
+  --raised: inset 0 0 0 var(--hairline) var(--wline);
+  --sunken: inset 0 0 0 var(--hairline) var(--wline);
+  --raised-accent: none;
+  /* Smaller: a segment or tab that's on, a chip (`-only`: nothing where
+     the others have no edge); a well a control sits in (a segmented
+     group, a switch's track); a switch's knob. */
+  --raised-sm: 0 0 0 0.5px var(--wline);
+  --raised-sm-only: none;
+  --well: none;
+  --knob-shadow: none;
+  /* A key cap; a chip or card's own edge (a filter, a property, a
+     starter); the accent fill of a selected sidebar row. */
+  --cap-shadow: inset 0 0 0 var(--hairline) var(--wline);
+  --edge: inset 0 0 0 var(--hairline) var(--line);
+  --raised-accent-sm: none;
+  /* A board card's lift under its ring: hovered, then selected or focused. */
+  --tile-lift: 0 0 0 transparent;
+  --tile-lift-on: 0 0 0 transparent;
   /* The card's ring and a shown tab's: faint and translucent, so it sits
-     on any surface the same. Lines inside the page stay --line / --sep.
-     (Not --edge: that is a chip's own edge, a whole box-shadow.) */
-  /* 12% of the text at the default contrast, 24% at 100, 4% at 0. */
+     on any surface the same; 12% of the text at the default contrast, 24%
+     at 100, 4% at 0. Lines inside the page stay --line / --sep. */
   --ring: color-mix(
     in oklch,
     var(--text) max(4%, calc(12% + (var(--k) - 1) * 20%)),
@@ -218,380 +236,263 @@
   /* The shown tab's pill, in the strip and the status bar. */
   --tab-on-shadow:
     inset 0 0 0 var(--hairline) var(--ring), 0 1px 2px rgb(0 0 0 / 0.12);
-  --light-close: #ee6a5f;
-  --light-minimize: #f5be4f;
-  --light-zoom: #62c554;
-  --caption-close-hover: #c42b1c;
-  --on-caption-close: #ffffff;
-  /* The app's mark (AppMark, assets/icons/icon.svg): its tile, ticket and
-     spark. The Dock and taskbar icons are the files, in these colours. */
 
-  /* Avatar fallback (initials) */
-  --on-avatar: #ffffff;
+  /*
+   * What one primitive hands the ones inside it, declared so they always
+   * have a value: a glyph's ink and what's under it (a status on the
+   * accent), a key hint's ink, a key cap's face and ink (on a lit row);
+   * the glyph sizes a row draws its status and epic swatch at (SideRow
+   * draws them a step up).
+   */
+  --glyph-ink: currentColor;
+  --on-glyph: var(--on-solid);
+  --key-ink: var(--faint);
+  --cap-face: var(--key-cap-bg);
+  --cap-ink: var(--muted);
+  --status-icon: var(--icon-sm);
+  --epic-swatch: var(--size-8);
 
-  /* Epic identity (only ever marks identity) */
-  --epic-1: #c27ba0;
-  --epic-2: #4fb0a3;
-  --epic-3: #8e8cd8;
-  --epic-4: #d9b44a;
-  --epic-5: #7fa6d9;
-  --epic-6: #c98e5c;
+  /* ── Aliases: a part's own measure ──────────────────────────────────── */
 
-  /* Issue views: list rows, group headers, board */
-  --view-header-h: 40px;
-  /* A panel's toolbar row under its header (the Assistant page's context,
-     the side panel's Assistant). */
-  --panel-toolbar-h: 36px;
+  /* Rows and lists. */
+  /* Inbox and notification entries; the Search page's comment, commit or
+     doc hits are the same two-line entries, and a found issue's other
+     matches a line under its row. */
+  --inbox-row-h: 50px;
+  --search-hit-h: var(--inbox-row-h);
+  --search-match-h: var(--size-20);
+  /* Age and +N in a row's right column. */
+  --inbox-meta-lh: 18px;
   --list-row-h: 35px;
   --group-header-h: 31px;
-  /* A virtual list in an outer scroller: the top a sticky bar above it covers
-     (the epic page's tabs). Its pinned group header sticks under it, and the
-     list's window starts below it. */
-  --virtual-sticky-top: 0px;
-  /* The top padding of the scroller a list scrolls in (`outerScroll`). */
-  --virtual-sticky-pad: 0px;
-  --column-header-h: 36px;
-  --column-min-w: 200px;
-  --key-w: 68px;
-  /* Advance of one Geist Mono character at --text-small, to size key columns. */
-  --key-char-w: 6.5px;
-  --age-w: 32px;
-  /* A row's tag (a shared file's name): longer ones end in an ellipsis. */
-  --row-tag-max-w: 160px;
-  --label-h: 20px;
-  --segment-w: 24px;
-  --status-icon: 12px;
-  --epic-swatch: 8px;
-  --radius-tile: 7px;
-  --radius-popover: var(--radius-menu);
-  --ghost-h: 24px;
-  --chip-h: 20px;
-  --switch-w: 24px;
-  --switch-h: 16px;
-  --switch-knob: 12px;
-  --segment-label-h: 24px;
-  --popover-w: 300px;
-  /* An issue preview under its key, before it scrolls (hovering a key in text). */
-  --issue-preview-scroll-max-h: 240px;
-  /* Menus (in-app, in the top layer), sized like native ones: as wide as
-     their rows within bounds, short rows, a thin inset, small radii; the
-     search field over a long one. */
-  --menu-min-w: 160px;
-  --menu-max-w: 320px;
-  --menu-pad: var(--sp-4);
-  /* A menu row's lead slot: as wide as the widest lead (a face), so a type
-     icon, a status, an icon or a dot sit centred in it and labels line up. */
-  --menu-lead-w: var(--avatar-sm);
-  /* A menu's rows scroll past this, as the palette's. */
-  --menu-list-max-h: var(--palette-list-max-h);
-  --radius-menu: 10px;
-  /* Every row of a list you pick from (menus, pickers, the @ list, ⌘K, ⌘P):
-     one text size, inset and radius, and the accent under the pointer or
-     the keys. One height for all (`--row-h`, under Density; the palettes'
-     `palette-item-h` is the same). */
-  --text-row: var(--text-control);
-  --row-pad-x: var(--sp-8);
+  /* Rules and playbooks: rows sized to their sentence. */
+  --rule-row-min-h: 41px;
+  /* A sentence keeps this much room; the tags wrap under it first. */
+  --rule-sentence-min-w: 200px;
+  /* A suggestion's title (Triage's Suggested): its buttons wrap under it first. */
+  --suggestion-title-min-w: 160px;
   /* A list's gutters, edge to edge: its rows, its bars (a filter bar, a
      chart over it) and the header over it all start and end here. */
   --list-pad-l: var(--sp-20);
   --list-pad-r: var(--sp-16);
-  --radius-row: 6px;
-  /* A popover as wide as its content (the @ list), within these. */
-  --popover-fit-min-w: 160px;
-  --popover-fit-max-w: 280px;
-  --mention-row-h: 28px;
-  /* Changes not in Jira: the title bar's status and its list. */
-  --status-button-h: 24px;
-  --count-pill-h: 16px;
-  --outbox-w: 360px;
-  /* Its tallest: a long list of changes or failed reads scrolls. */
-  --outbox-max-h: 480px;
-  --change-row-h: 32px;
+  /* Every row of a list you pick from: one inset. */
+  --row-pad-x: var(--sp-8);
+  /* First guess at an event or comment row before it is measured (virtual threads). */
+  --event-intrinsic-h: 72px;
+  /* Board cards: the space between two in a column. */
+  --board-card-gap: var(--sp-8);
+  /* A virtual list in an outer scroller: the top a sticky bar above it covers
+     (the epic page's tabs). Its pinned group header sticks under it, and the
+     list's window starts below it. */
+  --virtual-sticky-top: 0px;
+  --column-min-w: 200px;
+  /* An issue's key column: room for the longest key in Geist Mono at
+     --text-small (one character's advance), its type icon and a gap. Every
+     row that lines up under issue rows takes this track. */
+  --key-w: 68px;
+  --key-char-w: 6.5px;
+  --key-track: calc(var(--key-w) + var(--icon-row) + var(--sp-4));
+  /* A row's tag (a shared file's name): longer ones end in an ellipsis. */
+  --row-tag-max-w: 160px;
 
-  /* Week calendar */
-  --hour-h: 84px;
-  --time-gutter-w: 56px;
-  --day-header-h: 36px;
-  --day-min-w: 132px;
-  --block-inset: 4px;
-  --block-gap: 2px;
-  --block-min-h: 16px;
-  /* Shorter blocks show one line: key, title and duration side by side. */
-  --block-compact-h: 40px;
-  --radius-block: 6px;
-  --now-h: 2px;
-  --now-dot: 8px;
-  --bar-h: 4px;
-  --summary-target-gap: 4px;
-
-  /* The Search page: a found issue's line under its row (where else it
-     matched) starts at the list's gutter; a found comment, commit or doc is
-     a two-line entry, as Inbox's rows are. */
-  --search-match-h: 20px;
-  --search-match-indent: var(--list-pad-l);
-  --search-hit-h: var(--inbox-row-h);
-
-  /* Inbox */
-  --inbox-row-h: 50px;
-  /* The row's lead slot (unread dot / checkbox) and its type icon. */
-  --inbox-lead: 12px;
-  /* Age and +N in a row's right column. */
-  --inbox-meta-lh: 18px;
-  /* The bulk bar floats this far above the list's bottom edge. */
-  --mini-button-w: 20px;
-  --mini-button-h: 16px;
-  --inspector-w-wide: 380px;
-  --avatar-sm: 20px;
+  /* Marks: a count pill, a dot, a checkbox, a chip. */
+  --badge-h: var(--size-16);
+  /* A count pill's sides, in its mono digits: one digit makes it round,
+     more grow it, and the last digit always ends this far in. */
+  --badge-pad: calc((var(--badge-h) - 1ch) / 2);
+  --dot: var(--size-4);
+  --chip-h: var(--size-20);
+  --check-box: var(--size-12);
+  --check-ring: var(--stroke-thin);
+  --switch-w: var(--size-24);
+  --switch-knob: var(--size-12);
+  --avatar: 44px;
+  --avatar-sm: var(--size-20);
   --text-avatar-sm: 9px;
-  /* Faces in the epic's filter chip (reference/epic-redesign): they
-     overlap by a little, each ringed in the page's colour. */
-  --face-overlap: 3px;
-  --face-ring-chip: 1.5px;
-  /* The epic's filter bar over its issues, and its filter chip. */
-  --filter-bar-h: 36px;
-  --filter-chip-h: 24px;
-  --keys-h: 28px;
-  /* How far a key strip's hidden side fades out while it scrolls. */
-  --strip-fade: 24px;
-  /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
-     above the bar (its height plus a gap) while the bar shows. */
-  --toast-bottom: var(--sp-12);
-  /* The find bar's (⌘F) query field. */
-  --find-field-w: 220px;
-  --toast-raise: calc(var(--control-h) + 2 * var(--sp-4) + var(--sp-8));
-  --toast-max-w: 480px;
-  --menu-w: 264px;
-  --empty-log-w: 400px;
-  --quote-pad: 8px 8px;
-  /* Rendered Markdown (descriptions, comments). */
-  --prose-gap: 4px;
-  --prose-indent: 16px;
-  --prose-code-pad: 8px 8px;
-  --prose-cell-pad: 4px 8px;
-  --prose-quote-rule: 2px;
-  /* Detail header actions: 28×26 icon buttons, hairline separators. */
-  --header-button-w: 28px;
-  --header-button-h: 24px;
-  --separator-h: 16px;
-
-  /* Issue panel (reference/issue-detail): label chips, sticky tabs, and the
-     composer docked under the scroll. */
-  --prop-chip-h: 20px;
-  --prop-chip-pad: 0 8px;
-  --prop-dot: 8px;
-  --avatar-xs: 12px;
   --text-avatar-xs: 6.5px;
-  --panel-tabs-h: 40px;
-  --panel-tab-h: 24px;
-  --panel-tab-pad: 0 8px;
-  /* The issue page's underlined switch (reference/separator). */
-  --panel-tabs-line-h: 42px;
-  --panel-tabs-line-gap: 20px;
-  --panel-tab-underline: 2px;
+  --app-icon: 64px;
+  --spinner-ring: 3px;
+  --strength-bar-w: 3px;
+  /* How far a key strip's hidden side fades out while it scrolls. */
+  --strip-fade: var(--size-24);
+
+  /* Regions. */
+  --gutter: var(--sp-24);
+  --sidebar-w: 220px;
+  /* Sidebar drag bounds (full mode only; the rail is fixed). Narrower
+     windows show the sidebar as its rail, whatever was picked. */
+  --window-narrow-w: 900px;
+  --sidebar-min-w: 180px;
+  --sidebar-max-w: 360px;
+  --rail-w: 56px;
+  /* A sidebar section's heading row: the gap above it, then its title. */
+  --side-heading-h: var(--size-40);
+  --side-heading-h-rail: var(--size-16);
+  /* The sidebar's epic swatch and tree chevron: they follow the font size. */
+  --side-swatch: 9px;
+  --side-disclosure: 13px;
+  /* The right panel and its drag bounds; main keeps at least --main-min-w. */
+  --inspector-w: 300px;
+  --inspector-w-wide: 380px;
+  --inspector-min-w: 260px;
+  --inspector-max-w: 640px;
+  --main-min-w: 360px;
+  --resize-hit: 6px;
   --panel-pad-top: var(--sp-12);
   --panel-pad-x: var(--sp-16);
-  --composer-pad: 8px 8px 8px 8px;
-  --composer-dock-pad: 8px 12px 12px;
-  --composer-input-h: 36px;
-  --composer-button-h: 24px;
-  /* Issue type identity (same in both themes, like epic colours). */
-  --type-epic: #9b7fe0;
-  --type-bug: #ff5157;
-  --type-story: #57b26d;
-  --type-task: #4e93e0;
-  --type-subtask: #4e93e0;
-  /* A status in progress or in QA: the accent's ink, quiet (StatusIcon). */
-  --status-progress: var(--sel-ink);
-  /* Priority: only the highest in colour; the rest in the text's greys. */
-  --prio-highest: #ff5157;
-  --prio-high: var(--muted);
-  --prio-medium: var(--faint);
-  --prio-low: #8d8d94;
-  --prio-lowest: #8d8d94;
-  /* Attachments: tiles under the description, images and video posters
-     inside rich text, and the viewer. The viewer is dark in both themes, as photo viewers are. */
-  --attachment-tile-w: 148px;
-  --attachment-thumb-h: 92px;
-  --attachment-inline-max-h: 280px;
-  --attachment-inline-min-w: 120px;
-  --attachment-chip-h: 20px;
-  /* The play badge over a video's poster, in the viewer's colours. */
-  --attachment-play: 32px;
-  --radius-attachment: 6px;
-  --viewer-scrim: rgba(8, 8, 10, 0.9);
-  /* Windows' caption buttons over the viewer: its scrim, opaque. */
-  --viewer-caption: #0d0d10;
-  --viewer-ink: #f2f2f4;
-  --viewer-muted: rgba(242, 242, 244, 0.6);
-  --viewer-button: rgba(255, 255, 255, 0.1);
-  --viewer-button-hi: rgba(255, 255, 255, 0.2);
-  --viewer-bar-h: 46px;
-  --viewer-nav: 40px;
-  --viewer-pad: 24px;
-  /* An "open" dialog (Clear data): no header bar, a larger title. */
-  --dialog-open-head-pad: 16px 12px 4px 20px;
-  --dialog-open-body-pad: 0 20px 16px;
-  --dialog-open-foot-pad: 0 12px 0 20px;
-  --dialog-open-foot-h: 56px;
-  /* Clear data (reference/clear-data): grouped checklists with sizes. */
-  --check-group-head-h: 36px;
-  --check-row-min-h: 44px;
-  --check-row-pad: 8px 12px;
-  --check-pad-x: 12px;
-  --check-tag-h: 16px;
-  --preset-h: 20px;
-  --on-bad: #ffffff;
-  /* The empty right panel (reference/empty-state). */
-  --empty-art-w: 80px;
-  --empty-panel-w: 300px;
+  /* The issue page's underlined switch (reference/separator). */
+  --panel-tabs-line-h: 42px;
+  /* The issue page: a centred column; its right panel holds the sections. */
+  --issue-page-w: 720px;
+  --issue-side-label-w: 88px;
+  /* A breadcrumb name at its narrowest: a letter and "…". */
+  --crumb-name-min: 2.4em;
+  /* Setup and the empty pages: a column of text. */
+  --setup-column: 400px;
+  --setup-column-wide: 460px;
+  --facts-label-w: 112px;
 
-  /* Month calendar */
-  --month-weekday-h: 28px;
-  --month-cell-header-h: 28px;
-  --month-row-min-h: 104px;
-  --month-chip-h: 20px;
-  --month-chip-gap: 2px;
-  /* A month chip sized by its time is never shorter (a few minutes). */
-  --month-chip-min-h: 4px;
-  --radius-swatch: 2px;
+  /* Window chrome: the one row at the top, as compact as Linear's, each
+     platform's own; a dialog window's the same. */
+  --titlebar-h-macos: 38px;
+  --titlebar-h-windows: var(--size-36);
+  --titlebar-h-linux: 38px;
+  /* The row's buttons (sidebar toggle, clock, back, forward, +). */
+  --titlebar-tool-w: 26px;
+  /* The lights' left inset (main's trafficLightPosition.x, windows/frame.ts). */
+  --traffic-x: 14px;
+  --caption-w: 46px;
+  --gnome-caption-gap: 10px;
+  /* The title bar's tab strip (docs/plans/shell-redesign.md › Tabs): the
+     widths a tab shrinks between (then the strip scrolls). */
+  --tab-max-w: 200px;
+  --tab-min-w: 88px;
+  /* The status bar under the page and side panel: its height, its chat
+     tabs' widest. */
+  --status-bar-h: 30px;
+  --status-tab-max-w: 180px;
+  --status-tab-h: 22px;
+  /* A level's slider (a theme's contrast). */
+  --slider-w: 220px;
+  /* The find bar's (⌘F) query field. */
+  --find-field-w: 220px;
 
-  /* Activity heatmap (reference/heatmap): a dot per bucket, brighter with
-     more in it, one hue per source (the same in both themes). */
-  /* The ring on a heatmap's busiest dot. */
-  --heat-peak-ring: 1.5px;
-  /* A dot grows with the room its heatmap has, between these. */
-  --heat-dot-min: 8px;
-  --heat-dot-max: 12px;
-  --heat-gap: 4px;
-  /* A source's weeks grid, side by side with the others until narrower. */
-  --heat-source-min-w: 200px;
-  --radius-heat-square: 4px;
-  --heat-lane-name-w: 148px;
-  --heat-lane-count-w: 64px;
-  --heat-row-label-w: 44px;
-  /* A draft's one merged row (reference/why-draft): small, fixed dots. */
-  --heat-strip-dot: 4px;
-  --heat-strip-gap: 3px;
-  /* A draft's summary over its signals: the source names' column. */
-  --draft-lane-name-w: 76px;
-  /* A menu with a summary over its rows (a draft's signals). */
+  /* Floating panels. */
+  --popover-w: 300px;
+  /* Menus (in-app, in the top layer), sized like native ones: as wide as
+     their rows within bounds; a popover as wide as its content (the @
+     list) within the same least width; a menu with a summary over its rows
+     (a draft's signals). */
+  --menu-min-w: 160px;
+  --menu-max-w: 320px;
   --menu-wide-w: 380px;
-  /* A draft's strength (reference/why-draft): three rising bars. */
-  --strength-bar-w: 3px;
-  --strength-bar-1: 4px;
-  --strength-bar-2: 8px;
-  --strength-bar-3: 12px;
-  --strength-bar-gap: 2px;
-  --radius-strength-bar: 1px;
-  --source-jira: #7b83eb;
-  --source-1: #b8851c;
-  --source-2: #2e9e6a;
-  --source-3: #c9589e;
-  --source-4: #4fa3c7;
-  --source-5: #c98e5c;
-  --source-6: #9cc06a;
-  /* A lane that sums others (Git over its repositories): grey, so it
-     never claims one's colour. */
-  --source-sum: #8a8a96;
-
+  --menu-pad: var(--sp-4);
+  --popover-fit-max-w: 280px;
+  /* An issue preview under its key, before it scrolls (hovering a key in text). */
+  --issue-preview-scroll-max-h: 240px;
+  /* Changes not in Jira: the title bar's status and its list; a long list
+     of changes or failed reads scrolls. */
+  --outbox-w: 360px;
+  --outbox-max-h: 480px;
+  /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
+     above the bar (its height plus a gap) while the bar shows. */
+  --toast-raise: calc(var(--control-h) + 2 * var(--sp-4) + var(--sp-8));
+  --toast-max-w: 480px;
   /* Command palette (⌘K): a translucent sheet over the window. */
   --palette-w: 640px;
   /* The spotlight's palette at its tallest; its window follows its height. */
   --spotlight-max-h: 560px;
   --palette-top: 96px;
   --palette-input-h: 52px;
-  --palette-item-h: var(--row-h);
   --palette-list-max-h: 404px;
-  --palette-footer-h: 32px;
   --palette-chip-max-w: 340px;
   /* An issue row's epic gives way to its title past this. */
   --palette-aside-max-w: 200px;
   --palette-blur: blur(28px) saturate(170%);
-  --radius-palette: 12px;
-  --text-palette-input: 15px;
-  --key-cap: 16px;
+  /* Pickers: a list's tallest, and a heading row (the space above its
+     options included) as tall as a row. */
+  --rule-picker-max-h: 280px;
+  --picker-heading-h: var(--row-h);
+  --dialog-w: 560px;
+  --dialog-max-h: 72vh;
+  --dialog-top: 72px;
+  /* An "open" dialog (Clear data): no header bar, a larger title. */
+  --dialog-open-foot-h: 56px;
+  /* Clear data (reference/clear-data): grouped checklists with sizes. */
+  --check-row-min-h: 44px;
+  /* The empty right panel's art (reference/empty-state). */
+  --empty-art-w: 80px;
+  /* Settings (reference/settings): a sheet over the main window, keeping
+     this much of the window around it per axis; its rows, fields and theme
+     cards. */
+  --settings-w: 1000px;
+  --settings-h: 700px;
+  --settings-margin-x: 64px;
+  --settings-margin-y: 96px;
+  --settings-row-min-h: 52px;
+  --settings-input-w: 240px;
+  --settings-number-w: 88px;
+  --settings-theme-h: 84px;
+  --settings-flash: 1.6s;
+  --settings-empty-pad: 60px;
+  --sheet-header-h: 48px;
 
-  /* Issue tabs in the sidebar: a row's close button. */
-  --side-close: 16px;
-  /* An icon button's room around its glyph (--icon-xs), on each side. */
-  --side-action-inset: calc((var(--side-close) - var(--icon-xs)) / 2);
-  /* The sidebar's glyphs, on the 4px grid at every font size: a page's or
-     project's icon, an issue's status and type. An epic's swatch follows the
-     font size. */
-  --side-icon: 16px;
-  --side-glyph: 16px;
-  --side-swatch: 9px;
-  /* A tree's chevron in the sidebar, a step above the lists' (--icon-disclosure)
-     as its other glyphs are. */
-  --side-disclosure: 13px;
-  /* A row's chevron slot, as wide as the chevron: one step of the tree's indent
-     with the row's gap. */
-  --side-fold: var(--side-disclosure);
-  /* The sidebar's header: the account switcher's site mark (initials on the
-     accent, as Linear's workspace mark), and the round Search and New issue
-     buttons, a row tall. */
-  --site-mark: 20px;
-  --text-site-mark: var(--text-micro);
-  --side-round-button: var(--row-h);
-  /* A tab group's editor: name field and colour swatches. */
-  --group-editor-w: 248px;
-  --group-color: 16px;
-  --group-color-ring: 2px;
-  --group-color-ring-outer: 3.5px;
+  /* Editors. */
+  /* The description's editor, before it grows with its text. */
+  --editor-min-h: 140px;
+  /* The composer's editor before it scrolls. */
+  --composer-input-max-h: 220px;
+  /* An image in rich text being edited. */
+  --rich-image-max-h: 320px;
+  /* Attachments: tiles under the description, images and video posters
+     inside rich text. */
+  --attachment-tile-w: 148px;
+  --attachment-thumb-h: 92px;
+  --attachment-inline-max-h: 280px;
+  --attachment-inline-min-w: 120px;
+  /* The image viewer's bar. */
+  --viewer-bar-h: 46px;
 
-  /* The issue page: a centred column; its right panel holds the sections. */
-  --issue-page-w: 720px;
-  --issue-page-pad-x: 40px;
-  --issue-page-pad-y: 28px;
-  --issue-side-label-w: 88px;
-  /* A breadcrumb name at its narrowest: a letter and "…". */
-  --crumb-name-min: 2.4em;
-  --issue-side-row-h: 28px;
-  --link-icon: 16px;
-  --rail-item-h: 28px;
+  /* The Assistant (reference/assistant): the floating chat window, and the
+     Assistant page's history and context columns and the chat's measure. */
+  --chat-float-w: 420px;
+  --chat-float-h: 620px;
+  --assistant-history-w: 300px;
+  --assistant-context-w: 330px;
+  --assistant-chat-max-w: 640px;
+  --assistant-chat-min-w: 320px;
+  /* Field suggestions: the block reaches a little past the body's text, as
+     a quote does. */
+  --suggestion-bleed: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-4)) 0;
 
-  /* The epic page (reference/epic): its type icon on a tinted tile, the
-     description's first lines, and how wide the progress bar grows. */
-  --epic-tile: 28px;
-  --epic-tile-tint: 18%;
-  --epic-title-lines: 2;
-  --epic-summary-lines: 3;
-  --epic-progress-w: 420px;
-  /* The epic page's Timeline: the burn-up's height, its lines (solid done,
-     dashed scope, dotted projection, dashed target), the Gantt's issue column
-     and bars, and today's mark. */
+  /* Calendars: the week's hours and days, a block's inset, gap and least
+     height, and when it shows one line; the month's rows and chips. */
+  --hour-h: 84px;
+  --time-gutter-w: 56px;
+  --day-header-h: var(--size-36);
+  --day-min-w: 132px;
+  --block-inset: var(--sp-4);
+  --block-gap: var(--sp-2);
+  --block-min-h: var(--size-16);
+  --block-compact-h: var(--size-40);
+  --month-cell-header-h: var(--size-28);
+  --month-row-min-h: 104px;
+  --month-chip-h: var(--size-20);
+  --month-chip-gap: var(--sp-2);
+
+  /* Charts: the epic page's burn-up and Timeline, the Roadmap, Activity's
+     heatmap, Settings' histogram and an answer's waterfall. Lines solid
+     (done), dashed (scope), dotted (projection), dashed (target); the area
+     under done, the pace's band, a hatch's period and its faded stripes. */
   --burnup-h: 120px;
-  --chart-stroke: 2px;
-  --chart-stroke-thin: 1.5px;
   --chart-dash: 4 4;
   --chart-dot: 2 4;
   --chart-marker-dash: 3 3;
-  --chart-faded: 0.6;
-  /* Under done, the pace's range ahead, and the stripes past the target
-     (their period); hover's dots on the lines and a tip's colour keys. */
   --chart-area: 0.12;
   --chart-band: 0.1;
   --chart-hatch: 4px;
   --chart-hatch-faded: 0.35;
-  --chart-hover-dot: 8px;
-  --chart-key: 8px;
-  /* A legend's line sample: as long as a dash and a gap and a dash. */
-  --chart-legend-key-w: 16px;
-  --chart-legend-key-h: 4px;
-  /* A colour's swatch (Settings › Appearance › Colour). */
-  --seed-swatch: 20px;
-  /* A background's swatch (Appearance › Dark and Light background): a
-     sidebar and a page, as the theme cards are drawn. */
-  --bg-swatch-w: 40px;
-  --bg-swatch-h: 28px;
-  /* A histogram (Settings › Model's answer times): its bars' height, the
-     room over them for marker labels, the gap between bars and their
-     strength (the dotted bin at full). */
   --histogram-h: 96px;
-  --histogram-head: 16px;
-  --histogram-gap: 2px;
-  --histogram-bar: 0.7;
-  /* A tool call's bar beside it (an answer's waterfall): its track. */
   --span-bar-w: 96px;
   --span-bar-h: 4px;
   --timeline-label-w: 260px;
@@ -600,254 +501,179 @@
   /* The weeks' share before both columns shrink, and a header label's room. */
   --timeline-track-basis: 240px;
   --timeline-label-gap: 52px;
-  --timeline-bar-h: 16px;
-  --timeline-bar-pad: 4px;
-  --timeline-today-w: 2px;
-  /* The Roadmap's epic capsules: the rest beyond done faded, the stripes of
-     a hatched fill, the pace's dotted line and end dot, the target's tick. */
-  --timeline-bar-rest: 0.45;
   --timeline-hatch-stripe: 2px;
-  --timeline-pace-w: 2px;
-  --timeline-pace-dot: 8px;
-  --timeline-tick-h: 20px;
   /* An epic's progress beside its title on the Roadmap. */
   --timeline-progress-w: 44px;
-  /* Link tiles: the services' own colours, the same in both themes. */
+  --epic-progress-w: 420px;
+  --epic-tile-tint: 18%;
+  --heat-source-min-w: 200px;
+  --heat-lane-name-w: 148px;
+  --heat-lane-count-w: 64px;
+  --heat-row-label-w: 44px;
+  /* A draft's summary over its signals: the source names' column. */
+  --draft-lane-name-w: 76px;
+
+  /*
+   * The loader (reference/loader): three rows growing in turn, page and
+   * panel widths; three pulsing dots inline; a ring (a chat's state in a
+   * tab or a row). Shown after a delay so fast loads never flash, then held
+   * a minimum (useLoaderVisible reads both).
+   */
+  --loader-bar-1-page: 84px;
+  --loader-bar-2-page: 60px;
+  --loader-bar-3-page: 72px;
+  --loader-bar-1-panel: 64px;
+  --loader-bar-2-panel: 44px;
+  --loader-bar-3-panel: 56px;
+  --loader-loop: 1.8s;
+  --loader-loop-inline: 1.2s;
+  --loader-step-2: 180ms;
+  --loader-step-3: 360ms;
+  --loader-ring: 10px;
+  --loader-delay: 150ms;
+  --loader-min: 400ms;
+
+  /* ── Colours the same in both themes ────────────────────────────────── */
+
+  /* What sits on a solid colour fill (a status, a danger button, a brand,
+     an avatar's initials, the mark's ticket): white. */
+  --on-solid: #ffffff;
+  /* A switch's or slider's knob (Clay tints it). */
+  --knob: var(--on-solid);
+  /* The mark stays black and white in every theme, as the app icon is. */
+  --mark-bg: #111111;
+  /* Epic identity (only ever marks identity). */
+  --epic-1: #c27ba0;
+  --epic-2: #4fb0a3;
+  --epic-3: #8e8cd8;
+  --epic-4: #d9b44a;
+  --epic-5: #7fa6d9;
+  --epic-6: #c98e5c;
+  /* Issue type identity (Light darkens them, below). */
+  --type-epic: #9b7fe0;
+  --type-bug: #ff5157;
+  --type-story: #57b26d;
+  --type-task: #4e93e0;
+  /* A status in progress or in QA: the accent's ink, quiet (StatusIcon). */
+  --status-progress: var(--sel-ink);
+  /* Priority: only the highest in colour, a Bug's; the rest in the text's
+     greys (PropChip). */
+  --prio-highest: var(--type-bug);
+  /* Activity's sources (reference/heatmap), one hue each; a lane that sums
+     others (Git over its repositories) grey, so it never claims one's. */
+  --source-jira: #7b83eb;
+  --source-1: #b8851c;
+  --source-2: #2e9e6a;
+  --source-3: #c9589e;
+  --source-4: #4fa3c7;
+  --source-5: #c98e5c;
+  --source-6: #9cc06a;
+  --source-sum: #8a8a96;
+  /* Rule actions' identity. */
+  --rule-notify: #6c9bd2;
+  --rule-agent: #9b87e0;
+  --rule-jira: #4fb0a3;
+  /* Link tiles: the services' own colours. */
   --brand-figma: #a259ff;
   --brand-atlassian: #2684ff;
   --brand-slack: #4a154b;
   --brand-google: #4285f4;
   --brand-github: #24292f;
   --brand-notion: #37352f;
-  --on-brand: #ffffff;
-
-  /* The Rules page: list rows, sentence tokens, the editor's segmented rows. */
-  --rule-row-min-h: 41px;
-  /* A sentence keeps this much room; the tags wrap under it first. */
-  --rule-sentence-min-w: 200px;
-  /* A suggestion's title (Triage's Suggested): its buttons wrap under it first. */
-  --suggestion-title-min-w: 160px;
-  --rule-tok-h: 20px;
-  --rule-tag-h: 16px;
-  --rule-frag-h: 28px;
-  --rule-frag-remove-w: 28px;
-  --rule-action-icon: 16px;
-  --rule-check: 12px;
-  --rule-check-ring: 1.5px;
-  --rule-off-opacity: 0.45;
-  --rule-drop-line: 2px;
-  --rule-editor-w: 340px;
-  --rule-name-h: 24px;
-  /* An issue page's title, edited in place. */
-  --page-title-h: 32px;
-  /* The description's editor, before it grows with its text. */
-  --editor-min-h: 140px;
-  /* The composer's editor before it scrolls. */
-  --composer-input-max-h: 220px;
-  /* An image in rich text being edited. */
-  --rich-image-max-h: 320px;
-  --rule-input-h: 24px;
-  --rule-day-w: 28px;
-  --rule-picker-max-h: 280px;
-  /* A heading row in a picker list, the space above its options included. */
-  --picker-heading-h: 28px;
-  --dialog-w: 560px;
-  --dialog-max-h: 72vh;
-  --dialog-top: 72px;
-  /* Action identity (same in both themes, like epic colours). */
-  --rule-notify: #6c9bd2;
-  --rule-agent: #9b87e0;
-  --rule-jira: #4fb0a3;
-  --on-rule-icon: #ffffff;
-
-  /* Lines: borders, separators and outline rings. */
-  --hairline: 1px;
-  /* How a surface stands: raised (a card, a button) or sunken (a field);
-     an accent fill raised (a primary button). A hairline; soft
-     light-and-shade with Clay on. */
-  --raised: inset 0 0 0 var(--hairline) var(--wline);
-  --sunken: inset 0 0 0 var(--hairline) var(--wline);
-  --raised-accent: none;
-  /* Smaller: a segment or tab that's on, a chip (`-only`: nothing where
-     the others have no edge); a well a control sits in (a segmented
-     group, a switch's track); a switch's knob; the chat's bubble. */
-  --raised-sm: 0 0 0 0.5px var(--wline);
-  --raised-sm-only: none;
-  --well: none;
-  --knob-shadow: none;
-  --chat-bubble-shadow: inset 0 0 0 0.5px var(--wline);
-  /* A key cap; a chip or card's own edge (a filter, a property, a
-     starter); the accent fill of a selected sidebar row. */
-  --cap-shadow: inset 0 0 0 var(--hairline) var(--wline);
-  --edge: inset 0 0 0 var(--hairline) var(--line);
-  --raised-accent-sm: none;
-  /* A board card's lift under its ring: hovered, then selected or focused. */
-  --tile-lift: 0 0 0 transparent;
-  --tile-lift-on: 0 0 0 transparent;
-  /* Scrollbars outside macOS (base.css): the strip they keep, and the
-     thumb's inset inside it, so the thumb reads as a slim pill. */
-  --scrollbar-size: 8px;
-  --scrollbar-inset: 2px;
-  /* The bar on a row's leading edge that marks it selected or focused. */
-  --sel-bar: 2px;
-  /* Keyboard focus: ring width, and the outline's gap outside (or inside)
-     the box. Rings drawn as box-shadows use the width only. */
-  --focus-ring: 2px;
-  --focus-offset: 2px;
-  --focus-offset-inset: -2px;
-
-  /* Opacity: a disabled control, a quieter disabled icon button, and
-     something present but out of play (a day outside the month). */
-  --disabled-opacity: 0.45;
-  --disabled-opacity-quiet: 0.4;
-  --dim-opacity: 0.45;
-  /* A timesheet draft beside logged time: a little faded until picked. */
-  --draft-opacity: 0.75;
-
-  /*
-   * Motion (docs/ui-structure.md › Motion). Three durations: `--dur-fast`
-   * for what leaves (a menu fading out) and tiny state changes, `--dur` for
-   * what arrives (a menu, a dialog, a chevron turning), `--dur-slow` for
-   * what moves across the window (a panel sliding in, the sidebar folding,
-   * a toast). Arrivals ease out; what moves in place eases in and out.
-   * How far things travel: a float rises, a dialog grows from a little
-   * smaller, a toast slides up. Reduced motion (below) keeps the fade only.
-   */
-  --dur-fast: 80ms;
-  --dur: 120ms;
-  --dur-slow: 180ms;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --motion-rise: 4px;
-  --motion-scale: 0.98;
-  --motion-slide: 8px;
-  /* A resize handle's line waits this long under the pointer. */
-  --dur-hover-delay: 80ms;
-  --spin-period: 0.9s;
-  /* One sweep of a skeleton's shimmer. */
-  --skel-shimmer-period: 1.4s;
-  --spin-period-reduced: 2.4s;
-
-  /*
-   * The loader (reference/loader): three rows growing in turn, page and
-   * panel sizes; three pulsing dots inline. Shown after a delay so fast
-   * loads never flash, then held a minimum (useLoaderVisible reads both).
-   */
-  --loader-dot-page: 8px;
-  --loader-gap-page: 8px;
-  --loader-bar-page: 8px;
-  --loader-bar-1-page: 84px;
-  --loader-bar-2-page: 60px;
-  --loader-bar-3-page: 72px;
-  --loader-dot-panel: 8px;
-  --loader-gap-panel: 4px;
-  --loader-bar-panel: 4px;
-  --loader-bar-1-panel: 64px;
-  --loader-bar-2-panel: 44px;
-  --loader-bar-3-panel: 56px;
-  --loader-dot-inline: 4px;
-  --loader-gap-inline: 4px;
-  --loader-loop: 1.8s;
-  --loader-step-2: 180ms;
-  --loader-step-3: 360ms;
-  --loader-loop-inline: 1.2s;
-  --loader-step-2-inline: 150ms;
-  --loader-step-3-inline: 300ms;
-  --loader-loop-reduced: 2.4s;
-  /* The ring: a chat's state in a tab or a row. */
-  --loader-ring: 10px;
-  --loader-ring-stroke: 1.5px;
-  --loader-ring-loop: 0.8s;
-  --loader-delay: 150ms;
-  --loader-min: 400ms;
-
-  /*
-   * The Assistant (reference/assistant). One block per part, each kept by
-   * the part it sizes; colours go in the theme blocks below.
-   */
-  /* Side panel chat (sidebar). */
-  /* Under each turn; with the thread row's own padding, 18px between turns. */
-  --chat-turn-gap: 12px;
-  --chat-pad: 12px;
-  --chat-bubble-pad: 8px 12px;
-  --chat-bubble-radius: 12px;
-  --chat-bubble-tail: 4px;
-  --chat-bubble-max-w: 85%;
-  --chat-line: 1.6;
-  /* A user message's `time · Edit · Copy` buttons. */
-  --chat-meta-button-h: 24px;
-  /* An answer card: its padding, its footer's, and the footer's icon tools. */
-  /* An answer is plain on the chat (as Linear's): its text on the
-     chat's own edge. */
-  --chat-card-pad: 4px 0;
-  --chat-card-foot-pad: 0;
-  --chat-tool-w: 28px;
-  /* The side panel's toolbar row (--panel-toolbar-h tall), the skills
-     strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
-  --panel-toolbar-pad: 0 8px 0 4px;
-  /* The window's chat: its head (title and tools), the floating window,
-     its inset from the page's top and sides, and its gap over the status
-     bar. */
-  --chat-head-h: 40px;
-  --chat-head-pad: 0 8px;
-  --chat-float-w: 420px;
-  --chat-float-h: 620px;
-  --chat-float-inset: 20px;
-  --chat-float-bottom: 8px;
-  /* The floating chat sits highest, as the palette does: its ring and
-     depth, and a contact shadow close under its edge. */
-  --chat-float-shadow: var(--palette-shadow), var(--chat-float-contact);
+  /* Window chrome: macOS' lights, Windows' close button. */
+  --light-close: #ee6a5f;
+  --light-minimize: #f5be4f;
+  --light-zoom: #62c554;
+  --caption-close-hover: #c42b1c;
+  /* The image viewer: dark in both themes, as photo viewers are; Windows'
+     caption buttons over it on its scrim, opaque. */
+  --viewer-scrim: rgba(8, 8, 10, 0.9);
+  --viewer-caption: #0d0d10;
+  --viewer-ink: #f2f2f4;
+  --viewer-muted: rgba(242, 242, 244, 0.6);
+  --viewer-button: rgba(255, 255, 255, 0.1);
+  --viewer-button-hi: rgba(255, 255, 255, 0.2);
+  /* Soft tints of a status colour: a fill behind its ink (a notice, a
+     diff), at the theme's --tint; a faint one at --tint-faint (a day off's
+     column, today's). */
+  --ok-soft: oklch(from var(--ok) l c h / var(--tint));
+  --bad-soft: oklch(from var(--bad) l c h / var(--tint));
+  --rev-soft: oklch(from var(--rev) l c h / var(--tint));
+  --info-soft: oklch(from var(--info) l c h / var(--tint));
+  --today-tint: oklch(from var(--seed) l c h / var(--tint-faint));
+  --off-tint: oklch(from var(--bad) l c h / var(--tint-faint));
+  /* Field suggestions: the accent, softly, on the page. */
+  --suggestion-bg: color-mix(in oklch, var(--sel) 7%, var(--area));
+  --suggestion-ring: color-mix(in oklch, var(--sel) 30%, transparent);
+  /* Find in page (⌘F): every match, and the current one, in the notices'
+     yellow (--info) as browsers mark them; light and dark follow it. */
+  --find-match-bg: color-mix(in oklch, var(--info) 30%, transparent);
+  --find-current-bg: color-mix(in oklch, var(--info) 70%, transparent);
   /* The ask and comment box (Clay: a sunken well), and a band under a
-     control (a new chat's context; Clay: none, the well sets it apart). */
+     control (a new chat's context; Clay: a raised plate). */
   --composer-bg: var(--region);
   --composer-edge: 0 0 0 var(--hairline) var(--line);
   --band-bg: var(--inset);
   --band-edge: none;
   --band-pad: 0;
-  /* The status bar under the page and side panel: its height, its chat
-     tabs' widest, and its side padding. */
-  --status-bar-h: 30px;
-  /* None at its sides: its first and last controls line up with the card's edges above. */
-  --status-bar-pad: 0;
-  --status-tab-max-w: 180px;
-  --status-tab-h: 22px;
-  /* Assistant page: history and context columns, the chat's measure (page). */
-  --assistant-history-w: 300px;
-  --assistant-context-w: 330px;
-  --assistant-chat-max-w: 640px;
-  --assistant-chat-min-w: 320px;
-  /* The new chat's ✦ tile over its ask box. */
-  --starter-mark: 40px;
-  /* Field suggestions (fields). */
-  --suggestion-pad: 8px 12px 8px;
-  --suggestion-bar: 2px;
-  /* The block reaches a little past the body's text, as a quote does. */
-  --suggestion-bleed: -2px -4px 0;
-  --suggestion-bg: color-mix(in srgb, var(--sel) 7%, var(--area));
-  --suggestion-ring: color-mix(in srgb, var(--sel) 30%, transparent);
-  /* Settings › Assistant: the quick actions and repository lines. */
-  --settings-line-pad: 8px 16px;
-
-  /* Title bar search field: its basis and its widest. */
-  --titlebar-search-max-w: 460px;
+  /* The Assistant's chat, as Linear's: the panel on the page's own tone. */
+  --chat-panel-bg: var(--area);
 
   /*
-   * Stacking, lowest first. Sticky headers inside a scroll box, then things
-   * floating over a page (bulk bar, toast, resize handles), anchored editors,
-   * and the modal layers: sheets, dialogs and the palette, the image viewer.
+   * Light and Dark: one theme from one colour and a background per mode, in
+   * OKLCH. The accent is the colour (preference `seed`, `--seed` on <html>)
+   * as picked; accent text on the page keeps at least Paper's and
+   * Graphite's ink contrast. Surfaces and text come from the mode's
+   * background (preferences `darkBackground` and `lightBackground`,
+   * `--bg-dark` and `--bg-light` on <html>; docs/plans/single-theme.md):
+   * Graphite's and Paper's steps, measured from the picked colour on its hue
+   * and chroma. Dark measures from `--desk`, the deepest surface, stepping
+   * lighter; Light from the page (`--area`), stepping darker, its white
+   * surfaces lightening to white. Text holds its lightness and leans to the
+   * background's hue (at most 0.012 more chroma); a grey background keeps
+   * every tone grey. src/shared/background.ts is the same ramp in numbers,
+   * for the contrast tests.
+   *
+   * The steps are in OKLab's perceptual lightness `Lr` (Ottosson's toe, as
+   * Okhsl's): OKLab's `L` crowds them together near black, where pure black
+   * would draw lines and hovers nobody sees. `--bg-lr` is the background
+   * with its `L` turned into `Lr`, kept where text stays readable; each
+   * surface adds its step and turns it back:
+   * `L = y (y + 0.206) / (1.170874 (y + 0.03))` for `y = Lr + step`.
    */
-  --z-sticky: 2;
-  --z-sticky-head: 3;
-  --z-float: 6;
-  --z-toast: 7;
-  --z-resizer: 8;
-  --z-anchored: 10;
-  --z-sheet: 30;
-  --z-sheet-panel: 31;
-  --z-dialog: 40;
-  --z-dialog-panel: 41;
-  --z-popover: 40;
-  --z-viewer: 50;
+  --seed: #5e6ad2;
+  --bg-dark: #121213;
+  --bg-light: #fbfbfc;
+  /* Contrast (preference `contrast`, 0 to 100, 50 being Graphite's and
+     Paper's own steps): how far every surface steps from the background,
+     `--k` times the default (0.4 to 1.6). */
+  --contrast: 50;
+  --k: calc(0.4 + var(--contrast) * 0.012);
+  --sel: var(--seed);
+  /* What sits on the accent is white on a mid or deep seed, a dark shade of
+     its hue on a light one (past L 0.68). Avatars are in the seed's hue. */
+  --on-sel: oklch(
+    from var(--seed) clamp(0.24, (0.68 - l) * 1000, 1)
+      clamp(0, (l - 0.68) * 1000, 0.045) h
+  );
+  --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
+  /* A key cap on the accent (a palette's lit row): the accent's ink, softly. */
+  --key-cap-bg-on-sel: oklch(from var(--on-sel) l c h / 0.18);
+  --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
+  --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
+  /* What the window's frame paints (Surface's `frame` and `ground`): its
+     colour, or below full opacity (preference frameOpacity, where the host
+     has glass: data-glass, useTheme) that colour see-through, a tint over
+     the system's frosted glass behind the window. */
+  --frame-opacity: 1;
+  --frame-fill: var(--frame);
+  /* The right panel a step from the page (preference panelTone): darker the
+     old side panel's step (about the sidebar's tone), lighter a little more,
+     so it reads; Contrast spreads both. */
+  --panel-darker: oklch(from var(--area) calc(l - 0.025 * var(--k)) c h);
+  --panel-lighter: oklch(
+    from var(--area) min(1, calc(l + 0.04 * var(--k))) c h
+  );
 }
 
 /* Reduced motion: nothing travels, and every fade is the short one. */
@@ -864,17 +690,11 @@
 :root[data-font-size='14'] {
   --text-base: 14px;
   --text-display: 30px;
-  --text-page: 23.5px;
-  --text-title: 21.5px;
+  --text-title: 23px;
   --text-subtitle: 16px;
   --text-heading: 14.5px;
-  --text-lead: 14.5px;
-  --text-control: 13.5px;
-  --text-meta: 13px;
-  --text-small: 12.5px;
+  --text-small: 13px;
   --text-micro: 12px;
-  --text-kbd: 11.5px;
-  --text-key: 13px;
   --text-nano: 9.5px;
   --row-h: 32px;
   --icon-row: 15px;
@@ -885,223 +705,13 @@
   --inbox-row-h: 58px;
   --text-avatar-sm: 10px;
   --text-avatar-xs: 7.5px;
-  --text-palette-input: 17px;
-  --side-icon: 16px;
-  --side-glyph: 16px;
   --side-swatch: 11px;
   --side-disclosure: 15px;
   --rule-row-min-h: 47px;
 }
 
-/* Settings modal (reference/settings): a sheet over the main window with a
-   section column and a scrolling page of single-row settings in cards. */
-:root {
-  --settings-w: 1000px;
-  --settings-h: 700px;
-  /* The sheet keeps this much of the window around it, per axis. */
-  --settings-margin-x: 64px;
-  --settings-margin-y: 96px;
-  --settings-nav-w: 220px;
-  --settings-header-pad: 28px 36px 16px;
-  --settings-page-pad: 12px 36px 48px;
-  --settings-page-gap: 28px;
-  --settings-row-min-h: 52px;
-  --settings-row-pad: 8px 16px;
-  --settings-control-h: 28px;
-  --settings-input-w: 240px;
-  --settings-number-w: 88px;
-  --settings-name-h: 24px;
-  --settings-theme-h: 84px;
-  --settings-radio: 12px;
-  --settings-radio-ring: 1.5px;
-  --settings-radio-on: 4px;
-  --settings-off-opacity: 0.5;
-  --settings-dim-opacity: 0.4;
-  --settings-flash: 1.6s;
-  --settings-empty-pad: 60px;
-  --radius-sheet: 12px;
-  --radius-mark: 3px;
-  /* Theme previews (Settings' cards): each theme's own colours, the same
-     in both (below, with the backgrounds); System is Dark's side beside
-     Light's page. */
-  --preview-system-bar: var(--preview-dark-bar);
-  --preview-accent: var(--seed);
-}
-
 :root[data-theme='dark'] {
-  --settings-scrim: rgba(10, 10, 12, 0.5);
-  --settings-shadow: 0 0 0 1px var(--line), 0 24px 64px rgba(0, 0, 0, 0.5);
-  --settings-control-shadow:
-    inset 0 0 0 0.5px var(--wline), 0 0.5px 1px rgba(0, 0, 0, 0.2);
   --settings-input-bg: var(--area);
-}
-
-:root[data-theme='light'] {
-  --settings-scrim: rgba(20, 20, 32, 0.22);
-  --settings-shadow: 0 0 0 1px var(--wline), 0 24px 64px rgba(0, 0, 0, 0.18);
-  --settings-control-shadow: inset 0 0 0 1px var(--wline);
-  --settings-input-bg: var(--region);
-}
-
-/* Sheets share the Settings sheet's scrim and shadow. */
-:root {
-  --sheet-header-h: 48px;
-  --sheet-scrim: var(--settings-scrim);
-  --sheet-shadow: var(--settings-shadow);
-}
-
-/* Settings › Keyboard: a row's keys as 22px caps, clickable to
-   record a new binding. Colours follow the theme's own tokens. */
-:root {
-  --shortcut-cap: 20px;
-  --shortcut-cap-pad: 0 4px;
-  --shortcut-ring: 2px;
-  --shortcut-cap-bg: var(--inset);
-  --shortcut-cap-edge: inset 0 -1px 0 var(--wline);
-}
-
-/* Clay (preference `clay`): rounder all round. */
-:root[data-clay='on'] {
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-field: 12px;
-  --radius-xl: 12px;
-  --radius-card: 16px;
-  --radius-pill: 999px;
-  --radius-tile: 12px;
-  --radius-menu: 14px;
-}
-
-/*
- * Light and Dark: one theme from one colour and a background per mode, in
- * OKLCH. The accent is the colour (preference `seed`, `--seed` on <html>)
- * as picked; accent text on the page keeps at least Paper's and
- * Graphite's ink contrast. Surfaces and text come from the mode's
- * background (preferences `darkBackground` and `lightBackground`,
- * `--bg-dark` and `--bg-light` on <html>; docs/plans/single-theme.md):
- * Graphite's and Paper's steps, measured from the picked colour on its hue
- * and chroma. Dark measures from `--desk`, the deepest surface, stepping
- * lighter; Light from the page (`--area`), stepping darker, its white
- * surfaces lightening to white. Text holds its lightness and leans to the
- * background's hue (at most 0.012 more chroma); a grey background keeps
- * every tone grey. src/shared/background.ts is the same ramp in numbers,
- * for the contrast tests.
- *
- * The steps are in OKLab's perceptual lightness `Lr` (Ottosson's toe, as
- * Okhsl's): OKLab's `L` crowds them together near black, where pure black
- * would draw lines and hovers nobody sees. `--bg-lr` is the background
- * with its `L` turned into `Lr`, kept where text stays readable; each
- * surface adds its step and turns it back:
- * `L = y (y + 0.206) / (1.170874 (y + 0.03))` for `y = Lr + step`.
- */
-:root {
-  --seed: #5e6ad2;
-  --bg-dark: #121213;
-  --bg-light: #fbfbfc;
-  /* Contrast (preference `contrast`, 0 to 100, 50 being Graphite's and
-     Paper's own steps): how far every surface steps from the background,
-     `--k` times the default (0.4 to 1.6). */
-  --contrast: 50;
-  --k: calc(0.4 + var(--contrast) * 0.012);
-}
-
-/* Recomputed on a preview of another background (`data-bg-preview`, its
-   own `--bg-dark` or `--bg-light`): Settings' swatches and theme cards. */
-:root,
-[data-bg-preview] {
-  --bg-dark-lr: oklch(
-    from var(--bg-dark)
-      clamp(
-        0,
-        calc(
-          0.5 *
-            (
-              1.170874 * l - 0.206 +
-                sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
-            )
-        ),
-        0.1
-      )
-      c h
-  );
-  --bg-light-lr: oklch(
-    from var(--bg-light)
-      clamp(
-        0.93,
-        calc(
-          0.5 *
-            (
-              1.170874 * l - 0.206 +
-                sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
-            )
-        ),
-        1
-      )
-      c h
-  );
-  --preview-light-side: oklch(
-    from var(--bg-light-lr)
-      calc(
-        (l - 0.0338 * var(--k)) * ((l - 0.0338 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.0338 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0014 * min(1, c / 0.0013)) h
-  );
-  --preview-light-area: oklch(
-    from var(--bg-light-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
-  );
-  --preview-light-bar: oklch(
-    from var(--bg-light-lr)
-      calc(
-        (l - 0.1211 * var(--k)) * ((l - 0.1211 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.1211 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0055 * min(1, c / 0.0013)) h
-  );
-  --preview-light-line: oklch(
-    from var(--bg-light-lr)
-      calc(
-        (l - 0.0617 * var(--k)) * ((l - 0.0617 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.0617 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0027 * min(1, c / 0.0013)) h
-  );
-  --preview-dark-side: oklch(
-    from var(--bg-dark-lr)
-      calc(
-        (l + 0.0692 * var(--k)) * ((l + 0.0692 * var(--k)) + 0.206) /
-          (1.170874 * ((l + 0.0692 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0017 * min(1, c / 0.002)) h
-  );
-  --preview-dark-area: oklch(
-    from var(--bg-dark-lr)
-      calc(
-        (l + 0.095 * var(--k)) * ((l + 0.095 * var(--k)) + 0.206) /
-          (1.170874 * ((l + 0.095 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0016 * min(1, c / 0.002)) h
-  );
-  --preview-dark-bar: oklch(
-    from var(--bg-dark-lr)
-      calc(
-        (l + 0.2191 * var(--k)) * ((l + 0.2191 * var(--k)) + 0.206) /
-          (1.170874 * ((l + 0.2191 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0063 * min(1, c / 0.002)) h
-  );
-  --preview-dark-line: oklch(
-    from var(--bg-dark-lr)
-      calc(
-        (l + 0.1419 * var(--k)) * ((l + 0.1419 * var(--k)) + 0.206) /
-          (1.170874 * ((l + 0.1419 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0032 * min(1, c / 0.002)) h
-  );
-}
-
-:root[data-theme='dark'] {
   --bg-lr: var(--bg-dark-lr);
   /* The window's frame: the sidebar's own tone, or a step under it while
      the right panel is Darker, so the panel still reads above it
@@ -1110,191 +720,6 @@
   --frame: oklch(
     from var(--side) calc(l - var(--frame-step, 0) * var(--k)) c h
   );
-}
-
-:root[data-theme='light'] {
-  --bg-lr: var(--bg-light-lr);
-  --frame: oklch(
-    from var(--side) calc(l - var(--frame-step, 0) * var(--k)) c h
-  );
-}
-
-:root[data-theme='light'] {
-  --heat-empty: var(--inset);
-  color-scheme: light;
-  --desk: oklch(
-    from var(--bg-lr)
-      calc(
-        (l - 0.1071 * var(--k)) * ((l - 0.1071 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.1071 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0041 * min(1, c / 0.0013)) h
-  );
-  --win: oklch(
-    from var(--bg-lr)
-      calc(
-        (l - 0.0512 * var(--k)) * ((l - 0.0512 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.0512 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0027 * min(1, c / 0.0013)) h
-  );
-  --side: oklch(
-    from var(--bg-lr)
-      calc(
-        (l - 0.0338 * var(--k)) * ((l - 0.0338 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.0338 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0014 * min(1, c / 0.0013)) h
-  );
-  --area: oklch(
-    from var(--bg-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
-  );
-  --region: oklch(
-    from var(--bg-lr)
-      calc(
-        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
-          (1.170874 * (min(1, l + 0.016) + 0.03))
-      )
-      max(0, c - 0.0013 * min(1, c / 0.0013)) h
-  );
-  --card: oklch(
-    from var(--bg-lr)
-      calc(
-        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
-          (1.170874 * (min(1, l + 0.016) + 0.03))
-      )
-      max(0, c - 0.0013 * min(1, c / 0.0013)) h
-  );
-  --hover: oklch(
-    from var(--bg-lr)
-      calc(
-        (l - 0.0303 * var(--k)) * ((l - 0.0303 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.0303 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0014 * min(1, c / 0.0013)) h
-  );
-  --widget: oklch(
-    from var(--bg-lr)
-      calc(
-        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
-          (1.170874 * (min(1, l + 0.016) + 0.03))
-      )
-      max(0, c - 0.0013 * min(1, c / 0.0013)) h
-  );
-  --widget-hi: var(--hover);
-  --wline: oklch(
-    from var(--bg-lr)
-      calc(
-        (l - 0.1211 * var(--k)) * ((l - 0.1211 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.1211 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0055 * min(1, c / 0.0013)) h
-  );
-  --pop: oklch(
-    from var(--bg-lr)
-      calc(
-        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
-          (1.170874 * (min(1, l + 0.016) + 0.03))
-      )
-      max(0, c - 0.0013 * min(1, c / 0.0013)) h
-  );
-  --inset: var(--win);
-  --sep: var(--desk);
-  --line: oklch(
-    from var(--bg-lr)
-      calc(
-        (l - 0.0617 * var(--k)) * ((l - 0.0617 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.0617 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0027 * min(1, c / 0.0013)) h
-  );
-  --skel: var(--line);
-  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
-  --skel-hi: var(--widget);
-  --text: oklch(
-    from var(--bg-lr) 0.224
-      calc(0.0077 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
-  );
-  --muted: oklch(
-    from var(--bg-lr) calc(0.456 - max(0, var(--k) - 1) * 0.1)
-      calc(0.0129 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
-  );
-  /* At least 4.5:1 on every light surface, the inset ones included. */
-  --faint: oklch(
-    from var(--bg-lr) calc(0.49 - max(0, var(--k) - 1) * 0.12)
-      calc(0.0125 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
-  );
-  /* Issue type glyphs at least 3:1 on light surfaces (WCAG 1.4.11). */
-  --type-epic: oklch(from #9b7fe0 0.55 c h);
-  --type-bug: oklch(from #ff5157 0.56 c h);
-  --type-story: oklch(from #57b26d 0.55 c h);
-  --type-task: oklch(from #4e93e0 0.55 c h);
-  --type-subtask: var(--type-task);
-  --sel: var(--seed);
-  /* Accent text on the page: the seed, or Paper's ink tone when it's
-     lighter, so a pale or vivid seed still reads. */
-  --sel-ink: oklch(from var(--seed) min(l, 0.481) min(c, 0.17) h);
-  --sel-soft: oklch(from var(--seed) l c h / 0.1);
-  /* Today's column in the week and month: a hint, not a block. */
-  --today-tint: oklch(from var(--seed) l c h / 0.05);
-  /* A day off's column and cell: a faint red, --bad's hue. */
-  --off-tint: rgba(201, 60, 60, 0.05);
-  /* A day not worked (a weekend): barely set apart. */
-  --rest-tint: rgba(0, 0, 0, 0.025);
-  --turn: var(--sel-ink);
-  --ok: #2f8a5b;
-  --ok-soft: rgba(47, 138, 91, 0.11);
-  --bad: #c93c3c;
-  --bad-soft: rgba(201, 60, 60, 0.09);
-  --rev: #6a54b8;
-  --rev-soft: rgba(106, 84, 184, 0.1);
-  --info: #a47a06;
-  --info-soft: rgba(164, 122, 6, 0.1);
-  --pin: #c99a10;
-  --on-status: #ffffff;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.05);
-  --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
-  --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.14);
-  --pop-foot: oklch(
-    from var(--bg-lr)
-      calc(
-        (l - 0.0163 * var(--k)) * ((l - 0.0163 * var(--k)) + 0.206) /
-          (1.170874 * ((l - 0.0163 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0013 * min(1, c / 0.0013)) h
-  );
-  --knob: #ffffff;
-  --scrim: rgba(20, 20, 32, 0.12);
-  --palette-bg: rgba(255, 255, 255, 0.7);
-  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
-  --spotlight-tint: rgba(255, 255, 255, 0.3);
-  --palette-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 24px 64px rgba(0, 0, 0, 0.18);
-  --float-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.16);
-  --chat-float-contact: 0 2px 6px rgba(0, 0, 0, 0.08);
-  --palette-line: rgba(0, 0, 0, 0.07);
-  --glass-separator: rgba(0, 0, 0, 0.1);
-  --row-active: var(--sel);
-  --on-row-active: var(--on-sel);
-  --row-chosen: rgba(0, 0, 0, 0.05);
-  --palette-chip: rgba(0, 0, 0, 0.06);
-  --key-cap-bg: rgba(0, 0, 0, 0.06);
-  --rule-tok: var(--inset);
-  --frag-line: inset 0 0 0 1px var(--wline);
-  /* The Assistant's chat, as Linear's: the panel on the page's own tone,
-     ringed; answers plain on it; the ask box and the bubble lighter; a new
-     chat's context band darker. */
-  --chat-panel-bg: var(--area);
-  --chat-bubble-bg: var(--inset);
-  --chat-answer-bg: transparent;
-  --chat-answer-ring: transparent;
-}
-
-:root[data-theme='dark'] {
   --heat-empty: oklch(
     from var(--bg-lr)
       calc(
@@ -1417,33 +842,22 @@
     from var(--bg-lr) calc(0.7 + max(0, var(--k) - 1) * 0.12)
       calc(0.0103 * min(1, c / 0.002) + clamp(0, c - 0.002, 0.012)) h
   );
-  --sel: var(--seed);
   /* Accent text on the page: the seed, or Graphite's ink tone when it's
      darker, so a deep seed still reads. */
   --sel-ink: oklch(from var(--seed) max(l, 0.764) min(c, 0.106) h);
   --sel-soft: oklch(from var(--seed) l c h / 0.2);
-  /* Today's column in the week and month: a hint, not a block. */
-  --today-tint: oklch(from var(--seed) l c h / 0.07);
-  /* A day off's column and cell: a faint red, --bad's hue. */
-  --off-tint: rgba(235, 87, 87, 0.06);
+  /* A soft tint's strength, and a faint one's (shared block). */
+  --tint: 0.14;
+  --tint-faint: 0.07;
   /* A day not worked (a weekend): barely set apart. */
   --rest-tint: rgba(255, 255, 255, 0.02);
   --turn: oklch(from var(--seed) max(l, 0.709) min(c, 0.128) h);
   --ok: #4cb782;
-  --ok-soft: rgba(76, 183, 130, 0.14);
   --bad: #eb5757;
-  --bad-soft: rgba(235, 87, 87, 0.14);
   --rev: #9b87e0;
-  --rev-soft: rgba(155, 135, 224, 0.15);
   --info: #e2b93b;
-  --info-soft: rgba(226, 185, 59, 0.14);
   /* A pinned issue's star. */
   --pin: #e8b931;
-  --on-status: #ffffff;
-  --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
-  --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
-  --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.4);
   --pop-foot: oklch(
     from var(--bg-lr)
       calc(
@@ -1452,8 +866,18 @@
       )
       max(0, c + 0.0034 * min(1, c / 0.002)) h
   );
-  --knob: #ffffff;
+  /* Elevation: a card on the page (1), a bar or answer floating over it (2),
+     a menu or popover (3), the palette, a sheet, a dialog (4); a scrim
+     under a dialog, a stronger one under a sheet. */
+  --elev-1: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --elev-2: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --elev-3:
+    0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --elev-4:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
   --scrim: rgba(10, 10, 12, 0.32);
+  --scrim-sheet: rgba(10, 10, 12, 0.5);
   --palette-bg: oklch(
     from var(--bg-lr)
       calc(
@@ -1471,57 +895,280 @@
       )
       max(0, c + 0.0037 * min(1, c / 0.002)) h / 0.3
   );
-  --palette-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
-  /* Menus and popovers: the palette's ring and depth, without its top
-     highlight (on a small panel the two read as a double line). */
-  --float-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.45);
+  /* The floating chat's contact shadow, close under its edge. */
   --chat-float-contact: 0 2px 8px rgba(0, 0, 0, 0.4);
+  /* A line on the glass (the palette's, a menu's separator): translucent,
+     so it lightens with whatever shows through, as a native menu's does. */
   --palette-line: rgba(255, 255, 255, 0.07);
-  /* A separator on the glass: translucent, so it lightens with whatever
-     shows through, as a native menu's does (a solid line darkens over a
-     light picture behind). */
-  --glass-separator: rgba(255, 255, 255, 0.1);
-  --row-active: var(--sel);
-  --on-row-active: var(--on-sel);
-  /* A menu's lit row: neutral, not the accent (on trial; the accent is
-     `var(--row-active)`). */
   /* A chosen row (checked) that isn't under the pointer: a neutral tint. */
   --row-chosen: rgba(255, 255, 255, 0.08);
-  --palette-chip: rgba(255, 255, 255, 0.08);
   --key-cap-bg: rgba(255, 255, 255, 0.07);
   --rule-tok: var(--widget);
   --frag-line: inset 0 0 0 0.5px var(--wline);
-  /* The Assistant's chat, as Linear's: the panel on the page's own tone,
-     ringed; answers plain on it; the ask box and the bubble lighter; a new
-     chat's context band darker. */
-  --chat-panel-bg: var(--area);
+  /* The chat's bubble: lighter than the panel. */
   --chat-bubble-bg: var(--widget-hi);
-  --chat-answer-bg: transparent;
-  --chat-answer-ring: transparent;
 }
 
-/* Both: what sits on the accent is white on a mid or deep seed, a dark
-   shade of its hue on a light one (past L 0.68). Avatars are in the seed's
-   hue; the mark stays black and white in every theme, as the app icon is. */
-:root {
-  --on-sel: oklch(
-    from var(--seed) clamp(0.24, (0.68 - l) * 1000, 1)
-      clamp(0, (l - 0.68) * 1000, 0.045) h
+:root[data-theme='light'] {
+  --settings-input-bg: var(--region);
+  --bg-lr: var(--bg-light-lr);
+  --frame: oklch(
+    from var(--side) calc(l - var(--frame-step, 0) * var(--k)) c h
   );
-  --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
-  /* A key cap on the accent (a palette's lit row): the accent's ink, softly. */
-  --key-cap-bg-on-sel: oklch(from var(--on-sel) l c h / 0.18);
-  --mark-bg: #111111;
-  --mark-ink: #ffffff;
-  /* Find in page (⌘F): every match, and the current one, in the notices'
-     yellow (--info) as browsers mark them; light and dark follow it. */
-  --find-match-bg: color-mix(in oklch, var(--info) 30%, transparent);
-  --find-current-bg: color-mix(in oklch, var(--info) 70%, transparent);
-  --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
-  --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
+  --heat-empty: var(--inset);
+  color-scheme: light;
+  --desk: oklch(
+    from var(--bg-lr)
+      calc(
+        (l - 0.1071 * var(--k)) * ((l - 0.1071 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1071 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0041 * min(1, c / 0.0013)) h
+  );
+  --win: oklch(
+    from var(--bg-lr)
+      calc(
+        (l - 0.0512 * var(--k)) * ((l - 0.0512 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0512 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --side: oklch(
+    from var(--bg-lr)
+      calc(
+        (l - 0.0338 * var(--k)) * ((l - 0.0338 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0338 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0014 * min(1, c / 0.0013)) h
+  );
+  --area: oklch(
+    from var(--bg-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
+  );
+  --region: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
+  --card: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
+  --hover: oklch(
+    from var(--bg-lr)
+      calc(
+        (l - 0.0303 * var(--k)) * ((l - 0.0303 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0303 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0014 * min(1, c / 0.0013)) h
+  );
+  --widget: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
+  --widget-hi: var(--hover);
+  --wline: oklch(
+    from var(--bg-lr)
+      calc(
+        (l - 0.1211 * var(--k)) * ((l - 0.1211 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1211 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0055 * min(1, c / 0.0013)) h
+  );
+  --pop: oklch(
+    from var(--bg-lr)
+      calc(
+        min(1, l + 0.016) * (min(1, l + 0.016) + 0.206) /
+          (1.170874 * (min(1, l + 0.016) + 0.03))
+      )
+      max(0, c - 0.0013 * min(1, c / 0.0013)) h
+  );
+  --inset: var(--win);
+  --sep: var(--desk);
+  --line: oklch(
+    from var(--bg-lr)
+      calc(
+        (l - 0.0617 * var(--k)) * ((l - 0.0617 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0617 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --skel: var(--line);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
+  --skel-hi: var(--widget);
+  --text: oklch(
+    from var(--bg-lr) 0.224
+      calc(0.0077 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
+  --muted: oklch(
+    from var(--bg-lr) calc(0.456 - max(0, var(--k) - 1) * 0.1)
+      calc(0.0129 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
+  /* At least 4.5:1 on every light surface, the inset ones included. */
+  --faint: oklch(
+    from var(--bg-lr) calc(0.49 - max(0, var(--k) - 1) * 0.12)
+      calc(0.0125 * min(1, c / 0.0013) + clamp(0, c - 0.0013, 0.012)) h
+  );
+  /* Issue type glyphs at least 3:1 on light surfaces (WCAG 1.4.11). */
+  --type-epic: oklch(from #9b7fe0 0.55 c h);
+  --type-bug: oklch(from #ff5157 0.56 c h);
+  --type-story: oklch(from #57b26d 0.55 c h);
+  --type-task: oklch(from #4e93e0 0.55 c h);
+  /* Accent text on the page: the seed, or Paper's ink tone when it's
+     lighter, so a pale or vivid seed still reads. */
+  --sel-ink: oklch(from var(--seed) min(l, 0.481) min(c, 0.17) h);
+  --sel-soft: oklch(from var(--seed) l c h / 0.1);
+  --tint: 0.1;
+  --tint-faint: 0.05;
+  /* A day not worked (a weekend): barely set apart. */
+  --rest-tint: rgba(0, 0, 0, 0.025);
+  --turn: var(--sel-ink);
+  --ok: #2f8a5b;
+  --bad: #c93c3c;
+  --rev: #6a54b8;
+  --info: #a47a06;
+  --pin: #c99a10;
+  --pop-foot: oklch(
+    from var(--bg-lr)
+      calc(
+        (l - 0.0163 * var(--k)) * ((l - 0.0163 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0163 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0013 * min(1, c / 0.0013)) h
+  );
+  --elev-1: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --elev-2: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
+  --elev-3: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.16);
+  --elev-4:
+    0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 24px 64px rgba(0, 0, 0, 0.18);
+  --scrim: rgba(20, 20, 32, 0.12);
+  --scrim-sheet: rgba(20, 20, 32, 0.22);
+  --palette-bg: rgba(255, 255, 255, 0.7);
+  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
+  --spotlight-tint: rgba(255, 255, 255, 0.3);
+  --chat-float-contact: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --palette-line: rgba(0, 0, 0, 0.07);
+  --row-chosen: rgba(0, 0, 0, 0.05);
+  --key-cap-bg: rgba(0, 0, 0, 0.06);
+  --rule-tok: var(--inset);
+  --frag-line: inset 0 0 0 1px var(--wline);
+  --chat-bubble-bg: var(--inset);
+}
+
+/* Clay (preference `clay`): rounder all round, the radius scale alone. */
+:root[data-clay='on'] {
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+}
+
+/* Recomputed on a preview of another background (`data-bg-preview`, its
+   own `--bg-dark` or `--bg-light`): Settings' swatches and theme cards. */
+:root,
+[data-bg-preview] {
+  --bg-dark-lr: oklch(
+    from var(--bg-dark)
+      clamp(
+        0,
+        calc(
+          0.5 *
+            (
+              1.170874 * l - 0.206 +
+                sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
+            )
+        ),
+        0.1
+      )
+      c h
+  );
+  --bg-light-lr: oklch(
+    from var(--bg-light)
+      clamp(
+        0.93,
+        calc(
+          0.5 *
+            (
+              1.170874 * l - 0.206 +
+                sqrt(pow(1.170874 * l - 0.206, 2) + 0.140505 * l)
+            )
+        ),
+        1
+      )
+      c h
+  );
+  --preview-light-side: oklch(
+    from var(--bg-light-lr)
+      calc(
+        (l - 0.0338 * var(--k)) * ((l - 0.0338 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0338 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0014 * min(1, c / 0.0013)) h
+  );
+  --preview-light-area: oklch(
+    from var(--bg-light-lr) calc(l * (l + 0.206) / (1.170874 * (l + 0.03))) c h
+  );
+  --preview-light-bar: oklch(
+    from var(--bg-light-lr)
+      calc(
+        (l - 0.1211 * var(--k)) * ((l - 0.1211 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.1211 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0055 * min(1, c / 0.0013)) h
+  );
+  --preview-light-line: oklch(
+    from var(--bg-light-lr)
+      calc(
+        (l - 0.0617 * var(--k)) * ((l - 0.0617 * var(--k)) + 0.206) /
+          (1.170874 * ((l - 0.0617 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0027 * min(1, c / 0.0013)) h
+  );
+  --preview-dark-side: oklch(
+    from var(--bg-dark-lr)
+      calc(
+        (l + 0.0692 * var(--k)) * ((l + 0.0692 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.0692 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0017 * min(1, c / 0.002)) h
+  );
+  --preview-dark-area: oklch(
+    from var(--bg-dark-lr)
+      calc(
+        (l + 0.095 * var(--k)) * ((l + 0.095 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.095 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0016 * min(1, c / 0.002)) h
+  );
+  --preview-dark-bar: oklch(
+    from var(--bg-dark-lr)
+      calc(
+        (l + 0.2191 * var(--k)) * ((l + 0.2191 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.2191 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0063 * min(1, c / 0.002)) h
+  );
+  --preview-dark-line: oklch(
+    from var(--bg-dark-lr)
+      calc(
+        (l + 0.1419 * var(--k)) * ((l + 0.1419 * var(--k)) + 0.206) /
+          (1.170874 * ((l + 0.1419 * var(--k)) + 0.03))
+      )
+      max(0, c + 0.0032 * min(1, c / 0.002)) h
+  );
 }
 
 /*
@@ -1675,24 +1322,26 @@
     inset 1px 2px 4px oklch(from var(--clay-shade) l c h / 0.16),
     inset -1px -1px 3px rgba(255, 255, 255, 0.7);
   --knob-shadow: 1px 2px 4px oklch(from var(--clay-shade) l c h / 0.25);
-  --chat-bubble-shadow: var(--raised);
   --cap-shadow: var(--raised-sm);
   --edge: var(--raised-sm);
   --raised-accent-sm:
     -1px -1px 3px rgba(255, 255, 255, 0.6),
     1px 2px 5px oklch(from var(--sel) l c h / 0.26);
-  --shadow:
-    -3px -3px 8px rgba(255, 255, 255, 0.7),
-    4px 5px 14px oklch(from var(--clay-shade) l c h / 0.16);
-  --tile-shadow: var(--raised);
   --tile-lift: var(--raised);
   --tile-lift-on:
     -4px -4px 10px rgba(255, 255, 255, 0.85),
     5px 8px 18px oklch(from var(--clay-shade) l c h / 0.24);
-  --pop-shadow:
+  --elev-1: var(--raised);
+  --elev-2:
     -4px -4px 12px rgba(255, 255, 255, 0.6),
     6px 10px 28px oklch(from var(--clay-shade) l c h / 0.22);
-  --bulk-shadow: var(--pop-shadow);
+  --elev-3:
+    -4px -4px 12px rgba(255, 255, 255, 0.55),
+    6px 10px 28px oklch(from var(--clay-shade) l c h / 0.22);
+  --elev-4:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    -6px -6px 18px rgba(255, 255, 255, 0.5),
+    10px 16px 48px oklch(from var(--clay-shade) l c h / 0.26);
   --pop-foot: oklch(
     from var(--bg-lr)
       calc(
@@ -1703,13 +1352,6 @@
   );
   --palette-bg: oklch(from var(--region) l c h / 0.86);
   --spotlight-tint: oklch(from var(--region) l c h / 0.4);
-  --palette-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    -6px -6px 18px rgba(255, 255, 255, 0.5),
-    10px 16px 48px oklch(from var(--clay-shade) l c h / 0.26);
-  --float-shadow:
-    -4px -4px 12px rgba(255, 255, 255, 0.55),
-    6px 10px 28px oklch(from var(--clay-shade) l c h / 0.22);
   /* Its highlight is lost on a light page: a shaded ring keeps its left
      and top edges, and the panel a step lighter than the page. */
   --chat-float-contact:
@@ -1717,8 +1359,6 @@
     2px 3px 6px oklch(from var(--clay-shade) l c h / 0.14);
   --chat-panel-bg: var(--card);
   --frag-line: var(--raised);
-  --settings-shadow: var(--palette-shadow);
-  --settings-control-shadow: var(--raised);
   --settings-input-bg: var(--area);
   /* The ask and comment box a sunken well; a new chat's context a raised
      plate the box is set into; the question's bubble raised and lighter. */
@@ -1875,24 +1515,26 @@
     inset 1px 2px 4px rgba(0, 0, 0, 0.4),
     inset -1px -1px 3px oklch(from var(--clay-light) l c h / 0.04);
   --knob-shadow: 1px 2px 4px rgba(0, 0, 0, 0.45);
-  --chat-bubble-shadow: var(--raised);
   --cap-shadow: var(--raised-sm);
   --edge: var(--raised-sm);
   --raised-accent-sm:
     -1px -1px 3px oklch(from var(--clay-light) l c h / 0.04),
     1px 2px 5px rgba(0, 0, 0, 0.45);
-  --shadow:
-    -3px -3px 8px oklch(from var(--clay-light) l c h / 0.04),
-    4px 5px 14px rgba(0, 0, 0, 0.45);
-  --tile-shadow: var(--raised);
   --tile-lift: var(--raised);
   --tile-lift-on:
     -4px -4px 10px oklch(from var(--clay-light) l c h / 0.06),
     5px 8px 18px rgba(0, 0, 0, 0.55);
-  --pop-shadow:
+  --elev-1: var(--raised);
+  --elev-2:
     0 0 0 1px oklch(from var(--clay-light) l c h / 0.06),
     6px 10px 28px rgba(0, 0, 0, 0.5);
-  --bulk-shadow: var(--pop-shadow);
+  --elev-3:
+    0 0 0 1px oklch(from var(--clay-light) l c h / 0.07),
+    6px 10px 28px rgba(0, 0, 0, 0.5);
+  --elev-4:
+    0 0 0 1px oklch(from var(--clay-light) l c h / 0.07),
+    inset 0 1px 0 oklch(from var(--clay-light) l c h / 0.05),
+    10px 16px 48px rgba(0, 0, 0, 0.55);
   --pop-foot: oklch(
     from var(--bg-lr)
       calc(
@@ -1904,18 +1546,9 @@
   --scrim: rgba(8, 6, 4, 0.36);
   --palette-bg: oklch(from var(--card) l c h / 0.8);
   --spotlight-tint: oklch(from var(--area) l c h / 0.35);
-  --palette-shadow:
-    0 0 0 1px oklch(from var(--clay-light) l c h / 0.07),
-    inset 0 1px 0 oklch(from var(--clay-light) l c h / 0.05),
-    10px 16px 48px rgba(0, 0, 0, 0.55);
-  --float-shadow:
-    0 0 0 1px oklch(from var(--clay-light) l c h / 0.07),
-    6px 10px 28px rgba(0, 0, 0, 0.5);
   --chat-float-contact: 2px 3px 8px rgba(0, 0, 0, 0.4);
   --chat-panel-bg: var(--card);
   --frag-line: var(--raised);
-  --settings-shadow: var(--palette-shadow);
-  --settings-control-shadow: var(--raised);
   --settings-input-bg: var(--area);
   --composer-bg: var(--inset);
   --composer-edge: var(--sunken);
@@ -1989,7 +1622,6 @@
   --inset: var(--hover);
   --seed: var(--frame-accent);
   --sel: var(--frame-accent);
-  --row-active: var(--frame-accent);
   --sel-ink: var(--frame-accent);
   --sel-soft: oklch(from var(--frame-accent) l c h / 0.18);
   --on-sel: oklch(
@@ -1998,15 +1630,6 @@
   );
   --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
   color: var(--text);
-}
-
-/* What the window's frame paints (Surface's `frame` and `ground`): its
-   colour, or below full opacity (preference frameOpacity, where the host
-   has glass: data-glass, useTheme) that colour see-through, a tint over the
-   system's frosted glass behind the window. */
-:root {
-  --frame-opacity: 1;
-  --frame-fill: var(--frame);
 }
 
 :root[data-glass='on'] {
@@ -2068,15 +1691,5 @@
     in oklch,
     var(--text) calc(var(--frame-k) * 16%),
     transparent
-  );
-}
-
-/* The right panel a step from the page (preference panelTone): darker the
-   old side panel's step (about the sidebar's tone), lighter a little more,
-   so it reads; Contrast spreads both. */
-:root {
-  --panel-darker: oklch(from var(--area) calc(l - 0.025 * var(--k)) c h);
-  --panel-lighter: oklch(
-    from var(--area) min(1, calc(l + 0.04 * var(--k))) c h
   );
 }

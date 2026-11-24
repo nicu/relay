@@ -5,11 +5,11 @@
   gap: var(--sp-8);
   min-width: 0;
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .disabled {
-  opacity: var(--disabled-opacity);
+  opacity: var(--disabled);
 }
 
 .input {
@@ -23,10 +23,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--rule-check);
-  height: var(--rule-check);
+  width: var(--check-box);
+  height: var(--check-box);
   border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 var(--rule-check-ring) var(--faint);
+  box-shadow: inset 0 0 0 var(--check-ring) var(--faint);
   color: var(--on-sel);
 }
 

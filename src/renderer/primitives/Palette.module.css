@@ -5,9 +5,9 @@
   max-width: calc(100% - 2 * var(--sp-16));
   max-height: calc(100% - var(--palette-top) - var(--sp-16));
   overflow: hidden;
-  border-radius: var(--radius-palette);
+  border-radius: var(--radius-2xl);
   background: var(--palette-bg);
-  box-shadow: var(--palette-shadow);
+  box-shadow: var(--elev-4);
   color: var(--text);
   text-align: left;
   -webkit-backdrop-filter: var(--palette-blur);
@@ -45,10 +45,10 @@
   max-width: var(--palette-chip-max-w);
   height: var(--chip-h);
   padding: 0 var(--sp-8);
-  border-radius: var(--radius-lg);
-  background: var(--palette-chip);
+  border-radius: var(--radius-md);
+  background: var(--key-cap-bg);
   color: var(--text);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -75,7 +75,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: var(--text-palette-input);
+  font-size: var(--text-subtitle);
   outline: none;
   user-select: text;
 }
@@ -100,15 +100,15 @@
   box-sizing: border-box;
   align-items: center;
   gap: var(--sp-8);
-  height: var(--palette-item-h);
+  height: var(--row-h);
   /* A clear edge: fills stop a hair short, so two chosen or lit rows in a
      row never merge into one block. */
   border: var(--hairline) solid transparent;
   background-clip: padding-box;
   padding: 0 var(--row-pad-x);
-  border-radius: var(--radius-row);
+  border-radius: var(--radius-md);
   color: var(--text);
-  font-size: var(--text-row);
+  font-size: var(--text-base);
   cursor: default;
 }
 
@@ -117,15 +117,15 @@
    no separate hover. */
 .item.active {
   /* The key's face (Text issueKey) takes its colour from this. */
-  --key-ink: var(--on-row-active);
+  --key-ink: var(--on-sel);
   /* Type and status glyphs (IssueTypeIcon, StatusIcon) too. */
-  --glyph-ink: var(--on-row-active);
-  --on-glyph: var(--row-active);
+  --glyph-ink: var(--on-sel);
+  --on-glyph: var(--sel);
   /* Its shortcut's caps (Kbd cap). */
-  --cap-ink: var(--on-row-active);
+  --cap-ink: var(--on-sel);
   --cap-face: var(--key-cap-bg-on-sel);
-  background-color: var(--row-active);
-  color: var(--on-row-active);
+  background-color: var(--sel);
+  color: var(--on-sel);
 }
 
 .item.active
@@ -140,7 +140,7 @@
     .mark,
     .path
   ) {
-  color: var(--on-row-active);
+  color: var(--on-sel);
 }
 
 .item.active .aside > * {
@@ -163,7 +163,7 @@
    line up across rows and menus whatever leads them. */
 .menuItem .lead {
   justify-content: center;
-  min-width: var(--menu-lead-w);
+  min-width: var(--avatar-sm);
 }
 
 .menuItem .keyGroup {
@@ -179,7 +179,7 @@
   padding-left: var(--sp-12);
   color: var(--muted);
   font-family: var(--font-keys);
-  font-size: var(--text-key);
+  font-size: var(--text-small);
   letter-spacing: var(--tracking-keys);
   white-space: nowrap;
 }
@@ -223,13 +223,13 @@
   flex: none;
   height: var(--hairline);
   margin: var(--sp-4) var(--sp-8);
-  background: var(--glass-separator);
+  background: var(--palette-line);
 }
 
 /* A row with an excerpt: two lines. */
 .item.tall {
   height: auto;
-  min-height: var(--palette-item-h);
+  min-height: var(--row-h);
   padding-block: var(--sp-4);
 }
 
@@ -251,7 +251,7 @@
 .excerpt {
   overflow: hidden;
   color: var(--muted);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -331,12 +331,12 @@
 
 .meta {
   color: var(--faint);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
 }
 
 .mono {
   font-family: var(--font-mono);
-  font-size: var(--text-kbd);
+  font-size: var(--text-micro);
 }
 
 /* Shortens before the label does; what it holds ellipsizes. */

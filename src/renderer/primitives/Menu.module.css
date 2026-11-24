@@ -3,10 +3,10 @@
   min-width: var(--menu-min-w);
   max-width: var(--menu-max-w);
   overflow: hidden;
-  border-radius: var(--radius-menu);
+  border-radius: var(--radius-xl);
   /* Frosted glass, as the palette's sheet. */
   background: var(--palette-bg);
-  box-shadow: var(--float-shadow);
+  box-shadow: var(--elev-3);
   color: var(--text);
   -webkit-backdrop-filter: var(--palette-blur);
   backdrop-filter: var(--palette-blur);
@@ -48,7 +48,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: var(--text-row);
+  font-size: var(--text-base);
   outline: none;
   user-select: text;
 }
@@ -62,7 +62,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: var(--menu-list-max-h);
+  max-height: var(--palette-list-max-h);
   padding: var(--menu-pad);
   overscroll-behavior: contain;
   outline: none;
@@ -71,5 +71,5 @@
 .empty {
   padding: var(--sp-4) var(--sp-8);
   color: var(--faint);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }

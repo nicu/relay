@@ -1,12 +1,12 @@
 .kbd {
   flex: none;
   padding: 0 var(--sp-4);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   background: var(--widget);
   box-shadow: var(--cap-shadow);
   color: var(--muted);
   font-family: var(--font-keys);
-  font-size: var(--text-key);
+  font-size: var(--text-small);
   letter-spacing: var(--tracking-keys);
 }
 
@@ -16,14 +16,14 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: var(--key-cap);
-  height: var(--key-cap);
+  min-width: var(--size-16);
+  height: var(--size-16);
   padding: 0 var(--sp-4);
   border-radius: var(--radius-sm);
   /* A lit row sets both, so the cap reads on its fill (`--cap-ink`). */
   background: var(--cap-face, var(--key-cap-bg));
   color: var(--cap-ink, var(--muted));
   font-family: var(--font-keys);
-  font-size: var(--text-key);
+  font-size: var(--text-small);
   letter-spacing: var(--tracking-keys);
 }

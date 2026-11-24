@@ -1,6 +1,6 @@
 /* The page's gutters, which the title and the tab bar line up with. */
 .page {
-  --panel-pad-x: var(--issue-page-pad-x);
+  --panel-pad-x: var(--sp-40);
   --panel-pad-top: 0px;
   display: flex;
   flex-direction: column;
@@ -31,7 +31,7 @@
    fewer (that space is the list's: a click there deselects); a list's
    pinned group headers stick under the toolbar. */
 .issues {
-  --virtual-sticky-top: var(--filter-bar-h);
+  --virtual-sticky-top: var(--size-36);
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;

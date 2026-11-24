@@ -63,7 +63,7 @@ function ViewerButton({
       disabled={disabled}
       onClick={onClick}
     >
-      <Icon name={icon} size={wide ? 'lg' : 'md'} />
+      <Icon name={icon} size="md" />
     </button>
   );
 }

@@ -7,14 +7,14 @@
 
 .bubble {
   min-width: 0;
-  max-width: var(--chat-bubble-max-w);
-  padding: var(--chat-bubble-pad);
-  border-radius: var(--chat-bubble-radius) var(--chat-bubble-radius)
-    var(--chat-bubble-tail) var(--chat-bubble-radius);
+  max-width: 85%;
+  padding: var(--sp-8) var(--sp-12);
+  border-radius: var(--radius-2xl) var(--radius-2xl) var(--radius-sm)
+    var(--radius-2xl);
   background: var(--chat-bubble-bg);
-  box-shadow: var(--chat-bubble-shadow);
+  box-shadow: var(--raised);
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -27,7 +27,7 @@
   background: var(--sel-soft);
   box-shadow: none;
   color: var(--sel-ink);
-  font-size: var(--text-meta);
+  font-size: var(--text-small);
   font-weight: 500;
 }
 
@@ -67,7 +67,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-4);
-  height: var(--chat-meta-button-h);
+  height: var(--size-24);
   padding: 0 var(--sp-4);
   border: 0;
   border-radius: var(--radius-md);

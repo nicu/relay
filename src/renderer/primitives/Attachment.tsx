@@ -82,7 +82,7 @@ export function AttachmentTile({
             onError={() => setFailed(true)}
           />
         ) : (
-          <Icon name={tileIcon(video, src)} size="lg" />
+          <Icon name={tileIcon(video, src)} size="md" />
         )}
         {video && src && !failed && <PlayBadge />}
       </span>
@@ -195,7 +195,7 @@ export function AttachmentVideo({
     >
       {failed ? (
         <>
-          <Icon name="video" size="lg" />
+          <Icon name="video" size="md" />
           <span className={styles.chipName}>{name}</span>
         </>
       ) : (

@@ -2,7 +2,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  height: var(--rule-tag-h);
+  height: var(--size-16);
   padding: 0 var(--sp-4);
   border-radius: var(--radius-sm);
   box-shadow: inset 0 0 0 var(--hairline) var(--line);

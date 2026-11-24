@@ -1,12 +1,12 @@
 .frag {
   display: flex;
   align-items: stretch;
-  height: var(--rule-frag-h);
+  height: var(--size-28);
   overflow: hidden;
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-md);
   background: var(--region);
   box-shadow: var(--frag-line);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 .drop {
@@ -95,7 +95,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--rule-frag-remove-w);
+  width: var(--size-28);
   padding: 0;
   border: 0;
   background: transparent;
@@ -118,10 +118,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--rule-action-icon);
-  height: var(--rule-action-icon);
+  width: var(--size-16);
+  height: var(--size-16);
   border-radius: var(--radius-md);
-  color: var(--on-rule-icon);
+  color: var(--on-solid);
 }
 
 .tone_needs {

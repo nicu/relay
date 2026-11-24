@@ -39,18 +39,18 @@
 
 .check {
   fill: none;
-  stroke: var(--on-glyph, var(--on-status));
+  stroke: var(--on-glyph, var(--on-solid));
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .bang {
-  stroke: var(--on-glyph, var(--on-status));
+  stroke: var(--on-glyph, var(--on-solid));
   stroke-width: 1.7;
   stroke-linecap: round;
 }
 
 .dot {
-  fill: var(--on-glyph, var(--on-status));
+  fill: var(--on-glyph, var(--on-solid));
 }

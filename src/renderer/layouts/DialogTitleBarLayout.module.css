@@ -4,8 +4,20 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  height: var(--titlebar-h-dialog);
   -webkit-app-region: drag;
+}
+
+/* Each platform's own row height, as the main window's title bar. */
+.macos {
+  height: var(--titlebar-h-macos);
+}
+
+.windows {
+  height: var(--titlebar-h-windows);
+}
+
+.linux {
+  height: var(--titlebar-h-linux);
 }
 
 .bar :is(button, input, label) {

@@ -3,7 +3,7 @@
   flex: none;
   align-items: center;
   gap: var(--sp-8);
-  height: var(--view-header-h);
+  height: var(--size-40);
   padding: 0 var(--sp-12) 0 var(--list-pad-l);
   border-bottom: var(--hairline) solid var(--line);
   /* A narrow view shortens its buttons; titles never wrap. */
@@ -18,7 +18,7 @@
 
 .toolbar {
   gap: var(--sp-4);
-  height: var(--panel-toolbar-h);
+  height: var(--size-36);
   padding: 0 var(--sp-8) 0 var(--sp-12);
 }
 

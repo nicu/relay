@@ -11,8 +11,12 @@
   color: var(--muted);
   font-size: var(--text-base);
   cursor: default;
-  /* Its chevron (Disclosure) a step up, as the sidebar's other glyphs. */
+  /* The sidebar's glyphs a step up from a list's: its chevron (Disclosure),
+     an issue's type and status, an epic's swatch. */
   --icon-disclosure: var(--side-disclosure);
+  --icon-row: var(--icon-md);
+  --status-icon: var(--icon-md);
+  --epic-swatch: var(--side-swatch);
 }
 
 .row:not(.heading):hover:not(.active) {
@@ -93,12 +97,12 @@
 
 .issue {
   gap: var(--sp-8);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
 }
 
 /* A group's or project's row: one step in, a chevron's slot and a gap. */
 .nested {
-  padding-left: calc(var(--sp-8) + var(--side-fold));
+  padding-left: calc(var(--sp-8) + var(--side-disclosure));
 }
 
 .badge {
@@ -122,11 +126,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--side-close);
-  height: var(--side-close);
+  width: var(--size-16);
+  height: var(--size-16);
   margin-left: auto;
   /* Its glyph ends where the rows' counts do. */
-  margin-right: calc(-1 * var(--side-action-inset));
+  margin-right: calc(-1 * var(--sp-4));
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -158,12 +162,12 @@
   display: inline-flex;
   flex: none;
   justify-content: center;
-  width: var(--side-fold);
+  width: var(--side-disclosure);
   color: var(--faint);
 }
 
 .group .label {
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
 }
 
@@ -181,7 +185,7 @@
   flex: 1;
   align-items: center;
   min-width: 0;
-  height: var(--side-heading-box-h);
+  height: var(--size-24);
   /* The rows' box and padding: the focus ring is the rows' own, never
      past the sidebar's edge. */
   gap: var(--sp-8);
@@ -245,8 +249,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--side-close);
-  height: var(--side-close);
+  width: var(--size-16);
+  height: var(--size-16);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -267,7 +271,7 @@
 
 /* A heading's last icon: its glyph ends where the rows' counts do. */
 .heading .iconAction:last-child {
-  margin-right: calc(-1 * var(--side-action-inset));
+  margin-right: calc(-1 * var(--sp-4));
 }
 
 .iconAction:hover {
@@ -312,17 +316,17 @@
   position: absolute;
   right: 0;
   left: 0;
-  height: var(--drop-line);
-  border-radius: var(--drop-line);
+  height: var(--stroke);
+  border-radius: var(--stroke);
   background: var(--sel);
 }
 
 .drop_before::before {
-  top: calc(-1 * var(--drop-line) / 2);
+  top: calc(-1 * var(--sp-2) / 2);
 }
 
 .drop_after::after {
-  bottom: calc(-1 * var(--drop-line) / 2);
+  bottom: calc(-1 * var(--sp-2) / 2);
 }
 
 .drop_into,

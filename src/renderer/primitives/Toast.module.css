@@ -5,11 +5,11 @@
   min-width: 0;
   max-width: var(--toast-max-w);
   padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-12);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-xl);
   background: var(--pop);
-  box-shadow: var(--bulk-shadow);
+  box-shadow: var(--elev-2);
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   white-space: nowrap;
   pointer-events: auto;
   animation: enter var(--dur-slow) var(--ease-out);
@@ -31,10 +31,10 @@
   height: var(--control-h);
   padding: 0 var(--sp-8);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-base);
   font-weight: var(--weight-medium);
 }
 
@@ -55,7 +55,7 @@
   width: var(--control-h);
   height: var(--control-h);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--muted);
 }
@@ -71,11 +71,11 @@
 
 .shortcut {
   padding: 0 var(--sp-4);
-  border-radius: var(--radius-kbd);
+  border-radius: var(--radius-sm);
   box-shadow: var(--cap-shadow);
   color: var(--muted);
   font-family: var(--font-keys);
-  font-size: var(--text-key);
+  font-size: var(--text-small);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-keys);
   line-height: 1.5;

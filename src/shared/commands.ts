@@ -208,10 +208,14 @@ export interface CommandMap {
    * not in Jira yet and no `waiting`, it doesn't switch: it asks (`asks`,
    * and the `accounts.switching` store the window's dialog shows). `queue`
    * switches now, the changes sent the next time this account is shown;
-   * `send` sends them, then switches (shared/account-switch.ts).
+   * `send` sends them, then switches (shared/account-switch.ts). `n`
+   * instead of `account`: the switcher's first to ninth signed-in account
+   * (Switch to account 1…9, each bindable: `ACCOUNT_SLOTS`); the one shown
+   * or none there does nothing.
    */
   'accounts.switchTo': Spec<
-    { account: string; waiting?: SwitchWaiting },
+    | { account: string; n?: undefined; waiting?: SwitchWaiting }
+    | { n: number; account?: undefined; waiting?: SwitchWaiting },
     { asks: { waiting: number } } | undefined
   >;
   /** Leaves the shown account as it is: the switch asked about doesn't happen. */
@@ -221,16 +225,6 @@ export interface CommandMap {
    * conflicting ones stay as they are (Wait Until Sent).
    */
   'outbox.sendNow': Spec;
-  /** The switcher's first to ninth account, in its order. */
-  'accounts.switch1': Spec;
-  'accounts.switch2': Spec;
-  'accounts.switch3': Spec;
-  'accounts.switch4': Spec;
-  'accounts.switch5': Spec;
-  'accounts.switch6': Spec;
-  'accounts.switch7': Spec;
-  'accounts.switch8': Spec;
-  'accounts.switch9': Spec;
   /** Signs in to another Jira account, in the setup window; Cancel goes back. */
   'accounts.add': Spec;
   /**
@@ -501,10 +495,6 @@ export interface CommandMap {
     target?: AgentTarget;
     skillId?: string;
   }>;
-  'issues.openInClaudeCode': Spec<{ key: string }>;
-  'issues.openInClaude': Spec<{ key: string }>;
-  'issues.openInCodex': Spec<{ key: string }>;
-  'issues.openInChatGPT': Spec<{ key: string }>;
   /**
    * The shown conversation (an issue's Assistant tab, the Assistant page's
    * panel): applies its newest waiting draft (Post as comment, Save to
@@ -2259,15 +2249,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'accounts.switchTo': { host: 'main', title: 'Switch account' },
   'accounts.cancelSwitch': { host: 'main', title: 'Cancel switching account' },
   'outbox.sendNow': { host: 'main', title: 'Send waiting changes now' },
-  'accounts.switch1': { host: 'main', title: 'Switch to account 1' },
-  'accounts.switch2': { host: 'main', title: 'Switch to account 2' },
-  'accounts.switch3': { host: 'main', title: 'Switch to account 3' },
-  'accounts.switch4': { host: 'main', title: 'Switch to account 4' },
-  'accounts.switch5': { host: 'main', title: 'Switch to account 5' },
-  'accounts.switch6': { host: 'main', title: 'Switch to account 6' },
-  'accounts.switch7': { host: 'main', title: 'Switch to account 7' },
-  'accounts.switch8': { host: 'main', title: 'Switch to account 8' },
-  'accounts.switch9': { host: 'main', title: 'Switch to account 9' },
   'accounts.removeShown': { host: 'main', title: 'Remove account data' },
   'accounts.add': {
     host: 'main',
@@ -2557,46 +2538,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       single: true,
       title: 'Open {key} in my default AI app',
       keywords: 'claude codex chatgpt ai agent deeplink',
-    },
-  },
-  'issues.openInClaudeCode': {
-    host: 'window',
-    title: 'Open in Claude Code',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Open {key} in Claude Code',
-      keywords: 'claude code ai agent',
-    },
-  },
-  'issues.openInClaude': {
-    host: 'window',
-    title: 'Open in Claude',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Open {key} in Claude',
-      keywords: 'claude desktop ai chat',
-    },
-  },
-  'issues.openInCodex': {
-    host: 'window',
-    title: 'Open in Codex / ChatGPT',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Open {key} in Codex / ChatGPT',
-      keywords: 'codex chatgpt openai ai agent',
-    },
-  },
-  'issues.openInChatGPT': {
-    host: 'window',
-    title: 'Open in ChatGPT (web)',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Open {key} in ChatGPT on the web',
-      keywords: 'chatgpt openai ai chat web',
     },
   },
   'assistant.applyDraftSelected': {

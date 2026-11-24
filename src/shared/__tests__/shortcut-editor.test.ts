@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bindingCall,
   commandsForKeyPress,
   effectiveKeymap,
   isPageKeyPress,
@@ -239,5 +240,21 @@ describe('shownShortcutGroups', () => {
     expect(
       shownShortcutGroups({ query: 'zzzqq', byKeys: null }, keymap, 'macos'),
     ).toEqual([]);
+  });
+});
+
+describe('a variant’s shortcut', () => {
+  it('lists Switch to account 1…9, each running accounts.switchTo { n }', () => {
+    const everywhere = SHORTCUT_GROUPS.find((g) => g.title === 'Everywhere');
+    expect(everywhere?.ids).toContain('accounts.switchTo#3');
+    expect(shortcutLabel('accounts.switchTo#3')).toBe('Switch to account 3');
+    expect(bindingCall('accounts.switchTo#3')).toEqual({
+      id: 'accounts.switchTo',
+      params: { n: 3 },
+    });
+    expect(bindingCall('nav.inbox')).toEqual({
+      id: 'nav.inbox',
+      params: undefined,
+    });
   });
 });

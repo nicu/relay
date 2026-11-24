@@ -95,7 +95,7 @@ export function accountMenu(
   actions: AccountMenuActions,
   accelerators: {
     settings?: string;
-    /** `accounts.switch1`…9's accelerators, in order. */
+    /** Switch to account 1…9's accelerators (`ACCOUNT_SLOTS`), in order. */
     nth?: readonly (string | undefined)[];
   } = {},
   accounts: readonly AccountView[] = [],

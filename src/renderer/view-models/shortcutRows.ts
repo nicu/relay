@@ -1,6 +1,6 @@
 // Settings › Keyboard: a command's row, and what the search says.
 
-import type { CommandId } from '../../shared/commands';
+import type { BindingId } from '../../shared/keymap';
 import {
   bindingKeys,
   bindingLabel,
@@ -29,7 +29,7 @@ function recordingMessage(active: ShortcutRecording, platform: Platform) {
 }
 
 export function shortcutRowView(
-  id: CommandId,
+  id: BindingId,
   match: [number, number] | undefined,
   {
     recording,

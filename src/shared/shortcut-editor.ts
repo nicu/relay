@@ -19,6 +19,10 @@ import {
   CALENDAR_KEYS,
   WEEK_KEYS,
   type KeyPress,
+  ACCOUNT_SLOTS,
+  bindingCommand,
+  variantTitle,
+  type BindingId,
   type Keymap,
 } from './keymap';
 import { CALENDAR_LAYOUT_SHOWN } from './issue-calendar';
@@ -28,7 +32,7 @@ import type { Platform } from './window-frame';
 export interface ShortcutGroup {
   title: string;
   note?: string;
-  ids: CommandId[];
+  ids: BindingId[];
 }
 
 /** Commands that can take a shortcut: a default one, or a palette row that runs without params. */
@@ -39,16 +43,18 @@ function bindable(id: CommandId) {
 }
 
 /** A calendar's view key: the Timesheet's, an issue calendar's. */
-const onCalendar = (id: CommandId) =>
-  WEEK_KEYS.includes(id) || CALENDAR_KEYS.includes(id);
+const onCalendar = (binding: BindingId) => {
+  const id = bindingCommand(binding);
+  return WEEK_KEYS.includes(id) || CALENDAR_KEYS.includes(id);
+};
 
 /** Every bindable command, grouped by id prefix, in catalog order. */
 function groups(): ShortcutGroup[] {
-  const everywhere: CommandId[] = [];
-  const lists: CommandId[] = [];
-  const rules: CommandId[] = [];
-  const calendar: CommandId[] = [];
-  const tabs: CommandId[] = [];
+  const everywhere: BindingId[] = [];
+  const lists: BindingId[] = [];
+  const rules: BindingId[] = [];
+  const calendar: BindingId[] = [];
+  const tabs: BindingId[] = [];
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
     if (onCalendar(id)) calendar.push(id);
@@ -56,6 +62,8 @@ function groups(): ShortcutGroup[] {
     else if (id.startsWith('inbox.') || isViewKey(id)) lists.push(id);
     else if (id.startsWith('tabs.') || id === 'issues.openInTab') tabs.push(id);
     else everywhere.push(id);
+    // Switch to account 1…9: one key each, none by default.
+    if (id === 'accounts.add') everywhere.push(...ACCOUNT_SLOTS);
   }
   return [
     { title: 'Everywhere', ids: everywhere },
@@ -94,9 +102,15 @@ const LABELS: Partial<Record<CommandId, string>> = {
   'issues.dueDateLater': 'Due date a day later',
 };
 
-export const shortcutLabel = (id: CommandId) =>
-  LABELS[id] ??
-  (COMMANDS[id].palette?.title ?? COMMANDS[id].title).replace(/…$/, '');
+export function shortcutLabel(binding: BindingId) {
+  const variant = variantTitle(binding);
+  if (variant) return variant;
+  const id = binding as CommandId;
+  return (
+    LABELS[id] ??
+    (COMMANDS[id].palette?.title ?? COMMANDS[id].title).replace(/…$/, '')
+  );
+}
 
 /** Keys the app or the OS already uses, and what for. */
 const RESERVED: { bindings: string[]; use: string }[] = [
@@ -130,7 +144,7 @@ const RESERVED: { bindings: string[]; use: string }[] = [
 /** Why a binding can't be saved for this command, if it can't. */
 export function bindingProblem(
   binding: string,
-  id: CommandId,
+  id: BindingId,
   platform: Platform,
 ) {
   const label = bindingLabel(binding, platform);
@@ -161,7 +175,7 @@ export function bindingProblem(
 }
 
 /** Where a key acts: window-wide, in a list, or in the Timesheet. */
-const keyScope = (id: CommandId) =>
+const keyScope = (id: BindingId) =>
   onCalendar(id) ? 'week' : isViewKey(id) ? 'list' : 'window';
 
 /**
@@ -169,15 +183,15 @@ const keyScope = (id: CommandId) =>
  * (window-wide, a list's, the Timesheet's), unless the commands share them
  * on purpose (⌘N, ⌘R).
  */
-export function bindingClash(keymap: Keymap, id: CommandId, binding: string) {
-  return (Object.keys(keymap) as CommandId[]).find((other) => {
+export function bindingClash(keymap: Keymap, id: BindingId, binding: string) {
+  return (Object.keys(keymap) as BindingId[]).find((other) => {
     const theirs = keymap[other];
     return (
       other !== id &&
       !!theirs &&
       sameBinding(theirs, binding) &&
       keyScope(other) === keyScope(id) &&
-      !mayShareKey(id, other)
+      !mayShareKey(bindingCommand(id), bindingCommand(other))
     );
   });
 }
@@ -203,13 +217,13 @@ export function readRecorderKey(
 
 /** A recording in progress, or one waiting on the user. */
 export interface ShortcutRecording {
-  id: CommandId;
+  id: BindingId;
   /** The keys pressed, once there are any. */
   binding?: string;
   /** The keys break a rule (shown inline); try again. */
   problem?: string;
   /** Another command has these keys; save only after Replace. */
-  clash?: CommandId;
+  clash?: BindingId;
 }
 
 /** What a key press does to a row that's recording. */
@@ -250,7 +264,7 @@ export interface ShortcutSearch {
 
 /** Whether a command is shown, and the searched run of its title. */
 function foundIn(
-  id: CommandId,
+  id: BindingId,
   { query, byKeys }: ShortcutSearch,
   keymap: Keymap,
   platform: Platform,

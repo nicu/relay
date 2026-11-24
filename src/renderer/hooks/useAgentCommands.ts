@@ -25,16 +25,6 @@ export function useAgentCommands() {
   useCommandHandler('issues.openInAgent', ({ key, target, skillId }) =>
     openIssue(key, target, skillId),
   );
-  useCommandHandler('issues.openInClaudeCode', ({ key }) =>
-    openIssue(key, 'claude-code'),
-  );
-  useCommandHandler('issues.openInClaude', ({ key }) =>
-    openIssue(key, 'claude'),
-  );
-  useCommandHandler('issues.openInCodex', ({ key }) => openIssue(key, 'codex'));
-  useCommandHandler('issues.openInChatGPT', ({ key }) =>
-    openIssue(key, 'chatgpt'),
-  );
 }
 
 /**

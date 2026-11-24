@@ -1,9 +1,9 @@
-import type { CommandId } from '../../shared/commands';
 import {
   bindingKeys,
   bindingLabel,
   effectiveKeymap,
   toAccelerator,
+  type BindingId,
   type Keymap,
 } from '../../shared/keymap';
 import type { WindowFrameInfo } from '../../shared/window-frame';
@@ -21,11 +21,11 @@ export function useEffectiveKeymap(): Keymap {
 export function usePlatform(): WindowFrameInfo & {
   keymap: Keymap;
   /** Shortcut label for a command (`⌘K`, `Ctrl K`), if it has one. */
-  shortcutFor: (id: CommandId) => string | undefined;
+  shortcutFor: (id: BindingId) => string | undefined;
   /** The same shortcut as one string per key cap (`['⌘', 'K']`), or none. */
-  keysFor: (id: CommandId) => string[];
+  keysFor: (id: BindingId) => string[];
   /** The same shortcut as a menu accelerator (`CmdOrCtrl+K`), if it has one. */
-  acceleratorFor: (id: CommandId) => string | undefined;
+  acceleratorFor: (id: BindingId) => string | undefined;
 } {
   const frame = window.relay.frame;
   const keymap = useEffectiveKeymap();

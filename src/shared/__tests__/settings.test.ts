@@ -337,3 +337,9 @@ describe('Sync every', () => {
     });
   });
 });
+
+describe('shortcuts saved for a command that became a variant', () => {
+  it('binds Switch to account 3 as accounts.switchTo#3', () => {
+    expect(movedCommandId('accounts.switch3')).toBe('accounts.switchTo#3');
+  });
+});

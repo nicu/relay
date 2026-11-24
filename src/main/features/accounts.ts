@@ -30,18 +30,6 @@ export function accountView(
 export const switchable = (views: readonly AccountView[]) =>
   views.filter((view) => view.signedIn);
 
-const NTH = [
-  'accounts.switch1',
-  'accounts.switch2',
-  'accounts.switch3',
-  'accounts.switch4',
-  'accounts.switch5',
-  'accounts.switch6',
-  'accounts.switch7',
-  'accounts.switch8',
-  'accounts.switch9',
-] as const;
-
 /**
  * Accounts (docs/plans/multi-account.md): the `accounts` store the switcher
  * draws, and the commands that switch the window to another account or add
@@ -140,16 +128,13 @@ export function registerAccounts(
     return undefined;
   };
 
-  commands.handle('accounts.switchTo', ({ account, waiting }) =>
-    switchTo(account, waiting),
-  );
+  commands.handle('accounts.switchTo', ({ account, n, waiting }) => {
+    if (account !== undefined) return switchTo(account, waiting);
+    // Switch to account 1…9: the switcher's nth signed-in one.
+    const target = switchable(stores.get('accounts'))[(n ?? 0) - 1];
+    return target && !target.shown ? switchTo(target.key, waiting) : undefined;
+  });
   commands.handle('accounts.cancelSwitch', settle);
-  NTH.forEach((id, index) =>
-    commands.handle(id, () => {
-      const target = switchable(stores.get('accounts'))[index];
-      if (target && !target.shown) switchTo(target.key);
-    }),
-  );
   commands.handle('accounts.add', () => {
     settle();
     session.add();

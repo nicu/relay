@@ -30,6 +30,8 @@ import { skillIcon } from './conversationEntries';
 import type { PluginPaletteEntry } from './plugins';
 import type { AccountView } from '../../shared/stores';
 import { commandIcon } from './commandIcons';
+import { AGENT_TARGETS } from '../../shared/agents';
+import { ACCOUNT_SLOTS, type BindingId } from '../../shared/keymap';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
@@ -80,7 +82,7 @@ export interface CommandPaletteInput {
   done: boolean;
   lookup: PaletteLookup | null;
   offline: boolean;
-  keysFor: (id: CommandId) => string[];
+  keysFor: (id: BindingId) => string[];
   canRun: (id: CommandId) => boolean;
   hasSuggestion: (key: string) => boolean;
 }
@@ -154,6 +156,28 @@ function catalogRows({
     });
   }
   return rows;
+}
+
+/**
+ * One issue selected: Open it in each outside AI app
+ * (`issues.openInAgent { target }`, docs/open-in-apps.md).
+ */
+function agentRows({
+  selection,
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  const key = skillIssueKey(selection);
+  if (!key || !canRun('issues.openInAgent')) return [];
+  return AGENT_TARGETS.map((info) => ({
+    id: `palette:issues.openInAgent#${info.target}`,
+    section: 'selection',
+    context: `${info.label} ai agent`,
+    icon: commandIcon('issues.openInAgent'),
+    label: `Open ${key} in ${info.label}`,
+    keys: [],
+    global: false,
+    action: run('issues.openInAgent', { key, target: info.target }),
+  }));
 }
 
 /** One issue selected: each of its skills runs on it (`issues.runSkill`). */
@@ -238,19 +262,6 @@ export function releaseRows({
   }));
 }
 
-/** The ⇧⌥⌘ digit of each account (`accounts.switch1`…9), by its key. */
-const ACCOUNT_KEYS = [
-  'accounts.switch1',
-  'accounts.switch2',
-  'accounts.switch3',
-  'accounts.switch4',
-  'accounts.switch5',
-  'accounts.switch6',
-  'accounts.switch7',
-  'accounts.switch8',
-  'accounts.switch9',
-] as const;
-
 /**
  * Switch to each account the window doesn't show (docs/plans/multi-account.md):
  * a signed-in one with its ⇧⌥⌘ digit, a signed-out one to sign in again.
@@ -275,8 +286,8 @@ export function accountRows({
           ? `Switch to ${account.name}`
           : `Sign in to ${account.name}`,
         keys:
-          nth >= 0 && nth < ACCOUNT_KEYS.length
-            ? keysFor(ACCOUNT_KEYS[nth])
+          nth >= 0 && nth < ACCOUNT_SLOTS.length
+            ? keysFor(ACCOUNT_SLOTS[nth])
             : [],
         global: true,
         action: run('accounts.switchTo', { account: account.key }),
@@ -408,6 +419,7 @@ export function commandPaletteRows(
       ? []
       : [
           ...catalogRows(input),
+          ...agentRows(input),
           ...skillRows(input),
           ...playbookRows(input),
           ...pluginRows(input),

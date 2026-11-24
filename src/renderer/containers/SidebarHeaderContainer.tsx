@@ -1,3 +1,4 @@
+import { ACCOUNT_SLOTS } from '../../shared/keymap';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
@@ -7,19 +8,6 @@ import {
   accountMenu,
   accountSwitcherView,
 } from '../view-models/accountSwitcher';
-
-/** Switch to Account 1…9 (no keys by default): the switcher's signed-in accounts, in order. */
-const SWITCH_COMMANDS = [
-  'accounts.switch1',
-  'accounts.switch2',
-  'accounts.switch3',
-  'accounts.switch4',
-  'accounts.switch5',
-  'accounts.switch6',
-  'accounts.switch7',
-  'accounts.switch8',
-  'accounts.switch9',
-] as const;
 
 /**
  * The sidebar's header (docs/ui-structure.md › Sidebar): the account
@@ -56,7 +44,7 @@ export function SidebarHeaderContainer({ compact }: { compact: boolean }) {
             },
             {
               settings: acceleratorFor('settings.open'),
-              nth: SWITCH_COMMANDS.map((id) => acceleratorFor(id)),
+              nth: ACCOUNT_SLOTS.map((id) => acceleratorFor(id)),
             },
             accounts,
           ),

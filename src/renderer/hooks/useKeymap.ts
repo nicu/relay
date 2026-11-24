@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { CommandId, CommandParams } from '../../shared/commands';
 import {
+  bindingCall,
   commandsForKeyPress,
   isPageKeyPress,
   SHOWN_ISSUE_KEYS,
@@ -80,15 +81,17 @@ export function useKeymap(platform: Platform) {
       // A shortcut acts on the window, not the open menu: it closes first.
       closeMenu();
       // A list key outside its list: the issue the window shows.
-      if (SHOWN_ISSUE_KEYS.includes(ids[0])) {
+      const calls = ids.map(bindingCall);
+      if (SHOWN_ISSUE_KEYS.includes(calls[0].id)) {
         void runCommand('issues.runOnSelected', {
-          id: ids[0] as CommandParams<'issues.runOnSelected'>['id'],
+          id: calls[0].id as CommandParams<'issues.runOnSelected'>['id'],
         });
         return;
       }
       // A shared key (⌘N, ⌘R): the page's own.
-      const id: CommandId | undefined = pickRunnable(ids);
-      if (id) void runCommand(id, undefined);
+      const id: CommandId | undefined = pickRunnable(calls.map((c) => c.id));
+      const call = calls.find((c) => c.id === id);
+      if (call) void runCommand(call.id, call.params);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

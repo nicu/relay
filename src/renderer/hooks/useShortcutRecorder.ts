@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import type { CommandId } from '../../shared/commands';
+import type { BindingId } from '../../shared/keymap';
 import {
   KEYMAP,
   withShortcut,
@@ -29,7 +29,7 @@ export function useShortcutRecorder() {
     void runCommand('settings.set', { key: 'shortcuts', value: next });
 
   /** Saves a binding unless it clashes; then asks first. */
-  const apply = (id: CommandId, binding: string) => {
+  const apply = (id: BindingId, binding: string) => {
     const clash = bindingClash(keymap, id, binding);
     if (clash) {
       setRecording({ id, binding, clash });
@@ -39,7 +39,7 @@ export function useShortcutRecorder() {
     save(withShortcut(overrides, id, binding));
   };
 
-  const reset = (id: CommandId) => {
+  const reset = (id: BindingId) => {
     const fallback = KEYMAP[id];
     if (fallback) apply(id, fallback);
     else {
@@ -57,7 +57,7 @@ export function useShortcutRecorder() {
   };
 
   const onKeyDown = (
-    id: CommandId,
+    id: BindingId,
     event: KeyboardEvent<HTMLButtonElement>,
   ) => {
     if (recording?.id !== id) return;
@@ -80,12 +80,12 @@ export function useShortcutRecorder() {
   return {
     recording,
     overrides,
-    start: (id: CommandId) => setRecording({ id }),
+    start: (id: BindingId) => setRecording({ id }),
     cancel: () => setRecording(null),
     replace,
     reset,
     onKeyDown,
-    onBlur: (id: CommandId) => {
+    onBlur: (id: BindingId) => {
       // A clash waits for Replace / Cancel, which takes focus.
       if (recording?.id === id && !recording.clash) setRecording(null);
     },

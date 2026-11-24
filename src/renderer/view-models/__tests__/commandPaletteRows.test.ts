@@ -284,7 +284,7 @@ describe('Switching accounts from ⌘K', () => {
       }),
     ).filter((row) => row.id.startsWith('palette:account:'));
     expect(rows.map((row) => [row.label, row.keys])).toEqual([
-      ['Switch to Acme', ['accounts.switch2']],
+      ['Switch to Acme', ['accounts.switchTo#2']],
       ['Sign in to Initech', []],
     ]);
     expect(rows[0].action).toEqual({

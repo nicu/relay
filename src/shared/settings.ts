@@ -34,8 +34,9 @@ import {
   type BackgroundMode,
   DEFAULT_CONTRAST,
 } from './background';
-import type { CommandId, PlainCommandId } from './commands';
+import type { PlainCommandId } from './commands';
 import { MOVED_COMMANDS } from './command-moves';
+import type { BindingId } from './keymap';
 import { accessLevelOf, type AccessLevel } from './access';
 import { currentToolName } from './mcp';
 import type { PluginAccess } from './plugins/manifest';
@@ -163,7 +164,7 @@ export interface Preferences {
   quietHours: TimeRange & { enabled: boolean; weekends: boolean };
   digest: { enabled: boolean; days: number[]; at: ClockTime };
   // Keyboard: command id → binding (`Mod+K`), or null to unbind.
-  shortcuts: Partial<Record<CommandId, string | null>>;
+  shortcuts: Partial<Record<BindingId, string | null>>;
   // Account & sync
   /** Five at least: shorter is what Jira rate-limits. */
   syncEveryMinutes: 5 | 15 | 30 | 60;
@@ -706,7 +707,7 @@ export function normalizePreferences(value: unknown): Preferences {
   if (v.shortcuts && typeof v.shortcuts === 'object') {
     for (const [id, binding] of Object.entries(v.shortcuts)) {
       if (binding === null || typeof binding === 'string') {
-        shortcuts[movedCommandId(id) as CommandId] = binding;
+        shortcuts[movedCommandId(id) as BindingId] = binding;
       }
     }
   }

@@ -3,6 +3,15 @@
 // `movedCommandId` (shared/settings.ts) reads them; nothing else should.
 
 export const MOVED_COMMANDS: Readonly<Record<string, string>> = {
+  'accounts.switch1': 'accounts.switchTo#1',
+  'accounts.switch2': 'accounts.switchTo#2',
+  'accounts.switch3': 'accounts.switchTo#3',
+  'accounts.switch4': 'accounts.switchTo#4',
+  'accounts.switch5': 'accounts.switchTo#5',
+  'accounts.switch6': 'accounts.switchTo#6',
+  'accounts.switch7': 'accounts.switchTo#7',
+  'accounts.switch8': 'accounts.switchTo#8',
+  'accounts.switch9': 'accounts.switchTo#9',
   'issue.openInBrowser': 'issues.openInBrowser',
   'issue.open': 'issues.open',
   'issue.peek': 'issues.peek',
@@ -16,10 +25,6 @@ export const MOVED_COMMANDS: Readonly<Record<string, string>> = {
   'issue.askAssistant': 'issues.askAssistant',
   'assistant.showConversation': 'assistant.showChat',
   'issue.openInAgent': 'issues.openInAgent',
-  'issue.openInClaudeCode': 'issues.openInClaudeCode',
-  'issue.openInClaude': 'issues.openInClaude',
-  'issue.openInCodex': 'issues.openInCodex',
-  'issue.openInChatGPT': 'issues.openInChatGPT',
   'assistant.applyShownDraft': 'assistant.applyDraftSelected',
   'assistant.editShownDraft': 'assistant.editDraftSelected',
   'assistant.discardShownDraft': 'assistant.discardDraftSelected',

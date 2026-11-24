@@ -113,6 +113,15 @@ describe('switching accounts with changes not in Jira yet', () => {
     expect(switched).toEqual([acme]);
   });
 
+  it('Switch to account n: the switcher’s nth signed-in one, never the shown', async () => {
+    const { commands, switched } = setUp(status());
+    await commands.run('accounts.switchTo', { n: 9 }, null);
+    expect(switched).toEqual([]);
+    await commands.run('accounts.switchTo', { n: 2 }, null);
+    await commands.run('accounts.switchTo', { n: 1 }, null);
+    expect(switched.filter((owner) => owner === acme)).toHaveLength(1);
+  });
+
   it('asks first, and switches nothing until answered', async () => {
     const { commands, stores, switched } = setUp(status(entry(1, 'queued')));
     expect(

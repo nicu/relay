@@ -12,11 +12,50 @@
 // never do anything. The lists' keys (`LIST_KEYS`) are view keys whatever
 // their modifiers: ⌘C copies the rows' keys only in a list.
 
-import type { CommandId } from './commands';
+import type { CommandId, CommandParams } from './commands';
 import { CALENDAR_LAYOUT_SHOWN } from './issue-calendar';
 import type { Platform } from './window-frame';
 
-export const KEYMAP: Partial<Record<CommandId, string>> = {
+/** Switch to account 1…9: `accounts.switchTo { n }`'s keys. */
+export type AccountSlot =
+  `accounts.switchTo#${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`;
+
+/**
+ * What a shortcut runs: a command, or a command with fixed params (a
+ * variant, `id#variant`: `accounts.switchTo#3` is Switch to account 3).
+ * Variants are params in the catalog (docs/copy.md › Command naming); a key
+ * still binds to each.
+ */
+export type BindingId = CommandId | AccountSlot;
+
+/** The switcher's first to ninth account, each its own key to bind. */
+export const ACCOUNT_SLOTS: readonly AccountSlot[] = (
+  [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+).map((n) => `accounts.switchTo#${n}` as const);
+
+/** A binding's command and params: `accounts.switchTo#3` is `{ n: 3 }`. */
+export function bindingCall(id: BindingId): {
+  id: CommandId;
+  params: CommandParams<CommandId>;
+} {
+  const at = id.indexOf('#');
+  if (at < 0) return { id: id as CommandId, params: undefined };
+  return {
+    id: 'accounts.switchTo',
+    params: { n: Number(id.slice(at + 1)) },
+  };
+}
+
+/** The command a binding runs, its variant aside. */
+export const bindingCommand = (id: BindingId): CommandId => bindingCall(id).id;
+
+/** A variant's own title, where shortcuts are listed. */
+export function variantTitle(id: BindingId): string | undefined {
+  const at = id.indexOf('#');
+  return at < 0 ? undefined : `Switch to account ${id.slice(at + 1)}`;
+}
+
+export const KEYMAP: Partial<Record<BindingId, string>> = {
   // Also undo / redo the text edit while typing (handled in main).
   'app.undo': 'Mod+Z',
   'app.redo': 'Mod+Shift+Z',
@@ -363,10 +402,10 @@ export const CALENDAR_KEYS: readonly CommandId[] = [
 ];
 
 /** Overrides on top of KEYMAP: a binding, or null to unbind. */
-export type ShortcutOverrides = Partial<Record<CommandId, string | null>>;
+export type ShortcutOverrides = Partial<Record<BindingId, string | null>>;
 
-/** Command id → binding, after the user's overrides. */
-export type Keymap = Partial<Record<CommandId, string>>;
+/** Command id (or variant) → binding, after the user's overrides. */
+export type Keymap = Partial<Record<BindingId, string>>;
 
 const effective = new WeakMap<ShortcutOverrides, Keymap>();
 
@@ -380,7 +419,7 @@ export function effectiveKeymap(overrides?: ShortcutOverrides): Keymap {
   if (!keymap) {
     keymap = { ...KEYMAP };
     for (const [id, binding] of Object.entries(overrides) as [
-      CommandId,
+      BindingId,
       string | null | undefined,
     ][]) {
       if (binding === null) delete keymap[id];
@@ -399,7 +438,7 @@ export function effectiveKeymap(overrides?: ShortcutOverrides): Keymap {
  */
 export function withShortcut(
   overrides: ShortcutOverrides,
-  id: CommandId,
+  id: BindingId,
   binding: string | null,
 ): ShortcutOverrides {
   const next = { ...overrides };
@@ -515,7 +554,8 @@ export function isEditingBinding(binding: string) {
 }
 
 /** Whether a command's keys only work in the view that owns them. */
-export function isViewKey(id: CommandId) {
+export function isViewKey(binding: BindingId) {
+  const id = bindingCommand(binding);
   return (
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
     BOARD_KEYS.includes(id) ||
@@ -544,7 +584,7 @@ export function isPageKeyPress(
   return Object.entries(keymap).some(
     ([id, binding]) =>
       !!binding &&
-      isViewKey(id as CommandId) &&
+      isViewKey(id as BindingId) &&
       matchesBinding(binding, press, platform),
   );
 }
@@ -561,13 +601,13 @@ export function commandsForKeyPress(
   platform: Platform,
   keymap: Keymap,
   editing = false,
-): CommandId[] {
-  const found: CommandId[] = [];
+): BindingId[] {
+  const found: BindingId[] = [];
   for (const [id, binding] of Object.entries(keymap)) {
     if (!binding || !parse(binding).mod) continue;
-    if (isViewKey(id as CommandId)) continue;
+    if (isViewKey(id as BindingId)) continue;
     if (editing && isEditingBinding(binding)) continue;
-    if (matchesBinding(binding, press, platform)) found.push(id as CommandId);
+    if (matchesBinding(binding, press, platform)) found.push(id as BindingId);
   }
   if (found.length > 0) return found;
   for (const { id, binding, platforms } of EXTRA_KEYS) {

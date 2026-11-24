@@ -117,3 +117,13 @@ export function checkLink(
   if (!parsed.hostname) return null;
   return safe(parsed, concernOf(parsed));
 }
+
+/**
+ * A web page's link (http or https) as `checkLink` lets it through, for
+ * what loads it in a browser rather than handing it to the system (the
+ * browser bridge's `browser.open`): mail and every other scheme are null.
+ */
+export function checkWebLink(url: unknown): SafeLink | null {
+  const link = checkLink(url);
+  return link && /^https?:/.test(link.href) ? link : null;
+}

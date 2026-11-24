@@ -41,10 +41,15 @@ import {
   toHar,
 } from '../../shared/har';
 import { hostFiles, hostPlaces, type HostCommand } from '../browser/install';
+import { checkWebLink } from '../outbound/links';
 
 /** Said with an empty list, which a model otherwise can't see (`lean`). */
 const NO_TOOLS =
   'This page exposes no WebMCP tools right now. Asking again won’t change that: the page registers tools itself (some only after a step, or on another page). browser_wait_for_tools waits for them.';
+
+/** Said when `browser.open` is asked for anything but a web page. */
+const NOT_A_PAGE =
+  'Only an http or https link to a web page opens in the browser (no user name or password in it).';
 
 /** The longest the user's turn may be waited for (a payment): 30 minutes. */
 const MAX_HANDOFF_S = 30 * 60;
@@ -289,7 +294,11 @@ export function registerBrowser(
       ...(read.tools.length === 0 ? { note: NO_TOOLS } : {}),
     };
   };
-  commands.handle('browser.open', async ({ url, tab }) => {
+  commands.handle('browser.open', async ({ url: asked, tab }) => {
+    // Only a web page, checked as every link that leaves the app is
+    // (docs/security.md › Links): the parsed link goes, never the text.
+    const url = checkWebLink(asked)?.href;
+    if (!url) throw new Error(NOT_A_PAGE);
     if (tab) {
       await bridge.call(tab, 'open', { url });
       return landed(tab);
@@ -440,6 +449,9 @@ export function registerBrowser(
       name: 'Relay',
       version: app.getVersion(),
     });
+    // What's returned and shown (the summary, the capture's address) is
+    // redacted whatever was asked: `redact: false` keeps secrets in the
+    // HAR file only.
     const summary = recordingSummary(raw, kept, dropped, options);
     const redact = options.redact !== false;
     const {
@@ -449,7 +461,7 @@ export function registerBrowser(
     } = captures.saveRecording(
       { har, console: consoleOf(raw, options) },
       {
-        url: redact ? redactUrl(raw.url, options.redactNames) : raw.url,
+        url: redactUrl(raw.url, options.redactNames),
         ...(raw.title ? { title: raw.title } : {}),
         seconds: summary.seconds,
         requests: summary.requests,

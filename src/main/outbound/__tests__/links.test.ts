@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { checkLink, isLocalHost } from '../links';
+import { checkLink, checkWebLink, isLocalHost } from '../links';
 
 const AGENT = { schemes: ['claude:', 'claude-cli:', 'codex:'] };
 
@@ -146,5 +146,31 @@ describe('a host on this machine or the local network', () => {
       '[2001:db8::1]',
     ])
       expect(isLocalHost(host), host).toBe(false);
+  });
+});
+
+describe('a page the browser may load', () => {
+  it('is an http or https link, as parsed', () => {
+    expect(checkWebLink(' https://book.acme.test/rooms ')?.href).toBe(
+      'https://book.acme.test/rooms',
+    );
+    expect(checkWebLink('http://localhost:5173/')?.href).toBe(
+      'http://localhost:5173/',
+    );
+  });
+
+  it('refuses mail, every other scheme and links with a password', () => {
+    for (const url of [
+      'mailto:ana@acme.test',
+      'javascript:alert(1)',
+      'file:///etc/passwd',
+      'chrome://settings',
+      'data:text/html,<b>hi</b>',
+      'https://ana:secret@book.acme.test/',
+      'not a link',
+      42,
+    ]) {
+      expect(checkWebLink(url), String(url)).toBeNull();
+    }
   });
 });

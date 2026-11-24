@@ -9,10 +9,14 @@ import { z } from 'zod';
 import { MIME_TYPES, pictureSize } from '../../browser/captures';
 import { DEFAULT_NOISE, NOISE } from '../../../shared/har';
 import type { McpToolDef } from '../types';
-import { ok, tool, type McpToolDeps } from './shared';
+import { fail, ok, tool, type McpToolDeps } from './shared';
 
 /** The longest side a picture sent to a client may have (Claude's limit). */
 const MAX_IMAGE_SIDE = 8000;
+
+/** Said when a client that can't write asks to keep a recording's secrets. */
+const UNREDACTED_READ_ONLY =
+  'redact: false keeps secrets on disk, which needs write access: an MCP client in read-write mode, or the Assistant allowed to make changes. Stop the recording without it and its secrets are redacted.';
 
 const tab = z
   .string()
@@ -271,13 +275,19 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
         redact: z
           .boolean()
           .optional()
-          .describe('false keeps secrets in the HAR. Redacted by default.'),
+          .describe(
+            'false keeps secrets in the HAR file (only for a client that may write). Redacted by default; what this returns is always redacted.',
+          ),
         redactNames: z
           .array(z.string().min(1))
           .optional()
           .describe('More header, query or field names to redact.'),
       },
       run: async ({ tab, keep, drop, ...options }, caller) => {
+        // Secrets kept on disk are a write (the Assistant at read access
+        // and read-only clients can't ask for them).
+        if (options.redact === false && !caller.canWrite)
+          return fail(UNREDACTED_READ_ONLY);
         const dropped = [...DEFAULT_NOISE, ...(drop ?? [])].filter(
           (kind) => !keep?.includes(kind),
         );

@@ -547,14 +547,18 @@ export function requestLine(request: RecordedRequest, redact = true) {
   return `${request.method} ${shown} → ${outcome}${time}`;
 }
 
-/** What an agent needs from a recording to look into a bug, in short. */
+/**
+ * What an agent needs from a recording to look into a bug, in short. Its
+ * URLs are redacted even when the HAR keeps secrets (`redact: false`): it
+ * is returned to the caller and kept with the capture.
+ */
 export function recordingSummary(
   recording: Recording,
   kept: RecordedRequest[],
   dropped: Dropped,
   options: HarOptions = {},
 ) {
-  const redact = options.redact !== false;
+  const extra = options.redactNames ?? [];
   const failed = kept.filter(
     (r) => r.error || (r.status !== undefined && r.status >= 400),
   );
@@ -569,17 +573,18 @@ export function recordingSummary(
     seconds: Math.round((recording.stoppedAt - recording.startedAt) / 1000),
     requests: kept.length,
     dropped,
-    failed: failed.slice(0, 20).map((r) => requestLine(r, redact)),
+    failed: failed.slice(0, 20).map((r) => requestLine(r)),
     ...(failed.length > 20 ? { moreFailed: failed.length - 20 } : {}),
-    slowest: slowest.map((r) => requestLine(r, redact)),
+    slowest: slowest.map((r) => requestLine(r)),
     console: {
       errors: errors.length,
       warnings: warnings.length,
-      firstErrors: errors
-        .slice(0, 10)
-        .map((line) =>
-          line.text.length > 300 ? `${line.text.slice(0, 300)}…` : line.text,
-        ),
+      firstErrors: errors.slice(0, 10).map((line) => {
+        const text = line.text.replace(/\bhttps?:\/\/[^\s"'<>]+/g, (url) =>
+          redactUrl(url, extra),
+        );
+        return text.length > 300 ? `${text.slice(0, 300)}…` : text;
+      }),
     },
     ...(recording.ended ? { ended: recording.ended } : {}),
     ...(recording.overflow ? { overflow: recording.overflow } : {}),

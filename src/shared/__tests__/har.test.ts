@@ -243,4 +243,33 @@ describe('the HAR', () => {
       firstErrors: ['Uncaught TypeError: x is undefined'],
     });
   });
+
+  it('sums up with secrets redacted even when the HAR keeps them', () => {
+    const rec: Recording = {
+      ...recording([
+        request({
+          status: 500,
+          url: 'https://book.acme.test/api/x?access_token=t1',
+        }),
+      ]),
+      console: [
+        {
+          level: 'error',
+          text: 'Failed to load https://book.acme.test/a?api_key=k1 (500)',
+          at: 5,
+          source: 'network',
+        },
+      ],
+    };
+    const options = { redact: false };
+    const { har, kept, dropped } = toHar(rec, options);
+    expect(har.log.entries[0].request.url).toContain('access_token=t1');
+    const summary = recordingSummary(rec, kept, dropped, options);
+    const shown = JSON.stringify(summary);
+    expect(shown).not.toContain('t1');
+    expect(shown).not.toContain('k1');
+    expect(summary.console.firstErrors[0]).toBe(
+      `Failed to load https://book.acme.test/a?api_key=${encodeURIComponent(REDACTED)} (500)`,
+    );
+  });
 });

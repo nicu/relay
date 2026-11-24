@@ -73,8 +73,13 @@ export async function write(
   // A draft's changes stay here until it's published: no approval.
   const params = input.call.params as { key?: unknown };
   if (typeof params.key === 'string' && isDraftIssueKey(params.key)) {
-    await runLocal(deps, input.call, input.summary);
-    return ok({ status: 'done', local: after(), draft: DRAFT_NOTE });
+    const { result } = await runLocal(deps, input.call, input.summary);
+    return ok({
+      status: 'done',
+      ...(result === undefined ? {} : { result }),
+      local: after(),
+      draft: DRAFT_NOTE,
+    });
   }
   const result = await writeOrAsk(deps, caller, input);
   if (!result.ok || (result.data as { status?: string }).status !== 'done')

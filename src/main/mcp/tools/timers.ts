@@ -10,11 +10,10 @@ import {
   clockLabel,
   entrySeconds,
   isRunning,
-  newTimerId,
   type TimerEntry,
 } from '../../../shared/timers';
 import type { McpToolDef } from '../types';
-import { ok, runLocal, tool, type McpToolDeps } from './shared';
+import { ok, tool, type McpToolDeps } from './shared';
 
 const upper = (key: string) => key.trim().toUpperCase();
 
@@ -65,31 +64,18 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
       },
       run: async ({ issueKey, switch: stopOthers }) => {
         const key = upper(issueKey);
-        const already = running().find((entry) => entry.issueKey === key);
-        if (already && !stopOthers) {
-          return ok({
-            status: 'already running',
-            timer: shown(already, now()),
-          });
-        }
-        await runLocal(
-          deps,
-          {
-            mutation: 'timerStart',
-            params: {
-              id: newTimerId(),
-              key,
-              source: 'agent',
-              from: 'mcp',
-              stopOthers: stopOthers ?? false,
-            },
-          },
-          `Start the timer on ${key}`,
-        );
+        // The app's own commands, from no window: the agent's source.
+        const params = { key, source: 'agent' as const, from: 'mcp' as const };
+        const started = stopOthers
+          ? await deps.commands.run('timer.switch', params, null)
+          : await deps.commands.run('timer.start', params, null);
         const entry = running().find((one) => one.issueKey === key);
+        const timer = entry ? shown(entry, now()) : { issueKey: key };
+        if (started && 'started' in started && !started.started)
+          return ok({ status: 'already running', timer });
         return ok({
           status: 'running',
-          timer: entry ? shown(entry, now()) : { issueKey: key },
+          timer,
           note: 'Kept in Relay, not in Jira: the user accepts the time on their Timesheet.',
         });
       },
@@ -119,14 +105,9 @@ export function timerTools(deps: McpToolDeps): McpToolDef[] {
             ...(key ? { issueKey: key } : {}),
           });
         }
-        await runLocal(
-          deps,
-          {
-            mutation: 'timerStop',
-            params: { ids: stopping.map((entry) => entry.id) },
-          },
-          key ? `Stop the timer on ${key}` : 'Stop every timer',
-        );
+        await (all
+          ? deps.commands.run('timer.stopAll', undefined, null)
+          : deps.commands.run('timer.stop', { key: key ?? undefined }, null));
         const at = now();
         return ok({
           status: 'stopped',

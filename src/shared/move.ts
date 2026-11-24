@@ -23,3 +23,19 @@ export function moveMissing(asks: MoveAsks, given: MoveInput = {}): string[] {
   if (asks.worklog === 'required' && !given.worklog) missing.push('a worklog');
   return missing;
 }
+
+/**
+ * Answers given by a field's name or id (an MCP client's, a plugin's) as
+ * the move's screen names its fields; those it doesn't ask for are left out.
+ */
+export function namedMoveFields(
+  asks: MoveAsks | null,
+  named: Record<string, string | string[]> = {},
+): MoveFieldValue[] {
+  return (asks?.fields ?? []).flatMap((field) => {
+    const value = named[field.id] ?? named[field.name];
+    return value === undefined
+      ? []
+      : [{ id: field.id, kind: field.kind, value }];
+  });
+}

@@ -295,6 +295,20 @@ describe('moving an issue', () => {
     ]);
   });
 
+  it('takes the screen’s answers by field name, as a client gives them', async () => {
+    const { run, writes } = setup({ asks: screen });
+    await run(
+      'issue.move',
+      { key: 'A-1', statusId: 's2', named: { Resolution: 'Fixed' } },
+      headless,
+    );
+    expect(writes[0]?.params).toEqual({
+      key: 'A-1',
+      statusId: 's2',
+      fields: [{ id: 'f1', kind: 'text', value: 'Fixed' }],
+    });
+  });
+
   it('logs time before the move, in that order', async () => {
     const { run, writes } = setup();
     const logFirst = { startedAt: 1, seconds: 60 };

@@ -3,6 +3,9 @@
 // never recorded for undo, except that done, not mine and snooze on more
 // than a few items at once ask first when "Ask before changes" is on
 // (approved, they're the user's action and undoable).
+//
+// TODO(Phase 9): run the main commands for done, not mine and snooze
+// (taking explicit ids) once they exist; until then the inbox mutations.
 
 import { z } from 'zod';
 import type { SnoozeCondition } from '../../../shared/data/inbox';

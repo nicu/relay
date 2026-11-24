@@ -24,7 +24,7 @@ import { addDays } from '../../shared/calendar';
 import { anyUnread } from '../../shared/inbox-items';
 import { otherSide } from '../../shared/issue-relations';
 import { defaultMentionLink } from '../../shared/mentions';
-import { moveMissing } from '../../shared/move';
+import { moveMissing, namedMoveFields } from '../../shared/move';
 import { ruleFieldValue } from '../../shared/rules/actions';
 import type { Action } from '../../shared/rules/model';
 import { isDraftIssueKey } from '../../shared/new-issue';
@@ -503,7 +503,8 @@ export function registerWriteCommands(
     {
       key,
       statusId,
-      fields,
+      fields: given,
+      named,
       worklog,
       logFirst,
       checked,
@@ -511,6 +512,7 @@ export function registerWriteCommands(
     }: CommandParams<'issue.move'>,
     origin: CommandContext,
   ): Promise<MoveOutcome> => {
+    let fields = given;
     if (!checked) {
       const read = await commands.run(
         'issues.moveAsks',
@@ -525,6 +527,13 @@ export function registerWriteCommands(
         ) ??
         null;
       const asks = read?.asks ?? null;
+      if (named) {
+        const byId = new Set(given?.map((one) => one.id));
+        fields = [
+          ...(given ?? []),
+          ...namedMoveFields(asks, named).filter((one) => !byId.has(one.id)),
+        ];
+      }
       const missing = asks ? moveMissing(asks, { fields, worklog }) : [];
       if (to && asks && missing.length > 0) {
         return { state: 'asks', to, asks, missing };

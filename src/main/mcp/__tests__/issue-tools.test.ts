@@ -50,25 +50,16 @@ describe('an issue the app has not stored', () => {
 });
 
 describe('transition_issue', () => {
-  const noAsks = { state: 'unknown', to: null, asks: null };
-  const screen = {
-    state: 'ready',
-    asks: {
-      fields: [
-        {
-          id: 'customfield_1',
-          name: 'Resolution',
-          kind: 'text',
-          required: true,
-        },
-      ],
-      worklog: 'none',
-    },
+  const asks = {
+    fields: [
+      { id: 'customfield_1', name: 'Resolution', kind: 'text', required: true },
+    ],
+    worklog: 'none',
   };
 
-  it('moves the issue when the screen wants nothing', async () => {
-    const { addIssue, call } = toolHarness({
-      commands: { 'issues.moveAsks': noAsks },
+  it('runs the app’s own move, with the status resolved by name', async () => {
+    const { addIssue, call, ran } = toolHarness({
+      commands: { 'issue.move': { state: 'moved' } },
     });
     addIssue('NW-1');
     const answer = data(
@@ -77,14 +68,49 @@ describe('transition_issue', () => {
     expect(answer).toMatchObject({
       status: 'done',
       message: 'Done: Move NW-1 to In Review.',
-      local: { key: 'NW-1', status: { id: 'review', name: 'In Review' } },
+      local: { key: 'NW-1' },
     });
     expect(answer.jira).toMatch(/syncs to Jira in the background/);
+    expect(ran).toEqual([
+      { id: 'issue.move', params: { key: 'NW-1', statusId: 'review' } },
+    ]);
   });
 
-  it('says what the screen wants, and moves nothing', async () => {
+  it('passes the screen’s answers by name, and the time to log first', async () => {
+    const { addIssue, call, ran } = toolHarness({
+      commands: { 'issue.move': { state: 'moved' } },
+    });
+    addIssue('NW-1');
+    await call('transition_issue', {
+      key: 'NW-1',
+      status: 'In Review',
+      fields: { Resolution: 'Fixed' },
+      time: '1h',
+      logFirst: true,
+      approves: 'ask-1',
+    });
+    expect(ran[0]).toEqual({
+      id: 'issue.move',
+      params: {
+        key: 'NW-1',
+        statusId: 'review',
+        named: { Resolution: 'Fixed' },
+        logFirst: { startedAt: NOW, seconds: 3600 },
+        approves: 'ask-1',
+      },
+    });
+  });
+
+  it('says what the screen wants when the move comes back asking', async () => {
     const { addIssue, call } = toolHarness({
-      commands: { 'issues.moveAsks': screen },
+      commands: {
+        'issue.move': {
+          state: 'asks',
+          to: { id: 'review', name: 'In Review' },
+          asks,
+          missing: ['Resolution'],
+        },
+      },
     });
     addIssue('NW-1');
     const result = await call('transition_issue', {
@@ -96,28 +122,11 @@ describe('transition_issue', () => {
       error:
         'Moving NW-1 to In Review needs Resolution. Send them in `fields` and `time`.',
     });
-    const issue = data(await call('get_issue', { key: 'NW-1' }));
-    expect(issue.issue).toMatchObject({ status: { name: 'To Do' } });
-  });
-
-  it('moves once the screen has what it wants, by the field name', async () => {
-    const { addIssue, call } = toolHarness({
-      commands: { 'issues.moveAsks': screen },
-    });
-    addIssue('NW-1');
-    const answer = data(
-      await call('transition_issue', {
-        key: 'NW-1',
-        status: 'In Review',
-        fields: { Resolution: 'Fixed' },
-      }),
-    );
-    expect(answer).toMatchObject({ status: 'done' });
   });
 
   it('refuses a move the workflow no longer offers', async () => {
     const { addIssue, call } = toolHarness({
-      commands: { 'issues.moveAsks': { state: 'gone' } },
+      commands: { 'issue.move': { state: 'gone' } },
     });
     addIssue('NW-1');
     const result = await call('transition_issue', {

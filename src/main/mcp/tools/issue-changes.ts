@@ -6,31 +6,18 @@
 
 import { z } from 'zod';
 import { parseDuration } from '../../../shared/calendar';
-import type { MoveAsks } from '../../../shared/data/models';
+import type { MoveOutcome } from '../../../shared/data/models';
 import { byIdOrName, sameName } from '../../../shared/issue-choices';
-import { moveMissing, type MoveInput } from '../../../shared/move';
 import type { McpToolDef } from '../types';
 import { details, me, now, unchanged, whoIs, write } from './issue-helpers';
 import { issueKey, ok, tool, type McpToolDeps } from './shared';
 
-/** A client's answers, as a move's screen named its fields. */
-function moveInput(
-  asks: MoveAsks | null,
-  fields: Record<string, string | string[]> = {},
-  time?: string,
-): MoveInput {
-  const seconds = time ? parseDuration(time) : null;
-  if (time && !seconds) throw new Error(`Can't read the time ${time}.`);
-  const answers = (asks?.fields ?? []).flatMap((field) => {
-    const value = fields[field.id] ?? fields[field.name];
-    return value === undefined
-      ? []
-      : [{ id: field.id, kind: field.kind, value }];
-  });
-  return {
-    ...(answers.length ? { fields: answers } : {}),
-    ...(seconds ? { worklog: { startedAt: Date.now(), seconds } } : {}),
-  };
+/** Time given with a move, in seconds; throws a sentence when unreadable. */
+function seconds(time: string | undefined) {
+  if (!time) return null;
+  const parsed = parseDuration(time);
+  if (!parsed) throw new Error(`Can't read the time ${time}.`);
+  return parsed;
 }
 
 export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
@@ -78,8 +65,23 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
           .string()
           .optional()
           .describe('Time to log with the move, like 1h 30m.'),
+        logFirst: z
+          .boolean()
+          .optional()
+          .describe(
+            'Log `time` as its own worklog before the move, for a screen with no time field (default: with the move).',
+          ),
+        approves: z
+          .string()
+          .optional()
+          .describe(
+            "The id of a rule's ask waiting in Inbox that this move does; it is resolved with it.",
+          ),
       },
-      run: async ({ key, status, fields, time }, caller) => {
+      run: async (
+        { key, status, fields, time, logFirst, approves },
+        caller,
+      ) => {
         const issue = details(deps, key);
         const { key: upper } = issue.issue;
         if (
@@ -93,32 +95,28 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
             `${upper} can't move to “${status}” from ${issue.issue.status.name}. It can move to: ${issue.statusChoices.map((s) => s.name).join(', ') || 'nothing known yet'}.`,
           );
         }
-        const read = await deps.commands.run(
-          'issues.moveAsks',
-          { key: upper, statusId: target.id },
-          null,
-        );
-        if (read?.state === 'gone') {
-          throw new Error(
-            `Jira's workflow no longer moves ${upper} to ${target.name}. Read its statusChoices again with get_issue.`,
-          );
-        }
-        const given = moveInput(read?.asks ?? null, fields, time);
-        const wants = read?.asks ? moveMissing(read.asks, given) : [];
-        if (wants.length > 0) {
-          throw new Error(
-            `Moving ${upper} to ${target.name} needs ${wants.join(', ')}. Send them in \`fields\` and \`time\`.`,
-          );
-        }
-        return write(
+        const logged = seconds(time);
+        const worklog = logged
+          ? { startedAt: now(deps), seconds: logged }
+          : undefined;
+        // The app's own move: it asks Jira what the screen wants, and
+        // logs first, or with the move, as the window's dialog does.
+        const result = await write(
           deps,
           caller,
           {
             tool: 'transition_issue',
             args: { key: upper, status },
             call: {
-              mutation: 'issueTransition',
-              params: { key: upper, statusId: target.id, ...given },
+              command: 'issue.move',
+              params: {
+                key: upper,
+                statusId: target.id,
+                ...(fields ? { named: fields } : {}),
+                ...(worklog && logFirst ? { logFirst: worklog } : {}),
+                ...(worklog && !logFirst ? { worklog } : {}),
+                ...(approves ? { approves } : {}),
+              },
             },
             summary: `Move ${upper} to ${target.name}`,
           },
@@ -131,6 +129,21 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
             };
           },
         );
+        if (!result.ok) return result;
+        const { result: outcome, ...done } = result.data as {
+          result?: MoveOutcome;
+        };
+        if (outcome?.state === 'gone') {
+          throw new Error(
+            `Jira's workflow no longer moves ${upper} to ${target.name}. Read its statusChoices again with get_issue.`,
+          );
+        }
+        if (outcome?.state === 'asks') {
+          throw new Error(
+            `Moving ${upper} to ${target.name} needs ${outcome.missing.join(', ')}. Send them in \`fields\` and \`time\`.`,
+          );
+        }
+        return ok(done);
       },
     }),
 

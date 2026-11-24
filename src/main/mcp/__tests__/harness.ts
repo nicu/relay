@@ -77,6 +77,8 @@ interface Options {
   workedOn?: WorkedOn;
   allowJql?: boolean;
   online?: boolean;
+  /** Today's timers (store `timers`). */
+  timers?: unknown[];
   /** Inbox's items, as main built them. */
   inboxItems?: InboxItem[];
   /** What query `standup` answers, by date. */
@@ -276,7 +278,11 @@ export function toolHarness(options: Options = {}) {
     commands,
     stores: {
       get: (name: string) =>
-        name === 'jira.connection' ? connection : preferences,
+        name === 'jira.connection'
+          ? connection
+          : name === 'timers'
+            ? { entries: options.timers ?? [] }
+            : preferences,
     } as never,
     sync: {
       read: async () => undefined,

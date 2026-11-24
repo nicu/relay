@@ -807,6 +807,11 @@ export interface CommandMap {
       key: string;
       statusId: string;
       logFirst?: MoveWorklog;
+      /**
+       * Answers by the screen's field name or id (an MCP client's, a
+       * plugin's), resolved against what Jira asks; `fields` wins.
+       */
+      named?: Record<string, string | string[]>;
       checked?: boolean;
       /** The rule's ask this move approves: resolved with it, back with its undo. */
       approves?: string;

@@ -23,7 +23,13 @@ import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 export function SearchPanelContainer() {
   const { key, row } = useSearchCursor();
   if (!previewable(row)) {
-    return <EmptyPanelPresenter kind="result" />;
+    return (
+      <SidePanelSwitchContainer
+        details={(sideSwitch) => (
+          <EmptyPanelPresenter kind="result" sideSwitch={sideSwitch} />
+        )}
+      />
+    );
   }
   // An issue, or a comment or description found in one: the issue, as My
   // work's panel shows it, at what was found, its words marked.
@@ -51,23 +57,18 @@ export function SearchPanelContainer() {
   const page = {
     label: 'Result',
     lead: <Icon name={row.hit.icon} size="sm" />,
-    body: (
-      <SearchPreviewPresenter
-        {...preview}
-        actions={
-          open
-            ? [
-                {
-                  label: 'Open',
-                  icon: 'external',
-                  onClick: () => void runCommand(open.id, open.params as never),
-                },
-              ]
-            : []
-        }
-      />
-    ),
+    body: <SearchPreviewPresenter {...preview} />,
     padded: true,
+    // Where to open it: the toolbar's, as every panel's tools.
+    tools: open
+      ? [
+          {
+            label: 'Open',
+            icon: 'external' as const,
+            onClick: () => void runCommand(open.id, open.params as never),
+          },
+        ]
+      : [],
   };
   const selected = rowIssue(row);
   return (

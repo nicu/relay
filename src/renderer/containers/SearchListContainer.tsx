@@ -39,6 +39,17 @@ export function SearchListContainer({ page }: { page: SearchPage }) {
     );
   }
   if (phase === 'loader') return <Loader size="page" label="Searching" />;
+  // A read that failed is an error, never "Nothing found".
+  if (page.failed) {
+    return (
+      <MessagePresenter
+        testId="search-failed"
+        title="Couldn’t search"
+        detail={page.failed}
+        tone="error"
+      />
+    );
+  }
   if (phase === 'blank') return null;
 
   const sizeOf = (row: SearchRow) => {

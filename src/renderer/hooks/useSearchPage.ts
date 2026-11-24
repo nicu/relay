@@ -261,6 +261,10 @@ export function useSearchPage(pageQuery: string) {
     pillDomId: pills.domId,
     onPill: pills.toggle,
     loading,
+    // What couldn't be read, while nothing was found to show instead.
+    failed: Object.values(counts).every((count) => count === 0)
+      ? searched.failed
+      : null,
     chips,
     chip,
     nodes,

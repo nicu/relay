@@ -31,7 +31,8 @@ const NOTHING: Found = { issues: [], comments: [], decisions: [] };
  * showing the last query's until then, so sections never land in waves.
  * A refreshed answer for the same query keeps the order rows were shown in
  * (`stableFound`). `settled` is the query what's shown is for; `loading`
- * while the typed query's answers aren't shown yet.
+ * while the typed query's answers aren't shown yet; `failed` what went
+ * wrong when a kind couldn't be read.
  */
 export function useSearchFound(query: string) {
   const typed = useDebouncedValue(query.trim(), SETTLE_MS);
@@ -72,10 +73,17 @@ export function useSearchFound(query: string) {
     }));
   }, [answered, late, typed, found]);
 
+  // A kind that couldn't be read says so, rather than finding nothing.
+  const failedRead = [issues, comments, decisions].find(
+    (read) => read.status === 'error',
+  );
   return {
     settled: shown?.query ?? typed,
     found: shown?.found ?? NOTHING,
     loading: shown?.query !== typed,
+    failed: failedRead
+      ? cleanIpcError(failedRead.error ?? 'The search couldn’t be read.')
+      : null,
   };
 }
 

@@ -1,34 +1,19 @@
-import {
-  EvidenceQuote,
-  Facts,
-  GhostButton,
-  Text,
-  type IconName,
-} from '../primitives';
+import { EvidenceQuote, Facts, Text } from '../primitives';
 import styles from './SearchPreviewPresenter.module.css';
-
-export interface SearchPreviewAction {
-  label: string;
-  icon?: IconName;
-  shortcut?: string;
-  onClick: () => void;
-}
 
 /**
  * A found commit, file, doc or decision in the Search page's preview
- * panel: what it is, its line with the words marked, its facts, and where
- * to open it.
+ * panel: what it is, its line with the words marked, its facts. Open is
+ * the panel's toolbar.
  */
 export function SearchPreviewPresenter({
   title,
   runs,
   facts,
-  actions,
 }: {
   title: string;
   runs: readonly { text: string; hit?: boolean }[];
   facts: { label: string; value: string }[];
-  actions: SearchPreviewAction[];
 }) {
   return (
     <div data-testid="search-preview" className={styles.preview}>
@@ -47,17 +32,6 @@ export function SearchPreviewPresenter({
           value: <Text variant="detail">{fact.value}</Text>,
         }))}
       />
-      <div className={styles.actions}>
-        {actions.map((action) => (
-          <GhostButton
-            key={action.label}
-            icon={action.icon}
-            label={action.label}
-            shortcut={action.shortcut}
-            onClick={action.onClick}
-          />
-        ))}
-      </div>
     </div>
   );
 }

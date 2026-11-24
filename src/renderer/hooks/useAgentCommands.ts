@@ -6,18 +6,7 @@ import { skillMenuEntry } from './useChatSkills';
 import { runCommand, useCommandHandler } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { useOpenInAgent } from './useOpenInAgent';
-import { readStore, useStore } from './useStore';
-import type { IconName } from '../primitives';
-
-/** The default outside app (preference `agentDefault`): its name and glyph. */
-export function useDefaultAgent(): { label: string; icon: IconName } {
-  const prefs = useStore('app.preferences') ?? DEFAULT_PREFERENCES;
-  const info =
-    AGENT_TARGETS.find((entry) => entry.target === prefs.agentDefault) ??
-    AGENT_TARGETS[0];
-  // Every target's glyph is one of the renderer's.
-  return { label: info.label, icon: info.icon as IconName };
-}
+import { readStore } from './useStore';
 
 /**
  * The window's Open in… commands: the issue in the default outside app

@@ -6,7 +6,7 @@ import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { useRailFolds } from '../hooks/useRailFolds';
-import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { RailLayout } from '../layouts/RailLayout';
 import { ReleaseRowPresenter } from '../presenters/ReleaseRowPresenter';
 import { RailListSectionPresenter } from '../presenters/RailListSectionPresenter';
 import { RailFoldsContext } from '../primitives';
@@ -36,7 +36,7 @@ export function ReleasesRailContainer() {
   const folds = useRailFolds();
   return (
     <RailFoldsContext.Provider value={folds}>
-      <IssueRailLayout>
+      <RailLayout>
         {groups.map((group) => (
           <RailListSectionPresenter
             key={group.role}
@@ -68,7 +68,7 @@ export function ReleasesRailContainer() {
             }
           />
         ))}
-      </IssueRailLayout>
+      </RailLayout>
     </RailFoldsContext.Provider>
   );
 }

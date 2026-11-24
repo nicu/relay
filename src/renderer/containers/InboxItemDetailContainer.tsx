@@ -15,7 +15,7 @@ import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { readToggleView } from '../view-models/inboxTree';
 import { itemRow } from '../view-models/inboxItem';
 import { IssuePanelContainer } from './IssuePanelContainer';
-import { StandupContainer } from './StandupContainer';
+import { InboxStandupContainer } from './InboxStandupContainer';
 
 /** One Inbox item in the right panel: what happened, and what to do. */
 export function InboxItemDetailContainer({
@@ -107,7 +107,7 @@ export function InboxItemDetailContainer({
           />
           {item.check?.rule === 'standup' && item.check.day && (
             // A standup rule's item: the day's notes; a line peeks its issue.
-            <StandupContainer date={item.check.day} />
+            <InboxStandupContainer date={item.check.day} />
           )}
         </>
       }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { DetailPanelLayout } from './DetailPanelLayout';
-import { IssueRailLayout } from './IssueRailLayout';
+import { RailLayout } from './RailLayout';
 
 /** The Assistant page's context column: its header, then its sections. */
 export function AssistantContextLayout({
@@ -15,7 +15,7 @@ export function AssistantContextLayout({
       name="assistant-context"
       header={header}
       bare
-      body={<IssueRailLayout>{children}</IssueRailLayout>}
+      body={<RailLayout>{children}</RailLayout>}
     />
   );
 }

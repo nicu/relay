@@ -6,14 +6,14 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
-import styles from './EpicHeadPresenter.module.css';
+import styles from './PageHeadPresenter.module.css';
 
 /**
  * An epic page's title (two lines at most), its ⚡ on a tile of the epic's
  * colour, over the description's first paragraph, cut to a few lines. A
  * project's page has the same head, with its board mark and its figures.
  */
-export function EpicHeadPresenter({
+export function PageHeadPresenter({
   title,
   tone,
   mark,

@@ -19,7 +19,6 @@ import {
   EMPTY_VOCABULARY,
   type Analysis,
   type AnalysisInput,
-  type Reference,
   type Vocabulary,
 } from './types';
 import { urgency } from './urgency';
@@ -44,23 +43,6 @@ function read(input: Pick<AnalysisInput, 'text' | 'subject'>) {
   const subject = subjectText?.trim() ? sentencesOf(subjectText, [], true) : [];
   const body = sentencesOf(cleaned.text, cleaned.code);
   return { cleaned, subjectText, subject, body };
-}
-
-/**
- * Only the tier 1 and 2 references, for when only the vocabulary changed
- * (its hash) and the rest of a cached analysis still holds.
- */
-export function referencesOf(
-  input: AnalysisInput,
-  vocabulary: Vocabulary,
-): Reference[] {
-  const { cleaned, subjectText, subject, body } = read(input);
-  return findReferences(
-    cleaned.text,
-    subjectText,
-    [...subject, ...body],
-    vocabulary,
-  );
 }
 
 /**

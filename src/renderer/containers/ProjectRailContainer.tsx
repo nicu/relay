@@ -6,7 +6,7 @@ import { openIssues } from '../hooks/openIssues';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { runCommand } from '../hooks/useCommands';
-import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { RailLayout } from '../layouts/RailLayout';
 import { RailListSectionPresenter } from '../presenters/RailListSectionPresenter';
 import { IssueFieldsPresenter } from '../presenters/IssueFieldsPresenter';
 import { RelatedRowPresenter } from '../presenters/RelatedRowPresenter';
@@ -54,7 +54,7 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
   const folds = useRailFolds();
   return (
     <RailFoldsContext.Provider value={folds}>
-      <IssueRailLayout>
+      <RailLayout>
         <RailListSectionPresenter
           testId="epics-at-risk"
           title="Epics at risk"
@@ -109,7 +109,7 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
               : []),
           ])}
         />
-      </IssueRailLayout>
+      </RailLayout>
     </RailFoldsContext.Provider>
   );
 }

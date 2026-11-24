@@ -68,7 +68,7 @@ interface DayPlan {
  * else a line each, as many as fit, with `+N more` opening the day.
  * Keyboard and selection as on the week grid.
  */
-export function MonthCalendarContainer({
+export function WorklogMonthContainer({
   date,
   proportional,
   worklogs,

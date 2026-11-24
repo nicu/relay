@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react';
-import { Icon, RuleRow, RuleTag, Text } from '../primitives';
+import { Icon, RuleRow, Tag, Text } from '../primitives';
 import styles from './PlaybookRowPresenter.module.css';
 
 interface PlaybookRowPresenterProps {
@@ -41,7 +41,7 @@ export function PlaybookRowPresenter({
           </Text>
         </span>
       }
-      tags={<RuleTag testId="playbook-row-steps">{steps}</RuleTag>}
+      tags={<Tag testId="playbook-row-steps">{steps}</Tag>}
     />
   );
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { useRailDevelopment } from '../hooks/useRailDevelopment';
 import { useRailFolds } from '../hooks/useRailFolds';
-import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { RailLayout } from '../layouts/RailLayout';
 import { DevRowPresenter } from '../presenters/DevRowPresenter';
 import { IssueDevelopmentPresenter } from '../presenters/IssueDevelopmentPresenter';
 import { IssueFieldsPresenter } from '../presenters/IssueFieldsPresenter';
@@ -39,7 +39,7 @@ export function IssueRailSectionsContainer({
 
   return (
     <RailFoldsContext.Provider value={folds}>
-      <IssueRailLayout>
+      <RailLayout>
         {lead}
         {fields.length > 0 && (
           <IssueFieldsPresenter fields={fieldRows(fields)} />
@@ -74,7 +74,7 @@ export function IssueRailSectionsContainer({
             webLinks={data.links}
           />
         )}
-      </IssueRailLayout>
+      </RailLayout>
     </RailFoldsContext.Provider>
   );
 }

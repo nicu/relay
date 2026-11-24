@@ -256,9 +256,9 @@
   --list-row-h: 35px;
   --group-header-h: 31px;
   /* Rules and playbooks: rows sized to their sentence. */
-  --rule-row-min-h: 41px;
+  --entry-row-min-h: 41px;
   /* A sentence keeps this much room; the tags wrap under it first. */
-  --rule-sentence-min-w: 200px;
+  --entry-sentence-min-w: 200px;
   /* A suggestion's title (Triage's Suggested): its buttons wrap under it first. */
   --suggestion-title-min-w: 160px;
   /* A list's gutters, edge to edge: its rows, its bars (a filter bar, a
@@ -733,7 +733,7 @@
   --text-avatar-xs: 7.5px;
   --side-swatch: 11px;
   --side-disclosure: 15px;
-  --rule-row-min-h: 47px;
+  --entry-row-min-h: 47px;
 }
 
 :root[data-theme='dark'] {

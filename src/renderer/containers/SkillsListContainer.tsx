@@ -19,7 +19,7 @@ export function SkillsListContainer({ page }: { page: SkillsPage }) {
       }}
       noun="skills"
       label="Skills"
-      rowToken="--rule-row-min-h"
+      rowToken="--entry-row-min-h"
       measure
       getKey={(skill) => skill.id}
       getLabel={(skill) => skill.name}

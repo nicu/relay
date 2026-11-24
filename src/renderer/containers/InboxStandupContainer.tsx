@@ -16,7 +16,7 @@ import { IssueListContainer } from './IssueListContainer';
  * menu and ⌘K's selection are every issue list's (`useIssueViewKeys`):
  * Enter or a double-click opens an issue, Space peeks.
  */
-export function StandupContainer({ date }: { date: string }) {
+export function InboxStandupContainer({ date }: { date: string }) {
   const standup = useStandup(date).data;
   const issues = useStandupIssues(date).data;
   const now = useNow();

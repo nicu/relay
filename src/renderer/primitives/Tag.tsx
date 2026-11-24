@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { testAttrs, type TestId } from './testId';
-import styles from './RuleTag.module.css';
+import styles from './Tag.module.css';
 
 /** Quiet text beside a rule: a small outlined tag (`on change`, `default`). */
-export function RuleTag({
+export function Tag({
   testId,
   children,
 }: {

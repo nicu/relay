@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react';
-import { Icon, RuleRow, RuleTag, Text, type IconName } from '../primitives';
+import { Icon, RuleRow, Tag, Text, type IconName } from '../primitives';
 import styles from './SkillRowPresenter.module.css';
 
 interface SkillRowPresenterProps {
@@ -53,9 +53,9 @@ export function SkillRowPresenter({
       }
       tags={
         <>
-          {builtIn && <RuleTag testId="skill-row-default">default</RuleTag>}
-          <RuleTag testId="skill-row-scope">{scope}</RuleTag>
-          <RuleTag testId="skill-row-target">{target}</RuleTag>
+          {builtIn && <Tag testId="skill-row-default">default</Tag>}
+          <Tag testId="skill-row-scope">{scope}</Tag>
+          <Tag testId="skill-row-target">{target}</Tag>
         </>
       }
     />

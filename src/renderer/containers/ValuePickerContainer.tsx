@@ -1,5 +1,5 @@
 import { useRef, type ComponentProps } from 'react';
-import { RuleValuePickerPresenter } from '../presenters/RuleValuePickerPresenter';
+import { ValuePickerPresenter } from '../presenters/ValuePickerPresenter';
 import type { PickerGroupView } from '../view-models/ruleCondition';
 import { PickerListContainer } from './PickerListContainer';
 import type { VirtualListHandle } from './VirtualListContainer';
@@ -16,7 +16,7 @@ export function ValuePickerContainer({
   onToggle,
   input,
   ...picker
-}: Omit<ComponentProps<typeof RuleValuePickerPresenter>, 'list'> & {
+}: Omit<ComponentProps<typeof ValuePickerPresenter>, 'list'> & {
   label: string;
   groups: PickerGroupView[];
   onToggle: (id: string) => void;
@@ -25,7 +25,7 @@ export function ValuePickerContainer({
   const list = useRef<VirtualListHandle>(null);
   const any = groups.some((group) => group.options.length > 0);
   return (
-    <RuleValuePickerPresenter
+    <ValuePickerPresenter
       {...picker}
       input={
         input && {

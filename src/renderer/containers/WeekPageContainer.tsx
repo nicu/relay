@@ -19,7 +19,7 @@ import { Loader } from '../primitives';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
-import { MonthCalendarContainer } from './MonthCalendarContainer';
+import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
 
 /** The user's worklogs on a calendar, by day, week or month. */
@@ -65,7 +65,7 @@ export function WeekPageContainer() {
   );
   const calendar =
     range === 'month' ? (
-      <MonthCalendarContainer
+      <WorklogMonthContainer
         date={date}
         proportional={display.proportional}
         worklogs={all}

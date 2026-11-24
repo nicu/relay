@@ -14,7 +14,7 @@ export function PlaybooksListContainer({ page }: { page: PlaybooksPage }) {
       read={{ status: 'ready', loaded: true }}
       noun="playbooks"
       label="Playbooks"
-      rowToken="--rule-row-min-h"
+      rowToken="--entry-row-min-h"
       measure
       getKey={(playbook) => playbook.id}
       getLabel={(playbook) => playbook.name}

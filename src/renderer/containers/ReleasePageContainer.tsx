@@ -3,7 +3,7 @@ import { RELEASE_EMPTY } from '../../shared/pages';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { useReleaseAcross } from '../hooks/useReleaseAcross';
-import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
+import { PageHeadPresenter } from '../presenters/PageHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { epicProgressView } from '../view-models/epicPage';
 import { IssuesPageContainer } from './IssuesPageContainer';
@@ -42,7 +42,7 @@ export function ReleasePageContainer({
       empty={RELEASE_EMPTY}
       head={{
         head: (
-          <EpicHeadPresenter
+          <PageHeadPresenter
             title={release.name}
             mark="release"
             summary={release.head}

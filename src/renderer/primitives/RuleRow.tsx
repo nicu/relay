@@ -21,7 +21,7 @@ interface RuleRowProps {
   lead: ReactNode;
   /** What it is (the rule's sentence, the skill's name); shrinks first. */
   main: ReactNode;
-  /** `RuleTag`s at the end, if any; on a narrow list they wrap under `main`. */
+  /** `Tag`s at the end, if any; on a narrow list they wrap under `main`. */
   tags?: ReactNode;
 }
 

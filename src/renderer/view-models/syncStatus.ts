@@ -24,16 +24,6 @@ import {
 } from '../../shared/format';
 import type { IconName, SyncMarkView, DotTone } from '../primitives';
 
-/** Every label the status can show, so it keeps one width. */
-export const SYNC_STATUS_LABELS = [
-  'Synced',
-  'Syncing',
-  'Offline',
-  'Paused',
-  'Not saved',
-  'Sync failed',
-] as const;
-
 /** The sync status for where the app stands (`overallSync`). */
 export function syncStatusView(sync: OverallSync): SyncStatusView {
   switch (sync.state) {

@@ -1,5 +1,5 @@
 .sentence {
   display: flex;
-  flex: 1 1 var(--rule-sentence-min-w);
+  flex: 1 1 var(--entry-sentence-min-w);
   min-width: 0;
 }

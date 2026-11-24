@@ -16,7 +16,7 @@ export function RulesListContainer({ page }: { page: RulesPage }) {
       read={{ status: rules.status, error: rules.error, loaded: !!rules.data }}
       noun="rules"
       label="Rules"
-      rowToken="--rule-row-min-h"
+      rowToken="--entry-row-min-h"
       measure
       getKey={(row) =>
         row.kind === 'rule' ? row.entry.rule.id : 'section:specific'

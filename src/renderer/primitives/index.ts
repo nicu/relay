@@ -189,7 +189,7 @@ export { Notice } from './Notice';
 export { MentionList } from './MentionList';
 export { Pressable } from './Pressable';
 export { RuleRow } from './RuleRow';
-export { RuleTag } from './RuleTag';
+export { Tag } from './Tag';
 export { RuleSentence, RuleToken, type RuleTokenKind } from './RuleToken';
 export {
   SettingsBlock,

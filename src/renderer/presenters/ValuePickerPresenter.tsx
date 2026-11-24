@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Chip, InlineInput, Text } from '../primitives';
-import styles from './RuleValuePickerPresenter.module.css';
+import styles from './ValuePickerPresenter.module.css';
 
 interface RuleValuePickerPresenterProps {
   /** The options (a `PickerListContainer`); none when there are none. */
@@ -23,7 +23,7 @@ interface RuleValuePickerPresenterProps {
 }
 
 /** A popover picker: an optional text field and chips, then the options. */
-export function RuleValuePickerPresenter({
+export function ValuePickerPresenter({
   list,
   input,
   chips,

@@ -8,7 +8,7 @@ import { useIssueFilters } from '../hooks/useIssueFilters';
 import { useNow } from '../hooks/useNow';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { useStore } from '../hooks/useStore';
-import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { RailLayout } from '../layouts/RailLayout';
 import { IssueFieldsPresenter } from '../presenters/IssueFieldsPresenter';
 import { ReleaseRowPresenter } from '../presenters/ReleaseRowPresenter';
 import { RailListSectionPresenter } from '../presenters/RailListSectionPresenter';
@@ -44,7 +44,7 @@ export function ReleaseRailContainer({ releaseKey }: { releaseKey: string }) {
   const spelling = new Map(page.projects.map((p) => [p.project, p.release]));
   return (
     <RailFoldsContext.Provider value={folds}>
-      <IssueRailLayout>
+      <RailLayout>
         <RailListSectionPresenter
           testId="release-projects"
           title="Projects"
@@ -118,7 +118,7 @@ export function ReleaseRailContainer({ releaseKey }: { releaseKey: string }) {
               : []),
           ])}
         />
-      </IssueRailLayout>
+      </RailLayout>
     </RailFoldsContext.Provider>
   );
 }

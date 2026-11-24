@@ -17,7 +17,7 @@ import { epicCursorView } from '../hooks/useIssueCursor';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
-import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
+import { PageHeadPresenter } from '../presenters/PageHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -117,7 +117,7 @@ export function EpicPageContainer({
       burnupLine
       head={{
         head: (
-          <EpicHeadPresenter
+          <PageHeadPresenter
             title={issue.summary || issueKey}
             tone={epicTone(issueKey)}
             summary={leadParagraph(details.description ?? '')}

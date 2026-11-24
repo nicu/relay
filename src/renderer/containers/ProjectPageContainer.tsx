@@ -14,7 +14,7 @@ import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useStore } from '../hooks/useStore';
-import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
+import { PageHeadPresenter } from '../presenters/PageHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { epicProgressView } from '../view-models/epicPage';
 import { quietGroup, unclaimedGroup } from '../view-models/issueRow';
@@ -86,7 +86,7 @@ export function ProjectPageContainer({
       empty={PROJECT_EMPTY}
       head={{
         head: (
-          <EpicHeadPresenter
+          <PageHeadPresenter
             title={name}
             mark="board"
             summary={page ? projectFigures(page, { atRisk, now }) : ''}

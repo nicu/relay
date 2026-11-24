@@ -1,58 +1,23 @@
 {
-  "docs/assistant.md": [
-    ".docker/config.json",
-    "assistant-worker.cjs",
-    "credentials.json",
-    "gpg.program",
-    "northwind/src/app.ts",
-    "secrets.json"
-  ],
-  "docs/commands.md": [
-    "app.place.history",
-    "app.place.tab",
-    "commandForKeyPress",
-    "jira.connect",
-    "registerXxx",
-    "useListHints"
-  ],
+  "docs/commands.md": ["app.place.history", "app.place.tab"],
   "docs/data-layer.md": [
-    "0021_skills.sql",
-    "accounts.json",
     "applyLocal",
     "createJiraClient",
     "fetchConnectionSummary"
   ],
-  "docs/epic-page.md": [
-    "relay.issues.mode",
-    "relay.standup.mode",
-    "useTimelineZoomControls"
-  ],
-  "docs/mcp-server.md": ["mcp.json", "ruleHits"],
+  "docs/epic-page.md": ["relay.issues.mode", "relay.standup.mode"],
+  "docs/mcp-server.md": ["ruleHits"],
   "docs/open-in-apps.md": ["context.outbound.open"],
   "docs/plugins.md": ["context.outbound.openPath"],
   "docs/rules.md": ["review.noChange", "review.note"],
-  "docs/security.md": [
-    "app.setAsDefaultProtocolClient",
-    "globalThis.__relayOutbound",
-    "shell.writeShortcutLink"
-  ],
-  "docs/testing.md": ["it.fails", "model.requests", "test.extend"],
+  "docs/security.md": ["globalThis.__relayOutbound"],
+  "docs/testing.md": ["model.requests"],
   "docs/ui-structure.md": [
-    "Name.module.css",
-    "Name.tsx",
     "atComposer",
-    "crossFade",
     "glyphsFor",
     "issueLead",
     "requestConversationTab",
     "sourcesView",
     "useConversationTab"
-  ],
-  "docs/updates.md": [
-    "certificateFile",
-    "certificatePassword",
-    "osxNotarize",
-    "osxSign",
-    "windowsSign"
   ]
 }

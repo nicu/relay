@@ -28,7 +28,7 @@ The same functionality runs from a click, a command, an MCP tool, automation, an
 - Decisions are pure functions in `src/shared` (`planColumnMove`), so main, MCP and the renderer all make them the same way.
 - Judge a new API by whether a plugin could call it unchanged.
 
-Read [docs/commands.md](docs/commands.md) › Hosts.
+Read [docs/commands.md](docs/commands.md) › Commands (Host).
 
 ## Reuse first: new screens behave like the existing ones
 
@@ -87,7 +87,7 @@ Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its tra
 - Main runs a model (local OpenAI-compatible, or Claude / OpenAI with the user's API key) in a utility process with read-only, repo-confined code tools; drafts reach Jira only when the user posts them.
 - Any chat's subject can instead open in an outside AI app (Claude Code, Claude, Codex / ChatGPT, ChatGPT web) with a short prompt prefilled, reading the rest through Relay's MCP tools: `agents.open`.
 
-Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the suggestion card, and [docs/open-in-apps.md](docs/open-in-apps.md) before touching Open in…, its links or the composer's Send menu.
+Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the Assistant's drafts, and [docs/open-in-apps.md](docs/open-in-apps.md) before touching Open in…, its links or the composer's Send menu.
 
 ## Plugins: Relay's own UI, a plugin's commands
 
@@ -97,7 +97,7 @@ Read [docs/plugins.md](docs/plugins.md) before touching plugins, a slot, the plu
 
 ## Security: nothing leaves unchecked
 
-- Everything main hands the system or another app (links, AI apps, files shown, login item, global shortcut, notifications, relaunch) goes through `context.outbound` (`src/main/outbound/`); links only through `checkLink`'s allow-list. Demo mode records them instead.
+- Everything main hands the system or another app (links, AI apps, files shown, login item, global shortcut, notifications, relaunch, downloads, file writes, registry values, the trash) goes through `context.outbound` (`src/main/outbound/`); links only through `checkLink`'s allow-list. Demo mode records them instead.
 
 Read [docs/security.md](docs/security.md) before touching opening links, windows' webPreferences or navigation, the app's schemes, or anything that launches another app.
 

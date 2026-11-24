@@ -61,10 +61,42 @@ const CAMEL = /^[a-z][a-z0-9]*[A-Z][\w$]*$/;
 /** Paths of the running app or the machine, not of the code. */
 const NOT_CODE = /^(userData|reference|\.vite|test-results|attachments|~)\//;
 
+/**
+ * Names that look like code but aren't the app's: files on the user's machine
+ * or in another program's folder, what a build writes, placeholders, and the
+ * APIs of Electron and the libraries.
+ */
+const NOT_CODE_NAMES = new Set([
+  // The machine's, another program's, or the demo repository's files.
+  '.docker/config.json',
+  'accounts.json',
+  'credentials.json',
+  'gpg.program',
+  'mcp.json',
+  'northwind/src/app.ts',
+  'secrets.json',
+  // Written by the build.
+  'assistant-worker.cjs',
+  // Placeholders.
+  'Name.module.css',
+  'Name.tsx',
+  'registerXxx',
+  // Electron's, Electron Forge's and Playwright's.
+  'app.setAsDefaultProtocolClient',
+  'certificateFile',
+  'certificatePassword',
+  'osxNotarize',
+  'osxSign',
+  'shell.writeShortcutLink',
+  'test.extend',
+  'windowsSign',
+]);
+
 /** What kind of code a backticked text names, with the part to look up. */
 function codeOf(text) {
   const name = text.replace(/\(.*\)$/s, '').replace(/:\d+(-\d+)?$/, '');
   if (NOT_CODE.test(name) || name.startsWith('http')) return null;
+  if (NOT_CODE_NAMES.has(name)) return null;
   if (name.includes('/') && PATH.test(name)) return { kind: 'path', name };
   if (FILE_NAME.test(name)) return { kind: 'path', name };
   if (COLUMN.test(name)) return { kind: 'column', name };

@@ -464,3 +464,32 @@ export function revertChange(
   }
   return arrange({ ...current, tabs });
 }
+
+/** A closed tab, with the tab it followed then: Reopen closed tab puts it back there. */
+export interface ClosedTab {
+  tab: Tab;
+  /** The tab before it in the strip as it closed, else null (it was first). */
+  after: string | null;
+}
+
+/** The tabs a change closed, oldest strip position first, each with the tab it followed. */
+export function closedBy(before: TabsState, after: TabsState): ClosedTab[] {
+  const open = new Set(after.tabs.map((tab) => tab.id));
+  return before.tabs.flatMap((tab, i) =>
+    open.has(tab.id) ? [] : [{ tab, after: before.tabs[i - 1]?.id ?? null }],
+  );
+}
+
+/**
+ * A closed tab back in the strip: after the tab it followed if that's still
+ * open, else first among its kind (pinned or not), with the history it had.
+ */
+export function reopenTab(state: TabsState, closed: ClosedTab): TabsState {
+  if (state.tabs.some((tab) => tab.id === closed.tab.id)) return state;
+  const at = closed.after
+    ? state.tabs.findIndex((tab) => tab.id === closed.after) + 1
+    : 0;
+  const tabs = [...state.tabs];
+  tabs.splice(Math.max(0, at), 0, closed.tab);
+  return arrange({ ...state, tabs });
+}

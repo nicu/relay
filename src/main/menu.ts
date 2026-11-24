@@ -218,6 +218,7 @@ export function installAppMenu(
             : item('app.openSetupWindow', undefined),
           { type: 'separator' },
           item('tabs.new', undefined),
+          item('tabs.reopen', undefined),
           item('tabs.closeActive', undefined),
           // A command, so its key is the keymap's (⇧⌘W) and can be changed.
           item('window.close', undefined),

@@ -196,6 +196,33 @@ describe('tabs', () => {
     expect(pages()).toEqual(['timesheet']);
   });
 
+  it('reopens the tab closed last where it was, with its history, newest first', () => {
+    const { tabs, pages, idOf, state } = setup();
+    for (const page of ['my-work', 'issue:NW-1', 'timesheet'])
+      tabs.open({ page }, headless);
+    const nw1 = idOf('issue:NW-1');
+    tabs.navigate(nw1, 'issue:NW-2');
+    tabs.close({ ids: [nw1] }, inWindow);
+    tabs.close({ ids: [idOf('timesheet')] }, inWindow);
+    expect(pages()).toEqual(['my-work']);
+
+    expect(tabs.reopenClosed(inWindow)).not.toBe(nw1);
+    expect(pages()).toEqual(['my-work', 'timesheet']);
+    expect(tabs.reopenClosed(inWindow)).toBe(nw1);
+    expect(pages()).toEqual(['my-work', 'issue:NW-2', 'timesheet']);
+    expect(state().tabs[1].history).toEqual(['issue:NW-1', 'issue:NW-2']);
+    expect(tabs.reopenClosed(inWindow)).toBeNull();
+  });
+
+  it('skips a closed tab undo already brought back', () => {
+    const { tabs, pages, idOf, undos } = setup();
+    for (const page of ['my-work', 'timesheet']) tabs.open({ page }, headless);
+    tabs.close({ ids: [idOf('timesheet')] }, inWindow);
+    undos.at(-1)!();
+    expect(pages()).toEqual(['my-work', 'timesheet']);
+    expect(tabs.reopenClosed(inWindow)).toBeNull();
+  });
+
   it('pins several tabs, each after the pinned ones', () => {
     const { tabs, state, idOf } = setup();
     for (const page of ['a', 'b', 'c']) tabs.open({ page }, headless);

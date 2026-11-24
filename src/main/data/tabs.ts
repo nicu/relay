@@ -26,6 +26,9 @@ import {
   renamePage,
   revertChange,
   sameTabs,
+  closedBy,
+  reopenTab,
+  type ClosedTab,
   setIssuePinned,
   setPinned,
   stepTab,
@@ -92,6 +95,9 @@ function loadTabs(settings: Settings, owner: string): TabsState {
  * aren't, nor is browsing within a tab. Without an id, a verb acts on the tab
  * the window shows (`nav.shown`).
  */
+/** How many closed tabs Reopen closed tab remembers. */
+const MAX_CLOSED = 25;
+
 export function createTabs({ data, settings, stores, record }: TabsDeps) {
   let state = loadTabs(settings, ownerOf(settings));
   // Tabs of drafts or new issues no longer stored (discarded before their
@@ -215,6 +221,13 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
    * Applies a transition. From a window it's recorded for undo (redo runs it
    * again on whatever the tabs are then); otherwise it just runs.
    */
+  /** Tabs closed this session, newest last: Reopen closed tab takes them back. */
+  const closed: ClosedTab[] = [];
+  const keepClosed = (before: TabsState, after: TabsState) => {
+    closed.push(...closedBy(before, after));
+    closed.splice(0, Math.max(0, closed.length - MAX_CLOSED));
+  };
+
   const change = (
     origin: TabsOrigin,
     words: { label: string; done: string },
@@ -222,6 +235,7 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
   ) => {
     const first = transition(state);
     if (sameTabs(first, state)) return;
+    keepClosed(state, first);
     if (!origin.window) {
       save(first);
       return;
@@ -362,6 +376,28 @@ export function createTabs({ data, settings, stores, record }: TabsDeps) {
             s.tabs.filter((t) => !t.pinned && t.id !== id).map((t) => t.id),
           ),
       );
+    },
+
+    /**
+     * The tab closed last (and not back since) reopened where it was, with
+     * its history: its id, for the window to show; null when none is left.
+     */
+    reopenClosed(origin: TabsOrigin): string | null {
+      const open = new Set(state.tabs.map((tab) => tab.id));
+      let next = closed.pop();
+      while (next && open.has(next.tab.id)) next = closed.pop();
+      if (!next) return null;
+      const reopening = next;
+      const what = nameOf(reopening.tab.id, {
+        ...state,
+        tabs: [reopening.tab],
+      });
+      change(
+        origin,
+        { label: `Reopen ${what}`, done: `Reopened ${what}` },
+        (s) => reopenTab(s, reopening),
+      );
+      return reopening.tab.id;
     },
 
     closeAll(origin: TabsOrigin) {

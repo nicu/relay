@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { assistantSetUp } from '../../shared/assistant';
 import { currentPage, isAssistantPage, releasePage } from '../../shared/pages';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
 import { showStandup } from './useActivityCursor';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
@@ -82,6 +82,10 @@ export function useWindowPage() {
   useCommandHandler('nav.forward', navigation.forward);
   useCommandHandler('tabs.new', navigation.newTab);
   useCommandHandler('tabs.show', ({ id }) => navigation.show(id));
+  useCommandHandler('tabs.reopen', async () => {
+    const reopened = await runCommand('tabs.reopenClosed', undefined);
+    if (reopened) navigation.show(reopened.id);
+  });
 
   // No model set up: no Assistant anywhere (its pages, its side panel). Its
   // pages close when the model goes (or a restored place names one).

@@ -54,6 +54,10 @@ export function registerTabs(
   commands.handle('tabs.move', ({ id, before }, origin) =>
     tabs.move(id, before, origin),
   );
+  commands.handle('tabs.reopenClosed', (_params, origin) => {
+    const id = tabs.reopenClosed(origin);
+    return id ? { id } : null;
+  });
 
   return { clear: tabs.clear };
 }

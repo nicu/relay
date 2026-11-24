@@ -1357,11 +1357,18 @@ export interface CommandMap {
   'tabs.setPinned': Spec<{ id?: string; key?: string; pinned: boolean }>;
   /** Moves a tab before another, or to the end of its part of the strip (a drag). */
   'tabs.move': Spec<{ id: string; before?: string | null }>;
+  /**
+   * The tab closed last this session back where it was, with its history;
+   * its id, or null when none is left (⇧⌘T is the window's `tabs.reopen`).
+   */
+  'tabs.reopenClosed': Spec<undefined, { id: string } | null>;
   // Tabs (window).
   /** A new tab on the "Open to" page (⌘T, the strip's +). */
   'tabs.new': Spec;
   /** Shows a tab in this window. */
   'tabs.show': Spec<{ id: string }>;
+  /** Reopens the tab closed last and shows it (⇧⌘T), as a browser does. */
+  'tabs.reopen': Spec;
   /** Closes the shown tab (⌘W). */
   'tabs.closeActive': Spec;
   /** Closes the window it's run from (the spotlight: hides it). */
@@ -2323,12 +2330,18 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'tabs.setPinned': { host: 'main', title: 'Pin' },
   'tabs.move': { host: 'main', title: 'Move tab' },
+  'tabs.reopenClosed': { host: 'main', title: 'Reopen closed tab' },
   'tabs.new': {
     host: 'window',
     title: 'New tab',
     palette: { section: 'tabs' },
   },
   'tabs.show': { host: 'window', title: 'Show tab' },
+  'tabs.reopen': {
+    host: 'window',
+    title: 'Reopen closed tab',
+    palette: { section: 'tabs' },
+  },
   'tabs.closeActive': {
     host: 'window',
     title: 'Close tab',

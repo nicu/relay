@@ -93,7 +93,8 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'tabs.new': 'Mod+T',
-  'issues.openInTab': 'Mod+Shift+T',
+  'tabs.reopen': 'Mod+Shift+T',
+  'issues.openInTab': 'Mod+Alt+Enter',
   // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
   // conversation on the Assistant page).
   'issues.create': 'Mod+N',

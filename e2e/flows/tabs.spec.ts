@@ -164,6 +164,18 @@ test('the strip scrolls once its tabs are as narrow as they go', async ({
   await expect(page.getByTestId('tab-strip-new')).toBeVisible();
 });
 
+test('⇧⌘T reopens the tab closed last, where it was', async ({ page }) => {
+  await ready(page);
+  await press(page, 'Mod+T');
+  await show(page, 'timesheet');
+  await expect(stripTab(page, 'Timesheet')).toHaveCount(1);
+  await press(page, 'Mod+W');
+  await expect(stripTab(page, 'Timesheet')).toHaveCount(0);
+  await press(page, 'Mod+Shift+T');
+  await expect(stripTab(page, 'Timesheet')).toHaveCount(1);
+  await expect(shownTab(page)).toHaveAttribute('aria-label', 'Timesheet');
+});
+
 test('a tab dragged lands where it’s dropped', async ({ page }) => {
   await ready(page);
   await press(page, 'Mod+T');

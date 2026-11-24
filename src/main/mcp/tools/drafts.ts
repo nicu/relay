@@ -87,7 +87,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
    */
   const refreshActivity = async () => {
     try {
-      await deps.commands.run('activity.refresh', undefined);
+      await deps.commands.run('activity.refresh', { ifStale: true });
     } catch {
       // What's stored is still an answer.
     }

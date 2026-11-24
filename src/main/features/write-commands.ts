@@ -171,6 +171,18 @@ export function registerWriteCommands(
     } else outbox.discard(id);
   });
 
+  // One issue written: the same outcome a batch returns.
+  const wrote = (key: string): BatchOutcome => ({
+    changed: [key],
+    unchanged: [],
+    refused: [],
+  });
+  const unchanged = (key: string): BatchOutcome => ({
+    changed: [],
+    unchanged: [key],
+    refused: [],
+  });
+
   commands.handle('issues.assignToMe', ({ key }, origin) => {
     const connection = stores.get('jira.connection');
     if (connection?.status !== 'connected') {
@@ -181,14 +193,17 @@ export function registerWriteCommands(
       { key, accountId: connection.account.id },
       { record: !!origin.window },
     );
+    return wrote(key);
   });
-  commands.handle('issues.unassign', ({ key }, origin) =>
-    write('issueAssign', { key, accountId: null }, { record: !!origin.window }),
-  );
+  commands.handle('issues.unassign', ({ key }, origin) => {
+    write('issueAssign', { key, accountId: null }, { record: !!origin.window });
+    return wrote(key);
+  });
 
-  commands.handle('issues.removeRelation', (params, origin) =>
-    write('issueRelationRemove', params, { record: !!origin.window }),
-  );
+  commands.handle('issues.removeRelation', (params, origin) => {
+    write('issueRelationRemove', params, { record: !!origin.window });
+    return wrote(params.key);
+  });
   // Backlinks: a mentioning issue linked to the one it names (Relates to
   // unless asked), kept with a draft when the mentioning one is a draft.
   commands.handle(
@@ -203,15 +218,22 @@ export function registerWriteCommands(
       const params = isDraftIssueKey(otherKey)
         ? { key: otherKey, otherKey: key, ...how, side: otherSide(how.side) }
         : { key, otherKey, ...how };
-      return write('issueRelationAdd', params, { record: !!origin.window });
+      write('issueRelationAdd', params, { record: !!origin.window });
+      return wrote(key);
     },
   );
-  commands.handle('issues.deleteAttachment', (params, origin) =>
-    write('issueAttachmentRemove', params, { record: !!origin.window }),
-  );
-  commands.handle('comments.delete', ({ key, id }, origin) =>
-    write('issueCommentDelete', { key, id }, { record: !!origin.window }),
-  );
+  commands.handle('issues.deleteAttachment', (params, origin) => {
+    write('issueAttachmentRemove', params, { record: !!origin.window });
+    return wrote(params.key);
+  });
+  commands.handle('issues.removeWebLink', ({ key, id }, origin) => {
+    write('issueLinkRemove', { key, id }, { record: !!origin.window });
+    return wrote(key);
+  });
+  commands.handle('comments.delete', ({ key, id }, origin) => {
+    write('issueCommentDelete', { key, id }, { record: !!origin.window });
+    return wrote(key);
+  });
 
   // Waits for Jira's answer: the window opens what it came to, or stays on
   // the draft (outbox.whenPublished).
@@ -245,9 +267,9 @@ export function registerWriteCommands(
     },
   );
   commands.handle('issues.discardDraft', ({ key }, origin) => {
-    if (isDraftIssueKey(key)) {
-      write('issueDraftDiscard', { keys: [key] }, { record: !!origin.window });
-    }
+    if (!isDraftIssueKey(key)) return unchanged(key);
+    write('issueDraftDiscard', { keys: [key] }, { record: !!origin.window });
+    return wrote(key);
   });
   commands.handle('issues.publishDrafts', async ({ keys }, origin) => {
     // With the draft epics they go in, epics first.

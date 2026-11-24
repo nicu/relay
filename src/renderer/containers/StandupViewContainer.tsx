@@ -29,7 +29,7 @@ export function StandupViewContainer() {
 
   // A visit refreshes the activity it's made from, as Activity's does.
   useEffect(() => {
-    void runCommand('activity.refresh', undefined);
+    void runCommand('activity.refresh', { ifStale: true });
   }, []);
   // Days to come have nothing to say.
   const show = (day: string) =>

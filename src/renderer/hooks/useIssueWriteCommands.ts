@@ -53,38 +53,48 @@ export function useIssueWriteCommands() {
       show,
     );
   });
-  useCommandHandler('issues.changeReporter', ({ key }) => {
-    void menus.people(key, 'reporter').then(show);
+  useCommandHandler('issues.changeReporter', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.reporter(all) : menus.people(key, 'reporter')).then(
+      show,
+    );
   });
-  useCommandHandler('issues.changePoints', ({ key }) => {
-    void menus.points(key).then(show);
+  useCommandHandler('issues.changePoints', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.points(all) : menus.points(key)).then(show);
   });
   useCommandHandler('issues.changeLabels', ({ key, keys }) => {
     const all = several(keys);
     void (all ? menus.many.labels(all) : menus.labels(key)).then(show);
   });
   // With a day (a calendar's drop), no menu: main sets it, an undo step.
-  useCommandHandler('issues.changeDueDate', ({ key, day }) => {
+  useCommandHandler('issues.changeDueDate', ({ key, keys, day }) => {
+    const all = several(keys);
     if (day !== undefined) {
       void runCommand('issues.setFieldMany', {
-        keys: [key],
+        keys: all ? [...all] : [key],
         field: 'duedate',
         value: day,
       });
       return;
     }
-    void menus.date(key, 'duedate').then(show);
+    void (
+      all ? menus.many.date(all, 'duedate') : menus.date(key, 'duedate')
+    ).then(show);
   });
-  useCommandHandler('issues.changeStartDate', ({ key, day }) => {
+  useCommandHandler('issues.changeStartDate', ({ key, keys, day }) => {
+    const all = several(keys);
     if (day !== undefined) {
       void runCommand('issues.setFieldMany', {
-        keys: [key],
+        keys: all ? [...all] : [key],
         field: 'startDate',
         value: day,
       });
       return;
     }
-    void menus.date(key, 'startDate').then(show);
+    void (
+      all ? menus.many.date(all, 'startDate') : menus.date(key, 'startDate')
+    ).then(show);
   });
   useCommandHandler('issues.showFields', ({ key }) => {
     void menus.fields(key).then(show);

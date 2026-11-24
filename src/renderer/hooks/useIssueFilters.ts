@@ -7,7 +7,7 @@ const NO_FILTERS: IssueFilters = {};
 
 /**
  * A view's filters (`epic:ONE-12`, `my-work`): the `issues.filters` store,
- * each change an undoable command (`issues.setFilter`, `issues.resetFilters`)
+ * each change an undoable command (`issues.setFilter`, `issues.clearFilters`)
  * kept across launches. A field takes several values (any of them), or one
  * for a field that takes one (a date window).
  */
@@ -23,7 +23,7 @@ export function useIssueFilters(viewId: string) {
    */
   const toggle = (field: FilterField, value: string) =>
     void runCommand('issues.toggleFilter', { view: viewId, field, value });
-  const clear = () => void runCommand('issues.resetFilters', { view: viewId });
+  const clear = () => void runCommand('issues.clearFilters', { view: viewId });
 
   return { filters, set, toggle, clear };
 }

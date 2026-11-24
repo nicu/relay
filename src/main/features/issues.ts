@@ -95,15 +95,17 @@ export function registerIssues(
   commands.handle('issues.jqlSearch', ({ jql, limit }) =>
     reads.jqlSearch(jql, limit),
   );
-  commands.handle('issues.textSearch', ({ text, limit }) =>
-    reads.textSearch(text, limit),
-  );
   commands.handle('issues.lookup', ({ key, again }) =>
     reads.lookup(key, again),
   );
   // The Search page's Search Jira: a failure (offline, Jira refusing) is
   // kept on the Errors page, then thrown to the caller.
-  commands.handle('search.jira', async ({ query, limit, again }) => {
+  commands.handle('search.jira', async ({ query, limit, again, typing }) => {
+    // As the user types: what isn't stored yet, kept in no list.
+    if (typing) {
+      const issues = await reads.textSearch(query, limit);
+      return { keys: issues.map((issue) => issue.key), issues };
+    }
     try {
       const found = await reads.searchJira(query, limit, again);
       context.errors.resolve(errorRefs.searchJira, 'succeeded');
@@ -136,11 +138,12 @@ export function registerIssues(
     site.versionChoices(key),
   );
 
-  commands.handle('sync.refreshAll', async () => {
+  commands.handle('sync.refreshAll', async (params) => {
     const client = jira.client();
+    const force = !params?.ifStale;
     await Promise.all([
-      sync.refreshAll({ force: true }),
-      client && site.loadProjects(client, { force: true }),
+      sync.refreshAll({ force }),
+      client && site.loadProjects(client, { force }),
     ]);
   });
 

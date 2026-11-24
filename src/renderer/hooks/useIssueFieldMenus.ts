@@ -214,6 +214,21 @@ export function useIssueFieldMenus() {
     fixVersions: (keys: readonly string[]) => fixVersionsMenuMany(keys),
     labels: (keys: readonly string[], shown?: Set<string>) =>
       labelsMenuMany(keys, shown),
+    reporter: (keys: readonly string[]) =>
+      peopleMenu({
+        label: `Reporter of ${plural(keys.length, 'issue')}`,
+        pick: (person) =>
+          person &&
+          void setFieldOfAll(keys)({
+            key: keys[0],
+            field: 'reporter',
+            value: person,
+          }),
+      }),
+    points: (keys: readonly string[]) =>
+      pointsMenu(keys[0], setFieldOfAll(keys)),
+    date: (keys: readonly string[], field: 'duedate' | 'startDate') =>
+      dateMenu(keys[0], field, setFieldOfAll(keys)),
   };
 
   /** A selection menu's field submenus, as one issue's are. */

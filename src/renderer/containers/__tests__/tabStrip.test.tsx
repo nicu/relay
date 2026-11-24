@@ -57,7 +57,7 @@ function fakeMain({ late = false } = {}) {
 let navigation: ReturnType<typeof useNavigation>;
 function Window() {
   navigation = useNavigation({ page: 'needs-me', home: 'needs-me' });
-  useTabCommands({ navigation, activeIssue: null });
+  useTabCommands({ navigation });
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
   useCommandHandler('tabs.new', navigation.newTab);

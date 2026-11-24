@@ -19,7 +19,6 @@ const openUrl = (url: string) => void runCommand('app.openExternal', { url });
  */
 export function useWebLinks(issueKey: string, links: readonly IssueWebLink[]) {
   const openMenu = useContextMenu();
-  const removeLink = useMutation('issueLinkRemove');
   const views = links.map(linkView);
   return {
     views,
@@ -41,11 +40,15 @@ export function useWebLinks(issueKey: string, links: readonly IssueWebLink[]) {
           ...(link.source === 'local'
             ? [
                 { separator: true } as const,
-                {
-                  label: 'Remove',
-                  run: () =>
-                    void removeLink.run({ key: issueKey, id: link.id }),
-                },
+                commandEntry(
+                  'issues.removeWebLink',
+                  () =>
+                    void runCommand('issues.removeWebLink', {
+                      key: issueKey,
+                      id: link.id,
+                    }),
+                  { label: 'Remove' },
+                ),
               ]
             : []),
         ],
@@ -55,11 +58,13 @@ export function useWebLinks(issueKey: string, links: readonly IssueWebLink[]) {
   };
 }
 
-/** Adding a link here (`issues.addLink`): the field, while it's open. */
+/** Adding a link here (`issues.addWebLink`): the field, while it's open. */
 export function useAddLink(issueKey: string) {
   const addLink = useMutation('issueLinkAdd');
   const [adding, setAdding] = useState<string | null>(null);
-  useCommandHandler('issues.addLink', () => setAdding(''));
+  useCommandHandler('issues.addWebLink', ({ key }) => {
+    if (key === issueKey) setAdding('');
+  });
   return {
     /** What's typed in the add-a-link field, while it's open. */
     adding,

@@ -37,7 +37,7 @@ const JQL_MAX = 200;
 /** The `jql` list keeps this many results across searches, newest first. */
 const JQL_KEEP = 500;
 const JQL_OFFLINE = 'Jira is offline; use search_issues for the local cache.';
-/** `issues.textSearch`: results per search by default, and at most. */
+/** `search.jira { typing }`: results per search by default, and at most. */
 const TEXT_LIMIT = 8;
 const TEXT_MAX = 50;
 const TEXT_OFFLINE = 'Jira is offline; only stored issues can be searched.';

@@ -159,7 +159,7 @@ export function registerActivity(
   });
 
   commands.handle('activity.refresh', async (params) => {
-    const force = params?.force ?? false;
+    const force = !params?.ifStale;
     // Git on its own clock: it needs no connection, and the topic's sync is
     // skipped while fresh (its time survives a restart, the scan's doesn't).
     await scanGit(force);

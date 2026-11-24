@@ -250,7 +250,7 @@ export function IssueFilterBarContainer({
       live: () => latest.current.fieldRows(field),
     });
   });
-  useCommandHandler('issues.clearFilters', onClearAll);
+  useCommandHandler('issues.clearFiltersSelected', onClearAll);
 
   const pills: FilterPillView[] = [
     ...(people

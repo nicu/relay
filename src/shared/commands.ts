@@ -113,6 +113,10 @@ export interface SelectionField {
   keys?: string[];
 }
 
+// A main command that writes one issue returns a `BatchOutcome` too (its
+// key in `changed`, or `unchanged`), as the batches do; a write the app
+// can't make throws, recorded on the Errors page.
+
 export interface CommandMap {
   // App
   'app.openMainWindow': Spec;
@@ -254,7 +258,12 @@ export interface CommandMap {
   'issues.copyKey': Spec<{ key: string }>;
   /** Copies the issue's Jira link, or with `commentId` the comment's. */
   'issues.copyLink': Spec<{ key: string; commentId?: string }>;
-  'sync.refreshAll': Spec;
+  /**
+   * Reads every list and the projects from Jira again (Refresh all). The
+   * refreshes share one shape: by hand they read now; `ifStale` (not asked
+   * by hand) only what is older than Sync every.
+   */
+  'sync.refreshAll': Spec<{ ifStale?: boolean } | undefined>;
   /**
    * ⌘R: reads again from Jira everything the window shows now (the page's
    * list, the epic, the open issue, its comments, the inbox, worklogs).
@@ -882,16 +891,16 @@ export interface CommandMap {
   /** Opens the fix versions menu of an issue (a checklist). */
   'issues.changeFixVersions': Spec<SelectionField>;
   /** Opens the people picker for an issue's reporter. */
-  'issues.changeReporter': Spec<{ key: string }>;
+  'issues.changeReporter': Spec<SelectionField>;
   /** Opens an issue's story points menu (the usual sizes, or one typed). */
-  'issues.changePoints': Spec<{ key: string }>;
+  'issues.changePoints': Spec<SelectionField>;
   /** Opens an issue's labels menu (its labels to take off, one typed to add). */
   'issues.changeLabels': Spec<SelectionField>;
   /**
    * Opens an issue's due date menu (near days, or one typed); with `day`,
    * sets it to that day (null: none) without asking (a calendar's drop).
    */
-  'issues.changeDueDate': Spec<{ key: string; day?: string | null }>;
+  'issues.changeDueDate': Spec<SelectionField & { day?: string | null }>;
   /**
    * The issue's due date a day earlier or later (an issue calendar's ⌥←
    * ⌥→), an undo step; back with the new day. Refused without a due date.
@@ -902,7 +911,7 @@ export interface CommandMap {
    * Opens an issue's start date menu, where the site has the field; with
    * `day`, sets it to that day (null: none) without asking (a calendar's drop).
    */
-  'issues.changeStartDate': Spec<{ key: string; day?: string | null }>;
+  'issues.changeStartDate': Spec<SelectionField & { day?: string | null }>;
   /**
    * Opens the menu of an issue's fields its labels leave out (reporter,
    * type, sprint, fix versions, points, labels, dates), each with its value.
@@ -930,7 +939,7 @@ export interface CommandMap {
   /** Opens one of the user's comments for editing, where it is shown. */
   'comments.edit': Spec<{ key: string; id: string }>;
   /** Deletes a comment (undoable). */
-  'comments.delete': Spec<{ key: string; id: string }>;
+  'comments.delete': Spec<{ key: string; id: string }, BatchOutcome>;
   /** Puts the cursor in the issue's title, where the issue is shown. */
   'issues.rename': Spec<{ key: string }>;
   /** Opens the issue's description for editing, where the issue is shown. */
@@ -956,9 +965,12 @@ export interface CommandMap {
    */
   'issues.attachFile': Spec<{ key: string } | undefined>;
   /** Removes a file from an issue, in Jira too; undoable while Jira has it. */
-  'issues.deleteAttachment': Spec<{ key: string; id: string }>;
+  'issues.deleteAttachment': Spec<{ key: string; id: string }, BatchOutcome>;
   /** Removes an issue link (`id` as Related lists it), in Jira too; undoable. */
-  'issues.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
+  'issues.removeRelation': Spec<
+    { key: string; otherKey: string; id: string },
+    BatchOutcome
+  >;
   // Backlinks (docs/plans/notion-obsidian.md § 1): an issue whose text
   // names `key` and has no link to it (its rail's Connections).
   /**
@@ -966,12 +978,15 @@ export interface CommandMap {
    * side `key` is on as `issueRelationAdd` takes them, else Relates to
    * (`defaultMentionLink`). Through the outbox; undoable from a window.
    */
-  'issues.linkMention': Spec<{
-    key: string;
-    otherKey: string;
-    type?: string;
-    side?: LinkSide;
-  }>;
+  'issues.linkMention': Spec<
+    {
+      key: string;
+      otherKey: string;
+      type?: string;
+      side?: LinkSide;
+    },
+    BatchOutcome
+  >;
   /** The issues that mention `key` with no link to it, as a menu: a pick links it (Relates to). */
   'issues.linkMentions': Spec<{ key: string }>;
   /**
@@ -1101,7 +1116,7 @@ export interface CommandMap {
     { key: string; startedAt: number; seconds: number },
     { id: string }
   >;
-  'issues.assignToMe': Spec<{ key: string }>;
+  'issues.assignToMe': Spec<{ key: string }, BatchOutcome>;
   /**
    * A draft goes to Jira as a new issue, with its fields (`issueDraftPublish`),
    * and waits for Jira's answer: what it came to (its key in Jira, its `NEW-`
@@ -1111,7 +1126,7 @@ export interface CommandMap {
   /** Publishes a draft and opens what it came to (the window's). */
   'issues.publishDraftAndOpen': Spec<{ key: string }>;
   /** Drops a draft and everything under it; undoable (`issueDraftDiscard`). */
-  'issues.discardDraft': Spec<{ key: string }>;
+  'issues.discardDraft': Spec<{ key: string }, BatchOutcome>;
   /**
    * Publishes several drafts at once (a selection's menu): each waits for
    * Jira as one does, and comes back with its own outcome.
@@ -1153,7 +1168,7 @@ export interface CommandMap {
     { keys: string[]; to: { id?: string; name: string } },
     BatchMoveOutcome
   >;
-  'issues.unassign': Spec<{ key: string }>;
+  'issues.unassign': Spec<{ key: string }, BatchOutcome>;
 
   // Changes not in Jira yet (docs/data-layer.md › Outbox)
   /** Sends a change Jira refused (or one waiting) again now. */
@@ -1193,10 +1208,10 @@ export interface CommandMap {
   'issues.cancelFetchEverything': Spec;
   /**
    * Scans the linked repositories for the user's commits and reads their own
-   * Jira activity (docs/plans/activity.md); unless `force`, only what is
-   * older than a couple of minutes.
+   * Jira activity (docs/plans/activity.md); with `ifStale` (a page shown),
+   * only what is older than a couple of minutes.
    */
-  'activity.refresh': Spec<{ force?: boolean } | undefined>;
+  'activity.refresh': Spec<{ ifStale?: boolean } | undefined>;
   /** A commit (a linked repository's, by name) on its remote's site; its sha copied without one. */
   'activity.openCommit': Spec<{ repo: string; sha: string }>;
   /** A branch on its remote's site; its name copied without one. */
@@ -1249,11 +1264,6 @@ export interface CommandMap {
   'views.toggleFold': Spec<{ view: string; group: string }>;
   /** Changes some of the Timesheet's display options. */
   'timesheet.setDisplay': Spec<{ change: Partial<WeekDisplay> }>;
-  /**
-   * Online only: Jira's free-text search (summary, description, comments;
-   * not keys), newest first, default 8; stores the issues in no list.
-   */
-  'issues.textSearch': Spec<{ text: string; limit?: number }, Issue[]>;
 
   // The Search page (docs/plans/shell-redesign.md › 5, docs/ui-structure.md ›
   // Search).
@@ -1274,11 +1284,14 @@ export interface CommandMap {
    * Online only: Jira's text search (`text ~`) on the query's plain words;
    * stores each issue found as one looked up by key (the `searched` list)
    * and returns their keys, newest first (default 20, at most 50). A
-   * failure goes to the Errors page and is thrown.
+   * failure goes to the Errors page and is thrown. `typing` (⌘P, the link
+   * pickers, as the user types): the last word a prefix, summary,
+   * description and comments, default 8, the issues returned too and stored
+   * in no list, a failure only thrown.
    */
   'search.jira': Spec<
-    { query: string; limit?: number; again?: boolean },
-    { keys: string[] }
+    { query: string; limit?: number; again?: boolean; typing?: boolean },
+    { keys: string[]; issues?: Issue[] }
   >;
   /** The Search page's Search Jira, on its query: its button and ⌘K. */
   'search.searchJiraShown': Spec;
@@ -1341,10 +1354,12 @@ export interface CommandMap {
   'issues.openInTab': Spec<{ key?: string } | undefined>;
   /** Opens Recently viewed, under the title bar's clock: any page, newest first. */
   'nav.recent': Spec;
-  /** Opens the shown issue's web links in the browser. */
-  'issues.openLinks': Spec<{ key?: string } | undefined>;
-  /** Starts adding a link to the shown issue (its page's Links). */
-  'issues.addLink': Spec;
+  /** Opens the issue's web links in the browser. */
+  'issues.openWebLinks': Spec<{ key: string }>;
+  /** Starts adding a web link to the issue, where it's shown (its page's Links). */
+  'issues.addWebLink': Spec<{ key: string }>;
+  /** Removes a web link added here (`id`), in Jira too; undoable from a window. */
+  'issues.removeWebLink': Spec<{ key: string; id: string }, BatchOutcome>;
   /** ⌘P: go to an issue, recent first. */
   'view.quickOpen': Spec;
   /**
@@ -1558,7 +1573,7 @@ export interface CommandMap {
    */
   'issues.addFilter': Spec<{ field?: FilterField } | undefined>;
   /** Clears every filter of the shown issue view, people included. */
-  'issues.clearFilters': Spec;
+  'issues.clearFiltersSelected': Spec;
   /** Sets one field's filter values of a view (none: lets all through); undoable. */
   'issues.setFilter': Spec<{
     view: string;
@@ -1578,7 +1593,7 @@ export interface CommandMap {
     value: string;
   }>;
   /** Clears every filter of a view; undoable. */
-  'issues.resetFilters': Spec<{ view: string }>;
+  'issues.clearFilters': Spec<{ view: string }>;
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
   'epics.togglePerson': Spec<{ id: string }>;
   /**
@@ -2321,16 +2336,25 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Recently viewed',
     palette: { section: 'go' },
   },
-  'issues.openLinks': {
+  'issues.openWebLinks': {
     host: 'window',
-    title: 'Open issue links in browser',
-    palette: { section: 'tabs' },
+    title: 'Open web links in browser',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Open web links of {key} in browser',
+    },
   },
-  'issues.addLink': {
+  'issues.addWebLink': {
     host: 'window',
     title: 'Add web link…',
-    palette: { section: 'tabs' },
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Add web link to {key}…',
+    },
   },
+  'issues.removeWebLink': { host: 'main', title: 'Remove web link' },
   'view.quickOpen': {
     host: 'window',
     title: 'Go to issue…',
@@ -3093,7 +3117,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change reporter…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change reporter of {key}…',
       keywords: 'person creator',
     },
@@ -3103,7 +3127,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change points…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change story points of {key}…',
       keywords: 'estimate size story points',
     },
@@ -3123,7 +3147,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change due date…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change due date of {key}…',
       keywords: 'deadline target day',
     },
@@ -3159,7 +3183,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change start date…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change start date of {key}…',
       keywords: 'begin day',
     },
@@ -3427,12 +3451,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'app',
       // By hand: past the cache, as the pages' own reads aren't.
-      entries: [
-        {
-          title: 'Refresh activity from Git and Jira',
-          params: { force: true },
-        },
-      ],
+      title: 'Refresh activity from Git and Jira',
       keywords: 'scan commits repositories heatmap',
     },
   },
@@ -3473,7 +3492,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'inbox.setDisplay': { host: 'main', title: 'Inbox view options' },
   'views.set': { host: 'main', title: 'Change view' },
   'views.toggleFold': { host: 'main', title: 'Fold group' },
-  'issues.textSearch': { host: 'main', title: 'Search Jira' },
   'search.open': {
     host: 'main',
     title: 'Search',
@@ -3792,8 +3810,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'issues.setFilter': { host: 'main', title: 'Filter issues' },
   'issues.toggleFilter': { host: 'main', title: 'Filter issues' },
-  'issues.resetFilters': { host: 'main', title: 'Clear filters' },
-  'issues.clearFilters': {
+  'issues.clearFilters': { host: 'main', title: 'Clear filters' },
+  'issues.clearFiltersSelected': {
     host: 'window',
     title: 'Clear filters',
     palette: { section: 'view', keywords: 'filter reset show all' },

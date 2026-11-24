@@ -45,10 +45,12 @@ export function searchJira(query: string, again?: boolean) {
   });
 }
 
-/** Jira's free-text search (`issues.textSearch`, ⌘P and link pickers). */
-export function searchJiraText(text: string, limit?: number) {
-  return runRead('issues.textSearch', {
-    text,
+/** Jira's free-text search as the user types (`search.jira { typing }`, ⌘P and link pickers). */
+export async function searchJiraText(text: string, limit?: number) {
+  const found = await runRead('search.jira', {
+    query: text,
+    typing: true,
     ...(limit !== undefined ? { limit } : {}),
   });
+  return found?.issues ?? [];
 }

@@ -263,7 +263,7 @@ export async function fetchTriage(
 /**
  * Issues whose text matches (`text ~`: summary, description, environment,
  * comments and text custom fields; not keys), newest first, every word as
- * typed and the last as a prefix (`issues.textSearch`, ⌘P).
+ * typed and the last as a prefix (`search.jira { typing }`, ⌘P).
  */
 export async function searchJiraText(
   client: JiraClient,

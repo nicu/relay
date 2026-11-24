@@ -99,7 +99,7 @@ export function registerFilters(context: AppContext, record: RecordUndo) {
     );
   });
 
-  commands.handle('issues.resetFilters', ({ view }, origin) =>
+  commands.handle('issues.clearFilters', ({ view }, origin) =>
     change(
       origin,
       view,

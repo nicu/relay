@@ -10,13 +10,7 @@ import { openIssueLinks } from './useTabs';
  * and main told which page and tab show: undo returns to them, tab commands
  * without an id act on the tab.
  */
-export function useTabCommands({
-  navigation,
-  activeIssue,
-}: {
-  navigation: Navigation;
-  activeIssue: string | null;
-}) {
+export function useTabCommands({ navigation }: { navigation: Navigation }) {
   const { activeTab, tabs } = navigation;
   useCommandHandler(
     'tabs.closeActive',
@@ -46,9 +40,8 @@ export function useTabCommands({
     },
     !!activeTab,
   );
-  useCommandHandler('issues.openLinks', (params) => {
-    const key = params?.key ?? activeIssue;
-    if (key) void openIssueLinks([key]);
+  useCommandHandler('issues.openWebLinks', ({ key }) => {
+    void openIssueLinks([key]);
   });
   // Main knows the page and tab shown: undo returns to them, and tab
   // commands that name no tab (⌘K, MCP) act on it; a restart opens it

@@ -16,8 +16,8 @@ export function useJiraTextSearch(text: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled || text.length < 2) return;
     const timer = setTimeout(() => {
-      runCommand('issues.textSearch', { text })
-        .then((issues) => setJira({ query: text, issues: issues ?? [] }))
+      runCommand('search.jira', { query: text, typing: true })
+        .then((found) => setJira({ query: text, issues: found?.issues ?? [] }))
         .catch(() => setJira({ query: text, issues: [] }));
     }, JIRA_DELAY);
     return () => clearTimeout(timer);

@@ -50,7 +50,7 @@ export function ActivityPageContainer() {
 
   // A visit refreshes what's gone stale.
   useEffect(() => {
-    void runCommand('activity.refresh', undefined);
+    void runCommand('activity.refresh', { ifStale: true });
   }, []);
 
   // Days to come have nothing to show.

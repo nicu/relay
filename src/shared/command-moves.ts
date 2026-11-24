@@ -3,6 +3,8 @@
 // `movedCommandId` (shared/settings.ts) reads them; nothing else should.
 
 export const MOVED_COMMANDS: Readonly<Record<string, string>> = {
+  'issues.clearFilters': 'issues.clearFiltersSelected',
+  'issues.resetFilters': 'issues.clearFilters',
   'accounts.switch1': 'accounts.switchTo#1',
   'accounts.switch2': 'accounts.switchTo#2',
   'accounts.switch3': 'accounts.switchTo#3',
@@ -115,8 +117,6 @@ export const MOVED_COMMANDS: Readonly<Record<string, string>> = {
   'issue.unassign': 'issues.unassign',
   'week.setDisplay': 'timesheet.setDisplay',
   'issue.openInTab': 'issues.openInTab',
-  'issue.openLinks': 'issues.openLinks',
-  'issue.addLink': 'issues.addLink',
   'view.toggleInspector': 'view.toggleSidePanel',
   'decisions.edit': 'decisions.change',
   'decisions.remove': 'decisions.delete',

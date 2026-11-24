@@ -57,7 +57,7 @@ export function useWindowCommands({
     inboxItems,
     showInspector,
   });
-  useTabCommands({ navigation, activeIssue: page.activeIssue });
+  useTabCommands({ navigation });
   useRuleCommands({
     navigation,
     inboxItems,

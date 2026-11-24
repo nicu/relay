@@ -68,7 +68,9 @@ export function TriagePageContainer() {
       id === 'triage.acceptAssignee' ||
       id === 'triage.dismissSuggestions'
     ) {
-      for (const key of targets) void runCommand(id, { key });
+      // The whole selection in one write: one undo step.
+      if (targets.length > 0)
+        void runCommand(id, { key: targets[0], keys: targets });
     }
   };
 

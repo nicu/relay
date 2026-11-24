@@ -110,15 +110,21 @@ export function registerTriage(
     };
   };
 
-  /** Every Epic and Assignee suggestion of these issues, one undo step. */
+  /**
+   * Every Epic and Assignee suggestion of these issues (only those of
+   * `kind`, when named), one undo step.
+   */
   const acceptAll = async (
     keys: readonly string[],
     origin: CommandContext,
+    kind?: TriageKind,
   ): Promise<TriageAccepted> => {
     const unique = [...new Set(keys)];
     const all = await suggestionsOf(unique);
     const planned = unique.flatMap((key) =>
-      acceptable(all[key] ?? []).map((suggestion) => ({ key, suggestion })),
+      acceptable(all[key] ?? [])
+        .filter((suggestion) => !kind || suggestion.kind === kind)
+        .map((suggestion) => ({ key, suggestion })),
     );
     const outcome: TriageAccepted = { accepted: [], refused: [] };
     if (planned.length === 0) return outcome;
@@ -156,11 +162,17 @@ export function registerTriage(
   commands.handle('triage.accept', ({ key, kind, value }, origin) =>
     acceptOne(key, kind, value, origin),
   );
-  commands.handle('triage.acceptEpic', ({ key }, origin) =>
-    acceptOne(key, 'epic', undefined, origin),
+  // One row: its suggestion (a missing one says so); a selection: each
+  // that has one, one undo step.
+  commands.handle('triage.acceptEpic', ({ key, keys }, origin) =>
+    keys && keys.length > 1
+      ? acceptAll(keys, origin, 'epic')
+      : acceptOne(keys?.[0] ?? key, 'epic', undefined, origin),
   );
-  commands.handle('triage.acceptAssignee', ({ key }, origin) =>
-    acceptOne(key, 'assignee', undefined, origin),
+  commands.handle('triage.acceptAssignee', ({ key, keys }, origin) =>
+    keys && keys.length > 1
+      ? acceptAll(keys, origin, 'assignee')
+      : acceptOne(keys?.[0] ?? key, 'assignee', undefined, origin),
   );
   commands.handle('triage.acceptAll', ({ keys }, origin) =>
     acceptAll(keys, origin),
@@ -177,22 +189,43 @@ export function registerTriage(
       { record: !!origin.window },
     );
   });
-  // The row's Epic and Assignee suggestions, one undo step.
-  commands.handle('triage.dismissSuggestions', async ({ key }, origin) => {
-    const shown = acceptable((await suggestionsOf([key]))[key] ?? []);
-    if (shown.length === 0) return;
-    write.all(
-      shown.map((one) => ({
-        mutation: 'triageDismiss' as const,
-        params: { key, kind: one.kind, value: one.value, label: one.label },
-      })),
-      {
-        record: !!origin.window,
-        step: () => ({
-          label: `Dismiss suggestions for ${key}`,
-          done: `Dismissed ${listed(shown.map((one) => one.label))} for ${key}`,
-        }),
-      },
-    );
-  });
+  // The row's Epic and Assignee suggestions, or the selection's: one undo
+  // step.
+  commands.handle(
+    'triage.dismissSuggestions',
+    async ({ key, keys }, origin) => {
+      const targets = [...new Set(keys && keys.length > 0 ? keys : [key])];
+      const all = await suggestionsOf(targets);
+      const shown = targets.flatMap((one) =>
+        acceptable(all[one] ?? []).map((suggestion) => ({
+          key: one,
+          suggestion,
+        })),
+      );
+      if (shown.length === 0) return;
+      const what =
+        targets.length === 1 ? targets[0] : `${targets.length} issues`;
+      write.all(
+        shown.map(({ key: one, suggestion }) => ({
+          mutation: 'triageDismiss' as const,
+          params: {
+            key: one,
+            kind: suggestion.kind,
+            value: suggestion.value,
+            label: suggestion.label,
+          },
+        })),
+        {
+          record: !!origin.window,
+          step: () => ({
+            label: `Dismiss suggestions for ${what}`,
+            done:
+              targets.length === 1
+                ? `Dismissed ${listed(shown.map(({ suggestion }) => suggestion.label))} for ${what}`
+                : `Dismissed suggestions for ${what}`,
+          }),
+        },
+      );
+    },
+  );
 }

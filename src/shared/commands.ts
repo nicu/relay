@@ -1939,10 +1939,19 @@ export interface CommandMap {
   'triage.acceptAll': Spec<{ keys: string[] }, TriageAccepted>;
   /** Dismisses a suggestion: that value never returns for that issue; undoable. */
   'triage.dismiss': Spec<{ key: string; kind: TriageKind; value?: string }>;
-  /** Accepts an issue's suggested epic (⇧⌥E on a Triage row). */
-  'triage.acceptEpic': Spec<{ key: string }, TriageAccepted>;
-  /** Accepts an issue's suggested assignee (⇧⌥O on a Triage row). */
-  'triage.acceptAssignee': Spec<{ key: string }, TriageAccepted>;
+  /**
+   * Accepts an issue's suggested epic (⇧⌥E on a Triage row), or each of
+   * the selection's (`keys`), one undo step.
+   */
+  'triage.acceptEpic': Spec<{ key: string; keys?: string[] }, TriageAccepted>;
+  /**
+   * Accepts an issue's suggested assignee (⇧⌥O on a Triage row), or each
+   * of the selection's (`keys`), one undo step.
+   */
+  'triage.acceptAssignee': Spec<
+    { key: string; keys?: string[] },
+    TriageAccepted
+  >;
   /**
    * Accepts the Epic and Assignee suggestions of the row, or of the
    * selection (`keys`), one undo step (⌥Y).
@@ -1951,8 +1960,11 @@ export interface CommandMap {
     { key: string; keys?: string[] },
     TriageAccepted
   >;
-  /** Dismisses the row's Epic and Assignee suggestions (⇧⌥D). */
-  'triage.dismissSuggestions': Spec<{ key: string }>;
+  /**
+   * Dismisses the row's Epic and Assignee suggestions (⇧⌥D), or the
+   * selection's (`keys`), one undo step.
+   */
+  'triage.dismissSuggestions': Spec<{ key: string; keys?: string[] }>;
   /** Accepts every suggestion on Triage's list, one undo step (⇧⌥Y; the page's). */
   'triage.acceptAllShown': Spec;
 

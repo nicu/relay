@@ -2,14 +2,12 @@
 // and an issue view's calendar.
 
 import { addDays, parseIsoDate } from '../../shared/calendar';
-import { formatDayMonth } from '../../shared/format';
-
-const weekdayName = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+import { formatDayMonth, formatWeekday } from '../../shared/format';
 
 /** The grid's weekday names, from its first day (`2026-11-02`): `Mon` … `Sun`. */
 export function monthWeekdays(firstDay: string): string[] {
   return Array.from({ length: 7 }, (_, index) =>
-    weekdayName.format(parseIsoDate(addDays(firstDay, index))),
+    formatWeekday(parseIsoDate(addDays(firstDay, index))),
   );
 }
 

@@ -37,6 +37,7 @@ import { resolveRepos, type ResolvedRepos } from './tools/resolve';
 import { stopAll, stopSignal } from './tools/run';
 import { demoAllows, guardFetch } from '../demo/network';
 import { errorMessage } from '../../shared/errors';
+import { plural } from '../../shared/format';
 
 // Demo mode (src/main/demo/): a model on this machine only, as main allows.
 if (process.env.RELAY_DEMO)
@@ -783,6 +784,3 @@ function causes(error: unknown) {
 
 const shorten = (text: string) =>
   text.length > 200 ? `${text.slice(0, 200)}…` : text;
-
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count === 1 ? '' : 's'}`;

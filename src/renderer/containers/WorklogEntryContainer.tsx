@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { formatDuration } from '../../shared/calendar';
 import type { IssueWorklog } from '../../shared/data/models';
-import { formatClock, formatDay } from '../../shared/format';
+import { formatClock, formatDay, formatDuration } from '../../shared/format';
 import { useActivityMenu } from '../hooks/useActivityMenu';
 import { menuTriggers } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';

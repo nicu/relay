@@ -1,6 +1,7 @@
 import { siteHost, type JiraConnection } from '../../shared/jira-connection';
 import type { AccountView } from '../../shared/stores';
 import type { MenuEntry } from '../hooks/useContextMenu';
+import { initials } from '../../shared/format';
 
 /** The sidebar header's account switcher: the window's Jira site. */
 export interface AccountSwitcherView {
@@ -27,7 +28,7 @@ export function accountSwitcherView(
   const name = shortName(host, connection.site.name);
   return {
     name,
-    initials: initialsOf(name),
+    initials: initials(name),
     host,
     who: connection.account.email ?? connection.account.name,
   };
@@ -43,17 +44,6 @@ function shortName(host: string, fallback: string) {
   return /^[\d.]+$|^localhost$/.test(hostname)
     ? hostname
     : hostname.split('.')[0] || fallback;
-}
-
-/** `acme` → `AC`, `side-co` → `SC`. */
-function initialsOf(name: string) {
-  if (/^[\d.]+$/.test(name)) return name.slice(0, 2);
-  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const letters =
-    words.length > 1
-      ? words[0][0] + words[1][0]
-      : (words[0] ?? '?').slice(0, 2);
-  return letters.toUpperCase();
 }
 
 /** What the account menu's rows run. */

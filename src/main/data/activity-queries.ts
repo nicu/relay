@@ -10,7 +10,6 @@ import type {
 import type { Repository } from '../../shared/assistant';
 import {
   addDays,
-  formatDuration,
   isoDate,
   isWorkingDay,
   parseIsoDate,
@@ -44,6 +43,7 @@ import {
   workedOnRanges,
   type WorkedOnWindow,
 } from '../../shared/worked-on';
+import { formatDuration } from '../../shared/format';
 
 /** Fields Jira changes when time is logged, not work of their own. */
 const WORKLOG_FIELDS = new Set([

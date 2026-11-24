@@ -11,6 +11,7 @@ import type {
   Evidence,
   ProposeResult,
 } from './model';
+import { plural } from '../format';
 
 export const FIELD_WORDS: Record<ChangeField, string> = {
   status: 'status',
@@ -157,8 +158,7 @@ export function startsTicked(op: ChangeOp, hasSource: boolean): boolean {
 }
 
 /** "3 changes", "1 change". */
-export const changesCount = (count: number) =>
-  `${count} ${count === 1 ? 'change' : 'changes'}`;
+export const changesCount = (count: number) => `${plural(count, 'change')}`;
 
 /** The review's title: "Claude Code proposes 3 changes". */
 export function changeSetText(set: Pick<ChangeSet, 'source' | 'ops'>): string {

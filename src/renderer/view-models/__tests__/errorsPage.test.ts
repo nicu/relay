@@ -21,7 +21,7 @@ const entry = (over: Partial<ErrorEntry> = {}): ErrorEntry => ({
 
 describe('an error’s row and actions', () => {
   it('is red while failing, faint once resolved, and counts repeats', () => {
-    expect(errorRowView(entry(), 60_000)).toMatchObject({
+    expect(errorRowView(entry(), 60_000, '24h')).toMatchObject({
       tone: 'bad',
       icon: 'refused',
       source: 'Jira refusal',
@@ -32,6 +32,7 @@ describe('an error’s row and actions', () => {
       errorRowView(
         entry({ resolution: 'succeeded', count: 3, source: 'sync' }),
         0,
+        '24h',
       ),
     ).toMatchObject({ tone: 'faint', source: 'Sync ×3', resolved: true });
   });

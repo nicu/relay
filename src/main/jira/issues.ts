@@ -4,6 +4,7 @@ import { myWorkJql } from '../../shared/involvement';
 import { LIST_MAX } from '../../shared/list-membership';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
+import { issueKeyProject } from '../../shared/issue-key';
 
 export const ISSUE_FIELDS = [
   'summary',
@@ -114,7 +115,7 @@ export function toIssueRow(issue: {
   return {
     key: issue.key,
     id: issue.id,
-    project_key: fields.project?.key ?? issue.key.split('-')[0],
+    project_key: fields.project?.key ?? issueKeyProject(issue.key),
     summary: fields.summary ?? '',
     status_id: fields.status?.id ?? '',
     status_name: fields.status?.name ?? 'Unknown',

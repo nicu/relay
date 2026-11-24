@@ -5,12 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
-import {
-  formatDuration,
-  isoDate,
-  roundToStep,
-  startOfWeek,
-} from '../../shared/calendar';
+import { isoDate, roundToStep, startOfWeek } from '../../shared/calendar';
 import type { JiraAccount } from '../../shared/jira-connection';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueRepository } from '../db/issues';
@@ -19,6 +14,7 @@ import type { WorklogFields } from '../jira/worklog-writes';
 import type { Outbox, WorklogAddPayload } from '../sync/outbox';
 import type { MutationImpl } from './mutations';
 import { revertOutboxWrite } from './undo';
+import { formatDuration } from '../../shared/format';
 
 export type WorklogMutations = {
   [

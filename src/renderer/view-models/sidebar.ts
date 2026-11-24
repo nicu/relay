@@ -8,7 +8,6 @@ import { expandedAfter, type TreeNode } from '../../shared/tree';
 import { issuePage } from '../../shared/tabs';
 import {
   clockLabel,
-  dayOf,
   timedIssues,
   type SuggestedEnd,
   type TimedIssue,
@@ -17,6 +16,7 @@ import {
 import { epicView, type EpicTone } from '../../shared/workflow';
 import type { SideRowAction, IconName } from '../primitives';
 import type { NavListItem } from './windowPage';
+import { dayOf } from '../../shared/calendar';
 
 const SECTIONS: SidebarSection[] = ['timers', 'epics'];
 

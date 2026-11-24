@@ -1,4 +1,5 @@
 import type { InboxItem } from '../../shared/data/inbox';
+import { plural } from '../../shared/format';
 import { anyUnread } from '../../shared/inbox-items';
 import { issueKeysOf, rowTargets } from '../../shared/inbox-selection';
 import { runCommand } from './useCommands';
@@ -66,7 +67,7 @@ export function useInboxRowMenu({
           ...triage,
           { separator: true },
           {
-            label: `Copy ${keys.length} keys`,
+            label: `Copy ${plural(keys.length, 'key')}`,
             accelerator: acceleratorFor('issue.copyKey'),
             enabled: keys.length > 0,
             run: () => copy(ids, 'key'),

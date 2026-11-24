@@ -97,7 +97,7 @@ export function takeBody<T>(
 export async function countRequests<T>(
   topic: string,
   work: () => Promise<T>,
-  /** Why it ran (`6 min old`, `forced`), for the log. */
+  /** Why it ran (`6m old`, `forced`), for the log. */
   why?: string,
 ): Promise<T> {
   const current = { topic, count: 0 };

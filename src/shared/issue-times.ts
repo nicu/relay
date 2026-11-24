@@ -5,10 +5,10 @@
 // `issueTimes` reads the events, this decides; the Timeline draws them on
 // the epic Timeline's weeks.
 
-import { DAY_MS, addDays, dayStart, isoDate } from './calendar';
+import { addDays, dayOf, daysBetween, dayStart } from './calendar';
 import type { Issue, IssueStatus, StatusCategory } from './data/models';
 import type { InboxEventType } from './data/inbox';
-import { formatAge } from './format';
+import { formatAge, formatDays, formatDaysAgo } from './format';
 import { weekAxis, type GanttBar, type TimelineWeek } from './epic-timeline';
 import { columnOf, EPIC_COLUMNS } from './workflow';
 
@@ -101,25 +101,6 @@ export function issueTimes({
   return times;
 }
 
-/** Whole calendar days from `from` to `to`. */
-const daysBetween = (from: number, to: number) =>
-  Math.max(
-    0,
-    Math.round(
-      (dayStart(isoDate(new Date(to))) - dayStart(isoDate(new Date(from)))) /
-        DAY_MS,
-    ),
-  );
-
-const days = (count: number) => (count === 1 ? '1 day' : `${count} days`);
-
-const ago = (at: number, now: number) => {
-  const count = daysBetween(at, now);
-  if (count === 0) return 'today';
-  if (count === 1) return 'yesterday';
-  return `${count} days ago`;
-};
-
 /** When it stopped running: done, else handed on, else not yet (now). */
 export const issueTimesEnd = (times: IssueTimes, now: number) =>
   times.doneAt ?? times.handedOffAt ?? now;
@@ -132,24 +113,24 @@ export function issueTimesText(times: IssueTimes, now: number): string {
   const parts: string[] = [];
   if (times.assignedAt === undefined) parts.push('Not assigned to you');
   else if (times.sinceCreated)
-    parts.push(`Yours since created ${ago(times.assignedAt, now)}`);
-  else parts.push(`Assigned ${ago(times.assignedAt, now)}`);
+    parts.push(`Yours since created ${formatDaysAgo(times.assignedAt, now)}`);
+  else parts.push(`Assigned ${formatDaysAgo(times.assignedAt, now)}`);
   if (times.doneAt !== undefined) {
     parts.push(
       times.startedAt !== undefined
-        ? `done ${ago(times.doneAt, now)}, after ${days(daysBetween(times.startedAt, times.doneAt))} in progress`
-        : `done ${ago(times.doneAt, now)}`,
+        ? `done ${formatDaysAgo(times.doneAt, now)}, after ${formatDays(daysBetween(times.startedAt, times.doneAt))} in progress`
+        : `done ${formatDaysAgo(times.doneAt, now)}`,
     );
   } else if (times.startedAt !== undefined) {
     const count = daysBetween(times.startedAt, now);
     parts.push(
       count === 0
         ? 'in progress since today'
-        : `in progress for ${days(count)}`,
+        : `in progress for ${formatDays(count)}`,
     );
   } else parts.push('not started');
   if (times.handedOffAt !== undefined)
-    parts.push(`handed off ${ago(times.handedOffAt, now)}`);
+    parts.push(`handed off ${formatDaysAgo(times.handedOffAt, now)}`);
   return parts.join(' · ');
 }
 
@@ -184,8 +165,8 @@ export function issueTimesTimeline(
   times: Readonly<Record<string, IssueTimes>>,
   { now, weekStartsOn }: { now: number; weekStartsOn: number },
 ): IssueTimesTimeline {
-  const today = isoDate(new Date(now));
-  const day = (at: number) => isoDate(new Date(at));
+  const today = dayOf(now);
+  const day = dayOf;
   const firsts = issues.flatMap((issue) => {
     const time = times[issue.key];
     return [time?.assignedAt, time?.startedAt].flatMap((at) =>

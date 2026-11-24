@@ -7,6 +7,7 @@ import {
 import type { AccountEntry } from '../accounts';
 import type { AppContext } from '../core/context';
 import type { AccountView } from '../../shared/stores';
+import { siteHost } from '../../shared/jira-connection';
 
 /** What the switcher shows of an account, from the registry. */
 export function accountView(
@@ -14,7 +15,7 @@ export function accountView(
   shown: string | null,
 ): AccountView {
   const url = entry.site?.url ?? entry.key.split(' ')[0];
-  const host = url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const host = siteHost(url, url);
   return {
     key: entry.key,
     name: entry.site?.name || host,

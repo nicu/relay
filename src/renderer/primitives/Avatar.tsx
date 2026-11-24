@@ -3,6 +3,7 @@ import { avatarUrl } from '../../shared/avatars';
 import { Icon } from './Icon';
 import { testAttrs, type TestId } from './testId';
 import styles from './Avatar.module.css';
+import { initials } from '../../shared/format';
 
 interface AvatarProps {
   testId?: TestId;
@@ -12,15 +13,6 @@ interface AvatarProps {
   size?: 'xs' | 'sm' | 'md';
   /** Nobody (Unassigned): a quiet ring with a person, the same size. */
   empty?: boolean;
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  const letters =
-    parts.length > 1
-      ? parts[0][0] + parts[parts.length - 1][0]
-      : name.slice(0, 2);
-  return letters.toUpperCase();
 }
 
 /**

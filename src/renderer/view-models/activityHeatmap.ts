@@ -17,8 +17,14 @@ import {
   type SlotWindow,
   type SourceTone,
 } from '../../shared/activity';
-import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
-import { counted, formatShortDay } from '../../shared/format';
+import { addDays, dayOf, parseIsoDate } from '../../shared/calendar';
+import {
+  counted,
+  formatShortDay,
+  formatDay,
+  formatDayMonth,
+  formatWeekday,
+} from '../../shared/format';
 import type { HeatCell, IconName } from '../primitives';
 
 export interface HeatLaneRow {
@@ -84,21 +90,12 @@ function lanes(activity: Activity, withSum: boolean): Lane[] {
   ];
 }
 
-const dayOf = (signal: ActivitySignal) => isoDate(new Date(signal.at));
-
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const dayMonth = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
-
 /** `Wed, 21 Oct`, or with its half hour `Wed, 21 Oct · 14:30–15:00`. */
 export function bucketTitle(
   bucket: Omit<ActivityBucket, 'lane'>,
   window: SlotWindow,
 ) {
-  const day = dayMonth.format(parseIsoDate(bucket.day));
+  const day = formatDay(parseIsoDate(bucket.day));
   if (bucket.slot === null) return day;
   return `${day} · ${slotStart(bucket.slot, window.fromHour)}–${slotStart(bucket.slot + 1, window.fromHour)}`;
 }
@@ -149,7 +146,7 @@ export function lanesBySlot(
   window: SlotWindow,
   picked: ActivityBucket | null,
 ): HeatLaneRow[] {
-  const onDay = activity.signals.filter((s) => dayOf(s) === day);
+  const onDay = activity.signals.filter((s) => dayOf(s.at) === day);
   return lanes(activity, true).map((lane) => {
     const { cells, total } = laneCells(
       onDay.filter(inLane(activity, lane.id)),
@@ -170,8 +167,6 @@ export function lanesBySlot(
   });
 }
 
-const monthName = new Intl.DateTimeFormat(undefined, { month: 'short' });
-
 /**
  * Per source (Jira, then each repository), a calendar: a row per week of
  * `weeks` (their first days, oldest first), its days left to right; each
@@ -191,17 +186,15 @@ export function weekGrids(
     const newMonth =
       index === 0 ||
       parseIsoDate(weeks[index - 1]).getMonth() !== date.getMonth();
-    return newMonth
-      ? `${monthName.format(date)} ${date.getDate()}`
-      : String(date.getDate());
+    return newMonth ? formatDayMonth(date) : String(date.getDate());
   };
   const axis = Array.from({ length: 7 }, (_, i) =>
-    weekday.format(parseIsoDate(addDays(weeks[0], i))).slice(0, 1),
+    formatWeekday(parseIsoDate(addDays(weeks[0], i))).slice(0, 1),
   );
   return lanes(activity, false).map((lane) => {
     const counts = new Map<string, number>();
     for (const signal of activity.signals.filter(inLane(activity, lane.id))) {
-      const day = dayOf(signal);
+      const day = dayOf(signal.at);
       counts.set(day, (counts.get(day) ?? 0) + 1);
     }
     const max = Math.max(0, ...counts.values());

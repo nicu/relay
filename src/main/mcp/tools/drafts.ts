@@ -7,7 +7,6 @@ import { z } from 'zod';
 import {
   addDays,
   addMonths,
-  formatDuration,
   isoDate,
   isWorkingDay,
   roundToStep,
@@ -32,6 +31,7 @@ import {
   writeOrAsk,
   type McpToolDeps,
 } from './shared';
+import { formatDuration } from '../../../shared/format';
 
 /** Ids per call, as for Inbox's triage. */
 const MAX_IDS = 50;

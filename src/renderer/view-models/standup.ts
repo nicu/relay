@@ -4,9 +4,9 @@
 // panel (`standupReason`).
 
 import { ACTIVITY_NOUNS, type ActivityKind } from '../../shared/activity';
-import { formatDuration, parseIsoDate } from '../../shared/calendar';
+import { parseIsoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
-import { formatDay } from '../../shared/format';
+import { formatDay, formatDuration } from '../../shared/format';
 import {
   ACTIVITY_LABELS,
   SECTION_TITLES,

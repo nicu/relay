@@ -13,13 +13,13 @@ import {
   roundToStep,
   startOfWeek,
   workingHoursPerDay,
+  dayOf,
 } from '../../shared/calendar';
 import { daysOverWorkday } from '../../shared/timesheet';
 import { formatClock } from '../../shared/format';
 import { isEqual } from '../../shared/equal';
 import { topics, type Topic } from '../../shared/data/topics';
 import {
-  dayOf,
   isRunning,
   newTimerId,
   suggestTimerEnd,

@@ -1,3 +1,4 @@
+import { plural } from '../../shared/format';
 import type { DiffRun } from '../../shared/text-diff';
 import { testAttrs, type TestId } from './testId';
 import styles from './DiffText.module.css';
@@ -40,8 +41,7 @@ export function ChangeCount({
   unit?: 'line';
 }) {
   if (!added && !removed) return null;
-  const label = (count: number) =>
-    unit ? `${count} ${unit}${count === 1 ? '' : 's'}` : `${count}`;
+  const label = (count: number) => (unit ? plural(count, unit) : `${count}`);
   return (
     <span {...testAttrs(testId, 'change-count')} className={styles.count}>
       {added > 0 && <span className={styles.added}>+{label(added)}</span>}

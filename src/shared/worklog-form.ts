@@ -1,8 +1,9 @@
 // A worklog as its form holds it (Log time, the move dialog's Log work):
 // what's typed, its defaults, and reading it back as a worklog.
 
-import { formatDuration, isoDate, parseDuration } from './calendar';
+import { isoDate, parseDuration } from './calendar';
 import type { Worklog, WorklogDraft } from './data/models';
+import { formatDuration } from './format';
 
 export interface WorklogFormValues {
   /** As typed: `1h 30m`, `90m`, `1:30`. */

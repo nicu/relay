@@ -2,7 +2,6 @@ import { useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
 import {
   addDays,
   dayOffName,
-  formatDuration,
   isoDate,
   monthWeeksOn,
   parseIsoDate,
@@ -30,6 +29,7 @@ import { ResizeHandle } from '../primitives';
 import { syncMarkView } from '../view-models/syncStatus';
 import { issueTypeView } from '../view-models/issueRow';
 import { monthDayLabel, monthWeekdays } from '../view-models/monthCalendar';
+import { formatDuration } from '../../shared/format';
 
 /** What a day lists: logged time, then timesheet drafts. */
 type Entry = Worklog | WorklogDraft;

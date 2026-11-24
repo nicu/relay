@@ -7,7 +7,7 @@ import type { AppContext } from '../core/context';
 import type { IssueStatus, MoveAsks } from '../../shared/data/models';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import { isRefused } from '../../shared/data/outbox';
-import { projectOfKey, withOffScreen } from '../../shared/off-screen';
+import { withOffScreen } from '../../shared/off-screen';
 import { isOfflineError } from '../jira';
 import { errorRefs } from '../errors/log';
 import { errorMessage, payloadSummary } from '../../shared/errors';
@@ -22,6 +22,7 @@ import { CachedFailure } from '../sync/read-cache';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 import { repositoriesOf } from '../db/repositories';
+import { issueKeyProject } from '../../shared/issue-key';
 
 /** Renames `issues.renamed` keeps for windows to catch up on. */
 const RECENT_RENAMES = 20;
@@ -167,7 +168,7 @@ export function registerOutbox(
       }
       stores.set('app.toast', {
         id: Date.now(),
-        message: `Jira didn’t take “${label}” on ${op.issueKey}: ${projectOfKey(op.issueKey)}’s edit screen doesn’t have that field. It’s undone, and not offered in ${projectOfKey(op.issueKey)} again.`,
+        message: `Jira didn’t take “${label}” on ${op.issueKey}: ${issueKeyProject(op.issueKey)}’s edit screen doesn’t have that field. It’s undone, and not offered in ${issueKeyProject(op.issueKey)} again.`,
         sticky: true,
       });
     },

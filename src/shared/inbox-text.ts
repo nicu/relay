@@ -1,7 +1,7 @@
 // Fixed sentences for inbox events and checks. Deterministic, so the list
 // reads the same with or without an assistant, online or offline.
 
-import { formatDuration, parseIsoDate } from './calendar';
+import { parseIsoDate } from './calendar';
 import type {
   InboxCheck,
   InboxEvent,
@@ -15,6 +15,7 @@ import {
   plural,
   sentenceCase,
   type TimeFormat,
+  formatDuration,
 } from './format';
 
 /** The Jira comment id of a comment event (`c:<id>`), else null. */

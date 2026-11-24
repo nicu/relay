@@ -8,6 +8,7 @@ import {
   slotWindow,
   type SourceTone,
 } from '../../shared/activity';
+import { plural } from '../../shared/format';
 import type { WorklogDraft } from '../../shared/data/models';
 import type { DraftEvidence } from '../../shared/timesheet';
 import type { HeatCell, IconName } from '../primitives';
@@ -66,9 +67,6 @@ export interface AcceptScope {
   accept: { ids: string[]; label: string };
   discard: { ids: string[]; label: string };
 }
-
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 /**
  * Accept and Discard on the Timesheet: on the selection when something in

@@ -14,6 +14,7 @@ import type {
   Span,
   Vocabulary,
 } from './types';
+import { issueKeyProject } from '../issue-key';
 
 /** A key as people write it: `PAY-404`, `pay-404`, `PAY 404`. */
 const KEY = /(?<![\w-])([A-Za-z][A-Za-z0-9_]{1,30})([- ])([1-9]\d{0,7})(?!\w)/g;
@@ -57,7 +58,7 @@ function exact(
     for (const m of source.matchAll(URL)) {
       if (hostOf(m[0]) !== host) continue;
       for (const k of m[0].matchAll(LINKED_KEY)) {
-        if (!keys.has(k[1].slice(0, k[1].lastIndexOf('-')))) continue;
+        if (!keys.has(issueKeyProject(k[1]))) continue;
         found.push({
           id: k[1],
           evidence: span(m.index, m.index + m[0].length),

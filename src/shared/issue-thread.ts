@@ -1,11 +1,10 @@
 // An issue's Comments, Activity and Worklogs tabs, and its composer: what
 // they show and in what order, decided from the stored issue.
 
-import { formatDuration } from './calendar';
 import type { InboxEvent } from './data/inbox';
 import type { IssueComment, IssueWorklog } from './data/models';
 import type { FieldAssistantEvent } from './field-suggestions';
-import { plural } from './format';
+import { plural, formatDuration } from './format';
 import { commentIdOf } from './inbox-text';
 import { keyInText } from './new-issue';
 

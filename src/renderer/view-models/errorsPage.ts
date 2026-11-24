@@ -2,7 +2,11 @@
 // each source looks like. What an error says and what can be done about it
 // are `shared/errors.ts`'s.
 
-import { formatAge, formatDay } from '../../shared/format';
+import {
+  formatAge,
+  formatDayClock,
+  type TimeFormat,
+} from '../../shared/format';
 import {
   ERROR_SOURCE_LABELS,
   errorActions,
@@ -42,7 +46,11 @@ const ICONS: Record<ErrorSource, IconName> = {
 };
 
 /** One row: the source's icon, red while failing, the issue, what was said, when. */
-export function errorRowView(entry: ErrorEntry, now: number) {
+export function errorRowView(
+  entry: ErrorEntry,
+  now: number,
+  timeFormat: TimeFormat,
+) {
   return {
     id: entry.id,
     icon: ICONS[entry.source],
@@ -54,17 +62,17 @@ export function errorRowView(entry: ErrorEntry, now: number) {
         ? `${ERROR_SOURCE_LABELS[entry.source]} ×${entry.count}`
         : ERROR_SOURCE_LABELS[entry.source],
     age: formatAge(entry.lastAt, now),
-    when: new Date(entry.lastAt).toLocaleString(),
+    when: formatDayClock(entry.lastAt, timeFormat),
     resolved: entry.resolution !== null,
   };
 }
 
 /** The detail pane's facts, the first one when it happened. */
-export function errorDetailFacts(entry: ErrorEntry) {
+export function errorDetailFacts(entry: ErrorEntry, timeFormat: TimeFormat) {
   return [
     {
       label: 'When',
-      value: `${formatDay(entry.at)}, ${new Date(entry.at).toLocaleTimeString()}`,
+      value: formatDayClock(entry.at, timeFormat),
     },
     ...errorFacts(entry).map(([label, value]) => ({ label, value })),
   ];

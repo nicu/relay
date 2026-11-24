@@ -36,6 +36,7 @@ import { entrySeconds } from '../../shared/timers';
 import type { Queries } from './queries';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
+import { formatDayMonth, formatMonth, plural } from '../../shared/format';
 
 type DraftMutationName = Extract<MutationName, `worklogDrafts${string}`>;
 
@@ -46,23 +47,14 @@ export type DraftMutations = {
 /** Days a day without signals looks back for issues to carry. */
 const LOOKBACK = 14;
 
-const monthYear = new Intl.DateTimeFormat(undefined, {
-  month: 'long',
-  year: 'numeric',
-});
-const dayMonth = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-});
-
 /** `October 2026` for a whole month, else `Oct 19 – Oct 25` (`Oct 22` for a day). */
 function rangeLabel(from: string, to: string) {
   if (from.endsWith('-01') && addMonths(from, 1) === to)
-    return monthYear.format(parseIsoDate(from));
+    return formatMonth(parseIsoDate(from), { year: true });
   const last = addDays(to, -1);
   return last === from
-    ? dayMonth.format(parseIsoDate(from))
-    : `${dayMonth.format(parseIsoDate(from))} – ${dayMonth.format(parseIsoDate(last))}`;
+    ? formatDayMonth(parseIsoDate(from))
+    : `${formatDayMonth(parseIsoDate(from))} – ${formatDayMonth(parseIsoDate(last))}`;
 }
 
 /**
@@ -307,12 +299,12 @@ export function createDraftMutations(deps: {
   const acceptedWords = (drafts: number, timers: number) =>
     [
       drafts > 0 ? counted(drafts) : '',
-      timers > 0 ? `${timers} ${timers === 1 ? 'timer' : 'timers'}` : '',
+      timers > 0 ? `${plural(timers, 'timer')}` : '',
     ]
       .filter(Boolean)
       .join(' and ');
 
-  const counted = (n: number) => `${n} ${n === 1 ? 'draft' : 'drafts'}`;
+  const counted = (n: number) => `${plural(n, 'draft')}`;
 
   /** Drafts given as they are (an agent's), as rows to store. */
   const added = ({ drafts }: MutationParams<'worklogDraftsAdd'>) => {

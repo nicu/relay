@@ -2,7 +2,11 @@
 // browser-bridge.md › Captures): what each kind of capture looks like.
 
 import { recordingLine, videoLine, type Capture } from '../../shared/captures';
-import { formatAge, formatDay } from '../../shared/format';
+import {
+  formatAge,
+  formatDayClock,
+  type TimeFormat,
+} from '../../shared/format';
 import type { IconName, SegmentedOption } from '../primitives';
 
 export type CapturesFilter = 'all' | Capture['kind'];
@@ -57,7 +61,11 @@ export function captureSubject(capture: Capture) {
 }
 
 /** One row: the kind's icon, what it was of, its details, who took it, when. */
-export function captureRowView(capture: Capture, now: number) {
+export function captureRowView(
+  capture: Capture,
+  now: number,
+  timeFormat: TimeFormat,
+) {
   return {
     id: capture.id,
     kind: capture.kind,
@@ -66,16 +74,16 @@ export function captureRowView(capture: Capture, now: number) {
     detail: captureDetail(capture),
     by: capture.by ?? '',
     age: formatAge(capture.at, now),
-    when: new Date(capture.at).toLocaleString(),
+    when: formatDayClock(capture.at, timeFormat),
   };
 }
 
 /** The panel's facts, the first one when it was taken. */
-export function captureFacts(capture: Capture) {
+export function captureFacts(capture: Capture, timeFormat: TimeFormat) {
   return [
     {
       label: 'When',
-      value: `${formatDay(capture.at)}, ${new Date(capture.at).toLocaleTimeString()}`,
+      value: formatDayClock(capture.at, timeFormat),
     },
     { label: 'Page', value: capture.url },
     ...(capture.by ? [{ label: 'Taken by', value: capture.by }] : []),

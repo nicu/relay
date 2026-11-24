@@ -23,6 +23,7 @@ import {
 import type { RulesService } from '../rules/service';
 import type { MutationImpl } from './mutations';
 import type { Revert, UndoPlan } from './undo';
+import { plural } from '../../shared/format';
 
 type RuleMutationName = Extract<
   MutationName,
@@ -251,7 +252,7 @@ export function createRuleMutations(deps: RuleDeps): RuleMutations {
       run: (params) => run(importedList(params)),
       undoable: (params) => {
         const count = params.ids?.length ?? params.rules.length;
-        const what = `${count} ${count === 1 ? 'rule' : 'rules'}`;
+        const what = `${plural(count, 'rule')}`;
         return plan(`Import ${what}`, `Imported ${what}`, () =>
           importedList(params),
         );

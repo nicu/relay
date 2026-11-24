@@ -8,6 +8,7 @@ import {
   replacedLabel,
   type PendingMcpRequest,
 } from '../../shared/mcp';
+import { plural } from '../../shared/format';
 import { requestRules } from '../../shared/rules/normalize';
 import { ruleSentence } from '../../shared/rules/text';
 
@@ -37,18 +38,13 @@ export function reviewItems(
   ].sort((a, b) => a.at - b.at);
 }
 
-const count = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
 /** The review count's tooltip: "2 proposed change sets, 1 MCP request · Review". */
 export function reviewStatusTitle(items: readonly ReviewItem[]) {
   const sets = items.filter((item) => item.kind === 'changes').length;
   const requests = items.length - sets;
   const parts = [
-    ...(sets
-      ? [count(sets, 'proposed change set', 'proposed change sets')]
-      : []),
-    ...(requests ? [count(requests, 'MCP request', 'MCP requests')] : []),
+    ...(sets ? [plural(sets, 'proposed change set')] : []),
+    ...(requests ? [plural(requests, 'MCP request')] : []),
   ];
   return `${parts.join(', ')} · Review`;
 }

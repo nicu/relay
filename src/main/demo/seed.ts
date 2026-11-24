@@ -39,6 +39,7 @@ import {
   type ErrorResolution,
   type NewError,
 } from '../../shared/errors';
+import { issueKeyProject } from '../../shared/issue-key';
 
 const SITE = {
   name: 'Northwind',
@@ -48,7 +49,7 @@ const SITE = {
 /** The demo's projects: Northwind, and Shipping, which shares release 4.2. */
 const PROJECTS: Record<string, string> = { NW: SITE.name, SHIP: 'Shipping' };
 const projectOf = (key: string) => {
-  const project = key.slice(0, key.lastIndexOf('-'));
+  const project = issueKeyProject(key);
   return { key: project, name: PROJECTS[project] ?? project };
 };
 /** The demo's own user (Northwind's): whose day off it places. */

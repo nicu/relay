@@ -6,12 +6,14 @@ import { ErrorRowPresenter } from '../presenters/ErrorRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { errorRowView } from '../view-models/errorsPage';
 import { EntityListContainer } from './EntityListContainer';
+import { useStore } from '../hooks/useStore';
 
 /** The Errors page's list, on the list pages' container. */
 export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
   const { errors } = page;
   const now = useNow();
   const linkFor = useIssueLinks();
+  const { timeFormat } = useStore('app.preferences');
   const none = (errors.data?.total ?? 0) === 0;
   return (
     <EntityListContainer<ErrorEntry>
@@ -37,7 +39,7 @@ export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
       }
       renderItem={(entry, state) => (
         <ErrorRowPresenter
-          {...errorRowView(entry, now)}
+          {...errorRowView(entry, now, timeFormat)}
           keyLink={entry.key ? linkFor(entry.key) : undefined}
           selected={state.selected}
           focused={state.focused}

@@ -11,13 +11,11 @@ import {
   defaultHandoverComments,
   handoverMessage,
 } from '../../shared/handover';
+import { plural } from '../../shared/format';
 import type { AppContext } from '../core/context';
 import type { Write, WriteCall } from '../data/mutations';
 import type { Queries } from '../data/queries';
 import type { Outbox } from '../sync/outbox';
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
 
 export function registerHandover(
   { commands, stores }: AppContext,

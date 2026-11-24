@@ -52,18 +52,18 @@ const recording: Capture = {
 describe('the Captures page', () => {
   it('draws each kind as a row: what, of what, its details, who', () => {
     const now = base.at + 5 * 60_000;
-    expect(captureRowView(shot, now)).toMatchObject({
+    expect(captureRowView(shot, now, '24h')).toMatchObject({
       title: 'Screenshot · Book',
       detail: 'One element · #total',
       by: 'Claude Code',
       age: '5m',
     });
     // No title: the page's host.
-    expect(captureRowView(video, now)).toMatchObject({
+    expect(captureRowView(video, now, '24h')).toMatchObject({
       title: 'Video · localhost:3000',
       detail: '0:42 · 1280×720 · 3.1 MB',
     });
-    expect(captureRowView(recording, now).detail).toBe(
+    expect(captureRowView(recording, now, '24h').detail).toBe(
       '34 requests · 2 failed · 1 error',
     );
   });
@@ -92,12 +92,14 @@ describe('the Captures page', () => {
   });
 
   it('says who took it, when one is known', () => {
-    expect(captureFacts(shot).map((f) => f.label)).toEqual([
+    expect(captureFacts(shot, '24h').map((f) => f.label)).toEqual([
       'When',
       'Page',
       'Taken by',
       'Details',
     ]);
-    expect(captureFacts(video).map((f) => f.label)).not.toContain('Taken by');
+    expect(captureFacts(video, '24h').map((f) => f.label)).not.toContain(
+      'Taken by',
+    );
   });
 });

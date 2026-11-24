@@ -2,7 +2,7 @@
 // its week and one on its issue's Worklogs tab.
 
 import { isApiError } from 'jira.js';
-import { formatDuration, isoDate, startOfWeek } from '../../../shared/calendar';
+import { isoDate, startOfWeek } from '../../../shared/calendar';
 import { topics } from '../../../shared/data/topics';
 import type { JiraAccount } from '../../../shared/jira-connection';
 import { transaction } from '../../db/database';
@@ -18,6 +18,7 @@ import {
 } from '../../jira/worklog-writes';
 import type { WorklogDto } from '../../jira/worklogs';
 import type { KindImpl, OpContext } from './types';
+import { formatDuration } from '../../../shared/format';
 
 /** A worklog the app is logging: what its local row shows until Jira has it. */
 export interface WorklogAddPayload extends WorklogFields {

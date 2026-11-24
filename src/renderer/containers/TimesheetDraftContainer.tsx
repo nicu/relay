@@ -1,6 +1,9 @@
 import type { WorklogDraft } from '../../shared/data/models';
-import { formatDuration } from '../../shared/calendar';
-import { formatClock, formatShortDay } from '../../shared/format';
+import {
+  formatClock,
+  formatShortDay,
+  formatDuration,
+} from '../../shared/format';
 import {
   draftStrength,
   draftSummary,

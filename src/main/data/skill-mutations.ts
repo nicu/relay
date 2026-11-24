@@ -14,6 +14,7 @@ import { type SkillsState } from '../db/skills';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
 import { isEqual } from '../../shared/equal';
+import { plural } from '../../shared/format';
 import { repositoriesOf } from '../db/repositories';
 
 type SkillMutationName = Extract<
@@ -198,8 +199,6 @@ export function createSkillMutations(deps: { db: Database }): SkillMutations {
     return { ...state, skills };
   };
 
-  const count = (n: number) => `${n} ${n === 1 ? 'skill' : 'skills'}`;
-
   return {
     skillCreate: {
       run: (params) => run(created(params)),
@@ -256,7 +255,10 @@ export function createSkillMutations(deps: { db: Database }): SkillMutations {
     skillsImport: {
       run: (params) => run(imported(params)),
       undoable: (params) => {
-        const what = count(params.ids?.length ?? params.skills.length);
+        const what = plural(
+          params.ids?.length ?? params.skills.length,
+          'skill',
+        );
         return plan(`Import ${what}`, `Imported ${what}`, () =>
           imported(params),
         );

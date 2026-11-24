@@ -23,6 +23,7 @@ import { choiceRef, statusChoices } from './statuses';
 import { ruleSentence, userName } from './text';
 import { isEqual } from '../equal';
 import { sentenceCase } from '../format';
+import { issueKeyProject } from '../issue-key';
 
 // ── Statuses ──────────────────────────────────────────────────────────────
 
@@ -242,9 +243,7 @@ export function ruleFromSpec(
     ...new Set((spec.projects ?? []).map((p) => p.trim().toUpperCase())),
   ].filter(Boolean);
   // Statuses of the one project the rule is about, else of every project.
-  const projectOfIssues = [
-    ...new Set(issues.map((k) => k.slice(0, k.lastIndexOf('-')))),
-  ];
+  const projectOfIssues = [...new Set(issues.map((k) => issueKeyProject(k)))];
   const scope =
     projects.length === 1
       ? projects[0]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, placeInLanes, roundToStep } from '../calendar';
+import { placeInLanes, roundToStep } from '../calendar';
 import { movedEntry, resizedEntry } from '../timesheet-drag';
 import { daysOverWorkday, overtimeMessage } from '../timesheet';
 import {
@@ -12,6 +12,7 @@ import {
   type ShownTimer,
   type TimerEntry,
 } from '../timers';
+import { formatDuration } from '../format';
 
 const at = (time: string, day = '2026-11-18') =>
   new Date(`${day}T${time}:00`).getTime();

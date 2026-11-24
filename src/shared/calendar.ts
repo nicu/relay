@@ -68,6 +68,9 @@ export function isoDate(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** The local day (`2025-11-24`) of an epoch ms, a date or a parsable string. */
+export const dayOf = (at: number | string | Date) => isoDate(new Date(at));
+
 /** Local midnight of an ISO date. */
 export function parseIsoDate(value: string) {
   const [year, month, day] = value.split('-').map(Number);
@@ -318,7 +321,13 @@ export function dayStart(value: string) {
   return parseIsoDate(value).getTime();
 }
 
-/** `1h 05m`, `45m`, `6h`. */
+/** Whole calendar days from `from` to `to` (epoch ms), 0 at least. */
+export const daysBetween = (from: number, to: number) =>
+  Math.max(
+    0,
+    Math.round((dayStart(dayOf(to)) - dayStart(dayOf(from))) / DAY_MS),
+  );
+
 /**
  * Time typed by a person, in seconds: `1h 30m`, `1h30`, `90m`, `1.5h`,
  * `1:30`, or bare minutes (`45`). Null when it can't be read.
@@ -349,16 +358,6 @@ export function roundToStep(
   const up = Math.max(step, Math.ceil(seconds / step) * step);
   if (up <= room) return up;
   return Math.max(step, Math.floor(seconds / step) * step);
-}
-
-export function formatDuration(seconds: number) {
-  // Under a minute (a timer's short stretch): its seconds, never `0m`.
-  if (seconds < 60) return `${Math.max(0, Math.round(seconds))}s`;
-  const minutes = Math.round(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!hours) return `${rest}m`;
-  return rest ? `${hours}h ${String(rest).padStart(2, '0')}m` : `${hours}h`;
 }
 
 export interface Placed<T> {

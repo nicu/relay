@@ -10,6 +10,7 @@ import {
   captureSubject,
   recordingSections,
 } from '../view-models/capturesPage';
+import { useStore } from '../hooks/useStore';
 
 /** One capture in full: what it shows, and its facts. */
 export function CaptureDetailContainer({
@@ -17,6 +18,7 @@ export function CaptureDetailContainer({
 }: {
   capture: Capture | null;
 }) {
+  const { timeFormat } = useStore('app.preferences');
   if (!capture) {
     return <EmptyPanelPresenter kind="capture" />;
   }
@@ -33,6 +35,9 @@ export function CaptureDetailContainer({
         ? { kind: 'video', src: captureUrl(capture.id), name }
         : { kind: 'recording', sections: recordingSections(capture) };
   return (
-    <CaptureDetailPresenter preview={preview} facts={captureFacts(capture)} />
+    <CaptureDetailPresenter
+      preview={preview}
+      facts={captureFacts(capture, timeFormat)}
+    />
   );
 }

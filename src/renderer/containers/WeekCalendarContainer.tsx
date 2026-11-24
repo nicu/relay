@@ -9,7 +9,6 @@ import {
 import {
   dayOffName,
   dayStart,
-  formatDuration,
   HOUR_MS,
   parseIsoDate,
   placeDay,
@@ -21,7 +20,7 @@ import {
   type Worklog,
   type WorklogDraft,
 } from '../../shared/data/models';
-import { formatClock } from '../../shared/format';
+import { formatClock, formatDuration } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
 import { useBlockDrag } from '../hooks/useBlockDrag';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';

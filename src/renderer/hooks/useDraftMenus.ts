@@ -1,12 +1,11 @@
 import { useCallback } from 'react';
+import { plural } from '../../shared/format';
 import type { WorklogDraft } from '../../shared/data/models';
 import type { AcceptScope } from '../view-models/timesheetDraft';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
-
-const counted = (n: number) => `${n} ${n === 1 ? 'Draft' : 'Drafts'}`;
 
 /**
  * The timesheet drafts' menus, each entry its command: the Timesheet's
@@ -92,11 +91,11 @@ export function useDraftMenus() {
         },
         { separator: true },
         {
-          label: `Accept the Day’s ${counted(dayDrafts.length)}`,
+          label: `Accept the Day’s ${plural(dayDrafts.length, 'Draft')}`,
           run: () => void runCommand('timesheet.acceptDrafts', day),
         },
         {
-          label: `Discard the Day’s ${counted(dayDrafts.length)}`,
+          label: `Discard the Day’s ${plural(dayDrafts.length, 'Draft')}`,
           run: () => void runCommand('timesheet.discardDrafts', day),
         },
       ];

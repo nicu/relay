@@ -1,11 +1,7 @@
 // Condition evaluation: one rule against one subject, with a trace of every
 // row (✓/✗ and the value seen). Pure.
 
-import {
-  formatDuration,
-  isoDate,
-  workingDaysBetween,
-} from '../../shared/calendar';
+import { isoDate, workingDaysBetween } from '../../shared/calendar';
 import { isDayBeforeDayOff } from '../../shared/handover';
 import { rolesOf, ROLE_LABELS } from '../../shared/involvement';
 import {
@@ -31,6 +27,7 @@ import {
 import { valueText } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
 import type { DayFacts, IssueFacts, WorkContext } from './facts';
+import { formatDuration } from '../../shared/format';
 
 export type Subject =
   | { kind: 'event'; issue: IssueFacts; event: StoredEvent }

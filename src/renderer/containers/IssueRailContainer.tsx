@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { projectOfKey } from '../../shared/off-screen';
 import { issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
@@ -12,6 +11,7 @@ import { HeaderBar, Loader } from '../primitives';
 import { issueFieldViews } from '../view-models/issueRail';
 import { EpicRail } from './EpicRailContainer';
 import { IssueRailSectionsContainer } from './IssueRailSectionsContainer';
+import { issueKeyProject } from '../../shared/issue-key';
 
 export { EpicRailContainer } from './EpicRailContainer';
 
@@ -77,7 +77,7 @@ function IssueRail({
           void runCommand(command, { key: data.issue.key }),
         editor,
         openRelease: (name) => void runCommand('release.open', { name }),
-        offScreen: offScreen[projectOfKey(data.issue.key)],
+        offScreen: offScreen[issueKeyProject(data.issue.key)],
       })}
       related
     />,

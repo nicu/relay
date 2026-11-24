@@ -2,6 +2,7 @@
 // `richBlocks` (view-models/prose.ts) as it walks the document.
 
 import type { RichNode } from '../../shared/rich-text';
+import { formatDayMonth } from '../../shared/format';
 
 /** An attribute as text; anything else is nothing. */
 export const str = (value: unknown) =>
@@ -46,12 +47,7 @@ export function statusChip(attrs: Record<string, unknown>) {
 export function dateLabel(timestamp: unknown) {
   const at = Number(timestamp);
   if (!Number.isFinite(at) || at <= 0) return null;
-  return new Date(at).toLocaleDateString(undefined, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatDayMonth(at, { year: true, utc: true });
 }
 
 /** A mention as read: one `@`, whatever the node holds. */

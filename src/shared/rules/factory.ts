@@ -21,6 +21,8 @@ import {
 } from './model';
 import { coherentRule, NO_WHEN } from './normalize';
 import { ACTION_LABELS } from './text';
+import { issueKeyProject } from '../issue-key';
+import { plural } from '../format';
 
 /** A fresh rule id. */
 export const newRuleId = () => `rule-${crypto.randomUUID()}`;
@@ -120,7 +122,7 @@ export function ruleFromEvent(event: InboxEvent): Rule {
       value: [{ id: actor.id, name: actor.name }],
     });
   }
-  const project = event.issueKey.slice(0, event.issueKey.lastIndexOf('-'));
+  const project = issueKeyProject(event.issueKey);
   return {
     ...blankRule(),
     name: `Hide ${what}${actor ? ` by ${actor.name}` : ''}`,
@@ -239,7 +241,7 @@ const rowCount = (block: Conditions) =>
     0,
   );
 
-const rows = (n: number) => `${n} ${n === 1 ? 'row' : 'rows'}`;
+const rows = (n: number) => `${plural(n, 'row')}`;
 
 /**
  * The rule under another When (docs/rules.md › UI: Rules): only what that

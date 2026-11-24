@@ -2,11 +2,12 @@
 // Durations read as Jira writes them; a start defaults to now.
 
 import { z } from 'zod';
-import { formatDuration, parseDuration } from '../../../shared/calendar';
+import { parseDuration } from '../../../shared/calendar';
 import type { IssueDetails } from '../../../shared/data/queries';
 import type { McpToolDef } from '../types';
 import { details, me, now, write } from './issue-helpers';
 import { dateTime, issueKey, tool, type McpToolDeps } from './shared';
+import { formatDuration } from '../../../shared/format';
 
 const worklogId = z
   .string()

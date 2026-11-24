@@ -14,9 +14,9 @@ import {
   parseIsoDate,
   type WorkCalendar,
 } from './calendar';
-import type { Issue, IssueStatus } from './data/models';
+import type { Issue, IssueSummary, Person } from './data/models';
 import type { Evidence } from './evidence';
-import { formatDay, listed } from './format';
+import { formatDay, listed, plural } from './format';
 import { isDraftIssueKey } from './new-issue';
 import { statusKind } from './workflow';
 
@@ -81,10 +81,7 @@ const REASON_ORDER: readonly HandoverReasonKind[] = [
   'release',
 ];
 
-export interface HandoverPerson {
-  id: string;
-  name: string;
-}
+export type HandoverPerson = Pick<Person, 'id' | 'name'>;
 
 export interface HandoverReason {
   kind: HandoverReasonKind;
@@ -106,11 +103,10 @@ export interface HandoverCode {
 }
 
 /** One of the user's open issues, with who waits on it and its comment. */
-export interface HandoverIssue {
-  key: string;
-  summary: string;
-  status: IssueStatus;
-  type: string;
+export interface HandoverIssue extends Pick<
+  IssueSummary,
+  'key' | 'summary' | 'status' | 'type'
+> {
   /** Empty: only the user waits on it. */
   reasons: HandoverReason[];
   /** What blocks it and isn't done, by key: for whoever picks it up. */
@@ -163,8 +159,6 @@ export interface HandoverInput {
 }
 
 const day = (iso: string) => formatDay(parseIsoDate(iso));
-const dayOf = (at: number) => formatDay(new Date(at));
-
 /** `Fri 20 Nov`, or `Fri 20 Nov to Tue 24 Nov`. */
 export function absenceSpan(absence: Absence) {
   return absence.start === absence.end
@@ -219,7 +213,7 @@ function reasonsFor(
         label: `${person.name} asked your review`,
         person,
         evidence: {
-          text: `${person.name} assigned it to you on ${dayOf(assigned.at)}; it’s ${issue.status.name}`,
+          text: `${person.name} assigned it to you on ${formatDay(assigned.at)}; it’s ${issue.status.name}`,
           keys: [issue.key],
           people: [person.name],
         },
@@ -255,7 +249,7 @@ function reasonsFor(
       label: `${person.name} mentioned you`,
       person,
       evidence: {
-        text: `${person.name} mentioned you on ${dayOf(mention.at)}${
+        text: `${person.name} mentioned you on ${formatDay(mention.at)}${
           Number.isFinite(lastReply)
             ? ', after your last comment'
             : '; you haven’t commented since'
@@ -420,7 +414,7 @@ function whoWaits(handover: Handover) {
   const people = handover.people.length;
   const issues = handover.waiting.length;
   if (people > 0)
-    return `${people} ${people === 1 ? 'person is' : 'people are'} waiting on you.`;
+    return `${plural(people, 'person is', 'people are')} waiting on you.`;
   if (issues > 0)
     return `${issues} of your issues ${issues === 1 ? 'is' : 'are'} due while you’re off.`;
   return 'Nobody is waiting on you.';

@@ -63,7 +63,7 @@ import {
   namesOf,
   stringsOf,
   timeOf,
-  dayOf,
+  fieldDayOf,
   pointsOf,
   estimateOf,
   pullRequestOf,
@@ -212,7 +212,7 @@ export function createQueries(deps: {
     if (pending.size === 0) return list;
     return list.map((issue) =>
       pending.has(issue.key)
-        ? { ...issue, pending: pending.get(issue.key) }
+        ? { ...issue, pendingFields: pending.get(issue.key) }
         : issue,
     );
   };
@@ -245,7 +245,7 @@ export function createQueries(deps: {
     if (start) fields.startDate = start;
     return {
       statusChoices: statusChoicesOf(issue, !!status),
-      pending: { status, assignee: markers.get('assignee'), fields },
+      pendingFields: { status, assignee: markers.get('assignee'), fields },
       priorityChoices: deps.priorities(),
       linkTypes:
         deps.linkTypes().length > 0
@@ -274,8 +274,8 @@ export function createQueries(deps: {
       fixVersions: namesOf(fields.fixVersions),
       labels: stringsOf(fields.labels),
       components: namesOf(fields.components),
-      startDate: dayOf(fields[deps.startDateField() ?? '']),
-      dueDate: dayOf(fields.duedate),
+      startDate: fieldDayOf(fields[deps.startDateField() ?? '']),
+      dueDate: fieldDayOf(fields.duedate),
       estimate: estimateOf(fields, deps.storyPointFields()),
       related: relatedOf(fields, {
         stored: (other) => issues.row(other),
@@ -332,14 +332,14 @@ export function createQueries(deps: {
       const fields = rawFields(raw);
       return {
         ...issue,
-        pending: pending.get(issue.key),
+        pendingFields: pending.get(issue.key),
         points: pointsOf(fields, pointFields),
         assignee: assigneeOf(fields.assignee, me),
         fixVersions: namesOf(fields.fixVersions),
         pullRequest: pullRequestOf(developments.get(issue.key) ?? null),
         resolvedAt: timeOf(fields.resolutiondate),
-        startDate: dayOf(fields[deps.startDateField() ?? '']),
-        dueDate: dayOf(fields.duedate),
+        startDate: fieldDayOf(fields[deps.startDateField() ?? '']),
+        dueDate: fieldDayOf(fields.duedate),
         sprint: sprintField ? openSprintDatesOf(fields[sprintField]) : {},
       };
     });
@@ -385,7 +385,7 @@ export function createQueries(deps: {
             const pullRequest = pullRequestOf(
               developments.get(issue.key) ?? null,
             );
-            const startDate = dayOf(starts.get(issue.key));
+            const startDate = fieldDayOf(starts.get(issue.key));
             const fixVersions = versions.get(issue.key);
             return {
               ...issue,

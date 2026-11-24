@@ -15,7 +15,7 @@ import {
   type TriageKind,
   type TriageSuggestion,
 } from '../../shared/triage/suggest';
-import { listed } from '../../shared/triage/suggest';
+import { listed } from '../../shared/format';
 
 /** Jira's link type for a duplicate: "duplicates" from the newer issue. */
 const DUPLICATE = { type: 'Duplicate', side: 'outward' as const };

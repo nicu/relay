@@ -9,7 +9,7 @@ import type {
   Issue,
   IssueSearchResult,
 } from '../../shared/data/models';
-import { formatAge } from '../../shared/format';
+import { formatAge, formatDayMonth } from '../../shared/format';
 import { queryPills, searchFreeText } from '../../shared/issue-search';
 import { pillNames } from './searchPills';
 import {
@@ -163,12 +163,6 @@ export function searchPreview(row: Extract<SearchRow, { kind: 'hit' }>) {
   };
 }
 
-const dayOf = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
-
 function commentView(hit: CommentSearchHit, now: number): SearchHitView {
   const who = hit.author?.name;
   return {
@@ -193,7 +187,7 @@ function decisionView(found: DecisionSearchMatch, now: number): SearchHitView {
     runs: found.line,
     detail: [
       decision.epicKey,
-      dayOf(decision.decidedAt),
+      formatDayMonth(decision.decidedAt),
       decision.decidedBy?.name,
     ]
       .filter(Boolean)

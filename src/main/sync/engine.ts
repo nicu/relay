@@ -5,6 +5,7 @@ import { topics, type Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
 import { jiraMessage } from '../jira/errors';
 import { countRequests, wasRateLimited } from '../jira/requests';
+import { formatDuration } from '../../shared/format';
 
 /**
  * Pulls one topic from Jira into SQLite. Resolves once the write committed.
@@ -52,7 +53,7 @@ function reasonOf(
   if (force) return 'manual refresh';
   if (stale) return 'never read';
   if (!lastSyncedAt) return 'never synced';
-  return `${Math.floor((Date.now() - lastSyncedAt) / 60_000)} min old`;
+  return `${formatDuration((Date.now() - lastSyncedAt) / 1000)} old`;
 }
 
 /** What the engine needs from whatever runs it: the app's windows, or a test. */

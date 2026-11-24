@@ -6,7 +6,11 @@ import {
   snoozeSlots,
   type SnoozeSlot,
 } from '../../shared/calendar';
-import { formatClock, type TimeFormat } from '../../shared/format';
+import {
+  formatClock,
+  type TimeFormat,
+  formatDayMonth,
+} from '../../shared/format';
 import { DEFAULT_PREFERENCES, type ClockTime } from '../../shared/settings';
 import type { MenuEntry } from '../hooks/useContextMenu';
 
@@ -23,18 +27,13 @@ export interface SnoozePrefs {
   workingHours: { start: ClockTime };
 }
 
-const shortDay = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-});
-
 /** A slot's meta: its time, Tomorrow with its weekday, Next sprint its date. */
 function slotMeta(slot: SnoozeSlot, timeFormat: TimeFormat) {
   switch (slot.id) {
     case 'tomorrow':
       return formatClock(slot.until, timeFormat, { weekday: true });
     case 'sprint':
-      return shortDay.format(slot.until);
+      return formatDayMonth(slot.until);
     default:
       return formatClock(slot.until, timeFormat);
   }

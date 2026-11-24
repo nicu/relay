@@ -2,6 +2,8 @@
 // Captures): kept in `userData/captures`, on this computer only, and shown in
 // the app through the `relay-capture:` scheme, which serves nothing else.
 
+import { plural } from './format';
+
 /** `relay-capture://file/<id>`: a capture Relay saved. */
 export const CAPTURE_SCHEME = 'relay-capture';
 
@@ -117,8 +119,6 @@ export function recordingLine(capture: {
   failed: number;
   errors: number;
 }) {
-  const plural = (n: number, word: string) =>
-    `${n} ${word}${n === 1 ? '' : 's'}`;
   return [
     plural(capture.requests, 'request'),
     ...(capture.failed ? [`${capture.failed} failed`] : []),

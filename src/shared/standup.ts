@@ -9,9 +9,9 @@ import {
   type ActivityKind,
   type ActivitySignal,
 } from './activity';
-import { addDays, formatDuration, isoDate, parseIsoDate } from './calendar';
+import { addDays, isoDate, parseIsoDate } from './calendar';
 import type { Issue, IssueStatus } from './data/models';
-import { formatDay } from './format';
+import { formatDay, formatDuration, formatWeekday, plural } from './format';
 import {
   CARRY_DAYS,
   carriableOn,
@@ -157,7 +157,7 @@ export function standupCounts(standup: Standup): string {
   return [
     `${standup.yesterday.length} done before`,
     `${standup.today.length} today`,
-    `${blockers} ${blockers === 1 ? 'blocker' : 'blockers'}`,
+    `${plural(blockers, 'blocker')}`,
   ].join(', ');
 }
 
@@ -374,15 +374,13 @@ function emptyReason(input: StandupInput, rules: DraftRules) {
   return `No activity in the last ${CARRY_DAYS} days`;
 }
 
-const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
-
 /** Yesterday's heading: `Yesterday`, `Friday` after a weekend, `Thu 25 Jun` further back. */
 export function yesterdayTitle(standup: Standup): string {
   const day = standup.carriedFrom ?? standup.previous;
   if (!day) return 'Yesterday';
   if (day === addDays(standup.date, -1)) return 'Yesterday';
   if (day >= addDays(standup.date, -6))
-    return weekdayFormat.format(parseIsoDate(day));
+    return formatWeekday(parseIsoDate(day), { long: true });
   return formatDay(parseIsoDate(day));
 }
 

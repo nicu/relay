@@ -1,6 +1,5 @@
 import {
   countWorkingDays,
-  formatDuration,
   weekDaysOn,
   workingDaysInMonth,
 } from '../../shared/calendar';
@@ -13,6 +12,7 @@ import {
   WeekSummaryPresenter,
   type SummaryRow,
 } from '../presenters/WeekSummaryPresenter';
+import { formatDuration, plural } from '../../shared/format';
 
 /** The side panel on the Timesheet: time logged in view, by epic. */
 export function WeekSummaryContainer() {
@@ -62,8 +62,8 @@ export function WeekSummaryContainer() {
   const proposed = drafts.length - timed;
   // `3 drafts, 2 timers selected`: what accepting takes.
   const scopeWords = `${[
-    proposed > 0 ? `${proposed} ${proposed === 1 ? 'draft' : 'drafts'}` : '',
-    timed > 0 ? `${timed} ${timed === 1 ? 'timer' : 'timers'}` : '',
+    proposed > 0 ? `${plural(proposed, 'draft')}` : '',
+    timed > 0 ? `${plural(timed, 'timer')}` : '',
   ]
     .filter(Boolean)
     .join(', ')}${scope.selected ? ' selected' : ''}`;

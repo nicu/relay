@@ -5,11 +5,13 @@ import { CaptureRowPresenter } from '../presenters/CaptureRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { captureRowView } from '../view-models/capturesPage';
 import { EntityListContainer } from './EntityListContainer';
+import { useStore } from '../hooks/useStore';
 
 /** The Captures page's list, on the list pages' container. */
 export function CapturesListContainer({ page }: { page: CapturesPage }) {
   const { captures } = page;
   const now = useNow();
+  const { timeFormat } = useStore('app.preferences');
   const none = page.total === 0;
   return (
     <EntityListContainer<Capture>
@@ -22,7 +24,7 @@ export function CapturesListContainer({ page }: { page: CapturesPage }) {
       noun="captures"
       label="Captures"
       getKey={(capture) => capture.id}
-      getLabel={(capture) => captureRowView(capture, now).title}
+      getLabel={(capture) => captureRowView(capture, now, timeFormat).title}
       empty={
         <MessagePresenter
           title={none ? 'No captures yet' : 'None of this kind'}
@@ -35,7 +37,7 @@ export function CapturesListContainer({ page }: { page: CapturesPage }) {
       }
       renderItem={(capture, state) => (
         <CaptureRowPresenter
-          {...captureRowView(capture, now)}
+          {...captureRowView(capture, now, timeFormat)}
           selected={state.selected}
           focused={state.focused}
         />

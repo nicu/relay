@@ -39,6 +39,7 @@ import {
   verdictOf,
   type VerdictContext,
 } from './verdict';
+import { issueKeyProject } from '../../shared/issue-key';
 
 /** At most this many examples (docs/rules.md › Heads-up). */
 const MAX_EXAMPLES = 6;
@@ -172,7 +173,7 @@ function materials(ctx: Stored) {
       : SOMEONE;
   };
   const madeUpIssue = (key = EXAMPLE_KEY): IssueFacts => {
-    const projectKey = key.split('-')[0];
+    const projectKey = issueKeyProject(key);
     return {
       key,
       summary: EXAMPLE_TITLE,

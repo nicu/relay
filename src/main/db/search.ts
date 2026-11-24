@@ -6,13 +6,13 @@ import type {
   Issue,
   IssueSearchResult,
 } from '../../shared/data/models';
-import { formatDuration } from '../../shared/calendar';
 import { EXCERPT_WORDS, excerptOf } from '../../shared/excerpt';
 import { parseSearch } from '../../shared/issue-search';
 import type { StoredComment } from '../../shared/search-page';
 import { rowsOf, transaction, type Database } from './database';
 import { issueSelect, toIssue, type IssueFactRow } from './issues';
 import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
+import { formatDuration } from '../../shared/format';
 
 // Around each matched word in highlights and excerpts; never in Jira text.
 const OPEN = '\u0002';

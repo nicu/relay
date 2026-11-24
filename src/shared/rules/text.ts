@@ -2,9 +2,9 @@
 // Deterministic, built only from the model, so a rule reads the same in the
 // list, the editor, ⌘K and exported files.
 
-import { formatDuration, SHORT_DAY_NAMES } from '../calendar';
+import { SHORT_DAY_NAMES } from '../calendar';
 import { scopeLabel, type WorkScope } from '../conversations';
-import { listed, sentenceCase } from '../format';
+import { listed, sentenceCase, formatDuration, formatHours } from '../format';
 import { isRole, ROLE_LABELS } from '../involvement';
 import type { RuleWarning, SaveImpact } from './check';
 import {
@@ -84,11 +84,6 @@ export const WHEN_CHOICES: Record<
 export const userName = (user: UserRef) =>
   user.id === 'me' ? 'me' : (user as { name: string }).name;
 
-const hours = (value: number) =>
-  value >= 24 && value % 24 === 0
-    ? `${value / 24} ${value === 24 ? 'day' : 'days'}`
-    : `${value}h`;
-
 /** "3 working days". */
 export const workingDaysText = (value: number) =>
   `${value} working ${value === 1 ? 'day' : 'days'}`;
@@ -127,7 +122,7 @@ export function valueText(row: ConditionRow): string {
       return (value as string[]).join(', ');
     case 'duration':
       if (value === WORKDAY) return workdayText();
-      return typeof value === 'number' ? hours(value) : '';
+      return typeof value === 'number' ? formatHours(value) : '';
     case 'days':
       return typeof value === 'number' ? workingDaysText(value) : '';
     case 'number':
@@ -215,7 +210,7 @@ export function actionTokens(action: Action): RuleToken[] {
     case 'notify':
       return [{ text: 'Notify', kind: 'notify' }];
     case 'snooze':
-      return [{ text: `Snooze ${hours(action.hours)}`, kind: 'flow' }];
+      return [{ text: `Snooze ${formatHours(action.hours)}`, kind: 'flow' }];
     case 'mark_read':
       return [{ text: 'Mark read', kind: 'flow' }];
     case 'assistant':
@@ -340,7 +335,7 @@ export function actionSummary(action: Action): string {
     case 'notify':
       return action.title || 'Notification';
     case 'snooze':
-      return `For ${hours(action.hours)}`;
+      return `For ${formatHours(action.hours)}`;
     case 'mark_read':
       return 'The issue’s item';
     case 'assistant':

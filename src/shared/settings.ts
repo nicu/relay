@@ -38,6 +38,7 @@ import type { CommandId, PlainCommandId } from './commands';
 import { accessLevelOf, type AccessLevel } from './access';
 import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
+import { formatMinutes, formatDays } from './format';
 
 /** "HH:MM", local time. */
 export type ClockTime = string;
@@ -1535,10 +1536,10 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'breakMinutes',
               options: [
                 { label: 'None', value: 0 },
-                { label: '30 min', value: 30 },
-                { label: '45 min', value: 45 },
-                { label: '1h', value: 60 },
-                { label: '1h 30', value: 90 },
+                { label: formatMinutes(30), value: 30 },
+                { label: formatMinutes(45), value: 45 },
+                { label: formatMinutes(60), value: 60 },
+                { label: formatMinutes(90), value: 90 },
               ],
             },
           },
@@ -1582,10 +1583,10 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'worklogStepMinutes',
               options: [
                 { label: 'Any minute', value: 1 },
-                { label: '5 min', value: 5 },
-                { label: '10 min', value: 10 },
-                { label: '15 min', value: 15 },
-                { label: '30 min', value: 30 },
+                { label: formatMinutes(5), value: 5 },
+                { label: formatMinutes(10), value: 10 },
+                { label: formatMinutes(15), value: 15 },
+                { label: formatMinutes(30), value: 30 },
               ],
             },
           },
@@ -1651,7 +1652,7 @@ export const SETTINGS: SettingsSection[] = [
               type: 'select',
               pref: 'syncEveryMinutes',
               options: [5, 15, 30, 60].map((n) => ({
-                label: n === 60 ? '1 hour' : `${n} minutes`,
+                label: formatMinutes(n),
                 value: n,
               })),
             },
@@ -1782,11 +1783,11 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'builtinKeepLoadedMinutes',
               options: [
                 { label: 'Unload after each answer', value: 0 },
-                { label: '2 min', value: 2 },
-                { label: '5 min', value: 5 },
-                { label: '10 min', value: 10 },
-                { label: '30 min', value: 30 },
-                { label: '1 hour', value: 60 },
+                { label: formatMinutes(2), value: 2 },
+                { label: formatMinutes(5), value: 5 },
+                { label: formatMinutes(10), value: 10 },
+                { label: formatMinutes(30), value: 30 },
+                { label: formatMinutes(60), value: 60 },
               ],
             },
             shownWhen: 'builtin',
@@ -1927,7 +1928,7 @@ export const SETTINGS: SettingsSection[] = [
               type: 'select',
               pref: 'keepDays',
               options: [7, 14, 30, 90].map((n) => ({
-                label: `${n} days`,
+                label: formatDays(n),
                 value: n,
               })),
             },

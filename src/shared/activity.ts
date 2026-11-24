@@ -2,7 +2,7 @@
 // page draws them, and timesheets will be filled from them
 // (docs/plans/activity.md).
 
-import { isoDate } from './calendar';
+import { dayOf } from './calendar';
 import type { TreeNode } from './tree';
 
 /** What the Activity page shows: its activity as heatmaps, or the day's standup. */
@@ -190,8 +190,6 @@ export function inLane(
   return () => true;
 }
 
-const dayOf = (signal: ActivitySignal) => isoDate(new Date(signal.at));
-
 /** What a picked dot holds. */
 export function bucketSignals(
   activity: Activity,
@@ -202,7 +200,7 @@ export function bucketSignals(
   return activity.signals.filter(
     (s) =>
       has(s) &&
-      dayOf(s) === bucket.day &&
+      dayOf(s.at) === bucket.day &&
       (bucket.slot === null || slotOf(s.at, window.fromHour) === bucket.slot),
   );
 }

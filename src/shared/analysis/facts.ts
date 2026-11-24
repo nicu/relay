@@ -10,7 +10,7 @@ const signal = <T>(s: { value: T; score: number }) => ({
   score: s.score,
 });
 
-const dayOf = (d: { day: string; time?: string }) =>
+const dayFact = (d: { day: string; time?: string }) =>
   d.time ? { day: d.day, time: d.time } : { day: d.day };
 
 export function toFacts(
@@ -22,7 +22,7 @@ export function toFacts(
     actionRequired: signal(analysis.actionRequired),
     urgency: signal(analysis.urgency),
     tone: signal(analysis.tone),
-    dates: analysis.dates.map(dayOf),
+    dates: analysis.dates.map(dayFact),
     keywords: analysis.keywords.map((k) => ({ text: k.text, score: k.score })),
     references: analysis.references.map((r) => ({
       kind: r.kind,
@@ -31,7 +31,7 @@ export function toFacts(
       score: r.score,
     })),
   };
-  if (analysis.due) facts.due = dayOf(analysis.due);
+  if (analysis.due) facts.due = dayFact(analysis.due);
   if (options.senderDomain) facts.senderDomain = options.senderDomain;
   return facts;
 }

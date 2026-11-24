@@ -1,7 +1,6 @@
 // Deriving: what an issue's stored Jira payload means. Pure, no storage and no
 // Jira, so queries, rules and plugins read a field the same way.
 
-import { formatDuration } from '../../../shared/calendar';
 import type {
   IssueDevelopment,
   RelatedIssue,
@@ -11,6 +10,7 @@ import type { SyncMarkers } from '../../../shared/data/outbox';
 import { isBlocksType, relationWords } from '../../../shared/issue-relations';
 import type { IssueRow } from '../../db/issues';
 import { openSprintOf } from '../../../shared/sprints';
+import { formatDuration, plural } from '../../../shared/format';
 
 export type Fields = Record<string, unknown>;
 
@@ -57,7 +57,7 @@ export const timeOf = (value: unknown): number | undefined => {
   return Number.isFinite(at) ? at : undefined;
 };
 
-export const dayOf = (value: unknown): string | undefined =>
+export const fieldDayOf = (value: unknown): string | undefined =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)
     ? value.slice(0, 10)
     : undefined;
@@ -82,7 +82,7 @@ export function estimateOf(
   const points = pointsOf(fields, pointFields);
   if (points !== undefined) {
     const shown = Number(points.toFixed(2));
-    return `${shown} ${shown === 1 ? 'point' : 'points'}`;
+    return `${plural(shown, 'point')}`;
   }
   const seconds = fields.timeoriginalestimate;
   return typeof seconds === 'number' && seconds > 0

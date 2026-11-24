@@ -10,16 +10,7 @@ import {
   type CalendarRange,
 } from './calendar';
 import type { Worklog, WorklogDraft } from './data/models';
-import { formatDay } from './format';
-
-const dayMonth = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-});
-const monthYear = new Intl.DateTimeFormat(undefined, {
-  month: 'long',
-  year: 'numeric',
-});
+import { formatDay, formatDayMonth, formatMonth } from './format';
 
 /** `October 2026`, `Week of 5 Oct`, or the day. */
 export function weekTitle(
@@ -27,9 +18,9 @@ export function weekTitle(
   date: string,
   weekStartsOn: number,
 ) {
-  if (range === 'month') return monthYear.format(parseIsoDate(date));
+  if (range === 'month') return formatMonth(parseIsoDate(date), { year: true });
   if (range === 'week') {
-    return `Week of ${dayMonth.format(parseIsoDate(startOfWeekOn(date, weekStartsOn)))}`;
+    return `Week of ${formatDayMonth(parseIsoDate(startOfWeekOn(date, weekStartsOn)))}`;
   }
   return formatDay(parseIsoDate(date));
 }
@@ -77,8 +68,6 @@ export const entryIssues = (entries: readonly (Worklog | WorklogDraft)[]) => [
   ...new Set(entries.flatMap((w) => (w.issueKey ? [w.issueKey] : []))),
 ];
 
-const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
-
 /** The Timesheet summary's heading: the period in view, by name if current. */
 export function weekSummaryHeading(
   range: CalendarRange,
@@ -89,7 +78,7 @@ export function weekSummaryHeading(
   if (range === 'month') {
     return startOfMonth(today) === startOfMonth(date)
       ? 'This month'
-      : monthName.format(parseIsoDate(date));
+      : formatMonth(parseIsoDate(date), { long: true });
   }
   if (range === 'week') {
     return startOfWeekOn(today, weekStartsOn) ===

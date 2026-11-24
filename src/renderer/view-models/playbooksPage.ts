@@ -12,6 +12,7 @@ import {
   type PlaybookStep,
 } from '../../shared/playbooks';
 import type { IconName, RuleActionTone } from '../primitives';
+import { plural } from '../../shared/format';
 
 export const newPlaybookId = () => `playbook-${crypto.randomUUID()}`;
 const newStepId = () => `s-${crypto.randomUUID().slice(0, 8)}`;
@@ -175,7 +176,7 @@ export function playbookRowView(playbook: Playbook) {
         .map((step) => kindOf(step.action.kind).label)
         .join(', ') ||
       'No steps yet',
-    steps: `${playbook.steps.length} ${playbook.steps.length === 1 ? 'step' : 'steps'}`,
+    steps: `${plural(playbook.steps.length, 'step')}`,
   };
 }
 

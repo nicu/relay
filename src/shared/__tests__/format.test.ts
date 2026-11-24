@@ -8,10 +8,17 @@ import {
   formatBytes,
   formatDay,
   formatDayOff,
+  formatDays,
+  formatDaysAgo,
+  formatDuration,
+  formatHours,
+  formatMinutes,
   formatSeconds,
   formatShortDay,
   formatStorageSize,
+  initials,
   listed,
+  plural,
   sentenceCase,
 } from '../format';
 
@@ -145,5 +152,58 @@ describe('formatAgo', () => {
 
   it('is never in the future: a lagging now reads as just now', () => {
     expect(formatAgo(now + 13 * 60_000, now)).toBe('just now');
+  });
+});
+
+describe('plural', () => {
+  it('says one, else many', () => {
+    expect(plural(1, 'rule')).toBe('1 rule');
+    expect(plural(0, 'rule')).toBe('0 rules');
+    expect(plural(2, 'match', 'matches')).toBe('2 matches');
+  });
+});
+
+describe('durations', () => {
+  it('reads compact units, the smaller padded after the larger', () => {
+    expect(formatDuration(40)).toBe('40s');
+    expect(formatDuration(45 * 60)).toBe('45m');
+    expect(formatDuration(65 * 60)).toBe('1h 05m');
+    expect(formatDuration(6 * 3600)).toBe('6h');
+    expect(formatMinutes(90)).toBe('1h 30m');
+    expect(formatMinutes(5)).toBe('5m');
+  });
+
+  it('says whole days in words', () => {
+    expect(formatHours(4)).toBe('4h');
+    expect(formatHours(36)).toBe('36h');
+    expect(formatHours(48)).toBe('2 days');
+    expect(formatHours(24)).toBe('1 day');
+    expect(formatDays(1)).toBe('1 day');
+  });
+});
+
+describe('formatDaysAgo', () => {
+  const now = new Date(2026, 10, 24, 9).getTime();
+  it('counts calendar days', () => {
+    expect(formatDaysAgo(new Date(2026, 10, 24, 1).getTime(), now)).toBe(
+      'today',
+    );
+    expect(formatDaysAgo(new Date(2026, 10, 23, 23).getTime(), now)).toBe(
+      'yesterday',
+    );
+    expect(formatDaysAgo(new Date(2026, 10, 12, 12).getTime(), now)).toBe(
+      '12 days ago',
+    );
+  });
+});
+
+describe('initials', () => {
+  it('takes the first and last words’ letters', () => {
+    expect(initials('Ana Pop')).toBe('AP');
+    expect(initials('Ana Maria Pop')).toBe('AP');
+    expect(initials('side-co')).toBe('SC');
+    expect(initials('acme')).toBe('AC');
+    expect(initials('127.0.0.1')).toBe('12');
+    expect(initials('')).toBe('?');
   });
 });

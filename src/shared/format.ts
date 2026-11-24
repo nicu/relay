@@ -1,4 +1,4 @@
-import { parseIsoDate, type DayOff } from './calendar';
+import { daysBetween, parseIsoDate, type DayOff } from './calendar';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -91,9 +91,47 @@ export function formatClockTime(value: string, format: TimeFormat) {
   return formatClock(date, format);
 }
 
+// Durations read one way everywhere: compact units, the larger first, the
+// smaller two digits after it (`1h 05m`, `45m`, `6h`, `1m 05s`, `8s`); whole
+// days are words (`2 days`, `1 day`), since `2d` reads as a code in a
+// sentence. A running timer's face is a clock (`1:42`, `clockLabel`).
+
+/** A span in seconds, to the minute: `1h 05m`, `45m`, `6h`; under a minute, `40s`. */
+export function formatDuration(seconds: number) {
+  // Under a minute (a timer's short stretch): its seconds, never `0m`.
+  if (seconds < 60) return `${Math.max(0, Math.round(seconds))}s`;
+  const minutes = Math.round(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest}m`;
+  return rest ? `${hours}h ${String(rest).padStart(2, '0')}m` : `${hours}h`;
+}
+
+/** A span in minutes (a setting's choice): `5m`, `1h`, `1h 30m`. */
+export const formatMinutes = (minutes: number) => formatDuration(minutes * 60);
+
+/** Hours as a span: whole days in words (`2 days`), else `36h`, `4h`. */
+export const formatHours = (hours: number) =>
+  hours >= 24 && hours % 24 === 0
+    ? plural(hours / 24, 'day')
+    : formatDuration(hours * 3600);
+
+/** A count of days: `1 day`, `12 days`. */
+export const formatDays = (days: number) => plural(days, 'day');
+
+/**
+ * A day as a sentence says how long ago it was, by the calendar:
+ * `today`, `yesterday`, `12 days ago`.
+ */
+export function formatDaysAgo(at: number, now: number) {
+  const days = daysBetween(at, now);
+  if (days === 0) return 'today';
+  return days === 1 ? 'yesterday' : `${days} days ago`;
+}
+
 /**
  * A short span with seconds: "8s", "1m 05s" (a run's time so far). Worklog
- * durations, in minutes, are `formatDuration` (calendar.ts).
+ * durations, in seconds to the minute, are `formatDuration`.
  */
 export function formatElapsed(ms: number) {
   const seconds = Math.max(0, Math.round(ms / 1000));
@@ -110,6 +148,22 @@ export function plural(n: number, one: string, many = `${one}s`) {
 /** `plural` with the thousands grouped: `1,234 commits`. */
 export function counted(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`;
+}
+
+/**
+ * A name's two letters, for an avatar or a site's mark: its first and last
+ * words' (`Ana Pop` → `AP`, `side-co` → `SC`), a one-word name's first two
+ * (`acme` → `AC`), an address's first two digits (`127.0.0.1` → `12`).
+ */
+export function initials(name: string) {
+  const trimmed = name.trim();
+  if (/^[\d.]+$/.test(trimmed)) return trimmed.slice(0, 2);
+  const words = trimmed.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const letters =
+    words.length > 1
+      ? words[0][0] + words[words.length - 1][0]
+      : (words[0] ?? '?').slice(0, 2);
+  return letters.toUpperCase();
 }
 
 /** Text as a sentence starts: its first letter upper case. */
@@ -144,29 +198,64 @@ const dayYearFormat = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
 });
 
-const dayMonthFormat = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-});
-const dayMonthYearFormat = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** One formatter per set of options, made once: the one way dates are drawn. */
+function dateFormat(options: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify(options);
+  let formatter = dateFormats.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(undefined, options);
+    dateFormats.set(key, formatter);
+  }
+  return formatter;
+}
 
 /**
  * A day as `5 Oct`, without its weekday (a timeline's weeks); with `year`,
- * `5 Oct 2027`.
+ * `5 Oct 2027`. With `utc`, the day in UTC (a Jira date node's midnight).
  */
 export function formatDayMonth(
   at: number | Date,
-  options: { year?: boolean } = {},
+  options: { year?: boolean; utc?: boolean } = {},
 ) {
-  return (options.year ? dayMonthYearFormat : dayMonthFormat).format(at);
+  return dateFormat({
+    day: 'numeric',
+    month: 'short',
+    ...(options.year ? { year: 'numeric' } : {}),
+    ...(options.utc ? { timeZone: 'UTC' } : {}),
+  }).format(at);
 }
 
-const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short' });
+/** A day's weekday: `Tue`; with `long`, `Tuesday`. */
+export function formatWeekday(
+  at: number | Date,
+  options: { long?: boolean } = {},
+) {
+  return dateFormat({ weekday: options.long ? 'long' : 'short' }).format(at);
+}
+
+/**
+ * A month's name: `Oct`; with `long`, `October`; with `year`, `October
+ * 2026` (a month page's title).
+ */
+export function formatMonth(
+  at: number | Date,
+  options: { long?: boolean; year?: boolean } = {},
+) {
+  return dateFormat({
+    month: options.long || options.year ? 'long' : 'short',
+    ...(options.year ? { year: 'numeric' } : {}),
+  }).format(at);
+}
+
+/**
+ * A moment as a list row says it: `Mon, 5 Oct, 14:30`, in the user's clock
+ * format (`timeFormat`).
+ */
+export function formatDayClock(at: number, format: TimeFormat) {
+  return `${formatDay(at)}, ${formatClock(at, format)}`;
+}
 
 /**
  * `Tue 13`: a day's weekday and date. With `month`, `Tue 13 Jun`; with
@@ -182,9 +271,9 @@ export function formatShortDay(
   const otherYear = date.getFullYear() !== near.getFullYear();
   const otherMonth = otherYear || date.getMonth() !== near.getMonth();
   return [
-    weekdayFormat.format(date),
+    formatWeekday(date),
     date.getDate(),
-    ...(options.month || otherMonth ? [monthFormat.format(date)] : []),
+    ...(options.month || otherMonth ? [formatMonth(date)] : []),
     ...(otherYear ? [date.getFullYear()] : []),
   ].join(' ');
 }

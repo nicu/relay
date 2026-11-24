@@ -14,7 +14,6 @@ import {
 import {
   addDays,
   dayStart,
-  formatDuration,
   HOUR_MS,
   isoDate,
   parseIsoDate,
@@ -23,7 +22,7 @@ import {
   type CalendarRange,
 } from './calendar';
 import type { WorklogDraft } from './data/models';
-import { formatDay, sentenceCase } from './format';
+import { formatDay, sentenceCase, formatDuration, plural } from './format';
 
 /**
  * How much each kind of signal says about where the time went, until
@@ -637,7 +636,7 @@ export function draftsStale(
       ? [`${added} new ${added === 1 ? 'signal' : 'signals'}`]
       : []),
     ...(changed > 0
-      ? [`logged time changed on ${changed} ${changed === 1 ? 'day' : 'days'}`]
+      ? [`logged time changed on ${plural(changed, 'day')}`]
       : []),
   ];
   return sentenceCase(`${parts.join(' and ')} since these drafts were made.`);

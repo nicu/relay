@@ -3,6 +3,7 @@
 
 import type { CommandResult } from '../../shared/commands';
 import type { IssueStatus } from '../../shared/data/models';
+import { plural } from '../../shared/format';
 
 type Plan = CommandResult<'playbook.plan'>;
 type Runs = CommandResult<'playbook.run'>['runs'];
@@ -54,7 +55,7 @@ export function playbookRunView(
     remember: Object.keys(statuses).length
       ? { label: `Remember for ${plan.projectKey}`, checked: remember }
       : null,
-    runLabel: `Run ${running} ${running === 1 ? 'step' : 'steps'}`,
+    runLabel: `Run ${plural(running, 'step')}`,
     canRun: running > 0 && unpicked.length === 0,
   };
 }

@@ -7,7 +7,6 @@
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import { isIssueKey } from '../../shared/issue-key';
 import {
-  dayOf,
   entrySeconds,
   newTimerId,
   timerBoundsProblem,
@@ -18,6 +17,7 @@ import {
 import type { TimerRepository } from '../db/timers';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
+import { dayOf } from '../../shared/calendar';
 
 type TimerMutationName = Extract<MutationName, `timer${string}`>;
 

@@ -18,6 +18,7 @@ import { Loader } from '../primitives';
 import type { IssueViewControls } from '../view-models/issuesView';
 import { EpicPageContainer } from './EpicPageContainer';
 import { IssuePanelContainer } from './IssuePanelContainer';
+import { issueKeyProject } from '../../shared/issue-key';
 
 /**
  * An issue's own page, shown in its tab: the breadcrumb and actions, then
@@ -35,7 +36,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   const { shortcutFor } = usePlatform();
   const issue = details.data?.issue;
   const epic = issue?.epic;
-  const project = issue?.projectKey ?? issueKey.split('-')[0];
+  const project = issue?.projectKey ?? issueKeyProject(issueKey);
   const linkFor = useIssueLinks();
   const pinned = issueTabs(view).some(
     (tab) => tab.key === issueKey && tab.pinned,

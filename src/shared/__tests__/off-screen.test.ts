@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isOffScreen, projectOfKey, withOffScreen } from '../off-screen';
+import { issueKeyProject } from '../issue-key';
+import { isOffScreen, withOffScreen } from '../off-screen';
 
 describe('off screen', () => {
   it('is kept per project, each field once', () => {
@@ -13,6 +14,6 @@ describe('off screen', () => {
   });
 
   it('takes the project from a key with dashes in it', () => {
-    expect(projectOfKey('A-B-12')).toBe('A-B');
+    expect(issueKeyProject('A-B-12')).toBe('A-B');
   });
 });

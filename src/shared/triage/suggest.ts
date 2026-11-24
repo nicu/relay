@@ -9,6 +9,7 @@
 import type { SimilarIssue } from './duplicates';
 import type { Evidence } from '../evidence';
 import type { Issue, Person, StatusCategory } from '../data/models';
+import { formatDaysAgo, listed } from '../format';
 
 export type TriageKind = 'epic' | 'assignee' | 'sameWords';
 
@@ -139,18 +140,6 @@ export const HISTORY_DAYS = 90;
 export const LINKED_DONE_DAYS = 30;
 /** The reporter's history counts when this many agree, and more than half. */
 export const HISTORY_AT_LEAST = 3;
-
-/** `A`, `A and B`, `A, B and C`. */
-export function listed(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
-}
-
-const daysAgo = (at: number, now: number) => {
-  const days = Math.max(0, Math.floor((now - at) / DAY));
-  if (days === 0) return 'today';
-  return days === 1 ? 'yesterday' : `${days} days ago`;
-};
 
 const isDone = (issue: TriageRecord) => issue.status.category === 'done';
 
@@ -342,7 +331,7 @@ function suggestAssignee(input: TriageInput): TriageSuggestion | null {
   if (best.linked.length > 0) {
     const parts = best.linked.map((other) =>
       isDone(other) && other.doneAt !== undefined
-        ? `${other.key} (done ${daysAgo(other.doneAt, now)})`
+        ? `${other.key} (done ${formatDaysAgo(other.doneAt, now)})`
         : `${other.key} (${other.status.name})`,
     );
     evidence.push({

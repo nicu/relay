@@ -81,6 +81,7 @@ import { registerErrors } from '../features/errors';
 import { DEMO_DIR, DEMO_JIRA } from '../demo';
 import { DEMO_ME_ID, placeDemoDayOff, seedDemo } from '../demo/seed';
 import { demoJiraText } from '../demo/remote';
+import { registerDemoSeed } from '../demo/seed-command';
 import { registerAgents } from '../features/agents';
 import { registerStandup } from '../features/standup';
 import { registerHandover } from '../features/handover';
@@ -459,6 +460,14 @@ export function openAccount(base: AppBase): AccountContext {
       changed: (touched) => data.sync.changed(touched),
     });
     registerPlugins(context, { queries, write });
+    // Tests' seeds (e2e/helpers.ts `seed`): only in the demo.
+    if (DEMO_DIR)
+      registerDemoSeed(context, {
+        issues: data.issues,
+        rules: inbox.rules,
+        requests: inbox.requests,
+        changed: (touched) => data.sync.changed(touched),
+      });
     const mcpTools = createMcpToolset({
       queries,
       mutations: inbox.mutations,

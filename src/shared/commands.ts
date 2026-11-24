@@ -43,6 +43,7 @@ import type {
   MoveWorklog,
 } from './data/models';
 import type { MoveInput } from './move';
+import type { DemoSeed } from './demo-seed';
 import type { BatchMoveOutcome, BatchOutcome } from './batch';
 import type { HandoverComment } from './handover';
 import type { FieldEdit } from './data/mutations';
@@ -152,6 +153,12 @@ export interface CommandMap {
   'app.dismissToast': Spec<undefined>;
   /** Opens a new issue in the public releases repository (shared/updates.ts). */
   'app.reportIssue': Spec;
+  /**
+   * Demo mode only (RELAY_DEMO, src/main/demo/seed-command.ts): stores what
+   * a test needs that the demo never makes, as a sync or a tool would, and
+   * announces it. Unhandled outside the demo.
+   */
+  'demo.seed': Spec<DemoSeed>;
 
   // Updates (features/updates.ts, docs/updates.md)
   /** Asks the releases repository for its latest release now. */
@@ -2148,6 +2155,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'app.toast': { host: 'main', title: 'Show Message' },
   'app.dismissToast': { host: 'main', title: 'Close Message' },
+  'demo.seed': { host: 'main', title: 'Seed Demo Data' },
   'app.reportIssue': {
     host: 'main',
     title: 'Report an Issue…',

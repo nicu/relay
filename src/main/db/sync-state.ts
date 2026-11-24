@@ -1,4 +1,5 @@
 import type { Topic } from '../../shared/data/topics';
+import { redactErrorText } from '../../shared/errors';
 import { rowsOf, type Database } from './database';
 
 export interface SyncStateRow {
@@ -90,7 +91,7 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
       synced.run(topic, at);
     },
     markError(topic, error, at) {
-      failed.run(topic, error, at);
+      failed.run(topic, redactErrorText(error), at);
     },
     markHeld(topic, at) {
       held.run(topic, at);

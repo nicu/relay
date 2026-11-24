@@ -1,5 +1,6 @@
 import { isRateLimitError } from 'jira.js';
 import type { TopicSyncStatus } from '../../shared/data/sync';
+import { redactErrorText } from '../../shared/errors';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
 import { jiraMessage } from '../jira/errors';
@@ -537,7 +538,11 @@ export class SyncEngine {
     this.forcedEnded.clear();
   }
 
-  private setStatus(status: TopicSyncStatus) {
+  private setStatus(given: TopicSyncStatus) {
+    // Kept, sent to every window and read by MCP: no secret in Jira's words.
+    const status = given.error
+      ? { ...given, error: redactErrorText(given.error) }
+      : given;
     this.statuses.set(status.topic, status);
     this.host.announceStatus(status);
   }

@@ -5,6 +5,7 @@ import {
   type McpRequest,
   type McpRequestStatus,
 } from '../../shared/mcp';
+import { redactErrorText } from '../../shared/errors';
 import { rowsOf, type Database } from './database';
 
 /** What an approved request runs: a mutation or a main-host command, by name. */
@@ -151,7 +152,7 @@ export function createMcpRequestRepository(
       request.createdAt,
       request.decidedAt,
       json(request.result),
-      request.error ?? null,
+      redactErrorText(request.error) ?? null,
     );
   };
 
@@ -182,10 +183,20 @@ export function createMcpRequestRepository(
       return rowsOf<Row>(waiting.all()).map(fromRow);
     },
     decide(id, status, at, result) {
-      decide.run(status, at, json(result?.result), result?.error ?? null, id);
+      decide.run(
+        status,
+        at,
+        json(result?.result),
+        redactErrorText(result?.error) ?? null,
+        id,
+      );
     },
     setOutcome(id, result) {
-      outcome.run(json(result.result), result.error ?? null, id);
+      outcome.run(
+        json(result.result),
+        redactErrorText(result.error) ?? null,
+        id,
+      );
     },
     restore(request) {
       write(request);

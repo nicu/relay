@@ -9,6 +9,7 @@ import type {
   RejectedOp,
 } from '../../shared/change-sets/model';
 import { storedOps } from '../../shared/change-sets/normalize';
+import { redactErrorText } from '../../shared/errors';
 import { rowsOf, type Database } from './database';
 
 /** Decided change sets are kept this long. */
@@ -79,6 +80,18 @@ function fromRow(row: Row): ChangeSet {
   };
 }
 
+/** An outcome as kept: why an op was refused, redacted. */
+const outcomeJson = (outcome: ChangeSetOutcome | undefined) =>
+  outcome
+    ? JSON.stringify({
+        ...outcome,
+        refused: outcome.refused.map((one) => ({
+          ...one,
+          error: redactErrorText(one.error),
+        })),
+      })
+    : null;
+
 export function createChangeSetRepository(
   db: Database,
   now: () => number = Date.now,
@@ -109,7 +122,7 @@ export function createChangeSetRepository(
       set.status,
       set.createdAt,
       set.decidedAt,
-      set.outcome ? JSON.stringify(set.outcome) : null,
+      outcomeJson(set.outcome),
     );
   };
 
@@ -126,12 +139,7 @@ export function createChangeSetRepository(
       return rowsOf<Row>(waiting.all()).map(fromRow);
     },
     decide(id, status, at, outcome) {
-      const changed = decide.run(
-        status,
-        at,
-        outcome ? JSON.stringify(outcome) : null,
-        id,
-      ).changes;
+      const changed = decide.run(status, at, outcomeJson(outcome), id).changes;
       return Number(changed) > 0;
     },
     restore: write,

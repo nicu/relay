@@ -90,6 +90,19 @@ describe('SyncEngine', () => {
     expect(sync.failed()).toEqual([]);
   });
 
+  it('keeps and announces a failure with its secrets redacted', () => {
+    const { sync, syncState, host } = setup();
+    sync.recordFailure(
+      TOPIC,
+      new Error('Refused https://acme.test/x?token=s3cr3t Bearer abcdef123456'),
+    );
+    const failed = host.statuses.find((status) => status.state === 'error');
+    expect(failed?.error).toBe(
+      'Refused https://acme.test/x?… Bearer [redacted]',
+    );
+    expect(syncState.get(TOPIC).error).toBe(failed?.error);
+  });
+
   it('keeps a failure across restarts, until a read clears it', async () => {
     const { sync, syncState, host } = setup();
     sync.register(TOPIC, async () => {

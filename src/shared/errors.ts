@@ -220,6 +220,19 @@ export function redactUrl(url: unknown): string {
   }
 }
 
+/**
+ * An error's text as it may be kept or sent anywhere outside the error log
+ * (an op's, a topic's, a request's, a read's): redacted as `record` does;
+ * no text stays none.
+ */
+export function redactErrorText(text: string): string;
+export function redactErrorText(
+  text: string | null | undefined,
+): string | null | undefined;
+export function redactErrorText(text: string | null | undefined) {
+  return typeof text === 'string' ? redactText(text) : text;
+}
+
 /** An op's payload as a short redacted summary (JSON, cut). */
 export function payloadSummary(payload: unknown): string | undefined {
   if (payload === null || payload === undefined) return undefined;

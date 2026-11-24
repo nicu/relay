@@ -3,6 +3,7 @@ import type {
   OutboxOrigin,
   OutboxState,
 } from '../../shared/data/outbox';
+import { redactErrorText } from '../../shared/errors';
 import { rowsOf, transaction, type Database } from './database';
 
 /** One `outbox` row, with its JSON columns parsed. */
@@ -196,7 +197,7 @@ export function createOutboxRepository(db: Database): OutboxRepository {
       update.run({
         id,
         state,
-        error,
+        error: redactErrorText(error) ?? null,
         next_at: nextAt,
         attempt: attempt ? 1 : 0,
       });
@@ -212,7 +213,7 @@ export function createOutboxRepository(db: Database): OutboxRepository {
       remove.run(id);
     },
     setConflict(id, theirs, error) {
-      conflict.run(JSON.stringify(theirs ?? null), error, id);
+      conflict.run(JSON.stringify(theirs ?? null), redactErrorText(error), id);
     },
     keepMine(id) {
       keepMine.run(id);

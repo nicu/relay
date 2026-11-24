@@ -1,3 +1,4 @@
+import { redactErrorText } from '../../shared/errors';
 import type { Database } from './database';
 
 /** One read of Jira as kept: what it answered, or why it failed. */
@@ -51,7 +52,7 @@ export function createReadCacheRepository(db: Database) {
       upsert.run(
         id,
         at,
-        failed,
+        redactErrorText(failed) ?? null,
         value === undefined ? null : JSON.stringify(value),
       );
     },

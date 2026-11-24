@@ -1,14 +1,13 @@
-import { createElement } from 'react';
 import type { IssueSummary } from '../../shared/data/models';
 import { isBlocksType, relationChoices } from '../../shared/issue-relations';
 import { unlinkedMentioners } from '../../shared/mentions';
 import { readIssueFields } from '../data/useIssueDetails';
 import { readIssueMentions } from '../data/useIssueMentions';
-import { Icon } from '../primitives';
 import { nothing, type FieldMenu } from './fieldMenus/fieldMenu';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { issueMenuEntry } from './useIssueCandidates';
+import { iconLead } from '../view-models/menuLeads';
 
 /** Links `other` to `key`: Relates to, unless a type is picked. */
 const link = (key: string, other: Pick<IssueSummary, 'key'>) =>
@@ -24,10 +23,7 @@ const linkAs = async (
   const entries: MenuEntry[] = relationChoices(fields.linkTypes).map(
     (choice) => ({
       label: `${choice.label} ${other.key}`,
-      lead: createElement(Icon, {
-        name: isBlocksType(choice.type) ? 'ban' : 'link',
-        size: 'sm',
-      }),
+      lead: iconLead(isBlocksType(choice.type) ? 'ban' : 'link'),
       run: () =>
         void runCommand('issue.linkMention', {
           key,

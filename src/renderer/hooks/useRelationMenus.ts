@@ -1,4 +1,3 @@
-import { createElement } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { epicList } from '../../shared/data/queries';
 import { isIssueKey } from '../../shared/issue-key';
@@ -13,7 +12,6 @@ import { readIssueFields } from '../data/useIssueDetails';
 import { readIssueList } from '../data/useIssueList';
 import { findIssuesOnce } from '../data/useIssueSearch';
 import { useMutation } from '../data/useMutation';
-import { Icon } from '../primitives';
 import { nothing, type FieldMenu } from './fieldMenus/fieldMenu';
 import type { MenuEntry } from './useContextMenu';
 import {
@@ -23,6 +21,7 @@ import {
 } from './useIssueCandidates';
 import { readStore } from './useStore';
 import { lookupIssue, searchJiraText } from '../data/jiraReads';
+import { iconLead } from '../view-models/menuLeads';
 
 /** Issues a relation's menu offers before anything is typed. */
 const OFFERED_MAX = 30;
@@ -107,10 +106,7 @@ export function useRelationMenus() {
     return {
       entries: loaded.choices.map((choice) => ({
         label: choice.label,
-        lead: createElement(Icon, {
-          name: isBlocksType(choice.type) ? 'ban' : 'link',
-          size: 'sm',
-        }),
+        lead: iconLead(isBlocksType(choice.type) ? 'ban' : 'link'),
         submenu: () => loaded.rows(choice),
         find: loaded.find(choice),
         run: nothing,

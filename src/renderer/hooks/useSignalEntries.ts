@@ -3,7 +3,6 @@
 // a submenu of each with its time. A commit opens on its remote, a Jira
 // change in the issue's activity, a worklog on its Worklogs tab.
 
-import { createElement } from 'react';
 import { signalTone } from '../../shared/activity';
 import { formatClock, sentenceCase } from '../../shared/format';
 import { withoutKey } from '../../shared/issue-key';
@@ -13,12 +12,12 @@ import {
   type DraftEvidence,
   type DraftKind,
 } from '../../shared/timesheet';
-import { Icon, SourceIcon } from '../primitives';
 import { KIND_ICONS } from '../view-models/activityHeatmap';
 import { useCalendarPrefs } from './useCalendarPrefs';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { useStore } from './useStore';
+import { iconLead, sourceLead } from '../view-models/menuLeads';
 
 /** The rows for an issue's signals, by kind (commits first). */
 export function useSignalEntries() {
@@ -44,10 +43,10 @@ export function useSignalEntries() {
         });
     };
     const lead = (signal: DraftEvidence) =>
-      createElement(SourceIcon, {
-        name: KIND_ICONS[signal.kind],
-        tone: signalTone(signal.commit?.repo, repos),
-      });
+      sourceLead(
+        KIND_ICONS[signal.kind],
+        signalTone(signal.commit?.repo, repos),
+      );
     const labelOf = (signal: DraftEvidence) =>
       signal.commit
         ? withoutKey(signal.label, issueKey)
@@ -85,7 +84,7 @@ export function useSignalEntries() {
             ? [
                 {
                   label: `Open ${branch.branch} in Browser`,
-                  lead: createElement(Icon, { name: 'branch', size: 'sm' }),
+                  lead: iconLead('branch'),
                   run: () => void runCommand('activity.openBranch', branch),
                 },
                 { separator: true as const },

@@ -1,7 +1,6 @@
-import { createElement, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { copyableImage } from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
-import { AttachmentRefPresenter } from '../presenters/AttachmentRefPresenter';
 import {
   attachmentAction,
   attachmentRef,
@@ -44,14 +43,17 @@ export function useIssueAttachments(
       : []),
   ];
 
-  /** Draws the files a description or comment (posted at `near`) embeds. */
-  const renderer = (near?: number) => (name: string, block: boolean) => {
+  /**
+   * A file a description or comment (posted at `near`) embeds: what its
+   * `AttachmentRefPresenter` draws, and what a click and its menu do.
+   */
+  const refOf = (near?: number) => (name: string, block: boolean) => {
     const { found, view } = attachmentRef(attachments, name, block, near);
-    return createElement(AttachmentRefPresenter, {
+    return {
       view,
       onOpen: () => found && open(found),
-      onMenu: (at) => found && void openMenu(entries(found), at),
-    });
+      onMenu: (at?: MenuPoint) => found && void openMenu(entries(found), at),
+    };
   };
 
   const byId = (id: string) => attachments.find((a) => a.id === id);
@@ -61,7 +63,7 @@ export function useIssueAttachments(
     viewing,
     viewerItems: attachments.filter(viewable),
     closeViewer,
-    renderer,
+    refOf,
     openTile: (id: string) => {
       const attachment = byId(id);
       if (attachment) open(attachment);

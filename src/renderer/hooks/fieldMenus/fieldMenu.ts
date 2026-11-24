@@ -1,12 +1,7 @@
-import { createElement } from 'react';
 import type { MutationParams } from '../../../shared/data/mutations';
-import {
-  Icon,
-  PropDotMark,
-  type IconName,
-  type PropDot,
-} from '../../primitives';
+import { type IconName } from '../../primitives';
 import type { MenuEntry, MenuOptions } from '../useContextMenu';
+import { iconLead } from '../../view-models/menuLeads';
 
 /** One of an issue's fields as a menu: its rows, and how it opens. */
 export interface FieldMenu {
@@ -19,9 +14,6 @@ export type SetField = (
   params: MutationParams<'issueSetField'>,
 ) => Promise<string | undefined>;
 
-export const dot = (of: PropDot) => createElement(PropDotMark, { dot: of });
-export const icon = (name: IconName) =>
-  createElement(Icon, { name, size: 'sm' });
 export const nothing = () => undefined;
 
 /** A quiet row that says something (none to pick, offline): not a choice. */
@@ -55,7 +47,7 @@ export function sub(
   const menu = () => (loaded ??= load());
   return {
     label,
-    lead: icon(name),
+    lead: iconLead(name),
     meta,
     field,
     submenu: async () => (await (loaded = load()))?.entries ?? [],

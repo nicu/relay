@@ -12,8 +12,9 @@ import {
   type IssueFilters,
 } from '../../shared/issue-filters';
 import { useFilterContext } from '../data/useFilterContext';
-import { filterChoiceLead } from '../hooks/filterChoiceLead';
-import { icon, nothing } from '../hooks/fieldMenus/fieldMenu';
+import { filterChoiceLead } from '../view-models/menuLeads';
+import { iconLead } from '../view-models/menuLeads';
+import { nothing } from '../hooks/fieldMenus/fieldMenu';
 import { menuOrigin } from '../hooks/menuHost';
 import { useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
@@ -201,7 +202,7 @@ export function IssueFilterBarContainer({
       ? [
           {
             label: 'Assignee',
-            lead: icon('person'),
+            lead: iconLead('person'),
             meta: picked.length > 0 ? peopleSummary : 'Any',
             submenu: () => latest.current.peopleRows(),
             run: nothing,
@@ -210,7 +211,7 @@ export function IssueFilterBarContainer({
       : []),
     ...fields.map(({ field, label }) => ({
       label,
-      lead: icon(ICONS[field]),
+      lead: iconLead(ICONS[field]),
       meta: summaryOf(field) ?? 'Any',
       submenu: () => latest.current.fieldRows(field),
       run: nothing,

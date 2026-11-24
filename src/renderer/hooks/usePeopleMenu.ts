@@ -1,9 +1,8 @@
-import { createElement } from 'react';
-import { Avatar } from '../primitives';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 import { useStore } from './useStore';
 import type { Person } from '../../shared/data/models';
 import { searchPeople } from '../data/jiraReads';
+import { personLead } from '../view-models/menuLeads';
 
 export type { Person };
 
@@ -32,11 +31,7 @@ export function usePeopleMenu() {
     const known = await searchPeople('', 10);
     const row = (person: Person): MenuEntry => ({
       label: person.id === me?.id ? `${person.name} (you)` : person.name,
-      lead: createElement(Avatar, {
-        name: person.name,
-        src: person.avatarUrl,
-        size: 'sm',
-      }),
+      lead: personLead(person),
       checked: current !== undefined && person.id === current,
       run: () => pick(person),
     });
@@ -47,11 +42,7 @@ export function usePeopleMenu() {
           ? [
               {
                 label: nobody,
-                lead: createElement(Avatar, {
-                  name: nobody,
-                  size: 'sm',
-                  empty: true,
-                }),
+                lead: personLead({ name: nobody }, { empty: true }),
                 checked: current === null,
                 run: () => pick(null),
               },

@@ -5,7 +5,7 @@ import {
   type Playbook,
 } from '../../shared/playbooks';
 import { runCommand } from '../hooks/useCommands';
-import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
+import { keepDeleteInTextFields } from '../lib/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
 import { usePlaybookEditor } from '../hooks/usePlaybookEditor';
 import { usePlaybookTriggers } from '../hooks/usePlaybookTriggers';

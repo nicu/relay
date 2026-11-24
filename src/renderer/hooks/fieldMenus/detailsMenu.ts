@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import {
   DAY_FIELD,
   LABELS_FIELD,
@@ -7,11 +7,11 @@ import {
   POINTS_FIELD,
   pointsValue,
 } from '../../../shared/field-choices';
-import { epicTone, issueTypeKind } from '../../../shared/workflow';
+import { issueTypeKind } from '../../../shared/workflow';
 import { readIssueFields } from '../../data/useIssueDetails';
-import { IssueTypeIcon } from '../../primitives';
 import type { MenuEntry } from '../useContextMenu';
-import { icon, nothing, sub, type FieldMenu } from './fieldMenu';
+import { iconLead, typeLead } from '../../view-models/menuLeads';
+import { nothing, sub, type FieldMenu } from './fieldMenu';
 
 /** The menus a row of Details opens. */
 interface DetailMenus {
@@ -71,11 +71,7 @@ export async function detailsMenu(
       ),
       value(
         'Type',
-        createElement(IssueTypeIcon, {
-          kind,
-          label: details.issue.type,
-          tone: kind === 'epic' ? epicTone(key) : undefined,
-        }),
+        typeLead(kind, details.issue.type, key),
         details.issue.type,
       ),
       ...(!details.issue.epic &&
@@ -124,7 +120,7 @@ export async function detailsMenu(
             ),
           ]
         : details.estimate
-          ? [value('Estimate', icon('clock'), details.estimate)]
+          ? [value('Estimate', iconLead('clock'), details.estimate)]
           : []),
       field(
         'labels',
@@ -149,7 +145,11 @@ export async function detailsMenu(
                     DAY_FIELD,
                   ),
                 )
-              : value('Start', icon('calendar'), details.startDate ?? 'None'),
+              : value(
+                  'Start',
+                  iconLead('calendar'),
+                  details.startDate ?? 'None',
+                ),
           ]
         : []),
       field(

@@ -7,7 +7,7 @@ import {
   PropDotMark,
   StatusIcon,
 } from '../../primitives';
-import { filterChoiceLead } from '../filterChoiceLead';
+import { filterChoiceLead } from '../menuLeads';
 
 describe('filterChoiceLead', () => {
   it('marks a status or a type', () => {

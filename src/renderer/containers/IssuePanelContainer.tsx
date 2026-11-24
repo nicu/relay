@@ -17,6 +17,7 @@ import { shownThreadTab } from '../view-models/issuePanel';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
+import { AttachmentRefPresenter } from '../presenters/AttachmentRefPresenter';
 import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { IssueThreadContainer } from './IssueThreadContainer';
@@ -148,7 +149,9 @@ function IssueWithDetails({
             message={message}
             linkFor={linkFor}
             onOpenUrl={(url) => void runCommand('app.openExternal', { url })}
-            renderAttachment={files.renderer()}
+            renderAttachment={(name, block) => (
+              <AttachmentRefPresenter {...files.refOf()(name, block)} />
+            )}
           />
         )
       }
@@ -195,7 +198,9 @@ function IssueWithDetails({
           focus={focus}
           folds={folds}
           eventMenu={eventMenu}
-          renderAttachment={files.renderer}
+          renderAttachment={(near) => (name, block) => (
+            <AttachmentRefPresenter {...files.refOf(near)(name, block)} />
+          )}
           // With a thread only: not while it loads, can't load or isn't stored.
           composer={fetched ? composer : undefined}
         />

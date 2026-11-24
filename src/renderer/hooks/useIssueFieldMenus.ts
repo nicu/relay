@@ -12,7 +12,8 @@ import { useMutation } from '../data/useMutation';
 import { dateMenu } from './fieldMenus/dateMenu';
 import { detailsMenu } from './fieldMenus/detailsMenu';
 import { epicMenu } from './fieldMenus/epicMenu';
-import { icon, nothing, sub, type FieldMenu } from './fieldMenus/fieldMenu';
+import { iconLead } from '../view-models/menuLeads';
+import { nothing, sub, type FieldMenu } from './fieldMenus/fieldMenu';
 import {
   fixVersionsMenu,
   fixVersionsMenuMany,
@@ -172,7 +173,7 @@ export function useIssueFieldMenus() {
       // Sealed: typing in the issue's menu shouldn't list every issue per relation.
       {
         label: 'Link to issue',
-        lead: icon('link'),
+        lead: iconLead('link'),
         sealed: true,
         submenu: async () => (await relations.relation(key))?.entries ?? [],
         run: nothing,

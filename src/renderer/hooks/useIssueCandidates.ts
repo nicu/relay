@@ -1,12 +1,12 @@
-import { createElement, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { recentIssues, type TabsView } from '../../shared/tabs';
-import { epicTone, issueTypeKind } from '../../shared/workflow';
+import { issueTypeKind } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { findIssuesOnce } from '../data/useIssueSearch';
-import { IssueTypeIcon } from '../primitives';
 import type { MenuEntry } from './useContextMenu';
 import { useTabsView } from './useTabs';
+import { typeLead } from '../view-models/menuLeads';
 
 /** The `#` menu's field, as the other menus' (`Find someone…`). */
 export const ISSUE_SEARCH = 'Find an issue…';
@@ -28,11 +28,7 @@ export function issueMenuEntry(
   const kind = issueTypeKind(issue.type);
   return {
     label: issue.summary,
-    lead: createElement(IssueTypeIcon, {
-      kind,
-      label: issue.type,
-      tone: kind === 'epic' ? epicTone(issue.key) : undefined,
-    }),
+    lead: typeLead(kind, issue.type, issue.key),
     issueKey: issue.key,
     checked,
     run,

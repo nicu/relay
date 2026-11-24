@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
 import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
 import { runCommand } from '../hooks/useCommands';
-import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
+import { keepDeleteInTextFields } from '../lib/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
 import { useRuleEditor } from '../hooks/useRuleEditor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';

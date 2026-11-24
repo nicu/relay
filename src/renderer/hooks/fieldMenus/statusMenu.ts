@@ -1,4 +1,3 @@
-import { createElement } from 'react';
 import { batchMoveChoices, type BatchMoveChoice } from '../../../shared/batch';
 import type { IssueStatus } from '../../../shared/data/models';
 import { movesUnknown, statusGroups } from '../../../shared/field-choices';
@@ -6,11 +5,11 @@ import { plural } from '../../../shared/format';
 import { routeVia, type StatusRoute } from '../../../shared/status-routes';
 import { statusKind } from '../../../shared/workflow';
 import { readIssueFields } from '../../data/useIssueDetails';
-import { StatusIcon } from '../../primitives';
 import { runCommand } from '../useCommands';
 import type { MenuEntry } from '../useContextMenu';
 import { changeMany } from './batch';
 import { note, nothing, type FieldMenu } from './fieldMenu';
+import { statusLead } from '../../view-models/menuLeads';
 
 /**
  * A move; what's left for a window is showing how it went: why it can't, or
@@ -54,7 +53,7 @@ export async function moveIssueAlong(key: string, statusId: string) {
 export const routeRow = (key: string, route: StatusRoute): MenuEntry => ({
   label: route.to.name,
   meta: routeVia([...route.via, route.to]),
-  lead: createElement(StatusIcon, { kind: statusKind(route.to) }),
+  lead: statusLead(statusKind(route.to)),
   run: () => void moveIssueAlong(key, route.to.id),
 });
 
@@ -84,7 +83,7 @@ export async function statusMenu(
     const now = to.id === current.id;
     return {
       label: to.name,
-      lead: createElement(StatusIcon, { kind: statusKind(to) }),
+      lead: statusLead(statusKind(to)),
       checked: now,
       run: now ? nothing : () => void moveIssue(key, to.id),
     };
@@ -130,7 +129,7 @@ export function moveManyRow(
 ): MenuEntry {
   return {
     label: to.name,
-    lead: createElement(StatusIcon, { kind: statusKind(to) }),
+    lead: statusLead(statusKind(to)),
     meta: to.count < keys.length ? `${to.count} of ${keys.length}` : undefined,
     run: () =>
       void changeMany('issue.moveMany', {

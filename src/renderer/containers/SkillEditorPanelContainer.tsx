@@ -7,7 +7,7 @@ import {
 } from '../../shared/skill-edit';
 import { targetLabel, type Skill } from '../../shared/skills';
 import { runCommand } from '../hooks/useCommands';
-import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
+import { keepDeleteInTextFields } from '../lib/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSkillEditor } from '../hooks/useSkillEditor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';

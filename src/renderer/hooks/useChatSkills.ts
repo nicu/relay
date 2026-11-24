@@ -1,4 +1,3 @@
-import { createElement } from 'react';
 import { agentLabel, type AgentSubject } from '../../shared/agents';
 import type { Conversation } from '../../shared/conversations';
 import {
@@ -9,12 +8,12 @@ import {
 } from '../../shared/skills';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { useSkills } from '../data/useSkills';
-import { Icon } from '../primitives';
 import { skillIcon } from '../view-models/conversationEntries';
 import type { MenuEntry } from './useContextMenu';
 import { runCommand } from './useCommands';
 import { useOpenInAgent } from './useOpenInAgent';
 import { useStore } from './useStore';
+import { iconLead } from '../view-models/menuLeads';
 
 /**
  * A skill as a menu row, the one look for skills in every menu (`/`,
@@ -28,7 +27,7 @@ export function skillMenuEntry(
 ): MenuEntry {
   return {
     label,
-    lead: createElement(Icon, { name: skillIcon(skill.icon), size: 'sm' }),
+    lead: iconLead(skillIcon(skill.icon)),
     run,
   };
 }

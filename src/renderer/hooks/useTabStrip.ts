@@ -1,12 +1,11 @@
 import {
-  createElement,
   useCallback,
   useEffect,
   useRef,
   useState,
   type DragEvent,
 } from 'react';
-import { Icon, IssueTypeIcon, type StripTabDrag } from '../primitives';
+import { type StripTabDrag } from '../primitives';
 import { dropSide, recentRows, stripTabs } from '../view-models/tabStrip';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
@@ -14,6 +13,7 @@ import type { Navigation } from './useNavigation';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
 import { useTabs } from './useTabs';
+import { iconLead, typeLead } from '../view-models/menuLeads';
 
 /** The drag's data type: a tab's id, only within the strip. */
 const TAB_DRAG = 'application/x-relay-tab';
@@ -109,11 +109,8 @@ export function useTabStrip(navigation: Navigation) {
           meta: row.kind === 'View' ? undefined : row.kind,
           metaMono: true,
           lead: row.type
-            ? createElement(IssueTypeIcon, {
-                kind: row.type.kind,
-                label: row.type.name,
-              })
-            : createElement(Icon, { name: row.icon, size: 'md' }),
+            ? typeLead(row.type.kind, row.type.name)
+            : iconLead(row.icon, 'md'),
           run: () => navigation.go(row.page),
         })),
       ],

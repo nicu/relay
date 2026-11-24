@@ -150,7 +150,7 @@ test('a block’s menu edits and deletes it, on the week and the month', async (
   await page.getByTestId('week-header-previous').click();
 
   await blocks(page).first().click({ button: 'right' });
-  await pick(page, 'worklog-edit');
+  await pick(page, 'worklogs-edit');
   await expect(page.getByTestId('log-time')).toBeVisible();
   await page.getByTestId('log-time-cancel').click();
 
@@ -165,7 +165,7 @@ test('a block’s menu edits and deletes it, on the week and the month', async (
   await expect(blocks(page).first()).toBeVisible();
   const count = await blocks(page).count();
   await blocks(page).first().click({ button: 'right' });
-  await pick(page, 'worklog-delete');
+  await pick(page, 'worklogs-delete');
   await expect(toast(page)).toContainText('Deleted');
   await expect(blocks(page)).not.toHaveCount(count);
 });

@@ -73,7 +73,7 @@ test('comment, edit and delete, each undone, as Jira has them after each refresh
   await allSent(page);
   const id = inJira(jira, 'NW-118').comments.at(-1)?.id;
 
-  await commentMenu(page, 'Checked the copy with design', 'edit-comment');
+  await commentMenu(page, 'Checked the copy with design', 'comments-edit');
   const editor = comment(page, 'Checked the copy with design').getByTestId(
     'editor-comment',
   );
@@ -111,7 +111,7 @@ test('comment, edit and delete, each undone, as Jira has them after each refresh
   ]);
 
   // Deleted, then undone: Jira gets it back as a new comment.
-  await commentMenu(page, 'Checked the copy with design', 'delete-comment');
+  await commentMenu(page, 'Checked the copy with design', 'comments-delete');
   const confirm = page.getByTestId('confirm-accept');
   if (await confirm.isVisible().catch(() => false)) await confirm.click();
   const deleted = await jira.request({
@@ -152,7 +152,7 @@ test('a comment whose answer was lost, then edited, is one comment in Jira', asy
   expect(thread(jira, 'NW-118')).toHaveLength(3);
   await expect(waiting(page)).toHaveText('1');
 
-  await commentMenu(page, 'Checked the copy with design', 'edit-comment');
+  await commentMenu(page, 'Checked the copy with design', 'comments-edit');
   await comment(page, 'Checked the copy with design')
     .getByTestId('editor-comment')
     .click();

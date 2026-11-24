@@ -57,7 +57,7 @@ test('edit and delete a worklog, each undone, read back through what changed sin
   expect(jira.received({ path: /^\/rest\/api\/3\/worklog\// })).toEqual([]);
 
   await block.click({ button: 'right' });
-  await pick(page, 'worklog-edit');
+  await pick(page, 'worklogs-edit');
   await page.getByTestId('worklog-fields-duration').fill('3h 15m');
   await page.getByTestId('log-time-submit').click();
   const edited = await jira.request({
@@ -119,7 +119,7 @@ test('edit and delete a worklog, each undone, read back through what changed sin
   await expect(block.getByTestId('worklog-block-duration')).toHaveText(before);
 
   await block.click({ button: 'right' });
-  await pick(page, 'worklog-delete');
+  await pick(page, 'worklogs-delete');
   const deleted = await jira.request({ method: 'DELETE', path: edited.path });
   expect(deleted.body).toBeNull();
   await allSent(page);

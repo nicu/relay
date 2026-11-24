@@ -70,7 +70,10 @@ export function useTabStrip(navigation: Navigation) {
         setDragging(id);
       },
       onDragOver: (event: DragEvent<HTMLElement>) => {
-        if (!dragging || dragging === id) return;
+        // The drag's own type, not state: a drop may come before React has
+        // drawn the drag's start.
+        if (!event.dataTransfer.types.includes(TAB_DRAG) || dragging === id)
+          return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
         const side = dropSide(
@@ -82,10 +85,17 @@ export function useTabStrip(navigation: Navigation) {
       onDrop: (event: DragEvent<HTMLElement>) => {
         event.preventDefault();
         const moving = event.dataTransfer.getData(TAB_DRAG) || dragging;
-        if (moving && hint && moving !== id) {
+        if (moving && moving !== id) {
+          const side =
+            hint?.id === id
+              ? hint.side
+              : dropSide(
+                  event.clientX,
+                  event.currentTarget.getBoundingClientRect(),
+                );
           const ids = view.tabs.map((t) => t.id);
           const before =
-            hint.side === 'before' ? id : (ids[ids.indexOf(id) + 1] ?? null);
+            side === 'before' ? id : (ids[ids.indexOf(id) + 1] ?? null);
           void runCommand('tabs.move', { id: moving, before });
         }
         end();

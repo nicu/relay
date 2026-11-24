@@ -72,12 +72,12 @@ test('a background picked for each mode colours every surface, the window too, a
   // The right panel Darker: the frame a step under, so the panel reads
   // above it; Same again: the sidebar's tone.
   await page
-    .getByRole('radiogroup', { name: 'Right panel' })
+    .getByRole('radiogroup', { name: 'Side panel tone' })
     .getByRole('radio', { name: 'Darker' })
     .click();
   await expect.poll(() => token(page, '--frame')).toBe('#1e1e20');
   await page
-    .getByRole('radiogroup', { name: 'Right panel' })
+    .getByRole('radiogroup', { name: 'Side panel tone' })
     .getByRole('radio', { name: 'Same' })
     .click();
   await expect.poll(() => token(page, '--frame')).toBe('#232325');

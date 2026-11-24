@@ -76,7 +76,9 @@ test('Standup’s Timeline draws its issues, grouped by its sections', async ({
 
   // ⌘K reaches it too, as on an epic's page.
   await page.getByTestId('view-mode-switch-list').click();
+  // Counted again: a background read may have brought another issue since.
+  const now = await list.getByTestId('issue-row').count();
   await palette(page, 'Show as Timeline');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('timeline-row')).toHaveCount(listed);
+  await expect(page.getByTestId('timeline-row')).toHaveCount(now);
 });

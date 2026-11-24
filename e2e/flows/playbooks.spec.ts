@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { paletteRun, preferences, ready, run } from '../helpers';
+import { palette, paletteRun, preferences, ready } from '../helpers';
 
 // Playbooks' triggers (docs/plans/playbooks.md › Triggers): which playbook a
 // new branch or a merge offers, set on the playbook itself, one per trigger.
@@ -16,7 +16,10 @@ test('a playbook is offered on a merge from its editor and ⌘K', async ({
   page,
 }) => {
   await ready(page);
-  await run(page, 'nav.playbooks');
+  // Playbooks has no shortcut: Go to from the palette, as a user does.
+  await palette(page, 'Playbooks');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('playbooks-page')).toBeVisible();
   await row(page, 'Start work').click();
 
   // The starters: Start work on a new branch, Ready for review on a merge.

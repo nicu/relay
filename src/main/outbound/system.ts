@@ -141,7 +141,9 @@ const electronSystem: OutboundSystem = {
  * `globalThis[DEMO_OUTBOUND]` for tests to read.
  */
 export function systemOutbound(demo: boolean): Outbound {
-  const outbound = createOutbound(electronSystem, demo);
+  const outbound = createOutbound(electronSystem, demo, () =>
+    app.getPath('userData'),
+  );
   if (demo) Object.assign(globalThis, { [DEMO_OUTBOUND]: outbound });
   return outbound;
 }

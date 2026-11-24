@@ -1,3 +1,4 @@
+import { sep } from 'node:path';
 // Everything main hands the operating system or another app, in one place
 // (docs/security.md): links and AI apps, files shown in the file manager,
 // login items, system-wide shortcuts, desktop notifications, a relaunch or
@@ -120,6 +121,8 @@ export const DEMO_OUTBOUND = '__relayOutbound';
 export function createOutbound(
   system: OutboundSystem,
   demo: boolean,
+  /** The app's own data folder: demo mode still writes files inside it (a plugin's exports), since nothing leaves the app. */
+  ownDir?: () => string,
 ): Outbound {
   if (!demo) {
     return {
@@ -165,6 +168,11 @@ export function createOutbound(
     },
     writeFiles: async (files) => {
       for (const file of files) record('writeFile', file.path);
+      const own = ownDir?.();
+      const inside = own
+        ? files.filter((file) => file.path.startsWith(own + sep))
+        : [];
+      if (inside.length) await system.writeFiles(inside);
     },
     setRegistryValues: async (values) => {
       for (const { key } of values) record('registry', key);

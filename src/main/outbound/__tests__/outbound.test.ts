@@ -123,4 +123,17 @@ describe('demo mode', () => {
       { kind: 'download', target: 'https://huggingface.co/model.gguf' },
     ]);
   });
+
+  it('still writes files inside the app’s own folder, and records them', async () => {
+    const system = fakeSystem();
+    const outbound = createOutbound(system, true, () => '/data');
+    const own = { path: '/data/exports/csv/m.csv', content: 'a', mode: 0o644 };
+    const away = { path: '/x/notes.md', content: 'x', mode: 0o644 };
+    await outbound.writeFiles([own, away]);
+    expect(system.writeFiles).toHaveBeenCalledWith([own]);
+    expect(outbound.records()).toEqual([
+      { kind: 'writeFile', target: own.path },
+      { kind: 'writeFile', target: away.path },
+    ]);
+  });
 });

@@ -44,7 +44,7 @@ test('timers run side by side in the sidebar, resume, and leave with ×', async 
   // From a row's menu: a second one runs beside it.
   await show(page, 'myWork');
   await issueRow(page, second).click({ button: 'right' });
-  await pick(page, 'timer-start');
+  await pick(page, 'timers-start');
   await expect(timerRows(page)).toHaveCount(2);
 
   // Undo takes the second back.
@@ -80,7 +80,7 @@ test('a timer row opens its issue, and its menu switches to it', async ({
   await expect(page.getByTestId('issue-page-header-key')).toHaveText(second);
 
   await timerRow(page, second).click({ button: 'right' });
-  await pick(page, 'timer-switch');
+  await pick(page, 'timers-switch');
   // The other stops, and stays for the day.
   await expect(timerRow(page, second)).toHaveAttribute('data-running', 'true');
   await expect(timerRow(page, first)).toHaveAttribute('data-running', 'false');

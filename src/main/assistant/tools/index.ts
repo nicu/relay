@@ -384,8 +384,12 @@ export function createCodeTools(
       execute: ({ path, n }, { abortSignal }) =>
         answer(() =>
           each(path, async (place, rest) => {
-            const root = await realRepo(place.folder);
-            const paths = rest ? ['--', literal(relPath(root, rest))] : [];
+            // A path as every other code tool takes it: through symlinks,
+            // inside the repository, never a secret or an ignored file.
+            const { root, rel } = rest
+              ? await resolveInRepo(place.folder, rest)
+              : { root: await realRepo(place.folder), rel: '' };
+            const paths = rel ? ['--', literal(rel)] : [];
             const result = await git(
               root,
               [

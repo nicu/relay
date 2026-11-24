@@ -6,6 +6,7 @@ import {
 } from '../../shared/data/models';
 import { draftsOn, entryDay, entryIssues } from '../../shared/week-view';
 import { openIssues } from './openIssues';
+import { useAcceptTime } from './useAcceptTime';
 import { runCommand } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { useDraftMenus } from './useDraftMenus';
@@ -21,6 +22,7 @@ export function useWeekEntries(
   const { draftEntries } = useDraftMenus();
   const openMenu = useContextMenu();
   const worklogMenu = useWorklogMenu();
+  const acceptTime = useAcceptTime();
 
   return {
     // A timer's entry: its own menu. A draft's: it, then every draft on its
@@ -39,17 +41,14 @@ export function useWeekEntries(
               ? [
                   commandEntry(
                     'timesheet.acceptDrafts',
-                    () =>
-                      void runCommand('timesheet.acceptDrafts', {
-                        ids: [entry.id],
-                      }),
+                    () => void acceptTime({ ids: [entry.id] }),
                     { label: 'Accept' },
                   ),
                 ]
               : []),
             commandEntry(
               'timesheet.editDraft',
-              () => void runCommand('timesheet.editDraft', { draft: entry }),
+              () => void runCommand('timesheet.editDraft', { id: entry.id }),
               { label: 'Edit timer…' },
             ),
             commandEntry(
@@ -89,9 +88,9 @@ export function useWeekEntries(
       if (chosen.length > 1 || !first) {
         openIssues(entryIssues(chosen), 'browser');
       } else if (isWorklogDraft(first)) {
-        void runCommand('timesheet.editDraft', { draft: first });
+        void runCommand('timesheet.editDraft', { id: first.id });
       } else {
-        void runCommand('worklogs.edit', { worklog: first });
+        void runCommand('worklogs.edit', { id: first.id });
       }
     },
   };

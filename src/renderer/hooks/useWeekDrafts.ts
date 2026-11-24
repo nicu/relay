@@ -1,10 +1,10 @@
 import type { WorklogDraft } from '../../shared/data/models';
 import { generateParams } from '../../shared/timesheet';
 import { draftsOn } from '../../shared/week-view';
-import { useMutation } from '../data/useMutation';
 import { acceptScope } from '../view-models/timesheetDraft';
 import { useAcceptTime } from './useAcceptTime';
 import { cleanIpcError } from '../lib/ipcError';
+import { errorMessage } from '../../shared/errors';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
 import { useDraftMenus } from './useDraftMenus';
@@ -33,8 +33,6 @@ export function useWeekDrafts({
   const menu = useMenuButton();
   const { rangeEntries } = useDraftMenus();
   const acceptTime = useAcceptTime();
-  const discard = useMutation('worklogDraftsDiscard');
-  const pin = useMutation('worklogDraftsPin');
   // Accept and Discard apply to the selection, else to all in view
   // (`acceptScope`): accepting takes drafts and stopped timers' entries
   // (docs/plans/playbooks.md › Timers), discarding and pinning only drafts.
@@ -55,38 +53,41 @@ export function useWeekDrafts({
   });
 
   // A failure says so, in the toast.
-  const report = async (verb: string, done: Promise<string | undefined>) => {
-    const error = await done;
-    if (error)
-      void runCommand('app.toast', {
-        message: `Couldn’t ${verb} drafts: ${cleanIpcError(error)}`,
-      });
-  };
+  const report = (verb: string, done: Promise<unknown>) =>
+    void done.catch((error: unknown) =>
+      runCommand('app.toast', {
+        message: `Couldn’t ${verb} drafts: ${cleanIpcError(errorMessage(error))}`,
+      }),
+    );
   // Rounded and checked against each day's hours first (`useAcceptTime`).
   const acceptIds = (ids: string[]) => void acceptTime({ ids });
   const discardIds = (ids: string[]) =>
-    void report('discard', discard.run({ ids }));
+    report('discard', runCommand('timesheet.discardDrafts', { ids }));
 
+  // The selection's, resolved here; the `main` commands take the ids.
   useCommandHandler(
-    'timesheet.acceptDrafts',
-    (params) => acceptIds(params?.ids ?? idsOf(pickedToAccept)),
+    'timesheet.acceptDraftsSelected',
+    () => acceptIds(idsOf(pickedToAccept)),
     pickedToAccept.length > 0,
   );
   useCommandHandler(
-    'timesheet.discardDrafts',
-    (params) => discardIds(params?.ids ?? idsOf(picked)),
+    'timesheet.discardDraftsSelected',
+    () => discardIds(idsOf(picked)),
     picked.length > 0,
   );
-  const pinIds = (ids: string[], pinned: boolean) =>
-    void report(pinned ? 'pin' : 'unpin', pin.run({ ids, pinned }));
   useCommandHandler(
-    'timesheet.pinDrafts',
-    (params) => pinIds(params?.ids ?? idsOf(picked), true),
+    'timesheet.pinDraftsSelected',
+    () =>
+      report('pin', runCommand('timesheet.pinDrafts', { ids: idsOf(picked) })),
     picked.some((d) => !d.pinned),
   );
   useCommandHandler(
-    'timesheet.unpinDrafts',
-    (params) => pinIds(params?.ids ?? idsOf(picked), false),
+    'timesheet.unpinDraftsSelected',
+    () =>
+      report(
+        'unpin',
+        runCommand('timesheet.unpinDrafts', { ids: idsOf(picked) }),
+      ),
     picked.some((d) => d.pinned),
   );
   useCommandHandler(

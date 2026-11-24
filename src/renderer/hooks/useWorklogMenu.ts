@@ -17,7 +17,7 @@ export const ownWorklogEntries = (
 ): MenuEntry[] => [
   commandEntry(
     'worklogs.edit',
-    () => void runCommand('worklogs.edit', { worklog }),
+    () => void runCommand('worklogs.edit', { id: worklog.id }),
     {
       enabled: ids.length === 1,
     },

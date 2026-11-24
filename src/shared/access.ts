@@ -91,6 +91,7 @@ export const accessLevelOf = (
 export const QUERY_ACCESS: { [Q in QueryName]: 'read' | null } = {
   issueList: 'read',
   worklogs: 'read',
+  worklog: 'read',
   inbox: 'read',
   activity: 'read',
   workedOn: 'read',
@@ -123,6 +124,7 @@ export const QUERY_ACCESS: { [Q in QueryName]: 'read' | null } = {
   releaseRoadmap: 'read',
   // The Assistant's drafts and suggestions: the model's, not Jira's.
   worklogDrafts: null,
+  worklogDraft: null,
   worklogDraftsStatus: null,
   triageSuggestions: null,
   handover: null,

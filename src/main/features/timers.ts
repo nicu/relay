@@ -312,42 +312,45 @@ export function registerTimers(
   // Accepting (drafts and timers' entries), in two steps: rounded and
   // checked against each day's working hours, then logged, or the days it
   // would take past them returned, nothing logged, for the window to show.
-  commands.handle('timesheet.accept', ({ ids, change, overtime }, origin) => {
-    const prefs = stores.get('app.preferences');
-    const step = prefs.worklogStepMinutes;
-    const logs = change
-      ? [change]
-      : [
-          ...deps.drafts.byIds(ids),
-          ...timers
-            .byIds(ids)
-            .filter((entry) => !isRunning(entry) && entry.seconds > 0)
-            .map((entry) => ({
-              startedAt: entry.startedAt,
-              seconds: roundToStep(entry.seconds, step),
-            })),
-        ];
-    if (logs.length === 0) return { state: 'nothing' as const };
-    if (!overtime) {
-      const loggedOn = (day: string) =>
-        deps.worklogs
-          .week(startOfWeek(day))
-          .filter((worklog) => dayOf(worklog.startedAt) === day)
-          .reduce((sum, worklog) => sum + worklog.seconds, 0);
-      const days = daysOverWorkday(
-        logs,
-        loggedOn,
-        workingHoursPerDay(prefs) * 3600,
+  commands.handle(
+    'timesheet.acceptDrafts',
+    ({ ids, change, overtime }, origin) => {
+      const prefs = stores.get('app.preferences');
+      const step = prefs.worklogStepMinutes;
+      const logs = change
+        ? [change]
+        : [
+            ...deps.drafts.byIds(ids),
+            ...timers
+              .byIds(ids)
+              .filter((entry) => !isRunning(entry) && entry.seconds > 0)
+              .map((entry) => ({
+                startedAt: entry.startedAt,
+                seconds: roundToStep(entry.seconds, step),
+              })),
+          ];
+      if (logs.length === 0) return { state: 'nothing' as const };
+      if (!overtime) {
+        const loggedOn = (day: string) =>
+          deps.worklogs
+            .week(startOfWeek(day))
+            .filter((worklog) => dayOf(worklog.startedAt) === day)
+            .reduce((sum, worklog) => sum + worklog.seconds, 0);
+        const days = daysOverWorkday(
+          logs,
+          loggedOn,
+          workingHoursPerDay(prefs) * 3600,
+        );
+        if (days.length > 0) return { state: 'over' as const, days };
+      }
+      write(
+        'worklogDraftsAccept',
+        { ids, ...(change ? { change } : {}) },
+        { record: !!origin.window },
       );
-      if (days.length > 0) return { state: 'over' as const, days };
-    }
-    write(
-      'worklogDraftsAccept',
-      { ids, ...(change ? { change } : {}) },
-      { record: !!origin.window },
-    );
-    return { state: 'done' as const, count: logs.length };
-  });
+      return { state: 'done' as const, count: logs.length };
+    },
+  );
 }
 
 /** The system's events marked on running timers. */

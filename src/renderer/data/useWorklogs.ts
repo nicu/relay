@@ -5,6 +5,7 @@ import {
   type CalendarRange,
 } from '../../shared/calendar';
 import type { Worklog, WorklogDraft } from '../../shared/data/models';
+import { readOnce } from './client';
 import { useDataQueries, useDataQuery, type ReadResult } from './useDataQuery';
 
 /** The user's worklogs across several weeks (a month grid), by start time. */
@@ -66,3 +67,10 @@ export function useWorklogDraftsStatus(
 ): ReadResult<{ stale: string | null }> {
   return useDataQuery('worklogDraftsStatus', { from, to });
 }
+
+/** One of the user's worklogs by id, read once (a command's handler). */
+export const readWorklog = (id: string) => readOnce('worklog', { id });
+
+/** One draft or timer's entry by id, read once (a command's handler). */
+export const readWorklogDraft = (id: string) =>
+  readOnce('worklogDraft', { id });

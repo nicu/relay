@@ -553,6 +553,23 @@ describe('inbox commands', () => {
   });
 });
 
+describe('timesheet drafts by id', () => {
+  it('discards, pins and unpins the drafts named', async () => {
+    const { run, writes } = setup();
+    await run('timesheet.discardDrafts', { ids: ['draft-1'] });
+    await run('timesheet.pinDrafts', { ids: ['draft-2', 'draft-3'] });
+    await run('timesheet.unpinDrafts', { ids: ['draft-3'] });
+    expect(writes).toMatchObject([
+      { name: 'worklogDraftsDiscard', params: { ids: ['draft-1'] } },
+      {
+        name: 'worklogDraftsPin',
+        params: { ids: ['draft-2', 'draft-3'], pinned: true },
+      },
+      { name: 'worklogDraftsPin', params: { ids: ['draft-3'], pinned: false } },
+    ]);
+  });
+});
+
 describe('changing several issues at once', () => {
   it('assigns them all in one undo step', async () => {
     const { run, batches } = setup();

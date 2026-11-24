@@ -31,10 +31,11 @@ import type { ActivityRepository, CommitRow } from '../db/activity';
 import type { StoredEvent } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
 import type { SyncStateRepository } from '../db/sync-state';
-import type { WorklogDraftRepository } from '../db/worklog-drafts';
+import type { DraftRow, WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
 import type { TimerRepository } from '../db/timers';
-import { entrySeconds } from '../../shared/timers';
+import { entrySeconds, type TimerEntry } from '../../shared/timers';
+import type { WorklogDraft } from '../../shared/data/models';
 import { siteIssue } from './draft-mutations';
 import { topics } from '../../shared/data/topics';
 import {
@@ -148,6 +149,7 @@ export function createActivityQueries(deps: {
   | 'activity'
   | 'workedOn'
   | 'worklogDrafts'
+  | 'worklogDraft'
   | 'worklogDraftsStatus'
   | 'standup'
   | 'standupIssues'
@@ -159,11 +161,9 @@ export function createActivityQueries(deps: {
    * running one up to now (the window grows it with the clock). Those whose
    * time went into a draft don't show.
    */
-  const timerDrafts = (from: string, to: string) => {
-    if (!deps.timers) return [];
+  const timerDrafts = (entries: readonly TimerEntry[]) => {
     const now = Date.now();
-    return deps.timers
-      .between(from, to)
+    return entries
       .filter((entry) => !entry.draftId)
       .map((entry) => ({
         id: entry.id,
@@ -180,130 +180,145 @@ export function createActivityQueries(deps: {
         },
       }));
   };
-  const queries: Pick<Queries, 'activity' | 'worklogDrafts'> = {
-    worklogDrafts: ({ from, to }) => {
-      const rows = deps.drafts.range(from, to);
-      const parts = timerDrafts(from, to);
-      const issues = deps.issues.byKeys([
-        ...new Set([
-          ...rows.map((row) => row.issueKey),
-          ...parts.map((part) => part.issueKey),
-        ]),
-      ]);
-      const withIssue = <T extends { issueKey: string }>(row: T) => {
-        const issue = issues.get(row.issueKey);
-        return {
-          ...row,
-          issueSummary: issue?.summary ?? '',
-          ...(issue ? { issueType: issue.type } : {}),
-          ...(issue?.epic ? { epic: issue.epic } : {}),
-        };
-      };
+  /** Drafts and timers' entries as the Timesheet shows them, by start. */
+  const shownDrafts = (
+    rows: readonly DraftRow[],
+    parts: ReturnType<typeof timerDrafts>,
+  ): WorklogDraft[] => {
+    const issues = deps.issues.byKeys([
+      ...new Set([
+        ...rows.map((row) => row.issueKey),
+        ...parts.map((part) => part.issueKey),
+      ]),
+    ]);
+    const withIssue = <T extends { issueKey: string }>(row: T) => {
+      const issue = issues.get(row.issueKey);
       return {
-        data: [
-          ...rows.map((row) =>
-            withIssue({
-              id: row.id,
-              issueKey: row.issueKey,
-              startedAt: row.startedAt,
-              seconds: row.seconds,
-              carried: row.carried,
-              reason: row.reason,
-              evidence: row.evidence,
-              ...(row.pinned ? { pinned: true } : {}),
-            }),
-          ),
-          ...parts.map(withIssue),
-        ].sort((a, b) => a.startedAt - b.startedAt),
-        syncedAt: null,
+        ...row,
+        issueSummary: issue?.summary ?? '',
+        ...(issue ? { issueType: issue.type } : {}),
+        ...(issue?.epic ? { epic: issue.epic } : {}),
       };
-    },
-    activity: ({ from, to }) => {
-      const start = parseIsoDate(from).getTime();
-      const end = parseIsoDate(to).getTime();
-      const repos = deps.repositories();
-      const projects = deps.projects();
-      const signals: ActivitySignal[] = [];
-
-      for (const event of deps.activity.ownEvents(start, end)) {
-        const signal = eventSignal(event);
-        if (signal) signals.push(signal);
-      }
-
-      // Worklogs are kept by Monday week.
-      for (const worklog of deps.worklogs.between(
-        startOfWeek(from),
-        to,
-        start,
-        end,
-      )) {
-        signals.push({
-          id: `w:${worklog.id}`,
-          source: 'jira',
-          lane: 'jira',
-          at: worklog.startedAt,
-          kind: 'worklog',
-          issueKey: worklog.issueKey,
-          label: `worklog ${formatDuration(worklog.seconds)}`,
-          seconds: worklog.seconds,
-        });
-      }
-
-      const repoNames = new Map(repos.map((repo) => [repo.id, repo.name]));
-      const commits = deps.activity.commits(
-        start,
-        end,
-        repos.map((repo) => repo.id),
-      );
-      const likely = likelyProjects(commits);
-      for (const commit of commits) {
-        // A key of a project the user can browse first; else one whose
-        // project looks like a project (a repository shared with another
-        // site's projects), never `UTF-8`.
-        const key =
-          commit.issueKeys.find((k) => inKnownProject(k, projects)) ??
-          commit.issueKeys.find((k) => likely.has(issueKeyProject(k)));
-        signals.push({
-          id: `g:${commit.repoId}:${commit.sha}`,
-          source: 'git',
-          lane: commit.repoId,
-          at: commit.at,
-          kind: 'commit',
-          ...(key ? { issueKey: key } : {}),
-          label: commit.subject,
-          commit: {
-            repo: repoNames.get(commit.repoId) ?? '',
-            sha: commit.sha,
-            ...(commit.branch ? { branch: commit.branch } : {}),
-          },
-        });
-      }
-
-      signals.sort((a, b) => a.at - b.at);
-      const keys = [
-        ...new Set(signals.flatMap((s) => (s.issueKey ? [s.issueKey] : []))),
-      ];
-      const summaries: Record<string, string> = {};
-      for (const [key, issue] of deps.issues.byKeys(keys))
-        summaries[key] = issue.summary;
-      const data: Activity = {
-        lanes: [
-          { id: 'jira', source: 'jira', name: 'Jira' },
-          ...repos.map((repo) => ({
-            id: repo.id,
-            source: 'git' as const,
-            name: repo.name,
-          })),
-        ],
-        signals,
-        summaries,
-      };
-      return {
-        data,
-        syncedAt: deps.syncState.get(topics.activity()).lastSyncedAt,
-      };
-    },
+    };
+    return [
+      ...rows.map((row) =>
+        withIssue({
+          id: row.id,
+          issueKey: row.issueKey,
+          startedAt: row.startedAt,
+          seconds: row.seconds,
+          carried: row.carried,
+          reason: row.reason,
+          evidence: row.evidence,
+          ...(row.pinned ? { pinned: true } : {}),
+        }),
+      ),
+      ...parts.map(withIssue),
+    ].sort((a, b) => a.startedAt - b.startedAt);
   };
+  const queries: Pick<Queries, 'activity' | 'worklogDrafts' | 'worklogDraft'> =
+    {
+      worklogDrafts: ({ from, to }) => ({
+        data: shownDrafts(
+          deps.drafts.range(from, to),
+          timerDrafts(deps.timers?.between(from, to) ?? []),
+        ),
+        syncedAt: null,
+      }),
+      worklogDraft: ({ id }) => ({
+        data:
+          shownDrafts(
+            deps.drafts.byIds([id]),
+            timerDrafts(deps.timers?.byIds([id]) ?? []),
+          )[0] ?? null,
+        syncedAt: null,
+      }),
+      activity: ({ from, to }) => {
+        const start = parseIsoDate(from).getTime();
+        const end = parseIsoDate(to).getTime();
+        const repos = deps.repositories();
+        const projects = deps.projects();
+        const signals: ActivitySignal[] = [];
+
+        for (const event of deps.activity.ownEvents(start, end)) {
+          const signal = eventSignal(event);
+          if (signal) signals.push(signal);
+        }
+
+        // Worklogs are kept by Monday week.
+        for (const worklog of deps.worklogs.between(
+          startOfWeek(from),
+          to,
+          start,
+          end,
+        )) {
+          signals.push({
+            id: `w:${worklog.id}`,
+            source: 'jira',
+            lane: 'jira',
+            at: worklog.startedAt,
+            kind: 'worklog',
+            issueKey: worklog.issueKey,
+            label: `worklog ${formatDuration(worklog.seconds)}`,
+            seconds: worklog.seconds,
+          });
+        }
+
+        const repoNames = new Map(repos.map((repo) => [repo.id, repo.name]));
+        const commits = deps.activity.commits(
+          start,
+          end,
+          repos.map((repo) => repo.id),
+        );
+        const likely = likelyProjects(commits);
+        for (const commit of commits) {
+          // A key of a project the user can browse first; else one whose
+          // project looks like a project (a repository shared with another
+          // site's projects), never `UTF-8`.
+          const key =
+            commit.issueKeys.find((k) => inKnownProject(k, projects)) ??
+            commit.issueKeys.find((k) => likely.has(issueKeyProject(k)));
+          signals.push({
+            id: `g:${commit.repoId}:${commit.sha}`,
+            source: 'git',
+            lane: commit.repoId,
+            at: commit.at,
+            kind: 'commit',
+            ...(key ? { issueKey: key } : {}),
+            label: commit.subject,
+            commit: {
+              repo: repoNames.get(commit.repoId) ?? '',
+              sha: commit.sha,
+              ...(commit.branch ? { branch: commit.branch } : {}),
+            },
+          });
+        }
+
+        signals.sort((a, b) => a.at - b.at);
+        const keys = [
+          ...new Set(signals.flatMap((s) => (s.issueKey ? [s.issueKey] : []))),
+        ];
+        const summaries: Record<string, string> = {};
+        for (const [key, issue] of deps.issues.byKeys(keys))
+          summaries[key] = issue.summary;
+        const data: Activity = {
+          lanes: [
+            { id: 'jira', source: 'jira', name: 'Jira' },
+            ...repos.map((repo) => ({
+              id: repo.id,
+              source: 'git' as const,
+              name: repo.name,
+            })),
+          ],
+          signals,
+          summaries,
+        };
+        return {
+          data,
+          syncedAt: deps.syncState.get(topics.activity()).lastSyncedAt,
+        };
+      },
+    };
   // The standup for a day (shared/standup.ts): its previous working day
   // and that day's carry-over reach back at most twice CARRY_DAYS. Only
   // this site's issues, as for drafts.

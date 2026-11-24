@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { commandEntry } from '../view-models/commandEntry';
 import { projectOfShown, type PageView } from '../../shared/pages';
 import type { LogTimeRequest } from '../../shared/worklog-form';
+import { readWorklog, readWorklogDraft } from '../data/useWorklogs';
 import { decisionDraft } from '../../shared/decisions';
 import { useAttachToIssue } from '../data/useAttachFiles';
 import { readDecisions } from '../data/useDecisions';
@@ -51,10 +52,15 @@ export function useWindowDialogs({
     'quickActions' | 'testingInstructions' | null
   >(null);
 
-  useCommandHandler('worklogs.edit', ({ worklog }) => setLogTime({ worklog }));
-  useCommandHandler('timesheet.editDraft', ({ draft }) =>
-    setLogTime({ draft }),
-  );
+  // By id, read as stored now: one that's gone opens nothing.
+  useCommandHandler('worklogs.edit', async ({ id }) => {
+    const worklog = await readWorklog(id);
+    if (worklog) setLogTime({ worklog });
+  });
+  useCommandHandler('timesheet.editDraft', async ({ id }) => {
+    const draft = await readWorklogDraft(id);
+    if (draft) setLogTime({ draft });
+  });
   // New issue: in the page's project (an issue's key names it) and, on an
   // epic's page, in that epic.
   useCommandHandler('issues.create', (params) =>

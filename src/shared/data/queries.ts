@@ -108,6 +108,8 @@ export interface QueryMap {
   issueList: Spec<{ view: IssueListView }, Issue[]>;
   /** The user's worklogs in one week (Monday, YYYY-MM-DD), by start time. */
   worklogs: Spec<{ week: string }, Worklog[]>;
+  /** One of the user's worklogs by id, whatever its week; null when not stored. */
+  worklog: Spec<{ id: string }, Worklog | null>;
   /** The inbox, as of now. */
   inbox: Spec<Record<string, never>, Inbox>;
   /**
@@ -129,6 +131,8 @@ export interface QueryMap {
   issueTimes: Spec<{ keys: string[] }, Record<string, IssueTimes>>;
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
   worklogDrafts: Spec<{ from: string; to: string }, WorklogDraft[]>;
+  /** One draft or timer's entry by id, as `worklogDrafts` has it; null when gone. */
+  worklogDraft: Spec<{ id: string }, WorklogDraft | null>;
   /**
    * Whether the drafts in a range still hold: why not (new signals, logged
    * time changed other than by accepting them), or null.
@@ -365,11 +369,14 @@ export const QUERY_TOPICS: {
 } = {
   issueList: ({ view }) => topics.list(view),
   worklogs: ({ week }) => topics.worklogs(week),
+  // Its week's topic is the result's `dependsOn`, known once read.
+  worklog: () => topics.activity(),
   inbox: () => topics.inbox(),
   activity: () => topics.activity(),
   workedOn: () => topics.activity(),
   issueTimes: () => topics.activity(),
   worklogDrafts: () => topics.drafts(),
+  worklogDraft: () => topics.drafts(),
   worklogDraftsStatus: () => topics.drafts(),
   standup: () => topics.standup(),
   standupIssues: () => topics.standup(),

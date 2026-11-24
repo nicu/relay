@@ -135,6 +135,25 @@ export function registerWriteCommands(
     }
   });
 
+  // Timesheet drafts by id (the window's `…Selected` resolve its selection).
+  commands.handle('timesheet.discardDrafts', ({ ids }, origin) =>
+    write('worklogDraftsDiscard', { ids }, { record: !!origin.window }),
+  );
+  commands.handle('timesheet.pinDrafts', ({ ids }, origin) =>
+    write(
+      'worklogDraftsPin',
+      { ids, pinned: true },
+      { record: !!origin.window },
+    ),
+  );
+  commands.handle('timesheet.unpinDrafts', ({ ids }, origin) =>
+    write(
+      'worklogDraftsPin',
+      { ids, pinned: false },
+      { record: !!origin.window },
+    ),
+  );
+
   // A drag on the Timesheet: a draft or a timer's entry changes locally, a
   // worklog through the outbox.
   commands.handle('worklogs.move', ({ id, startedAt }, origin) => {

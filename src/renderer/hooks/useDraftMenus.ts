@@ -3,6 +3,7 @@ import { commandEntry } from '../view-models/commandEntry';
 import { plural } from '../../shared/format';
 import type { WorklogDraft } from '../../shared/data/models';
 import type { AcceptScope } from '../view-models/timesheetDraft';
+import { useAcceptTime } from './useAcceptTime';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
@@ -16,6 +17,7 @@ import { useStore } from './useStore';
 export function useDraftMenus() {
   const { acceleratorFor } = usePlatform();
   const { autoFitDrafts } = useStore('app.preferences');
+  const acceptTime = useAcceptTime();
 
   /** The header's Drafts menu: `generateLabel` names what it generates for. */
   const rangeEntries = useCallback(
@@ -71,15 +73,15 @@ export function useDraftMenus() {
         { header: draft.issueKey },
         commandEntry(
           'timesheet.acceptDrafts',
-          () => void runCommand('timesheet.acceptDrafts', { ids: [draft.id] }),
+          () => void acceptTime({ ids: [draft.id] }),
           {
             label: 'Accept',
-            accelerator: acceleratorFor('timesheet.acceptDrafts'),
+            accelerator: acceleratorFor('timesheet.acceptDraftsSelected'),
           },
         ),
         commandEntry(
           'timesheet.editDraft',
-          () => void runCommand('timesheet.editDraft', { draft }),
+          () => void runCommand('timesheet.editDraft', { id: draft.id }),
           { label: 'Edit…' },
         ),
         draft.pinned
@@ -89,7 +91,7 @@ export function useDraftMenus() {
                 void runCommand('timesheet.unpinDrafts', { ids: [draft.id] }),
               {
                 label: 'Unpin',
-                accelerator: acceleratorFor('timesheet.unpinDrafts'),
+                accelerator: acceleratorFor('timesheet.unpinDraftsSelected'),
               },
             )
           : commandEntry(
@@ -97,7 +99,7 @@ export function useDraftMenus() {
               () => void runCommand('timesheet.pinDrafts', { ids: [draft.id] }),
               {
                 label: 'Pin',
-                accelerator: acceleratorFor('timesheet.pinDrafts'),
+                accelerator: acceleratorFor('timesheet.pinDraftsSelected'),
               },
             ),
         commandEntry(
@@ -106,11 +108,9 @@ export function useDraftMenus() {
           { label: 'Discard', accelerator: acceleratorFor('worklogs.delete') },
         ),
         { separator: true },
-        commandEntry(
-          'timesheet.acceptDrafts',
-          () => void runCommand('timesheet.acceptDrafts', day),
-          { label: `Accept the day’s ${plural(dayDrafts.length, 'draft')}` },
-        ),
+        commandEntry('timesheet.acceptDrafts', () => void acceptTime(day), {
+          label: `Accept the day’s ${plural(dayDrafts.length, 'draft')}`,
+        }),
         commandEntry(
           'timesheet.discardDrafts',
           () => void runCommand('timesheet.discardDrafts', day),
@@ -118,7 +118,7 @@ export function useDraftMenus() {
         ),
       ];
     },
-    [acceleratorFor],
+    [acceleratorFor, acceptTime],
   );
 
   return { rangeEntries, draftEntries };

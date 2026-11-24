@@ -34,7 +34,7 @@ export function ToastContainer() {
             void runCommand(action.command, undefined);
           else if (action.command === 'playbooks.open')
             void runCommand(action.command, action.params);
-          else if (action.command === 'timesheet.accept')
+          else if (action.command === 'timesheet.acceptDrafts')
             void runCommand(action.command, action.params);
           else if (action.command === 'browser.openCapture')
             void runCommand(action.command, action.params);

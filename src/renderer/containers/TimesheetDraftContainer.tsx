@@ -10,6 +10,7 @@ import {
   STRENGTH_NAMES,
 } from '../../shared/timesheet';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useAcceptTime } from '../hooks/useAcceptTime';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
@@ -37,6 +38,7 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   const menu = useMenuButton();
   const signalEntries = useSignalEntries();
   const ids = { ids: [draft.id] };
+  const acceptTime = useAcceptTime();
   const count = draft.evidence.length;
   // A carried draft's signals are the day it was carried from.
   const signalsDay = count > 0 ? draft.evidence[0].at : draft.startedAt;
@@ -70,7 +72,7 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
     {
       label: 'Not right? Change the issue or day…',
       lead: <Icon name="pencil" size="sm" />,
-      run: () => void runCommand('timesheet.editDraft', { draft }),
+      run: () => void runCommand('timesheet.editDraft', { id: draft.id }),
     },
   ];
 
@@ -100,14 +102,15 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
             ? [
                 {
                   label: 'Accept',
-                  shortcut: shortcutFor('timesheet.acceptDrafts'),
-                  onClick: () => void runCommand('timesheet.acceptDrafts', ids),
+                  shortcut: shortcutFor('timesheet.acceptDraftsSelected'),
+                  onClick: () => void acceptTime(ids),
                 },
               ]
             : []),
           {
             label: 'Edit timer…',
-            onClick: () => void runCommand('timesheet.editDraft', { draft }),
+            onClick: () =>
+              void runCommand('timesheet.editDraft', { id: draft.id }),
           },
           {
             label: 'Delete',
@@ -152,22 +155,23 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
       actions={[
         {
           label: 'Accept',
-          shortcut: shortcutFor('timesheet.acceptDrafts'),
-          onClick: () => void runCommand('timesheet.acceptDrafts', ids),
+          shortcut: shortcutFor('timesheet.acceptDraftsSelected'),
+          onClick: () => void acceptTime(ids),
         },
         {
           label: 'Edit…',
-          onClick: () => void runCommand('timesheet.editDraft', { draft }),
+          onClick: () =>
+            void runCommand('timesheet.editDraft', { id: draft.id }),
         },
         draft.pinned
           ? {
               label: 'Unpin',
-              shortcut: shortcutFor('timesheet.unpinDrafts'),
+              shortcut: shortcutFor('timesheet.unpinDraftsSelected'),
               onClick: () => void runCommand('timesheet.unpinDrafts', ids),
             }
           : {
               label: 'Pin',
-              shortcut: shortcutFor('timesheet.pinDrafts'),
+              shortcut: shortcutFor('timesheet.pinDraftsSelected'),
               onClick: () => void runCommand('timesheet.pinDrafts', ids),
             },
         {

@@ -286,7 +286,7 @@ describe('timers', () => {
     tick(22);
     command('timers.stop', { key: 'PAY-1' });
     const { id } = today()[0];
-    expect(command('timesheet.accept', { ids: [id] })).toEqual({
+    expect(command('timesheet.acceptDrafts', { ids: [id] })).toEqual({
       state: 'done',
       count: 1,
     });
@@ -304,14 +304,16 @@ describe('timers', () => {
     tick(22);
     command('timers.stop', { key: 'PAY-1' });
     const { id } = today()[0];
-    expect(command('timesheet.accept', { ids: [id] })).toEqual({
+    expect(command('timesheet.acceptDrafts', { ids: [id] })).toEqual({
       state: 'over',
       days: [
         { day: '2026-11-18', total: 8 * 3600 + 15 * 60, workday: 8 * 3600 },
       ],
     });
     expect(logs).toEqual([]);
-    expect(command('timesheet.accept', { ids: [id], overtime: true })).toEqual({
+    expect(
+      command('timesheet.acceptDrafts', { ids: [id], overtime: true }),
+    ).toEqual({
       state: 'done',
       count: 1,
     });
@@ -322,9 +324,11 @@ describe('timers', () => {
     const { command, tick, today } = setup();
     command('timers.start', { key: 'PAY-1' });
     tick(10);
-    expect(command('timesheet.accept', { ids: [today()[0].id] })).toEqual({
-      state: 'nothing',
-    });
+    expect(command('timesheet.acceptDrafts', { ids: [today()[0].id] })).toEqual(
+      {
+        state: 'nothing',
+      },
+    );
   });
 
   it('marks a lock on a running timer, offers to end it there, and tells once', () => {

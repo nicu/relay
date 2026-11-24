@@ -53,7 +53,7 @@ import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
 import type { Rule } from './rules/model';
-import type { Issue, Worklog, WorklogDraft } from './data/models';
+import type { Issue } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
@@ -994,8 +994,8 @@ export interface CommandMap {
    * Without a key: the issue the window shows (its page, or a panel's).
    */
   'worklogs.log': Spec<{ key: string } | undefined>;
-  /** The same dialog over one of the user's worklogs. */
-  'worklogs.edit': Spec<{ worklog: Worklog }>;
+  /** The same dialog over one of the user's worklogs, by id. */
+  'worklogs.edit': Spec<{ id: string }>;
   /** Deletes worklogs (the Timesheet's selection, ⌫). */
   'worklogs.delete': Spec<{ ids: string[] }>;
   /**
@@ -1028,10 +1028,13 @@ export interface CommandMap {
    * resized, its day's other unchanged drafts fill what's left of it.
    */
   'timesheet.toggleAutoFit': Spec;
-  /** Opens a draft in the Log time dialog: its issue, time and start, to accept as changed. */
-  'timesheet.editDraft': Spec<{ draft: WorklogDraft }>;
-  /** Logs drafts as worklogs: these, else the Timesheet's selected ones (A). */
-  'timesheet.acceptDrafts': Spec<{ ids: string[] } | undefined>;
+  /**
+   * Opens a draft (or a timer's entry) in the Log time dialog, by id: its
+   * issue, time and start, to accept as changed.
+   */
+  'timesheet.editDraft': Spec<{ id: string }>;
+  /** The Timesheet's selected drafts, accepted (⌥A): `timesheet.acceptDrafts`. */
+  'timesheet.acceptDraftsSelected': Spec;
   /**
    * Accepts drafts and timers' entries (docs/plans/playbooks.md › Timers),
    * in two steps: rounds them (a timer up to the worklog step) and checks
@@ -1039,7 +1042,7 @@ export interface CommandMap {
    * back `over`, nothing logged, unless `overtime` confirms it. `change`
    * (one): logged as edited.
    */
-  'timesheet.accept': Spec<
+  'timesheet.acceptDrafts': Spec<
     {
       ids: string[];
       change?: {
@@ -1054,15 +1057,21 @@ export interface CommandMap {
     | { state: 'over'; days: DayOver[] }
     | { state: 'nothing' }
   >;
-  /** Drops drafts: these, else the Timesheet's selected ones (⌫). */
-  'timesheet.discardDrafts': Spec<{ ids: string[] } | undefined>;
+  /** Drops drafts, undoable. */
+  'timesheet.discardDrafts': Spec<{ ids: string[] }>;
+  /** The Timesheet's selected drafts, dropped (⌫): `timesheet.discardDrafts`. */
+  'timesheet.discardDraftsSelected': Spec;
   /**
-   * Pins drafts, these else the selected ones: generating again and
-   * Auto-fit Drafts leave them as they are (a move or resize pins too).
+   * Pins drafts: generating again and Auto-fit Drafts leave them as they
+   * are (a move or resize pins too). Undoable.
    */
-  'timesheet.pinDrafts': Spec<{ ids: string[] } | undefined>;
-  /** Unpins drafts, these else the selected ones: generating again and Auto-fit may change them again. */
-  'timesheet.unpinDrafts': Spec<{ ids: string[] } | undefined>;
+  'timesheet.pinDrafts': Spec<{ ids: string[] }>;
+  /** The Timesheet's selected drafts, pinned: `timesheet.pinDrafts`. */
+  'timesheet.pinDraftsSelected': Spec;
+  /** Unpins drafts: generating again and Auto-fit may change them again. */
+  'timesheet.unpinDrafts': Spec<{ ids: string[] }>;
+  /** The Timesheet's selected drafts, unpinned: `timesheet.unpinDrafts`. */
+  'timesheet.unpinDraftsSelected': Spec;
   /** Every draft the Timesheet shows (the day, week or month), logged (⇧A). */
   'timesheet.acceptAllDrafts': Spec;
   /** Every draft the Timesheet shows, dropped (⇧⌫). */
@@ -3254,17 +3263,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'timesheet resize fill gap day pinned',
     },
   },
-  'timesheet.acceptDrafts': {
+  'timesheet.acceptDrafts': { host: 'main', title: 'Accept drafts' },
+  'timesheet.acceptDraftsSelected': {
     host: 'window',
     title: 'Accept drafts',
     palette: { section: 'calendar', keywords: 'log worklog timesheet' },
   },
-  'timesheet.discardDrafts': {
+  'timesheet.discardDrafts': { host: 'main', title: 'Discard drafts' },
+  'timesheet.discardDraftsSelected': {
     host: 'window',
     title: 'Discard drafts',
     palette: { section: 'calendar', keysOf: 'worklogs.delete' },
   },
-  'timesheet.pinDrafts': {
+  'timesheet.pinDrafts': { host: 'main', title: 'Pin drafts' },
+  'timesheet.pinDraftsSelected': {
     host: 'window',
     title: 'Pin drafts',
     palette: {
@@ -3272,7 +3284,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'timesheet keep lock auto-fit generate',
     },
   },
-  'timesheet.unpinDrafts': {
+  'timesheet.unpinDrafts': { host: 'main', title: 'Unpin drafts' },
+  'timesheet.unpinDraftsSelected': {
     host: 'window',
     title: 'Unpin drafts',
     palette: {
@@ -3327,7 +3340,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'timers' },
   },
   'timers.adjust': { host: 'main', title: 'Adjust timer' },
-  'timesheet.accept': { host: 'main', title: 'Accept' },
   'timers.addTime': {
     host: 'window',
     title: 'Add timer time…',

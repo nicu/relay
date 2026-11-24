@@ -46,8 +46,8 @@ export interface Toast {
     /** Accepting would take a day past its working hours: log it anyway. */
     | {
         label: string;
-        command: 'timesheet.accept';
-        params: CommandParams<'timesheet.accept'>;
+        command: 'timesheet.acceptDrafts';
+        params: CommandParams<'timesheet.acceptDrafts'>;
       };
 }
 

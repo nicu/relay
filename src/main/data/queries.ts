@@ -108,6 +108,7 @@ export type CoreQueries = Omit<
   | 'activity'
   | 'workedOn'
   | 'worklogDrafts'
+  | 'worklogDraft'
   | 'worklogDraftsStatus'
   | 'standup'
   | 'standupIssues'
@@ -434,6 +435,18 @@ export function createQueries(deps: {
       data: withWorklogMarkers(worklogs.week(params.week)),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,
     }),
+    worklog: ({ id }) => {
+      const row = worklogs.row(id);
+      return {
+        data: row
+          ? (withWorklogMarkers(worklogs.week(row.week)).find(
+              (worklog) => worklog.id === id,
+            ) ?? null)
+          : null,
+        syncedAt: null,
+        ...(row ? { dependsOn: [topics.worklogs(row.week)] } : {}),
+      };
+    },
     rules: (params) => {
       return {
         data: {

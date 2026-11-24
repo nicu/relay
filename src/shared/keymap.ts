@@ -177,7 +177,7 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'timesheet.showDay': 'Mod+Alt+E',
   'timesheet.showWeek': 'Mod+Alt+W',
   'timesheet.showMonth': 'Mod+Alt+M',
-  'timesheet.acceptDrafts': 'Alt+A',
+  'timesheet.acceptDraftsSelected': 'Alt+A',
   'timesheet.acceptAllDrafts': 'Alt+Shift+A',
   'timesheet.discardAllDrafts': 'Shift+Backspace',
   // The Rules page: handled by the rules page while it is open.
@@ -272,7 +272,7 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['timeline.today', 'timesheet.today'],
   // ⌥A / ⇧⌥A: a row's assignee (assign to me) in a list; accept the
   // selected drafts (every draft) in the Timesheet.
-  ['issues.changeAssignee', 'timesheet.acceptDrafts'],
+  ['issues.changeAssignee', 'timesheet.acceptDraftsSelected'],
   ['issues.assignToMe', 'timesheet.acceptAllDrafts'],
   // ⇧⌫: clear what's read in Inbox; discard every draft in the Timesheet.
   ['inbox.clearRead', 'timesheet.discardAllDrafts'],
@@ -393,7 +393,7 @@ export const WEEK_KEYS: readonly CommandId[] = [
   'timesheet.showDay',
   'timesheet.showWeek',
   'timesheet.showMonth',
-  'timesheet.acceptDrafts',
+  'timesheet.acceptDraftsSelected',
   'timesheet.acceptAllDrafts',
   'timesheet.discardAllDrafts',
 ];

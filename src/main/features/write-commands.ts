@@ -79,6 +79,13 @@ export function registerWriteCommands(
     write('inboxClearAll', {}, { record: !!origin.window }),
   );
 
+  // The Errors page's deletes (docs/data-layer.md › Error log).
+  commands.handle('errors.clear', (_params, origin) =>
+    write('errorsClear', {}, { record: !!origin.window }),
+  );
+  commands.handle('errors.delete', ({ ids }, origin) =>
+    write('errorDelete', { ids }, { record: !!origin.window }),
+  );
   commands.handle('inbox.wake', ({ ids }, origin) =>
     write('inboxWake', { ids }, { record: !!origin.window }),
   );

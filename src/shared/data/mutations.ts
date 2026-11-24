@@ -373,6 +373,12 @@ export interface MutationMap {
   /** Sets captures aside; undo brings them back; the Trash has them once Relay quits. */
   captureDelete: Spec<{ ids: string[] }>;
 
+  // The error log (local only, undoable; docs/data-layer.md › Error log).
+  /** Drops these errors; undo puts them back as they were. */
+  errorDelete: Spec<{ ids: number[] }>;
+  /** Drops every error kept now; undo puts them back. */
+  errorsClear: Spec<Record<string, never>>;
+
   // Timers (local only, undoable; docs/plans/playbooks.md › Timers): one
   // entry per issue per day.
   /**
@@ -561,6 +567,8 @@ export const MUTATION_TOPICS: {
   playbookDelete: [topics.playbooks()],
   playbookReorder: [topics.playbooks()],
   captureDelete: [topics.captures()],
+  errorDelete: [topics.errors()],
+  errorsClear: [topics.errors()],
   timerStart: [topics.timers(), topics.drafts()],
   timerStop: [topics.timers(), topics.drafts()],
   timerAdjust: [topics.timers(), topics.drafts()],

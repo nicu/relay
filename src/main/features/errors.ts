@@ -39,13 +39,8 @@ export function registerErrors(
     await commands.run('app.copyText', { text: errorReport(entry) });
     await commands.run('app.toast', { message: 'Copied the error’s details.' });
   });
-  commands.handle('errors.clear', () => {
-    repository.clear();
-    errors.changed();
-  });
-  commands.handle('errors.delete', ({ ids }) => {
-    if (repository.remove(ids) > 0) errors.changed();
-  });
+  // `errors.clear` and `errors.delete` are writes, undo steps from a window:
+  // features/write-commands.ts over `errorsClear` and `errorDelete`.
   commands.handle('errors.markSeen', () => {
     if (repository.markSeen() > 0) errors.changed();
   });

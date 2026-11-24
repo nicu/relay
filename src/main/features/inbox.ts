@@ -44,6 +44,7 @@ export function registerInbox(
     files,
     timed,
     captures: context.captures,
+    errors: context.errors,
     preferences: () => workPreferences(stores),
     onItems: (built) =>
       app.setBadgeCount(

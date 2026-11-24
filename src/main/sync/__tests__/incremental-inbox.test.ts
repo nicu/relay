@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createErrorLog } from '../../errors/log';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,6 +38,7 @@ function setup(options: Parameters<typeof clockedJira>[0] = {}) {
     settings,
     stores,
     captures: createCaptureHub(join(tmpdir(), 'relay-no-captures')),
+    errors: createErrorLog(db),
     commands: {} as never,
     client: () => jira.client,
     data,

@@ -51,6 +51,11 @@ const toEntry = (row: Row): ErrorEntry => ({
   seen: row.seen === 1,
 });
 
+/** An error's row as stored, `ref` and all: what an undone delete puts back. */
+export interface StoredErrorRow extends Row {
+  ref: string | null;
+}
+
 /** The `error_log` table. Takes errors already redacted (errors/log.ts does). */
 export interface ErrorLogRepository {
   /**
@@ -73,6 +78,10 @@ export interface ErrorLogRepository {
   /** Drops these errors; how many were kept. */
   remove(ids: readonly number[]): number;
   clear(): void;
+  /** These errors' rows as stored (every one, without `ids`), to put back. */
+  snapshot(ids?: readonly number[]): StoredErrorRow[];
+  /** Puts rows back as they were (an undone delete); how many came back. */
+  restore(rows: readonly StoredErrorRow[]): number;
 }
 
 export function createErrorLogRepository(db: Database): ErrorLogRepository {
@@ -102,6 +111,16 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
   const prune = db.prepare('DELETE FROM error_log WHERE last_at < ?');
   const clear = db.prepare('DELETE FROM error_log');
   const removeOne = db.prepare('DELETE FROM error_log WHERE id = ?');
+  const stored = db.prepare(
+    `SELECT ${COLUMNS}, ref FROM error_log WHERE id = ?`,
+  );
+  const storedAll = db.prepare(
+    `SELECT ${COLUMNS}, ref FROM error_log ORDER BY id`,
+  );
+  const putBack = db.prepare(
+    `INSERT OR IGNORE INTO error_log (${COLUMNS}, ref)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
   const rename = db.prepare(
     'UPDATE error_log SET issue_key = ? WHERE issue_key = ?',
   );
@@ -193,5 +212,37 @@ export function createErrorLogRepository(db: Database): ErrorLogRepository {
         ids.reduce((n, id) => n + Number(removeOne.run(id).changes), 0),
       ),
     clear: () => void clear.run(),
+    snapshot: (ids) =>
+      ids === undefined
+        ? rowsOf<StoredErrorRow>(storedAll.all())
+        : ids.flatMap((id) => {
+            const row = stored.get(id) as StoredErrorRow | undefined;
+            return row ? [row] : [];
+          }),
+    restore: (rows) =>
+      transaction(db, () =>
+        rows.reduce(
+          (n, row) =>
+            n +
+            Number(
+              putBack.run(
+                row.id,
+                row.at,
+                row.last_at,
+                row.count,
+                row.source,
+                row.issue_key,
+                row.command,
+                row.message,
+                row.details,
+                row.resolution,
+                row.resolved_at,
+                row.seen,
+                row.ref,
+              ).changes,
+            ),
+          0,
+        ),
+      ),
   };
 }

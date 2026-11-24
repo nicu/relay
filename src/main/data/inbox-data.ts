@@ -52,7 +52,9 @@ import { createDecisionMutations } from './decision-mutations';
 import { createTimerMutations } from './timer-mutations';
 import { createPlaybookMutations } from './playbook-mutations';
 import { createCaptureMutations } from './capture-mutations';
+import { createErrorMutations } from './error-mutations';
 import type { CaptureHub } from '../browser/capture-hub';
+import type { ErrorLog } from '../errors/log';
 import { createTimerRepository } from '../db/timers';
 import { createTriageMutations } from './triage-mutations';
 import { createTriageRepository } from '../db/triage';
@@ -112,6 +114,8 @@ interface InboxDataDeps {
   timed?: (name: string, ms: number) => void;
   /** The browser bridge's captures (the app's), and telling of a change. */
   captures: CaptureHub;
+  /** The error log, for the Errors page's deletes. */
+  errors: Pick<ErrorLog, 'repository' | 'changed'>;
 }
 
 /** What the dock's or taskbar's badge says: Inbox items, never all open issues. */
@@ -441,6 +445,8 @@ function allMutations(
       captures: deps.captures.store,
       changed: deps.captures.changed,
     }),
+    // The error log (docs/data-layer.md › Error log): local only.
+    ...createErrorMutations({ errors: deps.errors }),
     // Playbooks (docs/plans/playbooks.md › Playbooks): local only.
     ...createPlaybookMutations({
       read: () => settings.get('playbooks'),

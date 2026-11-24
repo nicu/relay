@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createErrorLog } from '../../errors/log';
 import { describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
@@ -67,6 +68,7 @@ function setup(onFile?: ReturnType<typeof testDatabase>) {
     stores,
     // No browser captures here: a folder of its own that stays empty.
     captures: createCaptureHub(join(tmpdir(), 'relay-no-captures')),
+    errors: createErrorLog(db),
     commands: {} as never,
     client: () => jira.client,
     data,

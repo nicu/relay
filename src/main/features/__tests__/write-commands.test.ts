@@ -200,6 +200,20 @@ describe('an issue calendar’s ⌥← ⌥→', () => {
   });
 });
 
+describe('the Errors page’s deletes', () => {
+  it('are writes: an undo step from a window, not from MCP', async () => {
+    const { run, writes } = setup();
+    await run('errors.delete', { ids: [3, 4] });
+    await run('errors.clear', undefined);
+    await run('errors.delete', { ids: [5] }, headless);
+    expect(writes).toEqual([
+      { name: 'errorDelete', params: { ids: [3, 4] }, record: true },
+      { name: 'errorsClear', params: {}, record: true },
+      { name: 'errorDelete', params: { ids: [5] }, record: false },
+    ]);
+  });
+});
+
 describe('publishing a draft', () => {
   it('publishes it and answers with what it came to', async () => {
     const { run, writes } = setup();

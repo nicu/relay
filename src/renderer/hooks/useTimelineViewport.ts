@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useCommandHandler } from './useCommands';
 
 /** Zoomed in at most this far: a week this many pixels wide. */
@@ -34,41 +34,46 @@ export function useTimelineViewport(
   const zoom = useRef<number | null>(null);
   const shift = useRef(0);
 
-  const track = () =>
-    element?.querySelector<HTMLElement>('[data-timeline-track]') ?? null;
-  const viewport = () => track()?.clientWidth ?? 0;
-  const laneWidth = (view: number) =>
-    zoom.current === null ? view : Math.max(view, zoom.current * weeks);
+  // Functions of the element and the weeks alone (the rest is refs), so the
+  // listeners below change only with them.
+  const { track, viewport, laneWidth, apply, zoomBy } = useMemo(() => {
+    const track = () =>
+      element?.querySelector<HTMLElement>('[data-timeline-track]') ?? null;
+    const viewport = () => track()?.clientWidth ?? 0;
+    const laneWidth = (view: number) =>
+      zoom.current === null ? view : Math.max(view, zoom.current * weeks);
 
-  const apply = () => {
-    const view = viewport();
-    if (!element || view === 0) return;
-    if (zoom.current === null) {
-      // Fitted: every track's own width, nothing to scroll.
-      shift.current = 0;
-      element.style.removeProperty('--timeline-lane-w');
-      element.style.removeProperty('--timeline-shift');
-      return;
-    }
-    const lane = laneWidth(view);
-    shift.current = clamp(shift.current, 0, lane - view);
-    element.style.setProperty('--timeline-lane-w', `${lane}px`);
-    element.style.setProperty('--timeline-shift', `${-shift.current}px`);
-  };
+    const apply = () => {
+      const view = viewport();
+      if (!element || view === 0) return;
+      if (zoom.current === null) {
+        // Fitted: every track's own width, nothing to scroll.
+        shift.current = 0;
+        element.style.removeProperty('--timeline-lane-w');
+        element.style.removeProperty('--timeline-shift');
+        return;
+      }
+      const lane = laneWidth(view);
+      shift.current = clamp(shift.current, 0, lane - view);
+      element.style.setProperty('--timeline-lane-w', `${lane}px`);
+      element.style.setProperty('--timeline-shift', `${-shift.current}px`);
+    };
 
-  /** Zooms by `factor`, keeping the date at `x` (from the track's left) still. */
-  const zoomBy = (factor: number, x?: number) => {
-    const view = viewport();
-    if (view === 0 || weeks === 0) return;
-    const fit = view / weeks;
-    const lane = laneWidth(view);
-    const at = x ?? view / 2;
-    const date = (shift.current + at) / lane;
-    const next = clamp((zoom.current ?? fit) * factor, fit, MAX_WEEK_PX);
-    zoom.current = next <= fit * 1.001 ? null : next;
-    shift.current = date * laneWidth(view) - at;
-    apply();
-  };
+    /** Zooms by `factor`, keeping the date at `x` (from the track's left) still. */
+    const zoomBy = (factor: number, x?: number) => {
+      const view = viewport();
+      if (view === 0 || weeks === 0) return;
+      const fit = view / weeks;
+      const lane = laneWidth(view);
+      const at = x ?? view / 2;
+      const date = (shift.current + at) / lane;
+      const next = clamp((zoom.current ?? fit) * factor, fit, MAX_WEEK_PX);
+      zoom.current = next <= fit * 1.001 ? null : next;
+      shift.current = date * laneWidth(view) - at;
+      apply();
+    };
+    return { track, viewport, laneWidth, apply, zoomBy };
+  }, [element, weeks]);
 
   useEffect(() => {
     if (!element) return;
@@ -98,9 +103,7 @@ export function useTimelineViewport(
       element.style.removeProperty('--timeline-lane-w');
       element.style.removeProperty('--timeline-shift');
     };
-    // `apply` and `zoomBy` read refs only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [element, weeks]);
+  }, [element, apply, zoomBy, track]);
 
   useCommandHandler('timeline.zoomIn', () => zoomBy(STEP), enabled);
   useCommandHandler('timeline.zoomOut', () => zoomBy(1 / STEP), enabled);

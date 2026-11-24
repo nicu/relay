@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { IssueWebLink, RelatedIssue } from '../../shared/data/models';
 import { useIssueMentions } from '../data/useIssueMentions';
 import { menuOrigin } from '../hooks/menuHost';
@@ -53,14 +53,20 @@ export function IssueConnectionsContainer({
   const links = useWebLinks(issueKey, found);
   const adder = useAddLink(issueKey);
 
-  const linkAs = (otherKey: string) =>
-    void linking
-      .linkAs(issueKey, { key: otherKey })
-      .then(
-        (menu) =>
-          menu && void openMenu(menu.entries, menuOrigin(), menu.options),
-      );
-  const link = (otherKey: string) => linking.link(issueKey, { key: otherKey });
+  const linkAs = useCallback(
+    (otherKey: string) =>
+      void linking
+        .linkAs(issueKey, { key: otherKey })
+        .then(
+          (menu) =>
+            menu && void openMenu(menu.entries, menuOrigin(), menu.options),
+        ),
+    [linking, issueKey, openMenu],
+  );
+  const link = useCallback(
+    (otherKey: string) => linking.link(issueKey, { key: otherKey }),
+    [linking, issueKey],
+  );
   const roots = useMemo(
     () =>
       connectionTree(
@@ -71,9 +77,7 @@ export function IssueConnectionsContainer({
         },
         { link, linkAs },
       ),
-    // The actions only run commands; the data decides the tree.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mentions.data, related, webLinks, issueKey],
+    [mentions.data, related, webLinks, link, linkAs],
   );
 
   return (

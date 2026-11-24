@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { InboxItem } from '../../shared/data/inbox';
 import { issueKeysOf, snoozeTitle } from '../../shared/inbox-selection';
 import { snoozeMenu, snoozeTimes } from '../view-models/snoozeMenu';
@@ -13,8 +13,8 @@ export function useBulkSnooze(all: readonly InboxItem[]) {
   const [ids, setIds] = useState<string[] | null>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const shown = useRef(false);
-  useEffect(() => {
-    if (!ids || shown.current) return;
+  const showMenu = useEffectEvent((ids: string[]) => {
+    if (shown.current) return;
     const anchor = anchorRef.current;
     shown.current = true;
     void openMenu(
@@ -31,6 +31,9 @@ export function useBulkSnooze(all: readonly InboxItem[]) {
       shown.current = false;
       setIds(null);
     });
+  });
+  useEffect(() => {
+    if (ids) showMenu(ids);
   }, [ids]);
   return { ids, setIds, anchorRef };
 }

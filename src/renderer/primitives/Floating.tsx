@@ -108,7 +108,9 @@ export function Floating({
     floating += 1;
     document.documentElement.dataset.floating = '';
     element.showPopover();
-    if (sheet) window.dispatchEvent(new Event(SHEET_OPENS));
+    // Read as it mounts: the layer is shown once, whatever its anchor becomes.
+    if (anchorRef.current === 'sheet')
+      window.dispatchEvent(new Event(SHEET_OPENS));
     // Its content mounted while it was hidden, so a field that asked for
     // focus didn't get it: it gets it now.
     element

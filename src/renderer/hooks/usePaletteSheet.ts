@@ -99,14 +99,15 @@ export function usePaletteRows<Row extends { id: string }>(
   // The keys' row is brought into view; one the pointer lights stays where
   // it is, as in a menu: the list never scrolls under the pointer.
   const byPointer = useRef(false);
+  const activeId = active?.id;
   useEffect(() => {
     if (byPointer.current) {
       byPointer.current = false;
       return;
     }
-    if (active)
-      document.getElementById(active.id)?.scrollIntoView({ block: 'nearest' });
-  }, [active?.id]);
+    if (activeId)
+      document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
   const hover = (id: string) => {
     // Already lit (the first row, by default): nothing moves, nothing to skip.
     if (id !== active?.id) byPointer.current = true;

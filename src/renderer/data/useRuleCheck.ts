@@ -27,8 +27,7 @@ function useSettled<T>(value: T, delay: number): T {
     if (key === settled.key) return undefined;
     const timer = setTimeout(() => setSettled({ key, value }), delay);
     return () => clearTimeout(timer);
-    // `value` is read through its key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- `value` is read through its key: a new object with the same JSON mustn't restart the wait
   }, [key, delay]);
   return settled.value;
 }

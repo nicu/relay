@@ -318,6 +318,7 @@ function useFold(keys: string[], hasTabs: boolean) {
   const total = keys.length;
   const shownCount = Math.min(count, total);
 
+  // oxlint-disable-next-line react/exhaustive-deps -- measured after every render on purpose (see above); each setState is guarded, so it settles
   useLayoutEffect(() => {
     const bar = barRef.current;
     const lead = leadRef.current;

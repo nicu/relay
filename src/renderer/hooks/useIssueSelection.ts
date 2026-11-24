@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useIssueCursor } from './useIssueCursor';
 
 /**
@@ -11,10 +11,12 @@ export function useIssueSelection(viewId: string) {
   const [selection, setSelection] = useState<ReadonlySet<string>>(() =>
     cursor.view === viewId && cursor.key ? new Set([cursor.key]) : new Set(),
   );
-  useEffect(() => {
+  const follow = useEffectEvent(() => {
     if (cursor.view !== viewId || !cursor.key) return;
     if (!selection.has(cursor.key)) setSelection(new Set([cursor.key]));
-  }, [cursor]);
+  });
+  // As the cursor moves, not as the selection changes under it.
+  useEffect(() => follow(), [cursor]);
   const onSelectionChange = (next: ReadonlySet<string>) => {
     setSelection(next);
     const current = cursor.view === viewId ? cursor.key : null;

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -92,7 +93,7 @@ export function useMenuLevel({
   // lights stays where it is: the menu never scrolls under the pointer.
   const lastRow = lastEnabled(rows);
   const byPointer = useRef(false);
-  useEffect(() => {
+  const reveal = useEffectEvent(() => {
     const list = listRef.current;
     if (byPointer.current) {
       byPointer.current = false;
@@ -103,7 +104,8 @@ export function useMenuLevel({
     else if (at === lastRow) list.scrollTop = list.scrollHeight;
     else
       document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
-  }, [at, first, lastRow]);
+  });
+  useEffect(() => reveal(), [at, first, lastRow]);
 
   // A row's submenu opens as soon as the pointer is on it, and another row
   // swaps or closes the open one (`useMenuHover` says when).

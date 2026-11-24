@@ -434,11 +434,12 @@ export function IssuesViewContainer({
     const drafted = new Set(draftIssues.map((issue) => issue.key));
     return issues.filter((issue) => !drafted.has(issue.key));
   }, [issues, draftIssues]);
+  const keepReleases = releaseCalendar?.keep;
   const rest = useMemo(
     () =>
-      releaseCalendar?.keep(yours) ??
+      keepReleases?.(yours) ??
       filterIssues(yours, filters.filters, now, context),
-    [yours, releaseCalendar?.keep, filters.filters, now, context],
+    [yours, keepReleases, filters.filters, now, context],
   );
   // Whose issues show, where they're anyone's (a project's page).
   const people = usePeopleFilter(viewId, withPeople && !releaseCalendar);

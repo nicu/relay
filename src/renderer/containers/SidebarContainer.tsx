@@ -121,11 +121,11 @@ export function SidebarContainer({
     () => new Set([activeId === 'standup' ? 'my-work' : activeId]),
     [activeId],
   );
+  // Its items, not the array they come in.
+  const selectedKeys = selectedItems.join(' ');
   const marked = useMemo(
-    () => markedRows(selectedItems),
-    // Its items, not the array they come in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedItems.join(' ')],
+    () => markedRows(selectedKeys.split(' ')),
+    [selectedKeys],
   );
   const pick = (key: string) => {
     if (key !== activeId) onNavigate(key);

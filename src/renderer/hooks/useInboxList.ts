@@ -20,7 +20,7 @@ export function useInboxList() {
   );
   const [showSnoozed, setShowSnoozed] = useState(false);
   const all = useMemo(() => inbox.data?.items ?? [], [inbox.data]);
-  const snoozed = inbox.data?.snoozed ?? [];
+  const snoozed = useMemo(() => inbox.data?.snoozed ?? [], [inbox.data]);
   // Unread keeps what you read on this visit, so rows don't vanish under the
   // cursor; switching filter or leaving the page drops them.
   const [readHere, setReadHere] = useState<ReadonlySet<string>>(new Set());
@@ -29,21 +29,26 @@ export function useInboxList() {
     (id: string) => setReadHere((ids) => new Set(ids).add(id)),
     [],
   );
-  const items =
-    filter === 'unread'
-      ? all.filter((item) => item.unread || readHere.has(item.id))
-      : all;
-  const groups = groupItems(items, grouping);
+  const items = useMemo(
+    () =>
+      filter === 'unread'
+        ? all.filter((item) => item.unread || readHere.has(item.id))
+        : all,
+    [filter, all, readHere],
+  );
+  const groups = useMemo(() => groupItems(items, grouping), [items, grouping]);
   // Folded groups, by id (clicking a group header folds it), as in My work.
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
     'relay.inbox.collapsed',
     [],
   );
-  const shownSnoozed = showSnoozed ? snoozed : [];
+  const shownSnoozed = useMemo(
+    () => (showSnoozed ? snoozed : []),
+    [showSnoozed, snoozed],
+  );
   const roots = useMemo(
     () => inboxTree(items, groups, grouping, shownSnoozed),
-    // `groups` is derived from these.
-    [items, grouping, showSnoozed, snoozed],
+    [items, groups, grouping, shownSnoozed],
   );
   const expanded = useMemo(
     () =>

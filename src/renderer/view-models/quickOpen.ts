@@ -151,7 +151,7 @@ export function searchSections(
   input: SearchSectionsInput,
   context: IssueRowContext,
 ): QuickOpenSection[] {
-  const { query, operators } = input;
+  const { query } = input;
   const results = searchIssueResults({ ...input, tabs: context.tabs });
   const top = results.jumps.map((jump) =>
     'issue' in jump ? issueRow(jump.issue, 'jump', context) : jumpRow(jump.key),

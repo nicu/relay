@@ -51,8 +51,7 @@ export function useRuleForm({
   // The first top-level value left to pick, focused as a dialog opens.
   const emptyPath = useMemo(
     () => (focusEmpty ? firstEmptyValue(rule) : null),
-    // Once, for the dialog's first render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- once for the dialog's first render: edits to the rule must not move the focus target
     [focusEmpty],
   );
 

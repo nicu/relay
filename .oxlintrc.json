@@ -1,12 +1,27 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react"],
   "categories": {
-    "correctness": "warn"
+    "correctness": "error"
   },
   "rules": {
-    "unicorn/no-thenable": "off"
+    "unicorn/no-thenable": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/immutability": "off",
+    "react/use-memo": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/globals": "off"
   },
   "overrides": [
+    {
+      "files": ["e2e/**", "playwright*.ts"],
+      "rules": {
+        "react/rules-of-hooks": "off"
+      }
+    },
     {
       "files": ["src/shared/**"],
       "rules": {

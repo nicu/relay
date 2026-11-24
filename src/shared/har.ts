@@ -279,7 +279,7 @@ export function redactUrl(url: string, extra: readonly string[] = []) {
   try {
     const parsed = new URL(url);
     let changed = false;
-    for (const name of [...parsed.searchParams.keys()]) {
+    for (const name of Array.from(parsed.searchParams.keys())) {
       if (!secretName(name, extra)) continue;
       parsed.searchParams.set(name, REDACTED);
       changed = true;
@@ -335,7 +335,7 @@ export function redactBody(
   ) {
     const params = new URLSearchParams(body);
     let changed = false;
-    for (const name of [...params.keys()]) {
+    for (const name of Array.from(params.keys())) {
       if (!secretName(name, extra)) continue;
       params.set(name, REDACTED);
       changed = true;

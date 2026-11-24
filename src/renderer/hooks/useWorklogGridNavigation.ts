@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { viewCommandForKeyPress, WEEK_KEYS } from '../../shared/keymap';
 import { runCommand } from './useCommands';
@@ -74,14 +81,15 @@ export function useWorklogGridNavigation({
 
   // Keep the cursor's worklog in view.
   const { focusedKey } = navigation;
+  const reveal = useEffectEvent((key: string) => {
+    document.getElementById(elementId(key))?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  });
+  // Only when the cursor moves.
   useEffect(() => {
-    if (focusedKey) {
-      document.getElementById(elementId(focusedKey))?.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-      });
-    }
-    // Only when the cursor moves.
+    if (focusedKey) reveal(focusedKey);
   }, [focusedKey]);
 
   const onKeyDown = (event: KeyboardEvent) => {

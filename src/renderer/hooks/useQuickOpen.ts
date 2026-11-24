@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
   hasSearchOperators,
   pillQuery,
@@ -77,12 +77,13 @@ export function useQuickOpen(standalone: boolean) {
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>('[data-autofocus]')?.focus(),
     );
-  useEffect(() => {
+  const showSpotlight = useEffectEvent(() => {
     if (!standalone) return;
     show();
     focusField();
-    // Once, as the spotlight's window mounts.
-  }, []);
+  });
+  // Once, as the spotlight's window mounts.
+  useEffect(() => showSpotlight(), []);
   useCommandHandler(
     'spotlight.shown',
     () => {

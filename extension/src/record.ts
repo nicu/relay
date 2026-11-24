@@ -105,7 +105,7 @@ export async function startRecording(
 export async function stopRecording(tabId: number): Promise<Recording> {
   const session = sessions.get(tabId);
   if (!session) throw new Error('This tab isn’t being recorded.');
-  await Promise.allSettled([...session.waiting]);
+  await Promise.allSettled(session.waiting);
   sessions.delete(tabId);
   if (!session.ended) {
     for (const domain of ['Network', 'Runtime', 'Log'])

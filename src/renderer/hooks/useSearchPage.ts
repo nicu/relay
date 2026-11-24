@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -64,20 +65,24 @@ export function useSearchPage(pageQuery: string) {
     initial: opened.pills,
     initialFilter: tabFilter,
   });
-  useEffect(() => {
-    if (pills.filter !== tabFilter) setTabFilter(pills.filter);
-  }, [pills.filter]);
+  // The tabs pill's filter is remembered for the next search.
+  const rememberTab = useEffectEvent((filter: TabFilter) => {
+    if (filter !== tabFilter) setTabFilter(filter);
+  });
+  const pillsFilter = pills.filter;
+  useEffect(() => rememberTab(pillsFilter), [pillsFilter]);
   const effective = pillQuery(typed, pills.pills).trim();
   // Back, forward or a new search shown: its query (not on mount, where it
   // would take back what was typed before the effect ran).
   const shownQuery = useRef(pageQuery);
-  useEffect(() => {
-    if (shownQuery.current === pageQuery) return;
-    shownQuery.current = pageQuery;
-    const next = queryPills(pageQuery);
+  const showQuery = useEffectEvent((query: string) => {
+    if (shownQuery.current === query) return;
+    shownQuery.current = query;
+    const next = queryPills(query);
     setTyped(next.text);
     pills.restore(next.pills, pills.filter);
-  }, [pageQuery]);
+  });
+  useEffect(() => showQuery(pageQuery), [pageQuery]);
   const [chip, setChip] = usePersistentState<SearchChip>(
     'relay.search.chip',
     'all',
@@ -154,10 +159,12 @@ export function useSearchPage(pageQuery: string) {
   useEffect(() => {
     if (cursor.focusField > 0) fieldRef.current?.focus();
   }, [cursor.focusField]);
-  useEffect(() => {
+  const askForQuery = useEffectEvent(() => {
     // An empty page asks for a query.
     if (!pageQuery) fieldRef.current?.focus();
-  }, []);
+  });
+  // As the page opens.
+  useEffect(() => askForQuery(), []);
 
   const open = (row: SearchRow, how: 'here' | 'tab') => {
     if (row.kind === 'jira') {

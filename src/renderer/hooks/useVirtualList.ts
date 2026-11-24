@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useImperativeHandle,
   useRef,
@@ -205,8 +206,11 @@ export function useVirtualList<T>({
     },
   });
 
-  const insetOf = (index: number) =>
-    typeof stickyInset === 'number' ? stickyInset : stickyInset(index);
+  const insetOf = useCallback(
+    (index: number) =>
+      typeof stickyInset === 'number' ? stickyInset : stickyInset(index),
+    [stickyInset],
+  );
 
   useFindSource({
     element: scrollRef,
@@ -221,15 +225,16 @@ export function useVirtualList<T>({
   // Keep the cursor visible whenever it moves (`reveal` has scrolled already).
   const { focusedKey, focusedIndex } = navigation;
   const revealing = useRef(false);
-  useEffect(() => {
+  const revealCursor = useEffectEvent(() => {
     if (revealing.current) {
       revealing.current = false;
       return;
     }
     if (focusedIndex >= 0)
       virtual.scrollIntoView(focusedIndex, insetOf(focusedIndex));
-    // Only on cursor moves, not when data refreshes shift the rows.
-  }, [focusedKey]);
+  });
+  // Only on cursor moves, not when data refreshes shift the rows.
+  useEffect(() => revealCursor(), [focusedKey]);
 
   useImperativeHandle(
     handleRef,
@@ -292,8 +297,7 @@ export function useVirtualList<T>({
     const focused = document.activeElement;
     if (focused && layer.contains(focused) && isEditable(focused)) return;
     element.focus({ preventScroll: true });
-    // Once, as it appears.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- once, as the list appears: a later autoFocus change mustn't steal focus
   }, []);
 
   // A press inside the list (a row, a switch on it) focuses it too: the

@@ -13,7 +13,6 @@ import {
   readSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import path from 'node:path';
 import { app, clipboard, ClipboardItem, nativeImage, protocol } from 'electron';
 import type { AppContext } from '../core/context';
 import { isEqual } from '../../shared/equal';

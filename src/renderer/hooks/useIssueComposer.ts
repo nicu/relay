@@ -62,6 +62,7 @@ export function useIssueComposer({
   const editor = useRef<RichTextEditorHandle>(null);
   // `issue.comment` from another tab: focus once the box has drawn.
   const [focusWanted, setFocusWanted] = useState(false);
+  // oxlint-disable-next-line react/exhaustive-deps -- after every render on purpose: the box may draw renders later; the guard stops it once focused
   useEffect(() => {
     if (!focusWanted || !editor.current) return;
     setFocusWanted(false);

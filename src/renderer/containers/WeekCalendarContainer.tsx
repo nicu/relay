@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   type MouseEvent,
@@ -194,16 +195,17 @@ export function WeekCalendarContainer({
   // A new range opens at the first worklog, or at the start of the work day.
   const firstStart =
     all.length > 0 ? Math.min(...all.map((p) => p.start)) : workFrom;
-  useEffect(() => {
+  const scrollToFirst = useEffectEvent(() => {
     const element = scrollRef.current;
     if (element)
       element.scrollTop = Math.max(
         0,
         (Math.min(firstStart, workFrom) - fromHour - 0.25) * hourPx,
       );
-    // Only when the range (or the first hour shown) changes, not on every
-    // data refresh.
-  }, [rangeKey, fromHour]);
+  });
+  // Only when the range (or the first hour shown) changes, not on every
+  // data refresh.
+  useEffect(() => scrollToFirst(), [rangeKey, fromHour]);
   // An entry asked for (Show in Timesheet): into view, after that.
   useRevealEntry(
     scrollRef,

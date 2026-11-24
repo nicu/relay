@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import { neighbourOf } from '../../shared/conversation-place';
 import {
   newestChatId,
@@ -41,12 +41,14 @@ export function useAssistantPageChats(query: string) {
 
   // A chat opened from elsewhere (Open in main area, an Inbox item) ends
   // the new chat.
-  const shownId = useRef(cursor.current);
+  // (`cursor` is state; its `current` is the open chat's id, not a ref's.)
+  const { current: cursorId, composing } = cursor;
+  const shownId = useRef(cursorId);
   useEffect(() => {
-    if (shownId.current === cursor.current) return;
-    shownId.current = cursor.current;
-    if (cursor.current && cursor.composing) setCursor({ composing: false });
-  }, [cursor.current, cursor.composing, setCursor]);
+    if (shownId.current === cursorId) return;
+    shownId.current = cursorId;
+    if (cursorId && composing) setCursor({ composing: false });
+  }, [cursorId, composing, setCursor]);
 
   // A chat just started here, until the list has it.
   const started = useRef<string | null>(null);
@@ -62,11 +64,12 @@ export function useAssistantPageChats(query: string) {
   // Start on the newest chat, and move on when the open one is gone
   // (deleted): not when the search hides it, nor while a chat just started
   // here hasn't reached the list yet.
-  useEffect(() => {
-    if (everything.status !== 'ready' || cursor.composing) return;
-    if (cursor.current && cursor.current === started.current) return;
+  const moveOn = useEffectEvent(() => {
+    if (everything.status !== 'ready' || composing) return;
+    if (cursorId && cursorId === started.current) return;
     if (!current) setCursor({ current: newestChatId(all) });
-  }, [current, all, everything.status, cursor.composing, setCursor]);
+  });
+  useEffect(() => moveOn(), [current, all, everything.status, composing]);
 
   usePaletteContext(chatPaletteSelection(current));
 

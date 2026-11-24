@@ -106,12 +106,19 @@ export function IssueCalendarContainer({
   const rowsHeight = useElementHeight(rowsRef);
 
   const { weekStartsOn, daysOff, workingDays } = useCalendarPrefs();
-  const weeks =
-    range === 'month'
-      ? monthWeeksOn(date, weekStartsOn)
-      : [startOfWeekOn(date, weekStartsOn)];
-  const days = weeks.flatMap((week) =>
-    Array.from({ length: 7 }, (_, index) => addDays(week, index)),
+  const weeks = useMemo(
+    () =>
+      range === 'month'
+        ? monthWeeksOn(date, weekStartsOn)
+        : [startOfWeekOn(date, weekStartsOn)],
+    [range, date, weekStartsOn],
+  );
+  const days = useMemo(
+    () =>
+      weeks.flatMap((week) =>
+        Array.from({ length: 7 }, (_, index) => addDays(week, index)),
+      ),
+    [weeks],
   );
   const month = parseIsoDate(date).getMonth();
   const rowHeight = rowsHeight / Math.max(1, weeks.length);
@@ -126,7 +133,7 @@ export function IssueCalendarContainer({
   const { datesOf } = drag;
   const byDay = useMemo(
     () => issuesByDay(issues.map(datesOf), days, by),
-    [issues, datesOf, days.join(), by],
+    [issues, datesOf, days, by],
   );
   // A day's releases come first; its issues have the room left.
   const roomOn = (day: string) =>

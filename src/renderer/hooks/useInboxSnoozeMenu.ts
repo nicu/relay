@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { InboxItem, SnoozeCondition } from '../../shared/data/inbox';
 import { snoozesOthers, snoozeTitle } from '../../shared/inbox-selection';
 import { snoozeConditionOptions } from '../view-models/inboxDetail';
@@ -23,7 +23,7 @@ export function useInboxSnoozeMenu(item: InboxItem | undefined) {
   const anchorRef = useRef<HTMLSpanElement>(null);
   const shown = useRef(false);
 
-  useEffect(() => {
+  const showMenu = useEffectEvent(() => {
     if (!cursor.snoozeMenu || shown.current) return;
     if (!item) {
       setCursor({ snoozeMenu: false });
@@ -47,7 +47,10 @@ export function useInboxSnoozeMenu(item: InboxItem | undefined) {
       shown.current = false;
       setCursor({ snoozeMenu: false });
     });
-  }, [cursor.snoozeMenu]);
+  });
+  // As H asks for it, not as the picked rows or preferences change.
+  const wanted = cursor.snoozeMenu;
+  useEffect(() => showMenu(), [wanted]);
 
   return anchorRef;
 }

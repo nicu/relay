@@ -96,7 +96,10 @@ export function MonthCalendarContainer({
 
   const { weekStartsOn, dayHours, daysOff, workingDays } = useCalendarPrefs();
   // Each row starts on the user's first day of the week.
-  const weeks = monthWeeksOn(date, weekStartsOn);
+  const weeks = useMemo(
+    () => monthWeeksOn(date, weekStartsOn),
+    [date, weekStartsOn],
+  );
   const month = parseIsoDate(date).getMonth();
   const rowHeight = rowsHeight / Math.max(1, weeks.length);
   // One line each: the chips that fit under a day's header, one at least.
@@ -141,7 +144,7 @@ export function MonthCalendarContainer({
         };
       }),
     );
-  }, [entries, timesOf, weeks.join(), month, capacity]);
+  }, [entries, timesOf, weeks, month, capacity]);
 
   // Keyboard order: day by day, the chips in start order.
   const ordered = useMemo(

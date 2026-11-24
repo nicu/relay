@@ -76,11 +76,13 @@ export function useErrorsPage() {
   const [selection, setSelection] = useState<ReadonlySet<string>>(() =>
     cursor.current ? new Set([cursor.current]) : new Set(),
   );
+  const cursorId = cursor.current;
   useEffect(() => {
-    if (cursor.current && !selection.has(cursor.current)) {
-      setSelection(new Set([cursor.current]));
-    }
-  }, [cursor.current]);
+    if (!cursorId) return;
+    setSelection((selected) =>
+      selected.has(cursorId) ? selected : new Set([cursorId]),
+    );
+  }, [cursorId]);
   const onSelectionChange = (next: ReadonlySet<string>) => {
     // The list's Esc: back to the open one alone.
     if (next.size === 0) {

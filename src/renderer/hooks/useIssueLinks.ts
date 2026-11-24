@@ -1,5 +1,5 @@
 import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
-import { useCallback } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { CommandId } from '../../shared/commands';
 import { inKnownProject } from '../../shared/issue-key';
 import { issueUrl } from '../../shared/jira-connection';
@@ -367,6 +367,12 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
   const { fieldEntries } = useIssueFieldMenus();
   const site = connection.status === 'connected' ? connection.site.url : '';
   const projects = useStore('jira.projects');
+  // The field menus are built when the menu opens, from this render's
+  // mutations and site fields, without changing every link each render.
+  const latestFieldEntries = useRef(fieldEntries);
+  useLayoutEffect(() => {
+    latestFieldEntries.current = fieldEntries;
+  });
 
   return useCallback(
     (key: string): IssueLinkTarget => ({
@@ -379,13 +385,11 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
       onMenu: (at) =>
         openMenu(
           issueMenu(key, entriesFor(key, { peek }), {
-            fields: fieldEntries(key),
+            fields: latestFieldEntries.current(key),
           }),
           at,
         ),
     }),
-    // The field menus are built when the menu opens, from fresh mutations.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [site, projects, openMenu, entriesFor, peek],
   );
 }

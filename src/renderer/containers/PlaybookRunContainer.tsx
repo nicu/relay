@@ -88,8 +88,7 @@ export function PlaybookRunContainer({
     return () => {
       live = false;
     };
-    // Planned once, as the dialog opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- planned once, as the dialog opens: planning again could run the playbook twice
   }, []);
 
   if (!plan || !playbook) return null;

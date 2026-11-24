@@ -39,6 +39,10 @@ export function SettingsTextContainer({
   };
   const latestSave = useRef(save);
   latestSave.current = save;
+  // A field that asks first saves nothing as the page closes.
+  const leave = () => void (confirm || save());
+  const latestLeave = useRef(leave);
+  latestLeave.current = leave;
 
   // A change from elsewhere (reset) shows unless an edit is waiting to save.
   useEffect(() => {
@@ -46,7 +50,7 @@ export function SettingsTextContainer({
   }, [value]);
 
   // Leaving the page saves what was typed.
-  useEffect(() => () => void (confirm || latestSave.current()), []);
+  useEffect(() => () => latestLeave.current(), []);
 
   if (confirm) {
     const use = () => {

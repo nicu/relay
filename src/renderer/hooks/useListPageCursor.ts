@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { VirtualListHandle } from '../containers/VirtualListContainer';
 
 /**
@@ -28,7 +28,7 @@ export function useListPageCursor<T>({
   const pendingNew = useRef<string | null>(null);
   const listRef = useRef<VirtualListHandle>(null);
 
-  useEffect(() => {
+  const follow = useEffectEvent(() => {
     const known = all.some((item) => idOf(item) === current);
     if (known && pendingNew.current === current) {
       pendingNew.current = null;
@@ -39,7 +39,8 @@ export function useListPageCursor<T>({
     if (shown.length === 0 || status !== 'ready') return;
     if (current && pendingNew.current === current) return;
     if (!current || !known) select(idOf(shown[0]));
-  }, [current, all, shown, status]);
+  });
+  useEffect(() => follow(), [current, all, shown, status]);
 
   return {
     listRef,

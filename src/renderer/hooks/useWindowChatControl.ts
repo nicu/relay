@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { chatAbout, closeTab, pressTab } from '../../shared/assistant-chat';
 import type { InboxItem } from '../../shared/data/inbox';
 import type { PageView } from '../../shared/pages';
@@ -108,12 +108,12 @@ export function useWindowChatControl({
   // An Inbox item with an Assistant draft to review shows that chat, once
   // as the cursor lands on it; focus stays in the Inbox.
   const review = inboxItem?.ask?.review;
-  useEffect(() => {
+  const showReview = useEffectEvent(() => {
     if (!review || !assistantOn) return;
     showChat({ conversationId: review.conversationId });
-    // Once per item, not each time the panel changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inboxItem?.id, review?.conversationId]);
+  });
+  // Once per item, not each time the panel changes.
+  useEffect(() => showReview(), [inboxItem?.id, review?.conversationId]);
 
   return shown;
 }

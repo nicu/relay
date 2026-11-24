@@ -33,9 +33,9 @@ const row = (key: string) => toIssueRow(issueDto(key))!;
 
 function setup(db = testDatabase()) {
   const jira = fakeJira();
-  const versions = vi.fn(
-    async (_: { projectIdOrKey: string }): Promise<unknown> => [],
-  );
+  const versions = vi.fn<
+    (params: { projectIdOrKey: string }) => Promise<unknown>
+  >(async () => []);
   Object.assign(jira.client, {
     projectVersions: { getProjectVersions: versions },
   });

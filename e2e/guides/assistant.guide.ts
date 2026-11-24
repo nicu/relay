@@ -18,7 +18,7 @@ const answers = (page: Page) => page.getByTestId('chat-answer');
 /** Types into the chat's ask box, as the user would. */
 async function ask(page: Page, words: string) {
   await page
-    .getByTestId('conversation-composer')
+    .getByTestId('chat-composer')
     .locator('[contenteditable]')
     .click();
   await page.keyboard.type(words);
@@ -51,7 +51,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   // An issue with its Assistant beside it: ⌘J.
   await openIssue(page, 'NW-118');
   await press(page, 'Mod+J');
-  await expect(page.getByTestId('conversation-start')).toBeVisible();
+  await expect(page.getByTestId('chat-start')).toBeVisible();
   await toastsGone(page);
   await shot('assistant/issue-start');
 
@@ -95,7 +95,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
 
   // Post: only now does it reach Jira, as a comment, with undo.
   await draft.getByTestId('chat-answer-primary').click();
-  await expect(page.getByTestId('conversation-outcome').last()).toBeVisible();
+  await expect(page.getByTestId('chat-outcome').last()).toBeVisible();
   await toastsGone(page);
   await shot('assistant/posted');
 
@@ -116,7 +116,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
 
   // A new chat about your work: a general skill reads Relay's data.
   await press(page, 'Mod+N');
-  await expect(page.getByTestId('conversation-start')).toBeVisible();
+  await expect(page.getByTestId('chat-start')).toBeVisible();
   await shot('assistant/new-chat');
   model.answer(
     {
@@ -129,7 +129,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   );
   await page
     .locator(
-      '[data-testid="conversation-starter"][data-skill-id="weekly-summary"]',
+      '[data-testid="chat-starter"][data-skill-id="weekly-summary"]',
     )
     .click();
   await expect(answers(page).last()).toContainText('Next week');

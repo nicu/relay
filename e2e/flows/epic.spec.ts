@@ -189,7 +189,7 @@ const selectedIssues = (page: Page) =>
     .filter({ has: page.locator('[data-issue-key]') });
 
 /** The window's chat's title: its conversation's, or `New chat`. */
-const chatTitle = (page: Page) => page.getByTestId('assistant-chat-title');
+const chatTitle = (page: Page) => page.getByTestId('chat-window-title');
 
 test('deselecting leaves the window’s chat as it was', async ({
   page,
@@ -246,7 +246,7 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   const chat = page.getByTestId('assistant-chat');
   await expect(page.getByTestId('assistant-float')).toBeVisible();
   await expect(page.getByTestId('status-bar')).toBeVisible();
-  const box = page.getByTestId('assistant-chat-composer').getByRole('textbox');
+  const box = page.getByTestId('chat-window-composer').getByRole('textbox');
   await expect(box).toBeFocused();
 
   // A new chat is about what the page shows: its context over the box,
@@ -277,7 +277,7 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   await expect(context).toHaveCount(0);
 
   // Minimise folds it into its tab; the tab brings it back.
-  await page.getByTestId('assistant-chat-minimise').click();
+  await page.getByTestId('chat-window-minimize').click();
   await expect(chat).toHaveCount(0);
   await expect(tab).toHaveAttribute('aria-selected', 'false');
   await tab.click();
@@ -301,9 +301,9 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
 
   // Expanded, it's the Assistant page; Float brings it back over the page.
   await tab.click();
-  await page.getByTestId('assistant-chat-expand').click();
+  await page.getByTestId('chat-window-expand').click();
   await expect(page.getByTestId('assistant-float')).toHaveCount(0);
-  await page.getByTestId('conversation-header-float').click();
+  await page.getByTestId('chat-header-float').click();
   await expect(page.getByTestId('assistant-float')).toBeVisible();
   await expect(chatTitle(page)).toContainText('what is left');
 
@@ -311,7 +311,7 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   // stops it (Esc in the box would stop it first, by design).
   await box.click();
   await press(page, 'Mod+.');
-  await expect(page.getByTestId('conversation-composer-stop')).toHaveCount(0);
+  await expect(page.getByTestId('chat-composer-stop')).toHaveCount(0);
 
   // Esc in the box leaves it, a second folds the chat; ⌘J brings it back
   // with its box focused, and folds it from there.
@@ -327,7 +327,7 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
 
   // × closes the chat and its tab; it stays in Chats.
   await tab.click();
-  await page.getByTestId('assistant-chat-close').click();
+  await page.getByTestId('chat-window-close').click();
   await expect(chat).toHaveCount(0);
   await expect(tab).toHaveCount(0);
 });

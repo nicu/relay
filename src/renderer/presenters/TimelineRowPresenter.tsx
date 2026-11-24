@@ -32,8 +32,8 @@ export function TimelineHeadPresenter({
 }) {
   return (
     <div className={styles.head}>
-      <ListRow testId="timeline-head-row" tone="head">
-        <span data-testid="timeline-head-issue" className={styles.label}>
+      <ListRow testId="timeline-header-row" tone="head">
+        <span data-testid="timeline-header-issue" className={styles.label}>
           {label}
         </span>
         <TimelineTrack weeks={weeks.length} labels={weeks} />

@@ -22,7 +22,7 @@ test('a list, a board, the View menu and the filter bar', async ({
   // The list, grouped by status, with an issue in the right panel.
   await expect(page.getByTestId('view-mode-switch-list')).toBeVisible();
   await issueRow(page, 'NW-118').click();
-  await expect(page.getByTestId('issue-panel-head')).toBeVisible();
+  await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await toastsGone(page);
   await shot('views/list');
 
@@ -31,11 +31,11 @@ test('a list, a board, the View menu and the filter bar', async ({
   await page.getByTestId('view-mode-switch-board').click();
   await expect(page.getByTestId('issue-card').first()).toBeVisible();
   await press(page, 'Mod+Alt+\\');
-  await expect(page.getByTestId('issue-panel-head')).toHaveCount(0);
+  await expect(page.getByTestId('issue-panel-header')).toHaveCount(0);
   await toastsGone(page);
   await shot('views/board');
   await press(page, 'Mod+Alt+\\');
-  await expect(page.getByTestId('issue-panel-head')).toBeVisible();
+  await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await page.getByTestId('view-mode-switch-list').click();
   await expect(issueRow(page, 'NW-118')).toBeVisible();
 

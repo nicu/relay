@@ -39,13 +39,13 @@ export function AssistantChatLayout({
       <div className={styles.status} role="status" aria-live="polite">
         {status}
       </div>
-      <div data-testid="assistant-chat-head" className={styles.head}>
+      <div data-testid="chat-window-header" className={styles.head}>
         {head}
       </div>
-      <div data-testid="assistant-chat-messages" className={styles.messages}>
+      <div data-testid="chat-window-messages" className={styles.messages}>
         {messages}
       </div>
-      <div data-testid="assistant-chat-composer" className={styles.composer}>
+      <div data-testid="chat-window-composer" className={styles.composer}>
         {composer}
       </div>
     </section>

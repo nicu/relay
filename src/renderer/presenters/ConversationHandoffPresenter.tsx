@@ -31,7 +31,7 @@ export function ConversationHandoffPresenter({
   return (
     <div className={styles.handoff}>
       <ChatBubble
-        testId="conversation-handoff"
+        testId="chat-handoff"
         external={{ icon, label }}
         time={time}
         actions={[

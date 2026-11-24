@@ -30,17 +30,17 @@ export function AssistantPageChatLayout({
       className={styles.chat}
       aria-label={label}
     >
-      <div data-testid="assistant-chat-header" className={styles.header}>
+      <div data-testid="chat-page-header" className={styles.header}>
         {header}
       </div>
       <div
-        data-testid="assistant-chat-body"
+        data-testid="chat-window-body"
         className={centred ? `${styles.body} ${styles.centred}` : styles.body}
       >
         <div className={styles.measure}>{body}</div>
       </div>
       {footer && (
-        <div data-testid="assistant-chat-footer" className={styles.footer}>
+        <div data-testid="chat-window-footer" className={styles.footer}>
           <div className={styles.measure}>{footer}</div>
         </div>
       )}

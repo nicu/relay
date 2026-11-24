@@ -63,9 +63,9 @@ describe('the Assistant page', () => {
     answerChats([chat], MockDetail([MockMessage()]));
     renderApp(<AssistantPageContainer />);
     expect(
-      await screen.findByTestId('conversation-row-title'),
+      await screen.findByTestId('chat-row-title'),
     ).toHaveTextContent('First chat');
-    const [title] = await screen.findAllByTestId('conversation-header-title');
+    const [title] = await screen.findAllByTestId('chat-header-title');
     expect(title).toHaveTextContent('First chat');
   });
 
@@ -73,9 +73,9 @@ describe('the Assistant page', () => {
     answerChats([]);
     renderApp(<AssistantPageContainer />);
     expect(await screen.findByText('No chats yet')).toBeInTheDocument();
-    const [title] = await screen.findAllByTestId('conversation-header-title');
+    const [title] = await screen.findAllByTestId('chat-header-title');
     expect(title).toHaveTextContent('New chat');
-    expect(screen.getByTestId('conversation-start')).toBeInTheDocument();
+    expect(screen.getByTestId('chat-start')).toBeInTheDocument();
   });
 
   it('hides the list on assistant.toggleHistory', async () => {
@@ -98,7 +98,7 @@ describe('the Assistant page', () => {
     ];
     answerChats(chats, MockDetail());
     const { bridge } = renderApp(<AssistantPageContainer />);
-    await screen.findAllByTestId('conversation-row-title');
+    await screen.findAllByTestId('chat-row-title');
     await waitFor(() =>
       expect(
         document.querySelector('[aria-selected="true"]'),
@@ -181,7 +181,7 @@ describe('the window’s chat', () => {
   }
   const open = (state: Partial<AssistantChatState> = {}) =>
     act(() => updateAssistantChat({ ...CHAT_START, open: true, ...state }));
-  const title = () => screen.getByTestId('assistant-chat-title');
+  const title = () => screen.getByTestId('chat-window-title');
   const context = () => screen.queryByTestId('chat-context');
   const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
   const chatAbout = (key: string | null) =>
@@ -194,7 +194,7 @@ describe('the window’s chat', () => {
     open();
     renderApp(<Window />);
     expect(title()).toHaveTextContent('New chat');
-    expect(screen.getByTestId('conversation-start-title')).toHaveTextContent(
+    expect(screen.getByTestId('chat-start-title')).toHaveTextContent(
       'What would you like to know?',
     );
     // Its context over the box: the page's issue, not a tag in the box.
@@ -270,7 +270,7 @@ describe('the window’s chat', () => {
     );
     open({ conversationId: 'c1', tabs: ['c1'] });
     const { user } = renderApp(<Window />);
-    await user.click(screen.getByTestId('assistant-chat-minimise'));
+    await user.click(screen.getByTestId('chat-window-minimize'));
     expect(screen.queryByTestId('assistant-chat')).toBeNull();
     const tab = await screen.findByRole('tab', { name: 'Its chat' });
     expect(tab).toHaveAttribute('aria-selected', 'false');
@@ -282,7 +282,7 @@ describe('the window’s chat', () => {
     expect(tabs()).toEqual(['Its chat']);
     // × closes the chat shown; a chat's × takes its tab away.
     await user.click(screen.getByRole('tab', { name: 'Its chat' }));
-    await user.click(screen.getByTestId('assistant-chat-close'));
+    await user.click(screen.getByTestId('chat-window-close'));
     expect(screen.queryByTestId('assistant-chat')).toBeNull();
     expect(tabs()).toEqual([]);
   });
@@ -320,9 +320,9 @@ describe('the window’s chat', () => {
     answerChats([]);
     renderApp(<Window />);
     await chatAbout('rule:r');
-    const starters = await screen.findAllByTestId('conversation-starter');
+    const starters = await screen.findAllByTestId('chat-starter');
     expect(starters.length).toBeGreaterThan(0);
-    expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
+    expect(screen.getByTestId('chat-start-detail')).toHaveTextContent(
       'nothing is saved',
     );
   });

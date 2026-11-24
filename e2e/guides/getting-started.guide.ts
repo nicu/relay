@@ -8,7 +8,7 @@ test('the first look, ⌘K and ⌘P', async ({ page, shot }) => {
   await ready(page);
   await show(page, 'myWork');
   await issueRow(page, 'NW-118').click();
-  await expect(page.getByTestId('issue-panel-head')).toBeVisible();
+  await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await shot('getting-started/my-work');
 
   await palette(page, 'status');

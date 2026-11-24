@@ -30,13 +30,13 @@ export function PageHeadPresenter({
   linkFor: (key: string) => IssueLinkActions & { href: string };
 }) {
   return (
-    <div data-testid="epic-head" className={styles.head}>
+    <div data-testid="epic-header" className={styles.head}>
       <span className={styles.title}>
         {mark ? (
           <ToneIcon name={mark} tone="sel" size="md" />
         ) : (
           <IssueTypeIcon
-            testId="epic-head-icon"
+            testId="epic-header-icon"
             kind="epic"
             label="Epic"
             tone={tone}

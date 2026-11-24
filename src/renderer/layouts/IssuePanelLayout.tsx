@@ -73,7 +73,7 @@ export function IssuePanelLayout({
     >
       {header}
       <div data-testid="issue-panel-scroll" className={styles.scroll}>
-        <div data-testid="issue-panel-head" className={styles.head}>
+        <div data-testid="issue-panel-header" className={styles.head}>
           {title}
           {labels}
         </div>

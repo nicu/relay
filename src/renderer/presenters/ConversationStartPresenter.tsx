@@ -27,14 +27,14 @@ export function ConversationStartPresenter({
   onStarter,
 }: ConversationStartPresenterProps) {
   return (
-    <div data-testid="conversation-start" className={styles.start}>
+    <div data-testid="chat-start" className={styles.start}>
       <div className={styles.head} role="status">
         <StarterMark />
-        <Text testId="conversation-start-title" variant="subtitle" as="h2">
+        <Text testId="chat-start-title" variant="subtitle" as="h2">
           {title}
         </Text>
         {detail && (
-          <Text testId="conversation-start-detail" variant="detailMuted">
+          <Text testId="chat-start-detail" variant="detailMuted">
             {detail}
           </Text>
         )}
@@ -45,7 +45,7 @@ export function ConversationStartPresenter({
           {starters.map((starter) => (
             <StarterCard
               testId={{
-                id: 'conversation-starter',
+                id: 'chat-starter',
                 'data-skill-id': starter.id,
               }}
               key={starter.id}

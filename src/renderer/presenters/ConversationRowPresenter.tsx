@@ -29,8 +29,8 @@ export function ConversationRowPresenter({
   return (
     <EntryRow
       testId={{
-        id: 'conversation-row',
-        'data-conversation-id': view.id,
+        id: 'chat-row',
+        'data-chat-id': view.id,
         'data-external': view.external ? 'true' : undefined,
       }}
       selected={selected}
@@ -42,16 +42,16 @@ export function ConversationRowPresenter({
             <IssueKeyPresenter
               key={key}
               issueKey={key}
-              testId="conversation-row-tag"
+              testId="chat-row-tag"
             />
           ))}
           {view.moreTags > 0 && (
-            <Text testId="conversation-row-more-tags" variant="entryAge">
+            <Text testId="chat-row-more-tags" variant="entryAge">
               +{view.moreTags}
             </Text>
           )}
           <Text
-            testId="conversation-row-title"
+            testId="chat-row-title"
             variant={view.needsYou ? 'entryTitleUnread' : 'entryTitle'}
             truncate
           >
@@ -60,9 +60,9 @@ export function ConversationRowPresenter({
         </>
       }
       detail={
-        <Text testId="conversation-row-detail" variant="entryText" truncate>
+        <Text testId="chat-row-detail" variant="entryText" truncate>
           {view.actor && (
-            <Text testId="conversation-row-actor" variant="entryActor">
+            <Text testId="chat-row-actor" variant="entryActor">
               {view.actor}{' '}
             </Text>
           )}
@@ -75,7 +75,7 @@ export function ConversationRowPresenter({
           {view.external && (
             <ToneIcon name="arrow-up-right" tone="faint" size="row" />
           )}
-          <Text testId="conversation-row-age" variant="entryAge">
+          <Text testId="chat-row-age" variant="entryAge">
             {view.age}
           </Text>
         </span>

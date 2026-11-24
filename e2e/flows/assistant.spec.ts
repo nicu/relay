@@ -15,7 +15,7 @@ const answers = (page: Page) => page.getByTestId('chat-answer');
 /** Types into the chat's ask box, as the user would. */
 async function ask(page: Page, words: string) {
   await page
-    .getByTestId('conversation-composer')
+    .getByTestId('chat-composer')
     .locator('[contenteditable]')
     .click();
   await page.keyboard.type(words);
@@ -32,7 +32,7 @@ test('asks about the issue beside it and shows the answer', async ({
   await ready(page);
   await openIssue(page, 'NW-118');
   await press(page, 'Mod+J');
-  await expect(page.getByTestId('conversation-start')).toBeVisible();
+  await expect(page.getByTestId('chat-start')).toBeVisible();
 
   model.answer('Missing columns have no commit yet; the rest is done.');
   await ask(page, 'What’s left before this can go to review?');
@@ -55,7 +55,7 @@ test('a skill drafts a comment, and only Post sends it to Jira', async ({
   await ready(page);
   await openIssue(page, 'NW-118');
   await press(page, 'Mod+J');
-  await expect(page.getByTestId('conversation-start')).toBeVisible();
+  await expect(page.getByTestId('chat-start')).toBeVisible();
 
   // / opens the skills; Release notes drafts a comment.
   model.answer('**Clearer price list errors for suppliers**');
@@ -70,7 +70,7 @@ test('a skill drafts a comment, and only Post sends it to Jira', async ({
   ).toHaveLength(0);
 
   await draft.getByTestId('chat-answer-primary').click();
-  await expect(page.getByTestId('conversation-outcome').last()).toBeVisible();
+  await expect(page.getByTestId('chat-outcome').last()).toBeVisible();
   const posted = await jira.request({ method: 'POST', path });
   expect(JSON.stringify(posted.body)).toContain('Clearer price list errors');
   expect(model.pending).toBe(0);

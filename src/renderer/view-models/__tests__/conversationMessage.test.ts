@@ -181,7 +181,7 @@ describe('an answer', () => {
     const shape = asAnswer(shaped({ draft: fieldDraft({}) }, on));
     expect(shape.primary).toBeUndefined();
     expect(shape.event).toMatchObject({
-      testId: 'conversation-suggested',
+      testId: 'chat-suggested',
       text: 'Suggested in Description',
     });
     shape.event?.action?.onClick();
@@ -199,7 +199,7 @@ describe('an answer', () => {
     });
     expect(shape.dim).toBe(true);
     expect(shape.event).toMatchObject({
-      testId: 'conversation-discarded',
+      testId: 'chat-discarded',
       text: 'Description draft discarded',
     });
     shape.primary?.onClick();
@@ -210,7 +210,7 @@ describe('an answer', () => {
     const shape = asAnswer(shaped({ draft: draft({ state: 'posted' }) }));
     expect(shape.tools.settled).toBe(true);
     expect(shape.event).toMatchObject({
-      testId: 'conversation-outcome',
+      testId: 'chat-outcome',
       text: 'Posted as a comment',
     });
   });

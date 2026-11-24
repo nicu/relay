@@ -47,18 +47,18 @@ describe('the start state', () => {
         onStarter={() => undefined}
       />,
     );
-    expect(screen.getByTestId('conversation-start-title')).toHaveTextContent(
+    expect(screen.getByTestId('chat-start-title')).toHaveTextContent(
       'Ask about your Jira work',
     );
-    await user.click(screen.getByTestId('conversation-starter'));
+    await user.click(screen.getByTestId('chat-starter'));
   });
 
   it('says a chat reads what it tags', () => {
     renderApp(<ConversationContainer detail={null} />);
-    expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
+    expect(screen.getByTestId('chat-start-detail')).toHaveTextContent(
       'tag with #',
     );
-    expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
+    expect(screen.getByTestId('chat-start-detail')).toHaveTextContent(
       'Nothing reaches Jira',
     );
   });
@@ -72,7 +72,7 @@ describe('a thread', () => {
     );
     expect(screen.getByTestId('chat-answer')).toHaveTextContent('An answer');
     expect(
-      document.querySelectorAll('[data-testid="conversation-message"]'),
+      document.querySelectorAll('[data-testid="chat-message"]'),
     ).toHaveLength(2);
   });
 
@@ -152,7 +152,7 @@ describe('a thread', () => {
   it('shows a failure in red with Retry', async () => {
     const failed = MockMessage({ error: 'Timed out' });
     renderApp(<ConversationContainer {...issueChat(asked, failed)} />);
-    expect(await screen.findByTestId('conversation-error')).toHaveTextContent(
+    expect(await screen.findByTestId('chat-error')).toHaveTextContent(
       'Timed out',
     );
     expect(screen.queryByTestId('chat-answer')).toBeNull();
@@ -179,7 +179,7 @@ describe('a thread', () => {
       }),
     });
     const { user } = renderApp(<ConversationContainer {...issueChat(asked)} />);
-    const stopped = await screen.findByTestId('conversation-stopped');
+    const stopped = await screen.findByTestId('chat-stopped');
     await user.click(stopped.querySelector('button')!);
     expect(bridge.calls).toContainEqual({
       kind: 'command',
@@ -194,11 +194,11 @@ describe('the ask box', () => {
     const { bridge } = renderApp(
       <ConversationComposerContainer detail={null} />,
     );
-    expect(screen.getByTestId('conversation-composer-ask')).toBeDisabled();
+    expect(screen.getByTestId('chat-composer-ask')).toBeDisabled();
     expect(bridge.calls).toContainEqual(
       expect.objectContaining({ name: 'assistant.warmUp' }),
     );
-    expect(screen.queryByTestId('conversation-composer-hint')).toBeNull();
+    expect(screen.queryByTestId('chat-composer-hint')).toBeNull();
   });
 
   it('offers skills, people and issues from its `/`', async () => {
@@ -220,9 +220,9 @@ describe('the ask box', () => {
     globalThis.fakeBridge.setStore('assistant.turns', { t1: MockTurn() });
     renderApp(<ConversationComposerContainer {...issueChat(asked)} />);
     expect(
-      screen.getByTestId('conversation-composer-stop'),
+      screen.getByTestId('chat-composer-stop'),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId('conversation-composer-ask')).toBeNull();
+    expect(screen.queryByTestId('chat-composer-ask')).toBeNull();
   });
 
   it('names the outside app Ask goes to', () => {
@@ -231,7 +231,7 @@ describe('the ask box', () => {
       composerSendTo: 'claude-code',
     } as never);
     renderApp(<ConversationComposerContainer {...issueChat(asked)} />);
-    expect(screen.getByTestId('conversation-composer-ask')).toHaveTextContent(
+    expect(screen.getByTestId('chat-composer-ask')).toHaveTextContent(
       /^Ask .+/,
     );
   });
@@ -243,7 +243,7 @@ describe('the ask box', () => {
         <MenuHostContainer />
       </>,
     );
-    await user.click(screen.getByTestId('conversation-composer-send-to'));
+    await user.click(screen.getByTestId('chat-composer-send-to'));
     expect(await screen.findByText('Relay Assistant')).toBeInTheDocument();
   });
 });

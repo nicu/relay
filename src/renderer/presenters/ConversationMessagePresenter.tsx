@@ -80,7 +80,7 @@ export function ConversationMessagePresenter({
   const row = (children: ReactNode) => (
     <EventBlock
       testId={{
-        id: 'conversation-message',
+        id: 'chat-message',
         'data-message-id': shape.id,
         'data-message-kind': shape.entryKind,
       }}
@@ -101,7 +101,7 @@ export function ConversationMessagePresenter({
     case 'stopped':
       return row(
         <ChatDivider
-          testId="conversation-stopped"
+          testId="chat-stopped"
           icon="stop"
           action={shape.action}
         >
@@ -113,7 +113,7 @@ export function ConversationMessagePresenter({
       return row(
         <>
           {shape.pause && (
-            <ChatDivider testId="conversation-pause">{shape.pause}</ChatDivider>
+            <ChatDivider testId="chat-pause">{shape.pause}</ChatDivider>
           )}
           {shape.skill ? (
             <ChatBubble
@@ -188,7 +188,7 @@ export function ConversationMessagePresenter({
     case 'failed':
       return row(
         <ChatDivider
-          testId="conversation-error"
+          testId="chat-error"
           icon="warning"
           tone="bad"
           action={shape.action}

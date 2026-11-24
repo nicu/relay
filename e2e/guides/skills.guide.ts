@@ -99,7 +99,7 @@ test('the Skills page, running one, Open in…, and from a rule', async ({
   await shot('skills/open-in');
   // In demo mode the link is recorded, not opened; the chat keeps the turn.
   await asItIs.click();
-  await expect(page.getByTestId('conversation-handoff')).toBeVisible();
+  await expect(page.getByTestId('chat-handoff')).toBeVisible();
   await toastsGone(page);
   await shot('skills/handoff');
   // Back to the issue's details, for the rule below.

@@ -10,7 +10,7 @@ const rule = (page: import('@playwright/test').Page, name: string) =>
 test('Inbox, an ask, and the rules', async ({ page, shot }) => {
   await ready(page);
   await inboxRow(page, 'NW-118').click();
-  await expect(page.getByTestId('issue-panel-head')).toBeVisible();
+  await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await shot('inbox/inbox');
 
   await ruleAsks(page, 'NW-220', {

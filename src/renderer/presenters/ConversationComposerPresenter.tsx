@@ -50,14 +50,14 @@ export function ConversationComposerPresenter({
 }: ConversationComposerPresenterProps) {
   const box = (
     <Composer
-      testId="conversation-composer"
+      testId="chat-composer"
       editor={editor}
       docked={false}
       actions={chips}
       primary={
         onStop ? (
           <Button
-            testId="conversation-composer-stop"
+            testId="chat-composer-stop"
             size="xs"
             variant="default"
             lead="stop"
@@ -68,7 +68,7 @@ export function ConversationComposerPresenter({
           </Button>
         ) : (
           <Button
-            testId="conversation-composer-ask"
+            testId="chat-composer-ask"
             size="xs"
             variant="primary"
             lead={sendTo.outside ? 'arrow-up-right' : undefined}
@@ -76,7 +76,7 @@ export function ConversationComposerPresenter({
             disabled={empty}
             onClick={onAsk}
             menu={{
-              testId: 'conversation-composer-send-to',
+              testId: 'chat-composer-send-to',
               label: 'Send to',
               expanded: sendTo.menuOpen,
               onMenu: sendTo.onMenu,
@@ -91,7 +91,7 @@ export function ConversationComposerPresenter({
   if (!context) return box;
   return (
     <Surface
-      testId="conversation-composer-context"
+      testId="chat-composer-context"
       tone="band"
       rounded
       className={styles.withContext}

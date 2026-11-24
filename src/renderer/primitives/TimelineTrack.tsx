@@ -34,7 +34,7 @@ export function TimelineTrack({
 }) {
   const lane = useRef<HTMLDivElement>(null);
   const every = useLabelStep(lane, weeks, !!labels);
-  const target = testId ?? (labels ? 'timeline-head' : 'timeline-track');
+  const target = testId ?? (labels ? 'timeline-header' : 'timeline-track');
   return (
     <div
       {...testAttrs(target)}

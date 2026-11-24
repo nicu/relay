@@ -25,13 +25,13 @@ export function AssistantChatHeadPresenter({
   return (
     <div className={styles.head}>
       <span className={styles.title}>
-        <Text testId="assistant-chat-title" variant="rowTitle" truncate>
+        <Text testId="chat-window-title" variant="rowTitle" truncate>
           {title}
         </Text>
       </span>
       <span className={styles.tools}>
         <ToolButton
-          testId="assistant-chat-minimise"
+          testId="chat-window-minimize"
           size="header"
           icon="minus"
           label="Minimise"
@@ -39,7 +39,7 @@ export function AssistantChatHeadPresenter({
           onClick={onMinimise}
         />
         <ToolButton
-          testId="assistant-chat-expand"
+          testId="chat-window-expand"
           size="header"
           icon="chat-page"
           label="Open as a page"
@@ -47,7 +47,7 @@ export function AssistantChatHeadPresenter({
           onClick={onExpand}
         />
         <ToolButton
-          testId="assistant-chat-close"
+          testId="chat-window-close"
           size="header"
           icon="close"
           label="Close"

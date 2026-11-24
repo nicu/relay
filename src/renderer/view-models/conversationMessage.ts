@@ -49,9 +49,9 @@ export interface MessageAction {
 /** One note under an answer, for what became of its draft. */
 export interface MessageEvent {
   testId:
-    | 'conversation-suggested'
-    | 'conversation-discarded'
-    | 'conversation-outcome';
+    | 'chat-suggested'
+    | 'chat-discarded'
+    | 'chat-outcome';
   icon: IconName;
   tone?: 'ok';
   text: string;
@@ -160,7 +160,7 @@ function draftEvent(
   if (field && draft.state === 'draft') {
     const show = showFieldOf(entry, actions, context);
     return {
-      testId: 'conversation-suggested',
+      testId: 'chat-suggested',
       icon: 'check-circle',
       tone: 'ok',
       text: `Suggested in ${field.name}`,
@@ -169,7 +169,7 @@ function draftEvent(
   }
   if (draft?.state === 'discarded') {
     return {
-      testId: 'conversation-discarded',
+      testId: 'chat-discarded',
       icon: 'undo',
       text: field ? `${field.name} draft discarded` : 'Draft discarded',
       action: { label: 'Restore', onClick: () => actions.restore(entry.id) },
@@ -177,7 +177,7 @@ function draftEvent(
   }
   if (draft?.outcome) {
     return {
-      testId: 'conversation-outcome',
+      testId: 'chat-outcome',
       icon: 'check-circle',
       tone: 'ok',
       text: draft.outcome,

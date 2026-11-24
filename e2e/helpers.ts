@@ -127,7 +127,7 @@ export const issueCard = (page: Page, key: string) =>
   ofIssue(page, 'issue-card', key);
 
 /** What the issue shown says about itself: its chips under the title. */
-export const issueHead = (page: Page) => page.getByTestId('issue-panel-head');
+export const issueHead = (page: Page) => page.getByTestId('issue-panel-header');
 export const issueStatus = (page: Page) =>
   issueHead(page).getByTestId('issue-status');
 export const issueAssignee = (page: Page) =>

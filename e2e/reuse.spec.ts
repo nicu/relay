@@ -277,7 +277,7 @@ test.describe('an issue', () => {
     await ready(page);
     const panels: string[][] = [];
     const read = async () => {
-      const head = page.getByTestId('issue-panel-head');
+      const head = page.getByTestId('issue-panel-header');
       await expect(head).toBeVisible();
       panels.push((await structure(head)).filter((id) => id !== 'issue-epic'));
     };
@@ -343,7 +343,7 @@ test.describe('an issue', () => {
     await openIssue(page, 'NW-118');
 
     await page
-      .getByTestId('issue-panel-head')
+      .getByTestId('issue-panel-header')
       .getByTestId('issue-status')
       .click();
     const fromChip = await menuRows(page);

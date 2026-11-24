@@ -1,9 +1,10 @@
-import { useState } from 'react';
 import { standupPlaces } from '../../shared/standup';
 import { useStandup, useStandupIssues } from '../data/useStandup';
-import { runCommand } from '../hooks/useCommands';
+import { useIssueViewKeys } from '../hooks/useIssueViewKeys';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { useViewFolds } from '../hooks/useListFilter';
 import { useNow } from '../hooks/useNow';
-import { usePersistentState } from '../hooks/usePersistentState';
+import { Loader } from '../primitives';
 import { toViewItem } from '../view-models/issueRow';
 import { standupGroups, standupTag } from '../view-models/standup';
 import { IssueListContainer } from './IssueListContainer';
@@ -11,19 +12,23 @@ import { IssueListContainer } from './IssueListContainer';
 /**
  * A standup item in Inbox: the day's standup issues as the Activity page's
  * Standup view groups them (Yesterday, Today, Blockers), each with its
- * activity as a pill, scrolling with the panel. Enter or a double-click
- * peeks at an issue.
+ * activity as a pill, scrolling with the panel. Its selection, keys, row
+ * menu and ⌘K's selection are every issue list's (`useIssueViewKeys`):
+ * Enter or a double-click opens an issue, Space peeks.
  */
 export function StandupContainer({ date }: { date: string }) {
   const standup = useStandup(date).data;
   const issues = useStandupIssues(date).data;
   const now = useNow();
-  const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
-  const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'relay.standup.inbox.collapsed',
-    [],
-  );
-  if (!standup || !issues) return null;
+  const keys = useIssueViewKeys({ viewId: 'standup', issues: issues ?? [] });
+  // Folded groups: the view's, kept by main (store `views`).
+  const { folded, setFolded } = useViewFolds('standup');
+  const phase = useLoaderVisible(!standup || !issues);
+  if (!standup || !issues) {
+    return (
+      phase === 'loader' && <Loader size="inline" label="Loading standup" />
+    );
+  }
 
   const places = standupPlaces(standup);
   const groups = standupGroups(standup, issues).map((group) => ({
@@ -39,11 +44,13 @@ export function StandupContainer({ date }: { date: string }) {
   return (
     <IssueListContainer
       groups={groups}
-      selection={selection}
-      onSelectionChange={setSelection}
-      collapsed={collapsed}
-      onCollapsedChange={setCollapsed}
-      onActivate={([key]) => void runCommand('issue.peek', { key })}
+      selection={keys.selection}
+      onSelectionChange={keys.onSelectionChange}
+      collapsed={folded}
+      onCollapsedChange={setFolded}
+      onActivate={keys.onActivate}
+      onKeyDown={keys.onKeyDown}
+      onIssueMenu={keys.onIssueMenu}
       outerScroll
     />
   );

@@ -39,10 +39,6 @@ const COPY = {
     title: 'No capture selected',
     note: 'Pick one in the list to see it here.',
   },
-  activity: {
-    title: 'Nothing here yet',
-    note: 'What you did in Jira and in your linked repositories shows up here.',
-  },
   nothing: {
     title: 'Nothing to show',
     note: 'This page has nothing for the side panel.',

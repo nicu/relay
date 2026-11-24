@@ -8,6 +8,7 @@ import {
   Segmented,
   Text,
   ToolButton,
+  type IconName,
   type SegmentedOption,
 } from '../primitives';
 import {
@@ -51,6 +52,13 @@ interface WeekHeaderPresenterProps {
   /** What plugins add here (slot `timesheet.header`): tool buttons, folding first. */
   pluginActions?: PluginActionView[];
   onPluginAction?: (command: string) => void;
+  /** The page's own buttons, before View (Activity's Link Repositories…). */
+  tools?: readonly {
+    id: string;
+    icon: IconName;
+    label: string;
+    onClick: () => void;
+  }[];
   /** The right panel's toggle, last: when the page's panel hides. */
   panelToggle?: PanelToggleView;
 }
@@ -80,6 +88,7 @@ export function WeekHeaderPresenter({
   pluginActions = [],
   onPluginAction,
   views,
+  tools = [],
   panelToggle,
 }: WeekHeaderPresenterProps) {
   return (
@@ -98,6 +107,15 @@ export function WeekHeaderPresenter({
                 onClick={() => onPluginAction?.(action.command)}
               />
             </HeaderItem>
+          ))}
+          {tools.map((tool) => (
+            <GhostButton
+              key={tool.id}
+              testId={`week-header-${tool.id}`}
+              icon={tool.icon}
+              label={tool.label}
+              onClick={tool.onClick}
+            />
           ))}
           {onToggleDrafts && (
             <GhostButton

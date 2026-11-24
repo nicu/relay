@@ -17,7 +17,7 @@ import { ActivityLanesPresenter } from '../presenters/ActivityLanesPresenter';
 import { ActivityWeeksPresenter } from '../presenters/ActivityWeeksPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
-import { GhostButton, Loader, Notice } from '../primitives';
+import { Loader, Notice } from '../primitives';
 import {
   lanesBySlot,
   slotAxis,
@@ -114,21 +114,7 @@ export function ActivityPageContainer() {
         {scan.errors.map((e) => `${e.repo}: ${e.message}`).join(' · ')}
       </Notice>
     ) : activity && activity.lanes.length === 1 ? (
-      <Notice
-        actions={
-          <GhostButton
-            label="Link Repositories…"
-            onClick={() =>
-              void runCommand('settings.open', {
-                section: 'repositories',
-                row: 'repositories.repos',
-              })
-            }
-          />
-        }
-      >
-        Link repositories in Settings to see your commits here.
-      </Notice>
+      <Notice>Link repositories in Settings to see your commits here.</Notice>
     ) : null;
 
   const header = (
@@ -140,6 +126,23 @@ export function ActivityPageContainer() {
       onPrevious={() => void runCommand('week.previous', undefined)}
       onToday={() => void runCommand('week.today', undefined)}
       onNext={() => void runCommand('week.next', undefined)}
+      // Where to link one: the header's, not a button in the notice.
+      tools={
+        activity && activity.lanes.length === 1
+          ? [
+              {
+                id: 'link-repositories',
+                icon: 'repo',
+                label: 'Link Repositories…',
+                onClick: () =>
+                  void runCommand('settings.open', {
+                    section: 'repositories',
+                    row: 'repositories.repos',
+                  }),
+              },
+            ]
+          : []
+      }
     />
   );
   return (

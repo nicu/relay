@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   ACTIVITY_NOUNS,
   bucketSignals,
@@ -10,10 +9,11 @@ import { isoDate } from '../../shared/calendar';
 import { withoutKey } from '../../shared/issue-key';
 import { useActivityWeeks } from '../data/useActivity';
 import { useActivityCursor } from '../hooks/useActivityCursor';
+import { useActivitySignals } from '../hooks/useActivitySignals';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useNow } from '../hooks/useNow';
 import { openActivitySignal } from '../hooks/openActivitySignal';
-import { usePersistentState } from '../hooks/usePersistentState';
+import { useViewFolds } from '../hooks/useListFilter';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { ActivityBucketPresenter } from '../presenters/ActivityBucketPresenter';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
@@ -29,7 +29,8 @@ import { VirtualTreeContainer } from './VirtualTreeContainer';
 /**
  * The shown day's signals on the Activity page, or the picked half hour's,
  * as a tree by issue: arrows move, → ← fold an issue (kept folded), Enter
- * or a double-click opens a signal.
+ * or a double-click opens a signal; the issue-list keys, row menu and ⌘K
+ * act on the row's issue (`useActivitySignals`).
  */
 export function ActivityBucketContainer() {
   const [cursor] = useActivityCursor();
@@ -38,15 +39,14 @@ export function ActivityBucketContainer() {
   const view = useActivityWeeks(cursor.day, today, weekStartsOn);
   const rowHeight = useTokenPx('--list-row-h');
   const headerHeight = useTokenPx('--group-header-h');
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'relay.activity.collapsed',
-    [],
-  );
+  // Folded issues: the view's, kept by main (store `views`).
+  const { folded: collapsed, setFolded: setCollapsed } =
+    useViewFolds('activity');
   const activity = view.data;
   const bucket = cursor.picked ?? { lane: 'all', day: cursor.day, slot: null };
   const signals = activity ? bucketSignals(activity, bucket, view.window) : [];
   const roots = activity ? rootsOf(activity, signals) : [];
+  const list = useActivitySignals(signals);
   const expanded = new Set(
     roots.map((root) => root.key).filter((key) => !collapsed.includes(key)),
   );
@@ -87,8 +87,10 @@ export function ActivityBucketContainer() {
             }
             multiple={false}
             label="Signals"
-            selection={selected}
-            onSelectionChange={setSelected}
+            selection={list.selection}
+            onSelectionChange={list.onSelectionChange}
+            onKeyDown={list.onKeyDown}
+            onItemContextMenu={list.onItemContextMenu}
             onActivate={([id]) => {
               const signal = byId.get(id);
               if (signal) openActivitySignal(signal);

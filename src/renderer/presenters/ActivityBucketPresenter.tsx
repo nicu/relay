@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Divider, Text } from '../primitives';
+import { MessagePresenter } from './MessagePresenter';
 import styles from './ActivityBucketPresenter.module.css';
 
 /**
@@ -31,12 +32,14 @@ export function ActivityBucketPresenter({
         <Text testId="activity-bucket-count" variant="meta">
           {count}
         </Text>
-        {!list && (
-          <Text testId="activity-bucket-empty" variant="meta">
-            Nothing here.
-          </Text>
-        )}
       </div>
+      {!list && (
+        <MessagePresenter
+          testId="activity-bucket-empty"
+          title="Nothing here"
+          detail="What you did on your issues and in your linked repositories shows up here."
+        />
+      )}
       {list && <Divider />}
       {list && <div className={styles.list}>{list}</div>}
     </section>

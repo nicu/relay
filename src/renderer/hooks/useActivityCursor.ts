@@ -24,3 +24,12 @@ export function useActivityCursor() {
 export function showStandup(day = isoDate(new Date())) {
   cursor.set({ day, picked: null });
 }
+
+// The signal selected in the shown day's tree, kept while the page is left.
+const signal = createLocalStore<{ id: string | null }>({ id: null });
+
+/** The signal the Activity tree has selected (one per window). */
+export function useActivitySignal() {
+  const { id } = useLocalStore(signal);
+  return [id, (next: string | null) => signal.set({ id: next })] as const;
+}

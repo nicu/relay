@@ -15,7 +15,10 @@ import {
 } from '../presenters/TimelineRowPresenter';
 import { TimelineBar, TimelineMark, TimelineTrack } from '../primitives';
 import { IssueListContainer } from './IssueListContainer';
-import type { TimelineListProps, TimelineRows } from './IssuesPageContainer';
+import type {
+  TimelineListProps,
+  TimelineRows,
+} from '../view-models/issuesView';
 
 /**
  * The Releases page's Timeline (docs/plans/releases-page.md › Timeline): a

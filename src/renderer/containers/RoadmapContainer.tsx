@@ -30,7 +30,7 @@ import type { IssueLinkActions } from '../primitives';
 import { epicBurnupView, epicProgressView } from '../view-models/epicPage';
 import { toViewItem } from '../view-models/issueRow';
 import { IssueListContainer } from './IssueListContainer';
-import type { TimelineFilters } from './IssuesPageContainer';
+import type { TimelineFilters } from '../view-models/issuesView';
 
 /**
  * A Roadmap (a project's, a release's): a burn-up (created against

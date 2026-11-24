@@ -5,7 +5,7 @@ import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import type { IssueLinkActions } from '../primitives';
 import { IssueListContainer } from './IssueListContainer';
-import type { TimelineFilters } from './IssuesPageContainer';
+import type { TimelineFilters } from '../view-models/issuesView';
 import { RoadmapContainer } from './RoadmapContainer';
 
 /**

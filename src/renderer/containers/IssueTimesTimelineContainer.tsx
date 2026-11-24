@@ -14,7 +14,10 @@ import {
   TimelineRowPresenter,
 } from '../presenters/TimelineRowPresenter';
 import { IssueListContainer } from './IssueListContainer';
-import type { TimelineListProps, TimelineRows } from './IssuesPageContainer';
+import type {
+  TimelineListProps,
+  TimelineRows,
+} from '../view-models/issuesView';
 
 /**
  * My work's and Standup's Timeline (docs/epic-page.md › My work's

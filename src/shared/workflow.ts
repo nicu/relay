@@ -85,6 +85,8 @@ export interface IssueColumn {
   names?: RegExp;
   /** Statuses by their exact name (any case): one Jira status's column. */
   statuses?: readonly string[];
+  /** Its status's icon, when its kinds don't say (a Jira status's column). */
+  icon?: StatusKind;
   /** Its place in the workflow when its kinds don't say (Jira status columns). */
   rank?: number;
 }
@@ -307,6 +309,7 @@ export function jiraStatusColumns(
     title: status.name,
     tone: (columnOf(status, EPIC_COLUMNS) ?? DEFAULT_COLUMNS[0]).tone,
     kinds: [],
+    icon: statusKind(status),
     statuses: [name],
     rank: CATEGORY_ORDER.indexOf(status.category) * 100 + stageRank(name),
   }));
@@ -435,6 +438,8 @@ export function epicView(epic: IssueRef) {
  */
 export type GroupMarker =
   | { kind: 'dot'; tone: GroupTone }
+  /** A status's group: its status icon (a status always shows as its icon). */
+  | { kind: 'status'; status: StatusKind }
   | { kind: 'swatch'; tone: EpicTone }
   | ({ kind: 'release' } & ReleasePlace);
 
@@ -604,6 +609,17 @@ function groupByLane<T extends Issue>(
 }
 
 /**
+ * A status column's group mark: its status's icon, or a dot in its tone for
+ * a column no one status stands for (Blocked).
+ */
+export function columnMarker(column: IssueColumn): GroupMarker {
+  const status = column.icon ?? column.kinds[0];
+  return status
+    ? { kind: 'status', status }
+    : { kind: 'dot', tone: column.tone };
+}
+
+/**
  * Splits issues into groups per the view's grouping, keeping their order.
  * `projects`: the browsable projects, whose names title the Project groups
  * (else their keys); `schedule`: the upcoming releases the Release groups
@@ -626,7 +642,7 @@ export function groupIssues<T extends Issue>(
       const groups: IssueGroup<T>[] = ordered.map((column) => ({
         id: `status:${column.id}`,
         title: column.title,
-        marker: { kind: 'dot', tone: column.tone },
+        marker: columnMarker(column),
         issues: [],
       }));
       for (const issue of issues) {

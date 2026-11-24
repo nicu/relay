@@ -8,12 +8,10 @@ import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useMentionLinks } from '../hooks/useMentionLinks';
 import { useAddLink, useWebLinks } from '../hooks/useWebLinks';
-import {
-  IssueConnectionsPresenter,
-  LinkRowPresenter,
-  MentionRowPresenter,
-  RelatedRowPresenter,
-} from '../presenters/IssueRailPresenter';
+import { IssueConnectionsPresenter } from '../presenters/IssueConnectionsPresenter';
+import { LinkRowPresenter } from '../presenters/LinkRowPresenter';
+import { MentionRowPresenter } from '../presenters/MentionRowPresenter';
+import { RelatedRowPresenter } from '../presenters/RelatedRowPresenter';
 import {
   connectionLabel,
   connectionTree,

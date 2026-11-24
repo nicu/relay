@@ -5,13 +5,14 @@ import { runCommand } from '../hooks/useCommands';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
 import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
+import { RailListSectionPresenter } from '../presenters/RailListSectionPresenter';
+import { ReleaseRowPresenter } from '../presenters/ReleaseRowPresenter';
 import {
-  IssueReleasesPresenter,
-  ReleaseRowPresenter,
-  type ReleaseView,
-} from '../presenters/IssueRailPresenter';
+  type ReleaseRowView,
+  epicFieldViews,
+  releaseView,
+} from '../view-models/issueRail';
 import { Loader } from '../primitives';
-import { epicFieldViews, releaseView } from '../view-models/issueRail';
 import { EpicDecisionsContainer } from './EpicDecisionsContainer';
 import { IssueRailSectionsContainer } from './IssueRailSectionsContainer';
 import { RailListContainer } from './RailListContainer';
@@ -67,19 +68,22 @@ export function EpicRail({
       )}
       lead={
         <>
-          <IssueReleasesPresenter
+          <RailListSectionPresenter
+            testId="issue-releases"
+            title="Releases"
             count={releases.length}
             list={
-              <RailListContainer<ReleaseView>
+              <RailListContainer<ReleaseRowView>
                 items={releases}
                 getKey={(release) => release.name}
                 getLabel={(release) => release.name}
                 label="Releases"
                 renderItem={(release, state) => (
                   <ReleaseRowPresenter
+                    testId={{ id: 'release-row', 'data-release': release.name }}
                     release={release}
+                    title={`Open ${release.name}, across projects`}
                     focused={state.focused}
-                    interactive
                   />
                 )}
                 onOpen={(release) =>

@@ -6,14 +6,11 @@ import { useContextMenu } from '../hooks/useContextMenu';
 import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import { useWebLinks } from '../hooks/useWebLinks';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
-import {
-  IssueRelatedPresenter,
-  LinkRowPresenter,
-  type LinkView,
-  RelatedGroupPresenter,
-  RelatedRowPresenter,
-  type RelatedView,
-} from '../presenters/IssueRailPresenter';
+import { IssueRelatedPresenter } from '../presenters/IssueRelatedPresenter';
+import { LinkRowPresenter } from '../presenters/LinkRowPresenter';
+import type { LinkView, RelatedView } from '../view-models/issueRail';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
+import { RelatedRowPresenter } from '../presenters/RelatedRowPresenter';
 import { relatedView } from '../view-models/issueRow';
 import { syncMarkView } from '../view-models/syncStatus';
 import { RailListContainer } from './RailListContainer';
@@ -94,7 +91,12 @@ export function IssueRelatedContainer({
           isSelectable={(row) => row.kind !== 'group'}
           renderItem={(row, state) =>
             row.kind === 'group' ? (
-              <RelatedGroupPresenter title={row.title} count={row.count} />
+              <GroupHeaderPresenter
+                variant="rail"
+                testId={{ id: 'related-group', 'data-group': row.title }}
+                title={row.title}
+                count={row.count}
+              />
             ) : row.kind === 'link' ? (
               <LinkRowPresenter link={row.view} focused={state.focused} />
             ) : (

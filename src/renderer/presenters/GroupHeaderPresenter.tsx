@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { Disclosure, ListRow, Text, ToolButton } from '../primitives';
+import {
+  Disclosure,
+  ListRow,
+  Text,
+  ToolButton,
+  testAttrs,
+  testPart,
+  type TestId,
+} from '../primitives';
 import styles from './GroupHeaderPresenter.module.css';
 
 const IDS = {
@@ -41,8 +49,14 @@ interface GroupHeaderPresenterProps {
   expanded?: boolean;
   /** The list's cursor is on it. */
   focused?: boolean;
-  /** `column`: heads a board's column, a group of cards. */
-  variant?: 'list' | 'column';
+  /**
+   * `column`: heads a board's column, a group of cards. `rail`: a group's
+   * name among a rail section's rows (Linked work's `Blocked by 2`, a
+   * release's notes), small and low in its row, folding nothing.
+   */
+  variant?: 'list' | 'column' | 'rail';
+  /** The rail's row: its own test id (`related-group`, with `data-group`). */
+  testId?: TestId;
 }
 
 /** A group's header row: ⌄ ● Title  count, and its trail on the right. */
@@ -57,7 +71,21 @@ export function GroupHeaderPresenter({
   expanded,
   focused,
   variant = 'list',
+  testId,
 }: GroupHeaderPresenterProps) {
+  if (variant === 'rail') {
+    const target = testId ?? 'rail-group';
+    return (
+      <div {...testAttrs(target)} className={styles.rail}>
+        <Text testId={testPart(target, 'title')} variant="sideHeading">
+          {title}
+        </Text>
+        <Text testId={testPart(target, 'count')} variant="count">
+          {count}
+        </Text>
+      </div>
+    );
+  }
   const ids = IDS[variant];
   if (track) {
     return (

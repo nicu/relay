@@ -5,7 +5,7 @@
 import type { Face } from '../../shared/data/models';
 import type { TriageKind, TriageSuggestion } from '../../shared/triage/suggest';
 import { statusKind } from '../../shared/workflow';
-import type { RelatedView } from '../presenters/IssueRailPresenter';
+import type { RelatedView } from './issueRail';
 
 /** An Epic or Assignee suggestion as its row draws it. */
 export interface TriageSuggestionRow {

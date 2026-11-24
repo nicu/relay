@@ -9,17 +9,16 @@ import { useNow } from '../hooks/useNow';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { useStore } from '../hooks/useStore';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { IssueFieldsPresenter } from '../presenters/IssueFieldsPresenter';
+import { ReleaseRowPresenter } from '../presenters/ReleaseRowPresenter';
+import { RailListSectionPresenter } from '../presenters/RailListSectionPresenter';
+import { fieldRows } from '../view-models/issueRail';
 import {
-  IssueFieldsPresenter,
-  ReleaseProjectRowPresenter,
-  ReleaseProjectsPresenter,
   type ReleaseProjectView,
-} from '../presenters/IssueRailPresenter';
-import { RailFoldsContext } from '../primitives';
-import {
   acrossReadiness,
   releaseProjectViews,
 } from '../view-models/releaseReadiness';
+import { RailFoldsContext } from '../primitives';
 import { RailListContainer } from './RailListContainer';
 import { ReleaseNotesContainer } from './ReleaseNotesContainer';
 
@@ -46,7 +45,9 @@ export function ReleaseRailContainer({ releaseKey }: { releaseKey: string }) {
   return (
     <RailFoldsContext.Provider value={folds}>
       <IssueRailLayout>
-        <ReleaseProjectsPresenter
+        <RailListSectionPresenter
+          testId="release-projects"
+          title="Projects"
           count={projects.length}
           list={
             <RailListContainer<ReleaseProjectView>
@@ -56,8 +57,18 @@ export function ReleaseRailContainer({ releaseKey }: { releaseKey: string }) {
               label="Projects"
               selected={shown}
               renderItem={(item, state) => (
-                <ReleaseProjectRowPresenter
-                  project={item}
+                <ReleaseRowPresenter
+                  testId={{
+                    id: 'release-project-row',
+                    'data-project': item.project,
+                    'data-selected': state.selected ? 'true' : undefined,
+                  }}
+                  release={item}
+                  title={
+                    state.selected
+                      ? 'Show every project again'
+                      : `Show only ${item.name}’s issues`
+                  }
                   focused={state.focused}
                   selected={state.selected}
                 />
@@ -88,7 +99,7 @@ export function ReleaseRailContainer({ releaseKey }: { releaseKey: string }) {
           />
         )}
         <IssueFieldsPresenter
-          fields={[
+          fields={fieldRows([
             { label: 'Release', value: name },
             {
               label: 'Projects',
@@ -105,7 +116,7 @@ export function ReleaseRailContainer({ releaseKey }: { releaseKey: string }) {
                   },
                 ]
               : []),
-          ]}
+          ])}
         />
       </IssueRailLayout>
     </RailFoldsContext.Provider>

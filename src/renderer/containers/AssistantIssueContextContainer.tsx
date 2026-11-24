@@ -6,16 +6,12 @@ import { useIssueRichFields } from '../data/useRichFields';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { AssistantContextLayout } from '../layouts/AssistantContextLayout';
-import {
-  AssistantContextHeaderPresenter,
-  ContextIssueCardPresenter,
-  ContextListPresenter,
-  FieldStateRowPresenter,
-} from '../presenters/AssistantContextPresenter';
-import {
-  DevRowPresenter,
-  type DevRowView,
-} from '../presenters/IssueRailPresenter';
+import { AssistantContextHeaderPresenter } from '../presenters/AssistantContextHeaderPresenter';
+import { ContextIssueCardPresenter } from '../presenters/ContextIssueCardPresenter';
+import { ContextListPresenter } from '../presenters/ContextListPresenter';
+import { FieldStateRowPresenter } from '../presenters/FieldStateRowPresenter';
+import { DevRowPresenter } from '../presenters/DevRowPresenter';
+import type { DevRowView } from '../view-models/issueRail';
 import { contextIssue } from '../view-models/assistantContext';
 import { fieldStates, type FieldStatus } from '../../shared/field-suggestions';
 import { usedInChat } from '../../shared/assistant';

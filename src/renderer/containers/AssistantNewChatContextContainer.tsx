@@ -5,14 +5,10 @@ import { useNewChatScope } from '../hooks/useNewChatScope';
 import { useTabsView } from '../hooks/useTabs';
 import { recentIssues } from '../../shared/tabs';
 import { AssistantContextLayout } from '../layouts/AssistantContextLayout';
-import {
-  AssistantContextHeaderPresenter,
-  ContextListPresenter,
-} from '../presenters/AssistantContextPresenter';
-import {
-  RelatedRowPresenter,
-  type RelatedView,
-} from '../presenters/IssueRailPresenter';
+import { AssistantContextHeaderPresenter } from '../presenters/AssistantContextHeaderPresenter';
+import { ContextListPresenter } from '../presenters/ContextListPresenter';
+import { RelatedRowPresenter } from '../presenters/RelatedRowPresenter';
+import type { RelatedView } from '../view-models/issueRail';
 import {
   newChatContextScope,
   RECENT_MAX,

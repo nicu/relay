@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import {
   InlineInput,
-  RailGroup,
   RailHint,
   RailItem,
   RailSection,
@@ -9,6 +8,7 @@ import {
   Text,
 } from '../primitives';
 import type { IssueRowTag } from '../view-models/issueRow';
+import { GroupHeaderPresenter } from './GroupHeaderPresenter';
 
 /**
  * Release notes: the shown release's draft, grouped by epic, each line the
@@ -60,7 +60,8 @@ export function ReleaseNoteGroupPresenter({
   count: number;
 }) {
   return (
-    <RailGroup
+    <GroupHeaderPresenter
+      variant="rail"
       testId={{ id: 'release-notes-group', 'data-group': title }}
       title={title}
       count={count}

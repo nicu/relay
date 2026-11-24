@@ -1,9 +1,16 @@
-import { Avatar, Pressable, PickerItem, Popover } from '../primitives';
-import type { MentionListState } from '../primitives';
-import styles from './MentionListPresenter.module.css';
+import type { MentionListState } from './RichTextEditor';
+import { Avatar } from './Avatar';
+import { PaletteItem } from './Palette';
+import { Popover } from './Popover';
+import { Pressable } from './Pressable';
+import styles from './MentionList.module.css';
 
-/** The `@` list under the caret: people, the arrow keys' pick marked. */
-export function MentionListPresenter({ list }: { list: MentionListState }) {
+/**
+ * The `@` list under the caret: people, the arrow keys' pick lit (the
+ * pointer moves it, as in a menu). `RichTextEditor` draws it while a search
+ * finds someone.
+ */
+export function MentionList({ list }: { list: MentionListState }) {
   return (
     <Popover
       testId="mention-list"
@@ -23,20 +30,17 @@ export function MentionListPresenter({ list }: { list: MentionListState }) {
             isolate
             onClick={() => list.pick(index)}
           >
-            <PickerItem
+            <PaletteItem
               testId="mention-list-item-pick"
-              checked={false}
-              mark={false}
-              focused={index === list.selected}
-            >
-              <span
-                data-testid="mention-list-item-name"
-                className={styles.person}
-              >
+              id={`mention-${person.id}`}
+              menu
+              lead={
                 <Avatar name={person.name} src={person.avatarUrl} size="xs" />
-                {person.name}
-              </span>
-            </PickerItem>
+              }
+              label={person.name}
+              active={index === list.selected}
+              onPointerMove={() => list.hover(index)}
+            />
           </Pressable>
         ))}
       </div>

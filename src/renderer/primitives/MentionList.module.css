@@ -1,0 +1,12 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-4);
+}
+
+.row {
+  display: block;
+  width: 100%;
+  height: var(--row-h);
+  text-align: left;
+}

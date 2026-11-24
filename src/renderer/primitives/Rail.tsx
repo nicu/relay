@@ -370,30 +370,6 @@ export function RailItem({
 }
 
 /** A quiet note under a section's items. */
-/**
- * A group's name in a section's list (Related's `Blocked by 2`): a row of
- * the virtual list, quiet, sitting on the rows under it.
- */
-export function RailGroup({
-  testId,
-  title,
-  count,
-}: {
-  testId?: TestId;
-  title: string;
-  count: number;
-}) {
-  const target = testId ?? deriveTestId('rail-group', title);
-  return (
-    <div {...testAttrs(target)} className={styles.group}>
-      {title}
-      <span {...testAttrs(testPart(target, 'count'))} className={styles.count}>
-        {count}
-      </span>
-    </div>
-  );
-}
-
 export function RailHint({
   testId,
   children,
@@ -405,26 +381,6 @@ export function RailHint({
     <p {...testAttrs(testId, 'rail-hint')} className={styles.hint}>
       {children}
     </p>
-  );
-}
-
-/** A release's diamond: filled once every issue in it is done. */
-export function ReleaseMark({
-  testId,
-  done,
-}: {
-  testId?: TestId;
-  done: boolean;
-}) {
-  return (
-    <span
-      {...testAttrs(testId, 'release-mark')}
-      className={done ? `${styles.release} ${styles.released}` : styles.release}
-      role="img"
-      aria-label={done ? 'All done' : 'In progress'}
-    >
-      <Icon name={done ? 'diamond-filled' : 'diamond-hollow'} size="sm" />
-    </span>
   );
 }
 

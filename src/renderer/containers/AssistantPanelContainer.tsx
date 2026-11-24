@@ -2,7 +2,7 @@ import { chatTarget } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
 import { useConversationCursor } from '../hooks/useConversationCursor';
 import { AssistantContextLayout } from '../layouts/AssistantContextLayout';
-import { AssistantContextHeaderPresenter } from '../presenters/AssistantContextPresenter';
+import { AssistantContextHeaderPresenter } from '../presenters/AssistantContextHeaderPresenter';
 import { AssistantGeneralContextContainer } from './AssistantGeneralContextContainer';
 import { AssistantIssueContextContainer } from './AssistantIssueContextContainer';
 import { AssistantNewChatContextContainer } from './AssistantNewChatContextContainer';

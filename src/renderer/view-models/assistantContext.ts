@@ -11,14 +11,36 @@ import { donePercent } from '../../shared/epic-page';
 import { formatAge } from '../../shared/format';
 import { ruleSentence } from '../../shared/rules/text';
 import type { Rule } from '../../shared/rules/model';
-import { epicView, statusKind } from '../../shared/workflow';
-import type {
-  ContextIssueView,
-  ContextRuleView,
-  ContextScopeView,
-} from '../presenters/AssistantContextPresenter';
-import type { RelatedView } from '../presenters/IssueRailPresenter';
+import { epicView, statusView } from '../../shared/workflow';
+import type { RuleToken as RuleTokenView } from '../../shared/rules/text';
+import type { RelatedView } from './issueRail';
+import { issueLabelsView, type IssueLabelsView } from './issuePanel';
 import { relatedView } from './issueRow';
+
+/** What the context column is about, as its toolbar row says it. */
+export interface ContextScopeView {
+  /** `PAY-12`, `My work · This week`, `nothing picked yet`. */
+  label: string;
+  /** An issue key: drawn mono. */
+  isKey?: boolean;
+}
+
+/** The issue an issue chat is about: its title and its chips, as its panel draws them. */
+export interface ContextIssueView {
+  summary: string;
+  labels: IssueLabelsView;
+}
+
+/** A rule chat's rule (the Rules page's ✦ Assistant): as its row reads it. */
+export interface ContextRuleView {
+  name: string;
+  tokens: RuleTokenView[];
+  enabled: boolean;
+  /** `On` or `Off`. */
+  state: string;
+  /** "Last matched 2h ago", or that it hasn't in the runs kept. */
+  lastMatched: string;
+}
 
 /** Recently open issues the new chat's context lists. */
 export const RECENT_MAX = 5;
@@ -31,17 +53,18 @@ export const relatedOf = (issue: Issue): RelatedView => ({
   relation: '',
 });
 
-/** The issue card's lines. */
+/** The issue card: its title, then status, assignee and fix versions as chips. */
 export const contextIssue = ({
   issue,
   assignee,
   fixVersions,
 }: IssueDetails): ContextIssueView => ({
-  status: statusKind(issue.status),
-  statusName: issue.status.name,
   summary: issue.summary,
-  assignee,
-  fixVersions,
+  labels: issueLabelsView({
+    status: statusView(issue.status),
+    assignee: assignee && { ...assignee, isMe: false },
+    fixVersions,
+  }),
 });
 
 /** The rule card's lines. */

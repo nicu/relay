@@ -13,6 +13,7 @@ import {
   type ReleaseReadiness,
 } from '../../shared/release-readiness';
 import { toViewItem, type IssueRowTag, type IssueViewGroup } from './issueRow';
+import type { ReleaseRowView } from './issueRail';
 
 /** A row's pill: still open, its status the tooltip. */
 export const readinessTag = (row: ReadinessRow): IssueRowTag => ({
@@ -179,12 +180,20 @@ export function acrossHead(
   return [...parts, ...readinessSummary(acrossReadiness(across))].join(' · ');
 }
 
-/** Each project in a release, as its page's panel lists them. */
+/** A project in a release: its row in the release page's panel. */
+export interface ReleaseProjectView extends ReleaseRowView {
+  project: string;
+}
+
+/**
+ * Each project in a release, as its page's panel lists them: shipped's mark
+ * once all its issues are done, else current's.
+ */
 export function releaseProjectViews(
   across: ReleaseAcross,
   names: ReadonlyMap<string, string>,
   now: number,
-) {
+): ReleaseProjectView[] {
   return across.projects.map((readiness) => ({
     project: readiness.project,
     name: names.get(readiness.project) ?? readiness.project,
@@ -195,6 +204,12 @@ export function releaseProjectViews(
         : []),
       `${readiness.done}/${readiness.total}`,
     ].join(' · '),
-    done: readiness.total > 0 && readiness.done === readiness.total,
+    place: {
+      role:
+        readiness.total > 0 && readiness.done === readiness.total
+          ? 'recent'
+          : 'current',
+      late: false,
+    },
   }));
 }

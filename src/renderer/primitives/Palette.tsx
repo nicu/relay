@@ -204,8 +204,8 @@ function labelRuns(label: string, match?: [number, number]) {
  * app's key (`IssueKeyPresenter`, `keyMark`), as in every row. `menu`: a menu's row,
  * its lead in one fixed slot (`--menu-lead-w`) so every menu's labels line
  * up, whatever leads them (a face, a type icon, a status, a dot); `checked`:
- * a chosen one, tinted, its check mark at the end (as a picker's,
- * `PickerItem`); with `onToggle`, a checkbox in front instead, which
+ * a chosen one, tinted, its check mark at the end (a picker's rows,
+ * `PickerListContainer`, are these too); with `onToggle`, a checkbox in front instead, which
  * toggles on its own (the menu stays open) while the row runs and closes;
  * `disabled` rows are dimmed and can't run.
  */
@@ -269,8 +269,10 @@ export function PaletteItem({
   /** Shortcut, one key cap each. */
   keys?: string[];
   active: boolean;
-  onPointerMove: () => void;
-  onSelect: () => void;
+  /** The pointer over it; unset where its list moves the cursor (a picker). */
+  onPointerMove?: () => void;
+  /** A click runs it; unset where its list handles the click (a picker). */
+  onSelect?: () => void;
   /** Its checkbox, in front: toggles alone, without running the row. */
   onToggle?: () => void;
 }) {

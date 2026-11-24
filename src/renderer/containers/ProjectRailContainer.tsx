@@ -7,17 +7,17 @@ import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { runCommand } from '../hooks/useCommands';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { RailListSectionPresenter } from '../presenters/RailListSectionPresenter';
+import { IssueFieldsPresenter } from '../presenters/IssueFieldsPresenter';
+import { RelatedRowPresenter } from '../presenters/RelatedRowPresenter';
 import {
-  EpicsAtRiskPresenter,
-  IssueFieldsPresenter,
-  RelatedRowPresenter,
   type RelatedView,
-  IssueReleasesPresenter,
-  ReleaseRowPresenter,
-  type ReleaseView,
-} from '../presenters/IssueRailPresenter';
+  type ReleaseRowView,
+  fieldRows,
+  releaseView,
+} from '../view-models/issueRail';
+import { ReleaseRowPresenter } from '../presenters/ReleaseRowPresenter';
 import { RailFoldsContext } from '../primitives';
-import { releaseView } from '../view-models/issueRail';
 import { issueTypeView } from '../view-models/issueRow';
 import { RailListContainer } from './RailListContainer';
 
@@ -55,7 +55,9 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
   return (
     <RailFoldsContext.Provider value={folds}>
       <IssueRailLayout>
-        <EpicsAtRiskPresenter
+        <RailListSectionPresenter
+          testId="epics-at-risk"
+          title="Epics at risk"
           count={atRisk.length}
           list={
             <RailListContainer<RelatedView>
@@ -70,19 +72,22 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
             />
           }
         />
-        <IssueReleasesPresenter
+        <RailListSectionPresenter
+          testId="issue-releases"
+          title="Releases"
           count={releases.length}
           list={
-            <RailListContainer<ReleaseView>
+            <RailListContainer<ReleaseRowView>
               items={releases}
               getKey={(release) => release.name}
               getLabel={(release) => release.name}
               label="Releases"
               renderItem={(release, state) => (
                 <ReleaseRowPresenter
+                  testId={{ id: 'release-row', 'data-release': release.name }}
                   release={release}
+                  title={`Open ${release.name}, across projects`}
                   focused={state.focused}
-                  interactive
                 />
               )}
               onOpen={(release) =>
@@ -92,7 +97,7 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
           }
         />
         <IssueFieldsPresenter
-          fields={[
+          fields={fieldRows([
             { label: 'Key', value: projectKey },
             ...(count
               ? [
@@ -102,7 +107,7 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
                   },
                 ]
               : []),
-          ]}
+          ])}
         />
       </IssueRailLayout>
     </RailFoldsContext.Provider>

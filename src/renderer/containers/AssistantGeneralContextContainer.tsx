@@ -6,16 +6,12 @@ import { runCommand } from '../hooks/useCommands';
 import { useGeneralChatContext } from '../hooks/useGeneralChatContext';
 import { useIssueRowMenu } from '../hooks/useIssueRowMenu';
 import { AssistantContextLayout } from '../layouts/AssistantContextLayout';
-import {
-  AssistantContextHeaderPresenter,
-  ContextListPresenter,
-  ContextRuleCardPresenter,
-  EpicProgressRowPresenter,
-} from '../presenters/AssistantContextPresenter';
-import {
-  RelatedRowPresenter,
-  type RelatedView,
-} from '../presenters/IssueRailPresenter';
+import { AssistantContextHeaderPresenter } from '../presenters/AssistantContextHeaderPresenter';
+import { ContextListPresenter } from '../presenters/ContextListPresenter';
+import { ContextRuleCardPresenter } from '../presenters/ContextRuleCardPresenter';
+import { EpicProgressRowPresenter } from '../presenters/EpicProgressRowPresenter';
+import { RelatedRowPresenter } from '../presenters/RelatedRowPresenter';
+import type { RelatedView } from '../view-models/issueRail';
 import { RailListContainer } from './RailListContainer';
 
 /**

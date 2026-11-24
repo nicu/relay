@@ -28,12 +28,7 @@ import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
 import { ReleaseChipPresenter } from '../presenters/ReleaseChipPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import type { IssueViewItem } from '../view-models/issueRow';
-
-const weekdayName = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const dayMonth = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-});
+import { monthDayLabel, monthWeekdays } from '../view-models/monthCalendar';
 
 interface IssueCalendarContainerProps {
   /** The view's issues, in its order; those with a due date show. */
@@ -189,11 +184,7 @@ export function IssueCalendarContainer({
       cursor: active && day === date,
       header: (
         <DayHeaderPresenter
-          label={
-            when.getDate() === 1
-              ? dayMonth.format(when)
-              : String(when.getDate())
-          }
+          label={monthDayLabel(when)}
           total=""
           today={day === today}
           off={off}
@@ -245,9 +236,7 @@ export function IssueCalendarContainer({
   });
 
   const rows = weeks.map((_, row) => slots.slice(row * 7, row * 7 + 7));
-  const weekdays = Array.from({ length: 7 }, (_, index) =>
-    weekdayName.format(parseIsoDate(addDays(weeks[0], index))),
-  );
+  const weekdays = monthWeekdays(weeks[0]);
 
   return (
     <MonthCalendarLayout

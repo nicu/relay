@@ -9,7 +9,7 @@ import {
   useIssueLinks,
 } from '../hooks/useIssueLinks';
 import { usePlatform } from '../hooks/usePlatform';
-import { RelatedRowPresenter } from '../presenters/IssueRailPresenter';
+import { RelatedRowPresenter } from '../presenters/RelatedRowPresenter';
 import { TriageSuggestionsPresenter } from '../presenters/TriageSuggestionsPresenter';
 import {
   triageBlockView,

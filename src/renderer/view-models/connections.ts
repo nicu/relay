@@ -12,12 +12,12 @@ import type {
 import type { IssueMention, MentionSource } from '../../shared/mentions';
 import type { TreeNode } from '../../shared/tree';
 import type { IconName, RailReason } from '../primitives';
-import type {
-  LinkView,
-  MentionPlaceView,
-  RelatedView,
-} from '../presenters/IssueRailPresenter';
-import { linkView } from './issueRail';
+import {
+  type LinkView,
+  type MentionPlaceView,
+  type RelatedView,
+  linkView,
+} from './issueRail';
 import { relatedView } from './issueRow';
 
 /** A row of Connections: a connected issue, or one thing tying it. */

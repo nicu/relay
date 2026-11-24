@@ -10,7 +10,6 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  type ReactNode,
   type Ref,
 } from 'react';
 import {
@@ -23,6 +22,7 @@ import {
 import { proseMentionClass } from './Prose';
 import { testAttrs, type TestId } from './testId';
 import styles from './RichTextEditor.module.css';
+import { MentionList } from './MentionList';
 import type { Person } from '../../shared/data/models';
 
 /** Someone `@` can mention. */
@@ -35,6 +35,8 @@ export interface MentionListState {
   /** Where the `@` is, in window coordinates. */
   at: { left: number; top: number; bottom: number };
   pick: (index: number) => void;
+  /** The pointer over a row: it becomes the pick. */
+  hover: (index: number) => void;
 }
 
 export interface RichTextEditorHandle {
@@ -180,7 +182,7 @@ const AdfMark = Mark.create({
  * Rich text edited in place (a comment, a description), with the app's
  * tokens: Tiptap's editor over Jira's document model. ⌘↵ submits, Esc
  * cancels; ⌘Z is the editor's own history. `@` lists `mentions` while it
- * has a search; the caller draws the list (`renderMentions`).
+ * has a search; it draws the list (`MentionList`).
  */
 export function RichTextEditor({
   testId,
@@ -196,7 +198,6 @@ export function RichTextEditor({
   submitOnEnter = false,
   onCancel,
   searchMentions,
-  renderMentions,
   onFiles,
   imageOf,
 }: {
@@ -215,8 +216,8 @@ export function RichTextEditor({
   /** Enter submits (Shift+Enter: a new line), as a chat's box; else ⌘↵ only. */
   submitOnEnter?: boolean;
   onCancel?: () => void;
+  /** Who `@` finds; the editor draws them in its `MentionList`. */
   searchMentions?: (query: string) => Promise<MentionCandidate[]>;
-  renderMentions?: (list: MentionListState) => ReactNode;
   /**
    * Files pasted or dropped in: what to insert for them (an image or a
    * file reference), at the caret or where they were dropped.
@@ -318,6 +319,10 @@ export function RichTextEditor({
                   if (person)
                     props.command({ id: person.id, label: person.name });
                 },
+                hover: (index) =>
+                  setMentionList(
+                    (shown) => shown && { ...shown, selected: index },
+                  ),
               }));
             };
             return {
@@ -513,7 +518,7 @@ export function RichTextEditor({
       }
     >
       <EditorContent editor={editor} />
-      {mentionList && renderMentions?.(mentionList)}
+      {mentionList && <MentionList list={mentionList} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// An issue's rail, shaped for `IssueRailPresenter`: Details' rows, its
+// An issue's rail, shaped for its presenters (`IssueFieldsPresenter`, …): Details' rows, its
 // Development and Links, an epic's Releases.
 
 import type { IssueDevelopment, IssueWebLink } from '../../shared/data/models';
@@ -14,14 +14,123 @@ import { formatAge, plural } from '../../shared/format';
 import type { RailField } from '../../shared/issue-rail';
 import { epicView, priorityLevel, statusKind } from '../../shared/workflow';
 import type { RailFieldEditor } from '../hooks/useRailFieldEditor';
+import type { Face } from '../../shared/data/models';
+import type { ReleasePlace } from '../../shared/release-lanes';
+import type { StatusKind } from '../../shared/workflow';
+import { testPart } from '../primitives';
 import type {
-  DevRowView,
-  FieldView,
-  LinkView,
-  ReleaseView,
-} from '../presenters/IssueRailPresenter';
-import type { LinkBrand } from '../primitives';
+  IconName,
+  LinkBrand,
+  PropDot,
+  RailItemAction,
+  RailReason,
+  RailRun,
+  SyncMarkView,
+} from '../primitives';
+import type { IssueTypeView } from './issueRow';
 import { syncMarkView } from './syncStatus';
+
+export interface FieldView {
+  label: string;
+  value: string;
+  dot?: PropDot;
+  /** A person: their avatar before the name. */
+  person?: Face;
+  /** A change to it not in Jira yet, or refused. */
+  mark?: SyncMarkView;
+  /** Set where it can change here (status, assignee): the value opens its menu. */
+  onChange?: () => void;
+  /**
+   * Pages its values open (a fix version's release): a button each after
+   * the value, which itself still opens the field's menu.
+   */
+  opens?: { name: string; onOpen: () => void }[];
+  /** Being edited in place (labels, a date, points): the field instead of the value. */
+  editing?: {
+    value: string;
+    type: 'text' | 'date' | 'number';
+    placeholder?: string;
+    onChange: (value: string) => void;
+    onCommit: () => void;
+    onCancel: () => void;
+  };
+}
+
+/** A Details row as drawn: its test id (its chip's) and what a click does. */
+export interface FieldRowView extends FieldView {
+  testId: string;
+  /** The value's tooltip, while a click changes it. */
+  title?: string;
+}
+
+export interface DevRowView {
+  id: string;
+  /** `commits`: the commits, or one commit; `file`: files read (the Assistant's Used in this chat). */
+  kind: 'branch' | 'pull-request' | 'commits' | 'checks' | 'file';
+  label: string;
+  mono?: boolean;
+  meta?: string;
+  pill?: { tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted'; label: string };
+  /** Checks: passing or not, for the glyph's colour. */
+  ok?: boolean;
+  /** Its glyph: the kind's icon, or the checks' status icon (`checks`). */
+  icon?: IconName;
+  checks?: StatusKind;
+  onOpen?: () => void;
+}
+
+export interface LinkView {
+  id: string;
+  title: string;
+  host: string;
+  url: string;
+  brand: LinkBrand;
+  letter: string;
+  /** What the row says beside the title instead of the host (a doc's scope and snapshot). */
+  meta?: string;
+  /** Its own button, beside the title. */
+  action?: RailItemAction;
+}
+
+export interface RelatedView {
+  key: string;
+  summary: string;
+  /** None for an issue Relay doesn't hold yet: the row is its key alone. */
+  status?: StatusKind;
+  type?: IssueTypeView;
+  /** How it relates, after the summary; none where its group says so. */
+  relation?: string;
+  /** Why it's related, each with its icon (Connections), before `relation`. */
+  reasons?: RailReason[];
+  /** A link not in Jira yet, or refused (and why). */
+  sync?: SyncMarkView;
+  /** Its own button at the end (a mention's Link). */
+  action?: RailItemAction;
+  /** Its summary in pieces, the `hit` ones strong (the words a search matched). */
+  runs?: readonly RailRun[];
+  /** Its tooltip: why it's listed (a similar issue's reasons). */
+  why?: string;
+}
+
+/** One place naming the issue: where (`Comment by Ana Pop`), and its words. */
+export interface MentionPlaceView {
+  id: string;
+  icon: IconName;
+  /** The excerpt as text (its tooltip, type-to-find). */
+  text: string;
+  /** The excerpt, the key marked. */
+  runs: RailRun[];
+  /** Where it is: `Description`, `Comment by Ana Pop`, a field's name. */
+  where: string;
+}
+
+/** A release's row: its mark (its place in time), name and `done/total`. */
+export interface ReleaseRowView {
+  name: string;
+  /** `3/4`; `Fri 20 Nov · 3/8`. */
+  meta: string;
+  place: ReleasePlace;
+}
 
 /** A link's service, for its tile: by host. */
 function brandOf(link: IssueWebLink): { brand: LinkBrand; letter: string } {
@@ -85,12 +194,14 @@ export function devRowViews(
       id: `branch:${branch.repo ?? ''}:${branch.name}`,
       kind: 'branch',
       label: branch.name,
+      icon: devRowIcon('branch'),
       mono: true,
       onOpen: open(branch.url),
     })),
     ...dev.pullRequests.map((pr): DevRowView => ({
       id: `pr:${pr.id}`,
       kind: 'pull-request',
+      icon: devRowIcon('pull-request'),
       label: `${pr.id.startsWith('#') ? pr.id : `#${pr.id}`} ${pr.title}`,
       // An open PR shows its review; a closed one how it closed.
       pill:
@@ -105,6 +216,7 @@ export function devRowViews(
     rows.push({
       id: 'commits',
       kind: 'commits',
+      icon: devRowIcon('commits'),
       label: plural(dev.commits.count, 'commit'),
       meta: latest
         ? [latest.id, latest.at && formatAge(latest.at, now)]
@@ -122,6 +234,7 @@ export function devRowViews(
       label: ok ? 'Checks passed' : `${dev.builds.failed} checks failed`,
       meta: `${dev.builds.passed} / ${dev.builds.total}`,
       ok,
+      checks: checksStatus(ok),
     });
   }
   return rows;
@@ -137,12 +250,15 @@ export function checksStatus(ok: boolean | undefined) {
   return ok ? 'ready' : 'failedQA';
 }
 
-/** A release's row: its diamond fills once all its issues are done. */
-export function releaseView(release: EpicRelease): ReleaseView {
+/** A release's row: shipped's mark once all its issues are done, else current's. */
+export function releaseView(release: EpicRelease): ReleaseRowView {
   return {
     name: release.name,
-    done: release.done === release.total,
-    progress: `${release.done}/${release.total}`,
+    meta: `${release.done}/${release.total}`,
+    place: {
+      role: release.done === release.total ? 'recent' : 'current',
+      late: false,
+    },
   };
 }
 
@@ -412,3 +528,23 @@ export function fieldActionTitle(field: FieldView) {
     ? `Change ${field.label.toLowerCase()}`
     : undefined;
 }
+
+/** Fields whose label here isn't the name they go by under an issue's title. */
+const FIELD_TEST_IDS: Partial<Record<string, string>> = {
+  Lead: 'issue-assignee',
+  Target: 'issue-due-date',
+  Due: 'issue-due-date',
+  'Fix version': 'issue-fix-versions',
+};
+
+/** A field's id, the same as its chip's: `issue-status`. */
+export const fieldTestId = (label: string) =>
+  FIELD_TEST_IDS[label] ?? testPart('issue', label) ?? 'issue';
+
+/** Details' rows as drawn: each with its test id and tooltip. */
+export const fieldRows = (fields: readonly FieldView[]): FieldRowView[] =>
+  fields.map((field) => ({
+    ...field,
+    testId: fieldTestId(field.label),
+    title: fieldActionTitle(field),
+  }));

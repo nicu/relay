@@ -1,4 +1,5 @@
-import { EvidenceQuote, Facts, Text } from '../primitives';
+import { EvidenceQuote, Text } from '../primitives';
+import { FactFieldsPresenter } from './FactFieldsPresenter';
 import styles from './SearchPreviewPresenter.module.css';
 
 /**
@@ -24,14 +25,7 @@ export function SearchPreviewPresenter({
         testId="search-preview-quote"
         runs={runs.map((run) => ({ text: run.text, hit: !!run.hit }))}
       />
-      <Facts
-        testId="search-preview-facts"
-        small
-        items={facts.map((fact) => ({
-          label: fact.label,
-          value: <Text variant="detail">{fact.value}</Text>,
-        }))}
-      />
+      <FactFieldsPresenter testId="search-preview-facts" facts={facts} />
     </div>
   );
 }

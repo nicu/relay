@@ -11,7 +11,8 @@ import {
   ClearDataPresenter,
   type ClearDataGroupView,
 } from '../presenters/ClearDataPresenter';
-import { ClearDataConfirmPresenter } from '../presenters/ClearDataConfirmPresenter';
+import { ClearDataLossPresenter } from '../presenters/ClearDataLossPresenter';
+import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 
 const JIRA = CLEAR_DATA.filter((choice) => choice.kind === 'jira');
 const YOURS = CLEAR_DATA.filter((choice) => choice.kind === 'yours');
@@ -106,14 +107,23 @@ export function ClearDataContainer({
 
   if (confirming) {
     return (
-      <ClearDataConfirmPresenter
-        permanent={permanent.map((choice) => choice.label)}
-        others={ticked.size - permanent.length}
+      <ConfirmPresenter
+        testId="clear-data-confirm"
+        title="This can’t be undone"
+        detail="These exist only on this computer. Once cleared, they’re gone for good:"
         confirmLabel={confirmLabel}
-        onBack={() => setConfirming(false)}
+        cancelLabel="Back"
+        danger
+        closable
         onConfirm={clear}
-        onCancel={onDone}
-      />
+        onCancel={() => setConfirming(false)}
+        onDismiss={onDone}
+      >
+        <ClearDataLossPresenter
+          permanent={permanent.map((choice) => choice.label)}
+          others={ticked.size - permanent.length}
+        />
+      </ConfirmPresenter>
     );
   }
 

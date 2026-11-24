@@ -29,12 +29,7 @@ import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import { ResizeHandle } from '../primitives';
 import { syncMarkView } from '../view-models/syncStatus';
 import { issueTypeView } from '../view-models/issueRow';
-
-const weekdayName = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const dayMonth = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-});
+import { monthDayLabel, monthWeekdays } from '../view-models/monthCalendar';
 
 /** What a day lists: logged time, then timesheet drafts. */
 type Entry = Worklog | WorklogDraft;
@@ -202,9 +197,7 @@ export function MonthCalendarContainer({
       ...(proportional ? { spare: off === null ? spareOf(plan) : 0 } : {}),
       header: (
         <DayHeaderPresenter
-          label={
-            day.getDate() === 1 ? dayMonth.format(day) : String(day.getDate())
-          }
+          label={monthDayLabel(day)}
           total={plan.total > 0 ? formatDuration(plan.total) : ''}
           today={plan.date === today}
           off={off}
@@ -324,9 +317,7 @@ export function MonthCalendarContainer({
   const rows: MonthDaySlot[][] = weeks.map((_, row) =>
     slots.slice(row * 7, row * 7 + 7),
   );
-  const weekdays = Array.from({ length: 7 }, (_, index) =>
-    weekdayName.format(parseIsoDate(addDays(weeks[0], index))),
-  );
+  const weekdays = monthWeekdays(weeks[0]);
 
   return (
     <MonthCalendarLayout

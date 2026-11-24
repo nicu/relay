@@ -5,7 +5,7 @@ import type { TreeNode } from '../../shared/tree';
 import type { Face, Issue } from '../../shared/data/models';
 import type { EpicChild } from '../../shared/data/queries';
 import type { SyncMarkView } from '../primitives';
-import type { RelatedView } from '../presenters/IssueRailPresenter';
+import type { RelatedView } from './issueRail';
 import { syncMarkView } from './syncStatus';
 import { formatPoints } from '../../shared/epic';
 import { formatAge } from '../../shared/format';

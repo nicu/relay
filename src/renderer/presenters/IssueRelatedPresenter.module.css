@@ -1,9 +1,3 @@
-.adder {
-  display: flex;
-  flex-direction: column;
-  padding-top: var(--sp-4);
-}
-
 /* Related in the issue panel: under the description, as Attachments. */
 .related {
   display: flex;

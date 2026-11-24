@@ -13,14 +13,10 @@ import {
   type ReleaseRole,
 } from '../../shared/release-lanes';
 import { isLate } from '../../shared/release-schedule';
+import type { ReleaseRowView } from './issueRail';
 
-export interface ReleaseLaneView {
+export interface ReleaseLaneView extends ReleaseRowView {
   key: string;
-  name: string;
-  role: ReleaseRole;
-  late: boolean;
-  /** `Fri 20 Nov · 3/8`. */
-  meta: string;
   /** What hovering says: `Current · Fri 20 Nov · 2 working days left`. */
   title: string;
 }
@@ -55,8 +51,7 @@ export function releaseLaneViews(
     return {
       key: lane.key,
       name: lane.name,
-      role: lane.role,
-      late: !lane.released && isLate(lane, now),
+      place: { role: lane.role, late: !lane.released && isLate(lane, now) },
       meta: count ? `${day} · ${count.done}/${count.total}` : day,
       title: laneDetail(lane, now, calendar),
     };

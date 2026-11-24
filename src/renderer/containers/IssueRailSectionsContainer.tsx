@@ -3,13 +3,14 @@ import type { IssueDetails } from '../../shared/data/queries';
 import { useRailDevelopment } from '../hooks/useRailDevelopment';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { DevRowPresenter } from '../presenters/DevRowPresenter';
+import { IssueDevelopmentPresenter } from '../presenters/IssueDevelopmentPresenter';
+import { IssueFieldsPresenter } from '../presenters/IssueFieldsPresenter';
 import {
-  DevRowPresenter,
-  IssueDevelopmentPresenter,
-  IssueFieldsPresenter,
   type DevRowView,
   type FieldView,
-} from '../presenters/IssueRailPresenter';
+  fieldRows,
+} from '../view-models/issueRail';
 import { RailFoldsContext } from '../primitives';
 import { IssueConnectionsContainer } from './IssueConnectionsContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
@@ -40,7 +41,9 @@ export function IssueRailSectionsContainer({
     <RailFoldsContext.Provider value={folds}>
       <IssueRailLayout>
         {lead}
-        {fields.length > 0 && <IssueFieldsPresenter fields={fields} />}
+        {fields.length > 0 && (
+          <IssueFieldsPresenter fields={fieldRows(fields)} />
+        )}
         <IssueDevelopmentPresenter
           state={dev.state}
           list={

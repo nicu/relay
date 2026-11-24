@@ -2,6 +2,7 @@ import type { ReleaseRole } from '../../shared/release-lanes';
 import type { GroupMarker } from '../../shared/workflow';
 import {
   Dot,
+  StatusIcon,
   Swatch,
   ToneIcon,
   type IconName,
@@ -16,10 +17,11 @@ const RELEASE_MARK: Record<ReleaseRole, { name: IconName; tone: IconTone }> = {
 };
 const LATE_MARK = { name: 'warning', tone: 'bad' } as const;
 
-/** A group's leading mark: status dot, epic swatch, or a release's role. */
+/** A group's leading mark: a status's icon, a dot, an epic swatch, or a release's role. */
 export function GroupMarkerPresenter({ marker }: { marker: GroupMarker }) {
   if (marker.kind === 'swatch') return <Swatch tone={marker.tone} />;
   if (marker.kind === 'dot') return <Dot tone={marker.tone} />;
+  if (marker.kind === 'status') return <StatusIcon kind={marker.status} />;
   const mark = marker.late
     ? LATE_MARK
     : marker.role && RELEASE_MARK[marker.role];

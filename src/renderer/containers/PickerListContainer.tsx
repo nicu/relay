@@ -2,7 +2,12 @@ import type { Face } from '../../shared/data/models';
 import type { KeyboardEvent, MouseEvent, Ref } from 'react';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoundedListLayout } from '../layouts/BoundedListLayout';
-import { Avatar, PickerHeading, PickerItem } from '../primitives';
+import {
+  Avatar,
+  PaletteHeading,
+  PaletteItem,
+  deriveTestId,
+} from '../primitives';
 import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import {
   VirtualListContainer,
@@ -93,6 +98,8 @@ export function PickerListContainer({
         getKey={(row) => row.id}
         estimateSize={sizeOf}
         isSelectable={(row) => row.kind === 'option'}
+        // The row under the pointer is the lit one, as in a menu.
+        pointerMovesCursor
         skipUnselectable
         selection={checked}
         // Toggled one at a time below, never replaced by a move.
@@ -130,12 +137,18 @@ export function PickerListContainer({
         }}
         renderItem={(row, state) =>
           row.kind === 'heading' ? (
-            <PickerHeading>{row.label}</PickerHeading>
+            <PaletteHeading testId="picker-heading" menu>
+              {row.label}
+            </PaletteHeading>
           ) : (
-            <PickerItem
+            <PaletteItem
+              testId={deriveTestId('picker-item', row.label)}
+              id={row.id}
+              menu
               checked={row.checked}
               meta={row.meta}
-              focused={state.focused}
+              active={state.focused}
+              label={row.label}
               lead={
                 row.person && (
                   <Avatar
@@ -146,9 +159,7 @@ export function PickerListContainer({
                   />
                 )
               }
-            >
-              {row.label}
-            </PickerItem>
+            />
           )
         }
       />

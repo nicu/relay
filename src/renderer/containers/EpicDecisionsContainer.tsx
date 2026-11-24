@@ -1,8 +1,6 @@
 import { useEpicDecisions } from '../hooks/useEpicDecisions';
-import {
-  DecisionRowPresenter,
-  IssueDecisionsPresenter,
-} from '../presenters/IssueRailPresenter';
+import { DecisionRowPresenter } from '../presenters/DecisionRowPresenter';
+import { IssueDecisionsPresenter } from '../presenters/IssueDecisionsPresenter';
 import type { DecisionRowView } from '../view-models/decisions';
 import { RailListContainer } from './RailListContainer';
 

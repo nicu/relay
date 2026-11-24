@@ -10,10 +10,11 @@ import {
 import { MockEpicRelease } from '../../../test/mocks/src/shared/epic.mock';
 import type { IssueDetails } from '../../../shared/data/queries';
 import type { RailFieldEditor } from '../../hooks/useRailFieldEditor';
-import type { FieldView } from '../../presenters/IssueRailPresenter';
 import {
+  type FieldView,
   checksStatus,
   devRowIcon,
+  fieldRows,
   devRowViews,
   epicFieldViews,
   fieldActionTitle,
@@ -154,11 +155,17 @@ describe('devRowViews', () => {
 });
 
 describe('releaseView', () => {
-  it('fills once every issue is done', () => {
+  it('is shipped once every issue is done, current until then', () => {
     expect(
       releaseView(MockEpicRelease({ name: '1.0', done: 3, total: 4 })),
-    ).toEqual({ name: '1.0', done: false, progress: '3/4' });
-    expect(releaseView(MockEpicRelease({ done: 4, total: 4 })).done).toBe(true);
+    ).toEqual({
+      name: '1.0',
+      meta: '3/4',
+      place: { role: 'current', late: false },
+    });
+    expect(releaseView(MockEpicRelease({ done: 4, total: 4 })).place.role).toBe(
+      'recent',
+    );
   });
 });
 
@@ -316,5 +323,18 @@ describe('fieldActionTitle', () => {
         },
       }),
     ).toBeUndefined();
+  });
+});
+
+describe('fieldRows', () => {
+  it('names each row as its chip, and says what a click changes', () => {
+    const rows = fieldRows([
+      { label: 'Lead', value: 'Ana', onChange: () => undefined },
+      { label: 'Story points', value: '3' },
+    ]);
+    expect(rows.map((row) => [row.testId, row.title])).toEqual([
+      ['issue-assignee', 'Change lead'],
+      ['issue-story-points', undefined],
+    ]);
   });
 });

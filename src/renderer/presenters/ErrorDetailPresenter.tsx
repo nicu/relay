@@ -1,4 +1,5 @@
-import { Facts, Text } from '../primitives';
+import { Text } from '../primitives';
+import { FactFieldsPresenter } from './FactFieldsPresenter';
 import styles from './ErrorDetailPresenter.module.css';
 
 /**
@@ -21,14 +22,7 @@ export function ErrorDetailPresenter({
       <Text testId="error-detail-message" variant="body" as="p">
         {message}
       </Text>
-      <Facts
-        testId="error-detail-facts"
-        small
-        items={facts.map((fact) => ({
-          label: fact.label,
-          value: <Text variant="detail">{fact.value}</Text>,
-        }))}
-      />
+      <FactFieldsPresenter testId="error-detail-facts" facts={facts} />
       {payload && (
         <Text testId="error-detail-payload" variant="code" as="p">
           {payload}

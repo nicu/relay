@@ -7,10 +7,8 @@ import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { useRailFolds } from '../hooks/useRailFolds';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
-import {
-  ReleaseLaneRowPresenter,
-  ReleaseLanesPresenter,
-} from '../presenters/IssueRailPresenter';
+import { ReleaseRowPresenter } from '../presenters/ReleaseRowPresenter';
+import { RailListSectionPresenter } from '../presenters/RailListSectionPresenter';
 import { RailFoldsContext } from '../primitives';
 import {
   releaseLaneViews,
@@ -40,9 +38,11 @@ export function ReleasesRailContainer() {
     <RailFoldsContext.Provider value={folds}>
       <IssueRailLayout>
         {groups.map((group) => (
-          <ReleaseLanesPresenter
+          <RailListSectionPresenter
             key={group.role}
+            testId={{ id: 'release-lanes', 'data-role': group.title }}
             title={group.title}
+            always
             count={group.lanes.length}
             list={
               <RailListContainer<ReleaseLaneView>
@@ -51,8 +51,13 @@ export function ReleasesRailContainer() {
                 getLabel={(lane) => lane.name}
                 label={group.title}
                 renderItem={(lane, state) => (
-                  <ReleaseLaneRowPresenter
-                    lane={lane}
+                  <ReleaseRowPresenter
+                    testId={{
+                      id: 'release-lane-row',
+                      'data-release': lane.name,
+                    }}
+                    release={lane}
+                    title={`${lane.title} · Open ${lane.name}`}
                     focused={state.focused}
                   />
                 )}

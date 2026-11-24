@@ -1,4 +1,5 @@
-import { AttachmentImage, Facts, Text, VideoPlayer } from '../primitives';
+import { AttachmentImage, Text, VideoPlayer } from '../primitives';
+import { FactFieldsPresenter } from './FactFieldsPresenter';
 import styles from './CaptureDetailPresenter.module.css';
 
 /** What a capture shows: its picture, its video, or a recording's findings. */
@@ -61,14 +62,7 @@ export function CaptureDetailPresenter({
             ))}
           </section>
         ))}
-      <Facts
-        testId="capture-detail-facts"
-        small
-        items={facts.map((fact) => ({
-          label: fact.label,
-          value: <Text variant="detail">{fact.value}</Text>,
-        }))}
-      />
+      <FactFieldsPresenter testId="capture-detail-facts" facts={facts} />
     </div>
   );
 }

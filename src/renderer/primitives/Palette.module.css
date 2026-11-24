@@ -113,7 +113,7 @@
 }
 
 /* The row under the pointer or the keys: the accent, in the palettes and
-   every menu alike, as pickers draw it (PickerItem). The pointer moves the active row, so there's
+   every menu and picker alike. The pointer moves the active row, so there's
    no separate hover. */
 .item.active {
   /* The key's face (Text issueKey) takes its colour from this. */
@@ -203,7 +203,7 @@
   visibility: hidden;
 }
 
-/* As a picker's heading (PickerItem's): its row's height, the label low
+/* As a picker's heading (PickerListContainer's): its row's height, the label low
    in it, so it reads with the rows under it, not the ones above. */
 .menuHeading {
   display: flex;

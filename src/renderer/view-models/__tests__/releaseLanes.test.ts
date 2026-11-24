@@ -35,7 +35,7 @@ describe('releaseLaneViews', () => {
     expect(
       views.map((group) => [
         group.title,
-        group.lanes.map(({ name, late, meta }) => [name, late, meta]),
+        group.lanes.map(({ name, place, meta }) => [name, place.late, meta]),
       ]),
     ).toEqual([
       ['Shipped', [['4.1', false, expect.not.stringContaining('/')]]],

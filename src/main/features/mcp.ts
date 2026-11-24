@@ -320,7 +320,7 @@ export function registerMcpServer({
    */
   const copySecret = async (text: string, message: string) => {
     await clipboard.writeText(text);
-    toast(`${message} · clears in a minute`);
+    toast(`${message}. It leaves the clipboard in a minute.`);
     setTimeout(async () => {
       if ((await clipboard.readText()) === text) clipboard.clear();
     }, CLIPBOARD_CLEAR_MS).unref();
@@ -329,7 +329,7 @@ export function registerMcpServer({
   const copyConfig = (
     client: McpClient,
     token: string,
-    message = 'Config copied',
+    message = 'Copied the config',
   ) =>
     copySecret(
       mcpConfigSnippet({
@@ -383,14 +383,14 @@ export function registerMcpServer({
 
   // The token itself, copied: the window that asked never sees it.
   commands.handle('mcp.revealToken', ({ id }) =>
-    copySecret(tokenOf(id), 'Token copied'),
+    copySecret(tokenOf(id), 'Copied the token'),
   );
 
   // The client needs the new token at once, so its config is copied too.
   commands.handle('mcp.regenerateToken', ({ id }) => {
     const client = clients.get(id);
     if (!client) throw new Error('That MCP client no longer exists.');
-    void copyConfig(client, clients.regenerate(id), 'New token copied');
+    void copyConfig(client, clients.regenerate(id), 'Copied a new token');
     publish();
   });
 

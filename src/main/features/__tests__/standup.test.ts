@@ -71,7 +71,7 @@ describe('standup.copy', () => {
     const { text } = await copy();
     expect(text).toBe('No activity in the last 14 days');
     expect((ran[1].params as { message: string }).message).toMatch(
-      /: no activity in the last 14 days$/,
+      /: no activity in the last 14 days\.$/,
     );
   });
 });

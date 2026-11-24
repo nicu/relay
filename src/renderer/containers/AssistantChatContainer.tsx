@@ -177,8 +177,8 @@ export function AssistantChatContainer({
         centred
         body={
           <MessagePresenter
-            title="Chat gone"
-            detail="It was deleted. Pick another in the list."
+            title="This chat was deleted"
+            detail="Pick another in the list."
           />
         }
       />

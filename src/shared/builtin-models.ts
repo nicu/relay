@@ -326,7 +326,7 @@ export function modelDownloadLine(download: ModelDownload) {
     case 'failed':
       return {
         tone: 'bad' as const,
-        text: 'Download failed',
+        text: 'Couldn’t download the model',
         detail: download.error ?? undefined,
       };
   }

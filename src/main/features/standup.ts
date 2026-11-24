@@ -23,8 +23,8 @@ export function registerStandup(
     const day = formatDay(parseIsoDate(date));
     await commands.run('app.toast', {
       message: standup.empty
-        ? `Copied standup for ${day}: ${standup.empty.toLowerCase()}`
-        : `Copied standup for ${day}`,
+        ? `Copied standup for ${day}: ${standup.empty.toLowerCase()}.`
+        : `Copied standup for ${day}.`,
     });
     return { text };
   });

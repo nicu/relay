@@ -170,7 +170,10 @@ export function updateStatusLine(update: UpdateStatus, now: number) {
             : `Relay ${latest} is in Downloads: quit Relay and replace it${unsigned}`,
       };
     case 'error':
-      return { tone: 'bad' as const, text: update.error ?? 'Update failed' };
+      return {
+        tone: 'bad' as const,
+        text: update.error ?? 'Couldn’t update Relay',
+      };
   }
 }
 

@@ -1,5 +1,4 @@
 import {
-  AttachmentTile,
   Button,
   FoldButton,
   Prose,
@@ -7,161 +6,14 @@ import {
   SpanBar,
   Text,
 } from '../primitives';
-import type { CallValue } from '../../shared/assistant-turns';
-import { captureUrl } from '../../shared/captures';
 import type {
+  CaptureActions,
   CaptureTileView,
   TurnCallView,
 } from '../view-models/conversationEntries';
+import { CallResultPartPresenter } from './CallResultPartPresenter';
+import { CaptureTilePresenter } from './CaptureTilePresenter';
 import styles from './TurnCallsPresenter.module.css';
-
-/** What a capture does: open it, and its menu (copy, show the file). */
-export interface CaptureActions {
-  onOpenCapture: (capture: CaptureTileView) => void;
-  onCaptureMenu: (
-    capture: CaptureTileView,
-    at?: { x: number; y: number },
-  ) => void;
-}
-
-/**
- * A capture Relay kept, as the attachments' tile: a screenshot's picture,
- * or a recording's or a video's file and its line.
- */
-function CaptureTile({
-  capture,
-  actions,
-}: {
-  capture: CaptureTileView;
-  actions: CaptureActions;
-}) {
-  return (
-    <AttachmentTile
-      testId="turn-call-capture"
-      name={
-        capture.video
-          ? 'Video'
-          : capture.recording
-            ? 'Network log'
-            : 'Screenshot'
-      }
-      meta={capture.video ?? capture.recording ?? 'On this computer'}
-      {...(capture.recording || capture.video
-        ? {}
-        : { src: captureUrl(capture.id) })}
-      video={!!capture.video}
-      title={
-        capture.video
-          ? 'Open the video'
-          : capture.recording
-            ? 'Open the HAR'
-            : 'Open the screenshot'
-      }
-      onOpen={() => actions.onOpenCapture(capture)}
-      onMenu={(at) => actions.onCaptureMenu(capture, at)}
-    />
-  );
-}
-
-/** What a tool returned, readable: values, a list's rows, text, a picture. */
-function ResultPart({
-  part,
-  actions,
-}: {
-  part: CallValue;
-  actions: CaptureActions;
-}) {
-  switch (part.kind) {
-    case 'capture':
-      return (
-        <CaptureTile
-          capture={{
-            id: part.id,
-            ...(part.recording ? { recording: part.recording } : {}),
-            ...(part.video ? { video: part.video } : {}),
-          }}
-          actions={actions}
-        />
-      );
-    case 'fields':
-      return (
-        <dl className={styles.fields}>
-          {part.fields.map((field) => (
-            <div
-              data-testid="turn-call-field"
-              data-field-name={field.name}
-              key={field.name}
-              className={styles.field}
-            >
-              <dt>
-                <Text testId="turn-call-field-name" variant="detailFaint">
-                  {field.name}
-                </Text>
-              </dt>
-              <dd>
-                <Text testId="turn-call-field-value" variant="detail">
-                  {field.value}
-                </Text>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      );
-    case 'rows':
-      return (
-        <div className={styles.list}>
-          <Text testId="turn-call-rows-title" variant="detailFaint">
-            {part.title}
-          </Text>
-          <ul className={styles.rows}>
-            {part.rows.map((row, index) => (
-              <li
-                data-testid="turn-call-row"
-                key={index}
-                className={styles.row}
-              >
-                {row.lead && (
-                  <Text testId="turn-call-row-lead" variant="issueKey">
-                    {row.lead}
-                  </Text>
-                )}
-                {row.text && (
-                  <Text testId="turn-call-row-text" variant="detail" truncate>
-                    {row.text}
-                  </Text>
-                )}
-                {row.meta && (
-                  <span className={styles.meta}>
-                    <Text testId="turn-call-row-meta" variant="age" truncate>
-                      {row.meta}
-                    </Text>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {part.more > 0 && (
-            <Text
-              testId="turn-call-rows-more"
-              variant="detailFaint"
-            >{`+${part.more} more`}</Text>
-          )}
-        </div>
-      );
-    case 'empty':
-      return (
-        <Text testId="turn-call-empty" variant="detailMuted">
-          {part.text}
-        </Text>
-      );
-    case 'text':
-      return (
-        <Prose testId="turn-call-text">
-          <ProseCodeBlock>{part.text || '(empty)'}</ProseCodeBlock>
-        </Prose>
-      );
-  }
-}
 
 /**
  * The tools an answer called, a folding row each (`› Searching issues for
@@ -248,7 +100,11 @@ export function TurnCallsPresenter({
                   </Prose>
                 ) : (
                   call.result?.map((part, index) => (
-                    <ResultPart key={index} part={part} actions={actions} />
+                    <CallResultPartPresenter
+                      key={index}
+                      part={part}
+                      actions={actions}
+                    />
                   ))
                 )}
                 {!call.running && (
@@ -292,7 +148,11 @@ export function TurnCallsPresenter({
       {!open && captures.length > 0 && (
         <div className={styles.captures}>
           {captures.map((capture) => (
-            <CaptureTile key={capture.id} capture={capture} actions={actions} />
+            <CaptureTilePresenter
+              key={capture.id}
+              capture={capture}
+              actions={actions}
+            />
           ))}
         </div>
       )}

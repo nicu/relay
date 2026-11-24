@@ -39,6 +39,7 @@ import {
 } from '../../shared/format';
 import { appliedLabel, applyLabel, type Skill } from '../../shared/skills';
 import { isIconName, type IconName } from '../primitives/Icon';
+import { captureUrl } from '../../shared/captures';
 
 /** A row's last message, cut to one line's worth. */
 const LAST_CHARS = 140;
@@ -366,7 +367,7 @@ export interface TurnCallView {
   /** Its input, readable: `from 2026-10-23 · to 2026-10-24`. */
   args: string;
   /** What it returned, readable: values, rows, or text; absent while it runs. */
-  result?: CallValue[];
+  result?: CallPartView[];
   /** The tool and its input, as code (Raw). */
   input: string;
   /** What it returned, as code (its first lines; Raw); absent while it runs. */
@@ -380,36 +381,82 @@ export interface TurnCallView {
   span?: { from: number; to: number; tone: 'bad' | 'sel'; label: string };
 }
 
+/** What a capture does: open it, and its menu (copy, show the file). */
+export interface CaptureActions {
+  onOpenCapture: (capture: CaptureTileView) => void;
+  onCaptureMenu: (
+    capture: CaptureTileView,
+    at?: { x: number; y: number },
+  ) => void;
+}
+
 /** A capture as its tile: a screenshot, or a recording and its line. */
 export interface CaptureTileView {
   id: string;
   recording?: string;
   video?: string;
+  /** `Screenshot`, `Network log`, `Video`. */
+  name: string;
+  /** Its line: the recording's or video's, else `On this computer`. */
+  meta: string;
+  /** A screenshot's picture. */
+  src?: string;
+  /** What a click does: `Open the screenshot`. */
+  title: string;
 }
 
-/** The captures in a call's readable result. */
-const capturesOf = (result: CallValue[] | undefined): CaptureTileView[] =>
-  (result ?? []).flatMap((part) =>
+/** A part of what a call returned, as its row draws it: a capture as its tile. */
+export type CallPartView =
+  | Exclude<CallValue, { kind: 'capture' }>
+  | { kind: 'capture'; tile: CaptureTileView };
+
+/** A capture Relay kept, as the attachments' tile draws it. */
+export function captureTileView(
+  part: Extract<CallValue, { kind: 'capture' }>,
+): CaptureTileView {
+  const kind = part.video ? 'video' : part.recording ? 'recording' : 'shot';
+  return {
+    id: part.id,
+    ...(part.recording ? { recording: part.recording } : {}),
+    ...(part.video ? { video: part.video } : {}),
+    name: { video: 'Video', recording: 'Network log', shot: 'Screenshot' }[
+      kind
+    ],
+    meta: part.video ?? part.recording ?? 'On this computer',
+    ...(kind === 'shot' ? { src: captureUrl(part.id) } : {}),
+    title: {
+      video: 'Open the video',
+      recording: 'Open the HAR',
+      shot: 'Open the screenshot',
+    }[kind],
+  };
+}
+
+/** What a call returned, shaped: its captures as tiles. */
+const partsOf = (result: CallValue[] | undefined): CallPartView[] | undefined =>
+  result?.map((part) =>
     part.kind === 'capture'
-      ? [
-          {
-            id: part.id,
-            ...(part.recording ? { recording: part.recording } : {}),
-            ...(part.video ? { video: part.video } : {}),
-          },
-        ]
-      : [],
+      ? { kind: 'capture', tile: captureTileView(part) }
+      : part,
+  );
+
+/** The captures in a call's readable result. */
+const capturesOf = (result: CallPartView[] | undefined): CaptureTileView[] =>
+  (result ?? []).flatMap((part) =>
+    part.kind === 'capture' ? [part.tile] : [],
   );
 
 /** A call of the running turn. */
 export function callView(call: TurnCall): TurnCallView {
   const running = call.output === undefined;
   const ms = call.ms === undefined ? '' : formatSeconds(call.ms);
-  const result = running
-    ? undefined
-    : call.failed
-      ? [{ kind: 'text' as const, text: call.output ?? '' }]
-      : callResult(call.output ?? '');
+  const result = partsOf(
+    running
+      ? undefined
+      : call.failed
+        ? [{ kind: 'text' as const, text: call.output ?? '' }]
+        : callResult(call.output ?? ''),
+  );
   return {
     id: call.id,
     label: call.label,
@@ -429,7 +476,7 @@ function storedCallView(
   index: number,
 ): TurnCallView {
   const tool = message.tool!;
-  const result = callResult(message.text);
+  const result = partsOf(callResult(message.text));
   return {
     id: `${message.id}:${index}`,
     label: callLabel(tool.name, tool.input),

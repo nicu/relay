@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler } from 'react';
 import { PaletteDialog, PaletteFooter, PaletteInput } from '../primitives';
-import { pillDomId, type SearchPillView } from '../view-models/quickOpenPills';
+import type { SearchPillView } from '../view-models/quickOpenPills';
 import { PaletteListPresenter } from './PaletteListPresenter';
 import styles from './QuickOpenPresenter.module.css';
 import { SearchPillsPresenter } from './SearchPillsPresenter';
@@ -11,6 +11,7 @@ export function QuickOpenPresenter({
   query,
   pills,
   pillCursor,
+  pillDomId,
   listId,
   sections,
   activeId,
@@ -29,6 +30,8 @@ export function QuickOpenPresenter({
   pills: SearchPillView[][];
   /** The pill Tab is on. */
   pillCursor?: string;
+  /** A pill's element id, which its menu drops from. */
+  pillDomId: (id: string) => string;
   listId: string;
   sections: QuickOpenSectionView[];
   activeId?: string;

@@ -190,6 +190,7 @@ export function useQuickOpen(standalone: boolean) {
     query,
     pills: pills.groups,
     pillCursor: pills.cursor,
+    pillDomId: pills.domId,
     sections: visible,
     activeId: pills.cursor ? undefined : active?.id,
     note: quickOpenNote(needle, project),

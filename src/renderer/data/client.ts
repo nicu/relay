@@ -6,7 +6,6 @@ import {
   type QueryParams,
   type QueryResult,
 } from '../../shared/data/queries';
-import type { Topic } from '../../shared/data/topics';
 
 /**
  * This window's cache over main's SQLite. Freshness belongs to main, so
@@ -55,11 +54,6 @@ export async function readOnce<Q extends QueryName>(
     queryFn: () => window.relay.data.read(query, params, { sync: false }),
   });
   return snapshot.data;
-}
-
-/** Reads a topic from Jira now, however fresh; failures show in its status. */
-export function refreshTopic(topic: Topic) {
-  void window.relay.data.refresh(topic).catch(() => undefined);
 }
 
 /**

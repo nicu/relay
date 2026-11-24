@@ -7,7 +7,7 @@ import {
   READ_PORT_CHANNEL,
   READ_PORT_LOST_CHANNEL,
 } from './shared/data/read-worker';
-import { DATA_IPC, type TopicSyncStatus } from './shared/data/sync';
+import { DATA_IPC } from './shared/data/sync';
 import type { Topic } from './shared/data/topics';
 import type { StoreId } from './shared/stores';
 import {
@@ -51,7 +51,6 @@ const bridge: AppBridge = {
     onState: (listener) => subscribe<[WindowState]>(IPC.state, listener),
     minimize: () => ipcRenderer.send(IPC.minimize),
     toggleMaximize: () => ipcRenderer.send(IPC.toggleMaximize),
-    close: () => ipcRenderer.send(IPC.close),
     showMenu: (x, y) => ipcRenderer.send(IPC.showMenu, x, y),
     setChrome: (colors) => ipcRenderer.send(IPC.setChrome, colors),
   },
@@ -70,11 +69,7 @@ const bridge: AppBridge = {
       read(query, params, options) as ReturnType<AppBridge['data']['read']>,
     mutate: (mutation, params, options) =>
       ipcRenderer.invoke(DATA_IPC.mutate, mutation, params, options),
-    refresh: (topic) => ipcRenderer.invoke(DATA_IPC.refresh, topic),
     onChanged: (listener) => subscribe<[Topic[]]>(DATA_IPC.changed, listener),
-    syncStatus: () => ipcRenderer.invoke(DATA_IPC.syncStatusGet),
-    onSyncStatus: (listener) =>
-      subscribe<[TopicSyncStatus]>(DATA_IPC.syncStatus, listener),
   },
 };
 

@@ -44,7 +44,6 @@ export function registerWindowIpc(
   });
 
   ipcMain.on(IPC.minimize, (event) => senderWindow(event)?.minimize());
-  ipcMain.on(IPC.close, (event) => senderWindow(event)?.close());
   ipcMain.on(IPC.toggleMaximize, (event) => {
     const win = senderWindow(event);
     if (!win) return;

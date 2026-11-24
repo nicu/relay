@@ -1,6 +1,9 @@
 import { net, powerMonitor, webContents } from 'electron';
-import { DATA_IPC } from '../../shared/data/sync';
-import { parseTopic, type Topic } from '../../shared/data/topics';
+import { DATA_IPC, type TopicSyncStatus } from '../../shared/data/sync';
+import { isTopic, parseTopic, type Topic } from '../../shared/data/topics';
+
+/** Sync status changes this close together reach the windows as one. */
+const STATUS_BATCH_MS = 50;
 import { issueUrl } from '../../shared/jira-connection';
 import type { AppContext } from '../core/context';
 import { errorRefs, type ErrorLog } from '../errors/log';
@@ -33,6 +36,7 @@ const sendToWindows = (channel: string, payload: unknown) => {
  */
 const windowsHost = (
   errors: ErrorLog,
+  onStatus: (status: TopicSyncStatus) => void,
   onAnnounce?: (changed: Topic[]) => void,
 ): SyncHost => ({
   online: () => net.isOnline(),
@@ -45,7 +49,7 @@ const windowsHost = (
     queueMicrotask(() => sendToWindows(DATA_IPC.changed, changed));
   }),
   announceStatus: (status) => {
-    sendToWindows(DATA_IPC.syncStatus, status);
+    onStatus(status);
     const ref = errorRefs.sync(status.topic);
     if (status.state === 'error') {
       const issue = parseTopic(status.topic);
@@ -76,12 +80,25 @@ export function registerIssues(
   jiraText?: IssueDataDeps['jiraText'],
 ): IssueData {
   const { commands, stores, settings, db } = context;
+  // Each topic's sync status (store `sync.status`): changes within a
+  // moment go to the windows together, so a sync of many issues isn't a
+  // broadcast per issue.
+  const statuses = new Map<Topic, TopicSyncStatus>();
+  stores.define('sync.status', []);
+  let pending: ReturnType<typeof setTimeout> | null = null;
+  const onStatus = (status: TopicSyncStatus) => {
+    statuses.set(status.topic, status);
+    pending ??= setTimeout(() => {
+      pending = null;
+      stores.set('sync.status', [...statuses.values()]);
+    }, STATUS_BATCH_MS);
+  };
   const { data, reads, site } = createIssueData({
     db,
     settings,
     stores,
     client: () => jira.client(),
-    host: windowsHost(context.errors, onAnnounce),
+    host: windowsHost(context.errors, onStatus, onAnnounce),
     errors: context.errors,
     jiraText,
   });
@@ -138,6 +155,14 @@ export function registerIssues(
     site.versionChoices(key),
   );
 
+  // ⌘R: what the window shows, read from Jira now however fresh.
+  commands.handle('sync.refresh', async ({ topics }) => {
+    await Promise.all(
+      topics
+        .filter(isTopic)
+        .map((topic) => sync.refresh(topic, { force: true })),
+    );
+  });
   commands.handle('sync.refreshAll', async (params) => {
     const client = jira.client();
     const force = !params?.ifStale;

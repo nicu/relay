@@ -37,9 +37,7 @@ export function LogTimeContainer({
   const ownIssue = !request.draft || key === request.draft.issueKey;
   const add = useMutation('worklogAdd');
   const edit = useMutation('worklogEdit');
-  const remove = useMutation('worklogDelete');
   const acceptTime = useAcceptTime();
-  const discard = useMutation('worklogDraftsDiscard');
   const [error, setError] = useState<string | undefined>();
 
   // A timer's entry (docs/plans/playbooks.md › Timers): the issue's time
@@ -108,14 +106,14 @@ export function LogTimeContainer({
     submitLabel = 'Accept';
     onDelete = () => {
       onClose();
-      void discard.run({ ids: [draft.id] });
+      void runCommand('worklogs.delete', { ids: [draft.id] });
     };
   } else if (worklog) {
     title = `Edit worklog on ${key}`;
     submitLabel = 'Save';
     onDelete = () => {
       onClose();
-      void remove.run({ id: worklog.id });
+      void runCommand('worklogs.delete', { ids: [worklog.id] });
     };
   }
 

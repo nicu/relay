@@ -8,7 +8,7 @@ import { useStore } from './useStore';
 
 /** The Timesheet's View menu, for the range it shows. */
 export function useWeekDisplayMenu(range: CalendarRange) {
-  const display = useStore('week.display');
+  const display = useStore('timesheet.display');
   const { timeFormat, workStart } = useCalendarPrefs();
   const menu = useMenuButton();
   useCommandHandler('timesheet.toggleDisplayOptions', () => {

@@ -33,7 +33,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'jira.pausedUntil': null,
   'issues.fetchEverything': { running: false, phase: 'details' } as never,
   tabs: { ...EMPTY_TABS, issues: {} } as never,
-  'week.display': normalizeWeekDisplay(undefined),
+  'timesheet.display': normalizeWeekDisplay(undefined),
   'activity.scan': { state: 'idle' } as never,
   'inbox.display': normalizeInboxDisplay(undefined),
   views: {},
@@ -41,6 +41,7 @@ export const STORE_DEFAULTS = (): Partial<{ [K in StoreId]: StoreMap[K] }> => ({
   'app.update': { state: 'idle', version: '1.0.0' } as never,
   'app.toast': null,
   'issues.renamed': { seq: 0, recent: [] },
+  'sync.status': [],
   'assistant.turns': {},
   'assistant.models': Object.fromEntries(
     CATALOG_MODELS.map((model) => [model.id, absentDownload(model)]),

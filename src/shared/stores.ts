@@ -16,6 +16,7 @@ import type { McpStatus } from './mcp';
 import type { PluginInfo } from './plugins/manifest';
 import type { Place } from './place';
 import type { OutboxStatus } from './data/outbox';
+import type { TopicSyncStatus } from './data/sync';
 import type { Preferences } from './settings';
 import type { ProjectRef } from './projects';
 import type { SetupFlow } from './setup';
@@ -106,7 +107,7 @@ export interface StoreMap {
   };
   /** The account's tabs, each a page with its history, and recent pages (shared/tabs.ts). */
   tabs: TabsView;
-  'week.display': WeekDisplay;
+  'timesheet.display': WeekDisplay;
   /** The Activity page's git scan (docs/plans/activity.md). */
   'activity.scan': ActivityScan;
   /** The running timers (docs/plans/playbooks.md › Timers). */
@@ -137,6 +138,12 @@ export interface StoreMap {
   };
   /** Changes made in the app that Jira hasn't taken yet (docs/data-layer.md › Outbox). */
   outbox: OutboxStatus;
+  /**
+   * Each topic's sync with Jira, as it last started, finished or failed
+   * (docs/data-layer.md › Sync status): the sidebar's status, a page's
+   * "synced 2m ago", the Sync failed list.
+   */
+  'sync.status': TopicSyncStatus[];
   /**
    * The Assistant's turns by id: queued and running ones, and the latest
    * finished few (what they wrote is in the conversation). Rules watch it
@@ -189,7 +196,7 @@ const EVERY_STORE: Record<StoreId, true> = {
   'jira.pausedUntil': true,
   'issues.fetchEverything': true,
   tabs: true,
-  'week.display': true,
+  'timesheet.display': true,
   'activity.scan': true,
   timers: true,
   playbooks: true,
@@ -201,6 +208,7 @@ const EVERY_STORE: Record<StoreId, true> = {
   'app.toast': true,
   'issues.renamed': true,
   outbox: true,
+  'sync.status': true,
   'assistant.turns': true,
   'assistant.models': true,
   'errors.unseen': true,

@@ -13,7 +13,6 @@ import {
   type QueryParams,
 } from '../../shared/data/queries';
 import { DATA_IPC } from '../../shared/data/sync';
-import { isTopic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
 import { errorRefs, type ErrorRecorder } from '../errors/log';
 import type { Write } from '../data/mutations';
@@ -103,29 +102,10 @@ export function registerDataIpc(
     },
   );
 
-  ipcMain.handle(DATA_IPC.refresh, (event, topic: unknown) => {
-    const from = appSender(event);
-    if (!isTopic(topic)) throw new Error('Unknown topic.');
-    // A page an account switch left behind refreshes nothing of this one.
-    if (from.leftBehind) return;
-    return sync.refresh(topic, { force: true });
-  });
-
-  ipcMain.handle(DATA_IPC.syncStatusGet, (event) => {
-    // Left behind: the next account's sync isn't its to show.
-    if (appSender(event).leftBehind) return [];
-    return sync.status();
-  });
-
   // Gone with the account (docs/plans/multi-account.md): the next one's
   // handlers take the same channels.
   return () => {
-    for (const channel of [
-      DATA_IPC.read,
-      DATA_IPC.mutate,
-      DATA_IPC.refresh,
-      DATA_IPC.syncStatusGet,
-    ])
+    for (const channel of [DATA_IPC.read, DATA_IPC.mutate])
       ipcMain.removeHandler(channel);
   };
 }

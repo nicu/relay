@@ -3,7 +3,6 @@ import type { CommandId } from '../shared/commands';
 import type { Snapshot } from '../shared/data/models';
 import type { MutationName } from '../shared/data/mutations';
 import type { QueryName, QueryResult } from '../shared/data/queries';
-import type { TopicSyncStatus } from '../shared/data/sync';
 import type { Topic } from '../shared/data/topics';
 import type { StoreId, StoreMap } from '../shared/stores';
 import { DEFAULT_PREFERENCES, type Preferences } from '../shared/settings';
@@ -55,7 +54,6 @@ export function createFakeBridge(): FakeBridge {
   const changedListeners = new Set<Listener<[Topic[]]>>();
   const dispatchListeners = new Set<Listener<[CommandId, unknown]>>();
   const storeListeners = new Set<Listener<[StoreId, unknown]>>();
-  const syncListeners = new Set<Listener<[TopicSyncStatus]>>();
   const on = <A extends unknown[]>(set: Set<Listener<A>>) => {
     return (listener: Listener<A>) => {
       set.add(listener);
@@ -76,7 +74,6 @@ export function createFakeBridge(): FakeBridge {
       onState: () => () => undefined,
       minimize: () => undefined,
       toggleMaximize: () => undefined,
-      close: () => undefined,
       showMenu: () => undefined,
       setChrome: () => undefined,
     },
@@ -108,10 +105,7 @@ export function createFakeBridge(): FakeBridge {
         calls.push({ kind: 'mutation', name, params });
         mutations.get(name)?.(params as never);
       },
-      refresh: async () => undefined,
       onChanged: on(changedListeners),
-      syncStatus: async () => [],
-      onSyncStatus: on(syncListeners),
     },
   } as unknown as AppBridge;
 

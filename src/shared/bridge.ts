@@ -8,7 +8,6 @@ import type {
   MutationParams,
 } from './data/mutations';
 import type { QueryName, QueryParams, QueryResult } from './data/queries';
-import type { TopicSyncStatus } from './data/sync';
 import type { Topic } from './data/topics';
 import type { StoreId, StoreMap } from './stores';
 import type {
@@ -38,7 +37,6 @@ export interface AppBridge {
     onState(listener: (state: WindowState) => void): () => void;
     minimize(): void;
     toggleMaximize(): void;
-    close(): void;
     showMenu(x: number, y: number): void;
     setChrome(colors: ChromeColors): void;
   };
@@ -68,9 +66,6 @@ export interface AppBridge {
       params: MutationParams<M>,
       options?: MutateOptions,
     ): Promise<void>;
-    refresh(topic: Topic): Promise<void>;
     onChanged(listener: (topics: Topic[]) => void): () => void;
-    syncStatus(): Promise<TopicSyncStatus[]>;
-    onSyncStatus(listener: (status: TopicSyncStatus) => void): () => void;
   };
 }

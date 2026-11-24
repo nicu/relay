@@ -1,6 +1,6 @@
 import type { Topic } from '../../shared/data/topics';
-import { queryClient, refreshTopic } from '../data/client';
-import { useCommandHandler } from './useCommands';
+import { queryClient } from '../data/client';
+import { runCommand, useCommandHandler } from './useCommands';
 
 /**
  * `view.refresh` (⌘R): every topic a read on show in this window depends on
@@ -17,6 +17,9 @@ export function useViewRefresh() {
         .map((query) => query.queryKey[0])
         .filter((topic): topic is Topic => typeof topic === 'string'),
     );
-    topics.forEach(refreshTopic);
+    // Failures show in each topic's sync status.
+    void runCommand('sync.refresh', { topics: [...topics] }).catch(
+      () => undefined,
+    );
   });
 }

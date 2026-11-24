@@ -2,17 +2,19 @@ import { useSyncExternalStore } from 'react';
 import type { SyncState, TopicSyncStatus } from '../../shared/data/sync';
 import type { Topic } from '../../shared/data/topics';
 
-// This window's mirror of main's per-topic sync status.
-let statuses = new Map<Topic, TopicSyncStatus>();
+// Main's per-topic sync status (store `sync.status`), by topic.
+const byTopic = (list: readonly TopicSyncStatus[] | undefined) =>
+  new Map((list ?? []).map((status) => [status.topic, status] as const));
+let statuses: Map<Topic, TopicSyncStatus> = byTopic(
+  window.relay.stores.get('sync.status'),
+);
 const listeners = new Set<() => void>();
 
-function update(status: TopicSyncStatus) {
-  statuses = new Map(statuses).set(status.topic, status);
+window.relay.stores.onChange((id, value) => {
+  if (id !== 'sync.status') return;
+  statuses = byTopic(value as TopicSyncStatus[]);
   for (const listener of listeners) listener();
-}
-
-window.relay.data.onSyncStatus(update);
-void window.relay.data.syncStatus().then((all) => all.forEach(update));
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

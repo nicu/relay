@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { WindowState } from '../../shared/window-frame';
+import { runCommand } from './useCommands';
 
 const INITIAL: WindowState = {
   maximized: false,
@@ -27,7 +28,8 @@ export function useWindowControls() {
     ...state,
     minimize: api.minimize,
     toggleMaximize: api.toggleMaximize,
-    close: api.close,
+    // The title bar's ×: the same command as ⇧⌘W and File › Close Window.
+    close: () => void runCommand('window.close', undefined),
     showMenu: (anchor: { x: number; y: number }) =>
       api.showMenu(anchor.x, anchor.y),
   };

@@ -112,7 +112,6 @@ export const IPC = {
   state: 'window:state',
   minimize: 'window:minimize',
   toggleMaximize: 'window:toggle-maximize',
-  close: 'window:close',
   showMenu: 'window:show-menu',
   setChrome: 'window:set-chrome',
 } as const;

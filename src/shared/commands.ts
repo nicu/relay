@@ -1186,6 +1186,11 @@ export interface CommandMap {
   'outbox.showChanges': Spec;
 
   // What failed to sync from Jira (docs/data-layer.md › Sync status)
+  /**
+   * Reads these topics from Jira now, however fresh (⌘R: what the window
+   * shows, `view.refresh`).
+   */
+  'sync.refresh': Spec<{ topics: Topic[] }>;
   /** Reads a topic that failed to sync again now. */
   'sync.retry': Spec<{ topic: Topic }>;
   /** Reads every topic that failed to sync again now. */
@@ -3390,6 +3395,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'outbox pending unsynced failed sync error',
     },
   },
+  'sync.refresh': { host: 'main', title: 'Refresh from Jira' },
   'sync.retry': { host: 'main', title: 'Try again' },
   'sync.retryFailed': {
     host: 'main',

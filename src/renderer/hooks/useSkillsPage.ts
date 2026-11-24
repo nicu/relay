@@ -140,7 +140,7 @@ export function useSkillsPage() {
       },
       { separator: true },
       entry('skills.restoreDefaults'),
-      entry('skills.startClean', undefined, { label: 'Start Clean…' }),
+      entry('skills.startClean', undefined, { label: 'Start clean…' }),
     ]);
 
   // The full order goes to main.

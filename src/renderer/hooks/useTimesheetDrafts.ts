@@ -54,14 +54,14 @@ export function useTimesheetDraftTools(): DetailHeaderTool[] {
   return [
     {
       icon: 'check',
-      label: none ? 'Accept Drafts' : scope.accept.label,
+      label: none ? 'Accept drafts' : scope.accept.label,
       shortcut: shortcutFor('timesheet.acceptAllDrafts'),
       disabled: none,
       onClick: () => void runCommand('timesheet.acceptAllDrafts', undefined),
     },
     {
       icon: 'trash',
-      label: none ? 'Discard Drafts' : scope.discard.label,
+      label: none ? 'Discard drafts' : scope.discard.label,
       shortcut: shortcutFor('timesheet.discardAllDrafts'),
       disabled: none,
       onClick: () => void runCommand('timesheet.discardAllDrafts', undefined),

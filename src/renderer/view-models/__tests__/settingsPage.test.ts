@@ -60,9 +60,9 @@ describe('updateStatusLine', () => {
 
 describe('updateActions', () => {
   it('offers nothing while it works', () => {
-    expect(updateActions(status({ state: 'checking' }), handlers())).toEqual(
-      [],
-    );
+    expect(
+      updateActions(status({ state: 'checking' }), handlers(), 'macos'),
+    ).toEqual([]);
   });
 
   it('downloads what’s available and links its notes', () => {
@@ -72,7 +72,7 @@ describe('updateActions', () => {
       method: 'install',
       latest: { version: '2', url: 'https://x' },
     } as never);
-    const [download, notes] = updateActions(update, on);
+    const [download, notes] = updateActions(update, on, 'macos');
     expect(download.label).toBe('Download');
     notes.onClick();
     expect(on.openNotes).toHaveBeenCalledWith('https://x');
@@ -80,7 +80,9 @@ describe('updateActions', () => {
 
   it('opens the release where it can’t download', () => {
     const update = status({ state: 'available', method: 'page' } as never);
-    expect(updateActions(update, handlers())[0].label).toBe('Open release');
+    expect(updateActions(update, handlers(), 'macos')[0].label).toBe(
+      'Open release',
+    );
   });
 
   it('tries the download again only if it knows what to get', () => {
@@ -89,21 +91,24 @@ describe('updateActions', () => {
       state: 'error',
       latest: { version: '2', url: 'u' },
     } as never);
-    updateActions(failed, on)[0].onClick();
+    updateActions(failed, on, 'macos')[0].onClick();
     expect(on.download).toHaveBeenCalled();
-    expect(updateActions(status({ state: 'error' }), on)[0].label).toBe(
-      'Check now',
-    );
+    expect(
+      updateActions(status({ state: 'error' }), on, 'macos')[0].label,
+    ).toBe('Check now');
   });
 
   it('restarts to install, or shows the file on macOS', () => {
     const ready = (method: string) =>
       status({ state: 'ready', method } as never);
-    expect(updateActions(ready('install'), handlers())[0].label).toBe(
+    expect(updateActions(ready('install'), handlers(), 'macos')[0].label).toBe(
       'Restart to update',
     );
-    expect(updateActions(ready('zip'), handlers())[0].label).toBe(
+    expect(updateActions(ready('zip'), handlers(), 'macos')[0].label).toBe(
       'Show in Finder',
+    );
+    expect(updateActions(ready('zip'), handlers(), 'windows')[0].label).toBe(
+      'Show in Explorer',
     );
   });
 });

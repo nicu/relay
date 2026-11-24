@@ -4,7 +4,9 @@ import {
   changeSetText,
   changesCount,
 } from '../../shared/change-sets/text';
+import { bindingLabel } from '../../shared/keymap';
 import { useChangeSetReview } from '../hooks/useChangeSetReview';
+import { usePlatform } from '../hooks/usePlatform';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { ChangeSetDialogPresenter } from '../presenters/ChangeSetDialogPresenter';
 import { McpRequestReviewContainer } from './McpRequestReviewContainer';
@@ -41,6 +43,7 @@ export function ChangeSetReviewContainer({
     else onClose();
   };
   const review = useChangeSetReview(set, decide);
+  const { platform } = usePlatform();
 
   // Shown, then no longer waiting (decided in another window): closes.
   // Not shown yet (just proposed, or put back by an undo): waits for it.
@@ -75,7 +78,7 @@ export function ChangeSetReviewContainer({
       error={review.error}
       applyLabel={`Apply ${changesCount(review.chosen)}`}
       canApply={review.chosen > 0}
-      applyShortcut="↵"
+      applyShortcut={bindingLabel('Enter', platform)}
       onToggle={review.toggle}
       onEdit={review.edit}
       onApply={review.apply}

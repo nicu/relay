@@ -84,14 +84,14 @@ export const SHORTCUT_GROUPS = groups();
 
 /** Row titles where the catalog's reads wrong out of its menu. */
 const LABELS: Partial<Record<CommandId, string>> = {
-  'comment.reply': 'Reply to Comment',
-  'comment.attachFile': 'Add File to Comment',
-  'issues.toggleDisplayOptions': 'Issue View Options',
-  'week.previous': 'Previous Week or Month',
-  'week.next': 'Next Week or Month',
-  'week.toggleDisplayOptions': 'View Options',
-  'issue.dueDateEarlier': 'Due Date a Day Earlier',
-  'issue.dueDateLater': 'Due Date a Day Later',
+  'comment.reply': 'Reply to comment',
+  'comment.attachFile': 'Add file to comment',
+  'issues.toggleDisplayOptions': 'Issue view options',
+  'week.previous': 'Previous week or month',
+  'week.next': 'Next week or month',
+  'week.toggleDisplayOptions': 'View options',
+  'issue.dueDateEarlier': 'Due date a day earlier',
+  'issue.dueDateLater': 'Due date a day later',
 };
 
 export const shortcutLabel = (id: CommandId) =>

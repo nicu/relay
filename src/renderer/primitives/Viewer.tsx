@@ -153,7 +153,7 @@ export function Viewer({
               {...testAttrs(testPart(target, 'zoom-level'))}
               type="button"
               className={styles.level}
-              title={zoom.zoomed ? 'Fit to window' : 'Actual Size'}
+              title={zoom.zoomed ? 'Fit to window' : 'Actual size'}
               aria-label={`${zoom.percent}%, ${zoom.zoomed ? 'fit to window' : 'actual size'}`}
               disabled={!zoom.zoomed && zoom.zoom.actual}
               onClick={zoom.zoomed ? zoom.zoom.fit : zoom.zoom.actualSize}

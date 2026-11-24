@@ -38,7 +38,7 @@ describe('ruleFieldValue', () => {
     expect(() => ruleFieldValue('priority', 'Nope', issue)).toThrow(
       /No priority/,
     );
-    expect(() => ruleFieldValue('Team', 'x', issue)).toThrow(/can't set Team/);
+    expect(() => ruleFieldValue('Team', 'x', issue)).toThrow(/can’t set Team/);
   });
 });
 

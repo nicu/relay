@@ -87,7 +87,7 @@ const WIDENING: {
           message: 'Turn on Relay’s MCP server?',
           detail:
             'Apps on this computer holding a client token will reach your issues through Relay, each as far as its row in Settings › Access allows.',
-          confirm: 'Turn On',
+          confirm: 'Turn on',
         }
       : null,
   askBeforeChanges: (before, after) =>
@@ -97,7 +97,7 @@ const WIDENING: {
             'Let the Assistant and MCP clients change things without asking?',
           detail:
             'Their changes to Jira, rules and skills, and their actions on web pages, will run without waiting for your OK in Relay’s review.',
-          confirm: 'Don’t Ask',
+          confirm: 'Don’t ask',
         }
       : null,
   mcpAllowJql: (before, after) =>
@@ -114,7 +114,7 @@ const WIDENING: {
       ? {
           message: 'Give the Assistant and MCP clients more tools?',
           detail: `Turns on ${before.filter((tool) => !after.includes(tool)).join(', ')}.`,
-          confirm: 'Turn On',
+          confirm: 'Turn on',
         }
       : null,
   assistantAccess: (before, after) =>
@@ -134,7 +134,7 @@ const WIDENING: {
       ? {
           message: 'Send the Assistant’s requests and API key to this address?',
           detail: after.baseUrl,
-          confirm: 'Use It',
+          confirm: 'Use it',
         }
       : null,
 };
@@ -149,13 +149,13 @@ function levelAsk(who: string, after: AccessLevel): WindowAsk {
         message: `Let ${who} read and change your Jira data?`,
         detail:
           'It may change issues, comments, worklogs, Inbox and rules, sent to Jira through the outbox; with Ask before changes on, they wait for your OK.',
-        confirm: 'Allow Changes',
+        confirm: 'Allow changes',
       }
     : {
         message: `Let ${who} read your Jira data?`,
         detail:
           'It will read your issues, comments and worklogs, and may make drafts that wait for you.',
-        confirm: 'Turn On',
+        confirm: 'Turn on',
       };
 }
 

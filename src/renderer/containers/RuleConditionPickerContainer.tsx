@@ -1,5 +1,6 @@
 import { rowAt, type RowPath } from '../../shared/rules/edit';
 import type { StatusRef } from '../../shared/rules/model';
+import { usePlatform } from '../hooks/usePlatform';
 import type { RuleForm } from '../hooks/useRuleForm';
 import { conditionPicker } from '../view-models/ruleCondition';
 import { ValuePickerContainer } from './ValuePickerContainer';
@@ -14,10 +15,12 @@ export function RuleConditionPickerContainer({
 }) {
   const { latest, rules, popover, conditions } = form;
   const { pickerText, setPickerText } = popover;
+  const { platform } = usePlatform();
   const picker = conditionPicker(rowAt(latest(), path), {
     choices: conditions.statuses.choices,
     loading: conditions.statuses.loading,
     rules,
+    platform,
   });
   const { add, removeChip, placeholder } = picker;
   return (

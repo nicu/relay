@@ -371,7 +371,7 @@ describe('approving what a rule asked', () => {
 
   it('leaves the ask waiting when it can not be done', async () => {
     await expect(t.run('inbox.approveAsk', { id: 'ask:3' })).rejects.toThrow(
-      /can't set Team/,
+      /can’t set Team/,
     );
     expect(t.resolved).toEqual([]);
     expect(t.writes).toEqual([]);

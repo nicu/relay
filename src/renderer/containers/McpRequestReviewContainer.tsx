@@ -3,7 +3,9 @@ import {
   mcpRequestText,
   type PendingMcpRequest,
 } from '../../shared/mcp';
+import { bindingLabel } from '../../shared/keymap';
 import { useMcpRequestDecision } from '../hooks/useMcpRequestDecision';
+import { usePlatform } from '../hooks/usePlatform';
 import { cleanIpcError } from '../lib/ipcError';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
 import { ReviewDialogPresenter } from '../presenters/ReviewDialogPresenter';
@@ -29,6 +31,7 @@ export function McpRequestReviewContainer({
   onClose: () => void;
 }) {
   const decision = useMcpRequestDecision(onDecided);
+  const { platform } = usePlatform();
   const { id } = request;
   const error = decision.errorOf(id);
   return (
@@ -47,7 +50,7 @@ export function McpRequestReviewContainer({
         testId: 'mcp-request-approve',
         label: 'Approve',
         enabled: true,
-        shortcut: '↵',
+        shortcut: bindingLabel('Enter', platform),
         onClick: () => decision.approve(id),
       }}
       onClose={onClose}

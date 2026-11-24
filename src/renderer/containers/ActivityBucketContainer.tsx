@@ -7,12 +7,14 @@ import {
 import { counted, formatClock } from '../../shared/format';
 import { isoDate } from '../../shared/calendar';
 import { withoutKey } from '../../shared/issue-key';
+import { bindingLabel } from '../../shared/keymap';
 import { useActivityWeeks } from '../data/useActivity';
 import { useActivityCursor } from '../hooks/useActivityCursor';
 import { useActivitySignals } from '../hooks/useActivitySignals';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
+import { usePlatform } from '../hooks/usePlatform';
 import { openActivitySignal } from '../hooks/openActivitySignal';
 import { useViewFolds } from '../hooks/useListFilter';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -38,6 +40,7 @@ export function ActivityBucketContainer() {
   const { weekStartsOn, timeFormat } = useCalendarPrefs();
   const today = isoDate(new Date(useNow()));
   const linkFor = useIssueLinks();
+  const { platform } = usePlatform();
   const view = useActivityWeeks(cursor.day, today, weekStartsOn);
   const rowHeight = useTokenPx('--list-row-h');
   const headerHeight = useTokenPx('--group-header-h');
@@ -128,11 +131,11 @@ export function ActivityBucketContainer() {
                       ? `${time(node.signal.at)} · ${node.signal.commit.sha.slice(0, 7)}`
                       : time(node.signal.at)
                   }
-                  title={
+                  title={`${
                     node.signal.commit
-                      ? 'Open Commit in Browser  ↵'
-                      : 'Show in Side Panel  ↵'
-                  }
+                      ? 'Open commit in browser'
+                      : 'Show in side panel'
+                  }  ${bindingLabel('Enter', platform)}`}
                   focused={state.focused}
                   selected={state.selected}
                 />

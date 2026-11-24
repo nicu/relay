@@ -116,7 +116,7 @@ describe('playbook triggers', () => {
     expect(triggersOf(prefs, 'start-work')).toEqual(['branch', 'merge']);
     expect(triggersOf(prefs, 'done')).toEqual([]);
     expect(triggersText(['branch', 'merge'])).toBe(
-      'On a New Branch · On a Merge',
+      'On a new branch · On a merge',
     );
     expect(triggersText([])).toBe('Only when run');
   });

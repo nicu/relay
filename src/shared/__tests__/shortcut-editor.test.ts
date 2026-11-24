@@ -75,7 +75,7 @@ describe('⌥M only mine', () => {
 
 describe('shortcutLabel', () => {
   it('reads well out of its menu, with no trailing dots', () => {
-    expect(shortcutLabel('comment.reply')).toBe('Reply to Comment');
+    expect(shortcutLabel('comment.reply')).toBe('Reply to comment');
     expect(shortcutLabel('view.focusSearch')).not.toMatch(/…$/);
   });
 });

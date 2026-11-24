@@ -25,7 +25,11 @@ import {
 import { weekOrder } from '../../shared/settings-rows';
 import type { StoreMap } from '../../shared/stores';
 import type { UpdateStatus } from '../../shared/updates';
-import type { ThemePreference } from '../../shared/window-frame';
+import {
+  revealLabel,
+  type Platform,
+  type ThemePreference,
+} from '../../shared/window-frame';
 import type { SettingsConfirm } from '../containers/SettingsConfirmContainer';
 import type { SettingsSelectOption } from '../containers/SettingsSelectContainer';
 import type { SettingsAction } from '../presenters/SettingsActionsPresenter';
@@ -241,6 +245,7 @@ export interface UpdateHandlers {
 export function updateActions(
   update: UpdateStatus,
   handlers: UpdateHandlers,
+  platform: Platform,
 ): SettingsAction[] {
   const check = { label: 'Check now', onClick: handlers.check };
   const latest = update.latest;
@@ -267,7 +272,7 @@ export function updateActions(
           label:
             update.method === 'install'
               ? 'Restart to update'
-              : 'Show in Finder',
+              : revealLabel(platform),
           onClick: handlers.install,
         },
       ];

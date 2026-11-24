@@ -11,6 +11,7 @@ import { useChatFocus } from '../hooks/useChatFocus';
 import { useChatPanelKey } from '../hooks/useChatPanelKey';
 import { useChatStarters } from '../hooks/useChatStarters';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { bindingLabel } from '../../shared/keymap';
 import { usePlatform } from '../hooks/usePlatform';
 import { useWindowChat } from '../hooks/useWindowChat';
 import { AssistantChatLayout } from '../layouts/AssistantChatLayout';
@@ -31,7 +32,7 @@ import { ConversationContainer } from './ConversationContainer';
  * `assistant.skills` through `useChatStarters`.
  */
 export function AssistantFloatContainer() {
-  const { shortcutFor } = usePlatform();
+  const { shortcutFor, platform } = usePlatform();
   const chat = useWindowChat();
   const { place: where } = chat;
   const { skills, ...starters } = useChatStarters(chat);
@@ -77,7 +78,7 @@ export function AssistantFloatContainer() {
         <AssistantChatHeadPresenter
           title={chat.title}
           onMinimize={() => void runCommand('assistant.minimise', undefined)}
-          minimiseShortcut="Esc"
+          minimiseShortcut={bindingLabel('Escape', platform)}
           onExpand={() => void runCommand('assistant.openInMain', undefined)}
           expandShortcut={shortcutFor('assistant.openInMain')}
           onClose={() => void runCommand('assistant.close', undefined)}

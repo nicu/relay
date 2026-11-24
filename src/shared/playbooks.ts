@@ -312,8 +312,8 @@ export const TRIGGER_PREFS = {
 
 /** Menus' and the editor's words for each trigger. */
 export const TRIGGER_LABELS: Record<PlaybookTrigger, string> = {
-  branch: 'On a New Branch',
-  merge: 'On a Merge',
+  branch: 'On a new branch',
+  merge: 'On a merge',
 };
 
 /** The playbook editor's words: what happens in git. */

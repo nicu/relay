@@ -32,6 +32,8 @@ import {
   type StatusChoice,
 } from '../../shared/rules/statuses';
 import { userName, valueText, workdayText } from '../../shared/rules/text';
+import { keysIn } from '../../shared/keymap';
+import type { Platform } from '../../shared/window-frame';
 import { statusGroups } from './ruleStatuses';
 import type { MouseEvent } from 'react';
 import type { Face } from '../../shared/data/models';
@@ -162,6 +164,7 @@ export interface ConditionPickerContext {
   choices: readonly StatusChoice[];
   loading: boolean;
   rules: readonly Rule[];
+  platform: Platform;
 }
 
 function statusPicker(
@@ -232,6 +235,7 @@ function textPicker(
   row: ConditionRow,
   label: string,
   chosen: string[],
+  platform: Platform,
 ): ConditionPickerView {
   const suggested = row.field === 'linkRelation' ? LINK_RELATIONS : [];
   return {
@@ -248,7 +252,7 @@ function textPicker(
             },
           ]
         : [],
-    placeholder: 'Type a value, then ↵',
+    placeholder: keysIn('Type a value, then press {Enter}', platform),
     add: (typed) => ({ clear: true, value: withTypedValue(chosen, typed) }),
     chips: chosen
       .filter((value) => !suggested.includes(value))
@@ -277,7 +281,7 @@ export function conditionPicker(
     case 'category':
       return labelPicker(label, CATEGORY_LABELS, list as string[]);
     default:
-      return textPicker(row, label, list as string[]);
+      return textPicker(row, label, list as string[], context.platform);
   }
 }
 

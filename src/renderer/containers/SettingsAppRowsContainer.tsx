@@ -1,6 +1,7 @@
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { usePersistentState } from '../hooks/usePersistentState';
+import { usePlatform } from '../hooks/usePlatform';
 import { runRowCommand, setPref } from '../hooks/settingsCommands';
 import { useStore } from '../hooks/useStore';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
@@ -97,17 +98,22 @@ const ON_OFF = [
 export function SettingsUpdateRowContainer(props: SettingsRowOf<'update'>) {
   const { info, now } = props;
   const update = useStore('app.update');
+  const { platform } = usePlatform();
   const line = updateStatusLine(update, now);
   return (
     <SettingsRowPresenter {...props} description={detailText('version', info)}>
       <SettingsStatusPresenter tone={line.tone} text={line.text} />
       <SettingsActionsPresenter
-        actions={updateActions(update, {
-          check: () => void runCommand('updates.check', undefined),
-          download: () => void runCommand('updates.download', undefined),
-          install: () => void runCommand('updates.install', undefined),
-          openNotes: (url) => void runCommand('app.openExternal', { url }),
-        })}
+        actions={updateActions(
+          update,
+          {
+            check: () => void runCommand('updates.check', undefined),
+            download: () => void runCommand('updates.download', undefined),
+            install: () => void runCommand('updates.install', undefined),
+            openNotes: (url) => void runCommand('app.openExternal', { url }),
+          },
+          platform,
+        )}
       />
     </SettingsRowPresenter>
   );

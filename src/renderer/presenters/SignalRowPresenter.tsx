@@ -21,7 +21,7 @@ export function SignalRowPresenter({
   label: string;
   /** `15:02`, a commit's `15:02 · a93dcf8`. */
   meta: string;
-  /** What opening it does (`Open Commit in Browser`). */
+  /** What opening it does (`Open commit in browser`). */
   title: string;
   selected: boolean;
   focused: boolean;

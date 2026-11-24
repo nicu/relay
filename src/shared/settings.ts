@@ -1291,7 +1291,7 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'appearance.clay',
             label: 'Clay',
-            paletteLabel: 'Theme Clay',
+            paletteLabel: 'Theme clay',
             description:
               'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills.',
             control: { type: 'toggle', pref: 'clay' },
@@ -1709,7 +1709,7 @@ export const SETTINGS: SettingsSection[] = [
             id: 'repositories.branchName',
             label: 'Branch name',
             description:
-              'What Copy Branch Name makes from an issue, its title in lower case with dashes.',
+              'What “Copy branch name” makes from an issue: its title in lower case with dashes.',
             control: {
               type: 'select',
               pref: 'branchName',

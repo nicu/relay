@@ -15,7 +15,12 @@ const context = (onValue = vi.fn()) => ({
   onValue,
 });
 
-const picker = { choices: [], loading: false, rules: [] };
+const picker = {
+  choices: [],
+  loading: false,
+  rules: [],
+  platform: 'macos' as const,
+};
 
 const qa = {
   id: '1',

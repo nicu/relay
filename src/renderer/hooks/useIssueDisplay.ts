@@ -43,7 +43,7 @@ import { statusLineChoices } from '../../shared/epic-timeline';
  * shows as its first. `preferred`: the grouping it shows while it has no
  * options of its own (Triage across several projects: Project); the first
  * change keeps it. `burnupLine`: the view has a Timeline burn-up, so the
- * menu offers Burn-up Line, a third line for a status of `boardIssues`'
+ * menu offers Burn-up line, a third line for a status of `boardIssues`'
  * projects (`IssueDisplay.burnupStatus`).
  */
 /** Each ordering's two directions, as people say them. */
@@ -51,10 +51,10 @@ const DIRECTION_LABELS: Record<
   IssueDisplay['ordering'],
   Record<IssueDisplay['direction'], string>
 > = {
-  updated: { desc: 'Newest First', asc: 'Oldest First' },
-  created: { desc: 'Newest First', asc: 'Oldest First' },
-  status: { asc: 'Workflow Order', desc: 'Reverse Workflow Order' },
-  key: { asc: 'Lowest Key First', desc: 'Highest Key First' },
+  updated: { desc: 'Newest first', asc: 'Oldest first' },
+  created: { desc: 'Newest first', asc: 'Oldest first' },
+  status: { asc: 'Workflow order', desc: 'Reverse workflow order' },
+  key: { asc: 'Lowest key first', desc: 'Highest key first' },
 };
 
 export function useIssueDisplay(

@@ -51,7 +51,7 @@ export function useWeekDrafts({
         'timesheet.generate',
         generateParams(cursor.range, cursor.date, weekStartsOn),
       );
-    void menu.show(rangeEntries(`Create Drafts for ${title}`, generate, scope));
+    void menu.show(rangeEntries(`Create drafts for ${title}`, generate, scope));
   });
 
   // A failure says so, in the toast.

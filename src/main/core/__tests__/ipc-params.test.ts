@@ -133,7 +133,7 @@ describe('a window widening access asks the user first', () => {
       expect(ask('read-write', { p: 'read' })?.message).toBe(
         'Let Export CSV read and change your Jira data?',
       );
-      expect(ask('read-write', {})?.confirm).toBe('Allow Changes');
+      expect(ask('read-write', {})?.confirm).toBe('Allow changes');
     });
 
     it('asks nothing narrowing it, nor beyond what its manifest asks', () => {

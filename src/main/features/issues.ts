@@ -195,22 +195,33 @@ export function registerIssues(
   registerIssueDisplay(context);
   registerViewState(context);
 
-  commands.handle('issues.openInBrowser', async ({ key, commentId }) => {
+  commands.handle(
+    'issues.openInBrowser',
+    async ({ key, commentId }, origin) => {
+      const jiraSite = settings.get('jira.site');
+      if (!jiraSite) return;
+      await commands.run(
+        'app.openExternal',
+        {
+          url: issueUrl(jiraSite.url, key, commentId),
+        },
+        origin.window,
+      );
+    },
+  );
+  commands.handle('issues.copyKey', async ({ key }, origin) => {
+    await commands.run('app.copyText', { text: key }, origin.window);
+  });
+  commands.handle('issues.copyLink', async ({ key, commentId }, origin) => {
     const jiraSite = settings.get('jira.site');
     if (!jiraSite) return;
-    await commands.run('app.openExternal', {
-      url: issueUrl(jiraSite.url, key, commentId),
-    });
-  });
-  commands.handle('issues.copyKey', async ({ key }) => {
-    await commands.run('app.copyText', { text: key });
-  });
-  commands.handle('issues.copyLink', async ({ key, commentId }) => {
-    const jiraSite = settings.get('jira.site');
-    if (!jiraSite) return;
-    await commands.run('app.copyText', {
-      text: issueUrl(jiraSite.url, key, commentId),
-    });
+    await commands.run(
+      'app.copyText',
+      {
+        text: issueUrl(jiraSite.url, key, commentId),
+      },
+      origin.window,
+    );
   });
 
   stores.define('jira.pausedUntil', null);

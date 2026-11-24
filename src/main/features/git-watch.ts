@@ -21,6 +21,7 @@ import { issueKeysIn } from '../../shared/issue-key';
 import type { Repository } from '../../shared/assistant';
 import { git } from '../assistant/tools/run';
 import type { AppContext } from '../core/context';
+import { runInMainWindow } from '../windows/open-main';
 
 /** A repository's branches as git has them now; null when it can't be read. */
 export async function readBranches(
@@ -88,7 +89,7 @@ export function registerGitWatch(
   const { commands, stores, settings } = context;
   const read = deps.read ?? readBranches;
 
-  commands.handle('issues.copyBranchName', ({ key }) => {
+  commands.handle('issues.copyBranchName', ({ key }, origin) => {
     const issueKey = key.trim().toUpperCase();
     const issue = deps.issue(issueKey);
     const name = branchName(stores.get('app.preferences').branchName, {
@@ -96,8 +97,12 @@ export function registerGitWatch(
       summary: issue?.summary ?? '',
       type: issue?.type,
     });
-    void commands.run('app.copyText', { text: name });
-    void commands.run('app.toast', { message: `Copied ${name}.` });
+    void commands.run('app.copyText', { text: name }, origin.window);
+    void commands.run(
+      'app.toast',
+      { message: `Copied ${name}.` },
+      origin.window,
+    );
     return { name };
   });
 
@@ -112,27 +117,29 @@ export function registerGitWatch(
       event.type === 'branch'
         ? `${event.key} has a new branch, ${event.branch}`
         : `${event.key}'s branch ${event.branch} is merged`;
-    void commands.run('app.toast', {
-      message: `${what}. Run “${playbook.name}”?`,
-      sticky: true,
-      action: {
-        label: `Run ${playbook.name}`,
-        command: 'playbooks.open',
-        params: { id: playbook.id, key: event.key },
+    void commands.run(
+      'app.toast',
+      {
+        message: `${what}. Run “${playbook.name}”?`,
+        sticky: true,
+        action: {
+          label: `Run ${playbook.name}`,
+          command: 'playbooks.open',
+          params: { id: playbook.id, key: event.key },
+        },
       },
-    });
+      null,
+    );
     if (prefs.notifyFor !== 'off') {
       context.outbound.notify({
         title: `${playbook.name} on ${event.key}?`,
         body: `${what}.`,
         silent: prefs.sound === 'off',
-        onClick: () => {
-          context.windows.open('main');
-          void commands.run('playbooks.open', {
+        onClick: () =>
+          void runInMainWindow(context, 'playbooks.open', {
             id: playbook.id,
             key: event.key,
-          });
-        },
+          }),
       });
     }
   };

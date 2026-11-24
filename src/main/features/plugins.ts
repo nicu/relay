@@ -97,7 +97,7 @@ export function registerPlugins(
       run: async (id, params) =>
         (await commands.run(id, params as never, null)) ?? null,
       allowJiraSearch: () => stores.get('app.preferences').mcpAllowJql,
-      toast: (message) => void commands.run('app.toast', { message }),
+      toast: (message) => void commands.run('app.toast', { message }, null),
       openFile: async (file) => {
         const target = path.join(exportsDir(manifest.id), file.name);
         await outbound.writeFiles([
@@ -166,14 +166,18 @@ export function registerPlugins(
       });
       errors.set(manifest.id, errorMessage(error));
       publish();
-      void commands.run('app.toast', {
-        message: `${manifest.name}: ${errorMessage(error)}`,
-      });
+      void commands.run(
+        'app.toast',
+        {
+          message: `${manifest.name}: ${errorMessage(error)}`,
+        },
+        from.window,
+      );
       throw error;
     }
   });
 
-  commands.handle('plugins.setAccess', async ({ plugin, access }) => {
+  commands.handle('plugins.setAccess', async ({ plugin, access }, origin) => {
     const manifest = manifests.find((m) => m.id === plugin);
     if (!manifest) throw new Error(`No plugin ${plugin}.`);
     const granted = grantedAccess(manifest, access);
@@ -183,10 +187,14 @@ export function registerPlugins(
       // Turned off and on again is a fresh start.
       if (stopped.delete(plugin)) publish();
     }
-    await commands.run('settings.set', {
-      key: 'pluginAccess',
-      value: { ...current, [plugin]: granted },
-    });
+    await commands.run(
+      'settings.set',
+      {
+        key: 'pluginAccess',
+        value: { ...current, [plugin]: granted },
+      },
+      origin.window,
+    );
   });
 
   commands.handle('plugins.restart', ({ plugin }) => {

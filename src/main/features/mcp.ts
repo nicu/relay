@@ -453,10 +453,14 @@ export function registerMcp(
     // more than it had (docs/settings.md › Access).
     if (prefs().mcpClientsCap === 'read') {
       host.clients.capToRead(key);
-      void context.commands.run('settings.set', {
-        key: 'mcpClientsCap',
-        value: null,
-      });
+      void context.commands.run(
+        'settings.set',
+        {
+          key: 'mcpClientsCap',
+          value: null,
+        },
+        null,
+      );
     }
     context.scope.add(
       host.attach({

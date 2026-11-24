@@ -33,6 +33,7 @@ import {
   type TimersState,
 } from '../../shared/timers';
 import type { AppContext } from '../core/context';
+import { runInMainWindow } from '../windows/open-main';
 import type { TimerRepository } from '../db/timers';
 import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
@@ -156,10 +157,10 @@ export function registerTimers(
         title: `Still working on ${entry.issueKey}?`,
         body: `Its timer runs on, but ${suggested.reason}. End it then, or keep it running.`,
         silent: prefs.sound === 'off',
-        onClick: () => {
-          context.windows.open('main');
-          void commands.run('timers.show', { key: entry.issueKey });
-        },
+        onClick: () =>
+          void runInMainWindow(context, 'timers.show', {
+            key: entry.issueKey,
+          }),
       });
     }
   };

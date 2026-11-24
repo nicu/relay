@@ -41,7 +41,7 @@ export function registerHandover(
       sync.changed([handover]);
   });
 
-  commands.handle('handover.copy', async (params) => {
+  commands.handle('handover.copy', async (params, origin) => {
     const date = params?.date ?? isoDate(new Date());
     const { data } = await queries.handover({ date });
     const comments = params?.comments ?? defaultHandoverComments(data);
@@ -52,13 +52,17 @@ export function registerHandover(
       ]),
     );
     const text = handoverMessage(comments, summaries);
-    await commands.run('app.copyText', { text });
-    await commands.run('app.toast', {
-      message:
-        comments.length > 0
-          ? `Copied ${plural(comments.length, 'handover comment', 'handover comments')}`
-          : 'Nothing to hand over',
-    });
+    await commands.run('app.copyText', { text }, origin.window);
+    await commands.run(
+      'app.toast',
+      {
+        message:
+          comments.length > 0
+            ? `Copied ${plural(comments.length, 'handover comment', 'handover comments')}`
+            : 'Nothing to hand over',
+      },
+      origin.window,
+    );
     return { text };
   });
 }

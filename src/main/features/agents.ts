@@ -36,7 +36,7 @@ export function registerAgents(
   const { commands, stores, outbound } = context;
   const prefs = () => stores.get('app.preferences');
 
-  commands.handle('agents.open', async (params) => {
+  commands.handle('agents.open', async (params, origin) => {
     const { target } = params;
     const settings = prefs();
     const skill = params.skillId
@@ -61,10 +61,14 @@ export function registerAgents(
     }
     if (folder && params.repoId && project) {
       // The pick holds for the project, as the Assistant's does.
-      await commands.run('settings.set', {
-        key: 'projectRepos',
-        value: { ...settings.projectRepos, [project]: [params.repoId] },
-      });
+      await commands.run(
+        'settings.set',
+        {
+          key: 'projectRepos',
+          value: { ...settings.projectRepos, [project]: [params.repoId] },
+        },
+        origin.window,
+      );
     }
 
     const ask = [
@@ -84,24 +88,28 @@ export function registerAgents(
         skill?.name ??
         params.text?.trim().split('\n')[0].slice(0, ASK_MAX) ??
         undefined;
-      const conversationId = await commands.run('agents.logHandoff', {
-        conversationId: params.conversationId,
-        title: ask,
-        handoff: {
-          target,
-          status,
-          ...(folder ? { folder: folder.name } : {}),
-          ...(ask ? { ask } : {}),
-          prompt,
-          params: {
-            ...(tags.length > 0 ? { tags } : {}),
-            ...(params.scope ? { scope: params.scope } : {}),
-            ...(params.skillId ? { skillId: params.skillId } : {}),
-            ...(params.text ? { text: params.text } : {}),
-            ...(folder ? { repoId: folder.id } : {}),
+      const conversationId = await commands.run(
+        'agents.logHandoff',
+        {
+          conversationId: params.conversationId,
+          title: ask,
+          handoff: {
+            target,
+            status,
+            ...(folder ? { folder: folder.name } : {}),
+            ...(ask ? { ask } : {}),
+            prompt,
+            params: {
+              ...(tags.length > 0 ? { tags } : {}),
+              ...(params.scope ? { scope: params.scope } : {}),
+              ...(params.skillId ? { skillId: params.skillId } : {}),
+              ...(params.text ? { text: params.text } : {}),
+              ...(folder ? { repoId: folder.id } : {}),
+            },
           },
         },
-      });
+        origin.window,
+      );
       return { status, conversationId };
     };
 
@@ -114,15 +122,19 @@ export function registerAgents(
     // through `app.openExternal` as every other link does.
     const link = checkLink(url, { schemes: AGENT_SCHEMES });
     if (!link || !AGENT_SCHEMES.includes(new URL(link.href).protocol)) {
-      await commands.run('app.openExternal', { url });
+      await commands.run('app.openExternal', { url }, origin.window);
       return handOff('opened');
     }
     // No app registered for the link: the prompt is still useful.
     if (!outbound.appFor(link)) {
-      await commands.run('app.copyText', { text: prompt });
-      await commands.run('app.toast', {
-        message: `${agentLabel(target)} isn’t installed here, so Relay copied the prompt.`,
-      });
+      await commands.run('app.copyText', { text: prompt }, origin.window);
+      await commands.run(
+        'app.toast',
+        {
+          message: `${agentLabel(target)} isn’t installed here, so Relay copied the prompt.`,
+        },
+        origin.window,
+      );
       return handOff('copied');
     }
     await outbound.open(link);

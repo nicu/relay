@@ -155,9 +155,9 @@ export function registerSettings(
     ),
   );
 
-  commands.handle('settings.reset', async () => {
+  commands.handle('settings.reset', async (_params, origin) => {
     save(DEFAULT_PREFERENCES);
-    await commands.run('app.setTheme', { theme: 'system' });
+    await commands.run('app.setTheme', { theme: 'system' }, origin.window);
   });
 
   commands.handle('settings.showDatabase', () => {
@@ -296,7 +296,7 @@ export function registerSettings(
       // The account's folder goes, and its registry entry; the app shows
       // another account signed in, else starts like a fresh install, in
       // place (docs/plans/multi-account.md › Signing in, out and away).
-      commands.handle('settings.removeAllData', async () => {
+      commands.handle('settings.removeAllData', async (_params, origin) => {
         jira.signOut();
         // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeClients();
@@ -305,8 +305,8 @@ export function registerSettings(
         // The read worker holds the database open: stopped and waited for,
         // since closing the account doesn't wait and Windows won't delete a
         // file a process still has open.
-        await commands.run('reads.stop', undefined);
-        await commands.run('accounts.removeShown', undefined);
+        await commands.run('reads.stop', undefined, origin.window);
+        await commands.run('accounts.removeShown', undefined, origin.window);
       });
     },
   };

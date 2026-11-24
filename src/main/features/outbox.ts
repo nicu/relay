@@ -193,11 +193,11 @@ export function registerOutbox(
     },
     finished: (op, how) => context.errors.resolve(errorRefs.outbox(op.id), how),
     discarded: (keys) => {
-      void commands.run('tabs.forget', { keys });
+      void commands.run('tabs.forget', { keys }, null);
       for (const key of keys) announce(key, null);
     },
     renamed: (from, to) => {
-      void commands.run('tabs.renameIssue', { from, to });
+      void commands.run('tabs.renameIssue', { from, to }, null);
       if (context.errors.repository.renameKey(from, to) > 0)
         context.errors.changed();
       announce(from, to);

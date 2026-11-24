@@ -24,13 +24,18 @@ const STANDUP: Standup = {
 };
 
 function setup(standup: Standup) {
-  const handlers = new Map<string, (params: unknown) => unknown>();
+  const handlers = new Map<
+    string,
+    (params: unknown, origin: { window: null }) => unknown
+  >();
   const ran: { id: string; params: unknown }[] = [];
   const asked: string[] = [];
   const context = {
     commands: {
-      handle: (id: string, handler: (params: unknown) => unknown) =>
-        handlers.set(id, handler),
+      handle: (
+        id: string,
+        handler: (params: unknown, origin: { window: null }) => unknown,
+      ) => handlers.set(id, handler),
       run: async (id: string, params: unknown) => {
         ran.push({ id, params });
       },
@@ -45,7 +50,9 @@ function setup(standup: Standup) {
     },
   });
   const copy = (params?: { date?: string }) =>
-    handlers.get('standup.copy')!(params) as Promise<{ text: string }>;
+    handlers.get('standup.copy')!(params, { window: null }) as Promise<{
+      text: string;
+    }>;
   return { copy, ran, asked };
 }
 

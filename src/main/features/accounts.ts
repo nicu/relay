@@ -123,7 +123,7 @@ export function registerAccounts(
       if (id === 'outbox') check();
     });
     // Now, backed-off ones too; refused and conflicting ones wait for the user.
-    void commands.run('outbox.sendNow', undefined);
+    void commands.run('outbox.sendNow', undefined, null);
     check();
     return undefined;
   };

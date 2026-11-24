@@ -171,17 +171,21 @@ export function registerBrowser(
     onVideoReady: (tab, video) =>
       void takeVideo(tab, video, 'You, in the extension').then(
         ({ capture }) =>
-          commands.run('app.toast', {
-            message: `Saved a ${videoLine(capture)} video of ${capture.title ?? capture.url}.`,
-            // Stopped in the browser, so Relay may be out of sight: it stays
-            // until it's closed or opened.
-            sticky: true,
-            action: {
-              label: 'Open',
-              command: 'browser.openCapture',
-              params: { id: capture.id },
+          commands.run(
+            'app.toast',
+            {
+              message: `Saved a ${videoLine(capture)} video of ${capture.title ?? capture.url}.`,
+              // Stopped in the browser, so Relay may be out of sight: it stays
+              // until it's closed or opened.
+              sticky: true,
+              action: {
+                label: 'Open',
+                command: 'browser.openCapture',
+                params: { id: capture.id },
+              },
             },
-          }),
+            null,
+          ),
         (failure: unknown) =>
           context.errors.record({
             source: 'outbound',
@@ -204,7 +208,7 @@ export function registerBrowser(
   });
   scope.add(() => void bridge.stop());
 
-  commands.handle('browser.install', async () => {
+  commands.handle('browser.install', async (_params, origin) => {
     const plan = hostFiles({
       platform,
       home,
@@ -218,9 +222,14 @@ export function registerBrowser(
     if (plan.registry.length > 0)
       await outbound.setRegistryValues(plan.registry);
     publish();
-    await commands.run('app.toast', {
-      message: 'Chrome extension ready: turn it on for a site from its button.',
-    });
+    await commands.run(
+      'app.toast',
+      {
+        message:
+          'Chrome extension ready: turn it on for a site from its button.',
+      },
+      origin.window,
+    );
     return { browsers: plan.browsers };
   });
 
@@ -317,7 +326,7 @@ export function registerBrowser(
   const handoffDone = new Map<string, () => void>();
   commands.handle(
     'browser.waitForUser',
-    async ({ tab, message, timeoutSeconds }) => {
+    async ({ tab, message, timeoutSeconds }, origin) => {
       const limit =
         Math.min(MAX_HANDOFF_S, Math.max(10, timeoutSeconds ?? 600)) * 1000;
       const before = await readTools(tab).catch(() => null);
@@ -327,10 +336,14 @@ export function registerBrowser(
         done = true;
       });
       await bridge.call(tab, 'handoff', { message });
-      await commands.run('app.toast', {
-        message: `Your turn in the browser: ${message}`,
-        sticky: true,
-      });
+      await commands.run(
+        'app.toast',
+        {
+          message: `Your turn in the browser: ${message}`,
+          sticky: true,
+        },
+        origin.window,
+      );
       const deadline = Date.now() + limit;
       let now = before ?? { url: '', tools: [] as PageTool[] };
       let ended: 'page changed' | 'done' | 'timed out' = 'timed out';
@@ -358,12 +371,16 @@ export function registerBrowser(
         handoffDone.delete(tab);
         await bridge.call(tab, 'handoffEnd', {}).catch(() => undefined);
       }
-      await commands.run('app.toast', {
-        message:
-          ended === 'timed out'
-            ? 'The agent stopped waiting for you in the browser.'
-            : 'Back to the agent in the browser.',
-      });
+      await commands.run(
+        'app.toast',
+        {
+          message:
+            ended === 'timed out'
+              ? 'The agent stopped waiting for you in the browser.'
+              : 'Back to the agent in the browser.',
+        },
+        origin.window,
+      );
       if (ended === 'done') now = await readTools(tab).catch(() => now);
       return { tab, url: now.url, tools: now.tools, ended };
     },
@@ -525,15 +542,19 @@ export function registerBrowser(
     await outbound.openPath(context.captures.dir);
   });
 
-  commands.handle('browser.copyCapture', async ({ id }) => {
+  commands.handle('browser.copyCapture', async ({ id }, origin) => {
     const found = captures.read(id);
     if (!found) return;
     // As PNG, which every app pastes.
     const picture = nativeImage.createFromBuffer(found.bytes);
     if (picture.isEmpty()) {
-      await commands.run('app.toast', {
-        message: 'This screenshot can’t be copied: open it instead.',
-      });
+      await commands.run(
+        'app.toast',
+        {
+          message: 'This screenshot can’t be copied: open it instead.',
+        },
+        origin.window,
+      );
       return;
     }
     await clipboard.write([
@@ -543,7 +564,11 @@ export function registerBrowser(
         }),
       }),
     ]);
-    await commands.run('app.toast', { message: 'Copied the screenshot.' });
+    await commands.run(
+      'app.toast',
+      { message: 'Copied the screenshot.' },
+      origin.window,
+    );
   });
 
   commands.handle('browser.openCapture', async ({ id }) => {

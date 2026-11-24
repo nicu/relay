@@ -184,13 +184,21 @@ export function registerOffline(
         ...(error ? { error } : {}),
       });
       if (error) {
-        void commands.run('app.toast', {
-          message: `Couldn’t fetch everything for offline: ${error}`,
-        });
+        void commands.run(
+          'app.toast',
+          {
+            message: `Couldn’t fetch everything for offline: ${error}`,
+          },
+          null,
+        );
       } else if (Object.keys(failed).length > 0) {
-        void commands.run('app.toast', {
-          message: `Couldn’t fetch ${failureWords(failed)} for offline.`,
-        });
+        void commands.run(
+          'app.toast',
+          {
+            message: `Couldn’t fetch ${failureWords(failed)} for offline.`,
+          },
+          null,
+        );
       }
       return stored;
     };

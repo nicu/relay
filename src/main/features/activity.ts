@@ -177,14 +177,22 @@ export function registerActivity(
       .repositories.find((r) => r.name === name);
     const web = repo ? await remoteWebUrl(repo.path) : null;
     if (web) {
-      await commands.run('app.openExternal', { url: remotePage(web, page) });
+      await commands.run(
+        'app.openExternal',
+        { url: remotePage(web, page) },
+        null,
+      );
       return;
     }
     const text = 'sha' in page ? page.sha : page.branch;
-    await commands.run('app.copyText', { text });
-    await commands.run('app.toast', {
-      message: `${name} has no web remote: copied ${'sha' in page ? 'the commit’s sha' : 'the branch name'}.`,
-    });
+    await commands.run('app.copyText', { text }, null);
+    await commands.run(
+      'app.toast',
+      {
+        message: `${name} has no web remote: copied ${'sha' in page ? 'the commit’s sha' : 'the branch name'}.`,
+      },
+      null,
+    );
   };
   commands.handle('activity.openCommit', ({ repo, sha }) =>
     openOnRemote(repo, { sha }),

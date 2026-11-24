@@ -23,6 +23,7 @@ import {
   fileManagerName,
   type ThemePreference,
 } from '../shared/window-frame';
+import { runInMainWindow } from './windows/open-main';
 import type { AppContext } from './core/context';
 import type { FramePreview } from './windows/frame';
 
@@ -94,16 +95,26 @@ export function installAppMenu(
     if (running.length === 0)
       return [{ label: 'No timer running', enabled: false }];
     return [
-      ...running.map((entry) => ({
-        label: `Stop timer on ${entry.issueKey}`,
-        sublabel: entry.summary,
-        click: () => void commands.run('timers.stop', { key: entry.issueKey }),
-      })),
+      ...running.map((entry) =>
+        item(
+          'timers.stop',
+          { key: entry.issueKey },
+          {
+            label: `Stop timer on ${entry.issueKey}`,
+            sublabel: entry.summary,
+          },
+        ),
+      ),
       { type: 'separator' as const },
       item('timers.stopAll', undefined),
       item('timers.show', undefined),
     ];
   };
+
+  /** Window commands that show something of the main window's. */
+  const inMainWindow = (id: CommandId) =>
+    COMMANDS[id].host === 'window' &&
+    (id === 'settings.open' || id.startsWith('nav.'));
 
   const item = <K extends CommandId>(
     id: K,
@@ -118,11 +129,14 @@ export function installAppMenu(
       // The Assistant's items only once a model is set up.
       visible: !needsAssistant(id) || assistantOn(),
       click: (_menuItem, win) => {
-        void commands.run(
-          id,
-          params,
-          win instanceof BrowserWindow ? win : null,
-        );
+        // Settings… and Go's pages are the main window's, open or not.
+        if (inMainWindow(id)) void runInMainWindow(context, id, params);
+        else
+          void commands.run(
+            id,
+            params,
+            win instanceof BrowserWindow ? win : null,
+          );
       },
       ...extra,
     };
@@ -147,17 +161,6 @@ export function installAppMenu(
     item(id, undefined, {
       enabled: stores.get('app.page') === 'inbox',
     });
-
-  // Settings… opens a modal in the main window (a window-hosted command), so
-  // it needs that window even when none is focused or none exists yet (a
-  // background login start): open it first, and wait for a new one to load.
-  const openSettings = () => {
-    const existed = windows.get('main') !== undefined;
-    const win = windows.open('main');
-    const send = () => void commands.run('settings.open', undefined, win);
-    if (existed && !win.webContents.isLoading()) send();
-    else win.webContents.once('did-finish-load', send);
-  };
 
   const build = () => {
     const isMac = process.platform === 'darwin';
@@ -194,7 +197,7 @@ export function installAppMenu(
                 { role: 'about' },
                 updateItem,
                 { type: 'separator' },
-                item('settings.open', undefined, { click: openSettings }),
+                item('settings.open', undefined),
                 { type: 'separator' },
                 { role: 'services' },
                 { type: 'separator' },
@@ -264,7 +267,7 @@ export function installAppMenu(
             ? []
             : ([
                 { type: 'separator' },
-                item('settings.open', undefined, { click: openSettings }),
+                item('settings.open', undefined),
               ] as MenuItemConstructorOptions[])),
         ],
       },

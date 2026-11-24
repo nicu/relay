@@ -70,7 +70,11 @@ export function registerRepositories(context: AppContext) {
   const { commands, stores } = context;
   const current = () => stores.get('app.preferences').repositories;
   const save = (repositories: Repository[]) =>
-    commands.run('settings.set', { key: 'repositories', value: repositories });
+    commands.run(
+      'settings.set',
+      { key: 'repositories', value: repositories },
+      null,
+    );
 
   // The folder always comes from the dialog: a page can't link one by path.
   commands.handle('assistant.addRepository', async (_params, { window }) => {
@@ -127,11 +131,15 @@ export function registerRepositories(context: AppContext) {
     await save(repositories.filter((repo) => repo.id !== id));
   });
 
-  commands.handle('repos.setCommitEmails', async ({ emails }) => {
+  commands.handle('repos.setCommitEmails', async ({ emails }, origin) => {
     const value = commitEmailsOf({ commitEmails: emails.join(', ') }).join(
       ', ',
     );
-    await commands.run('settings.set', { key: 'commitEmails', value });
+    await commands.run(
+      'settings.set',
+      { key: 'commitEmails', value },
+      origin.window,
+    );
   });
 
   commands.handle('assistant.repositoryStatus', async () => {

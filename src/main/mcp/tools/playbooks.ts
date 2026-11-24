@@ -25,10 +25,14 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
       },
       run: async ({ id, key }) =>
         ok(
-          await deps.commands.run('playbooks.plan', {
-            id,
-            key: key.trim().toUpperCase(),
-          }),
+          await deps.commands.run(
+            'playbooks.plan',
+            {
+              id,
+              key: key.trim().toUpperCase(),
+            },
+            null,
+          ),
         ),
     }),
   ];

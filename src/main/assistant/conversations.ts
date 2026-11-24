@@ -93,8 +93,9 @@ export function registerConversations(
       }),
     ruleTools: (propose) => assistantRuleTools({ commands, queries, propose }),
     setProjectRepos: (value) =>
-      commands.run('settings.set', { key: 'projectRepos', value }),
-    linkRepository: () => commands.run('assistant.addRepository', undefined),
+      commands.run('settings.set', { key: 'projectRepos', value }, null),
+    linkRepository: () =>
+      commands.run('assistant.addRepository', undefined, null),
   });
   // Its account closed: no turn or model worker outlives it.
   context.scope.add(() => engine.stop());

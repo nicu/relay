@@ -47,7 +47,7 @@ export function registerSetup(context: AppContext) {
   const show = async (queue: SetupStepId[]) => {
     if (queue.length === 0) {
       stores.set('setup.flow', null);
-      await commands.run('app.openMainWindow', undefined);
+      await commands.run('app.openMainWindow', undefined, null);
       return;
     }
     stores.set('setup.flow', { checking: false, queue });

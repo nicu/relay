@@ -15,17 +15,21 @@ export function registerStandup(
 ) {
   // From what's stored: the Activity page and Inbox keep it current, and a
   // copy shouldn't wait for a git scan.
-  commands.handle('standup.copy', async (params) => {
+  commands.handle('standup.copy', async (params, origin) => {
     const date = params?.date ?? isoDate(new Date());
     const standup = queries.standup({ date }).data;
     const text = standupMarkdown(standup);
-    await commands.run('app.copyText', { text });
+    await commands.run('app.copyText', { text }, origin.window);
     const day = formatDay(parseIsoDate(date));
-    await commands.run('app.toast', {
-      message: standup.empty
-        ? `Copied standup for ${day}: ${standup.empty.toLowerCase()}.`
-        : `Copied standup for ${day}.`,
-    });
+    await commands.run(
+      'app.toast',
+      {
+        message: standup.empty
+          ? `Copied standup for ${day}: ${standup.empty.toLowerCase()}.`
+          : `Copied standup for ${day}.`,
+      },
+      origin.window,
+    );
     return { text };
   });
 }

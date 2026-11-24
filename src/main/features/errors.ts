@@ -33,11 +33,19 @@ export function registerErrors(
   prune();
   scope.interval(prune, PRUNE_EVERY).unref();
 
-  commands.handle('errors.copy', async ({ id }) => {
+  commands.handle('errors.copy', async ({ id }, origin) => {
     const entry = repository.get(id);
     if (!entry) throw new Error('That error isn’t kept any more.');
-    await commands.run('app.copyText', { text: errorReport(entry) });
-    await commands.run('app.toast', { message: 'Copied the error’s details.' });
+    await commands.run(
+      'app.copyText',
+      { text: errorReport(entry) },
+      origin.window,
+    );
+    await commands.run(
+      'app.toast',
+      { message: 'Copied the error’s details.' },
+      origin.window,
+    );
   });
   // `errors.clear` and `errors.delete` are writes, undo steps from a window:
   // features/write-commands.ts over `errorsClear` and `errorDelete`.

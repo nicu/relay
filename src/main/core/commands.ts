@@ -55,7 +55,12 @@ export class CommandBus {
   async run<K extends CommandId>(
     id: K,
     params: CommandParams<K>,
-    from: BrowserWindow | null = BrowserWindow.getFocusedWindow(),
+    /**
+     * Where it came from: the window the user acted in (an undo step, and
+     * where a window command goes), or null for automation (MCP, rules, a
+     * timer); a window command from null goes to the focused window.
+     */
+    from: BrowserWindow | null,
   ): Promise<CommandResult<K> | undefined> {
     if (COMMANDS[id].host === 'window') {
       const target = from ?? BrowserWindow.getFocusedWindow();

@@ -209,16 +209,20 @@ export function registerJiraConnection(context: AppContext): JiraService {
       : undefined;
   };
 
-  commands.handle('jira.createToken', async () => {
+  commands.handle('jira.createToken', async (_params, origin) => {
     set({ status: 'token-entry', draft: draft() });
-    await commands.run('app.openExternal', { url: ATLASSIAN_API_TOKEN_URL });
+    await commands.run(
+      'app.openExternal',
+      { url: ATLASSIAN_API_TOKEN_URL },
+      origin.window,
+    );
   });
 
   commands.handle('jira.enterToken', () => {
     set({ status: 'token-entry', draft: draft() });
   });
 
-  commands.handle('jira.reconnect', async () => {
+  commands.handle('jira.reconnect', async (_params, origin) => {
     windows.open('setup');
     const now = stores.get('jira.connection');
     if (now.status !== 'connected') return;
@@ -227,6 +231,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
         ? 'jira.signIn'
         : 'jira.enterToken',
       undefined,
+      origin.window,
     );
   });
 
@@ -263,10 +268,14 @@ export function registerJiraConnection(context: AppContext): JiraService {
       // Signing in is the user's choice of account: the one shown keeps
       // what waits for Jira for next time, nothing asked (the setup window
       // has no dialog for it).
-      void commands.run('accounts.switchTo', {
-        account: owner,
-        waiting: 'queue',
-      });
+      void commands.run(
+        'accounts.switchTo',
+        {
+          account: owner,
+          waiting: 'queue',
+        },
+        null,
+      );
       return false;
     }
     keep(settings);
@@ -288,7 +297,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       account: found.account,
       via,
     });
-    await commands.run('setup.afterConnect', undefined);
+    await commands.run('setup.afterConnect', undefined, null);
   };
 
   // The browser sign-in: Atlassian's consent page, then back on the
@@ -298,7 +307,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     signIn?.cancel();
     signIn = null;
   };
-  commands.handle('jira.signIn', async () => {
+  commands.handle('jira.signIn', async (_params, origin) => {
     stopSignIn();
     const current = ++attempt;
     if (!oauthConfigured()) {
@@ -328,7 +337,11 @@ export function registerJiraConnection(context: AppContext): JiraService {
           ),
       });
       set({ status: 'browser' });
-      await commands.run('app.openExternal', { url: signIn.url });
+      await commands.run(
+        'app.openExternal',
+        { url: signIn.url },
+        origin.window,
+      );
       const result = await signIn.result;
       signIn = null;
       if (current !== attempt) return;
@@ -352,8 +365,13 @@ export function registerJiraConnection(context: AppContext): JiraService {
       set(start(error.code === 'cancelled' ? undefined : error.message));
     }
   });
-  commands.handle('jira.reopenBrowser', async () => {
-    if (signIn) await commands.run('app.openExternal', { url: signIn.url });
+  commands.handle('jira.reopenBrowser', async (_params, origin) => {
+    if (signIn)
+      await commands.run(
+        'app.openExternal',
+        { url: signIn.url },
+        origin.window,
+      );
   });
   commands.handle('jira.cancelSignIn', () => {
     attempt++;
@@ -465,7 +483,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     set(start());
   };
 
-  commands.handle('jira.disconnect', () => {
+  commands.handle('jira.disconnect', (_params, origin) => {
     signOut();
     // Another account still signed in takes the window; its data stays.
     const next = accounts
@@ -473,10 +491,14 @@ export function registerJiraConnection(context: AppContext): JiraService {
       .find((entry) => entry.signedIn && entry.key !== accounts.shown());
     if (next) {
       // Signed out: its changes wait for it to sign in again.
-      void commands.run('accounts.switchTo', {
-        account: next.key,
-        waiting: 'queue',
-      });
+      void commands.run(
+        'accounts.switchTo',
+        {
+          account: next.key,
+          waiting: 'queue',
+        },
+        origin.window,
+      );
       return;
     }
     windows.open('setup');

@@ -294,14 +294,18 @@ export function registerPlaybooks(
 
   // Triggers (docs/plans/playbooks.md › Triggers): the playbook a new branch
   // or a merge offers, through the preference git-watch reads.
-  commands.handle('playbooks.setTrigger', ({ trigger, id }) => {
+  commands.handle('playbooks.setTrigger', ({ trigger, id }, origin) => {
     if (!PLAYBOOK_TRIGGERS.includes(trigger)) {
       throw new Error(`No trigger “${String(trigger)}”.`);
     }
     if (id !== null) find(id);
-    return commands.run('settings.set', {
-      key: TRIGGER_PREFS[trigger],
-      value: id ?? '',
-    });
+    return commands.run(
+      'settings.set',
+      {
+        key: TRIGGER_PREFS[trigger],
+        value: id ?? '',
+      },
+      origin.window,
+    );
   });
 }

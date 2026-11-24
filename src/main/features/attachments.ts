@@ -135,7 +135,7 @@ export function registerAttachments(
   });
   context.scope.timeout(applyLimits, PRUNE_DELAY);
 
-  commands.handle('attachments.openInJira', async ({ id }) => {
+  commands.handle('attachments.openInJira', async ({ id }, origin) => {
     const site = settings.get('jira.site');
     const attachment = issueDetails.attachment(id);
     if (!site || !attachment) return;
@@ -147,9 +147,13 @@ export function registerAttachments(
       });
       return;
     }
-    await commands.run('app.openExternal', {
-      url: `${site.url}/secure/attachment/${encodeURIComponent(attachment.id)}/${encodeURIComponent(attachment.filename)}`,
-    });
+    await commands.run(
+      'app.openExternal',
+      {
+        url: `${site.url}/secure/attachment/${encodeURIComponent(attachment.id)}/${encodeURIComponent(attachment.filename)}`,
+      },
+      origin.window,
+    );
   });
 
   // The whole image as the clipboard's picture, as PNG (what every app

@@ -6,23 +6,13 @@ import {
 } from '../../shared/spotlight';
 import { platformOf } from '../../shared/window-frame';
 import type { AppContext } from '../core/context';
+import { ready } from '../windows/open-main';
 
-/** A just-created main window's renderer needs a moment to take commands. */
-const MOUNT_MS = 400;
 /**
  * Made this long after launch: a window costs main's thread a moment, and
  * launch is when the main window needs it.
  */
 const PREPARE_AFTER_MS = 5_000;
-
-/** Resolves once a window's page has loaded and its handlers mounted. */
-export const ready = (win: BrowserWindow) =>
-  new Promise<void>((resolve) => {
-    const settle = () => setTimeout(resolve, MOUNT_MS);
-    if (win.webContents.isLoading())
-      win.webContents.once('did-finish-load', settle);
-    else resolve();
-  });
 
 /**
  * The spotlight (docs/ui-structure.md › Windows): ⌘P's issue palette in a
@@ -102,7 +92,7 @@ export function registerSpotlight(context: AppContext) {
     if (
       outbound.registerShortcut(
         next,
-        () => void commands.run('spotlight.toggle', undefined),
+        () => void commands.run('spotlight.toggle', undefined, null),
       )
     ) {
       held = next;
@@ -111,9 +101,13 @@ export function registerSpotlight(context: AppContext) {
         if (held) spotlight();
       }, PREPARE_AFTER_MS);
     } else {
-      void commands.run('app.toast', {
-        message: shortcutTakenMessage(next, platformOf(process.platform)),
-      });
+      void commands.run(
+        'app.toast',
+        {
+          message: shortcutTakenMessage(next, platformOf(process.platform)),
+        },
+        null,
+      );
     }
   };
   apply();

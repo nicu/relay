@@ -89,6 +89,7 @@ describe('the scheduler', () => {
     expect(run).toHaveBeenCalledWith(
       'assistant.runSkill',
       expect.objectContaining({ skillId: 'notes' }),
+      null,
     );
   });
 

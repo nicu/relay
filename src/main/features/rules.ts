@@ -12,6 +12,7 @@ import {
   toRulesFile,
 } from '../../shared/rules/normalize';
 import type { AppContext } from '../core/context';
+import { runInMainWindow } from '../windows/open-main';
 import { handleRuleAgent } from '../rules/agent';
 import { registerStatusTopic } from '../sync/topics/statuses';
 import { holdReason, nextRelease, type HeldNotification } from '../rules/hold';
@@ -42,7 +43,7 @@ function registerNotifications(
   /** Something is held: the scheduler wakes when the hold may lift. */
   onHeld: () => void,
 ) {
-  const { commands, settings, windows, outbound } = context;
+  const { settings, outbound } = context;
   type Shown = { title: string; body?: string; issueKey?: string };
   const show = (batch: Shown[], summaryTitle?: string) => {
     const prefs = context.stores.get('app.preferences');
@@ -60,13 +61,12 @@ function registerNotifications(
       // Default: the system sound; "Subtle": a soft one (macOS).
       ...(prefs.sound === 'subtle' ? { sound: SUBTLE_SOUND } : {}),
       onClick: () => {
-        windows.open('main');
-        if (single?.issueKey) {
-          // Its Inbox item, where the change is.
-          void commands.run('issues.peek', { key: single.issueKey });
-        } else {
-          void commands.run('nav.open', { page: 'inbox' });
-        }
+        // Its Inbox item, where the change is.
+        if (single?.issueKey)
+          void runInMainWindow(context, 'issues.peek', {
+            key: single.issueKey,
+          });
+        else void runInMainWindow(context, 'nav.open', { page: 'inbox' });
       },
     });
   };
@@ -195,11 +195,15 @@ function registerRuleCommands(
   });
 
   // The Rules page's menu, ⌘K: off, rules run only on schedule and on demand.
-  commands.handle('rules.toggleRunAfterSync', () =>
-    commands.run('settings.set', {
-      key: 'rulesRunAfterSync',
-      value: !stores.get('app.preferences').rulesRunAfterSync,
-    }),
+  commands.handle('rules.toggleRunAfterSync', (_params, origin) =>
+    commands.run(
+      'settings.set',
+      {
+        key: 'rulesRunAfterSync',
+        value: !stores.get('app.preferences').rulesRunAfterSync,
+      },
+      origin.window,
+    ),
   );
 
   commands.handle('rules.export', async (params, from) => {
@@ -308,12 +312,16 @@ function registerDrafts({ commands }: AppContext, inbox: InboxFeature) {
   inbox.rulesService.onDrafts((requests) => {
     for (const request of requests) {
       void commands
-        .run('assistant.runSkill', {
-          skillId: request.skillId,
-          ...(request.issueKey ? { issueKey: request.issueKey } : {}),
-          ...(request.scope ? { scope: request.scope } : {}),
-          origin: request.origin,
-        })
+        .run(
+          'assistant.runSkill',
+          {
+            skillId: request.skillId,
+            ...(request.issueKey ? { issueKey: request.issueKey } : {}),
+            ...(request.scope ? { scope: request.scope } : {}),
+            origin: request.origin,
+          },
+          null,
+        )
         .catch((error: unknown) =>
           console.warn(
             `Rule ${request.ruleId}: the Assistant couldn’t start “${request.skillName}”`,

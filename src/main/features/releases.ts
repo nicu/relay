@@ -147,17 +147,24 @@ export function registerReleases(
     return { to, outcome: outcome ?? null };
   });
 
-  commands.handle('releases.copyNotes', async ({ project, release }) => {
-    const { notes } = project
-      ? runQuery(queries, 'releaseReadiness', { project, release }).data
-      : runQuery(queries, 'releasePage', { release }).data;
-    const text = releaseNotesText(release, notes);
-    await commands.run('app.copyText', { text });
-    await commands.run('app.toast', {
-      message: `Copied the notes for ${release}.`,
-    });
-    return { text };
-  });
+  commands.handle(
+    'releases.copyNotes',
+    async ({ project, release }, origin) => {
+      const { notes } = project
+        ? runQuery(queries, 'releaseReadiness', { project, release }).data
+        : runQuery(queries, 'releasePage', { release }).data;
+      const text = releaseNotesText(release, notes);
+      await commands.run('app.copyText', { text }, origin.window);
+      await commands.run(
+        'app.toast',
+        {
+          message: `Copied the notes for ${release}.`,
+        },
+        origin.window,
+      );
+      return { text };
+    },
+  );
 
   commands.handle('releases.setNote', (params, origin) => {
     write('releaseNoteEdit', params, { record: !!origin.window });

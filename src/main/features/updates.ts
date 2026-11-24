@@ -88,12 +88,20 @@ export function registerUpdates(context: AppContext) {
   const update = (change: Partial<UpdateStatus>) =>
     stores.set('app.update', { ...stores.get('app.update'), ...change });
   const toast = (message: string, withDownload = false) =>
-    void commands.run('app.toast', {
-      message,
-      action: withDownload
-        ? { label: 'Download', command: 'updates.download', params: undefined }
-        : undefined,
-    });
+    void commands.run(
+      'app.toast',
+      {
+        message,
+        action: withDownload
+          ? {
+              label: 'Download',
+              command: 'updates.download',
+              params: undefined,
+            }
+          : undefined,
+      },
+      null,
+    );
 
   let asset: ReleaseAsset | undefined;
   /** The latest release's files, as its listing gives them. */
@@ -330,10 +338,10 @@ export function registerUpdates(context: AppContext) {
 
   commands.handle('updates.check', () => checkNow(true));
 
-  commands.handle('updates.download', async () => {
+  commands.handle('updates.download', async (_params, origin) => {
     let status = stores.get('app.update');
     if (status.state === 'ready')
-      return commands.run('updates.install', undefined);
+      return commands.run('updates.install', undefined, origin.window);
     if (status.state === 'downloading') return;
     if (!status.latest) {
       await checkNow(true);
@@ -346,7 +354,11 @@ export function registerUpdates(context: AppContext) {
     ) {
       await download(status.latest.version, status.method);
     } else {
-      await commands.run('app.openExternal', { url: status.latest.url });
+      await commands.run(
+        'app.openExternal',
+        { url: status.latest.url },
+        origin.window,
+      );
     }
   });
 
@@ -357,12 +369,16 @@ export function registerUpdates(context: AppContext) {
     else if (status.file) outbound.showItemInFolder(status.file);
   });
 
-  commands.handle('updates.openReleaseNotes', () =>
-    commands.run('app.openExternal', { url: releaseUrl(version) }),
+  commands.handle('updates.openReleaseNotes', (_params, origin) =>
+    commands.run(
+      'app.openExternal',
+      { url: releaseUrl(version) },
+      origin.window,
+    ),
   );
 
-  commands.handle('app.reportIssue', () =>
-    commands.run('app.openExternal', { url: NEW_ISSUE_URL }),
+  commands.handle('app.reportIssue', (_params, origin) =>
+    commands.run('app.openExternal', { url: NEW_ISSUE_URL }, origin.window),
   );
 
   // Automatic checks: packaged builds only, while the preference is on.

@@ -97,6 +97,11 @@ export function registerWriteCommands(
     else write('inboxMarkUnread', { ids }, { record });
   });
 
+  // An item read up to one of its changes: unread from there on.
+  commands.handle('inbox.markUnreadFrom', ({ id, from }, origin) => {
+    write('inboxMarkUnread', { ids: [id], from }, { record: !!origin.window });
+  });
+
   // A calendar entry is time logged, a draft of it, or a timer's entry
   // (docs/plans/playbooks.md › Timers): each goes its own way.
   commands.handle('worklog.delete', ({ ids }, origin) => {

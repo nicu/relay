@@ -2,7 +2,6 @@ import type { ReactNode, Ref } from 'react';
 import type { InboxEvent, InboxItem } from '../../shared/data/inbox';
 import { itemAsk, itemReason } from '../../shared/inbox-notes';
 import { statusView } from '../../shared/workflow';
-import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useInboxCursor } from '../hooks/useInboxCursor';
@@ -34,7 +33,6 @@ export function InboxItemDetailContainer({
   const [cursor] = useInboxCursor();
   const linkFor = useIssueLinks();
   const shortcuts = useInboxShortcuts();
-  const markUnread = useMutation('inboxMarkUnread');
   // The item's issue's Log time, Copy link and way out, after the triage.
   const tools = useIssueTools(item.issue?.key ?? '');
   const actions = useInboxItemActions(item);
@@ -47,7 +45,11 @@ export function InboxItemDetailContainer({
   const eventMenu = (event: InboxEvent): MenuEntry[] => [
     {
       label: 'Mark unread from here',
-      run: () => void markUnread.run({ ids: [item.id], from: event.at }),
+      run: () =>
+        void runCommand('inbox.markUnreadFrom', {
+          id: item.id,
+          from: event.at,
+        }),
     },
     {
       label: 'Hide changes like this…',

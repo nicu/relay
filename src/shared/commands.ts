@@ -1501,6 +1501,8 @@ export interface CommandMap {
   'inbox.toggleRead': Spec;
   /** These items read if any is unread, else back to unread. */
   'inbox.toggleReadOf': Spec<{ ids: string[] }>;
+  /** An Inbox item unread again from one of its changes (`from`, epoch ms) on. */
+  'inbox.markUnreadFrom': Spec<{ id: string; from: number }>;
   'inbox.toggleDisplayOptions': Spec;
   // Inbox: act on every listed item (the ⋯ menu).
   'inbox.markAllRead': Spec;
@@ -3649,6 +3651,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'inbox.wake': { host: 'main', title: 'Bring Back' },
   'inbox.toggleReadOf': { host: 'main', title: 'Toggle Read' },
+  'inbox.markUnreadFrom': { host: 'main', title: 'Mark Unread from Here' },
   'inbox.reveal': { host: 'window', title: 'Show in Inbox' },
   'inbox.comment': {
     host: 'window',

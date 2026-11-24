@@ -22,7 +22,7 @@ const ARROWS: Record<string, CalendarArrow> = {
   ArrowDown: 'down',
 };
 
-/** The Timesheet's page keys an issue calendar runs too: ⌥T today, ⌥D ⌥W ⌥M. */
+/** The Timesheet's page keys an issue calendar runs too: ⌥⌘N today, ⌥⌘E ⌥⌘W ⌥⌘M. */
 const PAGE_KEYS = WEEK_KEYS.filter(
   (id) =>
     id === 'timesheet.today' ||
@@ -34,8 +34,8 @@ const PAGE_KEYS = WEEK_KEYS.filter(
 /**
  * An issue calendar's cursor, keys and clicks: the day in view (`date`) and
  * an issue on it. ← → ↑ ↓ move the day (↑ ↓ through its chips first), ↵
- * opens the issue, ⌥← ⌥→ move its due date (the cursor going with it), ⌥T
- * ⌥D ⌥W ⌥M as on the Timesheet; the view's keys (`onViewKeyDown`) first.
+ * opens the issue, ⌥← ⌥→ move its due date (the cursor going with it), ⌥⌘N
+ * ⌥⌘E ⌥⌘W ⌥⌘M as on the Timesheet; the view's keys (`onViewKeyDown`) first.
  * `shownOn`: the issues a day shows, in order.
  */
 export function useIssueCalendarNavigation({

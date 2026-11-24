@@ -122,17 +122,8 @@ const VIEW_KEY_LISTS = [
 /** Bindings without Mod outside every view's keys, today. */
 const UNVIEWED_KEYS: Partial<Record<CommandId, string>> = {};
 
-/**
- * Pairs bound to the same keys outside SHARED_KEYS, today: each in its own
- * view (a list's, the Timesheet's), so they don't clash, but they aren't
- * declared. TODO(Phase 9): declare them with the shortcut grammar's fix.
- */
-const UNDECLARED_SHARED_KEYS: readonly (readonly [CommandId, CommandId])[] = [
-  ['issues.changeAssignee', 'timesheet.acceptDrafts'],
-  ['issues.assignToMe', 'timesheet.acceptAllDrafts'],
-  ['inbox.clearRead', 'timesheet.discardAllDrafts'],
-  ['inbox.doneSelected', 'timesheet.showDay'],
-];
+/** Pairs bound to the same keys outside SHARED_KEYS: none, every one is declared. */
+const UNDECLARED_SHARED_KEYS: readonly (readonly [CommandId, CommandId])[] = [];
 
 describe('the keymap', () => {
   const bound = Object.entries(KEYMAP) as [CommandId, string][];

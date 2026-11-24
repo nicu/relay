@@ -2121,6 +2121,8 @@ export const PALETTE_SECTIONS = {
   tabs: 'Tabs',
   calendar: 'Calendar',
   rules: 'Rules',
+  skills: 'Skills',
+  playbooks: 'Playbooks',
   assistant: 'Assistant',
   timers: 'Timers',
   app: 'App',
@@ -2448,19 +2450,19 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'skills.export': {
     host: 'main',
     title: 'Export skills…',
-    palette: { section: 'assistant', keywords: 'save file json' },
+    palette: { section: 'skills', keywords: 'save file json' },
   },
   'skills.readImport': { host: 'main', title: 'Read skills file' },
   'skills.new': {
     host: 'window',
     title: 'New skill',
-    palette: { section: 'assistant', keywords: 'assistant ai prompt' },
+    palette: { section: 'skills', keywords: 'assistant ai prompt' },
   },
   'skills.edit': { host: 'window', title: 'Edit skill' },
   'skills.import': {
     host: 'window',
     title: 'Import skills…',
-    palette: { section: 'assistant', keywords: 'load file json' },
+    palette: { section: 'skills', keywords: 'load file json' },
   },
   'skills.exportSelected': {
     host: 'window',
@@ -2494,12 +2496,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'skills.restoreDefaults': {
     host: 'window',
     title: 'Restore default skills',
-    palette: { section: 'assistant', keywords: 'reset built-in' },
+    palette: { section: 'skills', keywords: 'reset built-in' },
   },
   'skills.startClean': {
     host: 'window',
     title: 'Start clean (remove default skills)…',
-    palette: { section: 'assistant', keywords: 'reset built-in empty' },
+    palette: { section: 'skills', keywords: 'reset built-in empty' },
   },
   'assistant.startChat': { host: 'main', title: 'Start chat' },
   'assistant.send': { host: 'main', title: 'Ask the Assistant' },
@@ -2907,7 +2909,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'playbooks.new': {
     host: 'window',
     title: 'New playbook',
-    palette: { section: 'app', keywords: 'playbook steps workflow' },
+    palette: { section: 'playbooks', keywords: 'playbook steps workflow' },
   },
   'playbooks.duplicate': {
     host: 'window',

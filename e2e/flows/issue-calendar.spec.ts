@@ -116,7 +116,7 @@ test('the keyboard moves the day, opens the issue and moves its due date', async
   await expect(chipOn(page, dayFrom(1), 'NW-121')).toBeVisible();
   await expect(chipOn(page, today(), 'NW-121')).toHaveCount(0);
   await undo(page, 'due date of NW-121');
-  await press(page, 'Alt+T');
+  await press(page, 'Mod+Alt+N');
   await expect(chipOn(page, today(), 'NW-121')).toBeVisible();
 
   // ← → step a day, the cursor on the day's chip there (selected); ↵ opens it.

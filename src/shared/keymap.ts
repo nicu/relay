@@ -173,10 +173,10 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'worklogs.delete': 'Backspace',
   'timesheet.previous': 'Alt+ArrowLeft',
   'timesheet.next': 'Alt+ArrowRight',
-  'timesheet.today': 'Alt+T',
-  'timesheet.showDay': 'Alt+D',
-  'timesheet.showWeek': 'Alt+W',
-  'timesheet.showMonth': 'Alt+M',
+  'timesheet.today': 'Mod+Alt+N',
+  'timesheet.showDay': 'Mod+Alt+E',
+  'timesheet.showWeek': 'Mod+Alt+W',
+  'timesheet.showMonth': 'Mod+Alt+M',
   'timesheet.acceptDrafts': 'Alt+A',
   'timesheet.acceptAllDrafts': 'Alt+Shift+A',
   'timesheet.discardAllDrafts': 'Shift+Backspace',
@@ -268,8 +268,14 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   // The Timesheet steps its range; an issue calendar moves a due date.
   ['timesheet.previous', 'issues.dueDateEarlier'],
   ['timesheet.next', 'issues.dueDateLater'],
-  // ⌥M: an epic's or project's only mine; the Timesheet's month.
-  ['epics.onlyMine', 'timesheet.showMonth'],
+  // ⌥⌘N: today, in a timeline and in the Timesheet.
+  ['timeline.today', 'timesheet.today'],
+  // ⌥A / ⇧⌥A: a row's assignee (assign to me) in a list; accept the
+  // selected drafts (every draft) in the Timesheet.
+  ['issues.changeAssignee', 'timesheet.acceptDrafts'],
+  ['issues.assignToMe', 'timesheet.acceptAllDrafts'],
+  // ⇧⌫: clear what's read in Inbox; discard every draft in the Timesheet.
+  ['inbox.clearRead', 'timesheet.discardAllDrafts'],
   // A list page's row keys: Space and ⌘C on what that list holds.
   ['issues.peek', 'rules.toggle'],
   ['issues.copyKey', 'errors.copySelected', 'captures.copySelected'],

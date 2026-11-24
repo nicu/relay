@@ -4,7 +4,6 @@ import {
   commandsForKeyPress,
   effectiveKeymap,
   isPageKeyPress,
-  mayShareKey,
   PEOPLE_KEYS,
   viewCommandForKeyPress,
   type KeyPress,
@@ -69,9 +68,9 @@ describe('⌥M only mine', () => {
     expect(commandsForKeyPress(altM, 'macos', keymap)).toEqual([]);
   });
 
-  it('shares ⌥M with the Timesheet’s month, each on its own page', () => {
-    expect(keymap['epics.onlyMine']).toBe(keymap['timesheet.showMonth']);
-    expect(mayShareKey('epics.onlyMine', 'timesheet.showMonth')).toBe(true);
+  it('is a verb on ⌥; the Timesheet’s Month is a view, on ⌥⌘', () => {
+    expect(keymap['epics.onlyMine']).toBe('Alt+M');
+    expect(keymap['timesheet.showMonth']).toBe('Mod+Alt+M');
     expect(bindingClash(keymap, 'epics.onlyMine', 'Alt+M')).toBeUndefined();
   });
 });

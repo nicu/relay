@@ -66,9 +66,3 @@ export const targetsField = (target: SkillTarget, field: RichTextField) =>
 /** What a row says it reads. */
 export const readsText = (reads: readonly SkillRead[]) =>
   reads.map((read) => READ_LABELS[read]).join(', ') || 'Its instructions only';
-
-/** What deleting a skill keeps, and how a default comes back. */
-export const skillDeleteText = (skill: Pick<Skill, 'name' | 'builtIn'>) =>
-  skill.builtIn
-    ? `“${skill.name}” leaves the list. Restore defaults brings it back.`
-    : `“${skill.name}” leaves the list. Its past conversations stay.`;

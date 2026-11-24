@@ -13,7 +13,7 @@ import { useWeekDrafts } from '../hooks/useWeekDrafts';
 import { useWeekEntries } from '../hooks/useWeekEntries';
 import { useWeekNavigation } from '../hooks/useWeekNavigation';
 import { useWeekSelection } from '../hooks/useWeekSelection';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
@@ -94,7 +94,7 @@ export function WeekPageContainer() {
     );
 
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       header={
         <WeekHeaderPresenter
           title={title}

@@ -9,7 +9,7 @@ import {
 import { pageOf, type Tab, type TabsView } from '../../shared/tabs';
 import { useTabSnapshots } from '../hooks/useTabSnapshots';
 import { keptTabs } from '../view-models/keepAlive';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { runCommand } from '../hooks/useCommands';
@@ -125,7 +125,7 @@ function PageContainer({
   const now = currentPage(id);
   const to = now === id ? 'needs-me' : now;
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       header={<IssuesViewHeaderPresenter title={label} />}
       body={
         <MessagePresenter

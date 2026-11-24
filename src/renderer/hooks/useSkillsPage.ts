@@ -1,5 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
-import { nextAfter } from '../../shared/list-page';
+import { useMemo, useState } from 'react';
 import {
   matchesSkillsFilter,
   type SkillsFilter,
@@ -9,32 +8,25 @@ import { useMutation } from '../data/useMutation';
 import { useSkills } from '../data/useSkills';
 import { useCommandEntry } from './useCommandEntry';
 import { runCommand, useCommandHandler } from './useCommands';
-import { useContextMenu, useMenuButton } from './useContextMenu';
+import { useMenuButton } from './useContextMenu';
 import { useDragReorder } from './useDragReorder';
+import { useEntityListPage } from './useEntityListPage';
 import { useImportChecklist } from './useImportChecklist';
-import { useListPageCursor } from './useListPageCursor';
-import { usePaletteContext } from './usePaletteContext';
-import { usePersistentState } from './usePersistentState';
-import { usePlatform } from './usePlatform';
-import { selectSkill, useSkillsCursor } from './useSkillsCursor';
+import { useListFilter } from './useListFilter';
 
-type Confirm = { kind: 'delete'; skill: Skill } | { kind: 'startClean' };
+const idOf = (skill: Skill) => skill.id;
 
 /**
- * The Skills page's state and handlers, like `useRulesPage`: the filtered
- * list, the skill commands (⌘N, ⌘D, ⌘⌫), import, export, Restore defaults
- * and Start clean, drag to reorder.
+ * The Skills page's state and handlers, on the list pages' hook
+ * (`useEntityListPage`) as the Rules page's: the filtered list, the skill
+ * commands (⌘N, ⌘D, ⌘⌫), import, export, Restore defaults and Start clean,
+ * drag to reorder. Deleting is an undo step; Start clean still asks, since
+ * it takes every default at once.
  */
 export function useSkillsPage() {
-  const { acceleratorFor } = usePlatform();
   const entry = useCommandEntry();
   const skills = useSkills();
-  const cursor = useSkillsCursor();
-  const [filter, setFilter] = usePersistentState<SkillsFilter>(
-    'relay.skills.filter',
-    'all',
-  );
-  const openMenu = useContextMenu();
+  const [filter, setFilter] = useListFilter<SkillsFilter>('skills');
   const add = useMutation('skillCreate');
   const reorder = useMutation('skillReorder');
   const duplicate = useMutation('skillDuplicate');
@@ -43,7 +35,7 @@ export function useSkillsPage() {
   const restoreDefaults = useMutation('skillRestoreDefaults');
   const startClean = useMutation('skillStartClean');
 
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [confirmStart, setConfirmStart] = useState(false);
   const skillsMenu = useMenuButton();
 
   const all = useMemo(() => skills.data ?? [], [skills.data]);
@@ -51,49 +43,45 @@ export function useSkillsPage() {
     () => all.filter((skill) => matchesSkillsFilter(skill, filter)),
     [all, filter],
   );
-  const current = all.find((skill) => skill.id === cursor.current);
 
-  const { listRef, markNew } = useListPageCursor({
+  const page = useEntityListPage<Skill>({
+    page: 'skills',
     all,
     shown,
-    idOf: (skill: Skill) => skill.id,
-    rowIndex: (id) => shown.findIndex((r) => r.id === id),
-    current: cursor.current,
+    idOf,
     status: skills.status,
-    select: selectSkill,
+    palette: (current) => ({
+      kinds: ['skill'],
+      count: 1,
+      title: current.name,
+      issueKeys: [],
+    }),
+    header: (skill) => skill.name,
+    menu: () => [
+      entry('skills.duplicate', 'Duplicate'),
+      entry('skills.exportSelected', 'Export…'),
+    ],
+    remove: {
+      command: 'skills.delete',
+      run: (targets) => void remove.run({ ids: targets.map(idOf) }),
+    },
   });
-
-  usePaletteContext(
-    current
-      ? { kinds: ['skill'], count: 1, title: current.name, issueKeys: [] }
-      : null,
-  );
+  const { current, markNew, select } = page;
 
   // ── Commands ─────────────────────────────────────────────────────────
   const create = (skill: Skill) => {
     void add.run({ skill });
     if (!matchesSkillsFilter(skill, filter)) setFilter('all');
     markNew(skill.id);
-    selectSkill(skill.id, true);
+    select(skill.id, true);
   };
 
-  const duplicateSkill = (skill: Skill | undefined) => {
+  const duplicateSkill = (skill: Skill | null) => {
     if (!skill) return;
     const newId = newSkillId();
     void duplicate.run({ id: skill.id, newId });
     markNew(newId);
-    selectSkill(newId);
-  };
-
-  const askDelete = (skill: Skill | undefined) => {
-    if (skill) setConfirm({ kind: 'delete', skill });
-  };
-
-  const deleteNow = (skill: Skill) => {
-    setConfirm(null);
-    const next = nextAfter(shown, (r) => r.id, skill.id);
-    void remove.run({ ids: [skill.id] });
-    selectSkill(next ? next.id : null);
+    select(newId);
   };
 
   const importing = useImportChecklist(
@@ -116,17 +104,22 @@ export function useSkillsPage() {
 
   useCommandHandler('skills.new', () => create(blankSkill()));
   useCommandHandler('skills.import', () => void importing.start());
-  useCommandHandler('skills.duplicate', () => duplicateSkill(current));
-  useCommandHandler('skills.delete', () => askDelete(current));
-  useCommandHandler('skills.exportSelected', () => {
-    if (current) void runCommand('skills.export', { ids: [current.id] });
-  });
+  useCommandHandler(
+    'skills.duplicate',
+    () => duplicateSkill(current),
+    !!current,
+  );
+  useCommandHandler(
+    'skills.exportSelected',
+    () => {
+      if (current) void runCommand('skills.export', { ids: [current.id] });
+    },
+    !!current,
+  );
   useCommandHandler('skills.restoreDefaults', () => {
     void restoreDefaults.run({});
   });
-  useCommandHandler('skills.startClean', () =>
-    setConfirm({ kind: 'startClean' }),
-  );
+  useCommandHandler('skills.startClean', () => setConfirmStart(true));
 
   // The header's Skills menu: what acts on all of them.
   const openSkillsMenu = () =>
@@ -148,71 +141,30 @@ export function useSkillsPage() {
       entry('skills.startClean', 'Start Clean…'),
     ]);
 
-  const rowMenu = (skill: Skill, at?: { x: number; y: number }) => {
-    selectSkill(skill.id);
-    void openMenu(
-      [
-        { header: skill.name },
-        {
-          label: 'Duplicate',
-          accelerator: acceleratorFor('skills.duplicate'),
-          run: () => duplicateSkill(skill),
-        },
-        {
-          label: 'Export…',
-          run: () => void runCommand('skills.export', { ids: [skill.id] }),
-        },
-        { separator: true },
-        {
-          label: 'Delete',
-          accelerator: acceleratorFor('skills.delete'),
-          run: () => askDelete(skill),
-        },
-      ],
-      at,
-    );
-  };
-
-  /** ↵ on the row under the cursor; true when it took the key. */
-  const rowKey = (event: KeyboardEvent, focusedIndex: number) => {
-    const skill = shown[focusedIndex];
-    if (!skill || event.metaKey || event.ctrlKey || event.altKey) return false;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      selectSkill(skill.id, true);
-      return true;
-    }
-    return false;
-  };
-
   // The full order goes to main.
   const reorderable = useDragReorder(
-    all.map((skill) => skill.id),
+    all.map(idOf),
     (ids) => void reorder.run({ ids }),
   );
 
   return {
+    ...page,
     skills,
     all,
     shown,
     filter,
     setFilter,
-    openId: cursor.current,
-    listRef,
     skillsMenu,
     openSkillsMenu,
-    rowMenu,
-    rowKey,
     rowProps: reorderable.rowProps,
     importing,
     applyImport,
-    confirm,
-    deleteNow,
+    confirmStart,
     confirmStartClean: () => {
-      setConfirm(null);
+      setConfirmStart(false);
       void startClean.run({});
     },
-    cancelConfirm: () => setConfirm(null),
+    cancelConfirm: () => setConfirmStart(false),
   };
 }
 

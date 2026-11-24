@@ -12,7 +12,7 @@ import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { ActivityPageLayout } from '../layouts/ActivityPageLayout';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { ActivityLanesPresenter } from '../presenters/ActivityLanesPresenter';
 import { ActivityWeeksPresenter } from '../presenters/ActivityWeeksPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -143,7 +143,7 @@ export function ActivityPageContainer() {
     />
   );
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       header={header}
       body={
         <ActivityPageLayout

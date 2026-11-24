@@ -40,7 +40,7 @@ export const PAGES = {
   assistant: ['Mod+5', 'assistant-header'],
   rules: ['Mod+6', 'rules-page'],
   // Only once a model is set up (`assistantOn`).
-  skills: ['Mod+7', 'rules-page'],
+  skills: ['Mod+7', 'skills-page'],
   triage: ['Mod+8', 'issues-view-title'],
   releases: ['Mod+9', 'issues-view-title'],
 } as const;

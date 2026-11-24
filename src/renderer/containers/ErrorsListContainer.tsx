@@ -1,51 +1,28 @@
 import type { ErrorEntry } from '../../shared/errors';
-import { errorCommands, type ErrorsPage } from '../hooks/useErrorsPage';
-import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import type { ErrorsPage } from '../hooks/useErrorsPage';
 import { useNow } from '../hooks/useNow';
-import { useTokenPx } from '../hooks/useTokenPx';
 import { ErrorRowPresenter } from '../presenters/ErrorRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { Loader } from '../primitives';
 import { errorRowView } from '../view-models/errorsPage';
-import { VirtualListContainer } from './VirtualListContainer';
+import { EntityListContainer } from './EntityListContainer';
 
-/** The Errors page's list, or what stands in for it while it can't show. */
+/** The Errors page's list, on the list pages' container. */
 export function ErrorsListContainer({ page }: { page: ErrorsPage }) {
-  const { errors, all } = page;
-  const rowHeight = useTokenPx('--list-row-h');
+  const { errors } = page;
   const now = useNow();
-  const phase = useLoaderVisible(errors.status === 'loading');
-  if (phase !== 'content') {
-    return phase === 'loader' && <Loader size="page" label="Loading errors" />;
-  }
-  if (errors.status === 'error' && !errors.data) {
-    return (
-      <MessagePresenter
-        title="Couldn’t load errors"
-        detail={errors.error}
-        tone="error"
-      />
-    );
-  }
   const none = (errors.data?.total ?? 0) === 0;
   return (
-    <VirtualListContainer<ErrorEntry>
-      handleRef={page.listRef}
-      items={all}
-      getKey={(entry) => String(entry.id)}
-      estimateSize={() => rowHeight}
-      label="Errors"
-      getLabel={(entry) => entry.message}
-      selection={page.selection}
-      onSelectionChange={page.onSelectionChange}
-      onActivate={(ids) => {
-        const entry = all.find((e) => String(e.id) === ids[0]);
-        if (entry) errorCommands.openIssue(entry);
+    <EntityListContainer<ErrorEntry>
+      page={page}
+      read={{
+        status: errors.status,
+        error: errors.error,
+        loaded: !!errors.data,
       }}
-      onItemContextMenu={(entry, at) => page.rowMenu(entry, at)}
-      onKeyDown={(event, navigation) =>
-        page.rowKey(event, navigation.focusedIndex)
-      }
+      noun="errors"
+      label="Errors"
+      getKey={(entry) => String(entry.id)}
+      getLabel={(entry) => entry.message}
       empty={
         <MessagePresenter
           title={none ? 'No errors' : 'No errors here'}

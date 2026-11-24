@@ -5,7 +5,6 @@ import {
   matchesSkillsFilter,
   needsCodeEdit,
   readsText,
-  skillDeleteText,
   scopeEdit,
   targetNote,
   targetsField,
@@ -94,12 +93,5 @@ describe('sentences', () => {
   it('says what a row reads', () => {
     expect(readsText(['issue', 'comments'])).toBe('The issue, Comments');
     expect(readsText([])).toBe('Its instructions only');
-  });
-
-  it('says how a default comes back', () => {
-    expect(skillDeleteText({ name: 'Notes', builtIn: 'notes' })).toContain(
-      'Restore defaults',
-    );
-    expect(skillDeleteText({ name: 'Notes' })).toContain('conversations stay');
   });
 });

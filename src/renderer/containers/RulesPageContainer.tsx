@@ -1,10 +1,8 @@
-import { useRef } from 'react';
-import { ruleDeleteText } from '../../shared/rules/list';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useRulesPage } from '../hooks/useRulesPage';
-import { RulesPageLayout } from '../layouts/RulesPageLayout';
-import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
+import { KeyedListLayout } from '../layouts/KeyedListLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
@@ -14,17 +12,16 @@ import { RulesListQuestionContainer } from './RulesListQuestionContainer';
 
 /**
  * The Rules page: the ordered rule list with its filter, ⋯ import
- * and export, drag to reorder, and the rule commands (⌘D, ⌘⌫, Space).
+ * and export, drag to reorder, and the rule commands (⌘D, ⌘⌫, Space), each delete an undo step.
  * The editor in the right panel is `RuleEditorContainer`.
  */
 export function RulesPageContainer() {
   const { shortcutFor } = usePlatform();
-  const pageRef = useRef<HTMLDivElement>(null);
   const page = useRulesPage();
-  const { importing, confirmDelete } = page;
+  const { importing } = page;
   return (
-    <RulesPageLayout
-      pageRef={pageRef}
+    <ListPageLayout
+      testId="rules-page"
       header={
         <ListPageHeaderPresenter
           title="Rules"
@@ -44,36 +41,25 @@ export function RulesPageContainer() {
           }}
         />
       }
-      list={<RulesListContainer page={page} />}
+      body={<KeyedListLayout list={<RulesListContainer page={page} />} />}
       footer={
         <RulesFooterPresenter question={<RulesListQuestionContainer />} />
       }
       overlay={
-        <>
-          {importing.state && (
-            <ImportChecklistPresenter
-              title="Import rules"
-              noun={['rule', 'rules']}
-              fileName={importing.state.preview.fileName}
-              rows={ruleImportRows(
-                importing.state.preview,
-                importing.state.chosen,
-              )}
-              onToggle={importing.toggle}
-              onApply={page.applyImport}
-              onCancel={importing.close}
-            />
-          )}
-          {confirmDelete && (
-            <ConfirmPresenter
-              title="Delete rule?"
-              detail={ruleDeleteText(confirmDelete)}
-              confirmLabel="Delete"
-              onConfirm={() => page.deleteNow(confirmDelete)}
-              onCancel={page.cancelDelete}
-            />
-          )}
-        </>
+        importing.state && (
+          <ImportChecklistPresenter
+            title="Import rules"
+            noun={['rule', 'rules']}
+            fileName={importing.state.preview.fileName}
+            rows={ruleImportRows(
+              importing.state.preview,
+              importing.state.chosen,
+            )}
+            onToggle={importing.toggle}
+            onApply={page.applyImport}
+            onCancel={importing.close}
+          />
+        )
       }
     />
   );

@@ -1,8 +1,8 @@
-import { skillDeleteText } from '../../shared/skill-edit';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSkillsPage } from '../hooks/useSkillsPage';
-import { RulesPageLayout } from '../layouts/RulesPageLayout';
+import { KeyedListLayout } from '../layouts/KeyedListLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
@@ -19,9 +19,10 @@ import { SkillsListContainer } from './SkillsListContainer';
 export function SkillsPageContainer() {
   const { shortcutFor } = usePlatform();
   const page = useSkillsPage();
-  const { importing, confirm } = page;
+  const { importing } = page;
   return (
-    <RulesPageLayout
+    <ListPageLayout
+      testId="skills-page"
       header={
         <ListPageHeaderPresenter
           title="Skills"
@@ -41,8 +42,7 @@ export function SkillsPageContainer() {
           }}
         />
       }
-      list={<SkillsListContainer page={page} />}
-      footer={null}
+      body={<KeyedListLayout list={<SkillsListContainer page={page} />} />}
       overlay={
         <>
           {importing.state && (
@@ -59,16 +59,7 @@ export function SkillsPageContainer() {
               onCancel={importing.close}
             />
           )}
-          {confirm?.kind === 'delete' && (
-            <ConfirmPresenter
-              title="Delete skill?"
-              detail={skillDeleteText(confirm.skill)}
-              confirmLabel="Delete"
-              onConfirm={() => page.deleteNow(confirm.skill)}
-              onCancel={page.cancelConfirm}
-            />
-          )}
-          {confirm?.kind === 'startClean' && (
+          {page.confirmStart && (
             <ConfirmPresenter
               title="Remove the default skills?"
               detail={startCleanText()}

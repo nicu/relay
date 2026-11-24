@@ -1,10 +1,10 @@
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useMemo } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
-import { nextAfter } from '../../shared/list-page';
 import { blankRule, newRuleId } from '../../shared/rules/factory';
 import {
   matchesRulesFilter,
   ruleListRows,
+  type RuleListRow,
   type RulesFilter,
 } from '../../shared/rules/list';
 import type { Rule } from '../../shared/rules/model';
@@ -12,37 +12,30 @@ import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { useCommandEntry } from './useCommandEntry';
 import { runCommand, useCommandHandler } from './useCommands';
-import { useContextMenu, useMenuButton } from './useContextMenu';
+import { useMenuButton } from './useContextMenu';
 import { useDragReorder } from './useDragReorder';
+import { useEntityListPage } from './useEntityListPage';
 import { useImportChecklist } from './useImportChecklist';
-import { useListPageCursor } from './useListPageCursor';
-import { usePaletteContext } from './usePaletteContext';
-import { usePersistentState } from './usePersistentState';
-import { usePlatform } from './usePlatform';
-import { selectRule, useRulesCursor } from './useRulesCursor';
+import { useListFilter } from './useListFilter';
+
+const idOf = (entry: RuleEntry) => entry.rule.id;
 
 /**
- * The Rules page's state and handlers: the filtered list, the rule commands
- * (⌘D, ⌘⌫, Space), import and export, drag to reorder.
+ * The Rules page's state and handlers, on the list pages' hook
+ * (`useEntityListPage`): the filtered list, the rule commands (⌘N, ⌘D, ⌘⌫,
+ * Space through the keymap), import and export, drag to reorder. Deleting
+ * is an undo step; built-in rules are turned off or reset, never deleted.
  */
 export function useRulesPage() {
-  const { acceleratorFor } = usePlatform();
   const entry = useCommandEntry();
   const rules = useRules();
-  const cursor = useRulesCursor();
-  const [filter, setFilter] = usePersistentState<RulesFilter>(
-    'relay.rules.filter',
-    'all',
-  );
-  const openMenu = useContextMenu();
+  const [filter, setFilter] = useListFilter<RulesFilter>('rules');
   const add = useMutation('ruleCreate');
   const toggle = useMutation('ruleToggle');
   const reorder = useMutation('ruleReorder');
   const duplicate = useMutation('ruleDuplicate');
   const remove = useMutation('ruleDelete');
   const importRules = useMutation('rulesImport');
-
-  const [confirmDelete, setConfirmDelete] = useState<Rule | null>(null);
   const rulesMenu = useMenuButton();
 
   const all = useMemo(() => rules.data?.rules ?? [], [rules.data]);
@@ -50,56 +43,50 @@ export function useRulesPage() {
     () => ruleListRows(all, filter),
     [all, filter],
   );
-  const current = all.find((e) => e.rule.id === cursor.current);
+  const toggleRule = (id: string) => void toggle.run({ ids: [id] });
 
-  const { listRef, markNew } = useListPageCursor({
+  const page = useEntityListPage<RuleEntry, RuleListRow>({
+    page: 'rules',
     all,
     shown,
-    idOf: (e: RuleEntry) => e.rule.id,
-    rowIndex: (id) =>
-      rows.findIndex((r) => r.kind === 'rule' && r.entry.rule.id === id),
-    current: cursor.current,
+    rows,
+    itemOf: (row) => (row.kind === 'rule' ? row.entry : undefined),
+    idOf,
     status: rules.status,
-    select: selectRule,
+    keys: { 'rules.toggle': (target) => toggleRule(idOf(target)) },
+    palette: (current) => ({
+      kinds: ['rule'],
+      count: 1,
+      title: current.rule.name,
+      issueKeys: [],
+    }),
+    header: (target) => target.rule.name,
+    menu: () => [
+      entry('rules.duplicate', 'Duplicate'),
+      entry('rules.exportSelected', 'Export…'),
+    ],
+    remove: {
+      command: 'rules.delete',
+      run: (targets) => void remove.run({ ids: targets.map(idOf) }),
+      can: (target) => !target.rule.builtIn,
+    },
   });
-
-  usePaletteContext(
-    current
-      ? {
-          kinds: ['rule'],
-          count: 1,
-          title: current.rule.name,
-          issueKeys: [],
-        }
-      : null,
-  );
+  const { current, markNew, select } = page;
 
   // ── Commands ─────────────────────────────────────────────────────────
   const create = (rule: Rule) => {
     void add.run({ rule });
     if (!matchesRulesFilter(rule, filter)) setFilter('all');
     markNew(rule.id);
-    selectRule(rule.id, true);
+    select(rule.id, true);
   };
 
-  const duplicateRule = (target: RuleEntry | undefined) => {
+  const duplicateRule = (target: RuleEntry | null) => {
     if (!target) return;
     const newId = newRuleId();
     void duplicate.run({ id: target.rule.id, newId });
     markNew(newId);
-    selectRule(newId);
-  };
-
-  const askDelete = (target: RuleEntry | undefined) => {
-    // Built-in rules can be turned off or reset, never deleted.
-    if (target && !target.rule.builtIn) setConfirmDelete(target.rule);
-  };
-
-  const deleteNow = (rule: Rule) => {
-    setConfirmDelete(null);
-    const next = nextAfter(shown, (e) => e.rule.id, rule.id);
-    void remove.run({ ids: [rule.id] });
-    selectRule(next ? next.rule.id : null);
+    select(newId);
   };
 
   const importing = useImportChecklist(
@@ -118,14 +105,19 @@ export function useRulesPage() {
 
   useCommandHandler('rules.new', () => create(blankRule()));
   useCommandHandler('rules.import', () => void importing.start());
-  useCommandHandler('rules.toggle', () => {
-    if (current) void toggle.run({ ids: [current.rule.id] });
-  });
-  useCommandHandler('rules.duplicate', () => duplicateRule(current));
-  useCommandHandler('rules.delete', () => askDelete(current));
-  useCommandHandler('rules.exportSelected', () => {
-    if (current) void runCommand('rules.export', { ids: [current.rule.id] });
-  });
+  useCommandHandler(
+    'rules.toggle',
+    () => current && toggleRule(current.rule.id),
+    !!current,
+  );
+  useCommandHandler('rules.duplicate', () => duplicateRule(current), !!current);
+  useCommandHandler(
+    'rules.exportSelected',
+    () => {
+      if (current) void runCommand('rules.export', { ids: [current.rule.id] });
+    },
+    !!current,
+  );
 
   // The header's Rules menu: what acts on all of them.
   const openRulesMenu = () =>
@@ -146,75 +138,25 @@ export function useRulesPage() {
       },
     ]);
 
-  const rowMenu = (target: RuleEntry, at?: { x: number; y: number }) => {
-    selectRule(target.rule.id);
-    void openMenu(
-      [
-        { header: target.rule.name },
-        {
-          label: 'Duplicate',
-          accelerator: acceleratorFor('rules.duplicate'),
-          run: () => duplicateRule(target),
-        },
-        {
-          label: 'Export…',
-          run: () => void runCommand('rules.export', { ids: [target.rule.id] }),
-        },
-        { separator: true },
-        {
-          label: 'Delete',
-          accelerator: acceleratorFor('rules.delete'),
-          enabled: !target.rule.builtIn,
-          run: () => askDelete(target),
-        },
-      ],
-      at,
-    );
-  };
-
-  /** Space and ↵ on the row under the cursor; true when it took the key. */
-  const rowKey = (event: KeyboardEvent, focusedIndex: number) => {
-    const row = rows[focusedIndex];
-    const target = row?.kind === 'rule' ? row.entry : undefined;
-    if (!target || event.metaKey || event.ctrlKey || event.altKey) return false;
-    if (event.key === ' ') {
-      event.preventDefault();
-      void toggle.run({ ids: [target.rule.id] });
-      return true;
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      selectRule(target.rule.id, true);
-      return true;
-    }
-    return false;
-  };
-
   // The full order goes to main.
   const reorderable = useDragReorder(
-    all.map((e) => e.rule.id),
+    all.map(idOf),
     (ids) => void reorder.run({ ids }),
   );
 
   return {
+    ...page,
     rules,
     all,
     rows,
     filter,
     setFilter,
-    openId: cursor.current,
-    listRef,
     rulesMenu,
     openRulesMenu,
-    rowMenu,
-    rowKey,
     rowProps: reorderable.rowProps,
-    toggleRule: (id: string) => void toggle.run({ ids: [id] }),
+    toggleRule,
     importing,
     applyImport,
-    confirmDelete,
-    deleteNow,
-    cancelDelete: () => setConfirmDelete(null),
   };
 }
 

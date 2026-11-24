@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockRuleEntry } from '../../../test/mocks/rules.mock';
 import { MockRule } from '../../../test/mocks/src/shared/rules/model.mock';
-import {
-  matchesRulesFilter,
-  ruleDeleteText,
-  ruleListRows,
-  unknownStatusesText,
-} from '../list';
+import { matchesRulesFilter, ruleListRows, unknownStatusesText } from '../list';
 import type { Rule } from '../model';
 
 const hiding = (overrides: Partial<Rule> = {}) =>
@@ -59,10 +54,6 @@ describe('matchesRulesFilter', () => {
 });
 
 describe('sentences', () => {
-  it('names the rule being deleted', () => {
-    expect(ruleDeleteText({ name: 'Mute bots' })).toContain('“Mute bots”');
-  });
-
   it('warns only about statuses this site lacks', () => {
     expect(unknownStatusesText([])).toBeUndefined();
     expect(unknownStatusesText(['QA', 'UAT'])).toBe(

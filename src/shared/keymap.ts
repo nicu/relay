@@ -147,6 +147,11 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'rules.delete': 'Mod+Backspace',
   'errors.deleteSelected': 'Mod+Backspace',
   'captures.deleteSelected': 'Mod+Backspace',
+  // The list pages' row keys (`ENTITY_LIST_KEYS`): view keys, run by the
+  // page's list on the row under its cursor.
+  'rules.toggle': 'Space',
+  'errors.copySelected': 'Mod+C',
+  'captures.copySelected': 'Mod+C',
   // Assistant › Skills: handled by the Skills page while it is open.
   'skills.duplicate': 'Mod+D',
   'skills.delete': 'Mod+Backspace',
@@ -226,6 +231,9 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['week.next', 'issue.dueDateLater'],
   // ⌥M: an epic's or project's only mine; the Timesheet's month.
   ['epic.onlyMine', 'week.showMonth'],
+  // A list page's row keys: Space and ⌘C on what that list holds.
+  ['issue.peek', 'rules.toggle'],
+  ['issue.copyKey', 'errors.copySelected', 'captures.copySelected'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */
@@ -282,6 +290,19 @@ export const TRIAGE_KEYS: readonly CommandId[] = [
  * filter leaves them alone.
  */
 export const PEOPLE_KEYS: readonly CommandId[] = ['epic.onlyMine'];
+
+/**
+ * The list pages' view keys (Rules, Skills, Playbooks, Errors, Captures:
+ * `useEntityListPage`), while their list has focus: Esc, then each page's
+ * own on the row under the cursor (Space turns a rule on or off, ⌘C copies
+ * an error's details or a screenshot).
+ */
+export const ENTITY_LIST_KEYS: readonly CommandId[] = [
+  'list.clearSelection',
+  'rules.toggle',
+  'errors.copySelected',
+  'captures.copySelected',
+];
 
 /** A thread's view keys, while it has focus: the entry under the cursor. */
 export const THREAD_KEYS: readonly CommandId[] = ['comment.reply'];
@@ -498,6 +519,7 @@ export function isViewKey(id: CommandId) {
   return (
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
     BOARD_KEYS.includes(id) ||
+    ENTITY_LIST_KEYS.includes(id) ||
     TRIAGE_KEYS.includes(id) ||
     PEOPLE_KEYS.includes(id) ||
     THREAD_KEYS.includes(id) ||

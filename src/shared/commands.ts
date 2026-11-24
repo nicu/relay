@@ -89,6 +89,7 @@ import type { TimerOrigin, TimerSource } from './timers';
 import type { DayOver } from './timesheet';
 import type { StatusRoute } from './status-routes';
 import type { Playbook, PlannedStep } from './playbooks';
+import type { ViewState } from './view-state';
 
 /**
  * Where a command's handler runs.
@@ -1232,6 +1233,13 @@ export interface CommandMap {
   'issues.setDefaultDisplay': Spec<{ view: string }>;
   /** Changes some of the inbox's display options. */
   'inbox.setDisplay': Spec<{ change: Partial<InboxDisplay> }>;
+  /**
+   * Changes how one view shows (store `views`, shared/view-state.ts): its
+   * layout, folded groups or filter; `undefined` drops a part.
+   */
+  'views.set': Spec<{ view: string; change: Partial<ViewState> }>;
+  /** Folds one of a view's groups, or unfolds it again. */
+  'views.toggleFold': Spec<{ view: string; group: string }>;
   /** Changes some of the Timesheet's display options. */
   'week.setDisplay': Spec<{ change: Partial<WeekDisplay> }>;
   /**
@@ -1448,7 +1456,12 @@ export interface CommandMap {
    */
   'nav.shown': Spec<{ page: string; tab?: string | null }>;
   /** What is open on the page (the Inbox item, a list's issue), kept for the next launch. */
-  'nav.rememberSelection': Spec<Omit<Place, 'page'>>;
+  /** What is open on the shown page; `lists` merged by page (null forgets one). */
+  'nav.rememberSelection': Spec<
+    Omit<Place, 'page' | 'lists'> & {
+      lists?: Record<string, string | null> | null;
+    }
+  >;
   /** Undo / redo going back to where a step was made: the tab showing it, else here. */
   'nav.revisit': Spec<{ page: string }>;
   'view.showInspector': Spec;
@@ -2886,7 +2899,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'playbooks.delete': {
     host: 'window',
-    title: 'Delete Playbook…',
+    title: 'Delete Playbook',
     palette: { appliesTo: 'playbook' },
   },
   'playbooks.saveDraft': {
@@ -3443,6 +3456,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'week.setDisplay': { host: 'main', title: 'Timesheet View Options' },
   'inbox.setDisplay': { host: 'main', title: 'Inbox View Options' },
+  'views.set': { host: 'main', title: 'Change View' },
+  'views.toggleFold': { host: 'main', title: 'Fold Group' },
   'issues.textSearch': { host: 'main', title: 'Search Jira' },
   'search.open': {
     host: 'main',

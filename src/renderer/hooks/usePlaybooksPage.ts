@@ -1,124 +1,81 @@
-import { useState, type KeyboardEvent } from 'react';
-import { nextAfter } from '../../shared/list-page';
 import type { Playbook } from '../../shared/playbooks';
 import { useMutation } from '../data/useMutation';
 import {
   blankPlaybook,
   duplicatedPlaybook,
 } from '../view-models/playbooksPage';
+import { useCommandEntry } from './useCommandEntry';
 import { useCommandHandler } from './useCommands';
-import { useContextMenu, useMenuButton } from './useContextMenu';
+import { useMenuButton } from './useContextMenu';
 import { useDragReorder } from './useDragReorder';
-import { useListPageCursor } from './useListPageCursor';
-import { usePaletteContext } from './usePaletteContext';
-import { usePlatform } from './usePlatform';
-import { selectPlaybook, usePlaybooksCursor } from './usePlaybooksCursor';
+import { useEntityListPage } from './useEntityListPage';
 import { useStore } from './useStore';
 
+const idOf = (playbook: Playbook) => playbook.id;
+
 /**
- * The Playbooks page's state and handlers, like `useSkillsPage`: the list,
- * the playbook commands (⌘N, ⌘D, ⌘⌫), drag to reorder.
+ * The Playbooks page's state and handlers, on the list pages' hook
+ * (`useEntityListPage`) as the Skills page's: the list, the playbook
+ * commands (⌘N, ⌘D, ⌘⌫), drag to reorder. Deleting is an undo step.
  */
 export function usePlaybooksPage() {
-  const { acceleratorFor } = usePlatform();
+  const entry = useCommandEntry();
   const all = useStore('playbooks');
-  const cursor = usePlaybooksCursor();
-  const openMenu = useContextMenu();
   const save = useMutation('playbookSave');
   const reorder = useMutation('playbookReorder');
   const remove = useMutation('playbookDelete');
-  const [confirm, setConfirm] = useState<Playbook | null>(null);
   const playbooksMenu = useMenuButton();
-  const current = all.find((one) => one.id === cursor.current);
 
-  const { listRef, markNew } = useListPageCursor({
+  const page = useEntityListPage<Playbook>({
+    page: 'playbooks',
     all,
     shown: all,
-    idOf: (playbook: Playbook) => playbook.id,
-    rowIndex: (id) => all.findIndex((one) => one.id === id),
-    current: cursor.current,
+    idOf,
     status: 'ready',
-    select: selectPlaybook,
+    palette: (current) => ({
+      kinds: ['playbook'],
+      count: 1,
+      title: current.name,
+      issueKeys: [],
+    }),
+    header: (playbook) => playbook.name,
+    menu: () => [entry('playbooks.duplicate', 'Duplicate')],
+    remove: {
+      command: 'playbooks.delete',
+      run: (targets) => {
+        for (const one of targets) void remove.run({ id: one.id });
+      },
+    },
   });
-
-  usePaletteContext(
-    current
-      ? { kinds: ['playbook'], count: 1, title: current.name, issueKeys: [] }
-      : null,
-  );
+  const { current, markNew, select } = page;
 
   const create = (playbook: Playbook) => {
     void save.run({ playbook });
     markNew(playbook.id);
-    selectPlaybook(playbook.id, true);
-  };
-  const duplicate = (playbook: Playbook | undefined) => {
-    if (playbook) create(duplicatedPlaybook(playbook));
-  };
-  const askDelete = (playbook: Playbook | undefined) => {
-    if (playbook) setConfirm(playbook);
-  };
-  const deleteNow = (playbook: Playbook) => {
-    setConfirm(null);
-    const next = nextAfter(all, (one) => one.id, playbook.id);
-    void remove.run({ id: playbook.id });
-    selectPlaybook(next ? next.id : null);
+    select(playbook.id, true);
   };
 
   useCommandHandler('playbooks.new', () => create(blankPlaybook()));
-  useCommandHandler('playbooks.duplicate', () => duplicate(current), !!current);
-  useCommandHandler('playbooks.delete', () => askDelete(current), !!current);
+  useCommandHandler(
+    'playbooks.duplicate',
+    () => current && create(duplicatedPlaybook(current)),
+    !!current,
+  );
 
-  const rowMenu = (playbook: Playbook, at?: { x: number; y: number }) => {
-    selectPlaybook(playbook.id);
-    void openMenu(
-      [
-        { header: playbook.name },
-        {
-          label: 'Duplicate',
-          accelerator: acceleratorFor('playbooks.duplicate'),
-          run: () => duplicate(playbook),
-        },
-        { separator: true },
-        {
-          label: 'Delete…',
-          accelerator: acceleratorFor('playbooks.delete'),
-          run: () => askDelete(playbook),
-        },
-      ],
-      at,
-    );
-  };
-
-  /** ↵ on the row under the cursor; true when it took the key. */
-  const rowKey = (event: KeyboardEvent, focusedIndex: number) => {
-    const playbook = all[focusedIndex];
-    if (!playbook || event.metaKey || event.ctrlKey || event.altKey)
-      return false;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      selectPlaybook(playbook.id, true);
-      return true;
-    }
-    return false;
-  };
+  const openPlaybooksMenu = () =>
+    void playbooksMenu.show([entry('playbooks.new')]);
 
   const reorderable = useDragReorder(
-    all.map((one) => one.id),
+    all.map(idOf),
     (ids) => void reorder.run({ ids }),
   );
 
   return {
+    ...page,
     all,
-    openId: cursor.current,
-    listRef,
     playbooksMenu,
-    rowMenu,
-    rowKey,
+    openPlaybooksMenu,
     rowProps: reorderable.rowProps,
-    confirm,
-    deleteNow,
-    cancelConfirm: () => setConfirm(null),
   };
 }
 

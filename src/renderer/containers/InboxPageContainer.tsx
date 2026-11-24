@@ -17,7 +17,7 @@ import { useInboxTriage } from '../hooks/useInboxTriage';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
 import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
 import { InboxHeaderPresenter } from '../presenters/InboxHeaderPresenter';
@@ -130,5 +130,5 @@ export function InboxPageContainer() {
     );
   }
 
-  return <IssuesViewLayout viewRef={viewRef} header={header} body={body} />;
+  return <ListPageLayout viewRef={viewRef} header={header} body={body} />;
 }

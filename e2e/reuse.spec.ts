@@ -540,7 +540,7 @@ test.describe('the frame of a page', () => {
     const inbox = await look(page.getByTestId('inbox-header'));
     await show(page, 'myWork');
     const myWork = await look(
-      page.getByTestId('issues-view-header').locator('[data-testid]').first(),
+      page.getByTestId('list-page-top').locator('[data-testid]').first(),
     );
     await show(page, 'timesheet');
     const week = await look(page.getByTestId('week-header'));

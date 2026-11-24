@@ -1,5 +1,5 @@
 import { useErrorsPage } from '../hooks/useErrorsPage';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { ERROR_FILTERS } from '../view-models/errorsPage';
@@ -13,7 +13,7 @@ import { ErrorsListContainer } from './ErrorsListContainer';
 export function ErrorsPageContainer() {
   const page = useErrorsPage();
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       header={
         <ListPageHeaderPresenter
           title="Errors"

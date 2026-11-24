@@ -1,5 +1,5 @@
 import { useSearchPage } from '../hooks/useSearchPage';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { SearchChipsPresenter } from '../presenters/SearchChipsPresenter';
 import { SearchHeaderPresenter } from '../presenters/SearchHeaderPresenter';
@@ -16,7 +16,7 @@ import { SearchListContainer } from './SearchListContainer';
 export function SearchPageContainer({ query }: { query: string }) {
   const page = useSearchPage(query);
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       header={
         <SearchHeaderPresenter
           fieldRef={page.fieldRef}

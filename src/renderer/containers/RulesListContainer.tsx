@@ -1,58 +1,27 @@
+import type { RuleEntry } from '../../shared/data/rules';
 import type { RuleListRow } from '../../shared/rules/list';
-import { useLoaderVisible } from '../hooks/useLoaderVisible';
-import { selectRule } from '../hooks/useRulesCursor';
 import type { RulesPage } from '../hooks/useRulesPage';
-import { useTokenPx } from '../hooks/useTokenPx';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
-import { Loader } from '../primitives';
 import { ruleRowView } from '../view-models/rulesPage';
-import { VirtualListContainer } from './VirtualListContainer';
+import { EntityListContainer } from './EntityListContainer';
 
-/** The Rules page's list, or what stands in for it while it can't show. */
+/** The Rules page's list, on the list pages' container. */
 export function RulesListContainer({ page }: { page: RulesPage }) {
-  const { rules, all, rows, openId } = page;
-  const rowHeight = useTokenPx('--rule-row-min-h');
-  const phase = useLoaderVisible(rules.status === 'loading');
-  if (phase !== 'content') {
-    return phase === 'loader' && <Loader size="page" label="Loading rules" />;
-  }
-  if (rules.status === 'error' && !rules.data) {
-    return (
-      <MessagePresenter
-        title="Couldn’t load rules"
-        detail={rules.error}
-        tone="error"
-      />
-    );
-  }
+  const { rules, all } = page;
   return (
-    <VirtualListContainer<RuleListRow>
-      handleRef={page.listRef}
-      items={rows}
+    <EntityListContainer<RuleEntry, RuleListRow>
+      page={page}
+      read={{ status: rules.status, error: rules.error, loaded: !!rules.data }}
+      noun="rules"
+      label="Rules"
+      rowToken="--rule-row-min-h"
+      measure
       getKey={(row) =>
         row.kind === 'rule' ? row.entry.rule.id : 'section:specific'
       }
-      estimateSize={() => rowHeight}
-      measure
-      multiple={false}
-      isSelectable={(row) => row.kind === 'rule'}
-      skipUnselectable
-      label="Rules"
       getLabel={(row) => (row.kind === 'rule' ? row.entry.rule.name : '')}
-      selection={openId ? new Set([openId]) : new Set<string>()}
-      onSelectionChange={(next) => {
-        const id = [...next][0];
-        if (id) selectRule(id);
-      }}
-      onActivate={(ids) => ids[0] && selectRule(ids[0], true)}
-      onItemContextMenu={(row, at) =>
-        row.kind === 'rule' && page.rowMenu(row.entry, at)
-      }
-      onKeyDown={(event, navigation) =>
-        page.rowKey(event, navigation.focusedIndex)
-      }
       empty={
         <MessagePresenter
           title={all.length === 0 ? 'No rules yet' : 'No rules here'}

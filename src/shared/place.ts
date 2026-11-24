@@ -10,6 +10,12 @@ export interface Place {
   /** The issue open in an issue list's panel, and the list (`view`) it was opened on. */
   issue?: { view: string | null; key: string | null } | null;
   /**
+   * What each list page had open (`rules`, `skills`, `playbooks`, `errors`,
+   * `captures`: its item's id). Merged by page, so one page's never drops
+   * another's.
+   */
+  lists?: Record<string, string> | null;
+  /**
    * Back and forward as kept before tabs held them: the pages visited,
    * oldest first, and the one shown. Read once, for the window's first tab.
    */
@@ -46,6 +52,31 @@ export function normalizeHistory(value: unknown): PlaceHistory | null {
   return { stack: stack.slice(start, end), index };
 }
 
+/** The list pages' open items: string ids only, null ones dropped. */
+export function normalizeLists(value: unknown): Record<string, string> | null {
+  if (!value || typeof value !== 'object') return null;
+  const lists = Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === 'string' && entry[1] !== '',
+    ),
+  );
+  return Object.keys(lists).length > 0 ? lists : null;
+}
+
+/** What `nav.rememberSelection` keeps, merged into the place kept before. */
+export function mergePlace(
+  current: Place,
+  next: Partial<Omit<Place, 'lists'>> & {
+    lists?: Record<string, string | null> | null;
+  },
+): Place {
+  const { lists, ...rest } = next;
+  const merged: Place = { ...current, ...rest };
+  if (lists) merged.lists = normalizeLists({ ...current.lists, ...lists });
+  return merged;
+}
+
 export function normalizePlace(value: unknown): Place | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
@@ -61,6 +92,7 @@ export function normalizePlace(value: unknown): Place | null {
             key: typeof issue.key === 'string' ? issue.key : null,
           }
         : null,
+    lists: normalizeLists(v.lists),
     history: normalizeHistory(v.history),
     tab: typeof v.tab === 'string' ? v.tab : null,
   };

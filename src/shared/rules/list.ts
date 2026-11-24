@@ -41,10 +41,6 @@ export function ruleListRows(
   return { shown: [...general, ...specific], rows };
 }
 
-/** What deleting a rule keeps. */
-export const ruleDeleteText = (rule: Pick<Rule, 'name'>) =>
-  `“${rule.name}” will stop running. Its past matches stay in the log.`;
-
 /** An imported rule that needs a look: the statuses this site lacks. */
 export const unknownStatusesText = (names: readonly string[]) =>
   names.length > 0

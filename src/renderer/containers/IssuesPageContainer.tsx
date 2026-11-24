@@ -13,7 +13,7 @@ import { usePanelToggle } from '../hooks/usePanelToggle';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSyncMenu } from '../hooks/useSyncMenu';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { VIEW_MODE_COMMANDS } from '../view-models/epicPage';
@@ -216,7 +216,7 @@ export function IssuesViewContainer(props: IssuesViewProps) {
     );
   }
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       toolbar={toolbar}
       header={header}
       notice={props.notice}

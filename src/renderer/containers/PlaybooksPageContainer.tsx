@@ -1,8 +1,8 @@
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { usePlaybooksPage } from '../hooks/usePlaybooksPage';
-import { RulesPageLayout } from '../layouts/RulesPageLayout';
-import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
+import { KeyedListLayout } from '../layouts/KeyedListLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { PlaybooksListContainer } from './PlaybooksListContainer';
 
@@ -16,7 +16,8 @@ export function PlaybooksPageContainer() {
   const { shortcutFor } = usePlatform();
   const page = usePlaybooksPage();
   return (
-    <RulesPageLayout
+    <ListPageLayout
+      testId="playbooks-page"
       header={
         <ListPageHeaderPresenter
           title="Playbooks"
@@ -27,29 +28,10 @@ export function PlaybooksPageContainer() {
           menuLabel="Playbooks"
           menuOpen={page.playbooksMenu.open}
           menuButtonRef={page.playbooksMenu.buttonRef}
-          onOpenMenu={() =>
-            void page.playbooksMenu.show([
-              {
-                label: 'New Playbook',
-                run: () => void runCommand('playbooks.new', undefined),
-              },
-            ])
-          }
+          onOpenMenu={page.openPlaybooksMenu}
         />
       }
-      list={<PlaybooksListContainer page={page} />}
-      footer={null}
-      overlay={
-        page.confirm && (
-          <ConfirmPresenter
-            title="Delete playbook?"
-            detail={`“${page.confirm.name}” goes, and any playbook that runs it loses that step. Undo puts both back.`}
-            confirmLabel="Delete"
-            onConfirm={() => page.confirm && page.deleteNow(page.confirm)}
-            onCancel={page.cancelConfirm}
-          />
-        )
-      }
+      body={<KeyedListLayout list={<PlaybooksListContainer page={page} />} />}
     />
   );
 }

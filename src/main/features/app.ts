@@ -4,7 +4,7 @@ import { checkLink, type LinkConcern } from '../outbound/links';
 import { redactUrl } from '../../shared/errors';
 import type { Settings } from '../db/settings';
 import type { Preferences } from '../../shared/settings';
-import { normalizePlace } from '../../shared/place';
+import { mergePlace, normalizePlace } from '../../shared/place';
 import type { ThemePreference } from '../../shared/window-frame';
 import { backgroundsFromSurfaces } from '../../shared/background';
 
@@ -46,9 +46,9 @@ export function registerAppFeature({
   // Where the main window was, per account: the next launch reopens there.
   const place = normalizePlace(settings.get('app.place'));
   stores.define('app.place', place);
-  const remember = (next: Partial<NonNullable<typeof place>>) => {
+  const remember = (next: Parameters<typeof mergePlace>[1]) => {
     const current = stores.get('app.place') ?? { page: 'needs-me' };
-    const merged = { ...current, ...next };
+    const merged = mergePlace(current, next);
     settings.set('app.place', merged);
     stores.set('app.place', merged);
   };

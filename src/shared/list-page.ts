@@ -11,6 +11,26 @@ export function nextAfter<T>(
   return items[index + 1] ?? items[index - 1];
 }
 
+/**
+ * Who gets the selection when several leave at once: the first that stays
+ * after the last of them, else the nearest that stays before.
+ */
+export function nextAfterAll<T>(
+  items: readonly T[],
+  idOf: (item: T) => string,
+  ids: ReadonlySet<string>,
+): T | undefined {
+  let last = -1;
+  items.forEach((item, index) => {
+    if (ids.has(idOf(item))) last = index;
+  });
+  const stays = (item: T) => !ids.has(idOf(item));
+  return (
+    items.slice(last + 1).find(stays) ??
+    items.slice(0, Math.max(0, last)).reverse().find(stays)
+  );
+}
+
 /** An import's first ticks: everything that would change something. */
 export const changedIds = <E extends { state: string }>(
   entries: readonly E[],

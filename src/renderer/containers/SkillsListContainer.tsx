@@ -1,52 +1,28 @@
 import type { Skill } from '../../shared/skills';
 import { runCommand } from '../hooks/useCommands';
-import { useLoaderVisible } from '../hooks/useLoaderVisible';
-import { selectSkill } from '../hooks/useSkillsCursor';
 import type { SkillsPage } from '../hooks/useSkillsPage';
-import { useTokenPx } from '../hooks/useTokenPx';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SkillRowPresenter } from '../presenters/SkillRowPresenter';
-import { Loader } from '../primitives';
 import { skillRowView } from '../view-models/skillsPage';
-import { VirtualListContainer } from './VirtualListContainer';
+import { EntityListContainer } from './EntityListContainer';
 
-/** The Skills page's list, or what stands in for it while it can't show. */
+/** The Skills page's list, on the list pages' container. */
 export function SkillsListContainer({ page }: { page: SkillsPage }) {
-  const { skills, all, shown, openId } = page;
-  const rowHeight = useTokenPx('--rule-row-min-h');
-  const phase = useLoaderVisible(skills.status === 'loading');
-  if (phase !== 'content') {
-    return phase === 'loader' && <Loader size="page" label="Loading skills" />;
-  }
-  if (skills.status === 'error' && !skills.data) {
-    return (
-      <MessagePresenter
-        title="Couldn’t load skills"
-        detail={skills.error}
-        tone="error"
-      />
-    );
-  }
+  const { skills, all } = page;
   return (
-    <VirtualListContainer<Skill>
-      handleRef={page.listRef}
-      items={shown}
-      getKey={(skill) => skill.id}
-      estimateSize={() => rowHeight}
-      measure
-      multiple={false}
-      label="Skills"
-      getLabel={(skill) => skill.name}
-      selection={openId ? new Set([openId]) : new Set<string>()}
-      onSelectionChange={(next) => {
-        const id = [...next][0];
-        if (id) selectSkill(id);
+    <EntityListContainer<Skill>
+      page={page}
+      read={{
+        status: skills.status,
+        error: skills.error,
+        loaded: !!skills.data,
       }}
-      onActivate={(ids) => ids[0] && selectSkill(ids[0], true)}
-      onItemContextMenu={(skill, at) => page.rowMenu(skill, at)}
-      onKeyDown={(event, navigation) =>
-        page.rowKey(event, navigation.focusedIndex)
-      }
+      noun="skills"
+      label="Skills"
+      rowToken="--rule-row-min-h"
+      measure
+      getKey={(skill) => skill.id}
+      getLabel={(skill) => skill.name}
       empty={
         <MessagePresenter
           title={all.length === 0 ? 'No skills yet' : 'No skills here'}

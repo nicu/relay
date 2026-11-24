@@ -12,7 +12,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { AssistantHeaderPresenter } from '../presenters/AssistantHeaderPresenter';
 import { ConversationRowPresenter } from '../presenters/ConversationRowPresenter';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
@@ -121,7 +121,7 @@ export function AssistantHistoryContainer({
   }
 
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       header={
         <AssistantHeaderPresenter
           query={search.query}

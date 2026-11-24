@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedIds, nextAfter, toggledId } from '../list-page';
+import { changedIds, nextAfter, nextAfterAll, toggledId } from '../list-page';
 
 const idOf = (item: string) => item;
 
@@ -14,6 +14,27 @@ describe('nextAfter', () => {
 
   it('has nothing left after the only item', () => {
     expect(nextAfter(['a'], idOf, 'a')).toBeUndefined();
+  });
+});
+
+describe('nextAfterAll', () => {
+  it('moves past the last of those leaving', () => {
+    const ids = new Set(['b', 'c']);
+    expect(nextAfterAll(['a', 'b', 'c', 'd'], idOf, ids)).toBe('d');
+  });
+
+  it('skips one leaving that sits after the last picked', () => {
+    const ids = new Set(['a', 'c']);
+    expect(nextAfterAll(['a', 'b', 'c'], idOf, ids)).toBe('b');
+  });
+
+  it('falls back to the nearest before at the end', () => {
+    const ids = new Set(['c', 'd']);
+    expect(nextAfterAll(['a', 'b', 'c', 'd'], idOf, ids)).toBe('b');
+  });
+
+  it('has nothing left when all go', () => {
+    expect(nextAfterAll(['a'], idOf, new Set(['a']))).toBeUndefined();
   });
 });
 

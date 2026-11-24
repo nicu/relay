@@ -1,7 +1,7 @@
 import { useCapturesPage } from '../hooks/useCapturesPage';
 import { useCommandEntry } from '../hooks/useCommandEntry';
 import { useMenuButton } from '../hooks/useContextMenu';
-import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { ListPageLayout } from '../layouts/ListPageLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { CAPTURE_FILTERS } from '../view-models/capturesPage';
@@ -18,7 +18,7 @@ export function CapturesPageContainer() {
   const entry = useCommandEntry();
   const menu = useMenuButton();
   return (
-    <IssuesViewLayout
+    <ListPageLayout
       header={
         <ListPageHeaderPresenter
           title="Captures"

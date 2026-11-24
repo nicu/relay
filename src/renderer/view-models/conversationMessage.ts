@@ -48,10 +48,7 @@ export interface MessageAction {
 
 /** One note under an answer, for what became of its draft. */
 export interface MessageEvent {
-  testId:
-    | 'chat-suggested'
-    | 'chat-discarded'
-    | 'chat-outcome';
+  testId: 'chat-suggested' | 'chat-discarded' | 'chat-outcome';
   icon: IconName;
   tone?: 'ok';
   text: string;

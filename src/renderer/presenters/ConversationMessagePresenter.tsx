@@ -100,11 +100,7 @@ export function ConversationMessagePresenter({
 
     case 'stopped':
       return row(
-        <ChatDivider
-          testId="chat-stopped"
-          icon="stop"
-          action={shape.action}
-        >
+        <ChatDivider testId="chat-stopped" icon="stop" action={shape.action}>
           Stopped
         </ChatDivider>,
       );

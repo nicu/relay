@@ -41,12 +41,12 @@ describe('itemActions', () => {
     expect(on.approveAsk).toHaveBeenCalledWith('a', 'PAY-1');
   });
 
-  it('opens a draft’s conversation only while a model is set up', () => {
+  it('opens a draft’s chat only while a model is set up', () => {
     const item = MockInboxItem({
       ask: MockInboxAsk({ review: MockInboxReview() }),
     });
     expect(labels(itemActions(item, handlers()))).toEqual([
-      'Open conversation',
+      'Open chat',
       'Done',
     ]);
     const off = handlers({ assistantOn: false });

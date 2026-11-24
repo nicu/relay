@@ -1873,7 +1873,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Default app',
             paletteLabel: 'Open in: default app',
             description:
-              'Where Open in…’s shortcut and the issue header’s button start a conversation.',
+              'Where Open in…’s shortcut and the issue header’s button start a chat.',
             control: {
               type: 'select',
               pref: 'agentDefault',

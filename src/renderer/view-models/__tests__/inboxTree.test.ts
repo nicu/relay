@@ -63,8 +63,8 @@ describe('inboxRowView', () => {
 
 describe('readToggleView', () => {
   it('offers the other state', () => {
-    expect(readToggleView(true).label).toBe('Mark read');
-    expect(readToggleView(false).label).toBe('Mark unread');
+    expect(readToggleView(true).label).toBe('Mark as read');
+    expect(readToggleView(false).label).toBe('Mark as unread');
   });
 });
 

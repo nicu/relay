@@ -219,9 +219,7 @@ describe('the ask box', () => {
   it('turns Ask into Stop while its chat’s turn runs', () => {
     globalThis.fakeBridge.setStore('assistant.turns', { t1: MockTurn() });
     renderApp(<ConversationComposerContainer {...issueChat(asked)} />);
-    expect(
-      screen.getByTestId('chat-composer-stop'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('chat-composer-stop')).toBeInTheDocument();
     expect(screen.queryByTestId('chat-composer-ask')).toBeNull();
   });
 

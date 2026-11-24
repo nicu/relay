@@ -47,7 +47,7 @@ export function createFieldAsks(deps: {
       });
     }
     const conversation = repo.get(conversationId);
-    if (!conversation) throw new Error('That conversation was deleted.');
+    if (!conversation) throw new Error('That chat was deleted.');
     return chats.aim(conversation, issueKey);
   };
 

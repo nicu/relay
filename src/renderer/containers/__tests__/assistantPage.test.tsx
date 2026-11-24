@@ -62,9 +62,9 @@ describe('the Assistant page', () => {
     });
     answerChats([chat], MockDetail([MockMessage()]));
     renderApp(<AssistantPageContainer />);
-    expect(
-      await screen.findByTestId('chat-row-title'),
-    ).toHaveTextContent('First chat');
+    expect(await screen.findByTestId('chat-row-title')).toHaveTextContent(
+      'First chat',
+    );
     const [title] = await screen.findAllByTestId('chat-header-title');
     expect(title).toHaveTextContent('First chat');
   });

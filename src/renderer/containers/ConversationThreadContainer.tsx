@@ -130,9 +130,7 @@ export function ConversationThreadContainer({
       empty=""
       list={
         <ThreadListContainer
-          label={
-            issueKey ? `Assistant conversation on ${issueKey}` : 'Conversation'
-          }
+          label={issueKey ? `Assistant chat on ${issueKey}` : 'Chat'}
           rows={rows}
           outerScroll
           // A chat: kept at the newest while the user is there; asking

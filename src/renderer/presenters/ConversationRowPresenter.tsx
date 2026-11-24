@@ -39,11 +39,7 @@ export function ConversationRowPresenter({
       title={
         <>
           {view.tags.map((key) => (
-            <IssueKeyPresenter
-              key={key}
-              issueKey={key}
-              testId="chat-row-tag"
-            />
+            <IssueKeyPresenter key={key} issueKey={key} testId="chat-row-tag" />
           ))}
           {view.moreTags > 0 && (
             <Text testId="chat-row-more-tags" variant="entryAge">

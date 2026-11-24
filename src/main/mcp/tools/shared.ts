@@ -121,7 +121,7 @@ export const issueKey = z.string().min(1).describe('Issue key, e.g. ONE-12.');
 
 /** Why a tool can't work on an issue the app hasn't stored. */
 export const notStored = (key: string) =>
-  `${key} isn't stored locally. Use search_issues, or jql_search with \`key = ${key}\` to fetch it from Jira, then try again.`;
+  `${key} isn't stored locally. Find it with search_issues, or, when Jira searches are allowed, fetch it with jql_search (\`key = ${key}\`), then try again.`;
 
 /** An ISO 8601 date-time as epoch ms; throws a sentence otherwise. */
 export function dateTime(text: string) {

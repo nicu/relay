@@ -34,7 +34,7 @@ export function AssistantChatHeadPresenter({
           testId="chat-window-minimize"
           size="header"
           icon="minus"
-          label="Minimise"
+          label="Minimize"
           shortcut={minimiseShortcut}
           onClick={onMinimise}
         />

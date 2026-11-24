@@ -496,7 +496,9 @@ test.describe('a menu', () => {
       });
       // Its menu is an issue's, as a calendar block's is.
       await chip.click({ button: 'right' });
-      await expect(page.getByTestId('menu-item-issue-open-in-tab')).toBeVisible();
+      await expect(
+        page.getByTestId('menu-item-issue-open-in-tab'),
+      ).toBeVisible();
       await press(page, 'Escape');
     }
     // The Timesheet's month sizes a chip by its time; an issue's is one line.

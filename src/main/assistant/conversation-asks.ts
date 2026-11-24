@@ -129,7 +129,7 @@ export function createConversationAsks(deps: {
 
   const send = ({ conversationId, text }: CommandParams<'assistant.send'>) => {
     const conversation = repo.get(conversationId);
-    if (!conversation) throw new Error('That conversation was deleted.');
+    if (!conversation) throw new Error('That chat was deleted.');
     const words = text.trim();
     if (!words) throw new Error('Ask something first.');
     return { turnId: askText(conversation, words) };
@@ -152,7 +152,7 @@ export function createConversationAsks(deps: {
       });
     }
     const conversation = repo.get(params.conversationId);
-    if (!conversation) throw new Error('That conversation was deleted.');
+    if (!conversation) throw new Error('That chat was deleted.');
     if (
       params.repos === undefined ||
       isEqual(params.repos, conversation.repos)
@@ -185,7 +185,7 @@ export function createConversationAsks(deps: {
       throw new Error('That answer was deleted.');
     }
     const conversation = repo.get(answered.conversationId);
-    if (!conversation) throw new Error('That conversation was deleted.');
+    if (!conversation) throw new Error('That chat was deleted.');
     const messages = repo.messages(conversation.id);
     const at = messages.findIndex((m) => m.id === messageId);
     const request = messages

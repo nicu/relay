@@ -42,7 +42,7 @@ export function itemActions(
       ...(handlers.assistantOn
         ? [
             {
-              label: 'Open conversation',
+              label: 'Open chat',
               onClick: () => handlers.openConversation(review),
             },
           ]

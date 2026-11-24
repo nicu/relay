@@ -144,7 +144,7 @@ export function WindowFrameLayout({
                 as="aside"
                 tone={inspectorTone}
                 edge="left"
-                label="Inspector"
+                label="Side panel"
                 className={styles.inspector}
                 findable
               >

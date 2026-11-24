@@ -86,7 +86,7 @@ export function inboxRowView(item: InboxItem, now: number) {
 export const readToggleView = (unread: boolean) =>
   ({
     icon: unread ? 'dot-hollow' : 'dot-filled',
-    label: unread ? 'Mark read' : 'Mark unread',
+    label: unread ? 'Mark as read' : 'Mark as unread',
   }) as const;
 
 /** One item cleared today: `label` is an issue key, or `Worklog`. */

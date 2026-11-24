@@ -35,7 +35,7 @@ export function createTargetQuestions(deps: {
     const question = message?.targetQuestion;
     if (!message || !question) throw new Error('That question was deleted.');
     const conversation = repo.get(message.conversationId);
-    if (!conversation) throw new Error('That conversation was deleted.');
+    if (!conversation) throw new Error('That chat was deleted.');
     return { message, question, conversation };
   };
 

@@ -17,10 +17,7 @@ const answers = (page: Page) => page.getByTestId('chat-answer');
 
 /** Types into the chat's ask box, as the user would. */
 async function ask(page: Page, words: string) {
-  await page
-    .getByTestId('chat-composer')
-    .locator('[contenteditable]')
-    .click();
+  await page.getByTestId('chat-composer').locator('[contenteditable]').click();
   await page.keyboard.type(words);
 }
 
@@ -128,9 +125,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
     WEEKLY,
   );
   await page
-    .locator(
-      '[data-testid="chat-starter"][data-skill-id="weekly-summary"]',
-    )
+    .locator('[data-testid="chat-starter"][data-skill-id="weekly-summary"]')
     .click();
   await expect(answers(page).last()).toContainText('Next week');
   await toastsGone(page);

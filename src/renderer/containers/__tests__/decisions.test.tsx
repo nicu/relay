@@ -89,7 +89,9 @@ describe('an epic’s Decisions', () => {
     const root = await rail(DECISIONS);
     const row = await within(root).findByTestId('decision-row');
     fireEvent.contextMenu(row);
-    fireEvent.click(await screen.findByTestId('menu-item-decisions-open-editor'));
+    fireEvent.click(
+      await screen.findByTestId('menu-item-decisions-open-editor'),
+    );
     await waitFor(() =>
       expect(ran).toHaveBeenCalledWith('decisions.openEditor', {
         epicKey: 'NW-100',

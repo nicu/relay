@@ -212,7 +212,7 @@ export function actionTokens(action: Action): RuleToken[] {
     case 'snooze':
       return [{ text: `Snooze ${formatHours(action.hours)}`, kind: 'flow' }];
     case 'mark_read':
-      return [{ text: 'Mark read', kind: 'flow' }];
+      return [{ text: 'Mark as read', kind: 'flow' }];
     case 'assistant':
       return [
         {
@@ -362,7 +362,7 @@ export const ACTION_LABELS: Record<Action['do'], string> = {
   clear: 'Clear from Inbox',
   notify: 'Notify',
   snooze: 'Snooze',
-  mark_read: 'Mark read',
+  mark_read: 'Mark as read',
   assistant: 'Ask the Assistant',
   transition: 'Move to',
   comment: 'Comment',

@@ -14,10 +14,7 @@ const answers = (page: Page) => page.getByTestId('chat-answer');
 
 /** Types into the chat's ask box, as the user would. */
 async function ask(page: Page, words: string) {
-  await page
-    .getByTestId('chat-composer')
-    .locator('[contenteditable]')
-    .click();
+  await page.getByTestId('chat-composer').locator('[contenteditable]').click();
   await page.keyboard.type(words);
 }
 

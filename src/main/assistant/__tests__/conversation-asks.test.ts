@@ -44,7 +44,7 @@ describe('asking the Assistant', () => {
       'Ask something first.',
     );
     expect(() => h.asks.send({ conversationId: 'gone', text: 'Hi' })).toThrow(
-      'That conversation was deleted.',
+      'That chat was deleted.',
     );
   });
 

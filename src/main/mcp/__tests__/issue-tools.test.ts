@@ -37,7 +37,7 @@ describe('an issue the app has not stored', () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "NW-404 isn't stored locally. Use search_issues, or jql_search with `key = NW-404` to fetch it from Jira, then try again.",
+        "NW-404 isn't stored locally. Find it with search_issues, or, when Jira searches are allowed, fetch it with jql_search (`key = NW-404`), then try again.",
     });
   });
 

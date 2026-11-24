@@ -90,7 +90,7 @@ test('create a rule, and see it in the list', async ({ page }) => {
   await page.getByTestId('rule-condition-row-value').first().click();
   await page.getByTestId('picker-item-comment').click();
   await press(page, 'Escape');
-  await page.getByTestId('editor-footer-save').click();
+  await page.getByTestId('editor-toolbar-save').click();
 
   const row = rule(page, 'Comments on my work');
   await expect(row).toBeVisible();
@@ -104,7 +104,7 @@ test('delete a rule, and undo', async ({ page }) => {
   await page.getByTestId('list-page-header-new').click();
   await expect(rule(page, 'New rule')).toBeVisible();
 
-  await page.getByTestId('editor-footer-lead').click();
+  await page.getByTestId('editor-toolbar-lead').click();
   const confirm = page.getByTestId('confirm-accept');
   await expect(confirm.or(toast(page).getByText('Deleted'))).toBeVisible();
   if (await confirm.isVisible()) await confirm.click();
@@ -122,7 +122,9 @@ test('built-in rules cannot be deleted', async ({ page }) => {
   await ready(page);
   await show(page, 'rules');
   await rule(page, 'Mentioned me').click();
-  await expect(page.getByTestId('editor-footer-lead')).not.toHaveText('Delete');
+  await expect(page.getByTestId('editor-toolbar-lead')).not.toHaveText(
+    'Delete',
+  );
 });
 
 test('the list filters by what rules do', async ({ page }) => {

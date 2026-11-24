@@ -6,12 +6,11 @@ import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
 import { useRuleEditor } from '../hooks/useRuleEditor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
-import { EditorFooterPresenter } from '../presenters/EditorFooterPresenter';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { SaveImpactPresenter } from '../presenters/SaveImpactPresenter';
 import { RuleFormContainer } from './RuleFormContainer';
 
-/** One rule's editor: the form over its draft, Save, Restore and Delete. */
+/** One rule's editor: the form over its draft, Save, Restore and Delete on its toolbar. */
 export function RuleEditorPanelContainer({
   entry,
   all,
@@ -37,23 +36,13 @@ export function RuleEditorPanelContainer({
           title="Rule"
           saved={editor.saved}
           sideSwitch={sideSwitch}
-        />
-      }
-      body={
-        <RuleFormContainer
-          rule={draft}
-          all={all}
-          focusName={focusEditor}
-          onChange={editor.update}
-        />
-      }
-      footer={
-        <EditorFooterPresenter
           lead={
             draft.builtIn
               ? { label: 'Reset to default', onClick: editor.resetToDefault }
               : {
                   label: 'Delete',
+                  icon: 'trash',
+                  shortcut: shortcutFor('rules.delete'),
                   onClick: () => void runCommand('rules.delete', undefined),
                 }
           }
@@ -70,6 +59,14 @@ export function RuleEditorPanelContainer({
               />
             )
           }
+        />
+      }
+      body={
+        <RuleFormContainer
+          rule={draft}
+          all={all}
+          focusName={focusEditor}
+          onChange={editor.update}
         />
       }
     />

@@ -5,10 +5,12 @@
 import { formatAge, formatDay } from '../../shared/format';
 import {
   ERROR_SOURCE_LABELS,
+  errorActions,
   errorFacts,
   type ErrorEntry,
   type ErrorSource,
 } from '../../shared/errors';
+import type { PlainCommandId } from '../../shared/commands';
 import type { IconName, IconTone, SegmentedOption } from '../primitives';
 
 export type ErrorsFilter = 'all' | ErrorSource;
@@ -66,3 +68,38 @@ export function errorDetailFacts(entry: ErrorEntry) {
 
 export const errorsFilterSource = (filter: ErrorsFilter) =>
   filter === 'all' ? null : filter;
+
+/**
+ * The panel toolbar's buttons for an error: what can be done about it,
+ * each the command that acts on the open error.
+ */
+export function errorTools(entry: ErrorEntry) {
+  const can = errorActions(entry);
+  const tools: { icon: IconName; label: string; command: PlainCommandId }[] =
+    [];
+  if (can.issue) {
+    tools.push({
+      icon: 'external',
+      label: `Open ${can.issue}`,
+      command: 'errors.openIssue',
+    });
+  }
+  if (can.opId !== null) {
+    tools.push(
+      { icon: 'refused', label: 'Retry', command: 'errors.retry' },
+      { icon: 'trash', label: 'Discard', command: 'errors.discard' },
+    );
+  }
+  if (can.plugin) {
+    tools.push({
+      icon: 'plug',
+      label: 'Restart Plugin',
+      command: 'errors.restartPlugin',
+    });
+  }
+  tools.push(
+    { icon: 'copy', label: 'Copy Details', command: 'errors.copySelected' },
+    { icon: 'trash', label: 'Delete Error', command: 'errors.deleteSelected' },
+  );
+  return tools;
+}

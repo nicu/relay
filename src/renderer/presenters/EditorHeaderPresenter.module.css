@@ -1,0 +1,7 @@
+/* The stored-changes question, under the toolbar while edited. */
+.question {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: var(--sp-8) var(--panel-pad-x) 0;
+}

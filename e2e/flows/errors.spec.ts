@@ -11,6 +11,12 @@ import {
   sidebarStatus,
 } from '../helpers';
 
+/** One of the panel toolbar's buttons, by its label. */
+const tool = (page: Page, label: string) =>
+  page.locator(
+    `[data-testid="switched-panel-header-tool"][data-tool="${label}"]`,
+  );
+
 const errorRow = (page: Page, text: string) =>
   page.getByTestId('error-row').filter({ hasText: text });
 
@@ -100,11 +106,8 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
   await expect(page.getByTestId('error-detail-facts')).toContainText(
     'worklogs-csv',
   );
-  await expect(
-    page
-      .getByTestId('error-detail')
-      .getByRole('button', { name: 'Restart Plugin' }),
-  ).toBeVisible();
+  // What can be done is on the panel's toolbar.
+  await expect(tool(page, 'Restart Plugin')).toBeVisible();
 
   // A restart keeps them all.
   await app.close();
@@ -127,7 +130,7 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
     await expect(next.getByTestId('error-detail-facts')).toContainText(
       'Still failing',
     );
-    await detail.getByRole('button', { name: 'Retry' }).click();
+    await tool(next, 'Retry').click();
     const created = await jira.request({
       method: 'POST',
       path: `${API}/issue`,

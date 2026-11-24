@@ -4,7 +4,7 @@ import {
   CaptureDetailPresenter,
   type CapturePreview,
 } from '../presenters/CaptureDetailPresenter';
-import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import {
   captureFacts,
   captureSubject,
@@ -18,12 +18,7 @@ export function CaptureDetailContainer({
   capture: Capture | null;
 }) {
   if (!capture) {
-    return (
-      <MessagePresenter
-        title="No capture selected"
-        detail="Pick one in the list to see it here."
-      />
-    );
+    return <EmptyPanelPresenter kind="capture" />;
   }
   const name = captureSubject(capture);
   const preview: CapturePreview =

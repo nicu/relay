@@ -1,7 +1,7 @@
 import { useSkills } from '../data/useSkills';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useSkillsCursor } from '../hooks/useSkillsCursor';
-import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { Loader } from '../primitives';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { SkillEditorPanelContainer } from './SkillEditorPanelContainer';
@@ -19,10 +19,13 @@ export function SkillEditorContainer() {
     return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
   }
   if (!skill) {
+    // Nothing open: the empty panel, under the editor's own header row.
     return (
-      <MessagePresenter
-        title="No skill open"
-        detail="Pick a skill in the list, or start a new one."
+      <SidePanelSwitchContainer
+        firstLabel="Skill"
+        details={(sideSwitch) => (
+          <EmptyPanelPresenter kind="skill" sideSwitch={sideSwitch} />
+        )}
       />
     );
   }

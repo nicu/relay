@@ -11,7 +11,6 @@ import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSkillEditor } from '../hooks/useSkillEditor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
-import { EditorFooterPresenter } from '../presenters/EditorFooterPresenter';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { SkillFormPresenter } from '../presenters/SkillFormPresenter';
 import { skillIcon } from '../view-models/conversationEntries';
@@ -21,7 +20,7 @@ import {
   skillReadViews,
 } from '../view-models/skillsPage';
 
-/** One skill's editor: the form over its draft, Save, Restore and Delete. */
+/** One skill's editor: the form over its draft, Save, Restore and Delete on its toolbar. */
 export function SkillEditorPanelContainer({
   skill,
   focusEditor,
@@ -46,6 +45,22 @@ export function SkillEditorPanelContainer({
           title="Skill"
           saved={editor.saved}
           sideSwitch={sideSwitch}
+          lead={{
+            label: 'Delete',
+            icon: 'trash',
+            shortcut: shortcutFor('skills.delete'),
+            onClick: () => void runCommand('skills.delete', undefined),
+          }}
+          secondary={{
+            label: 'Duplicate',
+            icon: 'copy',
+            shortcut: shortcutFor('skills.duplicate'),
+            onClick: () => void runCommand('skills.duplicate', undefined),
+          }}
+          unsaved={editor.unsaved}
+          saveShortcut={shortcutFor('skills.save')}
+          onSave={editor.saveDraft}
+          onRestore={editor.restore}
         />
       }
       body={
@@ -79,23 +94,6 @@ export function SkillEditorPanelContainer({
           targetOpen={editor.targetOpen}
           targetButtonRef={editor.targetButtonRef}
           onOpenTarget={editor.openTarget}
-        />
-      }
-      footer={
-        <EditorFooterPresenter
-          lead={{
-            label: 'Delete',
-            onClick: () => void runCommand('skills.delete', undefined),
-          }}
-          secondary={{
-            label: 'Duplicate',
-            shortcut: shortcutFor('skills.duplicate'),
-            onClick: () => void runCommand('skills.duplicate', undefined),
-          }}
-          unsaved={editor.unsaved}
-          saveShortcut={shortcutFor('skills.save')}
-          onSave={editor.saveDraft}
-          onRestore={editor.restore}
         />
       }
     />

@@ -34,5 +34,10 @@ export function InboxDetailContainer({
   if (items.length === 0 && snoozed.length > 0) {
     return <InboxSnoozedContainer snoozed={snoozed} />;
   }
-  return <EmptyPanelPresenter kind={items.length ? 'item' : 'caught-up'} />;
+  return (
+    <EmptyPanelPresenter
+      kind={items.length ? 'item' : 'caught-up'}
+      sideSwitch={sideSwitch}
+    />
+  );
 }

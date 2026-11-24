@@ -1,7 +1,7 @@
 import { useRules } from '../data/useRules';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRulesCursor } from '../hooks/useRulesCursor';
-import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { Loader } from '../primitives';
 import { RuleEditorPanelContainer } from './RuleEditorPanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
@@ -20,10 +20,13 @@ export function RuleEditorContainer() {
     return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
   }
   if (!all || !entry) {
+    // Nothing open: the empty panel, under the editor's own header row.
     return (
-      <MessagePresenter
-        title="No rule open"
-        detail="Pick a rule in the list, or start a new one."
+      <SidePanelSwitchContainer
+        firstLabel="Rule"
+        details={(sideSwitch) => (
+          <EmptyPanelPresenter kind="rule" sideSwitch={sideSwitch} />
+        )}
       />
     );
   }

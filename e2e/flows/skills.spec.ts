@@ -5,7 +5,7 @@ import { assistantOn, press, ready, show, undo } from '../helpers';
 const skill = (page: Page, name: string) =>
   page.locator(`[data-testid="skill-row"][data-skill-name="${name}"]`);
 const name = (page: Page) => page.getByTestId('skill-form-name');
-const save = (page: Page) => page.getByTestId('editor-footer-save');
+const save = (page: Page) => page.getByTestId('editor-toolbar-save');
 
 /** The Skills page, once a model is set up (the demo has none). */
 async function showSkills(page: Page, app: ElectronApplication) {
@@ -74,7 +74,7 @@ test('Restore drops a skill’s unsaved edits', async ({ app, page }) => {
   await skill(page, 'Edge cases').click();
 
   await name(page).fill('Corner cases');
-  await page.getByTestId('editor-footer-restore').click();
+  await page.getByTestId('editor-toolbar-restore').click();
 
   await expect(name(page)).toHaveValue('Edge cases');
   await expect(save(page)).toHaveCount(0);

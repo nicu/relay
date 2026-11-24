@@ -6,7 +6,6 @@ import { usePlatform } from '../hooks/usePlatform';
 import { usePlaybookEditor } from '../hooks/usePlaybookEditor';
 import { useStore } from '../hooks/useStore';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
-import { EditorFooterPresenter } from '../presenters/EditorFooterPresenter';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { PlaybookFormPresenter } from '../presenters/PlaybookFormPresenter';
 import { stepView } from '../view-models/playbooksPage';
@@ -36,6 +35,22 @@ export function PlaybookEditorPanelContainer({
           title="Playbook"
           saved={editor.saved}
           sideSwitch={sideSwitch}
+          lead={{
+            label: 'Delete',
+            icon: 'trash',
+            shortcut: shortcutFor('playbooks.delete'),
+            onClick: () => void runCommand('playbooks.delete', undefined),
+          }}
+          secondary={{
+            label: 'Duplicate',
+            icon: 'copy',
+            shortcut: shortcutFor('playbooks.duplicate'),
+            onClick: () => void runCommand('playbooks.duplicate', undefined),
+          }}
+          unsaved={editor.unsaved}
+          saveShortcut={shortcutFor('playbooks.saveDraft')}
+          onSave={editor.saveDraft}
+          onRestore={editor.restore}
         />
       }
       body={
@@ -52,23 +67,6 @@ export function PlaybookEditorPanelContainer({
           onOpenStep={editor.openStep}
           onRemoveStep={editor.removeStep}
           onTextChange={editor.setText}
-        />
-      }
-      footer={
-        <EditorFooterPresenter
-          lead={{
-            label: 'Delete',
-            onClick: () => void runCommand('playbooks.delete', undefined),
-          }}
-          secondary={{
-            label: 'Duplicate',
-            shortcut: shortcutFor('playbooks.duplicate'),
-            onClick: () => void runCommand('playbooks.duplicate', undefined),
-          }}
-          unsaved={editor.unsaved}
-          saveShortcut={shortcutFor('playbooks.saveDraft')}
-          onSave={editor.saveDraft}
-          onRestore={editor.restore}
         />
       }
     />

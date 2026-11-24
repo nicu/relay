@@ -157,5 +157,11 @@ export function WindowInspectorContainer({
   if (id === 'skills') return <SkillEditorContainer />;
   if (id === 'playbooks') return <PlaybookEditorContainer />;
   // A page that's gone (`PageContainer` says so): nothing beside it.
-  return <EmptyPanelPresenter kind="nothing" />;
+  return (
+    <SidePanelSwitchContainer
+      details={(sideSwitch) => (
+        <EmptyPanelPresenter kind="nothing" sideSwitch={sideSwitch} />
+      )}
+    />
+  );
 }

@@ -1,6 +1,6 @@
 import { usePlaybooksCursor } from '../hooks/usePlaybooksCursor';
 import { useStore } from '../hooks/useStore';
-import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { PlaybookEditorPanelContainer } from './PlaybookEditorPanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
@@ -11,10 +11,13 @@ export function PlaybookEditorContainer() {
     (one) => one.id === cursor.current,
   );
   if (!playbook) {
+    // Nothing open: the empty panel, under the editor's own header row.
     return (
-      <MessagePresenter
-        title="No playbook open"
-        detail="Pick a playbook in the list, or start a new one."
+      <SidePanelSwitchContainer
+        firstLabel="Playbook"
+        details={(sideSwitch) => (
+          <EmptyPanelPresenter kind="playbook" sideSwitch={sideSwitch} />
+        )}
       />
     );
   }

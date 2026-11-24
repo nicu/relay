@@ -7,8 +7,6 @@ interface DetailPanelLayoutProps {
   body: ReactNode;
   /** The body scrolls and pads itself (a switched panel's pane). */
   bare?: boolean;
-  /** A row under the body (the rule editor's Save · Restore). */
-  footer?: ReactNode;
   /** Names the panel for code that asks where focus is (`data-panel`). */
   name?: string;
   onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
@@ -19,7 +17,6 @@ export function DetailPanelLayout({
   header,
   body,
   bare,
-  footer,
   name,
   onKeyDown,
 }: DetailPanelLayoutProps) {
@@ -37,7 +34,6 @@ export function DetailPanelLayout({
       >
         {body}
       </div>
-      {footer}
     </div>
   );
 }

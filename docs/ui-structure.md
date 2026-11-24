@@ -2,6 +2,8 @@
 
 How renderer code is organised. The four roles are summarised in `CLAUDE.md`; this file holds the detail.
 
+The words it draws (names, casing, punctuation, empty states, toasts, command titles and ids) follow [copy.md](copy.md).
+
 ## Folders
 
 ```

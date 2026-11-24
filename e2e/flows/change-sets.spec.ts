@@ -13,13 +13,13 @@ test('changes proposed from elsewhere wait in the title bar, out of Inbox; ↵ a
   page,
 }) => {
   await ready(page);
-  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
 
   await propose(page);
   await expect(status(page)).toHaveText(/1 to review/);
   // Nothing pops up, and Inbox holds Jira issues only.
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
 
   await status(page).click();
   await expect(dialog(page)).toBeVisible();
@@ -49,5 +49,5 @@ test('changes proposed from elsewhere wait in the title bar, out of Inbox; ↵ a
   await page.getByTestId('change-set-dismiss').click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(status(page)).toHaveCount(0);
-  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
 });

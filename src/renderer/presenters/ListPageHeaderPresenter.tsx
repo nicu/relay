@@ -4,8 +4,18 @@ import {
   HeaderBar,
   Segmented,
   Text,
+  type IconName,
   type SegmentedOption,
 } from '../primitives';
+
+/** A button that goes elsewhere, before the page's menu (Inbox's Rules). */
+export interface ListPageHeaderLink {
+  /** Its test id's end: `list-page-header-rules`. */
+  id: string;
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+}
 
 interface ListPageHeaderPresenterProps<F extends string> {
   /** "Rules", "Skills". */
@@ -15,6 +25,8 @@ interface ListPageHeaderPresenterProps<F extends string> {
   newLabel?: string;
   newShortcut?: string;
   onNew?: () => void;
+  /** Before the menu: where else to go (Inbox's Rules). */
+  links?: readonly ListPageHeaderLink[];
   /** The page's menu (what acts on all of them): "Rules", "Skills". */
   menuLabel: string;
   menuOpen: boolean;
@@ -30,8 +42,9 @@ interface ListPageHeaderPresenterProps<F extends string> {
 }
 
 /**
- * A page of things shown in the right panel (the Rules page's rules,
- * Skills, Errors): `Title 12` … `+ New …` `Menu` `All | …`.
+ * A list page's header (Inbox, Rules, Skills, Playbooks, Errors,
+ * Captures): `Title 12` … `+ New …` `Link` `Menu` `All | …`, the switch
+ * last.
  */
 export function ListPageHeaderPresenter<F extends string>({
   title,
@@ -39,6 +52,7 @@ export function ListPageHeaderPresenter<F extends string>({
   newLabel,
   newShortcut,
   onNew,
+  links = [],
   menuLabel,
   menuOpen,
   menuButtonRef,
@@ -60,6 +74,15 @@ export function ListPageHeaderPresenter<F extends string>({
               onClick={onNew}
             />
           )}
+          {links.map((link) => (
+            <GhostButton
+              key={link.id}
+              testId={`list-page-header-${link.id}`}
+              icon={link.icon}
+              label={link.label}
+              onClick={link.onClick}
+            />
+          ))}
           <GhostButton
             testId="list-page-header-menu"
             icon="sliders"

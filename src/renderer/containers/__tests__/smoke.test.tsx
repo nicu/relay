@@ -16,7 +16,9 @@ it('renders Inbox from typed mocks through the real hooks', async () => {
   );
   const { container } = renderApp(<InboxPageContainer />);
   await waitFor(() => expect(bridge.reads.inbox).toBeGreaterThan(0));
-  expect(await screen.findByTestId('inbox-title')).toHaveTextContent('Inbox');
+  expect(
+    await screen.findByTestId('list-page-header-heading'),
+  ).toHaveTextContent('Inbox');
   expect(await screen.findByTestId('inbox-item')).toBeInTheDocument();
   expectEveryControlHasTestId(container);
 });

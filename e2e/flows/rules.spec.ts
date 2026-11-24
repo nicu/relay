@@ -39,7 +39,7 @@ test('Rules opens from Inbox, not the sidebar', async ({ page }) => {
   await expect(
     page.locator('[data-testid="sidebar-nav"][data-nav-id="rules"]'),
   ).toHaveCount(0);
-  await page.getByTestId('inbox-header-rules').click();
+  await page.getByTestId('list-page-header-rules').click();
   await expect(rule(page, 'Mentioned me')).toBeVisible();
 });
 

@@ -20,12 +20,14 @@ export function useListFilter<F extends string = string>(
   return [kept ?? fallback, set];
 }
 
+const NONE: readonly string[] = [];
+
 /**
  * A view's folded groups (store `views`), folded and unfolded by
  * `views.toggleFold`; `setFolded` puts them all at once.
  */
 export function useViewFolds(view: string) {
-  const folded = useStore('views')[view]?.folded ?? [];
+  const folded = useStore('views')[view]?.folded ?? NONE;
   return {
     folded,
     toggle: (group: string) =>

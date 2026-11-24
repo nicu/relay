@@ -19,6 +19,7 @@ export function CapturesPageContainer() {
   const menu = useMenuButton();
   return (
     <ListPageLayout
+      testId="captures-page"
       header={
         <ListPageHeaderPresenter
           title="Captures"

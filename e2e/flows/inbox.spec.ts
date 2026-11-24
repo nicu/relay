@@ -9,7 +9,7 @@ const unreadDot = (page: Parameters<typeof ready>[0], key: string) =>
 
 test('opening an item shows it and reads it', async ({ page }) => {
   await ready(page);
-  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
   await expect(badge(page)).toHaveText('5');
   await expect(unreadDot(page, 'NW-118')).toHaveCount(1);
 
@@ -62,7 +62,7 @@ test('done goes away, and undo brings it back open', async ({ page }) => {
   await page.getByTestId('inbox-detail-done').click();
 
   await expect(inboxRow(page, 'NW-118')).toHaveCount(0);
-  await expect(page.getByTestId('inbox-count')).toHaveText('5');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('5');
   await expect(toast(page)).toHaveText('Marked NW-118 as done');
   // The next item takes its place.
   await expect(page.getByTestId('issue-title')).toHaveText(
@@ -72,7 +72,7 @@ test('done goes away, and undo brings it back open', async ({ page }) => {
   await undo(page, 'Mark NW-118 as done');
 
   await expect(inboxRow(page, 'NW-118')).toBeVisible();
-  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
 });
 
 test('undoing done opens the item that came back', async ({ page }) => {
@@ -106,7 +106,7 @@ test('snooze hides it until it is brought back', async ({ page }) => {
   await expect(toast(page)).toContainText('NW-112');
 
   // The View menu shows what's asleep, each with a way back.
-  await page.getByTestId('inbox-header-view').click();
+  await page.getByTestId('list-page-header-menu').click();
   await pick(page, 'show-snoozed');
   const snoozed = page.locator(
     '[data-testid="snoozed-item"][data-issue-key="NW-112"]',
@@ -150,7 +150,7 @@ test('tick several rows, act on them, undo all at once', async ({ page }) => {
   await expect(inboxRow(page, 'NW-215')).toHaveCount(0);
   await expect(inboxRow(page, 'NW-209')).toHaveCount(0);
   await expect(page.getByTestId('bulk-bar')).toHaveCount(0);
-  await expect(page.getByTestId('inbox-count')).toHaveText('4');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('4');
 
   await undo(page, 'Mark 2 items as done');
   await expect(inboxRow(page, 'NW-215')).toBeVisible();
@@ -164,7 +164,7 @@ test('clearing the ticks puts the bar away', async ({ page }) => {
   await expect(page.getByTestId('bulk-bar')).toBeVisible();
   await page.getByTestId('bulk-bar-clear').click();
   await expect(page.getByTestId('bulk-bar')).toHaveCount(0);
-  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+  await expect(page.getByTestId('list-page-header-count')).toHaveText('6');
 });
 
 test('the Unread switch shows only what is unread', async ({ page }) => {
@@ -172,7 +172,7 @@ test('the Unread switch shows only what is unread', async ({ page }) => {
   await inboxRow(page, 'NW-118').click();
   await expect(page.getByTestId('inbox-item')).toHaveCount(6);
 
-  await page.getByTestId('inbox-header-filter-unread').click();
+  await page.getByTestId('list-page-header-filter-unread').click();
 
   // NW-204 opened by itself, NW-118 by hand; the one open stays.
   await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
@@ -181,13 +181,13 @@ test('the Unread switch shows only what is unread', async ({ page }) => {
   await expect(inboxRow(page, 'NW-221')).toBeVisible();
   await expect(inboxRow(page, 'NW-209')).toBeVisible();
 
-  await page.getByTestId('inbox-header-filter-all').click();
+  await page.getByTestId('list-page-header-filter-all').click();
   await expect(page.getByTestId('inbox-item')).toHaveCount(6);
 });
 
 test('the switch stays when coming back to the page', async ({ page }) => {
   await ready(page);
-  await page.getByTestId('inbox-header-filter-unread').click();
+  await page.getByTestId('list-page-header-filter-unread').click();
   await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
   await show(page, 'myWork');
   await show(page, 'inbox');

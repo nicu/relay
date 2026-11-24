@@ -32,7 +32,7 @@ export async function modKey(page: Page): Promise<'Meta' | 'Control'> {
 
 /** The pages, by their shortcut (`keymap.ts`), and what shows when they have. */
 export const PAGES = {
-  inbox: ['Mod+1', 'inbox-header'],
+  inbox: ['Mod+1', 'inbox-page'],
   myWork: ['Mod+2', 'issues-view-title'],
   timesheet: ['Mod+3', 'week-header'],
   activity: ['Mod+4', 'activity-page'],

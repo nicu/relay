@@ -20,10 +20,10 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { ListPageLayout } from '../layouts/ListPageLayout';
 import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
 import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
-import { InboxHeaderPresenter } from '../presenters/InboxHeaderPresenter';
+import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
-import { clearedViews } from '../view-models/inboxTree';
+import { clearedViews, INBOX_FILTERS } from '../view-models/inboxTree';
 import { InboxClearedContainer } from './InboxClearedContainer';
 import { InboxListContainer } from './InboxListContainer';
 
@@ -59,16 +59,29 @@ export function InboxPageContainer() {
   const viewRef = useRef<HTMLDivElement>(null);
 
   const header = (
-    <InboxHeaderPresenter
+    <ListPageHeaderPresenter
+      title="Inbox"
       count={all.length}
-      filter={list.filter}
-      onFilterChange={list.setFilter}
-      displayOpen={displayMenu.open}
-      displayButtonRef={displayMenu.buttonRef}
-      onToggleDisplay={() =>
+      links={[
+        {
+          id: 'rules',
+          icon: 'flow',
+          label: 'Rules',
+          onClick: () => void runCommand('nav.rules', undefined),
+        },
+      ]}
+      menuLabel="View"
+      menuOpen={displayMenu.open}
+      menuButtonRef={displayMenu.buttonRef}
+      onOpenMenu={() =>
         void runCommand('inbox.toggleDisplayOptions', undefined)
       }
-      onOpenRules={() => void runCommand('nav.rules', undefined)}
+      filter={{
+        label: 'Filter',
+        options: INBOX_FILTERS,
+        value: list.filter,
+        onChange: list.setFilter,
+      }}
     />
   );
 
@@ -130,5 +143,12 @@ export function InboxPageContainer() {
     );
   }
 
-  return <ListPageLayout viewRef={viewRef} header={header} body={body} />;
+  return (
+    <ListPageLayout
+      testId="inbox-page"
+      viewRef={viewRef}
+      header={header}
+      body={body}
+    />
+  );
 }

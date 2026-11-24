@@ -14,6 +14,7 @@ export function ErrorsPageContainer() {
   const page = useErrorsPage();
   return (
     <ListPageLayout
+      testId="errors-page"
       header={
         <ListPageHeaderPresenter
           title="Errors"

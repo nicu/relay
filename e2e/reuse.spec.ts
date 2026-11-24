@@ -443,7 +443,7 @@ test.describe('a menu', () => {
 
   test('View is the same button on every list', async ({ page }) => {
     await ready(page);
-    const inbox = await look(page.getByTestId('inbox-header-view'));
+    const inbox = await look(page.getByTestId('list-page-header-menu'));
     await show(page, 'myWork');
     const myWork = await look(page.getByTestId('issue-view-controls-display'));
     await show(page, 'timesheet');
@@ -537,7 +537,7 @@ test.describe('the frame of a page', () => {
 
   test('a page header is one component on every page', async ({ page }) => {
     await ready(page);
-    const inbox = await look(page.getByTestId('inbox-header'));
+    const inbox = await look(page.getByTestId('list-page-header'));
     await show(page, 'myWork');
     const myWork = await look(
       page.getByTestId('list-page-top').locator('[data-testid]').first(),
@@ -594,7 +594,7 @@ test.describe('the frame of a page', () => {
 
   test('a switch is one component in every header', async ({ page }) => {
     await ready(page);
-    const inbox = await look(page.getByTestId('inbox-header-filter'));
+    const inbox = await look(page.getByTestId('list-page-header-filter'));
     await show(page, 'myWork');
     const view = await look(page.getByTestId('view-mode-switch'));
     await show(page, 'timesheet');

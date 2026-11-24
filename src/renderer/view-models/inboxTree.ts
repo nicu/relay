@@ -5,7 +5,7 @@ import type { ClearedItem, InboxItem } from '../../shared/data/inbox';
 import type { EpicTone } from '../../shared/workflow';
 import type { TreeNode } from '../../shared/tree';
 import type { ClearedView } from '../presenters/InboxEmptyPresenter';
-import type { IconName } from '../primitives';
+import type { IconName, SegmentedOption } from '../primitives';
 import { groupItems, itemKind, itemRow } from './inboxItem';
 import { issueTypeView } from './issueRow';
 
@@ -92,3 +92,11 @@ export const readToggleView = (unread: boolean) =>
 /** Cleared today's rows. */
 export const clearedViews = (cleared: readonly ClearedItem[]): ClearedView[] =>
   cleared.map((item) => ({ ...item, type: issueTypeView(item.type) }));
+
+export type InboxFilter = 'all' | 'unread';
+
+/** Inbox's switch: every item, or the unread ones. */
+export const INBOX_FILTERS: SegmentedOption<InboxFilter>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'unread', label: 'Unread' },
+];

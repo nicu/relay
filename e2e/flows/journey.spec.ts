@@ -61,7 +61,7 @@ test('triage in Inbox, change the issue, see it in My work, undo from there', as
   // And the step before it (opening the issue browsed the tab: no step),
   // back on Inbox, with its item.
   await undo(page, 'Mark NW-215 as done');
-  await expect(page.getByTestId('inbox-title')).toBeVisible();
+  await expect(page.getByTestId('list-page-header-heading')).toBeVisible();
   await expect(inboxRow(page, 'NW-215')).toBeVisible();
 });
 

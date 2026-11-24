@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { inboxOrder } from '../../shared/inbox-selection';
 import { useInbox } from '../data/useInbox';
-import type { InboxFilter } from '../presenters/InboxHeaderPresenter';
-import { inboxTree } from '../view-models/inboxTree';
+import { inboxTree, type InboxFilter } from '../view-models/inboxTree';
 import { groupItems } from '../view-models/inboxItem';
-import { usePersistentState } from './usePersistentState';
+import { useListFilter, useViewFolds } from './useListFilter';
 import { useStore } from './useStore';
 
 /**
@@ -14,10 +13,7 @@ import { useStore } from './useStore';
 export function useInboxList() {
   const inbox = useInbox();
   const { grouping } = useStore('inbox.display');
-  const [filter, setFilter] = usePersistentState<InboxFilter>(
-    'relay.inbox.filter',
-    'all',
-  );
+  const [filter, setFilter] = useListFilter<InboxFilter>('inbox');
   const [showSnoozed, setShowSnoozed] = useState(false);
   const all = useMemo(() => inbox.data?.items ?? [], [inbox.data]);
   const snoozed = useMemo(() => inbox.data?.snoozed ?? [], [inbox.data]);
@@ -37,11 +33,9 @@ export function useInboxList() {
     [filter, all, readHere],
   );
   const groups = useMemo(() => groupItems(items, grouping), [items, grouping]);
-  // Folded groups, by id (clicking a group header folds it), as in My work.
-  const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'relay.inbox.collapsed',
-    [],
-  );
+  // Folded groups, by id (clicking a group header folds it), as in My
+  // work: the view's, kept by main (store `views`).
+  const { folded: collapsed, setFolded: setCollapsed } = useViewFolds('inbox');
   const shownSnoozed = useMemo(
     () => (showSnoozed ? snoozed : []),
     [showSnoozed, snoozed],

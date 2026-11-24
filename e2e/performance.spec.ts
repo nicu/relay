@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './app';
-import { issueRow, press } from './helpers';
+import {
+  issueRow,
+  PAGES,
+  PAGES_WITHOUT_MODEL,
+  type PageName,
+  press,
+  ready,
+  show,
+} from './helpers';
 
 // Budgets for the seeded data on a developer's machine: what a user would
 // feel as slow, not a benchmark. Raise one only for a reason.
@@ -14,10 +22,46 @@ const TWENTY_TABS_MB = 24;
 /** From a query typed to its first issue row on the Search page. */
 const SEARCH_FIRST_MS = 500;
 
-const PAGES = [1, 2, 3, 4, 5, 6, 7];
+/**
+ * Every page the demo has (no model, so no Assistant or Skills), Inbox last:
+ * the app opens on it, so each step shows another page.
+ */
+const WALK: PageName[] = [
+  ...PAGES_WITHOUT_MODEL.filter((name) => name !== 'inbox'),
+  'inbox',
+];
 
-const showPage = (page: Page, number: number) =>
-  page.keyboard.press(`Control+${number}`);
+/** The page the window shows (`nav.shown`). */
+const shownPage = (page: Page) =>
+  page.evaluate(() =>
+    (
+      window as unknown as { relay: { stores: { get(id: string): unknown } } }
+    ).relay.stores.get('app.page'),
+  );
+
+/**
+ * Shows `name` by its shortcut, and waits until it has: the window says it
+ * shows another page, and that page's own mark is drawn (Triage and Releases
+ * share My work's title, hence the page too).
+ */
+async function showPage(page: Page, name: PageName) {
+  const [keys, shown] = PAGES[name];
+  const was = await shownPage(page);
+  await press(page, keys);
+  await page.waitForFunction(
+    ([testId, before]) =>
+      (
+        window as unknown as {
+          relay: { stores: { get(id: string): unknown } };
+        }
+      ).relay.stores.get('app.page') !== before &&
+      [...document.querySelectorAll(`[data-testid="${testId}"]`)].some(
+        (element) => element.checkVisibility(),
+      ),
+    [shown, was] as const,
+    { polling: 'raf' },
+  );
+}
 
 async function memory(page: Page) {
   const cdp = await page.context().newCDPSession(page);
@@ -29,22 +73,22 @@ async function memory(page: Page) {
 }
 
 test('switching pages stays quick', async ({ page }) => {
-  await expect(page.getByText('My work').first()).toBeVisible();
+  await ready(page);
   const times: number[] = [];
-  for (const number of PAGES) {
+  for (const name of WALK) {
     const started = Date.now();
-    await showPage(page, number);
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => done(null))),
-    );
+    await showPage(page, name);
     times.push(Date.now() - started);
   }
-  console.log('page switches (ms):', times.join(' '));
+  console.log(
+    'page switches (ms):',
+    WALK.map((name, i) => `${name} ${times[i]}`).join(', '),
+  );
   expect(Math.max(...times)).toBeLessThan(PAGE_SWITCH_MS);
 });
 
 test('search shows its first results quickly', async ({ page }) => {
-  await expect(page.getByText('My work').first()).toBeVisible();
+  await ready(page);
   await press(page, 'Mod+Shift+K');
   const field = page.getByTestId('search-query');
   await expect(field).toBeVisible();
@@ -68,13 +112,10 @@ test('walking the pages again and again holds nothing back', async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await expect(page.getByText('My work').first()).toBeVisible();
+  await ready(page);
   const walk = async (times: number) => {
     for (let round = 0; round < times; round++) {
-      for (const number of PAGES) {
-        await showPage(page, number);
-        await page.waitForTimeout(30);
-      }
+      for (const name of WALK) await showPage(page, name);
     }
   };
   // Warm first: caches filling isn't a leak.
@@ -92,16 +133,15 @@ test('walking the pages again and again holds nothing back', async ({
 async function openTabs(page: Page, count: number) {
   for (let i = 0; i < count; i++) {
     await press(page, 'Mod+T');
-    await showPage(page, PAGES[i % PAGES.length]);
-    await page.waitForTimeout(30);
+    await show(page, WALK[i % WALK.length]);
   }
 }
 
 test('switching tabs stays quick', async ({ page }) => {
-  await expect(page.getByText('My work').first()).toBeVisible();
-  await openTabs(page, PAGES.length);
+  await ready(page);
+  await openTabs(page, WALK.length);
   const times: number[] = [];
-  for (let i = 0; i < PAGES.length; i++) {
+  for (let i = 0; i < WALK.length; i++) {
     const started = Date.now();
     await press(page, 'Mod+Shift+]');
     await page.evaluate(
@@ -115,7 +155,7 @@ test('switching tabs stays quick', async ({ page }) => {
 
 test('twenty tabs open hold memory in check', async ({ page }) => {
   test.setTimeout(120_000);
-  await expect(page.getByText('My work').first()).toBeVisible();
+  await ready(page);
   const before = await memory(page);
   await openTabs(page, 20);
   // Each shown once more, as a user going through them would.

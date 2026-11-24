@@ -3,36 +3,56 @@ import path from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test } from './app';
 import { test as online } from './fake-jira';
-import { openIssue, press, ready, show, storedErrors } from './helpers';
+import { STORE_SCOPE } from '../src/shared/stores';
+import {
+  assistantOn,
+  openIssue,
+  PAGES_WITHOUT_MODEL,
+  press,
+  ready,
+  show,
+  storedErrors,
+} from './helpers';
+
+/** A model API key, as Settings › Model keeps it (`assistant.setApiKey`). */
+const MODEL_KEY = 'sk-demo-model-key-0123456789';
 
 // The renderer holds no credentials (CLAUDE.md › Data): what the demo keeps
-// as secrets must never reach a page, a store, storage or the console.
-const SECRETS = ['demo-token', 'calendar.example.com/ical/demo'];
+// as secrets, and a model's API key, must never reach a page, a store,
+// storage or the console.
+const SECRETS = ['demo-token', 'calendar.example.com/ical/demo', MODEL_KEY];
 
-test('secrets never reach the renderer', async ({ page }) => {
+test('secrets never reach the renderer', async ({ app, page }) => {
   const logged: string[] = [];
   page.on('console', (message) => logged.push(message.text()));
-  await expect(page.getByText('My work').first()).toBeVisible();
+  await ready(page);
+  await assistantOn(page, app);
+  await page.evaluate(
+    (key) =>
+      (
+        window as unknown as {
+          relay: {
+            commands: { run(id: string, params: unknown): Promise<unknown> };
+          };
+        }
+      ).relay.commands.run('assistant.setApiKey', { key }),
+    MODEL_KEY,
+  );
+  // The Assistant's page, with a model and its key set up.
+  await show(page, 'assistant');
 
-  const seen = await page.evaluate(async () => {
+  const seen = await page.evaluate(async (ids) => {
     const relay = (window as unknown as { relay: Record<string, never> }).relay;
     const stores = relay.stores as unknown as {
       get(id: string): unknown;
     };
-    const ids = [
-      'app.preferences',
-      'jira.connection',
-      'mcp.status',
-      'calendar.feed',
-      'tabs',
-    ];
     return JSON.stringify({
-      stores: ids.map((id) => stores.get(id)),
+      stores: Object.fromEntries(ids.map((id) => [id, stores.get(id)])),
       local: { ...localStorage },
       session: { ...sessionStorage },
       text: document.documentElement.outerHTML,
     });
-  });
+  }, Object.keys(STORE_SCOPE));
   for (const secret of SECRETS) {
     expect(seen).not.toContain(secret);
     expect(logged.join('\n')).not.toContain(secret);
@@ -69,7 +89,7 @@ test('the error log keeps no secret: tokens, passwords and query strings go', as
 });
 
 test('the bridge offers no way around main', async ({ page }) => {
-  await expect(page.getByText('My work').first()).toBeVisible();
+  await ready(page);
   const surface = await page.evaluate(() => ({
     keys: Object.keys((window as unknown as { relay: object }).relay).sort(),
     node: typeof (window as unknown as { require?: unknown }).require,
@@ -94,11 +114,8 @@ test('the renderer reaches nothing outside the app', async ({ page }) => {
       outside.push(request.url());
     }
   });
-  await expect(page.getByText('My work').first()).toBeVisible();
-  for (const number of [1, 2, 3, 4, 5, 6, 7]) {
-    await page.keyboard.press(`Control+${number}`);
-    await page.waitForTimeout(100);
-  }
+  await ready(page);
+  for (const name of PAGES_WITHOUT_MODEL) await show(page, name);
   expect(outside).toEqual([]);
 });
 
@@ -169,7 +186,7 @@ const REFUSED = {
 };
 
 test('main reaches nothing outside the app', async ({ app, page }) => {
-  await expect(page.getByText('My work').first()).toBeVisible();
+  await ready(page);
   expect(await reachFromMain(app, 'https://api.github.com/')).toEqual(REFUSED);
   expect(
     await reachFromMain(app, 'https://northwind-demo.atlassian.net/'),
@@ -186,7 +203,7 @@ online(
         outside.push(request.url());
       }
     });
-    await expect(page.getByText('My work').first()).toBeVisible();
+    await ready(page);
     // Online: it read the site from the fake (its fields, read on every
     // start; the seed's project list is fresh, so that waits a week).
     await jira.request({ method: 'GET', path: '/rest/api/3/field' });

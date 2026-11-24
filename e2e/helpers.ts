@@ -24,7 +24,7 @@ export async function modKey(page: Page): Promise<'Meta' | 'Control'> {
 }
 
 /** The pages, by their shortcut (`keymap.ts`), and what shows when they have. */
-const PAGES = {
+export const PAGES = {
   inbox: ['Mod+1', 'inbox-header'],
   myWork: ['Mod+2', 'issues-view-title'],
   timesheet: ['Mod+3', 'week-header'],
@@ -38,7 +38,14 @@ const PAGES = {
   releases: ['Mod+9', 'issues-view-title'],
 } as const;
 
-export async function show(page: Page, name: keyof typeof PAGES) {
+export type PageName = keyof typeof PAGES;
+
+/** The pages that show without a model set up (`assistantOn`). */
+export const PAGES_WITHOUT_MODEL = (Object.keys(PAGES) as PageName[]).filter(
+  (name) => name !== 'assistant' && name !== 'skills',
+);
+
+export async function show(page: Page, name: PageName) {
   const [keys, shown] = PAGES[name];
   await press(page, keys);
   await expect(page.getByTestId(shown).first()).toBeVisible();

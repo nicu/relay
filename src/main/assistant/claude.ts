@@ -323,7 +323,7 @@ export function claudeError(error: unknown, model: string): string | null {
     return 'Claude is limiting requests on this key. Try again in a moment.';
   }
   if (error instanceof Anthropic.APIConnectionError) {
-    return "Can't reach Claude. Is this computer online?";
+    return 'Can’t reach Claude. Check your connection.';
   }
   if (error instanceof Anthropic.APIError) {
     return `Claude answered with an error: ${error.message.slice(0, 200)}`;

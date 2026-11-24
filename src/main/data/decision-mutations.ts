@@ -49,7 +49,7 @@ export function createDecisionMutations(deps: {
   const newDecision = (params: MutationParams<'decisionAdd'>): Decision => {
     const epicKey = params.epicKey.trim().toUpperCase();
     if (!isIssueKey(epicKey))
-      throw new Error(`${epicKey} isn't an epic's key.`);
+      throw new Error(`${epicKey} isn’t an epic’s key.`);
     const source = params.source ?? null;
     const problem = decisionSourceProblem(source);
     if (problem) throw new Error(problem);

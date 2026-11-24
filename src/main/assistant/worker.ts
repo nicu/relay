@@ -731,7 +731,7 @@ function userError(error: unknown, endpoint: ModelEndpoint) {
     const message = errorMessage(error);
     return /context/i.test(message) && /too long|exceed|overflow/i.test(message)
       ? `This chat is too long for ${endpoint.builtin.label}. Start a new chat, or choose a bigger model in Settings › Model.`
-      : `${endpoint.builtin.label} couldn't answer: ${shorten(message)}`;
+      : `${endpoint.builtin.label} couldn’t answer: ${shorten(message)}`;
   }
   if (endpoint.api === 'anthropic') {
     const said = claudeError(error, endpoint.model);
@@ -742,11 +742,11 @@ function userError(error: unknown, endpoint: ModelEndpoint) {
   if (call?.statusCode === 401 || call?.statusCode === 403) {
     return endpoint.apiKey
       ? `The model at ${endpoint.baseUrl} refused the API key. Check it in Settings › Model.`
-      : 'The endpoint needs an API key — add one in Settings › Model.';
+      : 'The endpoint needs an API key: add one in Settings › Model.';
   }
   if (call?.statusCode === 404) {
     const where = URL.parse(call.url)?.pathname ?? 'that path';
-    return `${endpoint.baseUrl} has nothing at ${where}, or no model named ${endpoint.model}. Check the endpoint (OpenAI-compatible ones usually end in /v1) and the model's name in Settings › Model.`;
+    return `${endpoint.baseUrl} has nothing at ${where}, or no model named ${endpoint.model}. Check the endpoint (OpenAI-compatible ones usually end in /v1) and the model’s name in Settings › Model.`;
   }
   const unreachable = chain.some((item) => {
     const code = (item as { code?: unknown }).code;
@@ -756,7 +756,7 @@ function userError(error: unknown, endpoint: ModelEndpoint) {
     );
   });
   if (unreachable || (call && call.statusCode === undefined)) {
-    return `Can't reach the model at ${endpoint.baseUrl}. Is it running?`;
+    return `Can’t reach the model at ${endpoint.baseUrl}. Is it running?`;
   }
   if (call) return `The model answered with an error: ${shorten(call.message)}`;
   return error instanceof Error ? shorten(error.message) : 'Something failed.';

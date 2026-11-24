@@ -13,7 +13,7 @@ const COPY = {
   },
   'caught-up': {
     title: 'Nothing needs you',
-    note: "You're all caught up. New activity on your issues shows up here.",
+    note: 'You’re all caught up. New activity on your issues shows up here.',
   },
   result: {
     title: 'No result selected',

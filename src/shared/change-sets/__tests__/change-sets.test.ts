@@ -145,9 +145,9 @@ describe('checkOps', () => {
     );
     expect(ops).toHaveLength(1);
     expect(rejected.map((r) => r.reason)).toEqual([
-      "OPS-1 isn't in scope.",
-      "HR isn't a project you follow.",
-      "Decisions can't be proposed here.",
+      'OPS-1 isn’t in scope.',
+      'HR isn’t a project you follow.',
+      'Decisions can’t be proposed here.',
       'An issue can’t be linked to itself.',
     ]);
   });
@@ -343,14 +343,14 @@ describe('decisions (addDecision)', () => {
     ]);
     expect(rejected.map((r) => r.reason)).toEqual([
       'PAY-7 is in no epic.',
-      "OPS-1 isn't in scope.",
-      "PAY-2 isn't in scope.",
+      'OPS-1 isn’t in scope.',
+      'PAY-2 isn’t in scope.',
     ]);
     // Not allowed where the scope leaves decisions out.
     expect(
       checkOps([decision({ issueKey: 'PAY-12', epicKey: 'PAY-1' })], scope())
         .rejected[0].reason,
-    ).toBe("Decisions can't be proposed here.");
+    ).toBe('Decisions can’t be proposed here.');
   });
 
   it('reads as a line, under its epic, its words edited', () => {

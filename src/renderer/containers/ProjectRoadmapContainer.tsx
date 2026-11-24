@@ -59,7 +59,7 @@ export function ProjectRoadmapContainer({
         <MessagePresenter
           testId="roadmap-empty"
           title={`No epics in ${name} yet`}
-          detail="The Roadmap has a row per epic, on the epic Timeline's weeks. An epic made here or in Jira shows up after the next sync; the project's issues are in the list and the board."
+          detail="The Roadmap has a row per epic, on the epic Timeline’s weeks. An epic made here or in Jira shows up after the next sync; the project’s issues are in the list and the board."
           tone="quiet"
           action={{
             label: 'New epic',

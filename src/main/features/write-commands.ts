@@ -564,7 +564,7 @@ export function registerWriteCommands(
     const record = !!origin.window;
     const also = approving(askId);
     const fields = runQuery(queries, 'issueFields', { key }).data;
-    if (!fields) throw new Error(`${key} isn't stored here.`);
+    if (!fields) throw new Error(`${key} isn’t stored here.`);
     switch (action.do) {
       case 'transition': {
         const to = action.to;
@@ -575,7 +575,7 @@ export function registerWriteCommands(
           );
         if (!status) {
           throw new Error(
-            `${key} can't move to ${to?.name ?? 'that status'} from ${fields.issue.status.name}.`,
+            `${key} can’t move to ${to?.name ?? 'that status'} from ${fields.issue.status.name}.`,
           );
         }
         return move({ key, statusId: status.id, approves: askId }, origin);

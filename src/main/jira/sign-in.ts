@@ -57,7 +57,7 @@ async function broker(
   } catch (error) {
     throw new JiraAuthError(
       'network',
-      "Couldn't reach Atlassian. Check your connection.",
+      'Can’t reach Atlassian. Check your connection.',
       { cause: error },
     );
   }

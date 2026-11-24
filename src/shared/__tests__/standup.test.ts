@@ -289,7 +289,7 @@ describe('standupMarkdown', () => {
     });
     expect(standup.today[0].blocks).toEqual(['PAY-9', 'PAY-10']);
     expect(standupMarkdown(standup)).toContain(
-      '- In progress: PAY-1 Summary of PAY-1 — blocks PAY-9, PAY-10',
+      '- In progress: PAY-1 Summary of PAY-1 · blocks PAY-9, PAY-10',
     );
   });
 

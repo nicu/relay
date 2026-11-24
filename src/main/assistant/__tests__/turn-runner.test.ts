@@ -175,7 +175,7 @@ describe('the queue', () => {
     h.box.forkFails = true;
     const failed = general(h, 'No process');
     await flush();
-    expect(h.turn(failed.turnId!).error).toBe("The Assistant couldn't start.");
+    expect(h.turn(failed.turnId!).error).toBe('The Assistant couldn’t start.');
 
     h.box.forkFails = false;
     general(h, 'Fine');

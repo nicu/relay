@@ -73,7 +73,7 @@ export async function listenForCallback(options: {
       response.on('finish', stop);
       reply(
         200,
-        "You're connected",
+        'You’re connected',
         'You can close this tab and return to Relay.',
       );
       return;
@@ -133,7 +133,7 @@ export async function listenForCallback(options: {
         error.code === 'EADDRINUSE'
           ? new JiraAuthError(
               'port-in-use',
-              `Port ${target.port} is in use by another app, so the browser can't return here.`,
+              `Port ${target.port} is in use by another app, so the browser can’t return here.`,
             )
           : error,
       );

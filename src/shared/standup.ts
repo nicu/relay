@@ -413,7 +413,7 @@ export function standupPlaces(
 
 /**
  * A line as text: `Worked on: PAY-12 Fix login · 2h`, `Blocked: PAY-3 Sync
- * (Blocked by PAY-40)`, `In progress: PAY-7 Export — blocks PAY-9`.
+ * (Blocked by PAY-40)`, `In progress: PAY-7 Export · blocks PAY-9`.
  */
 export function standupLineText(line: StandupLine): string {
   const title = line.summary
@@ -423,7 +423,7 @@ export function standupLineText(line: StandupLine): string {
   const why = line.activity === 'blocked' && line.said ? ` (${line.said})` : '';
   const time = line.seconds ? ` · ${formatDuration(line.seconds)}` : '';
   const blocks = line.blocks?.length
-    ? ` — blocks ${line.blocks.join(', ')}`
+    ? ` · blocks ${line.blocks.join(', ')}`
     : '';
   return `${ACTIVITY_LABELS[line.activity]}: ${title}${why}${time}${blocks}`;
 }

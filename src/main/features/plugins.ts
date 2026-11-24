@@ -41,7 +41,7 @@ export function registerPlugins(
       manifests.push(parseManifest(raw));
     } catch (error) {
       console.warn(
-        `A built-in plugin's manifest is wrong: ${errorMessage(error)}`,
+        `A built-in plugin’s manifest is wrong: ${errorMessage(error)}`,
       );
     }
   }

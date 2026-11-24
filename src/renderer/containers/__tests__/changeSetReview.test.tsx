@@ -58,7 +58,7 @@ const SET = MockChangeSet({
       evidence: { quote: 'never said' },
     },
   ],
-  rejected: [{ op: { kind: 'comment' }, reason: "OPS-1 isn't in scope." }],
+  rejected: [{ op: { kind: 'comment' }, reason: 'OPS-1 isn’t in scope.' }],
   status: 'pending',
   createdAt: 1,
 });
@@ -200,7 +200,7 @@ it('opens the oldest with each op’s evidence, and starts what looks wrong unti
     'PAY-12 moves to 2.4',
   );
   expect(screen.getByTestId('change-set-rejected').textContent).toContain(
-    "OPS-1 isn't in scope.",
+    'OPS-1 isn’t in scope.',
   );
 });
 

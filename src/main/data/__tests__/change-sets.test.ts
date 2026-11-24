@@ -80,7 +80,7 @@ describe('proposing', () => {
     });
     expect(result.count).toBe(2);
     expect(result.rejected.map((r) => r.reason)).toEqual([
-      "NW-404 isn't in scope.",
+      'NW-404 isn’t in scope.',
     ]);
     const set = t.repo.get(result.id ?? '');
     expect(set?.ops[0].evidence?.start).toBe(SOURCE.indexOf('NW-1 needs'));

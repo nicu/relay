@@ -341,7 +341,7 @@ export function createTurnRunner(deps: {
       try {
         child = deps.fork();
       } catch {
-        endings.fail(job, "The Assistant couldn't start.");
+        endings.fail(job, 'The Assistant couldn’t start.');
         setImmediate(pump);
         return;
       }
@@ -365,7 +365,7 @@ export function createTurnRunner(deps: {
     try {
       child.postMessage(message);
     } catch {
-      endings.fail(job, "The Assistant couldn't start.");
+      endings.fail(job, 'The Assistant couldn’t start.');
     }
   };
 

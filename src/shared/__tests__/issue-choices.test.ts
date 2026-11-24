@@ -70,7 +70,7 @@ describe('fieldChange', () => {
       shown: 'NW-20',
     });
     expect(() => fieldChange(issue, 'epic', 'Nothing', { who })).toThrow(
-      "No epic “Nothing” for NW-1. Its epics: NW-9 Payments; or give an epic's key.",
+      'No epic “Nothing” for NW-1. Its epics: NW-9 Payments; or give an epic’s key.',
     );
   });
 

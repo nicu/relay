@@ -170,7 +170,7 @@ describe('Open in…', () => {
       { text: expect.stringMatching(/^Plan the week\n\nUse Relay’s MCP/) },
     ]);
     expect(asked('app.toast')).toEqual([
-      { message: 'Claude isn’t installed here — prompt copied.' },
+      { message: 'Claude isn’t installed here, so Relay copied the prompt.' },
     ]);
   });
 

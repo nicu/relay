@@ -150,7 +150,7 @@ function epicChange(issue: IssueDetails, value: GivenValue): FieldChange {
   if (isIssueKey(wanted.toUpperCase()))
     return { value: wanted.toUpperCase(), shown: wanted.toUpperCase() };
   throw new Error(
-    `No epic “${wanted}” for ${issue.issue.key}. Its epics: ${issue.epicChoices.map((e) => `${e.key} ${e.summary}`).join(', ') || 'none known'}; or give an epic's key.`,
+    `No epic “${wanted}” for ${issue.issue.key}. Its epics: ${issue.epicChoices.map((e) => `${e.key} ${e.summary}`).join(', ') || 'none known'}; or give an epic’s key.`,
   );
 }
 

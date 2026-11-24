@@ -67,7 +67,7 @@ export function createTimerMutations(deps: {
 
   const keyOf = (key: string) => {
     const upper = key.trim().toUpperCase();
-    if (!isIssueKey(upper)) throw new Error(`${key} isn't an issue's key.`);
+    if (!isIssueKey(upper)) throw new Error(`${key} isn’t an issue’s key.`);
     return upper;
   };
 
@@ -97,7 +97,7 @@ export function createTimerMutations(deps: {
   const started = (params: MutationParams<'timerStart'>): Change | null => {
     const key = keyOf(params.key);
     const at = params.at ?? now();
-    if (at > now()) throw new Error("A timer can't start in the future.");
+    if (at > now()) throw new Error('A timer can’t start in the future.');
     const running = timers.running();
     const others = params.stopOthers
       ? running.filter((entry) => entry.issueKey !== key)

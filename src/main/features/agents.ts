@@ -121,7 +121,7 @@ export function registerAgents(
     if (!outbound.appFor(link)) {
       await commands.run('app.copyText', { text: prompt });
       await commands.run('app.toast', {
-        message: `${agentLabel(target)} isn’t installed here — prompt copied.`,
+        message: `${agentLabel(target)} isn’t installed here, so Relay copied the prompt.`,
       });
       return handOff('copied');
     }

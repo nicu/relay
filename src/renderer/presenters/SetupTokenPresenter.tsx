@@ -32,7 +32,7 @@ export function SetupTokenPresenter(props: SetupTokenPresenterProps) {
           Paste your API token
         </Text>
         <Text testId="setup-token-lead" variant="lead" as="p">
-          Copy the token from Atlassian's page.{' '}
+          Copy the token from Atlassian’s page.{' '}
           <Button
             testId="setup-token-open-token-page"
             variant="flat"

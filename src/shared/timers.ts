@@ -237,9 +237,9 @@ export function timerBoundsProblem(
 ): string | null {
   if (!Number.isFinite(startedAt)) return 'A timer needs a start.';
   if (!(seconds >= 0)) return 'A timer can’t hold less than nothing.';
-  if (startedAt > now) return "A timer can't start in the future.";
+  if (startedAt > now) return 'A timer can’t start in the future.';
   if (startedAt + seconds * 1000 > now + 1000)
-    return "A timer can't end in the future.";
+    return 'A timer can’t end in the future.';
   return null;
 }
 

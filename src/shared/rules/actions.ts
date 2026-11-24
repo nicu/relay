@@ -45,6 +45,6 @@ export function ruleFieldValue(
       return { field: 'priority', value: choice.id };
     }
     default:
-      throw new Error(`Rules can't set ${field} yet.`);
+      throw new Error(`Rules can’t set ${field} yet.`);
   }
 }

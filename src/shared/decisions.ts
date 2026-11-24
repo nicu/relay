@@ -58,7 +58,7 @@ export function decisionSourceProblem(
 ): string | null {
   if (!source) return null;
   if (!isIssueKey(source.issueKey)) {
-    return `${source.issueKey} isn't an issue key.`;
+    return `${source.issueKey} isn’t an issue key.`;
   }
   if (source.kind === 'comment' && !source.commentId.trim()) {
     return 'A comment source needs the comment’s id.';

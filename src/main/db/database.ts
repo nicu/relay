@@ -327,7 +327,7 @@ export function migrate(
         (one) => !migrations.some((known) => known.name === one),
       );
       throw new Error(
-        `Relay's database couldn't be brought up to date: migration ${name} failed (${errorMessage(
+        `Relay’s database couldn’t be brought up to date: migration ${name} failed (${errorMessage(
           error,
         )}).${
           unknown.length > 0

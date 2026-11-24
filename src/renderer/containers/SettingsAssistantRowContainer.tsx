@@ -78,7 +78,7 @@ function BaseUrlRow(props: Row) {
     return (
       <SettingsRowPresenter
         {...props}
-        description="Relay runs the model itself, in the Assistant's own process."
+        description="Relay runs the model itself, in the Assistant’s own process."
       >
         <SettingsActionsPresenter value="On this computer" />
       </SettingsRowPresenter>

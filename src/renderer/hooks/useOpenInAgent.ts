@@ -25,7 +25,7 @@ export function useOpenInAgent() {
     }
     openMenu(
       [
-        { header: `Open in ${agentLabel(params.target)} — which repository?` },
+        { header: `Open in ${agentLabel(params.target)}: which repository?` },
         ...result.repos.map((repo) => ({
           label: repo.name,
           run: () => void open({ ...params, repoId: repo.id }, onLogged),

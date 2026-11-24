@@ -113,7 +113,7 @@ describe('a decision’s day and line', () => {
   it('checks its source', () => {
     expect(
       decisionSourceProblem({ kind: 'issue', issueKey: 'not a key' }),
-    ).toBe("not a key isn't an issue key.");
+    ).toBe('not a key isn’t an issue key.');
     expect(decisionSourceProblem(null)).toBeNull();
   });
 });

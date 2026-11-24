@@ -58,7 +58,7 @@ function valueProblem(op: Extract<ChangeOp, { kind: 'setField' }>) {
     case 'status':
       return typeof value === 'string' && value.trim()
         ? null
-        : `${field === 'status' ? 'A status' : 'A title'} can't be empty.`;
+        : `${field === 'status' ? 'A status' : 'A title'} can’t be empty.`;
     case 'epic':
       return value === null ||
         (typeof value === 'string' && isIssueKey(value.trim().toUpperCase()))
@@ -91,19 +91,19 @@ export function opIssues(op: ChangeOp): string[] {
 /** One operation's problem in `scope`; null when it may be proposed. */
 export function opProblem(op: ChangeOp, scope: ChangeScope): string | null {
   if (!scope.kinds.includes(op.kind)) {
-    return `${KIND_WORDS[op.kind]} can't be proposed here.`;
+    return `${KIND_WORDS[op.kind]} can’t be proposed here.`;
   }
   for (const key of opIssues(op)) {
     if (!isIssueKey(key) && !isDraftIssueKey(key)) {
-      return `${key} isn't an issue key.`;
+      return `${key} isn’t an issue key.`;
     }
-    if (!scope.issues.has(key)) return `${key} isn't in scope.`;
+    if (!scope.issues.has(key)) return `${key} isn’t in scope.`;
   }
   switch (op.kind) {
     case 'createIssue':
       return scope.projects.has(op.projectKey)
         ? null
-        : `${op.projectKey} isn't a project you follow.`;
+        : `${op.projectKey} isn’t a project you follow.`;
     case 'link':
       return op.issueKey === op.otherKey
         ? 'An issue can’t be linked to itself.'
@@ -112,7 +112,7 @@ export function opProblem(op: ChangeOp, scope: ChangeScope): string | null {
       return valueProblem(op);
     case 'addDecision':
       if (!op.epicKey) return `${op.issueKey ?? 'Its issue'} is in no epic.`;
-      return isIssueKey(op.epicKey) ? null : `${op.epicKey} isn't an epic.`;
+      return isIssueKey(op.epicKey) ? null : `${op.epicKey} isn’t an epic.`;
     default:
       return null;
   }

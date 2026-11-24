@@ -64,7 +64,7 @@ export function createDetailsQueue(client: ClientSource, site: Fields) {
       .then((results) => {
         for (const [key, waiters] of batch) {
           const result =
-            results.get(key) ?? new Error(`Jira didn't return ${key}.`);
+            results.get(key) ?? new Error(`Jira didn’t return ${key}.`);
           for (const waiter of waiters) {
             if (result instanceof Error) waiter.reject(result);
             else waiter.resolve(result);

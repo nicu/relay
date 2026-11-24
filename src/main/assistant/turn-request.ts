@@ -143,7 +143,7 @@ export function failure(error: unknown) {
     return { error: error.message, reason: error.reason };
   }
   console.error(error);
-  return { error: "The Assistant couldn't start." };
+  return { error: 'The Assistant couldn’t start.' };
 }
 
 export const findSkill = (

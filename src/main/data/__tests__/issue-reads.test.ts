@@ -78,7 +78,7 @@ describe('JQL search', () => {
       throw refused(400, 'Bad clause.');
     };
     await expect(reads.jqlSearch('nope =')).rejects.toThrow(
-      "Jira didn't run that JQL: Bad clause.",
+      'Jira didn’t run that JQL: Bad clause.',
     );
   });
 });

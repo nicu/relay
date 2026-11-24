@@ -80,7 +80,7 @@ export function toJiraAuthError(error: unknown): JiraAuthError {
   if (isNetworkError(error)) {
     return new JiraAuthError(
       'network',
-      "Couldn't reach Atlassian. Check your connection.",
+      'Can’t reach Atlassian. Check your connection.',
       {
         cause: error,
       },

@@ -144,7 +144,7 @@ export function createIssueReads(deps: IssueReadsDeps) {
         });
       if (read.refused !== undefined) {
         throw new Error(
-          `Jira didn't run that JQL: ${read.refused} Check the query's syntax and field names.`,
+          `Jira didn’t run that JQL: ${read.refused} Check the query’s syntax and field names.`,
         );
       }
       if (!asked && evicted(read.rows).length > 0) {

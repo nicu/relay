@@ -88,7 +88,7 @@ export async function verifyApiToken(
     if (isAuthError(error)) {
       throw new JiraAuthError(
         'invalid-credentials',
-        "Atlassian didn't accept that email and token.",
+        'Atlassian didn’t accept that email and token.',
         {
           cause: error,
         },
@@ -104,7 +104,7 @@ export async function verifyApiToken(
     if (isNetworkError(error)) {
       throw new JiraAuthError(
         'network',
-        `Couldn't reach ${host}. Check the address and your connection.`,
+        `Couldn’t reach ${host}. Check the address and your connection.`,
         {
           cause: error,
         },

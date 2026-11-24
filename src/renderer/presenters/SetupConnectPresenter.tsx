@@ -29,7 +29,7 @@ export function SetupConnectPresenter({
         </Text>
         <Text testId="setup-connect-lead" variant="lead" as="p">
           {onConnect
-            ? "Sign in with your Atlassian account in the browser. You'll come straight back here when it's done."
+            ? 'Sign in with your Atlassian account in the browser. You’ll come straight back here when it’s done.'
             : 'Create an API token on your Atlassian account in the browser, then paste it here.'}
         </Text>
       </div>
@@ -83,7 +83,7 @@ export function SetupConnectPresenter({
         <Text testId="setup-connect-footnote" variant="meta" as="p">
           {onConnect
             ? 'You sign in on Atlassian’s site. Relay only gets the access you approve there.'
-            : "The token acts as you, with your Jira access. Relay keeps it in your system's password store and can be disconnected anytime."}
+            : 'The token acts as you, with your Jira access. Relay keeps it in your system’s password store and can be disconnected anytime.'}
         </Text>
       </div>
     </div>

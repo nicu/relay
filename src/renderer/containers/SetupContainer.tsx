@@ -63,7 +63,7 @@ export function SetupContainer() {
         return (
           <SetupWaitingPresenter
             title="Continue in your browser"
-            lead="Approve Relay on Atlassian's page. The browser sends you back here automatically."
+            lead="Approve Relay on Atlassian’s page. The browser sends you back here automatically."
             actions={{
               onReopen: () => runCommand('jira.reopenBrowser', undefined),
               onCancel: () => runCommand('jira.cancelSignIn', undefined),

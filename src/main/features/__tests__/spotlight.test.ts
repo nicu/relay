@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+import { shortcutTakenMessage } from '../../../shared/spotlight';
+import { platformOf } from '../../../shared/window-frame';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { CommandBus } from '../../core/commands';
 import type { AppContext } from '../../core/context';
@@ -117,7 +119,7 @@ describe('the spotlight', () => {
     const { held, toasts } = setUp({ taken: true });
     expect(held.size).toBe(0);
     expect(toasts).toEqual([
-      'Option+Space is taken by another app. Pick another in Settings › General › Search from anywhere.',
+      shortcutTakenMessage('Alt+Space', platformOf(process.platform)),
     ]);
   });
 

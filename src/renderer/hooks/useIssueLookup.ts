@@ -4,6 +4,7 @@ import { topics } from '../../shared/data/topics';
 import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
 import type { ReadResult } from '../data/useDataQuery';
 import { useSyncStatus } from '../data/useSyncStatus';
+import { usePlatform } from './usePlatform';
 import { runCommand } from './useCommands';
 import { errorMessage } from '../../shared/errors';
 
@@ -28,6 +29,7 @@ export function useIssueLookup(
     | null
   >(null);
   const { lastSyncedAt } = useSyncStatus(topics.inbox());
+  const undoKey = usePlatform().shortcutFor('app.undo');
   useEffect(() => {
     setLookup((last) => (last?.state === 'failed' && last.retry ? null : last));
   }, [lastSyncedAt]);
@@ -39,7 +41,7 @@ export function useIssueLookup(
       setLookup({
         state: 'failed',
         error: isDraftIssueKey(issueKey)
-          ? 'This draft was discarded. Undo (⌘Z) brings it back.'
+          ? `This draft was discarded. Undo (${undoKey}) brings it back.`
           : 'This new issue was discarded before Jira had it.',
         retry: false,
       });
@@ -66,6 +68,6 @@ export function useIssueLookup(
           retry: true,
         }),
     );
-  }, [missing, lookup, issueKey]);
+  }, [missing, lookup, issueKey, undoKey]);
   return lookup?.state === 'failed' ? lookup.error : details.error;
 }

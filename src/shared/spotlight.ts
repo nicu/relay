@@ -1,6 +1,9 @@
 // The spotlight's placement and size (docs/ui-structure.md › Windows): pure,
 // so main's window code only applies them (features/spotlight.ts).
 
+import { acceleratorLabel } from './keymap';
+import type { Platform } from './window-frame';
+
 /** How far down the screen the spotlight sits, as Spotlight and Raycast do. */
 const FROM_TOP = 0.22;
 /** The spotlight's height, whatever its palette asks. */
@@ -31,9 +34,7 @@ export function spotlightHeight(asked: number) {
 }
 
 /** What a toast says when another app holds the spotlight's shortcut. */
-export function shortcutTakenMessage(accelerator: string) {
-  const name = accelerator
-    .replace('CommandOrControl', 'Cmd')
-    .replace('Alt', 'Option');
+export function shortcutTakenMessage(accelerator: string, platform: Platform) {
+  const name = acceleratorLabel(accelerator, platform);
   return `${name} is taken by another app. Pick another in Settings › General › Search from anywhere.`;
 }

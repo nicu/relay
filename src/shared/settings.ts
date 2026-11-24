@@ -972,7 +972,8 @@ export const MOVED_SECTIONS: Record<string, SettingsSectionId> = {
 };
 
 export interface SettingOption<V = unknown> {
-  label: string;
+  /** `keys`: the value is an accelerator, drawn for the platform (`acceleratorLabel`). */
+  label: string | 'keys';
   value: V;
 }
 
@@ -1033,7 +1034,8 @@ export type SettingControl =
   /** Runs a command; `detail` names a live value the modal shows (`dbSize`, `version`). */
   | {
       type: 'button';
-      label: string;
+      /** `reveal`: it shows a file, "Show in Finder" on macOS (`revealLabel`). */
+      label: string | 'reveal';
       command: PlainCommandId;
       detail?: SettingDetail;
     }
@@ -1401,9 +1403,9 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'spotlightShortcut',
               options: [
                 { label: 'Off', value: 'off' },
-                { label: '⌥Space', value: 'Alt+Space' },
-                { label: '⌃Space', value: 'Control+Space' },
-                { label: '⇧⌘Space', value: 'Shift+CommandOrControl+Space' },
+                { label: 'keys', value: 'Alt+Space' },
+                { label: 'keys', value: 'Control+Space' },
+                { label: 'keys', value: 'Shift+CommandOrControl+Space' },
               ],
             },
           },
@@ -1914,7 +1916,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Local database',
             control: {
               type: 'button',
-              label: 'Show in Finder',
+              label: 'reveal',
               command: 'settings.showDatabase',
               detail: 'dbSize',
             },
@@ -2004,7 +2006,7 @@ export const SETTINGS: SettingsSection[] = [
             description: 'For bug reports.',
             control: {
               type: 'button',
-              label: 'Show in Finder',
+              label: 'reveal',
               command: 'settings.showLogs',
             },
           },
@@ -2234,7 +2236,7 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   {
     id: 'searched',
     label: 'Searched issues',
-    description: 'Issues you looked up from ⌘K.',
+    description: 'Issues you looked up from the command palette.',
     kind: 'yours',
   },
   {

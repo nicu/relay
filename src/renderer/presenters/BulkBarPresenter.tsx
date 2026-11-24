@@ -9,7 +9,7 @@ import styles from './BulkBarPresenter.module.css';
 
 interface BulkBarPresenterProps {
   count: number;
-  /** Any ticked row is unread: the toggle reads "Mark read". */
+  /** Any ticked row is unread: the toggle reads "Mark as read". */
   anyUnread: boolean;
   onToggleRead: () => void;
   onSnooze: () => void;
@@ -26,10 +26,11 @@ interface BulkBarPresenterProps {
     snooze?: string;
     done?: string;
     dismiss?: string;
+    clear?: string;
   };
 }
 
-/** `3 selected | Mark read U · Snooze Z · Done D · Not mine N | ✕ Esc`. */
+/** `3 selected | Mark as read U · Snooze Z · Done D · Not mine N | ✕ Esc`. */
 export function BulkBarPresenter({
   count,
   anyUnread,
@@ -50,7 +51,7 @@ export function BulkBarPresenter({
       <Divider vertical />
       <FloatingBarButton
         testId="bulk-bar-toggle-read"
-        label={anyUnread ? 'Mark read' : 'Mark unread'}
+        label={anyUnread ? 'Mark as read' : 'Mark as unread'}
         icon={anyUnread ? 'dot-hollow' : 'dot-filled'}
         shortcut={shortcuts.toggleRead}
         onClick={onToggleRead}
@@ -83,7 +84,7 @@ export function BulkBarPresenter({
       <FloatingBarButton
         testId="bulk-bar-clear"
         label="✕"
-        shortcut="Esc"
+        shortcut={shortcuts.clear}
         onClick={onClear}
       />
     </FloatingBar>

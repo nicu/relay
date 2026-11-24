@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { revealLabel } from '../../shared/window-frame';
+import { usePlatform } from './usePlatform';
 import type { Capture } from '../../shared/captures';
 import { useCaptures } from '../data/useCaptures';
 import { useMutation } from '../data/useMutation';
@@ -36,6 +38,7 @@ export const captureCommands = {
  */
 export function useCapturesPage() {
   const entry = useCommandEntry();
+  const { platform } = usePlatform();
   const [filter, setFilter] = useListFilter<CapturesFilter>('captures');
   const captures = useCaptures();
   const remove = useMutation('captureDelete');
@@ -66,13 +69,15 @@ export function useCapturesPage() {
     header: (target) => CAPTURE_KINDS[target.kind],
     menu: (target) => [
       entry('captures.openSelected', undefined, { label: 'Open' }),
-      entry('captures.revealSelected', undefined, { label: 'Show in Finder' }),
+      entry('captures.revealSelected', undefined, {
+        label: revealLabel(platform),
+      }),
       ...(target.kind === 'screenshot' ? [entry('captures.copySelected')] : []),
     ],
     remove: {
       command: 'captures.deleteSelected',
       run: (targets) => void remove.run({ ids: targets.map(idOf) }),
-      many: (count) => `Delete ${count} Captures`,
+      many: (count) => `Delete ${count} captures`,
     },
   });
   const { current } = page;

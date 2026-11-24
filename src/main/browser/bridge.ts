@@ -76,7 +76,7 @@ export const NO_SITE_ON =
 export class BrowserError extends Error {}
 
 export const NOT_CONNECTED =
-  'No browser is connected. Install Relay’s Chrome extension, run ⌘K › Connect Chrome Extension in Relay, and turn the extension on for the site.';
+  'No browser is connected. Install Relay’s Chrome extension, run “Connect Chrome extension” from Relay’s command palette, and turn the extension on for the site.';
 
 /** What {@link admit} needs of a socket. */
 export interface AdmitSocket {

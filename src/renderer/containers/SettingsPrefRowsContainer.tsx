@@ -1,3 +1,5 @@
+import { usePlatform } from '../hooks/usePlatform';
+import { acceleratorLabel } from '../../shared/keymap';
 import {
   BACKGROUND_PRESETS,
   FRAME_PRESETS,
@@ -146,13 +148,17 @@ export function SettingsSegmentedRowContainer(
   props: SettingsRowOf<'segmented'>,
 ) {
   const { row, control, prefs } = props;
+  const { platform } = usePlatform();
   return (
     <SettingsRowPresenter {...props}>
       <Segmented
         label={row.label}
         options={control.options.map((option) => ({
           value: String(option.value),
-          label: option.label,
+          label:
+            option.label === 'keys'
+              ? acceleratorLabel(String(option.value), platform)
+              : option.label,
         }))}
         value={String(prefs[control.pref])}
         onChange={(value) => {

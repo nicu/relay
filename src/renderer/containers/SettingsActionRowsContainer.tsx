@@ -1,4 +1,6 @@
 import { runRowCommand } from '../hooks/settingsCommands';
+import { revealLabel } from '../../shared/window-frame';
+import { usePlatform } from '../hooks/usePlatform';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import {
@@ -43,6 +45,7 @@ export function SettingsLicensesRowContainer(props: SettingsRowOf<'licenses'>) {
 /** Runs a command, with a live value beside its description. */
 export function SettingsButtonRowContainer(props: SettingsRowOf<'button'>) {
   const { row, control, info } = props;
+  const { platform } = usePlatform();
   return (
     <SettingsRowPresenter
       {...props}
@@ -54,7 +57,10 @@ export function SettingsButtonRowContainer(props: SettingsRowOf<'button'>) {
       <SettingsActionsPresenter
         actions={[
           {
-            label: control.label,
+            label:
+              control.label === 'reveal'
+                ? revealLabel(platform)
+                : control.label,
             onClick: () => void runRowCommand(control.command),
           },
         ]}

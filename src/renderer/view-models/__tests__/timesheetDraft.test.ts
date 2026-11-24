@@ -57,9 +57,9 @@ describe('acceptScope', () => {
     const scope = acceptScope(inView, new Set(), 'Week of Nov 9');
     expect(scope.accept).toEqual({
       ids: ['draft-1', 'draft-2', 'timer-1'],
-      label: 'Accept All 3 in Week of Nov 9',
+      label: 'Accept all 3 in Week of Nov 9',
     });
-    expect(scope.discard.label).toBe('Discard All 2 Drafts in Week of Nov 9');
+    expect(scope.discard.label).toBe('Discard all 2 drafts in Week of Nov 9');
   });
 
   it('names the selection when there is one, never all', () => {
@@ -68,10 +68,10 @@ describe('acceptScope', () => {
       new Set(['draft-1', 'timer-1']),
       'Week of Nov 9',
     );
-    expect(scope.accept.label).toBe('Accept 2 Selected');
+    expect(scope.accept.label).toBe('Accept 2 selected');
     expect(scope.discard).toEqual({
       ids: ['draft-1'],
-      label: 'Discard 1 Selected Draft',
+      label: 'Discard 1 selected draft',
     });
   });
 });

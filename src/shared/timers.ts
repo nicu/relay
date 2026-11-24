@@ -35,7 +35,7 @@ export const TIMER_ORIGIN_NAMES: Record<TimerOrigin, string> = {
   preview: 'an issue’s preview',
   menu: 'an issue’s menu',
   timesheet: 'the Timesheet',
-  window: '⌘K or a shortcut',
+  window: 'the command palette or a shortcut',
   mcp: 'an MCP client',
   playbook: 'a playbook',
   rule: 'a rule',

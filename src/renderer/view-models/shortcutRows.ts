@@ -4,6 +4,7 @@ import type { CommandId } from '../../shared/commands';
 import {
   bindingKeys,
   bindingLabel,
+  keysIn,
   type Keymap,
   type ShortcutOverrides,
 } from '../../shared/keymap';
@@ -21,8 +22,10 @@ function recordingMessage(active: ShortcutRecording, platform: Platform) {
     return `Already used by ${shortcutLabel(active.clash)}. Replace it?`;
   }
   if (active.problem) return active.problem;
-  const backspace = platform === 'macos' ? '⌫' : 'Backspace';
-  return `Press the new keys. Esc cancels, ${backspace} removes the shortcut.`;
+  return keysIn(
+    'Press the new keys. {Escape} cancels, {Backspace} removes the shortcut.',
+    platform,
+  );
 }
 
 export function shortcutRowView(

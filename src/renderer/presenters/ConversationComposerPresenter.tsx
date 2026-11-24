@@ -12,6 +12,8 @@ interface ConversationComposerPresenterProps {
   onAsk: () => void;
   /** A turn is queued or running: `Stop · Esc` in place of Ask. */
   onStop?: () => void;
+  /** Stop's key, as the platform draws it (`⎋`, `Esc`). */
+  stopShortcut?: string;
   /** Chips at the start of the row (`/`, a new chat's scope). */
   chips?: ReactNode;
   /** Over the box, on a darker band it sits in: a new chat's context. */
@@ -41,6 +43,7 @@ export function ConversationComposerPresenter({
   empty,
   onAsk,
   onStop,
+  stopShortcut,
   chips,
   context,
   sendTo,
@@ -58,7 +61,7 @@ export function ConversationComposerPresenter({
             size="xs"
             variant="default"
             lead="stop"
-            shortcut="Esc"
+            shortcut={stopShortcut}
             onClick={onStop}
           >
             Stop

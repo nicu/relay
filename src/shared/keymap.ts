@@ -692,6 +692,20 @@ export function fromAccelerator(accelerator: string) {
   ].join('+');
 }
 
+/**
+ * An Electron accelerator as the platform draws it (`Alt+Space`: `⌥Space`,
+ * `Alt Space`). macOS's Control stays ⌃, which bindings have no word for.
+ */
+export function acceleratorLabel(
+  accelerator: string,
+  platform: Platform,
+): string {
+  const control = /(^|\+)Control\+/;
+  if (platform === 'macos' && control.test(accelerator))
+    return `⌃${acceleratorLabel(accelerator.replace(control, '$1'), platform)}`;
+  return bindingLabel(fromAccelerator(accelerator), platform);
+}
+
 /** Named keys: macOS glyph, then the label elsewhere. */
 const KEY_GLYPHS: Record<string, [string, string]> = {
   backspace: ['⌫', 'Backspace'],
@@ -722,6 +736,16 @@ export function bindingKeys(binding: string, platform: Platform) {
 export function bindingLabel(binding: string, platform: Platform) {
   return bindingKeys(binding, platform).join(platform === 'macos' ? '' : ' ');
 }
+
+/**
+ * Copy with keys in it, each drawn for the platform: `{Mod+Z}` reads `⌘Z`
+ * on macOS and `Ctrl Z` elsewhere (docs/copy.md › Platform text). Copy never
+ * spells a key itself.
+ */
+export const keysIn = (text: string, platform: Platform) =>
+  text.replace(/\{([^{}\s]+)\}/g, (_, binding: string) =>
+    bindingLabel(binding, platform),
+  );
 
 /** Words and glyphs people type for a modifier. Ctrl is Mod: the syntax has no other. */
 const QUERY_MODIFIERS: Record<string, 'mod' | 'alt' | 'shift'> = {

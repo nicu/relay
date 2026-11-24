@@ -29,6 +29,7 @@ export function IssueComposerContainer({
     <IssueComposerPresenter
       kind={reply ? 'reply' : 'comment'}
       shortcut={bindingLabel('Mod+Enter', platform)}
+      cancelShortcut={bindingLabel('Escape', platform)}
       editor={
         <RichTextEditor
           key={reply && composer.reply ? composer.reply.id : issueKey}

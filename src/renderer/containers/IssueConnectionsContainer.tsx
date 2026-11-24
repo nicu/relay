@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
+import { keysIn } from '../../shared/keymap';
+import { usePlatform } from '../hooks/usePlatform';
 import type { IssueWebLink, RelatedIssue } from '../../shared/data/models';
 import { useIssueMentions } from '../data/useIssueMentions';
 import { menuOrigin } from '../hooks/menuHost';
@@ -44,6 +46,7 @@ export function IssueConnectionsContainer({
   const mentions = useIssueMentions(issueKey);
   const linking = useMentionLinks();
   const openMenu = useContextMenu();
+  const { platform } = usePlatform();
   const entriesFor = useIssueEntries();
   const { fieldEntries } = useIssueFieldMenus();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -88,7 +91,7 @@ export function IssueConnectionsContainer({
         adder.adding !== null && (
           <InlineInput
             label="Link to add"
-            placeholder="Paste a link, then press Enter"
+            placeholder={keysIn('Paste a link, then press {Enter}', platform)}
             value={adder.adding}
             onChange={adder.setAdding}
             autoFocus

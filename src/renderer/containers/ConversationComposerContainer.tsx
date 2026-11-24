@@ -116,6 +116,7 @@ export function ConversationComposerContainer({
   return (
     <ConversationComposerPresenter
       shortcut={bindingLabel('Enter', platform)}
+      stopShortcut={bindingLabel('Escape', platform)}
       empty={box.empty}
       context={contextChip}
       chips={

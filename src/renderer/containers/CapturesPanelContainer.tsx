@@ -1,4 +1,5 @@
 import { useCaptures } from '../data/useCaptures';
+import { revealLabel } from '../../shared/window-frame';
 import { captureCommands } from '../hooks/useCapturesPage';
 import { useCapturesCursor } from '../hooks/useCapturesCursor';
 import { runCommand } from '../hooks/useCommands';
@@ -15,7 +16,7 @@ import { PageSidePanelContainer } from './PageSidePanelContainer';
  */
 export function CapturesPanelContainer() {
   const cursor = useCapturesCursor();
-  const { shortcutFor } = usePlatform();
+  const { shortcutFor, platform } = usePlatform();
   const capture =
     useCaptures().data?.find((c) => c.id === cursor.current) ?? null;
   const page = {
@@ -32,7 +33,7 @@ export function CapturesPanelContainer() {
           },
           {
             icon: 'lucide:folder' as const,
-            label: 'Show in Finder',
+            label: revealLabel(platform),
             onClick: () => captureCommands.reveal(capture),
           },
           ...(capture.kind === 'screenshot'

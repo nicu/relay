@@ -18,6 +18,8 @@ interface IssueComposerPresenterProps {
   onSend?: () => void;
   /** A reply's Cancel (Esc). */
   onCancel?: () => void;
+  /** Cancel's key, as the platform draws it (`⎋`, `Esc`). */
+  cancelShortcut?: string;
   /** The paperclip: picks files for the text. */
   onAttach?: () => void;
   attachShortcut?: string;
@@ -32,6 +34,7 @@ export function IssueComposerPresenter({
   empty,
   onSend,
   onCancel,
+  cancelShortcut,
   onAttach,
   attachShortcut,
 }: IssueComposerPresenterProps) {
@@ -64,7 +67,7 @@ export function IssueComposerPresenter({
               testId={`${target}-cancel`}
               size="xs"
               variant="flat"
-              shortcut="Esc"
+              shortcut={cancelShortcut}
               onClick={onCancel}
             >
               Cancel

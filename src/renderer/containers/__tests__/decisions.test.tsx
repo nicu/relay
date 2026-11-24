@@ -89,7 +89,7 @@ describe('an epic’s Decisions', () => {
     const root = await rail(DECISIONS);
     const row = await within(root).findByTestId('decision-row');
     fireEvent.contextMenu(row);
-    fireEvent.click(await screen.findByTestId('menu-item-edit-decision'));
+    fireEvent.click(await screen.findByTestId('menu-item-decisions-open-editor'));
     await waitFor(() =>
       expect(ran).toHaveBeenCalledWith('decisions.openEditor', {
         epicKey: 'NW-100',
@@ -97,7 +97,7 @@ describe('an epic’s Decisions', () => {
       }),
     );
     fireEvent.contextMenu(row);
-    fireEvent.click(await screen.findByTestId('menu-item-remove-decision'));
+    fireEvent.click(await screen.findByTestId('menu-item-decisions-remove'));
     await waitFor(() =>
       expect(commands('decisions.remove')).toEqual([
         expect.objectContaining({ params: { id: 'decision-1' } }),

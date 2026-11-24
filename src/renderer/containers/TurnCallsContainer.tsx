@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { revealLabel } from '../../shared/window-frame';
+import { usePlatform } from '../hooks/usePlatform';
 import { commandEntry } from '../view-models/commandEntry';
 import { plural } from '../../shared/format';
 import { runCommand } from '../hooks/useCommands';
@@ -26,6 +28,7 @@ export function TurnCallsContainer({
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const [rawIds, setRawIds] = useState<ReadonlySet<string>>(new Set());
   const openMenu = useContextMenu();
+  const { platform } = usePlatform();
   const flip = (id: string) => (was: ReadonlySet<string>) => {
     const next = new Set(was);
     if (next.has(id)) next.delete(id);
@@ -66,7 +69,7 @@ export function TurnCallsContainer({
             commandEntry(
               'browser.revealCapture',
               () => void runCommand('browser.revealCapture', { id }),
-              { label: 'Show in Finder' },
+              { label: revealLabel(platform) },
             ),
           ],
           at,

@@ -4,6 +4,7 @@ import {
   spotlightHeight,
   spotlightPosition,
 } from '../../shared/spotlight';
+import { platformOf } from '../../shared/window-frame';
 import type { AppContext } from '../core/context';
 
 /** A just-created main window's renderer needs a moment to take commands. */
@@ -110,7 +111,9 @@ export function registerSpotlight(context: AppContext) {
         if (held) spotlight();
       }, PREPARE_AFTER_MS);
     } else {
-      void commands.run('app.toast', { message: shortcutTakenMessage(next) });
+      void commands.run('app.toast', {
+        message: shortcutTakenMessage(next, platformOf(process.platform)),
+      });
     }
   };
   apply();

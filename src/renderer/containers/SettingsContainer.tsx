@@ -1,4 +1,5 @@
 import { useRef, useState, type ComponentType } from 'react';
+import { bindingLabel } from '../../shared/keymap';
 import {
   DEFAULT_PREFERENCES,
   rowShown,
@@ -138,7 +139,7 @@ export function SettingsContainer({
         sheetRef={sheetRef}
         label="Settings"
         closeLabel="Close settings"
-        closeShortcut="Esc"
+        closeShortcut={bindingLabel('Escape', frame.platform)}
         onDismiss={onClose}
       >
         <SettingsLayout

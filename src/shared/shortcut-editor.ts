@@ -5,7 +5,9 @@
 import { COMMANDS, type CommandId } from './commands';
 import {
   bindingFromKeyPress,
+  bindingKeys,
   bindingLabel,
+  keysIn,
   bindingMatchesQuery,
   isEditingBinding,
   isLetterKey,
@@ -59,7 +61,7 @@ function groups(): ShortcutGroup[] {
     { title: 'Everywhere', ids: everywhere },
     {
       title: 'Lists and Inbox',
-      note: 'They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there. ⌘↵ and ⇧⌘C also work on the issue shown, Reply on an issue’s Comments.',
+      note: 'They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there. {Mod+Enter} and {Mod+Shift+C} also work on the issue shown, Reply on an issue’s Comments.',
       ids: lists,
     },
     {
@@ -71,7 +73,7 @@ function groups(): ShortcutGroup[] {
     {
       title: CALENDAR_LAYOUT_SHOWN ? 'Calendars' : 'Timesheet',
       note: CALENDAR_LAYOUT_SHOWN
-        ? 'While a calendar has focus: the Timesheet’s, or an issue list shown as a calendar, where ⌥← ⌥→ move the due date of the issue under the cursor.'
+        ? 'While a calendar has focus: the Timesheet’s, or an issue list shown as a calendar, where {Alt+ArrowLeft} {Alt+ArrowRight} move the due date of the issue under the cursor.'
         : 'While the Timesheet’s calendar has focus.',
       ids: calendar,
     },
@@ -146,13 +148,13 @@ export function bindingProblem(
     return `${label} is used for moving the caret and deleting text.`;
   }
   if (isLetterKey(binding)) {
-    const alt = platform === 'macos' ? '⌥' : 'Alt';
+    const alt = bindingKeys('Alt+A', platform)[0];
     return `Add ${alt} or another modifier: a key on its own is typing, never a shortcut.`;
   }
   // Window-wide keys need Mod, so a stray letter never runs a command; a
   // view key only acts while a list has focus, so ⌥ or ⇧ with a key will do.
   if (!isViewKey(id) && !isWindowWide(binding)) {
-    const mod = platform === 'macos' ? '⌘' : 'Ctrl';
+    const mod = bindingKeys('Mod+A', platform)[0];
     return `Add ${mod}: shortcuts that work everywhere need it, so typing never runs a command. Keys without it only work in Lists, Inbox and the Timesheet.`;
   }
   return undefined;
@@ -273,6 +275,7 @@ export function shownShortcutGroups(
 ) {
   return SHORTCUT_GROUPS.map((group) => ({
     ...group,
+    note: group.note && keysIn(group.note, platform),
     rows: group.ids.flatMap((id) => {
       const hit = foundIn(id, search, keymap, platform);
       return hit ? [{ id, match: hit.match }] : [];

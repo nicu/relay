@@ -92,7 +92,7 @@ describe('commandPaletteRows', () => {
       input({ undo: { canUndo: true, canRedo: false, undoLabel: 'Close' } }),
     );
     expect(rows.find((row) => row.id === 'palette:app.undo')?.label).toBe(
-      'Undo Close',
+      'Undo close',
     );
     expect(ids(rows)).not.toContain('palette:app.redo');
   });
@@ -333,7 +333,7 @@ describe('Go to Release', () => {
     );
     const row = rows.find((one) => one.id === 'palette:release:#4.2');
     expect(row).toMatchObject({
-      label: 'Go to Release 4.2',
+      label: 'Go to release 4.2',
       action: {
         kind: 'run',
         calls: [{ id: 'release.open', params: { name: '4.2' } }],

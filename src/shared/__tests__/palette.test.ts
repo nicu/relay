@@ -155,7 +155,7 @@ describe('undoRowLabels', () => {
   it('names what would be undone, and hides what can’t be', () => {
     expect(
       undoRowLabels({ canUndo: true, canRedo: false, undoLabel: 'Mark done' }),
-    ).toEqual({ 'app.undo': 'Undo Mark done', 'app.redo': null });
+    ).toEqual({ 'app.undo': 'Undo mark done', 'app.redo': null });
   });
 
   it('says plain Redo when the step has no label', () => {

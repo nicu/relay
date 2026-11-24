@@ -33,12 +33,18 @@ describe('spotlightHeight', () => {
 });
 
 describe('shortcutTakenMessage', () => {
-  it('names the shortcut as a Mac shows it', () => {
-    expect(shortcutTakenMessage('Alt+Space')).toBe(
-      'Option+Space is taken by another app. Pick another in Settings › General › Search from anywhere.',
+  it('names the shortcut as the platform draws it', () => {
+    expect(shortcutTakenMessage('Alt+Space', 'macos')).toBe(
+      '⌥Space is taken by another app. Pick another in Settings › General › Search from anywhere.',
     );
-    expect(shortcutTakenMessage('Shift+CommandOrControl+Space')).toMatch(
-      /^Shift\+Cmd\+Space is taken/,
+    expect(
+      shortcutTakenMessage('Shift+CommandOrControl+Space', 'macos'),
+    ).toMatch(/^⇧⌘Space is taken/);
+    expect(shortcutTakenMessage('Control+Space', 'macos')).toMatch(
+      /^⌃Space is taken/,
     );
+    expect(
+      shortcutTakenMessage('Shift+CommandOrControl+Space', 'windows'),
+    ).toMatch(/^Ctrl Shift Space is taken/);
   });
 });

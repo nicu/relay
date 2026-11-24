@@ -6,7 +6,6 @@ import type { AppContext } from '../core/context';
 import { openDatabase } from '../db/database';
 import { createReadCacheRepository } from '../db/read-cache';
 import { createSettings } from '../db/settings';
-import { createSyncStateRepository } from '../db/sync-state';
 import { onRequestPause } from '../jira/rate-limit';
 import { apiTokenSecret, refreshTokenSecret, scopedSecret } from '../secrets';
 import {
@@ -27,6 +26,7 @@ import {
   type JiraAccount,
   type JiraSite,
 } from '../../shared/jira-connection';
+import { repositoriesOf } from '../db/repositories';
 
 /** What other main-process modules (sync, MCP) use to reach Jira. */
 export interface JiraService {
@@ -453,7 +453,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       settings.delete(kept);
     // So what was read of it no longer holds. The issues stay, and stay fresh.
     createReadCacheRepository(context.db).clearSetup();
-    const syncState = createSyncStateRepository(context.db);
+    const syncState = repositoriesOf(context.db).syncState;
     for (const topic of [
       topics.settings(),
       topics.releases(),

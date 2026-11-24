@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { data, READER, toolHarness } from '../../mcp/__tests__/harness';
 import { createChangeSetRepository } from '../../db/change-sets';
 import { createChangeSetMutations } from '../change-set-mutations';
-import { createChangeSetQueries, createChangeSets } from '../change-sets';
+import { createChangeSets } from '../change-sets';
+import { createChangeSetQueries } from '../change-set-queries';
 import { createWrite, type Mutations } from '../mutations';
 import type { UndoPlan } from '../undo';
 
@@ -85,7 +86,9 @@ describe('proposing', () => {
     expect(set?.ops[0].evidence?.start).toBe(SOURCE.indexOf('NW-1 needs'));
     // Its own topic, never Inbox's: its dialog and the title bar read it.
     expect(t.changed.at(-1)).toEqual(['changes']);
-    const waiting = createChangeSetQueries({ repo: t.repo }).changeSets({});
+    const waiting = createChangeSetQueries({ changeSets: t.repo }).changeSets(
+      {},
+    );
     expect(waiting.data.map((s) => s.id)).toEqual([result.id]);
   });
 

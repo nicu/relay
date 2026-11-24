@@ -8,8 +8,6 @@ import type { IssueStatus, MoveAsks } from '../../shared/data/models';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import { isRefused } from '../../shared/data/outbox';
 import { projectOfKey, withOffScreen } from '../../shared/off-screen';
-import { createOutboxRepository } from '../db/outbox';
-import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
 import { errorRefs } from '../errors/log';
 import { errorMessage, payloadSummary } from '../../shared/errors';
@@ -23,6 +21,7 @@ import type { PendingFileStore } from '../sync/pending-files';
 import { CachedFailure } from '../sync/read-cache';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
+import { repositoriesOf } from '../db/repositories';
 
 /** Renames `issues.renamed` keeps for windows to catch up on. */
 const RECENT_RENAMES = 20;
@@ -63,7 +62,7 @@ export function registerOutbox(
   };
   const outbox = new Outbox({
     db,
-    outbox: createOutboxRepository(db),
+    outbox: repositoriesOf(db).outbox,
     issueDetails: data.issueDetails,
     issues,
     worklogs: data.worklogs,
@@ -290,7 +289,7 @@ export function registerOutbox(
 
   // The status menu's moves (`issues.transitions`): the issue's own, as read
   // for its status within Sync every, else read then; none guessed.
-  const statuses = createStatusRepository(db);
+  const statuses = repositoriesOf(db).statuses;
   const workflowOrder = (projectKey: string) => {
     const order = new Map<string, number>();
     statuses

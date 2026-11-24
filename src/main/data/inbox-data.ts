@@ -6,24 +6,16 @@ import { standingReleases } from '../../shared/release-lanes';
 import type { Preferences } from '../../shared/settings';
 import type { CommandBus } from '../core/commands';
 import type { Database } from '../db/database';
-import { createActivityRepository } from '../db/activity';
-import { createInboxRepository, type InboxRepository } from '../db/inbox';
-import {
-  createChangeSetRepository,
-  type ChangeSetRepository,
-} from '../db/change-sets';
+import { type InboxRepository } from '../db/inbox';
+import { type ChangeSetRepository } from '../db/change-sets';
 import {
   createMcpRequestRepository,
   type McpRequestRepository,
 } from '../db/mcp-requests';
-import {
-  createNotificationRepository,
-  type NotificationRepository,
-} from '../db/notifications';
-import { createRulesRepository, type RulesRepository } from '../db/rules';
+import { type NotificationRepository } from '../db/notifications';
+import { type RulesRepository } from '../db/rules';
 import type { Settings } from '../db/settings';
-import { createStatusRepository, type StatusRepository } from '../db/statuses';
-import { createWorklogDraftRepository } from '../db/worklog-drafts';
+import { type StatusRepository } from '../db/statuses';
 import {
   createRulesService,
   type PendingNotification,
@@ -55,14 +47,11 @@ import { createCaptureMutations } from './capture-mutations';
 import { createErrorMutations } from './error-mutations';
 import type { CaptureHub } from '../browser/capture-hub';
 import type { ErrorLog } from '../errors/log';
-import { createTimerRepository } from '../db/timers';
 import { createTriageMutations } from './triage-mutations';
-import { createTriageRepository } from '../db/triage';
 import { createReleaseMutations } from './release-mutations';
-import { createReleaseNotesRepository } from '../db/release-notes';
-import { createDecisionRepository } from '../db/decisions';
 import { createRuleMutations } from './rule-mutations';
 import { createWorklogMutations } from './worklog-mutations';
+import { repositoriesOf } from '../db/repositories';
 
 export interface InboxData {
   /** Inbox built now, from what's stored (writes that read it back). */
@@ -150,10 +139,8 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
 } {
   const { db, settings, stores, data, onItems } = deps;
   const { issues, worklogs, syncState, sync } = data;
-  const inbox = createInboxRepository(db);
-  const rules = createRulesRepository(db);
-  const statuses = createStatusRepository(db);
-  const notifications = createNotificationRepository(db);
+  const repositories = repositoriesOf(db);
+  const { inbox, rules, statuses, notifications, changeSets } = repositories;
   const inboxTopic = topics.inbox();
   // An expired request leaves the review, so windows hear about it.
   // Deferred: expiry can happen inside a read.
@@ -161,16 +148,15 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     onExpire: () => queueMicrotask(() => sync.changed([topics.requests()])),
   });
   requests.expire(Date.now());
-  const changeSets = createChangeSetRepository(db);
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
 
   // The Activity page's reads, as drafts and the standup rule read them.
   const activity = createActivityQueries({
-    activity: createActivityRepository(db),
+    activity: repositories.activity,
     issues,
     worklogs,
     syncState,
-    drafts: createWorklogDraftRepository(db),
+    drafts: repositories.worklogDrafts,
     repositories: () => stores.get('app.preferences').repositories,
     projects: () => stores.get('jira.projects'),
     preferences: () => stores.get('app.preferences'),
@@ -292,7 +278,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
   const ownIssue = siteIssue(() => stores.get('jira.projects'), issues);
   const dropForeign = () => {
     if (stores.get('jira.projects').length === 0) return;
-    const drafts = createWorklogDraftRepository(db);
+    const drafts = repositoriesOf(db).worklogDrafts;
     if (dropForeignDrafts(drafts, ownIssue) > 0)
       sync.changed([topics.drafts()]);
   };
@@ -425,7 +411,7 @@ function allMutations(
     ...createChangeSetMutations({ changeSets, mutations: () => mutations }),
     // The Assistant's (docs/assistant.md): local only.
     ...createDraftMutations({
-      drafts: createWorklogDraftRepository(db),
+      drafts: repositoriesOf(db).worklogDrafts,
       issues,
       worklogs,
       activity,
@@ -433,15 +419,15 @@ function allMutations(
       logTime: worklogMutations.worklogAdd,
       me: () => settings.get('jira.account')?.id ?? null,
       projects: () => stores.get('jira.projects'),
-      timers: createTimerRepository(db),
+      timers: repositoriesOf(db).timers,
     }),
     ...createSkillMutations({ db }),
     ...createConversationMutations({ db }),
     // Triage's dismissed suggestions (docs/plans/triage-suggestions.md).
-    ...createTriageMutations({ triage: createTriageRepository(db) }),
+    ...createTriageMutations({ triage: repositoriesOf(db).triage }),
     // An epic's decision record (docs/plans/decision-record.md): local only.
     ...createDecisionMutations({
-      decisions: createDecisionRepository(db),
+      decisions: repositoriesOf(db).decisions,
       comment: (key, id) =>
         data.issueDetails.comments(key).find((one) => one.id === id) ?? null,
     }),
@@ -458,10 +444,10 @@ function allMutations(
       write: (playbooks) => settings.set('playbooks', playbooks),
     }),
     // Timers (docs/plans/playbooks.md › Timers): local only.
-    ...createTimerMutations({ timers: createTimerRepository(db) }),
+    ...createTimerMutations({ timers: repositoriesOf(db).timers }),
     // A release's notes as edited here (release readiness): local only.
     ...createReleaseMutations({
-      notes: createReleaseNotesRepository(db),
+      notes: repositoriesOf(db).releaseNotes,
     }),
   };
   return mutations;

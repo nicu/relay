@@ -390,14 +390,3 @@ export function createChangeSets(deps: ChangeSetDeps) {
 }
 
 export type ChangeSets = ReturnType<typeof createChangeSets>;
-
-/** The sets waiting for review, oldest first: query `changeSets`. */
-export function createChangeSetQueries({
-  repo,
-}: {
-  repo: Pick<ChangeSetRepository, 'pending'>;
-}): Pick<Queries, 'changeSets'> {
-  return {
-    changeSets: () => ({ data: repo.pending(), syncedAt: null }),
-  };
-}

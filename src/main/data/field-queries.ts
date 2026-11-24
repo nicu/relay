@@ -4,35 +4,38 @@
 // the same queries; drafts write them with `issueSetField` and the field's id.
 
 import { topics } from '../../shared/data/topics';
+import type { SyncMarkers } from '../../shared/data/outbox';
+import type { RichTextField } from '../../shared/rich-fields';
+import type { IssueDetailsRepository } from '../db/issue-details';
 import { issueRichFieldsOf } from '../db/issue-fields';
-import type { IssueData } from '../features/issues';
-import type { Outbox } from '../sync/outbox';
+import type { SyncStateRepository } from '../db/sync-state';
 import type { Queries } from './queries';
 
 export type FieldQueries = Pick<Queries, 'issueRichFields' | 'richTextFields'>;
 
 export function createFieldQueries(deps: {
-  data: IssueData;
-  outbox: Pick<Outbox, 'markers'>;
+  issueDetails: Pick<IssueDetailsRepository, 'richFields' | 'details'>;
+  syncState: Pick<SyncStateRepository, 'get'>;
+  /** The site's rich-text fields, once looked up. */
+  richTextFields: () => RichTextField[];
+  /** Changes not in Jira yet, by issue: a field's sync marker. */
+  outbox: { markers(key: string): Map<string, SyncMarkers> };
 }): FieldQueries {
-  const { data } = deps;
+  const { issueDetails, syncState, richTextFields, outbox } = deps;
   return {
+    // The issue's read: its details' time.
     issueRichFields: ({ key }) => {
-      const stored = data.issueDetails.richFields(key);
+      const stored = issueDetails.richFields(key);
       return {
         data: stored
-          ? issueRichFieldsOf(
-              stored,
-              data.richTextFields(),
-              deps.outbox.markers(key),
-            )
+          ? issueRichFieldsOf(stored, richTextFields(), outbox.markers(key))
           : [],
-        syncedAt: data.issueDetails.details(key)?.syncedAt ?? null,
+        syncedAt: issueDetails.details(key)?.syncedAt ?? null,
       };
     },
     richTextFields: () => ({
-      data: data.richTextFields(),
-      syncedAt: data.syncState.get(topics.settings()).lastSyncedAt,
+      data: richTextFields(),
+      syncedAt: syncState.get(topics.settings()).lastSyncedAt,
     }),
   };
 }

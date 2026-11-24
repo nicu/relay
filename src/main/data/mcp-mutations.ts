@@ -7,8 +7,7 @@
 // so both paths share one implementation.
 
 import type { CommandBus } from '../core/commands';
-import { MCP_REQUEST_TTL, type PendingMcpRequest } from '../../shared/mcp';
-import type { Rule } from '../../shared/rules/model';
+import { MCP_REQUEST_TTL } from '../../shared/mcp';
 import { paramsOfCommand } from '../../shared/commands';
 import {
   mutationTopics,
@@ -22,7 +21,6 @@ import type {
   StoredMcpRequest,
 } from '../db/mcp-requests';
 import { runMutation, type MutationImpl, type Mutations } from './mutations';
-import type { Queries } from './queries';
 import type { UndoPlan } from './undo';
 import { errorMessage } from '../../shared/errors';
 
@@ -199,53 +197,6 @@ export function createMcpMutations(
         waiting(id);
         requests.decide(id, 'denied', now());
       },
-    },
-  };
-}
-
-/**
- * The existing rules an import or save would replace, by name (built-ins
- * flagged), read from the stored call's rules.
- */
-function replacing(
-  request: StoredMcpRequest,
-  rules: Rule[],
-): { replaces?: string[] } {
-  const { call } = request;
-  if (!('mutation' in call) || call.mutation !== 'rulesImport') return {};
-  const incoming = (call.params as { rules?: { id?: unknown }[] }).rules ?? [];
-  const ids = new Set(incoming.map((rule) => rule.id));
-  const replaces = rules
-    .filter((rule) => ids.has(rule.id))
-    .map((rule) => (rule.builtIn ? `${rule.name} (built-in)` : rule.name));
-  return replaces.length ? { replaces } : {};
-}
-
-/**
- * The requests waiting for review, oldest first: query `mcpRequests`, read
- * with the change sets by the review dialog and the title bar's `N to
- * review`. Never Inbox, which holds Jira issues.
- */
-export function createMcpRequestQueries({
-  requests,
-  rules,
-}: {
-  requests: Pick<McpRequestRepository, 'pending'>;
-  rules: () => Rule[];
-}): Pick<Queries, 'mcpRequests'> {
-  return {
-    mcpRequests: () => {
-      const all = rules();
-      const data: PendingMcpRequest[] = requests.pending().map((request) => ({
-        id: request.id,
-        clientLabel: request.clientLabel,
-        tool: request.tool,
-        summary: request.summary,
-        createdAt: request.createdAt,
-        args: request.args,
-        ...replacing(request, all),
-      }));
-      return { data, syncedAt: null };
     },
   };
 }

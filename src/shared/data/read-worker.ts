@@ -36,6 +36,18 @@ export const WORKER_QUERIES = [
   'releaseLanes',
   'releaseRoadmap',
   'skills',
+  'rules',
+  'ruleRuns',
+  'notifications',
+  'changeSets',
+  'mcpRequests',
+  'conversations',
+  'conversation',
+  'turnTimings',
+  'issueMentions',
+  'issueRichFields',
+  'richTextFields',
+  'errors',
 ] as const satisfies readonly QueryName[];
 
 export type WorkerQueryName = (typeof WORKER_QUERIES)[number];

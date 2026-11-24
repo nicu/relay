@@ -1,5 +1,3 @@
-import { isoDate } from '../../shared/calendar';
-import { releaseLanes } from '../../shared/release-lanes';
 // The read worker's queries (docs/data-layer.md › Read worker): main's own
 // registry (data/queries.ts), built over the worker's read-only connection,
 // answering only WORKER_QUERIES. What only main knows (preferences) comes
@@ -11,27 +9,13 @@ import {
   type WorkerQueryName,
 } from '../../shared/data/read-worker';
 import type { Database } from '../db/database';
-import { createDecisionRepository } from '../db/decisions';
-import { createInboxRepository } from '../db/inbox';
-import { createIssueDetailsRepository } from '../db/issue-details';
-import { createIssueLinkRepository } from '../db/issue-links';
 import { createIssueRepository } from '../db/issues';
-import { createNotificationRepository } from '../db/notifications';
-import { createOutboxRepository } from '../db/outbox';
-import { createPeopleRepository } from '../db/people';
-import { createRulesRepository } from '../db/rules';
+import { createMcpRequestRepository } from '../db/mcp-requests';
+import { repositoriesOf } from '../db/repositories';
 import { createSearchRepository } from '../db/search';
 import { createSettings } from '../db/settings';
-import { createStatusRepository } from '../db/statuses';
-import { createStatusHistoryRepository } from '../db/status-history';
-import { createSyncStateRepository } from '../db/sync-state';
-import { createWorklogRepository } from '../db/worklogs';
-import { createDecisionQueries } from '../data/decision-queries';
-import { createSkillQueries } from '../data/skill-queries';
-import { createSearchPageQueries } from '../data/search-queries';
-import { createReleaseQueries } from '../data/release-queries';
-import { createReleaseNotesRepository } from '../db/release-notes';
 import { createQueries, type Queries } from '../data/queries';
+import { createStoredQueries, queryDepsFrom } from '../data/stored-queries';
 import {
   findRichTextFields,
   findSprintField,
@@ -62,38 +46,35 @@ export function createWorkerQueries(
   context: () => ReadContext,
 ): Pick<Queries, WorkerQueryName> {
   const settings = createSettings(db);
+  const repositories = repositoriesOf(db);
   const issues = createIssueRepository(db);
-  const people = createPeopleRepository(db);
+  const { people } = repositories;
   // The site's fields as main keeps them (`jira.fields`, sync/site-data.ts).
   const fields = () => settings.get('jira.fields') ?? [];
   const storyPointFields = () => findStoryPointsFields(fields());
+  const richTextFields = () => findRichTextFields(fields());
   const search = createSearchRepository(db, {
     me: () => settings.get('jira.account') ?? null,
-    richTextFields: () => findRichTextFields(fields()),
+    richTextFields,
     now: () => Date.now(),
   });
-  const decisions = createDecisionRepository(db);
+  const outbox = waitingMarkers(repositories.outbox);
   const core = createQueries({
     issues,
-    releaseLaneKeys: () =>
-      releaseLanes(
-        settings.get('jira.versions') ?? {},
-        settings.get('jira.releasedVersions') ?? {},
-        isoDate(new Date()),
-      ).map((lane) => lane.key),
+    releaseLaneKeys: queryDepsFrom(settings).releaseLaneKeys,
     search,
-    issueDetails: createIssueDetailsRepository(db),
-    outbox: waitingMarkers(createOutboxRepository(db)),
-    issueLinks: createIssueLinkRepository(db),
-    worklogs: createWorklogRepository(db),
-    statusHistory: createStatusHistoryRepository(db),
-    syncState: createSyncStateRepository(db),
+    issueDetails: repositories.issueDetails,
+    outbox,
+    issueLinks: repositories.issueLinks,
+    worklogs: repositories.worklogs,
+    statusHistory: repositories.statusHistory,
+    syncState: repositories.syncState,
     inbox: mainOnly('inbox'),
-    inboxEvents: createInboxRepository(db),
-    rules: createRulesRepository(db),
+    inboxEvents: repositories.inbox,
+    rules: repositories.rules,
     rulesService: new Proxy({} as never, { get: () => mainOnly('rules') }),
-    statuses: createStatusRepository(db),
-    notifications: createNotificationRepository(db),
+    statuses: repositories.statuses,
+    notifications: repositories.notifications,
     customFields: fields,
     sprintField: () => findSprintField(fields()),
     person: (id) => people.byId(id),
@@ -112,23 +93,19 @@ export function createWorkerQueries(
     attachmentCache: mainOnly('attachmentCache'),
     clearSizes: mainOnly('clearSizes'),
   });
-  // Besides main's core registry, the decision record's own read, the
-  // Search page's and the Assistant's skills.
+  // Besides main's core registry, the reads both registries compose.
   const all = {
     ...core,
-    ...createReleaseQueries({
-      projectPage: core.projectPage,
-      issueList: core.issueList,
-      notes: createReleaseNotesRepository(db),
-      allVersions: () => settings.get('jira.versions') ?? {},
-      releasedVersions: () => settings.get('jira.releasedVersions') ?? {},
-    }),
-    ...createDecisionQueries({ decisions }),
-    ...createSearchPageQueries({
+    ...createStoredQueries({
+      db,
+      settings,
+      core,
       search,
-      decisions,
+      richTextFields,
+      outbox,
+      requests: createMcpRequestRepository(db),
+      errors: repositories.errorLog,
     }),
-    ...createSkillQueries({ db }),
   };
   return Object.fromEntries(
     WORKER_QUERIES.map((name) => [name, all[name]]),

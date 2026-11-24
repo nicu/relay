@@ -35,6 +35,11 @@ export interface McpRequestRepository {
   get(id: string): StoredMcpRequest | null;
   /** Requests still waiting, oldest first (expires the stale ones first). */
   pending(): StoredMcpRequest[];
+  /**
+   * Those still waiting at `at`, oldest first, without marking the stale
+   * ones expired: a pure read (query `mcpRequests`, the read worker's too).
+   */
+  waiting(at: number): StoredMcpRequest[];
   /** Marks a request decided, with the outcome when there is one. */
   decide(
     id: string,
@@ -113,6 +118,9 @@ export function createMcpRequestRepository(
   const waiting = db.prepare(
     "SELECT * FROM mcp_requests WHERE status = 'pending' ORDER BY created_at",
   );
+  const waitingSince = db.prepare(
+    "SELECT * FROM mcp_requests WHERE status = 'pending' AND created_at > ? ORDER BY created_at",
+  );
   const decide = db.prepare(
     "UPDATE mcp_requests SET status = ?, decided_at = ?, result = ?, error = ? WHERE id = ? AND status = 'pending'",
   );
@@ -181,6 +189,9 @@ export function createMcpRequestRepository(
     pending() {
       expireStale(now());
       return rowsOf<Row>(waiting.all()).map(fromRow);
+    },
+    waiting(at) {
+      return rowsOf<Row>(waitingSince.all(at - MCP_REQUEST_TTL)).map(fromRow);
     },
     decide(id, status, at, result) {
       decide.run(

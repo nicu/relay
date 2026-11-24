@@ -5,14 +5,12 @@
 
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import type { ConversationMessage } from '../../shared/conversations';
-import {
-  createConversationsRepository,
-  type ConversationsRepository,
-} from '../db/conversations';
+import { type ConversationsRepository } from '../db/conversations';
 import type { Database } from '../db/database';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
 import { isEqual } from '../../shared/equal';
+import { repositoriesOf } from '../db/repositories';
 
 type ConversationMutationName = Extract<
   MutationName,
@@ -45,7 +43,7 @@ export function createConversationMutations(deps: {
   db: Database;
   now?: () => number;
 }): ConversationMutations {
-  const repo = createConversationsRepository(deps.db);
+  const repo = repositoriesOf(deps.db).conversations;
   const now = deps.now ?? Date.now;
 
   /** A plan that changes one message, restoring it as it was on undo. */

@@ -18,11 +18,8 @@ import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
 import type { TabsFeature } from './tabs';
 import type { JiraService } from './jira-connection';
-import { createActivityRepository } from '../db/activity';
-import { createWorklogDraftRepository } from '../db/worklog-drafts';
-import { createConversationsRepository } from '../db/conversations';
-import { createTriageRepository } from '../db/triage';
 import { deleteAccountSecrets } from '../secrets';
+import { repositoriesOf } from '../db/repositories';
 
 /**
  * Started by the login item (macOS): open no window until the Dock icon is
@@ -243,12 +240,12 @@ export function registerSettings(
         }
         if (what.has('kept')) {
           // The next read goes back the whole first window again.
-          createActivityRepository(context.db).clear();
+          repositoriesOf(context.db).activity.clear();
           data.syncState.forget(topics.activity());
           touched.add(topics.activity());
         }
         if (what.has('drafts')) {
-          createWorklogDraftRepository(context.db).clear();
+          repositoriesOf(context.db).worklogDrafts.clear();
           touched.add(topics.drafts());
         }
         if (what.has('history')) {
@@ -258,12 +255,12 @@ export function registerSettings(
         if (what.has('tabs')) tabs.clear();
         if (what.has('conversations')) {
           // Their turns stop as they go (`onConversationsRemoved`).
-          const conversations = createConversationsRepository(context.db);
+          const conversations = repositoriesOf(context.db).conversations;
           conversations.remove(conversations.all().map((c) => c.id));
           touched.add(topics.conversations());
         }
         if (what.has('triage')) {
-          createTriageRepository(context.db).clear();
+          repositoriesOf(context.db).triage.clear();
           touched.add(topics.triage());
           touched.add(topics.list('triage'));
         }

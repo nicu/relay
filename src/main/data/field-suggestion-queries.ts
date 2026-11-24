@@ -9,16 +9,16 @@ import {
   type FieldSuggestion,
   type IssueFieldAssistant,
 } from '../../shared/field-suggestions';
-import { createConversationsRepository } from '../db/conversations';
-import type { Database } from '../db/database';
+import type { ConversationsRepository } from '../db/conversations';
 import type { Queries } from './queries';
 
 export type FieldSuggestionQueries = Pick<Queries, 'issueFieldAssistant'>;
 
-export function createFieldSuggestionQueries(deps: {
-  db: Database;
+export function createFieldSuggestionQueries({
+  conversations: repo,
+}: {
+  conversations: Pick<ConversationsRepository, 'issueDrafts'>;
 }): FieldSuggestionQueries {
-  const repo = createConversationsRepository(deps.db);
   return {
     issueFieldAssistant: ({ key }) => ({
       data: fieldAssistant(repo, key),
@@ -29,7 +29,7 @@ export function createFieldSuggestionQueries(deps: {
 
 /** Every draft for one of the issue's fields, newest first. */
 function fieldAssistant(
-  repo: ReturnType<typeof createConversationsRepository>,
+  repo: Pick<ConversationsRepository, 'issueDrafts'>,
   key: string,
 ): IssueFieldAssistant {
   const suggestions = new Map<string, FieldSuggestion>();

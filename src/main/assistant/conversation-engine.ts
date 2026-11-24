@@ -8,10 +8,7 @@ import type { MessageRule } from '../../shared/conversations';
 import type { Topic } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import type { Mutations, RecordUndo } from '../data/mutations';
-import {
-  createConversationsRepository,
-  onConversationsRemoved,
-} from '../db/conversations';
+import { onConversationsRemoved } from '../db/conversations';
 import type { Database } from '../db/database';
 import type { McpToolDef, McpToolset } from '../mcp/types';
 import type { ProposeChanges } from './change-set-turns';
@@ -25,6 +22,7 @@ import { createTurnEndings } from './turn-endings';
 import { createTurnPreparer, type TurnQueries } from './turn-request';
 import { createTurnRunner, type TurnWorker } from './turn-runner';
 import { createTurnStore, type TurnsCell } from './turn-store';
+import { repositoriesOf } from '../db/repositories';
 
 export interface ConversationEngineDeps {
   db: Database;
@@ -57,7 +55,7 @@ export interface ConversationEngineDeps {
 
 export function createConversationEngine(deps: ConversationEngineDeps) {
   const { db, queries, changed, prefs } = deps;
-  const repo = createConversationsRepository(db);
+  const repo = repositoriesOf(db).conversations;
   const turns = createTurnStore(deps.turnsCell);
   const chats = createChatLog({ repo, changed, prefs });
   const prepare = createTurnPreparer({

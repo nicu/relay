@@ -10,10 +10,8 @@ import {
   type NewError,
 } from '../../shared/errors';
 import type { Database } from '../db/database';
-import {
-  createErrorLogRepository,
-  type ErrorLogRepository,
-} from '../db/error-log';
+import type { ErrorLogRepository } from '../db/error-log';
+import { repositoriesOf } from '../db/repositories';
 
 export interface ErrorLog {
   /** Stores an error, secrets taken out; its id. Never throws. */
@@ -101,7 +99,7 @@ export function createErrorLog(
     closed?: () => boolean;
   } = {},
 ): ErrorLog {
-  const repository = createErrorLogRepository(db);
+  const repository = repositoriesOf(db).errorLog;
   const listeners = new Set<() => void>();
   /** Refs this run recorded and nothing resolved since. */
   const open = new Set<string>();

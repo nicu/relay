@@ -3,30 +3,16 @@ import { isLocalIssueKey } from '../../shared/new-issue';
 import type { RichTextField } from '../../shared/rich-fields';
 import { TOAST_MS } from '../../shared/undo';
 import type { Database } from '../db/database';
-import {
-  createIssueDetailsRepository,
-  type IssueDetailsRepository,
-} from '../db/issue-details';
-import {
-  createIssueLinkRepository,
-  type IssueLinkRepository,
-} from '../db/issue-links';
+import { repositoriesOf } from '../db/repositories';
+import { type IssueDetailsRepository } from '../db/issue-details';
+import { type IssueLinkRepository } from '../db/issue-links';
 import { createIssueRepository, type IssueRepository } from '../db/issues';
-import { createPeopleRepository, type PersonRow } from '../db/people';
-import {
-  createMentionRepository,
-  type MentionRepository,
-} from '../db/mentions';
+import { type PersonRow } from '../db/people';
+import { type MentionRepository } from '../db/mentions';
 import { createSearchRepository, type SearchRepository } from '../db/search';
 import type { Settings } from '../db/settings';
-import {
-  createSyncStateRepository,
-  type SyncStateRepository,
-} from '../db/sync-state';
-import {
-  createWorklogRepository,
-  type WorklogRepository,
-} from '../db/worklogs';
+import { type SyncStateRepository } from '../db/sync-state';
+import { type WorklogRepository } from '../db/worklogs';
 import { isOfflineError, type SiteField } from '../jira';
 import type { PriorityRef, VersionRef } from '../jira/issue-edits';
 import type { SprintRef } from '../jira/sprints';
@@ -39,10 +25,7 @@ import { relateTopics } from '../sync/relations';
 import { createSiteData, type SiteData } from '../sync/site-data';
 import { registerEpicTopics } from '../sync/topics/epics';
 import { registerStatusHistoryTopics } from '../sync/topics/status-history';
-import {
-  createStatusHistoryRepository,
-  type StatusHistoryRepository,
-} from '../db/status-history';
+import { type StatusHistoryRepository } from '../db/status-history';
 import { registerProjectTopics } from '../sync/topics/project-lists';
 import { registerReleaseListTopics } from '../sync/topics/release-lists';
 import { PROJECT_PAGE } from '../../shared/pages';
@@ -193,18 +176,14 @@ export function createIssueData({
   const interval = () =>
     stores.get('app.preferences').syncEveryMinutes * 60_000;
   const issues = createIssueRepository(db, () => Date.now() - interval());
-  const issueDetails = createIssueDetailsRepository(db);
-  const issueLinks = createIssueLinkRepository(db);
-  const people = createPeopleRepository(db);
-  const mentions = createMentionRepository(db);
+  const { issueDetails, issueLinks, people, mentions, worklogs } =
+    repositoriesOf(db);
   const search = createSearchRepository(db, {
     me: () => settings.get('jira.account') ?? null,
     richTextFields: () => site.richTextFields(),
     now: () => Date.now(),
   });
-  const worklogs = createWorklogRepository(db);
-  const statusHistory = createStatusHistoryRepository(db);
-  const syncState = createSyncStateRepository(db);
+  const { statusHistory, syncState } = repositoriesOf(db);
   const cache = createReadCache(db, interval, () => host.online());
   cache.prune();
   const sync = new SyncEngine(

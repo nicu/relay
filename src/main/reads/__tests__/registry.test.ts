@@ -76,6 +76,18 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   releaseLanes: {},
   releaseRoadmap: { release: '4.2' },
   skills: {},
+  rules: {},
+  ruleRuns: { id: 'rule-1' },
+  notifications: {},
+  changeSets: {},
+  mcpRequests: {},
+  conversations: {},
+  conversation: { id: 'chat-1' },
+  turnTimings: {},
+  issueMentions: { key: 'NW-1' },
+  issueRichFields: { key: 'NW-1' },
+  richTextFields: {},
+  errors: {},
 };
 
 describe('the read worker’s queries', () => {

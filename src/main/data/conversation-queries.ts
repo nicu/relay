@@ -10,12 +10,8 @@ import {
   type ConversationFilter,
   type ConversationSummary,
 } from '../../shared/conversations';
-import {
-  createConversationsRepository,
-  type ConversationsRepository,
-} from '../db/conversations';
-import type { Database } from '../db/database';
-import { createRulesRepository } from '../db/rules';
+import type { ConversationsRepository } from '../db/conversations';
+import type { RulesRepository } from '../db/rules';
 import type { Queries } from './queries';
 
 export type ConversationQueries = Pick<
@@ -103,11 +99,11 @@ export function conversationDetail(
 }
 
 export function createConversationQueries(deps: {
-  db: Database;
+  conversations: ConversationsRepository;
+  /** Rule chats' rule names (the rules alone, not their runs). */
+  rules: Pick<RulesRepository, 'list'>;
 }): ConversationQueries {
-  const repo = createConversationsRepository(deps.db);
-  // Rule chats' rule names (the rules alone, not their runs).
-  const rules = createRulesRepository(deps.db);
+  const { conversations: repo, rules } = deps;
   return {
     conversations: ({ filter }) => ({
       data: listConversations(

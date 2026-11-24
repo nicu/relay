@@ -1,4 +1,3 @@
-import { releaseLanes } from '../../shared/release-lanes';
 // The open account (docs/plans/multi-account.md › The app's context and
 // the shown account's): its database and every feature that reads or
 // writes it, made from the app's context by `openAccount`.
@@ -21,18 +20,12 @@ import { registerAvatars } from '../features/avatars';
 import { registerInbox } from '../features/inbox';
 import { registerIssues } from '../features/issues';
 import { createQueries, type Queries } from '../data/queries';
-import { createSkillQueries } from '../data/skill-queries';
-import { createSkillsRepository } from '../db/skills';
-import { createConversationQueries } from '../data/conversation-queries';
-import { createFieldQueries } from '../data/field-queries';
-import { createMentionQueries } from '../data/mention-queries';
+import { createStoredQueries, queryDepsFrom } from '../data/stored-queries';
+import { createCaptureQueries } from '../data/capture-queries';
+import { repositoriesOf } from '../db/repositories';
 import { registerTriage } from '../features/triage';
 import { createFieldSuggestionQueries } from '../data/field-suggestion-queries';
 import { createActivityQueries } from '../data/activity-queries';
-import { createErrorQueries } from '../data/error-queries';
-import { createChangeSetQueries } from '../data/change-sets';
-import { createMcpRequestQueries } from '../data/mcp-mutations';
-import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { keepWindow } from '../../shared/settings';
 import { addDays, isoDate, withFeedDaysOff } from '../../shared/calendar';
 import { registerDataIpc } from '../ipc/data';
@@ -64,17 +57,9 @@ import { registerStatusRoutes } from '../features/status-routes';
 import { registerPlaybooks } from '../features/playbooks';
 import { registerGitWatch } from '../features/git-watch';
 import { createStatusGraph } from '../db/status-graph';
-import { createTimerRepository } from '../db/timers';
-import { createDecisionQueries } from '../data/decision-queries';
-import { createSearchPageQueries } from '../data/search-queries';
 import { registerReleases } from '../features/releases';
-import { createReleaseQueries } from '../data/release-queries';
-import { createReleaseNotesRepository } from '../db/release-notes';
-import { createDecisionRepository } from '../db/decisions';
 import { createTriageQueries } from '../data/triage-queries';
 import { createHandoverQueries } from '../data/handover-queries';
-import { createTriageRepository } from '../db/triage';
-import { createPeopleRepository } from '../db/people';
 import { createMcpToolset } from '../mcp/tools';
 import { createErrorLog } from '../errors/log';
 import { registerErrors } from '../features/errors';
@@ -190,7 +175,7 @@ export function openAccount(base: AppBase): AccountContext {
     });
     // The Assistant's default skills, once as the account opens, so reading
     // them never writes (docs/skills.md).
-    if (createSkillsRepository(db).seed()) data.sync.changed([topics.skills()]);
+    if (repositoriesOf(db).skills.seed()) data.sync.changed([topics.skills()]);
     // A capture saved, deleted or brought back: this account's windows hear.
     context.scope.add(
       context.captures.onChange(() => data.sync.changed([topics.captures()])),
@@ -231,12 +216,7 @@ export function openAccount(base: AppBase): AccountContext {
     registerSetup(context);
     const coreQueries = createQueries({
       ...data,
-      releaseLaneKeys: () =>
-        releaseLanes(
-          settings.get('jira.versions') ?? {},
-          settings.get('jira.releasedVersions') ?? {},
-          isoDate(new Date()),
-        ).map((lane) => lane.key),
+      releaseLaneKeys: queryDepsFrom(settings).releaseLaneKeys,
       outbox,
       inbox: inbox.shown,
       inboxEvents: inbox.inbox,
@@ -259,8 +239,7 @@ export function openAccount(base: AppBase): AccountContext {
           attachments.cacheStats().bytes + avatars.cacheStats().bytes,
         ),
     });
-    const people = createPeopleRepository(db);
-    const triage = createTriageRepository(db);
+    const { people, triage } = repositoriesOf(db);
     const triageQueries = () =>
       createTriageQueries({
         triage,
@@ -286,16 +265,22 @@ export function openAccount(base: AppBase): AccountContext {
         me: () => settings.get('jira.account')?.id ?? null,
         now: () => Date.now(),
       });
-    // The Assistant's reads (docs/assistant.md), from their own files.
+    const repositories = repositoriesOf(db);
     const queries: Queries = {
       ...coreQueries,
-      ...createSkillQueries({ db }),
-      ...createConversationQueries({ db }),
-      ...createFieldQueries({ data, outbox }),
-      ...createFieldSuggestionQueries({ db }),
-      ...createMentionQueries({
-        mentions: data.mentions,
+      // The reads the worker answers too, composed the same way there.
+      ...createStoredQueries({
+        db,
+        settings,
+        core: coreQueries,
+        search: data.search,
         richTextFields: data.richTextFields,
+        outbox,
+        requests: inbox.requests,
+        errors: context.errors.repository,
+      }),
+      ...createFieldSuggestionQueries({
+        conversations: repositories.conversations,
       }),
       // Triage's suggestions (docs/plans/triage-suggestions.md) and the
       // handover before a day off (shared/handover.ts): answered later, in
@@ -314,22 +299,9 @@ export function openAccount(base: AppBase): AccountContext {
         me: () => settings.get('jira.account')?.id ?? null,
         person: (id) => people.byId(id),
       }),
-      ...createErrorQueries({ errors: context.errors.repository }),
       // The browser bridge's captures: the app's folder, listed for this
       // account's windows as for any other.
-      captures: () => ({ data: context.captures.store.list(), syncedAt: null }),
-      ...createChangeSetQueries({ repo: inbox.changeSets }),
-      // An epic's decision record (docs/plans/decision-record.md).
-      ...createDecisionQueries({ decisions: createDecisionRepository(db) }),
-      // The Search page's comments and decisions.
-      ...createSearchPageQueries({
-        search: data.search,
-        decisions: createDecisionRepository(db),
-      }),
-      ...createMcpRequestQueries({
-        requests: inbox.requests,
-        rules: () => inbox.rules.list(),
-      }),
+      ...createCaptureQueries({ captures: context.captures.store }),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,
@@ -337,8 +309,8 @@ export function openAccount(base: AppBase): AccountContext {
         syncState: data.syncState,
         repositories: () => context.stores.get('app.preferences').repositories,
         projects: () => context.stores.get('jira.projects'),
-        drafts: createWorklogDraftRepository(db),
-        timers: createTimerRepository(db),
+        drafts: repositories.worklogDrafts,
+        timers: repositories.timers,
         preferences: () => context.stores.get('app.preferences'),
         calendar: () =>
           withFeedDaysOff(
@@ -346,14 +318,6 @@ export function openAccount(base: AppBase): AccountContext {
             context.stores.get('calendar.feed').daysOff,
           ),
         me: () => settings.get('jira.account')?.id ?? null,
-      }),
-      // Release readiness: the project's issues and Jira's versions.
-      ...createReleaseQueries({
-        projectPage: coreQueries.projectPage,
-        issueList: coreQueries.issueList,
-        notes: createReleaseNotesRepository(db),
-        allVersions: () => settings.get('jira.versions') ?? {},
-        releasedVersions: () => settings.get('jira.releasedVersions') ?? {},
       }),
     };
     const write = createWrite(
@@ -422,7 +386,7 @@ export function openAccount(base: AppBase): AccountContext {
     });
     registerTimers(context, {
       write,
-      timers: createTimerRepository(db),
+      timers: repositoriesOf(db).timers,
       summaries: (keys) =>
         new Map(
           [...data.issues.byKeys(keys)].map(([key, issue]) => [
@@ -432,7 +396,7 @@ export function openAccount(base: AppBase): AccountContext {
         ),
       onChanged: (listener) => data.sync.onChanged(listener),
       changed: (touched) => data.sync.changed(touched),
-      drafts: createWorklogDraftRepository(db),
+      drafts: repositoriesOf(db).worklogDrafts,
       worklogs: data.worklogs,
       // The user's latest commit or Jira change on an issue (Activity's
       // signals; worklogs aren't work on it).

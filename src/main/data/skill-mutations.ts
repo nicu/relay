@@ -10,10 +10,11 @@ import {
   type Skill,
 } from '../../shared/skills';
 import type { Database } from '../db/database';
-import { createSkillsRepository, type SkillsState } from '../db/skills';
+import { type SkillsState } from '../db/skills';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
 import { isEqual } from '../../shared/equal';
+import { repositoriesOf } from '../db/repositories';
 
 type SkillMutationName = Extract<
   MutationName,
@@ -28,7 +29,7 @@ export type SkillMutations = {
 const BUILT_INS = DEFAULT_SKILLS.flatMap((r) => (r.builtIn ? [r.builtIn] : []));
 
 export function createSkillMutations(deps: { db: Database }): SkillMutations {
-  const repo = createSkillsRepository(deps.db);
+  const repo = repositoriesOf(deps.db).skills;
 
   const plan = (
     label: string,

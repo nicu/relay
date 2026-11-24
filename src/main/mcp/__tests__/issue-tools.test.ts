@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { data, ME, NOW, READER, toolHarness } from './harness';
-import { createMcpRequestQueries } from '../../data/mcp-mutations';
+import { createMcpRequestQueries } from '../../data/mcp-request-queries';
 
 const READ_ONLY = /read-only in Relay/;
 
@@ -205,10 +205,7 @@ describe('a write waiting for approval', () => {
     expect(answer.message).not.toMatch(/Inbox/);
     expect(announced).toContainEqual(['requests']);
     expect(announced.flat()).not.toContain('inbox');
-    const review = createMcpRequestQueries({
-      requests,
-      rules: () => rules.list(),
-    });
+    const review = createMcpRequestQueries({ requests, rules, now: () => NOW });
     expect(review.mcpRequests({}).data).toMatchObject([
       {
         id: 'request-1',

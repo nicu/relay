@@ -17,7 +17,6 @@ import { topics } from '../../shared/data/topics';
 import { commitEmailsOf } from '../../shared/settings';
 import { remotePage, remoteWebUrl, scanCommits } from '../activity/git-commits';
 import type { AppContext } from '../core/context';
-import { createActivityRepository } from '../db/activity';
 import { fetchOwnActivity } from '../jira/inbox';
 import { mapLimit } from '../jira/worklogs';
 import { wasRateLimited } from '../jira/requests';
@@ -27,6 +26,7 @@ import { cachedRefusals } from '../sync/topics/inbox';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 import { errorMessage } from '../../shared/errors';
+import { repositoriesOf } from '../db/repositories';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Repositories scanned at once: one, as git-commits' CONCURRENCY says. */
@@ -38,7 +38,7 @@ export function registerActivity(
   data: IssueData,
 ) {
   const { sync, syncState, cache } = data;
-  const activity = createActivityRepository(db);
+  const activity = repositoriesOf(db).activity;
   const topic = topics.activity();
 
   const idle: ActivityScan = { scanning: false, scannedAt: null, errors: [] };

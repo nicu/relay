@@ -30,8 +30,7 @@ function expectSameLook(looks: Awaited<ReturnType<typeof look>>[]) {
   for (const other of looks.slice(1)) expect(other).toEqual(looks[0]);
 }
 
-/** The ids of a menu's rows, in order, however it was opened. */
-/** The open menu's rows, once it shows. */
+/** The ids of the open menu's rows, in order, once it shows. */
 async function menuRows(page: Page) {
   const rows = page.locator(
     '[data-testid^="menu-item-"]:not([data-testid$="-label"])',
@@ -45,10 +44,9 @@ async function menuRows(page: Page) {
 test.describe('an issue', () => {
   test('its row is one component on My work, Triage, a project, an epic, Standup and Search', async ({
     page,
-    folder,
   }) => {
     await ready(page);
-    await offerToTriage(page, folder, 'NW-220');
+    await offerToTriage(page, 'NW-220');
 
     const rows: Locator[] = [];
     const seen: {

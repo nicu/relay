@@ -1,5 +1,5 @@
-import { _electron as electron, type Page } from '@playwright/test';
-import { expect, mainWindow, test } from '../app';
+import type { Page } from '@playwright/test';
+import { expect, relaunch, test } from '../app';
 import { issueRow, openIssue, palette, press, ready, show } from '../helpers';
 
 // The right panel's toggle is the page's: it ends each toolbar whose page
@@ -60,13 +60,8 @@ test('each page kind keeps its own right panel, through a restart', async ({
 
   // A restart keeps each.
   await app.close();
-  const again = await electron.launch({
-    args: ['.vite/build/main.cjs'],
-    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder },
-  });
+  const { app: again, page: next } = await relaunch(folder);
   try {
-    const next = await mainWindow(again);
-    next.setDefaultTimeout(10_000);
     // It opens where it was left: on My work.
     await expect(next.getByTestId('issues-view-title')).toBeVisible();
     await expect(panel(next)).toHaveCount(0);

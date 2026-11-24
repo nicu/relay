@@ -1,5 +1,5 @@
-import { _electron as electron, type Page } from '@playwright/test';
-import { expect, mainWindow, test } from '../app';
+import type { Page } from '@playwright/test';
+import { expect, relaunch, test } from '../app';
 import { issueRow, palette, ready, show } from '../helpers';
 
 // Two demo accounts (docs/plans/multi-account.md › Demo mode): Northwind,
@@ -60,13 +60,8 @@ test('a restart opens the account shown last', async ({
   await ready(page);
   await pickAccount(page, 'acme-demo');
   await app.close();
-  const again = await electron.launch({
-    args: ['.vite/build/main.cjs'],
-    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
-  });
+  const { app: again, page: next } = await relaunch(folder, env);
   try {
-    const next = await mainWindow(again);
-    next.setDefaultTimeout(10_000);
     await expect(switcher(next)).toContainText('acme-demo');
   } finally {
     await again.close();

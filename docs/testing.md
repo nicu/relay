@@ -8,15 +8,30 @@ Pure decisions and verbs: `shared/`, `main/data/derive/`, `features/write-comman
 
 ## Main on a real schema
 
-Tests of `src/main` are marked `// @vitest-environment node` and run on every migration in memory (`testDatabase`), with fakes only at the edges: Jira, the network, the model, the clock. `vi.mock('electron')` throwing proves a module needs no Electron. Tests marked `it.fails` are known bugs waiting on a decision: making one pass fails the suite until the marker goes.
+Tests of `src/main` (and of plugins) are marked `// @vitest-environment node` and run on every migration in memory (`testDatabase`), with fakes only at the edges: Jira, the network, the model, the clock. `vi.mock('electron', () => { throw new Error('… needs no Electron.') })` proves a module needs no Electron; that is the one form, and a test that does need some of Electron stubs only what it reads (`{ app: { on } }`), never an empty `{}`. Tests marked `it.fails` are known bugs waiting on a decision: making one pass fails the suite until the marker goes.
+
+Work a step starts in the background (a refresh fired and forgotten) is waited for with `settle()` (`src/test/settle.ts`: turns of the event loop, no fixed time); anything on a timer of its own, or across a socket, with `vi.waitFor`. Never a `setTimeout` of a few milliseconds.
 
 ## Mock builders (`typemockr`)
 
-`npm run mocks` generates builders from the data models into `src/test/mocks/` (not committed): `MockIssue({ summary: 'Fix it' })` is a complete, valid `Issue` with sensible defaults, so a test names only what it cares about. `typemockr.json` maps names to realistic values (a status name is a status, not a person's name). Optional fields are left out, so add what a test needs. The seed is fixed in `src/test/setup.ts`, so a failure reproduces.
+`npm run mocks` generates builders from the data models into `src/test/mocks/` (not committed): `MockIssue({ summary: 'Fix it' })` is a complete, valid `Issue` with sensible defaults, so a test names only what it cares about. `typemockr.json` maps names to realistic values (a status name is a status, not a person's name). Optional fields are left out, so add what a test needs. The seed is fixed in `src/test/setup.ts`, so a failure reproduces. The folder is emptied before each generation (`scripts/trim-mocks.mjs --clean`), so a mock whose source is gone goes too, and each file gets its `// @ts-nocheck` once.
+
+Main's database rows have hand-written builders in `src/test/rows.ts`, with plain fixed defaults: `MockIssueRow({ key: 'NW-7', assignee_id: 'me' })` is an `issues` row as sync writes it (its id and project from the key, To Do, a Task in no epic). A test that stores issues builds them with it, never a row of its own.
 
 ## End to end (Playwright, `e2e/`)
 
 The real app, built, on demo data (`RELAY_DEMO`, `src/main/demo/`): a seeded team in its own folder, offline, secrets in memory, so nothing can reach Jira or the keychain. Each test gets a fresh seed. Only the Jira flows put it online, against a fake Jira (below).
+
+The helpers (`e2e/helpers.ts`, `e2e/app.ts`), so no spec keeps a copy:
+
+- `ready(page)`: the app has opened on its first page. Every test starts with it.
+- `run(page, id, params)`: runs a command by id from the window, as a click would. `outbound(app)`: what demo mode recorded instead of handing it to the system (below).
+- `relaunch(folder, env)`: the app again on the same folder, launched as the fixture launches it (reduced motion, the test's `env` and switches), for what a restart keeps; close the test's `app` first. Returns `{ app, page }`.
+- `resize(app, page, width, height)`: the window's size, waited for until the page has laid out at it.
+- `seed(page, { ruleAsks, mcpRequests, lists })`: what the demo never makes on its own (a rule's ask after a sync, an MCP request waiting, issues on Triage), through `demo.seed`, a main command registered only with `RELAY_DEMO` (`src/main/demo/seed-command.ts`): main stores it through its repositories and announces it, so the window reads it as it reads a sync. `ruleAsks`, `mcpRequest`, `offerToTriage` and `putOn` are built on it. **A spec never writes the database while the app runs**: main holds it, and no window would hear of the change. Only a folder the app isn't running on may be written (`account-upgrade.spec.ts` makes an earlier build's).
+- `API` and `failedSync` (`e2e/fake-jira/`): Jira's REST path, and Refresh Everything failing once.
+
+Nothing waits a fixed time: wait for what the step shows (`expect`, `expect.poll`, a test id).
 
 Motion is reduced (`e2e/app.ts` launches with `--force-prefers-reduced-motion`, as a user's system setting would): nothing slides or waits to leave, arrivals only fade for `--dur-fast`, so a menu or dialog a step closed is gone when the next step looks ([ui-structure.md](ui-structure.md) › Motion). A test about motion itself turns it back on with `page.emulateMedia({ reducedMotion: 'no-preference' })`.
 

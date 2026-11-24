@@ -7,13 +7,13 @@ import { expect, test } from './shots';
 const rule = (page: import('@playwright/test').Page, name: string) =>
   page.locator(`[data-testid="rule-row"][data-rule-name="${name}"]`);
 
-test('Inbox, an ask, and the rules', async ({ page, folder, shot }) => {
+test('Inbox, an ask, and the rules', async ({ page, shot }) => {
   await ready(page);
   await inboxRow(page, 'NW-118').click();
   await expect(page.getByTestId('issue-panel-head')).toBeVisible();
   await shot('inbox/inbox');
 
-  await ruleAsks(page, folder, 'NW-220', {
+  await ruleAsks(page, 'NW-220', {
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });

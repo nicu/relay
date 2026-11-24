@@ -1,5 +1,5 @@
-import { _electron as electron, type Page } from '@playwright/test';
-import { expect, mainWindow, test } from '../app';
+import type { ElectronApplication, Page } from '@playwright/test';
+import { expect, relaunch, test } from '../app';
 import { press, ready } from '../helpers';
 
 /** A colour token as the page draws it, in hex. */
@@ -42,7 +42,7 @@ async function openAppearance(page: Page) {
 }
 
 /** The main window's own background, behind the page while it resizes. */
-const windowBackground = (app: Parameters<typeof mainWindow>[0]) =>
+const windowBackground = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()
       .filter((win) => win.isVisible())
@@ -119,13 +119,8 @@ test('a background picked for each mode colours every surface, the window too, a
 
   // A restart opens on both.
   await app.close();
-  const again = await electron.launch({
-    args: ['.vite/build/main.cjs'],
-    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
-  });
+  const { app: again, page: next } = await relaunch(folder, env);
   try {
-    const next = await mainWindow(again);
-    next.setDefaultTimeout(10_000);
     await expect(next.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect.poll(() => token(next, '--area')).toBe('#fbf8f1');
     await openAppearance(next);

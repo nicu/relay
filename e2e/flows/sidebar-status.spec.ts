@@ -1,8 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, goOffline, test, type FakeJira } from '../fake-jira';
+import { expect, failedSync, goOffline, test } from '../fake-jira';
 import {
   palette,
   press,
+  propose,
   ready,
   show,
   sidebarStatus,
@@ -13,8 +14,6 @@ import {
 // is in Jira, the changes waiting while offline (opening upward), then the
 // errors and what waits for review, each only while there are some
 // (docs/plans/shell-redesign.md › 3).
-
-const API = '/rest/api/3';
 
 const status = (page: Page) => sidebarStatus(page).getByTestId('sync-status');
 const errors = (page: Page) => sidebarStatus(page).getByTestId('errors-status');
@@ -28,42 +27,6 @@ async function createIssue(page: Page, summary: string) {
   await page.getByTestId('new-issue-create').click();
   await expect(page.getByTestId('issue-title')).toHaveText(summary);
 }
-
-/** Refresh Everything, with Jira's search failing once: an error recorded. */
-async function failedSync(page: Page, jira: FakeJira) {
-  jira.failNext({ method: 'GET', path: `${API}/search/jql` }, 400, [
-    'The search is down for maintenance.',
-  ]);
-  await palette(page, 'Refresh Everything');
-  await page
-    .getByTestId('palette-item')
-    .filter({ hasText: 'Refresh Everything' })
-    .first()
-    .click();
-  await jira.request({
-    method: 'GET',
-    path: `${API}/search/jql`,
-    where: (request) => request.status === 400,
-  });
-}
-
-/** An MCP client proposes a comment on NW-118, as `changes_propose` does. */
-const propose = (page: Page) =>
-  page.evaluate(() =>
-    window.relay.commands.run('changes.propose', {
-      source: { kind: 'mcp', label: 'Claude Code' },
-      ops: [
-        {
-          kind: 'comment',
-          issueKey: 'NW-118',
-          body: 'Unknown codes show the row in red.',
-          quote: 'unknown codes show in red',
-        },
-      ],
-      sourceText: 'Standup: on NW-118 unknown codes show in red now.',
-      scope: 'known',
-    }),
-  );
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 

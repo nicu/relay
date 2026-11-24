@@ -3,27 +3,21 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '../app';
 import {
   approveNextDialog,
+  outbound,
   palette,
   pick,
   press,
   ready,
+  resize,
   show,
   toast,
 } from '../helpers';
 
 /** The files demo mode was asked to open (it records them instead). */
-const opened = (app: ElectronApplication) =>
-  app.evaluate(() =>
-    (
-      globalThis as unknown as Record<
-        string,
-        { records(): { kind: string; target: string }[] }
-      >
-    ).__relayOutbound
-      .records()
-      .filter((record) => record.kind === 'openPath')
-      .map((record) => record.target),
-  );
+const opened = async (app: ElectronApplication) =>
+  (await outbound(app))
+    .filter((record) => record.kind === 'openPath')
+    .map((record) => record.target);
 
 const exportButton = (page: Page) =>
   page.locator(
@@ -122,11 +116,7 @@ test('Export CSV folds into ⋯ first, and goes when turned off', async ({
   const stashed = header.locator('[aria-hidden="true"]');
   const more = page.getByTestId('week-header-more');
   for (let width = 1400; width >= 700; width -= 20) {
-    await app.evaluate(({ BrowserWindow }, size) => {
-      const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
-      window?.setSize(size, 800);
-    }, width);
-    await page.waitForTimeout(50);
+    await resize(app, page, width, 800);
     if (await more.isVisible()) break;
   }
   await expect(more).toBeVisible();

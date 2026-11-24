@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
 import {
+  group,
   issueRow,
   northwind,
   openIssue,
@@ -16,12 +17,6 @@ import {
 // from Jira alone. NW-118 and SHIP-34 are still open; NW-199 and SHIP-31
 // are done. Northwind has a next release (4.3); Shipping has none.
 
-const group = (page: Page, title: string) =>
-  page.getByTestId('group-header').filter({
-    has: page.getByTestId('group-header-title').getByText(title, {
-      exact: true,
-    }),
-  });
 const pill = (page: Page, key: string) =>
   issueRow(page, key).getByTestId('issue-row-tag');
 const noteLine = (page: Page, key: string) =>

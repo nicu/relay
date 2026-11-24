@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
 import {
   boardColumn,
+  group,
   issueCard,
   issueRow,
   press,
@@ -13,13 +14,6 @@ import {
 // The Releases page on the demo (src/main/demo/seed.ts): Northwind shipped
 // 4.1 five days ago (NW-124, NW-215), 4.2 is current across Northwind and
 // Shipping (v4.2.0: SHIP-31, SHIP-34), 4.3 is next (NW-210).
-
-const group = (page: Page, title: string) =>
-  page.getByTestId('group-header').filter({
-    has: page.getByTestId('group-header-title').getByText(title, {
-      exact: true,
-    }),
-  });
 
 async function releases(page: Page) {
   await ready(page);

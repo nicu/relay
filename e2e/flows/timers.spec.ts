@@ -5,6 +5,7 @@ import {
   openIssue,
   pick,
   ready,
+  run,
   show,
   toast,
   undo,
@@ -71,13 +72,8 @@ test('a timer row opens its issue, and its menu switches to it', async ({
 }) => {
   await ready(page);
   const [first, second] = [FIRST, SECOND];
-  await page.evaluate(
-    async ([a, b]) => {
-      await window.relay.commands.run('timer.start', { key: a });
-      await window.relay.commands.run('timer.start', { key: b });
-    },
-    [first, second],
-  );
+  await run(page, 'timer.start', { key: first });
+  await run(page, 'timer.start', { key: second });
   await expect(timerRows(page)).toHaveCount(2);
 
   await timerRow(page, second).click();

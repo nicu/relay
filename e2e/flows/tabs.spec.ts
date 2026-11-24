@@ -2,8 +2,8 @@
 // in the title bar's strip; pinned ones first and in the sidebar's Pinned;
 // Recently viewed under the clock; all of it back after a restart.
 
-import { _electron as electron, type Page } from '@playwright/test';
-import { expect, mainWindow, test } from '../app';
+import type { Page } from '@playwright/test';
+import { expect, relaunch, test } from '../app';
 import {
   issueRow,
   modKey,
@@ -125,13 +125,8 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
     .getByTestId('strip-tab')
     .evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute('aria-label')));
   await app.close();
-  const again = await electron.launch({
-    args: ['.vite/build/main.cjs'],
-    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder },
-  });
+  const { app: again, page: next } = await relaunch(folder);
   try {
-    const next = await mainWindow(again);
-    next.setDefaultTimeout(10_000);
     await expect(next.getByTestId('strip-tab')).toHaveCount(before.length);
     expect(
       await next
@@ -197,13 +192,8 @@ test('a pinned Standup is Standup again after a restart', async ({
     'Standup (pinned)',
   );
   await app.close();
-  const again = await electron.launch({
-    args: ['.vite/build/main.cjs'],
-    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder },
-  });
+  const { app: again, page: next } = await relaunch(folder);
   try {
-    const next = await mainWindow(again);
-    next.setDefaultTimeout(10_000);
     await expect(shownTab(next)).toHaveAttribute(
       'aria-label',
       'Standup (pinned)',

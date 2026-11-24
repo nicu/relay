@@ -1,28 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { ready, sidebarStatus, undo } from '../helpers';
+import { propose, ready, sidebarStatus, undo } from '../helpers';
 
 // Proposed changes are reviewed in a dialog of their own, never in Inbox
 // (docs/plans/change-sets.md). Proposed from elsewhere (an MCP client),
 // nothing pops up: the title bar says `1 to review` and opens it.
-
-/** An MCP client proposes a comment on NW-118, as `changes_propose` does. */
-const propose = (page: Page) =>
-  page.evaluate(() =>
-    window.relay.commands.run('changes.propose', {
-      source: { kind: 'mcp', label: 'Claude Code' },
-      ops: [
-        {
-          kind: 'comment',
-          issueKey: 'NW-118',
-          body: 'Unknown codes show the row in red.',
-          quote: 'unknown codes show in red',
-        },
-      ],
-      sourceText: 'Standup: on NW-118 unknown codes show in red now.',
-      scope: 'known',
-    }),
-  );
 
 const status = (page: Page) => sidebarStatus(page).getByTestId('review-status');
 const dialog = (page: Page) => page.getByTestId('change-set-dialog');

@@ -63,6 +63,21 @@ async function showPage(page: Page, name: PageName) {
   );
 }
 
+/** Which of the strip's tabs shows, by its place. */
+const shownTabIndex = (page: Page) =>
+  page
+    .getByTestId('strip-tab')
+    .evaluateAll((tabs) =>
+      tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true'),
+    );
+
+/** The next tab (⌘⇧]), once the strip shows it. */
+async function nextTab(page: Page) {
+  const before = await shownTabIndex(page);
+  await press(page, 'Mod+Shift+]');
+  await expect.poll(() => shownTabIndex(page)).not.toBe(before);
+}
+
 async function memory(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('HeapProfiler.collectGarbage');
@@ -159,10 +174,7 @@ test('twenty tabs open hold memory in check', async ({ page }) => {
   const before = await memory(page);
   await openTabs(page, 20);
   // Each shown once more, as a user going through them would.
-  for (let i = 0; i < 21; i++) {
-    await press(page, 'Mod+Shift+]');
-    await page.waitForTimeout(30);
-  }
+  for (let i = 0; i < 21; i++) await nextTab(page);
   const after = await memory(page);
   console.log('memory with one tab', before, 'with twenty-one', after);
   expect(after.mb - before.mb).toBeLessThan(TWENTY_TABS_MB);

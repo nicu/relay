@@ -4,47 +4,24 @@
 // puts them where a sync would have (Triage's list, the involved set).
 
 import type { Page } from '@playwright/test';
-import { readdirSync } from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '../app';
-import { issueRow, press, ready, show, toast, undo } from '../helpers';
-
-/** Puts stored issues on a list, as a sync would. */
-function putOn(folder: string, list: string, keys: string[]) {
-  const file = readdirSync(folder, { recursive: true, encoding: 'utf8' }).find(
-    (name) => path.basename(name) === 'relay.db',
-  );
-  if (!file) throw new Error('The demo has no database.');
-  const db = new DatabaseSync(path.join(folder, file));
-  db.exec('PRAGMA busy_timeout = 5000');
-  try {
-    const insert = db.prepare(
-      `INSERT OR REPLACE INTO issue_lists (list, issue_key, position)
-       VALUES (?, ?, ?)`,
-    );
-    keys.forEach((key, i) => insert.run(list, key, i));
-  } finally {
-    db.close();
-  }
-}
+import { issueRow, press, putOn, ready, show, toast, undo } from '../helpers';
 
 const suggestion = (page: Page, kind: string) =>
   page.locator(`[data-testid="triage-suggestion"][data-kind="${kind}"]`);
 
 /** These issues on Triage. */
-async function onTriage(page: Page, folder: string, keys: string[]) {
+async function onTriage(page: Page, keys: string[]) {
   await ready(page);
-  putOn(folder, 'triage', keys);
+  await putOn(page, 'triage', keys);
   await show(page, 'triage');
   for (const key of keys) await expect(issueRow(page, key)).toBeVisible();
 }
 
 test('Triage suggests an epic and an assignee with their evidence; Accept, Undo, Dismiss', async ({
   page,
-  folder,
 }) => {
-  await onTriage(page, folder, ['NW-310', 'NW-312']);
+  await onTriage(page, ['NW-310', 'NW-312']);
 
   // ✦ on the row that has suggestions; nothing on the one that hasn't.
   await expect(
@@ -110,11 +87,8 @@ test('Triage suggests an epic and an assignee with their evidence; Accept, Undo,
   await expect(suggestion(page, 'assignee')).toHaveCount(0);
 });
 
-test('Accept All on two selected issues is one undo step', async ({
-  page,
-  folder,
-}) => {
-  await onTriage(page, folder, ['NW-310', 'NW-313', 'NW-312']);
+test('Accept All on two selected issues is one undo step', async ({ page }) => {
+  await onTriage(page, ['NW-310', 'NW-313', 'NW-312']);
 
   // Select two rows (a click, then ⌘-click), then ⌥Y: their epics and
   // assignees, together.

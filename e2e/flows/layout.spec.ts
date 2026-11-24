@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '../app';
-import { ready, show } from '../helpers';
+import { ready, resize, show } from '../helpers';
 
 /** How far a row's count ends from the row's own right edge. */
 const inset = async (row: Locator, count: Locator) => {
@@ -81,11 +81,7 @@ test("a narrow window keeps the activity lanes' counts clear of their dots", asy
   await expect(lane).toBeVisible();
 
   for (const width of [1400, 900, 700]) {
-    await app.evaluate(({ BrowserWindow }, size) => {
-      const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
-      window?.setSize(size, 800);
-    }, width);
-    await page.waitForTimeout(100);
+    await resize(app, page, width, 800);
     const heat = (await lane.getByTestId('activity-lane-heat').boundingBox())!;
     const count = (await lane
       .getByTestId('activity-lane-count')
@@ -101,11 +97,7 @@ test('a group header stays at the top while its rows scroll under it', async ({
   await ready(page);
   await show(page, 'myWork');
   // Short enough that My work's first group scrolls.
-  await app.evaluate(({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
-    window?.setSize(1000, 420);
-  });
-  await page.waitForTimeout(100);
+  await resize(app, page, 1000, 420);
   const list = page
     .getByTestId('window-frame-main')
     .locator('[role="tree"][data-page-keys]');

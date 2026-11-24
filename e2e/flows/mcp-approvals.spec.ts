@@ -11,12 +11,11 @@ const dialog = (page: Page) => page.getByTestId('mcp-request-dialog');
 
 test('an MCP write waits in the title bar, out of Inbox; ↵ approves it, undo brings its review back, Deny discards it', async ({
   page,
-  folder,
 }) => {
   await ready(page);
   await expect(page.getByTestId('inbox-count')).toHaveText('6');
 
-  await mcpRequest(page, folder, {
+  await mcpRequest(page, {
     id: 'request-1',
     key: 'NW-118',
     body: 'Unknown codes show the row in red.',

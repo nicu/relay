@@ -1,8 +1,7 @@
-import { _electron as electron } from '@playwright/test';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { expect, mainWindow, test } from '../app';
+import { expect, relaunch, test } from '../app';
 import { ready } from '../helpers';
 
 // A folder as a build before multi-account left it (accounts.json version
@@ -32,6 +31,8 @@ test('an earlier version’s folder opens signed in, its theme and preferences k
   );
   for (const name of ['app.db', 'app.db-wal', 'app.db-shm'])
     rmSync(path.join(folder, name), { force: true });
+  // The app is closed, so nothing holds the database: the only spec that
+  // writes it, since this is a file an earlier build left, not a seed.
   const db = new DatabaseSync(path.join(folder, 'relay.db'));
   const set = db.prepare(
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
@@ -41,13 +42,8 @@ test('an earlier version’s folder opens signed in, its theme and preferences k
   db.prepare("DELETE FROM settings WHERE key = 'account.preferences'").run();
   db.close();
 
-  const again = await electron.launch({
-    args: ['.vite/build/main.cjs'],
-    env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
-  });
+  const { app: again, page: next } = await relaunch(folder, env);
   try {
-    const next = await mainWindow(again);
-    next.setDefaultTimeout(10_000);
     await ready(next);
     await expect(next.getByTestId('account-switcher')).toContainText(
       'northwind-demo',

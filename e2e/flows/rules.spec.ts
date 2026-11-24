@@ -136,9 +136,9 @@ test('the list filters by what rules do', async ({ page }) => {
   await expect(page.getByTestId('rule-row')).toHaveCount(13);
 });
 
-test('approving a rule’s move makes the move', async ({ page, folder }) => {
+test('approving a rule’s move makes the move', async ({ page }) => {
   await ready(page);
-  await ruleAsks(page, folder, 'NW-220', {
+  await ruleAsks(page, 'NW-220', {
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });
@@ -185,12 +185,9 @@ test('approving a rule’s move makes the move', async ({ page, folder }) => {
   ]);
 });
 
-test('approving a rule’s comment posts the comment', async ({
-  page,
-  folder,
-}) => {
+test('approving a rule’s comment posts the comment', async ({ page }) => {
   await ready(page);
-  await ruleAsks(page, folder, 'NW-220', {
+  await ruleAsks(page, 'NW-220', {
     do: 'comment',
     text: 'Blocked until the stock feed survives a restart',
   });
@@ -209,9 +206,9 @@ test('approving a rule’s comment posts the comment', async ({
   ).toBeVisible();
 });
 
-test('leaving an ask with Done changes nothing', async ({ page, folder }) => {
+test('leaving an ask with Done changes nothing', async ({ page }) => {
   await ready(page);
-  await ruleAsks(page, folder, 'NW-220', {
+  await ruleAsks(page, 'NW-220', {
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });

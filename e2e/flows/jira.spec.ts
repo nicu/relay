@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import {
+  API,
   expect,
+  type FakeJira,
   goOffline,
   goOnline,
-  test,
-  type FakeJira,
   type Received,
+  test,
 } from '../fake-jira';
 import {
   choose,
@@ -16,6 +17,7 @@ import {
   issueStatus,
   openEpic,
   openIssue,
+  outbound,
   palette,
   pick,
   press,
@@ -28,8 +30,6 @@ import {
   undo,
   waiting,
 } from '../helpers';
-
-const API = '/rest/api/3';
 
 /** The issue read again after `write` landed: the refresh after a push. */
 const refreshAfter = (jira: FakeJira, key: string, write: Received) =>
@@ -328,11 +328,10 @@ test('comment, edit and delete, each undone, as Jira has them after each refresh
 
 test('approve a rule’s move, undo, and the ask is back in Inbox', async ({
   page,
-  folder,
   jira,
 }) => {
   await ready(page);
-  await ruleAsks(page, folder, 'NW-220', {
+  await ruleAsks(page, 'NW-220', {
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });
@@ -363,11 +362,10 @@ test('approve a rule’s move, undo, and the ask is back in Inbox', async ({
 
 test('approve a rule’s “add to release”: Jira gets the version’s id', async ({
   page,
-  folder,
   jira,
 }) => {
   await ready(page);
-  await ruleAsks(page, folder, 'NW-220', {
+  await ruleAsks(page, 'NW-220', {
     do: 'add_to_release',
     version: '4.2',
   });
@@ -394,12 +392,11 @@ test('approve a rule’s “add to release”: Jira gets the version’s id', as
 
 test('approve a rule’s “add to release” of the next unreleased version', async ({
   page,
-  folder,
   jira,
 }) => {
   // "Next unreleased" is Jira's first unreleased version: 4.2 here.
   await ready(page);
-  await ruleAsks(page, folder, 'NW-220', {
+  await ruleAsks(page, 'NW-220', {
     do: 'add_to_release',
     version: 'next_unreleased',
   });
@@ -665,8 +662,13 @@ test('turned away for too many requests, a change waits out the pause, Try now t
 
   await sidebarStatus(page).getByTestId('sync-status').click();
   await sidebarStatus(page).getByTestId('outbox-popover-try-now').click();
-  // Try now doesn't cut the pause short.
-  await page.waitForTimeout(2_000);
+  // Try now doesn't cut the pause short: still paused, still waiting,
+  // nothing more sent (a push it let through goes at once).
+  await expect(sidebarStatus(page).getByTestId('sync-status')).toHaveAttribute(
+    'title',
+    'Jira is rate limiting Relay. Sync resumes on its own.',
+  );
+  await expect(waiting(page)).toHaveText('1');
   expect(jira.received({ method: 'PUT', path })).toHaveLength(1);
   const sent = await jira.request({ method: 'PUT', path }, 2, 45_000);
   expect(sent.body).toEqual({ accountId: 'demo-sam' });
@@ -1072,16 +1074,7 @@ test('Development shows what GitHub reports through Jira, offline first, then re
   // A row opens on GitHub (demo mode records the link instead).
   await pr.click();
   await expect
-    .poll(() =>
-      app.evaluate(() =>
-        (
-          globalThis as unknown as Record<
-            string,
-            { records(): { kind: string; target: string }[] }
-          >
-        ).__relayOutbound.records(),
-      ),
-    )
+    .poll(() => outbound(app))
     .toContainEqual({
       kind: 'open',
       target: 'https://github.com/example/northwind/pull/44',

@@ -1,10 +1,6 @@
-import {
-  _electron as electron,
-  type ElectronApplication,
-  type Page,
-} from '@playwright/test';
-import { mainWindow } from '../app';
-import { expect, test, type FakeJira } from '../fake-jira';
+import type { ElectronApplication, Page } from '@playwright/test';
+import { relaunch } from '../app';
+import { API, expect, failedSync, type FakeJira, test } from '../fake-jira';
 import {
   approveNextDialog,
   palette,
@@ -14,8 +10,6 @@ import {
   showErrors,
   sidebarStatus,
 } from '../helpers';
-
-const API = '/rest/api/3';
 
 const errorRow = (page: Page, text: string) =>
   page.getByTestId('error-row').filter({ hasText: text });
@@ -31,24 +25,6 @@ async function refusedCreate(page: Page, jira: FakeJira) {
   await page.getByTestId('new-issue-create').click();
   const refused = await jira.request({ method: 'POST', path: `${API}/issue` });
   expect(refused.status).toBe(400);
-}
-
-/** Refresh Everything, with Jira's search failing once. */
-async function failedSync(page: Page, jira: FakeJira) {
-  jira.failNext({ method: 'GET', path: `${API}/search/jql` }, 400, [
-    'The search is down for maintenance.',
-  ]);
-  await palette(page, 'Refresh Everything');
-  await page
-    .getByTestId('palette-item')
-    .filter({ hasText: 'Refresh Everything' })
-    .first()
-    .click();
-  await jira.request({
-    method: 'GET',
-    path: `${API}/search/jql`,
-    where: (request) => request.status === 400,
-  });
 }
 
 /** The Worklogs CSV plugin runs once, then its process dies. */
@@ -132,13 +108,8 @@ test('a refused create, a failed sync and a plugin crash stay in Errors through 
 
   // A restart keeps them all.
   await app.close();
-  const again = await electron.launch({
-    args: ['.vite/build/main.cjs'],
-    env: { ...process.env, RELAY_DEMO: folder, ...env },
-  });
+  const { app: again, page: next } = await relaunch(folder, env);
   try {
-    const next = await mainWindow(again);
-    next.setDefaultTimeout(10_000);
     // It opens where it was left: on Errors.
     await showErrors(next);
     const create = errorRow(next, 'Please select valid parent issue.');

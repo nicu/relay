@@ -4,8 +4,11 @@
 
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test as base } from '../app';
+import { palette } from '../helpers';
+import { API } from './routes';
 import { FakeJira } from './server';
 
+export { API } from './routes';
 export { FakeJira, type Match, type Received } from './server';
 
 export const test = base.extend<{
@@ -48,4 +51,22 @@ export const goOffline = (app: ElectronApplication) => setOnline(app, false);
 export async function goOnline(app: ElectronApplication, page: Page) {
   await setOnline(app, true);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
+}
+
+/** Refresh Everything from the palette, with Jira's search failing once: an error recorded. */
+export async function failedSync(page: Page, jira: FakeJira) {
+  jira.failNext({ method: 'GET', path: `${API}/search/jql` }, 400, [
+    'The search is down for maintenance.',
+  ]);
+  await palette(page, 'Refresh Everything');
+  await page
+    .getByTestId('palette-item')
+    .filter({ hasText: 'Refresh Everything' })
+    .first()
+    .click();
+  await jira.request({
+    method: 'GET',
+    path: `${API}/search/jql`,
+    where: (request) => request.status === 400,
+  });
 }

@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { expect, test as online } from '../fake-jira';
+import { run } from '../helpers';
 
 const SHOTS = path.resolve('website/static/shots');
 
@@ -66,20 +67,6 @@ const steadyTimings = (page: Page) =>
  */
 const smallest = (png: Buffer) =>
   sharp(png).png({ compressionLevel: 9, palette: false }).toBuffer();
-
-/** Runs a command by id in the window, as a click or a shortcut would. */
-export const run = (page: Page, id: string, params?: unknown) =>
-  page.evaluate(
-    ({ id, params }) =>
-      (
-        window as unknown as {
-          relay: {
-            commands: { run(id: string, params: unknown): Promise<unknown> };
-          };
-        }
-      ).relay.commands.run(id, params),
-    { id, params },
-  );
 
 /** The page in `theme`, once it has drawn it. */
 async function inTheme(page: Page, theme: (typeof THEMES)[number]) {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { openIssue, press, ready, show } from '../helpers';
+import { openIssue, press, ready, resize, show } from '../helpers';
 
 /** The text of the current match, or null when nothing is marked. */
 const currentMatch = (page: Page) =>
@@ -68,11 +68,7 @@ test('a match the page cuts off slides into sight, and the bar quotes its line',
   // The side panel beside the list, and the window narrow enough that the
   // row's summary ends in "…".
   await expect(page.getByTestId('empty-panel')).toBeVisible();
-  await app.evaluate(({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
-    window?.setSize(640, 800);
-  });
-  await page.waitForTimeout(100);
+  await resize(app, page, 640, 800);
 
   await press(page, 'Mod+F');
   await page.getByTestId('find-input').fill('off by a cent');
@@ -129,10 +125,7 @@ test('find steps through a long comment thread, rows out of sight too', async ({
 }) => {
   await ready(page);
   // Short, so most of the thread's rows are out of the DOM.
-  await app.evaluate(({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
-    window?.setSize(900, 420);
-  });
+  await resize(app, page, 900, 420);
   await openIssue(page, 'NW-118');
   const total = 12;
   for (let n = 1; n <= total; n++) {

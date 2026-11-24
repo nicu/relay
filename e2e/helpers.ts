@@ -2,6 +2,13 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import type {
+  CommandId,
+  CommandParams,
+  CommandResult,
+} from '../src/shared/commands';
+import type { IssueListView } from '../src/shared/data/topics';
+import type { DemoSeed } from '../src/shared/demo-seed';
 import { expect } from './app';
 
 /**
@@ -59,6 +66,50 @@ export async function showErrors(page: Page) {
     'Errors',
   );
 }
+
+/**
+ * Runs a command by id in the window, as a click or a shortcut would (a
+ * main command, or one main hands to the window).
+ */
+export const run = <K extends CommandId>(
+  page: Page,
+  id: K,
+  params?: CommandParams<K>,
+) =>
+  page.evaluate(
+    ({ id, params }) => window.relay.commands.run(id, params as never),
+    { id: id as CommandId, params },
+  ) as Promise<CommandResult<K>>;
+
+/**
+ * Stores what the demo never makes (a rule's ask, an MCP request, issues on
+ * a list), as a sync or a tool would, and announces it: `demo.seed`, demo
+ * mode's only (src/main/demo/seed-command.ts). Never write the database
+ * while main has it open: no window would hear of it.
+ */
+export const seed = (page: Page, what: DemoSeed) =>
+  run(page, 'demo.seed', what);
+
+/** What demo mode handed the system instead of doing it (src/main/outbound/). */
+export interface OutboundRecord {
+  kind: string;
+  target: string;
+}
+
+/**
+ * What demo mode recorded instead of handing it to the system so far: links
+ * opened (`open`), AI apps, files shown (`openPath`, `showItem`), the login
+ * item, the shortcut, notifications, a relaunch (docs/testing.md).
+ */
+export const outbound = (app: ElectronApplication) =>
+  app.evaluate(() =>
+    (
+      globalThis as unknown as Record<
+        string,
+        { records(): { kind: string; target: string }[] }
+      >
+    ).__relayOutbound.records(),
+  ) as Promise<OutboundRecord[]>;
 
 /** The app has opened on its first page. */
 export const ready = (page: Page) =>
@@ -160,19 +211,17 @@ export async function palette(page: Page, query: string) {
 export const paletteIssue = (page: Page, key: string) =>
   page.locator(`[data-testid="palette-item"][data-item-id$=":${key}"]`);
 
-function database(folder: string) {
+/**
+ * Every row of the error log, as stored (the Errors page's source): read
+ * only, beside main's connection, never written.
+ */
+export function storedErrors(folder: string) {
   const file = readdirSync(folder, { recursive: true, encoding: 'utf8' }).find(
     (name) => path.basename(name) === 'relay.db',
   );
   if (!file) throw new Error('The demo has no database.');
-  const db = new DatabaseSync(path.join(folder, file));
+  const db = new DatabaseSync(path.join(folder, file), { readOnly: true });
   db.exec('PRAGMA busy_timeout = 5000');
-  return db;
-}
-
-/** Every row of the error log, as stored (the Errors page's source). */
-export function storedErrors(folder: string) {
-  const db = database(folder);
   try {
     return db.prepare('SELECT * FROM error_log').all();
   } finally {
@@ -189,15 +238,10 @@ type JiraAction =
 /**
  * A rule that wants a Jira change, and what it leaves after a sync: an ask.
  * Rules only ask on a sync, which the demo never has, so the rule is saved as
- * the app saves one and its ask stored as the engine stores it; Inbox then
+ * the app saves one and its ask seeded as the engine stores it; Inbox then
  * reads it like any other.
  */
-export async function ruleAsks(
-  page: Page,
-  folder: string,
-  key: string,
-  action: JiraAction,
-) {
+export async function ruleAsks(page: Page, key: string, action: JiraAction) {
   const id = `e2e-${key}-${action.do}`;
   await page.evaluate(
     ([id, action]) => {
@@ -239,48 +283,56 @@ export async function ruleAsks(
     },
     [id, action] as const,
   );
-  const db = database(folder);
-  try {
-    db.prepare(
-      `INSERT INTO rule_asks (id, rule_id, issue_key, action, created_at)
-       VALUES (?, ?, ?, ?, ?)`,
-    ).run(`ask:${id}`, id, key, JSON.stringify(action), Date.now());
-  } finally {
-    db.close();
-  }
-  await page.reload();
-  await ready(page);
+  await seed(page, {
+    ruleAsks: [{ id: `ask:${id}`, ruleId: id, issueKey: key, action }],
+  });
 }
 
 /**
- * An MCP client's write waiting for approval, stored as `writeOrAsk` stores
- * one: a comment on `key` (the demo serves no MCP client). The page reloads
- * so the review reads it.
+ * An MCP client's write waiting for approval, seeded as `writeOrAsk` stores
+ * one: a comment on `key` (the demo serves no MCP client).
  */
-export async function mcpRequest(
+export const mcpRequest = (
   page: Page,
-  folder: string,
   { id, key, body }: { id: string; key: string; body: string },
-) {
-  const db = database(folder);
-  try {
-    db.prepare(
-      `INSERT INTO mcp_requests
-         (id, client_id, client_label, tool, args, call, summary, status, created_at)
-       VALUES (?, 'claude', 'Claude Code', 'add_comment', ?, ?, ?, 'pending', ?)`,
-    ).run(
-      id,
-      JSON.stringify({ key, body }),
-      JSON.stringify({ mutation: 'issueCommentAdd', params: { key, body } }),
-      `Comment on ${key}: “${body}”`,
-      Date.now(),
-    );
-  } finally {
-    db.close();
-  }
-  await page.reload();
-  await ready(page);
-}
+) =>
+  seed(page, {
+    mcpRequests: [
+      {
+        id,
+        clientId: 'claude',
+        clientLabel: 'Claude Code',
+        tool: 'add_comment',
+        args: { key, body },
+        call: { mutation: 'issueCommentAdd', params: { key, body } },
+        summary: `Comment on ${key}: “${body}”`,
+      },
+    ],
+  });
+
+/** An MCP client proposes a comment on NW-118, as `changes_propose` does. */
+export const propose = (page: Page) =>
+  run(page, 'changes.propose', {
+    source: { kind: 'mcp', label: 'Claude Code' },
+    ops: [
+      {
+        kind: 'comment',
+        issueKey: 'NW-118',
+        body: 'Unknown codes show the row in red.',
+        quote: 'unknown codes show in red',
+      },
+    ],
+    sourceText: 'Standup: on NW-118 unknown codes show in red now.',
+    scope: 'known',
+  });
+
+/** A list's group header, by its title (Releases' shipped, current, next). */
+export const group = (page: Page, title: string) =>
+  page.getByTestId('group-header').filter({
+    has: page.getByTestId('group-header-title').getByText(title, {
+      exact: true,
+    }),
+  });
 
 /** Tags, under a role's root, of what it's made of: its test ids in order. */
 export const structure = (root: Locator) =>
@@ -309,20 +361,6 @@ export const look = (root: Locator) =>
     };
   });
 
-/** Runs a command by id in the window, as a click or a shortcut would. */
-const run = (page: Page, id: string, params: unknown) =>
-  page.evaluate(
-    (command) =>
-      (
-        window as unknown as {
-          relay: {
-            commands: { run(id: string, params: unknown): Promise<unknown> };
-          };
-        }
-      ).relay.commands.run(command.id, command.params),
-    { id, params },
-  );
-
 /**
  * Main's next dialog answered with its first button, as the user would click
  * it: a window's change that widens access asks first (docs/security.md).
@@ -335,10 +373,6 @@ export const approveNextDialog = (app: ElectronApplication) =>
       return { response: 0, checkboxChecked: false };
     }) as typeof original;
   });
-
-/** Sets a preference, as Settings' control would. */
-export const setPreference = (page: Page, key: string, value: unknown) =>
-  run(page, 'settings.set', { key, value });
 
 /**
  * A model set up (the demo has none), so the Assistant's pages and commands
@@ -357,21 +391,52 @@ export async function assistantOn(page: Page, app: ElectronApplication) {
 }
 
 /**
- * An issue on Triage: the issue free, and on the list a
- * sync would have put it on (the demo's seed has none, and never syncs).
+ * An issue on Triage: the issue free, and on the list a sync would have put
+ * it on (the demo's seed has none, and never syncs).
  */
-export async function offerToTriage(page: Page, folder: string, key: string) {
+export async function offerToTriage(page: Page, key: string) {
   await openIssue(page, key);
   await choose(page, issueAssignee(page), 'unassigned');
-  const db = database(folder);
-  try {
-    db.prepare(
-      `INSERT OR REPLACE INTO issue_lists (list, issue_key, position)
-       VALUES ('triage', ?, 0)`,
-    ).run(key);
-  } finally {
-    db.close();
-  }
+  await putOn(page, 'triage', [key]);
+}
+
+/** Stored issues put on a list, in this order, as a sync would. */
+export const putOn = (page: Page, list: IssueListView, keys: string[]) =>
+  seed(page, { lists: [{ list, keys }] });
+
+/**
+ * Sets the window's size, then waits until the page has it and has laid
+ * out at it: no fixed wait after a resize.
+ */
+export async function resize(
+  app: ElectronApplication,
+  page: Page,
+  width: number,
+  height: number,
+) {
+  const [contentWidth, contentHeight, zoom] = await app.evaluate(
+    ({ BrowserWindow }, [width, height]) => {
+      const window = BrowserWindow.getAllWindows().find((w) => w.isVisible());
+      if (!window) throw new Error('No window is shown to resize.');
+      window.setSize(width, height);
+      const [w, h] = window.getContentSize();
+      return [w, h, window.webContents.getZoomFactor()];
+    },
+    [width, height],
+  );
+  await page.waitForFunction(
+    ([w, h, zoom]) =>
+      Math.abs(innerWidth * zoom - w) <= 1 &&
+      Math.abs(innerHeight * zoom - h) <= 1,
+    [contentWidth, contentHeight, zoom],
+  );
+  // Two frames: what observes the size has drawn at it.
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
 }
 
 /**

@@ -41,7 +41,8 @@ export interface Route {
   handle: (context: Context) => Answer | Promise<Answer>;
 }
 
-const API = '/rest/api/3';
+/** Jira Cloud's REST API, as the fake serves it. */
+export const API = '/rest/api/3';
 const KEY = '([^/]+)';
 const route = (
   method: string,

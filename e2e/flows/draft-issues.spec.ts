@@ -1,12 +1,10 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../fake-jira';
+import { API, expect, test } from '../fake-jira';
 import { issueRow, ready, show, toast, waiting } from '../helpers';
 
 // Publishing a draft from its own page: it waits for Jira, then opens the
 // issue Jira made, its comment and file after it; refused, it stays the
 // draft, on its page, with Jira's reason.
-
-const API = '/rest/api/3';
 
 const drafts = (page: Page) =>
   page.getByTestId('group-header').filter({ hasText: 'Drafts' });

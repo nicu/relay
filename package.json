@@ -18,7 +18,7 @@
     "publish": "node scripts/release-publish.mjs",
     "release:keygen": "node scripts/release-keygen.mjs",
     "secrets": "node scripts/release-secrets.mjs",
-    "lint": "oxlint --deny-warnings && oxfmt --check && node scripts/check-boundaries.mjs",
+    "lint": "oxlint --deny-warnings && oxfmt --check && node scripts/check-boundaries.mjs && node scripts/check-docs.mjs",
     "lint:fix": "oxlint --fix && oxfmt --write",
     "extension": "vite build -c vite.extension.config.mts",
     "typecheck": "npm run mocks && tsc --noEmit",

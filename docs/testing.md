@@ -67,6 +67,12 @@ Everything a user can act on or has to read has one. Controls derive theirs from
 
 `npm run lint` also fails on what breaks the structure: imports across roles (`.oxlintrc.json`), and the data bridge outside `renderer/data/`, looks in presenter or layout CSS, colour literals outside the tokens, and top-level lowercase functions in a container and ternaries more than two levels deep, and a call handing something to the system (`shell.openExternal`, `globalShortcut.register`, `new Notification`, ...) outside `src/main/outbound/` (`scripts/check-boundaries.mjs`).
 
+Lint fails on any warning (`--deny-warnings`), and React's hook rules (`rules-of-hooks`, `exhaustive-deps`) are errors: an effect that runs on one value and reads others uses `useEffectEvent`; a real exception carries `// oxlint-disable-next-line react/exhaustive-deps -- why`. Hooks never import containers, and `renderer/data/` imports no hooks, containers, presenters or layouts. `window.relay.` is reached only from `renderer/hooks/` and `renderer/data/`. In `src/main`, `autoUpdater`, `netGet`, child processes, `dialog.` and `writeFile` outside `outbound/` need an entry in `MAIN_EXCEPTIONS` with its reason, and an entry nothing matches any more fails too. Presenters and primitives that import values (not types) from `view-models/` print a warning until Phase 7 of the overhaul.
+
+`scripts/check-docs.mjs` (also in `npm run lint`) looks up every backticked path, dotted name and camelCase name in `docs/*.md` in the code. Today's misses are in `scripts/check-docs.known.json`: fix the doc, then take the entry off.
+
+The catalog's coherence is unit-tested: `src/shared/__tests__/catalog.test.ts` (every main command is reached by a palette row, a key or a caller by id, or `INTERNAL_COMMANDS` says why; a binding without Mod is in a view's keys; a shared binding is in `SHARED_KEYS`) and `src/main/mcp/__tests__/tool-names.test.ts` (every MCP tool is in a group and named in docs/mcp-server.md). Their known-exception lists only shrink.
+
 ## Dependencies
 
 `npm run audit` (`npm audit --audit-level=high`) fails on a high or critical advisory in any dependency, dev ones included: Electron is a devDependency but ships inside every build. Run it with the checks before a release, and after changing dependencies. `overrides` in `package.json` pins `@faker-js/faker` (typemockr's, tests only) to a fixed version until typemockr takes it.

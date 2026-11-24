@@ -76,9 +76,17 @@ test('Standup’s Timeline draws its issues, grouped by its sections', async ({
 
   // ⌘K reaches it too, as on an epic's page.
   await page.getByTestId('view-mode-switch-list').click();
-  // Counted again: a background read may have brought another issue since.
-  const now = await list.getByTestId('issue-row').count();
   await palette(page, 'Show as Timeline');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('timeline-row')).toHaveCount(now);
+  // A row per issue the view counts: a background read may have brought
+  // another issue since the list was counted above.
+  await expect
+    .poll(async () => {
+      const shown = await page.getByTestId('timeline-row').count();
+      const counted = Number(
+        await page.getByTestId('issues-view-count').textContent(),
+      );
+      return shown > 0 && shown === counted;
+    })
+    .toBe(true);
 });

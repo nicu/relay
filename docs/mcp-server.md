@@ -62,7 +62,7 @@ Preferences in `app.preferences` (Settings › Access rows, changed with `settin
 | `mcpDisabledTools` | tool names switched off       | none    |
 | `assistantAccess`  | `off` · `read` · `read-write` | `read`  |
 
-Each tool's mode is its effect, in the capability table (`TOOL_EFFECTS` in `src/shared/access.ts`; the tool builder takes it from there by name, so a tool missing from it can't be built). The effect decides who sees the tool (it isn't listed otherwise), who may call it (the builder refuses before it runs, even a tool called unlisted), and whether it asks first:
+Each tool's mode is its effect, in the capability table (`TOOL_EFFECTS` in `src/shared/access.ts`, exactly the tools of `MCP_TOOL_GROUPS`; the tool builder takes it from there by name, so a tool missing from it can't be built; the Assistant's own `propose_rule`, never served here, states its effect where it's built). The effect decides who sees the tool (it isn't listed otherwise), who may call it (the builder refuses before it runs, even a tool called unlisted), and whether it asks first:
 
 | effect     | what it does                                                                    | level        | asks first |
 | ---------- | ------------------------------------------------------------------------------- | ------------ | ---------- |

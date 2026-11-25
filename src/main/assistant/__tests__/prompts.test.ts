@@ -22,14 +22,17 @@ const issue = (key: string, summary: string): IssueContext => ({
   fields: [],
 });
 
+/** Every tool the Assistant may hold: MCP's and its own rule card. */
+const ALL_TOOLS = [...Object.keys(TOOL_EFFECTS), 'propose_rule'];
 /** What the Assistant is offered at Read: reads and drafts, its rule card. */
-const READ = new Set(
-  Object.entries(TOOL_EFFECTS)
+const READ = new Set([
+  ...Object.entries(TOOL_EFFECTS)
     .filter(([, effect]) => effect === 'read' || effect === 'draft')
     .map(([name]) => name),
-);
+  'propose_rule',
+]);
 /** And at Read & write: every tool. */
-const READ_WRITE = new Set(Object.keys(TOOL_EFFECTS));
+const READ_WRITE = new Set(ALL_TOOLS);
 const without = (tools: ReadonlySet<string>, ...names: string[]) =>
   new Set([...tools].filter((name) => !names.includes(name)));
 
@@ -38,9 +41,7 @@ const chat = (tools: ReadonlySet<string>, more = {}) =>
 
 /** Every tool name the text names. */
 const named = (text: string) =>
-  Object.keys(TOOL_EFFECTS).filter((name) =>
-    new RegExp(`\\b${name}\\b`).test(text),
-  );
+  ALL_TOOLS.filter((name) => new RegExp(`\\b${name}\\b`).test(text));
 
 describe('instructions', () => {
   it('tell every chat how to read an issue it doesn’t hold', () => {

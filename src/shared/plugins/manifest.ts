@@ -2,14 +2,9 @@
 // where the app draws it. The app reads it without running the plugin, so
 // Settings, ⌘K and the slots show a plugin before its process starts.
 
+import type { AccessLevel } from '../access';
 import { PALETTE_SECTIONS, type PaletteSection } from '../commands';
 import { PLUGIN_SLOTS, type PluginSlotId } from './slots';
-
-/**
- * What a plugin may change, as MCP's modes: `read` reads local data, `read-write`
- * also writes through the outbox. `off`: it doesn't run, and draws nothing.
- */
-export type PluginAccess = 'off' | 'read' | 'read-write';
 
 /** Handing the system a file: open it in its default app, or save it. */
 export type PluginFileGrant = 'open' | 'save';
@@ -42,7 +37,7 @@ export interface PluginManifest {
   version: string;
   description: string;
   /** The most it needs; the user grants that or less. */
-  access: Exclude<PluginAccess, 'off'>;
+  access: Exclude<AccessLevel, 'off'>;
   files: PluginFileGrant[];
   commands: PluginCommandSpec[];
   contributions: PluginContribution[];
@@ -168,8 +163,8 @@ export function splitPluginCommandId(
 /** What the user granted, never more than the manifest asks for. */
 export function grantedAccess(
   manifest: Pick<PluginManifest, 'access'>,
-  chosen: PluginAccess | undefined,
-): PluginAccess {
+  chosen: AccessLevel | undefined,
+): AccessLevel {
   if (!chosen || chosen === 'off') return 'off';
   return chosen === 'read-write' && manifest.access === 'read'
     ? 'read'
@@ -179,7 +174,7 @@ export function grantedAccess(
 /** A plugin as Settings and the slots see it: its manifest and what it got. */
 export interface PluginInfo {
   manifest: PluginManifest;
-  access: PluginAccess;
+  access: AccessLevel;
   /** Its last failure (it threw, or its process stopped), until it runs again. */
   error: string | null;
   /**

@@ -1,6 +1,6 @@
 # Plugins
 
-Status: Building. Phase 1 (host and one slot) is built; more slots and installing are next.
+Status: Building. Phase 1 (host and one slot) is built; what comes next is [product-overhaul.md](product-overhaul.md) › Phase 6, which replaces phases 2–4 below.
 
 Plugins add behaviour to Relay the way Raycast extensions add it to Raycast: they hook into what the app already does and fill places the app already draws, and never draw UI of their own. A plugin names commands, queries and mutations, as rules and MCP do (CLAUDE.md › Headless first), and contributes buttons, menu rows and palette entries that the app draws with its own primitives. The first plugin is also the example: **Export CSV** on the Timesheet, which exports the month of the shown day, week or month as one row per issue with a total.
 
@@ -21,7 +21,7 @@ Every action is already a named command, every read a named query, and every wri
   - `relay.toast({ title, detail, tone })`, the app's toast.
   - `relay.files.open({ name, contents })` and `relay.files.save({ name, contents })`, below.
   - The handler's context: the slot's context, and `origin` (window, palette, shortcut, MCP).
-- **Access works like MCP's.** Each plugin is `off`, `read` or `read-write` (setting `pluginAccess: Record<pluginId, 'off' | 'read' | 'read-write'>`, `src/shared/settings.ts`), and new plugins are `off` until the user turns them on in Settings › Plugins. A manifest says the most it needs (`access: 'read'`), and the user can grant that or less. The app's queries, mutations and commands are classed once, as MCP tools are (`mode: 'read' | 'local' | 'write'`, `src/main/mcp/types.ts`), and the bridge refuses what the grant doesn't cover, with the reason. `read-write` asks before a Jira write when MCP's _Ask before writing_ does (`mcpAskBeforeWrite`, to be shared).
+- **Access works like MCP's.** Each plugin is `off`, `read` or `read-write` (setting `pluginAccess: Record<pluginId, 'off' | 'read' | 'read-write'>`, `src/shared/settings.ts`), and new plugins are `off` until the user turns them on in Settings › Access. A manifest says the most it needs (`access: 'read'`), and the user can grant that or less. The app's queries, mutations and commands are classed once, as MCP tools are (`mode: 'read' | 'local' | 'write'`, `src/main/mcp/types.ts`), and the bridge refuses what the grant doesn't cover, with the reason. `read-write` asks before a Jira write when MCP's _Ask before writing_ does (`mcpAskBeforeWrite`, to be shared).
 - **Files are a grant of their own** (`files: ['open', 'save']` in the manifest, shown in Settings beside the access level). A plugin never names a path:
   - `files.open` writes the contents to the app's exports folder (`userData/exports/<plugin>/<name>`, the name cleaned), then opens it with the system's default app through `context.outbound.openPath` (Numbers for a CSV on a Mac). When no app takes the file (`openPath` returned an error), it offers the save dialog instead. It returns `{ opened: true } | { saved: path } | { cancelled: true }`.
   - `files.save` shows the save dialog (`dialog.showSaveDialog`, as recipes do) with the name and returns the same.
@@ -44,11 +44,11 @@ Every action is already a named command, every read a named query, and every wri
 ## Tests
 
 - Unit: the bridge's grant checks (read refuses a mutation and a write command; off refuses everything), manifest validation, command namespacing, `buildCsv` (grouping, total, quoting, empty).
-- E2E (`e2e/flows/plugins.spec.ts`, demo data): turn on Export CSV in Settings › Plugins; on the Timesheet the day, week and month views each record an `openPath` of the same month's file, with the header row, a row per issue and the total; with the window narrowed, the button is in ⋯ before the header's own buttons and the menu row exports too; with the plugin off, the button and its palette row are gone. `e2e/privacy.spec.ts` covers that a plugin's code gets no way out of its context in the built process.
+- E2E (`e2e/flows/plugins.spec.ts`, demo data): turn on Export CSV in Settings › Access; on the Timesheet the day, week and month views each record an `openPath` of the same month's file, with the header row, a row per issue and the total; with the window narrowed, the button is in ⋯ before the header's own buttons and the menu row exports too; with the plugin off, the button and its palette row are gone. `e2e/privacy.spec.ts` covers that a plugin's code gets no way out of its context in the built process.
 
 ## Phases
 
-1. **Host and one slot** (**built**, docs/plugins.md): manifest loading, the plugin process and bridge, read access and its checks, `files.open` and `files.save` through outbound, Settings › Plugins (on/off and access per plugin, what each asks for), the `timesheet.header` slot, the Export CSV plugin, Lucide icons by name in `Icon`, the tests above.
+1. **Host and one slot** (**built**, docs/plugins.md): manifest loading, the plugin process and bridge, read access and its checks, `files.open` and `files.save` through outbound, Settings › Access (on/off and access per plugin, what each asks for), the `timesheet.header` slot, the Export CSV plugin, Lucide icons by name in `Icon`, the tests above.
 2. **Write access and more slots**: `read-write` with Ask before writing, an issue's menu and the selection's menu (context: the issue keys), the palette's own section per plugin.
 3. **Plugin views**: a page or panel a plugin fills with the shared list components (rows of issues, groups, key hints), Raycast's `List`, reading its rows from a plugin query.
 4. **Installing**: a plugin from a folder the user picks, signature or hash pinned per version, updates; the Plugin guide's how-tos built from these example plugins (docs/plans/docs-site.md).

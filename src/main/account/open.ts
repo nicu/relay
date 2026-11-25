@@ -432,7 +432,12 @@ export function openAccount(base: AppBase): AccountContext {
       repo: inbox.changeSets,
       changed: (touched) => data.sync.changed(touched),
     });
-    registerPlugins(context, { queries, write });
+    registerPlugins(context, {
+      queries,
+      write,
+      requests: inbox.requests,
+      changed: (touched) => data.sync.changed(touched),
+    });
     // Tests' seeds (e2e/helpers.ts `seed`): only in the demo.
     if (DEMO_DIR)
       registerDemoSeed(context, {

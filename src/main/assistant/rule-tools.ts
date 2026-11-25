@@ -37,6 +37,8 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'propose_rule',
+      // Never served over MCP: a card that waits for the user, like a draft.
+      effect: 'draft',
       description:
         'Shows the user a rule card under your answer: the rule as a sentence, what check_rule warned about, and Create rule, Edit… and Dismiss. Saves nothing; only the user creates it. Call it last, once check_rule is done, with draft_rule’s rule (or a saved rule, changed, with its id: the card then saves over that rule). One card per answer: a second call replaces the first. Then say in a sentence or two what the rule does and what the check found.',
       input: {

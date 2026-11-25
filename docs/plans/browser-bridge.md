@@ -1,6 +1,6 @@
 # Browser bridge
 
-Status: Building. Phases 1–3 are built; screenshots, interaction and captures on issues are next.
+Status: Building. Phases 1–3 are built; interaction and captures on issues are next, as [product-overhaul.md](product-overhaul.md) › Phase 7.
 
 A Chrome extension (`extension/`) that connects Relay to pages open in the user's own Chrome. Relay hands an agent (an MCP client) the tools a page exposes with WebMCP, so it can act on a site the way the site meant: book a room on a booking site's staging, fill a form, walk a flow. Later phases add capture: screenshots, video walkthroughs, network logs as HAR, for reproducing bugs and showing new work.
 
@@ -39,7 +39,7 @@ For dev environments: the extension is off on every site until the user turns a 
 - Turning a site on asks Chrome for that site's permission (`optional_host_permissions`), so Chrome itself keeps the extension off every other site. Turning the last rule for it off removes the permission.
 - The toolbar icon says it: no badge when off, the number of tools when on.
 - Relay keeps no list. A call for a tab on a site that's off is refused by the extension, saying so.
-- **No confirmation step**: the extension can't know what a page's tools do, and it's for dev environments. The MCP tools that call a page are `write` tools, so only a client set to read-write gets them.
+- **The review is the confirmation step**: the extension can't know what a page's tools do, so `browser_page_call` has the effect `external`: only a Read & write caller gets it, and with Ask before changes on it waits for the user's OK in the review, like any change.
 
 ## Transport
 

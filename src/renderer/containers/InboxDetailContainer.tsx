@@ -10,7 +10,7 @@ import { InboxSnoozedContainer } from './InboxSnoozedContainer';
 export function InboxDetailContainer({
   sideSwitch,
 }: {
-  /** First in the item's header: the side panel's `Issue | ✦ Assistant`. */
+  /** First in the item's header: the side panel's switch (`Issue`). */
   sideSwitch?: ReactNode;
 } = {}) {
   const inbox = useInbox();

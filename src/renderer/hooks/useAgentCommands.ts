@@ -29,7 +29,7 @@ export function useAgentCommands() {
 
 /**
  * "Open in ▸" for an issue's menu: each outside app, opening the issue as
- * it is or with one of its quick actions (Settings › Assistant).
+ * it is or with one of its quick actions (Edit quick actions…).
  */
 export async function issueAgentEntries(key: string): Promise<MenuEntry[]> {
   const skills = await readSkills();

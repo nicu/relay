@@ -31,7 +31,7 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
   draft,
   ...leave
 }: DetailHeaderLeave & {
-  /** The side panel's switch (`Epic · PAY-776 · ✦ Assistant`), instead of its own. */
+  /** The side panel's switch (`Epic · PAY-776`), instead of its own. */
   sideSwitch?: ReactNode;
   /** The switch's accessible name. */
   label: string;

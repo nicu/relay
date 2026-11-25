@@ -40,8 +40,8 @@ export interface InboxDetailHeaderActions {
 
 interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
   /**
-   * The side panel's `Issue | ✦ Assistant` switch: alone in the header, the
-   * issue and its buttons on the toolbar row under it, as the Assistant's.
+   * The side panel's switch (`Issue`): alone in the header, the issue and
+   * its buttons on the toolbar row under it.
    */
   sideSwitch?: ReactNode;
   /** The toolbar row without the switch over it (an issue's preview). */

@@ -57,7 +57,8 @@ import type { Rule } from './rules/model';
 import type { Issue } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
-import type { McpClientAccess, McpClientKind } from './mcp';
+import type { AccessLevel } from './access';
+import type { McpClientKind } from './mcp';
 import type { BrowserTab, PageTool, ShotArea, VideoOptions } from './browser';
 import type {
   RecordingCapture,
@@ -65,7 +66,6 @@ import type {
   VideoCapture,
 } from './captures';
 import type { HarOptions, recordingSummary } from './har';
-import type { PluginAccess } from './plugins/manifest';
 import type {
   RuleCheck,
   RuleDraftResult,
@@ -1788,7 +1788,7 @@ export interface CommandMap {
   'mcp.addClient': Spec<{ kind: McpClientKind }, string>;
   'mcp.renameClient': Spec<{ id: string; label: string }>;
   /** What one client may do, within the server's mode. */
-  'mcp.setClientAccess': Spec<{ id: string; access: McpClientAccess }>;
+  'mcp.setClientAccess': Spec<{ id: string; access: AccessLevel }>;
   /** Copies the client's config snippet, token included. */
   'mcp.copyConfig': Spec<{ id: string }>;
   /**
@@ -1936,7 +1936,7 @@ export interface CommandMap {
     unknown
   >;
   /** What a plugin may do (Settings › Access): never more than it asks for. */
-  'plugins.setAccess': Spec<{ plugin: string; access: PluginAccess }>;
+  'plugins.setAccess': Spec<{ plugin: string; access: AccessLevel }>;
   /** Lets a plugin whose process crashed or hung run again. */
   'plugins.restart': Spec<{ plugin: string }>;
 

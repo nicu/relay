@@ -39,7 +39,6 @@ import { MOVED_COMMANDS } from './command-moves';
 import type { BindingId } from './keymap';
 import { accessLevelOf, type AccessLevel } from './access';
 import { currentToolName } from './mcp';
-import type { PluginAccess } from './plugins/manifest';
 import type { QuickActionPref } from './skills';
 import { formatMinutes, formatDays } from './format';
 
@@ -217,7 +216,7 @@ export interface Preferences {
    * What each plugin may do, by id; one not named is off. Set through
    * `plugins.setAccess`, which keeps it within what the plugin asks for.
    */
-  pluginAccess: Record<string, PluginAccess>;
+  pluginAccess: Record<string, AccessLevel>;
   // Open in… (docs/open-in-apps.md)
   /** The outside app Open in… uses by default (its shortcut, the header button). */
   agentDefault: AgentTarget;
@@ -253,7 +252,7 @@ export interface Preferences {
    * Ids, or `['all']`.
    */
   projectRepos: Record<string, string[]>;
-  // Settings › Assistant (docs/assistant.md › Quick actions)
+  // Quick actions (docs/assistant.md › Quick actions) and reading code
   /**
    * The quick actions checklist in its order, ticked or not; null while the
    * shipped defaults stand (`DEFAULT_QUICK_ACTIONS`). Read with
@@ -379,12 +378,12 @@ const bool = (value: unknown, fallback: boolean) =>
   typeof value === 'boolean' ? value : fallback;
 
 /** Each plugin's access by id, dropping what isn't one. */
-function pluginAccessOf(value: unknown): Record<string, PluginAccess> {
+function pluginAccessOf(value: unknown): Record<string, AccessLevel> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     return {};
   return Object.fromEntries(
     Object.entries(value).filter(
-      (entry): entry is [string, PluginAccess] =>
+      (entry): entry is [string, AccessLevel] =>
         entry[1] === 'off' || entry[1] === 'read' || entry[1] === 'read-write',
     ),
   );

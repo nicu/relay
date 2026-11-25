@@ -32,7 +32,7 @@ interface SkillFormPresenterProps<
   onReadToggle: (read: R) => void;
   /**
    * Needs code: hidden from quick actions while no repository is linked,
-   * marked in Settings › Assistant. Only for a skill on one issue.
+   * marked in Edit quick actions… Only for a skill on one issue.
    */
   needsCode?: { checked: boolean; onChange: (checked: boolean) => void };
   /** Where the result goes, as the picker shows it. */

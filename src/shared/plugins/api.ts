@@ -20,27 +20,41 @@ export type PluginFileOutcome =
   | { saved: string }
   | { cancelled: true };
 
+/**
+ * A write that waits for the user's OK in Relay's review instead of running
+ * ("Ask before changes" on, and a change to Jira or the user's setup).
+ */
+export interface PluginAsked {
+  status: 'pending';
+  requestId: string;
+  message: string;
+}
+
 export interface RelayApi {
   /** A named read of local data, as the app's own views read it. Needs `read`. */
   query<Q extends QueryName>(
     name: Q,
     params: QueryParams<Q>,
   ): Promise<QueryResult<Q>>;
-  /** A named write: local first, then the outbox. Needs `read-write`. */
+  /**
+   * A named write: local first, then the outbox. Needs `read-write`. One
+   * that asks first answers `PluginAsked` and changes nothing yet.
+   */
   mutate<M extends MutationName>(
     name: M,
     params: MutationParams<M>,
-  ): Promise<void>;
+  ): Promise<void | PluginAsked>;
   /**
    * Runs one of the app's main commands by id (`issues.move`, `timers.start`,
    * `people.search`, ...), as a shortcut or MCP does, and answers its
    * result. Only those its level allows (`COMMAND_ACCESS` in
    * shared/access.ts); never a window's, a setting's or another plugin's.
+   * One that asks first answers `PluginAsked` and runs nothing yet.
    */
   run<K extends CommandId>(
     id: K,
     params: CommandParams<K>,
-  ): Promise<CommandResult<K>>;
+  ): Promise<CommandResult<K> | PluginAsked>;
   /** The app's toast, at the foot of the window. */
   toast(message: string): Promise<void>;
   files: {

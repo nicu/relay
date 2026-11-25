@@ -1,11 +1,12 @@
-import { accessLevelOf, widens, type AccessLevel } from '../../shared/access';
+import {
+  ACCESS_LEVELS,
+  accessLevelOf,
+  widens,
+  type AccessLevel,
+} from '../../shared/access';
 import type { CommandId } from '../../shared/commands';
 import type { McpClient } from '../../shared/mcp';
-import {
-  grantedAccess,
-  type PluginAccess,
-  type PluginInfo,
-} from '../../shared/plugins/manifest';
+import { grantedAccess, type PluginInfo } from '../../shared/plugins/manifest';
 import {
   DEFAULT_PREFERENCES,
   normalizePreferences,
@@ -159,8 +160,6 @@ function levelAsk(who: string, after: AccessLevel): WindowAsk {
       };
 }
 
-const PLUGIN_ACCESS: PluginAccess[] = ['off', 'read', 'read-write'];
-
 /** A plugin given more than it has: read, or read and change. */
 function pluginWidened(
   given: Record<string, unknown>,
@@ -170,10 +169,10 @@ function pluginWidened(
   const manifest = plugins.find(
     (plugin) => plugin.manifest.id === given.plugin,
   )?.manifest;
-  if (!manifest || !PLUGIN_ACCESS.includes(given.access as PluginAccess))
+  if (!manifest || !ACCESS_LEVELS.includes(given.access as AccessLevel))
     return null;
   const before = grantedAccess(manifest, prefs.pluginAccess[manifest.id]);
-  const after = grantedAccess(manifest, given.access as PluginAccess);
+  const after = grantedAccess(manifest, given.access as AccessLevel);
   if (!widens(before, after)) return null;
   return levelAsk(manifest.name, after);
 }

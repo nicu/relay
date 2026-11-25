@@ -2,12 +2,10 @@
 // arguments, errors as sentences), reads that refresh their topic like
 // `data:read`, and writes that go through approval when it's on.
 
-import { randomUUID } from 'node:crypto';
 import { z, type ZodRawShape } from 'zod';
-import type { MutationName } from '../../../shared/data/mutations';
 import type { Mutations } from '../../data/mutations';
 import { runQuery, type Queries, type QueryAnswer } from '../../data/queries';
-import { performMcpCall } from '../../data/mcp-mutations';
+import { askInReview, performMcpCall } from '../../data/mcp-mutations';
 import type { McpRequestRepository, McpWriteCall } from '../../db/mcp-requests';
 import type { CommandBus } from '../../core/commands';
 import type { StoreHub } from '../../core/stores';
@@ -17,13 +15,14 @@ import {
   type QueryName,
   type QueryParams,
 } from '../../../shared/data/queries';
-import { topics } from '../../../shared/data/topics';
 import type { Rule } from '../../../shared/rules/model';
 import {
   allows,
   EFFECT_ASKS,
+  isJiraMutation,
   toolEffect,
   TOOL_EFFECTS,
+  type Effect,
 } from '../../../shared/access';
 import type { McpCaller, McpToolDef, McpToolResult } from '../types';
 import { errorMessage } from '../../../shared/errors';
@@ -115,13 +114,21 @@ export function tool<S extends ZodRawShape>(def: {
   input: S;
   /** Its own old parameter names, old → new, beside `PARAM_ALIASES`. */
   aliases?: Record<string, string>;
+  /**
+   * The effect of a tool MCP never serves (the Assistant's own
+   * `propose_rule`); an MCP tool's is `TOOL_EFFECTS`'s, and naming one here
+   * too throws.
+   */
+  effect?: Effect;
   run(
     args: z.infer<z.ZodObject<S>>,
     caller: McpCaller,
   ): Promise<McpToolResult> | McpToolResult;
 }): McpToolDef {
   const schema = z.object(def.input);
-  const mode = toolEffect(def.name);
+  if (def.effect && def.name in TOOL_EFFECTS)
+    throw new Error(`${def.name}'s effect is TOOL_EFFECTS's.`);
+  const mode = def.effect ?? toolEffect(def.name);
   return {
     name: def.name,
     description: def.description,
@@ -184,26 +191,9 @@ export function dateTime(text: string) {
   return at;
 }
 
-/** The mutations that change Jira: they apply locally and go through the outbox. */
-const JIRA_MUTATIONS = new Set<MutationName>([
-  'issueCommentAdd',
-  'issueCommentEdit',
-  'issueCommentDelete',
-  'issueTransition',
-  'issueAssign',
-  'issueSetField',
-  'worklogAdd',
-  'worklogEdit',
-  'worklogMove',
-  'worklogDelete',
-  'issueRelationAdd',
-  'issueRelationRemove',
-  'issueAttachmentRemove',
-  'issueDraftPublish',
-]);
-
+/** Whether a stored call changes Jira (its mutation's effect, `MUTATION_ACCESS`). */
 export const isJiraWrite = (call: McpWriteCall) =>
-  'mutation' in call && JIRA_MUTATIONS.has(call.mutation);
+  'mutation' in call && isJiraMutation(call.mutation);
 
 /** What a done Jira write adds to its result. */
 export const JIRA_SYNC =
@@ -266,17 +256,21 @@ export async function writeOrAsk(
   if (!askFirst) {
     return ok(await performMcpCall(callDeps(deps), input.call, input.summary));
   }
-  const request = deps.requests.create({
-    id: (deps.newId ?? randomUUID)(),
-    clientId: caller.client.id,
-    clientLabel: caller.client.label,
-    tool: input.tool,
-    args: input.args,
-    call: input.call,
-    summary: input.summary,
-    at: (deps.now ?? Date.now)(),
-  });
-  deps.sync.changed([topics.requests()]);
+  const request = askInReview(
+    {
+      requests: deps.requests,
+      changed: (changed) => deps.sync.changed(changed),
+      now: deps.now,
+      newId: deps.newId,
+    },
+    {
+      asker: { id: caller.client.id, label: caller.client.label },
+      tool: input.tool,
+      args: input.args,
+      call: input.call,
+      summary: input.summary,
+    },
+  );
   return ok({
     status: 'pending',
     requestId: request.id,

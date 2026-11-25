@@ -299,7 +299,7 @@ describe('a conversation’s data tools', () => {
     expect(text).not.toContain('AAAA');
   });
 
-  it('calls the tool as the Assistant, by Settings › Assistant › Changes', async () => {
+  it('calls the tool as the Assistant, by its row of Settings › Access', async () => {
     const run = vi.fn<McpToolDef['run']>(async () => ({ ok: true, data: 1 }));
     await runDataTool(
       new Map([['t', tool('t', { run })]]),

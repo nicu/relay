@@ -29,7 +29,7 @@ interface SegmentedProps<V extends string> {
 
 /**
  * One-of-several switch (Inbox's `All | Unread`, the side panel's
- * `Details | ✦ Assistant`, Search's kinds): a track with the chosen segment
+ * `■ Epic | ◐ KEY`, Search's kinds): a track with the chosen segment
  * raised. A segment shows its icon (list / board) or its label, after its
  * lead, and a count after it when given.
  */

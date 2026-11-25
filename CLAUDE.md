@@ -77,7 +77,7 @@ Read [docs/rules.md](docs/rules.md) before touching rules, the inbox's levels, n
 
 ## MCP server: another data client
 
-- Main hosts an MCP server (`src/main/mcp/`) so LLM apps can read and change Jira data. Off by default; modes `off` / `read` / `read-write`.
+- Main hosts an MCP server (`src/main/mcp/`) so LLM apps can read and change Jira data. The server is on or off (off by default); each client has its own level, `off` / `read` / `read-write` (Settings › Access).
 - Tools call the same query and mutation registry as the renderer, so they work offline and their writes go through the outbox.
 
 Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its transport or auth, its settings UI, or the stdio bridge.

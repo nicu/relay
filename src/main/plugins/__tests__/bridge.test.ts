@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  PluginAccess,
-  PluginManifest,
-} from '../../../shared/plugins/manifest';
+import type { AccessLevel } from '../../../shared/access';
+import type { PluginManifest } from '../../../shared/plugins/manifest';
 import { cleanFileName, createPluginBridge } from '../bridge';
 
 vi.mock('electron', () => {
@@ -23,9 +21,10 @@ const manifest = (over: Partial<PluginManifest> = {}): PluginManifest => ({
 });
 
 function bridgeWith(
-  access: PluginAccess,
+  access: AccessLevel,
   over: Partial<PluginManifest> = {},
   opened = '',
+  askFirst = false,
 ) {
   const deps = {
     query: vi.fn(async () => [{ id: 'w1' }]),
@@ -35,6 +34,8 @@ function bridgeWith(
     saveFile: vi.fn(async () => '/Users/me/worklogs.csv'),
     run: vi.fn(async () => ({ moved: true })),
     allowJiraSearch: vi.fn(() => false),
+    askBeforeChanges: vi.fn(() => askFirst),
+    ask: vi.fn(() => 'req-1'),
   };
   const bridge = createPluginBridge({
     manifest: manifest(over),
@@ -118,6 +119,50 @@ describe('the plugin bridge', () => {
       key: 'ONE-1',
       accountId: 'x',
     });
+  });
+
+  it('with Ask before changes on, a Jira write waits in the review', async () => {
+    const { bridge, mutate, run, ask } = bridgeWith(
+      'read-write',
+      { access: 'read-write' },
+      '',
+      true,
+    );
+    await expect(
+      bridge('mutate', ['issueAssign', { key: 'ONE-1', accountId: 'x' }]),
+    ).resolves.toMatchObject({ status: 'pending', requestId: 'req-1' });
+    await expect(
+      bridge('run', ['issues.move', { key: 'ONE-1', to: 'done' }]),
+    ).resolves.toMatchObject({ status: 'pending' });
+    expect(mutate).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+    expect(ask).toHaveBeenNthCalledWith(
+      1,
+      {
+        mutation: 'issueAssign',
+        params: { key: 'ONE-1', accountId: 'x' },
+      },
+      'Export CSV: issueAssign',
+    );
+    expect(ask).toHaveBeenNthCalledWith(
+      2,
+      { command: 'issues.move', params: { key: 'ONE-1', to: 'done' } },
+      'Export CSV: issues.move',
+    );
+  });
+
+  it('with Ask before changes on, a local write and a read still run at once', async () => {
+    const { bridge, mutate, run, ask } = bridgeWith(
+      'read-write',
+      { access: 'read-write' },
+      '',
+      true,
+    );
+    await bridge('mutate', ['timerStart', { key: 'ONE-1' }]);
+    await bridge('run', ['people.search', { query: 'ana' }]);
+    expect(mutate).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledOnce();
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it('refuses a query no plugin may read, even with read-write', async () => {

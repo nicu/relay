@@ -3,6 +3,7 @@ import {
   allows,
   COMMAND_ACCESS,
   EFFECT_ASKS,
+  isJiraMutation,
   lowerLevel,
   mayCallTool,
   mayMutate,
@@ -15,6 +16,7 @@ import {
   widens,
 } from '../access';
 import { COMMANDS } from '../commands';
+import type { MutationName } from '../data/mutations';
 import { MCP_TOOL_GROUPS } from '../mcp';
 
 const MCP_TOOL_GROUPS_CHECK = MCP_TOOL_GROUPS.flatMap((group) => group.tools);
@@ -94,8 +96,31 @@ describe('what a plugin may reach directly', () => {
     'issueDraftPublish',
     'inboxClearAll',
   ] as const)('never runs %s', (mutation) => {
-    expect(MUTATION_ACCESS[mutation]).toBeNull();
+    expect(MUTATION_ACCESS[mutation]).toMatchObject({ windowOnly: true });
     expect(mayMutate('read-write', mutation)).toBe(false);
+  });
+
+  it('knows which mutations change Jira, whoever may run them', () => {
+    const jira = (Object.keys(MUTATION_ACCESS) as MutationName[]).filter(
+      isJiraMutation,
+    );
+    for (const name of [
+      'issueCommentAdd',
+      'issueCommentDelete',
+      'issueTransition',
+      'worklogDelete',
+      'issueAttachmentRemove',
+      'issueDraftPublish',
+      'worklogDraftsAccept',
+    ] as const)
+      expect(jira).toContain(name);
+    for (const name of [
+      'timerStart',
+      'inboxClear',
+      'ruleSave',
+      'issueDraftDiscard',
+    ] as const)
+      expect(jira).not.toContain(name);
   });
 
   it('edits issues, comments, worklogs and fields only at Read & write', () => {
@@ -144,16 +169,18 @@ describe('what a plugin may reach directly', () => {
 });
 
 describe('MCP tools', () => {
-  it('every listed tool has an effect', () => {
+  it('every listed tool has an effect, and every tool with one is listed', () => {
     for (const name of MCP_TOOL_GROUPS_CHECK)
       expect(TOOL_EFFECTS[name], name).toBeDefined();
+    expect(Object.keys(TOOL_EFFECTS).sort()).toEqual(
+      [...MCP_TOOL_GROUPS_CHECK].sort(),
+    );
   });
 
   it('a read client gets reads, drafts and proposals, never changes', () => {
     expect(mayCallTool('read', 'get_issue')).toBe(true);
     expect(mayCallTool('read', 'create_issue_draft')).toBe(true);
     expect(mayCallTool('read', 'propose_changes')).toBe(true);
-    expect(mayCallTool('read', 'propose_rule')).toBe(true);
     for (const name of [
       'add_comment',
       'assign_issue',

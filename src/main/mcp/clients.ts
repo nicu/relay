@@ -5,11 +5,8 @@ import {
   randomUUID,
   timingSafeEqual,
 } from 'node:crypto';
-import type {
-  McpClient,
-  McpClientAccess,
-  McpClientKind,
-} from '../../shared/mcp';
+import type { AccessLevel } from '../../shared/access';
+import type { McpClient, McpClientKind } from '../../shared/mcp';
 import type { Database } from '../db/database';
 import {
   createMcpClientRepository,
@@ -39,7 +36,7 @@ export interface McpClients {
   add(kind: McpClientKind, label: string): { client: McpClient; token: string };
   rename(id: string, label: string): void;
   /** What the client may do (Settings › Access). */
-  setAccess(id: string, access: McpClientAccess): void;
+  setAccess(id: string, access: AccessLevel): void;
   /**
    * Lowers every client of `account` that may write to read only: the
    * migration from a server level, so no client gets more than it had.

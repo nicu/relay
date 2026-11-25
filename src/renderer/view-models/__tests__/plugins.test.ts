@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import worklogsCsv from '../../../plugins/worklogs-csv/plugin.json';
+import type { AccessLevel } from '../../../shared/access';
 import {
   parseManifest,
-  type PluginAccess,
   type PluginInfo,
 } from '../../../shared/plugins/manifest';
 import { pluginActions, pluginPaletteEntries, pluginRowView } from '../plugins';
 
 const exportCsv = (
-  access: PluginAccess,
+  access: AccessLevel,
   error: string | null = null,
   stopped: string | null = null,
 ) =>

@@ -1,10 +1,10 @@
 // What plugins add to a slot, shaped for the slot's presenter and for ⌘K
 // (docs/plugins.md › Slots). Plain functions of `plugins.list`.
 
+import type { AccessLevel } from '../../shared/access';
 import type { PaletteSection } from '../../shared/commands';
 import {
   pluginCommandId,
-  type PluginAccess,
   type PluginFileGrant,
   type PluginInfo,
 } from '../../shared/plugins/manifest';
@@ -91,7 +91,7 @@ export function pluginPaletteEntries(
     );
 }
 
-const ACCESS_LABELS: Record<PluginAccess, string> = {
+const ACCESS_LABELS: Record<AccessLevel, string> = {
   off: 'Off',
   read: 'Read',
   'read-write': 'Read & write',
@@ -109,7 +109,7 @@ export function pluginRowView({
   error,
   stopped,
 }: PluginInfo) {
-  const levels: PluginAccess[] =
+  const levels: AccessLevel[] =
     manifest.access === 'read-write'
       ? ['off', 'read', 'read-write']
       : ['off', 'read'];

@@ -29,7 +29,7 @@ export function IssueInspectorContainer({
 }: {
   issueKey: string | null;
   bare?: boolean;
-  /** First in its header: the side panel's `Issue | ✦ Assistant` switch. */
+  /** First in its header: the side panel's switch (`Details`). */
   sideSwitch?: ReactNode;
   /** Over the description: why the page shows it (a timesheet draft). */
   reason?: ReactNode;

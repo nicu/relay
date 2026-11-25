@@ -1,6 +1,6 @@
 # Overhaul plan (Nov 23, 2026)
 
-Status: Built on branch `overhaul` (Nov 24), not yet merged to main or run end to end; the side panel tabs question stays open. Turns [consistency-audit.md](consistency-audit.md) (findings, referenced below as §N) and [settings-overhaul.md](settings-overhaul.md) (agreed) into phases.
+Status: Built (merged into main, Nov 24). The side panel tabs question is decided in [product-overhaul.md](product-overhaul.md) (option D). Turns [consistency-audit.md](consistency-audit.md) (findings, referenced below as §N) and [settings-overhaul.md](settings-overhaul.md) (agreed) into phases.
 
 ## How it runs
 

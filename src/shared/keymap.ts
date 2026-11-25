@@ -63,7 +63,7 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'view.toggleSidebarClosed': 'Mod+Alt+Shift+\\',
   'view.toggleSidePanel': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
-  // The Search page (the sidebar's Search): issues, comments, code, docs.
+  // The Search page: issues, comments, decisions.
   'search.open': 'Mod+Shift+K',
   'settings.open': 'Mod+,',
   // Back and forward in the shown tab; Recently viewed, any page.

@@ -6,13 +6,13 @@ Any Assistant subject (an issue, an epic, a project or other scope, a rule, or n
 
 `src/shared/agents.ts` holds each app's link and how much prompt it takes. Links were checked against the apps' docs in 2026-10.
 
-| Target                                                                                   | Link                                                | Folder                                      | Prompt at most |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------- | -------------- |
-| Claude Code (Claude Desktop's Code tab, the default)                                     | `claude://code/new?q=…&folder=…`                    | the repository (Desktop asks to confirm it) | 14,000         |
-| Claude Code (a terminal: Settings › MCP & integrations › Open in › Claude Code opens in) | `claude-cli://open?q=…&cwd=…`                       | the repository                              | 5,000          |
-| Claude (a Claude Desktop chat)                                                           | `claude://claude.ai/new?q=…`                        | none                                        | 14,000         |
-| Codex / ChatGPT (the ChatGPT desktop app's Codex, or the Codex app)                      | `codex://new?prompt=…&path=…`                       | the repository                              | 12,000         |
-| ChatGPT (web)                                                                            | `https://chatgpt.com/?q=…` (undocumented by OpenAI) | none                                        | 6,000          |
+| Target                                                                       | Link                                                | Folder                                      | Prompt at most |
+| ---------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------- | -------------- |
+| Claude Code (Claude Desktop's Code tab, the default)                         | `claude://code/new?q=…&folder=…`                    | the repository (Desktop asks to confirm it) | 14,000         |
+| Claude Code (a terminal: Settings › Access › Open in › Claude Code opens in) | `claude-cli://open?q=…&cwd=…`                       | the repository                              | 5,000          |
+| Claude (a Claude Desktop chat)                                               | `claude://claude.ai/new?q=…`                        | none                                        | 14,000         |
+| Codex / ChatGPT (the ChatGPT desktop app's Codex, or the Codex app)          | `codex://new?prompt=…&path=…`                       | the repository                              | 12,000         |
+| ChatGPT (web)                                                                | `https://chatgpt.com/?q=…` (undocumented by OpenAI) | none                                        | 6,000          |
 
 The terminal link works once Claude Code has run interactively on that computer (it registers the handler then).
 
@@ -47,4 +47,4 @@ Every handoff leaves an external turn where it came from, whichever way it start
 
 ## Settings
 
-MCP & integrations › Open in: **Default app** (`agentDefault`, Claude Code first) and **Claude Code opens in** (`claudeCodeIn`: Claude Desktop or Terminal).
+Settings › Access › Open in: **Default app** (`agentDefault`, Claude Code first) and **Claude Code opens in** (`claudeCodeIn`: Claude Desktop or Terminal).

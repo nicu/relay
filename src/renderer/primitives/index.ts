@@ -228,7 +228,7 @@ export { StarterCard, StarterMark } from './StarterCard';
 export { FieldSection } from './FieldSection';
 export { AccentText } from './AccentText';
 export { SuggestionBlock, type FieldState } from './Suggestion';
-// Settings › Assistant (quick actions, repositories):
+// Quick actions and Settings › Repositories:
 export {
   SettingsLineAdd,
   QuickActionRow,

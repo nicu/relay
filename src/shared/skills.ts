@@ -91,7 +91,7 @@ export interface Skill {
   scope: SkillScope;
   /**
    * It only makes sense with code (What's left in code?): marked `needs
-   * code` in Settings › Assistant, and hidden while no repository is linked.
+   * code` in Edit quick actions…, and hidden while no repository is linked.
    */
   needsCode?: boolean;
   /** Set on skills Relay ships: which default it is, for Restore defaults. */
@@ -716,8 +716,8 @@ export type QuickActionPlace = 'issue' | 'inbox' | 'general';
 
 /**
  * Each place's default quick actions, in order (skill ids). An issue's
- * are the checklist's until the user changes it (Settings › Assistant ›
- * Quick actions); Inbox's lead with why an item is there; the Assistant
+ * are the checklist's until the user changes it (Edit quick
+ * actions…); Inbox's lead with why an item is there; the Assistant
  * page's new chat shows the general ones as starter cards.
  */
 export const DEFAULT_QUICK_ACTIONS: Record<

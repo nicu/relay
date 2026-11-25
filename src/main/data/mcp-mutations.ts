@@ -6,6 +6,7 @@
 // The same `performMcpCall` runs a tool's write directly when approval is off,
 // so both paths share one implementation.
 
+import { randomUUID } from 'node:crypto';
 import type { CommandBus } from '../core/commands';
 import { MCP_REQUEST_TTL } from '../../shared/mcp';
 import { paramsOfCommand } from '../../shared/commands';
@@ -62,6 +63,48 @@ export async function performMcpCall(
     null,
   );
   return { status: 'done', message: `Done: ${summary}.`, result };
+}
+
+/** Who is asking, as the review names them. */
+export interface ReviewAsker {
+  /** An MCP client's id, `assistant`, or `plugin:<id>`. */
+  id: string;
+  label: string;
+}
+
+/**
+ * Stores a write that waits for the user's OK in Relay's review (the
+ * sidebar's `N to review`, never Inbox) and announces it; the same request
+ * whoever asked (an MCP client, the Assistant, a plugin). Approving it runs
+ * the call as `performMcpCall` would have.
+ */
+export function askInReview(
+  deps: {
+    requests: Pick<McpRequestRepository, 'create'>;
+    changed: (topics: Topic[]) => void;
+    now?: () => number;
+    newId?: () => string;
+  },
+  input: {
+    asker: ReviewAsker;
+    tool: string;
+    args: unknown;
+    call: McpWriteCall;
+    summary: string;
+  },
+): StoredMcpRequest {
+  const request = deps.requests.create({
+    id: (deps.newId ?? randomUUID)(),
+    clientId: input.asker.id,
+    clientLabel: input.asker.label,
+    tool: input.tool,
+    args: input.args,
+    call: input.call,
+    summary: input.summary,
+    at: (deps.now ?? Date.now)(),
+  });
+  deps.changed([topics.requests()]);
+  return request;
 }
 
 export type McpMutations = {

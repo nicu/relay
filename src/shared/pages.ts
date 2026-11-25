@@ -185,9 +185,9 @@ const FIXED_PAGES = new Set([
   'captures',
 ]);
 
-// The Notifications page is gone: a window left there opens Inbox. Flow is
-// now Rules, Recipes Skills; Handover is My work (its banners). Any other page no window draws (the Product page's
-// `product:…`) opens Inbox too.
+// Pages that moved: Notifications is Inbox, Flow is Rules, Recipes are
+// Skills, Handover is My work (its banners). Any other page no window
+// draws opens Inbox too.
 export function currentPage(page: string): string {
   const moved = page
     .replace(/^(notifications|needs-me)$/, 'inbox')

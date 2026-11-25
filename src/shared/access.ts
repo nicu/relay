@@ -142,13 +142,28 @@ export const QUERY_ACCESS: { [Q in QueryName]: 'read' | null } = {
   mcpRequests: null,
 };
 
+/** A mutation no caller outside Relay's windows runs directly, and what it does. */
+export interface WindowOnly {
+  effect: Effect;
+  windowOnly: true;
+}
+
+const windowOnly = (effect: Effect): WindowOnly => ({
+  effect,
+  windowOnly: true,
+});
+
 /**
- * Mutations a caller outside Relay's windows may run directly (a plugin's
- * `relay.mutate`), by effect; null: never directly — only from Relay's own
- * windows, or through an MCP tool that decides it (approvals, applying a
- * change set, Inbox, rules, skills, drafts to publish or accept, deletes).
+ * Every mutation's effect. A caller outside Relay's windows (a plugin's
+ * `relay.mutate`) may run one directly by that effect; `windowOnly`: never
+ * directly, only from Relay's own windows or through an MCP tool that
+ * decides it (approvals, applying a change set, Inbox, rules, skills,
+ * drafts to publish or accept, deletes). Every name is decided here before
+ * it type-checks.
  */
-export const MUTATION_ACCESS: { [M in MutationName]: Effect | null } = {
+export const MUTATION_ACCESS: {
+  [M in MutationName]: Effect | WindowOnly;
+} = {
   issueLinkAdd: 'jira',
   issueLinkRemove: 'jira',
   issueRelationAdd: 'jira',
@@ -170,71 +185,81 @@ export const MUTATION_ACCESS: { [M in MutationName]: Effect | null } = {
   decisionEdit: 'local',
   releaseNoteEdit: 'local',
   // Deleting the user's Jira data, or files (bytes don't cross the bridge).
-  issueCommentDelete: null,
-  worklogDelete: null,
-  issueAttachmentAdd: null,
-  issueAttachmentHold: null,
-  issueAttachmentRemove: null,
+  issueCommentDelete: windowOnly('jira'),
+  worklogDelete: windowOnly('jira'),
+  issueAttachmentAdd: windowOnly('jira'),
+  issueAttachmentHold: windowOnly('jira'),
+  issueAttachmentRemove: windowOnly('jira'),
   // Drafts the user publishes or accepts themselves.
-  issueDraftPublish: null,
-  issueDraftDiscard: null,
-  worklogDraftsGenerate: null,
-  worklogDraftsAccept: null,
-  worklogDraftsDiscard: null,
-  worklogDraftsMove: null,
-  worklogDraftsPin: null,
-  worklogDraftsAdd: null,
+  issueDraftPublish: windowOnly('jira'),
+  issueDraftDiscard: windowOnly('draft'),
+  worklogDraftsGenerate: windowOnly('draft'),
+  worklogDraftsAccept: windowOnly('jira'),
+  worklogDraftsDiscard: windowOnly('draft'),
+  worklogDraftsMove: windowOnly('draft'),
+  worklogDraftsPin: windowOnly('draft'),
+  worklogDraftsAdd: windowOnly('draft'),
   // Approvals and applying what another client proposed.
-  mcpRequestApprove: null,
-  mcpRequestDeny: null,
-  changeSetApply: null,
-  changeSetDismiss: null,
+  mcpRequestApprove: windowOnly('jira'),
+  mcpRequestDeny: windowOnly('local'),
+  changeSetApply: windowOnly('jira'),
+  changeSetDismiss: windowOnly('local'),
   // What reaches Inbox, and the user's reading of it.
-  inboxMarkRead: null,
-  inboxMarkUnread: null,
-  inboxMarkAll: null,
-  inboxClear: null,
-  inboxClearAll: null,
-  inboxSnooze: null,
-  inboxWake: null,
-  issueMarkSeen: null,
-  ruleCreate: null,
-  ruleSave: null,
-  ruleDelete: null,
-  ruleToggle: null,
-  ruleReorder: null,
-  ruleDuplicate: null,
-  ruleReset: null,
-  rulesImport: null,
-  ruleReplaceStatus: null,
-  rulesResort: null,
-  triageDismiss: null,
+  inboxMarkRead: windowOnly('local'),
+  inboxMarkUnread: windowOnly('local'),
+  inboxMarkAll: windowOnly('local'),
+  inboxClear: windowOnly('local'),
+  inboxClearAll: windowOnly('local'),
+  inboxSnooze: windowOnly('local'),
+  inboxWake: windowOnly('local'),
+  issueMarkSeen: windowOnly('local'),
+  ruleCreate: windowOnly('setup'),
+  ruleSave: windowOnly('setup'),
+  ruleDelete: windowOnly('setup'),
+  ruleToggle: windowOnly('setup'),
+  ruleReorder: windowOnly('setup'),
+  ruleDuplicate: windowOnly('setup'),
+  ruleReset: windowOnly('setup'),
+  rulesImport: windowOnly('setup'),
+  ruleReplaceStatus: windowOnly('setup'),
+  rulesResort: windowOnly('setup'),
+  triageDismiss: windowOnly('local'),
   // The app's own records: skills, playbooks, chats, captures, errors.
-  skillCreate: null,
-  skillSave: null,
-  skillDelete: null,
-  skillDuplicate: null,
-  skillReorder: null,
-  skillRestoreDefaults: null,
-  skillStartClean: null,
-  skillsImport: null,
-  playbookSave: null,
-  playbookDelete: null,
-  playbookReorder: null,
-  playbooksImport: null,
-  decisionRemove: null,
-  captureDelete: null,
-  timerDiscard: null,
-  timerHide: null,
-  conversationUpdate: null,
-  conversationDelete: null,
-  messageDraftEdit: null,
-  messageDraftState: null,
-  messageRuleState: null,
-  messageDelete: null,
-  errorDelete: null,
-  errorsClear: null,
+  skillCreate: windowOnly('setup'),
+  skillSave: windowOnly('setup'),
+  skillDelete: windowOnly('setup'),
+  skillDuplicate: windowOnly('setup'),
+  skillReorder: windowOnly('setup'),
+  skillRestoreDefaults: windowOnly('setup'),
+  skillStartClean: windowOnly('setup'),
+  skillsImport: windowOnly('setup'),
+  playbookSave: windowOnly('setup'),
+  playbookDelete: windowOnly('setup'),
+  playbookReorder: windowOnly('setup'),
+  playbooksImport: windowOnly('setup'),
+  decisionRemove: windowOnly('local'),
+  captureDelete: windowOnly('local'),
+  timerDiscard: windowOnly('local'),
+  timerHide: windowOnly('local'),
+  conversationUpdate: windowOnly('setup'),
+  conversationDelete: windowOnly('setup'),
+  messageDraftEdit: windowOnly('local'),
+  messageDraftState: windowOnly('local'),
+  messageRuleState: windowOnly('local'),
+  messageDelete: windowOnly('setup'),
+  errorDelete: windowOnly('local'),
+  errorsClear: windowOnly('local'),
 };
+
+/** What a mutation does, whoever may run it. */
+export const mutationEffect = (name: MutationName): Effect => {
+  const access = MUTATION_ACCESS[name];
+  return typeof access === 'string' ? access : access.effect;
+};
+
+/** Whether a mutation changes Jira: it applies locally and goes through the outbox. */
+export const isJiraMutation = (name: MutationName) =>
+  mutationEffect(name) === 'jira';
 
 // ── Commands: what a plugin may run (`relay.run`) ─────────────────────────
 
@@ -340,7 +365,6 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   find_status: 'read',
   draft_rule: 'read',
   check_rule: 'read',
-  propose_rule: 'draft',
   save_rule: 'setup',
   delete_rules: 'setup',
   set_rules_enabled: 'setup',
@@ -411,8 +435,8 @@ export const mayQuery = (level: AccessLevel, name: QueryName) =>
   QUERY_ACCESS[name] !== null && allows(level, 'read');
 
 export function mayMutate(level: AccessLevel, name: MutationName) {
-  const effect = MUTATION_ACCESS[name];
-  return effect !== null && allows(level, effect);
+  const access = MUTATION_ACCESS[name];
+  return typeof access === 'string' && allows(level, access);
 }
 
 export function mayRunCommand(

@@ -33,7 +33,7 @@ import { InboxListContainer } from './InboxListContainer';
  *
  * Selection works like Linear: the keyboard cursor, the open item (`current`,
  * which follows the cursor) and the ticked set (`picked`) are separate. A
- * click opens and never ticks; X, the row checkbox, Shift-click, Shift+arrows
+ * click opens and never ticks; ⌥X, the row checkbox, Shift-click, Shift+arrows
  * and ⌘A tick; Esc clears the ticks and keeps the open item.
  */
 export function InboxPageContainer() {

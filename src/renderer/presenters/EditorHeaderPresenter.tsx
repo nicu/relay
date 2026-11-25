@@ -18,7 +18,7 @@ export interface EditorAction {
 
 /**
  * An editor panel's header (the Rules page's, Skills', Playbooks'), a
- * switched panel's two rows: the side panel's switch (`Rule · ✦ Assistant`;
+ * switched panel's two rows: the side panel's switch (`Rule`;
  * without it `≡ Rule`) and `Saved`; under it the toolbar row: the leading
  * action (Delete, Reset to default), the secondary one (Duplicate) and,
  * while edited, Restore and `Save ⌘S`. `question` (the stored-changes

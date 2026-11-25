@@ -22,6 +22,9 @@ import { errorRefs } from '../errors/log';
 import type { Write } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import { createPluginBridge } from '../plugins/bridge';
+import { askInReview } from '../data/mcp-mutations';
+import type { McpRequestRepository } from '../db/mcp-requests';
+import type { Topic } from '../../shared/data/topics';
 import {
   createPluginHost,
   type PluginHost,
@@ -34,7 +37,13 @@ const BUILT_IN: unknown[] = [worklogsCsv];
 
 export function registerPlugins(
   { commands, stores, outbound, errors: errorLog, scope }: AppContext,
-  deps: { queries: Queries; write: Write },
+  deps: {
+    queries: Queries;
+    write: Write;
+    /** Approval requests: a plugin's asked write waits there. */
+    requests: McpRequestRepository;
+    changed: (topics: Topic[]) => void;
+  },
 ) {
   const manifests: PluginManifest[] = [];
   for (const raw of BUILT_IN) {
@@ -97,6 +106,18 @@ export function registerPlugins(
       run: async (id, params) =>
         (await commands.run(id, params as never, null)) ?? null,
       allowJiraSearch: () => stores.get('app.preferences').mcpAllowJql,
+      askBeforeChanges: () => stores.get('app.preferences').askBeforeChanges,
+      ask: (call, summary) =>
+        askInReview(
+          { requests: deps.requests, changed: deps.changed },
+          {
+            asker: { id: `plugin:${manifest.id}`, label: manifest.name },
+            tool: 'mutation' in call ? call.mutation : call.command,
+            args: call.params,
+            call,
+            summary,
+          },
+        ).id,
       toast: (message) => void commands.run('app.toast', { message }, null),
       openFile: async (file) => {
         const target = path.join(exportsDir(manifest.id), file.name);

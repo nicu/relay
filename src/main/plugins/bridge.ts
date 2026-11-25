@@ -17,20 +17,31 @@ import {
   type QueryParams,
 } from '../../shared/data/queries';
 import { isCommandId, type CommandId } from '../../shared/commands';
-import { mayMutate, mayQuery, mayRunCommand } from '../../shared/access';
+import {
+  COMMAND_ACCESS,
+  EFFECT_ASKS,
+  mayMutate,
+  mayQuery,
+  mayRunCommand,
+  mutationEffect,
+  type AccessLevel,
+  type Effect,
+} from '../../shared/access';
 import { movedCommandId } from '../../shared/settings';
-import type { PluginFile, PluginFileOutcome } from '../../shared/plugins/api';
 import type {
-  PluginAccess,
-  PluginManifest,
-} from '../../shared/plugins/manifest';
+  PluginAsked,
+  PluginFile,
+  PluginFileOutcome,
+} from '../../shared/plugins/api';
+import type { PluginManifest } from '../../shared/plugins/manifest';
+import type { McpWriteCall } from '../db/mcp-requests';
 import { isParams } from '../core/ipc-params';
 import type { PluginMethod } from './protocol';
 
 export interface PluginBridgeDeps {
   manifest: PluginManifest;
   /** What the user granted it now (Settings › Access). */
-  access(): PluginAccess;
+  access(): AccessLevel;
   query<Q extends QueryName>(name: Q, params: QueryParams<Q>): Promise<unknown>;
   /** A write by a plugin: never recorded for undo, as MCP's aren't. */
   mutate<M extends MutationName>(name: M, params: MutationParams<M>): void;
@@ -38,6 +49,13 @@ export interface PluginBridgeDeps {
   run(id: CommandId, params: unknown): Promise<unknown>;
   /** "Allow Jira searches" (Settings › Access), read live. */
   allowJiraSearch(): boolean;
+  /** "Ask before changes" (Settings › Access), read live. */
+  askBeforeChanges(): boolean;
+  /**
+   * Puts a write in Relay's review instead of running it, as an MCP
+   * client's (`askInReview`); the request's id.
+   */
+  ask(call: McpWriteCall, summary: string): string;
   toast(message: string): void;
   /** Writes it beside the app's data and opens it; '' when it opened, else why not. */
   openFile(file: PluginFile): Promise<string>;
@@ -87,6 +105,18 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
       refuse(`${grant} files: its manifest doesn’t ask to`);
   };
 
+  /** A write whose effect asks waits in the review while Ask before changes is on. */
+  const asks = (effect: Effect | undefined) =>
+    effect !== undefined && EFFECT_ASKS[effect] && deps.askBeforeChanges();
+  const ask = (call: McpWriteCall, what: string): PluginAsked => {
+    const summary = `${manifest.name}: ${what}`;
+    return {
+      status: 'pending',
+      requestId: deps.ask(call, summary),
+      message: `Nothing changed yet: ${summary} waits for the user’s OK in Relay’s review.`,
+    };
+  };
+
   const save = async (file: PluginFile): Promise<PluginFileOutcome> => {
     const path = await deps.saveFile(file);
     return path ? { saved: path } : { cancelled: true };
@@ -112,7 +142,10 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         if (!mayMutate(deps.access(), name)) refuse(`run ${name}`);
         if (!isParams(params))
           throw new Error(`${name}: params must be an object.`);
-        deps.mutate(name, paramsOfMutation(name, params));
+        const checked = paramsOfMutation(name, params);
+        if (asks(mutationEffect(name)))
+          return ask({ mutation: name, params: checked }, name);
+        deps.mutate(name, checked);
         return undefined;
       }
       case 'run': {
@@ -129,6 +162,7 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
           );
         if (!isParams(params))
           throw new Error(`${id}: params must be an object.`);
+        if (asks(COMMAND_ACCESS[id])) return ask({ command: id, params }, id);
         return deps.run(id, params);
       }
       case 'toast': {

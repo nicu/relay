@@ -19,12 +19,6 @@ export const MCP_CLIENT_KINDS: { kind: McpClientKind; label: string }[] = [
   { kind: 'other', label: 'Other' },
 ];
 
-/**
- * What one client may do in its account (Settings › Access, shared/
- * access.ts): off, read, or read and write. New clients start read-only.
- */
-export type McpClientAccess = AccessLevel;
-
 /** A client allowed to call the server; its token lives in the OS credential store. */
 export interface McpClient {
   id: string;
@@ -35,7 +29,7 @@ export interface McpClient {
    * added: it reaches that account only (docs/mcp-server.md › Accounts).
    */
   account: string;
-  access: McpClientAccess;
+  access: AccessLevel;
   createdAt: number;
   lastUsedAt: number | null;
   /** What the client reported in `initialize` (`clientInfo`). */

@@ -25,7 +25,7 @@ export function InboxItemDetailContainer({
   snoozeRef,
 }: {
   item: InboxItem;
-  /** First in the item's header: the side panel's `Issue | ✦ Assistant`. */
+  /** First in the item's header: the side panel's switch (`Issue`). */
   sideSwitch?: ReactNode;
   /** Wraps the Snooze button; its menu opens under it. */
   snoozeRef: Ref<HTMLSpanElement>;

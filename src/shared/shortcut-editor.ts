@@ -20,6 +20,7 @@ import {
   WEEK_KEYS,
   type KeyPress,
   ACCOUNT_SLOTS,
+  COLUMN_STEPS,
   bindingCommand,
   variantTitle,
   type BindingId,
@@ -64,6 +65,8 @@ function groups(): ShortcutGroup[] {
     else everywhere.push(id);
     // Switch to account 1…9: one key each, none by default.
     if (id === 'accounts.add') everywhere.push(...ACCOUNT_SLOTS);
+    // A board's card to the next or previous column: a key each.
+    if (id === 'issues.moveToColumn') lists.push(...COLUMN_STEPS);
   }
   return [
     { title: 'Everywhere', ids: everywhere },
@@ -94,10 +97,9 @@ export const SHORTCUT_GROUPS = groups();
 const LABELS: Partial<Record<CommandId, string>> = {
   'comments.reply': 'Reply to comment',
   'comments.attachFile': 'Add file to comment',
-  'issues.toggleDisplayOptions': 'Issue view options',
+  'view.displayOptions': 'View options',
   'timesheet.previous': 'Previous week or month',
   'timesheet.next': 'Next week or month',
-  'timesheet.toggleDisplayOptions': 'View options',
   'issues.dueDateEarlier': 'Due date a day earlier',
   'issues.dueDateLater': 'Due date a day later',
 };
@@ -161,9 +163,11 @@ export function bindingProblem(
   if (isEditingBinding(binding) && !own) {
     return `${label} is used for moving the caret and deleting text.`;
   }
-  if (isLetterKey(binding)) {
-    const alt = bindingKeys('Alt+A', platform)[0];
-    return `Add ${alt} or another modifier: a key on its own is typing, never a shortcut.`;
+  // A letter on its own is typing: only a list's or an issue's key may be
+  // one, and it never acts while a field has focus.
+  if (isLetterKey(binding) && !isViewKey(id)) {
+    const mod = bindingKeys('Mod+A', platform)[0];
+    return `Add ${mod}: a letter on its own only works in a list or on an issue.`;
   }
   // Window-wide keys need Mod, so a stray letter never runs a command; a
   // view key only acts while a list has focus, so ⌥ or ⇧ with a key will do.

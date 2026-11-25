@@ -4,13 +4,17 @@
 // Binding syntax: modifiers joined with `+`, then the key, e.g. `Mod+Alt+\`.
 // `Mod` is ⌘ on macOS and Ctrl elsewhere.
 //
-// Only bindings with Mod are window-wide. Bindings without it (⌥D, ⌥Z,
-// ⇧⌥U, ⇧⌫, ...) are view keys: listed here so menus, tooltips and ⌘K show
+// Only bindings with Mod are window-wide. Bindings without it (S, E, ⌥M,
+// Space, ...) are view keys: listed here so menus, tooltips and ⌘K show
 // them, but only the focused view that owns them acts on them
-// (`viewCommandForKeyPress`). No binding is a bare letter or digit (with or
-// without ⇧, `isLetterKey`): a stray key typed while no field has focus must
-// never do anything. The lists' keys (`LIST_KEYS`) are view keys whatever
-// their modifiers: ⌘C copies the rows' keys only in a list.
+// (`viewCommandForKeyPress`). A bare letter (`isLetterKey`) is a view key
+// only, and acts only while a list or an issue has focus and no field does
+// (Linear's): it opens a picker or moves (S, A, P, L), or does one step the
+// user can undo on what's under the cursor (I, E, H, U, X); anything that
+// removes at once keeps a modifier. Window-wide, a few bare keys act while
+// no field has focus: `/` Search, and `G` then a letter goes somewhere
+// (`GO_KEYS`). The lists' keys (`LIST_KEYS`) are view keys whatever their
+// modifiers: ⌘C copies the selected rows' keys only in a list.
 
 import type { CommandId, CommandParams } from './commands';
 import { CALENDAR_LAYOUT_SHOWN } from './issue-calendar';
@@ -20,13 +24,33 @@ import type { Platform } from './window-frame';
 export type AccountSlot =
   `accounts.switchTo#${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`;
 
+/** A board's card to the next or previous column: `issues.moveToColumn { step }`'s keys. */
+export type ColumnStep =
+  | 'issues.moveToColumn#next'
+  | 'issues.moveToColumn#previous';
+
 /**
  * What a shortcut runs: a command, or a command with fixed params (a
- * variant, `id#variant`: `accounts.switchTo#3` is Switch to account 3).
- * Variants are params in the catalog (docs/copy.md › Command naming); a key
- * still binds to each.
+ * variant, `id#variant`: `accounts.switchTo#3` is Switch to account 3,
+ * `issues.moveToColumn#next` the next column). Variants are params in the
+ * catalog (docs/copy.md › Command naming); a key still binds to each.
  */
-export type BindingId = CommandId | AccountSlot;
+export type BindingId = CommandId | AccountSlot | ColumnStep;
+
+/** The next and previous column, each its own key to bind. */
+export const COLUMN_STEPS: readonly ColumnStep[] = [
+  'issues.moveToColumn#next',
+  'issues.moveToColumn#previous',
+];
+
+/** A command's variants in its palette entries' order: their keys show there. */
+const PALETTE_VARIANTS: Partial<Record<CommandId, readonly BindingId[]>> = {
+  'issues.moveToColumn': COLUMN_STEPS,
+};
+
+/** The variant a command's `index`th palette entry runs, if it has one. */
+export const variantOf = (id: CommandId, index: number) =>
+  PALETTE_VARIANTS[id]?.[index];
 
 /** The switcher's first to ninth account, each its own key to bind. */
 export const ACCOUNT_SLOTS: readonly AccountSlot[] = (
@@ -40,9 +64,16 @@ export function bindingCall(id: BindingId): {
 } {
   const at = id.indexOf('#');
   if (at < 0) return { id: id as CommandId, params: undefined };
+  const variant = id.slice(at + 1);
+  // The card's key is the board's to add.
+  if (id.startsWith('issues.moveToColumn#'))
+    return {
+      id: 'issues.moveToColumn',
+      params: { step: variant === 'next' ? 1 : -1 } as never,
+    };
   return {
     id: 'accounts.switchTo',
-    params: { n: Number(id.slice(at + 1)) },
+    params: { n: Number(variant) },
   };
 }
 
@@ -52,7 +83,10 @@ export const bindingCommand = (id: BindingId): CommandId => bindingCall(id).id;
 /** A variant's own title, where shortcuts are listed. */
 export function variantTitle(id: BindingId): string | undefined {
   const at = id.indexOf('#');
-  return at < 0 ? undefined : `Switch to account ${id.slice(at + 1)}`;
+  if (at < 0) return undefined;
+  if (id === 'issues.moveToColumn#next') return 'Move to next column';
+  if (id === 'issues.moveToColumn#previous') return 'Move to previous column';
+  return `Switch to account ${id.slice(at + 1)}`;
 }
 
 export const KEYMAP: Partial<Record<BindingId, string>> = {
@@ -81,14 +115,15 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'nav.assistant': 'Mod+7',
   // Accounts have no keys of their own (Switch to Account 1…9 can be given
   // one in Settings › Keyboard): ⌘1… may go to tabs.
-  'timesheet.generate': 'Mod+Shift+G',
+  // ⇧⌘G is find's previous match, as everywhere.
+  'timesheet.generate': 'Mod+Alt+G',
   'standup.copy': 'Mod+Shift+S',
   // Proposed changes waiting for review (the title bar's `N to review`).
   'changes.review': 'Mod+Alt+A',
   'view.quickOpen': 'Mod+P',
   // ⌘W closes the shown tab, as in a browser; ⇧⌘W the window.
   'window.close': 'Mod+Shift+W',
-  'tabs.closeActive': 'Mod+W',
+  'tabs.close': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'tabs.new': 'Mod+T',
@@ -103,10 +138,11 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'assistant.newChat': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
-  // ⌘F: find in the page, on every page; ⌘G its next match (⇧↵ in the bar
-  // the previous: ⇧⌘G generates the Timesheet's drafts).
+  // ⌘F: find in the page, on every page; ⌘G its next match, ⇧⌘G the
+  // previous (⇧↵ in the bar too).
   'page.find': 'Mod+F',
   'page.findNext': 'Mod+G',
+  'page.findPrevious': 'Mod+Shift+G',
   // ⌥⌘F: the page's own search or filter (an epic's people, the chats).
   'epics.choosePeople': 'Mod+Alt+F',
   'assistant.find': 'Mod+Alt+F',
@@ -136,37 +172,37 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   // View keys of every list (Inbox, issue lists and boards), handled by
   // the list with focus: the row under the cursor, or the selection. Open
   // in browser and Copy link also work on the issue the window shows.
-  'list.toggleSelect': 'Alt+X',
+  'list.toggleSelect': 'X',
   'list.clearSelection': 'Escape',
   'issues.peek': 'Space',
   'issues.openInBrowser': 'Mod+Enter',
   'issues.copyKey': 'Mod+C',
   'issues.copyLink': 'Mod+Shift+C',
-  // A row's fields, by their letter with ⌥.
-  'issues.changeStatus': 'Alt+S',
-  'issues.changeAssignee': 'Alt+A',
-  'issues.changePriority': 'Alt+P',
+  // A row's (or the shown issue's) fields, by their letter.
+  'issues.changeStatus': 'S',
+  'issues.changeAssignee': 'A',
+  'issues.changePriority': 'P',
+  'issues.changeLabels': 'L',
   'issues.changeEpic': 'Alt+E',
   // Picking work up (a project's Unclaimed): the row, or the selection.
-  'issues.assignToMe': 'Alt+Shift+A',
+  'issues.assignToMe': 'I',
   'issues.addBlocker': 'Alt+B',
-  'issues.addRelationToRow': 'Alt+L',
   // Link the issue shown to another, from anywhere.
   'issues.addRelation': 'Mod+L',
   // The comment under a thread's cursor, or the one an Inbox row is about.
   'comments.reply': 'Alt+R',
   // A board's: the card under the cursor a column on.
-  'issues.moveToNextColumn': 'Shift+ArrowRight',
-  'issues.moveToPreviousColumn': 'Shift+ArrowLeft',
+  'issues.moveToColumn#next': 'Shift+ArrowRight',
+  'issues.moveToColumn#previous': 'Shift+ArrowLeft',
   // View keys: the inbox list handles them while it has focus. They act on
   // its ticked rows, else the open item. ⇧ is the same on all of them.
   'inbox.markAllRead': 'Alt+Shift+U',
-  'inbox.clearRead': 'Shift+Backspace',
-  'inbox.doneSelected': 'Alt+D',
-  'inbox.snoozeSelected': 'Alt+Z',
+  'inbox.clearRead': 'Mod+Alt+Backspace',
+  'inbox.doneSelected': 'E',
+  'inbox.snoozeSelected': 'H',
   'inbox.dismissSelected': 'Alt+N',
   'inbox.comment': 'Alt+C',
-  'inbox.toggleReadSelected': 'Alt+U',
+  'inbox.toggleReadSelected': 'U',
   // View keys of the Timesheet: handled by its calendar while it has focus.
   'worklogs.delete': 'Backspace',
   'timesheet.previous': 'Alt+ArrowLeft',
@@ -177,7 +213,7 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'timesheet.showMonth': 'Mod+Alt+M',
   'timesheet.acceptDraftsSelected': 'Alt+A',
   'timesheet.acceptAllDrafts': 'Alt+Shift+A',
-  'timesheet.discardAllDrafts': 'Shift+Backspace',
+  'timesheet.discardAllDrafts': 'Mod+Alt+Shift+Backspace',
   // The Rules page: handled by the rules page while it is open.
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
@@ -202,9 +238,9 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'assistant.toggleHistory': 'Mod+Shift+\\',
   // The shown conversation (an issue's Assistant tab, the Assistant page):
   // its newest waiting draft, its newest answer, its turn.
-  'assistant.applyDraftSelected': 'Mod+Shift+Enter',
-  'assistant.editDraftSelected': 'Mod+Shift+E',
-  'assistant.discardDraftSelected': 'Mod+Shift+Backspace',
+  'assistant.applyReplyDraftSelected': 'Mod+Shift+Enter',
+  'assistant.editReplyDraftSelected': 'Mod+Shift+E',
+  'assistant.discardReplyDraftSelected': 'Mod+Shift+Backspace',
   'assistant.regenerateSelected': 'Mod+Alt+R',
   'assistant.stopSelected': 'Mod+.',
   // The window's floating chat: shown or folded into its tab. ⇧⌘J is Open
@@ -268,12 +304,6 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['timesheet.next', 'issues.dueDateLater'],
   // ⌥⌘N: today, in a timeline and in the Timesheet.
   ['timeline.today', 'timesheet.today'],
-  // ⌥A / ⇧⌥A: a row's assignee (assign to me) in a list; accept the
-  // selected drafts (every draft) in the Timesheet.
-  ['issues.changeAssignee', 'timesheet.acceptDraftsSelected'],
-  ['issues.assignToMe', 'timesheet.acceptAllDrafts'],
-  // ⇧⌫: clear what's read in Inbox; discard every draft in the Timesheet.
-  ['inbox.clearRead', 'timesheet.discardAllDrafts'],
   // A list page's row keys: Space and ⌘C on what that list holds.
   ['issues.peek', 'rules.toggle'],
   ['issues.copyKey', 'errors.copySelected', 'captures.copySelected'],
@@ -299,20 +329,75 @@ export const LIST_KEYS: readonly CommandId[] = [
   'issues.changeStatus',
   'issues.changeAssignee',
   'issues.changePriority',
+  'issues.changeLabels',
   'issues.changeEpic',
   'issues.assignToMe',
   'issues.addBlocker',
-  'issues.addRelationToRow',
+  'issues.addRelation',
 ];
+
+/**
+ * The shown issue's own keys while it has focus (its panel or page, no
+ * field): its status, assignee, priority, labels; assign it to you.
+ */
+export const ISSUE_KEYS: readonly CommandId[] = [
+  'issues.changeStatus',
+  'issues.changeAssignee',
+  'issues.changePriority',
+  'issues.changeLabels',
+  'issues.assignToMe',
+];
+
+/**
+ * Bare letters for window-wide commands, while a list or an issue has
+ * focus and no field does: C a new issue (⌘N everywhere). Not shown in
+ * menus: the command's own binding is.
+ */
+export const FOCUS_KEYS: Partial<Record<CommandId, string>> = {
+  'issues.create': 'C',
+};
+
+/**
+ * `G` then a letter, while no field has focus: where it goes. The first
+ * five work pages; ⌘1–9 reach all of them.
+ */
+export const GO_KEYS: Partial<Record<CommandId, string>> = {
+  'nav.inbox': 'I',
+  'nav.myWork': 'M',
+  'nav.timesheet': 'T',
+  'nav.activity': 'A',
+  'nav.releases': 'R',
+};
+
+/** How long after `G` its second letter still counts. */
+export const GO_KEY_MS = 1200;
+
+/** Bare keys that act window-wide while no field has focus: `/` Search. */
+export const BARE_WINDOW_KEYS: Partial<Record<CommandId, string>> = {
+  'search.open': '/',
+};
+
+/**
+ * The keys bare letters replaced (Nov 2026), still bound for one release so
+ * hands that learned them keep working. Never shown, never edited.
+ */
+export const LEGACY_KEYS: Partial<Record<CommandId, string>> = {
+  'issues.changeStatus': 'Alt+S',
+  'issues.changeAssignee': 'Alt+A',
+  'issues.changePriority': 'Alt+P',
+  'issues.assignToMe': 'Alt+Shift+A',
+  'list.toggleSelect': 'Alt+X',
+  'inbox.doneSelected': 'Alt+D',
+  'inbox.snoozeSelected': 'Alt+Z',
+  'inbox.toggleReadSelected': 'Alt+U',
+  'issues.addRelation': 'Alt+L',
+};
 
 /**
  * A board's own view keys (My work's, an epic's), while one of its columns
  * has focus: ⇧← ⇧→ move the card under the cursor a column.
  */
-export const BOARD_KEYS: readonly CommandId[] = [
-  'issues.moveToNextColumn',
-  'issues.moveToPreviousColumn',
-];
+export const BOARD_KEYS: readonly BindingId[] = COLUMN_STEPS;
 
 /**
  * Triage's own view keys, while its list has focus: accept or dismiss the
@@ -427,8 +512,13 @@ export function effectiveKeymap(overrides?: ShortcutOverrides): Keymap {
       string | null | undefined,
     ][]) {
       if (binding === null) delete keymap[id];
-      // A bare letter saved before they were refused stays the default.
-      else if (typeof binding === 'string' && binding && !isLetterKey(binding))
+      // A bare letter only for a view key (a window-wide one saved so keeps
+      // its default).
+      else if (
+        typeof binding === 'string' &&
+        binding &&
+        (!isLetterKey(binding) || isViewKey(id))
+      )
         keymap[id] = binding;
     }
     effective.set(overrides, keymap);
@@ -484,6 +574,8 @@ function parse(binding: string): Binding {
 
 export interface KeyPress {
   key: string;
+  /** Where it was pressed: a bare letter never acts in a field. */
+  target?: unknown;
   /** Physical key (KeyboardEvent.code); covers ⌥ changing `key` on macOS. */
   code?: string;
   metaKey: boolean;
@@ -562,7 +654,7 @@ export function isViewKey(binding: BindingId) {
   const id = bindingCommand(binding);
   return (
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
-    BOARD_KEYS.includes(id) ||
+    BOARD_KEYS.includes(binding) ||
     ENTITY_LIST_KEYS.includes(id) ||
     TRIAGE_KEYS.includes(id) ||
     PEOPLE_KEYS.includes(id) ||
@@ -622,21 +714,52 @@ export function commandsForKeyPress(
 }
 
 /** For a focused view: which of its own commands a key press runs, if any. */
-export function viewCommandForKeyPress(
+export function viewCommandForKeyPress<T extends BindingId>(
   press: KeyPress,
   platform: Platform,
-  ids: readonly CommandId[],
+  ids: readonly T[],
   keymap: Keymap,
-) {
-  return ids.find((id) => {
-    const binding = keymap[id];
-    return !!binding && matchesBinding(binding, press, platform);
-  });
+): T | undefined {
+  const legacy = LEGACY_KEYS as Partial<Record<BindingId, string>>;
+  const typing = isTypingTarget(press.target);
+  const matches = (binding: string | undefined) =>
+    !!binding &&
+    // A bare letter is typing while a field has focus.
+    !(typing && isLetterKey(binding)) &&
+    matchesBinding(binding, press, platform);
+  return ids.find((id) => matches(keymap[id]) || matches(legacy[id]));
+}
+
+/** What a list or an issue runs for `C` and the other `FOCUS_KEYS`. */
+export function focusCommandForKeyPress(press: KeyPress, platform: Platform) {
+  if (isTypingTarget(press.target)) return undefined;
+  return (Object.entries(FOCUS_KEYS) as [CommandId, string][]).find(
+    ([, binding]) => matchesBinding(binding, press, platform),
+  )?.[0];
 }
 
 /**
- * A bare letter or digit, with or without ⇧ (`D`, `Shift+U`): never a
- * shortcut, since it's what typing presses. Space, ⌫ and arrows are fine.
+ * A text field, or anything else the caret types into (duck-typed: shared
+ * code has no DOM). Checked before a bare letter acts.
+ */
+export function isTypingTarget(target: unknown): boolean {
+  if (!target || typeof target !== 'object') return false;
+  const element = target as {
+    isContentEditable?: boolean;
+    tagName?: string;
+    readOnly?: boolean;
+    type?: string;
+  };
+  if (element.isContentEditable) return true;
+  if (element.tagName === 'TEXTAREA') return !element.readOnly;
+  if (element.tagName !== 'INPUT') return false;
+  const nonText = ['button', 'checkbox', 'color', 'file', 'image', 'radio'];
+  return !element.readOnly && !nonText.includes(element.type ?? 'text');
+}
+
+/**
+ * A bare letter or digit, with or without ⇧ (`D`, `Shift+U`): what typing
+ * presses, so only a view key's, and never while a field has focus.
  */
 export function isLetterKey(binding: string) {
   const { mod, alt, key } = parse(binding);

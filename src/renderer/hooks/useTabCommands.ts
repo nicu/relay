@@ -12,13 +12,6 @@ import { openIssueLinks } from './useTabs';
  */
 export function useTabCommands({ navigation }: { navigation: Navigation }) {
   const { activeTab, tabs } = navigation;
-  useCommandHandler(
-    'tabs.closeActive',
-    () => {
-      if (activeTab) void runCommand('tabs.close', { ids: [activeTab.id] });
-    },
-    !!activeTab,
-  );
   const stepTab = (step: 1 | -1) => {
     const ids = tabs.tabs.map((tab) => tab.id);
     if (ids.length === 0) return;

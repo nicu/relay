@@ -32,17 +32,17 @@ export function useShownConversationCommands({
   issueKey: string | undefined;
 }) {
   useCommandHandler(
-    'assistant.applyDraftSelected',
+    'assistant.applyReplyDraftSelected',
     () => waitingId && actions.apply(waitingId),
     !!waitingId,
   );
   useCommandHandler(
-    'assistant.editDraftSelected',
+    'assistant.editReplyDraftSelected',
     () => waitingId && actions.startEdit(waitingId),
     !!waitingId && editingId !== waitingId,
   );
   useCommandHandler(
-    'assistant.discardDraftSelected',
+    'assistant.discardReplyDraftSelected',
     () => waitingId && actions.discard(waitingId),
     !!waitingId,
   );

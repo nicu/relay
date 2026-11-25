@@ -35,7 +35,7 @@ export async function moveIssue(key: string, statusId: string) {
  * walked along its route; a window shows how it went, as for one move.
  */
 export async function moveIssueAlong(key: string, statusId: string) {
-  const outcome = await runCommand('issues.moveTo', { key, statusId });
+  const outcome = await runCommand('issues.move', { key, statusId });
   if (outcome?.state === 'gone') {
     void runCommand('app.toast', {
       message: `Couldn’t move ${key}: Jira’s workflow no longer leads there from where it is.`,

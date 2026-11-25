@@ -1,6 +1,6 @@
 # Product overhaul (Nov 24, 2026)
 
-Status: Phases 0 and 1 (Nov 24–25) and phase 2 (Nov 25) built, on branch `product-overhaul`; phases 3–8 planned. Follows [overhaul.md](overhaul.md), which fixed how the code is built; this one fixes what the app is. It decides overhaul.md's open "two sets of tabs" question (option D).
+Status: Phases 0–3 built (Nov 24–25), on branch `product-overhaul`. Phase 3 as built: the keys, ⇧⌫ / ⌘C / ⇧⌘G, the tab, Link and View options ids, the finders (Spotlight's window gone), the status moves folded where they're one thing (`issues.moveTo` into `issues.move`, next / previous column into `issues.moveToColumn { step }`; the batch, the read, the dialog and the column move stay, each its own), and three draft names (issue draft, reply draft, timesheet draft) in titles and the Assistant's ids. Phases 4–8 planned. Follows [overhaul.md](overhaul.md), which fixed how the code is built; this one fixes what the app is. It decides overhaul.md's open "two sets of tabs" question (option D).
 
 ## What Relay is
 

@@ -113,7 +113,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
       );
   };
   const accept = (suggestion: FieldSuggestion) =>
-    void runCommand('assistant.applyDraft', {
+    void runCommand('assistant.applyReplyDraft', {
       messageId: suggestion.messageId,
     });
   const editFirst = (suggestion: FieldSuggestion) =>
@@ -200,7 +200,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
     setEditing(null);
     if (edit.messageId) {
       // A suggestion edited first: accepted with the edit.
-      void runCommand('assistant.applyDraft', {
+      void runCommand('assistant.applyReplyDraft', {
         messageId: edit.messageId,
         text: adfMarkdown(adf),
       });

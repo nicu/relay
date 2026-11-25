@@ -11,7 +11,7 @@ export function useWeekDisplayMenu(range: CalendarRange) {
   const display = useStore('timesheet.display');
   const { timeFormat, workStart } = useCalendarPrefs();
   const menu = useMenuButton();
-  useCommandHandler('timesheet.toggleDisplayOptions', () => {
+  useCommandHandler('view.displayOptions', () => {
     // The month sizes its entries; the time grid (day and week) stacks them.
     if (range === 'month') {
       void menu.show([

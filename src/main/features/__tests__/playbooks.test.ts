@@ -109,11 +109,11 @@ describe('playbooks', () => {
         .filter(
           (one) =>
             !one.id.startsWith('issue') ||
-            one.id === 'issues.moveTo' ||
+            one.id === 'issues.move' ||
             one.id === 'issues.assignToMe',
         )
         .map((one) => one.id),
-    ).toEqual(['issues.moveTo', 'issues.assignToMe', 'timers.start']);
+    ).toEqual(['issues.move', 'issues.assignToMe', 'timers.start']);
     const kept = settings.get('playbooks') as {
       id: string;
       steps: { action: { byProject?: Record<string, string> } }[];

@@ -115,11 +115,9 @@ Shown as ${link.shownHost}`
     windows.close('setup');
   });
 
-  // The window it's run from; the spotlight only hides (it's kept ready).
+  // The window it's run from.
   commands.handle('window.close', (_params, { window }) => {
-    if (!window || window.isDestroyed()) return;
-    if (window === windows.get('spotlight')) window.hide();
-    else window.close();
+    if (window && !window.isDestroyed()) window.close();
   });
 
   commands.handle('app.openSetupWindow', () => {

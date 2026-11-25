@@ -15,7 +15,7 @@ import { appScope } from './main/account/scope';
 import { registerImageSchemes } from './main/features/attachments';
 import { openedAtLogin } from './main/features/settings';
 import { registerUpdates } from './main/features/updates';
-import { registerSpotlight } from './main/features/spotlight';
+import { registerSearchFromAnywhere } from './main/features/search-from-anywhere';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -247,7 +247,7 @@ function startApp() {
     });
     // What is the app's alone, whichever account is open.
     registerUpdates(context);
-    registerSpotlight(context);
+    registerSearchFromAnywhere(context);
     // The browser extension's bridge: the app's, whichever account shows.
     registerBrowser(context, {
       userData: app.getPath('userData'),
@@ -279,7 +279,7 @@ function startApp() {
     if (!connectedNow() || !openedAtLogin()) openStartWindow();
 
     // On macOS, re-open a window when the Dock icon is clicked and none are
-    // open (the hidden spotlight doesn't count).
+    // open.
     app.on('activate', () => {
       if (!windows.get('main') && !windows.get('setup')) openStartWindow();
     });

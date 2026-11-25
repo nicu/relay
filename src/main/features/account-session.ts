@@ -55,7 +55,7 @@ export function registerAccountSession(
     }
     // Every page starts again on the account now open: its stores, its
     // data, its tabs.
-    for (const kind of ['main', 'setup', 'spotlight'] as const) {
+    for (const kind of ['main', 'setup'] as const) {
       const shownWindow = windows.get(kind);
       if (shownWindow && !shownWindow.isDestroyed())
         shownWindow.webContents.reload();
@@ -80,7 +80,7 @@ export function registerAccountSession(
   // Until they reload on the next account, the windows' pages act on
   // nothing (windows/left-behind.ts).
   const leaveWindowsBehind = () => {
-    for (const kind of ['main', 'setup', 'spotlight'] as const) {
+    for (const kind of ['main', 'setup'] as const) {
       const shownWindow = windows.get(kind);
       if (shownWindow && !shownWindow.isDestroyed())
         leaveBehind(shownWindow.webContents);

@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import styles from './IssuePanelLayout.module.css';
 
 interface IssuePanelLayoutProps {
@@ -26,6 +26,8 @@ interface IssuePanelLayoutProps {
   page?: boolean;
   /** Files dropped anywhere on it but into a text being written. */
   onDropFiles?: (files: File[]) => void;
+  /** The issue's own keys: the panel takes focus when pressed, so they reach it. */
+  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
 }
 
 /**
@@ -45,6 +47,7 @@ export function IssuePanelLayout({
   viewer,
   page,
   onDropFiles,
+  onKeyDown,
   rootRef,
 }: IssuePanelLayoutProps) {
   return (
@@ -52,6 +55,8 @@ export function IssuePanelLayout({
       ref={rootRef}
       data-testid="issue-panel"
       className={page ? `${styles.panel} ${styles.page}` : styles.panel}
+      tabIndex={onKeyDown ? -1 : undefined}
+      onKeyDown={onKeyDown}
       onDragOver={
         onDropFiles &&
         ((event) => {

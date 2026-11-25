@@ -38,7 +38,8 @@ export function useConversationActions({
   const messageOf = (id: string) => messages.find((m) => m.id === id);
 
   const actions: ConversationActions = {
-    apply: (id) => void runCommand('assistant.applyDraft', { messageId: id }),
+    apply: (id) =>
+      void runCommand('assistant.applyReplyDraft', { messageId: id }),
     regenerate: (id) =>
       void runCommand('assistant.regenerate', { messageId: id }),
     discard: (id) => {

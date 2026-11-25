@@ -12,7 +12,6 @@ import { HeaderMenuContext, MentionNamesContext } from '../primitives';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { IssuePreviewContainer } from './IssuePreviewContainer';
 import { MenuHostContainer } from './MenuHostContainer';
-import { SpotlightContainer } from './SpotlightContainer';
 import { SetupContainer } from './SetupContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
 
@@ -49,13 +48,11 @@ export function AppContainer() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.fontSize = String(fontSize);
-    // base.css styles scrollbars per platform, and the spotlight's window
-    // see-through.
+    // base.css styles scrollbars per platform.
     root.dataset.platform = platform;
     root.dataset.window = kind;
   }, [fontSize, platform, kind]);
 
-  if (kind === 'spotlight') return <SpotlightContainer />;
   if (kind === 'setup')
     return (
       <>

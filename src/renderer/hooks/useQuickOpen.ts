@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   hasSearchOperators,
   pillQuery,
@@ -30,20 +30,16 @@ import { useTabsView } from './useTabs';
 import { issueTabs, recentIssues } from '../../shared/tabs';
 
 /**
- * ⌘P's state, rows and keys. `standalone` is the spotlight's window: always
- * shown, reset as the window shows; closing hides the window, and a picked
- * issue shows in the main window.
+ * ⌘P's state, rows and keys: the finder on issues (docs/ui-structure.md ›
+ * Finders). ⌫ in its empty field goes back to ⌘K, what was typed carried
+ * either way.
  */
-export function useQuickOpen(standalone: boolean) {
+export function useQuickOpen() {
   const { platform } = usePlatform();
   const keymap = useEffectiveKeymap();
   const now = useNow();
   const view = useTabsView();
-  const palette = usePaletteSheet();
-  // In the spotlight, closing puts the window away.
-  const sheet = standalone
-    ? { ...palette, close: () => void runCommand('spotlight.hide', undefined) }
-    : palette;
+  const sheet = usePaletteSheet();
   const { open, close, setActiveId } = sheet;
   const [query, setQuery] = useState('');
   const clearActive = () => setActiveId(undefined);
@@ -62,36 +58,12 @@ export function useQuickOpen(standalone: boolean) {
   const jira = useJiraTextSearch(needle, open && !operators);
 
   const show = () => {
-    setQuery('');
     pills.reset();
-    sheet.show();
+    // From ⌘K: what was typed there.
+    setQuery(sheet.show() ?? '');
   };
-  useCommandHandler(
-    'view.quickOpen',
-    () => (open ? close() : show()),
-    !standalone,
-  );
-  // The spotlight: shown from the start, and empty and focused each time
-  // its window shows.
-  const focusField = () =>
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('[data-autofocus]')?.focus(),
-    );
-  const showSpotlight = useEffectEvent(() => {
-    if (!standalone) return;
-    show();
-    focusField();
-  });
-  // Once, as the spotlight's window mounts.
-  useEffect(() => showSpotlight(), []);
-  useCommandHandler(
-    'spotlight.shown',
-    () => {
-      show();
-      focusField();
-    },
-    standalone,
-  );
+  useCommandHandler('view.quickOpen', () => (open ? close() : show()));
+  useEffect(() => sheet.track(query), [sheet, query]);
 
   const tabs = useMemo(
     () => new Map(issueTabs(view).map((tab) => [tab.key, tab])),
@@ -122,7 +94,6 @@ export function useQuickOpen(standalone: boolean) {
             view,
             found: search.data,
             jira,
-            standalone,
           },
           context,
         )
@@ -148,7 +119,7 @@ export function useQuickOpen(standalone: boolean) {
       void runCommand('search.open', { query: row.advanced });
       return;
     }
-    runPaletteCalls([openIssueCall(row.key, how, { standalone })]);
+    runPaletteCalls([openIssueCall(row.key, how)]);
   };
 
   // The app's own keys for these: Open in browser (⌘↵), Open in tab (⌘T,
@@ -165,6 +136,12 @@ export function useQuickOpen(standalone: boolean) {
     },
     onKey: (event, row) => {
       if (pills.onKey(event)) return true;
+      // ⌫ with nothing typed and no pill left: back to ⌘K, all of it.
+      if (event.key === 'Backspace' && query === '') {
+        event.preventDefault();
+        void runCommand('view.focusSearch', undefined);
+        return true;
+      }
       if (pressed(tabBinding, event)) {
         event.preventDefault();
         if (row?.key) openRow(row, 'background');
@@ -181,9 +158,6 @@ export function useQuickOpen(standalone: boolean) {
       return true;
     },
   });
-
-  const material =
-    platform === 'linux' ? ('solid' as const) : ('glass' as const);
 
   return {
     open,
@@ -208,7 +182,5 @@ export function useQuickOpen(standalone: boolean) {
       if (row) openRow(row, 'show');
     },
     onDismiss: close,
-    // The window has the system's frosted glass on macOS and Windows.
-    inline: standalone ? material : undefined,
   };
 }

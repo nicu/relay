@@ -69,7 +69,9 @@ export interface MoveAsks {
  * the workflow (`gone`), or waiting for what its screen wants (`asks`).
  */
 export type MoveOutcome =
-  | { state: 'moved' | 'gone' }
+  /** `via`: the statuses walked through on its route, when it took one. */
+  | { state: 'moved'; via?: IssueStatus[] }
+  | { state: 'gone' }
   | { state: 'asks'; to: IssueStatus; asks: MoveAsks; missing: string[] };
 
 /**

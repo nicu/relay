@@ -45,6 +45,27 @@ const selected = {
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
 
 describe('commandPaletteRows', () => {
+  it('gives a selection command a row per entry, each with its params and the issue', () => {
+    const rows = commandPaletteRows(
+      input({ selection: selected, keysFor: (id) => [String(id)] }),
+    );
+    const moves = rows.filter((row) =>
+      row.id.startsWith('palette:issues.moveToColumn'),
+    );
+    expect(moves.map((row) => row.label)).toEqual([
+      'Move APP-1 to the next column',
+      'Move APP-1 to the previous column',
+    ]);
+    expect(moves.map((row) => row.keys)).toEqual([
+      ['issues.moveToColumn#next'],
+      ['issues.moveToColumn#previous'],
+    ]);
+    expect(moves[0].action).toEqual({
+      kind: 'run',
+      calls: [{ id: 'issues.moveToColumn', params: { key: 'APP-1', step: 1 } }],
+    });
+  });
+
   it('lists global commands by themselves, with their keys', () => {
     const rows = commandPaletteRows(input());
     const inbox = rows.find((row) => row.id === 'palette:nav.inbox');

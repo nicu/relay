@@ -1,6 +1,7 @@
 import type { CommandId } from '../../shared/commands';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import {
+  focusCommandForKeyPress,
   LIST_KEYS,
   PEOPLE_KEYS,
   viewCommandForKeyPress,
@@ -19,29 +20,32 @@ import {
 import { usePlatform } from './usePlatform';
 import { readPeek, setPeek } from './usePeek';
 
-/** S, A, P, E, B, L: the row's status, assignee, priority, epic menu; its links. */
+/** S, A, P, L, ⌥E, ⌥B, ⌥L: the row's status, assignee, priority, labels, epic menu; its links. */
 const FIELD_KEYS: readonly CommandId[] = [
   'issues.changeStatus',
   'issues.changeAssignee',
   'issues.changePriority',
+  'issues.changeLabels',
   'issues.changeEpic',
   'issues.addBlocker',
-  'issues.addRelationToRow',
+  'issues.addRelation',
 ];
 /** Those that change a field: on a row in a selection, all of it. */
 const SELECTION_FIELD_KEYS: readonly CommandId[] = [
   'issues.changeStatus',
   'issues.changeAssignee',
   'issues.changePriority',
+  'issues.changeLabels',
   'issues.changeEpic',
 ];
 type FieldKey =
   | 'issues.changeStatus'
   | 'issues.changeAssignee'
   | 'issues.changePriority'
+  | 'issues.changeLabels'
   | 'issues.changeEpic'
   | 'issues.addBlocker'
-  | 'issues.addRelationToRow';
+  | 'issues.addRelation';
 
 /**
  * The keys, key strip and row menu of an issue list or board (My work,
@@ -101,8 +105,16 @@ export function useIssueListKeys({
       void runCommand(people as 'epics.onlyMine', undefined);
       return true;
     }
+    // C: a new issue, as ⌘N.
+    if (focusCommandForKeyPress(event, platform) === 'issues.create') {
+      event.preventDefault();
+      void runCommand('issues.create', undefined);
+      return true;
+    }
     const id = viewCommandForKeyPress(event, platform, LIST_KEYS, keymap);
     if (!id) return false;
+    // ⌘C copies the selected rows' keys; with none ticked, the text.
+    if (id === 'issues.copyKey' && selection.size === 0) return false;
     // Esc with nothing selected closes a peek; else whoever is under the
     // list (a panel) has it.
     if (id === 'list.clearSelection') {

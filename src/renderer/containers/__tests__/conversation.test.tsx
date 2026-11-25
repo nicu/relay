@@ -118,7 +118,7 @@ describe('a thread', () => {
     await user.click(await screen.findByTestId('chat-answer-primary'));
     expect(bridge.calls).toContainEqual({
       kind: 'command',
-      name: 'assistant.applyDraft',
+      name: 'assistant.applyReplyDraft',
       params: { messageId: 'm1' },
     });
   });

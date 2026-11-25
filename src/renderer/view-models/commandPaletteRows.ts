@@ -31,7 +31,7 @@ import type { PluginPaletteEntry } from './plugins';
 import type { AccountView } from '../../shared/stores';
 import { commandIcon } from './commandIcons';
 import { AGENT_TARGETS } from '../../shared/agents';
-import { ACCOUNT_SLOTS, type BindingId } from '../../shared/keymap';
+import { ACCOUNT_SLOTS, variantOf, type BindingId } from '../../shared/keymap';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
@@ -116,18 +116,31 @@ function catalogRows({
       )
         continue;
       const issueKeys = selectionIssueKeys(id, selection);
-      rows.push({
-        id: `palette:${id}`,
-        section: 'selection',
-        context: palette.keywords ?? '',
-        icon: commandIcon(id),
-        label: selectionRowLabel(label, spec.title, issueKeys),
-        keys,
-        global: false,
-        action:
+      // One row per entry, its params over each call's (the selection's key
+      // in its place): Move to the next column, to the previous.
+      const choices = palette.entries ?? [{ title: label, params: undefined }];
+      const several = choices.length > 1;
+      choices.forEach((entry, index) => {
+        const calls =
           palette.appliesTo === 'issue'
-            ? { kind: 'run', calls: selectionCalls(id, palette, selection) }
-            : run(id),
+            ? selectionCalls(id, palette, selection).map((call) => ({
+                ...call,
+                params: {
+                  ...(entry.params as object),
+                  ...(call.params as object),
+                },
+              }))
+            : null;
+        rows.push({
+          id: several ? `palette:${id}#${index}` : `palette:${id}`,
+          section: 'selection',
+          context: palette.keywords ?? '',
+          icon: commandIcon(id),
+          label: selectionRowLabel(entry.title, spec.title, issueKeys),
+          keys: several ? keysFor(variantOf(id, index) ?? id) : keys,
+          global: false,
+          action: calls ? { kind: 'run', calls } : run(id, entry.params),
+        });
       });
       continue;
     }

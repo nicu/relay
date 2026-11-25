@@ -1,3 +1,11 @@
+/* The `Issues` chip's row, as ⌘K's selection chip's. */
+.context {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-12) var(--sp-12) 0;
+}
+
 .filters {
   padding: var(--sp-8) var(--sp-12) var(--sp-4);
 }

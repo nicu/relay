@@ -1,5 +1,5 @@
 import { useUpcomingReleases } from '../data/useUpcomingReleases';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   paletteGroups,
   readPaletteQuery,
@@ -62,10 +62,12 @@ export function useCommandPalette() {
 
   const show = (typed = '') => {
     setSelection(currentPaletteSelection());
-    setQuery(typed);
     clearLookup();
-    sheet.show();
+    // From ⌘P: what was typed there.
+    const handed = sheet.show();
+    setQuery(typed || handed || '');
   };
+  useEffect(() => sheet.track(query), [sheet, query]);
   useCommandHandler('view.focusSearch', (params) =>
     open && !params?.query ? close() : show(params?.query),
   );

@@ -392,8 +392,6 @@
   --toast-max-w: 480px;
   /* Command palette (⌘K): a translucent sheet over the window. */
   --palette-w: 640px;
-  /* The spotlight's palette at its tallest; its window follows its height. */
-  --spotlight-max-h: 560px;
   --palette-top: 96px;
   --palette-input-h: 52px;
   --palette-list-max-h: 404px;
@@ -915,15 +913,6 @@
       )
       max(0, c + 0.0052 * min(1, c / 0.002)) h / 0.68
   );
-  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
-  --spotlight-tint: oklch(
-    from var(--bg-lr)
-      calc(
-        (l + 0.0483 * var(--k)) * ((l + 0.0483 * var(--k)) + 0.206) /
-          (1.170874 * ((l + 0.0483 * var(--k)) + 0.03))
-      )
-      max(0, c + 0.0037 * min(1, c / 0.002)) h / 0.3
-  );
   /* The floating chat's contact shadow, close under its edge. */
   --chat-float-contact: 0 2px 8px rgba(0, 0, 0, 0.4);
   /* A line on the glass (the palette's, a menu's separator): translucent,
@@ -1085,8 +1074,6 @@
   --scrim: rgba(20, 20, 32, 0.12);
   --scrim-sheet: rgba(20, 20, 32, 0.22);
   --palette-bg: rgba(255, 255, 255, 0.7);
-  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
-  --spotlight-tint: rgba(255, 255, 255, 0.3);
   --chat-float-contact: 0 2px 6px rgba(0, 0, 0, 0.08);
   --palette-line: rgba(0, 0, 0, 0.07);
   --row-chosen: rgba(0, 0, 0, 0.05);
@@ -1380,7 +1367,6 @@
       max(0, c + 0.0027 * min(1, c / 0.0013)) h
   );
   --palette-bg: oklch(from var(--region) l c h / 0.86);
-  --spotlight-tint: oklch(from var(--region) l c h / 0.4);
   /* Its highlight is lost on a light page: a shaded ring keeps its left
      and top edges, and the panel a step lighter than the page. */
   --chat-float-contact:
@@ -1574,7 +1560,6 @@
   );
   --scrim: rgba(8, 6, 4, 0.36);
   --palette-bg: oklch(from var(--card) l c h / 0.8);
-  --spotlight-tint: oklch(from var(--area) l c h / 0.35);
   --chat-float-contact: 2px 3px 8px rgba(0, 0, 0, 0.4);
   --chat-panel-bg: var(--card);
   --frag-line: var(--raised);

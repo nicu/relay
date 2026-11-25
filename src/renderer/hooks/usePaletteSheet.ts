@@ -5,8 +5,13 @@ import { holdFocus } from '../primitives';
 /** A palette sheet's open state and the row the keyboard is on. */
 export interface PaletteSheet {
   open: boolean;
-  /** Opens it, remembering where focus was, on the first row. */
-  show: () => void;
+  /**
+   * Opens it, remembering where focus was, on the first row. The query of
+   * the sheet it replaced, if one was open (⌘K → ⌘P keeps what was typed).
+   */
+  show: () => string | undefined;
+  /** What it holds typed now, for the sheet that may replace it. */
+  track: (query: string) => void;
   /** Closes it and gives focus back to where it was. */
   close: () => void;
   activeId?: string;
@@ -21,12 +26,15 @@ interface OpenSheet {
   /** Gives focus back to where it was before it opened; handed to the sheet
    * replacing it. */
   returnFocus: (() => void) | null;
+  /** What's typed in it: the sheet replacing it starts with it. */
+  query: string;
 }
 let openSheet: OpenSheet | null = null;
 
 /**
- * The ⌘K and ⌘P sheets: open and close, focus given back on close, and the
- * active row id. Opening one closes the other; closing the second gives
+ * The ⌘K and ⌘P sheets, one finder (docs/ui-structure.md › Finders): open
+ * and close, focus given back on close, and the active row id. Opening one
+ * closes the other, handing it what was typed; closing the second gives
  * focus back to where it was before the first. Pair with `usePaletteRows`
  * once the rows are known.
  */
@@ -36,6 +44,7 @@ export function usePaletteSheet(): PaletteSheet {
   const self = useRef<OpenSheet>({
     hide: () => setOpen(false),
     returnFocus: null,
+    query: '',
   });
 
   useEffect(
@@ -58,6 +67,10 @@ export function usePaletteSheet(): PaletteSheet {
     openSheet = self.current;
     setActiveId(undefined);
     setOpen(true);
+    return other ? other.query : undefined;
+  };
+  const track = (query: string) => {
+    self.current.query = query;
   };
   const close = () => {
     setOpen(false);
@@ -66,7 +79,7 @@ export function usePaletteSheet(): PaletteSheet {
     self.current.returnFocus = null;
     back?.();
   };
-  return { open, show, close, activeId, setActiveId };
+  return { open, show, track, close, activeId, setActiveId };
 }
 
 export interface PaletteRowsOptions<Row> {

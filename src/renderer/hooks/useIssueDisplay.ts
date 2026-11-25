@@ -30,7 +30,7 @@ import { statusLineChoices } from '../../shared/epic-timeline';
 /**
  * An issue view's options (store `issues.display`, per view): the View
  * menu (grouping, ordering and its direction, a board's columns) and the sort
- * direction (⇧⌘O), each a command (`issues.toggleDisplayOptions`,
+ * direction (⇧⌘O), each a command (`view.displayOptions`,
  * `issues.toggleSortDirection`) handled while the view is shown. `sort`
  * orders issues as the options say; Status follows the projects' workflows
  * as stored. `emptyStatuses` gives a board its empty columns (Empty Status
@@ -258,7 +258,7 @@ export function useIssueDisplay(
       },
     ];
   });
-  useCommandHandler('issues.toggleDisplayOptions', () => {
+  useCommandHandler('view.displayOptions', () => {
     void menu.show(displayRows(), { live: displayRows });
   });
 
@@ -301,6 +301,6 @@ export function useIssueDisplay(
     /** The View button: its menu's anchor and pressed state. */
     menuOpen: menu.open,
     menuButtonRef: menu.buttonRef,
-    toggleMenu: () => void runCommand('issues.toggleDisplayOptions', undefined),
+    toggleMenu: () => void runCommand('view.displayOptions', undefined),
   };
 }

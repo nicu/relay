@@ -188,11 +188,7 @@ export function registerPlaybooks(
       case 'move': {
         if (!statusId)
           return result('skipped', `no status ${action.status} to move to`);
-        const moved = await commands.run(
-          'issues.moveTo',
-          { key, statusId },
-          win,
-        );
+        const moved = await commands.run('issues.move', { key, statusId }, win);
         if (moved?.state === 'asks')
           return result('failed', `the move wants ${moved.missing.join(', ')}`);
         if (moved?.state === 'gone')

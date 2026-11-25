@@ -93,11 +93,15 @@ describe('bindingProblem', () => {
     expect(bindingProblem('Mod+C', 'issues.copyKey', 'macos')).toBeUndefined();
   });
 
-  it('refuses a bare letter, naming the platform’s modifier', () => {
+  it('refuses a bare letter for a window-wide command, naming Mod', () => {
     expect(bindingProblem('K', 'view.focusSearch', 'linux')).toMatch(
-      /^Add Alt/,
+      /^Add Ctrl/,
     );
-    expect(bindingProblem('K', 'view.focusSearch', 'macos')).toMatch(/^Add ⌥/);
+    expect(bindingProblem('K', 'view.focusSearch', 'macos')).toMatch(/^Add ⌘/);
+  });
+
+  it('takes a bare letter for a list’s key', () => {
+    expect(bindingProblem('T', 'issues.changeStatus', 'macos')).toBeUndefined();
   });
 
   it('asks a window-wide shortcut for Mod', () => {

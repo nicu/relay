@@ -1,9 +1,8 @@
 // Status routes (docs/plans/playbooks.md › Status routes): a status
 // several moves away, reached by walking the moves in between, learned from
 // what Relay has seen (`status-graph.ts`). `issues.routes` says what's
-// reachable and through what; `issues.moveTo` moves there: one move as
-// `issues.move` does, else the route, queued as one change that the outbox
-// walks in Jira from wherever the issue is then.
+// reachable and through what; `issues.move` walks a route when its target
+// is one (features/write-commands.ts).
 
 import type { IssueStatus } from '../../shared/data/models';
 import {
@@ -13,12 +12,10 @@ import {
 } from '../../shared/status-routes';
 import type { AppContext } from '../core/context';
 import type { StatusGraph } from '../db/status-graph';
-import type { Write } from '../data/mutations';
 
 export function registerStatusRoutes(
   context: AppContext,
   deps: {
-    write: Write;
     graph: StatusGraph;
     /** The stored issue's project, type and status. */
     issue: (
@@ -54,26 +51,4 @@ export function registerStatusRoutes(
   };
 
   commands.handle('issues.routes', ({ key }) => ({ routes: routesOf(key) }));
-
-  commands.handle('issues.moveTo', async ({ key, statusId }, origin) => {
-    const issueKey = key.toUpperCase();
-    const move = async () =>
-      (await commands.run(
-        'issues.move',
-        { key: issueKey, statusId },
-        origin.window,
-      )) ?? { state: 'gone' as const };
-    // One move away: a move as any other.
-    if ((deps.directMoves(issueKey) ?? []).some((one) => one.id === statusId))
-      return move();
-    const route = routesOf(issueKey).find((one) => one.to.id === statusId);
-    // No route seen: Jira decides (`issues.move` reads its moves now).
-    if (!route) return move();
-    deps.write(
-      'issueTransition',
-      { key: issueKey, statusId, via: route.via },
-      { record: !!origin.window },
-    );
-    return { state: 'moved' as const, via: route.via };
-  });
 }

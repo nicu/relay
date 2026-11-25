@@ -78,7 +78,7 @@ import { accountSecrets } from '../secrets';
 export type AppBase = Omit<AppContext, 'db' | 'settings' | 'errors'>;
 
 /**
- * The app's context for what the app registers once (updates, spotlight,
+ * The app's context for what the app registers once (updates, Search from anywhere,
  * the menu): its database, settings and error log are the open account's,
  * read at each use, so they follow a switch.
  */
@@ -374,7 +374,6 @@ export function openAccount(base: AppBase): AccountContext {
     });
     // Status routes (docs/plans/playbooks.md › Status routes).
     registerStatusRoutes(context, {
-      write,
       graph: createStatusGraph(db),
       issue: (key) => {
         const issue = data.issues.byKeys([key]).get(key);

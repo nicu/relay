@@ -66,26 +66,16 @@ describe('typedKeyJump', () => {
 });
 
 describe('openIssueCall', () => {
-  const window = { standalone: false };
-
   it('opens the issue in the window', () => {
-    expect(openIssueCall('APP-1', 'show', window)).toEqual({
+    expect(openIssueCall('APP-1', 'show')).toEqual({
       id: 'issues.open',
       params: { key: 'APP-1' },
     });
   });
 
   it('opens a tab behind, or Jira, as asked', () => {
-    expect(openIssueCall('APP-1', 'background', window).id).toBe('tabs.open');
-    expect(openIssueCall('APP-1', 'jira', window).id).toBe(
-      'issues.openInBrowser',
-    );
-  });
-
-  it('shows the issue in the main window from the spotlight', () => {
-    expect(openIssueCall('APP-1', 'show', { standalone: true }).id).toBe(
-      'spotlight.openIssue',
-    );
+    expect(openIssueCall('APP-1', 'background').id).toBe('tabs.open');
+    expect(openIssueCall('APP-1', 'jira').id).toBe('issues.openInBrowser');
   });
 });
 

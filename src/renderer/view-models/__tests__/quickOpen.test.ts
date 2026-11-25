@@ -53,7 +53,6 @@ const search = (
     view: view(),
     found: [],
     jira: undefined,
-    standalone: false,
     ...overrides,
   };
 };

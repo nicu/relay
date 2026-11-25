@@ -69,7 +69,7 @@ export function useTabs() {
         commandEntry(
           'tabs.close',
           () => void runCommand('tabs.close', { ids: [id] }),
-          { accelerator: acceleratorFor('tabs.closeActive') },
+          { accelerator: acceleratorFor('tabs.close') },
         ),
         commandEntry(
           'tabs.closeOthers',

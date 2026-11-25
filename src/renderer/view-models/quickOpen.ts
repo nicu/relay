@@ -139,8 +139,6 @@ export interface SearchSectionsInput {
   found: readonly IssueSearchResult[] | undefined;
   /** Jira's matches, for the query it was asked. */
   jira: { query: string; issues: Issue[] } | undefined;
-  /** In the spotlight, which can't show Settings. */
-  standalone: boolean;
 }
 
 /** Searching: what it jumps to, the matches, Jira's, and what to do next. */
@@ -175,8 +173,7 @@ export function searchSections(
     },
     ...(completing ? [] : [operatorSection]),
     { id: 'where', title: 'Look for', rows: lookForRows(query, input.pills) },
-    // The spotlight shows issues only: the page is the main window's.
-    ...(input.standalone || !query.trim()
+    ...(!query.trim()
       ? []
       : [
           {

@@ -14,29 +14,6 @@
   backdrop-filter: var(--palette-blur);
 }
 
-/* The spotlight's: the window's width, as tall as its rows; the window
-   follows its height. */
-.inline {
-  width: 100%;
-  max-width: none;
-  max-height: var(--spotlight-max-h);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-/* Over the window's native frosted glass: a tint, the window's corners. */
-.glass {
-  border-radius: 0;
-  background: var(--spotlight-tint);
-  box-shadow: none;
-}
-
-/* No glass (Linux): opaque, with its own edge. */
-.solid {
-  background: var(--pop);
-  box-shadow: 0 0 0 var(--hairline) var(--line);
-}
-
 .chip {
   display: inline-flex;
   flex: none;

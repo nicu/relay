@@ -32,11 +32,8 @@ export const revealLabel = (platform: Platform) =>
  */
 export type CaptionMode = 'overlay' | 'drawn' | 'frame';
 
-/**
- * Which window this renderer is: the main app, the setup dialog, or the
- * spotlight (the issue palette from anywhere, ⌥Space).
- */
-export type WindowKind = 'main' | 'setup' | 'spotlight';
+/** Which window this renderer is: the main app, or the setup dialog. */
+export type WindowKind = 'main' | 'setup';
 
 /** Which end of the row drawn window buttons sit at (GNOME's button layout). */
 export type CaptionsSide = 'start' | 'end';

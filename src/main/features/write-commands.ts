@@ -571,6 +571,27 @@ export function registerWriteCommands(
     }: CommandParams<'issues.move'>,
     origin: CommandContext,
   ): Promise<MoveOutcome> => {
+    // A status several moves away (docs/plans/playbooks.md › Status
+    // routes), with nothing to answer on the way: walked along its route,
+    // queued as one change the outbox walks in Jira from wherever the issue
+    // is then. One move away, or no route seen: a move, as below.
+    const plain = !given && !named && !worklog && !logFirst && !approves;
+    if (plain) {
+      const routes = await commands.run(
+        'issues.routes',
+        { key },
+        origin.window,
+      );
+      const route = routes?.routes.find((one) => one.to.id === statusId);
+      if (route) {
+        write(
+          'issueTransition',
+          { key, statusId, via: route.via },
+          { record: !!origin.window },
+        );
+        return { state: 'moved', via: route.via };
+      }
+    }
     let fields = given;
     if (!checked) {
       const read = await commands.run(

@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-/** The main window: the spotlight's is made first, hidden. */
+/** The main window, once it has opened. */
 export async function mainWindow(app: ElectronApplication) {
   for (let tries = 0; tries < 100; tries++) {
     for (const page of app.windows()) {

@@ -23,6 +23,9 @@ test ids.
 | Mark as read / Mark as unread | Mark read, Mark Read                | A toggle's menu row says the one it will do; its catalog title is "Mark as read/unread".                                                                                             |
 | Show/hide X                   | Toggle X, Show or hide X            | A view or a part of the window.                                                                                                                                                      |
 | Turn X on/off                 | Toggle X, Enable X                  | A setting or a rule.                                                                                                                                                                 |
+| issue draft                   | draft, new issue                    | An issue made in Relay, not in Jira yet (`D-3`): "Publish issue draft", `issues.*Draft`.                                                                                             |
+| reply draft                   | draft, the Assistant’s draft        | What the Assistant wrote for an issue's comment, description or field, to post or save: "Discard reply draft", `assistant.*ReplyDraft*`.                                             |
+| timesheet draft               | draft, proposed worklog             | A worklog Relay proposes on the Timesheet: "Accept timesheet drafts", `timesheet.*Drafts`.                                                                                           |
 
 Page names are names: Inbox, My work, Timesheet, Activity, Releases, Rules,
 Skills, Playbooks, Assistant, Triage, Errors, Captures, Settings. They keep

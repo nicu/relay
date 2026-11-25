@@ -20,7 +20,7 @@ const drafts = (page: Page) =>
 
 async function draftsThisWeek(page: Page) {
   await show(page, 'timesheet');
-  await press(page, 'Mod+Shift+G');
+  await press(page, 'Mod+Alt+G');
   await expect(page.getByTestId('week-summary-drafts-text')).toContainText(
     'drafts',
   );

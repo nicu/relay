@@ -24,7 +24,7 @@ export function useInboxDisplayMenu({
     onToggleSnoozed: () => setShowSnoozed((value) => !value),
   });
 
-  useCommandHandler('inbox.toggleDisplayOptions', () => {
+  useCommandHandler('view.displayOptions', () => {
     void displayMenu.show([
       {
         label: 'Grouping',

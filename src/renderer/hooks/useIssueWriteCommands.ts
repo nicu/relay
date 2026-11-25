@@ -100,12 +100,10 @@ export function useIssueWriteCommands() {
     void menus.fields(key).then(show);
   });
 
-  // Issue links: Related's +, ⌘L, ⌥L, ⌥B, ⌘K, an issue's menu.
+  // Issue links: Related's +, ⌘L (a list's row, else the issue shown), ⌥B,
+  // ⌘K, an issue's menu.
   const relations = useRelationMenus();
   useCommandHandler('issues.addRelation', ({ key }) => {
-    void relations.relation(key).then(show);
-  });
-  useCommandHandler('issues.addRelationToRow', ({ key }) => {
     void relations.relation(key).then(show);
   });
   useCommandHandler('issues.addBlocker', ({ key }) => {

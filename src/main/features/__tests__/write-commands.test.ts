@@ -22,6 +22,8 @@ function setup(
     transitions?: (key: string) => unknown;
     results?: (key: string) => unknown;
     pushed?: (key: string) => unknown;
+    /** What `issues.routes` answers: the statuses only a route reaches. */
+    routes?: unknown;
   } = {},
 ) {
   const handlers = new Map<string, Handler>();
@@ -100,6 +102,7 @@ function setup(
             : (
                 {
                   'issues.moveAsks': moveAsks,
+                  'issues.routes': overrides.routes ?? { routes: [] },
                   'issues.versionChoices': versions,
                 } as Record<string, unknown>
               )[id],
@@ -292,6 +295,28 @@ describe('moving an issue', () => {
       {
         name: 'issueTransition',
         params: { key: 'A-1', statusId: 's2' },
+        record: true,
+      },
+    ]);
+  });
+
+  it('walks a status several moves away along its route, as one change', async () => {
+    const approved = MockIssueStatus({ id: 's9', name: 'Approved' });
+    const { run, writes } = setup({
+      routes: {
+        routes: [
+          { to: MockIssueStatus({ id: 's3', name: 'Built' }), via: [approved] },
+        ],
+      },
+    });
+    expect(await run('issues.move', { key: 'A-1', statusId: 's3' })).toEqual({
+      state: 'moved',
+      via: [approved],
+    });
+    expect(writes).toEqual([
+      {
+        name: 'issueTransition',
+        params: { key: 'A-1', statusId: 's3', via: [approved] },
         record: true,
       },
     ]);

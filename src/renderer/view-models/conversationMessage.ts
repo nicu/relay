@@ -371,7 +371,7 @@ export function answerMenu(
       ? [
           {
             label: draft.apply,
-            accelerator: key('assistant.applyDraftSelected', shownDraft),
+            accelerator: key('assistant.applyReplyDraftSelected', shownDraft),
             run: () => actions.apply(id),
           },
         ]
@@ -383,7 +383,7 @@ export function answerMenu(
       ? [
           {
             label: 'Edit',
-            accelerator: key('assistant.editDraftSelected', shownDraft),
+            accelerator: key('assistant.editReplyDraftSelected', shownDraft),
             run: () => actions.startEdit(id),
           },
         ]
@@ -407,7 +407,7 @@ export function answerMenu(
       ? [
           {
             label: 'Discard',
-            accelerator: key('assistant.discardDraftSelected', shownDraft),
+            accelerator: key('assistant.discardReplyDraftSelected', shownDraft),
             run: () => actions.discard(id),
           },
         ]

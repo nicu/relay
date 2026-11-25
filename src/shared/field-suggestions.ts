@@ -4,7 +4,7 @@
 // draft (`MessageDraft`, state `draft`) whose target is the description or
 // a field, in any of the issue's conversations, so the chat's short card
 // and the field's suggestion block are the same thing. Accept is
-// `assistant.applyDraft`, Edit first saves the edited text with it,
+// `assistant.applyReplyDraft`, Edit first saves the edited text with it,
 // Discard is `messageDraftState`. Query `issueFieldAssistant` (topic
 // `conversations`) gathers them per issue.
 

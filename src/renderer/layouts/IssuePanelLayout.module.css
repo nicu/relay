@@ -1,4 +1,7 @@
 .panel {
+  /* It takes focus for its keys (a press anywhere on it); no ring: it's
+     the issue, not a control. */
+  outline: none;
   position: relative;
   display: flex;
   flex-direction: column;

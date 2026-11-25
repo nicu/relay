@@ -2,7 +2,8 @@ import { useQuickOpen } from '../hooks/useQuickOpen';
 import { QuickOpenPresenter } from '../presenters/QuickOpenPresenter';
 
 /**
- * ⌘P Go to issue: recently opened issues first, each marked open or pinned,
+ * ⌘P Go to issue, the finder on issues (⌘K is all of it; ⌫ in the empty
+ * field goes back there, what's typed carried): recently opened issues first, each marked open or pinned,
  * then My work; typing searches stored issues as ⌘K does (operators,
  * completed as they're typed, and where else each matched), then Jira. A
  * number alone offers that issue in your project first (2318 → ONE-2318),
@@ -13,17 +14,8 @@ import { QuickOpenPresenter } from '../presenters/QuickOpenPresenter';
  * off, ↓ Tab or Esc back to the results, typing back to the field); ⌫ in
  * an empty field takes the last one off.
  */
-export function QuickOpenContainer({
-  standalone = false,
-}: {
-  /**
-   * In the spotlight's window (⌥Space from anywhere): always shown, reset
-   * as the window shows; closing hides the window, and a picked issue
-   * shows in the main window.
-   */
-  standalone?: boolean;
-} = {}) {
-  const { open, ...quickOpen } = useQuickOpen(standalone);
+export function QuickOpenContainer() {
+  const { open, ...quickOpen } = useQuickOpen();
   if (!open) return null;
   return <QuickOpenPresenter {...quickOpen} listId="quick-open-list" />;
 }

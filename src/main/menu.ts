@@ -219,7 +219,7 @@ export function installAppMenu(
           { type: 'separator' },
           item('tabs.new', undefined),
           item('tabs.reopen', undefined),
-          item('tabs.closeActive', undefined),
+          item('tabs.close', undefined),
           // A command, so its key is the keymap's (⇧⌘W) and can be changed.
           item('window.close', undefined),
           ...(isMac ? [] : [{ role: 'quit' } as MenuItemConstructorOptions]),
@@ -294,7 +294,7 @@ export function installAppMenu(
           ...(CALENDAR_LAYOUT_SHOWN
             ? [item('issues.showCalendar', undefined)]
             : []),
-          item('issues.toggleDisplayOptions', undefined),
+          item('view.displayOptions', undefined),
           item('issues.toggleSortDirection', undefined),
           item('view.refresh', undefined, { enabled: connected }),
           item('sync.refreshAll', undefined, { enabled: connected }),
@@ -322,7 +322,6 @@ export function installAppMenu(
                 enabled: stores.get('app.page') === 'timesheet',
               }),
               { type: 'separator' },
-              item('timesheet.toggleDisplayOptions', undefined),
             ],
           },
           { type: 'separator' },

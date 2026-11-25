@@ -311,7 +311,7 @@ export interface MessageDraft {
   text: string;
   state: 'draft' | 'posted' | 'saved' | 'discarded';
   /**
-   * When it was posted or saved (`assistant.applyDraft`): a field's origin
+   * When it was posted or saved (`assistant.applyReplyDraft`): a field's origin
    * line ("Accepted from Assistant by you · 12m") and the issue's Activity.
    */
   appliedAt?: number;

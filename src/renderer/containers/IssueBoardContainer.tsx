@@ -1,6 +1,7 @@
 import { useMemo, useRef, type KeyboardEvent } from 'react';
 import {
   BOARD_KEYS,
+  bindingCall,
   isModPress,
   viewCommandForKeyPress,
 } from '../../shared/keymap';
@@ -79,20 +80,12 @@ export function IssueBoardContainer({
   );
   useCommandHandler(
     'issues.moveToColumn',
-    ({ key, keys, column, at }) =>
-      void (keys && keys.length > 1
-        ? moves.moveManyTo(keys, column, at)
-        : moves.moveTo(key, column, at)),
-    moves.enabled,
-  );
-  useCommandHandler(
-    'issues.moveToNextColumn',
-    ({ key }) => void moves.moveBy(key, 1),
-    moves.enabled,
-  );
-  useCommandHandler(
-    'issues.moveToPreviousColumn',
-    ({ key }) => void moves.moveBy(key, -1),
+    ({ key, keys, column, step, at }) =>
+      void (column === undefined
+        ? step && moves.moveBy(key, step)
+        : keys && keys.length > 1
+          ? moves.moveManyTo(keys, column, at)
+          : moves.moveTo(key, column, at)),
     moves.enabled,
   );
   const handles = useRef<(VirtualListHandle | null)[]>([]);
@@ -111,8 +104,11 @@ export function IssueBoardContainer({
         viewCommandForKeyPress(event, platform, BOARD_KEYS, keymap);
       if (move) {
         event.preventDefault();
+        // ⇧→ ⇧←: the column step, on the card under the cursor.
+        const { params } = bindingCall(move);
         if (focused)
-          void runCommand(move as 'issues.moveToNextColumn', {
+          void runCommand('issues.moveToColumn', {
+            ...(params as { step: 1 | -1 }),
             key: focused.issueKey,
           });
         return true;

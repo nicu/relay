@@ -411,7 +411,7 @@ export interface CommandMap {
    * `text` if given; marks it posted or saved. From a window it's one undo
    * step: undo takes the write back and the draft returns.
    */
-  'assistant.applyDraft': Spec<{ messageId: string; text?: string }>;
+  'assistant.applyReplyDraft': Spec<{ messageId: string; text?: string }>;
   /**
    * An answer's own action (reference/assistant §1.4): posts a plain answer
    * as a comment on its chat's issue (`issueCommentAdd`, through the outbox;
@@ -511,9 +511,9 @@ export interface CommandMap {
    * field), edits it in place, or discards it; regenerates its newest
    * answer; stops its turn.
    */
-  'assistant.applyDraftSelected': Spec;
-  'assistant.editDraftSelected': Spec;
-  'assistant.discardDraftSelected': Spec;
+  'assistant.applyReplyDraftSelected': Spec;
+  'assistant.editReplyDraftSelected': Spec;
+  'assistant.discardReplyDraftSelected': Spec;
   'assistant.regenerateSelected': Spec;
   'assistant.stopSelected': Spec;
   /**
@@ -611,7 +611,7 @@ export interface CommandMap {
   'issues.generateField': Spec<{ key: string; field?: FieldTarget }>;
   /**
    * A field suggestion (`field`, else the newest waiting): Accept writes
-   * it to Jira (`assistant.applyDraft`), Edit first opens it in the field's
+   * it to Jira (`assistant.applyReplyDraft`), Edit first opens it in the field's
    * inline editor, Discard drops it (`messageDraftState`, undoable), Show
    * unfolds its field and scrolls to it (the chat card's Show in issue).
    */
@@ -643,21 +643,21 @@ export interface CommandMap {
     approves?: string;
   }>;
   /**
-   * Moves the issue on the board shown into a column (`status:in-review`):
-   * to the one status of that column Jira's workflow leads to from where it
-   * is, a menu of them when there are several, a toast when none. `at`: where
-   * a menu opens (the drop).
+   * Moves the issue on the board shown into a column (`status:in-review`),
+   * or the next or previous one (`step`, ⇧→ ⇧←): to the one status of that
+   * column Jira's workflow leads to from where it is, a menu of them when
+   * there are several, a toast when none. `at`: where a menu opens (the drop).
    */
   'issues.moveToColumn': Spec<{
     key: string;
     /** Several cards dragged together (a selection): all of them move. */
     keys?: string[];
-    column: string;
+    /** The column by id; else `step`. */
+    column?: string;
+    /** The board's next column (1) or previous (-1) from the card's. */
+    step?: 1 | -1;
     at?: { x: number; y: number };
   }>;
-  /** The same, into the board's next or previous column. */
-  'issues.moveToNextColumn': Spec<{ key: string }>;
-  'issues.moveToPreviousColumn': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issues.changeAssignee': Spec<SelectionField>;
   /**
@@ -800,14 +800,11 @@ export interface CommandMap {
    */
   'issues.routes': Spec<{ key: string }, { routes: StatusRoute[] }>;
   /**
-   * Moves an issue to a status: one move as `issues.move`, or several along
-   * its route (`via`), queued as one change walked in Jira from wherever
-   * the issue is then. No route seen: as `issues.move`.
+   * Moves an issue to a status: one move, asking what the move's screen
+   * wants (`asks`: nothing happened); or, to a status several moves away
+   * with nothing to answer, along its route (`via`), queued as one change
+   * walked in Jira from wherever the issue is then. No route seen: one move.
    */
-  'issues.moveTo': Spec<
-    { key: string; statusId: string },
-    MoveOutcome | { state: 'moved'; via: IssueStatus[] }
-  >;
   'issues.move': Spec<
     MoveInput & {
       key: string;
@@ -964,8 +961,6 @@ export interface CommandMap {
    * Relates to…), each opening the issues to pick; the link goes to Jira.
    */
   'issues.addRelation': Spec<{ key: string }>;
-  /** The same, from a list's row (⌥L). */
-  'issues.addRelationToRow': Spec<{ key: string }>;
   /** The issues to pick one this issue is blocked by (a Blocks link). */
   'issues.addBlocker': Spec<{ key: string }>;
   /**
@@ -1358,20 +1353,17 @@ export interface CommandMap {
   /** Moves a tab before another, or to the end of its part of the strip (a drag). */
   'tabs.move': Spec<{ id: string; before?: string | null }>;
   /**
-   * The tab closed last this session back where it was, with its history;
-   * its id, or null when none is left (⇧⌘T is the window's `tabs.reopen`).
+   * The tab closed last this session back where it was, with its history,
+   * shown in the window that asked (⇧⌘T), as a browser does; its id, or
+   * null when none is left.
    */
-  'tabs.reopenClosed': Spec<undefined, { id: string } | null>;
+  'tabs.reopen': Spec<undefined, { id: string } | null>;
   // Tabs (window).
   /** A new tab on the "Open to" page (⌘T, the strip's +). */
   'tabs.new': Spec;
   /** Shows a tab in this window. */
   'tabs.show': Spec<{ id: string }>;
-  /** Reopens the tab closed last and shows it (⇧⌘T), as a browser does. */
-  'tabs.reopen': Spec;
-  /** Closes the shown tab (⌘W). */
-  'tabs.closeActive': Spec;
-  /** Closes the window it's run from (the spotlight: hides it). */
+  /** Closes the window it's run from. */
   'window.close': Spec;
   'tabs.next': Spec;
   'tabs.previous': Spec;
@@ -1393,19 +1385,10 @@ export interface CommandMap {
   /** ⌘P: go to an issue, recent first. */
   'view.quickOpen': Spec;
   /**
-   * The spotlight (preference `spotlightShortcut`, ⌥Space from anywhere):
-   * ⌘P's issue palette in its own window over everything; shows it, or
-   * hides it when it has focus.
+   * Search from anywhere (preference `spotlightShortcut`, ⌥Space in any
+   * app): the main window in front, its ⌘K open.
    */
-  'spotlight.toggle': Spec;
-  /** Hides the spotlight (Esc, a click elsewhere). */
-  'spotlight.hide': Spec;
-  /** From the spotlight: hides it and shows the issue in the main window. */
-  'spotlight.openIssue': Spec<{ key: string }>;
-  /** Sent to the spotlight as it shows: the palette starts empty, focused. */
-  'spotlight.shown': Spec;
-  /** The spotlight's palette is this tall: its window (and glass) follows. */
-  'spotlight.resize': Spec<{ height: number }>;
+  'app.showFinder': Spec;
 
   // Window UI
   'view.toggleSidebar': Spec;
@@ -1574,7 +1557,6 @@ export interface CommandMap {
   'inbox.toggleRead': Spec<{ ids: string[] }>;
   /** An Inbox item unread again from one of its changes (`from`, epoch ms) on. */
   'inbox.markUnreadFrom': Spec<{ id: string; from: number }>;
-  'inbox.toggleDisplayOptions': Spec;
   // Inbox: act on every listed item (the ⋯ menu).
   'inbox.markAllRead': Spec;
   'inbox.markAllUnread': Spec;
@@ -1644,7 +1626,11 @@ export interface CommandMap {
     at: number;
     tab?: 'activity' | 'worklogs';
   }>;
-  'issues.toggleDisplayOptions': Spec;
+  /**
+   * The shown page's View options (an issue view's, Inbox's, the
+   * Timesheet's): the page answers, with its own menu.
+   */
+  'view.displayOptions': Spec;
   /**
    * Flips the shown issue view's ordering between ascending and descending
    * (its `direction` display option, so it's kept per view).
@@ -1676,7 +1662,6 @@ export interface CommandMap {
   'timesheet.showDay': Spec<{ date?: string } | undefined>;
   'timesheet.showWeek': Spec;
   'timesheet.showMonth': Spec;
-  'timesheet.toggleDisplayOptions': Spec;
 
   // Rules (main): the engine and files.
   /**
@@ -2318,7 +2303,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'tabs.navigate': { host: 'main', title: 'Show page in tab' },
   'tabs.step': { host: 'main', title: 'Step tab history' },
   'tabs.visit': { host: 'main', title: 'Record viewed page' },
-  'tabs.close': { host: 'main', title: 'Close tab' },
+  'tabs.close': {
+    host: 'main',
+    title: 'Close tab',
+    palette: { section: 'tabs' },
+  },
   'tabs.closeOthers': {
     host: 'main',
     title: 'Close other tabs',
@@ -2331,23 +2320,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'tabs.setPinned': { host: 'main', title: 'Pin' },
   'tabs.move': { host: 'main', title: 'Move tab' },
-  'tabs.reopenClosed': { host: 'main', title: 'Reopen closed tab' },
+  'tabs.reopen': {
+    host: 'main',
+    title: 'Reopen closed tab',
+    palette: { section: 'tabs' },
+  },
   'tabs.new': {
     host: 'window',
     title: 'New tab',
     palette: { section: 'tabs' },
   },
   'tabs.show': { host: 'window', title: 'Show tab' },
-  'tabs.reopen': {
-    host: 'window',
-    title: 'Reopen closed tab',
-    palette: { section: 'tabs' },
-  },
-  'tabs.closeActive': {
-    host: 'window',
-    title: 'Close tab',
-    palette: { section: 'tabs' },
-  },
   'window.close': { host: 'main', title: 'Close window' },
   'tabs.next': {
     host: 'window',
@@ -2398,11 +2381,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Go to issue…',
     palette: { section: 'go' },
   },
-  'spotlight.toggle': { host: 'main', title: 'Search issues from anywhere' },
-  'spotlight.hide': { host: 'main', title: 'Hide search' },
-  'spotlight.openIssue': { host: 'main', title: 'Open issue' },
-  'spotlight.shown': { host: 'window', title: 'Search shown' },
-  'spotlight.resize': { host: 'main', title: 'Fit search' },
+  'app.showFinder': { host: 'main', title: 'Search from anywhere' },
   'issues.copyKey': {
     host: 'main',
     title: 'Copy key',
@@ -2539,7 +2518,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'assistant.runSkill': { host: 'main', title: 'Run skill' },
   'assistant.stop': { host: 'main', title: 'Stop Assistant' },
   'assistant.regenerate': { host: 'main', title: 'Regenerate' },
-  'assistant.applyDraft': { host: 'main', title: 'Apply draft' },
+  'assistant.applyReplyDraft': { host: 'main', title: 'Apply reply draft' },
   'assistant.postAnswer': { host: 'main', title: 'Post answer as comment' },
   'assistant.answerRepoQuestion': { host: 'main', title: 'Use repository' },
   'assistant.answerWithoutCode': {
@@ -2595,30 +2574,30 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'claude codex chatgpt ai agent deeplink',
     },
   },
-  'assistant.applyDraftSelected': {
+  'assistant.applyReplyDraftSelected': {
     host: 'window',
-    title: 'Apply draft',
+    title: 'Apply reply draft',
     palette: {
       section: 'assistant',
-      title: 'Post or save the Assistant’s draft',
+      title: 'Post or save the reply draft',
       keywords: 'assistant ai comment field send',
     },
   },
-  'assistant.editDraftSelected': {
+  'assistant.editReplyDraftSelected': {
     host: 'window',
-    title: 'Edit draft',
+    title: 'Edit reply draft',
     palette: {
       section: 'assistant',
-      title: 'Edit the Assistant’s draft',
+      title: 'Edit the reply draft',
       keywords: 'assistant ai change',
     },
   },
-  'assistant.discardDraftSelected': {
+  'assistant.discardReplyDraftSelected': {
     host: 'window',
-    title: 'Discard draft',
+    title: 'Discard reply draft',
     palette: {
       section: 'assistant',
-      title: 'Discard the Assistant’s draft',
+      title: 'Discard the reply draft',
       keywords: 'assistant ai drop reject',
     },
   },
@@ -2897,32 +2876,31 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'transition move',
     },
   },
-  'issues.moveToColumn': { host: 'window', title: 'Move to column' },
-  'issues.moveToNextColumn': {
+  'issues.moveToColumn': {
     host: 'window',
-    title: 'Move to next column',
+    title: 'Move to column',
     palette: {
       appliesTo: 'issue',
       single: true,
-      title: 'Move {key} to the next column',
-      keywords: 'board status transition right',
-    },
-  },
-  'issues.moveToPreviousColumn': {
-    host: 'window',
-    title: 'Move to previous column',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Move {key} to the previous column',
-      keywords: 'board status transition left',
+      keywords: 'board status transition left right',
+      // The selection's key goes in each entry's place.
+      entries: [
+        {
+          title: 'Move {key} to the next column',
+          params: { key: '', step: 1 },
+        },
+        {
+          title: 'Move {key} to the previous column',
+          params: { key: '', step: -1 },
+        },
+      ],
     },
   },
   'people.search': { host: 'main', title: 'Find people' },
   'tabs.renameIssue': { host: 'main', title: 'Rename issue tab' },
   'tabs.forget': { host: 'main', title: 'Forget issue tabs' },
   'issues.createOptions': { host: 'main', title: 'New issue options' },
-  'issues.newDraftKey': { host: 'main', title: 'New draft key' },
+  'issues.newDraftKey': { host: 'main', title: 'New issue draft key' },
   'issues.sprintChoices': { host: 'main', title: 'Sprint choices' },
   'issues.priorities': { host: 'main', title: 'Priorities' },
   'issues.transitions': { host: 'main', title: 'Status choices' },
@@ -3025,7 +3003,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Run a playbook on {key}…',
     },
   },
-  'issues.moveTo': { host: 'main', title: 'Move issue along its route' },
   'inbox.approveAsk': { host: 'main', title: 'Approve' },
   'changes.propose': { host: 'main', title: 'Propose changes' },
   'changes.apply': { host: 'main', title: 'Apply changes' },
@@ -3106,7 +3083,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'relates blocks related dependency duplicate',
     },
   },
-  'issues.addRelationToRow': { host: 'window', title: 'Link row to issue…' },
   'issues.addBlocker': {
     host: 'window',
     title: 'Blocked by…',
@@ -3259,14 +3235,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'outbox.keepMine': { host: 'main', title: 'Keep mine' },
   'timesheet.generate': {
     host: 'window',
-    title: 'Create drafts',
+    title: 'Create timesheet drafts',
     palette: {
       section: 'calendar',
       keywords: 'worklogs fill month activity auto timers generate drafts',
       entries: [
-        { title: 'Create drafts › This month', params: undefined },
+        { title: 'Create timesheet drafts › This month', params: undefined },
         {
-          title: 'Create drafts › Last month',
+          title: 'Create timesheet drafts › Last month',
           params: { month: 'last' },
         },
       ],
@@ -3283,15 +3259,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'worklogs.edit': { host: 'window', title: 'Edit worklog…' },
-  'timesheet.editDraft': { host: 'window', title: 'Edit draft…' },
+  'timesheet.editDraft': { host: 'window', title: 'Edit timesheet draft…' },
   'timesheet.draftSignals': {
     host: 'window',
-    title: 'Show the draft’s signals',
+    title: 'Show the timesheet draft’s signals',
     palette: { section: 'calendar', keywords: 'why reason commits timesheet' },
   },
   'timesheet.draftsMenu': {
     host: 'window',
-    title: 'Drafts…',
+    title: 'Timesheet drafts…',
     palette: {
       section: 'calendar',
       keywords: 'timesheet generate accept discard',
@@ -3299,38 +3275,41 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'timesheet.toggleAutoFit': {
     host: 'main',
-    title: 'Auto-fit drafts',
+    title: 'Auto-fit timesheet drafts',
     palette: {
       section: 'calendar',
-      title: 'Turn auto-fit drafts on/off',
+      title: 'Turn auto-fit timesheet drafts on/off',
       keywords: 'timesheet resize fill gap day pinned',
     },
   },
-  'timesheet.acceptDrafts': { host: 'main', title: 'Accept drafts' },
+  'timesheet.acceptDrafts': { host: 'main', title: 'Accept timesheet drafts' },
   'timesheet.acceptDraftsSelected': {
     host: 'window',
-    title: 'Accept drafts',
+    title: 'Accept timesheet drafts',
     palette: { section: 'calendar', keywords: 'log worklog timesheet' },
   },
-  'timesheet.discardDrafts': { host: 'main', title: 'Discard drafts' },
+  'timesheet.discardDrafts': {
+    host: 'main',
+    title: 'Discard timesheet drafts',
+  },
   'timesheet.discardDraftsSelected': {
     host: 'window',
-    title: 'Discard drafts',
+    title: 'Discard timesheet drafts',
     palette: { section: 'calendar', keysOf: 'worklogs.delete' },
   },
-  'timesheet.pinDrafts': { host: 'main', title: 'Pin drafts' },
+  'timesheet.pinDrafts': { host: 'main', title: 'Pin timesheet drafts' },
   'timesheet.pinDraftsSelected': {
     host: 'window',
-    title: 'Pin drafts',
+    title: 'Pin timesheet drafts',
     palette: {
       section: 'calendar',
       keywords: 'timesheet keep lock auto-fit generate',
     },
   },
-  'timesheet.unpinDrafts': { host: 'main', title: 'Unpin drafts' },
+  'timesheet.unpinDrafts': { host: 'main', title: 'Unpin timesheet drafts' },
   'timesheet.unpinDraftsSelected': {
     host: 'window',
-    title: 'Unpin drafts',
+    title: 'Unpin timesheet drafts',
     palette: {
       section: 'calendar',
       keywords: 'timesheet release unlock auto-fit generate',
@@ -3338,12 +3317,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'timesheet.acceptAllDrafts': {
     host: 'window',
-    title: 'Accept all drafts in view',
+    title: 'Accept all timesheet drafts in view',
     palette: { section: 'calendar', keywords: 'log worklogs timesheet' },
   },
   'timesheet.discardAllDrafts': {
     host: 'window',
-    title: 'Discard all drafts in view',
+    title: 'Discard all timesheet drafts in view',
     palette: { section: 'calendar' },
   },
   'worklogs.delete': { host: 'main', title: 'Delete worklog' },
@@ -3413,10 +3392,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Unassign',
     palette: { appliesTo: 'issue', title: 'Unassign {key}' },
   },
-  'issues.publishDraft': { host: 'main', title: 'Publish draft' },
+  'issues.publishDraft': { host: 'main', title: 'Publish issue draft' },
   'issues.publishDraftAndOpen': {
     host: 'window',
-    title: 'Publish draft',
+    title: 'Publish issue draft',
     palette: {
       appliesTo: 'issue',
       keywords: 'draft send create jira submit',
@@ -3424,11 +3403,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'issues.discardDraft': {
     host: 'main',
-    title: 'Discard draft',
+    title: 'Discard issue draft',
     palette: { appliesTo: 'issue', keywords: 'draft delete remove' },
   },
-  'issues.publishDrafts': { host: 'main', title: 'Publish drafts' },
-  'issues.discardDrafts': { host: 'main', title: 'Discard drafts' },
+  'issues.publishDrafts': { host: 'main', title: 'Publish issue drafts' },
+  'issues.discardDrafts': { host: 'main', title: 'Discard issue drafts' },
   'issues.assignMany': { host: 'main', title: 'Assign issues' },
   'issues.setFieldMany': { host: 'main', title: 'Change issues’ field' },
   'issues.editListMany': {
@@ -3767,11 +3746,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Mark as read/unread',
     palette: { appliesTo: 'inboxItem' },
   },
-  'inbox.toggleDisplayOptions': {
-    host: 'window',
-    title: 'Inbox view options…',
-    palette: { section: 'inbox', title: 'View options…' },
-  },
   'inbox.markAllRead': {
     host: 'main',
     title: 'Mark all as read',
@@ -3912,10 +3886,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Always show tabs',
     palette: { section: 'view', keywords: 'tab strip bar one tab hide' },
   },
-  'issues.toggleDisplayOptions': {
+  'view.displayOptions': {
     host: 'window',
     title: 'View options…',
-    palette: { section: 'view' },
+    palette: { section: 'view', keywords: 'display group order show' },
   },
   'timeline.zoomIn': {
     host: 'window',
@@ -3971,11 +3945,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Month',
     palette: { section: 'calendar', title: 'Show month' },
-  },
-  'timesheet.toggleDisplayOptions': {
-    host: 'window',
-    title: 'Timesheet view options…',
-    palette: { section: 'calendar' },
   },
 
   'settings.open': {

@@ -54,8 +54,10 @@ export function registerTabs(
   commands.handle('tabs.move', ({ id, before }, origin) =>
     tabs.move(id, before, origin),
   );
-  commands.handle('tabs.reopenClosed', (_params, origin) => {
+  // ⇧⌘T: back where it was, and shown in the window that asked.
+  commands.handle('tabs.reopen', (_params, origin) => {
     const id = tabs.reopenClosed(origin);
+    if (id) void commands.run('tabs.show', { id }, origin.window);
     return id ? { id } : null;
   });
 

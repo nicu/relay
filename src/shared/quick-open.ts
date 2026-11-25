@@ -50,17 +50,11 @@ export function typedKeyJump(needle: string, shown: ReadonlySet<string>) {
 /** How a row is opened: shown, a tab in the background, or in Jira. */
 export type OpenHow = 'show' | 'background' | 'jira';
 
-/** What opening `key` runs; the spotlight shows it in the main window. */
-export function openIssueCall(
-  key: string,
-  how: OpenHow,
-  { standalone }: { standalone: boolean },
-): PaletteCall {
+/** What opening `key` runs. */
+export function openIssueCall(key: string, how: OpenHow): PaletteCall {
   if (how === 'jira') return { id: 'issues.openInBrowser', params: { key } };
   if (how === 'background') return { id: 'tabs.open', params: { key } };
-  return standalone
-    ? { id: 'spotlight.openIssue', params: { key } }
-    : { id: 'issues.open', params: { key } };
+  return { id: 'issues.open', params: { key } };
 }
 
 const MAX_RECENT = 8;

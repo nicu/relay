@@ -121,7 +121,7 @@ export function createDrafts(deps: {
 
   /** `undoable`: the user's own action, from a window. */
   const apply = (
-    { messageId, text }: CommandParams<'assistant.applyDraft'>,
+    { messageId, text }: CommandParams<'assistant.applyReplyDraft'>,
     undoable: boolean,
   ) => {
     const message = repo.message(messageId);

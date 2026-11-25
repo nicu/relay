@@ -15,6 +15,7 @@ import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
 import { Loader, Text } from '../primitives';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueHeader } from '../hooks/useIssueHeader';
+import { useIssueKeys } from '../hooks/useIssueKeys';
 import { useIssueLabels } from '../hooks/useIssueLabels';
 import { useIssueLookup } from '../hooks/useIssueLookup';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -148,6 +149,7 @@ function IssueWithDetails({
   const panel = useIssuePanel(issueKey, known);
   const { data, issue, hasDetails, fetched, state, message, tabs } = panel;
   const labels = useIssueLabels(issueKey, issue, data);
+  const onKeyDown = useIssueKeys(issueKey);
   const linkFor = useIssueLinks();
   const root = useRef<HTMLDivElement>(null);
   useTextHighlight(root, highlight);
@@ -172,6 +174,7 @@ function IssueWithDetails({
   return (
     <IssuePanelLayout
       rootRef={root}
+      onKeyDown={onKeyDown}
       page={page}
       header={header}
       title={

@@ -19,10 +19,11 @@ const ROW_ISSUE_COMMANDS = [
   'issues.changeStatus',
   'issues.changeAssignee',
   'issues.changePriority',
+  'issues.changeLabels',
   'issues.changeEpic',
   'issues.assignToMe',
   'issues.addBlocker',
-  'issues.addRelationToRow',
+  'issues.addRelation',
   'comments.reply',
 ] as const;
 

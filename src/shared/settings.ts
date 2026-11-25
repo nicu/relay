@@ -57,8 +57,9 @@ export interface Preferences {
   // General
   openAtLogin: boolean;
   /**
-   * The global shortcut that shows the spotlight (⌘P's issue palette from
-   * any app), as an Electron accelerator; `off`: none.
+   * Search from anywhere's global shortcut (the main window in front with
+   * ⌘K open, from any app; its old name kept), as an Electron accelerator;
+   * `off`: none.
    */
   spotlightShortcut:
     | 'off'
@@ -1416,7 +1417,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Search from anywhere',
             paletteLabel: 'Global search shortcut',
             description:
-              'Opens Go to issue over any app, while Relay runs: comments, operators and all.',
+              'Brings Relay to the front with its command menu open, from any app, while Relay runs.',
             control: {
               type: 'segmented',
               pref: 'spotlightShortcut',

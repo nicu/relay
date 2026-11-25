@@ -86,6 +86,31 @@ describe('⌘K', () => {
   });
 });
 
+describe('one finder: ⌘K, and ⌘P on issues', () => {
+  it('hands what was typed across, and ⌫ in ⌘P’s empty field goes back to ⌘K', async () => {
+    const { bridge } = renderApp(
+      <>
+        <CommandPaletteContainer />
+        <QuickOpenContainer />
+      </>,
+    );
+    bridge.answer('searchIssues', { items: [], more: false });
+    act(() => bridge.dispatch('view.focusSearch'));
+    type(await screen.findByTestId('command-palette-input'), 'login');
+
+    act(() => bridge.dispatch('view.quickOpen'));
+    const issues = await screen.findByTestId('quick-open-input');
+    expect((issues as HTMLInputElement).value).toBe('login');
+    expect(screen.getByTestId('quick-open-chip')).toHaveTextContent('Issues');
+    expect(screen.queryByTestId('command-palette-input')).toBeNull();
+
+    type(issues, '');
+    fireEvent.keyDown(issues, { key: 'Backspace' });
+    await screen.findByTestId('command-palette-input');
+    expect(screen.queryByTestId('quick-open-input')).toBeNull();
+  });
+});
+
 describe('⌘P', () => {
   const open = async (bridge: ReturnType<typeof renderApp>['bridge']) => {
     act(() => bridge.dispatch('view.quickOpen'));

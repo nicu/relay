@@ -120,7 +120,7 @@ export function WeekPageContainer() {
           displayOpen={displayMenu.open}
           displayButtonRef={displayMenu.buttonRef}
           onToggleDisplay={() =>
-            void runCommand('timesheet.toggleDisplayOptions', undefined)
+            void runCommand('view.displayOptions', undefined)
           }
           onToggleDrafts={() =>
             void runCommand('timesheet.draftsMenu', undefined)

@@ -1,12 +1,22 @@
 import type { KeyboardEventHandler } from 'react';
-import { PaletteDialog, PaletteFooter, PaletteInput } from '../primitives';
+import {
+  Icon,
+  PaletteChip,
+  PaletteDialog,
+  PaletteFooter,
+  PaletteInput,
+} from '../primitives';
 import type { SearchPillView } from '../view-models/quickOpenPills';
 import { PaletteListPresenter } from './PaletteListPresenter';
 import styles from './QuickOpenPresenter.module.css';
 import { SearchPillsPresenter } from './SearchPillsPresenter';
 import type { QuickOpenSectionView } from '../view-models/quickOpen';
 
-/** ⌘P Go to issue (reference/issue-page 5, 6): recent first, then matches. */
+/**
+ * ⌘P Go to issue (reference/issue-page 5, 6), the finder on issues: its
+ * `Issues` chip says so (⌫ in the empty field drops it, back to ⌘K, as
+ * ⌘K's selection chip goes); recent first, then matches.
+ */
 export function QuickOpenPresenter({
   query,
   pills,
@@ -23,7 +33,6 @@ export function QuickOpenPresenter({
   onHover,
   onRun,
   onDismiss,
-  inline,
 }: {
   query: string;
   /** The pills under the field, in groups (where, who, which). */
@@ -43,16 +52,21 @@ export function QuickOpenPresenter({
   onHover: (id: string) => void;
   onRun: (id: string) => void;
   onDismiss: () => void;
-  /** The spotlight's window: the palette is its whole content (`glass` over native glass). */
-  inline?: 'glass' | 'solid';
 }) {
   return (
     <PaletteDialog
       testId="quick-open"
       label="Go to issue"
-      inline={inline}
       onDismiss={onDismiss}
     >
+      <div className={styles.context}>
+        <PaletteChip
+          testId="quick-open-chip"
+          lead={<Icon name="search" size="sm" />}
+        >
+          Issues
+        </PaletteChip>
+      </div>
       <PaletteInput
         testId="quick-open-input"
         label="Go to issue"

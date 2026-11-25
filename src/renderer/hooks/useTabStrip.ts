@@ -135,7 +135,7 @@ export function useTabStrip(navigation: Navigation) {
     clockRef: recent.buttonRef,
     recentOpen: recent.open,
     dragFor,
-    closeLabel: `Close tab  ${shortcutFor('tabs.closeActive') ?? ''}`.trim(),
+    closeLabel: `Close tab  ${shortcutFor('tabs.close') ?? ''}`.trim(),
     onSelect: navigation.show,
     onClose: (id: string) => void runCommand('tabs.close', { ids: [id] }),
     onMenu: (id: string, at?: { x: number; y: number }) => void tabMenu(id, at),

@@ -60,6 +60,7 @@ import dropProductKnowledge from './migrations/0057_drop_product_knowledge.sql?r
 import statusHistory from './migrations/0058_status_history.sql?raw';
 import readCache from './migrations/0059_read_cache.sql?raw';
 import issueIndexes from './migrations/0060_issue_indexes.sql?raw';
+import worklogsIssue from './migrations/0061_worklogs_issue.sql?raw';
 import { errorMessage } from '../../shared/errors';
 
 /**
@@ -183,6 +184,7 @@ export const MIGRATIONS: Migration[] = [
   { name: '0058_status_history', step: statusHistory },
   { name: '0059_read_cache', step: readCache },
   { name: '0060_issue_indexes', step: issueIndexes },
+  { name: '0061_worklogs_issue', step: worklogsIssue },
 ];
 
 export type Database = DatabaseSync;

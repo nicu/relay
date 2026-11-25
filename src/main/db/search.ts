@@ -91,6 +91,8 @@ export interface SearchRepository {
    * like a key lists the issues whose key starts with it first, as stemmed
    * prefixes ("cars" → "car*") would rank them lower; a number alone lists
    * the issues it numbers in any project first, then the text holding it.
+   * Among matches about as good, those the user worked on come first
+   * (assigned, raised, logged time on, commented: `WORKED_ON`).
    */
   search(text: string, limit: number): IssueSearchResult[];
   /**
@@ -163,6 +165,17 @@ type SearchRow = IssueFactRow & {
 };
 
 /**
+ * How much the user has done on issue `i`, 0 to 4: it is theirs, they
+ * raised it, logged time on it, wrote a comment on it (`:me`, their
+ * account id; null counts none of the people ones). Search weighs its rank
+ * by it, so among matches about as good, the ones they worked on come first.
+ */
+const WORKED_ON = `(coalesce(i.assignee_id = :me, 0)
+  + EXISTS (SELECT 1 FROM issue_people p WHERE p.key = i.key AND p.reporter_id = :me)
+  + EXISTS (SELECT 1 FROM worklogs w WHERE w.issue_key = i.key)
+  + EXISTS (SELECT 1 FROM issue_comments c WHERE c.issue_key = i.key AND c.author_id = :me))`;
+
+/**
  * Full-text search over stored issues (`issue_search`, migration 0009),
  * with operators over the stored tables. Triggers mark issues whose
  * content changed; `catchUp` rebuilds their rows a chunk at a time, after
@@ -191,15 +204,15 @@ export function createSearchRepository(
 
   // `_` is a LIKE wildcard; keys can hold it.
   const selectKeyPrefix = db.prepare(
-    `SELECT ${issueSelect()} FROM issues
+    `SELECT ${issueSelect()} FROM issues i
       WHERE key LIKE :prefix ESCAPE '\\'
-      ORDER BY length(key), key
+      ORDER BY length(key), ${WORKED_ON} DESC, key
       LIMIT :limit`,
   );
   const selectKeyNumber = db.prepare(
-    `SELECT ${issueSelect()} FROM issues
+    `SELECT ${issueSelect()} FROM issues i
       WHERE key LIKE '%-' || :number
-      ORDER BY updated_at DESC
+      ORDER BY ${WORKED_ON} DESC, updated_at DESC
       LIMIT :limit`,
   );
 
@@ -295,7 +308,8 @@ export function createSearchRepository(
       ? `SELECT ${columns} FROM issue_search
            JOIN issues i ON i.key = issue_search.key
           WHERE ${where}
-          ORDER BY bm25(issue_search, 10.0, 5.0, 2.0, 1.0), i.updated_at DESC
+          ORDER BY bm25(issue_search, 10.0, 5.0, 2.0, 1.0) * (1 + ${WORKED_ON}),
+                   i.updated_at DESC
           LIMIT :limit`
       : `SELECT ${columns} FROM issues i
           WHERE ${where}
@@ -394,11 +408,12 @@ export function createSearchRepository(
       // A draft's key as typed: d1, d-1, D-1 all find D-1 (and D-10…).
       const draft = /^d-?(\d+)$/i.exec(typed);
       const prefix = draft ? `D-${draft[1]}` : typed.replace(/_/g, '\\_');
+      const me = context.me()?.id ?? null;
       let keyRows: unknown[] = [];
       if (plain && KEY_NUMBER.test(typed)) {
-        keyRows = selectKeyNumber.all({ number: typed, limit });
+        keyRows = selectKeyNumber.all({ number: typed, limit, me });
       } else if (plain && (draft || KEY_PREFIX.test(typed))) {
-        keyRows = selectKeyPrefix.all({ prefix: `${prefix}%`, limit });
+        keyRows = selectKeyPrefix.all({ prefix: `${prefix}%`, limit, me });
       }
       const byKey = (keyRows as IssueFactRow[]).map(toIssue);
       const keys = new Set(byKey.map((issue) => issue.key));
@@ -411,6 +426,7 @@ export function createSearchRepository(
                 open: OPEN,
                 close: CLOSE,
                 words: EXCERPT_WORDS,
+                me,
               }
             : {}),
           limit,

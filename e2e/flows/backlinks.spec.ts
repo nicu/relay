@@ -84,7 +84,7 @@ test('Link as picks another link type, and a place opens its issue', async ({
 
   await undo(page, /NW-209/);
   await place.click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-209');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-209');
 });
 
 test('a section folded or opened stays so on other issues', async ({

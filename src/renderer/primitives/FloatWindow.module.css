@@ -8,3 +8,34 @@
   box-shadow: var(--elev-4), var(--chat-float-contact);
   color: var(--text);
 }
+
+/* Opening, it rises into place; closing, its copy sinks back out, quicker. */
+.window {
+  animation: rise-in var(--dur) var(--ease-out);
+}
+
+.window.leaving {
+  animation: sink-out var(--dur-fast) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-slide);
+  }
+}
+
+@keyframes sink-out {
+  to {
+    opacity: 0;
+    translate: 0 var(--motion-slide);
+  }
+}
+
+/* Reduced motion: it only fades in (leaveCopy plays no exit then). */
+@media (prefers-reduced-motion: reduce) {
+  .window {
+    animation-name: global(fade-in);
+  }
+}

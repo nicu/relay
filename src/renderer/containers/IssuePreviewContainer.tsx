@@ -12,25 +12,24 @@ import {
   useIssuePreview,
   type IssuePreviewTarget,
 } from '../hooks/useIssuePreview';
-import { useIssueTools } from '../hooks/useIssueTools';
-import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
+import { useIssueHeader } from '../hooks/useIssueHeader';
+import { useIssueLabels } from '../hooks/useIssueLabels';
+import { IssueHeaderPresenter } from '../presenters/IssueHeaderPresenter';
+import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssuePreviewPresenter } from '../presenters/IssuePreviewPresenter';
 import { ProsePresenter } from '../presenters/ProsePresenter';
 import { markdownBlocks } from '../view-models/prose';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
 import { Popover, Text } from '../primitives';
 import { commentEntryView } from '../view-models/activityEntry';
-import { issueTypeView } from '../view-models/issueRow';
-import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { plural } from '../../shared/format';
-import { statusKind } from '../../shared/workflow';
 
 /**
  * The window's issue preview: hovering a key in text (a comment, a
  * description, an answer, a banner) for a moment shows that issue in a
- * frosted popover by it (`previewIssue`): its side panel's toolbar, its title, its panel's chips
- * (each opens its field's menu, as there), its description and its latest
- * comment. It reads the issue's details, never marks it seen. One per
+ * frosted popover by it (`previewIssue`): the top of its peek, drawn by the
+ * same parts: its header, title and chips (each opens its field's menu, as
+ * there), its description and its latest comment. It reads the issue's details, never marks it seen. One per
  * window, mounted beside the menus.
  */
 export function IssuePreviewContainer() {
@@ -64,15 +63,20 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
   const linkFor = useIssueLinks();
   const now = useNow();
   const me = useStore('jira.connection');
-  const { onOpenInTab, onOpenInJira, ...tools } = useIssueTools(
-    target.key,
-    'preview',
+  // A peek's header, as every issue's; the way out leaves the preview behind.
+  const view = useIssueHeader(target.key, { size: 'peek', from: 'preview' });
+  const leaving = (action: { onClick: () => void } | undefined) =>
+    action && { ...action, onClick: () => (closePreview(), action.onClick()) };
+  const header = (
+    <IssueHeaderPresenter
+      view={{
+        ...view,
+        openInTab: leaving(view.openInTab),
+        openInBrowser: leaving(view.openInBrowser)!,
+      }}
+    />
   );
-  // The way out leaves the preview behind.
-  const leave = {
-    onOpenInTab: onOpenInTab && (() => (closePreview(), onOpenInTab())),
-    onOpenInJira: onOpenInJira && (() => (closePreview(), onOpenInJira())),
-  };
+  const labels = useIssueLabels(target.key, details?.issue, details);
   // While it's read (a key not opened yet): the key, and the loader under it.
   const phase = useLoaderVisible(read.status === 'loading' && !details);
   if (!details) {
@@ -87,14 +91,7 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
         flush
       >
         <IssuePreviewPresenter
-          header={
-            <InboxDetailHeaderPresenter
-              toolbar
-              issueKey={target.key}
-              {...tools}
-              {...leave}
-            />
-          }
+          header={header}
           loading="Loading the issue…"
           onPointerIn={holdPreview}
           onPointerOut={releasePreview}
@@ -121,24 +118,9 @@ function IssuePreview({ target }: { target: IssuePreviewTarget }) {
       flush
     >
       <IssuePreviewPresenter
-        header={
-          <InboxDetailHeaderPresenter
-            toolbar
-            issueKey={issue.key}
-            status={{ kind: statusKind(issue.status), name: issue.status.name }}
-            type={issueTypeView(issue.type)}
-            {...tools}
-            {...leave}
-          />
-        }
+        header={header}
         title={issue.summary}
-        chips={
-          <IssueLabelsContainer
-            issueKey={issue.key}
-            issue={issue}
-            data={details}
-          />
-        }
+        chips={labels && <IssueLabelsPresenter view={labels} />}
         comments={plural(comments.length, 'comment')}
         latest={
           latest && (

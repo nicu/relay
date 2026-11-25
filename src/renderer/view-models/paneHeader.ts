@@ -1,4 +1,4 @@
-// What `InboxDetailHeaderPresenter` draws, shaped.
+// What `PaneHeaderPresenter` draws, shaped: a page pane's tools and its way out.
 
 import type { IconName } from '../primitives';
 

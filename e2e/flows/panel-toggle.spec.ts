@@ -118,9 +118,7 @@ test('an issue page’s rail toggles with ⌘I and its header’s toggle, throug
   const { app: again, page: next } = await relaunch(folder);
   try {
     // It opens where it was left: on NW-118's page.
-    await expect(next.getByTestId('issue-page-header-key')).toHaveText(
-      'NW-118',
-    );
+    await expect(next.getByTestId('issue-header-key')).toHaveText('NW-118');
     await expect(panel(next)).toHaveCount(0);
     await expect(toggle(next)).toHaveAttribute('aria-pressed', 'false');
     // Inbox's item still shows: its side has no toggle.

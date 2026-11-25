@@ -18,7 +18,7 @@ test('opening an item shows it and reads it', async ({ page }) => {
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Price list error states',
   );
-  await expect(page.getByTestId('inbox-detail-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
   await expect(page.getByTestId('issue-description-body')).toContainText(
     'Unknown product codes',
   );

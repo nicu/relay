@@ -63,10 +63,10 @@ test('Space peeks at an issue, a double click opens its page', async ({
     'Price list error states',
   );
   await expect(page.getByTestId('comment')).toHaveCount(2);
-  await expect(page.getByTestId('issue-page-header')).toHaveCount(0);
+  await expect(page.getByTestId('issue-header')).toHaveCount(0);
 
   await issueRow(page, 'NW-118').dblclick();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
   // In the window's tab, which now shows it: still one tab, so no strip.
   await expect(page.getByTestId('strip-tab')).toHaveCount(0);
   await run(page, 'view.toggleAlwaysShowTabs');
@@ -566,16 +566,16 @@ test('open in a tab, pin, close the tab', async ({ page }) => {
 
   await issueRow(page, 'NW-118').click();
   await page.keyboard.press('Space');
-  await page.getByTestId('detail-header-open-in-tab').click();
+  await page.getByTestId('issue-header-open-in-tab').click();
 
   const tab = stripTab(page, 'NW-118');
   await expect(tab).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('strip-tab')).toHaveCount(2);
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
 
-  await page.getByTestId('issue-page-header-pin').click();
+  await page.getByTestId('issue-header-pin').click();
   await expect(toast(page)).toHaveText('Pinned NW-118');
-  await expect(page.getByTestId('issue-page-header-pin')).toHaveAttribute(
+  await expect(page.getByTestId('issue-header-pin')).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -584,12 +584,12 @@ test('open in a tab, pin, close the tab', async ({ page }) => {
   await press(page, 'Mod+W');
   await expect(toast(page)).toHaveText('Closed NW-118');
   await expect(tab).toHaveCount(0);
-  await expect(page.getByTestId('issue-page-header')).toHaveCount(0);
+  await expect(page.getByTestId('issue-header')).toHaveCount(0);
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
 
   await undo(page, 'Close NW-118');
   await expect(tab).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
 });
 
 test('back and forward walk where I have been', async ({ page }) => {
@@ -598,7 +598,7 @@ test('back and forward walk where I have been', async ({ page }) => {
   await page.getByTestId('history-nav-back').click();
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
   await page.getByTestId('history-nav-forward').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
 });
 
 test('a list is walked with the keyboard and changed from its row', async ({
@@ -617,7 +617,7 @@ test('a list is walked with the keyboard and changed from its row', async ({
   await pick(page, 'high');
   await expect(toast(page)).toHaveText('Changed the priority of NW-221');
   await press(page, 'Enter');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-221');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-221');
   await expect(issuePriority(page)).toHaveText('High');
 });
 
@@ -635,7 +635,7 @@ test('coming back to an issue shows the tab last chosen on it', async ({
   // Back past My work (where NW-118 was opened from) to NW-250.
   await press(page, 'Mod+[');
   await press(page, 'Mod+[');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-250');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-250');
   await expect(page.getByTestId('issue-tabs-worklogs')).toHaveAttribute(
     'aria-selected',
     'true',

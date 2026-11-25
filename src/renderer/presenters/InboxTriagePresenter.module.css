@@ -1,0 +1,4 @@
+/* Snooze's menu opens under this. */
+.anchor {
+  display: inline-flex;
+}

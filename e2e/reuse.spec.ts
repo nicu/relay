@@ -144,7 +144,7 @@ test.describe('an issue', () => {
   test('its status icon is one component everywhere', async ({ page }) => {
     await ready(page);
     const icons = [
-      await look(page.getByTestId('inbox-detail-key-status').first()),
+      await look(page.getByTestId('issue-header-key-status').first()),
     ];
     await show(page, 'myWork');
     icons.push(await look(page.getByTestId('issue-row-status').first()));
@@ -195,7 +195,7 @@ test.describe('an issue', () => {
     };
     const keys = [await face(page.getByTestId('inbox-item-key').first())];
     // Inbox's detail header, over the item it opened on.
-    keys.push(await face(page.getByTestId('inbox-detail-key').first()));
+    keys.push(await face(page.getByTestId('issue-header-key').first()));
     // A rail's issue rows (Connections, Linked work).
     await openIssue(page, 'NW-112');
     const connections = page.getByTestId('issue-connections');
@@ -314,7 +314,7 @@ test.describe('an issue', () => {
     await expect(page.getByTestId('comment').first()).toBeVisible();
     const inPanel = await structure(page.getByTestId('comment').first());
     await issueRow(page, 'NW-118').dblclick();
-    await expect(page.getByTestId('issue-page-header')).toBeVisible();
+    await expect(page.getByTestId('issue-header')).toBeVisible();
     expect(await structure(page.getByTestId('comment').first())).toEqual(
       inPanel,
     );
@@ -350,10 +350,7 @@ test.describe('an issue', () => {
     await ready(page);
     await openIssue(page, 'NW-118');
 
-    await page
-      .getByTestId('issue-panel-header')
-      .getByTestId('issue-status')
-      .click();
+    await page.getByTestId('issue-header').getByTestId('issue-status').click();
     const fromChip = await menuRows(page);
     expect(fromChip).toContain('menu-item-in-review');
     await press(page, 'Escape');
@@ -680,9 +677,9 @@ test.describe('the frame of a page', () => {
     await showErrors(page);
     const errors = await look(page.getByTestId('list-page-header'));
     await openIssue(page, 'NW-118');
-    const issue = await look(page.getByTestId('issue-page-header'));
+    const issue = await look(page.getByTestId('issue-header'));
     await openEpic(page, 'NW-100');
-    const epic = await look(page.getByTestId('issue-page-header'));
+    const epic = await look(page.getByTestId('issue-header'));
 
     expectSameLook([inbox, week, rules, errors, issue, epic]);
     expect(myWork.height).toBe(inbox.height);
@@ -695,13 +692,15 @@ test.describe('the frame of a page', () => {
     // row over its toolbar's row (PaneHeaderPresenter); a peek over a page's
     // rail is the same two rows, its way back over the issue's. An issue
     // beside a list (Inbox's item, My work's peek) is its one row.
+    // The right side's, not a page header (an epic's page has its own).
+    const side = () => page.getByTestId('window-frame-inspector');
     const rows = async (titleId: string, toolbarId: string) => ({
-      title: await look(page.getByTestId(titleId)),
-      toolbar: await look(page.getByTestId(toolbarId)),
+      title: await look(side().getByTestId(titleId)),
+      toolbar: await look(side().getByTestId(toolbarId)),
     });
     const pane = ['pane-header', 'pane-header-toolbar'] as const;
-    const peekRows = ['inbox-detail-crumb', 'inbox-detail-header'] as const;
-    const issueHeader = () => look(page.getByTestId('inbox-detail-header'));
+    const peekRows = ['issue-header-crumb', 'issue-header'] as const;
+    const issueHeader = () => look(side().getByTestId('issue-header'));
     await ready(page);
     const inbox = await issueHeader();
     await show(page, 'myWork');
@@ -729,6 +728,49 @@ test.describe('the frame of a page', () => {
     expectSameLook(panels.map((panel) => panel.toolbar));
     expect(peek).toEqual(inbox);
     expect(inbox.component).toBe(activity.title.component);
+  });
+
+  test('an issue has one header at both sizes: Inbox, a peek, a split page, its page', async ({
+    page,
+  }) => {
+    // The same header (`IssueHeaderPresenter`), its key first, wherever the
+    // issue shows; on its page, where there's room, its status and assignee
+    // too, else the first chips under the title.
+    const header = async (root: Locator) => {
+      const bar = root.getByTestId('issue-header');
+      await expect(bar.getByTestId('issue-header-key')).toBeVisible();
+      return {
+        component: (await look(bar)).component,
+        ids: await structure(bar),
+      };
+    };
+    const side = () => page.getByTestId('window-frame-inspector');
+    await ready(page);
+    await inboxRow(page, 'NW-118').click();
+    const inbox = await header(side());
+    await show(page, 'myWork');
+    await issueRow(page, 'NW-118').click();
+    await page.keyboard.press('Space');
+    const peek = await header(side());
+    await expect(
+      side().getByTestId('issue-panel-header').getByTestId('issue-status'),
+    ).toBeVisible();
+    await show(page, 'timesheet');
+    await page.getByTestId('week-header-previous').click();
+    await page.getByTestId('worklog-block').first().click();
+    const split = await header(side());
+    await openIssue(page, 'NW-118');
+    const main = page.getByTestId('window-frame-main');
+    const full = await header(main);
+    await expect(
+      main.getByTestId('issue-header').getByTestId('issue-status'),
+    ).toBeVisible();
+    for (const place of [peek, split, full])
+      expect(place.component).toBe(inbox.component);
+    expect(peek.ids).not.toContain('issue-status');
+    // Inbox's triage only on Inbox.
+    expect(inbox.ids.some((id) => id.startsWith('inbox-detail-'))).toBe(true);
+    expect(peek.ids.some((id) => id.startsWith('inbox-detail-'))).toBe(false);
   });
 
   test('a switch is one component in every header', async ({ page }) => {
@@ -768,7 +810,7 @@ test.describe('the frame of a page', () => {
     await expect(page.getByTestId('new-issue')).toHaveCount(0);
 
     await openIssue(page, 'NW-118');
-    await page.getByTestId('issue-page-header-log-time').click();
+    await page.getByTestId('issue-header-log-time').click();
     const time = await look(page.getByTestId('log-time'));
     expect(time.component).toBe(issue.component);
   });
@@ -859,7 +901,7 @@ test.describe('every control has a test id', () => {
     await page.getByTestId('new-issue-cancel').click();
 
     await openIssue(page, 'NW-118');
-    await page.getByTestId('issue-page-header-log-time').click();
+    await page.getByTestId('issue-header-log-time').click();
     await expect(page.getByTestId('log-time')).toBeVisible();
     await sweep(page, 'Log time');
     await page.getByTestId('log-time-cancel').click();

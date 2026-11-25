@@ -377,6 +377,29 @@ function sizeField(
   return data.estimate ? [{ label: 'Estimate', value: data.estimate }] : [];
 }
 
+/**
+ * Which of an issue's menu fields can change here: one rule for its page's
+ * rail (`issueFieldViews`) and a peek's chips (`useIssueLabels`), so both
+ * offer the same (docs/ui-structure.md › One issue view). A field the
+ * issue's edit screen turns down (`offScreen`) offers none; the epic and
+ * sprint only with choices.
+ */
+export function fieldChanges(
+  data: IssueDetails,
+  offScreen: readonly string[] | undefined,
+) {
+  const on = (field: string) => !offScreen?.includes(field);
+  return {
+    status: true,
+    assignee: true,
+    reporter: on('reporter'),
+    priority: on('priority'),
+    epic: data.epicChoices.length > 0 && on('epic'),
+    sprint: data.canSprint && on('sprint'),
+    fixVersions: on('fixVersions'),
+  };
+}
+
 /** An issue's Details: status, people, priority, type, epic, sprint… */
 export function issueFieldViews(
   data: IssueDetails,
@@ -386,6 +409,9 @@ export function issueFieldViews(
   const { issue } = data;
   const priority = data.priority ? priorityLevel(data.priority) : undefined;
   const epic = issue.epic && epicView(issue.epic);
+  const can = fieldChanges(data, offScreen);
+  const when = (allowed: boolean, command: FieldCommand) =>
+    allowed ? { onChange: change(command) } : {};
   return [
     {
       label: 'Status',
@@ -404,18 +430,14 @@ export function issueFieldViews(
       label: 'Reporter',
       ...personField(data.reporter, 'None'),
       mark: syncMarkView('reporter', changed.reporter),
-      ...unless(offScreen, 'reporter', {
-        onChange: change('issues.changeReporter'),
-      }),
+      ...when(can.reporter, 'issues.changeReporter'),
     },
     {
       label: 'Priority',
       value: data.priority ?? 'None',
       dot: priority ? { priority } : undefined,
       mark: syncMarkView('priority', changed.priority),
-      ...unless(offScreen, 'priority', {
-        onChange: change('issues.changePriority'),
-      }),
+      ...when(can.priority, 'issues.changePriority'),
     },
     { label: 'Type', value: issue.type },
     ...(epic || data.epicChoices.length > 0
@@ -425,10 +447,7 @@ export function issueFieldViews(
             value: epic ? epic.name : 'None',
             dot: epic ? { epic: epic.tone } : undefined,
             mark: syncMarkView('epic', changed.epic),
-            onChange:
-              data.epicChoices.length > 0 && !offScreen?.includes('epic')
-                ? change('issues.changeEpic')
-                : undefined,
+            ...when(can.epic, 'issues.changeEpic'),
           },
         ]
       : []),
@@ -438,10 +457,7 @@ export function issueFieldViews(
             label: 'Sprint',
             value: data.sprint ?? 'Backlog',
             mark: syncMarkView('sprint', changed.sprint),
-            onChange:
-              data.canSprint && !offScreen?.includes('sprint')
-                ? change('issues.changeSprint')
-                : undefined,
+            ...when(can.sprint, 'issues.changeSprint'),
           },
         ]
       : []),
@@ -449,9 +465,7 @@ export function issueFieldViews(
       label: 'Fix version',
       value: listValue(data.fixVersions),
       mark: syncMarkView('fix versions', changed.fixVersions),
-      ...unless(offScreen, 'fixVersions', {
-        onChange: change('issues.changeFixVersions'),
-      }),
+      ...when(can.fixVersions, 'issues.changeFixVersions'),
       opens: openRelease
         ? data.fixVersions.map((name) => ({
             name,

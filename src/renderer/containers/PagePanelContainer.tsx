@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { useIssueTools } from '../hooks/useIssueTools';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
-import type { DetailHeaderTool } from '../view-models/inboxDetailHeader';
+import type { DetailHeaderTool } from '../view-models/paneHeader';
 import { PaneHeaderPresenter } from '../presenters/PaneHeaderPresenter';
 
 /** A page's own pane: its title and its body. */
@@ -21,18 +20,10 @@ export interface PagePaneSpec {
 /**
  * A page's own right side (docs/ui-structure.md › Page layouts): an
  * epic's, a project's or a release's rail, Activity's day, an error, a
- * search result. One header shape: its title, then its tools; an issue's
- * (`toolsKey`, the epic's) when it is about one.
+ * search result. One header shape: its title, then its tools (an epic's
+ * own actions are its page's header's).
  */
-export function PagePanelContainer({
-  page,
-  toolsKey,
-}: {
-  page: PagePaneSpec;
-  /** Whose actions the header has (an epic's); none: the pane's own tools. */
-  toolsKey?: string;
-}) {
-  const tools = useIssueTools(toolsKey ?? '');
+export function PagePanelContainer({ page }: { page: PagePaneSpec }) {
   return (
     <DetailPanelLayout
       bare={!page.padded}
@@ -40,7 +31,7 @@ export function PagePanelContainer({
         <PaneHeaderPresenter
           label={page.label}
           lead={page.lead}
-          {...(toolsKey ? tools : { tools: page.tools ?? [] })}
+          tools={page.tools ?? []}
         />
       }
       body={page.body}

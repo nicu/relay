@@ -1,13 +1,18 @@
 import type { ReactNode } from 'react';
-import { HeaderBar, HeaderItem, Text, ToolButton } from '../primitives';
+import {
+  Divider,
+  HeaderBar,
+  HeaderItem,
+  Text,
+  ToolButton,
+} from '../primitives';
 import { DraftActionsPresenter } from './DraftActionsPresenter';
 import type { DraftActions } from '../view-models/draftActions';
 import { DECIDE, LEAVE, TOOL } from '../lib/headerPriority';
 import type {
   DetailHeaderLeave,
   DetailHeaderTool,
-} from '../view-models/inboxDetailHeader';
-import { DetailHeaderLeaveButtons } from './InboxDetailHeaderPresenter';
+} from '../view-models/paneHeader';
 
 /**
  * A page pane's header (an epic's rail, the Timesheet's, an error, a
@@ -62,6 +67,41 @@ export function PaneHeaderPresenter({
         </Text>
       </HeaderBar>
       <HeaderBar testId="pane-header-toolbar" toolbar actions={actions} />
+    </>
+  );
+}
+
+/** `| ↗ ⧉`: Open in tab, Open in browser, after a divider. */
+export function DetailHeaderLeaveButtons({
+  onOpenInTab,
+  openInTabShortcut,
+  onOpenInJira,
+  openInJiraShortcut,
+}: DetailHeaderLeave) {
+  if (!onOpenInTab && !onOpenInJira) return null;
+  return (
+    <>
+      <Divider vertical />
+      {onOpenInTab && (
+        <ToolButton
+          size="header"
+          testId="detail-header-open-in-tab"
+          icon="arrow-up-right"
+          label="Open in tab"
+          shortcut={openInTabShortcut}
+          onClick={onOpenInTab}
+        />
+      )}
+      {onOpenInJira && (
+        <ToolButton
+          size="header"
+          testId="detail-header-open-in-browser"
+          icon="external"
+          label="Open in browser"
+          shortcut={openInJiraShortcut}
+          onClick={onOpenInJira}
+        />
+      )}
     </>
   );
 }

@@ -21,7 +21,7 @@ async function saveDraft(page: Page, summary: string) {
   await page.getByTestId('issue-view-controls-new-issue').click();
   await page.getByTestId('new-issue-summary').fill(summary);
   await page.getByTestId('new-issue-draft').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('D-1');
 }
 
 test('a new issue stays a draft in My work until published', async ({
@@ -120,7 +120,7 @@ test('edit a draft from its page', async ({ page }) => {
 
   await show(page, 'myWork');
   await draftRow(page).dblclick();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('D-1');
 
   await page.getByTestId('issue-title').click();
   await page.getByTestId('issue-title-input').fill('Empty stock list copy');
@@ -179,7 +179,7 @@ test('discard a draft, and undo', async ({ page }) => {
   await expect(toast(page)).toHaveText(
     'Discarded draft “Empty price list copy”',
   );
-  await expect(page.getByTestId('issue-page-header-key')).toHaveCount(0);
+  await expect(page.getByTestId('issue-header-key')).toHaveCount(0);
   // Its page leaves the tabs.
   await expect(stripTab(page, 'Empty price list copy')).toHaveCount(0);
   await show(page, 'myWork');
@@ -200,12 +200,12 @@ test('a draft peeked on My work discards from its header, a published issue offe
   await show(page, 'myWork');
   await saveDraft(page, 'Empty price list copy');
   await show(page, 'myWork');
-  const panel = page.getByTestId('inbox-detail-header');
+  const panel = page.getByTestId('issue-header');
 
   // Peeked (Space); the peek follows the row picked next.
   await issueRow(page, 'NW-118').click();
   await page.keyboard.press('Space');
-  await expect(panel.getByTestId('inbox-detail-key')).toHaveText('NW-118');
+  await expect(panel.getByTestId('issue-header-key')).toHaveText('NW-118');
   await expect(panel.getByTestId('draft-publish')).toHaveCount(0);
   await expect(panel.getByTestId('draft-discard')).toHaveCount(0);
 

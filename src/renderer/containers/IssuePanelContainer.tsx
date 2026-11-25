@@ -12,35 +12,41 @@ import { useThreadEarlier } from '../hooks/useThreadEarlier';
 import { useTextHighlight } from '../hooks/useTextHighlight';
 import { useThreadTab } from '../hooks/useThreadTab';
 import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
-import { Text } from '../primitives';
+import { Loader, Text } from '../primitives';
+import { useIssueDetails } from '../data/useIssueDetails';
+import { useIssueHeader } from '../hooks/useIssueHeader';
+import { useIssueLabels } from '../hooks/useIssueLabels';
+import { useIssueLookup } from '../hooks/useIssueLookup';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { IssueHeaderPresenter } from '../presenters/IssueHeaderPresenter';
+import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import type { IssueSize } from '../view-models/issueHeader';
+import { issueUnavailable } from '../view-models/issuePanel';
 import { shownThreadTab } from '../view-models/issuePanel';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
 import { AttachmentRefPresenter } from '../presenters/AttachmentRefPresenter';
-import { IssueLabelsContainer } from './IssueLabelsContainer';
 import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { IssueThreadContainer } from './IssueThreadContainer';
 import { IssueThreadTabsContainer } from './IssueThreadTabsContainer';
 import { IssueTitleContainer } from './IssueTitleContainer';
 
-/**
- * Which panel this is: Inbox's item, or any other issue (My work, an epic,
- * search results, the issue page).
- */
-export type IssuePanelView = 'needs-me' | 'issue';
-
 interface IssuePanelContainerProps {
-  view: IssuePanelView;
+  /** Beside a list (a peek, a split page's item) or as its own page. */
+  size: IssueSize;
   /** The issue shown; none for items without one (a worklog check). */
   issueKey?: string;
   /** What the panel knows before the details load (the inbox item's issue). */
   issue?: InboxIssue;
-  /** The header row, actions included. */
-  header: ReactNode;
   /** Defaults to the issue's summary. */
   title?: string;
-  /** Why Inbox shows it, and the item's own actions; above the description. */
+  /** A peek's way back over a page's rail, over the header. */
+  crumb?: ReactNode;
+  /** Inbox's item: its triage, first in the header (`InboxTriagePresenter`). */
+  triage?: ReactNode;
+  /** Why it's here (Inbox's reason, a draft's, My work's handover); above the description. */
   reason?: ReactNode;
   /** More entries atop an Activity change's menu (Inbox's). */
   eventMenu?: (event: InboxEvent) => MenuEntry[];
@@ -55,21 +61,22 @@ interface IssuePanelContainerProps {
   highlight?: readonly string[];
   /** The tab it opens on without a `focusEvent` (a signal no longer stored: Activity). */
   startTab?: ThreadTab;
-  /** The issue's own page (a tab): a wide centred column. */
-  page?: boolean;
 }
 
 /**
- * One issue in the right panel: title, labels, why Inbox shows it, the
- * description, then tabs for the comment thread (its comment box in it)
- * and the activity. Without an issue (a worklog check), just the title and the reason.
+ * One issue at either size (docs/ui-structure.md › One issue view): the one
+ * header (`useIssueHeader`), then title, chips (a peek's; its page has the
+ * rail), why it's here, the description, then tabs for the comment thread
+ * (its comment box in it) and the activity. Not stored yet: looked up in
+ * Jira under the same header, the loader, else why it isn't there. Without
+ * an issue (a worklog check), just the triage, the title and the reason.
  */
 export function IssuePanelContainer(props: IssuePanelContainerProps) {
-  const { issueKey, header, title, reason } = props;
+  const { issueKey, title, reason, triage } = props;
   if (!issueKey) {
     return (
       <IssuePanelLayout
-        header={header}
+        header={<IssueHeaderPresenter triage={triage} />}
         title={
           <Text variant="subtitle" as="h2">
             {title ?? ''}
@@ -79,12 +86,53 @@ export function IssuePanelContainer(props: IssuePanelContainerProps) {
       />
     );
   }
-  return <IssueWithDetails {...props} issueKey={issueKey} />;
+  return <IssueLoaded {...props} issueKey={issueKey} />;
+}
+
+/** The header at once; the issue once it's stored, else why not. */
+function IssueLoaded(props: IssuePanelContainerProps & { issueKey: string }) {
+  const { size, issueKey, issue: known, crumb, triage } = props;
+  const details = useIssueDetails(issueKey);
+  const view = useIssueHeader(issueKey, { size, known });
+  const header = (
+    <IssueHeaderPresenter view={view} crumb={crumb} triage={triage} />
+  );
+  // Not stored and nothing fetching it: looked up in Jira; why it isn't
+  // here once that's known. Inbox's item draws what it knows meanwhile.
+  const failed = useIssueLookup(issueKey, details);
+  const phase = useLoaderVisible(
+    !details.data && !failed && !known,
+    `issue:${issueKey}`,
+  );
+  const full = size === 'full';
+  if (!details.data && !known) {
+    return (
+      <IssuePanelLayout
+        page={full}
+        header={header}
+        title={null}
+        body={
+          failed ? (
+            <MessagePresenter {...issueUnavailable(issueKey, failed)} />
+          ) : (
+            phase === 'loader' && (
+              <Loader
+                size={full ? 'page' : 'panel'}
+                label="Loading issue…"
+                detail={full ? 'Fetching from Jira' : undefined}
+              />
+            )
+          )
+        }
+      />
+    );
+  }
+  return <IssueWithDetails {...props} header={header} />;
 }
 
 /** The panel for a known issue. Leaving it marks it seen, so its New markers hold while it's open. */
 function IssueWithDetails({
-  view,
+  size,
   issueKey,
   issue: known,
   header,
@@ -95,10 +143,11 @@ function IssueWithDetails({
   focusComment,
   highlight,
   startTab,
-  page,
-}: IssuePanelContainerProps & { issueKey: string }) {
+}: IssuePanelContainerProps & { issueKey: string; header: ReactNode }) {
+  const page = size === 'full';
   const panel = useIssuePanel(issueKey, known);
   const { data, issue, hasDetails, fetched, state, message, tabs } = panel;
+  const labels = useIssueLabels(issueKey, issue, data);
   const linkFor = useIssueLinks();
   const root = useRef<HTMLDivElement>(null);
   useTextHighlight(root, highlight);
@@ -114,7 +163,6 @@ function IssueWithDetails({
   const folds = useThreadEarlier(issueKey);
   const composer = useIssueComposer({
     issueKey,
-    inbox: view === 'needs-me',
     comments: panel.comments,
     mine: panel.mine,
     focusComment: focus.comment,
@@ -134,11 +182,9 @@ function IssueWithDetails({
           page={page}
         />
       }
-      labels={
-        issue && (
-          <IssueLabelsContainer issueKey={issueKey} issue={issue} data={data} />
-        )
-      }
+      // Its page has the rail (and the header its status and assignee);
+      // beside a list, every chip under the title.
+      labels={!page && labels && <IssueLabelsPresenter view={labels} />}
       reason={reason}
       description={
         hasDetails && (

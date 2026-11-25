@@ -30,7 +30,7 @@ test('an epic shows its head, its progress and its issues', async ({
   await expect(page.getByTestId('epic-progress-label')).toContainText(/\d/);
   await expect(page.getByTestId('issue-row')).toHaveCount(6);
   await expect(issueRow(page, 'NW-127')).toBeVisible();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-100');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-100');
 });
 
 test('list, board and timeline show the same issues', async ({ page }) => {

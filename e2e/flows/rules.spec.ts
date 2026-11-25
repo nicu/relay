@@ -36,23 +36,13 @@ test('open a rule and read it', async ({ page }) => {
   await expect(page.getByTestId('rule-condition-row').first()).toBeVisible();
 });
 
-test('Rules opens from Inbox and the sidebar’s Automation, not a row of its own', async ({
-  page,
-}) => {
+test('Rules opens from Inbox, not a row of its own', async ({ page }) => {
   await ready(page);
   await expect(
     page.locator('[data-testid="sidebar-nav"][data-nav-id="rules"]'),
   ).toHaveCount(0);
   await page.getByTestId('list-page-header-rules').click();
   await expect(rule(page, 'Mentioned me')).toBeVisible();
-
-  // The sidebar footer's Automation: a menu of Rules, Skills and Playbooks.
-  await show(page, 'myWork');
-  await page.getByTestId('sidebar-automation').click();
-  await expect(page.getByTestId('menu-item-nav-skills')).toBeVisible();
-  await expect(page.getByTestId('menu-item-nav-playbooks')).toBeVisible();
-  await page.getByTestId('menu-item-nav-rules').click();
-  await expect(page.getByTestId('rules-page')).toBeVisible();
 });
 
 test('toggle a rule, and undo', async ({ page }) => {

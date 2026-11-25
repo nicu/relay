@@ -86,7 +86,7 @@ test('log time on an issue, see the block, delete it, undo', async ({
   await openIssue(page, 'NW-118');
   await expect(page.getByTestId('issue-tabs-worklogs-count')).toHaveText('0');
 
-  await page.getByTestId('issue-page-header-log-time').click();
+  await page.getByTestId('issue-header-log-time').click();
   await expect(page.getByTestId('log-time-title')).toContainText('NW-118');
   await page.getByTestId('worklog-fields-duration').fill('2h 30m');
   await page.getByTestId('worklog-fields-comment').fill('Unknown-product copy');
@@ -179,7 +179,7 @@ test('a block’s menu edits and deletes it, on the week and the month', async (
 test('a time that makes no sense is refused', async ({ page }) => {
   await ready(page);
   await openIssue(page, 'NW-118');
-  await page.getByTestId('issue-page-header-log-time').click();
+  await page.getByTestId('issue-header-log-time').click();
   await page.getByTestId('worklog-fields-duration').fill('nonsense');
   await page.getByTestId('log-time-submit').click();
   await expect(page.getByTestId('log-time')).toBeVisible();

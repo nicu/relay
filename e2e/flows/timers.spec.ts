@@ -18,7 +18,7 @@ import {
 const timerRows = (page: Page) => page.getByTestId('sidebar-timer');
 const timerRow = (page: Page, key: string) =>
   page.locator(`[data-testid="sidebar-timer"][data-issue-key="${key}"]`);
-const headerTimer = (page: Page) => page.getByTestId('issue-page-header-timer');
+const headerTimer = (page: Page) => page.getByTestId('issue-header-timer');
 
 // Two of the demo's issues in My work.
 const FIRST = 'NW-118';
@@ -77,7 +77,7 @@ test('a timer row opens its issue, and its menu switches to it', async ({
   await expect(timerRows(page)).toHaveCount(2);
 
   await timerRow(page, second).click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText(second);
+  await expect(page.getByTestId('issue-header-key')).toHaveText(second);
 
   await timerRow(page, second).click({ button: 'right' });
   await pick(page, 'timers-switch');

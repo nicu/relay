@@ -2,16 +2,13 @@ import type { Ref } from 'react';
 import { commandEntry } from '../view-models/commandEntry';
 import type { InboxEvent, InboxItem } from '../../shared/data/inbox';
 import { itemAsk, itemReason } from '../../shared/inbox-notes';
-import { statusView } from '../../shared/workflow';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useInboxItemActions } from '../hooks/useInboxItemActions';
 import { useInboxShortcuts } from '../hooks/useInboxShortcuts';
-import { useIssueLinks } from '../hooks/useIssueLinks';
-import { useIssueTools } from '../hooks/useIssueTools';
 import { useNow } from '../hooks/useNow';
-import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
+import { InboxTriagePresenter } from '../presenters/InboxTriagePresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { readToggleView } from '../view-models/inboxTree';
 import { itemRow } from '../view-models/inboxItem';
@@ -29,10 +26,7 @@ export function InboxItemDetailContainer({
 }) {
   const now = useNow();
   const [cursor] = useInboxCursor();
-  const linkFor = useIssueLinks();
   const shortcuts = useInboxShortcuts();
-  // The item's issue's Log time, Copy link and way out, after the triage.
-  const tools = useIssueTools(item.issue?.key ?? '');
   const actions = useInboxItemActions(item);
 
   const { issue } = item;
@@ -60,36 +54,31 @@ export function InboxItemDetailContainer({
   return (
     <IssuePanelContainer
       key={item.id}
-      view="needs-me"
+      size="peek"
       issueKey={issue?.key}
       issue={issue}
       focusEvent={item.headline}
       title={row.title}
-      header={
-        <InboxDetailHeaderPresenter
-          issueKey={row.issueKey}
-          type={row.type}
-          status={issue ? statusView(issue.status) : undefined}
-          keyLink={issue ? linkFor(issue.key) : undefined}
-          actions={{
-            read: readToggleView(item.unread),
-            onToggleRead: () =>
-              void runCommand('inbox.toggleReadSelected', undefined),
-            onSnooze: () => void runCommand('inbox.snoozeSelected', undefined),
-            onDone: () => void runCommand('inbox.doneSelected', undefined),
-            onDismiss: () =>
-              void runCommand('inbox.dismissSelected', undefined),
-            onHideLikeThis:
-              issue && item.events.length > 0
-                ? () => void runCommand('rules.fromEvent', { itemId: item.id })
-                : undefined,
-            shortcuts,
-          }}
-          {...(issue ? tools : {})}
-          snoozeRef={snoozeRef}
-          snoozeOpen={cursor.snoozeMenu}
-        />
-      }
+      // Inbox's slots in the one issue view: its triage first in the
+      // header, and why it's here over the description.
+      // Called, not mounted: the header folds each of its buttons.
+      triage={InboxTriagePresenter({
+        actions: {
+          read: readToggleView(item.unread),
+          onToggleRead: () =>
+            void runCommand('inbox.toggleReadSelected', undefined),
+          onSnooze: () => void runCommand('inbox.snoozeSelected', undefined),
+          onDone: () => void runCommand('inbox.doneSelected', undefined),
+          onDismiss: () => void runCommand('inbox.dismissSelected', undefined),
+          onHideLikeThis:
+            issue && item.events.length > 0
+              ? () => void runCommand('rules.fromEvent', { itemId: item.id })
+              : undefined,
+          shortcuts,
+        },
+        snoozeRef,
+        snoozeOpen: cursor.snoozeMenu,
+      })}
       eventMenu={eventMenu}
       reason={
         <>

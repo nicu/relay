@@ -18,6 +18,7 @@ import {
   devRowViews,
   epicFieldViews,
   fieldActionTitle,
+  fieldChanges,
   issueFieldViews,
   linkView,
   releaseView,
@@ -336,5 +337,34 @@ describe('fieldRows', () => {
       ['issue-assignee', 'Change lead'],
       ['issue-story-points', undefined],
     ]);
+  });
+});
+
+describe('fieldChanges', () => {
+  it('is one rule for the rail and the chips: off-screen fields and empty choices change nothing', () => {
+    const data = details({
+      epicChoices: [{ key: 'NW-5', summary: 'Payments' }],
+      canSprint: true,
+    });
+    expect(fieldChanges(data, undefined)).toMatchObject({
+      status: true,
+      assignee: true,
+      priority: true,
+      epic: true,
+      sprint: true,
+    });
+    const off = fieldChanges(data, ['priority', 'epic']);
+    expect(off).toMatchObject({ priority: false, epic: false, sprint: true });
+    // The rail offers the same: the priority row opens nothing.
+    const rows = issueFieldViews(data, {
+      ...actions(),
+      offScreen: ['priority', 'epic'],
+    });
+    expect(field(rows, 'Priority')?.onChange).toBeUndefined();
+    expect(field(rows, 'Sprint')?.onChange).toBeDefined();
+    expect(fieldChanges(details(), undefined)).toMatchObject({
+      epic: false,
+      sprint: false,
+    });
   });
 });

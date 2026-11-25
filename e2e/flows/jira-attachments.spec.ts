@@ -27,7 +27,7 @@ async function attach(
   mimeType = 'text/plain',
 ) {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-page-header-attach').click();
+  await page.getByTestId('issue-header-attach').click();
   await (await chooser).setFiles({ name, mimeType, buffer: content });
 }
 

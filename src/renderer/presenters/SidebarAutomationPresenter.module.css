@@ -1,6 +1,0 @@
-/* A row of the tree's height, filling the footer's width. */
-.row {
-  display: block;
-  width: 100%;
-  height: var(--row-h);
-}

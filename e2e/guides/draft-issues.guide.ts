@@ -30,7 +30,7 @@ async function fillForm(page: Page, summary: string, description?: string) {
 /** Saves the form as a draft, and sees it open under its own key. */
 async function saveDraft(page: Page, key: string) {
   await page.getByTestId('new-issue-draft').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText(key);
+  await expect(page.getByTestId('issue-header-key')).toHaveText(key);
 }
 
 test('drafts: a plan, a note, a comment and a file, then published', async ({
@@ -80,7 +80,7 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   // The draft's own page: a comment and a file, both waiting for Publish.
   await show(page, 'myWork');
   await issueRow(page, 'D-1').dblclick();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('D-1');
   await page.getByTestId('editor-comment').click();
   await page.keyboard.type(
     'Check with purchasing how long we must keep a supplier’s old prices.',
@@ -88,7 +88,7 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   await page.getByTestId('issue-composer-comment').click();
   await expect(page.getByTestId('comment-body')).toContainText('purchasing');
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-page-header-attach').click();
+  await page.getByTestId('issue-header-attach').click();
   await (
     await chooser
   ).setFiles({
@@ -117,7 +117,7 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   await page.keyboard.press('Enter');
   // Once Jira has it, its page opens: the fake Jira keys it after the
   // project's last issue.
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText(made, {
+  await expect(page.getByTestId('issue-header-key')).toHaveText(made, {
     timeout: 20_000,
   });
   await show(page, 'myWork');

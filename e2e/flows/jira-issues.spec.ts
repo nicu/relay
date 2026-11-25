@@ -224,7 +224,7 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await expect(row.getByTestId('issue-row-key')).toHaveText(made);
   // The tab's history follows it to Jira's key: back is its page under Jira's key.
   await page.getByTestId('history-nav-back').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText(made);
+  await expect(page.getByTestId('issue-header-key')).toHaveText(made);
   await show(page, 'myWork');
   await row.click();
   await page.keyboard.press('Space');

@@ -33,8 +33,8 @@ export async function modKey(page: Page): Promise<'Meta' | 'Control'> {
 
 /**
  * Each page by how it opens (`keymap.ts`), and what shows when it has: the
- * work pages by ⌘1–9 in the sidebar's order, Rules and Skills (the sidebar
- * footer's Automation) by command.
+ * work pages by ⌘1–9 in the sidebar's order, Rules and Skills (in no sidebar
+ * row) by command.
  */
 export const PAGES = {
   inbox: ['Mod+1', 'inbox-page'],
@@ -136,14 +136,23 @@ export const issueRow = (page: Page, key: string) =>
 export const issueCard = (page: Page, key: string) =>
   ofIssue(page, 'issue-card', key);
 
-/** What the issue shown says about itself: its chips under the title. */
+/**
+ * What the issue shown says about itself: its title and, beside a list,
+ * its chips under it; on its page its status and assignee are its
+ * header's (`issue-header`).
+ */
 export const issueHead = (page: Page) => page.getByTestId('issue-panel-header');
-export const issueStatus = (page: Page) =>
-  issueHead(page).getByTestId('issue-status');
-export const issueAssignee = (page: Page) =>
-  issueHead(page).getByTestId('issue-assignee');
+const headChip = (page: Page, id: string) =>
+  issueHead(page)
+    .getByTestId(id)
+    .or(page.getByTestId('issue-header').getByTestId(id));
+export const issueStatus = (page: Page) => headChip(page, 'issue-status');
+export const issueAssignee = (page: Page) => headChip(page, 'issue-assignee');
+/** Its priority: a peek's chip, or the rail's row on its page. */
 export const issuePriority = (page: Page) =>
-  issueHead(page).getByTestId('issue-priority');
+  issueHead(page)
+    .getByTestId('issue-priority')
+    .or(page.getByTestId('issue-details').getByTestId('issue-priority'));
 
 export const toast = (page: Page) => page.getByTestId('toast-message');
 
@@ -165,7 +174,7 @@ export async function redo(page: Page, what: string | RegExp) {
 export async function openIssue(page: Page, key: string) {
   await show(page, 'myWork');
   await issueRow(page, key).dblclick();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText(key);
+  await expect(page.getByTestId('issue-header-key')).toHaveText(key);
 }
 
 /** A comment in the issue's thread shown, by what it says. */

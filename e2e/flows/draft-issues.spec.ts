@@ -15,14 +15,14 @@ async function draftWithCommentAndFile(page: Page, summary: string) {
   await page.getByTestId('issue-view-controls-new-issue').click();
   await page.getByTestId('new-issue-summary').fill(summary);
   await page.getByTestId('new-issue-draft').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('D-1');
 
   await page.getByTestId('editor-comment').click();
   await page.keyboard.type('Check how long we keep old prices');
   await page.getByTestId('issue-composer-comment').click();
   await expect(page.getByTestId('comment-body')).toContainText('old prices');
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-page-header-attach').click();
+  await page.getByTestId('issue-header-attach').click();
   await (
     await chooser
   ).setFiles({
@@ -49,7 +49,7 @@ test('publishing a draft opens the issue Jira made, its comment and file after i
   await page.getByTestId('draft-publish').click();
 
   // The fake Jira keys it after the project's last issue.
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText(made);
+  await expect(page.getByTestId('issue-header-key')).toHaveText(made);
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Price history for each product',
   );
@@ -93,7 +93,7 @@ test('a draft Jira refuses stays the draft, on its page, with Jira’s reason', 
   await expect(toast(page)).toContainText(
     'Couldn’t publish D-1: Summaries need a product code.',
   );
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('D-1');
   await expect(page.getByTestId('draft-publish')).toBeVisible();
   await expect(page.getByTestId('comment-body')).toContainText('old prices');
   // Nothing waits for Jira, and nothing of it went.
@@ -117,15 +117,12 @@ test('a draft peeked on My work publishes from its header', async ({
   await page.getByTestId('issue-view-controls-new-issue').click();
   await page.getByTestId('new-issue-summary').fill('Price history export');
   await page.getByTestId('new-issue-draft').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('D-1');
   await show(page, 'myWork');
 
   await issueRow(page, 'D-1').click();
   await page.keyboard.press('Space');
-  await page
-    .getByTestId('inbox-detail-header')
-    .getByTestId('draft-publish')
-    .click();
+  await page.getByTestId('issue-header').getByTestId('draft-publish').click();
 
   const created = await jira.request({ method: 'POST', path: `${API}/issue` });
   expect(created.body).toMatchObject({

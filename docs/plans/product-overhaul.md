@@ -1,6 +1,6 @@
 # Product overhaul (Nov 24, 2026)
 
-Status: Phase 0 built (Nov 24) and phase 1 built (Nov 25), on branch `product-overhaul`; phases 2–8 planned. Follows [overhaul.md](overhaul.md), which fixed how the code is built; this one fixes what the app is. It decides overhaul.md's open "two sets of tabs" question (option D).
+Status: Phases 0 and 1 (Nov 24–25) and phase 2 (Nov 25) built, on branch `product-overhaul`; phases 3–8 planned. Follows [overhaul.md](overhaul.md), which fixed how the code is built; this one fixes what the app is. It decides overhaul.md's open "two sets of tabs" question (option D).
 
 ## What Relay is
 
@@ -74,7 +74,7 @@ Line 1 and line 3.
 ### Sidebar and tabs
 
 - **Work pages**: Inbox, My work, Triage, Timesheet, Activity, Releases, Assistant. ⌘1–9 are these, in this order.
-- **Automation** is one footer row (Rules, Skills and Playbooks until phase 5 makes them one page). **Errors** stays the footer badge. **Captures** stays a page reached from ⌘K and the Go menu, until it has a home.
+- **Automation** has no sidebar row (tried as a footer row, dropped on Nov 25): Rules, Skills and Playbooks open from ⌘K, Go and their links until phase 5 makes them one page. **Errors** stays the footer badge. **Captures** stays a page reached from ⌘K and the Go menu, until it has a home.
 - **The tab strip hides while a window has one tab** (View › Always show tabs).
 
 **You test:** every page with nothing selected, with a row selected, peeking and opening; switching tabs and back; ⌘1–9.

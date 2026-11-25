@@ -74,7 +74,7 @@ test('changes made offline, marked until Jira has them', async ({
     .getByTestId('comment')
     .filter({ hasText: 'Checked the unknown-product copy' });
   await expect(comment.getByTestId('sync-mark')).toBeVisible();
-  await page.getByTestId('issue-page-header-log-time').click();
+  await page.getByTestId('issue-header-log-time').click();
   await page.getByTestId('worklog-fields-duration').fill('1h 30m');
   await page.getByTestId('worklog-fields-comment').fill('Unknown-product copy');
   await page.getByTestId('log-time-submit').click();
@@ -109,7 +109,7 @@ test('files attached while offline', async ({ app, page, shot }) => {
 
   // Two files from the header's paperclip: a screenshot and some notes.
   const chooser = page.waitForEvent('filechooser');
-  await page.getByTestId('issue-page-header-attach').click();
+  await page.getByTestId('issue-header-attach').click();
   await (
     await chooser
   ).setFiles([

@@ -340,13 +340,6 @@ export const WORK_PAGES = [
   'assistant',
 ] as const;
 
-/** The pages behind the sidebar footer's Automation row. */
-export const AUTOMATION_PAGES: readonly string[] = [
-  'rules',
-  'skills',
-  'playbooks',
-];
-
 /** The fixed pages' names and icons, as the sidebar and the tabs show them. */
 export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
   inbox: { title: 'Inbox', icon: 'inbox' },

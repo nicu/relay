@@ -43,7 +43,7 @@ test('record a decision from a comment and see it in the epic’s rail', async (
 
   // A click opens where it was decided.
   await row.click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-112');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-112');
 
   // Undo takes it back off the record.
   await undo(page, 'Record decision on NW-100');

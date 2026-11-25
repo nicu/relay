@@ -66,11 +66,11 @@ test('pages, issues, epics and a search in tabs, each with its own back and forw
 
   // The first tab still has its own history: back from NW-118 to My work.
   await stripTab(page, 'NW-118').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
   await back(page).click();
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
   await forward(page).click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
 
   // ⇧⌘] walks the tabs in strip order.
   await press(page, 'Mod+Shift+]');
@@ -109,7 +109,7 @@ test('pin, close, undo, Recently viewed, and a restart keeps them', async ({
   await page.keyboard.type('Close All Tabs');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('strip-tab')).toHaveCount(0);
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
   await page.getByTestId('history-nav-recent').click();
   await expect(page.getByTestId('menu-item-timesheet')).toBeVisible();
   // Its button toggles it, as every menu button does.

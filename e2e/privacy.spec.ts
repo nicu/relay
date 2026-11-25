@@ -342,7 +342,7 @@ test('opening anything outside the app only records it', async ({
   await trapSystem(app);
   await openIssue(page, 'NW-118');
 
-  await page.getByTestId('issue-page-header-open-in-browser').click();
+  await page.getByTestId('issue-header-open-in-browser').click();
   await expect
     .poll(() => outbound(app))
     .toContainEqual({

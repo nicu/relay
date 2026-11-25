@@ -6,7 +6,6 @@ import {
   activityViewOf,
   currentPage,
   listViewOf,
-  AUTOMATION_PAGES,
   pageLayout,
   pageScope,
   pageView,
@@ -125,7 +124,7 @@ describe('the right side', () => {
 });
 
 describe('the sidebar’s pages', () => {
-  it('are the work pages in order, automation apart', () => {
+  it('are the work pages in order', () => {
     expect(WORK_PAGES).toEqual([
       'inbox',
       'my-work',
@@ -135,7 +134,6 @@ describe('the sidebar’s pages', () => {
       'releases',
       'assistant',
     ]);
-    expect(AUTOMATION_PAGES).toEqual(['rules', 'skills', 'playbooks']);
   });
 
   it('open with ⌘1–9 in that order, and nothing else does', () => {

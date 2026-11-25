@@ -26,7 +26,6 @@ import {
   withFoldToggles,
 } from '../view-models/sidebar';
 import { SidebarHeaderContainer } from './SidebarHeaderContainer';
-import { SidebarAutomationContainer } from './SidebarAutomationContainer';
 import { SidebarStatusContainer } from './SidebarStatusContainer';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
@@ -172,12 +171,7 @@ export function SidebarContainer({
           )}
         />
       }
-      footer={
-        <>
-          <SidebarAutomationContainer activeId={activeId} compact={compact} />
-          <SidebarStatusContainer compact={compact} />
-        </>
-      }
+      footer={<SidebarStatusContainer compact={compact} />}
     />
   );
 }

@@ -1,0 +1,75 @@
+import type { InboxIssue } from '../../shared/data/inbox';
+import type { IssueDetails } from '../../shared/data/issue-models';
+import { openBlockers } from '../../shared/issue-relations';
+import { epicView, priorityLevel, statusView } from '../../shared/workflow';
+import {
+  issueLabelsView,
+  type IssueLabelsView,
+} from '../view-models/issuePanel';
+import { fieldChanges } from '../view-models/issueRail';
+import { syncMarkView } from '../view-models/syncStatus';
+import { issueKeyProject } from '../../shared/issue-key';
+import { useStore } from './useStore';
+import { runCommand } from './useCommands';
+
+/**
+ * An issue's chips, shaped once (`issueLabelsView`) for every place that
+ * draws them: the issue header's status and assignee, a peek's row under
+ * the title, the hover preview. Each opens its field's menu once the
+ * details are in, by the rail's rule (`fieldChanges`: not a field the
+ * issue's edit screen turns down); none before the issue is known.
+ */
+export function useIssueLabels(
+  issueKey: string,
+  issue: InboxIssue | undefined,
+  data: IssueDetails | null | undefined,
+): IssueLabelsView | undefined {
+  const { offScreen } = useStore('jira.siteFields');
+  if (!issue) return undefined;
+  const can = data
+    ? fieldChanges(data, offScreen[issueKeyProject(issueKey)])
+    : undefined;
+  const change = (
+    command:
+      | 'issues.changeStatus'
+      | 'issues.changeAssignee'
+      | 'issues.changePriority'
+      | 'issues.changeEpic'
+      | 'issues.changeSprint'
+      | 'issues.addRelation'
+      | 'issues.showFields',
+    allowed: unknown = data,
+  ) =>
+    allowed ? () => void runCommand(command, { key: issueKey }) : undefined;
+  // What blocks it and isn't done: the chip opens the first.
+  const blockers = data ? openBlockers(data.related) : [];
+  const { epic } = issue;
+  return issueLabelsView({
+    status: statusView(issue.status),
+    assignee: data?.assignee,
+    priority: data?.priority
+      ? { name: data.priority, level: priorityLevel(data.priority) }
+      : undefined,
+    epic: epic ? epicView(epic) : undefined,
+    sprint: data?.sprint,
+    blockers,
+    onBlockedBy:
+      blockers[0] &&
+      (() => void runCommand('issues.open', { key: blockers[0].key })),
+    onStatus: change('issues.changeStatus', can?.status),
+    onAssignee: change('issues.changeAssignee', can?.assignee),
+    onPriority: change(
+      'issues.changePriority',
+      can?.priority && data && data.priorityChoices.length > 0,
+    ),
+    onEpic: change('issues.changeEpic', can?.epic),
+    onSprint: change('issues.changeSprint', can?.sprint),
+    onLink: change('issues.addRelation'),
+    onMore: change('issues.showFields'),
+    sprintSync: syncMarkView('sprint', data?.pendingFields.fields.sprint),
+    prioritySync: syncMarkView('priority', data?.pendingFields.fields.priority),
+    epicSync: syncMarkView('epic', data?.pendingFields.fields.epic),
+    statusSync: syncMarkView('status', data?.pendingFields.status),
+    assigneeSync: syncMarkView('assignee', data?.pendingFields.assignee),
+  });
+}

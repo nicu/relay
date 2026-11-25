@@ -56,7 +56,7 @@ test('Ctrl+K finds an issue, by key and by words', async ({ page }) => {
   await expect(paletteIssue(page, 'NW-221')).toBeVisible();
 
   await press(page, 'Enter');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-221');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-221');
 });
 
 test('a query with > lists only commands', async ({ page }) => {
@@ -107,7 +107,7 @@ test('Ctrl+P opens an issue', async ({ page }) => {
 
   await press(page, 'Enter');
 
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-121');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-121');
   await expect(page.getByTestId('quick-open')).toHaveCount(0);
 });
 
@@ -117,7 +117,7 @@ test('Ctrl+P lists what was opened last first', async ({ page }) => {
   await page.getByTestId('quick-open-input').fill('Lead times');
   await expect(paletteIssue(page, 'NW-121')).toBeVisible();
   await press(page, 'Enter');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-121');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-121');
 
   await press(page, 'Mod+P');
   await expect(page.getByTestId('palette-item').first()).toContainText(
@@ -134,7 +134,7 @@ test('Ctrl+P’s Pinned and In tabs list their issues with nothing typed', async
   await openIssue(page, 'NW-118');
   await press(page, 'Mod+T');
   await openIssue(page, 'NW-121');
-  await page.getByTestId('issue-page-header-pin').click();
+  await page.getByTestId('issue-header-pin').click();
   await expect(toast(page)).toHaveText('Pinned NW-121');
 
   await press(page, 'Mod+P');

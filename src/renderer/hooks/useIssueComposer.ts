@@ -34,15 +34,12 @@ type Replying = { key: string; id: string } & ReturnType<typeof replyTarget>;
  */
 export function useIssueComposer({
   issueKey,
-  inbox,
   comments,
   mine,
   focusComment,
   onShowComments,
 }: {
   issueKey: string;
-  /** Inbox's item: it says Reply to the last person, not Comment on. */
-  inbox: boolean;
   comments: IssueComment[];
   mine: (comment: IssueComment) => boolean;
   /** The comment Inbox opened at: what a reply answers unless told. */
@@ -150,7 +147,9 @@ export function useIssueComposer({
       placeholder: composerPlaceholder(
         issueKey,
         undefined,
-        inbox ? lastByOther(comments, mine)?.author?.name : undefined,
+        // Every issue view alike: whom a reply would answer, the last
+        // person who isn't you.
+        lastByOther(comments, mine)?.author?.name,
       ),
       editorRef: editor,
       onChange: (doc: RichNode) => setDraft({ key: issueKey, doc }),

@@ -53,7 +53,6 @@ export function WindowInspectorContainer({
           lead: <Swatch tone={epicTone(pageIssue)} />,
           body: <EpicRailContainer issueKey={pageIssue} />,
         }}
-        toolsKey={pageIssue}
       />
     );
   }

@@ -31,8 +31,8 @@ test('triage in Inbox, change the issue, see it in My work, undo from there', as
 
   // Jump to the issue that needs work.
   await inboxRow(page, 'NW-118').click();
-  await page.getByTestId('inbox-detail-key-link').click();
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await page.getByTestId('issue-header-key-link').click();
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
 
   // Change it.
   await choose(page, issueStatus(page), 'in-review');
@@ -54,7 +54,7 @@ test('triage in Inbox, change the issue, see it in My work, undo from there', as
 
   // Undo from here goes back to where the step was made.
   await undo(page, 'Move NW-118 to In Review');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
   await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(waiting(page)).toHaveCount(0);
 
@@ -121,7 +121,7 @@ test('a morning: inbox zero, log the time, and it all stays offline', async ({
   // Log it against the issue, from Ctrl+K.
   await palette(page, 'NW-204');
   await press(page, 'Enter');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-204');
+  await expect(page.getByTestId('issue-header-key')).toHaveText('NW-204');
   await press(page, 'Mod+Shift+L');
   await page.getByTestId('worklog-fields-duration').fill('1h');
   await page.getByTestId('log-time-submit').click();

@@ -129,7 +129,7 @@ test('the keyboard moves the day, opens the issue and moves its due date', async
   await expect(cursor).toHaveCount(1);
   const key = await cursor.getAttribute('data-issue-key');
   await press(page, 'Enter');
-  await expect(page.getByTestId('issue-page-header-key')).toHaveText(key ?? '');
+  await expect(page.getByTestId('issue-header-key')).toHaveText(key ?? '');
 });
 
 test('a day on its own lists its issues as rows', async ({ page }) => {

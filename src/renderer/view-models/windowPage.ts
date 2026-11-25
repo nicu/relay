@@ -19,7 +19,7 @@ export function peekCrumbName(title: PageTitle): string {
 
 /**
  * The sidebar's pages, the work pages in their order (`WORK_PAGES`; Rules,
- * Skills and Playbooks are the footer's Automation, Errors its badge,
+ * Skills and Playbooks open from ⌘K and their links, Errors is the footer's badge,
  * Captures ⌘K's and the Go menu's): Inbox counts what's new for you (its `unread`, as
  * main counts it), My work everything open on your plate; the Assistant
  * only once a model is set up.

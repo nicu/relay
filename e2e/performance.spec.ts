@@ -5,6 +5,7 @@ import {
   PAGES,
   PAGES_WITHOUT_MODEL,
   type PageName,
+  openPage,
   press,
   ready,
   show,
@@ -45,9 +46,9 @@ const shownPage = (page: Page) =>
  * share My work's title, hence the page too).
  */
 async function showPage(page: Page, name: PageName) {
-  const [keys, shown] = PAGES[name];
+  const [how, shown] = PAGES[name];
   const was = await shownPage(page);
-  await press(page, keys);
+  await openPage(page, how);
   await page.waitForFunction(
     ([testId, before]) =>
       (

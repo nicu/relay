@@ -29,8 +29,10 @@ function fakeMain({ late = false } = {}) {
     if (late) setTimeout(() => act(send), 10);
     else send();
   };
-  // Each test starts with no tabs, whatever the last one left.
+  // Each test starts with no tabs, whatever the last one left, and the
+  // strip shown with one too (View › Always Show Tabs) so it can be read.
   state = EMPTY_TABS;
+  bridge.setPreferences({ alwaysShowTabs: true });
   bridge.setStore('tabs', { ...state, issues: {} });
   bridge.onCommand('tabs.open', ({ page }: { page: string }) => {
     const id = `t${++made}`;
@@ -265,4 +267,17 @@ it('keeps a pinned tab on its page: browsing from it shows another tab', async (
   act(() => navigation.go('my-work'));
   await waitFor(() => expect(shown()).toBe('my-work'));
   expect(stripTabs()).toHaveLength(2);
+});
+
+it('hides the strip while the window has one tab, unless asked to show it', async () => {
+  const bridge = fakeMain();
+  bridge.setPreferences({ alwaysShowTabs: false });
+  renderApp(<Window />);
+  await waitFor(() => expect(shown()).toBe('inbox'));
+  expect(screen.queryByTestId('strip-tab')).toBeNull();
+  await act(() => runCommand('tabs.new', undefined));
+  await waitFor(() => expect(stripTabs()).toHaveLength(2));
+  act(() => bridge.setPreferences({ alwaysShowTabs: true }));
+  await act(() => runCommand('tabs.close', { ids: [state.tabs[1].id] }));
+  await waitFor(() => expect(stripTabs()).toHaveLength(1));
 });

@@ -17,6 +17,7 @@ import { ActivityLanesPresenter } from '../presenters/ActivityLanesPresenter';
 import { ActivityWeeksPresenter } from '../presenters/ActivityWeeksPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
+import { useActivityViews } from '../hooks/useActivityViews';
 import { Loader, Notice } from '../primitives';
 import {
   lanesBySlot,
@@ -34,7 +35,7 @@ const DAY_KEYS = [
 /**
  * What the user did, from Jira and the linked repositories, as heatmaps
  * (docs/plans/activity.md): the weeks up to the shown day, per source, and
- * that day by half hour (the day's standup is My work's Standup view,
+ * that day by half hour (the day's standup is its Standup view,
  * `StandupViewContainer`). Showing it
  * scans git and reads Jira in the background; what is stored shows
  * meanwhile.
@@ -121,9 +122,11 @@ export function ActivityPageContainer() {
       <Notice>Link repositories in Settings to see your commits here.</Notice>
     ) : null;
 
+  const views = useActivityViews('activity');
   const header = (
     <WeekHeaderPresenter
       panelToggle={panelToggle}
+      views={views}
       title={formatDay(parseIsoDate(cursor.day))}
       previousLabel="Previous day"
       nextLabel="Next day"

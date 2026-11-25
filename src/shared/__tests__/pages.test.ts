@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { MockInboxIssue, MockInboxItem } from '../../test/mocks/inbox.mock';
+import { KEYMAP } from '../keymap';
 import { MockIssue, MockIssueRef } from '../../test/mocks/models.mock';
 import {
   activityViewOf,
   currentPage,
   listViewOf,
-  hasSwitchedPanel,
+  AUTOMATION_PAGES,
+  pageLayout,
   pageScope,
   pageView,
-  panelKind,
-  panelVariant,
   panelWidthKind,
+  peekListView,
+  railKind,
+  WORK_PAGES,
   pageTitle,
   releasePage,
   PROJECT_EMPTY,
@@ -55,36 +58,103 @@ describe('pageView', () => {
   });
 });
 
-describe('the right panel', () => {
-  it('shows a page with a panel of its own edge to edge', () => {
+describe('the right side', () => {
+  it('lays out each page one of three ways', () => {
     for (const id of [
       'inbox',
-      'my-work',
+      'triage',
       'timesheet',
+      'errors',
+      'captures',
       'rules',
-      'issue:ONE-1',
-    ]) {
-      expect(panelVariant(page(id))).toBe('detail');
-    }
+      'skills',
+      'playbooks',
+    ])
+      expect(pageLayout(page(id)), id).toBe('split');
+    for (const view of [
+      page('issue:ONE-12', 'Story'),
+      page('epic:ONE-5'),
+      page('project:PAY'),
+      page('release:#4.2'),
+      page('releases'),
+      page('activity'),
+      page('standup'),
+      page('assistant'),
+    ])
+      expect(pageLayout(view), view.id).toBe('page');
+    for (const id of ['my-work', 'search:diagram', 'search', 'gone-page'])
+      expect(pageLayout(page(id)), id).toBe('list');
   });
 
-  it('keeps the inset frame for a page without one', () => {
-    expect(panelVariant(page('somewhere-else'))).toBe('panel');
+  it('gives a rail to a page layout that has one, each kind its own', () => {
+    expect(railKind(page('issue:ONE-12', 'Story'))).toBe('issue');
+    expect(railKind(page('issue:ONE-5', 'Epic'))).toBe('epic');
+    expect(railKind(page('epic:ONE-5'))).toBe('epic');
+    expect(railKind(page('project:PAY'))).toBe('project');
+    expect(railKind(page('release:#4.2'))).toBe('release');
+    expect(railKind(page('releases'))).toBe('releases');
+    expect(railKind(page('activity'))).toBe('activity');
+    expect(railKind(page('assistant'))).toBe('assistant');
+    // Standup has nothing beside it but its peek; split and list pages no rail.
+    for (const id of ['standup', 'inbox', 'timesheet', 'my-work', 'search'])
+      expect(railKind(page(id)), id).toBeNull();
   });
 
-  it('gives an issue page a narrower rail than an epic page', () => {
+  it('peeks from the list a page’s rows set, never on a split page', () => {
+    expect(peekListView(page('my-work'))).toBe('my-work');
+    expect(peekListView(page('epic:ONE-5'))).toBe('epic:ONE-5');
+    expect(peekListView(page('issue:ONE-5', 'Epic'))).toBe('epic:ONE-5');
+    expect(peekListView(page('release:#4.2'))).toBe('release:#4.2');
+    expect(peekListView(page('releases'))).toBe('releases');
+    expect(peekListView(page('standup'))).toBe('activity');
+    for (const view of [
+      page('triage'),
+      page('inbox'),
+      page('issue:ONE-12', 'Story'),
+      page('search:diagram'),
+    ])
+      expect(peekListView(view), view.id).toBeNull();
+  });
+
+  it('keeps a width per kind: an issue’s rail, the Assistant’s context', () => {
     expect(panelWidthKind(page('issue:ONE-1', 'Story'))).toBe('issue');
     expect(panelWidthKind(page('issue:ONE-5', 'Epic'))).toBe('detail');
-  });
-
-  it('gives the Assistant page its own width', () => {
     expect(panelWidthKind(page('assistant'))).toBe('assistant');
+    expect(panelWidthKind(page('inbox'))).toBe('detail');
+  });
+});
+
+describe('the sidebar’s pages', () => {
+  it('are the work pages in order, automation apart', () => {
+    expect(WORK_PAGES).toEqual([
+      'inbox',
+      'my-work',
+      'triage',
+      'timesheet',
+      'activity',
+      'releases',
+      'assistant',
+    ]);
+    expect(AUTOMATION_PAGES).toEqual(['rules', 'skills', 'playbooks']);
   });
 
-  it('switches to the Assistant only where a selection can scope it', () => {
-    expect(hasSwitchedPanel(page('inbox'))).toBe(true);
-    expect(hasSwitchedPanel(page('rules'))).toBe(true);
-    expect(hasSwitchedPanel(page('timesheet'))).toBe(false);
+  it('open with ⌘1–9 in that order, and nothing else does', () => {
+    const nav: Record<(typeof WORK_PAGES)[number], keyof typeof KEYMAP> = {
+      inbox: 'nav.inbox',
+      'my-work': 'nav.myWork',
+      triage: 'nav.triage',
+      timesheet: 'nav.timesheet',
+      activity: 'nav.activity',
+      releases: 'nav.releases',
+      assistant: 'nav.assistant',
+    };
+    WORK_PAGES.forEach((id, i) =>
+      expect(KEYMAP[nav[id]], id).toBe(`Mod+${i + 1}`),
+    );
+    const numbered = Object.entries(KEYMAP).filter(([, keys]) =>
+      /^Mod\+[1-9]$/.test(keys ?? ''),
+    );
+    expect(numbered).toHaveLength(WORK_PAGES.length);
   });
 });
 
@@ -212,28 +282,6 @@ describe('pageScope', () => {
   });
 });
 
-describe('panelKind', () => {
-  it('names the pages whose right panel can hide', () => {
-    expect(panelKind(page('my-work'))).toBe('my-work');
-    expect(panelKind(page('triage'))).toBe('triage');
-    expect(panelKind(page('timesheet'))).toBe('week');
-    expect(panelKind(page('activity'))).toBe('activity');
-    // Every search's preview is one kind, kept like the others.
-    expect(panelKind(page('search:diagram'))).toBe('search');
-    expect(panelKind(page('search'))).toBe('search');
-    expect(panelKind(page('project:PAY'))).toBe('project');
-    expect(panelKind(page('issue:ONE-12', 'Story'))).toBe('issue');
-    expect(panelKind(page('issue:ONE-5', 'Epic'))).toBe('epic');
-    expect(panelKind(page('epic:ONE-5'))).toBe('epic');
-  });
-
-  it('leaves out pages whose panel is what they are about', () => {
-    for (const id of ['inbox', 'rules', 'skills', 'errors', 'assistant']) {
-      expect(panelKind(page(id))).toBeNull();
-    }
-  });
-});
-
 describe('Standup', () => {
   it('is a page drawn on its own, its list the Activity page’s', () => {
     expect(currentPage('standup')).toBe('standup');
@@ -249,7 +297,7 @@ describe('a release’s page', () => {
     expect(releasePage('4.2')).toBe('release:#4.2');
     const view = page('release:#4.2');
     expect(view).toMatchObject({ releaseKey: '#4.2', issuesPage: true });
-    expect(panelKind(view)).toBe('release');
+    expect(railKind(view)).toBe('release');
     expect(currentPage('release:#4.2')).toBe('release:#4.2');
     expect(currentPage('release:')).toBe('inbox');
   });

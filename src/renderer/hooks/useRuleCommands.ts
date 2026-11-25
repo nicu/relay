@@ -16,7 +16,6 @@ import { selectRule } from './useRulesCursor';
 export function useRuleCommands({
   navigation,
   inboxItems,
-  showInspector,
   onFromEvent,
   onRecheck,
   shownIssue,
@@ -24,7 +23,6 @@ export function useRuleCommands({
 }: {
   navigation: Navigation;
   inboxItems: InboxItem[] | undefined;
-  showInspector: () => void;
   onFromEvent: (event: InboxEvent) => void;
   onRecheck: () => void;
   /** The issue the window shows: its page, a list's or Inbox's open one. */
@@ -37,7 +35,6 @@ export function useRuleCommands({
   useCommandHandler('rules.edit', ({ id }) => {
     navigation.go('rules');
     selectRule(id);
-    showInspector();
   });
   // From any page (⌘K, Rules' ⋯): rule changes otherwise wait for new events.
   useCommandHandler('rules.resort', onRecheck);

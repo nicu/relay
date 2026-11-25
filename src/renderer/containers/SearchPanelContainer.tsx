@@ -10,25 +10,17 @@ import {
   searchPreview,
 } from '../view-models/searchPage';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
-import { PageSidePanelContainer } from './PageSidePanelContainer';
-import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
+import { PagePanelContainer } from './PagePanelContainer';
 
 /**
- * The Search page's preview (its right panel): the selected result. An
- * issue as My work's panel shows it, a comment or description as its issue;
- * a decision as what was found, with the issue it's on beside it
- * (`Result · KEY`).
+ * The Search page's peek (its right side): the selected result. An issue
+ * as every issue panel shows it, a comment or description as its issue; a
+ * decision as what was found, with Open on its toolbar.
  */
 export function SearchPanelContainer() {
-  const { key, row } = useSearchCursor();
+  const { row } = useSearchCursor();
   if (!previewable(row)) {
-    return (
-      <SidePanelSwitchContainer
-        details={(sideSwitch) => (
-          <EmptyPanelPresenter kind="result" sideSwitch={sideSwitch} />
-        )}
-      />
-    );
+    return <EmptyPanelPresenter kind="result" />;
   }
   // An issue, or a comment or description found in one: the issue, as My
   // work's panel shows it, at what was found, its words marked.
@@ -36,19 +28,10 @@ export function SearchPanelContainer() {
   if (row.kind === 'issue' || found) {
     const issueKey = rowIssue(row) ?? '';
     return (
-      <SidePanelSwitchContainer
-        firstLabel="Issue"
-        reset={key}
-        details={(sideSwitch) => (
-          <IssueInspectorContainer
-            issueKey={issueKey}
-            sideSwitch={sideSwitch}
-            focus={
-              found?.comment ? { comment: found.comment, at: 0, n: 0 } : null
-            }
-            highlight={found?.words}
-          />
-        )}
+      <IssueInspectorContainer
+        issueKey={issueKey}
+        focus={found?.comment ? { comment: found.comment, at: 0, n: 0 } : null}
+        highlight={found?.words}
       />
     );
   }
@@ -69,13 +52,5 @@ export function SearchPanelContainer() {
         ]
       : [],
   };
-  const selected = rowIssue(row);
-  return (
-    <PageSidePanelContainer
-      page={page}
-      selected={selected}
-      preferred="page"
-      reset={key}
-    />
-  );
+  return <PagePanelContainer page={page} />;
 }

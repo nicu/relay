@@ -49,7 +49,6 @@ import type { BatchMoveOutcome, BatchOutcome } from './batch';
 import type { HandoverComment } from './handover';
 import type { FieldEdit } from './data/mutations';
 import type { Face, LinkSide } from './data/models';
-import type { MyWorkView } from './pages';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
@@ -59,6 +58,7 @@ import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { AccessLevel } from './access';
 import type { McpClientKind } from './mcp';
+import type { ActivityView } from './activity';
 import type { BrowserTab, PageTool, ShotArea, VideoOptions } from './browser';
 import type {
   RecordingCapture,
@@ -1245,7 +1245,7 @@ export interface CommandMap {
    */
   'standup.show': Spec<{ date?: string } | undefined>;
   /** My work's view: the user's issues, or the day's standup (its header's switch). */
-  'myWork.setView': Spec<{ view: MyWorkView }>;
+  'activity.setView': Spec<{ view: ActivityView }>;
   /** The selected standup issue's signals, in a menu from its reason bar. */
   'standup.signals': Spec;
   /**
@@ -1419,6 +1419,12 @@ export interface CommandMap {
   /** Unfolds the sidebar row `key` and every row under it; no key, all. */
   'sidebar.expandAll': Spec<{ key?: string } | undefined>;
   'view.toggleSidePanel': Spec;
+  /**
+   * The peek of a page with no rail (My work, Search, Standup): the issue
+   * under the cursor beside the list, or closed; the header's toggle runs
+   * it, as Space does on a row.
+   */
+  'view.togglePeek': Spec;
   /** Opens ⌘K (closes it if open); with `query`, open with that typed. */
   'view.focusSearch': Spec<{ query?: string } | undefined>;
   /**
@@ -1627,13 +1633,6 @@ export interface CommandMap {
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
   'epics.togglePerson': Spec<{ id: string }>;
   /**
-   * A page's right panel (an epic's, the Timesheet's): the page's own pane
-   * (the epic's Releases and Details, the week's summary).
-   */
-  'panel.showPage': Spec;
-  /** A page's right panel: the issue selected on the page. */
-  'panel.showIssue': Spec;
-  /**
    * An issue's event in the page's side panel (a draft's or the Activity
    * page's signal): its Activity tab (a comment's, Comments) scrolled to it,
    * by id, else by time (drafts made before ids); `tab` for one with no event
@@ -1667,6 +1666,8 @@ export interface CommandMap {
    * (preference `worklogsMineOnly`, for every issue).
    */
   'issues.toggleOwnWorklogs': Spec;
+  /** Main: the tab strip with one tab too (preference `alwaysShowTabs`). */
+  'view.toggleAlwaysShowTabs': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
   'timesheet.previous': Spec;
   'timesheet.next': Spec;
@@ -3481,15 +3482,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'standup daily notes yesterday today blockers activity',
     },
   },
-  'myWork.setView': {
+  'activity.setView': {
     host: 'window',
-    title: 'My work view',
+    title: 'Activity view',
     palette: {
       section: 'view',
-      keywords: 'my work standup daily notes yesterday today',
+      keywords: 'activity standup daily notes yesterday today signals',
       entries: [
-        { title: 'My work view › My work', params: { view: 'my-work' } },
-        { title: 'My work view › Standup', params: { view: 'standup' } },
+        { title: 'Activity view › Activity', params: { view: 'activity' } },
+        { title: 'Activity view › Standup', params: { view: 'standup' } },
       ],
     },
   },
@@ -3606,6 +3607,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Show/hide side panel',
     palette: { section: 'view' },
+  },
+  'view.togglePeek': {
+    host: 'window',
+    title: 'Show/hide peek',
+    palette: {
+      section: 'view',
+      keywords: 'peek preview selected issue side panel',
+    },
   },
   'view.focusSearch': { host: 'window', title: 'Search or run command' },
   'page.find': {
@@ -3887,16 +3896,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'epics.togglePerson': { host: 'window', title: 'Filter by person' },
-  'panel.showPage': {
-    host: 'window',
-    title: 'Page',
-    palette: { section: 'view', title: 'Show page in side panel' },
-  },
-  'panel.showIssue': {
-    host: 'window',
-    title: 'Selected issue',
-    palette: { section: 'view', title: 'Show selected issue in side panel' },
-  },
   'panel.showEvent': { host: 'window', title: 'Show in side panel' },
   'issues.toggleThreadOrder': {
     host: 'main',
@@ -3907,6 +3906,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Show only my worklogs',
     palette: { section: 'view', keywords: 'everyone mine time logged' },
+  },
+  'view.toggleAlwaysShowTabs': {
+    host: 'main',
+    title: 'Always show tabs',
+    palette: { section: 'view', keywords: 'tab strip bar one tab hide' },
   },
   'issues.toggleDisplayOptions': {
     host: 'window',

@@ -17,9 +17,8 @@ export interface EditorAction {
 }
 
 /**
- * An editor panel's header (the Rules page's, Skills', Playbooks'), a
- * switched panel's two rows: the side panel's switch (`Rule`;
- * without it `≡ Rule`) and `Saved`; under it the toolbar row: the leading
+ * An editor panel's header (the Rules page's, Skills', Playbooks'), two
+ * rows: `≡ Rule` and `Saved`; under it the toolbar row: the leading
  * action (Delete, Reset to default), the secondary one (Duplicate) and,
  * while edited, Restore and `Save ⌘S`. `question` (the stored-changes
  * question) sits under the toolbar while edited.
@@ -28,7 +27,6 @@ export function EditorHeaderPresenter({
   icon,
   title,
   saved,
-  sideSwitch,
   lead,
   secondary,
   unsaved,
@@ -40,7 +38,6 @@ export function EditorHeaderPresenter({
   icon: IconName;
   title: string;
   saved: boolean;
-  sideSwitch?: ReactNode;
   lead: EditorAction;
   secondary?: EditorAction;
   /** Edits not saved yet: Save (and Restore) show. */
@@ -57,7 +54,6 @@ export function EditorHeaderPresenter({
         testId="editor-header"
         dense
         controls
-        tabs={sideSwitch || undefined}
         actions={
           saved && (
             <Text testId="editor-header-saved" variant="status">
@@ -66,14 +62,10 @@ export function EditorHeaderPresenter({
           )
         }
       >
-        {!sideSwitch && (
-          <>
-            <Icon name={icon} size="sm" />
-            <Text testId="editor-header-title" variant="windowTitle">
-              {title}
-            </Text>
-          </>
-        )}
+        <Icon name={icon} size="sm" />
+        <Text testId="editor-header-title" variant="windowTitle">
+          {title}
+        </Text>
       </HeaderBar>
       <HeaderBar
         testId="editor-toolbar"

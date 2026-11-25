@@ -1,24 +1,17 @@
-import type { ComponentType } from 'react';
 import { CapturesPanelContainer } from './CapturesPanelContainer';
-import { activityViewOf, type PageView } from '../../shared/pages';
-import {
-  projectList,
-  releaseList,
-  RELEASES_LIST,
-} from '../../shared/data/queries';
+import { peekListView, type PageView } from '../../shared/pages';
 import { epicTone } from '../../shared/workflow';
-import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
+import { useIssueCursor } from '../hooks/useIssueCursor';
 import { Swatch, ToneIcon } from '../primitives';
-import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { ErrorsPanelContainer } from './ErrorsPanelContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
 import { EpicRailContainer } from './EpicRailContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
+import { IssuePeekContainer } from './IssuePeekContainer';
 import { IssueRailContainer } from './IssueRailContainer';
-import { HandoverReasonContainer } from './HandoverReasonContainer';
-import { PageSidePanelContainer } from './PageSidePanelContainer';
+import { PagePanelContainer } from './PagePanelContainer';
 import { ProjectRailContainer } from './ProjectRailContainer';
 import { ReleaseRailContainer } from './ReleaseRailContainer';
 import { ReleasesRailContainer } from './ReleasesRailContainer';
@@ -26,142 +19,107 @@ import { SkillEditorContainer } from './SkillEditorContainer';
 import { PlaybookEditorContainer } from './PlaybookEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { SearchPanelContainer } from './SearchPanelContainer';
-import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { TriageSuggestionsContainer } from './TriageSuggestionsContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
 
 /**
- * Over the picked issue's details on an issues page: Triage's suggestions
- * for picking it up, My work's whom it blocks.
+ * The window's right side (docs/ui-structure.md › Page layouts), by one
+ * rule: a peek while one is open; else a split page's selected item, or a
+ * page's rail; else nothing (the frame keeps it closed).
  */
-const PAGE_REASONS: Partial<
-  Record<string, ComponentType<{ issueKey: string }>>
-> = {
-  triage: TriageSuggestionsContainer,
-  'my-work': HandoverReasonContainer,
-};
-
-/** The right panel for the page shown. */
 export function WindowInspectorContainer({
   page,
-  inboxItemId,
   listIssue,
+  peeking,
 }: {
   page: PageView;
-  inboxItemId: string | null;
   listIssue: string | null;
+  peeking: boolean;
 }) {
-  const { id, pageIssue, epicPage, issuesPage, projectKey, releaseKey } = page;
   const [cursor] = useIssueCursor();
-  // A page's own pane, and the issue selected in its list, board or
-  // Timeline (`PageSidePanelContainer`).
+  const peekView = peekListView(page);
+  if (peeking) {
+    if (page.searchQuery !== null) return <SearchPanelContainer />;
+    const key = peekView && cursor.view === peekView ? cursor.key : null;
+    return <IssuePeekContainer page={page} issueKey={key} />;
+  }
+  const { id, pageIssue, epicPage, projectKey, releaseKey } = page;
+  // A page's rail.
   if (pageIssue && epicPage) {
     return (
-      <PageSidePanelContainer
+      <PagePanelContainer
         page={{
           label: 'Epic',
           lead: <Swatch tone={epicTone(pageIssue)} />,
           body: <EpicRailContainer issueKey={pageIssue} />,
         }}
-        selected={cursor.view === epicCursorView(pageIssue) ? cursor.key : null}
-        listed={{ epic: pageIssue }}
         toolsKey={pageIssue}
-      />
-    );
-  }
-  if (projectKey) {
-    return (
-      <PageSidePanelContainer
-        page={{
-          label: 'Project',
-          lead: <ToneIcon name="board" tone="sel" size="sm" />,
-          body: <ProjectRailContainer projectKey={projectKey} />,
-        }}
-        selected={listIssue}
-        listed={{ list: projectList(projectKey) }}
-      />
-    );
-  }
-  if (releaseKey) {
-    return (
-      <PageSidePanelContainer
-        page={{
-          label: 'Release',
-          lead: <ToneIcon name="release" tone="sel" size="sm" />,
-          body: <ReleaseRailContainer releaseKey={releaseKey} />,
-        }}
-        selected={listIssue}
-        listed={{ list: releaseList(releaseKey) }}
-      />
-    );
-  }
-  if (id === 'releases') {
-    return (
-      <PageSidePanelContainer
-        page={{
-          label: 'Releases',
-          lead: <ToneIcon name="release" tone="sel" size="sm" />,
-          body: <ReleasesRailContainer />,
-        }}
-        selected={listIssue}
-        listed={{ list: RELEASES_LIST }}
       />
     );
   }
   if (pageIssue) {
     return (
-      <SidePanelSwitchContainer
-        reset={pageIssue}
-        details={(sideSwitch) => (
-          <IssueRailContainer issueKey={pageIssue} sideSwitch={sideSwitch} />
-        )}
+      <PagePanelContainer
+        page={{
+          label: 'Details',
+          body: <IssueRailContainer issueKey={pageIssue} />,
+        }}
       />
     );
   }
-  if (id === 'inbox') {
+  if (projectKey) {
     return (
-      <SidePanelSwitchContainer
-        firstLabel="Issue"
-        reset={inboxItemId}
-        details={(sideSwitch) => (
-          <InboxDetailContainer sideSwitch={sideSwitch} />
-        )}
+      <PagePanelContainer
+        page={{
+          label: 'Project',
+          lead: <ToneIcon name="board" tone="sel" size="sm" />,
+          body: <ProjectRailContainer projectKey={projectKey} />,
+        }}
       />
     );
   }
-  if (issuesPage) {
-    const Reason = PAGE_REASONS[id];
+  if (releaseKey) {
     return (
-      <SidePanelSwitchContainer
-        firstLabel="Issue"
-        reset={listIssue}
-        details={(sideSwitch) => (
-          <IssueInspectorContainer
-            issueKey={listIssue}
-            sideSwitch={sideSwitch}
-            reason={Reason && listIssue && <Reason issueKey={listIssue} />}
-          />
-        )}
+      <PagePanelContainer
+        page={{
+          label: 'Release',
+          lead: <ToneIcon name="release" tone="sel" size="sm" />,
+          body: <ReleaseRailContainer releaseKey={releaseKey} />,
+        }}
+      />
+    );
+  }
+  if (id === 'releases') {
+    return (
+      <PagePanelContainer
+        page={{
+          label: 'Releases',
+          lead: <ToneIcon name="release" tone="sel" size="sm" />,
+          body: <ReleasesRailContainer />,
+        }}
+      />
+    );
+  }
+  if (id === 'activity') return <ActivityPanelContainer />;
+  if (id === 'assistant') return <AssistantPanelContainer />;
+  // A split page's selected item.
+  if (id === 'inbox') return <InboxDetailContainer />;
+  if (id === 'triage') {
+    return (
+      <IssueInspectorContainer
+        issueKey={listIssue}
+        reason={
+          listIssue && <TriageSuggestionsContainer issueKey={listIssue} />
+        }
       />
     );
   }
   if (id === 'timesheet') return <WeekPanelContainer />;
-  const activityView = activityViewOf(id);
-  if (activityView)
-    return <ActivityPanelContainer view={activityView} listIssue={listIssue} />;
   if (id === 'errors') return <ErrorsPanelContainer />;
   if (id === 'captures') return <CapturesPanelContainer />;
-  if (page.searchQuery !== null) return <SearchPanelContainer />;
   if (id === 'rules') return <RuleEditorContainer />;
-  if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'skills') return <SkillEditorContainer />;
   if (id === 'playbooks') return <PlaybookEditorContainer />;
-  // A page that's gone (`PageContainer` says so): nothing beside it.
-  return (
-    <SidePanelSwitchContainer
-      details={(sideSwitch) => (
-        <EmptyPanelPresenter kind="nothing" sideSwitch={sideSwitch} />
-      )}
-    />
-  );
+  // A list page with no peek, or a page that's gone: nothing beside it.
+  return null;
 }

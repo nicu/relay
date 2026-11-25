@@ -72,7 +72,7 @@
 
 .inspector {
   display: flex;
-  flex: 0 0 var(--inspector-size, var(--inspector-w));
+  flex: 0 0 var(--inspector-size, var(--inspector-w-wide));
   flex-direction: column;
   /* Its width is its own: wide content never grows it. */
   min-width: 0;
@@ -82,25 +82,19 @@
   animation: slide-in var(--dur-slow) var(--ease-out);
 }
 
-.inspector:has(> .detail) {
-  flex-basis: var(--inspector-size, var(--inspector-w-wide));
+/* Closing, it slides back out to the edge, quicker than it came and
+   speeding up as it goes, kept off-screen at its end. */
+.leaving {
+  animation: slide-out var(--dur) var(--ease-in) forwards;
+  pointer-events: none;
 }
 
-/* The panel's content: scrolls on its own. */
+/* The panel's content, edge to edge: each pane brings its own header and
+   scrolls itself. */
 .inspectorBody {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-12);
-  overflow-y: auto;
-  /* A bar appearing never moves the content (base.css). */
-  scrollbar-gutter: stable;
-}
-
-.detail {
-  padding: 0;
   overflow: hidden;
-  /* Its panes scroll themselves: no strip kept for a bar it never has. */
-  scrollbar-gutter: auto;
 }
 
 .resizer {
@@ -134,6 +128,12 @@
 
 @keyframes slide-in {
   from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes slide-out {
+  to {
     translate: 100% 0;
   }
 }

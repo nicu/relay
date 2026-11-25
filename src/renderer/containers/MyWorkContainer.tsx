@@ -5,7 +5,6 @@ import { dayOffNotice } from '../../shared/handover';
 import { useHandover } from '../data/useHandover';
 import { useIssueList } from '../data/useIssueList';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
-import { useMyWorkViews } from '../hooks/useMyWorkViews';
 import { useNow } from '../hooks/useNow';
 import { Notice } from '../primitives';
 import { handoverTag } from '../view-models/handover';
@@ -50,7 +49,6 @@ export function MyWorkContainer() {
       loading="Loading your issues…"
       empty={MY_WORK_EMPTY}
       tagOf={tagOf}
-      views={useMyWorkViews('my-work')}
       notice={
         notice && (
           <Notice testId="handover-notice" icon="calendar" tone="warning">

@@ -29,7 +29,7 @@ test('an epic at a glance: list, board and timeline', async ({
 
   // The board: a column per status of the epic's project; the right panel
   // closed (⌥⌘\) so every column shows.
-  await press(page, 'Mod+Alt+\\');
+  await press(page, 'Mod+I');
   await press(page, 'Mod+Alt+B');
   await expect(page.getByTestId('issue-card').first()).toBeVisible();
   await toastsGone(page);
@@ -45,6 +45,6 @@ test('an epic at a glance: list, board and timeline', async ({
 
   // Back to the list, the right panel open, for whoever opens it next.
   await press(page, 'Mod+Alt+L');
-  await press(page, 'Mod+Alt+\\');
+  await press(page, 'Mod+I');
   await expect(page.getByTestId('issue-row').first()).toBeVisible();
 });

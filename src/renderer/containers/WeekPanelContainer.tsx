@@ -1,19 +1,17 @@
 import { useState } from 'react';
-import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useCommandHandler } from '../hooks/useCommands';
 import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
-import { Icon } from '../primitives';
 import { useSelectedDraft } from '../hooks/useSelectedDraft';
-import { useTimesheetDraftTools } from '../hooks/useTimesheetDrafts';
-import type { InspectorFocus } from './IssueInspectorContainer';
-import { PageSidePanelContainer } from './PageSidePanelContainer';
+import {
+  IssueInspectorContainer,
+  type InspectorFocus,
+} from './IssueInspectorContainer';
 import { TimesheetDraftContainer } from './TimesheetDraftContainer';
-import { WeekSummaryContainer } from './WeekSummaryContainer';
 
 /**
- * The Timesheet's right panel: `Week` (time logged in view, by epic) and,
- * while one worklog or draft is selected, its issue; a selected draft says
- * what it proposes and why over the issue, and opens it at one of its Jira
- * signals (`panel.showEvent`).
+ * The Timesheet's right side: the selected worklog's or draft's issue, else
+ * the empty panel. A selected draft says what it proposes and why over the
+ * issue, and opens it at one of its Jira signals (`panel.showEvent`).
  */
 export function WeekPanelContainer() {
   const [cursor] = useIssueCursor();
@@ -34,24 +32,14 @@ export function WeekPanelContainer() {
         n: (last?.n ?? 0) + 1,
         draft: draft.id,
       }));
-      void runCommand('panel.showIssue', undefined);
     },
     !!draft,
   );
-  const tools = useTimesheetDraftTools();
-  const page = {
-    label: 'Timesheet',
-    lead: <Icon name="calendar" size="sm" />,
-    body: <WeekSummaryContainer />,
-    padded: true,
-    tools,
-  };
   return (
-    <PageSidePanelContainer
-      page={page}
-      selected={selected}
-      selectedReason={draft && <TimesheetDraftContainer draft={draft} />}
-      selectedFocus={focus && focus.draft === draft?.id ? focus : null}
+    <IssueInspectorContainer
+      issueKey={selected}
+      reason={draft && <TimesheetDraftContainer draft={draft} />}
+      focus={focus && focus.draft === draft?.id ? focus : null}
     />
   );
 }

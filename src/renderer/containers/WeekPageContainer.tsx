@@ -2,7 +2,6 @@ import { addDays, isoDate, rangeDaysOn } from '../../shared/calendar';
 import { gridKey, weekTitle } from '../../shared/week-view';
 import { useWorklogsInView } from '../data/useWorklogs';
 import { useLiveWorklogDrafts } from '../hooks/useLiveWorklogDrafts';
-import { usePanelToggle } from '../hooks/usePanelToggle';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
@@ -21,11 +20,15 @@ import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { calendarDays } from '../view-models/timesheetCalendar';
 import { WorklogMonthContainer } from './WorklogMonthContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
+import { WeekSummaryContainer } from './WeekSummaryContainer';
 
-/** The user's worklogs on a calendar, by day, week or month. */
+/**
+ * The user's worklogs on a calendar, by day, week or month, under the
+ * strip of what's logged against the target; the selected worklog's or
+ * draft's issue is the right side.
+ */
 export function WeekPageContainer() {
   const [cursor] = useWeekCursor();
-  const panelToggle = usePanelToggle();
   const { range, date } = cursor;
   const { weekStartsOn, workingDays } = useCalendarPrefs();
   const worklogs = useWorklogsInView(range, date, weekStartsOn, workingDays);
@@ -111,7 +114,6 @@ export function WeekPageContainer() {
       header={
         <WeekHeaderPresenter
           title={title}
-          panelToggle={panelToggle}
           range={range}
           {...stepper}
           showDisplay
@@ -129,6 +131,7 @@ export function WeekPageContainer() {
           onPluginAction={plugins.run}
         />
       }
+      toolbar={<WeekSummaryContainer />}
       body={body}
     />
   );

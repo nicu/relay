@@ -9,9 +9,9 @@ import { SearchListContainer } from './SearchListContainer';
 /**
  * The Search page (docs/ui-structure.md › Search; page `search:<query>`):
  * the query field with the search operators, a chip per kind with what it
- * found, ⌘P's pills (where the words match, who, which issues), and the results as sections of one list; the selected one shows
- * in the right panel (`SearchPanelContainer`), its toggle at the header's
- * end.
+ * found, ⌘P's pills (where the words match, who, which issues), and the
+ * results as sections of one list; Space peeks at the selected one
+ * (`SearchPanelContainer`).
  */
 export function SearchPageContainer({ query }: { query: string }) {
   const page = useSearchPage(query);
@@ -23,9 +23,7 @@ export function SearchPageContainer({ query }: { query: string }) {
           query={page.query}
           onQueryChange={page.onQueryChange}
           onKeyDown={page.onFieldKey}
-          previewOpen={page.previewShown}
-          previewShortcut={page.previewShortcut}
-          onTogglePreview={page.onTogglePreview}
+          peekToggle={page.peekToggle}
         />
       }
       toolbar={

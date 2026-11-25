@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
 import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
 import { runCommand } from '../hooks/useCommands';
@@ -15,13 +14,10 @@ export function RuleEditorPanelContainer({
   entry,
   all,
   focusEditor,
-  sideSwitch,
 }: {
   entry: RuleEntry;
   all: RuleEntry[];
   focusEditor: number;
-  /** The side panel's switch, for the header. */
-  sideSwitch: ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
   const editor = useRuleEditor(entry, all);
@@ -35,7 +31,6 @@ export function RuleEditorPanelContainer({
           icon="rule"
           title="Rule"
           saved={editor.saved}
-          sideSwitch={sideSwitch}
           lead={
             draft.builtIn
               ? { label: 'Reset to default', onClick: editor.resetToDefault }

@@ -34,15 +34,17 @@ test('My work says who waits on each issue, and a red banner says whom a picked 
     issueRow(page, 'NW-118').getByTestId('issue-row-tag'),
   ).toHaveText(/mentioned you$/);
 
-  // Picked: whom it blocks over its details, the blocked issue a link; no
-  // buttons.
+  // Peeked (Space): whom it blocks over its details, the blocked issue a
+  // link; no buttons.
   await issueRow(page, 'NW-204').click();
+  await page.keyboard.press('Space');
   const reason = page.getByTestId('issue-reason-rule-text');
   await expect(reason).toHaveText(/^Blocks NW-212 \(.+\)$/);
   await expect(reason.getByText('NW-212')).toBeVisible();
   await expect(page.getByTestId('issue-reason-action')).toHaveCount(0);
 
   // One that blocks nobody: no banner, however much someone waits on it.
+  // The peek follows the row picked.
   await issueRow(page, 'NW-118').click();
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Price list error states',

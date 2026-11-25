@@ -1,44 +1,32 @@
 import type { KeyboardEvent, Ref } from 'react';
 import { HeaderBar, SearchField } from '../primitives';
-import { PanelTogglePresenter } from './PanelTogglePresenter';
+import { headerPanelToggle } from './PanelTogglePresenter';
+import type { PanelToggleView } from '../view-models/panelToggle';
 import styles from './SearchHeaderPresenter.module.css';
 
 /**
  * The Search page's header: the query field, which takes the search
- * operators (`is:open project:NW from:me`), and at its end the preview
- * panel's toggle, as every page with a panel that hides.
+ * operators (`is:open project:NW from:me`), and at its end the peek's
+ * toggle (Space on a result does the same).
  */
 export function SearchHeaderPresenter({
   fieldRef,
   query,
   onQueryChange,
   onKeyDown,
-  previewOpen,
-  previewShortcut,
-  onTogglePreview,
+  peekToggle,
 }: {
   fieldRef: Ref<HTMLInputElement>;
   query: string;
   onQueryChange: (query: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
-  previewOpen: boolean;
-  previewShortcut?: string;
-  onTogglePreview: () => void;
+  peekToggle?: PanelToggleView;
 }) {
   return (
     <HeaderBar
       testId="search-header"
       controls
-      actions={
-        <PanelTogglePresenter
-          side="right"
-          label="Toggle preview panel"
-          open={previewOpen}
-          shortcut={previewShortcut}
-          size="header"
-          onToggle={onTogglePreview}
-        />
-      }
+      actions={headerPanelToggle(peekToggle)}
     >
       <span className={styles.field}>
         <SearchField

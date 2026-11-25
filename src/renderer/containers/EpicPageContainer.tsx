@@ -12,7 +12,6 @@ import {
   useEpicPage,
 } from '../data/useEpicPage';
 import { runCommand } from '../hooks/useCommands';
-import { useEpicPeek } from '../hooks/useEpicPeek';
 import { epicCursorView } from '../hooks/useIssueCursor';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -50,7 +49,6 @@ export function EpicPageContainer({
   const read = useEpicChildren(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
-  const peek = useEpicPeek(issueKey);
   const { issue } = details;
   const progress = epic.data?.progress;
   const viewId = epicCursorView(issueKey);
@@ -111,7 +109,6 @@ export function EpicPageContainer({
       empty={EPIC_EMPTY}
       header={header}
       newIssue={newIssue}
-      peek={peek}
       pagePalette={pagePalette}
       dayNotes={dayNotes}
       burnupLine

@@ -66,11 +66,17 @@ test('picking a block shows its issue beside the calendar', async ({
   await ready(page);
   await show(page, 'timesheet');
   await page.getByTestId('week-header-previous').click();
+  // Nothing picked: the right side says so; the week's summary is the strip
+  // under the header.
+  const side = page.getByTestId('window-frame-inspector');
+  await expect(side.getByTestId('empty-panel')).toBeVisible();
+  await expect(page.getByTestId('week-summary')).toBeVisible();
 
   await blocks(page).first().click();
 
-  await expect(page.getByTestId('issue-title')).toBeVisible();
-  await expect(page.getByTestId('week-summary')).toHaveCount(0);
+  await expect(side.getByTestId('issue-title')).toBeVisible();
+  // The summary stays, whatever is picked.
+  await expect(page.getByTestId('week-summary')).toBeVisible();
 });
 
 test('log time on an issue, see the block, delete it, undo', async ({

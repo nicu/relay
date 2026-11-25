@@ -1,16 +1,10 @@
 import type { ReactNode } from 'react';
-import { runCommand } from '../hooks/useCommands';
 import { useIssueTools } from '../hooks/useIssueTools';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import type { DetailHeaderTool } from '../view-models/inboxDetailHeader';
-import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
-import { pagePanes, type PagePane } from '../view-models/windowPage';
-import {
-  IssueInspectorContainer,
-  type InspectorFocus,
-} from './IssueInspectorContainer';
+import { PaneHeaderPresenter } from '../presenters/PaneHeaderPresenter';
 
-/** A page panel's own pane: its tab and its body. */
+/** A page's own pane: its title and its body. */
 export interface PagePaneSpec {
   label: string;
   lead?: ReactNode;
@@ -20,82 +14,36 @@ export interface PagePaneSpec {
    * not on its own (a rail).
    */
   padded?: boolean;
-  /** Its own buttons on the header's toolbar row (the Timesheet's Accept and Discard). */
+  /** Its own buttons on the header's toolbar row (an error's Retry, Open). */
   tools?: DetailHeaderTool[];
 }
 
 /**
- * A page's right panel (an epic's, the Timesheet's): the page's own pane and,
- * while an issue is selected on the page, that issue as My work's panel
- * shows it. The header stays put; only the body swaps. Under the side
- * panel's switch (`SidePanelSwitchContainer`), which names the panes, picks
- * the one shown and handles `panel.showPage` / `panel.showIssue`.
+ * A page's own right side (docs/ui-structure.md › Page layouts): an
+ * epic's, a project's or a release's rail, Activity's day, an error, a
+ * search result. One header shape: its title, then its tools; an issue's
+ * (`toolsKey`, the epic's) when it is about one.
  */
 export function PagePanelContainer({
-  switched,
   page,
-  selected,
-  selectedLead,
-  selectedReason,
-  selectedFocus,
   toolsKey,
 }: {
-  /**
-   * The side panel's switch (it has these panes; null: one pane, the
-   * pill alone) and the pane it shows.
-   */
-  switched: { sideSwitch: ReactNode; shown: PagePane };
   page: PagePaneSpec;
-  /** The issue selected on the page, if any. */
-  selected: string | null;
-  /** Before the selected issue's key (its status). */
-  selectedLead?: ReactNode;
-  /** Over the selected issue's description: why it's selected (a timesheet draft). */
-  selectedReason?: ReactNode;
-  /** An event the selected issue opens at (a draft's signal). */
-  selectedFocus?: InspectorFocus | null;
-  /** Whose actions the header has on the page's pane (the epic's); none: none. */
+  /** Whose actions the header has (an epic's); none: the pane's own tools. */
   toolsKey?: string;
 }) {
-  const panes = pagePanes(page, selected, selectedLead);
-  const { shown } = switched;
-
-  // The header's actions are the shown pane's issue's.
-  const toolsFor = shown === 'issue' && selected ? selected : toolsKey;
-  const tools = useIssueTools(toolsFor ?? '');
-
+  const tools = useIssueTools(toolsKey ?? '');
   return (
     <DetailPanelLayout
-      bare={!(shown === 'page' && page.padded)}
+      bare={!page.padded}
       header={
-        <SwitchedPanelHeaderPresenter
-          sideSwitch={switched.sideSwitch}
-          label="Side panel"
-          panes={panes}
-          shown={shown}
-          onShow={(pane) =>
-            void runCommand(
-              pane === 'page' ? 'panel.showPage' : 'panel.showIssue',
-              undefined,
-            )
-          }
-          {...(toolsFor
-            ? tools
-            : { tools: shown === 'page' ? (page.tools ?? []) : [] })}
+        <PaneHeaderPresenter
+          label={page.label}
+          lead={page.lead}
+          {...(toolsKey ? tools : { tools: page.tools ?? [] })}
         />
       }
-      body={
-        shown === 'issue' && selected ? (
-          <IssueInspectorContainer
-            issueKey={selected}
-            bare
-            reason={selectedReason}
-            focus={selectedFocus}
-          />
-        ) : (
-          page.body
-        )
-      }
+      body={page.body}
     />
   );
 }

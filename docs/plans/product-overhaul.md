@@ -1,6 +1,6 @@
 # Product overhaul (Nov 24, 2026)
 
-Status: Phase 0 built (on main, Nov 24); phases 1–8 planned. Follows [overhaul.md](overhaul.md), which fixed how the code is built; this one fixes what the app is. It decides overhaul.md's open "two sets of tabs" question (option D).
+Status: Phase 0 built (Nov 24) and phase 1 built (Nov 25), on branch `product-overhaul`; phases 2–8 planned. Follows [overhaul.md](overhaul.md), which fixed how the code is built; this one fixes what the app is. It decides overhaul.md's open "two sets of tabs" question (option D).
 
 ## What Relay is
 

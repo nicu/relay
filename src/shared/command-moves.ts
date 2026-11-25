@@ -17,6 +17,7 @@ export const MOVED_COMMANDS: Readonly<Record<string, string>> = {
   'issue.openInBrowser': 'issues.openInBrowser',
   'issue.open': 'issues.open',
   'issue.peek': 'issues.peek',
+  'myWork.setView': 'activity.setView',
   'issue.copyKey': 'issues.copyKey',
   'issue.copyLink': 'issues.copyLink',
   'issues.refresh': 'sync.refreshAll',

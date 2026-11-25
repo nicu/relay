@@ -1,51 +1,26 @@
 // A window's page as the frame shows it: the sidebar's pages with their
-// counts, and its right panel's panes. What its side panel's Assistant is
+// counts, and a peek's way back. What its side panel's Assistant is
 // about is `pageScope` (shared/pages.ts).
 
 import type { Issue } from '../../shared/data/models';
-import { shownKey } from '../../shared/new-issue';
-import type { SegmentedOption, IconName } from '../primitives';
+import { WORK_PAGES, type PageTitle } from '../../shared/pages';
+import type { IconName } from '../primitives';
 
-export type PagePane = 'page' | 'issue';
-
-/** The panes of a page's panel: the page's, then the selected issue's. */
-export function pagePanes(
-  page: Pick<SegmentedOption<PagePane>, 'label' | 'lead'>,
-  selected: string | null,
-  selectedLead?: SegmentedOption<PagePane>['lead'],
-): SegmentedOption<PagePane>[] {
-  return [
-    { value: 'page', label: page.label, lead: page.lead },
-    ...(selected
-      ? [
-          {
-            value: 'issue' as const,
-            label: shownKey(selected),
-            issueKey: true,
-            lead: selectedLead,
-          },
-        ]
-      : []),
-  ];
+/**
+ * A page's name in a peek's way back (`Release 4.2`, `Epic PAY-776`,
+ * `Activity`), from its title.
+ */
+export function peekCrumbName(title: PageTitle): string {
+  if (title.kind === 'Epic') return `Epic ${title.issueKey ?? title.title}`;
+  if (title.kind === 'Project' || title.kind === 'Release')
+    return `${title.kind} ${title.title}`;
+  return title.title;
 }
 
 /**
- * The pages the sidebar lists: where a day's work happens. Rules open from
- * Inbox, Skills from the Assistant, Errors from the status bar's warning,
- * Triage and Captures from the palette and the Go menu (each still has its
- * Go To command).
- */
-const SIDEBAR_PAGES = new Set([
-  'inbox',
-  'my-work',
-  'timesheet',
-  'activity',
-  'releases',
-  'assistant',
-]);
-
-/**
- * The sidebar's pages: Inbox counts what's new for you (its `unread`, as
+ * The sidebar's pages, the work pages in their order (`WORK_PAGES`; Rules,
+ * Skills and Playbooks are the footer's Automation, Errors its badge,
+ * Captures ⌘K's and the Go menu's): Inbox counts what's new for you (its `unread`, as
  * main counts it), My work everything open on your plate; the Assistant
  * only once a model is set up.
  */
@@ -61,18 +36,17 @@ export function sidebarPages(
     open: readonly Issue[];
   },
 ): NavListItem[] {
-  return items
-    .filter(
-      (item) =>
-        SIDEBAR_PAGES.has(item.id) && (assistantOn || item.id !== 'assistant'),
-    )
-    .map((item) => {
-      if (item.id === 'inbox') return { ...item, badge: unread };
-      if (item.id === 'my-work') {
-        return { ...item, trailing: String(open.length) };
-      }
-      return item;
-    });
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return WORK_PAGES.flatMap((id) => {
+    const item = byId.get(id);
+    return item && (assistantOn || id !== 'assistant') ? [item] : [];
+  }).map((item) => {
+    if (item.id === 'inbox') return { ...item, badge: unread };
+    if (item.id === 'my-work') {
+      return { ...item, trailing: String(open.length) };
+    }
+    return item;
+  });
 }
 
 export interface NavListItem {

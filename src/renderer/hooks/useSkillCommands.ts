@@ -7,16 +7,9 @@ import { selectSkill } from './useSkillsCursor';
  * Assistant › Skills on a skill from anywhere (an undo, a rule's picker).
  * Called once by the window frame.
  */
-export function useSkillCommands({
-  navigation,
-  showInspector,
-}: {
-  navigation: Navigation;
-  showInspector: () => void;
-}) {
+export function useSkillCommands({ navigation }: { navigation: Navigation }) {
   useCommandHandler('skills.edit', ({ id }) => {
     navigation.go('skills');
     selectSkill(id);
-    showInspector();
   });
 }

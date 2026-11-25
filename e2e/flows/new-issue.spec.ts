@@ -193,7 +193,7 @@ test('discard a draft, and undo', async ({ page }) => {
   );
 });
 
-test('a draft selected on My work discards from its side panel, a published issue offers neither', async ({
+test('a draft peeked on My work discards from its header, a published issue offers neither', async ({
   page,
 }) => {
   await ready(page);
@@ -202,7 +202,9 @@ test('a draft selected on My work discards from its side panel, a published issu
   await show(page, 'myWork');
   const panel = page.getByTestId('inbox-detail-header');
 
+  // Peeked (Space); the peek follows the row picked next.
   await issueRow(page, 'NW-118').click();
+  await page.keyboard.press('Space');
   await expect(panel.getByTestId('inbox-detail-key')).toHaveText('NW-118');
   await expect(panel.getByTestId('draft-publish')).toHaveCount(0);
   await expect(panel.getByTestId('draft-discard')).toHaveCount(0);

@@ -1,0 +1,26 @@
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* The page's name gives way, down to a letter and "…"; the key never does. */
+.back {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.name {
+  display: inline-flex;
+  min-width: var(--crumb-name-min);
+  overflow: hidden;
+}
+
+.fixed {
+  display: inline-flex;
+  flex: none;
+}

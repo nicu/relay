@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Surface } from '../primitives';
+import { usePresence } from '../primitives/presence';
 import styles from './WindowFrameLayout.module.css';
 
 /** `hidden`: closed entirely, the page's card reaching the window's left. */
@@ -8,11 +9,6 @@ export type SidebarMode = 'full' | 'rail' | 'hidden';
 interface WindowFrameLayoutProps {
   sidebarMode: SidebarMode;
   inspectorOpen: boolean;
-  /**
-   * `panel`: padded side panel. `detail`: a wider, edge-to-edge item view
-   * that brings its own header and footer.
-   */
-  inspectorVariant?: 'panel' | 'detail';
   /** The right panel's tone against the page (preference `panelTone`). */
   inspectorTone?: 'panel-darker' | 'area' | 'panel-lighter';
   titleBar: ReactNode;
@@ -23,7 +19,7 @@ interface WindowFrameLayoutProps {
   sidebarWidth?: number;
   /** The drag edge on the sidebar's right side, shown in full mode only. */
   sidebarResizer?: ReactNode;
-  /** Dragged width in px; the variant's token width when absent. */
+  /** Dragged width in px; `--inspector-w-wide` when absent. */
   inspectorWidth?: number;
   /** The drag edge on the inspector's left side. */
   inspectorResizer?: ReactNode;
@@ -52,7 +48,6 @@ interface WindowFrameLayoutProps {
 export function WindowFrameLayout({
   sidebarMode,
   inspectorOpen,
-  inspectorVariant = 'panel',
   inspectorTone = 'area',
   titleBar,
   sidebar,
@@ -68,6 +63,12 @@ export function WindowFrameLayout({
   toast,
   toastRaised = false,
 }: WindowFrameLayoutProps) {
+  // The right panel slides in and, closing, back out the way it came, still
+  // showing what it last showed (the page no longer gives it anything).
+  const panel = usePresence<HTMLElement>(inspectorOpen);
+  const [lastInspector, setLastInspector] = useState(inspector);
+  if (inspectorOpen && inspector !== lastInspector) setLastInspector(inspector);
+  const leaving = panel.state === 'leaving';
   // On the frame, so the title bar's lead column follows the sidebar.
   const sizes: Record<string, string> = {};
   if (sidebarWidth !== undefined) sizes['--sidebar-size'] = `${sidebarWidth}px`;
@@ -138,25 +139,24 @@ export function WindowFrameLayout({
             {inspectorOpen && inspectorResizer && (
               <div className={styles.resizer}>{inspectorResizer}</div>
             )}
-            {inspectorOpen && (
+            {panel.mounted && (
               <Surface
                 testId="window-frame-inspector"
                 as="aside"
                 tone={inspectorTone}
                 edge="left"
                 label="Side panel"
-                className={styles.inspector}
-                findable
+                className={
+                  leaving
+                    ? `${styles.inspector} ${styles.leaving}`
+                    : styles.inspector
+                }
+                findable={!leaving}
+                inert={leaving}
+                ref={panel.ref}
               >
-                <div
-                  className={[
-                    styles.inspectorBody,
-                    inspectorVariant === 'detail' && styles.detail,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {inspector}
+                <div className={styles.inspectorBody}>
+                  {leaving ? lastInspector : inspector}
                 </div>
               </Surface>
             )}

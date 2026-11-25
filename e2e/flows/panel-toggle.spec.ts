@@ -1,10 +1,22 @@
 import type { Page } from '@playwright/test';
 import { expect, relaunch, test } from '../app';
-import { issueRow, openIssue, palette, press, ready, show } from '../helpers';
+import {
+  group,
+  issueRow,
+  northwind,
+  openIssue,
+  palette,
+  press,
+  ready,
+  run,
+  show,
+  stripTab,
+} from '../helpers';
 
-// The right panel's toggle is the page's: it ends each toolbar whose page
-// has a panel that hides, and each kind of page keeps whether its panel is
-// open, through a restart (docs/plans/shell-redesign.md › 2).
+// The window's right side has one rule (docs/ui-structure.md › Page
+// layouts): a peek while one is open, else what the page's layout gives it
+// (a split page's selected item, a page's rail), else closed. Never a
+// switch.
 
 const panel = (page: Page) => page.getByTestId('window-frame-inspector');
 /** ⌘K's row for the toggle (not "Look up … in Jira"). */
@@ -13,17 +25,15 @@ const toggleRow = (page: Page) =>
     '[data-testid="palette-item"][data-item-id="palette:view.toggleSidePanel"]',
   );
 
-/** The toggle on the page's own toolbar, not the title bar's. */
+/** The toggle on the page's own header, not the title bar's. */
 const toggle = (page: Page) =>
   page.getByTestId('window-frame-main').getByTestId('panel-toggle-right');
 
-test('each page kind keeps its own right panel, through a restart', async ({
-  app,
+test('a split page always shows its item beside the list, with no toggle', async ({
   page,
-  folder,
 }) => {
   await ready(page);
-  // Inbox's panel is its item: it has no toggle, and ⌘K doesn't offer one.
+  // Inbox's right side is its item: no toggle, and ⌘K doesn't offer one.
   await expect(toggle(page)).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
   await palette(page, 'Show/hide side panel');
@@ -31,61 +41,156 @@ test('each page kind keeps its own right panel, through a restart', async ({
   await expect(toggleRow(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  // My work's toggle hides its panel.
+  // The Timesheet's is its selected worklog's issue: nothing selected says so.
+  await show(page, 'timesheet');
+  await expect(toggle(page)).toHaveCount(0);
+  await expect(panel(page).getByTestId('empty-panel')).toBeVisible();
+  await press(page, 'Mod+I');
+  await expect(panel(page).getByTestId('empty-panel')).toBeVisible();
+});
+
+test('My work shows nothing beside it until a peek: its toggle, Space, Esc', async ({
+  page,
+}) => {
+  await ready(page);
   await show(page, 'myWork');
+  // A list: no right side; its header's toggle is the peek's, off.
+  await expect(panel(page)).toHaveCount(0);
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  // Picking a row doesn't open it.
+  await issueRow(page, 'NW-118').click();
+  await expect(panel(page)).toHaveCount(0);
+
+  // Space peeks at it, beside the list, with no way back (nothing under it).
+  await page.keyboard.press('Space');
+  await expect(panel(page).getByTestId('issue-panel')).toBeVisible();
+  await expect(panel(page).getByTestId('issue-panel')).toContainText('NW-118');
+  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
+  // Space on it again closes it.
+  await page.keyboard.press('Space');
+  await expect(panel(page)).toHaveCount(0);
+
+  // Esc, with no rows ticked, closes it too.
+  await page.keyboard.press('Space');
+  await expect(panel(page).getByTestId('issue-panel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+
+  // The header's toggle peeks at the row under the cursor, and closes it.
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel(page).getByTestId('issue-panel')).toContainText('NW-118');
+  await toggle(page).click();
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test('an issue page’s rail toggles with ⌘I and its header’s toggle, through a restart', async ({
+  app,
+  page,
+  folder,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-220');
+  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
+    'Details',
+  );
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
   // Here ⌘K offers it.
   await palette(page, 'Show/hide side panel');
   await expect(toggleRow(page)).toHaveCount(1);
   await page.keyboard.press('Escape');
+
+  // The header's toggle hides it; ⌘I shows it again, and hides it.
   await toggle(page).click();
   await expect(panel(page)).toHaveCount(0);
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
-
-  // The Timesheet keeps its own, open.
-  await show(page, 'timesheet');
+  await press(page, 'Mod+I');
   await expect(panel(page)).toBeVisible();
-  // ⌥⌘\ is the same toggle.
-  await press(page, 'Mod+Alt+\\');
+  await press(page, 'Mod+I');
   await expect(panel(page)).toHaveCount(0);
 
-  // An issue's page has its own too.
-  await openIssue(page, 'NW-220');
-  await expect(panel(page)).toBeVisible();
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
-
-  // Back on My work, it stays hidden.
-  await show(page, 'myWork');
+  // Another issue's page keeps it hidden: one state for every issue's.
+  await openIssue(page, 'NW-118');
   await expect(panel(page)).toHaveCount(0);
 
-  // A restart keeps each.
+  // A restart keeps it.
   await app.close();
   const { app: again, page: next } = await relaunch(folder);
   try {
-    // It opens where it was left: on My work.
-    await expect(next.getByTestId('issues-view-title')).toBeVisible();
+    // It opens where it was left: on NW-118's page.
+    await expect(next.getByTestId('issue-page-header-key')).toHaveText(
+      'NW-118',
+    );
     await expect(panel(next)).toHaveCount(0);
-    await show(next, 'timesheet');
-    await expect(panel(next)).toHaveCount(0);
-    await show(next, 'triage');
+    await expect(toggle(next)).toHaveAttribute('aria-pressed', 'false');
+    // Inbox's item still shows: its side has no toggle.
+    await show(next, 'inbox');
     await expect(panel(next)).toBeVisible();
   } finally {
     await again.close();
   }
 });
 
-test('an empty right panel stays, until its toggle hides it', async ({
+test('a release’s page and Releases peek over their rail, with the way back', async ({
+  page,
+}) => {
+  await ready(page);
+  // Release 4.2's page, from Northwind's rail.
+  await northwind(page).click();
+  await page.locator('[data-testid="release-row"][data-release="4.2"]').click();
+  await expect(page.getByTestId('epic-title')).toHaveText('4.2');
+  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
+    'Release',
+  );
+
+  // Space on a row: the issue covers the rail, under `‹ Release 4.2 › NW-118`.
+  await issueRow(page, 'NW-118').click();
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Release 4.2');
+  await expect(page.getByTestId('peek-crumb-key')).toHaveText('NW-118');
+  await expect(panel(page).getByTestId('issue-panel')).toBeVisible();
+  await expect(panel(page).getByTestId('pane-header')).toHaveCount(0);
+  // The way back closes it: the rail again.
+  await page.getByTestId('peek-crumb-back').click();
+  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
+  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
+    'Release',
+  );
+
+  // Releases: the same, over its own rail.
+  await show(page, 'releases');
+  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
+    'Releases',
+  );
+  await group(page, '4.2').getByTestId('group-header-title').click();
+  await issueRow(page, 'SHIP-34').click();
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Releases');
+  await expect(page.getByTestId('peek-crumb-key')).toHaveText('SHIP-34');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
+  await expect(panel(page).getByTestId('pane-header-title')).toHaveText(
+    'Releases',
+  );
+});
+
+test('a peek stays with its tab, through another tab and back', async ({
   page,
 }) => {
   await ready(page);
   await show(page, 'myWork');
-  // Nothing picked: the panel stays open, saying so.
-  await expect(page.getByTestId('empty-panel')).toBeVisible();
-  await toggle(page).click();
-  await expect(panel(page)).toHaveCount(0);
-  await toggle(page).click();
-  await expect(page.getByTestId('empty-panel')).toBeVisible();
-
   await issueRow(page, 'NW-118').click();
-  await expect(page.getByTestId('issue-title')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(panel(page).getByTestId('issue-panel')).toContainText('NW-118');
+
+  // A second tab, on Inbox: its own right side.
+  await run(page, 'tabs.new');
+  await expect(page.getByTestId('strip-tab')).toHaveCount(2);
+  await show(page, 'inbox');
+  await expect(page.getByTestId('inbox-page')).toBeVisible();
+
+  // Back on My work's tab: the peek, on the same issue.
+  await stripTab(page, /My work/).click();
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
+  await expect(panel(page).getByTestId('issue-panel')).toContainText('NW-118');
 });

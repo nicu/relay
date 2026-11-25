@@ -4,6 +4,7 @@ import {
   setInboxCursor,
   subscribeInboxCursor,
 } from './useInboxCursor';
+import { readPeek, setPeek, subscribePeek } from './usePeek';
 import {
   readIssueCursor,
   setIssueCursor,
@@ -14,12 +15,14 @@ import {
 /**
  * What a tab's page was showing, put back when it shows again after
  * unmounting (docs/ui-structure.md › Tabs): the open issue and Inbox item
- * (the page's cursors, which also bring their rows into view and decide the
- * panel's pane) and how far each of its lists was scrolled.
+ * (the page's cursors, which also bring their rows into view), whether a
+ * peek was open, and how far each of its lists was scrolled.
  */
 interface Snapshot {
   issue: IssueCursor;
   inbox: string | null;
+  /** The page a peek was open on. */
+  peek: string | null;
   /** Each scrolled list's offset, in document order. */
   scroll: number[];
 }
@@ -68,6 +71,7 @@ export function useTabSnapshots(
       snapshots.set(tab, {
         issue: readIssueCursor(),
         inbox: readInboxCursor().current,
+        peek: readPeek(),
         scroll: was?.scroll ?? [],
       });
     };
@@ -81,10 +85,15 @@ export function useTabSnapshots(
       snapshots.set(tab, {
         issue: was?.issue ?? readIssueCursor(),
         inbox: was?.inbox ?? readInboxCursor().current,
+        peek: was?.peek ?? readPeek(),
         scroll: scrollersIn(page).map((el) => el.scrollTop),
       });
     };
-    const off = [subscribeIssueCursor(record), subscribeInboxCursor(record)];
+    const off = [
+      subscribeIssueCursor(record),
+      subscribeInboxCursor(record),
+      subscribePeek(record),
+    ];
     document.addEventListener('scroll', onScroll, true);
     return () => {
       for (const unsubscribe of off) unsubscribe();
@@ -106,11 +115,13 @@ export function useTabSnapshots(
       if (!first) {
         setIssueCursor({ view: null, key: null });
         setInboxCursor({ current: null });
+        setPeek(null);
       }
       return;
     }
     setIssueCursor(saved.issue);
     setInboxCursor({ current: saved.inbox });
+    setPeek(saved.peek);
     const frame = requestAnimationFrame(() => {
       scrollersIn(root()).forEach((el, i) => {
         if (saved.scroll[i] !== undefined) el.scrollTop = saved.scroll[i];

@@ -22,7 +22,7 @@ import { IssuePanelContainer } from './IssuePanelContainer';
 export function IssueInspectorContainer({
   issueKey,
   bare,
-  sideSwitch,
+  crumb,
   reason,
   focus,
   highlight,
@@ -30,7 +30,7 @@ export function IssueInspectorContainer({
   issueKey: string | null;
   bare?: boolean;
   /** First in its header: the side panel's switch (`Details`). */
-  sideSwitch?: ReactNode;
+  crumb?: ReactNode;
   /** Over the description: why the page shows it (a timesheet draft). */
   reason?: ReactNode;
   /** An event to open at (a draft's signal), by id or else time. */
@@ -44,7 +44,7 @@ export function IssueInspectorContainer({
       key={issueKey}
       issueKey={issueKey}
       bare={bare}
-      sideSwitch={sideSwitch}
+      crumb={crumb}
       reason={reason}
       focus={focus}
       highlight={highlight}
@@ -68,14 +68,14 @@ export interface InspectorFocus {
 function IssueInspector({
   issueKey,
   bare,
-  sideSwitch,
+  crumb,
   reason,
   focus,
   highlight,
 }: {
   issueKey: string;
   bare?: boolean;
-  sideSwitch?: ReactNode;
+  crumb?: ReactNode;
   reason?: ReactNode;
   focus?: InspectorFocus | null;
   highlight?: readonly string[];
@@ -91,7 +91,7 @@ function IssueInspector({
   const phase = useLoaderVisible(!details.data && !failed);
   const header = !bare && (
     <InboxDetailHeaderPresenter
-      sideSwitch={sideSwitch}
+      crumb={crumb}
       issueKey={issueKey}
       status={issue ? statusView(issue.status) : undefined}
       type={issueTypeView(issue?.type)}

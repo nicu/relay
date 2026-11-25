@@ -4,7 +4,7 @@
 // issue's page, with what GitHub reports on it in the rail's Development.
 
 import type { Page } from '@playwright/test';
-import { issueRow, openIssue, press, ready, show } from '../helpers';
+import { issueCard, issueRow, openIssue, ready, show } from '../helpers';
 import { expect, test } from './shots';
 
 const toastsGone = (page: Page) =>
@@ -19,23 +19,23 @@ test('a list, a board, the View menu and the filter bar', async ({
   await ready(page);
   await show(page, 'myWork');
 
-  // The list, grouped by status, with an issue in the right panel.
+  // The list, grouped by status, with an issue peeked beside it (Space).
   await expect(page.getByTestId('view-mode-switch-list')).toBeVisible();
   await issueRow(page, 'NW-118').click();
+  await page.keyboard.press('Space');
   await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await toastsGone(page);
   await shot('views/list');
 
-  // The same issues as a board, a column per status; the right panel
-  // closed (⌥⌘\) so every column shows.
+  // The same issues as a board, a column per status; the peek closed
+  // (Space on its card again) so every column shows.
   await page.getByTestId('view-mode-switch-board').click();
   await expect(page.getByTestId('issue-card').first()).toBeVisible();
-  await press(page, 'Mod+Alt+\\');
+  await issueCard(page, 'NW-118').click();
+  await page.keyboard.press('Space');
   await expect(page.getByTestId('issue-panel-header')).toHaveCount(0);
   await toastsGone(page);
   await shot('views/board');
-  await press(page, 'Mod+Alt+\\');
-  await expect(page.getByTestId('issue-panel-header')).toBeVisible();
   await page.getByTestId('view-mode-switch-list').click();
   await expect(issueRow(page, 'NW-118')).toBeVisible();
 

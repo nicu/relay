@@ -3,7 +3,6 @@ import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useSkillsCursor } from '../hooks/useSkillsCursor';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { Loader } from '../primitives';
-import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { SkillEditorPanelContainer } from './SkillEditorPanelContainer';
 
 /**
@@ -21,28 +20,14 @@ export function SkillEditorContainer() {
     ) : null;
   }
   if (!skill) {
-    // Nothing open: the empty panel, under the editor's own header row.
-    return (
-      <SidePanelSwitchContainer
-        firstLabel="Skill"
-        details={(sideSwitch) => (
-          <EmptyPanelPresenter kind="skill" sideSwitch={sideSwitch} />
-        )}
-      />
-    );
+    // Nothing open: the empty panel.
+    return <EmptyPanelPresenter kind="skill" />;
   }
   return (
-    <SidePanelSwitchContainer
-      firstLabel="Skill"
-      reset={skill.id}
-      details={(sideSwitch) => (
-        <SkillEditorPanelContainer
-          key={skill.id}
-          skill={skill}
-          focusEditor={cursor.focusEditor}
-          sideSwitch={sideSwitch}
-        />
-      )}
+    <SkillEditorPanelContainer
+      key={skill.id}
+      skill={skill}
+      focusEditor={cursor.focusEditor}
     />
   );
 }

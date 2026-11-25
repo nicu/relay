@@ -14,7 +14,7 @@ import {
 } from '../presenters/WeekSummaryPresenter';
 import { formatDuration, plural } from '../../shared/format';
 
-/** The side panel on the Timesheet: time logged in view, by epic. */
+/** The Timesheet's strip under its header: time logged in view, by epic. */
 export function WeekSummaryContainer() {
   const { cursor, calendar, heading, logged, from, to, scope, drafts } =
     useTimesheetDrafts();
@@ -56,7 +56,7 @@ export function WeekSummaryContainer() {
     .map((row) => ({ ...row, time: formatDuration(row.seconds) }));
   const scale = Math.max(target, logged);
 
-  // What Accept takes (the toolbar's), and the total if it were accepted.
+  // What Accept takes (the Drafts menu's), and the total if it were accepted.
   const drafted = drafts.reduce((sum, d) => sum + d.seconds, 0);
   const timed = drafts.filter((d) => d.timer).length;
   const proposed = drafts.length - timed;

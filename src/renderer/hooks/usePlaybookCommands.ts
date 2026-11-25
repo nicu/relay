@@ -9,15 +9,12 @@ import { selectPlaybook } from './usePlaybooksCursor';
  */
 export function usePlaybookCommands({
   navigation,
-  showInspector,
 }: {
   navigation: Navigation;
-  showInspector: () => void;
 }) {
   useCommandHandler('nav.playbooks', () => navigation.go('playbooks'));
   useCommandHandler('playbooks.edit', ({ id }) => {
     navigation.go('playbooks');
     selectPlaybook(id);
-    showInspector();
   });
 }

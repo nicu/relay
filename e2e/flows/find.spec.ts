@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { openIssue, press, ready, resize, show } from '../helpers';
+import { issueRow, openIssue, press, ready, resize, show } from '../helpers';
 
 /** The text of the current match, or null when nothing is marked. */
 const currentMatch = (page: Page) =>
@@ -65,9 +65,11 @@ test('a match the page cuts off slides into sight, and the bar quotes its line',
 }) => {
   await ready(page);
   await show(page, 'myWork');
-  // The side panel beside the list, and the window narrow enough that the
-  // row's summary ends in "…".
-  await expect(page.getByTestId('empty-panel')).toBeVisible();
+  // An issue peeked beside the list (Space), and the window narrow enough
+  // that the row's summary ends in "…".
+  await issueRow(page, 'NW-118').click();
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('issue-panel')).toBeVisible();
   await resize(app, page, 640, 800);
 
   await press(page, 'Mod+F');
@@ -113,8 +115,7 @@ test('find follows the page it is on', async ({ page }) => {
   await expect(page.getByTestId('find-count')).toHaveText(/^1 of \d+$/);
   expect((await currentMatch(page))?.toLowerCase()).toBe('bad currencies');
 
-  // Another page under the open bar: searched again. (My work would show
-  // NW-118 in its side panel, so another issue.)
+  // Another page under the open bar: searched again.
   await openIssue(page, 'NW-112');
   await expect(page.getByTestId('find-count')).toHaveText('No results');
 });

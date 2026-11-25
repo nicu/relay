@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useInbox } from '../data/useInbox';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useInboxSnoozeMenu } from '../hooks/useInboxSnoozeMenu';
@@ -7,12 +6,7 @@ import { InboxItemDetailContainer } from './InboxItemDetailContainer';
 import { InboxSnoozedContainer } from './InboxSnoozedContainer';
 
 /** The right panel on Inbox: the selected item, or what's snoozed. */
-export function InboxDetailContainer({
-  sideSwitch,
-}: {
-  /** First in the item's header: the side panel's switch (`Issue`). */
-  sideSwitch?: ReactNode;
-} = {}) {
+export function InboxDetailContainer() {
   const inbox = useInbox();
   const [cursor] = useInboxCursor();
   const items = inbox.data?.items ?? [];
@@ -23,21 +17,10 @@ export function InboxDetailContainer({
   const snoozeRef = useInboxSnoozeMenu(item);
 
   if (item) {
-    return (
-      <InboxItemDetailContainer
-        item={item}
-        sideSwitch={sideSwitch}
-        snoozeRef={snoozeRef}
-      />
-    );
+    return <InboxItemDetailContainer item={item} snoozeRef={snoozeRef} />;
   }
   if (items.length === 0 && snoozed.length > 0) {
     return <InboxSnoozedContainer snoozed={snoozed} />;
   }
-  return (
-    <EmptyPanelPresenter
-      kind={items.length ? 'item' : 'caught-up'}
-      sideSwitch={sideSwitch}
-    />
-  );
+  return <EmptyPanelPresenter kind={items.length ? 'item' : 'caught-up'} />;
 }

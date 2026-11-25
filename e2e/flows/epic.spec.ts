@@ -159,19 +159,31 @@ test('a moved card is moved in the list too', async ({ page }) => {
   await expect(page.getByTestId('group-header-count').first()).toHaveText('3');
 });
 
-test('picking a card shows it beside the epic', async ({ page }) => {
+test('Space on a card peeks at it over the epic’s rail, and the crumb goes back', async ({
+  page,
+}) => {
   await ready(page);
   await openEpic(page, 'NW-100');
+  const rail = page
+    .getByTestId('window-frame-inspector')
+    .getByTestId('pane-header-title');
+  await expect(rail).toHaveText('Epic');
   // The board by its keys: the floating chat lies over the layout switch.
   await press(page, 'Mod+Alt+B');
+  // Picking a card leaves the rail; Space peeks at it.
   await issueCard(page, 'NW-112').click();
+  await expect(rail).toHaveText('Epic');
+  await page.keyboard.press('Space');
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Supplier price list import',
   );
-  await press(page, 'Mod+Alt+1');
+  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Epic NW-100');
+  await expect(page.getByTestId('peek-crumb-key')).toHaveText('NW-112');
+  // The way back: the epic's rail again.
+  await page.getByTestId('peek-crumb-back').click();
+  await expect(page.getByTestId('peek-crumb')).toHaveCount(0);
+  await expect(rail).toHaveText('Epic');
   await expect(page.getByTestId('issue-rail')).toBeVisible();
-  await press(page, 'Mod+Alt+2');
-  await expect(page.getByTestId('issue-title')).toBeVisible();
 });
 
 test('the other epic keeps its own issues', async ({ page }) => {

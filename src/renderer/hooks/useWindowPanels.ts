@@ -1,15 +1,17 @@
 import {
-  panelKind,
-  panelVariant,
+  pageLayout,
   panelWidthKind,
+  peekListView,
+  railKind,
   type PageView,
-  type PanelKind,
+  type RailKind,
 } from '../../shared/pages';
 import type { SidebarMode } from '../layouts/WindowFrameLayout';
 import { useCommandHandler } from './useCommands';
 import { usePersistentState } from './usePersistentState';
 import { useResizableSize } from './useResizableSize';
 import { useNarrowerThan } from './useNarrowerThan';
+import { usePeek } from './usePeek';
 import { useTokenPx } from './useTokenPx';
 
 /**
@@ -26,16 +28,23 @@ export function useWindowPanels(page: PageView) {
     'relay.sidebarClosed',
     false,
   );
-  // Whether the right panel shows, kept per page kind (My work, an issue's
-  // page, the Timesheet…); a page without a kind always shows its panel.
+  // The right side's one rule (docs/ui-structure.md › Page layouts): a peek
+  // while one is open, else a split page's item or a page's rail while it is
+  // open (kept per kind: an issue's page, an epic's, Releases…), else closed.
   const [panelsOpen, setPanelsOpen] = usePersistentState<
-    Partial<Record<PanelKind, boolean>>
+    Partial<Record<RailKind, boolean>>
   >('relay.panels', {});
-  const kind = panelKind(page);
-  const inspectorOpen = kind ? (panelsOpen[kind] ?? true) : true;
-  const setInspectorOpen = (open: (was: boolean) => boolean) => {
-    if (!kind) return;
-    setPanelsOpen((was) => ({ ...was, [kind]: open(was[kind] ?? true) }));
+  const layout = pageLayout(page);
+  const rail = railKind(page);
+  // Without a rail, a page with a list to peek from (My work, Search,
+  // Standup): its toolbar toggle is the peek's.
+  const peekToggles =
+    !rail && (peekListView(page) !== null || page.searchQuery !== null);
+  const [peeking, setPeeking] = usePeek(page.id);
+  const railOpen = rail ? (panelsOpen[rail] ?? true) : false;
+  const inspectorOpen = layout === 'split' || peeking || railOpen;
+  const setRailOpen = (open: boolean) => {
+    if (rail) setPanelsOpen((was) => ({ ...was, [rail]: open }));
   };
 
   // The sidebar: dragged from its right edge, full mode only.
@@ -48,11 +57,9 @@ export function useWindowPanels(page: PageView) {
   });
 
   // The right panel: dragged from its left edge, one width per kind.
-  const panelDefault = useTokenPx('--inspector-w');
   const defaults = {
     // An issue's page: room for its details.
     issue: useTokenPx('--inspector-w-wide'),
-    panel: panelDefault,
     detail: useTokenPx('--inspector-w-wide'),
     assistant: useTokenPx('--assistant-context-w'),
   };
@@ -74,13 +81,19 @@ export function useWindowPanels(page: PageView) {
   useCommandHandler('view.toggleSidebarClosed', () =>
     setSidebarClosed((closed) => !closed),
   );
-  // Offered only while the page shown has a panel that hides.
+  // Offered only while the page shown has a rail. Hides what shows (a
+  // peek and the rail), else shows the rail.
   useCommandHandler(
     'view.toggleSidePanel',
-    () => setInspectorOpen((open) => !open),
-    kind !== null,
+    () => {
+      if (peeking) setPeeking(false);
+      setRailOpen(!inspectorOpen);
+    },
+    rail !== null,
   );
-  useCommandHandler('view.showSidePanel', () => setInspectorOpen(() => true));
+  useCommandHandler('view.showSidePanel', () => setRailOpen(true));
+  // That toggle: the peek, on the row under the cursor.
+  useCommandHandler('view.togglePeek', () => setPeeking(!peeking), peekToggles);
 
   // A narrow window gives the page the room: the sidebar as its rail.
   const narrow = useNarrowerThan(useTokenPx('--window-narrow-w'));
@@ -92,10 +105,17 @@ export function useWindowPanels(page: PageView) {
         : sidebarMode,
     sidebarWidth,
     inspectorOpen,
-    /** The page's panel hides: its toolbar shows the toggle. */
-    inspectorToggles: kind !== null,
-    inspectorVariant: panelVariant(page),
+    /**
+     * What the page's toolbar toggle opens: its rail, else the peek of a
+     * page that has one, else nothing (a split page's item always shows).
+     */
+    inspectorToggles: rail
+      ? ('rail' as const)
+      : peekToggles
+        ? ('peek' as const)
+        : null,
+    /** A peek is open: it covers the rail. */
+    peeking,
     inspectorWidth,
-    showInspector: () => setInspectorOpen(() => true),
   };
 }

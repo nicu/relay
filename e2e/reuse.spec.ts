@@ -16,6 +16,7 @@ import {
   pick,
   press,
   ready,
+  run,
   show,
   showErrors,
   structure,
@@ -285,11 +286,14 @@ test.describe('an issue', () => {
     };
     await inboxRow(page, 'NW-118').click();
     await read();
+    // A list's issue, peeked (Space).
     await show(page, 'myWork');
     await issueRow(page, 'NW-118').click();
+    await page.keyboard.press('Space');
     await read();
     await openEpic(page, 'NW-100');
     await issueRow(page, 'NW-118').click();
+    await page.keyboard.press('Space');
     await read();
     await show(page, 'timesheet');
     await page.getByTestId('week-header-previous').click();
@@ -306,6 +310,8 @@ test.describe('an issue', () => {
     await ready(page);
     await show(page, 'myWork');
     await issueRow(page, 'NW-118').click();
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('comment').first()).toBeVisible();
     const inPanel = await structure(page.getByTestId('comment').first());
     await issueRow(page, 'NW-118').dblclick();
     await expect(page.getByTestId('issue-page-header')).toBeVisible();
@@ -440,6 +446,8 @@ test.describe('a menu', () => {
     const rows = await menuRows(page);
     await press(page, 'Escape');
 
+    // The strip shows with one tab too (View › Always Show Tabs).
+    await run(page, 'view.toggleAlwaysShowTabs');
     await openIssue(page, 'NW-118');
     await page
       .locator('[data-testid="strip-tab"][aria-selected="true"]')
@@ -620,15 +628,14 @@ test.describe('the frame of a page', () => {
 
   test('an empty right panel says so with one component', async ({ page }) => {
     await ready(page);
-    // My work with nothing picked, then an epic's page's issue pane.
-    await show(page, 'myWork');
+    // The Timesheet with no worklog picked, then Triage with nothing on it.
+    await show(page, 'timesheet');
     const empty = page.getByTestId('empty-panel-title');
     await expect(empty).toBeVisible();
-    const myWork = await look(empty);
-    // Search with nothing found picked.
-    await press(page, 'Mod+Shift+K');
+    const week = await look(empty);
+    await show(page, 'triage');
     await expect(empty).toBeVisible();
-    expect(await look(empty)).toEqual(myWork);
+    expect(await look(empty)).toEqual(week);
   });
 
   test('a snoozed entry is an Inbox entry’s row', async ({ page }) => {
@@ -684,36 +691,44 @@ test.describe('the frame of a page', () => {
   test('a side panel’s header is one component on every page', async ({
     page,
   }) => {
-    // Every side panel is its switch's row over its toolbar's row, the
-    // switch drawn even with one pane (SidePanelSwitchContainer).
-    const rows = async (switchId: string, toolbarId: string) => ({
-      switch: await look(page.getByTestId(switchId)),
+    // A page's own pane (an epic's rail, Activity's, an error) is its title's
+    // row over its toolbar's row (PaneHeaderPresenter); a peek over a page's
+    // rail is the same two rows, its way back over the issue's. An issue
+    // beside a list (Inbox's item, My work's peek) is its one row.
+    const rows = async (titleId: string, toolbarId: string) => ({
+      title: await look(page.getByTestId(titleId)),
       toolbar: await look(page.getByTestId(toolbarId)),
     });
-    const issue = ['inbox-detail-switch', 'inbox-detail-header'] as const;
-    const switched = [
-      'switched-panel-header',
-      'switched-panel-header-toolbar',
-    ] as const;
+    const pane = ['pane-header', 'pane-header-toolbar'] as const;
+    const peekRows = ['inbox-detail-crumb', 'inbox-detail-header'] as const;
+    const issueHeader = () => look(page.getByTestId('inbox-detail-header'));
     await ready(page);
-    const inbox = await rows(...issue);
+    const inbox = await issueHeader();
     await show(page, 'myWork');
     await issueRow(page, 'NW-118').click();
-    const peek = await rows(...issue);
-    await show(page, 'timesheet');
-    const week = await rows(...switched);
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('issue-panel')).toBeVisible();
+    const peek = await issueHeader();
     await show(page, 'activity');
-    const activity = await rows(...switched);
+    const activity = await rows(...pane);
     await showErrors(page);
-    const errors = await rows(...switched);
+    await page.getByTestId('error-row').first().click();
+    const errors = await rows(...pane);
     await openEpic(page, 'NW-100');
-    const epic = await rows(...switched);
-    // The Rules page's editor: its switch row.
+    const epic = await rows(...pane);
+    // Space on the epic's issue: the peek, under the way back to the epic.
+    await issueRow(page, 'NW-118').click();
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('peek-crumb')).toBeVisible();
+    const epicPeek = await rows(...peekRows);
+    // The Rules page's editor: its title's row over its toolbar's.
     await show(page, 'rules');
-    const rule = await look(page.getByTestId('editor-header'));
-    const panels = [inbox, peek, week, activity, errors, epic];
-    expectSameLook([...panels.map((panel) => panel.switch), rule]);
+    const rule = { title: await look(page.getByTestId('editor-header')) };
+    const panels = [activity, errors, epic, epicPeek];
+    expectSameLook([...panels.map((panel) => panel.title), rule.title]);
     expectSameLook(panels.map((panel) => panel.toolbar));
+    expect(peek).toEqual(inbox);
+    expect(inbox.component).toBe(activity.title.component);
   });
 
   test('a switch is one component in every header', async ({ page }) => {
@@ -774,6 +789,8 @@ test.describe('every control has a test id', () => {
     await show(page, 'myWork');
     await sweep(page, 'My work');
     await issueRow(page, 'NW-118').click();
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('issue-panel')).toBeVisible();
     await sweep(page, 'My work, peeking');
     await show(page, 'timesheet');
     await sweep(page, 'Timesheet, week');

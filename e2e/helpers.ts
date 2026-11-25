@@ -31,19 +31,23 @@ export async function modKey(page: Page): Promise<'Meta' | 'Control'> {
   return mac ? 'Meta' : 'Control';
 }
 
-/** The pages, by their shortcut (`keymap.ts`), and what shows when they have. */
+/**
+ * Each page by how it opens (`keymap.ts`), and what shows when it has: the
+ * work pages by ⌘1–9 in the sidebar's order, Rules and Skills (the sidebar
+ * footer's Automation) by command.
+ */
 export const PAGES = {
   inbox: ['Mod+1', 'inbox-page'],
   myWork: ['Mod+2', 'issues-view-title'],
-  timesheet: ['Mod+3', 'week-header'],
-  activity: ['Mod+4', 'activity-page'],
+  triage: ['Mod+3', 'issues-view-title'],
+  timesheet: ['Mod+4', 'week-header'],
+  activity: ['Mod+5', 'activity-page'],
+  releases: ['Mod+6', 'issues-view-title'],
   // Only once a model is set up (`assistantOn`).
-  assistant: ['Mod+5', 'assistant-header'],
-  rules: ['Mod+6', 'rules-page'],
+  assistant: ['Mod+7', 'assistant-header'],
+  rules: ['nav.rules', 'rules-page'],
   // Only once a model is set up (`assistantOn`).
-  skills: ['Mod+7', 'skills-page'],
-  triage: ['Mod+8', 'issues-view-title'],
-  releases: ['Mod+9', 'issues-view-title'],
+  skills: ['nav.skills', 'skills-page'],
 } as const;
 
 export type PageName = keyof typeof PAGES;
@@ -54,9 +58,15 @@ export const PAGES_WITHOUT_MODEL = (Object.keys(PAGES) as PageName[]).filter(
 );
 
 export async function show(page: Page, name: PageName) {
-  const [keys, shown] = PAGES[name];
-  await press(page, keys);
+  const [how, shown] = PAGES[name];
+  await openPage(page, how);
   await expect(page.getByTestId(shown).first()).toBeVisible();
+}
+
+/** A page by its shortcut (`Mod+3`), or by its command (`nav.rules`). */
+export async function openPage(page: Page, how: (typeof PAGES)[PageName][0]) {
+  if (how.startsWith('Mod+')) await press(page, how);
+  else await run(page, how as 'nav.rules');
 }
 
 /** The Errors page (no shortcut of its own), from the palette's Go To. */

@@ -11,11 +11,9 @@ import {
   sidebarStatus,
 } from '../helpers';
 
-/** One of the panel toolbar’s buttons, by the command it runs. */
+/** One of the error pane's toolbar buttons, by the command it runs. */
 const tool = (page: Page, command: string) =>
-  page.locator(
-    `[data-testid="switched-panel-header-tool"][data-tool="${command}"]`,
-  );
+  page.locator(`[data-testid="pane-header-tool"][data-tool="${command}"]`);
 
 const errorRow = (page: Page, text: string) =>
   page.getByTestId('error-row').filter({ hasText: text });

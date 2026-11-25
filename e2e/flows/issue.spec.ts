@@ -14,6 +14,7 @@ import {
   pick,
   press,
   ready,
+  run,
   show,
   toast,
   undo,
@@ -46,15 +47,18 @@ test('My work lists my issues by status', async ({ page }) => {
   await expect(row.getByTestId('issue-row-epic')).toHaveText('Supplier portal');
 });
 
-test('a click peeks at an issue, a double click opens its page', async ({
+test('Space peeks at an issue, a double click opens its page', async ({
   page,
 }) => {
   await ready(page);
   await show(page, 'myWork');
-  // Nothing picked: the right panel says so.
-  await expect(page.getByTestId('empty-panel')).toBeVisible();
-
+  // A list: nothing beside it, even once a row is picked.
+  const side = page.getByTestId('window-frame-inspector');
+  await expect(side).toHaveCount(0);
   await issueRow(page, 'NW-118').click();
+  await expect(side).toHaveCount(0);
+
+  await page.keyboard.press('Space');
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Price list error states',
   );
@@ -63,7 +67,9 @@ test('a click peeks at an issue, a double click opens its page', async ({
 
   await issueRow(page, 'NW-118').dblclick();
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
-  // In the window's tab, which now shows it.
+  // In the window's tab, which now shows it: still one tab, so no strip.
+  await expect(page.getByTestId('strip-tab')).toHaveCount(0);
+  await run(page, 'view.toggleAlwaysShowTabs');
   await expect(shownTab(page)).toContainText('NW-118');
   await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(page.getByTestId('issue-rail')).toBeVisible();
@@ -82,6 +88,8 @@ test('an issue with no epic takes one from its fields menu', async ({
   await ready(page);
   await show(page, 'myWork');
   await issueRow(page, 'NW-220').click();
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('issue-panel')).toBeVisible();
   await expect(page.getByTestId('issue-epic')).toHaveCount(0);
   await page.getByTestId('issue-more-fields').click();
   await page.getByTestId('menu-item-epic').hover();
@@ -140,8 +148,12 @@ test('a project’s page heads its issues with its progress and its panel', asyn
   const key = details.getByTestId('issue-key-value');
   await expect(key).toHaveText('NW');
 
-  // A selected issue takes the panel.
+  // A peeked issue (Space) covers it, under the way back to the project.
   await issueRow(page, 'NW-127').click();
+  await expect(key).toHaveText('NW');
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('peek-crumb-page')).toContainText('Northwind');
+  await expect(page.getByTestId('peek-crumb-key')).toHaveText('NW-127');
   await expect(key.filter({ hasText: /^NW$/ })).toHaveCount(0);
 });
 
@@ -185,7 +197,7 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
   await press(page, 'Enter');
   await expect(gantt).not.toHaveAttribute('style', /--timeline-lane-w/);
 
-  // A click shows it in the panel and marks its row in the sidebar; Enter
+  // A click picks it and marks its row in the sidebar; Enter
   // opens its page.
   await epic.click();
   await expect(
@@ -549,9 +561,11 @@ test('reply to a comment from its hover button', async ({ page }) => {
 test('open in a tab, pin, close the tab', async ({ page }) => {
   await ready(page);
   await show(page, 'myWork');
-  await expect(page.getByTestId('strip-tab')).toHaveCount(1);
+  // One tab: no strip.
+  await expect(page.getByTestId('strip-tab')).toHaveCount(0);
 
   await issueRow(page, 'NW-118').click();
+  await page.keyboard.press('Space');
   await page.getByTestId('detail-header-open-in-tab').click();
 
   const tab = stripTab(page, 'NW-118');
@@ -593,6 +607,8 @@ test('a list is walked with the keyboard and changed from its row', async ({
   await ready(page);
   await show(page, 'myWork');
   await issueRow(page, 'NW-121').click();
+  // The peek follows the cursor.
+  await page.keyboard.press('Space');
   await page.keyboard.press('ArrowDown');
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Supplier invoice totals off by a cent',

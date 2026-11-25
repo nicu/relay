@@ -4,7 +4,6 @@ import { useRulesCursor } from '../hooks/useRulesCursor';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { Loader } from '../primitives';
 import { RuleEditorPanelContainer } from './RuleEditorPanelContainer';
-import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 /**
  * The right panel on the Rules page: the open rule's editor; its toolbar's
@@ -22,29 +21,15 @@ export function RuleEditorContainer() {
     ) : null;
   }
   if (!all || !entry) {
-    // Nothing open: the empty panel, under the editor's own header row.
-    return (
-      <SidePanelSwitchContainer
-        firstLabel="Rule"
-        details={(sideSwitch) => (
-          <EmptyPanelPresenter kind="rule" sideSwitch={sideSwitch} />
-        )}
-      />
-    );
+    // Nothing open: the empty panel.
+    return <EmptyPanelPresenter kind="rule" />;
   }
   return (
-    <SidePanelSwitchContainer
-      firstLabel="Rule"
-      reset={entry.rule.id}
-      details={(sideSwitch) => (
-        <RuleEditorPanelContainer
-          key={entry.rule.id}
-          entry={entry}
-          all={all}
-          focusEditor={cursor.focusEditor}
-          sideSwitch={sideSwitch}
-        />
-      )}
+    <RuleEditorPanelContainer
+      key={entry.rule.id}
+      entry={entry}
+      all={all}
+      focusEditor={cursor.focusEditor}
     />
   );
 }

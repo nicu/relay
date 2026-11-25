@@ -67,6 +67,9 @@ test('a found comment shows its issue at that comment, its words marked', async 
     .filter({ hasText: 'NW-112' })
     .filter({ hasText: 'Wired the CSV upload' })
     .click();
+  // Nothing beside the list until Space peeks at the row.
+  await expect(page.getByTestId('window-frame-inspector')).toHaveCount(0);
+  await page.keyboard.press('Space');
   // The issue itself, not a result beside it.
   await expect(page.getByTestId('issue-panel')).toBeVisible();
   await expect(page.getByTestId('search-preview')).toHaveCount(0);
@@ -83,6 +86,9 @@ test('a found comment shows its issue at that comment, its words marked', async 
       page.evaluate(() => CSS.highlights.get('search-match')?.size ?? 0),
     )
     .toBeGreaterThan(0);
+  // Esc closes the peek.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('window-frame-inspector')).toHaveCount(0);
 });
 
 test('the Search button lists recent searches, to search again or forget', async ({

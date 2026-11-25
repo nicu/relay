@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
   PLAYBOOK_TRIGGERS,
   TRIGGER_EVENTS,
@@ -19,12 +18,9 @@ import { stepView } from '../view-models/playbooksPage';
 export function PlaybookEditorPanelContainer({
   playbook,
   focusEditor,
-  sideSwitch,
 }: {
   playbook: Playbook;
   focusEditor: number;
-  /** The side panel's switch, for the header. */
-  sideSwitch: ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
   const playbooks = useStore('playbooks');
@@ -41,7 +37,6 @@ export function PlaybookEditorPanelContainer({
           icon="play"
           title="Playbook"
           saved={editor.saved}
-          sideSwitch={sideSwitch}
           lead={{
             label: 'Delete',
             icon: 'trash',

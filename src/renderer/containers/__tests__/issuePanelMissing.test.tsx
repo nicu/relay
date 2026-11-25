@@ -2,18 +2,23 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../../../test/render';
 import { IssueInspectorContainer } from '../IssueInspectorContainer';
-import { SidePanelSwitchContainer } from '../SidePanelSwitchContainer';
+import { PeekCrumbPresenter } from '../../presenters/PeekCrumbPresenter';
 
 function panel(lookup: () => unknown) {
   const bridge = globalThis.fakeBridge;
   bridge.answer('issueDetails', null as never);
   bridge.onCommand('issues.refresh', lookup);
+  // A peek over a release's rail: its way back heads the panel.
   return renderApp(
-    <SidePanelSwitchContainer
-      firstLabel="Issue"
-      details={(sideSwitch) => (
-        <IssueInspectorContainer issueKey="PAY-404" sideSwitch={sideSwitch} />
-      )}
+    <IssueInspectorContainer
+      issueKey="PAY-404"
+      crumb={
+        <PeekCrumbPresenter
+          page="Release 4.2"
+          issueLabel="PAY-404"
+          onBack={() => undefined}
+        />
+      }
     />,
   );
 }
@@ -31,8 +36,8 @@ describe('an issue panel whose issue isn’t stored', () => {
         (call) => call.kind === 'command' && call.name === 'issues.refresh',
       ),
     ).toBe(true);
-    // The switch's header stays, as the issue page's breadcrumb does.
-    expect(screen.getByTestId('side-panel-switch')).toBeTruthy();
+    // The peek's way back stays, as the issue page's breadcrumb does.
+    expect(screen.getByTestId('peek-crumb')).toBeTruthy();
   });
 
   it('gives a failed read’s reason', async () => {

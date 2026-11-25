@@ -227,6 +227,7 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await expect(page.getByTestId('issue-page-header-key')).toHaveText(made);
   await show(page, 'myWork');
   await row.click();
+  await page.keyboard.press('Space');
   await expect(comment(page, 'Worth a look')).toBeVisible();
   expect(thread(jira, made)).toEqual(['Worth a look']);
   expect(inJira(jira, made).fields.summary).toBe('Empty price list copy');

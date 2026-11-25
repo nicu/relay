@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { EmptyArt, HeaderBar, Text } from '../primitives';
+import { EmptyArt, Text } from '../primitives';
 import styles from './EmptyPanelPresenter.module.css';
 
 const COPY = {
@@ -39,10 +38,6 @@ const COPY = {
     title: 'No capture selected',
     note: 'Pick one in the list to see it here.',
   },
-  nothing: {
-    title: 'Nothing to show',
-    note: 'This page has nothing for the side panel.',
-  },
 };
 
 export type EmptyPanelKind = keyof typeof COPY;
@@ -50,32 +45,12 @@ export type EmptyPanelKind = keyof typeof COPY;
 /**
  * The one empty state of a right panel (reference/empty-state): a drawing,
  * what's missing and what picking something shows, centred in the panel,
- * always under the panel's switch header: given `sideSwitch` it draws that
- * header itself (Inbox, Search, an editor with nothing open); inside a
- * panel that has its header already (Errors, Captures) it's the body alone.
+ * one way wherever it shows (docs/ui-structure.md › Page layouts).
  * On issue lists (`issue`) or Inbox (`item`, or `caught-up` when the inbox
  * is empty), Search (`result`), the list pages (`rule`, `skill`,
- * `playbook`, `error`, `capture`); `nothing` beside a page that's gone.
+ * `playbook`, `error`, `capture`).
  */
-export function EmptyPanelPresenter({
-  kind,
-  sideSwitch,
-}: {
-  kind: EmptyPanelKind;
-  /** The side panel's switch: drawn in a header over the empty state. */
-  sideSwitch?: ReactNode;
-}) {
-  const empty = <EmptyPanelBody kind={kind} />;
-  if (!sideSwitch) return empty;
-  return (
-    <div className={styles.headed}>
-      <HeaderBar testId="empty-panel-header" dense tabs={sideSwitch} />
-      {empty}
-    </div>
-  );
-}
-
-function EmptyPanelBody({ kind }: { kind: EmptyPanelKind }) {
+export function EmptyPanelPresenter({ kind }: { kind: EmptyPanelKind }) {
   const { title, note } = COPY[kind];
   return (
     <div

@@ -65,7 +65,7 @@ export function useWindowPage() {
     showStandup(params?.date);
     navigation.go('standup');
   });
-  useCommandHandler('myWork.setView', ({ view }) => navigation.go(view));
+  useCommandHandler('activity.setView', ({ view }) => navigation.go(view));
 
   useCommandHandler('nav.errors', () => navigation.go('errors'));
   useCommandHandler('nav.captures', () => navigation.go('captures'));

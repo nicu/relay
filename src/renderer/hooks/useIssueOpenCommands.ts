@@ -5,38 +5,33 @@ import { issuePage, type TabsView } from '../../shared/tabs';
 import { readIssueFields } from '../data/useIssueDetails';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
-import { epicCursorView, useIssueCursor } from './useIssueCursor';
+import { useIssueCursor } from './useIssueCursor';
+import { setPeek, usePeek } from './usePeek';
 import type { Navigation } from './useNavigation';
 import { lookupIssue } from '../data/jiraReads';
 
 /**
  * The window's handlers for opening an issue: `issues.open` (its page, in
- * this tab or a new one), `issues.peek` (a list's panel) and
+ * this tab or a new one), `issues.peek` (the issue beside its list) and
  * `issues.openInTab` on the issue shown. `pageIssue` is the issue whose page
- * shows (an issue's, or an epic's), `pageEpic` that issue when it is an epic;
- * `issuesPage` says the page's right panel shows the open issue;
- * `showInspector` opens that panel.
+ * shows (an issue's, or an epic's); `peekView` the list a peek follows on the page shown (`peekListView`).
  */
 export function useIssueOpenCommands({
   navigation,
   tabs,
   activeIssue,
   pageIssue,
-  pageEpic,
-  issuesPage,
+  peekView,
   assigned,
   inboxItems,
-  showInspector,
 }: {
   navigation: Navigation;
   tabs: TabsView;
   activeIssue: string | null;
   pageIssue: string | null;
-  pageEpic: string | null;
-  issuesPage: boolean;
+  peekView: string | null;
   assigned: Issue[] | undefined;
   inboxItems: InboxItem[] | undefined;
-  showInspector: () => void;
 }) {
   const [inboxCursor, setInboxCursor] = useInboxCursor();
   const [issueCursor, setIssueCursor] = useIssueCursor();
@@ -76,14 +71,17 @@ export function useIssueOpenCommands({
     if (next.toast) void runCommand('app.toast', { message: next.toast });
   });
 
-  // The issue shown: on a page, the epic page's selected issue (its panel
-  // shows it), else the page's own; else the one open in a list's panel.
+  const [peeking, setPeeking] = usePeek(navigation.activeId);
+  // The issue shown: a peek's, else the page's own; else the one open in
+  // a split page's panel (Triage's, Inbox's item).
   const shownIssue = () => {
-    if (pageIssue)
-      return issueCursor.view === epicCursorView(pageIssue) && issueCursor.key
-        ? issueCursor.key
-        : pageIssue;
-    if (issuesPage && issueCursor.view === navigation.activeId)
+    if (peeking && peekView && issueCursor.view === peekView && issueCursor.key)
+      return issueCursor.key;
+    if (pageIssue) return pageIssue;
+    if (
+      navigation.activeId === 'triage' &&
+      issueCursor.view === navigation.activeId
+    )
       return issueCursor.key;
     return navigation.activeId === 'inbox'
       ? inboxItems?.find((i) => i.id === inboxCursor.current)?.issue?.key
@@ -99,38 +97,27 @@ export function useIssueOpenCommands({
     const key = shownIssue();
     if (key) void runCommand(id, { key });
   });
-  // Peek: the issue panel of the list on show (My work, an epic's issues),
-  // else its Inbox item, else My work's panel; else its own page.
+  // Peek (Space): the issue beside the page's list, following its cursor;
+  // Space on the issue peeked closes it. From elsewhere (⌘K): its Inbox
+  // item, else My work's peek; else its own page.
   useCommandHandler('issues.peek', ({ key }) => {
     void runCommand('tabs.visit', { key });
-    const assignedIssue = assigned?.some((i) => i.key === key);
-    const shownList = navigation.activeId === 'my-work' ? assigned : undefined;
-    if (issuesPage && shownList?.some((i) => i.key === key)) {
-      setIssueCursor({ view: navigation.activeId, key });
-      showInspector();
-      return;
-    }
-    // An epic's page, its selected issue (⌘K's Peek): its right panel.
-    if (
-      pageEpic &&
-      issueCursor.view === epicCursorView(pageEpic) &&
-      issueCursor.key === key
-    ) {
-      showInspector();
-      void runCommand('panel.showIssue', undefined);
-      return;
+    if (peekView) {
+      const same = issueCursor.view === peekView && issueCursor.key === key;
+      if (peeking && same) return setPeeking(false);
+      setIssueCursor({ view: peekView, key });
+      return setPeeking(true);
     }
     const item = inboxItems?.find((i) => i.issue?.key === key);
     if (item) {
       navigation.go('inbox');
       setInboxCursor({ current: item.id });
-      showInspector();
       return;
     }
-    if (assignedIssue) {
+    if (assigned?.some((i) => i.key === key)) {
       navigation.go('my-work');
       setIssueCursor({ view: 'my-work', key });
-      showInspector();
+      setPeek('my-work');
       return;
     }
     void runCommand('issues.open', { key });

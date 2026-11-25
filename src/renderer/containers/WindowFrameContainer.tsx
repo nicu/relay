@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { pageView } from '../../shared/pages';
+import { pageView, peekListView } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
 import { PanelToggle } from '../hooks/usePanelToggle';
 import { ChatPageKeys, ChatPanelKey } from '../hooks/useChatPanelKey';
@@ -12,6 +12,7 @@ import { useWindowPage } from '../hooks/useWindowPage';
 import { useWindowPanels } from '../hooks/useWindowPanels';
 import { useWindowSelection } from '../hooks/useWindowSelection';
 import { useSearchShow } from '../hooks/useSearchShow';
+import { usePeekEvents } from '../hooks/usePeek';
 import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
 import { ResizeHandle } from '../primitives';
 import { sidebarPages } from '../view-models/windowPage';
@@ -44,7 +45,7 @@ export function WindowFrameContainer() {
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
   const panels = useWindowPanels(page);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
-  const { inspectorOpen, inspectorToggles, showInspector } = panels;
+  const { inspectorOpen, inspectorToggles } = panels;
   const panelToggle = useMemo(
     () => ({ toggles: inspectorToggles, open: inspectorOpen }),
     [inspectorToggles, inspectorOpen],
@@ -57,11 +58,12 @@ export function WindowFrameContainer() {
     tabs: navigation.tabs,
     assigned: assigned.data,
     inboxItems,
-    showInspector,
     shownIssue,
     dialogs,
   });
   useSearchShow(navigation.activeId);
+  // A signal opened on a page with a peek: its issue, peeked at it.
+  usePeekEvents(page.id, peekListView(page));
   const chatShown = useWindowChatControl({ page, inboxItem, assistantOn });
   // What the side panel shows: the chat's Chats menu lists the chats about it.
   const panelKey = scope?.key ?? null;
@@ -130,9 +132,6 @@ export function WindowFrameContainer() {
                 label={navigation.active?.label ?? ''}
                 tabs={navigation.tabs}
                 activeTab={navigation.activeTab}
-                recentTabs={navigation.recentTabs}
-                keptAlive={1}
-                typeOf={typeOf}
               />
             }
             sidebarWidth={
@@ -152,7 +151,6 @@ export function WindowFrameContainer() {
             toast={<ToastContainer />}
             // Stay above the bulk bar, and above the Assistant page's ask box.
             toastRaised={selection.inboxPicking || page.id === 'assistant'}
-            inspectorVariant={panels.inspectorVariant}
             inspectorTone={PANEL_TONES[prefs.panelTone]}
             inspectorWidth={inspectorWidth.size}
             inspectorResizer={
@@ -164,8 +162,8 @@ export function WindowFrameContainer() {
             inspector={
               <WindowInspectorContainer
                 page={page}
-                inboxItemId={inboxItem?.id ?? null}
                 listIssue={listIssue}
+                peeking={panels.peeking}
               />
             }
           />

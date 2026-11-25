@@ -5,14 +5,14 @@ import { palette, press, ready, show, toast } from '../helpers';
 // the Activity page's Standup view drawn as My work draws issues, copied as
 // Markdown.
 
-test('the standup is a view of My work, drawn as My work draws issues', async ({
+test('the standup is a view of Activity, drawn as My work draws issues', async ({
   page,
 }) => {
   await ready(page);
   await palette(page, 'Show Standup');
   await page.keyboard.press('Enter');
 
-  await expect(page.getByTestId('my-work-views-standup')).toHaveAttribute(
+  await expect(page.getByTestId('activity-views-standup')).toHaveAttribute(
     'aria-checked',
     'true',
   );
@@ -34,12 +34,14 @@ test('the standup is a view of My work, drawn as My work draws issues', async ({
       .getByTestId('issue-row-blocking'),
   ).toHaveText('Blocks NW-212');
 
-  // Nothing in the side panel until an issue is picked; then it, as on
-  // My work, why it's there in its reason bar.
-  await expect(page.getByTestId('activity-bucket')).toHaveCount(0);
+  // Nothing beside it until a peek (Space); then the issue, as on My work,
+  // why it's there in its reason bar, under the way back to Standup.
+  await expect(page.getByTestId('window-frame-inspector')).toHaveCount(0);
   const key = (await row.getAttribute('data-issue-key'))!;
   await row.click();
-  await expect(page.getByTestId('side-panel-switch-details')).toBeVisible();
+  await expect(page.getByTestId('window-frame-inspector')).toHaveCount(0);
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Standup');
   await expect(page.getByTestId('issue-reason')).toContainText(
     /Worked on:|In progress:|Blocked:|Finished:|Closed:|Raised:|Handed off:|Started:|Discussed:|Updated:/,
   );
@@ -62,12 +64,11 @@ test('the standup is a view of My work, drawn as My work draws issues', async ({
   await press(page, 'Mod+Shift+S');
   await expect(toast(page)).toHaveText(/^Copied standup for /);
 
-  // My work's switch goes to Standup and back; Activity has none.
-  await page.getByTestId('my-work-views-standup').click();
+  // Activity's switch goes to Standup and back; My work has none.
+  await expect(page.getByTestId('activity-views')).toHaveCount(0);
+  await show(page, 'activity');
+  await page.getByTestId('activity-views-standup').click();
   await expect(list.getByTestId('issue-row').first()).toBeVisible();
-  await page.getByTestId('my-work-views-my-work').click();
-  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
-  await press(page, 'Mod+4');
+  await page.getByTestId('activity-views-activity').click();
   await expect(page.getByTestId('activity-page')).toBeVisible();
-  await expect(page.getByTestId('my-work-views')).toHaveCount(0);
 });

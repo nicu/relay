@@ -68,7 +68,6 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'epics.choosePeople': 'person',
   'epics.onlyMine': 'person',
   'epics.clearPeople': 'filter',
-  'panel.showIssue': 'sidebar-right',
   'issues.toggleThreadOrder': 'sort-desc',
   'issues.toggleSortDirection': 'sort-desc',
   'attachments.clearAll': 'database',

@@ -1,14 +1,8 @@
-import { Activity, useCallback } from 'react';
+import { useCallback } from 'react';
 import { CapturesPageContainer } from './CapturesPageContainer';
-import {
-  currentPage,
-  PAGE_NAMES,
-  pageView,
-  type PageView,
-} from '../../shared/pages';
-import { pageOf, type Tab, type TabsView } from '../../shared/tabs';
+import { currentPage, PAGE_NAMES, type PageView } from '../../shared/pages';
+import type { Tab, TabsView } from '../../shared/tabs';
 import { useTabSnapshots } from '../hooks/useTabSnapshots';
-import { keptTabs } from '../view-models/keepAlive';
 import { ListPageLayout } from '../layouts/ListPageLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -31,29 +25,20 @@ import { TriagePageContainer } from './TriagePageContainer';
 import { WeekPageContainer } from './WeekPageContainer';
 
 /**
- * The main area: the shown tab's page, and the tabs shown just before it
- * kept mounted but hidden in `<Activity>` (`keptAlive`, 1 for now: no
- * effects, no renders while hidden), so going back to one is instant. A tab
- * not kept comes back from its snapshot (`useTabSnapshots`).
+ * The main area: the shown tab's page. A tab shown again comes back from
+ * its snapshot (`useTabSnapshots`): its cursors, peek and scroll.
  */
 export function WindowMainContainer({
   page,
   label,
   tabs,
   activeTab,
-  recentTabs,
-  keptAlive,
-  typeOf,
 }: {
   page: PageView;
   /** The shown page's name, for one without a screen yet. */
   label: string;
   tabs: TabsView;
   activeTab: Tab | null;
-  /** Open tabs shown lately, newest first. */
-  recentTabs: readonly string[];
-  keptAlive: number;
-  typeOf: (key: string) => string | undefined;
 }) {
   const root = useCallback(
     () => document.querySelector('[data-testid="window-frame-main"]'),
@@ -64,22 +49,7 @@ export function WindowMainContainer({
     tabs.tabs.map((t) => t.id),
     root,
   );
-  if (!activeTab || keptAlive <= 1) {
-    return <PageContainer key={activeTab?.id} page={page} label={label} />;
-  }
-  return keptTabs(activeTab.id, recentTabs, keptAlive).map((id) => {
-    const tab = tabs.tabs.find((t) => t.id === id);
-    if (!tab) return null;
-    const shown = id === activeTab.id;
-    return (
-      <Activity key={id} mode={shown ? 'visible' : 'hidden'}>
-        <PageContainer
-          page={shown ? page : pageView(pageOf(tab), typeOf)}
-          label={label}
-        />
-      </Activity>
-    );
-  });
+  return <PageContainer key={activeTab?.id} page={page} label={label} />;
 }
 
 /** The page router: one page by its id. */

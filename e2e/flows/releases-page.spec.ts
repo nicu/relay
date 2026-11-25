@@ -25,7 +25,7 @@ test('Releases: what shipped, what is current and next, and which issues make ea
   page,
 }) => {
   await releases(page);
-  // The right panel names them, a section per role.
+  // The rail names them, a section per role.
   const lane = (role: string, name: string) =>
     page
       .locator(`[data-testid="release-lanes"][data-role="${role}"]`)
@@ -53,9 +53,13 @@ test('Releases: what shipped, what is current and next, and which issues make ea
   for (const key of ['NW-124', 'NW-215', 'NW-118', 'SHIP-34', 'NW-210'])
     await expect(issueRow(page, key)).toBeVisible();
 
-  // An issue opens in the right panel, as on every list.
+  // Space peeks at an issue over the rail, as on every list, under the way
+  // back to Releases.
   await issueRow(page, 'SHIP-34').click();
-  await expect(page.getByTestId('side-panel-switch')).toContainText('SHIP-34');
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('peek-crumb-page')).toHaveText('Releases');
+  await expect(page.getByTestId('peek-crumb-key')).toHaveText('SHIP-34');
+  await expect(page.getByTestId('issue-panel')).toBeVisible();
 
   // A release's ↗ opens its page.
   await group(page, '4.3').getByTestId('group-header-open').click();

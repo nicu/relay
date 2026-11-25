@@ -33,12 +33,19 @@ import { usePersistentState } from './usePersistentState';
 import { selectSearchRow, useSearchCursor } from './useSearchCursor';
 import { useSearchFound, useSearchJira } from './useSearchFound';
 import { usePanelToggle } from './usePanelToggle';
+import { usePeek } from './usePeek';
+import { usePlatform } from './usePlatform';
 import { readStore, useStore } from './useStore';
 import { useSearchPills } from './useSearchPills';
 import { useTabsView } from './useTabs';
 import { pillQuery, queryPills } from '../../shared/issue-search';
 import type { TabFilter } from '../../shared/quick-open';
 import { issueTabs } from '../../shared/tabs';
+import type { CommandId } from '../../shared/commands';
+import { viewCommandForKeyPress } from '../../shared/keymap';
+
+/** A result row's keys for the peek: Space opens or closes it, Esc closes it. */
+const PEEK_KEYS: readonly CommandId[] = ['issues.peek', 'list.clearSelection'];
 
 /**
  * The Search page (docs/ui-structure.md › Search): its query (the page id's,
@@ -100,10 +107,11 @@ export function useSearchPage(pageQuery: string) {
     [searched.found, pills.filter, tabs],
   );
   const { jira, search } = useSearchJira(settled, true);
-  // The preview is the window's right panel, kept per page kind as every
-  // page's (useWindowPanels, shared/pages.ts › panelKind).
-  const panel = usePanelToggle();
-  const previewShown = panel?.open ?? true;
+  // The preview is a peek (Space): the window's right side, beside the list
+  // while open (docs/ui-structure.md › Page layouts).
+  const [peeking, setPeeking] = usePeek(searchPage(pageQuery));
+  const { platform, keymap } = usePlatform();
+  const peekToggle = usePanelToggle();
 
   // Nothing typed: the queries searched last (Recently viewed's).
   const recentPages = useStore('tabs')?.recent;
@@ -200,8 +208,15 @@ export function useSearchPage(pageQuery: string) {
     }
   };
 
-  // ⌘↵ on a row: a new tab; ↵ and a double-click open it here.
+  // ⌘↵ on a row: a new tab; ↵ and a double-click open it here. Space
+  // peeks at the row and closes the peek; Esc closes it.
   const onListKey = (event: KeyboardEvent, row: SearchRow | undefined) => {
+    const id = viewCommandForKeyPress(event, platform, PEEK_KEYS, keymap);
+    if (id === 'issues.peek' ? row : id && peeking) {
+      event.preventDefault();
+      setPeeking(id === 'issues.peek' && !peeking);
+      return true;
+    }
     if (event.key !== 'Enter' || !row) return false;
     if (!(event.metaKey || event.ctrlKey)) return false;
     event.preventDefault();
@@ -266,14 +281,11 @@ export function useSearchPage(pageQuery: string) {
     nodes,
     expanded,
     selection,
-    previewShown,
-    previewShortcut: panel?.shortcut,
     fieldRef,
     listRef,
     onQueryChange: setTyped,
     onFieldKey,
     onChoose: (id: string) => setChip(id as SearchChip),
-    onTogglePreview: () => panel?.onToggle(),
     onExpandedChange: (next: ReadonlySet<string>) =>
       setFolded(nodes.map((n) => n.key).filter((key) => !next.has(key))),
     onSelectionChange: (next: ReadonlySet<string>) => {
@@ -283,6 +295,7 @@ export function useSearchPage(pageQuery: string) {
     onActivate,
     onListKey,
     onRowMenu,
+    peekToggle,
   };
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PAGE_NAMES } from '../../shared/pages';
 import type { PlaceHistory } from '../../shared/place';
 import {
@@ -33,9 +33,6 @@ const NAV_ITEMS: NavListItem[] = [
   label: PAGE_NAMES[id].title,
   icon: PAGE_NAMES[id].icon as NavListItem['icon'],
 }));
-
-/** How many tab ids the window remembers visiting, newest first. */
-const VISITED_KEPT = 10;
 
 export interface NavigationStart {
   /** The page the window opens on ("Open to", or where it was). */
@@ -150,23 +147,6 @@ export function useNavigation(start: NavigationStart) {
     }
   }, [view.tabs, activeTab, start.home, setActiveTab]);
 
-  // The tabs shown lately, newest first (keep-alive keeps the first few).
-  const [visited, setVisited] = useState<string[]>([]);
-  useEffect(() => {
-    if (!tab) return;
-    setVisited((was) =>
-      was[0] === tab.id
-        ? was
-        : [tab.id, ...was.filter((id) => id !== tab.id)].slice(0, VISITED_KEPT),
-    );
-  }, [tab]);
-  // A closed tab is forgotten.
-  const open = useMemo(() => new Set(view.tabs.map((t) => t.id)), [view.tabs]);
-  const recentTabs = useMemo(
-    () => visited.filter((id) => open.has(id)),
-    [visited, open],
-  );
-
   const go = useCallback(
     (page: string) => {
       // A new tab on its way: the page goes there once it's made.
@@ -234,8 +214,6 @@ export function useNavigation(start: NavigationStart) {
     /** The tabs (store `tabs`) and the one shown here. */
     tabs: view,
     activeTab: tab ?? null,
-    /** Open tabs shown lately, newest first. */
-    recentTabs,
     go,
     back,
     forward,

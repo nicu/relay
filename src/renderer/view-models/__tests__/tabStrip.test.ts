@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue } from '../../../test/mocks/models.mock';
 import type { TabsView } from '../../../shared/tabs';
-import { keptTabs } from '../keepAlive';
 import { dropSide, recentRows, stripTabs } from '../tabStrip';
 
 const tab = (id: string, page: string, pinned = false) => ({
@@ -83,13 +82,5 @@ describe('dragging a tab', () => {
   it('lands on the side of the tab the pointer is on', () => {
     expect(dropSide(10, { left: 0, width: 100 })).toBe('before');
     expect(dropSide(60, { left: 0, width: 100 })).toBe('after');
-  });
-});
-
-describe('tabs kept alive', () => {
-  it('keeps the shown tab and the latest others, up to the preference', () => {
-    expect(keptTabs('a', ['b', 'a', 'c', 'd'], 3)).toEqual(['a', 'b', 'c']);
-    expect(keptTabs('a', ['b', 'c'], 1)).toEqual(['a']);
-    expect(keptTabs('a', [], 0)).toEqual(['a']);
   });
 });

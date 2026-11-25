@@ -21,12 +21,8 @@ export function useIssueViewKeys({
   issues,
   ownKeys,
   rowMenu,
-  peek,
   pagePalette = null,
-}: Pick<
-  IssuesViewProps,
-  'viewId' | 'ownKeys' | 'rowMenu' | 'peek' | 'pagePalette'
-> & {
+}: Pick<IssuesViewProps, 'viewId' | 'ownKeys' | 'rowMenu' | 'pagePalette'> & {
   /** What the view holds, for ⌘K's selection. */
   issues: readonly Issue[];
 }) {
@@ -37,7 +33,6 @@ export function useIssueViewKeys({
     selection,
     onSelectionChange,
     open,
-    ...(peek ? { peek } : {}),
   });
 
   // The command palette offers issue commands for the selected issues.

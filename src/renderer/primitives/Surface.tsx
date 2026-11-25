@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { SideRowDrag } from './SideRow';
 import { testAttrs, type TestId } from './testId';
 import styles from './Surface.module.css';
@@ -44,6 +44,10 @@ interface SurfaceProps {
   dropOff?: boolean;
   /** Find in page (⌘F) searches its text (`data-find-region`). */
   findable?: boolean;
+  /** Not reachable while it leaves (a panel animating out). */
+  inert?: boolean;
+  /** For a layout that waits on its animations (`usePresence`). */
+  ref?: Ref<HTMLElement>;
   children?: ReactNode;
 }
 
@@ -62,6 +66,8 @@ export function Surface({
   dropHint,
   dropOff,
   findable,
+  inert,
+  ref,
   children,
 }: SurfaceProps) {
   const classes = [
@@ -86,6 +92,8 @@ export function Surface({
       // A custom frame's palette applies under it (tokens.css).
       data-frame-surface={tone === 'frame' || undefined}
       {...drop}
+      inert={inert}
+      ref={ref as Ref<HTMLDivElement>}
     >
       {children}
     </Tag>

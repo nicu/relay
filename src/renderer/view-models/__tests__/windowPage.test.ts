@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue } from '../../../test/mocks/models.mock';
-import { type NavListItem, pagePanes, sidebarPages } from '../windowPage';
+import { type NavListItem, peekCrumbName, sidebarPages } from '../windowPage';
+import { pageTitle } from '../../../shared/pages';
 
-describe('pagePanes', () => {
-  it('is the page’s pane alone with nothing selected', () => {
-    expect(pagePanes({ label: 'Epic' }, null)).toEqual([
-      { value: 'page', label: 'Epic', lead: undefined },
-    ]);
-  });
-
-  it('adds the selected issue, by its shown key', () => {
-    expect(pagePanes({ label: 'Epic', lead: 'e' }, 'ONE-6', 'i')).toEqual([
-      { value: 'page', label: 'Epic', lead: 'e' },
-      { value: 'issue', label: 'ONE-6', issueKey: true, lead: 'i' },
-    ]);
+describe('peekCrumbName', () => {
+  it('names the page under a peek', () => {
+    expect(peekCrumbName(pageTitle('release:#4.2'))).toBe('Release 4.2');
+    expect(peekCrumbName(pageTitle('epic:PAY-776'))).toBe('Epic PAY-776');
+    expect(
+      peekCrumbName(pageTitle('project:PAY', { project: 'Payments' })),
+    ).toBe('Project Payments');
+    expect(peekCrumbName(pageTitle('releases'))).toBe('Releases');
   });
 });
 
@@ -51,19 +48,22 @@ describe('sidebarPages', () => {
     ).not.toContain('captures');
   });
 
-  it('leaves out the pages reached from elsewhere', () => {
+  it('lists the work pages in their order, automation and Errors left to the footer', () => {
     const shown = sidebarPages(
       [
         ...items,
         { id: 'rules', label: 'Rules', icon: 'flow' },
         { id: 'triage', label: 'Triage', icon: 'triage' },
         { id: 'errors', label: 'Errors', icon: 'warning' },
+        { id: 'releases', label: 'Releases', icon: 'release' },
       ],
       facts,
     );
     expect(shown.map((item) => item.id)).toEqual([
       'inbox',
       'my-work',
+      'triage',
+      'releases',
       'assistant',
     ]);
   });

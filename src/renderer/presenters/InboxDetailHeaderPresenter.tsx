@@ -43,7 +43,7 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
    * The side panel's switch (`Issue`): alone in the header, the issue and
    * its buttons on the toolbar row under it.
    */
-  sideSwitch?: ReactNode;
+  crumb?: ReactNode;
   /** The toolbar row without the switch over it (an issue's preview). */
   toolbar?: boolean;
   issueKey: string;
@@ -71,8 +71,8 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
  * that row is the toolbar under a header holding only the switch.
  */
 export function InboxDetailHeaderPresenter({
-  sideSwitch,
-  toolbar = !!sideSwitch,
+  crumb,
+  toolbar = !!crumb,
   issueKey,
   status,
   type,
@@ -192,10 +192,10 @@ export function InboxDetailHeaderPresenter({
       )}
     </HeaderBar>
   );
-  if (!sideSwitch) return row;
+  if (!crumb) return row;
   return (
     <>
-      <HeaderBar testId="inbox-detail-switch" dense tabs={sideSwitch} />
+      <HeaderBar testId="inbox-detail-crumb" dense tabs={crumb} />
       {row}
     </>
   );

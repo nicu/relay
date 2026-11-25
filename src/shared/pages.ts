@@ -78,90 +78,86 @@ export function pageView(
   };
 }
 
-/** Pages whose panel shows edge to edge; only placeholders sit in the inset frame. */
-const DETAIL_PAGES = new Set([
-  'inbox',
-  'timesheet',
-  'activity',
-  'standup',
-  'errors',
-  'rules',
-  'assistant',
-  'skills',
-  'playbooks',
-  'captures',
-]);
+/**
+ * How a page shares the window with its right side (docs/ui-structure.md ›
+ * Page layouts). The right side has one rule: a peek while one is open,
+ * else what the layout gives it, else closed. Never a switch.
+ * - `split`: the selected item is the right side. It is the content: no
+ *   toggle; nothing selected draws the empty panel.
+ * - `page`: the page's own details rail, toggled (⌘I); a peek covers it.
+ * - `list`: nothing, until a peek.
+ */
+export type PageLayout = 'split' | 'page' | 'list';
+
+/** Each fixed page's layout; a page by key (an issue, epic, project, release) is `page`. */
+const PAGE_LAYOUTS: Readonly<Record<string, PageLayout>> = {
+  inbox: 'split',
+  triage: 'split',
+  timesheet: 'split',
+  errors: 'split',
+  captures: 'split',
+  rules: 'split',
+  skills: 'split',
+  playbooks: 'split',
+  releases: 'page',
+  activity: 'page',
+  // The Activity page on its Standup view: Activity's layout.
+  standup: 'page',
+  assistant: 'page',
+  'my-work': 'list',
+};
+
+export function pageLayout(page: PageView): PageLayout {
+  if (page.pageIssue || page.projectKey || page.releaseKey) return 'page';
+  // Search, and a page that's gone: nothing beside it.
+  return PAGE_LAYOUTS[page.id] ?? 'list';
+}
 
 /**
- * The right panel's frame. Every page with a panel of its own (an item, the
- * Timesheet's issue, the Rules page's rule editor) shows it as My work's.
+ * A page layout's rail, by kind: each kind keeps whether it is open. None:
+ * the page has nothing to say beside it (Activity's Standup view), so only
+ * a peek opens its right side.
  */
-export function panelVariant(page: PageView): 'detail' | 'panel' {
-  return DETAIL_PAGES.has(page.id) ||
-    page.issuesPage ||
-    page.pageIssue ||
-    page.searchQuery !== null
-    ? 'detail'
-    : 'panel';
+export type RailKind =
+  | 'issue'
+  | 'epic'
+  | 'project'
+  | 'release'
+  | 'releases'
+  | 'activity'
+  | 'assistant';
+
+export function railKind(page: PageView): RailKind | null {
+  if (pageLayout(page) !== 'page') return null;
+  if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
+  if (page.projectKey) return 'project';
+  if (page.releaseKey) return 'release';
+  if (page.id === 'standup') return null;
+  return page.id as RailKind;
+}
+
+/**
+ * The list a peek follows on this page: the issue cursor's view its rows
+ * set. Null: no list of issues to peek from here (a split page's item is
+ * already shown; Search peeks its own cursor).
+ */
+export function peekListView(page: PageView): string | null {
+  if (pageLayout(page) === 'split' || page.searchQuery !== null) return null;
+  if (page.pageIssue) return page.epicPage ? epicPage(page.pageIssue) : null;
+  return page.issuesPage || activityViewOf(page.id)
+    ? listViewOf(page.id)
+    : null;
 }
 
 /**
  * Which remembered width the right panel uses: an issue page's rail is
- * narrower than a detail panel, an epic's page shows its selected issue as
- * My work's does, and the Assistant page's context column has its own.
+ * narrower than a detail panel, and the Assistant page's context column has
+ * its own.
  */
 export function panelWidthKind(page: PageView) {
   if (page.pageIssue && !page.epicPage) return 'issue';
-  return page.id === 'assistant' ? 'assistant' : panelVariant(page);
+  return page.id === 'assistant' ? 'assistant' : 'detail';
 }
-
-/**
- * The pages whose right panel the user can hide, by kind: each kind keeps
- * whether its panel is open, and its toolbar ends in the toggle. The other
- * pages' panels are what the page is about (Inbox's item, the rule being
- * edited) and always show.
- */
-export type PanelKind =
-  | 'my-work'
-  | 'triage'
-  | 'releases'
-  | 'project'
-  | 'release'
-  | 'epic'
-  | 'issue'
-  | 'week'
-  | 'activity'
-  | 'search';
-
-export function panelKind(page: PageView): PanelKind | null {
-  if (page.pageIssue) return page.epicPage ? 'epic' : 'issue';
-  // A search's preview: one state for every search.
-  if (page.searchQuery !== null) return 'search';
-  if (page.projectKey) return 'project';
-  if (page.releaseKey) return 'release';
-  switch (page.id) {
-    case 'my-work':
-    case 'triage':
-    case 'releases':
-    case 'activity':
-      return page.id;
-    // Its panel's kind keeps the name the Timesheet's widths were kept by.
-    case 'timesheet':
-      return 'week';
-    // The Activity page on its Standup view: Activity's panel.
-    case 'standup':
-      return 'activity';
-    default:
-      return null;
-  }
-}
-
-/** The right panel can show the Assistant here (`SidePanelSwitchContainer`). */
-export const hasSwitchedPanel = (page: PageView) =>
-  !!page.pageIssue ||
-  page.id === 'inbox' ||
-  page.issuesPage ||
-  page.id === 'rules';
 
 /** The Assistant's own pages: they close when the model goes. */
 export const isAssistantPage = (id: string) =>
@@ -330,6 +326,27 @@ export function pageScope(
   return page.projectKey ? projectScope(page.projectKey) : null;
 }
 
+/**
+ * The work pages, in the sidebar's order; ⌘1–9 open them in this order
+ * (keymap's `nav.*`). The Assistant shows once a model is set up.
+ */
+export const WORK_PAGES = [
+  'inbox',
+  'my-work',
+  'triage',
+  'timesheet',
+  'activity',
+  'releases',
+  'assistant',
+] as const;
+
+/** The pages behind the sidebar footer's Automation row. */
+export const AUTOMATION_PAGES: readonly string[] = [
+  'rules',
+  'skills',
+  'playbooks',
+];
+
 /** The fixed pages' names and icons, as the sidebar and the tabs show them. */
 export const PAGE_NAMES: Record<string, { title: string; icon: string }> = {
   inbox: { title: 'Inbox', icon: 'inbox' },
@@ -407,9 +424,6 @@ export function pageTitle(
   }
   return { kind: 'View', title: page, icon: 'list' };
 }
-
-/** My work's views (its header's switch): its issues, or the day's standup (page `standup`). */
-export type MyWorkView = 'my-work' | 'standup';
 
 /** The Activity page's view a page shows: Standup's or Activity's; null for another page. */
 export const activityViewOf = (page: string): 'activity' | 'standup' | null =>

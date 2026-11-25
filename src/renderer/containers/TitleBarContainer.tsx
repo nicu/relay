@@ -9,6 +9,7 @@ import { AppMenuPresenter } from '../presenters/AppMenuPresenter';
 import { HistoryNavPresenter } from '../presenters/HistoryNavPresenter';
 import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { TabStripPresenter } from '../presenters/TabStripPresenter';
+import { useStore } from '../hooks/useStore';
 import { WindowCaptionsContainer } from './WindowCaptionsContainer';
 import { stripGroups } from '../view-models/tabStrip';
 
@@ -20,7 +21,8 @@ interface TitleBarContainerProps {
 /**
  * The row at the top (docs/ui-structure.md › Window chrome): the window's
  * controls or ≡ menu, the sidebar toggle, Recently viewed, back and forward,
- * then the tabs and +.
+ * then the tabs and + (while the window has more than one, or View ›
+ * Always Show Tabs).
  */
 export function TitleBarContainer({
   sidebarMode,
@@ -29,6 +31,9 @@ export function TitleBarContainer({
   const { platform, shortcutFor } = usePlatform();
   const controls = useWindowControls();
   const strip = useTabStrip(navigation);
+  // One tab: no strip (⌘T makes another), unless View › Always Show Tabs.
+  const { alwaysShowTabs } = useStore('app.preferences');
+  const stripShown = alwaysShowTabs || strip.tabs.length > 1;
 
   // macOS: traffic lights (none in full screen). Windows / Linux: the ≡
   // menu where macOS has the lights; their buttons at the row's end, or
@@ -80,17 +85,19 @@ export function TitleBarContainer({
         />
       }
       tabs={
-        <TabStripPresenter
-          {...stripGroups(strip.tabs)}
-          closeLabel={strip.closeLabel}
-          newShortcut={shortcutFor('tabs.new')}
-          onSelect={strip.onSelect}
-          onClose={strip.onClose}
-          onMenu={strip.onMenu}
-          onNew={strip.onNew}
-          dragFor={strip.dragFor}
-          stripRef={strip.stripRef}
-        />
+        stripShown && (
+          <TabStripPresenter
+            {...stripGroups(strip.tabs)}
+            closeLabel={strip.closeLabel}
+            newShortcut={shortcutFor('tabs.new')}
+            onSelect={strip.onSelect}
+            onClose={strip.onClose}
+            onMenu={strip.onMenu}
+            onNew={strip.onNew}
+            dragFor={strip.dragFor}
+            stripRef={strip.stripRef}
+          />
+        )
       }
       captions={<WindowCaptionsContainer side="trailing" />}
     />

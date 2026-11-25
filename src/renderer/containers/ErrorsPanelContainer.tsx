@@ -4,41 +4,32 @@ import { usePlatform } from '../hooks/usePlatform';
 import { Icon } from '../primitives';
 import { errorTools } from '../view-models/errorsPage';
 import { ErrorDetailContainer } from './ErrorDetailContainer';
-import { PageSidePanelContainer } from './PageSidePanelContainer';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
+import { PagePanelContainer } from './PagePanelContainer';
 import { useError } from '../data/useErrors';
 
 /**
- * The Errors page's right panel: the selected error in full, what can be
- * done about it on the toolbar, and, when it was about an issue, that issue
- * as My work's panel shows it.
+ * The Errors page's right side: the selected error in full, and what can be
+ * done about it on the toolbar (Open, for the issue it was about).
  */
 export function ErrorsPanelContainer() {
   const cursor = useErrorsCursor();
   const { shortcutFor } = usePlatform();
   const id = cursor.current ? Number(cursor.current) : null;
   const error = useError(id).data?.items[0] ?? null;
+  if (!error) return <EmptyPanelPresenter kind="error" />;
   const page = {
     label: 'Error',
     lead: <Icon name="warning" size="sm" />,
     body: <ErrorDetailContainer error={error} />,
     padded: true,
     // What can be done about it: the toolbar's, each a command.
-    tools: error
-      ? errorTools(error).map(({ command, ...tool }) => ({
-          ...tool,
-          command,
-          shortcut: shortcutFor(command),
-          onClick: () => void runCommand(command, undefined),
-        }))
-      : [],
+    tools: errorTools(error).map(({ command, ...tool }) => ({
+      ...tool,
+      command,
+      shortcut: shortcutFor(command),
+      onClick: () => void runCommand(command, undefined),
+    })),
   };
-  const selected = error?.key ?? null;
-  return (
-    <PageSidePanelContainer
-      page={page}
-      selected={selected}
-      preferred="page"
-      reset={cursor.current}
-    />
-  );
+  return <PagePanelContainer page={page} />;
 }

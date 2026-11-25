@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { Ref } from 'react';
 import { commandEntry } from '../view-models/commandEntry';
 import type { InboxEvent, InboxItem } from '../../shared/data/inbox';
 import { itemAsk, itemReason } from '../../shared/inbox-notes';
@@ -21,12 +21,9 @@ import { InboxStandupContainer } from './InboxStandupContainer';
 /** One Inbox item in the right panel: what happened, and what to do. */
 export function InboxItemDetailContainer({
   item,
-  sideSwitch,
   snoozeRef,
 }: {
   item: InboxItem;
-  /** First in the item's header: the side panel's switch (`Issue`). */
-  sideSwitch?: ReactNode;
   /** Wraps the Snooze button; its menu opens under it. */
   snoozeRef: Ref<HTMLSpanElement>;
 }) {
@@ -70,7 +67,6 @@ export function InboxItemDetailContainer({
       title={row.title}
       header={
         <InboxDetailHeaderPresenter
-          sideSwitch={sideSwitch}
           issueKey={row.issueKey}
           type={row.type}
           status={issue ? statusView(issue.status) : undefined}

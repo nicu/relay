@@ -106,7 +106,7 @@ test('a draft Jira refuses stays the draft, on its page, with Jira’s reason', 
   await expect(issueRow(page, 'D-1')).toBeVisible();
 });
 
-test('a draft selected on My work publishes from its side panel', async ({
+test('a draft peeked on My work publishes from its header', async ({
   page,
   jira,
 }) => {
@@ -121,6 +121,7 @@ test('a draft selected on My work publishes from its side panel', async ({
   await show(page, 'myWork');
 
   await issueRow(page, 'D-1').click();
+  await page.keyboard.press('Space');
   await page
     .getByTestId('inbox-detail-header')
     .getByTestId('draft-publish')

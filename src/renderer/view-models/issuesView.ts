@@ -138,8 +138,6 @@ export interface IssuesViewProps {
   };
   /** The view's own entries in a row's menu (Triage's Suggestions ▸). */
   rowMenu?: (key: string) => MenuEntry[];
-  /** Space on a row: shows it in this page's own panel (an epic's); else `issues.peek`. */
-  peek?: (key: string) => void;
   /** What ⌘K's commands apply to while nothing is selected (an epic's page: the epic). */
   pagePalette?: PaletteSelection | null;
   /**

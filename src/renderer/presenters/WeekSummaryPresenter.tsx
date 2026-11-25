@@ -15,7 +15,7 @@ export interface SummaryRow {
   time: string;
 }
 
-/** The timesheet drafts in view: how many, and what accepting them would make (Accept and Discard are the panel's toolbar's). */
+/** The timesheet drafts in view: how many, and what accepting them would make (Accept and Discard are the Drafts menu's). */
 export interface SummaryDrafts {
   /** `12 drafts · 46h → 128h 30m of 176h if accepted`. */
   text: string;
@@ -33,7 +33,11 @@ interface WeekSummaryPresenterProps {
   drafts?: SummaryDrafts;
 }
 
-/** Logged time against the target, split by epic, and the drafts in view. */
+/**
+ * The Timesheet's strip, under its header: logged time against the target,
+ * split by epic, and the drafts in view (the header's Drafts menu accepts
+ * or discards them).
+ */
 export function WeekSummaryPresenter({
   heading,
   logged,
@@ -48,38 +52,21 @@ export function WeekSummaryPresenter({
       className={styles.summary}
       aria-label={heading}
     >
-      <Text testId="week-summary-heading" variant="heading" as="h2">
-        {heading}
-      </Text>
       <span className={styles.total}>
-        <Text testId="week-summary-logged" variant="page">
+        <Text testId="week-summary-logged" variant="total">
           {logged}
         </Text>
         <Text testId="week-summary-target" variant="meta">
           of {target}
         </Text>
       </span>
-      <ProportionBar
-        testId="week-summary-bar"
-        segments={segments}
-        label="Logged time by epic"
-      />
-      {drafts && (
-        <div className={styles.drafts}>
-          <Text testId="week-summary-drafts-text" variant="meta">
-            {drafts.text}
-          </Text>
-          {drafts.stale && (
-            <Note
-              testId="week-summary-drafts-stale"
-              icon="warning"
-              action={{ label: 'Regenerate', onClick: drafts.onRegenerate }}
-            >
-              {drafts.stale}
-            </Note>
-          )}
-        </div>
-      )}
+      <span className={styles.bar}>
+        <ProportionBar
+          testId="week-summary-bar"
+          segments={segments}
+          label="Logged time by epic"
+        />
+      </span>
       {rows.length === 0 ? (
         <Text testId="week-summary-empty" variant="meta">
           Nothing logged yet.
@@ -94,17 +81,31 @@ export function WeekSummaryPresenter({
               className={styles.row}
             >
               <Swatch tone={row.tone} />
-              <Text testId="week-summary-row-name" variant="detail" truncate>
+              <Text testId="week-summary-row-name" variant="meta" truncate>
                 {row.name}
               </Text>
-              <span className={styles.time}>
-                <Text testId="week-summary-row-time" variant="total">
-                  {row.time}
-                </Text>
-              </span>
+              <Text testId="week-summary-row-time" variant="meta">
+                {row.time}
+              </Text>
             </li>
           ))}
         </ul>
+      )}
+      {drafts && (
+        <span className={styles.drafts}>
+          <Text testId="week-summary-drafts-text" variant="meta" truncate>
+            {drafts.text}
+          </Text>
+          {drafts.stale && (
+            <Note
+              testId="week-summary-drafts-stale"
+              icon="warning"
+              action={{ label: 'Regenerate', onClick: drafts.onRegenerate }}
+            >
+              {drafts.stale}
+            </Note>
+          )}
+        </span>
       )}
     </section>
   );

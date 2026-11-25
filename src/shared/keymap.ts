@@ -61,7 +61,7 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'app.redo': 'Mod+Shift+Z',
   'view.toggleSidebar': 'Mod+\\',
   'view.toggleSidebarClosed': 'Mod+Alt+Shift+\\',
-  'view.toggleSidePanel': 'Mod+Alt+\\',
+  'view.toggleSidePanel': 'Mod+I',
   'view.focusSearch': 'Mod+K',
   // The Search page: issues, comments, decisions.
   'search.open': 'Mod+Shift+K',
@@ -71,15 +71,14 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'nav.forward': 'Mod+]',
   'nav.recent': 'Mod+Shift+H',
   // The pages: the sidebar's in its order, then the ones reached elsewhere.
+  // The work pages, in the sidebar's order (shared/pages.ts › WORK_PAGES).
   'nav.inbox': 'Mod+1',
   'nav.myWork': 'Mod+2',
-  'nav.timesheet': 'Mod+3',
-  'nav.activity': 'Mod+4',
-  'nav.assistant': 'Mod+5',
-  'nav.rules': 'Mod+6',
-  'nav.skills': 'Mod+7',
-  'nav.triage': 'Mod+8',
-  'nav.releases': 'Mod+9',
+  'nav.triage': 'Mod+3',
+  'nav.timesheet': 'Mod+4',
+  'nav.activity': 'Mod+5',
+  'nav.releases': 'Mod+6',
+  'nav.assistant': 'Mod+7',
   // Accounts have no keys of their own (Switch to Account 1…9 can be given
   // one in Settings › Keyboard): ⌘1… may go to tabs.
   'timesheet.generate': 'Mod+Shift+G',
@@ -120,8 +119,6 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'tabs.togglePin': 'Mod+Alt+P',
   // A page's right panel (an epic's, the Timesheet's), by its panes'
   // order: the page's own, then the selected issue.
-  'panel.showPage': 'Mod+Alt+1',
-  'panel.showIssue': 'Mod+Alt+2',
   // An issue list's layout, by the view's name.
   'issues.showList': 'Mod+Alt+L',
   'issues.showBoard': 'Mod+Alt+B',

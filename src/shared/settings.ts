@@ -142,6 +142,8 @@ export interface Preferences {
   clay: boolean;
   fontSize: 12 | 14;
   sidebarEpics: boolean;
+  /** The tab strip shows with one tab too (View › Always Show Tabs); off, it hides then. */
+  alwaysShowTabs: boolean;
 
   /**
    * Linux's window frame: `auto` (the app's own row with drawn buttons, the
@@ -329,6 +331,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   clay: false,
   fontSize: 12,
   sidebarEpics: true,
+  alwaysShowTabs: false,
 
   windowFrame: 'auto',
   threadOldestFirst: false,
@@ -572,6 +575,7 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   clay: 'account',
   fontSize: 'account',
   sidebarEpics: 'account',
+  alwaysShowTabs: 'account',
 
   windowFrame: 'app',
   threadOldestFirst: 'account',
@@ -778,6 +782,7 @@ export function normalizePreferences(value: unknown): Preferences {
     // 13 (before 12 became the default) reads as 12.
     fontSize: oneOf(v.fontSize, [12, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
+    alwaysShowTabs: bool(v.alwaysShowTabs, d.alwaysShowTabs),
 
     windowFrame: oneOf(
       v.windowFrame,

@@ -1,38 +1,48 @@
+/* One row under the Timesheet's header: the total, the bar taking what's
+   left, the epics (they clip, the first ones first), the drafts. */
 .summary {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-8);
+  align-items: center;
+  gap: var(--sp-12);
+  min-width: 0;
 }
 
 .total {
   display: flex;
+  flex: none;
   align-items: baseline;
   gap: var(--sp-4);
 }
 
+.bar {
+  flex: 1 1 0;
+  min-width: var(--size-40);
+}
+
 .rows {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
+  flex: 0 1 auto;
+  gap: var(--sp-12);
+  min-width: 0;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
 }
 
 .row {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: var(--sp-8);
+  gap: var(--sp-4);
+  max-width: 100%;
   min-width: 0;
-}
-
-.time {
-  margin-left: auto;
 }
 
 .drafts {
   display: flex;
-  flex-direction: column;
+  flex: 0 1 auto;
+  align-items: center;
   gap: var(--sp-8);
-  margin-top: var(--sp-4);
+  min-width: 0;
 }

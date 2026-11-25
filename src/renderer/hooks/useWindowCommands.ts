@@ -1,6 +1,6 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
-import type { PageView } from '../../shared/pages';
+import { peekListView, type PageView } from '../../shared/pages';
 import { ruleFromEvent } from '../../shared/rules/factory';
 import type { TabsView } from '../../shared/tabs';
 import { useAgentCommands } from './useAgentCommands';
@@ -24,7 +24,6 @@ export function useWindowCommands({
   tabs,
   assigned,
   inboxItems,
-  showInspector,
   shownIssue,
   dialogs,
 }: {
@@ -33,7 +32,6 @@ export function useWindowCommands({
   tabs: TabsView;
   assigned: Issue[] | undefined;
   inboxItems: InboxItem[] | undefined;
-  showInspector: () => void;
   shownIssue: () => string | null | undefined;
   dialogs: WindowDialogs;
 }) {
@@ -51,23 +49,20 @@ export function useWindowCommands({
     tabs,
     activeIssue: page.activeIssue,
     pageIssue: page.pageIssue,
-    pageEpic: page.epicPage ? page.pageIssue : null,
-    issuesPage: page.issuesPage,
+    peekView: peekListView(page),
     assigned,
     inboxItems,
-    showInspector,
   });
   useTabCommands({ navigation });
   useRuleCommands({
     navigation,
     inboxItems,
-    showInspector,
     onRecheck: () => dialogs.setRecheck(true),
     onFromEvent: (event) =>
       dialogs.setRuleDraft({ rule: ruleFromEvent(event) }),
     shownIssue,
     onDraft: dialogs.setRuleDraft,
   });
-  useSkillCommands({ navigation, showInspector });
-  usePlaybookCommands({ navigation, showInspector });
+  useSkillCommands({ navigation });
+  usePlaybookCommands({ navigation });
 }

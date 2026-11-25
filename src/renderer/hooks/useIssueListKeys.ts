@@ -17,6 +17,7 @@ import {
   useIssueLinks,
 } from './useIssueLinks';
 import { usePlatform } from './usePlatform';
+import { readPeek, setPeek } from './usePeek';
 
 /** S, A, P, E, B, L: the row's status, assignee, priority, epic menu; its links. */
 const FIELD_KEYS: readonly CommandId[] = [
@@ -49,22 +50,20 @@ type FieldKey =
  * out, Space peeks at it, S / A / P / E change its status, assignee,
  * priority or epic, ⇧A assigns it to you, B links what blocks it, L links another, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
  * copy its keys or links, Esc deselects them all (`list.clearSelection`),
+ * and with nothing selected closes a peek,
  * ⌥M only mine where the page filters by people (`PEOPLE_KEYS`).
  * The bindings are the keymap's `LIST_KEYS`. A click on the empty space around the rows deselects them too
  * (`onRegionMouseDown`, on the region holding the list or board).
- * `open` is the issue the right panel shows (⌘K's Select / Deselect);
- * `peek` shows an issue in it, `issues.peek` unless the view has its own.
+ * `open` is the issue under the list's cursor (⌘K's Select / Deselect).
  */
 export function useIssueListKeys({
   selection,
   onSelectionChange,
   open,
-  peek = (key) => void runCommand('issues.peek', { key }),
 }: {
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
   open: string | null;
-  peek?: (key: string) => void;
 }) {
   const { platform, keymap, acceleratorFor } = usePlatform();
   const linkFor = useIssueLinks();
@@ -104,9 +103,15 @@ export function useIssueListKeys({
     }
     const id = viewCommandForKeyPress(event, platform, LIST_KEYS, keymap);
     if (!id) return false;
-    // Esc with nothing selected: whoever is under the list (a panel) has it.
+    // Esc with nothing selected closes a peek; else whoever is under the
+    // list (a panel) has it.
     if (id === 'list.clearSelection') {
-      if (selection.size === 0) return false;
+      if (selection.size === 0) {
+        if (readPeek() === null) return false;
+        event.preventDefault();
+        setPeek(null);
+        return true;
+      }
       event.preventDefault();
       clear();
       return true;
@@ -120,7 +125,7 @@ export function useIssueListKeys({
     if (id === 'list.toggleSelect') {
       if (focused) toggle(focused);
     } else if (id === 'issues.peek') {
-      if (focused) peek(focused);
+      if (focused) void runCommand('issues.peek', { key: focused });
     } else if (field) {
       // On a row inside a selection of several, the selection's menu.
       const all = SELECTION_FIELD_KEYS.includes(id) && inSelection(focused);
@@ -164,7 +169,7 @@ export function useIssueListKeys({
           at,
         )
       : void openMenu(
-          issueMenu(key, entriesFor(key, { peek }), {
+          issueMenu(key, entriesFor(key), {
             fields: fieldEntries(key),
             actions: extra,
           }),

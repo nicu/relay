@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
   needsCodeEdit,
   scopeEdit,
@@ -24,12 +23,9 @@ import {
 export function SkillEditorPanelContainer({
   skill,
   focusEditor,
-  sideSwitch,
 }: {
   skill: Skill;
   focusEditor: number;
-  /** The side panel's switch, for the header. */
-  sideSwitch: ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
   const editor = useSkillEditor(skill, focusEditor);
@@ -44,7 +40,6 @@ export function SkillEditorPanelContainer({
           icon="sparkle"
           title="Skill"
           saved={editor.saved}
-          sideSwitch={sideSwitch}
           lead={{
             label: 'Delete',
             icon: 'trash',

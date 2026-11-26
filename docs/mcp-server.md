@@ -40,7 +40,7 @@ Relay may hold several Jira accounts and shows one at a time (docs/plans/multi-a
   - Main generates 32 random bytes per client and keeps them in the OS credential store; SQLite holds only the client row (id, kind, label, created, last used, and the `clientInfo` name and version it reported).
   - A token leaves main only as the result of an explicit user action, and only to the clipboard, never to a window: `mcp.copyConfig` (the config snippet) and `mcp.revealToken` (the token alone). Either is cleared from the clipboard after a minute if it's still there.
   - Each client can be revoked or have its token regenerated on its own.
-  - **Each client has its own level**, Off, Read (the default) or Read & write, set in its row of Settings › Access with the same control as the Assistant's and each plugin's (`mcp.setClientAccess`; giving it more from a window asks first in a dialog main draws, [security.md](security.md) › Settings that widen access). There is no server level: the server is only On or Off. An Off client gets no tools. The level is read on every request, so narrowing a client takes effect at once.
+  - **Every AI assistant has one level**: Relay's Assistant and every MCP client share `assistantAccess`, Off, Read or Read & write, set once in Settings › Access (giving more from a window asks first in a dialog main draws, [security.md](security.md) › Settings that widen access). The server reads it per request (`McpHttpOptions.level`), so a change takes effect at once. When they first shared it (Nov 2026) main set it to the lowest the Assistant and the account's clients had (`sharedAssistantLevel`, marker `assistantsShareAccess`), so none got more; a client turned off before stays off on its own (`access: 'off'`, its line says so; Remove is the way back). There is no server level: the server is only On or Off.
 - Every request passes all of these before it reaches the SDK:
   - `Authorization: Bearer <token>` matching a client;
   - `Host` must be `127.0.0.1:<port>` or `localhost:<port>`;
@@ -58,11 +58,11 @@ Preferences in `app.preferences` (Settings › Access rows, changed with `settin
 | `mcpServer`        | on / off (no listener)        | off     |
 | `mcpPort`          | 1024–65535                    | `47824` |
 | `askBeforeChanges` | on / off                      | on      |
-| `mcpAllowJql`      | on / off                      | off     |
-| `mcpDisabledTools` | tool names switched off       | none    |
+| `allowJiraSearch`  | on / off                      | off     |
+| `disabledTools`    | tool names switched off       | none    |
 | `assistantAccess`  | `off` · `read` · `read-write` | `read`  |
 
-Each tool's mode is its effect, in the capability table (`TOOL_EFFECTS` in `src/shared/access.ts`, exactly the tools of `MCP_TOOL_GROUPS`; the tool builder takes it from there by name, so a tool missing from it can't be built; the Assistant's own `propose_rule`, never served here, states its effect where it's built). The effect decides who sees the tool (it isn't listed otherwise), who may call it (the builder refuses before it runs, even a tool called unlisted), and whether it asks first:
+Each tool's mode is its effect, in the capability table (`TOOL_EFFECTS` in `src/shared/access.ts`, exactly the tools of `MCP_TOOL_GROUPS`; the tool builder takes it from there by name, so a tool missing from it can't be built. A tool that calls a mutation or main command names it in `TOOL_CALLS`, and its effect is derived from those, the strongest; `writeOrAsk` asks by the effect of the call it makes and refuses one its tool doesn't name. Only tools that call nothing with an effect (reads, the browser's, `run_plugin`) or do less than what they call (`create_issue_draft`: a draft stays in Relay) state their own; the Assistant's own `propose_rule`, never served here, states its effect where it's built). The effect decides who sees the tool (it isn't listed otherwise), who may call it (the builder refuses before it runs, even a tool called unlisted), and whether it asks first:
 
 | effect     | what it does                                                                    | level        | asks first |
 | ---------- | ------------------------------------------------------------------------------- | ------------ | ---------- |
@@ -74,10 +74,10 @@ Each tool's mode is its effect, in the capability table (`TOOL_EFFECTS` in `src/
 | `external` | acts outside Relay, for real: a page's own tool (`browser_page_call`)           | Read & write | yes        |
 
 - A Read client gets the `read` and `draft` tools; Read & write gets them all. `set_field`, `set_fields`, `assign_issue`, `add_comment`, `link_issues` and `unlink_issues` are `jira`: on a draft issue (`D-…` (D-1, D-2)) they run at once, never asking, since a draft reaches Jira only when published, but only for a client that may write.
-- `mcpAllowJql` gates `search_jira`, which queries Jira with the user's account beyond what the app has stored. Off, the tool isn't listed and refuses if called; `search_issues` covers the stored issues.
-- `mcpDisabledTools` lists the tools nobody gets, by name, so a tool added later starts on. The server reads it on every request and leaves those tools out of the list it registers, so they can't be called either; the Assistant leaves them out too.
+- `allowJiraSearch` gates `search_jira`, which queries Jira with the user's account beyond what the app has stored. Off, the tool isn't listed and refuses if called; `search_issues` covers the stored issues.
+- `disabledTools` lists the tools nobody gets, by name, so a tool added later starts on. The server reads it on every request and leaves those tools out of the list it registers, so they can't be called either; the Assistant leaves them out too.
 - Main publishes the store `mcp.status`: `{ listening, port, error?, clients[], tools[] }`; `tools` is every tool's name, effect and the first sentence of its description, for Settings.
-- **Approval**: with `askBeforeChanges` on, a call whose effect asks (`EFFECT_ASKS`: `setup`, `jira`, `external`) goes through approval (`writeOrAsk`).
+- **Approval**: with `askBeforeChanges` on, a call `shouldAsk` (`src/shared/asking.ts`) says asks goes through approval (`writeOrAsk`): one with more than `MANY_TARGETS` targets whatever it does; else one whose effect asks (`EFFECT_ASKS`: `setup`, `jira`, `external`), unless it only touches what this caller made and Jira hasn't got yet (`ownedByRun`: a comment or worklog it added, still `pending`; the registry, `RunMade`, also takes what an approved request made, by `onApproved`).
   - The tool doesn't run. It creates a **request** that waits in Relay's review, never Inbox (which holds Jira issues only): query `mcpRequests` (topic `requests`, `usePendingMcpRequests`), oldest first, beside the change sets. Nothing pops up, since it comes from another app: the sidebar's `N to review` counts it with the change sets, and it, ⌥⌘A and ⌘K › Review Proposed Changes open the review dialog (`changes.review`), which steps through both kinds, oldest first.
   - In the dialog a request reads as a sentence naming the client and a readable summary ("Claude Code wants to turn off rule “Blocked”"), then its client, tool, summary, the rules it would replace and its Details (`McpRequestReviewContainer` › `McpRequestPresenter`, in the frame change sets use, `ReviewDialogPresenter`). ↵ approves; Esc or × closes, deciding nothing. A request that can't be decided (expired, already decided) stays, saying why.
   - The tool returns at once with `{ status: 'pending', requestId }` and a message that the request waits in Relay's review ("N to review" at the foot of its sidebar), and `get_request { id }` reports `pending`, `approved` (with the result), `denied` or `expired` (after 24 hours).
@@ -98,7 +98,7 @@ Jira writes run the same mutations as the app (docs/data-layer.md › Outbox): t
 | `search_all`                                                                                                  | read                                                                                                                      | queries `searchIssues`, `searchComments`, `searchDecisions`                                                    | the Search page's search (docs/ui-structure.md › Search), every kind at once or `kinds` (`issues`, `comments`, `decisions`), at most `limit` (10, ≤50) each: issues as `search_issues` gives them; comments and descriptions with the line holding the most words (`place`, `author`, `line`); decision records; matched words in **bold**; local only, offline too: never Jira's text search (the page's Search Jira, `search.jira`)                                                                                                                       |
 | `list_epic_issues`                                                                                            | read                                                                                                                      | query `epicPage`                                                                                               | an epic's issues in full (status, type, assignee, points, versions, due) and its progress; waits briefly for a first fetch                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `get_release_readiness`                                                                                       | read                                                                                                                      | queries `releaseReadiness`, `releasePage`, `releaseLanes`                                                      | a release's readiness (docs/plans/releases.md): with `project`, that fix version's date, working days left, `open` issues with their status, `done` of `total`, the next release and the notes draft by epic; without `project`, the release across every project it's in; without `release` either, each release line's shipped, current and next version (docs/plans/releases-page.md); waits briefly for Jira the first time                                                                                                                             |
-| `search_jira`                                                                                                 | read                                                                                                                      | command `issues.jqlSearch`                                                                                     | only when `mcpAllowJql` is on; online only; results are stored; offline error suggests `search_issues`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `search_jira`                                                                                                 | read                                                                                                                      | command `issues.jqlSearch`                                                                                     | only when `allowJiraSearch` is on; online only; results are stored; offline error suggests `search_issues`                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `get_issue`                                                                                                   | read                                                                                                                      | query `issueDetails`                                                                                           | fields, description, comments, recent activity with levels                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `get_issue_comments`                                                                                          | read                                                                                                                      | query `issueDetails`                                                                                           | the newest comments (`limit`, 5 by default, at most 50), oldest of them first, with `total`; fetched on first read like `get_issue`                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `get_mentions`                                                                                                | read                                                                                                                      | query `issueMentions`                                                                                          | an issue's backlinks: the stored places naming its key (descriptions, comments, rich-text fields, then commits), each with its issue, `source`, `label`, an excerpt with the key in **bold** and `linked`; local only; not stored: an error naming search_issues                                                                                                                                                                                                                                                                                            |
@@ -163,61 +163,7 @@ Parameters say the same thing the same way: `key` is an issue's key (or an epic'
 
 Arguments are checked once, by the tool (`tool()` in `mcp/tools/shared.ts`): the SDK lists the schema (`listedInput`, `mcp/server.ts`) but lets every call through, so an MCP client and the Assistant get the same sentence for arguments that don't fit.
 
-**Old names** (`MCP_TOOL_ALIASES` in `src/shared/mcp.ts`) are kept for one release: a client still lists and calls them, each described as the old name of its new one; the Assistant and Settings show only the new names, and a saved `mcpDisabledTools` moves to them.
-
-<!-- The table is MCP_TOOL_ALIASES; tool-names.test.ts checks it. -->
-
-| old name             | new name                 |
-| -------------------- | ------------------------ |
-| `search`             | `search_all`             |
-| `jql_search`         | `search_jira`            |
-| `release_readiness`  | `get_release_readiness`  |
-| `triage_suggestions` | `get_triage_suggestions` |
-| `add_link`           | `add_web_link`           |
-| `remove_link`        | `remove_web_link`        |
-| `changes_propose`    | `propose_changes`        |
-| `get_comments`       | `get_issue_comments`     |
-| `inbox_mark_read`    | `mark_read`              |
-| `inbox_mark_unread`  | `mark_unread`            |
-| `inbox_done`         | `mark_done`              |
-| `inbox_dismiss`      | `mark_not_mine`          |
-| `inbox_snooze`       | `snooze`                 |
-| `inbox_wake`         | `bring_back`             |
-| `log_work`           | `add_worklog`            |
-| `handover`           | `get_handover`           |
-| `rules_list`         | `list_rules`             |
-| `rules_get`          | `get_rule`               |
-| `rules_export`       | `export_rules`           |
-| `rules_history`      | `get_rule_history`       |
-| `rules_run`          | `preview_rules`          |
-| `rules_find_status`  | `find_status`            |
-| `rules_draft`        | `draft_rule`             |
-| `rules_check`        | `check_rule`             |
-| `rules_save`         | `save_rule`              |
-| `rules_delete`       | `delete_rules`           |
-| `rules_toggle`       | `set_rules_enabled`      |
-| `rules_reorder`      | `reorder_rules`          |
-| `rules_import`       | `import_rules`           |
-| `rules_resort`       | `apply_rules`            |
-| `tabs_list`          | `list_tabs`              |
-| `tabs_open`          | `open_tabs`              |
-| `tabs_close`         | `close_tabs`             |
-| `tabs_pin`           | `pin_tabs`               |
-| `skills_list`        | `list_skills`            |
-| `skills_save`        | `save_skill`             |
-| `skills_delete`      | `delete_skills`          |
-| `chats_list`         | `list_chats`             |
-| `chats_get`          | `get_chat`               |
-| `chats_delete`       | `delete_chats`           |
-| `decisions_list`     | `list_decisions`         |
-| `decisions_add`      | `add_decision`           |
-| `timers_list`        | `list_timers`            |
-| `timer_start`        | `start_timer`            |
-| `timer_stop`         | `stop_timer`             |
-| `playbooks_list`     | `list_playbooks`         |
-| `playbook_plan`      | `plan_playbook`          |
-| `plugins_run`        | `run_plugin`             |
-| `settings_get`       | `get_settings`           |
+**Old names** went in Nov 2026, after a release as aliases: a client calls each tool by its name now. A saved `disabledTools` (or `mcpDisabledTools`, its name before) that names an old one moves to the new name as preferences load (`OLD_TOOL_NAMES` in `src/shared/settings.ts`).
 
 ## Issue details (data layer)
 
@@ -230,7 +176,7 @@ Settings › Access (docs/settings.md):
 - **Local MCP server**: On / Off (`mcp-server-switch`) with its listening status beside it; Port.
 - **One list** (`SettingsAccessListContainer`): Relay's Assistant, then one row per client with its label (renamed in place), reported name and version, and last used, then each plugin; each with the same Off / Read / Read & write (`AccessLevelPresenter`, `access-level`). A client's ⋯ (`mcp-client-menu`) holds Copy config, Copy token, Regenerate token… and Remove…; **Add client** is under the list.
 - **Ask before changes**, **Allow Jira searches**.
-- **Tools**: folded under **Choose tools…**, with how many are on. Unfolded, every tool by feature (`MCP_TOOL_GROUPS` in `src/shared/mcp.ts`: Issues, Issue changes, Comments, Inbox, Worklogs, Timesheet, Draft issues, Rules, Tabs, Assistant, Decision record, Timers, Playbooks, Plugins, Browser, App; a tool in none is under Other), as a grouped outline like My work's (`VirtualTreeContainer`, `GroupHeaderPresenter`, sticky headers, folds kept per window) that scrolls with the page, under the search and All / None Settings › Projects uses (`ChecklistPresenter`, `useChecklistSearch`). A row (`McpToolRowPresenter`) is the tool's name, its first sentence, what it changes when it isn't a read, and a switch at its end; a feature's header has its `n of m` on and a switch for all of it at its end. Space switches the row or feature under the cursor. Writes `mcpDisabledTools`. A new tool goes in a group there.
+- **Tools**: folded under **Choose tools…**, with how many are on. Unfolded, every tool by feature (`MCP_TOOL_GROUPS` in `src/shared/mcp.ts`, the toolsets' (`src/shared/toolsets/`, docs/assistant.md › Toolsets): Issues, Releases, Issue changes, Comments, Inbox, Worklogs, Timesheet, Draft issues, Rules, Tabs, Assistant, Decision record, Timers, Playbooks, Plugins, Browser, App; a tool in none is under Other), as a grouped outline like My work's (`VirtualTreeContainer`, `GroupHeaderPresenter`, sticky headers, folds kept per window) that scrolls with the page, under the search and All / None Settings › Projects uses (`ChecklistPresenter`, `useChecklistSearch`). A row (`McpToolRowPresenter`) is the tool's name, its first sentence, what it changes when it isn't a read, and a switch at its end; a feature's header has its `n of m` on and a switch for all of it at its end. Space switches the row or feature under the cursor. Writes `disabledTools`. A new tool goes in a group there.
 - **Config snippets**:
   - Claude Code: `claude mcp add --transport http relay http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
   - Cursor and other HTTP clients: `{ "url": "http://127.0.0.1:<port>/mcp", "headers": { "Authorization": "Bearer <token>" } }`

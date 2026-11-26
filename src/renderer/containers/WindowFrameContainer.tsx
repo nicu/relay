@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { pageView, peekListView } from '../../shared/pages';
+import { pageView, peekListView, RELEASE_PAGE } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
 import { PanelToggle } from '../hooks/usePanelToggle';
 import { ChatPageKeys, ChatPanelKey } from '../hooks/useChatPanelKey';
@@ -65,8 +65,10 @@ export function WindowFrameContainer() {
   // A signal opened on a page with a peek: its issue, peeked at it.
   usePeekEvents(page.id, peekListView(page));
   const chatShown = useWindowChatControl({ page, inboxItem, assistantOn });
-  // What the side panel shows: the chat's Chats menu lists the chats about it.
-  const panelKey = scope?.key ?? null;
+  // What the side panel shows (a release page: its release): the chat's
+  // Chats menu lists the chats about it, and a new chat is about it.
+  const panelKey =
+    scope?.key ?? (page.releaseKey ? RELEASE_PAGE + page.releaseKey : null);
   // The issues the page shows, for the `#` menu's This page group: kept
   // while the selection's items are the same, whatever array they come in.
   const selectedKeys = selection.selectedItems.join(' ');

@@ -14,7 +14,6 @@ import type { SnoozeOption } from './snoozeMenu';
 export interface ItemHandlers {
   /** A model is set up, so a draft's conversation can open. */
   assistantOn: boolean;
-  approveAsk: (id: string, key: string | undefined) => void;
   openConversation: (review: InboxReview) => void;
   done: () => void;
   logTime: (day: string | undefined) => void;
@@ -26,7 +25,7 @@ export interface ItemHandlers {
 }
 
 /**
- * The item's own actions, for asks and checks. Commenting and
+ * The item's own actions, for Assistant drafts and checks. Commenting and
  * changing status live in the composer.
  */
 export function itemActions(
@@ -47,16 +46,6 @@ export function itemActions(
             },
           ]
         : []),
-      done,
-    ];
-  }
-  if (item.ask) {
-    const { id } = item.ask;
-    return [
-      {
-        label: 'Approve',
-        onClick: () => handlers.approveAsk(id, item.issue?.key),
-      },
       done,
     ];
   }

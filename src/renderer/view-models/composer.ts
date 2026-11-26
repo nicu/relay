@@ -7,10 +7,14 @@ import type { MenuEntry } from '../hooks/useContextMenu';
 export const askLabel = (app: string | undefined) =>
   app ? `Ask ${app}` : 'Ask';
 
-/** Ask's ⌄: Relay's Assistant, then the outside apps. */
+/**
+ * Ask's ⌄: Relay's Assistant, then the outside apps, each that can't read
+ * Relay's data saying so (`cantRead`: `readsRelayNote`'s, by app).
+ */
 export function sendToEntries(
   sendTo: AgentTarget | 'assistant',
   choose: (value: AgentTarget | 'assistant') => void,
+  cantRead: (target: AgentTarget) => string | undefined = () => undefined,
 ): MenuEntry[] {
   return [
     { header: 'Ask in' },
@@ -23,6 +27,7 @@ export function sendToEntries(
     ...AGENT_TARGETS.map((info) => ({
       label: info.label,
       checked: sendTo === info.target,
+      ...(cantRead(info.target) ? { meta: 'Can’t read Relay' } : {}),
       run: () => choose(info.target),
     })),
   ];

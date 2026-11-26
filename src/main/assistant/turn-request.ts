@@ -15,7 +15,6 @@ import {
 } from '../../shared/assistant';
 import { isoDate } from '../../shared/calendar';
 import {
-  BUILTIN_TOOLS,
   builtinModel,
   builtinPrefetch,
   builtinTurnTools,
@@ -31,6 +30,12 @@ import type {
   ConversationMessage,
 } from '../../shared/conversations';
 import { isDraftIssueKey } from '../../shared/new-issue';
+import {
+  startingToolsets,
+  toolsetOf,
+  TOOLSETS,
+  type Toolset,
+} from '../../shared/toolsets';
 import type { DraftTarget, Skill } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import { issueTypeKind } from '../../shared/workflow';
@@ -138,6 +143,25 @@ export const needsTarget = (job: Pick<Job, 'skill' | 'target'>) =>
   job.skill ? job.skill.scope === 'issue' : !!job.target;
 
 /** Every user-facing failure keeps its words; anything else is generic. */
+/**
+ * The toolsets a turn starts with (`start`) and those it may load: each
+ * with at least one tool the turn allows.
+ */
+export function turnToolsets(
+  allowed: readonly string[],
+  start: readonly string[],
+): { loaded: Toolset[]; more: Toolset[] } {
+  const has = (set: Toolset) =>
+    [...set.tools, ...(set.assistantTools ?? [])].some((name) =>
+      allowed.includes(name),
+    );
+  const sets = TOOLSETS.filter(has);
+  return {
+    loaded: sets.filter((set) => start.includes(set.id)),
+    more: sets.filter((set) => !start.includes(set.id)),
+  };
+}
+
 export function failure(error: unknown) {
   if (error instanceof TurnError) {
     return { error: error.message, reason: error.reason };
@@ -241,7 +265,7 @@ export function createTurnPreparer(deps: {
     const prefs = deps.prefs();
     const data = dataTools(deps.mcpTools.tools(), prefs);
     if (prefs.assistantAccess === 'off') return data;
-    const disabled = new Set(prefs.mcpDisabledTools);
+    const disabled = new Set(prefs.disabledTools);
     return [...data, ...deps.ruleTools.filter((t) => !disabled.has(t.name))];
   };
 
@@ -363,7 +387,7 @@ export function createTurnPreparer(deps: {
     const rule =
       scope?.kind === 'rule' ? gatherRuleContext(queries, scope.id) : undefined;
     const home = draftHome(conversation, key);
-    const tools = withDraftHome(allowedTools(), home);
+    const allTools = withDraftHome(allowedTools(), home);
     const code = turnCode(conversation, skill, parts, key, origin);
     const target = key
       ? tags.issues.find((issue) => issue.key === key)
@@ -383,15 +407,30 @@ export function createTurnPreparer(deps: {
       ...endpoint.builtin,
       tools: builtinTurnTools(endpoint.builtin, { skill: !!skill }),
     };
-    // The prompt names only the tools the model is offered: a Built-in
-    // model gets a few of them (the worker's filter), or none.
+    // A Built-in model reads and drafts; changing Jira stays with the
+    // bigger models (docs/plans/builtin-model.md).
+    const tools = builtin
+      ? allTools.filter((tool) => tool.mode === 'read' || tool.mode === 'draft')
+      : allTools;
+    // The turn starts with the toolsets its subject needs; the agent
+    // loads the rest by name (`load_toolset`). The prompt names only the
+    // tools it starts with, and a Built-in model that can't call tools
+    // gets none.
+    const allowed = tools.map((tool) => tool.name);
+    const start = startingToolsets({
+      issues: tags.issues.length > 0 || key !== null,
+      scope,
+    });
+    const toolsets = turnToolsets(allowed, start);
     const offered = new Set(
-      tools
-        .map((tool) => tool.name)
-        .filter((name) =>
-          builtin ? builtin.tools && BUILTIN_TOOLS.includes(name) : true,
-        ),
+      builtin && !builtin.tools
+        ? []
+        : allowed.filter((name) => {
+            const set = toolsetOf(name);
+            return !set || start.includes(set.id);
+          }),
     );
+    const heldToolsets = offered.size > 0 ? toolsets : undefined;
     // A page is there to act on: a flow's room in steps and time.
     const browserTurn =
       offered.has('browser_tabs') && (deps.browserTabs?.() ?? 0) > 0;
@@ -404,6 +443,7 @@ export function createTurnPreparer(deps: {
             rule,
             tools: offered,
             withCode: builtin.tools && code !== null,
+            toolsets: heldToolsets,
           })
         : // Code tools only with repositories to read.
           [
@@ -413,6 +453,7 @@ export function createTurnPreparer(deps: {
               withCode: code !== null,
               tools: offered,
               rule,
+              toolsets: heldToolsets,
             }),
             ...(offered.has('create_issue_draft') ? [draftHomeText(home)] : []),
           ].join('\n\n'),
@@ -451,6 +492,7 @@ export function createTurnPreparer(deps: {
       // the user is asked (`notFound`) or a rule's turn fails.
       requireChange: !!key && !!skill && skillReadsCode(skill) && !!code,
       dataTools: tools.map(toolSpec),
+      startToolsets: start,
       maxSteps: stepLimit(!!skill, code !== null, browserTurn),
       // A change set's answer is JSON in this form: the Built-in model's
       // grammar holds it to it.

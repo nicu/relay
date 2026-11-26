@@ -236,6 +236,32 @@ describe('a write waiting for approval', () => {
     });
   });
 
+  it('lets a client change its own comment while Jira hasn’t got it, but asks for one Jira has', async () => {
+    const harness = toolHarness({
+      askFirst: true,
+      commands: { 'issues.moveAsks': { state: 'unknown', asks: null } },
+    });
+    harness.addIssue('NW-1', {}, { comments: [comment('c1', ME.id)] });
+    const { call, mutations } = harness;
+    await call('add_comment', { key: 'NW-1', body: 'Draft words' });
+    mutations.mcpRequestApprove.run({ id: 'request-1' });
+    const issue = data(await call('get_issue', { key: 'NW-1' }));
+    const made = (issue.comments as { id: string; pending?: boolean }[]).find(
+      (one) => one.id !== 'c1',
+    )!;
+    expect(made.pending).toBe(true);
+    // Its own, still in the outbox: no asking.
+    expect(
+      data(
+        await call('edit_comment', { key: 'NW-1', id: made.id, body: 'Fixed' }),
+      ),
+    ).toMatchObject({ status: 'done' });
+    // The user's comment Jira has: asks, as every Jira change does.
+    expect(
+      data(await call('edit_comment', { key: 'NW-1', id: 'c1', body: 'New' })),
+    ).toMatchObject({ status: 'pending' });
+  });
+
   it('reports the request to its own client only', async () => {
     const { call } = ask();
     await call('assign_issue', { key: 'NW-1', accountId: 'me' });

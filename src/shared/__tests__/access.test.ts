@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   allows,
-  COMMAND_ACCESS,
+  ASSISTANT_LEFT_OUT,
+  COMMAND_EFFECTS,
+  COMMAND_LEFT_OUT,
+  LEFT_OUT_REASONS,
+  TOOL_CALLS,
+  callEffect,
   EFFECT_ASKS,
   isJiraMutation,
   lowerLevel,
@@ -10,6 +15,7 @@ import {
   mayQuery,
   mayRunCommand,
   mayRunPlugin,
+  sharedAssistantLevel,
   MUTATION_ACCESS,
   QUERY_ACCESS,
   TOOL_EFFECTS,
@@ -54,18 +60,26 @@ describe('levels', () => {
 
 describe('what a plugin may reach directly', () => {
   it.each([
-    'mcpRequests',
-    'conversations',
-    'conversation',
-    'errors',
-    'captures',
-    'settingsInfo',
-    'changeSets',
-    'skills',
-    'rules',
-  ] as const)('never reads %s', (query) => {
-    expect(QUERY_ACCESS[query]).toBeNull();
+    ['mcpRequests', 'review'],
+    ['changeSets', 'review'],
+    ['ruleAsks', 'review'],
+    ['captures', 'records'],
+    ['settingsInfo', 'window'],
+  ] as const)('never reads %s, saying why', (query, reason) => {
+    expect(QUERY_ACCESS[query]).toBe(reason);
     expect(mayQuery('read-write', query)).toBe(false);
+  });
+
+  it('reads what MCP’s tools read: rules, skills, chats, errors, drafts', () => {
+    for (const query of [
+      'rules',
+      'skills',
+      'conversations',
+      'errors',
+      'worklogDrafts',
+      'handover',
+    ] as const)
+      expect(mayQuery('read', query)).toBe(true);
   });
 
   it('reads Jira data at Read, nothing when off', () => {
@@ -81,23 +95,43 @@ describe('what a plugin may reach directly', () => {
   });
 
   it.each([
-    'mcpRequestApprove',
-    'mcpRequestDeny',
-    'changeSetApply',
-    'changeSetDismiss',
-    'rulesImport',
-    'ruleCreate',
-    'ruleDelete',
-    'skillsImport',
-    'skillCreate',
-    'captureDelete',
-    'conversationDelete',
-    'worklogDraftsAccept',
-    'issueDraftPublish',
-    'inboxClearAll',
-  ] as const)('never runs %s', (mutation) => {
-    expect(MUTATION_ACCESS[mutation]).toMatchObject({ windowOnly: true });
+    ['mcpRequestApprove', 'review'],
+    ['mcpRequestDeny', 'review'],
+    ['changeSetApply', 'review'],
+    ['changeSetDismiss', 'review'],
+    ['ruleAskDismiss', 'review'],
+    ['skillsImport', 'library'],
+    ['captureDelete', 'records'],
+    ['issueAttachmentAdd', 'files'],
+    ['inboxClearAll', 'window'],
+    ['inboxClear', 'command'],
+  ] as const)('never runs %s, saying why', (mutation, reason) => {
+    expect(MUTATION_ACCESS[mutation]).toMatchObject({ leftOut: reason });
     expect(mayMutate('read-write', mutation)).toBe(false);
+  });
+
+  it('runs every mutation an MCP tool runs, at the same level: the same reach', () => {
+    const called = Object.values(TOOL_CALLS)
+      .flat()
+      .filter((name) => !name.includes('.')) as MutationName[];
+    for (const name of called) {
+      expect(MUTATION_ACCESS[name], name).toBeTypeOf('string');
+      expect(mayMutate('read-write', name), name).toBe(true);
+    }
+  });
+
+  it('runs every command an MCP tool runs, unless it says why not', () => {
+    const called = Object.values(TOOL_CALLS)
+      .flat()
+      .filter((name) => name.includes('.')) as (keyof typeof COMMANDS)[];
+    for (const id of called) {
+      expect(COMMAND_EFFECTS[id], id).toBeDefined();
+      expect(
+        mayRunCommand('read-write', id) || !!COMMAND_LEFT_OUT[id],
+        id,
+      ).toBe(true);
+    }
+    expect(mayRunCommand('read-write', 'browser.pageCall')).toBe(false);
   });
 
   it('knows which mutations change Jira, whoever may run them', () => {
@@ -139,15 +173,16 @@ describe('what a plugin may reach directly', () => {
     }
   });
 
-  it('a read plugin runs no mutation at all', () => {
-    for (const name of Object.keys(MUTATION_ACCESS))
-      expect(mayMutate('read', name as keyof typeof MUTATION_ACCESS)).toBe(
-        false,
-      );
+  it('a read plugin runs only drafts, which stay in Relay', () => {
+    const run = (Object.keys(MUTATION_ACCESS) as MutationName[]).filter(
+      (name) => mayMutate('read', name),
+    );
+    expect(run.length).toBeGreaterThan(0);
+    for (const name of run) expect(callEffect(name)).toBe('draft');
   });
 
   it('runs only main commands it is given, by level', () => {
-    for (const id of Object.keys(COMMAND_ACCESS))
+    for (const id of Object.keys(COMMAND_EFFECTS))
       expect(COMMANDS[id as keyof typeof COMMANDS].host).toBe('main');
     expect(mayRunCommand('read', 'people.search')).toBe(true);
     expect(mayRunCommand('read', 'issues.move')).toBe(false);
@@ -156,7 +191,6 @@ describe('what a plugin may reach directly', () => {
       'plugins.run',
       'plugins.setAccess',
       'settings.set',
-      'mcp.setClientAccess',
       'settings.removeAllData',
     ] as const)
       expect(mayRunCommand('read-write', id)).toBe(false);
@@ -169,6 +203,21 @@ describe('what a plugin may reach directly', () => {
 });
 
 describe('MCP tools', () => {
+  it('derives each tool’s effect from what it calls', () => {
+    expect(TOOL_EFFECTS.add_comment).toBe(callEffect('issueCommentAdd'));
+    expect(TOOL_EFFECTS.open_tabs).toBe('local');
+    expect(TOOL_EFFECTS.set_field).toBe('jira');
+    // A new draft issue stays in Relay, though it calls issueCreate.
+    expect(TOOL_EFFECTS.create_issue_draft).toBe('draft');
+  });
+
+  it('leaves the Assistant out of a tool only with a stated reason', () => {
+    for (const [name, reason] of Object.entries(ASSISTANT_LEFT_OUT)) {
+      expect(TOOL_EFFECTS[name], name).toBeDefined();
+      expect(LEFT_OUT_REASONS[reason]).toBeTruthy();
+    }
+  });
+
   it('every listed tool has an effect, and every tool with one is listed', () => {
     for (const name of MCP_TOOL_GROUPS_CHECK)
       expect(TOOL_EFFECTS[name], name).toBeDefined();
@@ -204,5 +253,16 @@ describe('MCP tools', () => {
     expect(mayRunPlugin('read', 'read-write')).toBe(false);
     expect(mayRunPlugin('read-write', 'read-write')).toBe(true);
     expect(mayRunPlugin('read-write', 'off')).toBe(false);
+  });
+});
+
+describe('sharedAssistantLevel', () => {
+  it('is the lowest the Assistant and the clients had, an off client aside', () => {
+    expect(sharedAssistantLevel('read-write', ['read'])).toBe('read');
+    expect(sharedAssistantLevel('read-write', ['read-write', 'off'])).toBe(
+      'read-write',
+    );
+    expect(sharedAssistantLevel('read', ['read-write'])).toBe('read');
+    expect(sharedAssistantLevel('off', [])).toBe('off');
   });
 });

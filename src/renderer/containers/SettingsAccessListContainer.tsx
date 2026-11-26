@@ -1,4 +1,3 @@
-import type { AccessLevel } from '../../shared/access';
 import { MCP_CLIENT_KINDS } from '../../shared/mcp';
 import type { Preferences } from '../../shared/settings';
 import { setPref } from '../hooks/settingsCommands';
@@ -18,11 +17,12 @@ import { SettingsMcpClientMenuContainer } from './SettingsMcpClientMenuContainer
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
 
 /**
- * Settings › Access's one list of everything that can act on the data:
- * Relay's Assistant, each MCP client of the shown account (store
- * `mcp.status`) and each plugin (store `plugins.list`), each with the same
- * Off / Read / Read & write; then Add client. Widening any of them asks in
- * main's own dialog first (`askFromWindow`).
+ * Settings › Access's list (docs/security.md › Access): one level for every
+ * AI assistant (`assistantAccess`): Relay's Assistant and each MCP client
+ * of the shown account (store `mcp.status`), listed under it with their
+ * menus, then Add client. Then the plugins Relay doesn't ship, each with
+ * its own level (one Relay ships has what its manifest asks, and no row).
+ * Widening any level asks in main's own dialog first (`askFromWindow`).
  */
 export function SettingsAccessListContainer({
   prefs,
@@ -34,17 +34,19 @@ export function SettingsAccessListContainer({
   onConfirm: (confirm: SettingsConfirm) => void;
 }) {
   const { clients } = useStore('mcp.status');
-  const plugins = useStore('plugins.list') ?? [];
+  const plugins = (useStore('plugins.list') ?? []).filter(
+    (plugin) => !plugin.builtIn,
+  );
   const add = useMenuButton();
 
-  const assistant: SettingsListItem = {
-    id: 'assistant',
-    name: 'Relay’s Assistant',
-    meta: assistantAccessMeta(prefs.assistant),
+  const assistants: SettingsListItem = {
+    id: 'assistants',
+    name: 'AI assistants',
+    meta: 'Relay’s Assistant and every MCP client below, alike',
     controls: (
       <AccessLevelPresenter
-        rowId="assistant"
-        label="Relay’s Assistant"
+        rowId="assistants"
+        label="AI assistants"
         options={accessOptions()}
         value={prefs.assistantAccess}
         onChange={(level) => void setPref('assistantAccess', level)}
@@ -52,7 +54,12 @@ export function SettingsAccessListContainer({
     ),
     actions: [],
   };
-
+  const assistant: SettingsListItem = {
+    id: 'assistant',
+    name: 'Relay’s Assistant',
+    meta: assistantAccessMeta(prefs.assistant),
+    actions: [],
+  };
   const clientItems = clients.map((client): SettingsListItem => ({
     id: `client:${client.id}`,
     name: (
@@ -60,18 +67,7 @@ export function SettingsAccessListContainer({
     ),
     meta: mcpClientMeta(client, now),
     controls: (
-      <>
-        <AccessLevelPresenter
-          rowId={`client:${client.id}`}
-          label={client.label}
-          options={accessOptions()}
-          value={client.access}
-          onChange={(access: AccessLevel) =>
-            void runCommand('mcp.setClientAccess', { id: client.id, access })
-          }
-        />
-        <SettingsMcpClientMenuContainer client={client} onConfirm={onConfirm} />
-      </>
+      <SettingsMcpClientMenuContainer client={client} onConfirm={onConfirm} />
     ),
     actions: [],
   }));
@@ -106,21 +102,27 @@ export function SettingsAccessListContainer({
   });
 
   return (
-    <SettingsListPresenter
-      empty=""
-      items={[assistant, ...clientItems, ...pluginItems]}
-      add={{
-        label: 'Add client',
-        open: add.open,
-        buttonRef: add.buttonRef,
-        onClick: () =>
-          void add.show(
-            MCP_CLIENT_KINDS.map((entry) => ({
-              label: entry.label,
-              run: () => void runCommand('mcp.addClient', { kind: entry.kind }),
-            })),
-          ),
-      }}
-    />
+    <>
+      <SettingsListPresenter
+        empty=""
+        items={[assistants, assistant, ...clientItems]}
+        add={{
+          label: 'Add client',
+          open: add.open,
+          buttonRef: add.buttonRef,
+          onClick: () =>
+            void add.show(
+              MCP_CLIENT_KINDS.map((entry) => ({
+                label: entry.label,
+                run: () =>
+                  void runCommand('mcp.addClient', { kind: entry.kind }),
+              })),
+            ),
+        }}
+      />
+      {pluginItems.length > 0 && (
+        <SettingsListPresenter empty="" items={pluginItems} />
+      )}
+    </>
   );
 }

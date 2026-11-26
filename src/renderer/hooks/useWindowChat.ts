@@ -3,6 +3,7 @@ import {
   chatContext,
   chatScopeKey,
   chatStarted,
+  keyIssue,
   keyScope,
   newChat,
 } from '../../shared/assistant-chat';
@@ -48,7 +49,13 @@ export function useWindowChat() {
   const key = conversation ? chatScopeKey(conversation) : context;
   const { trail, issue, isEpic, rule, keyRule } = useChatTrail(key);
   const level = trail.find((l) => l.current);
-  const scope: AssistantScope | null = key ? scopeOfKey(key, isEpic) : null;
+  // A side panel's kind of scope: an issue, an epic, a project, a rule;
+  // several rows and a release are general chats about them.
+  const kind = keyScope(key)?.kind;
+  const scope: AssistantScope | null =
+    key && (keyIssue(key) || kind === 'project' || kind === 'rule')
+      ? scopeOfKey(key, isEpic)
+      : null;
 
   // What the start state and the box name: a rule, a project.
   // An epic by its name, as its trail says it.
@@ -91,11 +98,11 @@ export function useWindowChat() {
     state,
     key,
     scope,
-    issueKey: key && !keyScope(key) ? key : undefined,
+    issueKey: keyIssue(key),
     /** A new chat's context key (`PAY-12`, `project:PAY`); none once asked. */
     context,
     /** The context's issue (summary, type, status), when it is one. */
-    contextIssue: context && !keyScope(context) ? issue : undefined,
+    contextIssue: keyIssue(context) ? issue : undefined,
     rule,
     conversation,
     detail,

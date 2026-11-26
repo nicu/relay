@@ -19,6 +19,15 @@ const MAX_TOKENS = 64_000;
 const SAFE_MAX_TOKENS = 4096;
 /** The models with server-side fallbacks; the Models API doesn't say. */
 const HAS_FALLBACKS = /^claude-(fable-5-1|opus-5-5|opus-5|sonnet-5-5)$/;
+/**
+ * Models that take tools added mid-conversation (`tool_addition`), so a
+ * toolset loaded mid-run keeps the prompt cache: every tool is declared
+ * up front, those not loaded deferred. Others are sent the tools held
+ * each call, the cache starting over when one loads.
+ */
+const ADDS_TOOLS =
+  /^claude-(opus-4-8|opus-5|opus-5-5|fable-5|fable-5-1|fable-5-2|mythos-5|mythos-5-1|mythos-5-2|sonnet-5-5|haiku-5-5)$/;
+const TOOL_CHANGES = 'mid-conversation-tool-changes-2026-07-01';
 /** A tool input the stream couldn't parse at all is asked for again this often. */
 const JSON_RETRIES = 2;
 
@@ -39,6 +48,10 @@ export interface ClaudeTurn {
   history: HistoryMessage[];
   request: string;
   tools: ToolSet;
+  /** The tools offered now (the toolsets held); it grows as one loads. */
+  active: ReadonlySet<string>;
+  /** The tools loaded since last asked, to announce. */
+  takeLoaded(): string[];
   maxSteps: number;
   signal: AbortSignal;
   /** A model call starts (1 for the first). */
@@ -97,7 +110,8 @@ async function modelOptions(
 export async function askClaude(turn: ClaudeTurn) {
   const client = new Anthropic({ apiKey: turn.apiKey });
   const options = await modelOptions(client, turn.model, turn.signal);
-  const tools: Tool[] = await Promise.all(
+  const adds = ADDS_TOOLS.test(turn.model);
+  const declared: Tool[] = await Promise.all(
     Object.entries(turn.tools).map(async ([name, tool]) => ({
       name,
       // Relay's tools describe themselves in plain text.
@@ -106,10 +120,22 @@ export async function askClaude(turn: ClaudeTurn) {
         .jsonSchema) as Tool['input_schema'],
       // Large inputs stream as they're written; they're checked below.
       eager_input_streaming: true,
+      // Not held yet: declared, out of the model's context until added.
+      ...(adds && !turn.active.has(name) ? { defer_loading: true } : {}),
     })),
   );
+  // Declared once, the same on every call; else the tools held now.
+  const toolsNow = () =>
+    adds ? declared : declared.filter((tool) => turn.active.has(tool.name));
+  const betas = [
+    ...(options.betas ?? []),
+    ...(adds && declared.some((tool) => tool.defer_loading)
+      ? [TOOL_CHANGES]
+      : []),
+  ];
   const messages: MessageParam[] = [
-    ...historyParams(turn.history, new Set(Object.keys(turn.tools))),
+    // Earlier calls of a tool held now as calls, any other as text.
+    ...historyParams(turn.history, new Set(turn.active)),
     { role: 'user', content: turn.request },
   ];
   const calls: ClaudeCall[] = [];
@@ -119,13 +145,22 @@ export async function askClaude(turn: ClaudeTurn) {
   for (let step = 0; step < turn.maxSteps; step++) {
     if (turn.signal.aborted) return null;
     // The last call may only write.
+    const tools = toolsNow();
     const last = tools.length > 0 && step === turn.maxSteps - 1;
-    if (last) messages.push({ role: 'user', content: FINISH_NOW });
+    if (last) {
+      // A tools message stays last: the API takes one only there, or
+      // before an answer.
+      const tail = messages.at(-1) as { role: string } | undefined;
+      const at =
+        tail?.role === 'system' ? messages.length - 1 : messages.length;
+      messages.splice(at, 0, { role: 'user', content: FINISH_NOW });
+    }
     turn.onCall(++modelCalls);
     const stream = client.beta.messages.stream(
       {
         model: turn.model,
         ...options,
+        ...(betas.length ? { betas } : {}),
         // The instructions (and the tools before them) repeat on every call.
         system: [
           {
@@ -183,6 +218,18 @@ export async function askClaude(turn: ClaudeTurn) {
       if (turn.signal.aborted) return null;
     }
     messages.push({ role: 'user', content: results });
+    // A toolset loaded: its tools come in after what was sent, so the
+    // cached prefix stays as it was.
+    const loaded = turn.takeLoaded();
+    if (adds && loaded.length > 0) {
+      messages.push({
+        role: 'system',
+        content: loaded.map((name) => ({
+          type: 'tool_addition',
+          tool: { type: 'tool_reference', name },
+        })),
+      } as unknown as MessageParam);
+    }
   }
   // Every call used tools: the last one's words were the answer so far.
   return { text: '', calls, modelCalls };

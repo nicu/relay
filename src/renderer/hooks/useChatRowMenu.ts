@@ -22,11 +22,11 @@ export function useChatRowMenu(open: (id: string) => void) {
     const key = chatTarget(summary.conversation);
     const own: MenuEntry[] = [
       commandEntry(
-        'assistant.float',
-        () => void runCommand('assistant.float', undefined),
+        'assistant.open',
+        () => void runCommand('assistant.open', { size: 'float' }),
         {
-          label: 'Move to sidebar',
-          accelerator: acceleratorFor('assistant.float'),
+          label: 'Float over the page',
+          accelerator: acceleratorFor('assistant.open#swap'),
         },
       ),
       { separator: true },

@@ -37,6 +37,7 @@ type RuleMutationName = Extract<
   | 'rulesImport'
   | 'ruleReplaceStatus'
   | 'rulesResort'
+  | 'ruleAskDismiss'
 >;
 
 export type RuleMutations = {
@@ -270,6 +271,22 @@ export function createRuleMutations(deps: RuleDeps): RuleMutations {
     rulesResort: {
       run: () => service.resort(),
       undoable: () => resortStep(deps),
+    },
+    ruleAskDismiss: {
+      run: ({ id }) => {
+        if (repo.ask(id)?.resolvedAt === null) repo.resolveAsk(id, Date.now());
+      },
+      undoable: ({ id }) => {
+        const ask = repo.ask(id);
+        if (!ask || ask.resolvedAt !== null) return null;
+        return {
+          label: 'Dismiss the rule’s change',
+          done: 'Dismissed the rule’s change',
+          afterUndo: { id: 'changes.review', params: { id } },
+          capture: () => () => repo.reopenAsk(id),
+          apply: () => repo.resolveAsk(id, Date.now()),
+        };
+      },
     },
   };
 }

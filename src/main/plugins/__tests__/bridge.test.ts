@@ -62,12 +62,7 @@ describe('the plugin bridge', () => {
 
   it('never runs settings, access, approvals or other plugins', async () => {
     const { bridge, run } = bridgeWith('read-write', { access: 'read-write' });
-    for (const id of [
-      'settings.set',
-      'plugins.setAccess',
-      'plugins.run',
-      'mcp.setClientAccess',
-    ])
+    for (const id of ['settings.set', 'plugins.setAccess', 'plugins.run'])
       await expect(bridge('run', [id, {}])).rejects.toThrow(/may not run/);
     await expect(bridge('run', ['nope.nothing', {}])).rejects.toThrow(
       /Unknown command/,
@@ -169,22 +164,22 @@ describe('the plugin bridge', () => {
     const { bridge, query } = bridgeWith('read-write', {
       access: 'read-write',
     });
-    for (const name of ['mcpRequests', 'conversations', 'errors', 'captures'])
+    for (const name of ['mcpRequests', 'changeSets', 'ruleAsks', 'captures'])
       await expect(bridge('query', [name, {}])).rejects.toThrow(
         `may not read ${name}`,
       );
     expect(query).not.toHaveBeenCalled();
   });
 
-  it('refuses a mutation no plugin may run: approvals, imports, deletes', async () => {
+  it('refuses a mutation no plugin may run: approvals, files, the app’s records', async () => {
     const { bridge, mutate } = bridgeWith('read-write', {
       access: 'read-write',
     });
     for (const name of [
       'mcpRequestApprove',
       'changeSetApply',
-      'rulesImport',
-      'ruleCreate',
+      'issueAttachmentAdd',
+      'skillsImport',
       'captureDelete',
     ])
       await expect(bridge('mutate', [name, { id: 'r1' }])).rejects.toThrow(

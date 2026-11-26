@@ -116,6 +116,8 @@ export function createMcpMutations(
   deps: McpCallDeps & {
     requests: McpRequestRepository;
     now?: () => number;
+    /** A request approved and done: what it made is its caller's (`RunMade.approved`). */
+    onApproved?: (id: string) => void;
   },
 ): McpMutations {
   const now = deps.now ?? Date.now;
@@ -169,6 +171,7 @@ export function createMcpMutations(
         requests.decide(id, 'approved', now(), {
           result: { status: 'done', message: `Done: ${request.summary}.` },
         });
+        deps.onApproved?.(id);
       } catch (error) {
         requests.decide(id, 'approved', now(), { error: errorMessage(error) });
       }
@@ -222,6 +225,7 @@ export function createMcpMutations(
         requests.decide(id, 'approved', now(), {
           result: { status: 'done', message: `Done: ${request.summary}.` },
         });
+        deps.onApproved?.(id);
       },
       // Waiting again: its review opens on it, as a change set's does.
       afterUndo: { id: 'changes.review', params: { id } },

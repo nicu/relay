@@ -45,7 +45,7 @@ import { ConversationContainer } from './ConversationContainer';
  * something is asked the box sits in the start state, over the starter
  * cards, centred; after, under the thread. A new chat's question or
  * skill starts a chat with the new chat's scope (`startNewChat`), about
- * what it tags, and `onStarted` opens it. Handles `assistant.float` (⇧⌘A, the
+ * what it tags, and `onStarted` opens it. Handles `assistant.open { size: 'float' }` (⇧⌘A, the
  * chat's menu, ⌘K), and
  * `assistant.skills` through `useAssistantSkills`, as the side panel.
  */
@@ -112,7 +112,10 @@ export function AssistantChatContainer({
     else void runCommand('nav.back', undefined);
   };
 
-  useCommandHandler('assistant.float', moveToSidebar);
+  // Its other size: floating over the page it came from.
+  useCommandHandler('assistant.open', (params) => {
+    if (params?.size === 'float' || params?.size === 'swap') moveToSidebar();
+  });
 
   // Skills: `/`, ⌘K and the starter cards run one in this chat, or start
   // the new chat with it.
@@ -140,8 +143,8 @@ export function AssistantChatContainer({
       issueKey={key}
       icon={ruleId ? 'rule' : undefined}
       keyLink={key ? linkFor(key) : undefined}
-      onNew={() => void runCommand('assistant.newChat', undefined)}
-      newShortcut={shortcutFor('assistant.newChat')}
+      onNew={() => void runCommand('assistant.new', undefined)}
+      newShortcut={shortcutFor('assistant.new')}
       onDelete={
         id && detail
           ? () => void runCommand('assistant.deleteChat', undefined)
@@ -154,7 +157,7 @@ export function AssistantChatContainer({
       }
       historyShortcut={shortcutFor('assistant.toggleHistory')}
       onFloat={moveToSidebar}
-      floatShortcut={shortcutFor('assistant.float')}
+      floatShortcut={shortcutFor('assistant.open#swap')}
     />
   );
 

@@ -21,6 +21,7 @@ import { ConversationScopeChipsPresenter } from '../presenters/ConversationScope
 import { RichTextEditor, type RichTextEditorHandle } from '../primitives';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { askLabel } from '../view-models/composer';
+import { useNewChatTag } from '../hooks/useNewChatTag';
 
 /**
  * The Assistant's ask box, the same wherever the chat sits (the side
@@ -78,6 +79,7 @@ export function ConversationComposerContainer({
   }
   const editor = useRef<RichTextEditorHandle>(null);
   const menus = useComposerMenus(editor, skills);
+  useNewChatTag(newChat, editor);
   const box = useComposerEditor({
     owner,
     editor,

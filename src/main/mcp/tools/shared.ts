@@ -18,13 +18,15 @@ import {
 import type { Rule } from '../../../shared/rules/model';
 import {
   allows,
-  EFFECT_ASKS,
+  callEffect,
   isJiraMutation,
   toolEffect,
+  TOOL_CALLS,
   TOOL_EFFECTS,
   type Effect,
 } from '../../../shared/access';
 import type { McpCaller, McpToolDef, McpToolResult } from '../types';
+import { shouldAsk, type RunMade } from '../../../shared/asking';
 import { errorMessage } from '../../../shared/errors';
 import type { ErrorRecorder } from '../../errors/log';
 
@@ -57,6 +59,8 @@ export interface McpToolDeps {
    * Assistant alike (by `caller.local`).
    */
   errors?: Pick<ErrorRecorder, 'record'>;
+  /** What each caller made itself (`shouldAsk`'s `ownedByRun`). */
+  made?: RunMade;
 }
 
 export const ok = (data: unknown): McpToolResult => ({ ok: true, data });
@@ -229,10 +233,9 @@ export function requireWriteMode(_deps: McpToolDeps, caller: McpCaller) {
 }
 
 /**
- * A change that may wait for the user: with "Ask before changes" on and a
- * tool whose effect asks (`EFFECT_ASKS`: Jira, setup, external; or `ask`
- * for a call that asks whatever its tool, such as clearing many Inbox items
- * at once), it is stored as a request waiting in Relay's review (the
+ * A change that may wait for the user: with "Ask before changes" on and
+ * `shouldAsk` saying so (by its effect, its number of targets, and whether
+ * it only touches what this caller made that Jira hasn't got), it is stored as a request waiting in Relay's review (the
  * sidebar's `N to review`, with the change sets; never Inbox) and the tool
  * returns at once; otherwise it runs now. Either way, the same call.
  */
@@ -244,15 +247,26 @@ export async function writeOrAsk(
     args: unknown;
     call: McpWriteCall;
     summary: string;
-    /** Asks whatever the tool's effect (bulk triage). */
-    ask?: boolean;
+    /** How many things it touches at once (bulk triage asks above a few). */
+    targets?: number;
+    /** It only touches what this caller made and Jira hasn't got yet. */
+    ownedByRun?: boolean;
   },
 ): Promise<McpToolResult> {
   requireWriteMode(deps, caller);
-  const effect = TOOL_EFFECTS[input.tool];
-  const askFirst =
-    deps.stores.get('app.preferences').askBeforeChanges &&
-    (input.ask === true || (effect !== undefined && EFFECT_ASKS[effect]));
+  // Asking follows the change: what this call does, which its tool names.
+  const called =
+    'mutation' in input.call ? input.call.mutation : input.call.command;
+  if (!TOOL_CALLS[input.tool]?.includes(called))
+    throw new Error(`${input.tool} doesn’t name ${called} in TOOL_CALLS.`);
+  const askFirst = shouldAsk(
+    {
+      effect: callEffect(called),
+      targets: input.targets,
+      ownedByRun: input.ownedByRun,
+    },
+    deps.stores.get('app.preferences').askBeforeChanges,
+  );
   if (!askFirst) {
     return ok(await performMcpCall(callDeps(deps), input.call, input.summary));
   }
@@ -321,3 +335,23 @@ export function compact(value: unknown): unknown {
   }
   return out;
 }
+
+/** The run a caller's changes belong to: an MCP client's, the Assistant's. */
+export const runOf = (caller: McpCaller) => caller.client.id;
+
+/** Whether this caller made `thing` (`comment:<id>`) and Jira hasn't got it yet. */
+export const madeByRun = (
+  deps: McpToolDeps,
+  caller: McpCaller,
+  thing: string,
+  pending: boolean | undefined,
+) => !!pending && !!deps.made?.has(runOf(caller), thing);
+
+/** Remembers that this caller made `thing`, for its own later changes. */
+export const rememberMade = (
+  deps: McpToolDeps,
+  caller: McpCaller,
+  thing: string | undefined,
+) => {
+  if (thing) deps.made?.add(runOf(caller), thing);
+};

@@ -290,14 +290,14 @@ describe('settings saved while skills were recipes', () => {
     const prefs = normalizePreferences({
       shortcuts: { 'recipes.new': 'Mod+Shift+N', 'nav.flow': 'Mod+9' },
       quickActions: [{ recipeId: 'summary', enabled: true }],
-      mcpDisabledTools: ['recipes_delete'],
+      disabledTools: ['recipes_delete'],
     });
     expect(prefs.shortcuts).toEqual({
       'skills.new': 'Mod+Shift+N',
       'nav.rules': 'Mod+9',
     });
     expect(prefs.quickActions).toEqual([{ skillId: 'summary', enabled: true }]);
-    expect(prefs.mcpDisabledTools).toEqual(['delete_skills']);
+    expect(prefs.disabledTools).toEqual(['delete_skills']);
   });
 
   it('moves a command id to its new name', () => {

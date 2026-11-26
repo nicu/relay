@@ -6,48 +6,42 @@ import {
 import type { ConversationSummary } from '../../shared/conversations';
 
 /**
- * What a chat's mark says: its state, or (a status bar tab) `answered`, an
- * answer that came while it wasn't shown.
+ * What a run's mark says: its chat's state, or `answered`, an answer that
+ * came while its chat wasn't shown.
  */
 export type ChatMark = ChatState | 'answered';
 
-/** One chat tab in the status bar. */
-export interface ChatTabView {
+/** One run in the status bar: a chat the Assistant is busy with or done for you. */
+export interface ChatRunView {
   id: string;
   title: string;
-  /** Answering, needing you, or an answer not seen yet; none: quiet. */
-  mark: ChatMark | null;
+  /** Answering, needing you (a question, a draft to review), or an answer not seen yet. */
+  mark: ChatMark;
 }
 
 /**
- * The status bar's tabs, in their order: each chat's title and mark. A
- * tab whose chat is gone (deleted) is left out once the chats have loaded.
+ * The status bar's runs (docs/assistant.md › Where it shows): every chat
+ * the Assistant is answering in, waiting on you in (a question, a draft
+ * to review), or has an answer you haven't seen yet, in the chats' order.
+ * A quiet chat isn't one; Chats lists them all.
  */
-export function chatTabsView({
-  tabs,
+export function chatRunsView({
   chats,
   turns,
   answered,
 }: {
-  tabs: readonly string[];
-  /** Every chat; undefined while loading (titles wait, nothing dropped). */
+  /** Every chat, newest first; undefined while loading. */
   chats: readonly ConversationSummary[] | undefined;
   turns: Record<string, AssistantTurn> | undefined;
   /** Chats with an answer that came while they weren't shown. */
   answered: ReadonlySet<string>;
-}): ChatTabView[] {
-  const byId = new Map(chats?.map((row) => [row.conversation.id, row]));
-  return tabs.flatMap((id) => {
-    const row = byId.get(id);
-    if (chats && !row) return [];
-    const state = chatState(turns, id, row?.hasDraft ?? false);
-    return [
-      {
-        id,
-        title: row?.conversation.title || 'Chat',
-        mark: state ?? (answered.has(id) ? 'answered' : null),
-      },
-    ];
+}): ChatRunView[] {
+  return (chats ?? []).flatMap((row) => {
+    const { id } = row.conversation;
+    const mark: ChatMark | null =
+      chatState(turns, id, row.hasDraft) ??
+      (answered.has(id) ? 'answered' : null);
+    return mark ? [{ id, title: row.conversation.title || 'Chat', mark }] : [];
   });
 }
 

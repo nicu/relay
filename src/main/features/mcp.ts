@@ -12,6 +12,7 @@ import {
 } from '../../shared/mcp';
 import { topics, type Topic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
+import { sharedAssistantLevel } from '../../shared/access';
 import { errorRefs } from '../errors/log';
 import type { AppContext } from '../core/context';
 import type { CommandBus } from '../core/commands';
@@ -171,13 +172,11 @@ export function registerMcpServer({
   };
 
   const toolInfo = (): McpToolInfo[] =>
-    (attached?.toolset.tools() ?? [])
-      .filter((tool) => !tool.aliasOf)
-      .map((tool) => ({
-        name: tool.name,
-        mode: tool.mode,
-        summary: summaryOf(tool.description),
-      }));
+    (attached?.toolset.tools() ?? []).map((tool) => ({
+      name: tool.name,
+      mode: tool.mode,
+      summary: summaryOf(tool.description),
+    }));
 
   let status: McpStatus = {
     listening: false,
@@ -235,6 +234,11 @@ export function registerMcpServer({
         proofKey: key,
         toolset,
         disabledTools: () => attached?.disabledTools() ?? new Set<string>(),
+        // Every AI assistant's one level; a client turned off stays off.
+        level: (client) =>
+          client.access === 'off'
+            ? 'off'
+            : (attached?.assistantsLevel() ?? 'off'),
         version: app.getVersion(),
         authenticate: (token) => clients.authenticate(token),
         onInitialize: (client, info) => {
@@ -365,12 +369,6 @@ export function registerMcpServer({
     publish();
   });
 
-  // Checked on every request, so a narrowed client loses writes at once.
-  commands.handle('mcp.setClientAccess', ({ id, access }) => {
-    clients.setAccess(id, access);
-    publish();
-  });
-
   commands.handle('mcp.copyConfig', ({ id }) => {
     const client = clients.get(id);
     if (!client) throw new Error('That MCP client no longer exists.');
@@ -448,6 +446,31 @@ export function registerMcp(
     }
 
     const prefs = () => stores.get('app.preferences');
+    // Every AI assistant shares one level (`assistantAccess`, Nov 2026):
+    // the first time, the lowest the Assistant and this account's clients
+    // had (a client turned off stays off, apart), so none gets more.
+    if (!prefs().assistantsShareAccess) {
+      const shared = sharedAssistantLevel(
+        prefs().assistantAccess,
+        host.clients
+          .list()
+          .filter((client) => client.account === key)
+          .map((client) => client.access),
+      );
+      void (async () => {
+        if (shared !== prefs().assistantAccess)
+          await context.commands.run(
+            'settings.set',
+            { key: 'assistantAccess', value: shared },
+            null,
+          );
+        await context.commands.run(
+          'settings.set',
+          { key: 'assistantsShareAccess', value: true },
+          null,
+        );
+      })();
+    }
     // From a server level of Read or Off (before each client carried its
     // own): this account's clients drop to read only, once, so none gets
     // more than it had (docs/settings.md › Access).
@@ -468,7 +491,8 @@ export function registerMcp(
         // Its failed calls are recorded as the toolset was made.
         toolset,
         serverOn: () => prefs().mcpServer,
-        disabledTools: () => new Set(prefs().mcpDisabledTools),
+        assistantsLevel: () => prefs().assistantAccess,
+        disabledTools: () => new Set(prefs().disabledTools),
         clientRemoved: (id) => {
           if (requests.denyClient(id, Date.now()) > 0)
             changed([topics.requests()]);

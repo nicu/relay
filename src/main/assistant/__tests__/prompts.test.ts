@@ -133,6 +133,23 @@ describe('instructions name only the tools offered', () => {
     ).toContain('search_issues ("project:NW")');
   });
 
+  it('read a release with get_release_readiness, by its name', () => {
+    const text = chatInstructions({
+      scope: { kind: 'release', name: '4.2' },
+      withCode: false,
+      tools: new Set([...READ, 'get_release_readiness']),
+    });
+    expect(text).toContain('The release 4.2');
+    expect(text).toContain('get_release_readiness ({"release": "4.2"})');
+    expect(
+      chatInstructions({
+        scope: { kind: 'release', name: '4.2' },
+        withCode: false,
+        tools: without(READ, 'get_release_readiness'),
+      }),
+    ).not.toContain('get_release_readiness');
+  });
+
   it('name search_jira once it is offered', () => {
     const text = chatInstructions({
       scope: { kind: 'project', key: 'NW' },

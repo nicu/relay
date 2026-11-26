@@ -5,8 +5,12 @@ import {
   agentLabel,
   agentLink,
   isAgentTarget,
+  OUTSIDE_APPS,
   promptCap,
+  readsRelayNote,
 } from '../agents';
+import { MCP_CLIENT_KINDS } from '../mcp';
+import { MockMcpClient } from '../../test/mocks/src/shared/mcp.mock';
 
 const prompt = 'Work on PAY-12: Fix refund + rounding & tax.';
 
@@ -83,5 +87,45 @@ describe('agent targets', () => {
     expect(isAgentTarget('claude-code')).toBe(true);
     expect(isAgentTarget('cursor')).toBe(false);
     expect(isAgentTarget(undefined)).toBe(false);
+  });
+});
+
+describe('the outside apps: one list', () => {
+  it('is what Open in… starts and what Settings › Access sets up', () => {
+    expect(AGENT_TARGETS.map((app) => app.target)).toEqual(
+      OUTSIDE_APPS.filter((app) => app.opens).map((app) => app.id),
+    );
+    expect(MCP_CLIENT_KINDS.map((kind) => kind.label)).toEqual(
+      OUTSIDE_APPS.filter((app) => app.mcp).map((app) => app.label),
+    );
+    // The same app, the same name in both.
+    expect(agentLabel('claude')).toBe(
+      MCP_CLIENT_KINDS.find((kind) => kind.kind === 'claude-desktop')?.label,
+    );
+  });
+
+  it('says when an app opened from Relay can’t read Relay', () => {
+    const client = MockMcpClient({ kind: 'claude-code', access: 'read' });
+    expect(readsRelayNote('claude-code', { clients: [client] }, true)).toBe(
+      undefined,
+    );
+    // The server off, no client of its kind, or that client off.
+    expect(readsRelayNote('claude-code', { clients: [client] }, false)).toBe(
+      'Claude Code can’t read Relay yet: add it in Settings › Access.',
+    );
+    expect(readsRelayNote('codex', { clients: [client] }, true)).toContain(
+      'add it in Settings › Access',
+    );
+    expect(
+      readsRelayNote(
+        'claude-code',
+        { clients: [{ ...client, access: 'off' }] },
+        true,
+      ),
+    ).toContain('yet');
+    // The web app never can.
+    expect(readsRelayNote('chatgpt', { clients: [client] }, true)).toBe(
+      'ChatGPT (web) can’t read Relay: it gets the prompt only.',
+    );
   });
 });

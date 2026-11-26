@@ -2,19 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useConversations } from '../data/useConversations';
 import {
   answeringIds,
-  chatTabsView,
+  chatRunsView,
   nextAnswered,
-} from '../view-models/chatTabs';
+} from '../view-models/chatRuns';
 import { useAssistantChat } from './useAssistantChat';
 import { useStore } from './useStore';
 
 /**
- * The status bar's chat tabs (docs/assistant.md › Where it shows): each
- * open chat's title and mark (answering, needing you, an answer ready that
- * came while it wasn't shown), the one the floating chat shows, and
- * whether it shows the new chat.
+ * The status bar's runs (docs/assistant.md › Where it shows): the chats
+ * the Assistant is answering in, waiting on you in, or has an answer you
+ * haven't seen in, each its title and mark; the one the floating chat
+ * shows; and `seen`, an answer dismissed unopened.
  */
-export function useChatTabs(shown: boolean) {
+export function useChatRuns(shown: boolean) {
   const chat = useAssistantChat();
   const turns = useStore('assistant.turns');
   const chats = useConversations().data;
@@ -31,10 +31,15 @@ export function useChatTabs(shown: boolean) {
   }, [answering, shownId]);
 
   return {
-    tabs: chatTabsView({ tabs: chat.tabs, chats, turns, answered }),
-    /** The tab on: the chat the floating chat shows. */
+    runs: chatRunsView({ chats, turns, answered }),
+    /** The run on: the chat the floating chat shows. */
     active: shownId,
-    /** The floating chat shows the new chat. */
-    newShown: shown && chat.conversationId === null,
+    /** An answer marked seen without opening its chat. */
+    seen: (id: string) =>
+      setAnswered((now) => {
+        const next = new Set(now);
+        next.delete(id);
+        return next;
+      }),
   };
 }

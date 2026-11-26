@@ -58,15 +58,19 @@ export function registerPlugins(
   const errors = new Map<string, string>();
   /** Plugins whose process crashed or hung, and why, until restarted. */
   const stopped = new Map<string, string>();
+  // Every plugin today ships with Relay: on, with what its manifest asks.
+  const builtIn = (_manifest: PluginManifest) => true;
   const accessOf = (manifest: PluginManifest) =>
     grantedAccess(
       manifest,
       stores.get('app.preferences').pluginAccess[manifest.id],
+      builtIn(manifest),
     );
   const list = (): PluginInfo[] =>
     manifests.map((manifest) => ({
       manifest,
       access: accessOf(manifest),
+      builtIn: builtIn(manifest),
       error: errors.get(manifest.id) ?? null,
       stopped: stopped.get(manifest.id) ?? null,
     }));
@@ -105,7 +109,7 @@ export function registerPlugins(
       // As automation runs it: no window, never an undo step of the user's.
       run: async (id, params) =>
         (await commands.run(id, params as never, null)) ?? null,
-      allowJiraSearch: () => stores.get('app.preferences').mcpAllowJql,
+      allowJiraSearch: () => stores.get('app.preferences').allowJiraSearch,
       askBeforeChanges: () => stores.get('app.preferences').askBeforeChanges,
       ask: (call, summary) =>
         askInReview(

@@ -2,11 +2,9 @@ import type { ElectronApplication, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '../app';
 import {
-  approveNextDialog,
   outbound,
   palette,
   pick,
-  press,
   ready,
   resize,
   show,
@@ -24,32 +22,6 @@ const exportButton = (page: Page) =>
     '[data-testid="plugin-action"][data-command="worklogs-csv.export"]',
   );
 
-async function setAccess(
-  app: ElectronApplication,
-  page: Page,
-  access: 'off' | 'read',
-) {
-  // Turning it on asks first, in main's own dialog.
-  if (access !== 'off') await approveNextDialog(app);
-  await palette(page, 'Settings › Access: Assistant, MCP clients and plugins');
-  await page
-    .getByTestId('palette-item')
-    .filter({
-      hasText: 'Settings › Access: Assistant, MCP clients and plugins',
-    })
-    .first()
-    .click();
-  const row = page.locator(
-    '[data-testid="access-level"][data-access-row="plugin:worklogs-csv"]',
-  );
-  await row.getByTestId(`access-level-${access}`).click();
-  await expect(row.getByTestId(`access-level-${access}`)).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await page.keyboard.press('Escape');
-}
-
 /** The last file opened, once there are `count`, as lines. */
 async function lastCsv(app: ElectronApplication, count: number) {
   await expect.poll(async () => (await opened(app)).length).toBe(count);
@@ -62,11 +34,7 @@ test('Export CSV: a plugin’s button on the Timesheet exports the month it show
   page,
 }) => {
   await ready(page);
-  await show(page, 'timesheet');
-  // Off until turned on: nothing drawn.
-  await expect(exportButton(page)).toHaveCount(0);
-
-  await setAccess(app, page, 'read');
+  // It ships with Relay: on from the start, with no row in Settings › Access.
   await show(page, 'timesheet');
   await expect(exportButton(page)).toBeVisible();
 
@@ -103,12 +71,8 @@ test('Export CSV: a plugin’s button on the Timesheet exports the month it show
   await lastCsv(app, 4);
 });
 
-test('Export CSV folds into ⋯ first, and goes when turned off', async ({
-  app,
-  page,
-}) => {
+test('Export CSV folds into ⋯ first', async ({ app, page }) => {
   await ready(page);
-  await setAccess(app, page, 'read');
   await show(page, 'timesheet');
   await expect(exportButton(page)).toBeVisible();
 
@@ -130,14 +94,4 @@ test('Export CSV folds into ⋯ first, and goes when turned off', async ({
   await more.click();
   await pick(page, 'export-month-as-csv');
   await lastCsv(app, 1);
-
-  await setAccess(app, page, 'off');
-  await show(page, 'timesheet');
-  await expect(exportButton(page)).toHaveCount(0);
-  await press(page, 'Mod+K');
-  await page.getByTestId('command-palette-input').fill('Export Timesheet');
-  // Only its own row: the Jira lookup row echoes what was typed.
-  await expect(
-    page.locator('[data-item-id="palette:plugin:worklogs-csv.export"]'),
-  ).toHaveCount(0);
 });

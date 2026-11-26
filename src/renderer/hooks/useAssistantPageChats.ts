@@ -18,7 +18,7 @@ import { usePaletteContext } from './usePaletteContext';
 
 /**
  * The Assistant page's chats and which one is open: the list (filtered by
- * `query`), the cursor, starting and deleting (`assistant.newChat`,
+ * `query`), the cursor, starting and deleting (`assistant.new`,
  * `assistant.deleteChat`). A chat started here stays open while the
  * list catches up.
  */
@@ -90,8 +90,8 @@ export function useAssistantPageChats(query: string) {
     !!current && !cursor.composing,
   );
 
-  // ── New chat (`assistant.newChat`, ⌘N here) ─────────────────
-  useCommandHandler('assistant.newChat', () => setCursor({ composing: true }));
+  // ── New chat (`assistant.new`, ⌘N here) ─────────────────────
+  useCommandHandler('assistant.new', () => setCursor({ composing: true }));
 
   return {
     cursor,

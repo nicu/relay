@@ -125,6 +125,11 @@ export interface MutationMap {
    */
   rulesResort: Spec<Record<string, never>>;
   /**
+   * Dismisses a rule's Jira action waiting in the review: nothing is
+   * written. Local only, undoable (the review opens on it again).
+   */
+  ruleAskDismiss: Spec<{ id: string }>;
+  /**
    * Records that the user opened an issue now (local only, never undoable);
    * an issue looked up in Jira stays stored another month from now.
    */
@@ -504,6 +509,7 @@ export const MUTATION_TOPICS: {
   rulesImport: [topics.rules(), topics.inbox()],
   ruleReplaceStatus: [topics.rules(), topics.inbox()],
   rulesResort: [topics.rules(), topics.inbox()],
+  ruleAskDismiss: [topics.inbox()],
   issueMarkSeen: [],
   issueLinkAdd: ({ key }) => [topics.issue(key)],
   issueLinkRemove: ({ key }) => [topics.issue(key)],

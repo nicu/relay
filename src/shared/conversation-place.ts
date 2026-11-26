@@ -3,7 +3,7 @@
 
 import type { AgentSubject } from './agents';
 import { activeTurnOf, type AssistantTurn } from './assistant';
-import { keyScope } from './assistant-chat';
+import { keyIssues, keyScope } from './assistant-chat';
 import type {
   ConversationDetail,
   ConversationMessage,
@@ -42,11 +42,11 @@ export interface ChatContext {
   scope?: ConversationScope;
 }
 
-/** A key as a new chat's context: a project's or a rule's scope, else a tag. */
+/** A key as a new chat's context: a project's, a rule's or a release's scope, else its tags (one issue, or several rows). */
 export function contextOfKey(key: string | null): ChatContext | undefined {
   if (!key) return undefined;
   const scope = keyScope(key);
-  return scope ? { scope } : { tags: [key] };
+  return scope ? { scope } : { tags: keyIssues(key) };
 }
 
 /**

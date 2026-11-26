@@ -38,6 +38,7 @@ export const WORKER_QUERIES = [
   'skills',
   'rules',
   'ruleRuns',
+  'ruleAsks',
   'notifications',
   'changeSets',
   'mcpRequests',

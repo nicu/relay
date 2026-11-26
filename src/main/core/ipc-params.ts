@@ -1,11 +1,5 @@
-import {
-  ACCESS_LEVELS,
-  accessLevelOf,
-  widens,
-  type AccessLevel,
-} from '../../shared/access';
+import { ACCESS_LEVELS, widens, type AccessLevel } from '../../shared/access';
 import type { CommandId } from '../../shared/commands';
-import type { McpClient } from '../../shared/mcp';
 import { grantedAccess, type PluginInfo } from '../../shared/plugins/manifest';
 import {
   DEFAULT_PREFERENCES,
@@ -44,6 +38,7 @@ const MAIN_ONLY_PREFERENCES = new Set<string>([
   // Main's own migration marker (Settings › Access): clearing it early
   // would leave clients with more than they had.
   'mcpClientsCap',
+  'assistantsShareAccess',
 ]);
 
 /**
@@ -101,7 +96,7 @@ const WIDENING: {
           confirm: 'Don’t ask',
         }
       : null,
-  mcpAllowJql: (before, after) =>
+  allowJiraSearch: (before, after) =>
     !before && after
       ? {
           message: 'Let the Assistant and MCP clients search Jira itself?',
@@ -110,7 +105,7 @@ const WIDENING: {
           confirm: 'Allow',
         }
       : null,
-  mcpDisabledTools: (before, after) =>
+  disabledTools: (before, after) =>
     before.some((tool) => !after.includes(tool))
       ? {
           message: 'Give the Assistant and MCP clients more tools?',
@@ -119,7 +114,10 @@ const WIDENING: {
         }
       : null,
   assistantAccess: (before, after) =>
-    widens(before, after) ? levelAsk('the Assistant', after) : null,
+    // Every AI assistant's: Relay's own and the MCP clients alike.
+    widens(before, after)
+      ? levelAsk('AI assistants (Relay’s Assistant and MCP clients)', after)
+      : null,
   useCode: (before, after) =>
     !before && after
       ? {
@@ -141,21 +139,21 @@ const WIDENING: {
 };
 
 /**
- * What giving one row of Settings › Access more asks, the same for the
- * Assistant, an MCP client and a plugin.
+ * What giving one row of Settings › Access more asks, the same for every
+ * AI assistant (Relay's and the MCP clients) and a plugin.
  */
 function levelAsk(who: string, after: AccessLevel): WindowAsk {
   return after === 'read-write'
     ? {
         message: `Let ${who} read and change your Jira data?`,
         detail:
-          'It may change issues, comments, worklogs, Inbox and rules, sent to Jira through the outbox; with Ask before changes on, they wait for your OK.',
+          'Issues, comments, worklogs, Inbox and rules may change, sent to Jira through the outbox; with Ask before changes on, changes wait for your OK.',
         confirm: 'Allow changes',
       }
     : {
         message: `Let ${who} read your Jira data?`,
         detail:
-          'It will read your issues, comments and worklogs, and may make drafts that wait for you.',
+          'Your issues, comments and worklogs may be read, and drafts made that wait for you.',
         confirm: 'Turn on',
       };
 }
@@ -198,18 +196,9 @@ export function askFromWindow(
   prefs: Preferences,
   /** The plugins the app has (store `plugins.list`): their names and asks. */
   plugins: PluginInfo[] = [],
-  /** The shown account's MCP clients (store `mcp.status`), with their levels. */
-  clients: McpClient[] = [],
 ): WindowAsk | null {
   const given = (params ?? {}) as Record<string, unknown>;
   if (id === 'plugins.setAccess') return pluginWidened(given, prefs, plugins);
-  if (id === 'mcp.setClientAccess') {
-    const client = clients.find((each) => each.id === given.id);
-    const after = accessLevelOf(given.access, 'off');
-    return client && widens(client.access, after)
-      ? levelAsk(client.label, after)
-      : null;
-  }
   if (id !== 'settings.set' || typeof given.key !== 'string') return null;
   if (!Object.hasOwn(DEFAULT_PREFERENCES, given.key)) return null;
   const key = given.key as keyof Preferences;

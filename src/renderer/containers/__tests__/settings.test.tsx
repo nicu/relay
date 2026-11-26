@@ -102,7 +102,8 @@ describe('Settings', () => {
           commands: [],
           contributions: [],
         },
-        access: 'off',
+        access: 'read',
+        builtIn: true,
         error: null,
         stopped: null,
       },
@@ -116,20 +117,23 @@ describe('Settings', () => {
     const rows = [
       ...document.querySelectorAll<HTMLElement>('[data-testid="access-level"]'),
     ].map((each) => each.dataset.accessRow);
-    expect(rows).toEqual(['assistant', 'client:c1', 'plugin:worklogs-csv']);
+    // One level for every AI assistant; Export CSV ships with Relay: no row.
+    expect(rows).toEqual(['assistants']);
+    expect(screen.getByText('Relay’s Assistant')).toBeInTheDocument();
+    expect(screen.queryByText('Export CSV')).toBeNull();
     // The server level is gone: the server is On or Off.
     expect(
       document.querySelector('[data-testid="mcp-server-switch"]'),
     ).toBeInTheDocument();
-    const client = document.querySelector<HTMLElement>(
-      '[data-access-row="client:c1"]',
+    const level = document.querySelector<HTMLElement>(
+      '[data-access-row="assistants"]',
     )!;
-    await user.click(within(client).getByText('Read & write'));
+    await user.click(within(level).getByText('Read & write'));
     expect(bridge.calls).toContainEqual(
       expect.objectContaining({
         kind: 'command',
-        name: 'mcp.setClientAccess',
-        params: { id: 'c1', access: 'read-write' },
+        name: 'settings.set',
+        params: { key: 'assistantAccess', value: 'read-write' },
       }),
     );
     expect(screen.queryByText(/Inbox/)).toBeNull();

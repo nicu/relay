@@ -102,7 +102,7 @@ describe('add_decision', () => {
   it('still reads the old parameter names, issueKey and epicKey', async () => {
     const t = setup();
     const onIssue = data(
-      await t.call('decisions_add', {
+      await t.call('add_decision', {
         text: 'CSV only.',
         issueKey: 'nw-12',
         commentId: '10',

@@ -10,7 +10,6 @@ import {
 } from '../../test/mocks/inbox.mock';
 import { CHECK_RULES } from '../inbox-text';
 import {
-  askNote,
   conditionId,
   inboxEmptyDetail,
   itemAsk,
@@ -46,14 +45,6 @@ describe('itemReason', () => {
 });
 
 describe('itemAsk', () => {
-  it('says a rule’s change waits for approval', () => {
-    const ask = MockInboxAsk({ text: 'Move to Done', target: 'Done' });
-    expect(itemAsk(MockInboxItem({ ask }))).toEqual({
-      text: 'Move to Done',
-      note: askNote('Done'),
-    });
-  });
-
   it('tells a failed draft from one to review', () => {
     const failed = MockInboxAsk({
       review: MockInboxReview({ error: 'No model' }),

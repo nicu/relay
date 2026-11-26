@@ -1,11 +1,25 @@
-// A rule's ask approved from Inbox reaches Jira: a move, and adding to a
-// release by the version's id. Against the fake Jira (e2e/fake-jira/,
+// A rule's ask approved from the review reaches Jira: a move, and adding to
+// a release by the version's id. Against the fake Jira (e2e/fake-jira/,
 // docs/testing.md › End to end).
 
 import { API, expect, test, refreshAfter, inJira, allSent } from '../fake-jira';
-import { inboxRow, openIssue, ready, ruleAsks, toast, undo } from '../helpers';
+import type { Page } from '@playwright/test';
+import {
+  openIssue,
+  ready,
+  ruleAsks,
+  sidebarStatus,
+  toast,
+  undo,
+} from '../helpers';
 
-test('approve a rule’s move, undo, and the ask is back in Inbox', async ({
+const review = (page: Page) => sidebarStatus(page).getByTestId('review-status');
+const approve = async (page: Page) => {
+  await review(page).click();
+  await page.getByTestId('rule-ask-approve').click();
+};
+
+test('approve a rule’s move, undo, and the ask is back in the review', async ({
   page,
   jira,
 }) => {
@@ -14,9 +28,7 @@ test('approve a rule’s move, undo, and the ask is back in Inbox', async ({
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });
-  const ask = inboxRow(page, 'NW-220');
-  await ask.click();
-  await page.getByRole('button', { name: 'Approve' }).click();
+  await approve(page);
   await expect(toast(page)).toHaveText('Moved NW-220 to Done');
 
   const path = `${API}/issue/NW-220/transitions`;
@@ -24,7 +36,7 @@ test('approve a rule’s move, undo, and the ask is back in Inbox', async ({
   expect(moved.body).toEqual({ transition: { id: 'to-10002' } });
   await refreshAfter(jira, 'NW-220', moved);
   await allSent(page);
-  await expect(ask).toHaveCount(0);
+  await expect(review(page)).toHaveCount(0);
   expect(inJira(jira, 'NW-220').fields.status).toMatchObject({ id: '10002' });
 
   await undo(page, 'Move NW-220 to Done');
@@ -32,10 +44,7 @@ test('approve a rule’s move, undo, and the ask is back in Inbox', async ({
   expect(back.body).toEqual({ transition: { id: 'to-3' } });
   await refreshAfter(jira, 'NW-220', back);
   await allSent(page);
-  await expect(ask).toBeVisible();
-  await expect(ask.getByTestId('inbox-item-summary')).toHaveText(
-    'Move to Done',
-  );
+  await expect(review(page)).toHaveText(/1 to review/);
   expect(inJira(jira, 'NW-220').fields.status).toMatchObject({ id: '3' });
 });
 
@@ -48,8 +57,7 @@ test('approve a rule’s “add to release”: Jira gets the version’s id', as
     do: 'add_to_release',
     version: '4.2',
   });
-  await inboxRow(page, 'NW-220').click();
-  await page.getByRole('button', { name: 'Approve' }).click();
+  await approve(page);
 
   const set = await jira.request({
     method: 'PUT',
@@ -79,8 +87,7 @@ test('approve a rule’s “add to release” of the next unreleased version', a
     do: 'add_to_release',
     version: 'next_unreleased',
   });
-  await inboxRow(page, 'NW-220').click();
-  await page.getByRole('button', { name: 'Approve' }).click();
+  await approve(page);
   const set = await jira.request({
     method: 'PUT',
     path: `${API}/issue/NW-220`,

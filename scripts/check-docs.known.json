@@ -15,8 +15,6 @@
     "atComposer",
     "glyphsFor",
     "issueLead",
-    "requestConversationTab",
-    "sourcesView",
-    "useConversationTab"
+    "sourcesView"
   ]
 }

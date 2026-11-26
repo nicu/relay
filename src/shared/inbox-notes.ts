@@ -17,21 +17,12 @@ export function reviewNote(error: string | undefined) {
     : 'A rule asked the Assistant for this draft. Nothing is posted until you post or save it in the conversation; this clears itself then, or when you discard it.';
 }
 
-export function askNote(target: string | undefined) {
-  const base = 'A rule wants this change: nothing happens until you approve.';
-  return target
-    ? `${base} This clears itself once the issue reaches ${target}.`
-    : base;
-}
-
-/** What the item wants, and what happens if you do nothing. */
+/** What an Assistant draft's item wants, and what happens if you do nothing. */
 export function itemAsk(item: InboxItem) {
   if (!item.ask) return undefined;
   return {
     text: item.ask.text,
-    note: item.ask.review
-      ? reviewNote(item.ask.review.error)
-      : askNote(item.ask.target),
+    note: reviewNote(item.ask.review?.error),
   };
 }
 

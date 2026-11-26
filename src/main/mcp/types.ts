@@ -44,11 +44,6 @@ export interface McpToolDef {
   mode: Effect;
   /** False: switched off in Settings, so not listed (and refused if called). */
   available?: () => boolean;
-  /**
-   * An old name kept for a release (`MCP_TOOL_ALIASES`): the tool it now
-   * is. Listed to clients only; the Assistant and Settings skip it.
-   */
-  aliasOf?: string;
   /** zod shape of the arguments. */
   input: ZodRawShape;
   run(args: Record<string, unknown>, caller: McpCaller): Promise<McpToolResult>;
@@ -69,6 +64,8 @@ export interface McpAccount {
   serverOn(): boolean;
   /** Its tools switched off in Settings. */
   disabledTools(): ReadonlySet<string>;
+  /** Every AI assistant's level (`assistantAccess`): its clients' too. */
+  assistantsLevel(): AccessLevel;
   /** A client is gone: its waiting requests in this account are denied. */
   clientRemoved(id: string): void;
   /** Where the server's failures are recorded while it serves this account. */

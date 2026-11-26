@@ -1,5 +1,6 @@
-// What Settings › Access's list says: one row each for Relay's Assistant,
-// every MCP client and every plugin, with the same Off / Read / Read & write.
+// What Settings › Access's list says: one level for every AI assistant
+// (Relay's and each MCP client), and one for each plugin Relay doesn't ship,
+// with the same Off / Read / Read & write.
 
 import { ACCESS_LEVELS, type AccessLevel } from '../../shared/access';
 import type { AssistantSettings } from '../../shared/assistant';

@@ -126,8 +126,8 @@ export function useIssueHeader(
     // ⌘J opens the window's chat on what's shown: this issue.
     ask: assistantOn
       ? run(
-          'assistant.toggleFloat',
-          () => void runCommand('issues.openChat', { key: issueKey }),
+          'assistant.open',
+          () => void runCommand('assistant.open', { subject: issueKey }),
         )
       : undefined,
     panelToggle: full ? panelToggle : undefined,

@@ -255,7 +255,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'search_jira',
       // It reaches past what the app stores, so the user opts in.
       available: {
-        now: () => deps.stores.get('app.preferences').mcpAllowJql,
+        now: () => deps.stores.get('app.preferences').allowJiraSearch,
         off: 'Jira searches are off in Relay. The user can allow them in Settings › Access (Allow Jira searches); meanwhile search_issues searches the issues stored locally.',
       },
       description:

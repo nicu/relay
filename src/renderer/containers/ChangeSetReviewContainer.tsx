@@ -10,14 +10,16 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useReviewQueue } from '../hooks/useReviewQueue';
 import { ChangeSetDialogPresenter } from '../presenters/ChangeSetDialogPresenter';
 import { McpRequestReviewContainer } from './McpRequestReviewContainer';
+import { RuleAskReviewContainer } from './RuleAskReviewContainer';
 import type { ChangeSetReviewRequest } from '../view-models/dialogRequests';
 
 /**
  * The review dialog (docs/plans/change-sets.md): what was asked for, while
- * it waits, oldest first among both kinds. A change set is ticked, edited
+ * it waits, oldest first among every kind. A change set is ticked, edited
  * and decided through `changes.apply` / `changes.dismiss` with its id; an
- * MCP request is approved or denied (McpRequestReviewContainer). One
- * decided elsewhere closes it.
+ * MCP request is approved or denied (McpRequestReviewContainer); a rule's
+ * Jira action approved or dismissed (RuleAskReviewContainer). One decided
+ * elsewhere closes it.
  */
 export function ChangeSetReviewContainer({
   request,
@@ -61,6 +63,16 @@ export function ChangeSetReviewContainer({
     return (
       <McpRequestReviewContainer
         request={item.request}
+        meta={meta}
+        onDecided={decide}
+        onClose={onClose}
+      />
+    );
+  }
+  if (item?.kind === 'ask') {
+    return (
+      <RuleAskReviewContainer
+        ask={item.ask}
         meta={meta}
         onDecided={decide}
         onClose={onClose}

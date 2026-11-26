@@ -1,4 +1,4 @@
-import { dropContext, keyScope } from '../../shared/assistant-chat';
+import { dropContext, keyIssue, keyScope } from '../../shared/assistant-chat';
 import { issueRowBase } from '../view-models/issueRow';
 import { useAnswerStatus } from '../hooks/useAnswerStatus';
 import {
@@ -55,15 +55,21 @@ export function AssistantFloatContainer() {
   );
   const scope = keyScope(context);
   const row = contextIssue && issueRowBase(contextIssue);
-  let contextKind: 'issue' | 'project' | 'rule' = 'issue';
-  if (scope) contextKind = scope.kind === 'rule' ? 'rule' : 'project';
+  const one = keyIssue(context);
+  const contextKind = scope
+    ? scope.kind === 'rule' || scope.kind === 'release'
+      ? scope.kind
+      : 'project'
+    : one
+      ? 'issue'
+      : 'issues';
   const contextChip = context ? (
     <ChatContextPresenter
       kind={contextKind}
-      issueKey={scope ? undefined : context}
+      issueKey={one}
       type={row?.type}
       status={row?.status}
-      label={scope ? level?.label : row?.summary}
+      label={one ? row?.summary : level?.label}
       onRemove={() => void runCommand('assistant.dropContext', undefined)}
     />
   ) : undefined;
@@ -79,8 +85,8 @@ export function AssistantFloatContainer() {
           title={chat.title}
           onMinimize={() => void runCommand('assistant.minimize', undefined)}
           minimiseShortcut={bindingLabel('Escape', platform)}
-          onExpand={() => void runCommand('assistant.openAsPage', undefined)}
-          expandShortcut={shortcutFor('assistant.openAsPage')}
+          onExpand={() => void runCommand('assistant.open', { size: 'page' })}
+          expandShortcut={shortcutFor('assistant.open#swap')}
           onClose={() => void runCommand('assistant.close', undefined)}
         />
       }

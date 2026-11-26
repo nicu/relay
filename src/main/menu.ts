@@ -282,7 +282,7 @@ export function installAppMenu(
             type: 'checkbox',
             checked: stores.get('app.preferences').alwaysShowTabs,
           }),
-          item('assistant.toggleFloat', undefined),
+          item('assistant.open', undefined),
           item('assistant.toggleHistory', undefined, {
             enabled: stores.get('app.page') === 'assistant',
           }),

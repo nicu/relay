@@ -21,11 +21,11 @@ describe('a window widening access asks the user first', () => {
   it.each([
     ['mcpServer', true, prefs()],
     ['askBeforeChanges', false, prefs()],
-    ['mcpAllowJql', true, prefs({ mcpAllowJql: false })],
+    ['allowJiraSearch', true, prefs({ allowJiraSearch: false })],
     ['assistantAccess', 'read-write', prefs()],
     ['assistantAccess', 'read', prefs({ assistantAccess: 'off' })],
     ['useCode', true, prefs({ useCode: false })],
-    ['mcpDisabledTools', [], prefs({ mcpDisabledTools: ['jira_update'] })],
+    ['disabledTools', [], prefs({ disabledTools: ['jira_update'] })],
   ] as const)('%s → %j', (key, value, before) => {
     expect(
       askFromWindow('settings.set', set(key, value), before),
@@ -59,45 +59,6 @@ describe('a window widening access asks the user first', () => {
     ).toBeNull();
   });
 
-  it('asks before an MCP client gets more, as the Assistant and plugins', () => {
-    const client = (access: 'off' | 'read' | 'read-write') => ({
-      id: 'c1',
-      kind: 'claude-code' as const,
-      label: 'Claude Code',
-      account: 'a',
-      access,
-      createdAt: 0,
-      lastUsedAt: null,
-      reportedName: null,
-      reportedVersion: null,
-    });
-    const ask = (from: 'off' | 'read' | 'read-write', to: string) =>
-      askFromWindow(
-        'mcp.setClientAccess',
-        { id: 'c1', access: to },
-        prefs(),
-        [],
-        [client(from)],
-      );
-    expect(ask('read', 'read-write')?.message).toBe(
-      'Let Claude Code read and change your Jira data?',
-    );
-    expect(ask('off', 'read')?.message).toBe(
-      'Let Claude Code read your Jira data?',
-    );
-    expect(ask('read-write', 'read')).toBeNull();
-    expect(ask('read', 'off')).toBeNull();
-    expect(ask('read', 'read')).toBeNull();
-    // A client it doesn't know asks nothing (the command refuses it).
-    expect(
-      askFromWindow(
-        'mcp.setClientAccess',
-        { id: 'x', access: 'read-write' },
-        prefs(),
-      ),
-    ).toBeNull();
-  });
-
   describe('a plugin given more access', () => {
     const plugin = (access: 'read' | 'read-write'): PluginInfo => ({
       manifest: {
@@ -113,6 +74,7 @@ describe('a window widening access asks the user first', () => {
       access: 'off',
       error: null,
       stopped: null,
+      builtIn: false,
     });
     const ask = (
       access: string,
@@ -165,7 +127,7 @@ describe('a window widening access asks the user first', () => {
     ['askBeforeChanges', true, prefs({ askBeforeChanges: false })],
     ['assistantAccess', 'read', prefs({ assistantAccess: 'read-write' })],
     ['assistantAccess', 'off', prefs()],
-    ['mcpDisabledTools', ['jira_update'], prefs({ mcpDisabledTools: [] })],
+    ['disabledTools', ['jira_update'], prefs({ disabledTools: [] })],
   ] as const)(
     'narrowing or anything else asks nothing: %s → %j',
     (key, value, before) => {

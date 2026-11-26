@@ -38,7 +38,6 @@ import type { PlainCommandId } from './commands';
 import { MOVED_COMMANDS } from './command-moves';
 import type { BindingId } from './keymap';
 import { accessLevelOf, type AccessLevel } from './access';
-import { currentToolName } from './mcp';
 import type { QuickActionPref } from './skills';
 import { formatMinutes, formatDays } from './format';
 
@@ -199,6 +198,12 @@ export interface Preferences {
    */
   mcpClientsCap: 'read' | null;
   /**
+   * Set once Relay's Assistant and the MCP clients share one level
+   * (`assistantAccess`, Nov 2026): main sets it, the first time, to the
+   * lowest each had, so none gets more. Never set from a window.
+   */
+  assistantsShareAccess: boolean;
+  /**
    * "Ask before changes", for everything in Settings › Access (the
    * Assistant, every MCP client): changes to Jira, setup and outside
    * actions wait for the user's OK in the review dialog.
@@ -208,12 +213,12 @@ export interface Preferences {
    * "Allow Jira searches", for everything in Settings › Access: `search_jira`
    * and `issues.jqlSearch` reach Jira itself, beyond what the app has stored.
    */
-  mcpAllowJql: boolean;
+  allowJiraSearch: boolean;
   /**
    * Tools nobody gets (Settings › Access › Choose tools…), MCP clients and
    * the Assistant alike, by name: listed off, so a tool added later starts on.
    */
-  mcpDisabledTools: string[];
+  disabledTools: string[];
   // Plugins (docs/plugins.md)
   /**
    * What each plugin may do, by id; one not named is off. Set through
@@ -353,9 +358,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpServer: false,
   mcpPort: 47824,
   mcpClientsCap: null,
+  assistantsShareAccess: false,
   askBeforeChanges: true,
-  mcpAllowJql: false,
-  mcpDisabledTools: [],
+  allowJiraSearch: false,
+  disabledTools: [],
   pluginAccess: {},
   agentDefault: 'claude-code',
   claudeCodeIn: 'desktop',
@@ -597,9 +603,10 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   mcpServer: 'account',
   mcpPort: 'app',
   mcpClientsCap: 'account',
+  assistantsShareAccess: 'account',
   askBeforeChanges: 'account',
-  mcpAllowJql: 'account',
-  mcpDisabledTools: 'account',
+  allowJiraSearch: 'account',
+  disabledTools: 'account',
   pluginAccess: 'account',
   agentDefault: 'account',
   claudeCodeIn: 'account',
@@ -626,6 +633,62 @@ const LEGACY_SCOPE: Record<string, 'app' | 'account'> = {
   mcpMode: 'account',
   mcpAskBeforeWrite: 'account',
   assistantAskBeforeWrite: 'account',
+};
+
+/**
+ * MCP tools' names before Nov 2026 (their aliases went after a release), so
+ * a saved list of tools switched off still names the tools they are now.
+ */
+const OLD_TOOL_NAMES: Readonly<Record<string, string>> = {
+  search: 'search_all',
+  jql_search: 'search_jira',
+  release_readiness: 'get_release_readiness',
+  triage_suggestions: 'get_triage_suggestions',
+  add_link: 'add_web_link',
+  remove_link: 'remove_web_link',
+  changes_propose: 'propose_changes',
+  get_comments: 'get_issue_comments',
+  inbox_mark_read: 'mark_read',
+  inbox_mark_unread: 'mark_unread',
+  inbox_done: 'mark_done',
+  inbox_dismiss: 'mark_not_mine',
+  inbox_snooze: 'snooze',
+  inbox_wake: 'bring_back',
+  log_work: 'add_worklog',
+  handover: 'get_handover',
+  rules_list: 'list_rules',
+  rules_get: 'get_rule',
+  rules_export: 'export_rules',
+  rules_history: 'get_rule_history',
+  rules_run: 'preview_rules',
+  rules_find_status: 'find_status',
+  rules_draft: 'draft_rule',
+  rules_check: 'check_rule',
+  rules_save: 'save_rule',
+  rules_delete: 'delete_rules',
+  rules_toggle: 'set_rules_enabled',
+  rules_reorder: 'reorder_rules',
+  rules_import: 'import_rules',
+  rules_resort: 'apply_rules',
+  tabs_list: 'list_tabs',
+  tabs_open: 'open_tabs',
+  tabs_close: 'close_tabs',
+  tabs_pin: 'pin_tabs',
+  skills_list: 'list_skills',
+  skills_save: 'save_skill',
+  skills_delete: 'delete_skills',
+  chats_list: 'list_chats',
+  chats_get: 'get_chat',
+  chats_delete: 'delete_chats',
+  decisions_list: 'list_decisions',
+  decisions_add: 'add_decision',
+  timers_list: 'list_timers',
+  timer_start: 'start_timer',
+  timer_stop: 'stop_timer',
+  playbooks_list: 'list_playbooks',
+  playbook_plan: 'plan_playbook',
+  plugins_run: 'run_plugin',
+  settings_get: 'get_settings',
 };
 
 /** The preferences kept in one place (`PREFERENCE_SCOPE`), from any set. */
@@ -698,6 +761,11 @@ const level = (value: unknown, fallback: number) =>
 
 export function normalizePreferences(value: unknown): Preferences {
   const v = (value ?? {}) as Partial<Record<PreferenceKey, unknown>>;
+  // What earlier versions saved under other names.
+  const old = (value ?? {}) as {
+    mcpAllowJql?: unknown;
+    mcpDisabledTools?: unknown;
+  };
   // `surfaces` (neutral, warm or tinted; before backgrounds) reads as the
   // backgrounds that look like it, until they're saved in its place.
   const before = backgroundsFromSurfaces(
@@ -842,22 +910,28 @@ export function normalizePreferences(value: unknown): Preferences {
       (v.mcpPort as number) <= 65535
         ? (v.mcpPort as number)
         : d.mcpPort,
-    mcpAllowJql: bool(v.mcpAllowJql, d.mcpAllowJql),
-    mcpDisabledTools: Array.isArray(v.mcpDisabledTools)
+    // Named `mcpAllowJql` and `mcpDisabledTools` before they were every
+    // actor's (Nov 2026): a saved one still counts.
+    allowJiraSearch: bool(
+      v.allowJiraSearch ?? old.mcpAllowJql,
+      d.allowJiraSearch,
+    ),
+    disabledTools: Array.isArray(v.disabledTools ?? old.mcpDisabledTools)
       ? [
           ...new Set(
-            v.mcpDisabledTools
+            ((v.disabledTools ?? old.mcpDisabledTools) as unknown[])
               .filter(
                 (name): name is string => typeof name === 'string' && !!name,
               )
               // The skills_ tools were recipes_, and old names move to
-              // their new ones (`MCP_TOOL_ALIASES`).
-              .map((name) =>
-                currentToolName(name.replace(/^recipes_/, 'skills_')),
-              ),
+              // their new ones (`OLD_TOOL_NAMES`).
+              .map((name) => {
+                const named = name.replace(/^recipes_/, 'skills_');
+                return OLD_TOOL_NAMES[named] ?? named;
+              }),
           ),
         ]
-      : d.mcpDisabledTools,
+      : d.disabledTools,
     pluginAccess: pluginAccessOf(v.pluginAccess),
     agentDefault: isAgentTarget(v.agentDefault)
       ? v.agentDefault
@@ -929,13 +1003,19 @@ const OPEN_TO: readonly OpenTo[] = [
  *   client keeps its own level, lowered to read only (`mcpClientsCap`,
  *   applied by main to the clients' rows) unless the server was Read & write.
  * - The two ask toggles become one, on if either was.
- * - The Assistant's Read or Read & write stays as it was.
+ * - The Assistant's Read or Read & write stays as it was; it is every AI
+ *   assistant's level (the MCP clients' too) once main has lowered it to
+ *   the lowest any had (`assistantsShareAccess`).
  */
 function accessPreferences(
   v: Partial<Record<string, unknown>>,
 ): Pick<
   Preferences,
-  'mcpServer' | 'mcpClientsCap' | 'askBeforeChanges' | 'assistantAccess'
+  | 'mcpServer'
+  | 'mcpClientsCap'
+  | 'askBeforeChanges'
+  | 'assistantAccess'
+  | 'assistantsShareAccess'
 > {
   const d = DEFAULT_PREFERENCES;
   const legacyMode = (['off', 'read', 'read-write'] as const).find(
@@ -958,6 +1038,10 @@ function accessPreferences(
         : capBefore,
     askBeforeChanges: bool(v.askBeforeChanges, askBefore ?? d.askBeforeChanges),
     assistantAccess: accessLevelOf(v.assistantAccess, d.assistantAccess),
+    assistantsShareAccess: bool(
+      v.assistantsShareAccess,
+      d.assistantsShareAccess,
+    ),
   };
 }
 
@@ -1041,7 +1125,7 @@ export type SettingControl =
    */
   | { type: 'access-list' }
   /**
-   * The tools anything in Access may call (preference `mcpDisabledTools`),
+   * The tools anything in Access may call (preference `disabledTools`),
    * ticked on or off, folded under "Choose tools…" (store `mcp.status`'s
    * `tools`).
    */
@@ -1855,7 +1939,7 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'access.list',
             label: 'Access',
-            paletteLabel: 'Access: Assistant, MCP clients and plugins',
+            paletteLabel: 'Access: AI assistants and MCP clients',
             description:
               'Off: it can’t use Relay. Read: it reads, and makes drafts and proposals that wait for you. Read & write: it may also change issues, Inbox, rules and pages. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.',
             control: { type: 'access-list' },
@@ -1873,7 +1957,7 @@ export const SETTINGS: SettingsSection[] = [
             paletteLabel: 'Access: allow Jira searches',
             description:
               'Lets them run JQL on Jira with your account, beyond the issues stored here.',
-            control: { type: 'toggle', pref: 'mcpAllowJql' },
+            control: { type: 'toggle', pref: 'allowJiraSearch' },
           },
           {
             id: 'access.tools',

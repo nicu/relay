@@ -4,13 +4,13 @@ Any Assistant subject (an issue, an epic, a project or other scope, a rule, or n
 
 ## Targets
 
-`src/shared/agents.ts` holds each app's link and how much prompt it takes. Links were checked against the apps' docs in 2026-10.
+`src/shared/agents.ts` holds each app's link and how much prompt it takes. Links were checked against the apps' docs in 2026-10. **One list of outside apps** (`OUTSIDE_APPS`): each app once, with what Open in… starts in it (`opens`) and its MCP client kind (`mcp`); the targets (`AGENT_TARGETS`) and Settings › Access's client kinds (`MCP_CLIENT_KINDS`) are views of it, so an app has one name in both (Claude Desktop). Cursor and Other are MCP clients only; ChatGPT on the web opens only.
 
 | Target                                                                       | Link                                                | Folder                                      | Prompt at most |
 | ---------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------- | -------------- |
 | Claude Code (Claude Desktop's Code tab, the default)                         | `claude://code/new?q=…&folder=…`                    | the repository (Desktop asks to confirm it) | 14,000         |
 | Claude Code (a terminal: Settings › Access › Open in › Claude Code opens in) | `claude-cli://open?q=…&cwd=…`                       | the repository                              | 5,000          |
-| Claude (a Claude Desktop chat)                                               | `claude://claude.ai/new?q=…`                        | none                                        | 14,000         |
+| Claude Desktop (a Claude Desktop chat)                                       | `claude://claude.ai/new?q=…`                        | none                                        | 14,000         |
 | Codex / ChatGPT (the ChatGPT desktop app's Codex, or the Codex app)          | `codex://new?prompt=…&path=…`                       | the repository                              | 12,000         |
 | ChatGPT (web)                                                                | `https://chatgpt.com/?q=…` (undocumented by OpenAI) | none                                        | 6,000          |
 
@@ -20,7 +20,7 @@ The terminal link works once Claude Code has run interactively on that computer 
 
 `src/main/features/agents.ts` (`registerAgents`) handles `agents.open { target, tags?, scope?, skillId?, text?, repoId?, conversationId? }` (`tags`: the chat's, or the issue's key from its menu):
 
-- **A short prompt, always.** The app reads Jira itself with Relay's MCP tools, so the prompt only says what to do and about what. Nothing checks that the app is connected or that the tools are on: if it can't reach them, the user sees it there.
+- **A short prompt, always.** The app reads Jira itself with Relay's MCP tools, so the prompt only says what to do and about what. Open in… says first when the app can't (`readsRelayNote`: the server off, no client of the app's kind on this account or that client off; ChatGPT on the web never): an issue's Open in ▸ submenu leads with the note and Set up in Settings › Access…, and Ask's ⌄ marks the app `Can’t read Relay`. It still opens.
 - **The subject, in a line.** The tags: `Work on APP-9: its title.` (`About …` after an ask; several, each with its title, `;` between). One tag is the issue a skill's answer goes to. A scope: what it is and how to find it (`scopeText`, which names the tools). A rule: its name and id, to read with `get_rule`. Nothing: only the ask.
 - **The ask.** A skill's prompt, ending with where the answer goes in words the user acts on ("Write it as a comment on ONE-12, ready to paste"), then the user's words.
 - **The last line** tells the app to use Relay's MCP tools, by name (`USE_TOOLS`): `get_issue`, `get_issue_comments` for an ask about the latest comments, the searches.

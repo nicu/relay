@@ -7,6 +7,7 @@ import {
 } from '../../../shared/settings';
 import {
   MockChatSummary,
+  MockTurn,
   MockDetail,
   MockMessage,
 } from '../../../test/conversations';
@@ -20,6 +21,7 @@ import { pageView } from '../../../shared/pages';
 import { updateAssistantChat } from '../../hooks/useAssistantChat';
 import { runCommand } from '../../hooks/useCommands';
 import { selectConversation } from '../../hooks/useConversationCursor';
+import { usePaletteContext } from '../../hooks/usePaletteContext';
 import { useWindowChatControl } from '../../hooks/useWindowChatControl';
 import { AssistantPageContainer } from '../AssistantPageContainer';
 import { AssistantPanelContainer } from '../AssistantPanelContainer';
@@ -183,10 +185,10 @@ describe('the window’s chat', () => {
     act(() => updateAssistantChat({ ...CHAT_START, open: true, ...state }));
   const title = () => screen.getByTestId('chat-window-title');
   const context = () => screen.queryByTestId('chat-context');
-  const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
-  const chatAbout = (key: string | null) =>
+  const runs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
+  const chatAbout = (subject: string | null) =>
     act(async () => {
-      await runCommand('assistant.chatAbout', { key });
+      await runCommand('assistant.open', { subject });
     });
 
   it('starts as a new chat about what the page shows', async () => {
@@ -240,7 +242,7 @@ describe('the window’s chat', () => {
     );
   });
 
-  it('shows the conversation it holds, titled in its head and its tab', async () => {
+  it('shows the conversation it holds, titled in its head', async () => {
     const detail = MockDetail([MockMessage()], {
       id: 'c1',
       tags: ['A-1'],
@@ -250,62 +252,83 @@ describe('the window’s chat', () => {
       [MockChatSummary({ conversation: detail.conversation })],
       detail,
     );
-    open({ conversationId: 'c1', tabs: ['c1'] });
+    open({ conversationId: 'c1' });
     renderApp(<Window />);
     expect(await screen.findByTestId('chat-answer')).toBeInTheDocument();
     await waitFor(() => expect(title()).toHaveTextContent('Its chat'));
     expect(context()).toBeNull();
-    await waitFor(() => expect(tabs()).toEqual(['Its chat']));
-    expect(screen.getByRole('tab', { name: 'Its chat' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    // A quiet chat is no run.
+    expect(runs()).toEqual([]);
   });
 
-  it('folds into its tab and back from the status bar', async () => {
+  it('folds away and back with ✦, and × closes it', async () => {
     const detail = MockDetail([MockMessage()], { id: 'c1', title: 'Its chat' });
     answerChats(
       [MockChatSummary({ conversation: detail.conversation })],
       detail,
     );
-    open({ conversationId: 'c1', tabs: ['c1'] });
+    open({ conversationId: 'c1' });
     const { user } = renderApp(<Window />);
     await user.click(screen.getByTestId('chat-window-minimize'));
     expect(screen.queryByTestId('assistant-chat')).toBeNull();
-    const tab = await screen.findByRole('tab', { name: 'Its chat' });
-    expect(tab).toHaveAttribute('aria-selected', 'false');
-    await user.click(tab);
-    await waitFor(() => expect(title()).toHaveTextContent('Its chat'));
-    // ✦ in the status bar: a new chat, the chat's tab kept.
+    // ✦ brings it back as it was.
     await user.click(screen.getByTestId('status-bar-assistant'));
-    await waitFor(() => expect(title()).toHaveTextContent('New chat'));
-    expect(tabs()).toEqual(['Its chat']);
-    // × closes the chat shown; a chat's × takes its tab away.
-    await user.click(screen.getByRole('tab', { name: 'Its chat' }));
+    await waitFor(() => expect(title()).toHaveTextContent('Its chat'));
     await user.click(screen.getByTestId('chat-window-close'));
     expect(screen.queryByTestId('assistant-chat')).toBeNull();
-    expect(tabs()).toEqual([]);
+    // Closed, the next is a new chat.
+    await user.click(screen.getByTestId('status-bar-assistant'));
+    await waitFor(() => expect(title()).toHaveTextContent('New chat'));
   });
 
-  it('marks a tab while it answers', async () => {
+  it('shows a chat it answers in as a run, which opens it', async () => {
     const detail = MockDetail([MockMessage()], { id: 'c2', title: 'Busy' });
-    answerChats([MockChatSummary({ conversation: detail.conversation })]);
+    answerChats(
+      [MockChatSummary({ conversation: detail.conversation })],
+      detail,
+    );
     globalThis.fakeBridge.setStore('assistant.turns', {
-      t1: { id: 't1', conversationId: 'c2', state: 'running' } as never,
+      t1: MockTurn({ id: 't1', conversationId: 'c2', state: 'running' }),
     });
-    act(() => updateAssistantChat({ ...CHAT_START, tabs: ['c2'] }));
-    renderApp(<Window />);
-    const tab = await screen.findByRole('tab', { name: 'Busy' });
-    expect(tab.querySelector('[data-testid="chat-state"]')).toHaveAttribute(
+    act(() => updateAssistantChat(CHAT_START));
+    const { user } = renderApp(<Window />);
+    const run = await screen.findByRole('tab', { name: 'Busy' });
+    expect(run.querySelector('[data-testid="chat-state"]')).toHaveAttribute(
       'data-state',
       'answering',
     );
+    await user.click(run);
+    await waitFor(() => expect(title()).toHaveTextContent('Busy'));
   });
 
-  it('pins what ✦ is about as the new chat’s context', async () => {
+  it('opens on several ticked rows: a new chat about them all', async () => {
+    answerChats([]);
+    function Rows() {
+      usePaletteContext({
+        kinds: ['issue'],
+        count: 2,
+        issueKeys: ['A-1', 'A-2'],
+      });
+      return null;
+    }
+    renderApp(
+      <>
+        <Rows />
+        <Window />
+      </>,
+    );
+    await act(async () => {
+      await runCommand('assistant.open', undefined);
+    });
+    await waitFor(() =>
+      expect(context()).toHaveAttribute('data-context', 'A-1 and A-2'),
+    );
+  });
+
+  it('opens a new chat about a subject, its context pinned', async () => {
     const detail = MockDetail([MockMessage()], { id: 'c1', title: 'Asked' });
     answerChats([], detail);
-    open({ conversationId: 'c1', tabs: ['c1'] });
+    open({ conversationId: 'c1' });
     renderApp(<Window />);
     await waitFor(() => expect(title()).toHaveTextContent('Asked'));
     await chatAbout('A-2');

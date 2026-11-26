@@ -6,7 +6,13 @@ import { parseDuration } from '../../../shared/calendar';
 import type { IssueDetails } from '../../../shared/data/queries';
 import type { McpToolDef } from '../types';
 import { details, me, now, write } from './issue-helpers';
-import { dateTime, issueKey, tool, type McpToolDeps } from './shared';
+import {
+  dateTime,
+  issueKey,
+  madeByRun,
+  tool,
+  type McpToolDeps,
+} from './shared';
 import { formatDuration } from '../../../shared/format';
 
 const worklogId = z
@@ -93,6 +99,10 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
               comment: params.comment,
             },
           }),
+          (local) => {
+            const made = local.worklog as { id?: string } | undefined;
+            return made?.id ? `worklog:${made.id}` : undefined;
+          },
         );
       },
     }),
@@ -136,6 +146,12 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
           deps,
           caller,
           {
+            ownedByRun: madeByRun(
+              deps,
+              caller,
+              `worklog:${id}`,
+              worklog.pending,
+            ),
             tool: 'edit_worklog',
             args: {
               key: upper,
@@ -171,6 +187,12 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
           deps,
           caller,
           {
+            ownedByRun: madeByRun(
+              deps,
+              caller,
+              `worklog:${id}`,
+              worklog.pending,
+            ),
             tool: 'delete_worklog',
             args: { key: upper, id },
             call: { mutation: 'worklogDelete', params: { id } },

@@ -6,7 +6,7 @@ import type { IssueDetails } from '../../../shared/data/queries';
 import { quote } from '../../../shared/issue-choices';
 import type { McpToolDef } from '../types';
 import { details, me, write } from './issue-helpers';
-import { issueKey, tool, type McpToolDeps } from './shared';
+import { issueKey, madeByRun, tool, type McpToolDeps } from './shared';
 
 const markdown = (what: string) =>
   z.string().min(1).describe(`${what}, as Markdown.`);
@@ -56,6 +56,10 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
               (c) => !before.has(c.id),
             ),
           }),
+          (local) => {
+            const made = local.comment as { id?: string } | undefined;
+            return made?.id ? `comment:${made.id}` : undefined;
+          },
         );
       },
     }),
@@ -72,11 +76,12 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
       run: ({ key, id, body }, caller) => {
         const issue = details(deps, key);
         const { key: upper } = issue.issue;
-        ownComment(deps, issue, id);
+        const own = ownComment(deps, issue, id);
         return write(
           deps,
           caller,
           {
+            ownedByRun: madeByRun(deps, caller, `comment:${id}`, own.pending),
             tool: 'edit_comment',
             args: { key: upper, id, body },
             call: {
@@ -106,6 +111,12 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
           deps,
           caller,
           {
+            ownedByRun: madeByRun(
+              deps,
+              caller,
+              `comment:${id}`,
+              comment.pending,
+            ),
             tool: 'delete_comment',
             args: { key: upper, id },
             call: {

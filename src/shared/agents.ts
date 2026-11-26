@@ -3,6 +3,7 @@
 // Pure: main builds the prompt and opens the link (features/agents.ts).
 
 import type { ConversationScope } from './conversations';
+import type { McpClientKind, McpStatus } from './mcp';
 
 /** Where a conversation can start besides Relay's own Assistant. */
 export type AgentTarget = 'claude-code' | 'claude' | 'codex' | 'chatgpt';
@@ -16,6 +17,55 @@ export interface AgentSubject {
 /** Where Claude Code opens: Claude Desktop's Code tab, or a terminal. */
 export type ClaudeCodeIn = 'desktop' | 'terminal';
 
+/**
+ * Every outside AI app Relay knows, once: what Open in… starts a
+ * conversation in (`opens`), and how it reads Relay's data, as an MCP
+ * client (`mcp`, Settings › Access). Both lists are views of this one.
+ */
+export interface OutsideApp {
+  id: AgentTarget | 'cursor' | 'other';
+  label: string;
+  /** A glyph name (renderer `IconName`). */
+  icon: string;
+  /** Open in… starts a conversation in it; `usesFolder`: in the subject's repository. */
+  opens?: { usesFolder: boolean };
+  /** Its MCP client kind: set up in Settings › Access, it reads Relay's data. */
+  mcp?: McpClientKind;
+}
+
+export const OUTSIDE_APPS: readonly OutsideApp[] = [
+  {
+    id: 'claude-code',
+    label: 'Claude Code',
+    icon: 'repo',
+    opens: { usesFolder: true },
+    mcp: 'claude-code',
+  },
+  {
+    id: 'claude',
+    label: 'Claude Desktop',
+    icon: 'sparkle',
+    opens: { usesFolder: false },
+    mcp: 'claude-desktop',
+  },
+  {
+    id: 'codex',
+    label: 'Codex / ChatGPT',
+    icon: 'branch',
+    opens: { usesFolder: true },
+    mcp: 'codex',
+  },
+  // The web app can't reach a server on this computer.
+  {
+    id: 'chatgpt',
+    label: 'ChatGPT (web)',
+    icon: 'comment',
+    opens: { usesFolder: false },
+  },
+  { id: 'cursor', label: 'Cursor', icon: 'code', mcp: 'cursor' },
+  { id: 'other', label: 'Other', icon: 'plug', mcp: 'other' },
+];
+
 export interface AgentTargetInfo {
   target: AgentTarget;
   label: string;
@@ -25,27 +75,43 @@ export interface AgentTargetInfo {
   usesFolder: boolean;
 }
 
-export const AGENT_TARGETS: AgentTargetInfo[] = [
-  {
-    target: 'claude-code',
-    label: 'Claude Code',
-    icon: 'repo',
-    usesFolder: true,
-  },
-  { target: 'claude', label: 'Claude', icon: 'sparkle', usesFolder: false },
-  {
-    target: 'codex',
-    label: 'Codex / ChatGPT',
-    icon: 'branch',
-    usesFolder: true,
-  },
-  {
-    target: 'chatgpt',
-    label: 'ChatGPT (web)',
-    icon: 'comment',
-    usesFolder: false,
-  },
-];
+/** The apps Open in… starts a conversation in, in `OUTSIDE_APPS`' order. */
+export const AGENT_TARGETS: AgentTargetInfo[] = OUTSIDE_APPS.flatMap((app) =>
+  app.opens
+    ? [
+        {
+          target: app.id as AgentTarget,
+          label: app.label,
+          icon: app.icon,
+          usesFolder: app.opens.usesFolder,
+        },
+      ]
+    : [],
+);
+
+/**
+ * Why an app opened from Relay can't read Relay's data, if it can't: the
+ * prompt is short and leaves the rest to Relay's MCP tools. None when its
+ * MCP client is set up (on this account, not off) and the server is on.
+ */
+export function readsRelayNote(
+  target: AgentTarget,
+  status: Pick<McpStatus, 'clients'> | undefined,
+  serverOn: boolean,
+): string | undefined {
+  const app = OUTSIDE_APPS.find((one) => one.id === target);
+  if (!app) return undefined;
+  if (!app.mcp)
+    return `${app.label} can’t read Relay: it gets the prompt only.`;
+  const set =
+    serverOn &&
+    (status?.clients ?? []).some(
+      (client) => client.kind === app.mcp && client.access !== 'off',
+    );
+  return set
+    ? undefined
+    : `${app.label} can’t read Relay yet: add it in Settings › Access.`;
+}
 
 export const agentLabel = (target: AgentTarget) =>
   AGENT_TARGETS.find((info) => info.target === target)?.label ?? target;

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { TOOL_EFFECTS } from '../../access';
+import { MCP_TOOL_GROUPS } from '../../mcp';
+import {
+  startingToolsets,
+  TOOLSETS,
+  toolsetOf,
+  toolsetsMenu,
+  toolsetText,
+} from '..';
+
+describe('toolsets', () => {
+  it('hold every MCP tool, each in exactly one', () => {
+    const all = TOOLSETS.flatMap((set) => set.tools);
+    expect(new Set(all).size).toBe(all.length);
+    expect(
+      Object.keys(TOOL_EFFECTS).filter((name) => !all.includes(name)),
+    ).toEqual([]);
+  });
+
+  it('are MCP’s tool groups, in the same order', () => {
+    expect(MCP_TOOL_GROUPS.map((group) => group.title)).toEqual(
+      TOOLSETS.map((set) => set.title),
+    );
+  });
+
+  it('name no tool in their text, so a switched-off one is never named', () => {
+    const names = Object.keys(TOOL_EFFECTS);
+    for (const set of TOOLSETS) {
+      const text = `${toolsetText(set)} ${set.line}`;
+      expect(
+        names.filter((name) => text.includes(name)),
+        set.id,
+      ).toEqual([]);
+    }
+  });
+
+  it('start a turn with the few its subject needs', () => {
+    expect(startingToolsets({ issues: false })).toEqual([
+      'issues',
+      'draft-issues',
+    ]);
+    expect(startingToolsets({ issues: true })).toContain('comments');
+    expect(
+      startingToolsets({
+        issues: false,
+        scope: { kind: 'release', name: '4.2' },
+      }),
+    ).toContain('releases');
+    expect(
+      startingToolsets({ issues: false, scope: { kind: 'rule', id: 'r1' } }),
+    ).toContain('rules');
+  });
+
+  it('list the rest one line each, and file the Assistant’s own rule tool', () => {
+    const comments = TOOLSETS.find((set) => set.id === 'comments');
+    expect(toolsetsMenu(comments ? [comments] : [])).toContain(
+      `- comments: ${comments?.line}`,
+    );
+    expect(toolsetsMenu([])).toBeNull();
+    expect(toolsetOf('propose_rule')?.id).toBe('rules');
+    expect(toolsetOf('read_file')).toBeUndefined();
+  });
+});

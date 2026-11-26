@@ -1,5 +1,11 @@
 import { useEffect, useEffectEvent } from 'react';
-import { chatAbout, closeTab, pressTab } from '../../shared/assistant-chat';
+import {
+  chatAbout,
+  issuesKey,
+  keyScope,
+  newChat,
+} from '../../shared/assistant-chat';
+import { currentPaletteSelection } from './usePaletteContext';
 import type { InboxItem } from '../../shared/data/inbox';
 import type { PageView } from '../../shared/pages';
 import {
@@ -7,23 +13,29 @@ import {
   closeChat,
   hideChat,
   openChat,
-  readAssistantChat,
   requestChatFocus,
   showChat,
   updateAssistantChat,
   useAssistantChat,
 } from './useAssistantChat';
 import { runCommand, useCommandHandler } from './useCommands';
+import {
+  selectConversation,
+  useConversationCursor,
+} from './useConversationCursor';
+import { setNewChatAbout } from './useNewChatScope';
+import { tagNextNewChat } from './useNewChatTag';
 
 /**
  * The window's chat from outside it (docs/assistant.md › Where it shows):
- * whether the floating chat shows, ⌘J (`assistant.toggleFloat`: shows it
- * with its box focused, or folds it into its tab when focus is already in
- * it), Minimise, Close, the status bar's tabs (`assistant.showTab`,
- * `assistant.closeTab`), ✦ (`assistant.chatAbout`: a new chat about what a
- * side panel shows), `issues.openChat`, and an Inbox item with a
- * draft to review showing its chat. The Assistant page shows chats itself,
- * so the floating chat hides there.
+ * `assistant.open`, its one entry, where the chat is (the floating chat, or
+ * the Assistant page while it shows, never leaving it): a chat by id, a new
+ * chat about a subject, or ⌘J (a new chat about the rows ticked, when
+ * several are; else the chat as it was, its box focused; folded away when
+ * focus is in it already). `assistant.new` off the page,
+ * Minimise and Close, and an Inbox item with a draft to review showing its
+ * chat. Moving the chat to its other size is the page's
+ * (`AssistantChatContainer`) and the window chat's (`useChatCommands`).
  */
 export function useWindowChatControl({
   page,
@@ -37,73 +49,79 @@ export function useWindowChatControl({
   const state = useAssistantChat();
   const onPage = page.id === 'assistant';
   const shown = assistantOn && !onPage && state.open;
+  const [, setCursor] = useConversationCursor();
 
-  const show = () => {
-    openChat();
-    requestChatFocus();
+  // On the page: its own chat, never back to the page before.
+  const openOnPage = (params: { chat?: string; subject?: string | null }) => {
+    if (params.chat) {
+      selectConversation(params.chat);
+      return;
+    }
+    if (params.subject === undefined) return;
+    const scope = keyScope(params.subject);
+    setNewChatAbout(
+      scope?.kind === 'project'
+        ? { kind: 'project', key: scope.key }
+        : { kind: 'myWork' },
+    );
+    if (params.subject && !scope) tagNextNewChat(params.subject);
+    setCursor({ current: null, composing: true });
   };
+
   useCommandHandler(
-    'assistant.toggleFloat',
-    () => {
+    'assistant.open',
+    (params) => {
+      const { chat, subject, size } = params ?? {};
+      // The other size is the page's and the window chat's to move.
+      if (size && !(size === 'page' && onPage)) return;
       if (onPage) {
-        void runCommand('assistant.float', undefined);
+        openOnPage({ chat, subject });
         return;
       }
-      if (shown && chatHasFocus()) hideChat();
-      else show();
+      if (chat) {
+        showChat({ conversationId: chat });
+        requestChatFocus();
+        return;
+      }
+      if (subject !== undefined) {
+        updateAssistantChat((now) => chatAbout(now, subject));
+        requestChatFocus();
+        return;
+      }
+      if (shown && chatHasFocus()) {
+        hideChat();
+        return;
+      }
+      // Several rows ticked: a new chat about them all.
+      const rows = currentPaletteSelection()?.issueKeys ?? [];
+      if (rows.length > 1) {
+        updateAssistantChat((now) => chatAbout(now, issuesKey(rows)));
+        requestChatFocus();
+        return;
+      }
+      openChat();
+      requestChatFocus();
     },
     assistantOn,
   );
   // No model yet: ⌘J (and ✦) sets one up.
   useCommandHandler(
-    'assistant.toggleFloat',
+    'assistant.open',
     () => void runCommand('settings.open', { section: 'model' }),
     !assistantOn,
+  );
+  // Off the page, a new chat floats; the page handles its own.
+  useCommandHandler(
+    'assistant.new',
+    () => {
+      updateAssistantChat((now) => ({ ...newChat(now), open: true }));
+      requestChatFocus();
+    },
+    assistantOn && !onPage,
+    true,
   );
   useCommandHandler('assistant.minimize', hideChat, shown);
   useCommandHandler('assistant.close', closeChat, shown);
-
-  // The status bar's tabs: a press shows its chat or folds it away.
-  useCommandHandler(
-    'assistant.showTab',
-    ({ conversationId }) => {
-      if (onPage) {
-        void runCommand('assistant.showChat', { id: conversationId });
-        return;
-      }
-      const next = pressTab(readAssistantChat(), conversationId);
-      if (next.open) {
-        updateAssistantChat(next);
-        requestChatFocus();
-      } else hideChat();
-    },
-    assistantOn,
-  );
-  useCommandHandler(
-    'assistant.closeTab',
-    ({ conversationId }) =>
-      updateAssistantChat((now) => closeTab(now, conversationId)),
-    assistantOn,
-  );
-
-  // ✦ in a side panel: a new chat about what it shows, its box focused.
-  const chatAboutKey = (key: string | null) => {
-    if (onPage) void runCommand('nav.back', undefined);
-    updateAssistantChat((now) => chatAbout(now, key));
-    requestChatFocus();
-  };
-  useCommandHandler(
-    'assistant.chatAbout',
-    ({ key }) => chatAboutKey(key),
-    assistantOn,
-  );
-  // No model yet: ✦ sets one up, as ⌘J does.
-  useCommandHandler(
-    'assistant.chatAbout',
-    () => void runCommand('settings.open', { section: 'model' }),
-    !assistantOn,
-  );
-  useCommandHandler('issues.openChat', ({ key }) => chatAboutKey(key));
 
   // An Inbox item with an Assistant draft to review shows that chat, once
   // as the cursor lands on it; focus stays in the Inbox.

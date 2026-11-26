@@ -4,6 +4,7 @@
 // (the issues the chat tags, its scope) and the code found for the
 // target issue's key.
 
+import { toolsetsMenu, toolsetText, type Toolset } from '../../shared/toolsets';
 import { EFFECT_LEVEL, TOOL_EFFECTS } from '../../shared/access';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import type { ConversationScope } from '../../shared/conversations';
@@ -117,6 +118,29 @@ function ruleStepsText(tools: OfferedTools) {
 }
 
 const ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work: the issues they tag in the chat, shown below, and whatever else they ask about.`;
+
+/** The one rule on reach: what was asked, no wider. */
+export const NO_WIDENING =
+  'Never widen what was asked without asking first: asked to fix one issue’s labels, leave the epic’s alone; asked about one issue, change no other.';
+
+/** The toolsets a turn holds: those loaded, and the rest by name (shared/toolsets). */
+export interface TurnToolsets {
+  loaded: readonly Toolset[];
+  more: readonly Toolset[];
+}
+
+/** What the loaded toolsets' data means and how to use them, then the rest, one line each. */
+export function toolsetsSection(toolsets: TurnToolsets | undefined) {
+  if (!toolsets) return [];
+  const loaded = toolsets.loaded.map(toolsetText);
+  const menu = toolsetsMenu(toolsets.more);
+  return [
+    ...(loaded.length
+      ? [`# Your tools, by part of the app\n${loaded.join('\n\n')}`]
+      : []),
+    ...(menu ? [menu] : []),
+  ];
+}
 
 /** What reading more is, by what the turn offers. */
 const toolsText = (tools: OfferedTools) =>
@@ -292,16 +316,20 @@ export function chatInstructions({
   withCode,
   tools,
   rule,
+  toolsets,
 }: {
   scope: ConversationScope | undefined;
   tags?: ChatTags;
   withCode: boolean;
   tools: OfferedTools;
   rule?: RuleContext | null;
+  /** The toolsets it starts with, and the rest it may load. */
+  toolsets?: TurnToolsets;
 }) {
   const draft = tags.target !== null && isDraftIssueKey(tags.target);
   return [
     `${ROLE} ${toolsText(tools)}`,
+    NO_WIDENING,
     changesText(tools),
     ...optional(timesheetText(tools)),
     ...optional(issueDraftsText(tools)),
@@ -318,6 +346,7 @@ export function chatInstructions({
       : []),
     ...(draft ? [draftRoleText(tools)] : []),
     ...tagSections(tags, tools),
+    ...toolsetsSection(toolsets),
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
   ].join('\n\n');
 }
@@ -364,10 +393,13 @@ export function builtinInstructions({
   rule,
   tools,
   withCode = false,
+  toolsets,
 }: {
   scope: ConversationScope | undefined;
   rule?: RuleContext | null;
   tools: OfferedTools;
+  /** The toolsets it starts with, and the rest it may load. */
+  toolsets?: TurnToolsets;
   /** It calls tools and may read the linked repositories with the code tools. */
   withCode?: boolean;
 }) {
@@ -380,7 +412,8 @@ export function builtinInstructions({
 - The issues the message shows are the ones asked about: answer about them, never ask which issue.
 - Answer in Markdown. When asked for a text to post or save, write only that text, with no preamble.
 - Write issue keys plain.
-- Never write a link or an image that the message or a tool didn't give you.`,
+- Never write a link or an image that the message or a tool didn't give you.
+- ${NO_WIDENING}`,
     ...optional(builtinToolsText(tools)),
     ...optional(browserText(tools)),
     ...(withCode
@@ -390,6 +423,7 @@ export function builtinInstructions({
       : []),
     `# Scope\n${scopeText(scope, tools)}`,
     ...(scope?.kind === 'rule' && rule ? [ruleSection(rule)] : []),
+    ...(calls ? toolsetsSection(toolsets) : []),
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
   ].join('\n\n');
 }
@@ -601,6 +635,10 @@ function scopeWhat(
         : `The issues of this JQL query: ${scope.jql}\n${SEARCHES_OFF}, so it can't be run${search ? ': search_issues finds the matching issues Relay holds (it reads simple JQL too)' : ''}.`;
     case 'rule':
       return `One of the user’s rules (below), and the issues and changes it acts on.${finding(has)}`;
+    case 'release':
+      return has('get_release_readiness')
+        ? `The release ${scope.name}, across the projects it's in: its issues, what's open and whether it's ready. Read it with get_release_readiness ({"release": "${scope.name}"})${readOne}.`
+        : `The release ${scope.name}, across the projects it's in: its issues and whether it's ready.`;
     default:
       return `The issues the user tags, and whatever they ask about.${finding(has)}`;
   }

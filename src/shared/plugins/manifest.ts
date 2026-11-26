@@ -160,11 +160,17 @@ export function splitPluginCommandId(
   return { plugin: id.slice(0, dot), name: id.slice(dot + 1) };
 }
 
-/** What the user granted, never more than the manifest asks for. */
+/**
+ * What the user granted, never more than the manifest asks for. A plugin
+ * that ships with Relay (`builtIn`) has what its manifest asks, with no
+ * row in Settings › Access: it's Relay's own feature.
+ */
 export function grantedAccess(
   manifest: Pick<PluginManifest, 'access'>,
   chosen: AccessLevel | undefined,
+  builtIn = false,
 ): AccessLevel {
+  if (builtIn) return manifest.access;
   if (!chosen || chosen === 'off') return 'off';
   return chosen === 'read-write' && manifest.access === 'read'
     ? 'read'
@@ -175,6 +181,8 @@ export function grantedAccess(
 export interface PluginInfo {
   manifest: PluginManifest;
   access: AccessLevel;
+  /** It ships with Relay: on, with what its manifest asks, and no Access row. */
+  builtIn: boolean;
   /** Its last failure (it threw, or its process stopped), until it runs again. */
   error: string | null;
   /**

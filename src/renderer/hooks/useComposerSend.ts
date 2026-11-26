@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { agentLabel, type AgentTarget } from '../../shared/agents';
+import {
+  agentLabel,
+  readsRelayNote,
+  type AgentTarget,
+} from '../../shared/agents';
 import {
   isNewChat,
   placeSubject,
@@ -12,7 +16,7 @@ import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { newChatSubject, startNewChat } from './useNewChatScope';
 import { useOpenInAgent } from './useOpenInAgent';
-import { useStore } from './useStore';
+import { readStore, useStore } from './useStore';
 
 /**
  * Where the ask box sends: the Assistant (a follow-up, or the chat it
@@ -55,7 +59,11 @@ export function useComposerSend(
     const choose = (value: AgentTarget | 'assistant') =>
       void runCommand('settings.set', { key: 'composerSendTo', value });
     setMenuOpen(true);
-    void openMenu(sendToEntries(sendTo, choose), at, {
+    const mcp = readStore('mcp.status');
+    const serverOn = !!readStore('app.preferences')?.mcpServer;
+    const cantRead = (target: AgentTarget) =>
+      readsRelayNote(target, mcp, serverOn);
+    void openMenu(sendToEntries(sendTo, choose, cantRead), at, {
       label: 'Ask in',
     }).finally(() => setMenuOpen(false));
   };

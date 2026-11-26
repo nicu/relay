@@ -637,11 +637,17 @@ export function registerWriteCommands(
   commands.handle('issues.move', move);
 
   // A rule's Jira action, once the user agrees: the same verbs anyone runs.
-  commands.handle('inbox.approveAsk', async ({ id }, origin) => {
+  commands.handle('rules.approveAsk', async ({ id }, origin) => {
     const ask = rules.ask(id);
     if (!ask || ask.resolvedAt !== null)
       throw new Error('That is no longer waiting.');
     return performRuleAction(ask.action, ask.issueKey, id, origin);
+  });
+  commands.handle('rules.dismissAsk', async ({ id }, origin) => {
+    const ask = rules.ask(id);
+    if (!ask || ask.resolvedAt !== null)
+      throw new Error('That is no longer waiting.');
+    write('ruleAskDismiss', { id }, { record: !!origin.window });
   });
 
   const performRuleAction = async (

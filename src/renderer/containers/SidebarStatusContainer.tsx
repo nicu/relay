@@ -144,8 +144,9 @@ export function SidebarStatusContainer({ compact }: { compact: boolean }) {
               onOpen={() => void runCommand('nav.errors', undefined)}
             />
           )}
-          {/* What waits for review: change sets and MCP clients' writes
-              asking for approval. Opens the oldest. */}
+          {/* What waits for review: change sets, MCP clients' and
+              plugins' writes asking for approval, rules' Jira actions that
+              ask first. Opens the oldest. */}
           {toReview.length > 0 && (
             <ReviewStatusPresenter
               shape="badge"

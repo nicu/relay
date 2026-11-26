@@ -20,7 +20,7 @@ import {
   streamText,
   type ToolSet,
 } from 'ai';
-import { BUILTIN_TOOLS } from '../../shared/builtin-models';
+import { holdToolsets } from './toolset-hold';
 import { asksForTheIssue, BUILTIN_OPTIONS } from './builtin/prompt';
 import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
@@ -217,12 +217,10 @@ async function runTurn(turn: StartTurn) {
     const files: string[] = [];
     const tools: ToolSet = {};
     // The tools that read the linked repositories, and asking for one.
-    const codeToolNames = new Set<string>(['ask_for_repository']);
     if (resolved && resolved.repos.length > 0) {
       const codeTools = createCodeTools(resolved.repos, (file) => {
         if (!files.includes(file)) files.push(file);
       });
-      for (const name of Object.keys(codeTools)) codeToolNames.add(name);
       Object.assign(tools, codeTools);
     }
     if (codeOnDemand) {
@@ -248,15 +246,9 @@ async function runTurn(turn: StartTurn) {
     // A Built-in model that calls tools badly answers in one go, from what
     // the turn gives it (the issue, its comments, the code found).
     const singleShot = endpoint.builtin?.tools === false;
-    // One that calls them gets a few of Relay's tools (BUILTIN_TOOLS), and
-    // the code tools when the turn reads repositories.
-    if (endpoint.builtin)
-      for (const name of Object.keys(tools))
-        if (
-          singleShot ||
-          !(BUILTIN_TOOLS.includes(name) || codeToolNames.has(name))
-        )
-          delete tools[name];
+    if (singleShot) for (const name of Object.keys(tools)) delete tools[name];
+    // The toolsets it holds: those it starts with, and any it loads.
+    const holding = holdToolsets(tools, turn.startToolsets);
 
     const question =
       resolved && resolved.repos.length > 0
@@ -356,6 +348,8 @@ async function runTurn(turn: StartTurn) {
         history: turn.history,
         request,
         tools,
+        active: holding.active,
+        takeLoaded: holding.takeLoaded,
         maxSteps: turn.maxSteps,
         signal: turnAbort.signal,
         onCall: newCall,
@@ -464,6 +458,7 @@ async function runTurn(turn: StartTurn) {
         abortSignal: turnAbort.signal,
         stopWhen: isStepCount(turn.maxSteps),
         // The last call may only write: a small model can keep reading.
+        // Before it, the tools of the toolsets held so far.
         prepareStep: ({ stepNumber, messages }) =>
           hasTools && stepNumber === turn.maxSteps - 1
             ? {
@@ -471,7 +466,9 @@ async function runTurn(turn: StartTurn) {
                 activeTools: [],
                 messages: [...messages, { role: 'user', content: FINISH_NOW }],
               }
-            : undefined,
+            : hasTools
+              ? { activeTools: [...holding.active] }
+              : undefined,
         onToolExecutionStart: ({ toolCall }) =>
           callStarted(toolCall.toolCallId, toolCall.toolName, toolCall.input),
         onToolExecutionEnd: ({ toolCall, toolExecutionMs, toolOutput }) => {

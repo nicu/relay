@@ -5,7 +5,6 @@ import {
   MockInboxAsk,
   MockInboxCheck,
   MockInboxEvent,
-  MockInboxIssue,
   MockInboxItem,
   MockInboxReview,
 } from '../../../test/mocks/inbox.mock';
@@ -17,7 +16,6 @@ import {
 
 const handlers = (over: Partial<ItemHandlers> = {}): ItemHandlers => ({
   assistantOn: true,
-  approveAsk: vi.fn(),
   openConversation: vi.fn(),
   done: vi.fn(),
   logTime: vi.fn(),
@@ -29,18 +27,6 @@ const handlers = (over: Partial<ItemHandlers> = {}): ItemHandlers => ({
 const labels = (actions: { label: string }[]) => actions.map((a) => a.label);
 
 describe('itemActions', () => {
-  it('approves a rule’s ask for its issue', () => {
-    const on = handlers();
-    const item = MockInboxItem({
-      ask: MockInboxAsk({ id: 'a' }),
-      issue: MockInboxIssue({ key: 'PAY-1' }),
-    });
-    const actions = itemActions(item, on);
-    expect(labels(actions)).toEqual(['Approve', 'Done']);
-    actions[0].onClick();
-    expect(on.approveAsk).toHaveBeenCalledWith('a', 'PAY-1');
-  });
-
   it('opens a draft’s chat only while a model is set up', () => {
     const item = MockInboxItem({
       ask: MockInboxAsk({ review: MockInboxReview() }),

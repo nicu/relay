@@ -18,8 +18,7 @@ import {
 } from '../../shared/data/queries';
 import { isCommandId, type CommandId } from '../../shared/commands';
 import {
-  COMMAND_ACCESS,
-  EFFECT_ASKS,
+  COMMAND_EFFECTS,
   mayMutate,
   mayQuery,
   mayRunCommand,
@@ -36,6 +35,7 @@ import type {
 import type { PluginManifest } from '../../shared/plugins/manifest';
 import type { McpWriteCall } from '../db/mcp-requests';
 import { isParams } from '../core/ipc-params';
+import { shouldAsk } from '../../shared/asking';
 import type { PluginMethod } from './protocol';
 
 export interface PluginBridgeDeps {
@@ -88,6 +88,13 @@ function fileOf(raw: unknown): PluginFile {
   return { name: cleanFileName(name), contents };
 }
 
+/** How many things a call's params name at once (`keys`, `ids`). */
+function targetsOf(params: unknown) {
+  const { keys, ids } = (params ?? {}) as { keys?: unknown; ids?: unknown };
+  const many = Array.isArray(keys) ? keys : Array.isArray(ids) ? ids : null;
+  return many ? many.length : 1;
+}
+
 export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
   const { manifest } = deps;
   const refuse = (what: string) => {
@@ -105,9 +112,10 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
       refuse(`${grant} files: its manifest doesn’t ask to`);
   };
 
-  /** A write whose effect asks waits in the review while Ask before changes is on. */
-  const asks = (effect: Effect | undefined) =>
-    effect !== undefined && EFFECT_ASKS[effect] && deps.askBeforeChanges();
+  /** A write that asks (`shouldAsk`) waits in the review. */
+  const asks = (effect: Effect | undefined, params: unknown) =>
+    effect !== undefined &&
+    shouldAsk({ effect, targets: targetsOf(params) }, deps.askBeforeChanges());
   const ask = (call: McpWriteCall, what: string): PluginAsked => {
     const summary = `${manifest.name}: ${what}`;
     return {
@@ -143,7 +151,7 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         if (!isParams(params))
           throw new Error(`${name}: params must be an object.`);
         const checked = paramsOfMutation(name, params);
-        if (asks(mutationEffect(name)))
+        if (asks(mutationEffect(name), checked))
           return ask({ mutation: name, params: checked }, name);
         deps.mutate(name, checked);
         return undefined;
@@ -162,7 +170,8 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
           );
         if (!isParams(params))
           throw new Error(`${id}: params must be an object.`);
-        if (asks(COMMAND_ACCESS[id])) return ask({ command: id, params }, id);
+        if (asks(COMMAND_EFFECTS[id], params))
+          return ask({ command: id, params }, id);
         return deps.run(id, params);
       }
       case 'toast': {

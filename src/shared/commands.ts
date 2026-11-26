@@ -451,8 +451,6 @@ export interface CommandMap {
   'assistant.changeTargetAnswer': Spec<{ messageId: string }>;
 
   // Assistant v2 (window): where the conversation is shown.
-  /** The window's chat about the issue: `assistant.chatAbout { key }` (`#KEY` in its box). */
-  'issues.openChat': Spec<{ key: string }>;
   /**
    * Runs a skill on the issue in a new chat tagging it, and shows that
    * chat. `text`: what it runs on (else the page's selected text, for a
@@ -461,12 +459,6 @@ export interface CommandMap {
   'issues.runSkill': Spec<{ key: string; skillId: string; text?: string }>;
   /** The issue's skills as a menu (and a chat about it); the pick runs. */
   'issues.askAssistant': Spec<{ key: string }>;
-  /**
-   * Shows a chat by id in the window's chat, where it was last used (the
-   * Assistant page while it shows), its box focused: where a skill run or
-   * a field's suggestion runs.
-   */
-  'assistant.showChat': Spec<{ id: string }>;
   // Open in… (docs/open-in-apps.md)
   /**
    * Starts a conversation in an outside AI app with a chat's subject (an
@@ -521,10 +513,6 @@ export interface CommandMap {
    * newest plain one, through `assistant.postAnswer`.
    */
   'assistant.addAsComment': Spec<{ messageId?: string } | undefined>;
-  /** Opens a conversation on the Assistant page. */
-  'assistant.openChat': Spec<{ id: string }>;
-  /** Assistant page: a general conversation (asks for its scope). */
-  'assistant.newChat': Spec;
   /** Assistant page: deletes the selected conversation (`conversationDelete`). */
   'assistant.deleteChat': Spec;
   /** Assistant page: puts the cursor in the conversations' search. */
@@ -535,42 +523,39 @@ export interface CommandMap {
   // The window's chat (docs/assistant.md › Where it shows): one panel
   // floating over the page above the status bar, whose tabs are its chats,
   // or the Assistant page; the page changing never closes it.
-  /** Shows the floating chat (⌘J) as it was, or folds it into its tab. */
-  'assistant.toggleFloat': Spec;
-  /** Folds the floating chat into its status bar tab (Esc in it, –). */
+  /**
+   * The window's Assistant chat, its one entry (⌘J; docs/assistant.md ›
+   * Where it shows): one chat at two sizes, floating over the page or full
+   * size on the Assistant page, opened where it is, never navigating back
+   * first. `chat`: that conversation, its box focused. `subject`: a new
+   * chat about it (an issue's or an epic's key, `project:PAY`, `rule:id`;
+   * null: nothing in particular), its box keeping its words. `size`:
+   * `page` full size, `float` back over the page it came from, `swap` the
+   * other. None: the chat as it was, about what the page shows while
+   * nothing is asked yet; folded away when focus is in it already. No
+   * model yet: Settings › Model.
+   */
+  'assistant.open': Spec<
+    | {
+        chat?: string;
+        subject?: string | null;
+        size?: 'page' | 'float' | 'swap';
+      }
+    | undefined
+  >;
+  /** A new chat where the chat shows: the Assistant page's, else the floating one. */
+  'assistant.new': Spec;
+  /** Folds the floating chat away (Esc in it, –); the status bar keeps its runs. */
   'assistant.minimize': Spec;
-  /**
-   * Closes the floating chat and its tab (×); the chat stays in Chats.
-   */
+  /** Closes the floating chat (×); the chat stays in Chats. */
   'assistant.close': Spec;
-  /**
-   * A status bar tab pressed: its chat in the floating panel; pressed
-   * while it shows, the panel folds back into it.
-   */
-  'assistant.showTab': Spec<{ conversationId: string }>;
   /** × on a new chat's context: the chat starts about nothing in particular. */
   'assistant.dropContext': Spec;
-  /** A status bar tab closed; the chat stays in Chats. */
-  'assistant.closeTab': Spec<{ conversationId: string }>;
-  /** The chat moves to the Assistant page (the main area). */
-  'assistant.openAsPage': Spec;
-  /** The Assistant page's open chat goes back to the floating chat. */
-  'assistant.float': Spec;
   /**
    * The chats as a menu (Chats): All chats, the ones about what the side
    * panel shows, then Recent, searchable; the pick shows in the chat.
    */
   'assistant.history': Spec;
-  /**
-   * ✦ in a side panel's toolbar: the window's chat about what the panel
-   * shows (`key`: an issue's or an epic's key, `project:PAY`, `rule:id`;
-   * null: nothing in particular): a new chat about it (its context), its
-   * box keeping its words; the chat shown before stays in its tab. Opens
-   * the floating chat, its box focused.
-   */
-  'assistant.chatAbout': Spec<{ key: string | null }>;
-  /** The window's chat starts over: a new chat, nothing tagged yet. */
-  'assistant.newFloatChat': Spec;
   /**
    * Deletes the chat shown (⌘K; undoable). No shortcut: ⌘⌫ there would act
    * from anywhere on the page.
@@ -822,11 +807,13 @@ export interface CommandMap {
     MoveOutcome
   >;
   /**
-   * Does what a rule's Jira action waiting in Inbox asked (`transition`,
-   * `comment`, `set_field`, `add_to_release`), and resolves it. `asks`: the move
-   * wants more; nothing happened.
+   * Does what a rule's Jira action waiting in the review asked
+   * (`transition`, `comment`, `set_field`, `add_to_release`), and resolves
+   * it. `asks`: the move wants more; nothing happened.
    */
-  'inbox.approveAsk': Spec<{ id: string }, MoveOutcome | { state: 'done' }>;
+  'rules.approveAsk': Spec<{ id: string }, MoveOutcome | { state: 'done' }>;
+  /** Dismisses a rule's Jira action waiting in the review: nothing is written. */
+  'rules.dismissAsk': Spec<{ id: string }>;
 
   // Change sets (docs/plans/change-sets.md): proposed, reviewed, applied.
   /**
@@ -860,11 +847,13 @@ export interface CommandMap {
   /** Dismisses a change set: nothing of it is written (undoable from a window). */
   'changes.dismiss': Spec<{ id: string }>;
   /**
-   * Opens the review dialog on what waits for review: a change set or an
-   * MCP client's write asking for approval, by `id` (it closes once
-   * decided), else on the oldest of both, stepping to the next after each
-   * decision. Deciding is `changes.apply` / `changes.dismiss` for a set,
-   * `mcpRequestApprove` / `mcpRequestDeny` for a request.
+   * Opens the review dialog on what waits for review: a change set, an
+   * MCP client's or plugin's write asking for approval, or a rule's Jira
+   * action that asks first, by `id` (it closes once decided), else on the
+   * oldest of all, stepping to the next after each decision. Deciding is
+   * `changes.apply` / `changes.dismiss` for a set, `mcpRequestApprove` /
+   * `mcpRequestDeny` for a request, `rules.approveAsk` / `rules.dismissAsk`
+   * for a rule's.
    */
   'changes.review': Spec<{ id?: string } | undefined>;
   'issues.moveAsks': Spec<
@@ -1774,7 +1763,6 @@ export interface CommandMap {
   'mcp.addClient': Spec<{ kind: McpClientKind }, string>;
   'mcp.renameClient': Spec<{ id: string; label: string }>;
   /** What one client may do, within the server's mode. */
-  'mcp.setClientAccess': Spec<{ id: string; access: AccessLevel }>;
   /** Copies the client's config snippet, token included. */
   'mcp.copyConfig': Spec<{ id: string }>;
   /**
@@ -2540,17 +2528,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.answerTargetQuestion': { host: 'main', title: 'Use issue' },
   'assistant.changeTargetAnswer': { host: 'main', title: 'Change issue' },
-  'assistant.showChat': { host: 'window', title: 'Show chat' },
-  'issues.openChat': {
-    host: 'window',
-    title: 'Open Assistant chat',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Open the Assistant chat for {key}',
-      keywords: 'assistant ai chat',
-    },
-  },
   'issues.runSkill': { host: 'window', title: 'Run skill' },
   'issues.askAssistant': {
     host: 'window',
@@ -2628,19 +2605,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai post jira reply',
     },
   },
-  'assistant.openChat': {
-    host: 'window',
-    title: 'Open chat',
-  },
-  'assistant.newChat': {
-    host: 'window',
-    title: 'New chat',
-    palette: {
-      section: 'assistant',
-      title: 'New chat on the Assistant page',
-      keywords: 'assistant ai chat conversation general ask',
-    },
-  },
   'assistant.find': {
     host: 'window',
     title: 'Search chats',
@@ -2665,13 +2629,26 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'remove assistant conversation',
     },
   },
-  'assistant.toggleFloat': {
+  'assistant.open': {
     host: 'window',
-    title: 'Show Assistant',
+    title: 'Open the Assistant',
     palette: {
       section: 'view',
-      title: 'Show/hide the Assistant',
-      keywords: 'assistant ai chat floating panel toggle set up model',
+      keywords: 'assistant ai chat ask floating panel page show set up model',
+      entries: [
+        { title: 'Show/hide the Assistant', params: undefined },
+        { title: 'Open the chat as a page', params: { size: 'page' } },
+        { title: 'Float the chat over the page', params: { size: 'float' } },
+      ],
+    },
+  },
+  'assistant.new': {
+    host: 'window',
+    title: 'New chat',
+    palette: {
+      section: 'assistant',
+      title: 'New Assistant chat',
+      keywords: 'assistant ai chat conversation fresh general ask',
     },
   },
   'assistant.minimize': {
@@ -2692,12 +2669,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat hide dismiss',
     },
   },
-  'assistant.chatAbout': {
-    host: 'window',
-    title: 'Ask the Assistant',
-  },
-  'assistant.showTab': { host: 'window', title: 'Show chat' },
-  'assistant.closeTab': { host: 'window', title: 'Close chat tab' },
   'assistant.dropContext': {
     host: 'window',
     title: 'Remove context',
@@ -2707,24 +2678,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat context issue clear remove x',
     },
   },
-  'assistant.openAsPage': {
-    host: 'window',
-    title: 'Open in main area',
-    palette: {
-      section: 'assistant',
-      title: 'Open the chat as a page',
-      keywords: 'assistant ai chat pop out expand page',
-    },
-  },
-  'assistant.float': {
-    host: 'window',
-    title: 'Float chat',
-    palette: {
-      section: 'assistant',
-      title: 'Float the Assistant chat over the page',
-      keywords: 'assistant ai chat float floating panel minimise sidebar',
-    },
-  },
   'assistant.history': {
     host: 'window',
     title: 'Chat history…',
@@ -2732,15 +2685,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       section: 'assistant',
       title: 'Assistant chats…',
       keywords: 'assistant ai history conversations',
-    },
-  },
-  'assistant.newFloatChat': {
-    host: 'window',
-    title: 'New chat',
-    palette: {
-      section: 'assistant',
-      title: 'New Assistant chat',
-      keywords: 'assistant ai conversation fresh',
     },
   },
   'assistant.deleteFloatChat': {
@@ -3003,7 +2947,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Run a playbook on {key}…',
     },
   },
-  'inbox.approveAsk': { host: 'main', title: 'Approve' },
+  'rules.approveAsk': { host: 'main', title: 'Approve the rule’s change' },
+  'rules.dismissAsk': { host: 'main', title: 'Dismiss the rule’s change' },
   'changes.propose': { host: 'main', title: 'Propose changes' },
   'changes.apply': { host: 'main', title: 'Apply changes' },
   'changes.dismiss': { host: 'main', title: 'Dismiss changes' },
@@ -3975,7 +3920,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'attachments.clearAll': { host: 'main', title: 'Clear attachment cache' },
   'mcp.addClient': { host: 'main', title: 'Add MCP client' },
   'mcp.renameClient': { host: 'main', title: 'Rename MCP client' },
-  'mcp.setClientAccess': { host: 'main', title: 'Set MCP client access' },
   'mcp.copyConfig': { host: 'main', title: 'Copy MCP config' },
   'mcp.revealToken': { host: 'main', title: 'Copy MCP token' },
   'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP token' },
@@ -4303,7 +4247,7 @@ export const paramsOfCommand = <K extends CommandId>(_id: K, params: unknown) =>
 /** Settings › Model's own: they set the Assistant up, so they always show. */
 const ASSISTANT_SETUP = new Set<CommandId>([
   // ⌘J without a model opens Settings › Model to set one up.
-  'assistant.toggleFloat',
+  'assistant.open',
   'assistant.testConnection',
   'assistant.setApiKey',
   'assistant.downloadModel',
@@ -4323,7 +4267,6 @@ const ASSISTANT_ENTRIES = new Set<CommandId>([
   'issues.askAssistant',
   'issues.generateField',
   'issues.runSkill',
-  'issues.openChat',
   'issues.showSuggestion',
 ]);
 

@@ -158,7 +158,7 @@ export function SettingsMcpToolsRowContainer(
         {...props}
         description={describedWith(
           row.description,
-          toolsOnText(tools.length, prefs.mcpDisabledTools),
+          toolsOnText(tools.length, prefs.disabledTools),
         )}
       >
         <SettingsActionsPresenter
@@ -172,7 +172,7 @@ export function SettingsMcpToolsRowContainer(
       </SettingsRowPresenter>
       {shown && (
         <SettingsBlock rowId={`${row.id}.list`} flash={flash}>
-          <SettingsMcpToolsContainer disabled={prefs.mcpDisabledTools} />
+          <SettingsMcpToolsContainer disabled={prefs.disabledTools} />
         </SettingsBlock>
       )}
     </>

@@ -384,7 +384,7 @@ describe('approving what a rule asked', () => {
   });
 
   it('runs its move and clears the ask', async () => {
-    await t.run('inbox.approveAsk', { id: 'ask:1' });
+    await t.run('rules.approveAsk', { id: 'ask:1' });
     expect(t.writes[0]).toMatchObject({
       name: 'issueTransition',
       params: { statusId: 's2' },
@@ -393,20 +393,20 @@ describe('approving what a rule asked', () => {
   });
 
   it('comes back when the change it made is undone', async () => {
-    await t.run('inbox.approveAsk', { id: 'ask:2' });
+    await t.run('rules.approveAsk', { id: 'ask:2' });
     expect(t.resolved).toEqual(['ask:2']);
     t.undos.at(-1)?.();
     expect(t.reopened).toEqual(['ask:2']);
   });
 
   it('is resolved the same with no window, off the undo stack', async () => {
-    await t.run('inbox.approveAsk', { id: 'ask:2' }, headless);
+    await t.run('rules.approveAsk', { id: 'ask:2' }, headless);
     expect(t.writes).toMatchObject([{ record: false }]);
     expect(t.resolved).toEqual(['ask:2']);
   });
 
   it('posts its comment', async () => {
-    await t.run('inbox.approveAsk', { id: 'ask:2' });
+    await t.run('rules.approveAsk', { id: 'ask:2' });
     expect(t.writes[0]).toMatchObject({
       name: 'issueCommentAdd',
       params: { key: 'A-1', body: 'Hi' },
@@ -414,7 +414,7 @@ describe('approving what a rule asked', () => {
   });
 
   it('adds its release by the version ids, keeping the ones it has', async () => {
-    await t.run('inbox.approveAsk', { id: 'ask:4' });
+    await t.run('rules.approveAsk', { id: 'ask:4' });
     expect(t.writes[0]).toMatchObject({
       name: 'issueSetField',
       params: { key: 'A-1', field: 'fixVersions', value: ['v1', 'v2'] },
@@ -423,7 +423,7 @@ describe('approving what a rule asked', () => {
   });
 
   it('adds the next unreleased version: Jira’s first unreleased one', async () => {
-    await t.run('inbox.approveAsk', { id: 'ask:5' });
+    await t.run('rules.approveAsk', { id: 'ask:5' });
     expect(t.writes[0]).toMatchObject({
       name: 'issueSetField',
       params: { key: 'A-1', field: 'fixVersions', value: ['v1', 'v2'] },
@@ -431,7 +431,7 @@ describe('approving what a rule asked', () => {
   });
 
   it('leaves the ask waiting when it can not be done', async () => {
-    await expect(t.run('inbox.approveAsk', { id: 'ask:3' })).rejects.toThrow(
+    await expect(t.run('rules.approveAsk', { id: 'ask:3' })).rejects.toThrow(
       /can’t set Team/,
     );
     expect(t.resolved).toEqual([]);
@@ -439,7 +439,17 @@ describe('approving what a rule asked', () => {
   });
 
   it('refuses what is not waiting', async () => {
-    await expect(t.run('inbox.approveAsk', { id: 'nope' })).rejects.toThrow(
+    await expect(t.run('rules.approveAsk', { id: 'nope' })).rejects.toThrow(
+      /no longer waiting/,
+    );
+  });
+
+  it('dismisses it as one undo step, writing nothing to Jira', async () => {
+    await t.run('rules.dismissAsk', { id: 'ask:2' });
+    expect(t.writes).toEqual([
+      { name: 'ruleAskDismiss', params: { id: 'ask:2' }, record: true },
+    ]);
+    await expect(t.run('rules.dismissAsk', { id: 'nope' })).rejects.toThrow(
       /no longer waiting/,
     );
   });
@@ -455,7 +465,7 @@ describe('approving what a rule asked', () => {
         },
       },
     });
-    expect(await run('inbox.approveAsk', { id: 'ask:1' })).toMatchObject({
+    expect(await run('rules.approveAsk', { id: 'ask:1' })).toMatchObject({
       state: 'asks',
     });
     expect(resolved).toEqual([]);

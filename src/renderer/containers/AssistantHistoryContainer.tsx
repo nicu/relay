@@ -129,8 +129,8 @@ export function AssistantHistoryContainer({
           searchRef={search.searchRef}
           searchKey={HISTORY_SEARCH_KEY}
           onSearchKeyDown={search.onSearchKeyDown}
-          onNew={() => void runCommand('assistant.newChat', undefined)}
-          newShortcut={shortcutFor('assistant.newChat')}
+          onNew={() => void runCommand('assistant.new', undefined)}
+          newShortcut={shortcutFor('assistant.new')}
           onOpenSkills={() => void runCommand('nav.skills', undefined)}
         />
       }

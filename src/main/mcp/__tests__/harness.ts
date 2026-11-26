@@ -4,6 +4,7 @@ import { testDatabase } from '../../../test/db';
 import { MockIssueRow } from '../../../test/rows';
 import { createIssueMutations } from '../../data/issue-mutations';
 import { createMcpMutations } from '../../data/mcp-mutations';
+import { createRunMade } from '../../../shared/asking';
 import type { Mutations } from '../../data/mutations';
 import { createQueries, type Queries } from '../../data/queries';
 import { NOT_WORKED_ON, type WorkedOn } from '../../../shared/worked-on';
@@ -246,12 +247,15 @@ export function toolHarness(options: Options = {}) {
       now: () => NOW,
     }),
   } as unknown as Mutations;
+  // What each caller made, shared by the tools and approving, as in the app.
+  const made = createRunMade();
   Object.assign(
     mutations,
     createMcpMutations({
       mutations: () => mutations,
       commands,
       requests,
+      onApproved: (id) => made.approved(id),
       now: () => NOW,
       // As the toolset's: what approving announced lands with the rest.
       changed: (touched) => announced.push(touched),
@@ -263,7 +267,7 @@ export function toolHarness(options: Options = {}) {
   const preferences = {
     mcpMode: 'read-write',
     askBeforeChanges: options.askFirst ?? false,
-    mcpAllowJql: options.allowJql ?? false,
+    allowJiraSearch: options.allowJql ?? false,
     // Mon–Fri, no days off: release readiness's working days.
     workingDays: [1, 2, 3, 4, 5],
     daysOff: [],
@@ -273,6 +277,7 @@ export function toolHarness(options: Options = {}) {
       ? { status: 'disconnected' }
       : { status: 'connected', account: ME };
   const toolset = createMcpToolset({
+    made,
     queries,
     mutations,
     commands,

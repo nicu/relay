@@ -12,7 +12,7 @@ import type { AddressInfo } from 'node:net';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { allows } from '../../shared/access';
+import { allows, type AccessLevel } from '../../shared/access';
 import type { McpClient } from '../../shared/mcp';
 import { NONCE_HEADER, PROOF_HEADER, PROOF_PATH, proofOf } from './bridge';
 import type { McpCaller, McpToolDef, McpToolResult, McpToolset } from './types';
@@ -29,6 +29,11 @@ export interface McpHttpOptions {
   toolset: McpToolset;
   /** Tools switched off in Settings: not listed, so not callable. Read per request. */
   disabledTools?(): ReadonlySet<string>;
+  /**
+   * What a client may do now, read per request: every AI assistant's one
+   * level (Settings › Access). None: the client's own (tests).
+   */
+  level?(client: McpClient): AccessLevel;
   /**
    * The port file's key: `POST /proof` answers a bridge's nonce with its HMAC,
    * so the bridge knows it talks to this app before it sends a token.
@@ -273,9 +278,10 @@ export function startMcpHttpServer(
       },
       { capabilities: { tools: {} } },
     );
-    // The client's own level (Settings › Access), read on every request:
-    // an off client gets no tools, a read one only what reads or drafts.
-    const level = client.access;
+    // Every AI assistant's level (Settings › Access), read on every
+    // request: an off client gets no tools, a read one only what reads or
+    // drafts.
+    const level = options.level?.(client) ?? client.access;
     const disabled = options.disabledTools?.() ?? new Set<string>();
     const tools =
       level === 'off'
@@ -284,7 +290,7 @@ export function startMcpHttpServer(
             .tools()
             .filter((tool) => allows(level, tool.mode))
             // An old name goes with its new one.
-            .filter((tool) => !disabled.has(tool.aliasOf ?? tool.name))
+            .filter((tool) => !disabled.has(tool.name))
             .filter((tool) => tool.available?.() ?? true);
     if (level !== 'off') registerTools(server, tools, { client, level }, log);
 

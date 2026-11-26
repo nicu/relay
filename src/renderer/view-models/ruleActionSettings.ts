@@ -47,12 +47,12 @@ export type ActionSettingView =
       onChange: (checked: boolean) => void;
     };
 
-/** Until Relay changes Jira, a Jira action waits in Inbox for the user. */
+/** A Jira action waits in the review for the user's approval. */
 const ASKS_FIRST: ActionSettingView = {
   part: 'text',
   testId: 'rule-action-settings-asks-first',
   variant: 'status',
-  text: 'Asks first: an Inbox item until you make the change in Jira.',
+  text: 'Asks first: waits in the review until you approve it.',
 };
 
 const note = (text: string): ActionSettingView => ({

@@ -35,10 +35,7 @@ export function useWindowCommands({
   shownIssue: () => string | null | undefined;
   dialogs: WindowDialogs;
 }) {
-  useAssistantCommands(
-    () => navigation.go('assistant'),
-    page.id === 'assistant',
-  );
+  useAssistantCommands();
   useAgentCommands();
   useIssueWriteCommands();
   useMoveOldFilters();

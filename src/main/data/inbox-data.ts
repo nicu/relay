@@ -1,3 +1,4 @@
+import { createRunMade, type RunMade } from '../../shared/asking';
 import { workingHoursPerDay } from '../../shared/calendar';
 import { unreadCount } from '../../shared/data/inbox';
 import { topics } from '../../shared/data/topics';
@@ -69,6 +70,8 @@ export interface InboxData {
   notifications: NotificationRepository;
   /** MCP approval requests, reviewed with the change sets, not in Inbox (query `mcpRequests`). */
   requests: McpRequestRepository;
+  /** What each MCP client or the Assistant made itself (`shouldAsk`'s `ownedByRun`), approved ones too. */
+  made: RunMade;
   /** Change sets proposed for review in their dialog, not Inbox (docs/plans/change-sets.md). */
   changeSets: ChangeSetRepository;
   /** Set by the rules feature: shows a run's notifications. */
@@ -148,6 +151,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     onExpire: () => queueMicrotask(() => sync.changed([topics.requests()])),
   });
   requests.expire(Date.now());
+  const made = createRunMade();
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
 
   // The Activity page's reads, as drafts and the standup rule read them.
@@ -271,6 +275,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     rules,
     statuses,
     requests,
+    made,
     changeSets,
     rulesService,
     current,
@@ -301,6 +306,7 @@ export function createInboxData(deps: InboxDataDeps): InboxData & {
     statuses,
     notifications,
     requests,
+    made,
     changeSets,
     refreshItems,
     setNotifier(notify) {
@@ -338,6 +344,7 @@ function allMutations(
     rules,
     statuses,
     requests,
+    made,
     changeSets,
     rulesService,
     current,
@@ -347,6 +354,7 @@ function allMutations(
     rules: RulesRepository;
     statuses: StatusRepository;
     requests: McpRequestRepository;
+    made: RunMade;
     changeSets: ChangeSetRepository;
     rulesService: RulesService;
     current: () => BuiltInbox;
@@ -411,6 +419,7 @@ function allMutations(
       commands,
       requests,
       changed: (touched) => data.sync.changed(touched),
+      onApproved: (id) => made.approved(id),
     }),
     ...createChangeSetMutations({ changeSets, mutations: () => mutations }),
     // The Assistant's (docs/assistant.md): local only.

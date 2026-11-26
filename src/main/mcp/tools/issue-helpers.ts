@@ -13,6 +13,8 @@ import {
   notStored,
   ok,
   runLocal,
+  rememberMade,
+  runOf,
   writeOrAsk,
   type McpToolDeps,
 } from './shared';
@@ -67,8 +69,17 @@ export const unchanged = (message: string) =>
 export async function write(
   deps: McpToolDeps,
   caller: McpCaller,
-  input: { tool: string; args: unknown; call: McpWriteCall; summary: string },
+  input: {
+    tool: string;
+    args: unknown;
+    call: McpWriteCall;
+    summary: string;
+    /** It only touches what this caller made and Jira hasn't got yet. */
+    ownedByRun?: boolean;
+  },
   after: () => Record<string, unknown>,
+  /** What it made, once done (`comment:<id>`), so this caller's later changes to it don't ask. */
+  made?: (local: Record<string, unknown>) => string | undefined,
 ) {
   // A draft's changes stay here until it's published: no approval.
   const params = input.call.params as { key?: unknown };
@@ -82,7 +93,14 @@ export async function write(
     });
   }
   const result = await writeOrAsk(deps, caller, input);
-  if (!result.ok || (result.data as { status?: string }).status !== 'done')
-    return result;
-  return ok({ ...(result.data as object), local: after(), jira: JIRA_SYNC });
+  const answer = result.ok
+    ? (result.data as { status?: string; requestId?: string })
+    : null;
+  // Waiting in the review: what it makes is this caller's once approved.
+  if (answer?.status === 'pending' && answer.requestId && made)
+    deps.made?.expect(answer.requestId, runOf(caller), () => made(after()));
+  if (!result.ok || answer?.status !== 'done') return result;
+  const local = after();
+  rememberMade(deps, caller, made?.(local));
+  return ok({ ...(result.data as object), local, jira: JIRA_SYNC });
 }

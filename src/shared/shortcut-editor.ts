@@ -67,6 +67,8 @@ function groups(): ShortcutGroup[] {
     if (id === 'accounts.add') everywhere.push(...ACCOUNT_SLOTS);
     // A board's card to the next or previous column: a key each.
     if (id === 'issues.moveToColumn') lists.push(...COLUMN_STEPS);
+    // The chat to its other size: a key of its own.
+    if (id === 'assistant.open') everywhere.push('assistant.open#swap');
   }
   return [
     { title: 'Everywhere', ids: everywhere },

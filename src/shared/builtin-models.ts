@@ -126,38 +126,6 @@ export const BUILTIN_MODELS: readonly BuiltinModel[] = [
 ];
 
 /**
- * The tools a Built-in model that calls tools is offered: Relay's few read
- * tools that answer most questions, and making issue drafts. All of them (about 30, 24 KB of
- * schemas) take a small model a long while to read on every step, and
- * crowd out what it should answer from.
- */
-export const BUILTIN_TOOLS: readonly string[] = [
-  'get_issue',
-  'search_issues',
-  'list_issues',
-  'list_epic_issues',
-  'list_comments',
-  'get_activity',
-  'get_worklogs',
-  // Drafts stay in Relay until the user publishes them, so any chat may make them.
-  'create_issue_draft',
-  // Pages in the user's browser (docs/plans/browser-bridge.md); calling a
-  // page's tool only with Read & write, as for any model.
-  'browser_tabs',
-  'browser_page_tools',
-  'browser_open',
-  'browser_back',
-  'browser_wait_for_user',
-  'browser_page_call',
-  'browser_wait_for_tools',
-  'browser_screenshot',
-  'browser_record_start',
-  'browser_record_stop',
-  'browser_video_start',
-  'browser_video_stop',
-];
-
-/**
  * Whether a Built-in turn is offered tools. A skill never is: an issue's
  * has what it needs (main gathers the issue, its comments, fields and
  * epic, the worker its code), a general one gets its data read first

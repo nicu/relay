@@ -322,14 +322,19 @@ describe('the queue', () => {
     general(h, 'First');
     await flush();
     const names = () => h.worker().turn.dataTools.map((tool) => tool.name);
-    expect(names()).toEqual(['get_issue', 'draft_rule']);
+    expect(names()).toEqual(['get_issue', 'draft_rule', 'preview_rules']);
     expect(h.worker().turn.instructions).not.toContain('search_jira');
 
     h.worker().answer('One');
     jql = true;
     general(h, 'Second');
     await flush();
-    expect(names()).toEqual(['get_issue', 'search_jira', 'draft_rule']);
+    expect(names()).toEqual([
+      'get_issue',
+      'search_jira',
+      'draft_rule',
+      'preview_rules',
+    ]);
     expect(h.worker().turn.instructions).toContain('search_jira');
   });
 

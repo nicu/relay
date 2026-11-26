@@ -4,10 +4,18 @@ import type { IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './ChatContextPresenter.module.css';
 
+const CONTEXT_ICONS = {
+  issue: 'board',
+  issues: 'list',
+  project: 'board',
+  rule: 'rule',
+  release: 'release',
+} as const;
+
 /**
  * A new chat's context over its ask box (`PAY-12 Fix the login`, a
- * project's or a rule's name): what its first question starts it about;
- * × takes it off.
+ * project's, a rule's or a release's name, `PAY-1, PAY-4 and PAY-9` for
+ * several rows): what its first question starts it about; × takes it off.
  */
 export function ChatContextPresenter({
   issueKey,
@@ -17,13 +25,13 @@ export function ChatContextPresenter({
   kind,
   onRemove,
 }: {
-  /** An issue's or an epic's key; none for a project or a rule. */
+  /** An issue's or an epic's key; none for anything else. */
   issueKey?: string;
   type?: IssueTypeView;
   status?: StatusKind;
-  /** The issue's summary, or the project's or the rule's name. */
+  /** The issue's summary, the project's, the rule's or the release's name, or the rows. */
   label?: string;
-  kind: 'issue' | 'project' | 'rule';
+  kind: 'issue' | 'issues' | 'project' | 'rule' | 'release';
   /** × : the chat starts about nothing in particular. */
   onRemove: () => void;
 }) {
@@ -42,11 +50,7 @@ export function ChatContextPresenter({
           status={status}
         />
       ) : (
-        <ToneIcon
-          name={kind === 'rule' ? 'rule' : 'board'}
-          tone="faint"
-          size="sm"
-        />
+        <ToneIcon name={CONTEXT_ICONS[kind]} tone="faint" size="sm" />
       )}
       {label && (
         <span className={styles.label}>

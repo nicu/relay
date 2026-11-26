@@ -111,7 +111,8 @@ export function mcpClientMeta(client: McpClient, now: number) {
       ? 'never used'
       : `last used ${formatAgo(client.lastUsedAt, now)}`;
   const line = reported ? `${reported} · ${used}` : used;
-  return sentenceCase(line);
+  // Turned off before every assistant shared one level: it stays off.
+  return sentenceCase(client.access === 'off' ? `off · ${line}` : line);
 }
 
 /** The calendar feed's line: reading, what it found, or why it failed. */

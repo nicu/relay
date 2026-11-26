@@ -8,7 +8,6 @@
 import type { CommandId } from './commands';
 import type { MutationName } from './data/mutations';
 import type { QueryName } from './data/queries';
-import { currentToolName } from './mcp';
 
 /** One row of Settings › Access: what it may do. */
 export type AccessLevel = 'off' | 'read' | 'read-write';
@@ -67,6 +66,19 @@ export const allows = (level: AccessLevel, effect: Effect) =>
 export const lowerLevel = (a: AccessLevel, b: AccessLevel): AccessLevel =>
   rank(a) <= rank(b) ? a : b;
 
+/**
+ * Every AI assistant's one level, from the levels each had before they
+ * shared one: the lowest, so none gets more. A client turned off stays off
+ * on its own and doesn't lower the rest.
+ */
+export const sharedAssistantLevel = (
+  assistant: AccessLevel,
+  clients: readonly AccessLevel[],
+): AccessLevel =>
+  clients
+    .filter((level) => level !== 'off')
+    .reduce((lowest, level) => lowerLevel(lowest, level), assistant);
+
 /** Whether `after` gives more than `before`. */
 export const widens = (before: AccessLevel, after: AccessLevel) =>
   rank(after) > rank(before);
@@ -80,15 +92,42 @@ export const accessLevelOf = (
     ? (value as AccessLevel)
     : fallback;
 
+// ── Left out: why one caller doesn't reach what another does ──────────────
+
+/**
+ * Read & write reaches the same set for every caller outside Relay's
+ * windows: an MCP client, the Assistant, a plugin. What one of them is
+ * left out of says why, here, in the table, never in a list beside it.
+ */
+export const LEFT_OUT_REASONS = {
+  window:
+    'Only means something in a window: what the user sees, drags or picks there.',
+  review:
+    'The user’s own decision in the review: approving, applying or dismissing what was asked.',
+  files: 'Moves a file’s bytes, which don’t cross the bridge.',
+  command:
+    'Reached through its command (`inbox.done`, `inbox.snooze`, `inbox.wake`), which decides what the write alone doesn’t.',
+  library:
+    'Arranging the user’s rules, skills or playbooks on their page beyond what MCP’s tools do to them (saving and deleting; for rules also reordering, importing and turning on or off).',
+  records:
+    'The app’s own records of its windows: a chat’s messages, captures, errors.',
+  proposes:
+    'The Assistant proposes rules as a card the user saves (`propose_rule`).',
+  browser:
+    'Acts in the user’s signed-in browser: only for an AI assistant the user watches, never a plugin’s code.',
+} as const;
+
+export type LeftOut = keyof typeof LEFT_OUT_REASONS;
+
 // ── Queries and mutations: what a plugin may call directly ────────────────
 
 /**
  * Queries a caller outside Relay's windows may run directly (a plugin's
- * `relay.query`), with `read` or more; null: only Relay's own windows,
- * never another client's business or the user's setup. Every name is
- * decided here before it type-checks.
+ * `relay.query`), with `read` or more: whatever an MCP tool reads, the
+ * same. One left out says why (`LEFT_OUT_REASONS`). Every name is decided
+ * here before it type-checks.
  */
-export const QUERY_ACCESS: { [Q in QueryName]: 'read' | null } = {
+export const QUERY_ACCESS: { [Q in QueryName]: 'read' | LeftOut } = {
   issueList: 'read',
   worklogs: 'read',
   worklog: 'read',
@@ -122,44 +161,42 @@ export const QUERY_ACCESS: { [Q in QueryName]: 'read' | null } = {
   releases: 'read',
   releaseLanes: 'read',
   releaseRoadmap: 'read',
-  // The Assistant's drafts and suggestions: the model's, not Jira's.
-  worklogDrafts: null,
-  worklogDraft: null,
-  worklogDraftsStatus: null,
-  triageSuggestions: null,
-  handover: null,
-  issueFieldAssistant: null,
-  // The user's own setup and other clients' business.
-  rules: null,
-  ruleRuns: null,
-  skills: null,
-  settingsInfo: null,
-  conversations: null,
-  conversation: null,
-  errors: null,
-  captures: null,
-  changeSets: null,
-  mcpRequests: null,
+  // What MCP's tools read too: drafts, suggestions, the user's setup.
+  worklogDrafts: 'read',
+  worklogDraft: 'read',
+  worklogDraftsStatus: 'read',
+  triageSuggestions: 'read',
+  handover: 'read',
+  rules: 'read',
+  ruleRuns: 'read',
+  skills: 'read',
+  conversations: 'read',
+  conversation: 'read',
+  errors: 'read',
+  issueFieldAssistant: 'window',
+  settingsInfo: 'window',
+  captures: 'records',
+  changeSets: 'review',
+  mcpRequests: 'review',
+  ruleAsks: 'review',
 };
 
-/** A mutation no caller outside Relay's windows runs directly, and what it does. */
+/** A mutation no caller outside Relay's windows runs directly: what it does, and why. */
 export interface WindowOnly {
   effect: Effect;
-  windowOnly: true;
+  leftOut: LeftOut;
 }
 
-const windowOnly = (effect: Effect): WindowOnly => ({
+const windowOnly = (effect: Effect, leftOut: LeftOut): WindowOnly => ({
   effect,
-  windowOnly: true,
+  leftOut,
 });
 
 /**
  * Every mutation's effect. A caller outside Relay's windows (a plugin's
- * `relay.mutate`) may run one directly by that effect; `windowOnly`: never
- * directly, only from Relay's own windows or through an MCP tool that
- * decides it (approvals, applying a change set, Inbox, rules, skills,
- * drafts to publish or accept, deletes). Every name is decided here before
- * it type-checks.
+ * `relay.mutate`) may run one directly by that effect, as an MCP tool that
+ * calls it does (`TOOL_CALLS`); one left out says why. Every name is
+ * decided here before it type-checks.
  */
 export const MUTATION_ACCESS: {
   [M in MutationName]: Effect | WindowOnly;
@@ -184,71 +221,68 @@ export const MUTATION_ACCESS: {
   decisionAdd: 'local',
   decisionEdit: 'local',
   releaseNoteEdit: 'local',
-  // Deleting the user's Jira data, or files (bytes don't cross the bridge).
-  issueCommentDelete: windowOnly('jira'),
-  worklogDelete: windowOnly('jira'),
-  issueAttachmentAdd: windowOnly('jira'),
-  issueAttachmentHold: windowOnly('jira'),
-  issueAttachmentRemove: windowOnly('jira'),
-  // Drafts the user publishes or accepts themselves.
-  issueDraftPublish: windowOnly('jira'),
-  issueDraftDiscard: windowOnly('draft'),
-  worklogDraftsGenerate: windowOnly('draft'),
-  worklogDraftsAccept: windowOnly('jira'),
-  worklogDraftsDiscard: windowOnly('draft'),
-  worklogDraftsMove: windowOnly('draft'),
-  worklogDraftsPin: windowOnly('draft'),
-  worklogDraftsAdd: windowOnly('draft'),
-  // Approvals and applying what another client proposed.
-  mcpRequestApprove: windowOnly('jira'),
-  mcpRequestDeny: windowOnly('local'),
-  changeSetApply: windowOnly('jira'),
-  changeSetDismiss: windowOnly('local'),
-  // What reaches Inbox, and the user's reading of it.
-  inboxMarkRead: windowOnly('local'),
-  inboxMarkUnread: windowOnly('local'),
-  inboxMarkAll: windowOnly('local'),
-  inboxClear: windowOnly('local'),
-  inboxClearAll: windowOnly('local'),
-  inboxSnooze: windowOnly('local'),
-  inboxWake: windowOnly('local'),
-  issueMarkSeen: windowOnly('local'),
-  ruleCreate: windowOnly('setup'),
-  ruleSave: windowOnly('setup'),
-  ruleDelete: windowOnly('setup'),
-  ruleToggle: windowOnly('setup'),
-  ruleReorder: windowOnly('setup'),
-  ruleDuplicate: windowOnly('setup'),
-  ruleReset: windowOnly('setup'),
-  rulesImport: windowOnly('setup'),
-  ruleReplaceStatus: windowOnly('setup'),
-  rulesResort: windowOnly('setup'),
-  triageDismiss: windowOnly('local'),
-  // The app's own records: skills, playbooks, chats, captures, errors.
-  skillCreate: windowOnly('setup'),
-  skillSave: windowOnly('setup'),
-  skillDelete: windowOnly('setup'),
-  skillDuplicate: windowOnly('setup'),
-  skillReorder: windowOnly('setup'),
-  skillRestoreDefaults: windowOnly('setup'),
-  skillStartClean: windowOnly('setup'),
-  skillsImport: windowOnly('setup'),
-  playbookSave: windowOnly('setup'),
-  playbookDelete: windowOnly('setup'),
-  playbookReorder: windowOnly('setup'),
-  playbooksImport: windowOnly('setup'),
-  decisionRemove: windowOnly('local'),
-  captureDelete: windowOnly('local'),
-  timerDiscard: windowOnly('local'),
-  timerHide: windowOnly('local'),
-  conversationUpdate: windowOnly('setup'),
-  conversationDelete: windowOnly('setup'),
-  messageDraftEdit: windowOnly('local'),
-  messageDraftState: windowOnly('local'),
-  messageRuleState: windowOnly('local'),
-  messageDelete: windowOnly('setup'),
-  errorDelete: windowOnly('local'),
-  errorsClear: windowOnly('local'),
+  // Deletes and drafts, as MCP's tools make them.
+  issueCommentDelete: 'jira',
+  worklogDelete: 'jira',
+  issueAttachmentRemove: 'jira',
+  issueDraftPublish: 'jira',
+  issueDraftDiscard: 'draft',
+  worklogDraftsGenerate: 'draft',
+  worklogDraftsAccept: 'jira',
+  worklogDraftsDiscard: 'draft',
+  worklogDraftsAdd: 'draft',
+  inboxMarkRead: 'local',
+  inboxMarkUnread: 'local',
+  ruleCreate: 'setup',
+  ruleSave: 'setup',
+  ruleDelete: 'setup',
+  ruleToggle: 'setup',
+  ruleReorder: 'setup',
+  rulesImport: 'setup',
+  rulesResort: 'setup',
+  ruleDuplicate: windowOnly('setup', 'library'),
+  ruleReset: windowOnly('setup', 'library'),
+  ruleReplaceStatus: windowOnly('setup', 'library'),
+  skillCreate: 'setup',
+  skillSave: 'setup',
+  skillDelete: 'setup',
+  conversationDelete: 'setup',
+  issueAttachmentAdd: windowOnly('jira', 'files'),
+  issueAttachmentHold: windowOnly('jira', 'files'),
+  worklogDraftsMove: windowOnly('draft', 'window'),
+  worklogDraftsPin: windowOnly('draft', 'window'),
+  mcpRequestApprove: windowOnly('jira', 'review'),
+  mcpRequestDeny: windowOnly('local', 'review'),
+  changeSetApply: windowOnly('jira', 'review'),
+  changeSetDismiss: windowOnly('local', 'review'),
+  ruleAskDismiss: windowOnly('local', 'review'),
+  inboxMarkAll: windowOnly('local', 'window'),
+  inboxClearAll: windowOnly('local', 'window'),
+  issueMarkSeen: windowOnly('local', 'window'),
+  triageDismiss: windowOnly('local', 'window'),
+  inboxClear: windowOnly('local', 'command'),
+  inboxSnooze: windowOnly('local', 'command'),
+  inboxWake: windowOnly('local', 'command'),
+  skillDuplicate: windowOnly('setup', 'library'),
+  skillReorder: windowOnly('setup', 'library'),
+  skillRestoreDefaults: windowOnly('setup', 'library'),
+  skillStartClean: windowOnly('setup', 'library'),
+  skillsImport: windowOnly('setup', 'library'),
+  playbookSave: windowOnly('setup', 'library'),
+  playbookDelete: windowOnly('setup', 'library'),
+  playbookReorder: windowOnly('setup', 'library'),
+  playbooksImport: windowOnly('setup', 'library'),
+  decisionRemove: windowOnly('local', 'records'),
+  captureDelete: windowOnly('local', 'records'),
+  timerDiscard: windowOnly('local', 'window'),
+  timerHide: windowOnly('local', 'window'),
+  conversationUpdate: windowOnly('setup', 'records'),
+  messageDraftEdit: windowOnly('local', 'records'),
+  messageDraftState: windowOnly('local', 'records'),
+  messageRuleState: windowOnly('local', 'records'),
+  messageDelete: windowOnly('setup', 'records'),
+  errorDelete: windowOnly('local', 'records'),
+  errorsClear: windowOnly('local', 'records'),
 };
 
 /** What a mutation does, whoever may run it. */
@@ -264,12 +298,12 @@ export const isJiraMutation = (name: MutationName) =>
 // ── Commands: what a plugin may run (`relay.run`) ─────────────────────────
 
 /**
- * Main-host commands a caller outside Relay's windows may run by id (a
- * plugin's `relay.run`), by effect. A command not named is refused: window
- * commands (they move a window, not data), settings, access, approvals,
- * other plugins.
+ * Main-host commands with an effect: those a caller outside Relay's windows
+ * may run by id (a plugin's `relay.run`), and those MCP's tools run
+ * (`TOOL_CALLS`). A command not named is refused: window commands (they
+ * move a window, not data), settings, access, approvals, other plugins.
  */
-export const COMMAND_ACCESS: Partial<Record<CommandId, Effect>> = {
+export const COMMAND_EFFECTS: Partial<Record<CommandId, Effect>> = {
   'people.search': 'read',
   'playbooks.plan': 'read',
   'rules.run': 'read',
@@ -284,6 +318,25 @@ export const COMMAND_ACCESS: Partial<Record<CommandId, Effect>> = {
   'inbox.dismiss': 'local',
   'inbox.snooze': 'local',
   'inbox.wake': 'local',
+  // What MCP's tools run.
+  'issues.sprintChoices': 'read',
+  'rules.draft': 'read',
+  'rules.check': 'read',
+  'tabs.open': 'local',
+  'tabs.close': 'local',
+  'tabs.setPinned': 'local',
+  'browser.tabs': 'read',
+  'browser.pageTools': 'read',
+  'browser.back': 'read',
+  'browser.pageCall': 'external',
+};
+
+/** Commands with an effect that a plugin still doesn't run, and why. */
+export const COMMAND_LEFT_OUT: Partial<Record<CommandId, LeftOut>> = {
+  'browser.tabs': 'browser',
+  'browser.pageTools': 'browser',
+  'browser.back': 'browser',
+  'browser.pageCall': 'browser',
 };
 
 /** Commands that also need "Allow Jira searches": they reach Jira itself. */
@@ -294,12 +347,73 @@ export const JIRA_SEARCH_COMMANDS: ReadonlySet<CommandId> = new Set([
 // ── MCP tools: what each one does ──────────────────────────────────────────
 
 /**
- * Every MCP tool's effect (docs/mcp-server.md › Tools): it decides which
- * clients see the tool (listing), who may call it, and whether a call waits
- * for the user's OK. A tool missing here can't be built (`tool()` throws).
+ * What each MCP tool calls that has an effect (a mutation, a main command):
+ * its effect is derived from these, the strongest of them, so it can't say
+ * less than it does. `writeOrAsk` refuses a write its tool doesn't name.
  */
-export const TOOL_EFFECTS: Record<string, Effect> = {
-  // Issues
+export const TOOL_CALLS: Readonly<
+  Record<string, readonly (MutationName | CommandId)[]>
+> = {
+  find_people: ['people.search'],
+  transition_issue: ['issues.move'],
+  assign_issue: ['issueAssign'],
+  set_field: ['issueSetField', 'issues.sprintChoices'],
+  set_fields: ['issueSetField', 'issues.sprintChoices'],
+  link_issues: ['issueRelationAdd'],
+  unlink_issues: ['issueRelationRemove'],
+  add_web_link: ['issueLinkAdd'],
+  remove_web_link: ['issueLinkRemove'],
+  remove_attachment: ['issueAttachmentRemove'],
+  add_comment: ['issueCommentAdd'],
+  edit_comment: ['issueCommentEdit'],
+  delete_comment: ['issueCommentDelete'],
+  mark_read: ['inboxMarkRead'],
+  mark_unread: ['inboxMarkUnread'],
+  mark_done: ['inbox.done'],
+  mark_not_mine: ['inbox.dismiss'],
+  snooze: ['inbox.snooze'],
+  bring_back: ['inbox.wake'],
+  add_worklog: ['worklogAdd'],
+  edit_worklog: ['worklogEdit'],
+  delete_worklog: ['worklogDelete'],
+  get_activity: ['activity.refresh'],
+  generate_timesheet_drafts: ['worklogDraftsGenerate'],
+  add_timesheet_drafts: ['worklogDraftsAdd'],
+  accept_timesheet_drafts: ['worklogDraftsAccept'],
+  discard_timesheet_drafts: ['worklogDraftsDiscard'],
+  create_issue_draft: ['issueCreate', 'issueAssign'],
+  publish_issue_drafts: ['issueDraftPublish'],
+  discard_issue_drafts: ['issueDraftDiscard'],
+  preview_rules: ['rules.run'],
+  draft_rule: ['rules.draft'],
+  check_rule: ['rules.check'],
+  save_rule: ['ruleCreate', 'ruleSave', 'rulesImport'],
+  delete_rules: ['ruleDelete'],
+  set_rules_enabled: ['ruleToggle'],
+  reorder_rules: ['ruleReorder'],
+  import_rules: ['rulesImport'],
+  apply_rules: ['rulesResort'],
+  open_tabs: ['tabs.open'],
+  close_tabs: ['tabs.close'],
+  pin_tabs: ['tabs.setPinned'],
+  save_skill: ['skillCreate', 'skillSave'],
+  delete_skills: ['skillDelete'],
+  delete_chats: ['conversationDelete'],
+  add_decision: ['decisionAdd'],
+  start_timer: ['timers.switch', 'timers.start'],
+  stop_timer: ['timers.stopAll', 'timers.stop'],
+  browser_tabs: ['browser.tabs'],
+  browser_page_tools: ['browser.pageTools'],
+  browser_back: ['browser.back'],
+  browser_page_call: ['browser.pageCall'],
+};
+
+/**
+ * The effect of a tool that calls nothing with one (it reads, or acts on
+ * the browser or a plugin through its own checks), and of one that does
+ * less than what it calls (a new draft issue stays in Relay).
+ */
+const TOOL_OWN_EFFECTS: Readonly<Record<string, Effect>> = {
   list_issues: 'read',
   search_issues: 'read',
   search_all: 'read',
@@ -308,107 +422,40 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   search_jira: 'read',
   get_issue: 'read',
   get_mentions: 'read',
-  find_people: 'read',
   get_triage_suggestions: 'read',
-  // Issue changes. A draft issue's (D-1) changes stay in Relay until it is
-  // published, so on a draft they run at once, never asking.
-  transition_issue: 'jira',
-  assign_issue: 'jira',
-  set_field: 'jira',
-  set_fields: 'jira',
-  link_issues: 'jira',
-  unlink_issues: 'jira',
-  add_web_link: 'jira',
-  remove_web_link: 'jira',
-  remove_attachment: 'jira',
   propose_changes: 'draft',
-  // Comments
   get_issue_comments: 'read',
   list_comments: 'read',
-  add_comment: 'jira',
-  edit_comment: 'jira',
-  delete_comment: 'jira',
-  // Inbox
   get_inbox: 'read',
   get_notifications: 'read',
-  mark_read: 'local',
-  mark_unread: 'local',
-  mark_done: 'local',
-  mark_not_mine: 'local',
-  snooze: 'local',
-  bring_back: 'local',
-  // Worklogs
   get_worklogs: 'read',
-  add_worklog: 'jira',
-  edit_worklog: 'jira',
-  delete_worklog: 'jira',
-  // Timesheet
-  get_activity: 'read',
   get_standup: 'read',
   get_timesheet_drafts: 'read',
-  generate_timesheet_drafts: 'draft',
-  add_timesheet_drafts: 'draft',
-  accept_timesheet_drafts: 'jira',
-  discard_timesheet_drafts: 'draft',
   get_handover: 'read',
-  // Draft issues
   create_issue_draft: 'draft',
   list_issue_drafts: 'read',
-  publish_issue_drafts: 'jira',
-  discard_issue_drafts: 'draft',
-  // Rules
   list_rules: 'read',
   get_rule: 'read',
   export_rules: 'read',
   get_rule_history: 'read',
-  preview_rules: 'read',
   find_status: 'read',
-  draft_rule: 'read',
-  check_rule: 'read',
-  save_rule: 'setup',
-  delete_rules: 'setup',
-  set_rules_enabled: 'setup',
-  reorder_rules: 'setup',
-  import_rules: 'setup',
-  apply_rules: 'setup',
-  // Tabs
   list_tabs: 'read',
-  open_tabs: 'local',
-  close_tabs: 'local',
-  pin_tabs: 'local',
-  // Assistant
   list_skills: 'read',
-  save_skill: 'setup',
-  delete_skills: 'setup',
   list_chats: 'read',
   get_chat: 'read',
-  delete_chats: 'setup',
-  // Decision record
   list_decisions: 'read',
-  add_decision: 'local',
-  // Timers
   list_timers: 'read',
-  start_timer: 'local',
-  stop_timer: 'local',
-  // Playbooks
   list_playbooks: 'read',
   plan_playbook: 'read',
-  // Plugins: needs the plugin's own level too (`pluginsRunLevel`).
   run_plugin: 'read',
-  // Browser
-  browser_tabs: 'read',
-  browser_page_tools: 'read',
   browser_open: 'read',
-  browser_back: 'read',
   browser_wait_for_user: 'read',
-  browser_page_call: 'external',
   browser_wait_for_tools: 'read',
   browser_screenshot: 'read',
   browser_record_start: 'read',
   browser_record_stop: 'read',
   browser_video_start: 'read',
   browser_video_stop: 'read',
-  // App
   get_sync_status: 'read',
   get_errors: 'read',
   refresh: 'read',
@@ -416,23 +463,82 @@ export const TOOL_EFFECTS: Record<string, Effect> = {
   get_request: 'read',
 };
 
+const EFFECT_ORDER: readonly Effect[] = [
+  'read',
+  'draft',
+  'local',
+  'setup',
+  'jira',
+  'external',
+];
+
+/** What a main command does; throws for one without an effect. */
+export function commandEffect(id: CommandId): Effect {
+  const effect = COMMAND_EFFECTS[id];
+  if (!effect) throw new Error(`No effect decided for the command ${id}.`);
+  return effect;
+}
+
+/** What a call does: its mutation's effect, else its command's. */
+export const callEffect = (name: MutationName | CommandId): Effect =>
+  name.includes('.')
+    ? commandEffect(name as CommandId)
+    : mutationEffect(name as MutationName);
+
+/** The strongest of several effects (none: a read). */
+const strongest = (effects: readonly Effect[]): Effect =>
+  effects.reduce<Effect>(
+    (top, one) =>
+      EFFECT_ORDER.indexOf(one) > EFFECT_ORDER.indexOf(top) ? one : top,
+    'read',
+  );
+
 /**
- * A tool's effect, an old name's by its new one (`MCP_TOOL_ALIASES`);
- * throws for a tool this table doesn't decide.
+ * Every MCP tool's effect (docs/mcp-server.md › Tools), from what it calls
+ * or its own: it decides which clients see the tool (listing), who may
+ * call it, and whether a call waits for the user's OK. A tool missing here
+ * can't be built (`tool()` throws).
+ */
+export const TOOL_EFFECTS: Readonly<Record<string, Effect>> = {
+  ...Object.fromEntries(
+    Object.entries(TOOL_CALLS).map(([name, calls]) => [
+      name,
+      strongest(calls.map(callEffect)),
+    ]),
+  ),
+  ...TOOL_OWN_EFFECTS,
+};
+
+/**
+ * MCP tools the Assistant doesn't get, though its level would allow them,
+ * and why: it changes rules by proposing one as a card (`propose_rule`).
+ * Everything else an MCP client at the same level gets, it gets.
+ */
+export const ASSISTANT_LEFT_OUT: Readonly<Record<string, LeftOut>> = {
+  save_rule: 'proposes',
+  import_rules: 'proposes',
+  delete_rules: 'proposes',
+  set_rules_enabled: 'proposes',
+  reorder_rules: 'proposes',
+  apply_rules: 'proposes',
+};
+
+/**
+ * A tool's effect; throws for a tool this table doesn't decide.
  */
 export function toolEffect(name: string): Effect {
-  const effect = TOOL_EFFECTS[currentToolName(name)];
+  const effect = TOOL_EFFECTS[name];
   if (!effect) throw new Error(`No access decided for the MCP tool ${name}.`);
   return effect;
 }
 
-/** Tools that also need "Allow Jira searches" (`mcpAllowJql`). */
+/** Tools that also need "Allow Jira searches" (`allowJiraSearch`). */
 export const JIRA_SEARCH_TOOLS: ReadonlySet<string> = new Set(['search_jira']);
 
 // ── Checks ─────────────────────────────────────────────────────────────────
 
 export const mayQuery = (level: AccessLevel, name: QueryName) =>
-  QUERY_ACCESS[name] !== null && allows(level, 'read');
+  QUERY_ACCESS[name] === 'read' && allows(level, 'read');
 
 export function mayMutate(level: AccessLevel, name: MutationName) {
   const access = MUTATION_ACCESS[name];
@@ -446,12 +552,12 @@ export function mayRunCommand(
 ) {
   if (JIRA_SEARCH_COMMANDS.has(id))
     return allowJiraSearch && allows(level, 'read');
-  const effect = COMMAND_ACCESS[id];
-  return effect !== undefined && allows(level, effect);
+  const effect = COMMAND_EFFECTS[id];
+  return effect !== undefined && !COMMAND_LEFT_OUT[id] && allows(level, effect);
 }
 
 export const mayCallTool = (level: AccessLevel, name: string) =>
-  currentToolName(name) in TOOL_EFFECTS && allows(level, toolEffect(name));
+  name in TOOL_EFFECTS && allows(level, toolEffect(name));
 
 /**
  * Whether a caller at `caller` may run a command of a plugin granted

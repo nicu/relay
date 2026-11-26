@@ -61,7 +61,7 @@ describe('arguments are checked once, by the tool', () => {
 
   it('reads old parameter names through the SDK', async () => {
     const { harness, text } = await connected();
-    expect(await text('timer_start', { issueKey: 'nw-1' })).toMatchObject({
+    expect(await text('start_timer', { issueKey: 'nw-1' })).toMatchObject({
       isError: false,
     });
     expect(harness.ran).toEqual([

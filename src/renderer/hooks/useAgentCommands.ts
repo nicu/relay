@@ -1,4 +1,8 @@
-import { AGENT_TARGETS, type AgentTarget } from '../../shared/agents';
+import {
+  AGENT_TARGETS,
+  readsRelayNote,
+  type AgentTarget,
+} from '../../shared/agents';
 import { issueSkills, quickActionsFor } from '../../shared/skills';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { readSkills } from '../data/useSkills';
@@ -28,6 +32,22 @@ export function useAgentCommands() {
 }
 
 /**
+ * What Open in… says first when the app can't read Relay's data (no MCP
+ * client of its kind set up, or the server off), and the way to set one up.
+ */
+export function cantReadEntries(note: string | undefined): MenuEntry[] {
+  if (!note) return [];
+  return [
+    { label: note, enabled: false, run: () => {} },
+    {
+      label: 'Set up in Settings › Access…',
+      run: () => void runCommand('settings.open', { section: 'access' }),
+    },
+    { separator: true },
+  ];
+}
+
+/**
  * "Open in ▸" for an issue's menu: each outside app, opening the issue as
  * it is or with one of its quick actions (Edit quick actions…).
  */
@@ -39,9 +59,11 @@ export async function issueAgentEntries(key: string): Promise<MenuEntry[]> {
   const others = issueSkills(skills).filter(
     (skill) => !quick.includes(skill) && (hasRepos || !skill.needsCode),
   );
+  const mcp = readStore('mcp.status');
   return AGENT_TARGETS.map((info) => ({
     label: info.label,
     submenu: () => [
+      ...cantReadEntries(readsRelayNote(info.target, mcp, prefs.mcpServer)),
       {
         label: `${key} as it is`,
         run: () =>

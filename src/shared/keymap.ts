@@ -29,13 +29,16 @@ export type ColumnStep =
   | 'issues.moveToColumn#next'
   | 'issues.moveToColumn#previous';
 
+/** The chat to its other size, page or floating: `assistant.open { size: 'swap' }`'s key. */
+export type ChatSize = 'assistant.open#swap';
+
 /**
  * What a shortcut runs: a command, or a command with fixed params (a
  * variant, `id#variant`: `accounts.switchTo#3` is Switch to account 3,
  * `issues.moveToColumn#next` the next column). Variants are params in the
  * catalog (docs/copy.md › Command naming); a key still binds to each.
  */
-export type BindingId = CommandId | AccountSlot | ColumnStep;
+export type BindingId = CommandId | AccountSlot | ColumnStep | ChatSize;
 
 /** The next and previous column, each its own key to bind. */
 export const COLUMN_STEPS: readonly ColumnStep[] = [
@@ -65,6 +68,8 @@ export function bindingCall(id: BindingId): {
   const at = id.indexOf('#');
   if (at < 0) return { id: id as CommandId, params: undefined };
   const variant = id.slice(at + 1);
+  if (id === 'assistant.open#swap')
+    return { id: 'assistant.open', params: { size: 'swap' } };
   // The card's key is the board's to add.
   if (id.startsWith('issues.moveToColumn#'))
     return {
@@ -86,6 +91,7 @@ export function variantTitle(id: BindingId): string | undefined {
   if (at < 0) return undefined;
   if (id === 'issues.moveToColumn#next') return 'Move to next column';
   if (id === 'issues.moveToColumn#previous') return 'Move to previous column';
+  if (id === 'assistant.open#swap') return 'Chat as a page or floating';
   return `Switch to account ${id.slice(at + 1)}`;
 }
 
@@ -135,7 +141,7 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'rules.new': 'Mod+N',
   'skills.new': 'Mod+N',
   'playbooks.new': 'Mod+N',
-  'assistant.newChat': 'Mod+N',
+  'assistant.new': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
   // ⌘F: find in the page, on every page; ⌘G its next match, ⇧⌘G the
@@ -245,12 +251,11 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'assistant.stopSelected': 'Mod+.',
   // The window's floating chat: shown or folded into its tab. ⇧⌘J is Open
   // in AI app.
-  'assistant.toggleFloat': 'Mod+J',
+  'assistant.open': 'Mod+J',
   'issues.openInAgent': 'Mod+Shift+J',
   // The chat between floating and the Assistant page: one key, each side
   // handling its own.
-  'assistant.openAsPage': 'Mod+Shift+A',
-  'assistant.float': 'Mod+Shift+A',
+  'assistant.open#swap': 'Mod+Shift+A',
   // The Calendar layout's, while it's offered (CALENDAR_LAYOUT_SHOWN): ⌥⌘C,
   // and ⌥← ⌥→ on the issue under its cursor.
   ...(CALENDAR_LAYOUT_SHOWN
@@ -285,7 +290,7 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
     'rules.new',
     'skills.new',
     'playbooks.new',
-    'assistant.newChat',
+    'assistant.new',
   ],
   ['epics.choosePeople', 'assistant.find'],
   ['rules.save', 'skills.save', 'playbooks.saveDraft'],
@@ -298,7 +303,6 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
     'errors.deleteSelected',
     'captures.deleteSelected',
   ],
-  ['assistant.openAsPage', 'assistant.float'],
   // The Timesheet steps its range; an issue calendar moves a due date.
   ['timesheet.previous', 'issues.dueDateEarlier'],
   ['timesheet.next', 'issues.dueDateLater'],

@@ -439,13 +439,14 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     );
   }
 
-  // Jira changes a rule wants, and Assistant drafts it asked for, waiting
-  // for the user. A general conversation's draft has no issue.
+  // Assistant drafts a rule asked for, waiting for the user. A general
+  // conversation's draft has no issue. A rule's Jira change waits in the
+  // review instead (query `ruleAsks`): Inbox is for Jira.
   for (const ask of input.asks) {
     if (ask.resolvedAt !== null) continue;
     const issue = issues.get(ask.issueKey);
     const { review } = ask;
-    if (!issue && !review) continue;
+    if (!review) continue;
     place(
       {
         id: ask.id,
@@ -456,8 +457,6 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         ask: {
           id: ask.id,
           text: askLine(ask),
-          target:
-            ask.action.do === 'transition' ? ask.action.to?.name : undefined,
           ...(review
             ? {
                 review: {

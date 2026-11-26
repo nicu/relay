@@ -192,36 +192,44 @@ describe('a conversation’s data tools', () => {
     tool('add_comment', { mode: 'jira' }),
     tool('open_tabs', { mode: 'local' }),
     tool('off_in_settings', { available: () => false }),
-    tool('rules_list', { aliasOf: 'list_rules' }),
   ];
   const names = (tools: McpToolDef[]) => tools.map((t) => t.name);
 
-  it('reads and drafts by default, never app plumbing or an old name', () => {
+  it('reads and drafts by default, as a client at Read does', () => {
     expect(names(dataTools(all, prefs()))).toEqual([
       'search_issues',
+      'refresh',
+      'get_settings',
       'list_rules',
       'draft_rule',
+      'preview_rules',
+      'get_rule_history',
       'add_timesheet_drafts',
     ]);
   });
 
-  it('adds changes with Read & write, but not tabs or rule writes', () => {
+  it('adds changes with Read & write; rules it proposes instead of saving', () => {
     expect(
       names(dataTools(all, prefs({ assistantAccess: 'read-write' }))),
     ).toEqual([
       'search_issues',
+      'refresh',
+      'get_settings',
       'list_rules',
       'draft_rule',
+      'preview_rules',
+      'get_rule_history',
       'add_timesheet_drafts',
       'mark_done',
       'add_comment',
+      'open_tabs',
     ]);
   });
 
   it('gives none while it is off, and none ticked off', () => {
     expect(dataTools(all, prefs({ assistantAccess: 'off' }))).toEqual([]);
     expect(
-      names(dataTools(all, prefs({ mcpDisabledTools: ['draft_rule'] }))),
+      names(dataTools(all, prefs({ disabledTools: ['draft_rule'] }))),
     ).not.toContain('draft_rule');
   });
 

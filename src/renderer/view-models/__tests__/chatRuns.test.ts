@@ -1,42 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { MockChatSummary, MockTurn } from '../../../test/conversations';
-import { answeringIds, chatTabsView, nextAnswered } from '../chatTabs';
+import { answeringIds, chatRunsView, nextAnswered } from '../chatRuns';
 
-const chat = (id: string, title: string) =>
+const chat = (id: string, title: string, hasDraft = false) =>
   MockChatSummary({
     conversation: { ...MockChatSummary().conversation, id, title },
+    hasDraft,
   });
 
-describe('the status bar’s chat tabs', () => {
-  it('are the chats in their order, each with its mark', () => {
-    const tabs = chatTabsView({
-      tabs: ['c1', 'c2', 'c3'],
-      chats: [chat('c1', 'One'), chat('c2', 'Two'), chat('c3', 'Three')],
+describe('the status bar’s runs', () => {
+  it('are the chats the Assistant is busy with or done for you, in their order', () => {
+    const runs = chatRunsView({
+      chats: [
+        chat('c1', 'One'),
+        chat('c2', 'Two'),
+        chat('c3', 'Three'),
+        chat('c4', 'Four', true),
+      ],
       turns: { t1: MockTurn({ conversationId: 'c1', state: 'running' }) },
       answered: new Set(['c3']),
     });
-    expect(tabs.map((tab) => [tab.title, tab.mark])).toEqual([
+    // A quiet chat isn't a run.
+    expect(runs.map((run) => [run.title, run.mark])).toEqual([
       ['One', 'answering'],
-      ['Two', null],
       ['Three', 'answered'],
+      ['Four', 'needsYou'],
     ]);
   });
 
   it('waits on you before an answer seen or not', () => {
-    const [tab] = chatTabsView({
-      tabs: ['c1'],
+    const [run] = chatRunsView({
       chats: [chat('c1', 'One')],
       turns: { t1: MockTurn({ conversationId: 'c1', state: 'waiting' }) },
       answered: new Set(['c1']),
     });
-    expect(tab.mark).toBe('needsYou');
+    expect(run.mark).toBe('needsYou');
   });
 
-  it('drops a deleted chat once the chats load, not before', () => {
-    const view = (chats?: ReturnType<typeof chat>[]) =>
-      chatTabsView({ tabs: ['gone'], chats, turns: {}, answered: new Set() });
-    expect(view(undefined)).toHaveLength(1);
-    expect(view([])).toEqual([]);
+  it('has none while the chats load', () => {
+    expect(
+      chatRunsView({ chats: undefined, turns: {}, answered: new Set() }),
+    ).toEqual([]);
   });
 
   it('marks an answer that finished while its chat wasn’t shown', () => {

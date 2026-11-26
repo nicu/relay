@@ -3,7 +3,7 @@ import { commandEntry } from '../view-models/commandEntry';
 import type { ConversationSummary } from '../../shared/conversations';
 import { useChatCommands } from '../hooks/useChatCommands';
 import { useChatPanelKey } from '../hooks/useChatPanelKey';
-import { useChatTabs } from '../hooks/useChatTabs';
+import { useChatRuns } from '../hooks/useChatRuns';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
@@ -11,15 +11,15 @@ import { useStore } from '../hooks/useStore';
 import { useWindowChat } from '../hooks/useWindowChat';
 import { StatusBarLayout } from '../layouts/StatusBarLayout';
 import { AssistantChatMarkPresenter } from '../presenters/AssistantChatMarkPresenter';
-import { ChatTabsPresenter } from '../presenters/ChatTabsPresenter';
+import { ChatRunsPresenter } from '../presenters/ChatRunsPresenter';
 
 /**
  * The window's status bar, under the page and the side panel. Its end is
- * the Assistant's (once a model is set up): the chats as tabs, ✦ for a
- * new chat and Chats. A tab shows its chat in the floating chat, or folds
- * it back (`assistant.showTab`); a middle-click or its menu closes it
- * (`assistant.closeTab`). Handles the window chat's commands
- * (`useChatCommands`), so Chats opens from its button.
+ * the Assistant's (once a model is set up): its runs (the chats it is
+ * answering in, waiting on you in, or has an answer you haven't seen in),
+ * ✦ for the chat (⌘J) and Chats. A run shows its chat in the floating chat
+ * (`assistant.open { chat }`), or folds it back. Handles the window chat's
+ * commands (`useChatCommands`), so Chats opens from its button.
  */
 export function StatusBarContainer({
   assistantOn,
@@ -31,16 +31,16 @@ export function StatusBarContainer({
 }) {
   return (
     <StatusBarLayout
-      end={assistantOn && <AssistantTabsContainer shown={chatShown} />}
+      end={assistantOn && <AssistantRunsContainer shown={chatShown} />}
     />
   );
 }
 
-function AssistantTabsContainer({ shown }: { shown: boolean }) {
+function AssistantRunsContainer({ shown }: { shown: boolean }) {
   const { shortcutFor } = usePlatform();
   const panelKey = useChatPanelKey();
   const chat = useWindowChat();
-  const tabs = useChatTabs(shown);
+  const runs = useChatRuns(shown);
   const openMenu = useContextMenu();
 
   // Chats: each with its state, as the Assistant page's rows.
@@ -53,47 +53,37 @@ function AssistantTabsContainer({ shown }: { shown: boolean }) {
   };
   const history = useChatCommands(chat, panelKey, markOf);
 
-  const close = (conversationId: string) =>
-    void runCommand('assistant.closeTab', { conversationId });
-  const tabMenu = (id: string, at: { x: number; y: number }) =>
+  // Pressed while its chat shows, the chat folds away.
+  const show = (id: string) =>
+    void (shown && runs.active === id
+      ? runCommand('assistant.minimize', undefined)
+      : runCommand('assistant.open', { chat: id }));
+  const runMenu = (id: string, at: { x: number; y: number }) =>
     void openMenu(
       [
-        commandEntry(
-          'assistant.showTab',
-          () => void runCommand('assistant.showTab', { conversationId: id }),
-          { label: 'Show' },
-        ),
-        { separator: true },
-        { label: 'Close tab', run: () => close(id) },
-        {
-          label: 'Close other tabs',
-          enabled: tabs.tabs.length > 1,
-          run: () => {
-            for (const tab of tabs.tabs) if (tab.id !== id) close(tab.id);
-          },
-        },
+        commandEntry('assistant.open', () => show(id), { label: 'Show' }),
+        ...(runs.runs.find((run) => run.id === id)?.mark === 'answered'
+          ? [{ label: 'Mark as seen', run: () => runs.seen(id) }]
+          : []),
       ],
       at,
-      { label: 'Chat tab' },
+      { label: 'Assistant run' },
     );
 
   return (
-    <ChatTabsPresenter
-      tabs={tabs.tabs}
-      active={tabs.active}
-      newShown={tabs.newShown}
-      onShow={(conversationId) =>
-        void runCommand('assistant.showTab', { conversationId })
-      }
-      onClose={close}
-      onTabMenu={tabMenu}
-      onNew={() =>
+    <ChatRunsPresenter
+      runs={runs.runs}
+      active={runs.active}
+      chatShown={shown}
+      onShow={show}
+      onRunMenu={runMenu}
+      onAssistant={() =>
         void runCommand(
-          tabs.newShown ? 'assistant.minimize' : 'assistant.newFloatChat',
+          shown ? 'assistant.minimize' : 'assistant.open',
           undefined,
         )
       }
-      newShortcut={shortcutFor('assistant.newFloatChat')}
+      assistantShortcut={shortcutFor('assistant.open')}
       historyRef={history.buttonRef}
       historyOpen={history.open}
       onHistory={() => void runCommand('assistant.history', undefined)}

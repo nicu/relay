@@ -446,6 +446,7 @@ export function openAccount(base: AppBase): AccountContext {
         changed: (touched) => data.sync.changed(touched),
       });
     const mcpTools = createMcpToolset({
+      made: inbox.made,
       queries,
       mutations: inbox.mutations,
       commands: context.commands,

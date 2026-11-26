@@ -483,6 +483,19 @@ export function askText(action: Action): string {
   }
 }
 
+/**
+ * The review's line under a rule's Jira action that asks first; a move's
+ * clears itself once the issue gets there another way.
+ */
+export function ruleAskNote(ruleName: string, action: Action) {
+  const who = ruleName ? `The rule “${ruleName}”` : 'A rule';
+  const base = `${who} asks before changing Jira: nothing changes until you approve it, and you can undo an approval.`;
+  const target = action.do === 'transition' ? action.to?.name : undefined;
+  return target
+    ? `${base} It clears itself once the issue reaches ${target}.`
+    : base;
+}
+
 /** Whether saving would move anything in Inbox: the question is asked only then. */
 export const impactMoves = (impact: SaveImpact | undefined): boolean =>
   !!impact && impact.comesIn + impact.leaves > 0;

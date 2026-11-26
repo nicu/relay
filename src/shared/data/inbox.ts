@@ -123,13 +123,14 @@ export interface InboxRule {
   reason: string;
 }
 
-/** A Jira change a rule wants to make, waiting for the user. */
+/**
+ * An Assistant draft a rule asked for, waiting for the user. (A rule's Jira
+ * change waits in the review instead: query `ruleAsks`.)
+ */
 export interface InboxAsk {
   id: string;
-  /** "Move to Ready to test - UAT", "Comment “Passed dev testing…”". */
+  /** "Test instructions ready to review". */
   text: string;
-  /** Status the issue must reach for the ask to clear itself, for moves. */
-  target?: string;
   /**
    * Ask the Assistant: a draft waiting in a conversation, "Test instructions
    * ready to review". Clears itself once the draft is posted, saved or

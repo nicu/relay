@@ -78,6 +78,7 @@ const PARAMS: Record<(typeof WORKER_QUERIES)[number], unknown> = {
   skills: {},
   rules: {},
   ruleRuns: { id: 'rule-1' },
+  ruleAsks: {},
   notifications: {},
   changeSets: {},
   mcpRequests: {},

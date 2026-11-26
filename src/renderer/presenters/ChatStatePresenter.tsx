@@ -1,5 +1,5 @@
 import { Dot, Loader } from '../primitives';
-import type { ChatMark } from '../view-models/chatTabs';
+import type { ChatMark } from '../view-models/chatRuns';
 import styles from './ChatStatePresenter.module.css';
 
 const TITLES: Record<ChatMark, string> = {

@@ -10,6 +10,7 @@ import {
   ready,
   ruleAsks,
   show,
+  sidebarStatus,
   toast,
   undo,
   waiting,
@@ -140,53 +141,47 @@ test('the list filters by what rules do', async ({ page }) => {
   await expect(page.getByTestId('rule-row')).toHaveCount(13);
 });
 
-test('approving a rule’s move makes the move', async ({ page }) => {
+// A rule's Jira action that asks first waits in the review with MCP
+// requests and change sets, never Inbox (Inbox is for Jira).
+const reviewStatus = (page: Page) =>
+  sidebarStatus(page).getByTestId('review-status');
+const askDialog = (page: Page) => page.getByTestId('rule-ask-dialog');
+
+test('approving a rule’s move makes the move, from the review', async ({
+  page,
+}) => {
   await ready(page);
   await ruleAsks(page, 'NW-220', {
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });
 
-  await expect(page.getByTestId('group-header-title').first()).toHaveText(
-    'Asks first',
+  // Nothing in Inbox: it waits in the review.
+  await expect(inboxRow(page, 'NW-220')).toHaveCount(0);
+  await expect(reviewStatus(page)).toHaveText(/1 to review/);
+  await reviewStatus(page).click();
+  await expect(page.getByTestId('rule-ask-dialog-title')).toHaveText(
+    'Move to Done · NW-220',
   );
-  const ask = inboxRow(page, 'NW-220');
-  await expect(ask.getByTestId('inbox-item-summary')).toHaveText(
-    'Move to Done',
+  await expect(page.getByTestId('rule-ask-note')).toContainText(
+    'The rule “Wants a Jira change” asks before changing Jira',
   );
-
-  await ask.click();
-
-  await expect(page.getByTestId('issue-reason-ask')).toHaveText('Move to Done');
-  await expect(page.getByTestId('issue-reason-ask-note')).toContainText(
-    'nothing happens until you approve',
-  );
-  await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(waiting(page)).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Approve' }).click();
+  await page.getByTestId('rule-ask-approve').click();
 
   await expect(toast(page)).toHaveText('Moved NW-220 to Done');
-  await expect(ask).toHaveCount(0);
+  await expect(askDialog(page)).toHaveCount(0);
+  await expect(reviewStatus(page)).toHaveCount(0);
   await expect(waiting(page)).toHaveText('1');
 
   await page.getByTestId('toast-action').click();
   await expect(toast(page)).toContainText('Undone:');
   await expect(waiting(page)).toHaveCount(0);
-  await expect(ask).toBeVisible();
+  await expect(reviewStatus(page)).toHaveText(/1 to review/);
 
-  await show(page, 'myWork');
-  await expect(
-    page.locator('[data-testid="issue-row"][data-issue-key="NW-220"]'),
-  ).toBeVisible();
-  // In progress holds NW-210 (release readiness's demo issue) and NW-250
-  // (the possible regression's demo bug) too.
-  await expect(page.getByTestId('group-header-count')).toHaveText([
-    '3',
-    '5',
-    '1',
-    '1',
-  ]);
+  await openIssue(page, 'NW-220');
+  await expect(issueStatus(page)).toHaveText('In Progress');
 });
 
 test('approving a rule’s comment posts the comment', async ({ page }) => {
@@ -195,11 +190,12 @@ test('approving a rule’s comment posts the comment', async ({ page }) => {
     do: 'comment',
     text: 'Blocked until the stock feed survives a restart',
   });
-  await inboxRow(page, 'NW-220').click();
-  await expect(page.getByTestId('issue-reason-ask')).toContainText(
+  await reviewStatus(page).click();
+  await expect(page.getByTestId('rule-ask-row')).toContainText(
     'Blocked until the stock feed survives a restart',
   );
-  await page.getByRole('button', { name: 'Approve' }).click();
+  // ↵ approves.
+  await page.keyboard.press('Enter');
 
   await expect(waiting(page)).toHaveText('1');
   await openIssue(page, 'NW-220');
@@ -210,19 +206,24 @@ test('approving a rule’s comment posts the comment', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('leaving an ask with Done changes nothing', async ({ page }) => {
+test('dismissing a rule’s change writes nothing, and undo brings it back', async ({
+  page,
+}) => {
   await ready(page);
   await ruleAsks(page, 'NW-220', {
     do: 'transition',
     to: { id: '10002', name: 'Done' },
   });
-  await inboxRow(page, 'NW-220').click();
-  await expect(issueStatus(page)).toHaveText('In Progress');
+  await reviewStatus(page).click();
+  await page.getByTestId('rule-ask-dismiss').click();
 
-  await page.getByRole('button', { name: 'Done' }).last().click();
-
-  await expect(inboxRow(page, 'NW-220')).toHaveCount(0);
+  await expect(askDialog(page)).toHaveCount(0);
+  await expect(reviewStatus(page)).toHaveCount(0);
   await expect(waiting(page)).toHaveCount(0);
+
+  await undo(page, 'Dismiss the rule’s change');
+  await expect(askDialog(page)).toBeVisible();
+  await expect(reviewStatus(page)).toHaveText(/1 to review/);
 });
 
 test('rules after sync turn off and on again from ⌘K', async ({ page }) => {

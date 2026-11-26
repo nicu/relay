@@ -1,22 +1,24 @@
 // The window's Assistant chat (docs/assistant.md › Where it shows): one
-// panel floating over the page, above the status bar, or the Assistant
-// page. The status bar holds its chats as tabs; a tab shows its chat in
-// the panel, and the panel folds back into its tab. A new chat (nothing
-// asked yet) is about its context: what ✦ pinned, else what the page
-// shows, until its first question tags it. Decided here, pure, so every
-// place draws the same chat the same way.
+// chat at two sizes, a panel floating over the page above the status bar,
+// or the Assistant page. The status bar shows the Assistant's runs, not
+// chats. A new chat (nothing asked yet) is about its context: what was
+// opened on (`assistant.open { subject }`), else what the page shows,
+// until its first question tags it. Decided here, pure, so every place
+// draws the same chat the same way.
 
 import type { IssueRef } from './data/models';
-import type {
-  Conversation,
-  ConversationScope,
-  NewChatAbout,
+import {
+  scopeLabel,
+  type Conversation,
+  type ConversationScope,
+  type NewChatAbout,
 } from './conversations';
 import { issueKeyProject } from './issue-key';
+import { RELEASE_PAGE, releaseKeyName, releasePage } from './pages';
 
 /** One window's chat. */
 export interface AssistantChatState {
-  /** The floating panel shows; else only the status bar's tabs do. */
+  /** The floating panel shows; else it is folded away. */
   open: boolean;
   /** The conversation shown; null: a new chat, nothing asked yet. */
   conversationId: string | null;
@@ -30,8 +32,6 @@ export interface AssistantChatState {
    * shows it; another selection, or ✦, brings one back.
    */
   dismissed: string | null;
-  /** The chats in the status bar, oldest first. */
-  tabs: string[];
 }
 
 export const CHAT_START: AssistantChatState = {
@@ -39,19 +39,9 @@ export const CHAT_START: AssistantChatState = {
   conversationId: null,
   newScope: null,
   dismissed: null,
-  tabs: [],
 };
 
-/** At most this many tabs; the oldest goes first. */
-export const MAX_CHAT_TABS = 12;
-
-const withTab = (tabs: readonly string[], id: string): string[] =>
-  tabs.includes(id) ? [...tabs] : [...tabs, id].slice(-MAX_CHAT_TABS);
-
-/**
- * Shows a stored conversation (a tab, a Chats pick, the page's chat coming
- * back), its tab added.
- */
+/** Shows a stored conversation (a run, a Chats pick, the page's chat coming back). */
 export const showConversation = (
   state: AssistantChatState,
   conversationId: string,
@@ -59,7 +49,6 @@ export const showConversation = (
   ...state,
   conversationId,
   newScope: null,
-  tabs: withTab(state.tabs, conversationId),
 });
 
 /** New chat: nothing asked yet, about `newScope` (none: the page's). */
@@ -73,12 +62,12 @@ export const newChat = (
   dismissed: null,
 });
 
-/** Asked in: the conversation its first question made shows, as a tab. */
+/** Asked in: the conversation its first question made shows. */
 export const chatStarted = showConversation;
 
 /**
- * ✦ (`assistant.chatAbout`) on `key`: a new chat about it, its words kept
- * in its box; the chat shown before stays in its tab.
+ * `assistant.open { subject }` on `key`: a new chat about it, its words
+ * kept in its box; the chat shown before stays in Chats.
  */
 export const chatAbout = (
   state: AssistantChatState,
@@ -86,45 +75,19 @@ export const chatAbout = (
 ): AssistantChatState => ({ ...newChat(state, key), open: true });
 
 /**
- * A tab pressed: its chat in the panel; pressed while it shows, the panel
- * folds back into it.
+ * The chat shown leaves the panel (deleted, closed): the panel closes and
+ * the next ⌘J is a new chat.
  */
-export function pressTab(
+export function closeShown(
   state: AssistantChatState,
   conversationId: string,
 ): AssistantChatState {
-  if (state.open && state.conversationId === conversationId) {
-    return { ...state, open: false };
-  }
-  return { ...showConversation(state, conversationId), open: true };
+  if (state.conversationId !== conversationId) return state;
+  return { ...newChat(state), open: false };
 }
 
 /**
- * ✦ in the status bar: the new chat in the panel; pressed while it shows,
- * the panel folds away.
- */
-export function pressNew(state: AssistantChatState): AssistantChatState {
-  if (state.open && state.conversationId === null) {
-    return { ...state, open: false };
-  }
-  return { ...newChat(state), open: true };
-}
-
-/**
- * A tab closed: it leaves the status bar (the chat stays in Chats). Shown
- * in the panel, the panel closes and the next ✦ is a new chat.
- */
-export function closeTab(
-  state: AssistantChatState,
-  conversationId: string,
-): AssistantChatState {
-  const tabs = state.tabs.filter((id) => id !== conversationId);
-  if (state.conversationId !== conversationId) return { ...state, tabs };
-  return { ...newChat(state), tabs, open: false };
-}
-
-/**
- * What a new chat is about: what ✦ pinned, else what the page shows
+ * What a new chat is about: what it was opened on, else what the page shows
  * (`pageKey`: an issue's or an epic's key, `project:PAY`, `rule:id`).
  */
 export function chatContext(
@@ -158,6 +121,8 @@ export function chatScopeKey(
       return `project:${scope.key}`;
     case 'rule':
       return `rule:${scope.id}`;
+    case 'release':
+      return releasePage(scope.name);
     default:
       return null;
   }
@@ -168,13 +133,45 @@ export function newChatScopeKey(about: NewChatAbout): string | null {
   return about.kind === 'project' ? `project:${about.key}` : null;
 }
 
-/** The general scope a key names: a project's or a rule's; none for an issue. */
+/** The general scope a key names: a project's, a rule's or a release's; none for issues. */
 export function keyScope(key: string | null): ConversationScope | undefined {
   if (key?.startsWith('project:'))
     return { kind: 'project', key: key.slice(8) };
   if (key?.startsWith('rule:')) return { kind: 'rule', id: key.slice(5) };
+  if (key?.startsWith(RELEASE_PAGE))
+    return {
+      kind: 'release',
+      name: releaseKeyName(key.slice(RELEASE_PAGE.length)),
+    };
   return undefined;
 }
+
+/** Several rows as one chat's context: `issues:PAY-1 PAY-4`. */
+export const ISSUES_KEY = 'issues:';
+
+/** The context key of several selected rows; one row's is its own key. */
+export const issuesKey = (keys: readonly string[]): string | null =>
+  keys.length === 0
+    ? null
+    : keys.length === 1
+      ? keys[0]
+      : ISSUES_KEY + keys.join(' ');
+
+/** The issues a context key tags: an issue's or an epic's key, or several rows'; none for a scope. */
+export function keyIssues(key: string | null): string[] {
+  if (!key || keyScope(key)) return [];
+  return key.startsWith(ISSUES_KEY)
+    ? key.slice(ISSUES_KEY.length).split(' ').filter(Boolean)
+    : [key];
+}
+
+/** The one issue (or epic) a context key is about; none for several or a scope. */
+export const keyIssue = (key: string | null): string | undefined => {
+  const keys = keyIssues(key);
+  return keys.length === 1 && !key?.startsWith(ISSUES_KEY)
+    ? keys[0]
+    : undefined;
+};
 
 /**
  * A level of a chat's scope (`Relay app › ⚡ APP-23 › ✓ APP-30`): what its
@@ -183,7 +180,14 @@ export function keyScope(key: string | null): ConversationScope | undefined {
 export interface TrailLevel {
   /** Its scope key. */
   key: string | null;
-  kind: 'project' | 'epic' | 'issue' | 'rule' | 'general';
+  kind:
+    | 'project'
+    | 'epic'
+    | 'issue'
+    | 'issues'
+    | 'rule'
+    | 'release'
+    | 'general';
   /** Its name: a project's or an epic's, an issue's key. */
   label: string;
   /** An epic's key, when its name is the label (the step's tooltip). */
@@ -225,6 +229,21 @@ export function chatTrail({
   }
   if (key.startsWith('rule:')) {
     return [{ key, kind: 'rule', label: ruleName ?? 'Rule', current: true }];
+  }
+  const scope = keyScope(key);
+  if (scope?.kind === 'release') {
+    return [{ key, kind: 'release', label: scopeLabel(scope), current: true }];
+  }
+  if (key.startsWith(ISSUES_KEY)) {
+    const keys = keyIssues(key);
+    return [
+      {
+        key,
+        kind: 'issues',
+        label: scopeLabel({ kind: 'issues', keys }),
+        current: true,
+      },
+    ];
   }
   const projectKey = key.startsWith('project:')
     ? key.slice(8)

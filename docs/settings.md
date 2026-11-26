@@ -60,9 +60,9 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - What leaves this computer: nothing while off or when the endpoint is local (localhost, 127.x); otherwise the issue and excerpts of its repositories go to Anthropic, OpenAI or the endpoint when the Assistant runs.
 - **Access** (docs/security.md › Access, docs/mcp-server.md, docs/plugins.md, docs/assistant.md › Access):
   - Local MCP server: On / Off (`mcpServer`) with its status beside it; Port (`mcpPort`). There's no server level: each client carries its own.
-  - One list of everything that can act on your data (`access-list`): Relay's Assistant (`assistantAccess`), each MCP client of the account (its ⋯: Copy config, Copy token, Regenerate token…, Remove…), each plugin, each with the same Off / Read / Read & write; then Add client. Giving any row more asks first (security.md › Settings that widen access).
-  - Ask before changes (`askBeforeChanges`, on by default): changes to Jira, rules and skills, and actions on web pages wait for the user's OK in the review dialog, for every row alike. Allow Jira searches (`mcpAllowJql`), for every row, the Assistant included.
-  - Tools (`mcpDisabledTools`): folded under Choose tools…, with how many are on; what's ticked off is offered to no client and not to the Assistant.
+  - One level for every AI assistant (`access-list`'s `AI assistants` row, `assistantAccess`): Relay's Assistant and each MCP client of the account, listed under it (a client's ⋯: Copy config, Copy token, Regenerate token…, Remove…), then Add client. Then the plugins Relay doesn't ship, each with its own Off / Read / Read & write; one Relay ships has what its manifest asks and no row. Giving any level more asks first (security.md › Settings that widen access).
+  - Ask before changes (`askBeforeChanges`, on by default): changes to Jira, rules and skills, and actions on web pages wait for the user's OK in the review dialog, for every row alike. Allow Jira searches (`allowJiraSearch`), for every row, the Assistant included.
+  - Tools (`disabledTools`): folded under Choose tools…, with how many are on; what's ticked off is offered to no client and not to the Assistant.
   - Open in (docs/open-in-apps.md): Default app (`agentDefault`), Claude Code opens in (`claudeCodeIn`).
 
 ### Data

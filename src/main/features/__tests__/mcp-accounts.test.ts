@@ -102,6 +102,7 @@ function setUp() {
     toolset: { tools: () => [echoTool] },
     serverOn: () => false,
     disabledTools: () => new Set(),
+    assistantsLevel: () => 'read' as const,
     clientRemoved: () => {},
     errors: fakeErrors(),
   });
@@ -136,6 +137,7 @@ describe('MCP clients bound to their account', () => {
       toolset: { tools: () => [echoTool] },
       serverOn: () => false,
       disabledTools: () => new Set(),
+      assistantsLevel: () => 'read' as const,
       clientRemoved: () => {},
       errors: fakeErrors(),
     });
@@ -172,6 +174,7 @@ describe('The MCP server across a switch', () => {
     toolset: { tools: () => [] },
     serverOn: () => mode !== 'off',
     disabledTools: () => new Set<string>(),
+    assistantsLevel: () => 'read' as const,
     clientRemoved: () => {},
     errors: fakeErrors(),
   });

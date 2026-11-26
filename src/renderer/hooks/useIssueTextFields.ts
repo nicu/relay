@@ -99,9 +99,7 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
     runCommand('assistant.generateField', { issueKey, field })
       .then((started) =>
         started
-          ? runCommand('assistant.showChat', {
-              id: started.conversationId,
-            })
+          ? runCommand('assistant.open', { chat: started.conversationId })
           : undefined,
       )
       .catch((error: unknown) =>

@@ -4,14 +4,9 @@ import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { readSkills } from '../data/useSkills';
 import { selectedText } from '../lib/selectedText';
 import { menuOrigin } from './menuHost';
-import { requestChatFocus, showChat } from './useAssistantChat';
 import { skillMenuEntry } from './useChatSkills';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
-import {
-  selectConversation,
-  useConversationCursor,
-} from './useConversationCursor';
 import { showFieldInIssue } from './useFieldTabRequest';
 import { readStore } from './useStore';
 
@@ -58,8 +53,8 @@ export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
       : []),
     ...(quick.length + others.length > 0 ? [{ separator: true } as const] : []),
     commandEntry(
-      'assistant.chatAbout',
-      () => void runCommand('assistant.chatAbout', { key }),
+      'assistant.open',
+      () => void runCommand('assistant.open', { subject: key }),
       { label: 'Chat about it' },
     ),
     commandEntry(
@@ -75,19 +70,11 @@ export async function issueSkillEntries(key: string): Promise<MenuEntry[]> {
 /**
  * The window's Assistant commands that show something: running a skill
  * on an issue in a new chat tagging it, then showing that chat
- * (`assistant.showChat`: in the window's chat, or on the Assistant
- * page while it shows), the skills menu, and the Assistant page's
- * conversation and New conversation dialog. Mount once per window, with
- * `showAssistant` going to the Assistant page; while it's shown
- * (`assistantShown`) the page handles New conversation itself, so ⌘N is
- * its own there and New issue elsewhere.
+ * (`assistant.open { chat }`: in the window's chat, or on the Assistant
+ * page while it shows), and the skills menu. Mount once per window.
  */
-export function useAssistantCommands(
-  showAssistant: () => void,
-  assistantShown: boolean,
-) {
+export function useAssistantCommands() {
   const openMenu = useContextMenu();
-  const [, setCursor] = useConversationCursor();
 
   // Show in issue for a named field: the card showing the issue brings its
   // tab forward, else the issue opens with it (the chat card, the
@@ -116,20 +103,8 @@ export function useAssistantCommands(
       .then(
         (started) =>
           started &&
-          runCommand('assistant.showChat', {
-            id: started.conversationId,
-          }),
+          runCommand('assistant.open', { chat: started.conversationId }),
       );
-  });
-  // A chat by id where the chat shows: the page's while it's open, else
-  // the window's chat, pinned as its tab.
-  useCommandHandler('assistant.showChat', ({ id }) => {
-    if (assistantShown) {
-      selectConversation(id);
-      return;
-    }
-    showChat({ conversationId: id });
-    requestChatFocus();
   });
   useCommandHandler('issues.askAssistant', ({ key }) => {
     void issueSkillEntries(key).then((entries) =>
@@ -138,17 +113,4 @@ export function useAssistantCommands(
       }),
     );
   });
-  useCommandHandler('assistant.openChat', ({ id }) => {
-    selectConversation(id);
-    showAssistant();
-  });
-  useCommandHandler(
-    'assistant.newChat',
-    () => {
-      setCursor({ composing: true });
-      showAssistant();
-    },
-    !assistantShown,
-    true,
-  );
 }

@@ -3,7 +3,7 @@ import { createLocalStore, useLocalStore } from './localStore';
 /**
  * The Assistant page's state, shared by its list (main area), the open
  * conversation (right panel) and the window's commands
- * (`assistant.openChat`, `assistant.newChat`).
+ * (`assistant.open`, `assistant.new`).
  */
 export interface ConversationCursor {
   /** The conversation open in the panel. */

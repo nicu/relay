@@ -20,7 +20,7 @@ interface ConversationHeaderPresenterProps {
   keyLink?: IssueLinkActions & { href: string };
   /** Without an issue type: what leads the title (✦; a rule's chat ≡). */
   icon?: IconName;
-  /** New chat (`assistant.newChat`). */
+  /** New chat (`assistant.new`). */
   onNew: () => void;
   newShortcut?: string;
   /** Delete chat (`assistant.deleteChat`); none for a new chat. */
@@ -30,7 +30,7 @@ interface ConversationHeaderPresenterProps {
   historyOpen: boolean;
   onToggleHistory: () => void;
   historyShortcut?: string;
-  /** Back to the floating chat (`assistant.float`). */
+  /** Back to the floating chat (`assistant.open { size: 'float' }`). */
   onFloat: () => void;
   floatShortcut?: string;
 }

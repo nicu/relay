@@ -127,7 +127,7 @@ export function createConversationMutations(deps: {
         // Back, the chat it was on opens again.
         afterUndo:
           reopen && present.includes(reopen)
-            ? { id: 'assistant.openChat', params: { id: reopen } }
+            ? { id: 'assistant.open', params: { chat: reopen, size: 'page' } }
             : undefined,
         capture: () => {
           const snapshots = repo.snapshot(present);

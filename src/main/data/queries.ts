@@ -1,3 +1,4 @@
+import { askText } from '../../shared/rules/text';
 import { releaseKey } from '../../shared/release-readiness';
 import type { Person } from '../../shared/data/models';
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
@@ -460,6 +461,25 @@ export function createQueries(deps: {
           runs: deps.rules.runs(20),
         },
         syncedAt: synced(QUERY_TOPICS.rules(params)),
+      };
+    },
+    ruleAsks: () => {
+      // An Assistant draft's ask waits in Inbox; a Jira change in the review.
+      const asks = deps.rules.openAsks().filter((ask) => !ask.review);
+      const names = new Map(deps.rules.list().map((r) => [r.id, r.name]));
+      const issues = deps.issues.byKeys(asks.map((ask) => ask.issueKey));
+      return {
+        data: asks.map((ask) => ({
+          id: ask.id,
+          ruleId: ask.ruleId,
+          ruleName: names.get(ask.ruleId) ?? '',
+          issueKey: ask.issueKey,
+          issueSummary: issues.get(ask.issueKey)?.summary ?? '',
+          action: ask.action,
+          text: askText(ask.action),
+          createdAt: ask.createdAt,
+        })),
+        syncedAt: null,
       };
     },
     ruleRuns: (params) => {

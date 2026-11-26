@@ -260,7 +260,7 @@ const ASSISTANT: ActionSpec<Extract<Action, { do: 'assistant' }>> = {
   },
 };
 
-/** Changes Jira: asks first, as an Inbox item Approve runs. */
+/** Changes Jira: asks first, in the review, where Approve runs it. */
 const JIRA: ActionSpec<Action> = {
   onSubject(action, at) {
     const { run, rule, index, key, issueKey, eventId, say } = at;
@@ -278,7 +278,10 @@ const JIRA: ActionSpec<Action> = {
       resolvedAt: null,
     };
     run.emit({ kind: 'ask', ask });
-    say('asks_first', 'Waits for you in Inbox; approving makes the change');
+    say(
+      'asks_first',
+      'Waits for you in the review; approving makes the change',
+    );
   },
 };
 

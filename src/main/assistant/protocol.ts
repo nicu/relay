@@ -112,6 +112,11 @@ export type ToWorker =
       /** Relay's data tools the model may call (general conversations). */
       dataTools: DataToolSpec[];
       /**
+       * The toolsets the model starts with (shared/toolsets): it is offered
+       * their tools, and loads another's with `load_toolset`.
+       */
+      startToolsets: string[];
+      /**
        * Model calls the turn may make, the last one without tools: more for
        * a skill's code work than for a question (`stepLimit`).
        */

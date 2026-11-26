@@ -1,92 +1,81 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHAT_START,
-  MAX_CHAT_TABS,
   chatAbout,
   chatContext,
   chatScopeKey,
   chatStarted,
   chatTrail,
-  closeTab,
+  closeShown,
   dropContext,
+  issuesKey,
+  keyIssue,
+  keyIssues,
+  keyScope,
   newChat,
-  pressNew,
-  pressTab,
   showConversation,
 } from '../assistant-chat';
 
 const shown = showConversation(CHAT_START, 'c1');
 
 describe('the chat shown', () => {
-  it('starts as a new chat about nothing, no tabs', () => {
+  it('starts as a new chat about nothing, folded', () => {
     expect(CHAT_START).toMatchObject({
       open: false,
       conversationId: null,
       newScope: null,
-      tabs: [],
     });
   });
 
-  it('shows a picked chat as a tab until another is picked or started', () => {
-    expect(shown).toMatchObject({ conversationId: 'c1', tabs: ['c1'] });
+  it('shows a picked chat until another is picked or started', () => {
+    expect(shown).toMatchObject({ conversationId: 'c1' });
     const fresh = newChat(shown);
     expect(fresh.conversationId).toBeNull();
-    // The chat shown before keeps its tab.
-    expect(fresh.tabs).toEqual(['c1']);
-    expect(chatStarted(fresh, 'c2').tabs).toEqual(['c1', 'c2']);
+    expect(chatStarted(fresh, 'c2').conversationId).toBe('c2');
   });
 
-  it('keeps each chat once, the oldest dropped past the most', () => {
-    expect(showConversation(shown, 'c1').tabs).toEqual(['c1']);
-    let many = CHAT_START;
-    for (let i = 0; i <= MAX_CHAT_TABS; i++) {
-      many = showConversation(many, `c${i}`);
-    }
-    expect(many.tabs).toHaveLength(MAX_CHAT_TABS);
-    expect(many.tabs[0]).toBe('c1');
-  });
-});
-
-describe('the status bar', () => {
-  it('a tab shows its chat, and folds it pressed again', () => {
-    const open = pressTab(shown, 'c2');
-    expect(open).toMatchObject({ open: true, conversationId: 'c2' });
-    expect(open.tabs).toEqual(['c1', 'c2']);
-    const folded = pressTab(open, 'c2');
-    expect(folded).toMatchObject({ open: false, conversationId: 'c2' });
-    expect(folded.tabs).toEqual(['c1', 'c2']);
-  });
-
-  it('✦ shows the new chat, and folds it pressed again', () => {
-    const fresh = pressNew({ ...shown, open: true });
-    expect(fresh).toMatchObject({ open: true, conversationId: null });
-    expect(pressNew(fresh).open).toBe(false);
-  });
-
-  it('closing the tab shown closes the panel; another just goes', () => {
+  it('closing the chat shown folds the panel to a new chat; another changes nothing', () => {
     const two = { ...showConversation(shown, 'c2'), open: true };
-    expect(closeTab(two, 'c1')).toMatchObject({
-      open: true,
-      conversationId: 'c2',
-      tabs: ['c2'],
-    });
-    expect(closeTab(two, 'c2')).toMatchObject({
+    expect(closeShown(two, 'c1')).toBe(two);
+    expect(closeShown(two, 'c2')).toMatchObject({
       open: false,
       conversationId: null,
-      tabs: ['c1'],
     });
   });
 });
 
 describe('chatAbout', () => {
-  it('opens a new chat about the key, the chat shown keeping its tab', () => {
-    const about = chatAbout(shown, 'APP-30');
-    expect(about).toMatchObject({
+  it('opens a new chat about the key', () => {
+    expect(chatAbout(shown, 'APP-30')).toMatchObject({
       open: true,
       conversationId: null,
       newScope: 'APP-30',
-      tabs: ['c1'],
     });
+  });
+});
+
+describe('a context key', () => {
+  it('names several rows as one, one row as its own key', () => {
+    expect(issuesKey(['A-1', 'A-2'])).toBe('issues:A-1 A-2');
+    expect(issuesKey(['A-1'])).toBe('A-1');
+    expect(issuesKey([])).toBeNull();
+    expect(keyIssues('issues:A-1 A-2')).toEqual(['A-1', 'A-2']);
+    expect(keyIssue('issues:A-1 A-2')).toBeUndefined();
+    expect(keyIssue('A-1')).toBe('A-1');
+    expect(keyIssues('project:A')).toEqual([]);
+  });
+
+  it('reads a release page as a release, by name', () => {
+    expect(keyScope('release:#4.2')).toEqual({ kind: 'release', name: '4.2' });
+    expect(chatScopeKey({ scope: { kind: 'release', name: '4.2' } })).toBe(
+      'release:#4.2',
+    );
+    expect(chatTrail({ key: 'release:#4.2' })).toMatchObject([
+      { kind: 'release', label: 'Release 4.2', current: true },
+    ]);
+    expect(chatTrail({ key: 'issues:A-1 A-2' })).toMatchObject([
+      { kind: 'issues', label: 'A-1 and A-2' },
+    ]);
   });
 });
 

@@ -262,4 +262,16 @@ describe('a variant’s shortcut', () => {
       params: undefined,
     });
   });
+
+  it('moves the chat to its other size with ⇧⌘A: assistant.open { size: swap }', () => {
+    const everywhere = SHORTCUT_GROUPS.find((g) => g.title === 'Everywhere');
+    expect(everywhere?.ids).toContain('assistant.open#swap');
+    expect(shortcutLabel('assistant.open#swap')).toBe(
+      'Chat as a page or floating',
+    );
+    expect(bindingCall('assistant.open#swap')).toEqual({
+      id: 'assistant.open',
+      params: { size: 'swap' },
+    });
+  });
 });

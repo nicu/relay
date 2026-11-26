@@ -6,6 +6,7 @@
 // snooze and bring back run Inbox's main commands (`inbox.done`,
 // `inbox.dismiss`, `inbox.snooze`, `inbox.wake`), as the window's do.
 
+import { MANY_TARGETS } from '../../../shared/asking';
 import { z } from 'zod';
 import type { SnoozeCondition } from '../../../shared/data/inbox';
 import type { McpWriteCall } from '../../db/mcp-requests';
@@ -23,7 +24,7 @@ import {
 /** Ids per call: a client can't sweep Inbox in one go. */
 const MAX_IDS = 20;
 /** More items than this leaving Inbox at once asks first (when approval is on). */
-const ASK_ABOVE = 3;
+const ASK_ABOVE = MANY_TARGETS;
 
 /** What a clearing tool's description adds. */
 const MANY = ` More than ${ASK_ABOVE} items at once may wait for the user's approval (\`status: "pending"\`, see get_request).`;
@@ -70,7 +71,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         ...clears,
         call: call(found),
         summary: phrase(what),
-        ask: true,
+        targets: found.length,
       });
       return result.ok
         ? ok({ ...(result.data as Record<string, unknown>), ...extra })

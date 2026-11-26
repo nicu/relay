@@ -285,8 +285,8 @@ type JiraAction =
 /**
  * A rule that wants a Jira change, and what it leaves after a sync: an ask.
  * Rules only ask on a sync, which the demo never has, so the rule is saved as
- * the app saves one and its ask seeded as the engine stores it; Inbox then
- * reads it like any other.
+ * the app saves one and its ask seeded as the engine stores it; the review
+ * then reads it like any other (never Inbox).
  */
 export async function ruleAsks(page: Page, key: string, action: JiraAction) {
   const id = `e2e-${key}-${action.do}`;

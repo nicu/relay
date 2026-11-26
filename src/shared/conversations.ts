@@ -145,7 +145,9 @@ export type WorkScope =
  */
 export type ConversationScope =
   | Exclude<WorkScope, { kind: 'issues' } | { kind: 'epic' }>
-  | { kind: 'rule'; id: string };
+  | { kind: 'rule'; id: string }
+  /** A release by name, across the projects it's in (`4.2`). */
+  | { kind: 'release'; name: string };
 
 /**
  * What a chat asked about `scope` starts with: issues and an epic as its
@@ -244,6 +246,8 @@ export function scopeLabel(
       return scope.jql ? `JQL: ${scope.jql}` : 'JQL';
     case 'rule':
       return 'About a rule';
+    case 'release':
+      return `Release ${scope.name}`;
     default:
       return 'General';
   }

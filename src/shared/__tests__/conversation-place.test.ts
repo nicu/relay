@@ -232,6 +232,15 @@ describe('a new chat’s context', () => {
     expect(contextOfKey(null)).toBeUndefined();
   });
 
+  it('tags every row of several, and scopes a release', () => {
+    expect(contextOfKey('issues:PAY-1 PAY-4')).toEqual({
+      tags: ['PAY-1', 'PAY-4'],
+    });
+    expect(contextOfKey('release:#4.2')).toEqual({
+      scope: { kind: 'release', name: '4.2' },
+    });
+  });
+
   it('is what the chat starts with, until it exists', () => {
     const place: ConversationPlace = {
       detail: null,

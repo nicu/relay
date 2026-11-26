@@ -48,7 +48,7 @@ export function AssistantNewChatContextContainer() {
               )}
               // As # in the box would: the chat tags it (`#KEY` in its box).
               onOpen={(item) =>
-                void runCommand('assistant.chatAbout', { key: item.key })
+                void runCommand('assistant.open', { subject: item.key })
               }
               onMenu={(item, at) => rowMenu(item.key, at)}
             />

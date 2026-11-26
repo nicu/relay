@@ -1,4 +1,4 @@
-import { chatTrail, keyScope } from '../../shared/assistant-chat';
+import { chatTrail, keyIssue } from '../../shared/assistant-chat';
 import { issueTypeKind } from '../../shared/workflow';
 import { useIssueField } from '../data/useIssueDetails';
 import { useRules } from '../data/useRules';
@@ -11,7 +11,7 @@ import { useStore } from './useStore';
  */
 export function useChatTrail(key: string | null, epicHint = false) {
   const issue = useIssueField(
-    key && !keyScope(key) ? key : '',
+    keyIssue(key) ?? '',
     (fields) => fields?.issue,
   ).data;
   const isEpic = epicHint || issueTypeKind(issue?.type ?? '') === 'epic';

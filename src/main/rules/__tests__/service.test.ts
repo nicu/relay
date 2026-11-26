@@ -709,6 +709,9 @@ describe('a Jira action', () => {
       },
     ]);
     expect(result?.subjects[0].rules[0].actions[0].status).toBe('asks_first');
+    // It waits in the review, not Inbox: Inbox is for Jira.
+    const { items } = buildInbox(world.service.inboxInputs());
+    expect(items.filter((item) => item.group === 'ask')).toEqual([]);
   });
 
   it('asks once for one event', () => {

@@ -41,7 +41,7 @@ const MODE_NOTE: Record<McpToolInfo['mode'], string | undefined> = {
  * The tools the Assistant and MCP clients get (store `mcp.status`), by
  * feature, as a grouped outline like My work's, under a search (Settings ›
  * Access › Choose tools…). A tool's switch or Space on it, a feature's switch or Space on its
- * header, All and None change preference `mcpDisabledTools` at once; it
+ * header, All and None change preference `disabledTools` at once; it
  * lists the off ones, so a tool added later starts on.
  */
 export function SettingsMcpToolsContainer({
@@ -88,7 +88,7 @@ export function SettingsMcpToolsContainer({
 
   const save = (next: Set<string>) =>
     void runCommand('settings.set', {
-      key: 'mcpDisabledTools',
+      key: 'disabledTools',
       value: [...next].sort(),
     });
   /** Turns these on or off, the others as they are. */

@@ -279,31 +279,24 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   await expect(page.getByText('This page', { exact: true })).toBeVisible();
   await press(page, 'Escape');
 
-  // Asked: the chat is a tab in the status bar, on while it shows.
+  // Asked: the chat holds its question; its context goes.
   await box.click();
   await page.keyboard.type('what is left?');
   await press(page, 'Enter');
-  const tabs = page.getByTestId('chat-tabs');
-  const tab = tabs.getByRole('tab', { name: /what is left/ });
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(chatTitle(page)).toContainText('what is left');
   await expect(context).toHaveCount(0);
 
-  // Minimise folds it into its tab; the tab brings it back.
+  // Minimise folds it away; ✦ in the status bar (⌘J) brings it back as it was.
   await page.getByTestId('chat-window-minimize').click();
   await expect(chat).toHaveCount(0);
-  await expect(tab).toHaveAttribute('aria-selected', 'false');
-  await tab.click();
+  await page.getByTestId('status-bar-assistant').click();
   await expect(chat).toBeVisible();
+  await expect(chatTitle(page)).toContainText('what is left');
 
   // Another page: the chat is still there, as it was.
   await press(page, 'Mod+2');
   await expect(chat).toBeVisible();
   await expect(chatTitle(page)).toContainText('what is left');
-
-  // ✦ in the status bar: a new chat, the asked one keeping its tab.
-  await page.getByTestId('status-bar-assistant').click();
-  await expect(chatTitle(page)).toHaveText('New chat');
-  await expect(tab).toHaveAttribute('aria-selected', 'false');
 
   // Chats, from the status bar: All chats, then New chat.
   await page.getByTestId('status-bar-history').click();
@@ -312,7 +305,6 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   await press(page, 'Escape');
 
   // Expanded, it's the Assistant page; Float brings it back over the page.
-  await tab.click();
   await page.getByTestId('chat-window-expand').click();
   await expect(page.getByTestId('assistant-float')).toHaveCount(0);
   await page.getByTestId('chat-header-float').click();
@@ -337,11 +329,12 @@ test('the floating chat stays as pages change, its chats as status bar tabs', as
   await press(page, 'Mod+J');
   await expect(chat).toHaveCount(0);
 
-  // × closes the chat and its tab; it stays in Chats.
-  await tab.click();
+  // × closes the chat; it stays in Chats, and ⌘J starts a new one.
+  await press(page, 'Mod+J');
   await page.getByTestId('chat-window-close').click();
   await expect(chat).toHaveCount(0);
-  await expect(tab).toHaveCount(0);
+  await press(page, 'Mod+J');
+  await expect(chatTitle(page)).toHaveText('New chat');
 });
 
 test('Deselect All on any issue list, from ⌘K', async ({ page }) => {

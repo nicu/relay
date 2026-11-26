@@ -38,7 +38,7 @@ import type { WorkedOn } from '../worked-on';
 import type { IssueMention } from '../mentions';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
-import type { ProjectStatuses, RulesData } from './rules';
+import type { PendingRuleAsk, ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
 import type { ErrorsPage, ErrorsQuery } from '../errors';
 import type { Capture } from '../captures';
@@ -184,6 +184,12 @@ export interface QueryMap {
   rules: Spec<Record<string, never>, RulesData>;
   /** The newest applied runs one rule matched in, newest first (a rule chat's context). */
   ruleRuns: Spec<{ id: string } & PageParams, Page<RuleRunEntry>>;
+  /**
+   * Rules' Jira actions waiting for the user, oldest first: reviewed with
+   * the change sets and MCP requests, in their dialog and `N to review`;
+   * never Inbox.
+   */
+  ruleAsks: Spec<Record<string, never>, PendingRuleAsk[]>;
   /** Statuses of the projects the user has issues in. */
   projectStatuses: Spec<Record<string, never>, ProjectStatuses[]>;
   /** Desktop notifications shown, newest first, a page at a time (`before`: an id). */
@@ -388,6 +394,7 @@ export const QUERY_TOPICS: {
   comments: () => topics.search(),
   rules: () => topics.rules(),
   ruleRuns: () => topics.rules(),
+  ruleAsks: () => topics.inbox(),
   projectStatuses: () => topics.statuses(),
   notifications: () => topics.notifications(),
   issueActivity: () => topics.inbox(),

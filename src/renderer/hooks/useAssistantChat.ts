@@ -1,38 +1,16 @@
 import {
   CHAT_START,
-  closeTab,
+  closeShown,
   newChat,
   showConversation,
   type AssistantChatState,
 } from '../../shared/assistant-chat';
 import { createLocalStore, useLocalStore } from './localStore';
-import { readAccountItem, writeAccountItem } from './accountStorage';
 
 export type { AssistantScope } from '../../shared/pages';
 export { ruleScope, scopeIssueOf } from '../../shared/pages';
 
-/** The status bar's chat tabs, kept across launches: they name the shown
- * account's conversations (accountStorage.ts). */
-const TABS_KEY = 'relay.assistant.tabs';
-
-function storedTabs(): string[] {
-  try {
-    // The tabs kept before go to the first account that opens since.
-    const stored: unknown = JSON.parse(
-      readAccountItem(TABS_KEY, { moveOld: true }) ?? '[]',
-    );
-    return Array.isArray(stored)
-      ? stored.filter((id): id is string => typeof id === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-const state = createLocalStore<AssistantChatState>({
-  ...CHAT_START,
-  tabs: storedTabs(),
-});
+const state = createLocalStore<AssistantChatState>(CHAT_START);
 
 /** This window's chat (docs/ui-structure.md › The Assistant). */
 export function useAssistantChat() {
@@ -49,16 +27,9 @@ export function updateAssistantChat(
     | ((current: AssistantChatState) => AssistantChatState),
 ) {
   const current = state.get();
-  const value =
-    typeof next === 'function' ? next(current) : { ...current, ...next };
-  if (value.tabs !== current.tabs) {
-    try {
-      writeAccountItem(TABS_KEY, JSON.stringify(value.tabs));
-    } catch {
-      // Storage unavailable: the tabs last this session.
-    }
-  }
-  state.set(value);
+  state.set(
+    typeof next === 'function' ? next(current) : { ...current, ...next },
+  );
 }
 
 /** Shows the floating chat as it was. */
@@ -67,8 +38,8 @@ export function openChat() {
 }
 
 /**
- * Shows a conversation in the floating chat (a tab, a Chats pick, the
- * page's chat coming back, `issues.openChat`); null: a new chat.
+ * Shows a conversation in the floating chat (a run, a Chats pick, the
+ * page's chat coming back, `assistant.open { chat }`); null: a new chat.
  */
 export function showChat(chat: { conversationId: string | null }) {
   updateAssistantChat((current) => ({
@@ -143,22 +114,22 @@ function giveFocusBack(hadFocus: boolean, fallback: string) {
 }
 
 /**
- * Closes the floating chat (×, Esc) and its tab (the chat stays in Chats);
- * focus in it goes back where it was before.
+ * Closes the floating chat (×; the chat stays in Chats, the next ⌘J is a
+ * new chat); focus in it goes back where it was before.
  */
 export function closeChat() {
   const hadFocus = chatHasFocus();
   updateAssistantChat((now) =>
     now.conversationId
-      ? closeTab(now, now.conversationId)
+      ? closeShown(now, now.conversationId)
       : { ...now, open: false },
   );
   giveFocusBack(hadFocus, 'window-frame-main');
 }
 
 /**
- * Folds the floating chat into its status bar tab (Minimise); focus in it
- * goes back where it was before.
+ * Folds the floating chat away (Minimise; ⌘J brings it back as it was);
+ * focus in it goes back where it was before.
  */
 export function hideChat() {
   const hadFocus = chatHasFocus();

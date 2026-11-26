@@ -1,15 +1,7 @@
 import type { ElectronApplication, Page } from '@playwright/test';
 import { relaunch } from '../app';
 import { API, expect, failedSync, type FakeJira, test } from '../fake-jira';
-import {
-  approveNextDialog,
-  palette,
-  press,
-  ready,
-  show,
-  showErrors,
-  sidebarStatus,
-} from '../helpers';
+import { press, ready, show, showErrors, sidebarStatus } from '../helpers';
 
 /** One of the error pane's toolbar buttons, by the command it runs. */
 const tool = (page: Page, command: string) =>
@@ -33,23 +25,7 @@ async function refusedCreate(page: Page, jira: FakeJira) {
 
 /** The Worklogs CSV plugin runs once, then its process dies. */
 async function crashedPlugin(app: ElectronApplication, page: Page) {
-  // Turning it on asks first, in main's own dialog.
-  await approveNextDialog(app);
-  await palette(page, 'Settings › Access: Assistant, MCP clients and plugins');
-  await page
-    .getByTestId('palette-item')
-    .filter({
-      hasText: 'Settings › Access: Assistant, MCP clients and plugins',
-    })
-    .first()
-    .click();
-  await page
-    .locator(
-      '[data-testid="access-level"][data-access-row="plugin:worklogs-csv"]',
-    )
-    .getByTestId('access-level-read')
-    .click();
-  await page.keyboard.press('Escape');
+  // Export CSV ships with Relay: on from the start.
   await show(page, 'timesheet');
   await page
     .locator(

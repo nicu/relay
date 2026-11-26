@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MCP_TOOL_ALIASES, MCP_TOOL_GROUPS } from '../../../shared/mcp';
-import { TOOL_EFFECTS, toolEffect } from '../../../shared/access';
+import { MCP_TOOL_GROUPS } from '../../../shared/mcp';
+import { TOOL_EFFECTS } from '../../../shared/access';
 import { normalizePreferences } from '../../../shared/settings';
 import { toolHarness } from './harness';
 
@@ -118,15 +118,10 @@ const VERBS =
 
 describe('the toolset', () => {
   const harness = toolHarness();
-  const all = harness.tools;
-  const tools = all.filter((tool) => !tool.aliasOf);
-  const aliases = all.filter((tool) => tool.aliasOf);
+  const tools = harness.tools;
 
-  it('keeps every tool, in order, then the old names', () => {
+  it('keeps every tool, in order, and no old name', () => {
     expect(tools.map((tool) => tool.name)).toEqual(TOOLS);
-    expect(aliases.map((tool) => tool.name)).toEqual(
-      Object.keys(MCP_TOOL_ALIASES),
-    );
   });
 
   it('names every tool verb first (the browser’s keep their prefix)', () => {
@@ -135,44 +130,18 @@ describe('the toolset', () => {
     ).toEqual([]);
   });
 
-  it('keeps each old name as the tool it now is, saying so', async () => {
-    for (const [old, now] of Object.entries(MCP_TOOL_ALIASES)) {
-      const tool = tools.find((one) => one.name === now);
-      const alias = aliases.find((one) => one.name === old);
-      expect(tool, now).toBeDefined();
-      expect(TOOLS, old).not.toContain(old);
-      expect(alias).toMatchObject({
-        aliasOf: now,
-        mode: tool?.mode,
-        input: tool?.input,
-        description: `Old name of ${now}, kept for one release: call ${now} instead. It works the same.`,
-      });
-      expect(toolEffect(old)).toBe(TOOL_EFFECTS[now]);
-    }
-    // And runs it: the same answer under either name.
-    harness.addIssue('NW-1');
-    expect(await harness.call('get_comments', { key: 'NW-1' })).toEqual(
-      await harness.call('get_issue_comments', { key: 'NW-1' }),
-    );
-  });
-
-  it('moves a saved list of tools switched off to the new names', () => {
+  it('moves a saved list of tools switched off to the new names, under its old key too', () => {
     expect(
       normalizePreferences({
-        mcpDisabledTools: ['inbox_dismiss', 'list_issues'],
-      }).mcpDisabledTools,
+        disabledTools: ['inbox_dismiss', 'list_issues'],
+      }).disabledTools,
     ).toEqual(['mark_not_mine', 'list_issues']);
-  });
-
-  it('lists each old name in docs/mcp-server.md beside its new one', () => {
-    const doc = readFileSync(
-      path.resolve(__dirname, '../../../../docs/mcp-server.md'),
-      'utf8',
-    );
-    const rows = [
-      ...doc.matchAll(/^\| `([a-z_]+)` +\| `([a-z_]+)` +\|$/gm),
-    ].map(([, old, now]) => [old, now]);
-    expect(rows).toEqual(Object.entries(MCP_TOOL_ALIASES));
+    expect(
+      normalizePreferences({
+        mcpDisabledTools: ['rules_list'],
+        mcpAllowJql: true,
+      }),
+    ).toMatchObject({ disabledTools: ['list_rules'], allowJiraSearch: true });
   });
 
   it('files every tool under a group, so none lands in Other', () => {

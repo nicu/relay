@@ -20,7 +20,9 @@ import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer
  * Settings › Access's list (docs/security.md › Access): one level for every
  * AI assistant (`assistantAccess`): Relay's Assistant and each MCP client
  * of the shown account (store `mcp.status`), listed under it with their
- * menus, then Add client. Then the plugins Relay doesn't ship, each with
+ * menus, then Add client. Then the sites they may act on in the browser
+ * without asking (`browserSites`, granted once from the review), each with
+ * Remove. Then the plugins Relay doesn't ship, each with
  * its own level (one Relay ships has what its manifest asks, and no row).
  * Widening any level asks in main's own dialog first (`askFromWindow`).
  */
@@ -72,6 +74,18 @@ export function SettingsAccessListContainer({
     actions: [],
   }));
 
+  const siteItems = prefs.browserSites.map((site): SettingsListItem => ({
+    id: `site:${site}`,
+    name: site,
+    meta: 'AI assistants act in your browser here without asking',
+    actions: [
+      {
+        label: 'Remove',
+        onClick: () => void runCommand('browser.forgetSite', { host: site }),
+      },
+    ],
+  }));
+
   const pluginItems = plugins.map((plugin): SettingsListItem => {
     const view = pluginRowView(plugin);
     return {
@@ -120,6 +134,9 @@ export function SettingsAccessListContainer({
             ),
         }}
       />
+      {siteItems.length > 0 && (
+        <SettingsListPresenter empty="" items={siteItems} />
+      )}
       {pluginItems.length > 0 && (
         <SettingsListPresenter empty="" items={pluginItems} />
       )}

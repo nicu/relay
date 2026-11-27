@@ -334,6 +334,11 @@ export function createActionResolver(deps: ActionResolverDeps) {
           id: action.playbookId,
           keys: [action.key],
         });
+      case 'attachCapture':
+        return command('captures.attach', {
+          id: action.capture,
+          key: action.key,
+        });
       case 'addDecision': {
         const epicKey = extra.epicKey;
         if (!epicKey)

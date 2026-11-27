@@ -10,7 +10,7 @@ import type { AppContext } from '../core/context';
 import type { AccountContext } from './context';
 import { adoptAppSettings } from '../db/app-database';
 import { createScope } from './scope';
-import { ownerKey, removeRetiredFiles } from '../accounts';
+import { ownerKey } from '../accounts';
 import { openDatabase } from '../db/database';
 import { clearDataSizes } from '../db/storage';
 import { createSettings } from '../db/settings';
@@ -107,8 +107,6 @@ export function openAccount(base: AppBase): AccountContext {
   const { accounts } = base;
   const dbFile = accounts.dbFile;
   const db = openDatabase(dbFile);
-  // Product knowledge's index and embeddings, from an earlier version.
-  removeRetiredFiles(path.dirname(dbFile));
   const settings = createSettings(db);
   const owner = {
     site: settings.get('jira.site'),

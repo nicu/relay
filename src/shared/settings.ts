@@ -215,6 +215,12 @@ export interface Preferences {
    */
   allowJiraSearch: boolean;
   /**
+   * The sites (hosts) the AI assistants may act on in the user's browser
+   * without asking again (the `browser` effect): each added when the user
+   * approved a first act there, removed in Settings › Access.
+   */
+  browserSites: string[];
+  /**
    * Tools nobody gets (Settings › Access › Choose tools…), MCP clients and
    * the Assistant alike, by name: listed off, so a tool added later starts on.
    */
@@ -361,6 +367,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   assistantsShareAccess: false,
   askBeforeChanges: true,
   allowJiraSearch: false,
+  browserSites: [],
   disabledTools: [],
   pluginAccess: {},
   agentDefault: 'claude-code',
@@ -606,6 +613,7 @@ export const PREFERENCE_SCOPE: Record<PreferenceKey, 'app' | 'account'> = {
   assistantsShareAccess: 'account',
   askBeforeChanges: 'account',
   allowJiraSearch: 'account',
+  browserSites: 'account',
   disabledTools: 'account',
   pluginAccess: 'account',
   agentDefault: 'account',
@@ -915,6 +923,15 @@ export function normalizePreferences(value: unknown): Preferences {
       v.allowJiraSearch ?? old.mcpAllowJql,
       d.allowJiraSearch,
     ),
+    browserSites: Array.isArray(v.browserSites)
+      ? [
+          ...new Set(
+            (v.browserSites as unknown[]).filter(
+              (host): host is string => typeof host === 'string' && !!host,
+            ),
+          ),
+        ]
+      : d.browserSites,
     disabledTools: Array.isArray(v.disabledTools ?? old.mcpDisabledTools)
       ? [
           ...new Set(

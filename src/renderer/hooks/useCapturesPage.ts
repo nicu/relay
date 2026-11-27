@@ -10,7 +10,18 @@ import {
   capturesOfKind,
   type CapturesFilter,
 } from '../view-models/capturesPage';
+import type { Issue } from '../../shared/data/models';
+import { readIssueList } from '../data/useIssueList';
+import { findIssuesOnce } from '../data/useIssueSearch';
+import { menuOrigin } from './menuHost';
 import { useCommandEntry } from './useCommandEntry';
+import { useContextMenu } from './useContextMenu';
+import {
+  candidateIssues,
+  ISSUE_SEARCH,
+  issueMenuEntry,
+} from './useIssueCandidates';
+import { readStore } from './useStore';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useEntityListPage } from './useEntityListPage';
 import { useListFilter } from './useListFilter';
@@ -38,6 +49,7 @@ export const captureCommands = {
  */
 export function useCapturesPage() {
   const entry = useCommandEntry();
+  const openMenu = useContextMenu();
   const { platform } = usePlatform();
   const [filter, setFilter] = useListFilter<CapturesFilter>('captures');
   const captures = useCaptures();
@@ -73,6 +85,7 @@ export function useCapturesPage() {
         label: revealLabel(platform),
       }),
       ...(target.kind === 'screenshot' ? [entry('captures.copySelected')] : []),
+      entry('captures.attachSelected'),
     ],
     remove: {
       command: 'captures.deleteSelected',
@@ -93,6 +106,29 @@ export function useCapturesPage() {
   useCommandHandler(
     'captures.revealSelected',
     on(captureCommands.reveal),
+    !!current,
+  );
+  // Attach to issue…: the issue menu links use (recent, My work's, typing
+  // finds any stored one); the pick attaches through the outbox, undoable.
+  useCommandHandler(
+    'captures.attachSelected',
+    on((capture) => {
+      const pick = (issue: Issue) =>
+        void runCommand('captures.attach', { id: capture.id, key: issue.key });
+      const row = (issue: Issue) => issueMenuEntry(issue, () => pick(issue));
+      void readIssueList('assigned').then((assigned) =>
+        openMenu(
+          candidateIssues(readStore('tabs'), assigned).map(row),
+          menuOrigin(),
+          {
+            label: 'Attach to issue',
+            search: ISSUE_SEARCH,
+            find: async (query: string) =>
+              (await findIssuesOnce(query, 30)).map(row),
+          },
+        ),
+      );
+    }),
     !!current,
   );
   useCommandHandler(

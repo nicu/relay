@@ -238,9 +238,14 @@ export function requireWriteMode(_deps: McpToolDeps, caller: McpCaller) {
 /**
  * A change that may wait for the user: with "Ask before changes" on and
  * `shouldAsk` saying so (by its effect, its number of targets, and whether
- * it only touches what this caller made that Jira hasn't got), it is stored as a request waiting in Relay's review (the
- * sidebar's `N to review`, with the change sets; never Inbox) and the tool
- * returns at once; otherwise it runs now. Either way, the same call.
+ * it only touches what this caller made that Jira hasn't got), it is stored
+ * as a request waiting in Relay's review (the sidebar's `N to review`, with
+ * the change sets; never Inbox) and the tool returns at once; otherwise it
+ * runs now. Either way, the same call.
+ *
+ * A `browser` call asks once per site: on a site the user let AI assistants
+ * act on (`browserSites`) it runs now; on another, the review asks to let
+ * them act on that site (`browser.allowSite`, which then runs the call).
  */
 export async function writeOrAsk(
   deps: McpToolDeps,
@@ -259,6 +264,8 @@ export async function writeOrAsk(
      * plugin's command, by its manifest's `effect`).
      */
     effect?: Effect;
+    /** The site a `browser` call acts on (`siteOf` its page), when known. */
+    site?: string | null;
   },
 ): Promise<McpToolResult> {
   requireWriteMode(deps, caller);
@@ -267,17 +274,29 @@ export async function writeOrAsk(
     'mutation' in input.call ? input.call.mutation : input.call.command;
   if (!input.effect && !TOOL_CALLS[input.tool]?.includes(called))
     throw new Error(`${input.tool} doesn’t name ${called} in TOOL_CALLS.`);
-  const askFirst = shouldAsk(
-    {
-      effect: input.effect ?? callEffect(called),
-      targets: input.targets,
-      ownedByRun: input.ownedByRun,
-    },
-    deps.stores.get('app.preferences').askBeforeChanges,
-  );
+  const effect = input.effect ?? callEffect(called);
+  const preferences = deps.stores.get('app.preferences');
+  const site = effect === 'browser' ? input.site : null;
+  const allowedSite = !!site && preferences.browserSites.includes(site);
+  const askFirst =
+    !allowedSite &&
+    shouldAsk(
+      { effect, targets: input.targets, ownedByRun: input.ownedByRun },
+      preferences.askBeforeChanges,
+    );
   if (!askFirst) {
     return ok(await performMcpCall(callDeps(deps), input.call, input.summary));
   }
+  const asked =
+    site && 'command' in input.call
+      ? {
+          call: {
+            command: 'browser.allowSite' as const,
+            params: { host: site, then: input.call },
+          },
+          summary: `Let ${caller.client.label} act on ${site}: ${input.summary}`,
+        }
+      : { call: input.call, summary: input.summary };
   const request = askInReview(
     {
       requests: deps.requests,
@@ -289,14 +308,17 @@ export async function writeOrAsk(
       asker: { id: caller.client.id, label: caller.client.label },
       tool: input.tool,
       args: input.args,
-      call: input.call,
-      summary: input.summary,
+      call: asked.call,
+      summary: asked.summary,
     },
   );
+  const once = site
+    ? ` Once the user lets you act on ${site}, your next steps there run without asking.`
+    : '';
   return ok({
     status: 'pending',
     requestId: request.id,
-    message: `Nothing changed yet: ${input.summary} waits for the user's approval in Relay's review ("N to review" at the foot of its sidebar). Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
+    message: `Nothing changed yet: ${asked.summary} waits for the user's approval in Relay's review ("N to review" at the foot of its sidebar).${once} Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
   });
 }
 

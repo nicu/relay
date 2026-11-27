@@ -73,7 +73,8 @@ export function createChangeSetMutations(deps: {
   });
 
   const done = (call: ChangeSetCall, outcome: ChangeSetOutcome) => {
-    outcome.applied.push(call.opId);
+    // A capture's op makes a write per file: it's applied once.
+    if (!outcome.applied.includes(call.opId)) outcome.applied.push(call.opId);
     if (call.draftKey) outcome.created[call.opId] = call.draftKey;
   };
 

@@ -105,5 +105,7 @@ export function changeOpAction(op: ChangeOp): Action {
         text: op.text,
         ...(op.commentId ? { commentId: op.commentId } : {}),
       };
+    case 'attachCapture':
+      return { kind: 'attachCapture', key: op.issueKey, capture: op.captureId };
   }
 }

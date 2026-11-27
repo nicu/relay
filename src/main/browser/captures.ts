@@ -15,8 +15,10 @@ import {
 import path from 'node:path';
 import type { ShotFormat } from '../../shared/browser';
 import {
+  captureAttachment,
   isCaptureId,
   type Capture,
+  type CaptureAttachment,
   type RecordingCapture,
   type ScreenshotCapture,
   type VideoCapture,
@@ -136,6 +138,14 @@ export interface CaptureStore {
   videoFile(id: string): { path: string; type: string; size: number } | null;
   /** Every capture this folder holds, newest first. */
   list(): Capture[];
+  /**
+   * A capture and its files as an issue's attachments (a recording's HAR
+   * and console both), if this folder holds it.
+   */
+  attachable(id: string): {
+    capture: Capture;
+    files: (CaptureAttachment & { path: string })[];
+  } | null;
   /**
    * Moves captures (each file and its record) aside, to `deleted/`, until
    * `restore` brings them back or `purge` hands them to the system's Trash;
@@ -276,6 +286,28 @@ export function createCaptureStore(options: {
         }
       }
       return captures.sort((a, b) => b.at - a.at);
+    },
+    attachable(id) {
+      if (!isCaptureId(id) || !pathOf(id)) return null;
+      let capture: Capture;
+      try {
+        capture = JSON.parse(
+          readFileSync(path.join(dir, `${id}.json`), 'utf8'),
+        ) as Capture;
+      } catch {
+        return null;
+      }
+      if (capture.id !== id) return null;
+      const files = filesOf(dir, id)
+        .filter((name) => name !== `${id}.json`)
+        .sort()
+        .flatMap((name) => {
+          const attachment = captureAttachment(capture, name);
+          return attachment
+            ? [{ ...attachment, path: path.join(dir, name) }]
+            : [];
+        });
+      return { capture, files };
     },
     remove(ids) {
       const aside = path.join(dir, DELETED);

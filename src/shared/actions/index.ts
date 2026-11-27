@@ -60,7 +60,9 @@ export type Action =
   /** A playbook's steps on the issue, as one run. */
   | { kind: 'runPlaybook'; key: string; playbookId: string }
   /** A decision on an epic, from the issue (and comment) it was made on, when known. */
-  | { kind: 'addDecision'; key?: string; text: string; commentId?: string };
+  | { kind: 'addDecision'; key?: string; text: string; commentId?: string }
+  /** A capture's files (a screenshot, a recording, a video) on the issue, from Relay's captures folder. */
+  | { kind: 'attachCapture'; key: string; capture: string };
 
 export type ActionKind = Action['kind'];
 
@@ -81,6 +83,7 @@ export const ACTION_EFFECTS: Record<ActionKind, Effect> = {
   // As much as its steps: the strongest is Jira's.
   runPlaybook: 'jira',
   addDecision: 'local',
+  attachCapture: 'jira',
 };
 
 export const ACTION_KINDS = Object.keys(ACTION_EFFECTS) as ActionKind[];
@@ -148,6 +151,10 @@ export function actionProblem(value: unknown): string | null {
       return text(action.playbookId) ? null : 'runPlaybook names the playbook.';
     case 'addDecision':
       return text(action.text) ? null : 'addDecision has its text.';
+    case 'attachCapture':
+      return text(action.capture)
+        ? null
+        : 'attachCapture names the capture by id.';
     default:
       return null;
   }
@@ -190,5 +197,7 @@ export function actionLabel(action: Action): string {
       return action.key
         ? `Record a decision from ${action.key}`
         : 'Record a decision';
+    case 'attachCapture':
+      return `Attach a capture to ${action.key}`;
   }
 }

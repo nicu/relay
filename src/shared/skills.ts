@@ -96,6 +96,16 @@ export interface Skill {
   needsCode?: boolean;
   /** Set on skills Relay ships: which default it is, for Restore defaults. */
   builtIn?: string;
+  /**
+   * Toolsets its turn starts with besides its subject's (`shared/toolsets`):
+   * Reproduce's browser tools.
+   */
+  toolsets?: string[];
+  /**
+   * It runs beside the chat (Reproduce): its own run in its own chat, so a
+   * chat's turns don't wait for it, its result one message there.
+   */
+  beside?: boolean;
   /** Epoch ms of the last change. */
   updatedAt: number;
 }
@@ -308,6 +318,14 @@ export function normalizeSkill(value: unknown): Skill | null {
     scope: value.scope === 'general' ? 'general' : 'issue',
     ...(value.needsCode === true ? { needsCode: true } : {}),
     ...(builtIn ? { builtIn } : {}),
+    ...(Array.isArray(value.toolsets)
+      ? {
+          toolsets: value.toolsets
+            .filter((id): id is string => typeof id === 'string')
+            .slice(0, 10),
+        }
+      : {}),
+    ...(value.beside === true ? { beside: true } : {}),
     updatedAt:
       typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt)
         ? value.updatedAt
@@ -432,6 +450,24 @@ Answer in user terms (screens, buttons, messages), never function or file names:
 - A bullet list of what changed.
 - One line on which of the testing instructions' steps to run again.
 If nothing changed, say so in one sentence.`;
+
+const REPRODUCE = `You reproduce a bug from its Jira issue in the user's browser, and leave what you found for the user to review.
+
+1. Read the issue, its comments and fields: what's wrong, where, and the steps given. Say in a line what you'll try.
+2. Find the tab to work in (browser_tabs) or open the page the issue names (browser_open). Only pages on sites the user turned on in Relay's extension can be reached; if none is, say so and stop.
+3. Start recording the network and console (browser_record_start), and a video (browser_video_start).
+4. Walk the steps: the page's own tools when it has them, else read it (browser_snapshot) and act on it by ref (browser_click, browser_type, browser_press_key, browser_scroll, browser_hover). Take a screenshot (browser_screenshot) where the bug shows, or where it should have. Hand a sign-in, a payment or a captcha to the user (browser_wait_for_user).
+5. Stop the recording and the video (browser_record_stop, browser_video_stop).
+6. Propose one change set (propose_changes, source "Reproduce", on this issue):
+   - a comment: whether it reproduced (Reproduced / Didn't reproduce / Couldn't try), the steps you took, numbered, what you saw against what was expected, the page's URL, and the failed requests and console errors that matter;
+   - an attachCapture op for each capture worth keeping (the screenshot, the recording, the video), with a label saying what it shows;
+   - a status move (setField status) only if the issue or its comments ask for one after reproducing.
+7. Answer in a few lines: reproduced or not, and that the change set waits in the review.
+
+Rules:
+- Never pay, submit a real order, delete data or send messages to people: hand those to the user.
+- Report only what you saw; never guess a cause you didn't see in the page, the network or the console.
+- Don't post anything yourself: everything goes through the change set.`;
 
 const STEPS_TO_REPRODUCE = `You write steps to reproduce for a Jira issue, for a tester who cannot read code.
 
@@ -594,6 +630,16 @@ export const DEFAULT_SKILLS: Skill[] = [
     reads: ALL,
     target: { kind: 'note' },
     scope: 'issue',
+  }),
+  shipped('reproduce', {
+    name: 'Reproduce',
+    icon: 'flow',
+    prompt: REPRODUCE,
+    reads: ['issue', 'comments', 'fields'],
+    target: { kind: 'note' },
+    scope: 'issue',
+    toolsets: ['browser', 'issue-changes'],
+    beside: true,
   }),
   shipped('edge-cases', {
     name: 'Edge cases',
@@ -761,6 +807,8 @@ const STARTER_DETAILS: Record<string, string> = {
   'whats-left-in-code': 'What the branch still lacks against the issue.',
   'what-changed-since-last-test': 'Commits since it was last tested.',
   'steps-to-reproduce': 'Drafts the steps to reproduce the bug.',
+  reproduce:
+    'Walks the bug in your browser and leaves its steps and captures for review.',
   'edge-cases': 'Cases the change might miss.',
   summary: 'A short summary for someone new to it.',
   'release-note-plain': 'A one-line note in plain words.',

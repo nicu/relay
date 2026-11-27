@@ -20,7 +20,11 @@ import { createRepoQuestions } from './repo-questions';
 import { createTargetQuestions } from './target-questions';
 import { createTurnEndings } from './turn-endings';
 import { createTurnPreparer, type TurnQueries } from './turn-request';
-import { createTurnRunner, type TurnWorker } from './turn-runner';
+import {
+  createTurnRunner,
+  type TurnRunner,
+  type TurnWorker,
+} from './turn-runner';
 import { createTurnStore, type TurnsCell } from './turn-store';
 import { repositoriesOf } from '../db/repositories';
 
@@ -69,24 +73,26 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     builtinFile: deps.builtinFile,
     ...(deps.browserTabs ? { browserTabs: deps.browserTabs } : {}),
   });
-  const runner = createTurnRunner({
-    repo,
-    turns,
-    prefs,
-    prepare,
-    fork: deps.fork,
-    endings: (end) =>
-      createTurnEndings({
-        db,
-        repo,
-        queries,
-        chats,
-        turns,
-        prefs,
-        end,
-        proposeChanges: deps.proposeChanges,
-      }),
-  });
+  const lane = () =>
+    createTurnRunner({
+      repo,
+      turns,
+      prefs,
+      prepare,
+      fork: deps.fork,
+      endings: (end) =>
+        createTurnEndings({
+          db,
+          repo,
+          queries,
+          chats,
+          turns,
+          prefs,
+          end,
+          proposeChanges: deps.proposeChanges,
+        }),
+    });
+  const runner = besideLanes(lane(), lane());
   const parts = { repo, queries, chats, turns, runner, prefs };
   const targets = createTargetQuestions(parts);
   const asks = createConversationAsks({ ...parts, targets });
@@ -125,5 +131,30 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     questions,
     targets,
     drafts,
+  };
+}
+
+/**
+ * Turns run one at a time in the chat lane; a skill that runs beside the
+ * chat (Reproduce, `Skill.beside`) in its own lane, so a long browser run
+ * never holds up a question. The only sub-run in the app.
+ */
+export function besideLanes(chat: TurnRunner, beside: TurnRunner): TurnRunner {
+  const of = (ask: Parameters<TurnRunner['enqueue']>[0]) =>
+    ask.skill?.beside ? beside : chat;
+  return {
+    enqueue: (ask) => of(ask).enqueue(ask),
+    stopConversation: (id) => {
+      chat.stopConversation(id);
+      beside.stopConversation(id);
+    },
+    activeTurn: (matches) =>
+      chat.activeTurn(matches) ?? beside.activeTurn(matches),
+    // `propose_rule` is a chat's: a run beside never proposes rules.
+    propose: (proposal) => chat.propose(proposal),
+    stopAll: () => {
+      chat.stopAll();
+      beside.stopAll();
+    },
   };
 }

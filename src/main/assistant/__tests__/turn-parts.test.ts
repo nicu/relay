@@ -12,7 +12,9 @@ import { lastPick, projectOf, scopeProject } from '../chat-project';
 import {
   dataTools,
   draftHomeText,
+  answerDataTool,
   runDataTool,
+  seesPictures,
   toolSpec,
   withDraftHome,
 } from '../data-tools';
@@ -305,6 +307,72 @@ describe('a conversation’s data tools', () => {
       /shown to the user.*don’t describe it, link it/,
     );
     expect(text).not.toContain('AAAA');
+  });
+
+  describe('a picture', () => {
+    const shot = (data = 'AAAA') =>
+      tool('browser_screenshot', {
+        run: async () => ({
+          ok: true,
+          data: { tab: 'c1.7', capture: 'id' },
+          images: [{ mimeType: 'image/png', data }],
+        }),
+      });
+    const snapshot = tool('browser_snapshot', {
+      run: async () => ({
+        ok: true,
+        data: { tab: 'c1.7', outline: '- button "Pay" [ref=4]' },
+      }),
+    });
+
+    it('goes to a model that takes pictures, told it may look', async () => {
+      const answered = await answerDataTool(
+        new Map([['browser_screenshot', shot()]]),
+        'browser_screenshot',
+        { tab: 'c1.7' },
+        prefs(),
+        { pictures: true },
+      );
+      expect(answered.images).toEqual([
+        { mimeType: 'image/png', data: 'AAAA' },
+      ]);
+      expect(JSON.parse(answered.text).picture).toMatch(/attached: look at it/);
+      expect(answered.text).not.toContain('AAAA');
+    });
+
+    it('stays the user’s for any other, the page as text instead', async () => {
+      const answered = await answerDataTool(
+        new Map([
+          ['browser_screenshot', shot()],
+          ['browser_snapshot', snapshot],
+        ]),
+        'browser_screenshot',
+        { tab: 'c1.7' },
+        prefs(),
+      );
+      expect(answered.images).toBeUndefined();
+      const read = JSON.parse(answered.text);
+      expect(read.picture).toMatch(/can’t see it/);
+      expect(read.page).toBe('- button "Pay" [ref=4]');
+    });
+
+    it('stays the user’s when it’s too large to send', async () => {
+      const answered = await answerDataTool(
+        new Map([['browser_screenshot', shot('A'.repeat(6 * 1024 * 1024))]]),
+        'browser_screenshot',
+        { tab: 'c1.7' },
+        prefs(),
+        { pictures: true },
+      );
+      expect(answered.images).toBeUndefined();
+      expect(JSON.parse(answered.text).picture).toMatch(/can’t see it/);
+    });
+
+    it('is sent only to Claude’s API', () => {
+      expect(seesPictures({ api: 'anthropic' })).toBe(true);
+      expect(seesPictures({ api: 'openai-compatible' })).toBe(false);
+      expect(seesPictures({ api: 'builtin' })).toBe(false);
+    });
   });
 
   it('calls the tool as the Assistant, by its row of Settings › Access', async () => {

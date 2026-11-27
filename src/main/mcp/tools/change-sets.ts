@@ -11,13 +11,20 @@ import { ok, tool, type McpToolDeps } from './shared';
 const op = z
   .object({
     kind: z
-      .enum(['createIssue', 'comment', 'setField', 'link', 'addDecision'])
+      .enum([
+        'createIssue',
+        'comment',
+        'setField',
+        'link',
+        'addDecision',
+        'attachCapture',
+      ])
       .describe('What it does.'),
     issueKey: z
       .string()
       .optional()
       .describe(
-        'comment, setField, link: the issue it changes (PAY-12); addDecision: the issue it was decided on (its epic keeps it).',
+        'comment, setField, link, attachCapture: the issue it changes (PAY-12); addDecision: the issue it was decided on (its epic keeps it).',
       ),
     projectKey: z
       .string()
@@ -53,6 +60,16 @@ const op = z
       .string()
       .optional()
       .describe('addDecision: the comment it was decided in, when known.'),
+    captureId: z
+      .string()
+      .optional()
+      .describe(
+        'attachCapture: the capture’s id (browser_screenshot, browser_record_stop or browser_video_stop return it).',
+      ),
+    label: z
+      .string()
+      .optional()
+      .describe('attachCapture: what it shows, in a few words.'),
     quote: z
       .string()
       .optional()

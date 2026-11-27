@@ -50,6 +50,9 @@ export const CALL_LIMITS: Record<BridgeMethod, number> = {
   back: 15_000,
   handoff: 10_000,
   handoffEnd: 10_000,
+  // A large page's tree is big to read; an act then reads it again.
+  snapshot: 20_000,
+  act: 30_000,
 };
 
 interface Pending {

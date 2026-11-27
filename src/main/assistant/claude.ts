@@ -6,7 +6,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { asSchema, type ToolSet } from 'ai';
 import { FINISH_NOW } from './prompts';
-import type { HistoryMessage } from './protocol';
+import type { HistoryMessage, PicturedOutput } from './protocol';
 import { errorMessage } from '../../shared/errors';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
@@ -272,6 +272,10 @@ async function runTool(
       }
     }
   }
+  // A data tool's pictures (a screenshot) go beside its text; the call,
+  // shown and kept for later turns, keeps the text alone.
+  const pictured = isPictured(output) ? output : null;
+  if (pictured) output = pictured.text;
   const call: ClaudeCall = {
     id: use.id,
     name: use.name,
@@ -282,14 +286,34 @@ async function runTool(
   };
   calls.push(call);
   turn.onToolEnd(call);
+  const text =
+    typeof output === 'string' ? output : (JSON.stringify(output) ?? '');
   return {
     type: 'tool_result',
     tool_use_id: use.id,
-    content:
-      typeof output === 'string' ? output : (JSON.stringify(output) ?? ''),
+    content: pictured
+      ? [
+          { type: 'text', text },
+          ...pictured.images.map((image) => ({
+            type: 'image' as const,
+            source: {
+              type: 'base64' as const,
+              media_type: image.mimeType as PictureType,
+              data: image.data,
+            },
+          })),
+        ]
+      : text,
     ...(failed ? { is_error: true } : {}),
   };
 }
+
+type PictureType = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
+
+const isPictured = (value: unknown): value is PicturedOutput =>
+  typeof value === 'object' &&
+  value !== null &&
+  (value as { kind?: unknown }).kind === 'pictured';
 
 /**
  * The conversation so far as Claude's messages: earlier tool calls of the

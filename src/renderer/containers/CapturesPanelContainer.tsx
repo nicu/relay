@@ -12,7 +12,8 @@ import { PagePanelContainer } from './PagePanelContainer';
 
 /**
  * The Captures page's right side: the selected capture (its picture, video
- * or findings, and its facts), with Open, Show in Finder, Copy and Delete on
+ * or findings, and its facts), with Open, Show in Finder, Copy, Attach to
+ * issue and Delete on
  * the header's toolbar, each a command.
  */
 export function CapturesPanelContainer() {
@@ -46,6 +47,11 @@ export function CapturesPanelContainer() {
             },
           ]
         : []),
+      {
+        icon: 'paperclip' as const,
+        label: 'Attach to issue…',
+        onClick: () => void runCommand('captures.attachSelected', undefined),
+      },
       {
         icon: 'trash' as const,
         label: 'Delete capture',

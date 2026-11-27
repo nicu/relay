@@ -182,15 +182,13 @@ const FIXED_PAGES = new Set([
 ]);
 
 // Pages that moved: Notifications is Inbox, Flow is Rules, Recipes are
-// Skills, Handover is My work (its banners). Any other page no window
-// draws opens Inbox too.
+// Skills. Any other page no window draws opens Inbox too.
 export function currentPage(page: string): string {
   const moved = page
     .replace(/^(notifications|needs-me)$/, 'inbox')
     .replace(/^week$/, 'timesheet')
     .replace(/^flow$/, 'rules')
-    .replace(/^recipes$/, 'skills')
-    .replace(/^handover$/, 'my-work');
+    .replace(/^recipes$/, 'skills');
   const drawn =
     FIXED_PAGES.has(moved) ||
     issueOfPage(moved) !== null ||

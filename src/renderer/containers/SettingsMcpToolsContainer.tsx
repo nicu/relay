@@ -35,6 +35,7 @@ const MODE_NOTE: Record<McpToolInfo['mode'], string | undefined> = {
   setup: 'changes setup',
   jira: 'changes Jira',
   external: 'acts on pages',
+  browser: 'acts in your browser',
 };
 
 /**

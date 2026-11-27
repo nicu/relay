@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockIssueStatus } from '../../../test/mocks/models.mock';
 import type { WriteAlso } from '../../data/mutations';
@@ -24,6 +27,8 @@ function setup(
     pushed?: (key: string) => unknown;
     /** What `issues.routes` answers: the statuses only a route reaches. */
     routes?: unknown;
+    /** What the captures folder holds to attach. */
+    attachable?: (id: string) => unknown;
   } = {},
 ) {
   const handlers = new Map<string, Handler>();
@@ -110,6 +115,9 @@ function setup(
               )[id],
       },
       stores: { get: () => ({ status: 'off' }) },
+      captures: {
+        store: { attachable: overrides.attachable ?? (() => null) },
+      },
     } as never,
     write as never,
     {
@@ -828,5 +836,62 @@ describe('linking an issue that mentions another (backlinks)', () => {
       type: 'Blocks',
       side: 'outward',
     });
+  });
+});
+
+describe('a capture on an issue', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'relay-attach-'));
+  const har = path.join(folder, 'c.har');
+  const log = path.join(folder, 'c.console.json');
+  writeFileSync(har, '{"log":{}}');
+  writeFileSync(log, '[]');
+  const recording = (unredacted?: boolean) => () => ({
+    capture: {
+      kind: 'recording',
+      at: 0,
+      ...(unredacted ? { unredacted } : {}),
+    },
+    files: [
+      {
+        path: har,
+        name: 'network 1970-01-01 00-00-00.har',
+        type: 'application/json',
+      },
+      {
+        path: log,
+        name: 'console 1970-01-01 00-00-00.json',
+        type: 'application/json',
+      },
+    ],
+  });
+
+  it('attaches each of its files through the outbox, an undo step from a window', async () => {
+    const { run, writes } = setup({ attachable: recording() });
+    expect(await run('captures.attach', { id: 'c', key: 'A-1' })).toEqual({
+      key: 'A-1',
+      attached: [
+        'network 1970-01-01 00-00-00.har',
+        'console 1970-01-01 00-00-00.json',
+      ],
+    });
+    expect(writes).toMatchObject([
+      {
+        name: 'issueAttachmentAdd',
+        params: { key: 'A-1', name: 'network 1970-01-01 00-00-00.har' },
+        record: true,
+      },
+      { name: 'issueAttachmentAdd', record: true },
+    ]);
+  });
+
+  it('refuses a recording that kept its secrets, or one not there', async () => {
+    const kept = setup({ attachable: recording(true) });
+    await expect(async () =>
+      kept.run('captures.attach', { id: 'c', key: 'A-1' }),
+    ).rejects.toThrow(/kept its secrets/);
+    expect(kept.writes).toEqual([]);
+    await expect(async () =>
+      setup().run('captures.attach', { id: 'x', key: 'A-1' }),
+    ).rejects.toThrow(/No capture x/);
   });
 });

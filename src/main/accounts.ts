@@ -19,23 +19,6 @@ import { isEqual } from '../shared/equal';
 const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
 /**
- * What earlier versions kept beside the database: product knowledge's index
- * and search by meaning's embeddings, both gone (Nov 19). Deleted when an
- * account opens (`removeRetiredFiles`) or is removed.
- */
-const RETIRED_FILES = ['knowledge.db', 'embeddings.db'].flatMap((name) => [
-  name,
-  `${name}-wal`,
-  `${name}-shm`,
-]);
-
-/** Deletes what earlier versions kept beside the database in `dataDir`. */
-export function removeRetiredFiles(dataDir: string) {
-  for (const name of RETIRED_FILES)
-    rmSync(path.join(dataDir, name), { force: true });
-}
-
-/**
  * Creates a data folder readable by this user only (issues, comments and
  * attachments are in it), and tightens one made before that.
  */
@@ -341,7 +324,6 @@ export function openAccounts(userData: string): Accounts {
         DB_FILE,
         `${DB_FILE}-wal`,
         `${DB_FILE}-shm`,
-        ...RETIRED_FILES,
         'attachments',
       ]) {
         rmSync(path.join(dataDir, name), { recursive: true, force: true });

@@ -57,6 +57,22 @@ export interface ModelEndpoint {
   };
 }
 
+/** A picture in a data tool's answer, as base64. */
+export interface ToolImage {
+  data: string;
+  mimeType: string;
+}
+
+/**
+ * A data tool's answer with pictures, as the worker's tool returns it to
+ * Claude's loop (`askClaude` sends the pictures beside the text).
+ */
+export interface PicturedOutput {
+  kind: 'pictured';
+  text: string;
+  images: ToolImage[];
+}
+
 /** An earlier message of the conversation, as the model sees it again. */
 export type HistoryMessage =
   | { role: 'user' | 'assistant'; text: string }
@@ -130,7 +146,13 @@ export type ToWorker =
       outputSchema?: Record<string, unknown>;
     }
   /** The answer to a `tool` request. */
-  | { type: 'toolResult'; callId: string; text: string }
+  | {
+      type: 'toolResult';
+      callId: string;
+      text: string;
+      /** Pictures the model sees with it (a screenshot, `seesPictures`). */
+      images?: ToolImage[];
+    }
   /** Kill every git and ripgrep still running, then exit. */
   | { type: 'stop' };
 

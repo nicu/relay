@@ -420,11 +420,19 @@ export function createTurnPreparer(deps: {
     // tools it starts with, and a Built-in model that can't call tools
     // gets none.
     const allowed = tools.map((tool) => tool.name);
-    const start = startingToolsets({
-      issues: tags.issues.length > 0 || key !== null,
-      scope,
-    });
     const sets = toolsetsWith(tools);
+    // A skill may start with more (Reproduce: the browser's).
+    const start = [
+      ...new Set([
+        ...startingToolsets({
+          issues: tags.issues.length > 0 || key !== null,
+          scope,
+        }),
+        ...(skill?.toolsets ?? []).filter((id) =>
+          sets.some((set) => set.id === id),
+        ),
+      ]),
+    ];
     const toolsets = turnToolsets(allowed, start, sets);
     const offered = new Set(
       builtin && !builtin.tools

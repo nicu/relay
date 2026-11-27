@@ -1,15 +1,26 @@
 // Browser tools (docs/plans/browser-bridge.md): pages open in the user's
 // Chrome, on the sites Relay's extension is on for, and the tools those pages
 // expose with WebMCP. They run the `browser.*` commands; the extension decides
-// which sites they reach. Calling a page's tool acts on that site, so it's a
-// write tool: only a client set to read-write gets it.
+// which sites they reach. Acting in a tab (opening, clicking, recording) is
+// the `browser` effect, asked once per site; calling a page's own tool acts
+// on that site for real, asked every time. Only a client set to read-write
+// gets either.
 
 import { readFile } from 'node:fs/promises';
-import { z } from 'zod';
+import { z, type ZodRawShape } from 'zod';
+import { siteOf, type PageAct } from '../../../shared/browser';
+import { KEY_NAMES } from '../../../shared/page-snapshot';
 import { MIME_TYPES, pictureSize } from '../../browser/captures';
 import { DEFAULT_NOISE, NOISE } from '../../../shared/har';
 import type { McpToolDef } from '../types';
-import { fail, ok, tool, writeOrAsk, type McpToolDeps } from './shared';
+import {
+  fail,
+  issueKey,
+  ok,
+  tool,
+  writeOrAsk,
+  type McpToolDeps,
+} from './shared';
 
 /** The longest side a picture sent to a client may have (Claude's limit). */
 const MAX_IMAGE_SIDE = 8000;
@@ -17,6 +28,20 @@ const MAX_IMAGE_SIDE = 8000;
 /** Said when a client that can't write asks to keep a recording's secrets. */
 const UNREDACTED_READ_ONLY =
   'redact: false keeps secrets on disk, which needs write access: an MCP client in read-write mode, or the Assistant allowed to make changes. Stop the recording without it and its secrets are redacted.';
+
+/**
+ * The site a tab's page is on (`siteOf`), for asking once per site; null
+ * when the tab isn't known (the call then says so itself).
+ */
+async function siteOfTab(deps: McpToolDeps, tab: string) {
+  const listed = await deps.commands.run('browser.tabs', undefined, null);
+  const url = listed?.tabs.find((t) => t.id === tab)?.url;
+  return url ? siteOf(url) : null;
+}
+
+/** Said on a tool that acts in the browser: the first step on a site may wait. */
+const ASKS_PER_SITE =
+  'On a site the user hasn\'t let AI assistants act on yet, the first call waits for their OK (`status: "pending"`, see get_request); after that, calls there run at once.';
 
 const tab = z
   .string()
@@ -43,30 +68,37 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_open',
-      description:
-        "Opens a URL in the user's browser: in `tab`, or without one in a new tab. Only on sites turned on in Relay's extension (it refuses others). Waits for the page and returns its WebMCP tools, so you can go on from there. Use it to start a flow (the site's home or search page) or reach a page no tool leads to.",
+      description: `Opens a URL in the user's browser: in \`tab\`, or without one in a new tab. Only on sites turned on in Relay's extension (it refuses others). Waits for the page and returns its WebMCP tools, so you can go on from there. Use it to start a flow (the site's home or search page) or reach a page no tool leads to. ${ASKS_PER_SITE}`,
       input: {
         url: z.string().url().describe('An http or https URL.'),
         tab: tab
           .optional()
           .describe('The tab to open it in (browser_tabs); default a new one.'),
       },
-      run: async ({ url, tab }) =>
-        ok(
-          await deps.commands.run(
-            'browser.open',
-            { url, ...(tab ? { tab } : {}) },
-            null,
-          ),
-        ),
+      run: ({ url, tab }, caller) =>
+        writeOrAsk(deps, caller, {
+          tool: 'browser_open',
+          args: { url, tab },
+          call: {
+            command: 'browser.open',
+            params: { url, ...(tab ? { tab } : {}) },
+          },
+          summary: `Open ${url}`,
+          site: siteOf(url),
+        }),
     }),
     tool({
       name: 'browser_back',
-      description:
-        "Goes back a page in a tab, as the browser's Back does, and returns that page's WebMCP tools.",
+      description: `Goes back a page in a tab, as the browser's Back does, and returns that page's WebMCP tools. ${ASKS_PER_SITE}`,
       input: { tab },
-      run: async ({ tab }) =>
-        ok(await deps.commands.run('browser.back', { tab }, null)),
+      run: async ({ tab }, caller) =>
+        writeOrAsk(deps, caller, {
+          tool: 'browser_back',
+          args: { tab },
+          call: { command: 'browser.back', params: { tab } },
+          summary: `Go back in tab ${tab}`,
+          site: await siteOfTab(deps, tab),
+        }),
     }),
     tool({
       name: 'browser_wait_for_user',
@@ -118,6 +150,31 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
             params: { tab, tool, ...(input ? { input } : {}) },
           },
           summary: `Run “${tool}” on the page in tab ${tab}`,
+        }),
+    }),
+    tool({
+      name: 'browser_snapshot',
+      description:
+        'Reads a tab\'s page as an outline of its accessibility tree: a line per element that means something (`- button "Book" [ref=12]`, its value and states), indented by depth, each with the ref browser_click, browser_type and the rest act on. Read it before acting, and again after (each act returns it too). For a page without WebMCP tools, or one whose tools don\'t do the step.',
+      input: { tab },
+      run: async ({ tab }) =>
+        ok(await deps.commands.run('browser.snapshot', { tab }, null)),
+    }),
+    ...actTools(deps),
+    tool({
+      name: 'attach_capture',
+      description:
+        "Attaches a capture (a screenshot, a recording's HAR and console, a video: the `capture` id browser_screenshot, browser_record_stop and browser_video_stop return) to an issue as files, through Relay's outbox, as evidence for a bug. A recording that kept its secrets (redact: false) is refused. It changes Jira, so it may wait for the user's approval (`status: \"pending\"`, see get_request).",
+      input: {
+        capture: z.string().min(1).describe('The capture’s id.'),
+        key: issueKey,
+      },
+      run: ({ capture, key }, caller) =>
+        writeOrAsk(deps, caller, {
+          tool: 'attach_capture',
+          args: { capture, key },
+          call: { command: 'captures.attach', params: { id: capture, key } },
+          summary: `Attach capture ${capture} to ${key}`,
         }),
     }),
     tool({
@@ -246,8 +303,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_record_start',
-      description:
-        "Starts recording a tab's network (every request and response) and console (messages, uncaught exceptions, Chrome's own errors) until browser_record_stop. Use it to reproduce a bug: start, walk the steps with the page's tools, stop. `bodies` keeps text responses' bodies (JSON, HTML), up to 512 KB each. Chrome shows its debugging bar meanwhile.",
+      description: `Starts recording a tab's network (every request and response) and console (messages, uncaught exceptions, Chrome's own errors) until browser_record_stop. Use it to reproduce a bug: start, walk the steps with the page's tools, stop. \`bodies\` keeps text responses' bodies (JSON, HTML), up to 512 KB each. Chrome shows its debugging bar meanwhile. ${ASKS_PER_SITE}`,
       input: {
         tab,
         bodies: z
@@ -255,14 +311,17 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe('Keep text responses’ bodies (JSON, HTML, XML).'),
       },
-      run: async ({ tab, bodies }) =>
-        ok(
-          await deps.commands.run(
-            'browser.recordStart',
-            { tab, ...(bodies ? { bodies } : {}) },
-            null,
-          ),
-        ),
+      run: async ({ tab, bodies }, caller) =>
+        writeOrAsk(deps, caller, {
+          tool: 'browser_record_start',
+          args: { tab, bodies },
+          call: {
+            command: 'browser.recordStart',
+            params: { tab, ...(bodies ? { bodies } : {}) },
+          },
+          summary: `Record tab ${tab}'s network and console`,
+          site: await siteOfTab(deps, tab),
+        }),
     }),
     tool({
       name: 'browser_record_stop',
@@ -330,8 +389,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_video_start',
-      description:
-        'Starts a video of what a tab shows, until browser_video_stop (or the user stops it in the extension, or 10 minutes pass): to record a walkthrough or a bug as it happens, whoever acts on the page (you through its tools, a script, the user). Up to `maxWidth` × `maxHeight` (1280 by default) at `fps` (30). Chrome shows its debugging bar meanwhile; only a tab on screen paints frames.',
+      description: `Starts a video of what a tab shows, until browser_video_stop (or the user stops it in the extension, or 10 minutes pass): to record a walkthrough or a bug as it happens, whoever acts on the page (you through its tools, a script, the user). Up to \`maxWidth\` × \`maxHeight\` (1280 by default) at \`fps\` (30). Chrome shows its debugging bar meanwhile; only a tab on screen paints frames. ${ASKS_PER_SITE}`,
       input: {
         tab,
         maxWidth: z
@@ -356,19 +414,22 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe('Frames per second (30 by default).'),
       },
-      run: async ({ tab, maxWidth, maxHeight, fps }) =>
-        ok(
-          await deps.commands.run(
-            'browser.videoStart',
-            {
+      run: async ({ tab, maxWidth, maxHeight, fps }, caller) =>
+        writeOrAsk(deps, caller, {
+          tool: 'browser_video_start',
+          args: { tab, maxWidth, maxHeight, fps },
+          call: {
+            command: 'browser.videoStart',
+            params: {
               tab,
               ...(maxWidth ? { maxWidth } : {}),
               ...(maxHeight ? { maxHeight } : {}),
               ...(fps ? { fps } : {}),
             },
-            null,
-          ),
-        ),
+          },
+          summary: `Record a video of tab ${tab}`,
+          site: await siteOfTab(deps, tab),
+        }),
     }),
     tool({
       name: 'browser_video_stop',
@@ -397,5 +458,93 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
         });
       },
     }),
+  ];
+}
+
+/**
+ * Trusted input on a page (docs/plans/browser-bridge.md › Interaction):
+ * the browser sends it as the user's own, on a site the extension is on for.
+ * Each acts for real, so it may wait for the user's approval like any change.
+ */
+function actTools(deps: McpToolDeps): McpToolDef[] {
+  const ref = z
+    .number()
+    .int()
+    .describe('The element’s ref, from browser_snapshot (`[ref=12]`).');
+  const act = (
+    name: string,
+    description: string,
+    input: ZodRawShape,
+    of: (args: Record<string, unknown>) => PageAct,
+    says: (args: Record<string, unknown>) => string,
+  ) =>
+    tool({
+      name,
+      description: `${description} Returns the page's snapshot after. ${ASKS_PER_SITE}`,
+      input: { tab, ...input },
+      run: async (args, caller) =>
+        writeOrAsk(deps, caller, {
+          tool: name,
+          args,
+          call: {
+            command: 'browser.act',
+            params: { tab: String(args.tab), act: of(args) },
+          },
+          summary: `${says(args)} in tab ${String(args.tab)}`,
+          site: await siteOfTab(deps, String(args.tab)),
+        }),
+    });
+  return [
+    act(
+      'browser_click',
+      'Clicks an element of the page, as the user does.',
+      { ref },
+      (a) => ({ do: 'click', ref: Number(a.ref) }),
+      (a) => `Click [ref=${String(a.ref)}]`,
+    ),
+    act(
+      'browser_type',
+      'Types text into a field (clicked and focused first), as the user does; `submit` presses Enter after.',
+      {
+        ref,
+        text: z.string().describe('What to type.'),
+        submit: z.boolean().optional().describe('Press Enter after.'),
+      },
+      (a) => ({
+        do: 'type',
+        ref: Number(a.ref),
+        text: String(a.text),
+        ...(a.submit ? { submit: true } : {}),
+      }),
+      (a) => `Type “${String(a.text)}” into [ref=${String(a.ref)}]`,
+    ),
+    act(
+      'browser_press_key',
+      `Presses a key on the page (where focus is): ${KEY_NAMES.join(', ')}, or one character.`,
+      { key: z.string().min(1).describe('The key: Enter, Tab, ArrowDown, a…') },
+      (a) => ({ do: 'key', key: String(a.key) }),
+      (a) => `Press ${String(a.key)}`,
+    ),
+    act(
+      'browser_scroll',
+      'Scrolls the page (or the element `ref`) down by `down` pixels; negative scrolls up.',
+      {
+        down: z.number().describe('Pixels down; negative is up.'),
+        ref: ref.optional(),
+      },
+      (a) => ({
+        do: 'scroll',
+        down: Number(a.down),
+        ...(a.ref === undefined ? {} : { ref: Number(a.ref) }),
+      }),
+      (a) => `Scroll ${String(a.down)}px`,
+    ),
+    act(
+      'browser_hover',
+      'Moves the pointer over an element (a menu that opens on hover).',
+      { ref },
+      (a) => ({ do: 'hover', ref: Number(a.ref) }),
+      (a) => `Hover [ref=${String(a.ref)}]`,
+    ),
   ];
 }

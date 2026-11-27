@@ -9,7 +9,8 @@ export type ChangeOpKind =
   | 'comment'
   | 'setField'
   | 'link'
-  | 'addDecision';
+  | 'addDecision'
+  | 'attachCapture';
 
 export const CHANGE_OP_KINDS: readonly ChangeOpKind[] = [
   'createIssue',
@@ -17,6 +18,7 @@ export const CHANGE_OP_KINDS: readonly ChangeOpKind[] = [
   'setField',
   'link',
   'addDecision',
+  'attachCapture',
 ];
 
 /**
@@ -109,6 +111,17 @@ export type ChangeOp = OpBase &
         commentId?: string;
         /** What was decided, in a sentence. */
         text: string;
+      }
+    | {
+        /**
+         * A capture's files (a screenshot, a recording's HAR and console, a
+         * video) attached to the issue, from Relay's captures folder.
+         */
+        kind: 'attachCapture';
+        issueKey: string;
+        captureId: string;
+        /** What it shows, for the review: "Video of the failing checkout". */
+        label?: string;
       }
   );
 

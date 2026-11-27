@@ -1,6 +1,6 @@
 # Change sets
 
-Status: Built (merged into main).
+Status: Built (merged into main). `attachCapture` joined the ops in [product-overhaul.md](product-overhaul.md) › Phase 7.
 
 **Reviewable proposals instead of writes**: a list of typed operations (a new issue as a draft, a comment, a field change, a link) that an agent drew from some text, each with the words of that text that justify it. Nothing is written until the user reviews the set in its own dialog, ticks and edits what they want, and applies it, as one undo step. Inbox is for Jira issues only: a change set never shows there.
 

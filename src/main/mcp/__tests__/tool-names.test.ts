@@ -101,6 +101,13 @@ const TOOLS = [
   'browser_back',
   'browser_wait_for_user',
   'browser_page_call',
+  'browser_snapshot',
+  'browser_click',
+  'browser_type',
+  'browser_press_key',
+  'browser_scroll',
+  'browser_hover',
+  'attach_capture',
   'browser_wait_for_tools',
   'browser_screenshot',
   'browser_record_start',
@@ -114,7 +121,7 @@ const UNDOCUMENTED = new Set<string>([]);
 
 /** What a tool's name starts with: the verb, then what it works on. */
 const VERBS =
-  /^(list|get|search|find|create|add|edit|delete|remove|discard|set|assign|transition|link|unlink|mark|snooze|bring|propose|publish|generate|accept|export|import|preview|draft|check|save|reorder|apply|open|close|pin|start|stop|plan|run|refresh)(_|$)/;
+  /^(list|get|search|find|create|add|edit|delete|remove|discard|set|assign|transition|link|unlink|mark|snooze|bring|propose|publish|generate|accept|export|import|preview|draft|check|save|reorder|apply|open|close|pin|start|stop|plan|run|refresh|attach)(_|$)/;
 
 describe('the toolset', () => {
   const harness = toolHarness();
@@ -179,7 +186,7 @@ describe('the toolset', () => {
     ).toEqual([]);
   });
 
-  it('says what each tool does: reads, drafts, or changes Relay, setup, Jira or a page', () => {
+  it('says what each tool does: reads, drafts, or changes Relay, setup, Jira, a page or the browser', () => {
     const modes = Object.fromEntries(tools.map((t) => [t.name, t.mode]));
     expect(modes).toMatchObject({
       get_issue: 'read',
@@ -199,7 +206,14 @@ describe('the toolset', () => {
       save_rule: 'setup',
       save_skill: 'setup',
       browser_page_call: 'external',
-      browser_open: 'read',
+      browser_open: 'browser',
+      browser_back: 'browser',
+      browser_click: 'browser',
+      browser_record_start: 'browser',
+      browser_video_start: 'browser',
+      browser_snapshot: 'read',
+      browser_screenshot: 'read',
+      browser_record_stop: 'read',
     });
   });
 });

@@ -20,6 +20,7 @@ import { isEqual } from '../../shared/equal';
 import {
   NO_BROWSER,
   shotArea,
+  siteOf,
   tabRef,
   VIDEO_DEFAULTS,
   type VideoStopped,
@@ -42,6 +43,16 @@ import {
 } from '../../shared/har';
 import { hostFiles, hostPlaces, type HostCommand } from '../browser/install';
 import { checkWebLink } from '../outbound/links';
+import { COMMAND_EFFECTS } from '../../shared/access';
+import {
+  isCommandId,
+  paramsOfCommand,
+  type CommandId,
+} from '../../shared/commands';
+
+/** A command an allowed site's call may run: one that acts in the browser. */
+const isBrowserCall = (id: string): id is CommandId =>
+  isCommandId(id) && COMMAND_EFFECTS[id] === 'browser';
 import { errorMessage } from '../../shared/errors';
 
 /** Said with an empty list, which a model otherwise can't see (`lean`). */
@@ -316,9 +327,49 @@ export function registerBrowser(
     const { connection, result } = await bridge.callAny('open', { url });
     return landed(tabRef(connection, result.tabId));
   });
+  // The page as an agent reads it, and trusted input on it (the extension
+  // checks the site is on).
+  commands.handle('browser.snapshot', async ({ tab }) => ({
+    tab,
+    ...(await bridge.call(tab, 'snapshot', {})),
+  }));
+  commands.handle('browser.act', async ({ tab, act }) => ({
+    tab,
+    ...(await bridge.call(tab, 'act', { act })),
+  }));
   commands.handle('browser.back', async ({ tab }) => {
     await bridge.call(tab, 'back', {});
     return landed(tab);
+  });
+
+  // The sites AI assistants may act on without asking (`browserSites`):
+  // the review's "Let … act on host" adds one and runs the call that asked.
+  const setSites = (
+    sites: string[],
+    window: Parameters<typeof commands.run>[2],
+  ) =>
+    commands.run('settings.set', { key: 'browserSites', value: sites }, window);
+  commands.handle('browser.allowSite', async ({ host, then }, from) => {
+    const site = siteOf(`https://${host}`);
+    if (!site) throw new Error(`“${host}” isn’t a site.`);
+    const next = then?.command;
+    if (next !== undefined && !isBrowserCall(next))
+      throw new Error(`${next} doesn’t act in the browser.`);
+    const sites = stores.get('app.preferences').browserSites;
+    if (!sites.includes(site)) await setSites([...sites, site], from.window);
+    if (next === undefined) return null;
+    return (
+      (await commands.run(next, paramsOfCommand(next, then?.params), null)) ??
+      null
+    );
+  });
+  commands.handle('browser.forgetSite', async ({ host }, from) => {
+    const sites = stores.get('app.preferences').browserSites;
+    if (sites.includes(host))
+      await setSites(
+        sites.filter((site) => site !== host),
+        from.window,
+      );
   });
 
   // A hand-off: the user's turn in the tab, until the page moves on, they

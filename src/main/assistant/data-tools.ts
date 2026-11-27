@@ -6,16 +6,41 @@ import { allows, ASSISTANT_LEFT_OUT } from '../../shared/access';
 import type { Preferences } from '../../shared/settings';
 import type { McpCaller, McpToolDef } from '../mcp/types';
 import { lean } from './lean';
-import type { DataToolSpec } from './protocol';
+import type { DataToolSpec, ModelEndpoint, ToolImage } from './protocol';
 import { errorMessage } from '../../shared/errors';
 
 /**
- * Said with a tool's picture (a screenshot): the chat shows it under the
- * tool call, the model can't see it, and a model left guessing invents a
- * link for it.
+ * Said with a tool's picture (a screenshot) to a model that can't take
+ * one: the chat shows it under the tool call, and a model left guessing
+ * invents a link for it.
  */
 const PICTURE_SHOWN =
   'The picture is shown to the user under this tool call, kept on their computer. You can’t see it: don’t describe it, link it or write an image for it.';
+
+/** Said with a picture the model gets beside the result. */
+const PICTURE_SEEN =
+  'The picture is attached: look at it to check the page. The user sees it under this tool call too; never link it or write an image for it.';
+
+/** Said with the page's outline sent in place of a picture the model can't take. */
+const PAGE_INSTEAD =
+  'The page as text instead (browser_snapshot), since you can’t see the picture.';
+
+/**
+ * The largest picture a model is sent, as base64: Claude takes 5 MB a
+ * picture. A larger one (a long page) stays the user's, as for a model
+ * without pictures.
+ */
+const PICTURE_MAX_BASE64 = 5 * 1024 * 1024;
+
+/** A data tool's answer for the worker: text, and pictures the model sees. */
+export interface DataToolAnswer {
+  text: string;
+  images?: ToolImage[];
+}
+
+/** Whether a model takes pictures in a tool's result: Claude's API does. */
+export const seesPictures = (endpoint: Pick<ModelEndpoint, 'api'>) =>
+  endpoint.api === 'anthropic';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -135,30 +160,69 @@ export async function runDataTool(
   input: unknown,
   prefs: Preferences,
 ) {
+  return (await answerDataTool(tools, name, input, prefs)).text;
+}
+
+/**
+ * Runs one of a turn's tools for the worker: its answer as text, with its
+ * pictures when the model takes them (`pictures`, `seesPictures`). To a
+ * model that doesn't, a picture is the user's alone, and a tab's picture
+ * comes with the page's outline instead (`browser_snapshot`).
+ */
+export async function answerDataTool(
+  tools: ReadonlyMap<string, McpToolDef> | undefined,
+  name: string,
+  input: unknown,
+  prefs: Preferences,
+  options: { pictures?: boolean } = {},
+): Promise<DataToolAnswer> {
   const tool = tools?.get(name);
-  if (!tool) return `There is no tool named ${name}.`;
+  if (!tool) return { text: `There is no tool named ${name}.` };
   try {
     // The worker doesn't validate: the tool checks its arguments, with
     // bounds and defaults, and words a misfit as it does for MCP clients.
-    const result = await tool.run(
-      (input ?? {}) as Record<string, unknown>,
-      callerOf(prefs),
-    );
+    const args = (input ?? {}) as Record<string, unknown>;
+    const result = await tool.run(args, callerOf(prefs));
+    if (!result.ok) return { text: cut(`Error: ${result.error}`) };
+    const images = result.images ?? [];
+    if (images.length === 0 || !isRecord(result.data))
+      return { text: cut(JSON.stringify(lean(result.data)) ?? 'null') };
+    const sent =
+      options.pictures &&
+      images.every((image) => image.data.length <= PICTURE_MAX_BASE64);
+    if (sent) {
+      const data = { ...result.data, picture: PICTURE_SEEN };
+      return { text: cut(JSON.stringify(lean(data)) ?? 'null'), images };
+    }
+    const page = await pageInstead(tools, args, prefs);
+    const data = {
+      ...result.data,
+      picture: PICTURE_SHOWN,
+      ...(page ? { page, pageNote: PAGE_INSTEAD } : {}),
+    };
     // Lean: a local model re-reads every result on each step.
-    // A picture goes to the user, not the model: it's told so in the result.
-    const data =
-      result.ok && result.images?.length && isRecord(result.data)
-        ? { ...result.data, picture: PICTURE_SHOWN }
-        : result.ok
-          ? result.data
-          : undefined;
-    const text = result.ok
-      ? (JSON.stringify(lean(data)) ?? 'null')
-      : `Error: ${result.error}`;
-    return text.length > DATA_TOOL_MAX
-      ? `${text.slice(0, DATA_TOOL_MAX)}\n… (cut)`
-      : text;
+    return { text: cut(JSON.stringify(lean(data)) ?? 'null') };
   } catch (error) {
-    return `Error: ${errorMessage(error)}`;
+    return { text: `Error: ${errorMessage(error)}` };
   }
+}
+
+const cut = (text: string) =>
+  text.length > DATA_TOOL_MAX
+    ? `${text.slice(0, DATA_TOOL_MAX)}\n… (cut)`
+    : text;
+
+/** A tab's outline, for a picture of it the model can't see; null without one. */
+async function pageInstead(
+  tools: ReadonlyMap<string, McpToolDef> | undefined,
+  args: Record<string, unknown>,
+  prefs: Preferences,
+) {
+  const snapshot = tools?.get('browser_snapshot');
+  if (!snapshot || typeof args.tab !== 'string') return null;
+  const read = await snapshot
+    .run({ tab: args.tab }, callerOf(prefs))
+    .catch(() => null);
+  if (!read?.ok || !isRecord(read.data)) return null;
+  return typeof read.data.outline === 'string' ? read.data.outline : null;
 }

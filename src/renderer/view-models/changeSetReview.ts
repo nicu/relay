@@ -46,6 +46,7 @@ const KIND_WORDS: Record<ChangeOp['kind'], string> = {
   setField: 'field',
   link: 'link',
   addDecision: 'decision',
+  attachCapture: 'capture',
 };
 
 const TEXT_LABELS: Record<ChangeOp['kind'], string> = {
@@ -54,6 +55,7 @@ const TEXT_LABELS: Record<ChangeOp['kind'], string> = {
   setField: 'Value',
   link: '',
   addDecision: 'Decision',
+  attachCapture: '',
 };
 
 export const isChecked = (

@@ -77,6 +77,8 @@ interface Options {
   /** What query `workedOn` answers (the Worked on filter). */
   workedOn?: WorkedOn;
   allowJql?: boolean;
+  /** The sites AI assistants may act on without asking. */
+  browserSites?: string[];
   online?: boolean;
   /** Today's timers (store `timers`). */
   timers?: unknown[];
@@ -270,6 +272,7 @@ export function toolHarness(options: Options = {}) {
     mcpMode: 'read-write',
     askBeforeChanges: options.askFirst ?? false,
     allowJiraSearch: options.allowJql ?? false,
+    browserSites: options.browserSites ?? [],
     // Mon–Fri, no days off: release readiness's working days.
     workingDays: [1, 2, 3, 4, 5],
     daysOff: [],

@@ -1,6 +1,6 @@
 # Plugins
 
-Status: Building. Phase 1 (host and one slot) is built; what comes next is [product-overhaul.md](product-overhaul.md) › Phase 6, which replaces phases 2–4 below.
+Status: Built as far as it's needed. Phase 1 (host and one slot), then [product-overhaul.md](product-overhaul.md) › Phase 6 (a plugin's commands are tools), which replaces phases 2–4 below; the rest waits until a plugin needs it.
 
 Plugins add behaviour to Relay the way Raycast extensions add it to Raycast: they hook into what the app already does and fill places the app already draws, and never draw UI of their own. A plugin names commands, queries and mutations, as rules and MCP do (CLAUDE.md › Headless first), and contributes buttons, menu rows and palette entries that the app draws with its own primitives. The first plugin is also the example: **Export CSV** on the Timesheet, which exports the month of the shown day, week or month as one row per issue with a total.
 

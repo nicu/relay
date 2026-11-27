@@ -125,3 +125,46 @@ export function recordingLine(capture: {
     ...(capture.errors ? [plural(capture.errors, 'error')] : []),
   ].join(' · ');
 }
+
+/** A capture's file as an issue's attachment: its name there, and its type. */
+export interface CaptureAttachment {
+  name: string;
+  type: string;
+}
+
+const ATTACHMENT_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webp: 'image/webp',
+  har: 'application/json',
+  json: 'application/json',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+};
+
+/**
+ * What a capture's file is called on an issue (`screenshot 2026-11-27
+ * 14-05-09.png`, `network …har`, `console …json`, `video …mp4`): its kind
+ * and when, so several from one run sort together. Null for a file that
+ * isn't one of a capture's.
+ */
+export function captureAttachment(
+  capture: Pick<Capture, 'kind' | 'at'>,
+  file: string,
+): CaptureAttachment | null {
+  const console = file.endsWith('.console.json');
+  const extension = console ? 'json' : (file.split('.').pop() ?? '');
+  const type = ATTACHMENT_TYPES[extension];
+  if (!type) return null;
+  const stamp = new Date(capture.at)
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ')
+    .replaceAll(':', '-');
+  const kind = console
+    ? 'console'
+    : capture.kind === 'recording'
+      ? 'network'
+      : capture.kind;
+  return { name: `${kind} ${stamp}.${extension}`, type };
+}

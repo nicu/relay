@@ -54,6 +54,7 @@ describe('levels', () => {
       setup: true,
       jira: true,
       external: true,
+      browser: true,
     });
   });
 });

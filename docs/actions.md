@@ -4,7 +4,7 @@ A rule's Jira action, a playbook's step, a change set's op and `actions.run` are
 
 ## Kinds
 
-`move`, `assign`, `comment`, `setField`, `addToRelease`, `link`, `logTime`, `startTimer`, `stopTimer`, `createIssue` (a draft), `runSkill`, `openIn`, `runPlaybook`, `addDecision`. Each has its `Effect` (`ACTION_EFFECTS`, [security.md](security.md) › Access) and a check of its shape (`actionProblem`: a sentence, or null), and reads in a few words (`actionLabel`).
+`move`, `assign`, `comment`, `setField`, `addToRelease`, `link`, `logTime`, `startTimer`, `stopTimer`, `createIssue` (a draft), `runSkill`, `openIn`, `runPlaybook`, `addDecision`, `attachCapture` (a capture's files on the issue: `captures.attach`; in a change set, one write per file). Each has its `Effect` (`ACTION_EFFECTS`, [security.md](security.md) › Access) and a check of its shape (`actionProblem`: a sentence, or null), and reads in a few words (`actionLabel`).
 
 - **Explicit targets.** An action names its issue by key (`key`), never "the selection"; only `createIssue` (a project) and `addDecision` (an epic, from the issue when known) name none.
 - **The schema holds the constraint, not the prompt.** A value is read against the issue: a move takes a status its workflow reaches (by id or name; a refusal names those it can move to), a release one its project has (a refusal names them), a field one it takes (`ruleFieldValue`, `fieldChange`). No action takes raw JQL or a REST path; `search_jira` stays the one gated read.

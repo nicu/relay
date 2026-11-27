@@ -39,6 +39,8 @@ const MAIN_ONLY_PREFERENCES = new Set<string>([
   // would leave clients with more than they had.
   'mcpClientsCap',
   'assistantsShareAccess',
+  // Added only when the user approves a first act there (`browser.allowSite`).
+  'browserSites',
 ]);
 
 /**

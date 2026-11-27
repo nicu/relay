@@ -141,7 +141,9 @@ export function createConversationAsks(deps: {
     skill: Skill,
     origin: TurnOrigin,
   ): Conversation => {
-    if (!params.conversationId) {
+    // A skill that runs beside the chat (Reproduce) gets a chat of its own,
+    // so the one it was started from stays free.
+    if (!params.conversationId || skill.beside) {
       const { scope, tags } = chatSubject(params.scope);
       return chats.create({
         scope,
@@ -173,7 +175,7 @@ export function createConversationAsks(deps: {
       skill,
       origin,
       params.issueKey,
-      params.conversationId ? [] : conversation.tags,
+      params.conversationId && !skill.beside ? [] : conversation.tags,
       params.text,
     );
     return { conversationId: conversation.id, turnId };

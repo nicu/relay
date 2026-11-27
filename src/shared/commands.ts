@@ -61,7 +61,14 @@ import type { Topic } from './data/topics';
 import type { AccessLevel } from './access';
 import type { McpClientKind } from './mcp';
 import type { ActivityView } from './activity';
-import type { BrowserTab, PageTool, ShotArea, VideoOptions } from './browser';
+import type {
+  BrowserTab,
+  PageAct,
+  PageSnapshot,
+  PageTool,
+  ShotArea,
+  VideoOptions,
+} from './browser';
 import type {
   RecordingCapture,
   ScreenshotCapture,
@@ -1862,6 +1869,27 @@ export interface CommandMap {
     { url: string; tab?: string },
     { tab: string; url: string; tools: PageTool[]; note?: string }
   >;
+  /** The tab's page as an outline of its accessibility tree, each element with its ref. */
+  'browser.snapshot': Spec<{ tab: string }, PageSnapshot & { tab: string }>;
+  /**
+   * Trusted input on the tab's page (a click, typing, a key, a scroll, a
+   * hover) on an element of its snapshot by ref; the snapshot after.
+   */
+  'browser.act': Spec<
+    { tab: string; act: PageAct },
+    PageSnapshot & { tab: string }
+  >;
+  /**
+   * Lets AI assistants act in the browser on `host` (`browserSites`) from
+   * now on, then runs `then`, the browser call that asked: what approving
+   * the review's "Let … act on host" does.
+   */
+  'browser.allowSite': Spec<
+    { host: string; then?: { command: string; params?: unknown } },
+    unknown
+  >;
+  /** Takes `host` off the sites AI assistants may act on without asking. */
+  'browser.forgetSite': Spec<{ host: string }>;
   /** Goes back a page in the tab; that page's tools. */
   'browser.back': Spec<
     { tab: string },
@@ -1944,6 +1972,17 @@ export interface CommandMap {
   'captures.deleteSelected': Spec;
   /** Opens the captures folder in Finder (Explorer, the file manager). */
   'captures.showFolder': Spec;
+  /**
+   * Attaches a capture's files to an issue, through the outbox (a
+   * recording's HAR and console both): the names they have there. A
+   * recording that kept its secrets is refused.
+   */
+  'captures.attach': Spec<
+    { id: string; key: string },
+    { key: string; attached: string[] }
+  >;
+  /** Picks an issue to attach the selected capture to (`captures.attach`). */
+  'captures.attachSelected': Spec;
   /**
    * Copies handover comments as one message, each under its issue (the
    * waiting issues' prefilled ones when none are given); returns the text.
@@ -4035,6 +4074,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'browser.open': { host: 'main', title: 'Open a page in the browser' },
   'browser.back': { host: 'main', title: 'Go back in a browser tab' },
+  'browser.allowSite': { host: 'main', title: 'Let assistants act on a site' },
+  'browser.forgetSite': {
+    host: 'main',
+    title: 'Stop assistants acting on a site',
+  },
+  'browser.snapshot': { host: 'main', title: 'Read a browser page' },
+  'browser.act': { host: 'main', title: 'Act on a browser page' },
   'browser.waitForUser': {
     host: 'main',
     title: 'Wait for me in a browser tab',
@@ -4168,6 +4214,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Delete capture',
     palette: { appliesTo: 'capture', keywords: 'remove trash' },
+  },
+  'captures.attach': { host: 'main', title: 'Attach capture to issue' },
+  'captures.attachSelected': {
+    host: 'window',
+    title: 'Attach to issue…',
+    palette: {
+      appliesTo: 'capture',
+      single: true,
+      keywords: 'jira upload evidence file add',
+    },
   },
   'captures.showFolder': {
     host: 'main',

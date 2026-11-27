@@ -42,6 +42,7 @@ export const PROPOSABLE: readonly ChangeOpKind[] = [
   'setField',
   'link',
   'addDecision',
+  'attachCapture',
 ];
 
 export interface ChangeSetDeps {
@@ -53,10 +54,14 @@ export interface ChangeSetDeps {
   projects: () => readonly string[];
   changed: (touched: Topic[]) => void;
   now?: () => number;
+  /** A capture's attachment writes (`captureAttachCalls`); none: captures can't be attached. */
+  captureCalls?: (id: string, key: string) => WriteCall[];
 }
 
-/** How one op is written, or why it can't be. */
-type Resolved = { call: WriteCall; draftKey?: string } | { error: string };
+/** How one op is written (a capture: one write per file), or why it can't be. */
+type Resolved =
+  | { call: WriteCall; draftKey?: string; more?: WriteCall[] }
+  | { error: string };
 
 export function createChangeSets(deps: ChangeSetDeps) {
   const { repo, write, queries, commands } = deps;
@@ -158,6 +163,13 @@ export function createChangeSets(deps: ChangeSetDeps) {
 
   /** The write an op makes, read against what the app holds now (the one executor's). */
   const resolve = async (op: ChangeOp): Promise<Resolved> => {
+    // Several writes, one per file, all in the set's one undo step.
+    if (op.kind === 'attachCapture') {
+      if (!deps.captureCalls)
+        return { error: 'Captures can’t be attached here.' };
+      const [call, ...more] = deps.captureCalls(op.captureId, op.issueKey);
+      return call ? { call, more } : { error: 'The capture has no files.' };
+    }
     const resolved = await actions.resolve(changeOpAction(op), {
       ...(op.kind === 'addDecision' && op.epicKey
         ? { epicKey: op.epicKey }
@@ -223,6 +235,12 @@ export function createChangeSets(deps: ChangeSetDeps) {
           params: resolved.call.params,
           ...(resolved.draftKey ? { draftKey: resolved.draftKey } : {}),
         });
+        for (const more of resolved.more ?? [])
+          calls.push({
+            opId: op.id,
+            mutation: more.mutation as ChangeSetCall['mutation'],
+            params: more.params,
+          });
       }
     }
     write('changeSetApply', { id: set.id, calls, refused }, { record });

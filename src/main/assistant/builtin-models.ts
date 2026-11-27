@@ -16,7 +16,6 @@ import {
   type CatalogModelId,
   type ModelDownload,
   type ModelDownloads,
-  type ModelFile,
 } from '../../shared/builtin-models';
 import type { AppContext } from '../core/context';
 import {
@@ -30,14 +29,6 @@ import { errorMessage } from '../../shared/errors';
 
 /** userData/models/: where Built-in models are kept. */
 export const modelsDir = () => path.join(app.getPath('userData'), 'models');
-
-/** The embedding model an earlier version offered for search by meaning: only its file name counts. */
-const RETIRED_EMBEDDING: ModelFile = {
-  file: 'bge-small-en-v1.5-q8_0.gguf',
-  url: '',
-  size: 0,
-  sha256: '',
-};
 
 /** How often a download's progress reaches the store (and every window). */
 const PROGRESS_MS = 250;
@@ -58,9 +49,6 @@ export function registerBuiltinModels(context: AppContext) {
       [id]: { ...get(id), ...change },
     });
 
-  // Search by meaning's embedding model, gone with product knowledge
-  // (Nov 19): its file, if an earlier version downloaded it.
-  void removeModel(dir, RETIRED_EMBEDDING).catch(() => undefined);
   // What an earlier run left: a checked file, or a partial one to resume.
   void Promise.all(
     CATALOG_MODELS.map(async (model) =>

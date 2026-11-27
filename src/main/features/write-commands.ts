@@ -27,6 +27,7 @@ import { defaultMentionLink } from '../../shared/mentions';
 import { moveMissing, namedMoveFields } from '../../shared/move';
 import { ruleAction as ruleActionOf } from '../../shared/actions/from';
 import { createActionResolver } from '../actions/resolve';
+import { captureAttachCalls } from '../browser/capture-hub';
 import type { Action } from '../../shared/rules/model';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { isRichFieldId } from '../../shared/rich-fields';
@@ -56,7 +57,7 @@ export function registerWriteCommands(
     | 'whenPushed'
   >,
 ) {
-  const { commands, stores } = context;
+  const { commands, stores, captures } = context;
   const actions = createActionResolver({ queries, commands });
 
   // A rule's ask, resolved by the change it asked for and back with its undo.
@@ -215,6 +216,14 @@ export function registerWriteCommands(
       { record: !!origin.window },
     );
     return wrote(key);
+  });
+  // A capture's files on an issue, through the outbox as any attachment,
+  // each an undo step from a window.
+  commands.handle('captures.attach', ({ id, key }, origin) => {
+    const calls = captureAttachCalls(captures.store, id, key);
+    for (const call of calls)
+      write(call.mutation, call.params, { record: !!origin.window });
+    return { key, attached: calls.map((call) => call.params.name) };
   });
   commands.handle('issues.unassign', ({ key }, origin) => {
     write('issueAssign', { key, accountId: null }, { record: !!origin.window });

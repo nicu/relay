@@ -248,6 +248,8 @@ export const TOOLSETS: readonly Toolset[] = [
       'Pages in the user’s browser, signed in as the user. A page’s tool acts there for real.',
     tips: [
       'Read a page before acting on it; wait for the user when it asks for them (a sign-in, a payment).',
+      'Prefer the page’s own tools when it has them; else act on its snapshot, by ref, and read it again after.',
+      'A screenshot, recording or video can go on the issue as evidence, as files through the outbox.',
     ],
     tools: [
       'browser_tabs',
@@ -256,6 +258,13 @@ export const TOOLSETS: readonly Toolset[] = [
       'browser_back',
       'browser_wait_for_user',
       'browser_page_call',
+      'browser_snapshot',
+      'browser_click',
+      'browser_type',
+      'browser_press_key',
+      'browser_scroll',
+      'browser_hover',
+      'attach_capture',
       'browser_wait_for_tools',
       'browser_screenshot',
       'browser_record_start',

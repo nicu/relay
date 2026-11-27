@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { data, READER, toolHarness } from '../../mcp/__tests__/harness';
 import { createChangeSetRepository } from '../../db/change-sets';
@@ -14,7 +15,10 @@ import type { UndoPlan } from '../undo';
 const SOURCE =
   'Standup: NW-1 needs a note that the API moved. Also the export button crashes on an empty list.';
 
-function setup(commands: Record<string, unknown> = {}) {
+function setup(
+  commands: Record<string, unknown> = {},
+  captureCalls?: Parameters<typeof createChangeSets>[0]['captureCalls'],
+) {
   const harness = toolHarness();
   const repo = createChangeSetRepository(harness.db);
   const mutations = { ...harness.mutations } as Mutations;
@@ -46,6 +50,7 @@ function setup(commands: Record<string, unknown> = {}) {
     },
     projects: () => ['NW'],
     changed: (topics) => void changed.push(topics),
+    ...(captureCalls ? { captureCalls } : {}),
   });
   harness.addIssue('NW-1');
   harness.addIssue('NW-2');
@@ -249,5 +254,47 @@ describe('propose_changes', () => {
     // Nothing is refused for being read-only: the set waits in Relay's
     // review and never writes.
     expect(result.ok ? '' : result.error).not.toMatch(/may only read/);
+  });
+});
+
+describe('a capture in a change set', () => {
+  const file = (name: string) => ({
+    mutation: 'issueAttachmentAdd' as const,
+    params: {
+      key: 'NW-1',
+      id: `local:${randomUUID()}`,
+      name,
+      type: 'application/json',
+      data: new Uint8Array([1]),
+    },
+  });
+
+  it('attaches every file of it, as one op applied', async () => {
+    const t = setup({}, () => [file('network.har'), file('console.json')]);
+    const { id } = t.changeSets.propose({
+      source: { kind: 'skill', label: 'Reproduce', issueKey: 'NW-1' },
+      scope: 'known',
+      ops: [{ kind: 'attachCapture', issueKey: 'NW-1', captureId: 'c-1' }],
+    });
+    const outcome = await t.changeSets.apply({ id: id ?? '' }, false);
+    expect(outcome.applied).toEqual(['op-1']);
+    const attachments = t.queries.issueDetails({ key: 'NW-1' }).data
+      ?.attachments as { filename: string }[];
+    expect(attachments.map((one) => one.filename)).toEqual(
+      expect.arrayContaining(['network.har', 'console.json']),
+    );
+  });
+
+  it('is refused where captures can’t be attached', async () => {
+    const t = setup();
+    const { id } = t.changeSets.propose({
+      source: { kind: 'mcp', label: 'Claude Code' },
+      scope: 'known',
+      ops: [{ kind: 'attachCapture', issueKey: 'NW-1', captureId: 'c-1' }],
+    });
+    const outcome = await t.changeSets.apply({ id: id ?? '' }, false);
+    expect(outcome.refused).toEqual([
+      { opId: 'op-1', error: 'Captures can’t be attached here.' },
+    ]);
   });
 });

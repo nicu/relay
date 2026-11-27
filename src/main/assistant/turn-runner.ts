@@ -13,7 +13,7 @@ import type { DraftTarget, Skill } from '../../shared/skills';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
 import type { McpToolDef } from '../mcp/types';
-import { runDataTool } from './data-tools';
+import { answerDataTool, seesPictures } from './data-tools';
 import type { FromWorker, ToWorker } from './protocol';
 import type { EndTurn, TurnEndings } from './turn-endings';
 import {
@@ -67,6 +67,8 @@ interface Running {
   model: string;
   /** Data tools this turn may call, by name. */
   dataTools: Map<string, McpToolDef>;
+  /** Its model takes pictures in a tool's result (`seesPictures`). */
+  pictures: boolean;
   /** What of Jira the turn was given, for the answer's basis. */
   read: PreparedTurn['read'];
   /** The rule `propose_rule` put on the answer (the last call's). */
@@ -264,18 +266,20 @@ export function createTurnRunner(deps: {
         turns.update(job.turnId, (turn) => withProgress(turn, reply));
         break;
       case 'tool':
-        void runDataTool(
+        void answerDataTool(
           running?.dataTools,
           reply.name,
           reply.input,
           deps.prefs(),
-        ).then((text) => {
+          { pictures: running?.pictures === true },
+        ).then(({ text, images }) => {
           if (!mine(child)) return;
           try {
             child.postMessage({
               type: 'toolResult',
               callId: reply.callId,
               text,
+              ...(images ? { images } : {}),
             });
           } catch {
             // The worker is gone; its exit ends the turn.
@@ -360,6 +364,7 @@ export function createTurnRunner(deps: {
       timer,
       model: message.endpoint.model,
       dataTools: new Map(tools.map((tool) => [tool.name, tool])),
+      pictures: seesPictures(message.endpoint),
       read,
     };
     try {

@@ -90,7 +90,34 @@ export type BridgeMethod =
   | 'open'
   | 'back'
   | 'handoff'
-  | 'handoffEnd';
+  | 'handoffEnd'
+  | 'snapshot'
+  | 'act';
+
+/**
+ * What an agent does on a page with the debugger's trusted input, on an
+ * element of its snapshot by `ref` (`[ref=12]`): click it, type into it
+ * (focused first), press a key, scroll (it, or the page), or hover it.
+ */
+export type PageAct =
+  | { do: 'click'; ref: number }
+  | { do: 'type'; ref: number; text: string; submit?: boolean }
+  | { do: 'key'; key: string }
+  | { do: 'scroll'; ref?: number; down: number }
+  | { do: 'hover'; ref: number };
+
+/** A page as an agent reads it: its accessibility tree, a line per element. */
+export interface PageSnapshot {
+  url: string;
+  title: string;
+  /** `- button "Book" [ref=12]`, indented by depth; cut at `SNAPSHOT_MAX`. */
+  outline: string;
+  /** It went on past `SNAPSHOT_MAX` characters. */
+  cut: boolean;
+}
+
+/** The longest snapshot handed over, in characters. */
+export const SNAPSHOT_MAX = 24_000;
 
 export interface BridgeParams {
   tools: { tabId: number };
@@ -108,6 +135,10 @@ export interface BridgeParams {
   /** The user's turn in the tab (a payment): the popup says so, with Done. */
   handoff: { tabId: number; message: string };
   handoffEnd: { tabId: number };
+  /** The page's accessibility tree as an outline, each element with its ref. */
+  snapshot: { tabId: number };
+  /** Trusted input on the page (`PageAct`); the snapshot after it. */
+  act: { tabId: number; act: PageAct };
   /** A part of a stopped video's file; the last one lets it go. */
   videoChunk: { tabId: number; videoId: string; index: number; last: boolean };
 }
@@ -165,6 +196,8 @@ export interface BridgeResults {
   back: { tabId: number };
   handoff: { waiting: true };
   handoffEnd: { waiting: false };
+  snapshot: PageSnapshot;
+  act: PageSnapshot;
 }
 
 /** Relay → extension. */
@@ -220,4 +253,19 @@ export const tabRef = (connection: string, tabId: number) =>
 export function parseTabRef(ref: string) {
   const match = /^(c\d+)\.(\d+)$/.exec(ref);
   return match ? { connection: match[1], tabId: Number(match[2]) } : null;
+}
+
+/**
+ * The site a page is on, as a grant names it (`browserSites`): its host,
+ * lower case, without `www.`; null for anything but an http or https page.
+ */
+export function siteOf(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+      return null;
+    return parsed.hostname.toLowerCase().replace(/^www\./, '') || null;
+  } catch {
+    return null;
+  }
 }

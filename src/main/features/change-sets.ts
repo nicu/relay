@@ -3,6 +3,7 @@
 // user's own action, an undo step; MCP and automation aren't recorded.
 
 import type { AppContext } from '../core/context';
+import { captureAttachCalls } from '../browser/capture-hub';
 import { createChangeSets, type ChangeSets } from '../data/change-sets';
 import type { Write } from '../data/mutations';
 import type { Queries } from '../data/queries';
@@ -19,11 +20,12 @@ export function registerChangeSets(
     changed: (touched: Topic[]) => void;
   },
 ): ChangeSets {
-  const { commands, stores } = context;
+  const { commands, stores, captures } = context;
   const changeSets = createChangeSets({
     ...deps,
     commands,
     projects: () => stores.get('jira.projects'),
+    captureCalls: (id, key) => captureAttachCalls(captures.store, id, key),
   });
 
   // A proposal that fails to store is the app's error, not the proposer's.

@@ -246,7 +246,23 @@ function browserText(tools: OfferedTools) {
   ];
   if (has('browser_screenshot')) {
     parts.push(
-      " browser_screenshot pictures a tab for the user, on its own, whatever tools the page has: what shows, the whole page (fullPage: true), or one element (selector, or text it shows); they see it under the tool call, you don't, so never describe or link it. A page's tools are only for acting on its site, never for screenshots.",
+      " browser_screenshot pictures a tab, on its own, whatever tools the page has: what shows, the whole page (fullPage: true), or one element (selector, or text it shows). The user sees it under the tool call; when the picture comes with the result you see it too, so check the page with it; when the result says you can't, it brings the page as text instead, and you never describe what you weren't shown. Never link a picture or write one. A page's tools are only for acting on its site, never for screenshots.",
+    );
+  }
+  if (has('browser_snapshot')) {
+    const acts = [
+      'browser_click',
+      'browser_type',
+      'browser_press_key',
+      'browser_scroll',
+      'browser_hover',
+    ].filter(has);
+    parts.push(
+      ` browser_snapshot reads a page as an outline of what it shows, each element with a ref ([ref=12]).${
+        acts.length
+          ? ` ${acts.join(', ')} act on an element by its ref as the user would, and return the outline after; take a new snapshot when a ref is gone. Use a page's own tools when one does the step. The first act on a site may wait for the user's OK; after that, acts there run at once.`
+          : ''
+      }`,
     );
   }
   if (has('browser_record_start') && has('browser_record_stop')) {

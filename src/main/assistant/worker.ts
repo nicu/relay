@@ -29,6 +29,7 @@ import type {
   FromWorker,
   HistoryMessage,
   ModelEndpoint,
+  PicturedOutput,
   StartTurn,
   ToWorker,
   TurnToolCall,
@@ -112,7 +113,7 @@ const port = process.parentPort;
 const send = (message: FromWorker) => port.postMessage(message);
 
 /** Data tool calls waiting for main's answer, by call id. */
-const waiting = new Map<string, (text: string) => void>();
+const waiting = new Map<string, (answer: string | PicturedOutput) => void>();
 let calls = 0;
 
 // One turn at a time. A worker that holds a Built-in model is kept for
@@ -126,7 +127,12 @@ port.on('message', (event) => {
     process.exit(0);
   }
   if (message.type === 'toolResult') {
-    waiting.get(message.callId)?.(message.text);
+    // Pictures only come for a model that takes them (Claude's loop).
+    waiting.get(message.callId)?.(
+      message.images?.length
+        ? { kind: 'pictured', text: message.text, images: message.images }
+        : message.text,
+    );
     waiting.delete(message.callId);
   }
   if (message.type === 'turn' && !busy) {
@@ -137,8 +143,11 @@ port.on('message', (event) => {
   }
 });
 
-/** Asks main to run one of Relay's data tools; the answer is text for the model. */
-function askMain(name: string, input: unknown): Promise<string> {
+/** Asks main to run one of Relay's data tools; the answer is text for the model, with any pictures it sees. */
+function askMain(
+  name: string,
+  input: unknown,
+): Promise<string | PicturedOutput> {
   const callId = `call-${++calls}`;
   return new Promise((resolve) => {
     if (stopSignal.aborted) return resolve('Stopped.');
@@ -333,7 +342,8 @@ async function runTurn(turn: StartTurn) {
         const id = `prefetch-${index}`;
         callStarted(id, fetch.name, fetch.input);
         const started = Date.now();
-        const output = await askMain(fetch.name, fetch.input);
+        const answered = await askMain(fetch.name, fetch.input);
+        const output = typeof answered === 'string' ? answered : answered.text;
         callEnded(id, Date.now() - started, output, output.startsWith('Error'));
         parts.push(`# ${fetch.label}\n${output}`);
       }

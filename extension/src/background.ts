@@ -16,6 +16,7 @@ import {
 import { hostOf, isOn, type SiteRule } from '../../src/shared/browser-sites';
 import { loadRules } from './sites';
 import { pictureOf, type ElementQuery } from './capture';
+import { act, snapshot } from './act';
 import { startRecording, stopRecording } from './record';
 import {
   finishItself,
@@ -282,6 +283,17 @@ const handlers = {
   // What was recorded is handed over whatever the site's switch says now: it
   // was on when the recording started.
   recordStop: ({ tabId }: BridgeParams['recordStop']) => stopRecording(tabId),
+
+  async snapshot({ tabId }: BridgeParams['snapshot']) {
+    await allowed(tabId);
+    return snapshot(tabId);
+  },
+
+  // Trusted input, on a site that's on only.
+  async act({ tabId, act: what }: BridgeParams['act']) {
+    await allowed(tabId);
+    return act(tabId, what);
+  },
 };
 
 async function answer(message: ToExtension) {

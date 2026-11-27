@@ -163,7 +163,7 @@ describe('currentPage', () => {
     expect(currentPage('week')).toBe('timesheet');
     expect(currentPage('flow')).toBe('rules');
     expect(currentPage('recipes')).toBe('skills');
-    expect(currentPage('handover')).toBe('my-work');
+    expect(currentPage('handover')).toBe('inbox');
   });
 
   it('opens Inbox for a page no window draws any more', () => {

@@ -53,6 +53,9 @@ const KIND_ALIASES: Record<string, ChangeOpKind> = {
   adddecision: 'addDecision',
   decision: 'addDecision',
   'decision.add': 'addDecision',
+  attachcapture: 'attachCapture',
+  attach: 'attachCapture',
+  capture: 'attachCapture',
 };
 
 const FIELD_ALIASES: Record<string, ChangeField> = {
@@ -198,6 +201,13 @@ function opBody(raw: Loose, kind: ChangeOpKind): OpBody | string {
           text(raw.type ?? raw.linkType ?? raw.link ?? raw.value, 60) ??
           'Relates',
       };
+    }
+    case 'attachCapture': {
+      const captureId = text(raw.captureId ?? raw.capture, 60);
+      if (!issueKey) return 'A capture goes on an issue.';
+      if (!captureId) return 'A capture is named by its id.';
+      const label = text(raw.label ?? raw.summary ?? raw.text, 120);
+      return { kind, issueKey, captureId, ...(label ? { label } : {}) };
     }
     case 'addDecision': {
       const body = text(raw.text ?? raw.body ?? raw.summary, BODY_MAX);

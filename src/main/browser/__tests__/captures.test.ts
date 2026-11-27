@@ -210,3 +210,29 @@ describe('captures', () => {
     expect(captures.removed()).toEqual([]);
   });
 });
+
+describe('a capture as attachments', () => {
+  it('names a recording’s HAR and console by kind and when', () => {
+    const captures = store();
+    captures.saveRecording(
+      { har: { log: { entries: [] } }, console: [] },
+      { url: 'a', seconds: 1, requests: 0, failed: 0, errors: 0, warnings: 0 },
+    );
+    expect(captures.attachable(ID)?.files).toEqual([
+      {
+        name: 'console 1970-01-01 00-00-01.json',
+        type: 'application/json',
+        path: path.join(dir, `${ID}.console.json`),
+      },
+      {
+        name: 'network 1970-01-01 00-00-01.har',
+        type: 'application/json',
+        path: path.join(dir, `${ID}.har`),
+      },
+    ]);
+  });
+
+  it('has none for a capture it doesn’t hold', () => {
+    expect(store().attachable(ID)).toBeNull();
+  });
+});

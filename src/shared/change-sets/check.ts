@@ -29,6 +29,7 @@ const KIND_WORDS: Record<ChangeOpKind, string> = {
   setField: 'Field changes',
   link: 'Links',
   addDecision: 'Decisions',
+  attachCapture: 'Captures',
 };
 
 /** Why a field's value can't be set; null when it can. */
@@ -81,6 +82,8 @@ export function opIssues(op: ChangeOp): string[] {
       return [op.issueKey, op.otherKey];
     case 'createIssue':
       return op.epicKey ? [op.epicKey] : [];
+    case 'attachCapture':
+      return [op.issueKey];
     case 'addDecision':
       // Its epic comes from the issue it was made on; only an epic named
       // alone is a target of its own.

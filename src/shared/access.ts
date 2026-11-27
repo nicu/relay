@@ -33,8 +33,18 @@ export const ACCESS_LEVELS: readonly AccessLevel[] = [
  * - `jira`: changes Jira through the outbox. Asks first.
  * - `external`: acts outside Relay, for real (a web page's own tool). Asks
  *   first.
+ * - `browser`: acts in a tab of the user's browser (opens a page, clicks,
+ *   types, records): asks once per site (`browserSites`), then a site the
+ *   user let it act on runs at once.
  */
-export type Effect = 'read' | 'draft' | 'local' | 'setup' | 'jira' | 'external';
+export type Effect =
+  | 'read'
+  | 'draft'
+  | 'local'
+  | 'setup'
+  | 'jira'
+  | 'external'
+  | 'browser';
 
 /** The level each effect needs. */
 export const EFFECT_LEVEL: Record<Effect, Exclude<AccessLevel, 'off'>> = {
@@ -44,6 +54,7 @@ export const EFFECT_LEVEL: Record<Effect, Exclude<AccessLevel, 'off'>> = {
   setup: 'read-write',
   jira: 'read-write',
   external: 'read-write',
+  browser: 'read-write',
 };
 
 /** Whether an effect waits for the user's OK while "Ask before changes" is on. */
@@ -54,6 +65,8 @@ export const EFFECT_ASKS: Record<Effect, boolean> = {
   setup: true,
   jira: true,
   external: true,
+  // Once per site: `writeOrAsk` lets a site the user allowed through.
+  browser: true,
 };
 
 const rank = (level: AccessLevel) => ACCESS_LEVELS.indexOf(level);
@@ -329,8 +342,16 @@ export const COMMAND_EFFECTS: Partial<Record<CommandId, Effect>> = {
   'tabs.setPinned': 'local',
   'browser.tabs': 'read',
   'browser.pageTools': 'read',
-  'browser.back': 'read',
+  'browser.back': 'browser',
   'browser.pageCall': 'external',
+  'browser.snapshot': 'read',
+  'browser.act': 'browser',
+  'browser.open': 'browser',
+  'browser.recordStart': 'browser',
+  'browser.videoStart': 'browser',
+  'browser.allowSite': 'setup',
+  'browser.forgetSite': 'setup',
+  'captures.attach': 'jira',
 };
 
 /** Commands with an effect that a plugin still doesn't run, and why. */
@@ -339,6 +360,14 @@ export const COMMAND_LEFT_OUT: Partial<Record<CommandId, LeftOut>> = {
   'browser.pageTools': 'browser',
   'browser.back': 'browser',
   'browser.pageCall': 'browser',
+  'browser.snapshot': 'browser',
+  'browser.act': 'browser',
+  'browser.open': 'browser',
+  'browser.recordStart': 'browser',
+  'browser.videoStart': 'browser',
+  'browser.allowSite': 'browser',
+  'browser.forgetSite': 'browser',
+  'captures.attach': 'files',
 };
 
 /** Commands that also need "Allow Jira searches": they reach Jira itself. */
@@ -409,6 +438,16 @@ export const TOOL_CALLS: Readonly<
   browser_back: ['browser.back'],
   browser_page_call: ['browser.pageCall'],
   run_playbook: ['playbooks.run'],
+  browser_snapshot: ['browser.snapshot'],
+  browser_click: ['browser.act'],
+  browser_type: ['browser.act'],
+  browser_press_key: ['browser.act'],
+  browser_scroll: ['browser.act'],
+  browser_hover: ['browser.act'],
+  browser_open: ['browser.open'],
+  browser_record_start: ['browser.recordStart'],
+  browser_video_start: ['browser.videoStart'],
+  attach_capture: ['captures.attach'],
 };
 
 /**
@@ -450,13 +489,10 @@ const TOOL_OWN_EFFECTS: Readonly<Record<string, Effect>> = {
   list_timers: 'read',
   list_playbooks: 'read',
   plan_playbook: 'read',
-  browser_open: 'read',
   browser_wait_for_user: 'read',
   browser_wait_for_tools: 'read',
   browser_screenshot: 'read',
-  browser_record_start: 'read',
   browser_record_stop: 'read',
-  browser_video_start: 'read',
   browser_video_stop: 'read',
   get_sync_status: 'read',
   get_errors: 'read',
@@ -471,6 +507,7 @@ const EFFECT_ORDER: readonly Effect[] = [
   'local',
   'setup',
   'jira',
+  'browser',
   'external',
 ];
 

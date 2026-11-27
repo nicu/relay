@@ -118,3 +118,70 @@ describe('a toolset loaded mid-run, on Claude', () => {
     expect(JSON.stringify(sent[1].messages)).not.toContain('tool_addition');
   });
 });
+
+describe('a screenshot, on Claude', () => {
+  beforeEach(() => {
+    sent.length = 0;
+    answers = [
+      {
+        content: [
+          { type: 'tool_use', id: 's1', name: 'browser_screenshot', input: {} },
+        ],
+        stop_reason: 'tool_use',
+      },
+      answer,
+    ];
+  });
+
+  it('sends its picture beside the text, and keeps the text alone', async () => {
+    const tools: ToolSet = {
+      browser_screenshot: dynamicTool({
+        description: 'Pictures a tab.',
+        inputSchema: jsonSchema({ type: 'object', properties: {} }),
+        execute: () =>
+          Promise.resolve({
+            kind: 'pictured',
+            text: '{"tab":"c1.7"}',
+            images: [{ data: 'AAAA', mimeType: 'image/png' }],
+          }),
+      }),
+    };
+    const held = holdToolsets(tools, []);
+    const ended: unknown[] = [];
+    const asked = await askClaude({
+      apiKey: 'k',
+      model: 'claude-opus-5-5',
+      instructions: 'Be brief.',
+      history: [],
+      request: 'How does the cart look?',
+      tools,
+      active: new Set(['browser_screenshot', ...held.active]),
+      takeLoaded: held.takeLoaded,
+      maxSteps: 4,
+      signal: new AbortController().signal,
+      onCall: () => undefined,
+      onText: () => undefined,
+      onToolStart: () => undefined,
+      onToolEnd: (call) => ended.push(call.output),
+    });
+    const messages = sent[1].messages as { role: string; content: unknown }[];
+    expect(messages.at(-1)).toMatchObject({
+      role: 'user',
+      content: [
+        {
+          type: 'tool_result',
+          tool_use_id: 's1',
+          content: [
+            { type: 'text', text: '{"tab":"c1.7"}' },
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: 'image/png', data: 'AAAA' },
+            },
+          ],
+        },
+      ],
+    });
+    expect(ended).toEqual(['{"tab":"c1.7"}']);
+    expect(asked?.calls[0].output).toBe('{"tab":"c1.7"}');
+  });
+});

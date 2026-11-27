@@ -33,6 +33,8 @@ import { bindingClash } from '../shortcut-editor';
 const INTERNAL_COMMANDS: Partial<Record<CommandId, string>> = {
   'demo.seed':
     'e2e specs seed demo data through it (registered in demo mode only)',
+  'actions.run':
+    'the one executor by name (docs/actions.md); the write tools and a rule running a playbook call it next',
 };
 
 const SRC = path.resolve(__dirname, '../..');

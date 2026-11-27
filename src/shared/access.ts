@@ -318,6 +318,8 @@ export const COMMAND_EFFECTS: Partial<Record<CommandId, Effect>> = {
   'inbox.dismiss': 'local',
   'inbox.snooze': 'local',
   'inbox.wake': 'local',
+  // A playbook's steps change Jira.
+  'playbooks.run': 'jira',
   // What MCP's tools run.
   'issues.sprintChoices': 'read',
   'rules.draft': 'read',
@@ -406,6 +408,7 @@ export const TOOL_CALLS: Readonly<
   browser_page_tools: ['browser.pageTools'],
   browser_back: ['browser.back'],
   browser_page_call: ['browser.pageCall'],
+  run_playbook: ['playbooks.run'],
 };
 
 /**

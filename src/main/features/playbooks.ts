@@ -6,7 +6,6 @@
 // aren't recorded.
 
 import type { IssueStatus } from '../../shared/data/models';
-import type { CommandParams } from '../../shared/commands';
 import {
   fillTemplate,
   planPlaybook,
@@ -22,6 +21,8 @@ import { isRunning } from '../../shared/timers';
 import type { AppContext } from '../core/context';
 import type { CommandContext } from '../core/commands';
 import type { Write } from '../data/mutations';
+import { playbookAction } from '../../shared/actions/from';
+import type { ActionResolver } from '../actions/resolve';
 import type { Topic } from '../../shared/data/topics';
 import { errorMessage } from '../../shared/errors';
 
@@ -37,6 +38,8 @@ export function registerPlaybooks(
   context: AppContext,
   deps: {
     write: Write;
+    /** The one executor (main/actions): a step is an action. */
+    actions: ActionResolver;
     /** The stored issue's project, summary, status and assignee. */
     issue: (key: string) => {
       projectKey: string;
@@ -183,56 +186,37 @@ export function registerPlaybooks(
     });
     const { key } = facts;
     const win = origin.window;
-    const action = step.action;
-    switch (action.kind) {
-      case 'move': {
-        if (!statusId)
-          return result('skipped', `no status ${action.status} to move to`);
-        const moved = await commands.run('issues.move', { key, statusId }, win);
-        if (moved?.state === 'asks')
-          return result('failed', `the move wants ${moved.missing.join(', ')}`);
-        if (moved?.state === 'gone')
-          return result('failed', 'the workflow no longer leads there');
-        return result('done');
-      }
-      case 'assignToMe':
-        await commands.run('issues.assignToMe', { key }, win);
-        return result('done');
-      case 'startTimer':
-        await commands.run(
-          'timers.start',
-          { key, source: 'playbook', from: 'playbook' },
-          win,
-        );
-        return result('done');
-      case 'stopTimer':
-        await commands.run('timers.stop', { key }, win);
-        return result('done');
-      case 'comment':
-        deps.write(
-          'issueCommentAdd',
-          { key, body: fillTemplate(action.text, facts) },
-          { record: !!win },
-        );
-        return result('done');
-      case 'askAssistant':
-        await commands.run(
-          'assistant.runSkill',
-          { skillId: action.skillId, issueKey: key },
-          win,
-        );
-        return result('done', 'it drafts; you post it');
-      case 'openIn':
-        await commands.run(
-          'agents.open',
-          {
-            target: action.target as CommandParams<'agents.open'>['target'],
-            tags: [key],
-          },
-          win,
-        );
-        return result('done');
+    if (step.action.kind === 'move') {
+      // A move goes as a user's does: along its route, by the status picked.
+      if (!statusId)
+        return result('skipped', `no status ${step.action.status} to move to`);
+      const moved = await commands.run('issues.move', { key, statusId }, win);
+      if (moved?.state === 'asks')
+        return result('failed', `the move wants ${moved.missing.join(', ')}`);
+      if (moved?.state === 'gone')
+        return result('failed', 'the workflow no longer leads there');
+      return result('done');
     }
+    // The rest: the step as an action, through the one executor.
+    const action = playbookAction(step.action, key, (text) =>
+      fillTemplate(text, facts),
+    );
+    const resolved = await deps.actions.resolve(action);
+    if ('error' in resolved) return result('failed', resolved.error);
+    if ('call' in resolved) {
+      deps.write(resolved.call.mutation, resolved.call.params as never, {
+        record: !!win,
+      });
+    } else {
+      await commands.run(
+        resolved.command.id,
+        resolved.command.params as never,
+        win,
+      );
+    }
+    return action.kind === 'runSkill'
+      ? result('done', 'it drafts; you post it')
+      : result('done');
   };
 
   commands.handle(

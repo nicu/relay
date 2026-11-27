@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import type { IssueStatus } from '../../../shared/data/models';
+import { createActionResolver } from '../../actions/resolve';
 import { registerPlaybooks } from '../playbooks';
 
 vi.mock('electron', () => {
@@ -39,25 +40,18 @@ function setup({ assigneeId = null as string | null } = {}) {
       commands: {
         handle: (id: string, fn: (p: unknown, o: unknown) => unknown) =>
           void handlers.set(id, fn),
-        run: async (id: string, params: unknown) => {
-          ran.push({ id, params });
-          if (id === 'issues.transitions')
-            return { state: 'ready', moves: [status('2', 'Approved')] };
-          if (id === 'issues.routes')
-            return {
-              routes: [
-                {
-                  to: status('3', 'Construction'),
-                  via: [status('2', 'Approved')],
-                },
-              ],
-            };
-          return { state: 'moved' };
-        },
+        run: async (id: string, params: unknown) => runCommand(id, params),
       },
     } as never,
     {
       write: (() => undefined) as never,
+      // The one executor, over the same commands.
+      actions: createActionResolver({
+        queries: {} as never,
+        commands: {
+          run: (id: string, params: unknown) => runCommand(id, params),
+        } as never,
+      }),
       issue: () => ({
         projectKey: 'INS',
         summary: 'Refunds',
@@ -67,6 +61,21 @@ function setup({ assigneeId = null as string | null } = {}) {
       me: () => 'me-1',
     },
   );
+  async function runCommand(id: string, params: unknown) {
+    ran.push({ id, params });
+    if (id === 'issues.transitions')
+      return { state: 'ready', moves: [status('2', 'Approved')] };
+    if (id === 'issues.routes')
+      return {
+        routes: [
+          {
+            to: status('3', 'Construction'),
+            via: [status('2', 'Approved')],
+          },
+        ],
+      };
+    return { state: 'moved' };
+  }
   const run = (id: string, params: unknown) =>
     handlers.get(id)?.(params, { window: {} });
   return { run, ran, settings };

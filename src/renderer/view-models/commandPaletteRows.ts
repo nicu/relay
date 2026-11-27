@@ -83,7 +83,8 @@ export interface CommandPaletteInput {
   lookup: PaletteLookup | null;
   offline: boolean;
   keysFor: (id: BindingId) => string[];
-  canRun: (id: CommandId) => boolean;
+  /** Whether it would do anything now; `params`: one row's (its kind). */
+  canRun: (id: CommandId, params?: unknown) => boolean;
   hasSuggestion: (key: string) => boolean;
 }
 
@@ -108,6 +109,54 @@ function catalogRows({
     if (!palette || !canRun(id)) continue;
     const label = palette.title ?? spec.title;
     const keys = keysFor(palette.keysOf ?? id);
+
+    // A row per kind, each under its own section or selection, offered
+    // only where its kind is handled.
+    if (palette.entries?.some((entry) => entry.section || entry.appliesTo)) {
+      palette.entries.forEach((entry, index) => {
+        if (!canRun(id, entry.params)) return;
+        const appliesTo = entry.appliesTo ?? palette.appliesTo;
+        const keywords = entry.keywords ?? palette.keywords;
+        if (appliesTo) {
+          const own = {
+            ...palette,
+            appliesTo,
+            single: entry.single ?? palette.single,
+          };
+          if (
+            !selection ||
+            !appliesToSelection(id, own, selection, hasSuggestion)
+          )
+            return;
+          rows.push({
+            id: `palette:${id}#${index}`,
+            section: 'selection',
+            context: keywords ?? '',
+            icon: commandIcon(id),
+            label: entry.title,
+            keys,
+            global: false,
+            action: run(id, entry.params),
+          });
+          return;
+        }
+        const section = entry.section ?? palette.section;
+        if (!section) return;
+        rows.push({
+          id: `palette:${id}#${index}`,
+          section,
+          context: keywords
+            ? `${PALETTE_SECTIONS[section]} ${keywords}`
+            : PALETTE_SECTIONS[section],
+          icon: commandIcon(id),
+          label: entry.title,
+          keys,
+          global: true,
+          action: run(id, entry.params),
+        });
+      });
+      continue;
+    }
 
     if (palette.appliesTo) {
       if (

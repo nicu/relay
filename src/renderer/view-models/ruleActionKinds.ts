@@ -19,6 +19,7 @@ export const ACTION_IDENTITY: Record<
   comment: { icon: 'comment', tone: 'jira' },
   set_field: { icon: 'status-change', tone: 'jira' },
   add_to_release: { icon: 'release', tone: 'jira' },
+  playbook: { icon: 'play', tone: 'jira' },
   standup: { icon: 'list', tone: 'needs' },
 };
 
@@ -31,6 +32,6 @@ export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
   { title: 'Notify', kinds: ['notify', 'assistant'] },
   {
     title: 'Jira',
-    kinds: ['transition', 'comment', 'set_field', 'add_to_release'],
+    kinds: ['transition', 'comment', 'set_field', 'add_to_release', 'playbook'],
   },
 ];

@@ -3,7 +3,7 @@ import type { Navigation } from './useNavigation';
 import { selectPlaybook } from './usePlaybooksCursor';
 
 /**
- * The window's playbook handlers, like `useSkillCommands`: `playbooks.edit`
+ * The window's playbook handlers, like `useSkillCommands`: `automation.edit { kind: 'playbook', id }`
  * opens the Playbooks page on a playbook from anywhere (an undo, the run
  * dialog), and `nav.playbooks` the page. Called once by the window frame.
  */
@@ -13,8 +13,14 @@ export function usePlaybookCommands({
   navigation: Navigation;
 }) {
   useCommandHandler('nav.playbooks', () => navigation.go('playbooks'));
-  useCommandHandler('playbooks.edit', ({ id }) => {
-    navigation.go('playbooks');
-    selectPlaybook(id);
-  });
+  useCommandHandler(
+    'automation.edit',
+    ({ id }) => {
+      navigation.go('playbooks');
+      selectPlaybook(id);
+    },
+    true,
+    false,
+    'playbook',
+  );
 }

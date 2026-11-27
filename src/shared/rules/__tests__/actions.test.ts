@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ruleFieldValue } from '../actions';
 import { normalizeRule, RETIRED_CONDITION } from '../normalize';
+import { JIRA_ACTIONS } from '../model';
+import { askText } from '../text';
 
 const issue = {
   labels: ['urgent'],
@@ -108,5 +110,22 @@ describe('a rule using a condition the app no longer has', () => {
     expect(rule.enabled).toBe(false);
     expect(rule.problem).toBe(RETIRED_CONDITION);
     expect(rule.if.conditions).toHaveLength(1);
+  });
+});
+
+describe('a rule that runs a playbook', () => {
+  it('keeps the playbook, asking first, and reads as running it', () => {
+    const rule = normalizeRule({
+      id: 'r1',
+      when: { kind: 'change' },
+      then: [{ do: 'playbook', playbookId: 'pb1', playbookName: 'Ship' }],
+    });
+    expect(rule?.then).toEqual([
+      { do: 'playbook', playbookId: 'pb1', playbookName: 'Ship' },
+    ]);
+    expect(JIRA_ACTIONS).toContain('playbook');
+    expect(
+      askText({ do: 'playbook', playbookId: 'pb1', playbookName: 'Ship' }),
+    ).toBe('Run “Ship”');
   });
 });

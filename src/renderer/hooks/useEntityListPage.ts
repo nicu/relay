@@ -17,6 +17,10 @@ import { LIST_PAGE_CURSORS, type ListPageId } from './listPageCursors';
 import { usePaletteContext, type PaletteSelection } from './usePaletteContext';
 import { usePlatform } from './usePlatform';
 
+/** A delete command's params: its kind, when it acts for one. */
+const kindOf = (remove: { kind?: string }) =>
+  (remove.kind ? { kind: remove.kind } : undefined) as never;
+
 /** A row key's handler: the item under the list's cursor. */
 export type EntityRowKeys<T> = Partial<Record<CommandId, (target: T) => void>>;
 
@@ -55,6 +59,8 @@ export interface EntityListPageOptions<T, R> {
   /** Deleting, an undo step (no confirming): the page's delete command. */
   remove?: {
     command: PlainCommandId;
+    /** The kind its command acts for (`automation.delete`'s `rule`). */
+    kind?: string;
     run: (targets: readonly T[]) => void;
     /** Whether it may go (a built-in rule can't); default yes. */
     can?: (target: T) => boolean;
@@ -177,9 +183,11 @@ export function useEntityListPage<T, R = T>({
     select(next ? idOf(next) : null);
   };
   useCommandHandler(
-    remove?.command ?? 'rules.delete',
+    remove?.command ?? 'automation.delete',
     () => deleteItems(picked),
     !!remove && picked.some(may),
+    false,
+    remove?.kind,
   );
 
   // ── The row menu ─────────────────────────────────────────────────────
@@ -193,7 +201,7 @@ export function useEntityListPage<T, R = T>({
         [
           { header: `${many.length} selected` },
           {
-            ...entry(remove.command, undefined, {
+            ...entry(remove.command, kindOf(remove), {
               label: remove.many?.(many.length) ?? `Delete ${many.length}`,
             }),
             enabled: many.some(may),
@@ -210,7 +218,7 @@ export function useEntityListPage<T, R = T>({
     const deleting: MenuEntry[] = remove
       ? [
           { separator: true },
-          { ...entry(remove.command), enabled: may(target) },
+          { ...entry(remove.command, kindOf(remove)), enabled: may(target) },
         ]
       : [];
     void openMenu([{ header: header(target) }, ...entries, ...deleting], at);

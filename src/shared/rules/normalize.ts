@@ -332,6 +332,12 @@ function action(value: unknown): Action | null {
         do: 'add_to_release',
         version: str(value.version, 'next_unreleased'),
       };
+    case 'playbook':
+      return {
+        do: 'playbook',
+        playbookId: str(value.playbookId),
+        playbookName: str(value.playbookName),
+      };
   }
   return null;
 }

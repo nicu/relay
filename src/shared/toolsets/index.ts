@@ -235,10 +235,10 @@ export const TOOLSETS: readonly Toolset[] = [
   {
     id: 'playbooks',
     title: 'Playbooks',
-    line: "the user's playbooks and their run plans",
+    line: "the user's playbooks: plan a run and run one",
     about: 'A playbook is a list of steps the user runs on issues.',
-    tips: ['Plan a playbook’s run; the user runs it.'],
-    tools: ['list_playbooks', 'plan_playbook'],
+    tips: ['Plan a run first; run one only when the user asks.'],
+    tools: ['list_playbooks', 'plan_playbook', 'run_playbook'],
   },
   {
     id: 'plugins',

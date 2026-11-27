@@ -2,7 +2,7 @@ import { createLocalStore, useLocalStore } from './localStore';
 
 /**
  * A list page's cursor shared by the list (main area), its editor (right
- * panel) and the window (`rules.edit`, `skills.edit` open one from
+ * panel) and the window (`automation.edit { kind: 'rule', id }`, `automation.edit { kind: 'skill', id }` open one from
  * anywhere): the Rules page (`useRulesCursor`), Skills (`useSkillsCursor`).
  */
 export interface EditorCursor {

@@ -65,11 +65,16 @@ export function useRulesPage() {
     }),
     header: (target) => target.rule.name,
     menu: () => [
-      entry('rules.duplicate', undefined, { label: 'Duplicate' }),
-      entry('rules.exportSelected', undefined, { label: 'Export…' }),
+      entry('automation.duplicate', { kind: 'rule' }, { label: 'Duplicate' }),
+      entry(
+        'automation.exportSelected',
+        { kind: 'rule' },
+        { label: 'Export…' },
+      ),
     ],
     remove: {
-      command: 'rules.delete',
+      command: 'automation.delete',
+      kind: 'rule',
       run: (targets) => void remove.run({ ids: targets.map(idOf) }),
       can: (target) => !target.rule.builtIn,
     },
@@ -106,20 +111,40 @@ export function useRulesPage() {
     importing.close();
   };
 
-  useCommandHandler('rules.new', () => create(blankRule()));
-  useCommandHandler('rules.import', () => void importing.start());
+  useCommandHandler(
+    'automation.new',
+    () => create(blankRule()),
+    true,
+    false,
+    'rule',
+  );
+  useCommandHandler(
+    'automation.import',
+    () => void importing.start(),
+    true,
+    false,
+    'rule',
+  );
   useCommandHandler(
     'rules.toggle',
     () => current && toggleRule(current.rule.id),
     !!current,
   );
-  useCommandHandler('rules.duplicate', () => duplicateRule(current), !!current);
   useCommandHandler(
-    'rules.exportSelected',
+    'automation.duplicate',
+    () => duplicateRule(current),
+    !!current,
+    false,
+    'rule',
+  );
+  useCommandHandler(
+    'automation.exportSelected',
     () => {
       if (current) void runCommand('rules.export', { ids: [current.rule.id] });
     },
     !!current,
+    false,
+    'rule',
   );
 
   // The header's Rules menu: what acts on all of them.
@@ -132,15 +157,19 @@ export function useRulesPage() {
       },
       entry('rules.editTestingInstructions'),
       { separator: true },
-      entry('rules.import'),
+      entry('automation.import', { kind: 'rule' }),
       {
         label: 'Export',
         submenu: () => [
           entry('rules.export', undefined, { label: 'All rules…' }),
           {
-            ...entry('rules.exportSelected', undefined, {
-              label: 'This rule…',
-            }),
+            ...entry(
+              'automation.exportSelected',
+              { kind: 'rule' },
+              {
+                label: 'This rule…',
+              },
+            ),
             enabled: !!current,
           },
         ],

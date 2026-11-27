@@ -71,7 +71,7 @@ function listSteps({ rules: repo, service }: RuleDeps) {
       label,
       done,
       afterUndo: select
-        ? { id: 'rules.edit', params: { id: select } }
+        ? { id: 'automation.edit', params: { kind: 'rule', id: select } }
         : undefined,
       capture: () => {
         const before = repo.list();

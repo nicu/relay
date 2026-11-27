@@ -17,6 +17,18 @@ type Handler = (params: unknown) => unknown;
 // fallback ranks 0, so any page's own handler of a shared key beats it.
 const handlers = new Map<CommandId, Set<Handler>>();
 const ranks = new WeakMap<Handler, number>();
+/**
+ * A handler's variant: the `kind` it acts for (`automation.new` is the
+ * Rules view's for `rule`). A call naming another kind passes it by.
+ */
+const variants = new WeakMap<Handler, string>();
+
+/** Whether a handler takes a call with these params: its kind, or any. */
+const takes = (handler: Handler, params: unknown) => {
+  const variant = variants.get(handler);
+  const kind = (params as { kind?: unknown } | undefined)?.kind;
+  return variant === undefined || kind === undefined || kind === variant;
+};
 let registrations = 0;
 
 /** The newest mounted handler of the command, 0 for only fallbacks, -1 for none. */
@@ -24,7 +36,8 @@ const rankOf = (id: CommandId) =>
   Math.max(-1, ...[...(handlers.get(id) ?? [])].map((h) => ranks.get(h) ?? 0));
 
 function dispatchLocal(id: CommandId, params: unknown) {
-  for (const handler of handlers.get(id) ?? []) handler(params);
+  for (const handler of handlers.get(id) ?? [])
+    if (takes(handler, params)) handler(params);
 }
 
 // Main sends window-hosted commands here when they come from a menu item
@@ -65,9 +78,12 @@ function offered(id: CommandId) {
  * always can; window-hosted ones only while some view handles them. Neither
  * while it needs the Assistant and no model is set up.
  */
-export function canRunCommand(id: CommandId) {
+export function canRunCommand(id: CommandId, params?: unknown) {
   if (!offered(id)) return false;
-  return COMMANDS[id].host === 'main' || (handlers.get(id)?.size ?? 0) > 0;
+  return (
+    COMMANDS[id].host === 'main' ||
+    [...(handlers.get(id) ?? [])].some((handler) => takes(handler, params))
+  );
 }
 
 /**
@@ -96,6 +112,8 @@ export function useCommandHandler<K extends CommandId>(
   handler: (params: CommandParams<K>) => void,
   enabled = true,
   fallback = false,
+  /** The `kind` it acts for; a call naming another passes it by. */
+  variant?: string,
 ) {
   const latest = useRef(handler);
   latest.current = handler;
@@ -107,8 +125,9 @@ export function useCommandHandler<K extends CommandId>(
     if (!set) handlers.set(id, (set = new Set()));
     set.add(run);
     ranks.set(run, fallback ? 0 : ++registrations);
+    if (variant !== undefined) variants.set(run, variant);
     return () => {
       set.delete(run);
     };
-  }, [id, enabled, fallback]);
+  }, [id, enabled, fallback, variant]);
 }

@@ -395,6 +395,7 @@ const ACTIONS: ActionTable = {
   comment: JIRA,
   set_field: JIRA,
   add_to_release: JIRA,
+  playbook: JIRA,
 };
 
 const specOf = (action: Action) => ACTIONS[action.do] as ActionSpec<Action>;

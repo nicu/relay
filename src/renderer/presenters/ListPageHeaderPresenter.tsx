@@ -1,3 +1,4 @@
+import type { HeaderViews } from '../view-models/issuesView';
 import type { Ref } from 'react';
 import {
   GhostButton,
@@ -32,7 +33,9 @@ interface ListPageHeaderPresenterProps<F extends string> {
   menuOpen: boolean;
   menuButtonRef: Ref<HTMLButtonElement>;
   onOpenMenu: () => void;
-  /** The filter switch, always last; none on a page without one. */
+  /** The page's views, right-most (Automation's `Rules | Playbooks | Skills`). */
+  views?: HeaderViews;
+  /** The filter switch, after the menu; none on a page without one. */
   filter?: {
     label: string;
     options: readonly SegmentedOption<F>[];
@@ -43,8 +46,8 @@ interface ListPageHeaderPresenterProps<F extends string> {
 
 /**
  * A list page's header (Inbox, Rules, Skills, Playbooks, Errors,
- * Captures): `Title 12` … `+ New …` `Link` `Menu` `All | …`, the switch
- * last.
+ * Captures): `Title 12` … `+ New …` `Link` `Menu` `All | …`, then the
+ * page's views (Automation's) right-most.
  */
 export function ListPageHeaderPresenter<F extends string>({
   title,
@@ -58,6 +61,7 @@ export function ListPageHeaderPresenter<F extends string>({
   menuButtonRef,
   onOpenMenu,
   filter,
+  views,
 }: ListPageHeaderPresenterProps<F>) {
   return (
     <HeaderBar
@@ -99,6 +103,15 @@ export function ListPageHeaderPresenter<F extends string>({
               options={filter.options}
               value={filter.value}
               onChange={filter.onChange}
+            />
+          )}
+          {views && (
+            <Segmented
+              testId={views.testId ?? 'list-page-header-views'}
+              label="View"
+              options={views.options}
+              value={views.value}
+              onChange={views.onChange}
             />
           )}
         </>

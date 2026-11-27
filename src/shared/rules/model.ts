@@ -215,11 +215,13 @@ export type Action =
    * day not worked and when there's nothing to report.
    */
   | { do: 'standup' }
-  // Jira: each asks first (an Inbox item), and Approve runs it (inbox.approveAsk)
+  // Jira: each asks first (in the review), and Approve runs it (rules.approveAsk)
   | { do: 'transition'; to: StatusRef | null }
   | { do: 'comment'; text: string }
   | { do: 'set_field'; field: string; value: string }
-  | { do: 'add_to_release'; version: string };
+  | { do: 'add_to_release'; version: string }
+  /** Runs one of the user's playbooks on the issue (its name when picked, shown if it's gone). */
+  | { do: 'playbook'; playbookId: string; playbookName: string };
 
 export type ActionKind = Action['do'];
 
@@ -228,6 +230,7 @@ export const JIRA_ACTIONS: ActionKind[] = [
   'comment',
   'set_field',
   'add_to_release',
+  'playbook',
 ];
 
 /**

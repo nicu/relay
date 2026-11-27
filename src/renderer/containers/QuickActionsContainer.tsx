@@ -42,7 +42,7 @@ export function QuickActionsContainer({ onClose }: { onClose: () => void }) {
     const skill = { ...blankSkill(), name: 'Custom prompt' };
     await create.run({ skill });
     save([...rows, { skillId: skill.id, enabled: true }]);
-    void runCommand('skills.edit', { id: skill.id });
+    void runCommand('automation.edit', { kind: 'skill', id: skill.id });
     onClose();
   };
 

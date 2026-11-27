@@ -91,6 +91,7 @@ const TOOLS = [
   'stop_timer',
   'list_playbooks',
   'plan_playbook',
+  'run_playbook',
   'run_plugin',
   'propose_changes',
   'get_handover',

@@ -293,7 +293,7 @@ describe('settings saved while skills were recipes', () => {
       disabledTools: ['recipes_delete'],
     });
     expect(prefs.shortcuts).toEqual({
-      'skills.new': 'Mod+Shift+N',
+      'automation.new': 'Mod+Shift+N',
       'nav.rules': 'Mod+9',
     });
     expect(prefs.quickActions).toEqual([{ skillId: 'summary', enabled: true }]);

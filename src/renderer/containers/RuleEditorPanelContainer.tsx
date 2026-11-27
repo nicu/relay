@@ -37,12 +37,13 @@ export function RuleEditorPanelContainer({
               : {
                   label: 'Delete',
                   icon: 'trash',
-                  shortcut: shortcutFor('rules.delete'),
-                  onClick: () => void runCommand('rules.delete', undefined),
+                  shortcut: shortcutFor('automation.delete'),
+                  onClick: () =>
+                    void runCommand('automation.delete', { kind: 'rule' }),
                 }
           }
           unsaved={editor.unsaved}
-          saveShortcut={shortcutFor('rules.save')}
+          saveShortcut={shortcutFor('automation.save')}
           onSave={editor.saveDraft}
           onRestore={editor.restore}
           question={

@@ -25,7 +25,10 @@ function openTarget(target: ScopeTarget) {
     case 'myWork':
       return void runCommand('nav.myWork', undefined);
     case 'rule':
-      return void runCommand('rules.edit', { id: target.id });
+      return void runCommand('automation.edit', {
+        kind: 'rule',
+        id: target.id,
+      });
   }
 }
 

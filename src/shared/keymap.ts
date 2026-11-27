@@ -138,9 +138,7 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
   // conversation on the Assistant page).
   'issues.create': 'Mod+N',
-  'rules.new': 'Mod+N',
-  'skills.new': 'Mod+N',
-  'playbooks.new': 'Mod+N',
+  'automation.new': 'Mod+N',
   'assistant.new': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
@@ -221,9 +219,9 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'timesheet.acceptAllDrafts': 'Alt+Shift+A',
   'timesheet.discardAllDrafts': 'Mod+Alt+Shift+Backspace',
   // The Rules page: handled by the rules page while it is open.
-  'rules.save': 'Mod+S',
-  'rules.duplicate': 'Mod+D',
-  'rules.delete': 'Mod+Backspace',
+  'automation.save': 'Mod+S',
+  'automation.duplicate': 'Mod+D',
+  'automation.delete': 'Mod+Backspace',
   'errors.deleteSelected': 'Mod+Backspace',
   'captures.deleteSelected': 'Mod+Backspace',
   // The list pages' row keys (`ENTITY_LIST_KEYS`): view keys, run by the
@@ -232,12 +230,6 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
   'errors.copySelected': 'Mod+C',
   'captures.copySelected': 'Mod+C',
   // Assistant › Skills: handled by the Skills page while it is open.
-  'skills.duplicate': 'Mod+D',
-  'skills.delete': 'Mod+Backspace',
-  'skills.save': 'Mod+S',
-  'playbooks.duplicate': 'Mod+D',
-  'playbooks.delete': 'Mod+Backspace',
-  'playbooks.saveDraft': 'Mod+S',
   // The Assistant page: the open conversation; its list of chats, beside
   // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
   'assistant.deleteChat': 'Mod+Backspace',
@@ -285,20 +277,10 @@ export const KEYMAP: Partial<Record<BindingId, string>> = {
  * a press runs the one the shown page handles (`commandsForKeyPress`).
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
-  [
-    'issues.create',
-    'rules.new',
-    'skills.new',
-    'playbooks.new',
-    'assistant.new',
-  ],
+  ['issues.create', 'automation.new', 'assistant.new'],
   ['epics.choosePeople', 'assistant.find'],
-  ['rules.save', 'skills.save', 'playbooks.saveDraft'],
-  ['rules.duplicate', 'skills.duplicate', 'playbooks.duplicate'],
   [
-    'rules.delete',
-    'skills.delete',
-    'playbooks.delete',
+    'automation.delete',
     'assistant.deleteChat',
     'errors.deleteSelected',
     'captures.deleteSelected',

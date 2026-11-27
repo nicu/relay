@@ -182,7 +182,7 @@ There is no `save_rule`: the MCP server's rule writes are left out of a conversa
 
 **The rule card** (`RuleCardContainer`, `RuleCardPresenter` on `SuggestionBlock`, `view-models/ruleCard.ts`) sits under its answer: `✦ Rule proposed · name` (`Change to “name”` when it changes a saved rule), the rule as a sentence (`ruleSentence`), the heads-up `rules.check` gave when it was proposed (a `Note` each, in the editor's words: `warningText`), and, when saving would move something, the stored-changes question: `Also changes Inbox now: 3 come in, 1 leaves` with **Apply to these** (off). Its buttons:
 
-- **Create rule** (`Save rule` for a change): `ruleCreate` (or `ruleSave`) with `apply` from the tick, one undo step. While the rules hold it as proposed, the card is one line, `✓ Created “name” · Open rule` (`rules.edit`); ⌘Z brings the card back.
+- **Create rule** (`Save rule` for a change): `ruleCreate` (or `ruleSave`) with `apply` from the tick, one undo step. While the rules hold it as proposed, the card is one line, `✓ Created “name” · Open rule` (`automation.edit { kind: 'rule', id }`); ⌘Z brings the card back.
 - **Edit…**: `rules.openDraft { rule }`, the rule dialog over it, to change and create there.
 - **Dismiss**: `messageRuleState`, undoable; the line `↶ Rule dismissed · Restore`.
 

@@ -33,7 +33,7 @@ import { useStore } from './useStore';
 
 /**
  * The open playbook's draft, like `useSkillEditor`: edits stay unsaved
- * until Save (⌘S `playbooks.saveDraft`); Restore drops them; ⌘Z steps the
+ * until Save (⌘S `automation.save { kind: 'playbook' }`); Restore drops them; ⌘Z steps the
  * edits first. Its steps change through menus: what each does, its value,
  * when it runs, whether it's optional; a comment's text inline.
  */
@@ -82,8 +82,8 @@ export function usePlaybookEditor(playbook: Playbook, focusEditor: number) {
     });
   };
   const restore = () => clearPlaybookDraft(id);
-  useCommandHandler('playbooks.saveDraft', saveDraft);
-  useCommandHandler('playbooks.restore', restore);
+  useCommandHandler('automation.save', saveDraft, true, false, 'playbook');
+  useCommandHandler('automation.restore', restore, true, false, 'playbook');
 
   const facts = { statuses, skills, playbooks: [...playbooks] };
   const at = (event: MouseEvent<HTMLElement>) => event.currentTarget;

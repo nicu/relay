@@ -35,7 +35,10 @@ export function RuleHeadsUpContainer({
         ? {
             label: 'Open rule',
             onClick: () =>
-              void runCommand('rules.edit', { id: warning.rule.id }),
+              void runCommand('automation.edit', {
+                kind: 'rule',
+                id: warning.rule.id,
+              }),
           }
         : undefined;
     return {

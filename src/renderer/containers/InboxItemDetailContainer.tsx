@@ -87,7 +87,11 @@ export function InboxItemDetailContainer({
               reason && {
                 text: reason.text,
                 onEdit: reason.ruleId
-                  ? () => void runCommand('rules.edit', { id: reason.ruleId })
+                  ? () =>
+                      void runCommand('automation.edit', {
+                        kind: 'rule',
+                        id: reason.ruleId,
+                      })
                   : undefined,
               }
             }

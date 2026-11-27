@@ -45,7 +45,7 @@ export function createSkillMutations(deps: { db: Database }): SkillMutations {
       label,
       done,
       afterUndo: select
-        ? { id: 'skills.edit', params: { id: select } }
+        ? { id: 'automation.edit', params: { kind: 'skill', id: select } }
         : undefined,
       capture: () => {
         const before = repo.state();

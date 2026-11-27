@@ -36,7 +36,7 @@ describe('SHORTCUT_GROUPS', () => {
       SHORTCUT_GROUPS.find((group) => group.title === title)?.ids ?? [];
     expect(inGroup('Lists and Inbox')).toContain('issues.peek');
     expect(inGroup('Timesheet')).toContain('timesheet.next');
-    expect(inGroup('Rules')).toContain('rules.new');
+    expect(inGroup('Automation')).toContain('automation.new');
     expect(inGroup('Everywhere')).toContain('view.focusSearch');
   });
 });
@@ -134,7 +134,7 @@ describe('bindingClash', () => {
 
   it('allows keys shared on purpose', () => {
     const shared = keymap['issues.create'] as string;
-    expect(bindingClash(keymap, 'rules.new', shared)).toBeUndefined();
+    expect(bindingClash(keymap, 'automation.new', shared)).toBeUndefined();
   });
 });
 

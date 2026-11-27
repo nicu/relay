@@ -25,7 +25,8 @@ import { anyUnread } from '../../shared/inbox-items';
 import { otherSide } from '../../shared/issue-relations';
 import { defaultMentionLink } from '../../shared/mentions';
 import { moveMissing, namedMoveFields } from '../../shared/move';
-import { ruleFieldValue } from '../../shared/rules/actions';
+import { ruleAction as ruleActionOf } from '../../shared/actions/from';
+import { createActionResolver } from '../actions/resolve';
 import type { Action } from '../../shared/rules/model';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { isRichFieldId } from '../../shared/rich-fields';
@@ -56,6 +57,7 @@ export function registerWriteCommands(
   >,
 ) {
   const { commands, stores } = context;
+  const actions = createActionResolver({ queries, commands });
 
   // A rule's ask, resolved by the change it asked for and back with its undo.
   const approving = (id: string | undefined): WriteAlso | undefined =>
@@ -651,74 +653,48 @@ export function registerWriteCommands(
   });
 
   const performRuleAction = async (
-    action: Action,
+    ruleAction: Action,
     key: string,
     askId: string,
     origin: CommandContext,
   ): Promise<MoveOutcome | { state: 'done' }> => {
-    const record = !!origin.window;
-    const also = approving(askId);
+    const action = ruleActionOf(ruleAction, key);
+    if (!action) throw new Error('That action has nothing to do in Jira.');
     const fields = runQuery(queries, 'issueFields', { key }).data;
     if (!fields) throw new Error(`${key} isn’t stored here.`);
-    switch (action.do) {
-      case 'transition': {
-        const to = action.to;
-        const status =
-          to &&
-          fields.statusChoices.find((one) =>
-            to.id ? one.id === to.id : one.name === to.name,
-          );
-        if (!status) {
-          throw new Error(
-            `${key} can’t move to ${to?.name ?? 'that status'} from ${fields.issue.status.name}.`,
-          );
-        }
-        return move({ key, statusId: status.id, approves: askId }, origin);
-      }
-      case 'comment':
-        write('issueCommentAdd', { key, body: action.text }, { record, also });
-        return { state: 'done' };
-      case 'set_field': {
-        const set = ruleFieldValue(action.field, action.value, fields);
-        write('issueSetField', { key, ...set }, { record, also });
-        return { state: 'done' };
-      }
-      case 'add_to_release': {
-        const { versions } = (await commands.run(
-          'issues.versionChoices',
-          { key },
-          origin.window,
-        )) ?? { versions: [] };
-        const next = action.version === 'next_unreleased';
-        // Jira lists unreleased versions oldest first: the next is the first.
-        const target = next
-          ? versions.find((one) => one.unreleased)
-          : versions.find((one) => one.name === action.version);
-        if (!target) {
-          throw new Error(
-            next
-              ? `${key}'s project has no unreleased version.`
-              : `${key}'s project has no version ${action.version}.`,
-          );
-        }
-        const kept = versions.filter(
-          (one) =>
-            one.id !== target.id && fields.fixVersions.includes(one.name),
+    // A move goes through the move a user makes: what its screen asks for
+    // opens the move's dialog.
+    if (action.kind === 'move') {
+      const status = fields.statusChoices.find((one) =>
+        action.to.id ? one.id === action.to.id : one.name === action.to.name,
+      );
+      if (!status) {
+        throw new Error(
+          `${key} can’t move to ${action.to.name ?? 'that status'} from ${fields.issue.status.name}; it can move to ${fields.statusChoices.map((one) => one.name).join(', ')}.`,
         );
-        write(
-          'issueSetField',
-          {
-            key,
-            field: 'fixVersions',
-            value: [...kept, target].map((one) => one.id),
-          },
-          { record, also },
-        );
-        return { state: 'done' };
       }
-      default:
-        throw new Error('That action has nothing to do in Jira.');
+      return move({ key, statusId: status.id, approves: askId }, origin);
     }
+    // The rest: the one executor's write, with the ask resolved in the same step.
+    const resolved = await actions.resolve(action);
+    if ('error' in resolved) throw new Error(resolved.error);
+    // A command (a playbook's run): it runs, then the ask is resolved; its
+    // own steps are undone each as they were made.
+    if ('command' in resolved) {
+      await commands.run(
+        resolved.command.id,
+        resolved.command.params as never,
+        origin.window,
+      );
+      rules.resolveAsk(askId, Date.now());
+      changed([topics.inbox()]);
+      return { state: 'done' };
+    }
+    write(resolved.call.mutation, resolved.call.params as never, {
+      record: !!origin.window,
+      also: approving(askId),
+    });
+    return { state: 'done' };
   };
 }
 

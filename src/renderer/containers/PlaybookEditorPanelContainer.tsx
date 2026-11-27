@@ -40,17 +40,19 @@ export function PlaybookEditorPanelContainer({
           lead={{
             label: 'Delete',
             icon: 'trash',
-            shortcut: shortcutFor('playbooks.delete'),
-            onClick: () => void runCommand('playbooks.delete', undefined),
+            shortcut: shortcutFor('automation.delete'),
+            onClick: () =>
+              void runCommand('automation.delete', { kind: 'playbook' }),
           }}
           secondary={{
             label: 'Duplicate',
             icon: 'copy',
-            shortcut: shortcutFor('playbooks.duplicate'),
-            onClick: () => void runCommand('playbooks.duplicate', undefined),
+            shortcut: shortcutFor('automation.duplicate'),
+            onClick: () =>
+              void runCommand('automation.duplicate', { kind: 'playbook' }),
           }}
           unsaved={editor.unsaved}
-          saveShortcut={shortcutFor('playbooks.saveDraft')}
+          saveShortcut={shortcutFor('automation.save')}
           onSave={editor.saveDraft}
           onRestore={editor.restore}
         />

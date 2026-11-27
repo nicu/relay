@@ -24,7 +24,8 @@ export function PlaybooksListContainer({ page }: { page: PlaybooksPage }) {
           detail="A playbook is a list of steps you run on an issue: move it, take it, time it."
           action={{
             label: 'New playbook',
-            onClick: () => void runCommand('playbooks.new', undefined),
+            onClick: () =>
+              void runCommand('automation.new', { kind: 'playbook' }),
           }}
         />
       }

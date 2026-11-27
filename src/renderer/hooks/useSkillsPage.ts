@@ -58,11 +58,16 @@ export function useSkillsPage() {
     }),
     header: (skill) => skill.name,
     menu: () => [
-      entry('skills.duplicate', undefined, { label: 'Duplicate' }),
-      entry('skills.exportSelected', undefined, { label: 'Export…' }),
+      entry('automation.duplicate', { kind: 'skill' }, { label: 'Duplicate' }),
+      entry(
+        'automation.exportSelected',
+        { kind: 'skill' },
+        { label: 'Export…' },
+      ),
     ],
     remove: {
-      command: 'skills.delete',
+      command: 'automation.delete',
+      kind: 'skill',
       run: (targets) => void remove.run({ ids: targets.map(idOf) }),
     },
   });
@@ -102,19 +107,35 @@ export function useSkillsPage() {
     importing.close();
   };
 
-  useCommandHandler('skills.new', () => create(blankSkill()));
-  useCommandHandler('skills.import', () => void importing.start());
   useCommandHandler(
-    'skills.duplicate',
-    () => duplicateSkill(current),
-    !!current,
+    'automation.new',
+    () => create(blankSkill()),
+    true,
+    false,
+    'skill',
   );
   useCommandHandler(
-    'skills.exportSelected',
+    'automation.import',
+    () => void importing.start(),
+    true,
+    false,
+    'skill',
+  );
+  useCommandHandler(
+    'automation.duplicate',
+    () => duplicateSkill(current),
+    !!current,
+    false,
+    'skill',
+  );
+  useCommandHandler(
+    'automation.exportSelected',
     () => {
       if (current) void runCommand('skills.export', { ids: [current.id] });
     },
     !!current,
+    false,
+    'skill',
   );
   useCommandHandler('skills.restoreDefaults', () => {
     void restoreDefaults.run({});
@@ -124,15 +145,19 @@ export function useSkillsPage() {
   // The header's Skills menu: what acts on all of them.
   const openSkillsMenu = () =>
     void skillsMenu.show([
-      entry('skills.import'),
+      entry('automation.import', { kind: 'skill' }),
       {
         label: 'Export',
         submenu: () => [
           entry('skills.export', undefined, { label: 'All skills…' }),
           {
-            ...entry('skills.exportSelected', undefined, {
-              label: 'This skill…',
-            }),
+            ...entry(
+              'automation.exportSelected',
+              { kind: 'skill' },
+              {
+                label: 'This skill…',
+              },
+            ),
             enabled: !!current,
           },
         ],

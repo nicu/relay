@@ -43,13 +43,22 @@ export function usePlaybooksPage() {
     }),
     header: (playbook) => playbook.name,
     menu: (playbook) => [
-      entry('playbooks.duplicate', undefined, { label: 'Duplicate' }),
-      entry('playbooks.exportSelected', undefined, { label: 'Export…' }),
+      entry(
+        'automation.duplicate',
+        { kind: 'playbook' },
+        { label: 'Duplicate' },
+      ),
+      entry(
+        'automation.exportSelected',
+        { kind: 'playbook' },
+        { label: 'Export…' },
+      ),
       { separator: true },
       ...triggers.entries(playbook.id),
     ],
     remove: {
-      command: 'playbooks.delete',
+      command: 'automation.delete',
+      kind: 'playbook',
       run: (targets) => {
         for (const one of targets) void remove.run({ id: one.id });
       },
@@ -64,11 +73,19 @@ export function usePlaybooksPage() {
     select(playbook.id, true);
   };
 
-  useCommandHandler('playbooks.new', () => create(blankPlaybook()));
   useCommandHandler(
-    'playbooks.duplicate',
+    'automation.new',
+    () => create(blankPlaybook()),
+    true,
+    false,
+    'playbook',
+  );
+  useCommandHandler(
+    'automation.duplicate',
     () => current && create(duplicatedPlaybook(current)),
     !!current,
+    false,
+    'playbook',
   );
 
   // Import and export, as the Skills page's: a checklist of what the
@@ -89,29 +106,41 @@ export function usePlaybooksPage() {
     });
     importing.close();
   };
-  useCommandHandler('playbooks.import', () => void importing.start());
   useCommandHandler(
-    'playbooks.exportSelected',
+    'automation.import',
+    () => void importing.start(),
+    true,
+    false,
+    'playbook',
+  );
+  useCommandHandler(
+    'automation.exportSelected',
     () => {
       if (current) void runCommand('playbooks.export', { ids: [current.id] });
     },
     !!current,
+    false,
+    'playbook',
   );
 
   // The header's Playbooks menu: what acts on all of them.
   const openPlaybooksMenu = () =>
     void playbooksMenu.show([
-      entry('playbooks.new'),
+      entry('automation.new', { kind: 'playbook' }),
       { separator: true },
-      entry('playbooks.import'),
+      entry('automation.import', { kind: 'playbook' }),
       {
         label: 'Export',
         submenu: () => [
           entry('playbooks.export', undefined, { label: 'All playbooks…' }),
           {
-            ...entry('playbooks.exportSelected', undefined, {
-              label: 'This playbook…',
-            }),
+            ...entry(
+              'automation.exportSelected',
+              { kind: 'playbook' },
+              {
+                label: 'This playbook…',
+              },
+            ),
             enabled: !!current,
           },
         ],

@@ -53,8 +53,8 @@ export function useRuleEditor(entry: RuleEntry, all: RuleEntry[]) {
     clearRuleDraft(id);
     setApply(false);
   };
-  useCommandHandler('rules.save', saveDraft);
-  useCommandHandler('rules.restore', restore);
+  useCommandHandler('automation.save', saveDraft, true, false, 'rule');
+  useCommandHandler('automation.restore', restore, true, false, 'rule');
 
   return {
     draft: unsaved ?? entry.rule,

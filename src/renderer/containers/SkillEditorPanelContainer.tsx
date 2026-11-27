@@ -43,17 +43,19 @@ export function SkillEditorPanelContainer({
           lead={{
             label: 'Delete',
             icon: 'trash',
-            shortcut: shortcutFor('skills.delete'),
-            onClick: () => void runCommand('skills.delete', undefined),
+            shortcut: shortcutFor('automation.delete'),
+            onClick: () =>
+              void runCommand('automation.delete', { kind: 'skill' }),
           }}
           secondary={{
             label: 'Duplicate',
             icon: 'copy',
-            shortcut: shortcutFor('skills.duplicate'),
-            onClick: () => void runCommand('skills.duplicate', undefined),
+            shortcut: shortcutFor('automation.duplicate'),
+            onClick: () =>
+              void runCommand('automation.duplicate', { kind: 'skill' }),
           }}
           unsaved={editor.unsaved}
-          saveShortcut={shortcutFor('skills.save')}
+          saveShortcut={shortcutFor('automation.save')}
           onSave={editor.saveDraft}
           onRestore={editor.restore}
         />

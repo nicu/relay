@@ -230,6 +230,8 @@ export function defaultAction(
       return { do: 'set_field', field: '', value: '' };
     case 'add_to_release':
       return { do: 'add_to_release', version: 'next_unreleased' };
+    case 'playbook':
+      return { do: 'playbook', playbookId: '', playbookName: '' };
     case 'standup':
       return { do: 'standup' };
   }

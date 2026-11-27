@@ -54,6 +54,8 @@ import { registerActivity } from '../features/activity';
 import { registerDecisions } from '../features/decisions';
 import { registerTimers } from '../features/timers';
 import { registerStatusRoutes } from '../features/status-routes';
+import { createActionResolver } from '../actions/resolve';
+import { registerActions } from '../features/actions';
 import { registerPlaybooks } from '../features/playbooks';
 import { registerPlaybookFiles } from '../features/playbook-files';
 import { registerGitWatch } from '../features/git-watch';
@@ -345,9 +347,12 @@ export function openAccount(base: AppBase): AccountContext {
       outbox,
     );
     registerDecisions(context, { write });
+    // One action vocabulary's executor (docs/actions.md).
+    registerActions(context, { write, queries });
     // Playbooks (docs/plans/playbooks.md › Playbooks).
     registerPlaybooks(context, {
       write,
+      actions: createActionResolver({ queries, commands: context.commands }),
       issue: (key) => {
         const issue = data.issues.byKeys([key]).get(key);
         return issue

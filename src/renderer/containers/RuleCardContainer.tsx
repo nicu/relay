@@ -14,7 +14,7 @@ import { ruleCardView } from '../view-models/ruleCard';
  * over the rule it changes) with the stored-changes answer, one undo step;
  * the card then reads Created while the rules hold it, so ⌘Z brings it
  * back. Edit… opens the rule dialog over it (`rules.openDraft`), Open rule
- * shows it (`rules.edit`), Dismiss and Restore are `messageRuleState`
+ * shows it (`automation.edit { kind: 'rule', id }`), Dismiss and Restore are `messageRuleState`
  * (undoable). The Apply to these tick is this view's own.
  */
 export function RuleCardContainer({
@@ -63,7 +63,9 @@ export function RuleCardContainer({
       onDismiss={() =>
         void ruleState.run({ id: messageId, state: 'dismissed' })
       }
-      onOpen={() => void runCommand('rules.edit', { id: rule.id })}
+      onOpen={() =>
+        void runCommand('automation.edit', { kind: 'rule', id: rule.id })
+      }
       onRestore={() => void ruleState.run({ id: messageId, state: 'proposed' })}
     />
   );

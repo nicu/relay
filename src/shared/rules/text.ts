@@ -228,6 +228,13 @@ export function actionTokens(action: Action): RuleToken[] {
       return [{ text: `Set ${action.field || 'field'}`, kind: 'jira' }];
     case 'add_to_release':
       return [{ text: 'Add to release', kind: 'jira' }];
+    case 'playbook':
+      return [
+        {
+          text: `Run ${action.playbookName ? `“${action.playbookName}”` : 'a playbook'}`,
+          kind: 'jira',
+        },
+      ];
     case 'standup':
       return [{ text: 'Standup in Inbox', kind: 'needs' }];
   }
@@ -351,6 +358,8 @@ export function actionSummary(action: Action): string {
       return `${action.field || 'Field'} = ${action.value} · asks first`;
     case 'add_to_release':
       return `${action.version === 'next_unreleased' ? 'Next unreleased' : action.version} · asks first`;
+    case 'playbook':
+      return `${action.playbookName || 'Pick a playbook'} · asks first`;
     case 'standup':
       return 'The day’s standup notes';
   }
@@ -368,6 +377,7 @@ export const ACTION_LABELS: Record<Action['do'], string> = {
   comment: 'Comment',
   set_field: 'Set field',
   add_to_release: 'Add to release',
+  playbook: 'Run playbook',
   standup: 'Standup in Inbox',
 };
 
@@ -478,6 +488,8 @@ export function askText(action: Action): string {
       return action.version === 'next_unreleased'
         ? 'Add to the next release'
         : `Add to ${action.version}`;
+    case 'playbook':
+      return `Run “${action.playbookName || 'a playbook'}”`;
     default:
       return ACTION_LABELS[action.do];
   }

@@ -3,12 +3,17 @@ import type { Action } from '../../shared/rules/model';
 import { runCommand } from '../hooks/useCommands';
 import type { RuleForm } from '../hooks/useRuleForm';
 import { RuleActionSettingsPresenter } from '../presenters/RuleActionSettingsPresenter';
-import { actionSettings, skillGroups } from '../view-models/ruleActionSettings';
+import {
+  actionSettings,
+  playbookGroups,
+  skillGroups,
+} from '../view-models/ruleActionSettings';
+import { useStore } from '../hooks/useStore';
 import { statusGroups } from '../view-models/ruleStatuses';
 import { PickerListContainer } from './PickerListContainer';
 import { ValuePickerContainer } from './ValuePickerContainer';
 
-/** One action's settings, with its status or skill picker. */
+/** One action's settings, with its status, skill or playbook picker. */
 export function RuleActionSettingsContainer({
   form,
   action,
@@ -23,8 +28,13 @@ export function RuleActionSettingsContainer({
   const when = draft.when.kind;
   const setAction = (next: Action, typing?: boolean) =>
     actions.set(index, next, typing);
+  const playbooks = useStore('playbooks') ?? [];
   const groups =
-    action.do === 'assistant' ? skillGroups(skills, action.skillId, when) : [];
+    action.do === 'assistant'
+      ? skillGroups(skills, action.skillId, when)
+      : action.do === 'playbook'
+        ? playbookGroups(playbooks, action.playbookId)
+        : [];
   return (
     <RuleActionSettingsPresenter
       settings={actionSettings(
@@ -47,8 +57,8 @@ export function RuleActionSettingsContainer({
           />
         )
       }
-      skillPicker={
-        action.do === 'assistant' && (
+      picker={
+        action.do === 'assistant' ? (
           <PickerListContainer
             label="Skill"
             groups={groups}
@@ -60,9 +70,28 @@ export function RuleActionSettingsContainer({
               );
             }}
           />
+        ) : action.do === 'playbook' ? (
+          <PickerListContainer
+            label="Playbook"
+            groups={groups}
+            onToggle={(id) => {
+              const playbook = playbooks.find((one) => one.id === id);
+              if (playbook)
+                setAction({
+                  do: 'playbook',
+                  playbookId: playbook.id,
+                  playbookName: playbook.name,
+                });
+            }}
+          />
+        ) : undefined
+      }
+      onAdd={() =>
+        void runCommand(
+          action.do === 'playbook' ? 'nav.playbooks' : 'nav.skills',
+          undefined,
         )
       }
-      onAddSkill={() => void runCommand('nav.skills', undefined)}
     />
   );
 }

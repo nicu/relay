@@ -1,3 +1,4 @@
+import { useAutomationViews } from '../hooks/useAutomationViews';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useRulesPage } from '../hooks/useRulesPage';
@@ -20,6 +21,7 @@ export function RulesPageContainer() {
   const { shortcutFor } = usePlatform();
   const page = useRulesPage();
   const { importing } = page;
+  const views = useAutomationViews('rules');
   return (
     <ListPageLayout
       testId="rules-page"
@@ -28,12 +30,13 @@ export function RulesPageContainer() {
           title="Rules"
           count={page.all.length}
           newLabel="New rule"
-          newShortcut={shortcutFor('rules.new')}
-          onNew={() => void runCommand('rules.new', undefined)}
+          newShortcut={shortcutFor('automation.new')}
+          onNew={() => void runCommand('automation.new', { kind: 'rule' })}
           menuLabel="Rules"
           menuOpen={page.rulesMenu.open}
           menuButtonRef={page.rulesMenu.buttonRef}
           onOpenMenu={page.openRulesMenu}
+          views={views}
           filter={{
             label: 'Show rules',
             options: RULE_FILTERS,

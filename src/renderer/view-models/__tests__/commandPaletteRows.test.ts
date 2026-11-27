@@ -363,3 +363,33 @@ describe('Go to Release', () => {
     expect(row?.context).toContain('SHIP');
   });
 });
+
+describe('a command for several kinds (Automation)', () => {
+  const labels = (rows: { label: string }[]) => rows.map((row) => row.label);
+
+  it('offers each kind’s row only where that kind is handled', () => {
+    // On the Rules view: only rules' handlers.
+    const rows = commandPaletteRows(
+      input({
+        canRun: (id, params) =>
+          !(params as { kind?: string } | undefined)?.kind ||
+          (params as { kind: string }).kind === 'rule',
+      }),
+    );
+    const news = labels(rows).filter((label) => label.startsWith('New '));
+    expect(news).toContain('New rule');
+    expect(news).not.toContain('New skill');
+  });
+
+  it('names its kind on a selection’s row', () => {
+    const rows = commandPaletteRows(
+      input({
+        selection: { kinds: ['skill'], count: 1, issueKeys: [] },
+        canRun: (_id, params) =>
+          (params as { kind?: string } | undefined)?.kind !== 'rule',
+      }),
+    );
+    expect(labels(rows)).toContain('Duplicate skill');
+    expect(labels(rows)).not.toContain('Duplicate rule');
+  });
+});

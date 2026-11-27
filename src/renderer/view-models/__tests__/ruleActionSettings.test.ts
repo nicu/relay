@@ -6,6 +6,7 @@ import {
   actionSettings,
   skillGroups,
   type ActionSettingView,
+  playbookGroups,
 } from '../ruleActionSettings';
 
 const parts = (action: Action, noSkills = false, onChange = vi.fn()) =>
@@ -89,10 +90,27 @@ describe('actionSettings', () => {
     });
   });
 
+  it('picks a playbook to run, asking first', () => {
+    const action: Action = { do: 'playbook', playbookId: '', playbookName: '' };
+    const settings = parts(action, true);
+    expect(settings.find((s) => s.part === 'picker')).toEqual({
+      part: 'picker',
+      of: 'playbooks',
+      none: true,
+    });
+    expect(settings.at(-1)).toMatchObject({
+      testId: 'rule-action-settings-asks-first',
+    });
+    expect(
+      playbookGroups([{ id: 'p1', name: 'Ship' }], 'p1')[0].options,
+    ).toEqual([{ id: 'p1', label: 'Ship', checked: true }]);
+  });
+
   it('passes on that there are no skills', () => {
     const action: Action = { do: 'assistant', skillId: '', skillName: '' };
-    expect(parts(action, true).find((s) => s.part === 'skills')).toEqual({
-      part: 'skills',
+    expect(parts(action, true).find((s) => s.part === 'picker')).toEqual({
+      part: 'picker',
+      of: 'skills',
       none: true,
     });
   });

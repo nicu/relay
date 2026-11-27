@@ -19,7 +19,7 @@ import { skillTargetEntries } from '../view-models/skillsPage';
 
 /**
  * The open skill's draft, like `useRuleEditor`: edits stay unsaved until
- * Save (⌘S `skills.save`); Restore drops them. ⌘Z / ⇧⌘Z step through the
+ * Save (⌘S `automation.save { kind: 'skill' }`); Restore drops them. ⌘Z / ⇧⌘Z step through the
  * edits first (`useLocalUndo`); once saved, Save is a step on the app's stack.
  */
 export function useSkillEditor(skill: Skill, focusEditor: number) {
@@ -49,8 +49,8 @@ export function useSkillEditor(skill: Skill, focusEditor: number) {
     });
   };
   const restore = () => clearSkillDraft(id);
-  useCommandHandler('skills.save', saveDraft);
-  useCommandHandler('skills.restore', restore);
+  useCommandHandler('automation.save', saveDraft, true, false, 'skill');
+  useCommandHandler('automation.restore', restore, true, false, 'skill');
 
   // ↵ in the list or a new skill: the name takes focus, once per request.
   const nameRef = useFocusRequest('skill', focusEditor);

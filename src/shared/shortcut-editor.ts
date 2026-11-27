@@ -59,7 +59,8 @@ function groups(): ShortcutGroup[] {
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
     if (onCalendar(id)) calendar.push(id);
-    else if (id.startsWith('rules.')) rules.push(id);
+    else if (id.startsWith('rules.') || id.startsWith('automation.'))
+      rules.push(id);
     else if (id.startsWith('inbox.') || isViewKey(id)) lists.push(id);
     else if (id.startsWith('tabs.') || id === 'issues.openInTab') tabs.push(id);
     else everywhere.push(id);
@@ -82,7 +83,11 @@ function groups(): ShortcutGroup[] {
       note: 'They act on the tab strip: the shown tab, or a new one.',
       ids: tabs,
     },
-    { title: 'Rules', note: 'On the Rules page.', ids: rules },
+    {
+      title: 'Automation',
+      note: 'On the Automation page: Rules, Playbooks and Skills, each on the list shown.',
+      ids: rules,
+    },
     {
       title: CALENDAR_LAYOUT_SHOWN ? 'Calendars' : 'Timesheet',
       note: CALENDAR_LAYOUT_SHOWN
@@ -104,6 +109,11 @@ const LABELS: Partial<Record<CommandId, string>> = {
   'timesheet.next': 'Next week or month',
   'issues.dueDateEarlier': 'Due date a day earlier',
   'issues.dueDateLater': 'Due date a day later',
+  // One for each Automation list, on the one shown.
+  'automation.new': 'New rule, playbook or skill',
+  'automation.duplicate': 'Duplicate',
+  'automation.delete': 'Delete',
+  'automation.save': 'Save',
 };
 
 export function shortcutLabel(binding: BindingId) {

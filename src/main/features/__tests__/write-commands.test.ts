@@ -41,7 +41,9 @@ function setup(
     ask('ask:3', { do: 'set_field', field: 'Team', value: 'x' }),
     ask('ask:4', { do: 'add_to_release', version: '2.0' }),
     ask('ask:5', { do: 'add_to_release', version: 'next_unreleased' }),
+    ask('ask:6', { do: 'playbook', playbookId: 'pb1', playbookName: 'Ship' }),
   ];
+  const commandsRan: { id: string; params: unknown }[] = [];
   const versions = {
     versions: [
       { id: 'v1', name: '1.0', unreleased: false },
@@ -94,7 +96,7 @@ function setup(
       commands: {
         handle: (id: string, fn: Handler) => handlers.set(id, fn),
         run: async (id: string, params?: { key: string }) =>
-          id === 'issues.transitions'
+          (commandsRan.push({ id, params }), id) === 'issues.transitions'
             ? (overrides.transitions?.(params!.key) ?? {
                 state: 'ready',
                 moves: [review],
@@ -167,6 +169,7 @@ function setup(
     batches,
     resolved,
     changed,
+    commandsRan,
     discarded,
     reopened,
     undos,
@@ -435,6 +438,16 @@ describe('approving what a rule asked', () => {
       /can’t set Team/,
     );
     expect(t.resolved).toEqual([]);
+    expect(t.writes).toEqual([]);
+  });
+
+  it('runs its playbook on the issue, then the ask is resolved', async () => {
+    await t.run('rules.approveAsk', { id: 'ask:6' });
+    expect(t.commandsRan).toContainEqual({
+      id: 'playbooks.run',
+      params: { id: 'pb1', keys: ['A-1'] },
+    });
+    expect(t.resolved).toEqual(['ask:6']);
     expect(t.writes).toEqual([]);
   });
 

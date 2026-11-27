@@ -1,5 +1,5 @@
 // A rule action's popover as data: its settings, in order, and the skills a
-// rule can ask the Assistant to run.
+// rule can ask the Assistant to run and the playbooks it can run.
 
 import { SCOPE_KINDS, type ScopeKind } from '../../shared/conversations';
 import { targetLabel, type Skill } from '../../shared/skills';
@@ -32,7 +32,8 @@ export type ActionSettingView =
     }
   | { part: 'placeholders'; text: string }
   | { part: 'statusPicker' }
-  | { part: 'skills'; none: boolean }
+  /** The action's list to pick from (a skill, a playbook); `none`: nothing to pick yet. */
+  | { part: 'picker'; of: 'skills' | 'playbooks'; none: boolean }
   | {
       part: 'scope';
       options: SegmentedOption<ScopeKind>[];
@@ -66,7 +67,8 @@ const note = (text: string): ActionSettingView => ({
 export function actionSettings(
   action: Action,
   when: WhenKind,
-  noSkills: boolean,
+  /** Its picker has nothing to offer (no skill, no playbook yet). */
+  nothingToPick: boolean,
   /** `typing`: from a text field (saved after a pause). */
   onChange: (action: Action, typing?: boolean) => void,
 ): ActionSettingView[] {
@@ -150,7 +152,7 @@ export function actionSettings(
           variant: 'sideHeading',
           text: 'Skill',
         },
-        { part: 'skills', none: noSkills },
+        { part: 'picker', of: 'skills', none: nothingToPick },
         // Absent for a skill on one issue: it runs on each matched issue.
         ...(scope
           ? [
@@ -228,6 +230,17 @@ export function actionSettings(
         },
         ASKS_FIRST,
       ];
+    case 'playbook':
+      return [
+        {
+          part: 'text',
+          testId: 'rule-action-settings-playbook-label',
+          variant: 'sideHeading',
+          text: 'Playbook',
+        },
+        { part: 'picker', of: 'playbooks', none: nothingToPick },
+        ASKS_FIRST,
+      ];
     case 'add_to_release':
       return [
         {
@@ -268,6 +281,22 @@ export const actionScopeOptions = (
  * The skills to run: on each issue, then general. A day or summary rule has
  * no issue to run one on, so only general ones.
  */
+/** The playbooks a rule can run, the picked one checked. */
+export function playbookGroups(
+  playbooks: readonly { id: string; name: string }[],
+  picked: string,
+): PickerGroupView[] {
+  return [
+    {
+      options: playbooks.map((playbook) => ({
+        id: playbook.id,
+        label: playbook.name,
+        checked: playbook.id === picked,
+      })),
+    },
+  ];
+}
+
 export function skillGroups(
   skills: readonly Skill[],
   picked: string,

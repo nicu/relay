@@ -1,3 +1,4 @@
+import { useAutomationViews } from '../hooks/useAutomationViews';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useSkillsPage } from '../hooks/useSkillsPage';
@@ -24,6 +25,7 @@ export function SkillsPageContainer() {
   const { shortcutFor } = usePlatform();
   const page = useSkillsPage();
   const { importing } = page;
+  const views = useAutomationViews('skills');
   return (
     <ListPageLayout
       testId="skills-page"
@@ -32,12 +34,13 @@ export function SkillsPageContainer() {
           title="Skills"
           count={page.all.length}
           newLabel="New skill"
-          newShortcut={shortcutFor('skills.new')}
-          onNew={() => void runCommand('skills.new', undefined)}
+          newShortcut={shortcutFor('automation.new')}
+          onNew={() => void runCommand('automation.new', { kind: 'skill' })}
           menuLabel="Skills"
           menuOpen={page.skillsMenu.open}
           menuButtonRef={page.skillsMenu.buttonRef}
           onOpenMenu={page.openSkillsMenu}
+          views={views}
           filter={{
             label: 'Show skills',
             options: SKILL_FILTERS,

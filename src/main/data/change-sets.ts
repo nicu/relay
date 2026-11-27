@@ -5,7 +5,6 @@
 // outbox; from a window one undo step) and dismissing it. Electron-free:
 // features/change-sets.ts gives it its commands.
 
-import { planBatchMove } from '../../shared/batch';
 import {
   checkOps,
   opIssues,
@@ -19,24 +18,17 @@ import {
   type ChangeSetOutcome,
   type ProposeResult,
 } from '../../shared/change-sets/model';
-import { locateQuote, normalizeOps } from '../../shared/change-sets/normalize';
+import { normalizeOps } from '../../shared/change-sets/normalize';
 import { keysInText, markDuplicates } from '../../shared/change-sets/skill';
 import { withText } from '../../shared/change-sets/text';
 import type { CommandParams } from '../../shared/commands';
-import type {
-  ChangeSetCall,
-  MutationParams,
-} from '../../shared/data/mutations';
+import type { ChangeSetCall } from '../../shared/data/mutations';
 import { topics, type Topic } from '../../shared/data/topics';
-import { fieldChange, sameName } from '../../shared/issue-choices';
 import { issueKeyProject } from '../../shared/issue-key';
-import { moveMissing } from '../../shared/move';
 import { isDraftIssueKey } from '../../shared/new-issue';
-import {
-  decisionEpicOf,
-  newDecisionId,
-  type DecisionSource,
-} from '../../shared/decisions';
+import { decisionEpicOf } from '../../shared/decisions';
+import { changeOpAction } from '../../shared/actions/from';
+import { createActionResolver } from '../actions/resolve';
 import type { CommandBus } from '../core/commands';
 import type { ChangeSetRepository } from '../db/change-sets';
 import type { Write, WriteCall } from './mutations';
@@ -68,6 +60,7 @@ type Resolved = { call: WriteCall; draftKey?: string } | { error: string };
 
 export function createChangeSets(deps: ChangeSetDeps) {
   const { repo, write, queries, commands } = deps;
+  const actions = createActionResolver({ queries, commands, now: deps.now });
   const now = deps.now ?? Date.now;
   const changes = topics.changes();
 
@@ -163,162 +156,17 @@ export function createChangeSets(deps: ChangeSetDeps) {
     return { id: set.id, count: kept.length, ops: kept, rejected };
   };
 
-  /** A status by name: the move its workflow makes there, if it asks for nothing more. */
-  const moveCall = async (key: string, name: string): Promise<Resolved> => {
-    const fields = runQuery(queries, 'issueFields', { key }).data;
-    if (!fields) return { error: `${key} isn’t stored.` };
-    const read = await commands.run('issues.transitions', { key }, null);
-    const moves =
-      read?.state === 'ready' ? read.moves : (read?.state ?? 'failed');
-    const [step] = planBatchMove(
-      [{ key, status: fields.issue.status, moves }],
-      { name },
-    );
-    if (step.do === 'already') return { error: `${key} is already ${name}.` };
-    if (step.do === 'cannot') return { error: step.reason };
-    const asks = await commands.run(
-      'issues.moveAsks',
-      { key, statusId: step.statusId },
-      null,
-    );
-    if (asks?.state === 'gone') {
-      return {
-        error: 'Jira’s workflow no longer leads there from where it is',
-      };
-    }
-    if (asks?.asks && moveMissing(asks.asks).length > 0) {
-      return {
-        error: `Moving ${key} to ${name} asks for more: change its status yourself.`,
-      };
-    }
-    return {
-      call: {
-        mutation: 'issueTransition',
-        params: { key, statusId: step.statusId },
-      },
-    };
-  };
-
-  /** The write an op makes, read against what the app holds now. */
+  /** The write an op makes, read against what the app holds now (the one executor's). */
   const resolve = async (op: ChangeOp): Promise<Resolved> => {
-    switch (op.kind) {
-      case 'comment':
-        return {
-          call: {
-            mutation: 'issueCommentAdd',
-            params: { key: op.issueKey, body: op.body },
-          },
-        };
-      case 'link':
-        return {
-          call: {
-            mutation: 'issueRelationAdd',
-            params: {
-              key: op.issueKey,
-              otherKey: op.otherKey,
-              type: op.type,
-              side: 'outward',
-            },
-          },
-        };
-      case 'createIssue': {
-        const options = await commands.run(
-          'issues.createOptions',
-          { projectKey: op.projectKey },
-          null,
-        );
-        const types = options?.types ?? [];
-        const type =
-          types.find((t) => sameName(t.name, op.type)) ??
-          types.find((t) => sameName(t.name, 'Task'));
-        if (!type) {
-          return { error: `No issue types known for ${op.projectKey}.` };
-        }
-        const key = await commands.run('issues.newDraftKey', undefined, null);
-        if (!key) return { error: 'Relay gave no key for the draft.' };
-        return {
-          draftKey: key,
-          call: {
-            mutation: 'issueCreate',
-            params: {
-              key,
-              projectKey: op.projectKey,
-              type: { id: type.id, name: type.name },
-              summary: op.summary,
-              description: op.description ?? null,
-              epicKey: op.epicKey ?? null,
-            },
-          },
-        };
-      }
-      case 'setField': {
-        if (op.field === 'status') {
-          return moveCall(op.issueKey, String(op.value));
-        }
-        const details = runQuery(queries, 'issueDetails', {
-          key: op.issueKey,
-        }).data;
-        if (!details) return { error: `${op.issueKey} isn’t stored.` };
-        const versions =
-          op.field === 'fixVersions' && op.value !== null
-            ? ((
-                await commands.run(
-                  'issues.versionChoices',
-                  { key: op.issueKey },
-                  null,
-                )
-              )?.versions ?? [])
-            : [];
-        const change = fieldChange(details, op.field, op.value, {
-          versions,
-          who: (id) => id,
-        });
-        // `fieldChange` shaped the value as this field takes it.
-        const params = {
-          key: op.issueKey,
-          field: op.field,
-          value: change?.value ?? null,
-        } as MutationParams<'issueSetField'>;
-        return { call: { mutation: 'issueSetField', params } };
-      }
-      case 'addDecision': {
-        if (!op.epicKey) return { error: `${op.issueKey} is in no epic.` };
-        return {
-          call: {
-            mutation: 'decisionAdd',
-            params: {
-              id: newDecisionId(),
-              epicKey: op.epicKey,
-              text: op.text,
-              source: decisionSource(op),
-            },
-          },
-        };
-      }
-    }
-  };
-
-  /**
-   * Where a proposed decision was made: the comment named, else the one
-   * on its issue that holds its quote, else the issue; who and when then
-   * come from that comment (`decisionAdd`).
-   */
-  const decisionSource = (
-    op: Extract<ChangeOp, { kind: 'addDecision' }>,
-  ): DecisionSource | null => {
-    const issueKey = op.issueKey;
-    if (!issueKey) return null;
-    const comments =
-      runQuery(queries, 'issueDetails', { key: issueKey }).data?.comments ?? [];
-    const quote = op.evidence?.quote;
-    const comment =
-      comments.find((one) => one.id === op.commentId) ??
-      (quote
-        ? comments.find((one) => locateQuote(one.body, quote) !== null)
-        : undefined);
-    return comment
-      ? { kind: 'comment', issueKey, commentId: comment.id }
-      : { kind: 'issue', issueKey };
+    const resolved = await actions.resolve(changeOpAction(op), {
+      ...(op.kind === 'addDecision' && op.epicKey
+        ? { epicKey: op.epicKey }
+        : {}),
+      ...(op.evidence?.quote ? { quote: op.evidence.quote } : {}),
+    });
+    // Every op is one write, so a set's are one undo step.
+    if ('command' in resolved) return { error: 'That change isn’t one write.' };
+    return resolved;
   };
 
   /** The set if it still waits; otherwise a sentence the UI can show. */

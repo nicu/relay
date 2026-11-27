@@ -108,7 +108,8 @@ export function AssistantChatContainer({
     else showChat({ conversationId: id ?? null });
     requestChatFocus();
     // Back to the page it came from; a rule's chat beside its rule.
-    if (ruleId) void runCommand('rules.edit', { id: ruleId });
+    if (ruleId)
+      void runCommand('automation.edit', { kind: 'rule', id: ruleId });
     else void runCommand('nav.back', undefined);
   };
 

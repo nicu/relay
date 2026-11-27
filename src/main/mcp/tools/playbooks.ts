@@ -1,10 +1,10 @@
-// Playbooks (docs/plans/playbooks.md › Playbooks): what an agent can read
-// of them. Running one makes Jira writes (moves, assigning, comments), so it
-// waits for MCP's approval flow (a later step); reading is safe.
+// Playbooks (docs/plans/playbooks.md › Playbooks): reading them, planning a
+// run, and running one. A run makes Jira writes (moves, assigning,
+// comments), so it asks first with Ask before changes on, as any write.
 
 import { z } from 'zod';
 import type { McpToolDef } from '../types';
-import { issueKey, ok, tool, type McpToolDeps } from './shared';
+import { issueKey, ok, tool, writeOrAsk, type McpToolDeps } from './shared';
 
 export function playbookTools(deps: McpToolDeps): McpToolDef[] {
   return [
@@ -34,6 +34,48 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
             null,
           ),
         ),
+    }),
+    tool({
+      name: 'run_playbook',
+      description:
+        "Runs a playbook on issues, as the user's own run from Relay: each step in turn (a move along its route to a status, assigning, a timer, a comment, a skill, another playbook), skipping those whose condition doesn't hold and the optional ones named in `skip`. Plan it first with plan_playbook; a move whose status the project names otherwise takes the one picked in `statuses` (step id → status id). Returns how each step went. May wait for approval.",
+      input: {
+        id: z.string().min(1).describe('The playbook (list_playbooks).'),
+        keys: z
+          .array(issueKey)
+          .min(1)
+          .describe('The issues to run it on (PAY-123).'),
+        skip: z
+          .array(z.string())
+          .optional()
+          .describe("Optional steps' ids to leave out."),
+        statuses: z
+          .record(z.string(), z.string())
+          .optional()
+          .describe(
+            'A move step’s status, by step id, when plan_playbook gave choices.',
+          ),
+      },
+      run: ({ id, keys, skip, statuses }, caller) => {
+        const issues = keys.map((key) => key.trim().toUpperCase());
+        const name =
+          deps.stores.get('playbooks').find((one) => one.id === id)?.name ?? id;
+        return writeOrAsk(deps, caller, {
+          tool: 'run_playbook',
+          args: { id, keys, skip, statuses },
+          call: {
+            command: 'playbooks.run',
+            params: {
+              id,
+              keys: issues,
+              ...(skip ? { skip } : {}),
+              ...(statuses ? { statuses } : {}),
+            },
+          },
+          summary: `Run the playbook “${name}” on ${issues.join(', ')}`,
+          targets: issues.length,
+        });
+      },
     }),
   ];
 }

@@ -46,6 +46,7 @@ import type {
 import type { MoveInput } from './move';
 import type { DemoSeed } from './demo-seed';
 import type { BatchMoveOutcome, BatchOutcome } from './batch';
+import type { Action } from './actions';
 import type { HandoverComment } from './handover';
 import type { FieldEdit } from './data/mutations';
 import type { Face, LinkSide } from './data/models';
@@ -333,21 +334,6 @@ export interface CommandMap {
   'skills.export': Spec<{ ids?: string[] } | undefined>;
   /** Asks for a skills file and returns its skills, each marked against the current list. */
   'skills.readImport': Spec<void, SkillsImportPreview | null>;
-  /** Window (Skills page): a new skill, opened in the editor. */
-  'skills.new': Spec;
-  /** Window: opens the Skills page with this skill in the editor. */
-  'skills.edit': Spec<{ id: string }>;
-  /** Window (Skills page): the import flow (file picker, then the checklist). */
-  'skills.import': Spec;
-  /** Window (Skills page): exports the selected skill. */
-  'skills.exportSelected': Spec;
-  /** Window (Skills page): the selected skill. */
-  'skills.duplicate': Spec;
-  'skills.delete': Spec;
-  /** Window (Skills page): saves the open skill's edits. */
-  'skills.save': Spec;
-  /** Window (Skills page): drops the open skill's unsaved edits. */
-  'skills.restore': Spec;
   /** Window (Skills page): puts the defaults back as shipped (`skillRestoreDefaults`). */
   'skills.restoreDefaults': Spec;
   /** Window (Skills page): removes every default (`skillStartClean`), after a confirm. */
@@ -747,23 +733,10 @@ export interface CommandMap {
   'git.rescan': Spec;
   // The Playbooks page (window): like the Skills page.
   'nav.playbooks': Spec;
-  /** Opens the Playbooks page with this playbook in the editor. */
-  'playbooks.edit': Spec<{ id: string }>;
-  'playbooks.new': Spec;
-  'playbooks.duplicate': Spec;
-  'playbooks.delete': Spec;
-  /** Saves the open playbook's draft (⌘S). */
-  'playbooks.saveDraft': Spec;
-  /** Drops the open playbook's draft. */
-  'playbooks.restore': Spec;
   /** Main: saves these playbooks (all when no ids) to a file the user picks. */
   'playbooks.export': Spec<{ ids?: string[] } | undefined>;
   /** Main: asks for a playbooks file and returns its playbooks, each marked against the current list. */
   'playbooks.readImport': Spec<void, PlaybooksImportPreview | null>;
-  /** Window (Playbooks page): the import flow (file picker, then the checklist). */
-  'playbooks.import': Spec;
-  /** Window (Playbooks page): exports the selected playbook. */
-  'playbooks.exportSelected': Spec;
   /**
    * Main: the playbook a trigger offers (docs/plans/playbooks.md ›
    * Triggers): a new branch or a merge, `id` null for none. One playbook
@@ -790,6 +763,13 @@ export interface CommandMap {
    * with nothing to answer, along its route (`via`), queued as one change
    * walked in Jira from wherever the issue is then. No route seen: one move.
    */
+  /**
+   * Runs one action (shared/actions: a move, a comment, a field, a timer, a
+   * skill, a playbook…) through the one executor, as the user's own change:
+   * read against the issue first, a value it doesn't allow refused naming
+   * those it allows. A move goes as `issues.move` does (`asks`: its dialog's).
+   */
+  'actions.run': Spec<{ action: Action }, MoveOutcome | { state: 'done' }>;
   'issues.move': Spec<
     MoveInput & {
       key: string;
@@ -1666,12 +1646,26 @@ export interface CommandMap {
   'rules.export': Spec<{ ids?: string[] } | undefined>;
   /** Asks for a rules file and returns its rules, each marked against the current list. */
   'rules.readImport': Spec<void, RulesImportPreview | null>;
+  // Automation (Rules, Playbooks, Skills: one page, three views). Each list's
+  // commands are one set that takes its `kind`, the shown view's when left
+  // out (a key, a menu on its page); a row in ⌘K names its kind.
+  /** A new one, opened in the editor. */
+  'automation.new': Spec<AutomationTarget>;
+  /** Opens its view with this one in the editor. */
+  'automation.edit': Spec<{ kind: AutomationKind; id: string }>;
+  /** The open one, copied (⌘D). */
+  'automation.duplicate': Spec<AutomationTarget>;
+  /** The open (or selected) ones go, an undo step (⌘⌫). */
+  'automation.delete': Spec<AutomationTarget>;
+  /** Saves the open one's edits (⌘S). */
+  'automation.save': Spec<AutomationTarget>;
+  /** Drops the open one's unsaved edits. */
+  'automation.restore': Spec<AutomationTarget>;
+  /** Exports the open one to a file. */
+  'automation.exportSelected': Spec<AutomationTarget>;
+  /** The import flow: a file picker, then the checklist. */
+  'automation.import': Spec<AutomationTarget>;
   // Rules (window): the Rules page.
-  'rules.new': Spec;
-  /** Opens the Rules page with this rule selected. */
-  'rules.edit': Spec<{ id: string }>;
-  /** Starts the import flow (file picker, then a preview). */
-  'rules.import': Spec;
   /**
    * Re-check Inbox: asks what re-deciding the stored changes of the last 30
    * days with the saved rules would move, then applies them (undoable).
@@ -1714,13 +1708,6 @@ export interface CommandMap {
   'rules.openDraft': Spec<{ rule: Rule; title?: string }>;
   // Rules (window): act on the selected rule.
   'rules.toggle': Spec;
-  'rules.duplicate': Spec;
-  'rules.delete': Spec;
-  /** Saves the open rule's edits. */
-  'rules.save': Spec;
-  /** Drops the open rule's unsaved edits. */
-  'rules.restore': Spec;
-  'rules.exportSelected': Spec;
 
   // Settings (docs/settings.md)
   /** Opens the Settings modal, on a section and optionally a row. */
@@ -2101,6 +2088,12 @@ export interface CommandSpec<K extends CommandId = CommandId> {
   palette?: PaletteSpec<K>;
 }
 
+/** The Automation page's kinds: its views' lists. */
+export type AutomationKind = 'rule' | 'skill' | 'playbook';
+
+/** An Automation list command's target: its kind, else the shown view's. */
+export type AutomationTarget = { kind?: AutomationKind } | undefined;
+
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
 export type SelectionKind =
   | 'inboxItem'
@@ -2161,7 +2154,21 @@ export interface PaletteSpec<K extends CommandId> {
    */
   keysOf?: CommandId;
   /** One palette row per entry, each with fixed params (Go to › a page). */
-  entries?: { title: string; params: CommandParams<K> }[];
+  entries?: PaletteEntry<K>[];
+}
+
+/**
+ * One of a command's rows. A command that acts on several kinds of thing
+ * (`automation.new` for a rule, a skill, a playbook) gives each kind's row
+ * its own `section` or `appliesTo`, over the command's.
+ */
+export interface PaletteEntry<K extends CommandId> {
+  title: string;
+  params: CommandParams<K>;
+  section?: PaletteSection;
+  appliesTo?: SelectionKind;
+  single?: boolean;
+  keywords?: string;
 }
 
 /** ⌘K: "Settings", then "Settings › <row>" for every row. */
@@ -2451,46 +2458,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'skills', keywords: 'save file json' },
   },
   'skills.readImport': { host: 'main', title: 'Read skills file' },
-  'skills.new': {
-    host: 'window',
-    title: 'New skill',
-    palette: { section: 'skills', keywords: 'assistant ai prompt' },
-  },
-  'skills.edit': { host: 'window', title: 'Edit skill' },
-  'skills.import': {
-    host: 'window',
-    title: 'Import skills…',
-    palette: { section: 'skills', keywords: 'load file json' },
-  },
-  'skills.exportSelected': {
-    host: 'window',
-    title: 'Export skill…',
-    palette: { appliesTo: 'skill', single: true, keywords: 'save file json' },
-  },
-  'skills.duplicate': {
-    host: 'window',
-    title: 'Duplicate skill',
-    palette: { appliesTo: 'skill', single: true, keywords: 'copy' },
-  },
-  'skills.delete': {
-    host: 'window',
-    title: 'Delete skill',
-    palette: { appliesTo: 'skill', single: true, keywords: 'remove' },
-  },
-  'skills.save': {
-    host: 'window',
-    title: 'Save skill',
-    palette: { appliesTo: 'skill', single: true },
-  },
-  'skills.restore': {
-    host: 'window',
-    title: 'Restore saved skill',
-    palette: {
-      appliesTo: 'skill',
-      single: true,
-      keywords: 'revert discard undo',
-    },
-  },
   'skills.restoreDefaults': {
     host: 'window',
     title: 'Restore default skills',
@@ -2627,6 +2594,154 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'assistant',
       keywords: 'remove assistant conversation',
+    },
+  },
+  'automation.new': {
+    host: 'window',
+    title: 'New',
+    palette: {
+      keywords: 'automation',
+      entries: [
+        { title: 'New rule', params: { kind: 'rule' }, section: 'rules' },
+        {
+          title: 'New playbook',
+          params: { kind: 'playbook' },
+          section: 'playbooks',
+        },
+        { title: 'New skill', params: { kind: 'skill' }, section: 'skills' },
+      ],
+    },
+  },
+  'automation.edit': { host: 'window', title: 'Edit' },
+  'automation.duplicate': {
+    host: 'window',
+    title: 'Duplicate',
+    palette: {
+      single: true,
+      keywords: 'copy',
+      entries: [
+        {
+          title: 'Duplicate rule',
+          params: { kind: 'rule' },
+          appliesTo: 'rule',
+        },
+        {
+          title: 'Duplicate playbook',
+          params: { kind: 'playbook' },
+          appliesTo: 'playbook',
+        },
+        {
+          title: 'Duplicate skill',
+          params: { kind: 'skill' },
+          appliesTo: 'skill',
+        },
+      ],
+    },
+  },
+  'automation.delete': {
+    host: 'window',
+    title: 'Delete',
+    palette: {
+      keywords: 'remove',
+      entries: [
+        { title: 'Delete rule', params: { kind: 'rule' }, appliesTo: 'rule' },
+        {
+          title: 'Delete playbook',
+          params: { kind: 'playbook' },
+          appliesTo: 'playbook',
+        },
+        {
+          title: 'Delete skill',
+          params: { kind: 'skill' },
+          appliesTo: 'skill',
+        },
+      ],
+    },
+  },
+  'automation.save': {
+    host: 'window',
+    title: 'Save',
+    palette: {
+      single: true,
+      entries: [
+        { title: 'Save rule', params: { kind: 'rule' }, appliesTo: 'rule' },
+        {
+          title: 'Save playbook',
+          params: { kind: 'playbook' },
+          appliesTo: 'playbook',
+        },
+        { title: 'Save skill', params: { kind: 'skill' }, appliesTo: 'skill' },
+      ],
+    },
+  },
+  'automation.restore': {
+    host: 'window',
+    title: 'Restore saved',
+    palette: {
+      single: true,
+      keywords: 'revert discard undo',
+      entries: [
+        {
+          title: 'Restore saved rule',
+          params: { kind: 'rule' },
+          appliesTo: 'rule',
+        },
+        {
+          title: 'Restore saved playbook',
+          params: { kind: 'playbook' },
+          appliesTo: 'playbook',
+        },
+        {
+          title: 'Restore saved skill',
+          params: { kind: 'skill' },
+          appliesTo: 'skill',
+        },
+      ],
+    },
+  },
+  'automation.exportSelected': {
+    host: 'window',
+    title: 'Export…',
+    palette: {
+      single: true,
+      keywords: 'save file json',
+      entries: [
+        {
+          title: 'Export this rule…',
+          params: { kind: 'rule' },
+          appliesTo: 'rule',
+        },
+        {
+          title: 'Export this playbook…',
+          params: { kind: 'playbook' },
+          appliesTo: 'playbook',
+        },
+        {
+          title: 'Export this skill…',
+          params: { kind: 'skill' },
+          appliesTo: 'skill',
+        },
+      ],
+    },
+  },
+  'automation.import': {
+    host: 'window',
+    title: 'Import…',
+    palette: {
+      keywords: 'load file json',
+      entries: [
+        { title: 'Import rules…', params: { kind: 'rule' }, section: 'rules' },
+        {
+          title: 'Import playbooks…',
+          params: { kind: 'playbook' },
+          section: 'playbooks',
+        },
+        {
+          title: 'Import skills…',
+          params: { kind: 'skill' },
+          section: 'skills',
+        },
+      ],
     },
   },
   'assistant.open': {
@@ -2849,6 +2964,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.priorities': { host: 'main', title: 'Priorities' },
   'issues.transitions': { host: 'main', title: 'Status choices' },
   'issues.moveAsks': { host: 'main', title: 'Move requirements' },
+  'actions.run': { host: 'main', title: 'Run an action' },
   'issues.move': { host: 'main', title: 'Move issue' },
   'issues.routes': { host: 'main', title: 'Status routes' },
   'playbooks.plan': { host: 'main', title: 'Plan playbook' },
@@ -2856,33 +2972,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'nav.playbooks': {
     host: 'window',
     title: 'Playbooks',
-    palette: { section: 'go', keywords: 'playbook steps workflow start work' },
-  },
-  'playbooks.edit': { host: 'window', title: 'Edit playbook' },
-  'playbooks.new': {
-    host: 'window',
-    title: 'New playbook',
-    palette: { section: 'playbooks', keywords: 'playbook steps workflow' },
-  },
-  'playbooks.duplicate': {
-    host: 'window',
-    title: 'Duplicate playbook',
-    palette: { appliesTo: 'playbook' },
-  },
-  'playbooks.delete': {
-    host: 'window',
-    title: 'Delete playbook',
-    palette: { appliesTo: 'playbook' },
-  },
-  'playbooks.saveDraft': {
-    host: 'window',
-    title: 'Save playbook',
-    palette: { appliesTo: 'playbook' },
-  },
-  'playbooks.restore': {
-    host: 'window',
-    title: 'Restore playbook',
-    palette: { appliesTo: 'playbook' },
+    palette: {
+      section: 'go',
+      keywords: 'automation playbook steps workflow start work',
+    },
   },
   'playbooks.export': {
     host: 'main',
@@ -2890,20 +2983,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'playbooks', keywords: 'save file json' },
   },
   'playbooks.readImport': { host: 'main', title: 'Read playbooks file' },
-  'playbooks.import': {
-    host: 'window',
-    title: 'Import playbooks…',
-    palette: { section: 'playbooks', keywords: 'load file json' },
-  },
-  'playbooks.exportSelected': {
-    host: 'window',
-    title: 'Export playbook…',
-    palette: {
-      appliesTo: 'playbook',
-      single: true,
-      keywords: 'save file json',
-    },
-  },
   'playbooks.setTrigger': { host: 'main', title: 'Set playbook trigger' },
   'playbooks.toggleBranchTrigger': {
     host: 'window',
@@ -3611,7 +3690,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'nav.rules': {
     host: 'window',
     title: 'Rules',
-    palette: { section: 'go' },
+    palette: { section: 'go', keywords: 'automation inbox' },
   },
   'nav.assistant': {
     host: 'window',
@@ -3621,7 +3700,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'nav.skills': {
     host: 'window',
     title: 'Skills',
-    palette: { section: 'go', keywords: 'assistant prompts' },
+    palette: { section: 'go', keywords: 'automation assistant prompts' },
   },
   'reads.stop': { host: 'main', title: 'Stop the data process' },
   'decisions.add': { host: 'main', title: 'Record decision' },
@@ -3977,17 +4056,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'rules' },
   },
   'rules.readImport': { host: 'main', title: 'Read rules file' },
-  'rules.new': {
-    host: 'window',
-    title: 'New rule',
-    palette: { section: 'rules' },
-  },
-  'rules.edit': { host: 'window', title: 'Edit rule' },
-  'rules.import': {
-    host: 'window',
-    title: 'Import rules…',
-    palette: { section: 'rules' },
-  },
   'rules.resort': {
     host: 'window',
     title: 'Re-check Inbox',
@@ -4015,35 +4083,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'rules.toggle': {
     host: 'window',
     title: 'Turn rule on/off',
-    palette: { appliesTo: 'rule' },
-  },
-  'rules.duplicate': {
-    host: 'window',
-    title: 'Duplicate rule',
-    palette: { appliesTo: 'rule', single: true },
-  },
-  'rules.delete': {
-    host: 'window',
-    title: 'Delete rule',
-    palette: { appliesTo: 'rule' },
-  },
-  'rules.save': {
-    host: 'window',
-    title: 'Save rule',
-    palette: { appliesTo: 'rule', single: true },
-  },
-  'rules.restore': {
-    host: 'window',
-    title: 'Restore saved rule',
-    palette: {
-      appliesTo: 'rule',
-      single: true,
-      keywords: 'revert discard undo',
-    },
-  },
-  'rules.exportSelected': {
-    host: 'window',
-    title: 'Export this rule…',
     palette: { appliesTo: 'rule' },
   },
 

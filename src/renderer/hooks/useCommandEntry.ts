@@ -1,3 +1,4 @@
+import { COMMANDS } from '../../shared/commands';
 import type { CommandId, CommandParams } from '../../shared/commands';
 import { commandEntry, type MenuItemEntry } from '../view-models/commandEntry';
 import { runCommand } from './useCommands';
@@ -17,6 +18,18 @@ export function useCommandEntry() {
   ): MenuItemEntry =>
     commandEntry(id, () => void runCommand(id, params as CommandParams<K>), {
       accelerator: acceleratorFor(id),
+      // A command for several kinds reads as its kind's row (New rule).
+      ...kindLabel(id, params),
       ...extra,
     });
+
+  /** The title of the palette row for `params`' kind, when the command has one per kind. */
+  function kindLabel(id: CommandId, params: unknown): { label?: string } {
+    const kind = (params as { kind?: unknown } | undefined)?.kind;
+    if (kind === undefined) return {};
+    const entry = COMMANDS[id].palette?.entries?.find(
+      (one) => (one.params as { kind?: unknown } | undefined)?.kind === kind,
+    );
+    return entry ? { label: entry.title } : {};
+  }
 }

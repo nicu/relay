@@ -32,10 +32,16 @@ export function useRuleCommands({
   const [inboxCursor] = useInboxCursor();
 
   // Opens the Rules page on a rule, from anywhere (Inbox's "Edit rule").
-  useCommandHandler('rules.edit', ({ id }) => {
-    navigation.go('rules');
-    selectRule(id);
-  });
+  useCommandHandler(
+    'automation.edit',
+    ({ id }) => {
+      navigation.go('rules');
+      selectRule(id);
+    },
+    true,
+    false,
+    'rule',
+  );
   // From any page (⌘K, Rules' ⋯): rule changes otherwise wait for new events.
   useCommandHandler('rules.resort', onRecheck);
   // "Hide changes like this", from an event's menu, a row's menu or ⌘K.

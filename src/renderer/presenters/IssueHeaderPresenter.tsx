@@ -1,3 +1,4 @@
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import type { ReactNode } from 'react';
 import {
   Divider,
@@ -61,6 +62,8 @@ export function IssueHeaderPresenter({
     <HeaderBar
       testId="issue-header"
       dense={view.size === 'peek'}
+      // Under a way back it is the pane's second row: its toolbar's.
+      toolbar={!!crumb}
       actions={
         <>
           {view.draft && (
@@ -231,12 +234,15 @@ export function IssueHeaderPresenter({
               </>
             )}
             <span className={styles.fixed}>
-              <IssueLink
+              {/* The key as every place draws one (IssueKeyPresenter): its
+                  status and type before it, a header's own link. */}
+              <IssueKeyPresenter
                 testId="issue-header-key"
                 issueKey={view.issueKey}
-                label={view.keyLabel}
-                lead={view.name ? undefined : keyType}
-                {...view.link}
+                keyLink={view.link}
+                status={view.status}
+                type={view.name ? undefined : view.type}
+                header
               />
             </span>
           </Crumb>

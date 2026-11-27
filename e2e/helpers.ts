@@ -152,7 +152,8 @@ export const issueAssignee = (page: Page) => headChip(page, 'issue-assignee');
 export const issuePriority = (page: Page) =>
   issueHead(page)
     .getByTestId('issue-priority')
-    .or(page.getByTestId('issue-details').getByTestId('issue-priority'));
+    // The rail's field: its value, without its label.
+    .or(page.getByTestId('issue-details').getByTestId('issue-priority-value'));
 
 export const toast = (page: Page) => page.getByTestId('toast-message');
 

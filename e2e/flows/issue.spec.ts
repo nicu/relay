@@ -63,7 +63,8 @@ test('Space peeks at an issue, a double click opens its page', async ({
     'Price list error states',
   );
   await expect(page.getByTestId('comment')).toHaveCount(2);
-  await expect(page.getByTestId('issue-header')).toHaveCount(0);
+  // The peek: the issue at its smaller size, beside the list (no rail).
+  await expect(page.getByTestId('issue-rail')).toHaveCount(0);
 
   await issueRow(page, 'NW-118').dblclick();
   await expect(page.getByTestId('issue-header-key')).toHaveText('NW-118');
@@ -584,7 +585,8 @@ test('open in a tab, pin, close the tab', async ({ page }) => {
   await press(page, 'Mod+W');
   await expect(toast(page)).toHaveText('Closed NW-118');
   await expect(tab).toHaveCount(0);
-  await expect(page.getByTestId('issue-header')).toHaveCount(0);
+  // Back on My work (its peek may still show the issue, at its smaller size).
+  await expect(page.getByTestId('issue-rail')).toHaveCount(0);
   await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
 
   await undo(page, 'Close NW-118');

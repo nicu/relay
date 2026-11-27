@@ -1,3 +1,4 @@
+import { useStore } from '../hooks/useStore';
 import type { ComponentType } from 'react';
 import { shownKey } from '../../shared/new-issue';
 import { pageLayout, pageTitle, type PageView } from '../../shared/pages';
@@ -30,11 +31,19 @@ export function IssuePeekContainer({
   issueKey: string | null;
 }) {
   const [, setPeeking] = usePeek(page.id);
+  // A project's page is named as its tab is: the project's name.
+  const projects = useStore('jira.projectList');
   const focus = usePeekFocus(issueKey);
   const Reason = PEEK_REASONS[page.id];
   const crumb = pageLayout(page) === 'page' && issueKey && (
     <PeekCrumbPresenter
-      page={peekCrumbName(pageTitle(page.id))}
+      page={peekCrumbName(
+        pageTitle(page.id, {
+          project: page.projectKey
+            ? projects?.find((one) => one.key === page.projectKey)?.name
+            : undefined,
+        }),
+      )}
       issueLabel={shownKey(issueKey)}
       onBack={() => setPeeking(false)}
     />

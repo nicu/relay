@@ -2,6 +2,7 @@
 // issue view): the same header at both sizes of an issue, a peek's and its
 // own page's.
 
+import type { StatusKind } from '../../shared/workflow';
 import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import type { IssueLinkActions } from '../primitives';
 import type { DraftActions } from './draftActions';
@@ -22,6 +23,8 @@ export interface IssueHeaderView {
   issueKey: string;
   /** How the key reads (a draft's `New`). */
   keyLabel: string;
+  /** Its status, an icon before its key, as every row draws a key. */
+  status?: StatusKind;
   /** The issue's type, an icon before its key; an epic's in its colour. */
   type: { kind: IssueTypeKind; name: string; tone?: EpicTone };
   /** The issue's name before its key (an epic's page: `⚡ Payments PAY-760`). */

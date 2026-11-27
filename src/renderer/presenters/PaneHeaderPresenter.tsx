@@ -62,9 +62,8 @@ export function PaneHeaderPresenter({
     <>
       <HeaderBar testId="pane-header" dense>
         {lead}
-        <Text testId="pane-header-title" variant="windowTitle">
-          {label}
-        </Text>
+        {/* The bar's title area is `pane-header-title`; its lead is an icon. */}
+        <Text variant="windowTitle">{label}</Text>
       </HeaderBar>
       <HeaderBar testId="pane-header-toolbar" toolbar actions={actions} />
     </>

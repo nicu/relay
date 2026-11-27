@@ -194,8 +194,7 @@ test('approving a rule’s comment posts the comment', async ({ page }) => {
   await expect(page.getByTestId('rule-ask-row')).toContainText(
     'Blocked until the stock feed survives a restart',
   );
-  // ↵ approves.
-  await page.keyboard.press('Enter');
+  await page.getByTestId('rule-ask-approve').click();
 
   await expect(waiting(page)).toHaveText('1');
   await openIssue(page, 'NW-220');

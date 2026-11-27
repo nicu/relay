@@ -118,7 +118,10 @@ export function useIssueListKeys({
     // Esc with nothing selected closes a peek; else whoever is under the
     // list (a panel) has it.
     if (id === 'list.clearSelection') {
-      if (selection.size === 0) {
+      // A click selects its row: that one alone is no rows ticked.
+      const onlyCursor =
+        selection.size === 1 && !!focused && selection.has(focused);
+      if (selection.size === 0 || (onlyCursor && readPeek() !== null)) {
         if (readPeek() === null) return false;
         event.preventDefault();
         setPeek(null);

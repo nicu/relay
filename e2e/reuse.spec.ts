@@ -299,9 +299,12 @@ test.describe('an issue', () => {
     await page.getByTestId('week-header-previous').click();
     await page.getByTestId('worklog-block').first().click();
     await read();
-    await openIssue(page, 'NW-118');
-    await read();
     for (const panel of panels) expect(panel).toEqual(panels[0]);
+    // Its own page heads it with the same chips, in its header.
+    await openIssue(page, 'NW-118');
+    const header = page.getByTestId('issue-header');
+    await expect(header.getByTestId('issue-status')).toBeVisible();
+    await expect(header.getByTestId('issue-assignee')).toBeVisible();
   });
 
   test('a comment is the same entry on the page and in a panel', async ({

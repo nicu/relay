@@ -4,7 +4,12 @@ import { issueKeyProject } from '../../shared/issue-key';
 import { shownKey } from '../../shared/new-issue';
 import { issueTabs } from '../../shared/tabs';
 import type { TimerOrigin } from '../../shared/timers';
-import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
+import {
+  epicTone,
+  epicView,
+  issueTypeKind,
+  statusKind,
+} from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import type { IssueHeaderView, IssueSize } from '../view-models/issueHeader';
 import { pinTool } from '../view-models/issuePanel';
@@ -62,6 +67,7 @@ export function useIssueHeader(
     size,
     issueKey,
     keyLabel: shownKey(issueKey),
+    ...(issue?.status ? { status: statusKind(issue.status) } : {}),
     type: {
       kind: issueTypeKind(issue?.type),
       name: issue?.type ?? 'Issue',
@@ -86,7 +92,8 @@ export function useIssueHeader(
       parent: parent && { key: parent.key, link: linkFor(parent.key) },
     }),
     // Its page has room for them; beside a list they're the chips' row.
-    labels: full ? labels : undefined,
+    // An epic's page heads itself with them (its top), so not twice.
+    labels: full && !isEpic ? labels : undefined,
     draft: draftActions(issueKey),
     pin: {
       pinned,

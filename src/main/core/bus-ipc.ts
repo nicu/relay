@@ -29,8 +29,13 @@ const confirmed = (ask: WindowAsk, window: BrowserWindow | null) =>
 export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
   ipcMain.handle(BUS_IPC.run, async (event, id: unknown, params: unknown) => {
     const from = appSender(event);
-    if (!isCommandId(id) || COMMANDS[id].host !== 'main') {
-      throw new Error(`Unknown main command: ${String(id)}`);
+    if (!isCommandId(id)) throw new Error(`Unknown command: ${String(id)}`);
+    // A window's own command goes back to it, as the app's menu hands one
+    // (`CommandBus.run`): automation and the window run it the same way.
+    if (COMMANDS[id].host === 'window') {
+      if (!from.leftBehind && from.window)
+        return commands.run(id, paramsOfCommand(id, params), from.window);
+      return undefined;
     }
     // A page an account switch left behind acts on the next account: dropped.
     if (from.leftBehind) return undefined;

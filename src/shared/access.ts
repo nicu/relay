@@ -450,7 +450,6 @@ const TOOL_OWN_EFFECTS: Readonly<Record<string, Effect>> = {
   list_timers: 'read',
   list_playbooks: 'read',
   plan_playbook: 'read',
-  run_plugin: 'read',
   browser_open: 'read',
   browser_wait_for_user: 'read',
   browser_wait_for_tools: 'read',
@@ -564,7 +563,7 @@ export const mayCallTool = (level: AccessLevel, name: string) =>
 
 /**
  * Whether a caller at `caller` may run a command of a plugin granted
- * `plugin` (MCP's `run_plugin`): never one that may do more than it.
+ * `plugin` (its commands, each a tool): never one that may do more than it.
  */
 export const mayRunPlugin = (caller: AccessLevel, plugin: AccessLevel) =>
   plugin !== 'off' && caller !== 'off' && !widens(caller, plugin);

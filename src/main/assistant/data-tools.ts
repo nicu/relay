@@ -120,7 +120,12 @@ export function toolSpec(tool: McpToolDef): DataToolSpec {
   } catch {
     inputSchema = { type: 'object', properties: {} };
   }
-  return { name: tool.name, description: tool.description, inputSchema };
+  return {
+    name: tool.name,
+    description: tool.description,
+    inputSchema,
+    ...(tool.toolset ? { toolset: tool.toolset } : {}),
+  };
 }
 
 /** Runs one of a turn's tools for the worker; the answer is text. */

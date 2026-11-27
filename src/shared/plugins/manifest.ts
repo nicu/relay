@@ -2,7 +2,7 @@
 // where the app draws it. The app reads it without running the plugin, so
 // Settings, ⌘K and the slots show a plugin before its process starts.
 
-import type { AccessLevel } from '../access';
+import { EFFECT_LEVEL, type AccessLevel, type Effect } from '../access';
 import { PALETTE_SECTIONS, type PaletteSection } from '../commands';
 import { PLUGIN_SLOTS, type PluginSlotId } from './slots';
 
@@ -18,6 +18,32 @@ export interface PluginCommandSpec {
   title: string;
   /** The ⌘K section it lists under, while a slot it fills is shown. */
   palette?: PaletteSection;
+  /**
+   * What it does (shared/access.ts › Effect): who may run it as a tool,
+   * and whether it asks first. Default `read`; one that needs Read & write
+   * needs a plugin that asks for it.
+   */
+  effect: Effect;
+  /**
+   * Its input as a JSON Schema object (`{ type: 'object', properties }`):
+   * an MCP client's and the Assistant's tool takes it. None: no input.
+   */
+  input?: PluginInputSchema;
+}
+
+/** A command's input: an object of plain values (text, numbers, true/false, lists of text). */
+export interface PluginInputSchema {
+  type: 'object';
+  properties: Record<string, PluginInputProperty>;
+  required?: string[];
+}
+
+export interface PluginInputProperty {
+  type: 'string' | 'number' | 'integer' | 'boolean' | 'array';
+  description?: string;
+  enum?: string[];
+  /** A list's items: text. */
+  items?: { type: 'string' };
 }
 
 export interface PluginContribution {
@@ -41,6 +67,12 @@ export interface PluginManifest {
   files: PluginFileGrant[];
   commands: PluginCommandSpec[];
   contributions: PluginContribution[];
+  /**
+   * What its data means and how to use its commands well, for an agent:
+   * the plugin is one toolset (docs/assistant.md › Toolsets). Its
+   * description stands in without it.
+   */
+  about?: string;
 }
 
 const ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -64,6 +96,42 @@ const listOf = (value: unknown, field: string): unknown[] => {
   return value;
 };
 
+const EFFECTS = Object.keys(EFFECT_LEVEL) as Effect[];
+const PROPERTY_TYPES = ['string', 'number', 'integer', 'boolean', 'array'];
+
+/** A command's input schema, checked: an object of plain values. */
+function inputOf(raw: unknown, where: string): PluginInputSchema | undefined {
+  if (raw === undefined) return undefined;
+  if (!isRecord(raw) || raw.type !== 'object' || !isRecord(raw.properties))
+    throw new Error(`${where} must be { type: 'object', properties }.`);
+  const properties: Record<string, PluginInputProperty> = {};
+  for (const [name, value] of Object.entries(raw.properties)) {
+    if (!isRecord(value) || !PROPERTY_TYPES.includes(String(value.type)))
+      throw new Error(
+        `${where}.properties.${name}.type must be one of ${PROPERTY_TYPES.join(', ')}.`,
+      );
+    properties[name] = {
+      type: value.type as PluginInputProperty['type'],
+      ...(typeof value.description === 'string'
+        ? { description: value.description }
+        : {}),
+      ...(Array.isArray(value.enum) ? { enum: value.enum.map(String) } : {}),
+      ...(value.type === 'array' ? { items: { type: 'string' as const } } : {}),
+    };
+  }
+  const required = listOf(raw.required, `${where}.required`).map(String);
+  const unknown = required.filter((name) => !(name in properties));
+  if (unknown.length)
+    throw new Error(
+      `${where}.required names no property: ${unknown.join(', ')}`,
+    );
+  return {
+    type: 'object',
+    properties,
+    ...(required.length ? { required } : {}),
+  };
+}
+
 function commandOf(raw: unknown, index: number): PluginCommandSpec {
   const where = `commands[${index}]`;
   if (!isRecord(raw)) throw new Error(`${where} must be an object.`);
@@ -76,10 +144,16 @@ function commandOf(raw: unknown, index: number): PluginCommandSpec {
     !Object.hasOwn(PALETTE_SECTIONS, String(palette))
   )
     throw new Error(`${where}.palette is no ⌘K section: ${String(palette)}`);
+  const effect = raw.effect ?? 'read';
+  if (!EFFECTS.includes(effect as Effect))
+    throw new Error(`${where}.effect is no effect: ${String(effect)}`);
+  const input = inputOf(raw.input, `${where}.input`);
   return {
     name,
     title: text(raw.title, `${where}.title`),
     ...(palette === undefined ? {} : { palette: palette as PaletteSection }),
+    effect: effect as Effect,
+    ...(input ? { input } : {}),
   };
 }
 
@@ -128,6 +202,13 @@ export function parseManifest(raw: unknown): PluginManifest {
     return grant as PluginFileGrant;
   });
   const commands = listOf(raw.commands, 'commands').map(commandOf);
+  // A command never does more than the plugin asks to.
+  for (const command of commands) {
+    if (EFFECT_LEVEL[command.effect] === 'read-write' && access === 'read')
+      throw new Error(
+        `${command.name}'s effect ${command.effect} needs access read-write.`,
+      );
+  }
   const names = new Set<string>();
   for (const { name } of commands) {
     if (names.has(name)) throw new Error(`Two commands are named ${name}.`);
@@ -144,8 +225,15 @@ export function parseManifest(raw: unknown): PluginManifest {
     contributions: listOf(raw.contributions, 'contributions').map(
       (contribution, index) => contributionOf(contribution, index, commands),
     ),
+    ...(typeof raw.about === 'string' && raw.about.trim()
+      ? { about: raw.about.trim() }
+      : {}),
   };
 }
+
+/** A plugin command's tool name, for MCP and the Assistant: `worklogs_csv_export`. */
+export const pluginToolName = (plugin: string, name: string) =>
+  `${plugin.replace(/-/g, '_')}_${name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
 
 /** The app-wide id of a plugin's command: `worklogs-csv.export`. */
 export const pluginCommandId = (plugin: string, name: string) =>

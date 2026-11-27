@@ -94,6 +94,10 @@ export function registerPlugins(
   };
 
   const hosts = new Map<string, PluginHost>();
+  // A plugin's runs a window started (a click, ⌘K), going now: its writes
+  // meanwhile are the user's, an undo step each.
+  const windowRuns = new Map<string, number>();
+  const fromWindow = (id: string) => (windowRuns.get(id) ?? 0) > 0;
   const hostOf = (manifest: PluginManifest) => {
     const known = hosts.get(manifest.id);
     if (known) return known;
@@ -104,8 +108,10 @@ export function registerPlugins(
       // Triage's suggestions and the handover as a promise.
       query: async (name, params) =>
         (await runQuery(deps.queries, name, params)).data,
-      // Never an undo step: the user didn't make it, as with MCP.
-      mutate: (name, params) => deps.write(name, params, { record: false }),
+      // An undo step while a window's run goes (the user made it); from
+      // a tool or automation, never, as with MCP.
+      mutate: (name, params) =>
+        deps.write(name, params, { record: fromWindow(manifest.id) }),
       // As automation runs it: no window, never an undo step of the user's.
       run: async (id, params) =>
         (await commands.run(id, params as never, null)) ?? null,
@@ -122,7 +128,12 @@ export function registerPlugins(
             summary,
           },
         ).id,
-      toast: (message) => void commands.run('app.toast', { message }, null),
+      toast: (message, sticky) =>
+        void commands.run(
+          'app.toast',
+          { message, ...(sticky ? { sticky } : {}) },
+          null,
+        ),
       openFile: async (file) => {
         const target = path.join(exportsDir(manifest.id), file.name);
         await outbound.writeFiles([
@@ -160,47 +171,56 @@ export function registerPlugins(
     return host;
   };
 
-  commands.handle('plugins.run', async ({ command, params, context }, from) => {
-    const named = splitPluginCommandId(command);
-    const manifest = manifests.find((m) => m.id === named?.plugin);
-    if (!named || !manifest?.commands.some((c) => c.name === named.name))
-      throw new Error(`No plugin command ${command}.`);
-    if (accessOf(manifest) === 'off')
-      throw new Error(
-        `${manifest.name} is off: turn it on in Settings › Access.`,
-      );
-    if (stopped.has(manifest.id))
-      throw new Error(
-        `${manifest.name} stopped: restart it in Settings › Access.`,
-      );
-    try {
-      const result = await hostOf(manifest).run(named.name, {
-        params: params ?? null,
-        ...(context === undefined ? {} : { context: context as never }),
-        origin: from.window ? 'window' : 'automation',
-      });
-      if (errors.delete(manifest.id)) publish();
-      return result;
-    } catch (error) {
-      errorLog.record({
-        source: 'plugin',
-        command,
-        message: errorMessage(error),
-        ref: errorRefs.plugin(manifest.id),
-        details: { plugin: manifest.id },
-      });
-      errors.set(manifest.id, errorMessage(error));
-      publish();
-      void commands.run(
-        'app.toast',
-        {
-          message: `${manifest.name}: ${errorMessage(error)}`,
-        },
-        from.window,
-      );
-      throw error;
-    }
-  });
+  commands.handle(
+    'plugins.run',
+    async ({ command, params, context, origin }, from) => {
+      const named = splitPluginCommandId(command);
+      const manifest = manifests.find((m) => m.id === named?.plugin);
+      if (!named || !manifest?.commands.some((c) => c.name === named.name))
+        throw new Error(`No plugin command ${command}.`);
+      if (accessOf(manifest) === 'off')
+        throw new Error(
+          `${manifest.name} is off: turn it on in Settings › Access.`,
+        );
+      if (stopped.has(manifest.id))
+        throw new Error(
+          `${manifest.name} stopped: restart it in Settings › Access.`,
+        );
+      const byWindow = !!from.window && origin !== 'tool';
+      if (byWindow)
+        windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 0) + 1);
+      try {
+        const result = await hostOf(manifest).run(named.name, {
+          params: params ?? null,
+          ...(context === undefined ? {} : { context: context as never }),
+          origin: origin ?? (from.window ? 'window' : 'automation'),
+        });
+        if (errors.delete(manifest.id)) publish();
+        return result;
+      } catch (error) {
+        errorLog.record({
+          source: 'plugin',
+          command,
+          message: errorMessage(error),
+          ref: errorRefs.plugin(manifest.id),
+          details: { plugin: manifest.id },
+        });
+        errors.set(manifest.id, errorMessage(error));
+        publish();
+        void commands.run(
+          'app.toast',
+          {
+            message: `${manifest.name}: ${errorMessage(error)}`,
+          },
+          from.window,
+        );
+        throw error;
+      } finally {
+        if (byWindow)
+          windowRuns.set(manifest.id, (windowRuns.get(manifest.id) ?? 1) - 1);
+      }
+    },
+  );
 
   commands.handle('plugins.setAccess', async ({ plugin, access }, origin) => {
     const manifest = manifests.find((m) => m.id === plugin);

@@ -241,14 +241,6 @@ export const TOOLSETS: readonly Toolset[] = [
     tools: ['list_playbooks', 'plan_playbook', 'run_playbook'],
   },
   {
-    id: 'plugins',
-    title: 'Plugins',
-    line: "running a plugin's command",
-    about: 'Plugins add commands, each with its own access.',
-    tips: [],
-    tools: ['run_plugin'],
-  },
-  {
     id: 'browser',
     title: 'Browser',
     line: "pages open in the user's browser, and their own tools",
@@ -289,11 +281,45 @@ export const TOOLSETS: readonly Toolset[] = [
   },
 ];
 
-/** The toolset a tool belongs to; none for a tool outside every one (code tools). */
-export const toolsetOf = (tool: string): Toolset | undefined =>
-  TOOLSETS.find(
+/** The toolset a tool belongs to (of `sets`, the app's by default); none for one outside every one (code tools). */
+export const toolsetOf = (
+  tool: string,
+  sets: readonly Toolset[] = TOOLSETS,
+): Toolset | undefined =>
+  sets.find(
     (set) => set.tools.includes(tool) || set.assistantTools?.includes(tool),
   );
+
+/** A toolset a tool brings along (a plugin's): its id, name, line and what its data means. */
+export interface BroughtToolset {
+  id: string;
+  title: string;
+  line: string;
+  about: string;
+}
+
+/**
+ * The app's toolsets, then those the turn's tools bring (each plugin is
+ * one), each holding its tools.
+ */
+export function toolsetsWith(
+  tools: readonly { name: string; toolset?: BroughtToolset }[],
+): Toolset[] {
+  const brought = new Map<string, Toolset>();
+  for (const tool of tools) {
+    if (!tool.toolset) continue;
+    const set = brought.get(tool.toolset.id) ?? {
+      ...tool.toolset,
+      tips: [],
+      tools: [],
+    };
+    brought.set(tool.toolset.id, {
+      ...set,
+      tools: [...set.tools, tool.name],
+    });
+  }
+  return [...TOOLSETS, ...brought.values()];
+}
 
 export const toolsetById = (id: string): Toolset | undefined =>
   TOOLSETS.find((set) => set.id === id);

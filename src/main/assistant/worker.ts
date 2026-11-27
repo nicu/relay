@@ -21,6 +21,7 @@ import {
   type ToolSet,
 } from 'ai';
 import { holdToolsets } from './toolset-hold';
+import { toolsetsWith } from '../../shared/toolsets';
 import { asksForTheIssue, BUILTIN_OPTIONS } from './builtin/prompt';
 import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
@@ -248,7 +249,11 @@ async function runTurn(turn: StartTurn) {
     const singleShot = endpoint.builtin?.tools === false;
     if (singleShot) for (const name of Object.keys(tools)) delete tools[name];
     // The toolsets it holds: those it starts with, and any it loads.
-    const holding = holdToolsets(tools, turn.startToolsets);
+    const holding = holdToolsets(
+      tools,
+      turn.startToolsets,
+      toolsetsWith(turn.dataTools),
+    );
 
     const question =
       resolved && resolved.repos.length > 0

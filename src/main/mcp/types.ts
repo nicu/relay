@@ -46,7 +46,20 @@ export interface McpToolDef {
   available?: () => boolean;
   /** zod shape of the arguments. */
   input: ZodRawShape;
+  /**
+   * The toolset it is in when it's in none of the app's (a plugin's
+   * command: the plugin is its own toolset, docs/assistant.md › Toolsets).
+   */
+  toolset?: ToolsetText;
   run(args: Record<string, unknown>, caller: McpCaller): Promise<McpToolResult>;
+}
+
+/** A toolset a tool brings along: its id, name, one line and what its data means. */
+export interface ToolsetText {
+  id: string;
+  title: string;
+  line: string;
+  about: string;
 }
 
 /** What the server shell needs from the tools module. */

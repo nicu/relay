@@ -687,7 +687,6 @@ const OLD_TOOL_NAMES: Readonly<Record<string, string>> = {
   timer_stop: 'stop_timer',
   playbooks_list: 'list_playbooks',
   playbook_plan: 'plan_playbook',
-  plugins_run: 'run_plugin',
   settings_get: 'get_settings',
 };
 

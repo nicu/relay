@@ -6,6 +6,7 @@
 import { createRunMade } from '../../../shared/asking';
 import { errorRefs } from '../../errors/log';
 import type { McpToolDef, McpToolset } from '../types';
+import type { PluginInfo } from '../../../shared/plugins/manifest';
 import { appReadTools } from './app-reads';
 import { attachmentTools } from './attachments';
 import { changeSetTools } from './change-sets';
@@ -66,14 +67,25 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...decisionTools(deps),
     ...timerTools(deps),
     ...playbookTools(deps),
-    ...pluginTools(deps),
     ...changeSetTools(deps),
     ...handoverTools(deps),
     ...triageTools(deps),
     ...browserTools(deps),
   ];
-  const recorded = input.errors ? recordFailures(tools, input.errors) : tools;
-  return { tools: () => recorded };
+  const record = (list: McpToolDef[]) =>
+    input.errors ? recordFailures(list, input.errors) : list;
+  const recorded = record(tools);
+  // A plugin's commands are tools while it's on: read from its list each
+  // time, built again only when the list changes.
+  let plugins: { list: unknown; tools: McpToolDef[] } | null = null;
+  const ofPlugins = () => {
+    const stored: unknown = deps.stores.get('plugins.list');
+    const list = Array.isArray(stored) ? (stored as PluginInfo[]) : [];
+    if (plugins?.list !== list)
+      plugins = { list, tools: record(pluginTools(deps, list)) };
+    return plugins.tools;
+  };
+  return { tools: () => [...recorded, ...ofPlugins()] };
 }
 
 /**

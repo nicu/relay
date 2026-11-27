@@ -47,6 +47,7 @@ import type { MoveInput } from './move';
 import type { DemoSeed } from './demo-seed';
 import type { BatchMoveOutcome, BatchOutcome } from './batch';
 import type { Action } from './actions';
+import type { PluginOrigin } from './plugins/api';
 import type { HandoverComment } from './handover';
 import type { FieldEdit } from './data/mutations';
 import type { Face, LinkSide } from './data/models';
@@ -1893,7 +1894,13 @@ export interface CommandMap {
    * result. Refused while the plugin is off.
    */
   'plugins.run': Spec<
-    { command: string; params?: unknown; context?: unknown },
+    {
+      command: string;
+      params?: unknown;
+      context?: unknown;
+      /** Where it was run from (a click is the window's, ⌘K the palette's, MCP or the Assistant a tool). */
+      origin?: PluginOrigin;
+    },
     unknown
   >;
   /** What a plugin may do (Settings › Access): never more than it asks for. */

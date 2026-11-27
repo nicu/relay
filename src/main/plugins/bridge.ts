@@ -4,6 +4,7 @@
 // through the same query and mutation registries and command bus the
 // windows and MCP use. Electron-free: what reaches the system is handed in.
 
+import { pluginToast } from '../../shared/plugins/api';
 import {
   isMutationName,
   paramsOfMutation,
@@ -56,7 +57,7 @@ export interface PluginBridgeDeps {
    * client's (`askInReview`); the request's id.
    */
   ask(call: McpWriteCall, summary: string): string;
-  toast(message: string): void;
+  toast(message: string, sticky?: boolean): void;
   /** Writes it beside the app's data and opens it; '' when it opened, else why not. */
   openFile(file: PluginFile): Promise<string>;
   /** Asks where to save it; the path, or null when cancelled. */
@@ -176,7 +177,8 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
       }
       case 'toast': {
         needs('read', 'show a toast');
-        deps.toast(String(args[0] ?? '').slice(0, 200));
+        const { message, sticky } = pluginToast(args[0]);
+        deps.toast(message, sticky);
         return undefined;
       }
       case 'files.open': {

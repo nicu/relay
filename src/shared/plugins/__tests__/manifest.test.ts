@@ -4,8 +4,10 @@ import {
   grantedAccess,
   parseManifest,
   pluginCommandId,
+  pluginToolName,
   splitPluginCommandId,
 } from '../manifest';
+import { pluginToast } from '../api';
 
 const base = {
   id: 'my-plugin',
@@ -112,5 +114,78 @@ describe('access', () => {
       name: 'export',
     });
     expect(splitPluginCommandId('export')).toBeNull();
+  });
+});
+
+describe('a command as a tool', () => {
+  it('reads as read unless it says otherwise, and never does more than the plugin asks', () => {
+    expect(parseManifest(base).commands[0].effect).toBe('read');
+    expect(() =>
+      parseManifest({
+        ...base,
+        commands: [{ name: 'go', title: 'Go', effect: 'jira' }],
+      }),
+    ).toThrow(/needs access read-write/);
+    expect(() =>
+      parseManifest({
+        ...base,
+        commands: [{ name: 'go', title: 'Go', effect: 'everything' }],
+      }),
+    ).toThrow(/is no effect/);
+  });
+
+  it('takes an input of plain values, its required ones named', () => {
+    const manifest = parseManifest({
+      ...base,
+      commands: [
+        {
+          name: 'go',
+          title: 'Go',
+          input: {
+            type: 'object',
+            properties: { date: { type: 'string' }, keys: { type: 'array' } },
+            required: ['date'],
+          },
+        },
+      ],
+    });
+    expect(manifest.commands[0].input).toEqual({
+      type: 'object',
+      properties: {
+        date: { type: 'string' },
+        keys: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['date'],
+    });
+    expect(() =>
+      parseManifest({
+        ...base,
+        commands: [
+          {
+            name: 'go',
+            title: 'Go',
+            input: { type: 'object', properties: {}, required: ['x'] },
+          },
+        ],
+      }),
+    ).toThrow(/names no property: x/);
+  });
+
+  it('names its tool <plugin>_<command>, and Export CSV says what it is for', () => {
+    expect(pluginToolName('worklogs-csv', 'exportMonth')).toBe(
+      'worklogs_csv_export_month',
+    );
+    const csv = parseManifest(worklogsCsv);
+    expect(csv.about).toMatch(/CSV/);
+    expect(csv.commands[0].input?.required).toEqual(['date']);
+  });
+});
+
+describe('a plugin’s toast', () => {
+  it('reads as `Title · detail`, a warning or an error staying', () => {
+    expect(pluginToast('Done')).toEqual({ message: 'Done', sticky: false });
+    expect(
+      pluginToast({ title: 'Exported', detail: '3 issues', tone: 'error' }),
+    ).toEqual({ message: 'Exported · 3 issues', sticky: true });
   });
 });

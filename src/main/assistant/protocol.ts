@@ -69,6 +69,8 @@ export interface DataToolSpec {
   description: string;
   /** JSON Schema of its input. */
   inputSchema: Record<string, unknown>;
+  /** Its own toolset, when it's in none of the app's (a plugin's command). */
+  toolset?: { id: string; title: string; line: string; about: string };
 }
 
 export type ToWorker =

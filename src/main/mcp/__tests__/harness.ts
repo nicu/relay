@@ -80,6 +80,8 @@ interface Options {
   online?: boolean;
   /** Today's timers (store `timers`). */
   timers?: unknown[];
+  /** The plugins, as store `plugins.list` holds them. */
+  plugins?: unknown[];
   /** Inbox's items, as main built them. */
   inboxItems?: InboxItem[];
   /** What query `standup` answers, by date. */
@@ -276,18 +278,19 @@ export function toolHarness(options: Options = {}) {
     options.connected === false
       ? { status: 'disconnected' }
       : { status: 'connected', account: ME };
+  // What the tools read of the stores; the preferences for any other.
+  const stored: Record<string, unknown> = {
+    'jira.connection': connection,
+    timers: { entries: options.timers ?? [] },
+    'plugins.list': options.plugins ?? [],
+  };
   const toolset = createMcpToolset({
     made,
     queries,
     mutations,
     commands,
     stores: {
-      get: (name: string) =>
-        name === 'jira.connection'
-          ? connection
-          : name === 'timers'
-            ? { entries: options.timers ?? [] }
-            : preferences,
+      get: (name: string) => stored[name] ?? preferences,
     } as never,
     sync: {
       read: async () => undefined,

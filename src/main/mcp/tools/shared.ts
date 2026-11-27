@@ -124,6 +124,8 @@ export function tool<S extends ZodRawShape>(def: {
    * too throws.
    */
   effect?: Effect;
+  /** Its own toolset, when it's in none of the app's (a plugin's command). */
+  toolset?: McpToolDef['toolset'];
   run(
     args: z.infer<z.ZodObject<S>>,
     caller: McpCaller,
@@ -139,6 +141,7 @@ export function tool<S extends ZodRawShape>(def: {
     mode,
     available: def.available?.now,
     input: def.input,
+    ...(def.toolset ? { toolset: def.toolset } : {}),
     async run(args, caller) {
       if (!allows(caller.level, mode)) return fail(READ_ONLY);
       if (def.available && !def.available.now()) return fail(def.available.off);
@@ -251,17 +254,22 @@ export async function writeOrAsk(
     targets?: number;
     /** It only touches what this caller made and Jira hasn't got yet. */
     ownedByRun?: boolean;
+    /**
+     * What it does, for a tool outside `TOOL_CALLS` that says so itself (a
+     * plugin's command, by its manifest's `effect`).
+     */
+    effect?: Effect;
   },
 ): Promise<McpToolResult> {
   requireWriteMode(deps, caller);
   // Asking follows the change: what this call does, which its tool names.
   const called =
     'mutation' in input.call ? input.call.mutation : input.call.command;
-  if (!TOOL_CALLS[input.tool]?.includes(called))
+  if (!input.effect && !TOOL_CALLS[input.tool]?.includes(called))
     throw new Error(`${input.tool} doesn’t name ${called} in TOOL_CALLS.`);
   const askFirst = shouldAsk(
     {
-      effect: callEffect(called),
+      effect: input.effect ?? callEffect(called),
       targets: input.targets,
       ownedByRun: input.ownedByRun,
     },

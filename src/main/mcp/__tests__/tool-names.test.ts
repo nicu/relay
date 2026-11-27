@@ -92,7 +92,6 @@ const TOOLS = [
   'list_playbooks',
   'plan_playbook',
   'run_playbook',
-  'run_plugin',
   'propose_changes',
   'get_handover',
   'get_triage_suggestions',
@@ -201,7 +200,6 @@ describe('the toolset', () => {
       save_skill: 'setup',
       browser_page_call: 'external',
       browser_open: 'read',
-      run_plugin: 'read',
     });
   });
 });

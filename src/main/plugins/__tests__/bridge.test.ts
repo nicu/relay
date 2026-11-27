@@ -15,7 +15,7 @@ const manifest = (over: Partial<PluginManifest> = {}): PluginManifest => ({
   description: 'Exports.',
   access: 'read',
   files: ['open', 'save'],
-  commands: [{ name: 'export', title: 'Export' }],
+  commands: [{ name: 'export', title: 'Export', effect: 'read' }],
   contributions: [],
   ...over,
 });

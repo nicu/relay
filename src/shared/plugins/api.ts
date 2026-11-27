@@ -14,6 +14,32 @@ export interface PluginFile {
   contents: string;
 }
 
+/** A toast with a title, its detail and how it reads. */
+export interface PluginToast {
+  title: string;
+  detail?: string;
+  tone?: 'info' | 'success' | 'warning' | 'error';
+}
+
+/**
+ * A toast as the app shows it: `Title · detail`, at most 200 characters; a
+ * warning or an error stays (sticky).
+ */
+export function pluginToast(value: unknown): {
+  message: string;
+  sticky: boolean;
+} {
+  if (typeof value === 'string')
+    return { message: value.slice(0, 200), sticky: false };
+  const toast = (value ?? {}) as Partial<PluginToast>;
+  const title = typeof toast.title === 'string' ? toast.title : '';
+  const detail = typeof toast.detail === 'string' ? toast.detail : '';
+  return {
+    message: (detail ? `${title} · ${detail}` : title).slice(0, 200),
+    sticky: toast.tone === 'warning' || toast.tone === 'error',
+  };
+}
+
 /** How handing a file over went. */
 export type PluginFileOutcome =
   | { opened: true }
@@ -55,8 +81,11 @@ export interface RelayApi {
     id: K,
     params: CommandParams<K>,
   ): Promise<CommandResult<K> | PluginAsked>;
-  /** The app's toast, at the foot of the window. */
-  toast(message: string): Promise<void>;
+  /**
+   * The app's toast, at the foot of the window: plain text, or a title with
+   * its detail; a `warning` or an `error` stays until it's closed.
+   */
+  toast(message: string | PluginToast): Promise<void>;
   files: {
     /**
      * Writes it to the app's exports folder and opens it in the system's
@@ -69,8 +98,17 @@ export interface RelayApi {
   };
 }
 
-/** Where a command was run from. */
-export type PluginOrigin = 'window' | 'automation';
+/**
+ * Where a command was run from: a slot's button (`window`), ⌘K
+ * (`palette`), its key (`shortcut`), an MCP client or the Assistant
+ * (`tool`), or the app on its own (`automation`).
+ */
+export type PluginOrigin =
+  | 'window'
+  | 'palette'
+  | 'shortcut'
+  | 'tool'
+  | 'automation';
 
 /** What a command's handler gets. */
 export interface PluginCommandInput<S extends PluginSlotId = PluginSlotId> {

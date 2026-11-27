@@ -33,6 +33,7 @@ import { isDraftIssueKey } from '../../shared/new-issue';
 import {
   startingToolsets,
   toolsetOf,
+  toolsetsWith,
   TOOLSETS,
   type Toolset,
 } from '../../shared/toolsets';
@@ -150,12 +151,14 @@ export const needsTarget = (job: Pick<Job, 'skill' | 'target'>) =>
 export function turnToolsets(
   allowed: readonly string[],
   start: readonly string[],
+  /** Every toolset: the app's and those the tools bring (a plugin's). */
+  all: readonly Toolset[] = TOOLSETS,
 ): { loaded: Toolset[]; more: Toolset[] } {
   const has = (set: Toolset) =>
     [...set.tools, ...(set.assistantTools ?? [])].some((name) =>
       allowed.includes(name),
     );
-  const sets = TOOLSETS.filter(has);
+  const sets = all.filter(has);
   return {
     loaded: sets.filter((set) => start.includes(set.id)),
     more: sets.filter((set) => !start.includes(set.id)),
@@ -421,12 +424,13 @@ export function createTurnPreparer(deps: {
       issues: tags.issues.length > 0 || key !== null,
       scope,
     });
-    const toolsets = turnToolsets(allowed, start);
+    const sets = toolsetsWith(tools);
+    const toolsets = turnToolsets(allowed, start, sets);
     const offered = new Set(
       builtin && !builtin.tools
         ? []
         : allowed.filter((name) => {
-            const set = toolsetOf(name);
+            const set = toolsetOf(name, sets);
             return !set || start.includes(set.id);
           }),
     );

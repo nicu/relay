@@ -9,7 +9,18 @@
     {
       "name": "export",
       "title": "Export Timesheet month as CSV",
-      "palette": "calendar"
+      "palette": "calendar",
+      "effect": "read",
+      "input": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "A day in the month to export, as YYYY-MM-DD (2026-11-27)."
+          }
+        },
+        "required": ["date"]
+      }
     }
   ],
   "contributions": [
@@ -20,5 +31,6 @@
       "icon": "file-down",
       "priority": "low"
     }
-  ]
+  ],
+  "about": "Turns the user's worklogs for a month into a CSV: one row per issue with its time, then the total. It reads the worklogs Relay holds; it changes nothing."
 }

@@ -302,6 +302,7 @@ function pluginRows({
     action: run('plugins.run', {
       command: entry.command,
       context: entry.context,
+      origin: 'palette',
     }),
   }));
 }

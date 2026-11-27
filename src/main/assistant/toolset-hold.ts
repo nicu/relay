@@ -18,7 +18,12 @@ import {
  * `takeLoaded` hands over the tools loaded since it was last asked, for a
  * provider that announces them (Claude's `tool_addition`).
  */
-export function holdToolsets(tools: ToolSet, start: readonly string[]) {
+export function holdToolsets(
+  tools: ToolSet,
+  start: readonly string[],
+  /** Every toolset: the app's and those the turn's tools bring (a plugin's). */
+  sets: readonly Toolset[] = TOOLSETS,
+) {
   const loaded = new Set(start);
   const inTools = (set: Toolset) =>
     [...set.tools, ...(set.assistantTools ?? [])].filter(
@@ -26,11 +31,11 @@ export function holdToolsets(tools: ToolSet, start: readonly string[]) {
     );
   const active = new Set(
     Object.keys(tools).filter((name) => {
-      const set = toolsetOf(name);
+      const set = toolsetOf(name, sets);
       return !set || loaded.has(set.id);
     }),
   );
-  const loadable = TOOLSETS.filter(
+  const loadable = sets.filter(
     (set) => !loaded.has(set.id) && inTools(set).length > 0,
   );
   let fresh: string[] = [];

@@ -6,6 +6,7 @@ import {
   TOOLSETS,
   toolsetOf,
   toolsetsMenu,
+  toolsetsWith,
   toolsetText,
 } from '..';
 
@@ -60,5 +61,27 @@ describe('toolsets', () => {
     expect(toolsetsMenu([])).toBeNull();
     expect(toolsetOf('propose_rule')?.id).toBe('rules');
     expect(toolsetOf('read_file')).toBeUndefined();
+  });
+});
+
+describe('a toolset a tool brings (a plugin)', () => {
+  it('joins the app’s, holding the tools that bring it', () => {
+    const brought = {
+      id: 'plugin:csv',
+      title: 'Export CSV',
+      line: 'CSV',
+      about: 'A CSV.',
+    };
+    const sets = toolsetsWith([
+      { name: 'get_issue' },
+      { name: 'csv_export', toolset: brought },
+      { name: 'csv_import', toolset: brought },
+    ]);
+    expect(sets.at(-1)).toMatchObject({
+      id: 'plugin:csv',
+      tools: ['csv_export', 'csv_import'],
+    });
+    expect(toolsetOf('csv_export', sets)?.id).toBe('plugin:csv');
+    expect(toolsetOf('csv_export')).toBeUndefined();
   });
 });

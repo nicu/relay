@@ -1,0 +1,139 @@
+# Foundations
+
+Status: Planned (Nov 28, 2026). Nothing built yet. Follows [product-overhaul.md](product-overhaul.md), which fixed what the app is; this one fixes how a feature is declared, so the next ten don't each touch the same eight central files.
+
+## Why
+
+The app's shape is right and stays: main owns SQLite, writes go through the outbox with undo, decisions are pure functions in `src/shared`, everything runs by name, and lint holds the boundaries. What costs time is that the same fact is written by hand in several places, and the places drift:
+
+- **A command is written twice.** `src/shared/commands.ts` is 4,387 lines and about 900 entries, and it's the most-changed file in the repo (225 commits). Each entry's types (`'issues.move': Spec<…>`, line ~781) and its metadata (`{ host, title }`, line ~3014) are separate tables.
+- **Nothing checks params at runtime.** `paramsOfQuery`, `paramsOfMutation` and `paramsOfCommand` are casts; `isParams` only checks for a plain object, and each handler normalises its own. MCP tools have their own zod schemas for the same inputs, in `src/main/mcp/tools/`.
+- **Derived lists are kept by hand.** `MUTATION_TOPICS`, `QUERY_TOPICS`, `WORKER_QUERIES`, `TOOL_CALLS`, `MUTATION_ACCESS`, `LEFT_OUT_REASONS`, `ASSISTANT_LEFT_OUT`, the keymap and the ⌘K rows. Phases 0 and 4–6 of the overhauls were mostly making them agree.
+- **Settings are one 2,416-line file** (`src/shared/settings.ts`, 110 commits), and renames are handled case by case (`MOVED_COMMANDS`, "old keys read").
+- **Refreshing a view is declared by hand.** A mutation lists the topics it touches (`MUTATION_TOPICS`); a query lists its topic (`QUERY_TOPICS`), which also decides what to fetch from Jira. Two jobs, one hand-written key, and a missed entry is a view that doesn't refresh.
+- **The Jira copy migrates like user data.** 61 migrations in seven weeks, several only drops (`0051_drop_bounce_back`, `0052_drop_evidence_rules`, `0057_drop_product_knowledge`), two numbers used twice (0034, 0037), imported by hand and out of order in `src/main/db/database.ts`. Most of it is a cache of Jira that could be rebuilt.
+- **Each process has its own protocol.** `reads/`, `plugins/` and `assistant/` each have a `protocol.ts`, and `browser/`, `plugins/` and `mcp/` each a `bridge.ts`; nine Vite configs build them.
+- **Behaviour is mostly tested through the packaged app.** The design runs headless, but the tests that cover flows are Playwright runs of the built app, and recent commits are about making them wait reliably.
+- **The reference docs are lists the code already has.** `docs/ui-structure.md` (194 commits), `docs/data-layer.md` (169) and `docs/commands.md` change nearly as often as the code.
+
+Adding timers, for one, touched `commands.ts` (+135 lines), `data/mutations.ts`, `settings.ts`, `stores.ts`, `mcp/tools/index.ts` and four docs.
+
+## The lines
+
+Each phase makes one of these true. A change that breaks one is a bug.
+
+1. **A feature declares itself in its own folder.** Its operations, settings, stores, tables and shortcuts are defined there, once; the central files only collect them.
+2. **One definition, checked at every door.** An operation's input and output are a schema. IPC, MCP, plugins and the Assistant all validate against it before the handler runs.
+3. **Lists are derived, never kept.** Topics to refresh, worker queries, tool lists, access, palette rows and reference docs come from the definitions.
+4. **What's Jira's can be thrown away.** The Jira copy rebuilds from Jira; only what the user made needs a migration.
+5. **One way to talk to a process.** Every utility process speaks the same typed request, response, cancel and error protocol.
+6. **Behaviour is tested headless.** A flow that needs no window is tested without one.
+
+## How it runs
+
+- Starts after `product-overhaul` merges into main, on branch `foundations`, one phase at a time: build, typecheck, lint, hand over, you test in the app, then the next. Merge to main after any phase you're happy with.
+- **No behaviour changes.** Every phase is a refactor: the app does what it did, and the e2e suite stays green at the end of each phase. A bug found along the way goes straight to main on its own.
+- **Feature by feature.** Phases 2–4 move one feature at a time behind a compatibility shim, so the app builds after every commit; the shim goes in the phase's last commit.
+- Each phase updates the docs it touches in the same change, and this status line.
+- **Order.** The harness first, so every later refactor has a fast net. Definitions next, because derivation, settings and refresh all read them. Storage and processes after, as they're independent of each other. Docs last, because they're generated from everything above.
+
+## Phase 1: the headless harness
+
+Line 6.
+
+- **`createTestApp()`** in `src/test/`: builds main's context on an in-memory database with demo data and every `registerXxx` from `src/main.ts`, with no window, network or keychain. It returns `run(id, params)`, `read(query, params)`, `mutate(name, params)`, `store(id)`, `undo()`, and the outbound and outbox records.
+- **The Jira fake** answers the client's calls from the same seed `RELAY_DEMO` uses, so sync, the outbox's push and the rules run as they do in the app.
+- **Move flows that need no window out of `e2e/`**: a move with asks, outbox push and retry, undo across a change set, a rule's dry run and apply, MCP access by level, a plugin's asked write. Each keeps one e2e test for the part only a window can show.
+- **What stays in `e2e/`**: navigation, keys, focus, dialogs, `reuse.spec.ts`, `performance.spec.ts`, `privacy.spec.ts`.
+
+**Done when:** the moved flows run in vitest in seconds, and `e2e/` keeps only what needs a window.
+**You test:** nothing in the app; `npm test` and `npm run test:e2e` pass.
+
+## Phase 2: one definition per operation
+
+Lines 1 and 2.
+
+- **`defineCommand`, `defineQuery`, `defineMutation`** in `src/shared/`: one object per operation, holding everything known about it:
+  - `input` and `output` as zod schemas (zod is already a dependency), the TypeScript types inferred from them;
+  - `host`, `title`, `effect`, `access`;
+  - for a query, `reads` (Phase 4) and `jira` (what to fetch); for a mutation, `undo`.
+- **Defined in the feature's folder**: `src/shared/features/<feature>/operations.ts`, next to the feature's pure decisions. `src/shared/commands.ts` and `src/shared/data/{queries,mutations}.ts` become collections of the features' definitions, and their types are derived from them.
+- **One IPC router** (`src/main/ipc/`) for commands, queries and mutations. It checks the sender (including `leftBehind`, today repeated in `ipc/data.ts` and `core/bus-ipc.ts`), then parses params with the operation's schema; a parse failure is recorded through `context.errors.record` with the operation's name. The `paramsOfX` casts and `isParams` go.
+- **MCP and plugins use the same schemas.** A tool that runs one operation takes its input schema, narrowed or described for the model where needed; no tool restates an operation's fields.
+
+**Done when:** each operation is defined in one place, no cast stands between IPC and a handler, and `commands.ts` is a list of imports.
+**You test:** the app as usual, plus one MCP write and one plugin write.
+
+## Phase 3: derived lists, settings by feature, renames
+
+Lines 1 and 3.
+
+- **Derived from the definitions:** `TOOL_CALLS`, `MUTATION_ACCESS`, `LEFT_OUT_REASONS`, `ASSISTANT_LEFT_OUT`, the ⌘K rows and `WORKER_QUERIES` (a query whose definition says `worker: true`, checked by a test that it never writes).
+- **Shortcuts with their command.** A command's default binding is part of its definition; `src/shared/keymap.ts` keeps only the keymap's machinery and the user's overrides.
+- **Settings by feature.** Each feature declares its settings rows next to its operations: key, schema, default, section, label. `src/shared/settings.ts` keeps the registry's machinery and collects the rows; `normalizePreferences` becomes the schemas' parse.
+- **One rename table.** `src/shared/renamed.ts` maps old ids to new ones for commands, settings keys and store ids, read at the doors (IPC, stored preferences, stored rules and playbooks, MCP calls). It replaces `MOVED_COMMANDS` and the per-key "old keys read". An entry says the date it was added and goes after two released versions.
+
+**Done when:** none of the lists above is edited by hand, and adding a setting touches only its feature's folder.
+**You test:** Settings (search, every section), ⌘K, a remapped shortcut, an MCP client at each level.
+
+## Phase 4: refresh from what was written
+
+Line 3.
+
+- **A query declares the tables it reads** (`reads: ['issues', 'issue_lists']`). A test runs each query on the demo data with SQLite's authorizer, or a statement log if `node:sqlite` has none, and fails when the declaration is short.
+- **Repositories report what they write.** Every write already goes through a repository in `src/main/db/`; each marks its tables, and a mutation's transaction broadcasts `data:changed` with the tables it touched once it commits. `MUTATION_TOPICS` goes.
+- **The renderer refreshes by table.** `useDataQuery` keys its cache by the query's tables; a change refreshes what read them. The read worker answers the same way.
+- **Jira freshness is sync's alone.** A query's `jira` field (today's `QUERY_TOPICS`) only says what to fetch when it's read. Sync writes through the same repositories, so its changes arrive by table like the user's.
+
+**Done when:** no hand-written list says what a write refreshes, and a query whose `reads` is wrong fails a test.
+**You test:** edit, move and undo in a list, a peek and an issue page at once; a sync landing while a list is open; two windows.
+
+## Phase 5: the Jira copy and the user's data
+
+Line 4.
+
+- **Two files per account.** `cache.db` holds what came from Jira (issues, details, fields, links, statuses, status history, worklogs, people, sprints, the read cache, sync state). `relay.db` holds what the user made (rules, Inbox state, outbox, drafts, conversations, timers, decisions, skills, playbooks, settings). The account's connection `ATTACH`es the cache, so queries still join across both.
+- **The cache has one schema and a version.** On a version mismatch it's deleted and synced again, with a progress state in the sync store. Its schema is one file, edited in place; it has no migrations.
+- **Local-only columns move out of the cache.** `seen_at` on `issues`, and anything else the user sets on a Jira row, become user tables keyed by issue key.
+- **The user's migrations load themselves.** `import.meta.glob` over `migrations/`, ordered by number. `npm run lint` refuses a duplicate or missing number, and the runner refuses to start on one. The existing 61 are folded into one baseline for `relay.db`: a database already at the last step is recorded as at the baseline.
+- **The first open after the update** moves the user tables' rows from the old `relay.db` into the new one and rebuilds the cache from Jira. Offline, it keeps the old file and tries again on the next open.
+
+**Done when:** a change to a Jira table needs no migration, and `src/main/db/database.ts` imports nothing by hand.
+**You test:** update an existing account (online, then offline), and check that Inbox, rules, drafts, pending outbox writes and timers survive; demo mode; a second account.
+
+## Phase 6: one protocol for every process
+
+Line 5.
+
+- **`defineChannel`** in `src/main/core/`: a typed set of requests and events between main and a utility process, with request ids, cancellation, timeouts, and errors carried as `{ message, ref }`, redacted before they cross. One implementation for each side (`utilityProcess` in main, `parentPort` in the worker).
+- **The read worker, the plugin host, the Assistant worker and the browser host** move onto it; their `protocol.ts` files become channel definitions. The MCP stdio bridge keeps the MCP protocol and uses the channel only to reach main.
+- **One Vite base config** for main, preload and the utility processes; each entry's config only names its entry and output. The renderer and the extension keep their own.
+- **Crash and restart are the channel's**: a process that exits rejects its pending requests and restarts as its host decides (the plugin host's disabled buttons and Restart stay as they are).
+
+**Done when:** no process has its own message format, and a request's timeout and cancel work the same everywhere.
+**You test:** an Assistant turn stopped midway, a plugin crashing and restarting, a heavy list served by the read worker, the browser bridge's capture.
+
+## Phase 7: reference docs from the code
+
+Line 3.
+
+- **`npm run docs:reference`** writes the lists the docs keep today, from the definitions: commands (id, title, host, effect, shortcut), queries and mutations, settings rows, stores, MCP tools by toolset and level. It writes them into marked sections of `docs/commands.md`, `docs/settings.md` and `docs/mcp-server.md`.
+- **`npm run lint` checks them** the way `oxfmt --check` checks formatting: a stale section fails, and the fix is to run the script.
+- **The prose docs keep the rules and the reasons**: what a role may do, why the outbox exists, when to ask. `scripts/check-docs.mjs` checks less, and `check-docs.known.json` shrinks.
+
+**Done when:** no doc is a hand-kept list of what's in the code.
+**You test:** read `docs/commands.md` and `docs/settings.md`.
+
+## Not changing
+
+- **Electron.** `node-llama-cpp`, the MCP SDK, tree-sitter, ripgrep and `node:sqlite` all run in Node; another shell would cost more than it saves.
+- **The four UI roles, the boundaries lint, the outbox, undo, `context.outbound`, the preload bridge.** They work and nothing above needs them changed.
+- **Accounts.** `AccountContext` (docs/plans/multi-account.md) already scopes an account's services; Phase 2 only moves the `leftBehind` checks into the router.
+- **Stored shapes of rules, playbooks and change sets.** As product-overhaul.md decided.
+
+## Risks
+
+- **Phase 5 moves user data.** It runs only on a copy until the move succeeds, keeps the old file for one release, and is tested on a real account's database before merging.
+- **Phase 2 is wide.** About 900 commands and 109 queries move; done feature by feature behind the shim, it's long but never broken. A codemod writes the first draft of each feature's definitions from today's two tables.
+- **Schemas that are stricter than today's handlers** could refuse a call that worked. Each schema starts as loose as its handler's normalising, and is tightened later with its own tests.
+- **Phase 4's table declarations** are only as good as the test that checks them; a query the demo data doesn't exercise could slip through. The test fails on a query with no demo coverage.

@@ -93,6 +93,12 @@ export type QueryName = keyof QueryMap;
 export type QueryParams<Q extends QueryName> = QueryMap[Q]['params'];
 export type QueryResult<Q extends QueryName> = QueryMap[Q]['result'];
 
+/** Every query's definition, by name. */
+export const QUERY_DEFINITIONS = DEFINED_QUERIES as unknown as Record<
+  QueryName,
+  QueryDefinition
+>;
+
 /** The topic each query reads. */
 export const QUERY_TOPICS = Object.fromEntries(
   Object.entries(DEFINED_QUERIES as Record<string, QueryDefinition>).map(

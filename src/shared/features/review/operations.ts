@@ -5,6 +5,7 @@
 // handler (`normalizeOps`), so the door lets through whatever that reads.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, oneOf, query, typed } from '../../operations';
 import { topics, type Topic } from '../../data/topics';
 import type {
@@ -90,6 +91,8 @@ export const REVIEW_COMMANDS = {
    * for a rule's.
    */
   'changes.review': command({
+    // Proposed changes waiting for review (the title bar's `N to review`).
+    keys: 'Mod+Alt+A',
     host: 'window',
     title: 'Review proposed changes',
     palette: {
@@ -106,11 +109,13 @@ export const REVIEW_MUTATIONS = {
   // (data/mcp-mutations.ts, `MutationImpl.topics`).
   /** Runs an MCP client's waiting write as the user's action. */
   mcpRequestApprove: mutation({
+    access: windowOnly('jira', 'review'),
     input: z.object({ id: z.string() }),
     touches: [topics.requests()],
   }),
   /** Discards an MCP client's waiting write. */
   mcpRequestDeny: mutation({
+    access: windowOnly('local', 'review'),
     input: z.object({ id: z.string() }),
     touches: [topics.requests()],
   }),
@@ -119,6 +124,7 @@ export const REVIEW_MUTATIONS = {
    * Local only, undoable (docs/plans/change-sets.md).
    */
   changeSetDismiss: mutation({
+    access: windowOnly('local', 'review'),
     input: z.object({ id: z.string() }),
     touches: [topics.changes()],
   }),
@@ -138,6 +144,7 @@ export const changeSetApplyMutation = (
   callTopics: (call: ChangeSetCall) => Topic[],
 ) =>
   mutation({
+    access: windowOnly('jira', 'review'),
     input: z.object({
       id: z.string(),
       // Each made by `changes.apply`, its mutation run by name with its own
@@ -155,6 +162,8 @@ export const REVIEW_QUERIES = {
    * the review dialog's and the title bar's `N to review`.
    */
   changeSets: query({
+    worker: true,
+    access: 'review',
     input: z.object({}),
     output: typed<ChangeSet[]>(),
     topic: () => topics.changes(),
@@ -165,6 +174,8 @@ export const REVIEW_QUERIES = {
    * in the same dialog and the title bar's `N to review`; never Inbox.
    */
   mcpRequests: query({
+    worker: true,
+    access: 'review',
     input: z.object({}),
     output: typed<PendingMcpRequest[]>(),
     topic: () => topics.requests(),

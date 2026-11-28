@@ -65,6 +65,10 @@ export const ISSUE_VIEW_COMMANDS = {
   }),
   /** An issue view as a list (an epic page: its Issues tab). */
   'issues.showList': command({
+    // A page's right panel (an epic's, the Timesheet's), by its panes'
+    // order: the page's own, then the selected issue.
+    // An issue list's layout, by the view's name.
+    keys: 'Mod+Alt+L',
     host: 'window',
     title: 'As list',
     palette: { section: 'view', title: 'Show as list' },
@@ -72,6 +76,7 @@ export const ISSUE_VIEW_COMMANDS = {
   }),
   /** An issue view as a board (an epic page: its Board tab). */
   'issues.showBoard': command({
+    keys: 'Mod+Alt+B',
     host: 'window',
     title: 'As board',
     palette: { section: 'view', title: 'Show as board' },
@@ -79,6 +84,7 @@ export const ISSUE_VIEW_COMMANDS = {
   }),
   /** An epic page's issues on a timeline: burn-up and Gantt. */
   'issues.showTimeline': command({
+    keys: 'Mod+Alt+T',
     host: 'window',
     title: 'As timeline',
     palette: { section: 'view', title: 'Show as timeline' },
@@ -87,6 +93,8 @@ export const ISSUE_VIEW_COMMANDS = {
   // The Calendar layout (docs/plans/notion-obsidian.md § 7).
   /** An issue view as a calendar: each issue on its due date. */
   'issues.showCalendar': command({
+    // Only while the Calendar layout is offered.
+    keys: CALENDAR_LAYOUT_SHOWN ? 'Mod+Alt+C' : undefined,
     host: 'window',
     title: 'As calendar',
     // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
@@ -134,6 +142,7 @@ export const ISSUE_VIEW_COMMANDS = {
    * fields to filter by, each its values; `field` opens that one's.
    */
   'issues.addFilter': command({
+    keys: 'Mod+Shift+F',
     host: 'window',
     title: 'Filter issues…',
     palette: {
@@ -188,6 +197,8 @@ export const ISSUE_VIEW_COMMANDS = {
    * (its `direction` display option, so it's kept per view).
    */
   'issues.toggleSortDirection': command({
+    // An issue view's ordering, ascending or descending.
+    keys: 'Mod+Shift+O',
     host: 'window',
     title: 'Reverse sort order',
     palette: { section: 'view' },
@@ -198,6 +209,8 @@ export const ISSUE_VIEW_COMMANDS = {
    * (preference `threadOldestFirst`, for every issue).
    */
   'issues.toggleThreadOrder': command({
+    // An issue's Comments and Activity, newest or oldest first.
+    keys: 'Mod+Alt+O',
     host: 'main',
     title: 'Reverse comments and activity order',
     palette: { section: 'view' },
@@ -208,6 +221,7 @@ export const ISSUE_VIEW_COMMANDS = {
    * (preference `worklogsMineOnly`, for every issue).
    */
   'issues.toggleOwnWorklogs': command({
+    keys: 'Mod+Alt+Y',
     host: 'main',
     title: 'Show only my worklogs',
     palette: { section: 'view', keywords: 'everyone mine time logged' },

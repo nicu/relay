@@ -9,7 +9,9 @@ import type { QueryName } from './queries';
  * Answered by the read worker: those a function of what's stored alone,
  * and the heaviest (each parses stored payloads). Every other query, and
  * every read before the port arrives or after the worker stops, goes to
- * main as before.
+ * main as before. Which ones is each query's definition's (`worker: true`);
+ * this copy is the preload's, which loads no registry, and a test holds it
+ * to the definitions.
  */
 export const WORKER_QUERIES = [
   'issueList',

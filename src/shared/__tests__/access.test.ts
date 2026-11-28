@@ -1,31 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
   allows,
-  ASSISTANT_LEFT_OUT,
-  COMMAND_EFFECTS,
-  COMMAND_LEFT_OUT,
-  LEFT_OUT_REASONS,
-  TOOL_CALLS,
-  callEffect,
   EFFECT_ASKS,
-  isJiraMutation,
   lowerLevel,
-  mayCallTool,
+  mayRunPlugin,
+  sharedAssistantLevel,
+  widens,
+} from '../access';
+import {
+  COMMAND_EFFECTS,
+  callEffect,
+  isJiraMutation,
   mayMutate,
   mayQuery,
   mayRunCommand,
-  mayRunPlugin,
-  sharedAssistantLevel,
   MUTATION_ACCESS,
   QUERY_ACCESS,
-  TOOL_EFFECTS,
-  widens,
-} from '../access';
+} from '../reach';
 import { COMMANDS } from '../commands';
 import type { MutationName } from '../data/mutations';
-import { MCP_TOOL_GROUPS } from '../mcp';
-
-const MCP_TOOL_GROUPS_CHECK = MCP_TOOL_GROUPS.flatMap((group) => group.tools);
 
 describe('levels', () => {
   it('off allows nothing; read reads and drafts; read & write everything', () => {
@@ -111,30 +104,6 @@ describe('what a plugin may reach directly', () => {
     expect(mayMutate('read-write', mutation)).toBe(false);
   });
 
-  it('runs every mutation an MCP tool runs, at the same level: the same reach', () => {
-    const called = Object.values(TOOL_CALLS)
-      .flat()
-      .filter((name) => !name.includes('.')) as MutationName[];
-    for (const name of called) {
-      expect(MUTATION_ACCESS[name], name).toBeTypeOf('string');
-      expect(mayMutate('read-write', name), name).toBe(true);
-    }
-  });
-
-  it('runs every command an MCP tool runs, unless it says why not', () => {
-    const called = Object.values(TOOL_CALLS)
-      .flat()
-      .filter((name) => name.includes('.')) as (keyof typeof COMMANDS)[];
-    for (const id of called) {
-      expect(COMMAND_EFFECTS[id], id).toBeDefined();
-      expect(
-        mayRunCommand('read-write', id) || !!COMMAND_LEFT_OUT[id],
-        id,
-      ).toBe(true);
-    }
-    expect(mayRunCommand('read-write', 'browser.pageCall')).toBe(false);
-  });
-
   it('knows which mutations change Jira, whoever may run them', () => {
     const jira = (Object.keys(MUTATION_ACCESS) as MutationName[]).filter(
       isJiraMutation,
@@ -203,52 +172,7 @@ describe('what a plugin may reach directly', () => {
   });
 });
 
-describe('MCP tools', () => {
-  it('derives each tool’s effect from what it calls', () => {
-    expect(TOOL_EFFECTS.add_comment).toBe(callEffect('issueCommentAdd'));
-    expect(TOOL_EFFECTS.open_tabs).toBe('local');
-    expect(TOOL_EFFECTS.set_field).toBe('jira');
-    // A new draft issue stays in Relay, though it calls issueCreate.
-    expect(TOOL_EFFECTS.create_issue_draft).toBe('draft');
-  });
-
-  it('leaves the Assistant out of a tool only with a stated reason', () => {
-    for (const [name, reason] of Object.entries(ASSISTANT_LEFT_OUT)) {
-      expect(TOOL_EFFECTS[name], name).toBeDefined();
-      expect(LEFT_OUT_REASONS[reason]).toBeTruthy();
-    }
-  });
-
-  it('every listed tool has an effect, and every tool with one is listed', () => {
-    for (const name of MCP_TOOL_GROUPS_CHECK)
-      expect(TOOL_EFFECTS[name], name).toBeDefined();
-    expect(Object.keys(TOOL_EFFECTS).sort()).toEqual(
-      [...MCP_TOOL_GROUPS_CHECK].sort(),
-    );
-  });
-
-  it('a read client gets reads, drafts and proposals, never changes', () => {
-    expect(mayCallTool('read', 'get_issue')).toBe(true);
-    expect(mayCallTool('read', 'create_issue_draft')).toBe(true);
-    expect(mayCallTool('read', 'propose_changes')).toBe(true);
-    for (const name of [
-      'add_comment',
-      'assign_issue',
-      'set_field',
-      'link_issues',
-      'edit_comment',
-      'open_tabs',
-      'start_timer',
-      'mark_done',
-      'browser_page_call',
-      'save_skill',
-      'save_rule',
-    ])
-      expect(mayCallTool('read', name), name).toBe(false);
-    expect(mayCallTool('off', 'get_issue')).toBe(false);
-    expect(mayCallTool('read-write', 'no_such_tool')).toBe(false);
-  });
-
+describe('plugins’ commands as tools', () => {
   it('a plugin command never runs for a caller below its plugin', () => {
     expect(mayRunPlugin('read', 'read')).toBe(true);
     expect(mayRunPlugin('read', 'read-write')).toBe(false);

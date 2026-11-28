@@ -21,5 +21,5 @@ A rule's Jira action, a playbook's step, a change set's op and `actions.run` are
 
 ## Left out on purpose
 
-- MCP's write tools name their own writes (`TOOL_CALLS`): each already checks its input and makes one write, so routing it through `actions.run` would add a second path to the same write.
+- MCP's write tools name their own writes (each tool's `calls`): each already checks its input and makes one write, so routing it through `actions.run` would add a second path to the same write.
 - Rules, playbooks and change sets keep their stored shapes, read as actions when they run (`ruleAction`, `playbookAction`, `changeOpAction`): most rule actions (Inbox, hide, notify, snooze, the Assistant, standup) are no action, so one stored format would become two.

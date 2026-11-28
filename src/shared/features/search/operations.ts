@@ -14,6 +14,8 @@ export const SEARCH_COMMANDS = {
    * plugins run it too.
    */
   'search.open': command({
+    // The Search page: issues, comments, decisions.
+    keys: 'Mod+Shift+K',
     host: 'main',
     title: 'Search',
     palette: {

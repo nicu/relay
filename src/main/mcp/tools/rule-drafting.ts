@@ -140,6 +140,7 @@ export function ruleDraftingTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'find_status',
+      effect: 'read',
       description:
         'Matches a spoken status ("ready to test dev") against the statuses stored for the user\'s projects, ignoring case, spaces and punctuation, best first. Each match has the `status` to use (`{ id, name }`; an empty id means the name is several statuses across projects and the rule matches it by name), its `projects`, `category` and a `score` (1 = the same name). Step 1 for any rule that names a status: when there is no single match with score 1 (several unrelated close matches, or none), ask the user which one they mean before drafting; never guess. draft_rule resolves names the same way.',
       input: fieldsOf(RULE_COMMANDS['rules.findStatus'], {
@@ -164,6 +165,7 @@ export function ruleDraftingTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'draft_rule',
+      calls: ['rules.draft'],
       description:
         'Builds a change rule ("when something changes") from a short description, through the app\'s rule factory, and returns it with its sentence; never write a rule\'s JSON yourself. Nothing is saved. It only builds change rules: for a rule on an issue\'s state ("while an issue is …"), a workday or a summary at a set time ("every weekday at 9"), start from get_rule on a similar rule or tell the user to make it in Rules. Status names resolve as find_status does; any that don\'t (unknown or ambiguous) come back in `unresolved` with their candidates and no rule: ask the user, then draft again with the chosen name or its `{ id, name }`. When the user names issues ("when PAY-12 moves to …"), pass `issues` (a rule for specific issues); when they speak of every issue ("whenever anything of mine moves to …"), leave it out and use `role` or `projects`. `by` defaults to `others` (the user\'s own changes don\'t count). Next: check_rule on the returned rule.',
       input: draftInput,
@@ -186,6 +188,7 @@ export function ruleDraftingTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'check_rule',
+      calls: ['rules.check'],
       description:
         "Checks a drafted rule against the saved ones before it is saved, over the draft's examples and the last 30 days. `warnings` lists only what is worth telling the user (empty when nothing is), each with its `kind` and a `text` to quote: `duplicate` (a saved rule already matches the same changes with the same actions: don't add another), `extends` (a rule for specific issues does the same for its keys: add the new keys to that rule's Issue is instead of a new rule: get_rule it, add them, keep its id), `covered` (a saved rule already gives these changes the same level; `adds` is what the draft would add, e.g. Notify: tell the user what already does it, and go on only if they want that addition), `blocked` (a rule above with Stop hides or clears them first), `shadows` (the draft stops and hides changes a rule below sends to Inbox), `noEffect` (a hide or clear without Stop: an Inbox rule still sends these to Inbox; turn on Stop and place it above), `neverMatches` (no change can satisfy the conditions), `noisy` (it would have sent many changes to Inbox in the last 30 days), `unknownIssues` (Issue is names keys that aren't the user's issues). neverMatches or noEffect: fix the rule before going on. Also the `examples` (made-up changes, whether the draft matches each, and where each lands with every rule) and `impact` (how many stored changes would come into or leave Inbox once it's saved; the user decides whether saving applies to these). Nothing is saved.",
       input: {

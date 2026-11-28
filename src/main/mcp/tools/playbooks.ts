@@ -18,6 +18,7 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'list_playbooks',
+      effect: 'read',
       description:
         "The user's playbooks: named lists of steps they run on an issue (move it along its route to a status, assign it to them, start or stop its timer, comment, ask the Assistant, open it in an outside app, run another playbook). Use plan_playbook to see what one would do on an issue.",
       input: {},
@@ -25,6 +26,7 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'plan_playbook',
+      effect: 'read',
       description:
         'What running a playbook on an issue would do, without doing it: each step, run or skipped and why, and the statuses its moves would go to (or the ones to pick from, when the project names them otherwise). The user runs it from Relay.',
       input: fieldsOf(PLAYBOOK_COMMANDS['playbooks.plan'], {
@@ -45,6 +47,7 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'run_playbook',
+      calls: ['playbooks.run'],
       description:
         "Runs a playbook on issues, as the user's own run from Relay: each step in turn (a move along its route to a status, assigning, a timer, a comment, a skill, another playbook), skipping those whose condition doesn't hold and the optional ones named in `skip`. Plan it first with plan_playbook; a move whose status the project names otherwise takes the one picked in `statuses` (step id → status id). Returns how each step went. May wait for approval.",
       input: fieldsOf(PLAYBOOK_COMMANDS['playbooks.run'], {

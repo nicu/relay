@@ -6,7 +6,7 @@ import {
   rememberRecent,
   selectionHeading,
 } from '../../shared/palette';
-import { movedCommandId } from '../../shared/settings';
+import { renamedId } from '../../shared/renamed';
 import { useIssueSearch } from '../data/useIssueSearch';
 import { useSkills } from '../data/useSkills';
 import { useSyncStatus } from '../data/useSyncStatus';
@@ -99,7 +99,7 @@ export function useCommandPalette() {
     // Rows picked before a command was renamed keep their place.
     recent: recent.map((id) =>
       id.startsWith('palette:')
-        ? `palette:${movedCommandId(id.slice('palette:'.length))}`
+        ? `palette:${renamedId('command', id.slice('palette:'.length))}`
         : id,
     ),
     selectionTitle: selectionHeading(selection),

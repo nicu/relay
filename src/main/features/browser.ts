@@ -43,7 +43,7 @@ import {
 } from '../../shared/har';
 import { hostFiles, hostPlaces, type HostCommand } from '../browser/install';
 import { checkWebLink } from '../outbound/links';
-import { COMMAND_EFFECTS } from '../../shared/access';
+import { COMMAND_EFFECTS } from '../../shared/reach';
 import {
   isCommandId,
   paramsOfCommand,

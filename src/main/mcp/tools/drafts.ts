@@ -160,6 +160,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'get_activity',
+      calls: ['activity.refresh'],
       description:
         'What the user did, as the Activity page shows it and timesheet drafts are made from: their Jira changes (status moves, comments, assignments, hand-offs, field edits, issues created), their worklogs and their commits in every linked repository, oldest first, each with its issue. Today by default. Use it to see what they worked on, or why a draft is there.',
       input: {
@@ -226,6 +227,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_standup',
+      effect: 'read',
       description:
         "The user's standup notes for a day (today by default), made from their activity the same way every time, no model. `yesterday`: the last working day before it (Friday on a Monday, days off skipped), each issue with its one `activity` (Finished, Closed, Worked on, Raised, Handed off, Started, Discussed, Updated), what was said of it and the time logged, Done ones first; when that day had no activity, an earlier day's carried (`carriedFrom`). `today`: everything that goes on (yesterday's open issues, today's, their other work in progress). `blockers`: their open issues blocked by an open issue or in a Blocked status. `markdown` is the notes ready to paste; `empty` says why there's nothing to report.",
       input: {
@@ -262,6 +264,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_timesheet_drafts',
+      effect: 'read',
       description:
         "The user's timesheet drafts in a range (this month by default), by start: worklogs the app proposes from their activity (commits, comments, status moves), not logged yet. Each has its issue, start, seconds and why it's there. `days` gives each day's budget: whether it's a working day, its target (working hours less the break), what's logged and drafted, and the room left.",
       input: range,
@@ -270,6 +273,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'generate_timesheet_drafts',
+      calls: ['worklogDraftsGenerate'],
       description:
         "Makes timesheet drafts from the user's activity for the working days in a range (this month by default; days to come left out), replacing the drafts there: each day filled to its working hours less what's logged. Local only: nothing reaches Jira until drafts are accepted. Returns the drafts.",
       input: range,
@@ -288,6 +292,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'add_timesheet_drafts',
+      calls: ['worklogDraftsAdd'],
       description:
         "Adds timesheet drafts as given, for time no activity shows (the user says what they worked on): each on an issue, from a local start time, for some minutes (rounded to the user's worklog step), with why. A day holds its working hours less the break, less what's logged and drafted: drafts past that room, or on a day not worked (a weekend, a day off), are refused with each day's room, so check `days` first and fit in it, or ask the user. Local only, like generated drafts: the user accepts them on the Timesheet. Returns the drafts and budgets of the days they fall on.",
       input: {
@@ -369,6 +374,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'accept_timesheet_drafts',
+      calls: ['worklogDraftsAccept'],
       description:
         'Logs timesheet drafts as worklogs (they sync to Jira in the background) and drops them. May wait for approval.',
       input: fieldsOf(WORKLOG_MUTATIONS.worklogDraftsAccept, { ids }),
@@ -383,6 +389,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'discard_timesheet_drafts',
+      calls: ['worklogDraftsDiscard'],
       description:
         'Drops timesheet drafts without logging them. Local only; generating again may make them again.',
       input: fieldsOf(WORKLOG_MUTATIONS.worklogDraftsDiscard, { ids }),

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { TOOL_EFFECTS } from '../../access';
 import { MCP_TOOL_GROUPS } from '../../mcp';
 import {
   startingToolsets,
@@ -10,13 +9,14 @@ import {
   toolsetText,
 } from '..';
 
+/** Every MCP tool (the built toolset is MCP's groups: mcp/__tests__/tool-access). */
+const TOOL_NAMES = MCP_TOOL_GROUPS.flatMap((group) => group.tools);
+
 describe('toolsets', () => {
   it('hold every MCP tool, each in exactly one', () => {
     const all = TOOLSETS.flatMap((set) => set.tools);
     expect(new Set(all).size).toBe(all.length);
-    expect(
-      Object.keys(TOOL_EFFECTS).filter((name) => !all.includes(name)),
-    ).toEqual([]);
+    expect(TOOL_NAMES.filter((name) => !all.includes(name))).toEqual([]);
   });
 
   it('are MCP’s tool groups, in the same order', () => {
@@ -26,7 +26,7 @@ describe('toolsets', () => {
   });
 
   it('name no tool in their text, so a switched-off one is never named', () => {
-    const names = Object.keys(TOOL_EFFECTS);
+    const names = TOOL_NAMES;
     for (const set of TOOLSETS) {
       const text = `${toolsetText(set)} ${set.line}`;
       expect(

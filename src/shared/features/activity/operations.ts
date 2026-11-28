@@ -28,6 +28,7 @@ export const ACTIVITY_COMMANDS = {
    * by hand) only what is older than Sync every.
    */
   'sync.refreshAll': command({
+    effect: 'read',
     host: 'main',
     title: 'Refresh all from Jira',
     palette: {
@@ -43,6 +44,7 @@ export const ACTIVITY_COMMANDS = {
    * only what is older than a couple of minutes.
    */
   'activity.refresh': command({
+    effect: 'read',
     host: 'main',
     title: 'Refresh activity',
     palette: {
@@ -104,6 +106,7 @@ export const ACTIVITY_COMMANDS = {
    * so; returns the text.
    */
   'standup.copy': command({
+    keys: 'Mod+Shift+S',
     host: 'main',
     title: 'Copy standup notes',
     palette: {
@@ -121,6 +124,7 @@ export const ACTIVITY_QUERIES = {
    * included): own Jira events, worklogs and commits (docs/plans/activity.md).
    */
   activity: query({
+    access: 'read',
     input: z.object({ from: day, to: day }),
     output: typed<Activity>(),
     topic: () => topics.activity(),
@@ -131,6 +135,7 @@ export const ACTIVITY_QUERIES = {
    * bar's Worked on, docs/epic-page.md › Filters).
    */
   workedOn: query({
+    access: 'read',
     input: z.object({}),
     output: typed<WorkedOn>(),
     topic: () => topics.activity(),
@@ -140,12 +145,14 @@ export const ACTIVITY_QUERIES = {
    * goes on today, what blocks the user (docs/plans/standup.md).
    */
   standup: query({
+    access: 'read',
     input: z.object({ date: day }),
     output: typed<Standup>(),
     topic: () => topics.standup(),
   }),
   /** The standup's issues as stored, each once (Blockers', Yesterday's, Today's). */
   standupIssues: query({
+    access: 'read',
     input: z.object({ date: day }),
     output: typed<Issue[]>(),
     topic: () => topics.standup(),
@@ -156,6 +163,7 @@ export const ACTIVITY_QUERIES = {
    * the same words, each with its evidence; dismissed values left out.
    */
   triageSuggestions: query({
+    access: 'read',
     input: z.object({
       /** Not checked: main keeps the strings of whatever it's given (`keysOf`). */
       keys: typed<string[]>(),
@@ -169,6 +177,7 @@ export const ACTIVITY_QUERIES = {
    * and why, and a comment for each. `date` defaults to today.
    */
   handover: query({
+    access: 'read',
     input: z.object({ date: day.optional() }).optional(),
     output: typed<Handover>(),
     topic: () => topics.handover(),

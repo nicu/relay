@@ -68,6 +68,7 @@ export function decisionTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'list_decisions',
+      effect: 'read',
       description:
         "An epic's decision record, newest first: what was decided, when, by whom, and where (a comment on an issue, an issue). It answers why something is as it is when descriptions were edited since. Kept in Relay only, never in Jira. Give the epic's key, or any issue's key for its epic's record.",
       input: {
@@ -81,6 +82,7 @@ export function decisionTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'add_decision',
+      calls: ['decisionAdd'],
       description:
         "Records a decision in an epic's decision record: one sentence of what was decided, with where it was made (an issue, and the comment's id when it was a comment: get_issue_comments lists them), so its date and who decided default to that comment's. Kept in Relay only, never sent to Jira; the user sees it in the epic's rail and can edit or remove it. `key` is the issue it was decided on (its epic keeps it), or the epic's own key when no issue is its source.",
       input: {

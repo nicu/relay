@@ -2,7 +2,7 @@
 // call, and running one for the worker (docs/assistant.md › Data tools).
 
 import { z } from 'zod';
-import { allows, ASSISTANT_LEFT_OUT } from '../../shared/access';
+import { allows } from '../../shared/access';
 import type { Preferences } from '../../shared/settings';
 import type { McpCaller, McpToolDef } from '../mcp/types';
 import { lean } from './lean';
@@ -116,7 +116,8 @@ const callerOf = (prefs: Preferences): McpCaller => ({
  * in Settings › Access allows (`shared/access.ts`), as any MCP client's,
  * less the tools ticked off under Choose tools… (`disabledTools`, for
  * every caller alike), those switched off (`search_jira` without Allow
- * Jira searches) and those `ASSISTANT_LEFT_OUT` says why it doesn't get.
+ * Jira searches) and those whose definition says why it doesn't get them
+ * (`assistantLeftOut`).
  * None while it is off.
  */
 export function dataTools(all: McpToolDef[], prefs: Preferences) {
@@ -127,7 +128,7 @@ export function dataTools(all: McpToolDef[], prefs: Preferences) {
     (tool) =>
       allows(level, tool.mode) &&
       !disabled.has(tool.name) &&
-      !(tool.name in ASSISTANT_LEFT_OUT) &&
+      !tool.assistantLeftOut &&
       (tool.available?.() ?? true),
   );
 }

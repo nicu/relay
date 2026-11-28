@@ -103,6 +103,8 @@ export const APP_COMMANDS = {
    * focus. `app: true` always means the app action (the toast, ⌘K).
    */
   'app.undo': command({
+    // Also undo / redo the text edit while typing (handled in main).
+    keys: 'Mod+Z',
     host: 'main',
     title: 'Undo',
     palette: {
@@ -113,6 +115,7 @@ export const APP_COMMANDS = {
   }),
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': command({
+    keys: 'Mod+Shift+Z',
     host: 'main',
     title: 'Redo',
     palette: {

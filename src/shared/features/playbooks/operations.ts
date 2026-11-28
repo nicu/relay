@@ -2,6 +2,7 @@
 // issue, and running it, each step as the app's own command.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, noInput, oneOf, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { IssueStatus, MoveOutcome } from '../../data/models';
@@ -21,6 +22,7 @@ export const PLAYBOOK_COMMANDS = {
    * status found by name, else the statuses to pick from.
    */
   'playbooks.plan': command({
+    effect: 'read',
     host: 'main',
     title: 'Plan playbook',
     input: z.object({ id: z.string(), key: z.string() }),
@@ -37,6 +39,8 @@ export const PLAYBOOK_COMMANDS = {
    * step id (`remember`: kept for the issue's project).
    */
   'playbooks.run': command({
+    // A playbook's steps change Jira.
+    effect: 'jira',
     host: 'main',
     title: 'Run playbook',
     input: z.object({
@@ -141,20 +145,24 @@ export const PLAYBOOK_COMMANDS = {
 export const PLAYBOOK_MUTATIONS = {
   /** Adds a playbook, or replaces the one with its id (checked: none may run itself). */
   playbookSave: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ playbook }),
     touches: [topics.playbooks()],
   }),
   playbookDelete: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string() }),
     touches: [topics.playbooks()],
   }),
   /** Puts the playbooks in this order (their ids). */
   playbookReorder: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ ids }),
     touches: [topics.playbooks()],
   }),
   /** Adds the chosen playbooks of a file (`ids`; none: all), each replacing the one with its id. */
   playbooksImport: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ playbooks: z.array(playbook), ids: ids.optional() }),
     touches: [topics.playbooks()],
   }),

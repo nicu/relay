@@ -18,6 +18,7 @@
 
 import { z } from 'zod';
 import type { Topic } from './data/topics';
+import type { Effect, LeftOut, WindowOnly } from './access';
 
 /**
  * A result's type, not checked at run time: the handler's own code makes it
@@ -129,6 +130,24 @@ export interface CommandDefinition<
   input: I;
   /** What it returns (`typed<T>()`); none: nothing. */
   output?: O;
+  /**
+   * What it does, for a caller outside Relay's windows (a plugin's
+   * `relay.run`, an MCP tool that runs it): with one, such a caller may run
+   * it at the level the effect needs; without, it's refused (window
+   * commands move a window, not data; settings, access and approvals are
+   * the user's).
+   */
+  effect?: Effect;
+  /** With an effect, why a plugin still doesn't run it (`LEFT_OUT_REASONS`). */
+  leftOut?: LeftOut;
+  /** It reaches Jira itself: it also needs "Allow Jira searches". */
+  jiraSearch?: true;
+  /**
+   * Its default binding (`Mod+Shift+K`; keymap.ts reads them all as
+   * `KEYMAP`, the user's overrides over them). A variant's (`id#variant`)
+   * is keymap.ts's own.
+   */
+  keys?: string;
 }
 
 /** A command's definition, its types inferred from its schemas. */
@@ -143,6 +162,17 @@ export interface QueryDefinition<
 > {
   input: I;
   output: O;
+  /**
+   * Whether a caller outside Relay's windows may run it directly (a plugin's
+   * `relay.query`), with `read` or more, or why not (`LEFT_OUT_REASONS`).
+   */
+  access: 'read' | LeftOut;
+  /**
+   * A function of what's stored alone, never writing: Relay's data process
+   * answers it on a window's port too (docs/data-layer.md › Read worker).
+   * The preload routes by `WORKER_QUERIES`, which must name exactly these.
+   */
+  worker?: true;
   /** The topic it reads: a write to it refreshes it, a stale one syncs. */
   topic: (params: z.input<I>) => Topic;
 }
@@ -153,6 +183,11 @@ export const query = <I extends z.ZodType, O extends z.ZodType>(
 
 /** A mutation, defined once: what it takes and the topics it touches. */
 export interface MutationDefinition<I extends z.ZodType = z.ZodType> {
+  /**
+   * What it does (`Effect`): a caller outside Relay's windows may run it
+   * directly at the level the effect needs, or (`windowOnly`) never, and why.
+   */
+  access: Effect | WindowOnly;
   input: I;
   /** What it touches: fixed, or from its params (one issue's topic). */
   touches: Topic[] | ((params: z.input<I>) => Topic[]);

@@ -2,6 +2,7 @@
 // go through the outbox; a web link added in the app stays local.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { checkedBy, command, mutation, oneOf, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type {
@@ -107,6 +108,7 @@ export const ISSUE_COMMANDS = {
    * walked in Jira from wherever the issue is then. No route seen: one move.
    */
   'issues.move': command({
+    effect: 'jira',
     host: 'main',
     title: 'Move issue',
     input: z.object({
@@ -129,6 +131,8 @@ export const ISSUE_COMMANDS = {
     output: typed<MoveOutcome>(),
   }),
   'issues.sprintChoices': command({
+    // What MCP's tools run.
+    effect: 'read',
     host: 'main',
     title: 'Sprint choices',
     input: z.object({ key }),
@@ -167,6 +171,7 @@ export const ISSUE_MUTATIONS = {
    * an issue looked up in Jira stays stored another month from now.
    */
   issueMarkSeen: mutation({
+    access: windowOnly('local', 'window'),
     input: z.object({ key }),
     touches: [],
   }),
@@ -176,6 +181,7 @@ export const ISSUE_MUTATIONS = {
    * rich text can refer to the file before Jira has it.
    */
   issueAttachmentAdd: mutation({
+    access: windowOnly('jira', 'files'),
     input: newFile,
     touches: issueTopic,
   }),
@@ -186,6 +192,7 @@ export const ISSUE_MUTATIONS = {
    * forgotten otherwise. Local only, never undoable.
    */
   issueAttachmentHold: mutation({
+    access: windowOnly('jira', 'files'),
     input: newFile,
     touches: [],
   }),
@@ -194,11 +201,13 @@ export const ISSUE_MUTATIONS = {
    * be http(s); `title` defaults to the URL's host and path.
    */
   issueLinkAdd: mutation({
+    access: 'jira',
     input: z.object({ key, url: z.string(), title: z.string().optional() }),
     touches: issueTopic,
   }),
   /** Removes a link added in the app (`id` as listed, `local:…`, or bare). */
   issueLinkRemove: mutation({
+    access: 'jira',
     input: z.object({ key, id: z.string() }),
     touches: issueTopic,
   }),
@@ -208,6 +217,7 @@ export const ISSUE_MUTATIONS = {
    * "is blocked by" `otherKey`). Drafts too: it goes once both are in Jira.
    */
   issueRelationAdd: mutation({
+    access: 'jira',
     input: z.object({
       key,
       otherKey: key,
@@ -219,21 +229,26 @@ export const ISSUE_MUTATIONS = {
   }),
   /** Removes an issue link (`id` as listed) from both issues, through the outbox. */
   issueRelationRemove: mutation({
+    access: 'jira',
     input: z.object({ key, otherKey: key, id: z.string() }),
     touches: bothIssues,
   }),
   /** Comments on an issue (rich text: ADF, or Markdown), through the outbox. */
   issueCommentAdd: mutation({
+    access: 'jira',
     input: z.object({ key, body: richText }),
     touches: issueTopic,
   }),
   /** Changes a comment's text (ADF, or Markdown), through the outbox. */
   issueCommentEdit: mutation({
+    access: 'jira',
     input: z.object({ key, id: z.string(), body: richText }),
     touches: issueTopic,
   }),
   /** Deletes a comment, through the outbox. */
   issueCommentDelete: mutation({
+    // Deletes and drafts, as MCP's tools make them.
+    access: 'jira',
     input: z.object({ key, id: z.string() }),
     touches: issueTopic,
   }),
@@ -244,6 +259,7 @@ export const ISSUE_MUTATIONS = {
    * until `issueDraftPublish`, nothing of it reaching Jira before.
    */
   issueCreate: mutation({
+    access: 'jira',
     input: z.object({
       key,
       projectKey: z.string(),
@@ -266,6 +282,7 @@ export const ISSUE_MUTATIONS = {
    * screen asks for (`fields`, a `worklog`) sent in the same request.
    */
   issueTransition: mutation({
+    access: 'jira',
     input: z.object({
       key,
       statusId: z.string(),
@@ -281,6 +298,7 @@ export const ISSUE_MUTATIONS = {
   }),
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
   issueAssign: mutation({
+    access: 'jira',
     input: z.object({
       key,
       accountId: z.string().nullable(),
@@ -301,6 +319,7 @@ export const ISSUE_MUTATIONS = {
    * takes ADF or Markdown, like the description.
    */
   issueSetField: mutation({
+    access: 'jira',
     input: z.intersection(
       z.object({ key }),
       checkedBy(isFieldEdit, 'a field the app edits, or a rich-text one'),
@@ -313,6 +332,7 @@ export const ISSUE_MUTATIONS = {
    * still has it, or while it was never sent.
    */
   issueAttachmentRemove: mutation({
+    access: 'jira',
     input: z.object({ key, id: z.string() }),
     touches: issueTopic,
   }),
@@ -322,11 +342,13 @@ export const ISSUE_MUTATIONS = {
    * taken back from here; while it waits, the changes list can discard it.
    */
   issueDraftPublish: mutation({
+    access: 'jira',
     input: z.object({ keys }),
     touches: draftsTopics,
   }),
   /** Drops drafts and everything under them; undo puts them back. */
   issueDraftDiscard: mutation({
+    access: 'draft',
     input: z.object({ keys }),
     touches: draftsTopics,
   }),

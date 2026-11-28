@@ -2,6 +2,7 @@
 // the outbox, drafts local only and undoable (docs/plans/activity.md).
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, noInput, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Worklog, WorklogDraft } from '../../data/models';
@@ -29,11 +30,13 @@ export const WORKLOG_MUTATIONS = {
   // Their weeks are announced by the outbox, which knows the rows.
   /** Logs time on an issue (start epoch ms, seconds, comment), through the outbox. */
   worklogAdd: mutation({
+    access: 'jira',
     input: z.object({ key, ...logged }),
     touches: [],
   }),
   /** Changes one of the user's worklogs, through the outbox. */
   worklogEdit: mutation({
+    access: 'jira',
     input: z.object({ id, ...logged }),
     touches: [],
   }),
@@ -42,6 +45,7 @@ export const WORKLOG_MUTATIONS = {
    * runs (a drag on the Timesheet), keeping the rest; through the outbox.
    */
   worklogMove: mutation({
+    access: 'jira',
     input: z.object({
       id,
       startedAt: startedAt.optional(),
@@ -51,6 +55,7 @@ export const WORKLOG_MUTATIONS = {
   }),
   /** Deletes one of the user's worklogs, through the outbox. */
   worklogDelete: mutation({
+    access: 'jira',
     input: z.object({ id }),
     touches: [],
   }),
@@ -65,6 +70,7 @@ export const WORKLOG_MUTATIONS = {
    * Timers).
    */
   worklogDraftsGenerate: mutation({
+    access: 'draft',
     input: range,
     touches: [topics.drafts()],
   }),
@@ -74,6 +80,7 @@ export const WORKLOG_MUTATIONS = {
    * Drafts naming no issue are left without one. Undoable.
    */
   worklogDraftsAccept: mutation({
+    access: 'jira',
     input: z.object({
       ids,
       change: z.object({ key, ...logged }).optional(),
@@ -83,6 +90,7 @@ export const WORKLOG_MUTATIONS = {
   }),
   /** Drops these drafts. Local only, undoable. */
   worklogDraftsDiscard: mutation({
+    access: 'draft',
     input: z.object({ ids }),
     touches: [topics.drafts()],
   }),
@@ -92,6 +100,7 @@ export const WORKLOG_MUTATIONS = {
    * with why it's there. Local only, undoable.
    */
   worklogDraftsAdd: mutation({
+    access: 'draft',
     input: z.object({
       drafts: z.array(
         z.object({
@@ -109,6 +118,7 @@ export const WORKLOG_MUTATIONS = {
    * unpins them (both may change them again). Local only, undoable.
    */
   worklogDraftsPin: mutation({
+    access: windowOnly('draft', 'window'),
     input: z.object({ ids, pinned: z.boolean() }),
     touches: [topics.drafts()],
   }),
@@ -117,6 +127,7 @@ export const WORKLOG_MUTATIONS = {
    * runs, its length rounded to the worklog step. Local only, undoable.
    */
   worklogDraftsMove: mutation({
+    access: windowOnly('draft', 'window'),
     input: z.object({
       id,
       startedAt: startedAt.optional(),
@@ -129,12 +140,15 @@ export const WORKLOG_MUTATIONS = {
 export const WORKLOG_QUERIES = {
   /** The user's worklogs in one week (Monday, YYYY-MM-DD), by start time. */
   worklogs: query({
+    worker: true,
+    access: 'read',
     input: z.object({ week: day }),
     output: typed<Worklog[]>(),
     topic: ({ week }) => topics.worklogs(week),
   }),
   /** One of the user's worklogs by id, whatever its week; null when not stored. */
   worklog: query({
+    access: 'read',
     input: z.object({ id }),
     output: typed<Worklog | null>(),
     // Its week's topic is the result's `dependsOn`, known once read.
@@ -142,12 +156,15 @@ export const WORKLOG_QUERIES = {
   }),
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
   worklogDrafts: query({
+    // What MCP's tools read too: drafts, suggestions, the user's setup.
+    access: 'read',
     input: range,
     output: typed<WorklogDraft[]>(),
     topic: () => topics.drafts(),
   }),
   /** One draft or timer's entry by id, as `worklogDrafts` has it; null when gone. */
   worklogDraft: query({
+    access: 'read',
     input: z.object({ id }),
     output: typed<WorklogDraft | null>(),
     topic: () => topics.drafts(),
@@ -157,6 +174,7 @@ export const WORKLOG_QUERIES = {
    * time changed other than by accepting them), or null.
    */
   worklogDraftsStatus: query({
+    access: 'read',
     input: range,
     output: typed<{ stale: string | null }>(),
     topic: () => topics.drafts(),
@@ -169,6 +187,8 @@ export const WORKLOG_COMMANDS = {
    * Without a key: the issue the window shows (its page, or a panel's).
    */
   'worklogs.log': command({
+    // The issue the window shows (its page, or the open panel's).
+    keys: 'Mod+Shift+L',
     host: 'window',
     title: 'Log time…',
     palette: {
@@ -187,6 +207,8 @@ export const WORKLOG_COMMANDS = {
   }),
   /** Deletes worklogs (the Timesheet's selection, ⌫). */
   'worklogs.delete': command({
+    // View keys of the Timesheet: handled by its calendar while it has focus.
+    keys: 'Backspace',
     host: 'main',
     title: 'Delete worklog',
     input: z.object({ ids }),
@@ -218,6 +240,10 @@ export const WORKLOG_COMMANDS = {
    * around timers' entries (docs/plans/playbooks.md › Timers).
    */
   'timesheet.generate': command({
+    // Accounts have no keys of their own (Switch to Account 1…9 can be given
+    // one in Settings › Keyboard): ⌘1… may go to tabs.
+    // ⇧⌘G is find's previous match, as everywhere.
+    keys: 'Mod+Alt+G',
     host: 'window',
     title: 'Create timesheet drafts',
     palette: {
@@ -278,6 +304,7 @@ export const WORKLOG_COMMANDS = {
   }),
   /** The Timesheet's selected drafts, accepted (⌥A): `timesheet.acceptDrafts`. */
   'timesheet.acceptDraftsSelected': command({
+    keys: 'Alt+A',
     host: 'window',
     title: 'Accept timesheet drafts',
     palette: { section: 'calendar', keywords: 'log worklog timesheet' },
@@ -354,6 +381,7 @@ export const WORKLOG_COMMANDS = {
   }),
   /** Every draft the Timesheet shows (the day, week or month), logged (⇧A). */
   'timesheet.acceptAllDrafts': command({
+    keys: 'Alt+Shift+A',
     host: 'window',
     title: 'Accept all timesheet drafts in view',
     palette: { section: 'calendar', keywords: 'log worklogs timesheet' },
@@ -361,6 +389,7 @@ export const WORKLOG_COMMANDS = {
   }),
   /** Every draft the Timesheet shows, dropped (⇧⌫). */
   'timesheet.discardAllDrafts': command({
+    keys: 'Mod+Alt+Shift+Backspace',
     host: 'window',
     title: 'Discard all timesheet drafts in view',
     palette: { section: 'calendar' },
@@ -380,18 +409,21 @@ export const WORKLOG_COMMANDS = {
     }),
   }),
   'timesheet.previous': command({
+    keys: 'Alt+ArrowLeft',
     host: 'window',
     title: 'Previous',
     palette: { section: 'calendar' },
     input: noInput,
   }),
   'timesheet.next': command({
+    keys: 'Alt+ArrowRight',
     host: 'window',
     title: 'Next',
     palette: { section: 'calendar' },
     input: noInput,
   }),
   'timesheet.today': command({
+    keys: 'Mod+Alt+N',
     host: 'window',
     title: 'Today',
     palette: { section: 'calendar' },
@@ -399,18 +431,21 @@ export const WORKLOG_COMMANDS = {
   }),
   /** Shows one day (the given ISO date, or the current one). */
   'timesheet.showDay': command({
+    keys: 'Mod+Alt+E',
     host: 'window',
     title: 'Day',
     palette: { section: 'calendar', title: 'Show day' },
     input: z.object({ date: day.optional() }).optional(),
   }),
   'timesheet.showWeek': command({
+    keys: 'Mod+Alt+W',
     host: 'window',
     title: 'Week',
     palette: { section: 'calendar', title: 'Show week' },
     input: noInput,
   }),
   'timesheet.showMonth': command({
+    keys: 'Mod+Alt+M',
     host: 'window',
     title: 'Month',
     palette: { section: 'calendar', title: 'Show month' },

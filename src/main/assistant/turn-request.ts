@@ -60,6 +60,7 @@ import {
   chatInstructions,
   fieldRequest,
   skillRequest,
+  type OfferedTools,
 } from './prompts';
 import type { ModelEndpoint, StartTurn } from './protocol';
 import { repoCandidates } from './repo-candidates';
@@ -434,13 +435,15 @@ export function createTurnPreparer(deps: {
       ]),
     ];
     const toolsets = turnToolsets(allowed, start, sets);
-    const offered = new Set(
+    const offered: OfferedTools = new Map(
       builtin && !builtin.tools
         ? []
-        : allowed.filter((name) => {
-            const set = toolsetOf(name, sets);
-            return !set || start.includes(set.id);
-          }),
+        : tools
+            .filter((tool) => {
+              const set = toolsetOf(tool.name, sets);
+              return !set || start.includes(set.id);
+            })
+            .map((tool) => [tool.name, tool.mode]),
     );
     const heldToolsets = offered.size > 0 ? toolsets : undefined;
     // A page is there to act on: a flow's room in steps and time.

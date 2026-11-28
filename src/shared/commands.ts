@@ -6,6 +6,7 @@
 
 import type { TriageKind } from './triage/suggest';
 import type { z } from 'zod';
+import type { Effect, LeftOut } from './access';
 import {
   parseInput,
   type CommandHost,
@@ -180,6 +181,12 @@ export interface CommandSpec<K extends CommandId = CommandId> {
   palette?: PaletteSpec<K>;
   /** What it takes: parsed at every door. */
   input: z.ZodType;
+  /** What it does for a caller outside Relay's windows (`CommandDefinition`). */
+  effect?: Effect;
+  leftOut?: LeftOut;
+  jiraSearch?: true;
+  /** Its default binding (`KEYMAP`). */
+  keys?: string;
 }
 
 /** The Automation page's kinds: its views' lists. */

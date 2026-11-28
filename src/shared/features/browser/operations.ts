@@ -3,6 +3,7 @@
 // takes and what an act does are the page's and the extension's to check.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import {
   command,
   mutation,
@@ -48,6 +49,8 @@ export const BROWSER_COMMANDS = {
    * turned on).
    */
   'browser.tabs': command({
+    effect: 'read',
+    leftOut: 'browser',
     host: 'main',
     title: 'List browser tabs',
     input: noInput,
@@ -55,6 +58,8 @@ export const BROWSER_COMMANDS = {
   }),
   /** A tab's WebMCP tools, read now. */
   'browser.pageTools': command({
+    effect: 'read',
+    leftOut: 'browser',
     host: 'main',
     title: 'Read a page’s tools',
     input: z.object({ tab }),
@@ -66,6 +71,8 @@ export const BROWSER_COMMANDS = {
    * it registered them).
    */
   'browser.pageCall': command({
+    effect: 'external',
+    leftOut: 'browser',
     host: 'main',
     title: 'Run a page’s tool',
     input: z.object({
@@ -87,6 +94,8 @@ export const BROWSER_COMMANDS = {
    * responses' bodies); Chrome's debugging bar shows until it stops.
    */
   'browser.recordStart': command({
+    effect: 'browser',
+    leftOut: 'browser',
     host: 'main',
     title: 'Record a browser tab',
     input: z.object({ tab, bodies: z.boolean().optional() }),
@@ -97,6 +106,8 @@ export const BROWSER_COMMANDS = {
    * `fps`), until `browser.videoStop`, the extension's popup, or 10 minutes.
    */
   'browser.videoStart': command({
+    effect: 'browser',
+    leftOut: 'browser',
     host: 'main',
     title: 'Record a video of a browser tab',
     input: z.object({
@@ -112,6 +123,8 @@ export const BROWSER_COMMANDS = {
    * tab; the page's tools once it has them.
    */
   'browser.open': command({
+    effect: 'browser',
+    leftOut: 'browser',
     host: 'main',
     title: 'Open a page in the browser',
     // Checked as every link that leaves the app is (`checkWebLink`).
@@ -120,6 +133,8 @@ export const BROWSER_COMMANDS = {
   }),
   /** The tab's page as an outline of its accessibility tree, each element with its ref. */
   'browser.snapshot': command({
+    effect: 'read',
+    leftOut: 'browser',
     host: 'main',
     title: 'Read a browser page',
     input: z.object({ tab }),
@@ -130,6 +145,8 @@ export const BROWSER_COMMANDS = {
    * hover) on an element of its snapshot by ref; the snapshot after.
    */
   'browser.act': command({
+    effect: 'browser',
+    leftOut: 'browser',
     host: 'main',
     title: 'Act on a browser page',
     // The extension does it (an act it doesn't know does nothing), as before.
@@ -142,6 +159,8 @@ export const BROWSER_COMMANDS = {
    * the review's "Let … act on host" does.
    */
   'browser.allowSite': command({
+    effect: 'setup',
+    leftOut: 'browser',
     host: 'main',
     title: 'Let assistants act on a site',
     input: z.object({
@@ -155,12 +174,16 @@ export const BROWSER_COMMANDS = {
   }),
   /** Takes `host` off the sites AI assistants may act on without asking. */
   'browser.forgetSite': command({
+    effect: 'setup',
+    leftOut: 'browser',
     host: 'main',
     title: 'Stop assistants acting on a site',
     input: z.object({ host: z.string() }),
   }),
   /** Goes back a page in the tab; that page's tools. */
   'browser.back': command({
+    effect: 'browser',
+    leftOut: 'browser',
     host: 'main',
     title: 'Go back in a browser tab',
     input: z.object({ tab }),
@@ -172,6 +195,8 @@ export const BROWSER_COMMANDS = {
    * recording that kept its secrets is refused.
    */
   'captures.attach': command({
+    effect: 'jira',
+    leftOut: 'files',
     host: 'main',
     title: 'Attach capture to issue',
     input: z.object({ id: z.string(), key: z.string() }),
@@ -333,6 +358,7 @@ export const BROWSER_COMMANDS = {
   }),
   /** Copies the selected screenshot (`browser.copyCapture`). */
   'captures.copySelected': command({
+    keys: 'Mod+C',
     host: 'window',
     title: 'Copy screenshot',
     palette: { appliesTo: 'capture', single: true, keywords: 'clipboard' },
@@ -340,6 +366,7 @@ export const BROWSER_COMMANDS = {
   }),
   /** Deletes the selected captures (mutation `captureDelete`, undoable). */
   'captures.deleteSelected': command({
+    keys: 'Mod+Backspace',
     host: 'window',
     title: 'Delete capture',
     palette: { appliesTo: 'capture', keywords: 'remove trash' },
@@ -372,6 +399,7 @@ export const BROWSER_COMMANDS = {
 export const CAPTURE_MUTATIONS = {
   /** Sets captures aside; undo brings them back; the Trash has them once Relay quits. */
   captureDelete: mutation({
+    access: windowOnly('local', 'records'),
     input: z.object({ ids: z.array(z.string()) }),
     touches: [topics.captures()],
   }),
@@ -384,6 +412,7 @@ export const CAPTURE_QUERIES = {
    * The app's, whichever account shows.
    */
   captures: query({
+    access: 'records',
     input: noInput,
     output: typed<Capture[]>(),
     topic: () => topics.captures(),

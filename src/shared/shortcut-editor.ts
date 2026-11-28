@@ -25,6 +25,7 @@ import {
   variantTitle,
   type BindingId,
   type Keymap,
+  SHARED_KEYS,
 } from './keymap';
 import { CALENDAR_LAYOUT_SHOWN } from './issue-calendar';
 import { matchIn } from './text-match';
@@ -197,10 +198,11 @@ const keyScope = (id: BindingId) =>
 /**
  * The command that already has these keys. Keys clash within one scope
  * (window-wide, a list's, the Timesheet's), unless the commands share them
- * on purpose (⌘N, ⌘R).
+ * on purpose (⌘N, ⌘R). Several that share them among themselves are named
+ * by the one first in their group (`SHARED_KEYS`): ⌘C is Copy key's.
  */
 export function bindingClash(keymap: Keymap, id: BindingId, binding: string) {
-  return (Object.keys(keymap) as BindingId[]).find((other) => {
+  const clashing = (Object.keys(keymap) as BindingId[]).filter((other) => {
     const theirs = keymap[other];
     return (
       other !== id &&
@@ -210,6 +212,13 @@ export function bindingClash(keymap: Keymap, id: BindingId, binding: string) {
       !mayShareKey(bindingCommand(id), bindingCommand(other))
     );
   });
+  const group = SHARED_KEYS.find((one) =>
+    clashing.some((other) => one.includes(bindingCommand(other))),
+  );
+  return (
+    clashing.find((other) => group?.[0] === bindingCommand(other)) ??
+    clashing[0]
+  );
 }
 
 /**

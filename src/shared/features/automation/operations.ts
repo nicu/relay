@@ -20,6 +20,7 @@ const target = z.object({ kind: kind.optional() }).optional();
 export const AUTOMATION_COMMANDS = {
   /** A new one, opened in the editor. */
   'automation.new': command({
+    keys: 'Mod+N',
     host: 'window',
     title: 'New',
     palette: {
@@ -44,6 +45,7 @@ export const AUTOMATION_COMMANDS = {
   }),
   /** The open one, copied (⌘D). */
   'automation.duplicate': command({
+    keys: 'Mod+D',
     host: 'window',
     title: 'Duplicate',
     palette: {
@@ -71,6 +73,7 @@ export const AUTOMATION_COMMANDS = {
   }),
   /** The open (or selected) ones go, an undo step (⌘⌫). */
   'automation.delete': command({
+    keys: 'Mod+Backspace',
     host: 'window',
     title: 'Delete',
     palette: {
@@ -93,6 +96,8 @@ export const AUTOMATION_COMMANDS = {
   }),
   /** Saves the open one's edits (⌘S). */
   'automation.save': command({
+    // The Rules page: handled by the rules page while it is open.
+    keys: 'Mod+S',
     host: 'window',
     title: 'Save',
     palette: {

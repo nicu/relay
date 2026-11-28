@@ -16,16 +16,14 @@ import {
   type QueryParams,
 } from '../../../shared/data/queries';
 import type { Rule } from '../../../shared/rules/model';
-import {
-  allows,
-  callEffect,
-  isJiraMutation,
-  toolEffect,
-  TOOL_CALLS,
-  TOOL_EFFECTS,
-  type Effect,
-} from '../../../shared/access';
-import type { McpCaller, McpToolDef, McpToolResult } from '../types';
+import { allows, type Effect } from '../../../shared/access';
+import { callEffect, isJiraMutation } from '../../../shared/reach';
+import type {
+  McpCaller,
+  McpToolCall,
+  McpToolDef,
+  McpToolResult,
+} from '../types';
 import { shouldAsk, type RunMade } from '../../../shared/asking';
 import { errorMessage } from '../../../shared/errors';
 import type { ErrorRecorder } from '../../errors/log';
@@ -103,12 +101,38 @@ export const argumentsProblem = (name: string, error: z.ZodError) =>
     .map((i) => `${i.path.join('.') || 'arguments'}: ${i.message}`)
     .join('; ')}.`;
 
+/** Effects from the weakest to the strongest. */
+const EFFECT_ORDER: readonly Effect[] = [
+  'read',
+  'draft',
+  'local',
+  'setup',
+  'jira',
+  'browser',
+  'external',
+];
+
+/** The strongest of several effects (none: a read). */
+const strongest = (effects: readonly Effect[]): Effect =>
+  effects.reduce<Effect>(
+    (top, one) =>
+      EFFECT_ORDER.indexOf(one) > EFFECT_ORDER.indexOf(top) ? one : top,
+    'read',
+  );
+
+/**
+ * What each built tool calls, by its name (`tool({ calls })`), for
+ * `writeOrAsk`'s check: a tool's name is the same wherever it is built.
+ */
+const CALLS_OF = new Map<string, readonly McpToolCall[]>();
+
 /**
  * A tool whose `run` gets checked, typed arguments; anything thrown becomes
- * an error sentence. Its effect is the capability table's
- * (`TOOL_EFFECTS`): a caller whose level doesn't allow it, or a tool
- * switched off, refuses before it runs, even if a client calls it unlisted.
- * Arguments are checked here only, once, for every caller.
+ * an error sentence. Its effect (docs/mcp-server.md › Tools) is its own
+ * `effect`, else the strongest of what it `calls`; one with neither can't
+ * be built. A caller whose level doesn't allow it, or a tool switched off,
+ * refuses before it runs, even if a client calls it unlisted. Arguments are
+ * checked here only, once, for every caller.
  */
 export function tool<S extends ZodRawShape>(def: {
   name: string;
@@ -119,11 +143,21 @@ export function tool<S extends ZodRawShape>(def: {
   /** Its own old parameter names, old → new, beside `PARAM_ALIASES`. */
   aliases?: Record<string, string>;
   /**
-   * The effect of a tool MCP never serves (the Assistant's own
-   * `propose_rule`); an MCP tool's is `TOOL_EFFECTS`'s, and naming one here
-   * too throws.
+   * What it runs that has an effect (a mutation, a main command): its
+   * effect is derived from these, the strongest, so it can't say less than
+   * it does; `writeOrAsk` refuses a write its tool doesn't name here.
+   */
+  calls?: readonly McpToolCall[];
+  /**
+   * Its effect when it calls nothing with one (it reads, or acts on the
+   * browser or a plugin through its own checks), or does less than what it
+   * calls (a new draft issue stays in Relay): this wins over `calls`'.
    */
   effect?: Effect;
+  /** Why the Assistant doesn't get it, though its level would allow it. */
+  assistantLeftOut?: McpToolDef['assistantLeftOut'];
+  /** It also needs "Allow Jira searches" (`allowJiraSearch`). */
+  jiraSearch?: true;
   /** Its own toolset, when it's in none of the app's (a plugin's command). */
   toolset?: McpToolDef['toolset'];
   run(
@@ -132,15 +166,23 @@ export function tool<S extends ZodRawShape>(def: {
   ): Promise<McpToolResult> | McpToolResult;
 }): McpToolDef {
   const schema = z.object(def.input);
-  if (def.effect && def.name in TOOL_EFFECTS)
-    throw new Error(`${def.name}'s effect is TOOL_EFFECTS's.`);
-  const mode = def.effect ?? toolEffect(def.name);
+  const calls = def.calls ?? [];
+  const mode =
+    def.effect ?? (calls.length ? strongest(calls.map(callEffect)) : null);
+  if (!mode)
+    throw new Error(
+      `No access decided for the MCP tool ${def.name}: it names neither its calls nor its effect.`,
+    );
+  CALLS_OF.set(def.name, calls);
   return {
     name: def.name,
     description: def.description,
     mode,
     available: def.available?.now,
     input: def.input,
+    ...(calls.length ? { calls } : {}),
+    ...(def.assistantLeftOut ? { assistantLeftOut: def.assistantLeftOut } : {}),
+    ...(def.jiraSearch ? { jiraSearch: true as const } : {}),
     ...(def.toolset ? { toolset: def.toolset } : {}),
     async run(args, caller) {
       if (!allows(caller.level, mode)) return fail(READ_ONLY);
@@ -306,8 +348,8 @@ export async function writeOrAsk(
     /** It only touches what this caller made and Jira hasn't got yet. */
     ownedByRun?: boolean;
     /**
-     * What it does, for a tool outside `TOOL_CALLS` that says so itself (a
-     * plugin's command, by its manifest's `effect`).
+     * What it does, for a tool that says so itself rather than by its
+     * `calls` (a plugin's command, by its manifest's `effect`).
      */
     effect?: Effect;
     /** The site a `browser` call acts on (`siteOf` its page), when known. */
@@ -318,8 +360,8 @@ export async function writeOrAsk(
   // Asking follows the change: what this call does, which its tool names.
   const called =
     'mutation' in input.call ? input.call.mutation : input.call.command;
-  if (!input.effect && !TOOL_CALLS[input.tool]?.includes(called))
-    throw new Error(`${input.tool} doesn’t name ${called} in TOOL_CALLS.`);
+  if (!input.effect && !CALLS_OF.get(input.tool)?.includes(called))
+    throw new Error(`${input.tool} doesn’t name ${called} in its calls.`);
   const effect = input.effect ?? callEffect(called);
   const preferences = deps.stores.get('app.preferences');
   const site = effect === 'browser' ? input.site : null;

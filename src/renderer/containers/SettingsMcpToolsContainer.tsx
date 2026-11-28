@@ -27,7 +27,7 @@ const TITLES = [
   MCP_OTHER_GROUP,
 ];
 
-/** What it does, on the right (`TOOL_EFFECTS`): who gets it, whether it asks. */
+/** What it does, on the right (the tool's mode): who gets it, whether it asks. */
 const MODE_NOTE: Record<McpToolInfo['mode'], string | undefined> = {
   read: undefined,
   draft: 'draft',

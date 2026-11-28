@@ -5,7 +5,7 @@
 // target issue's key.
 
 import { toolsetsMenu, toolsetText, type Toolset } from '../../shared/toolsets';
-import { EFFECT_LEVEL, TOOL_EFFECTS } from '../../shared/access';
+import { EFFECT_LEVEL, type Effect } from '../../shared/access';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import type { ConversationScope } from '../../shared/conversations';
 import type { DraftTarget, Skill } from '../../shared/skills';
@@ -21,15 +21,16 @@ const FILES_MAX = 40;
 const COMMITS_MAX = 15;
 
 /**
- * The names of the tools a turn offers the model (its data and rule tools;
- * the code tools go by `withCode`). Every prompt here is built from them and
- * names no tool the turn doesn't offer: `search_jira` only with Allow Jira
- * searches, the change tools only at Read & write, none ticked off.
+ * The tools a turn offers the model (its data and rule tools; the code
+ * tools go by `withCode`), by name, each with what it does (its `mode`).
+ * Every prompt here is built from them and names no tool the turn doesn't
+ * offer: `search_jira` only with Allow Jira searches, the change tools only
+ * at Read & write, none ticked off.
  */
-export type OfferedTools = ReadonlySet<string>;
+export type OfferedTools = ReadonlyMap<string, Effect>;
 
 /** No tools: a single-shot turn. */
-export const NO_TOOLS: OfferedTools = new Set();
+export const NO_TOOLS: OfferedTools = new Map();
 
 /** `a`, `a or b`, `a, b or c`. */
 const either = (names: string[]) =>
@@ -39,10 +40,7 @@ const either = (names: string[]) =>
 
 /** Whether any offered tool changes something (needs Read & write). */
 const offersChanges = (tools: OfferedTools) =>
-  [...tools].some((name) => {
-    const effect = TOOL_EFFECTS[name];
-    return effect !== undefined && EFFECT_LEVEL[effect] === 'read-write';
-  });
+  [...tools.values()].some((effect) => EFFECT_LEVEL[effect] === 'read-write');
 
 const optional = (text: string | null) => (text ? [text] : []);
 

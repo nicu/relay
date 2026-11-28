@@ -188,7 +188,7 @@ describe('a conversation’s data tools', () => {
     tool('draft_rule'),
     tool('preview_rules'),
     tool('get_rule_history'),
-    tool('save_rule', { mode: 'setup' }),
+    tool('save_rule', { mode: 'setup', assistantLeftOut: 'proposes' }),
     tool('add_timesheet_drafts', { mode: 'draft' }),
     tool('mark_done', { mode: 'local' }),
     tool('add_comment', { mode: 'jira' }),

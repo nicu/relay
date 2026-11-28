@@ -17,6 +17,7 @@ export function attachmentTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'remove_attachment',
+      calls: ['issueAttachmentRemove'],
       description: `Removes a file from an issue, by its \`id\` in get_issue's attachments. May wait for approval. ${JIRA_SYNC}`,
       input: fieldsOf(ISSUE_MUTATIONS.issueAttachmentRemove, {
         key: issueKey,

@@ -115,7 +115,7 @@ A command's title is in `COMMANDS` (`shared/commands.ts`) and nowhere else.
 
 ## Command naming
 
-Ids are renamed to this in Phase 9 (with `movedCommandId`); new commands
+Ids are renamed to this in Phase 9 (through the table of renamed ids, `src/shared/renamed.ts`); new commands
 follow it now.
 
 | Rule                                                                                                   | Example                                                                     |

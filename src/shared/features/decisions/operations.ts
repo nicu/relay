@@ -2,6 +2,7 @@
 // docs/plans/decision-record.md): what was decided, when, by whom, and where.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Decision } from '../../decisions';
@@ -39,6 +40,7 @@ export const DECISION_MUTATIONS = {
    * author and time; else when defaults to now.
    */
   decisionAdd: mutation({
+    access: 'local',
     input: z.object({
       id: z.string().optional(),
       epicKey: z.string(),
@@ -52,6 +54,7 @@ export const DECISION_MUTATIONS = {
   }),
   /** Changes a decision's text, date or who decided; what's left out stays. */
   decisionEdit: mutation({
+    access: 'local',
     input: z.object({
       id: z.string(),
       text: z.string().optional(),
@@ -61,6 +64,7 @@ export const DECISION_MUTATIONS = {
     touches: [topics.decisions()],
   }),
   decisionRemove: mutation({
+    access: windowOnly('local', 'records'),
     input: z.object({ id: z.string() }),
     touches: [topics.decisions()],
   }),
@@ -72,12 +76,16 @@ export const DECISION_QUERIES = {
    * its rail's Decisions and MCP's `list_decisions`. Local only.
    */
   decisions: query({
+    worker: true,
+    access: 'read',
     input: z.object({ epicKey: z.string() }),
     output: typed<Decision[]>(),
     topic: () => topics.decisions(),
   }),
   /** The Search page's Decisions: decision records holding the words of `text`, best first. */
   searchDecisions: query({
+    worker: true,
+    access: 'read',
     input: z.object({
       text: z.string(),
       /** Clamped by main. */

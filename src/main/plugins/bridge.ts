@@ -18,16 +18,15 @@ import {
   type QueryParams,
 } from '../../shared/data/queries';
 import { isCommandId, type CommandId } from '../../shared/commands';
+import { type AccessLevel, type Effect } from '../../shared/access';
 import {
   COMMAND_EFFECTS,
   mayMutate,
   mayQuery,
   mayRunCommand,
   mutationEffect,
-  type AccessLevel,
-  type Effect,
-} from '../../shared/access';
-import { movedCommandId } from '../../shared/settings';
+} from '../../shared/reach';
+import { renamedId } from '../../shared/renamed';
 import type {
   PluginAsked,
   PluginFile,
@@ -161,7 +160,8 @@ export function createPluginBridge(deps: PluginBridgeDeps): PluginBridge {
         needs('read', 'run commands');
         const [named, params] = args;
         // A plugin written before a command was renamed still reaches it.
-        const id = typeof named === 'string' ? movedCommandId(named) : named;
+        const id =
+          typeof named === 'string' ? renamedId('command', named) : named;
         if (!isCommandId(id)) throw new Error(`Unknown command: ${String(id)}`);
         if (!mayRunCommand(deps.access(), id, deps.allowJiraSearch()))
           refuse(

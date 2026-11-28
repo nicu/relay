@@ -2,6 +2,7 @@
 // `get_errors` and plugins read. Written by `context.errors` only.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, noInput, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import { ERROR_SOURCES, type ErrorsPage } from '../../errors';
@@ -64,6 +65,7 @@ export const ERROR_COMMANDS = {
   }),
   /** Copies the selected error's details (`errors.copy`). */
   'errors.copySelected': command({
+    keys: 'Mod+C',
     host: 'window',
     title: 'Copy error details',
     palette: { appliesTo: 'error', single: true, keywords: 'report bug' },
@@ -71,6 +73,7 @@ export const ERROR_COMMANDS = {
   }),
   /** Drops the selected errors from the log (`errors.delete`). */
   'errors.deleteSelected': command({
+    keys: 'Mod+Backspace',
     host: 'window',
     title: 'Delete error',
     palette: { appliesTo: 'error', keywords: 'remove clear dismiss forget' },
@@ -82,11 +85,13 @@ export const ERROR_COMMANDS = {
 export const ERROR_MUTATIONS = {
   /** Drops these errors; undo puts them back as they were. */
   errorDelete: mutation({
+    access: windowOnly('local', 'records'),
     input: z.object({ ids }),
     touches: [topics.errors()],
   }),
   /** Drops every error kept now; undo puts them back. */
   errorsClear: mutation({
+    access: windowOnly('local', 'records'),
     input: z.object({}),
     touches: [topics.errors()],
   }),
@@ -98,6 +103,8 @@ export const ERROR_QUERIES = {
    * last happened, a page at a time: by source, since a time, about an issue.
    */
   errors: query({
+    worker: true,
+    access: 'read',
     input: z.object({
       /** That one error alone. */
       id: z.number().optional(),

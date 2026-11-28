@@ -62,7 +62,7 @@ Preferences in `app.preferences` (Settings › Access rows, changed with `settin
 | `disabledTools`    | tool names switched off       | none    |
 | `assistantAccess`  | `off` · `read` · `read-write` | `read`  |
 
-Each tool's mode is its effect, in the capability table (`TOOL_EFFECTS` in `src/shared/access.ts`, exactly the tools of `MCP_TOOL_GROUPS`; the tool builder takes it from there by name, so a tool missing from it can't be built. A tool that calls a mutation or main command names it in `TOOL_CALLS`, and its effect is derived from those, the strongest; `writeOrAsk` asks by the effect of the call it makes and refuses one its tool doesn't name. Only tools that call nothing with an effect (reads, the browser's) or do less than what they call (`create_issue_draft`: a draft stays in Relay) state their own; the Assistant's own `propose_rule`, never served here, states its effect where it's built). The effect decides who sees the tool (it isn't listed otherwise), who may call it (the builder refuses before it runs, even a tool called unlisted), and whether it asks first:
+Each tool's mode is its effect, and each tool declares it where it is defined (`tool({...})` in `src/main/mcp/tools/shared.ts`); no table lists tools by name. A tool that calls a mutation or main command names it in `calls`, and its effect is derived from those, the strongest (`callEffect` in `src/shared/reach.ts`); `writeOrAsk` asks by the effect of the call it makes and refuses one its tool doesn't name. Only tools that call nothing with an effect (reads, the browser's) or do less than what they call (`create_issue_draft`: a draft stays in Relay) state their own `effect`, which wins over the derived one; a tool with neither can't be built. The same definition says why the Assistant doesn't get a tool (`assistantLeftOut`: the rule writes, `proposes`) and whether it also needs Allow Jira searches (`jiraSearch`: `search_jira`). The built toolset is exactly the tools of `MCP_TOOL_GROUPS` (`src/main/mcp/__tests__/tool-access.test.ts`); the Assistant's own `propose_rule`, never served here, states its effect where it's built. The effect decides who sees the tool (it isn't listed otherwise), who may call it (the builder refuses before it runs, even a tool called unlisted), and whether it asks first:
 
 | effect     | what it does                                                                    | level        | asks first  |
 | ---------- | ------------------------------------------------------------------------------- | ------------ | ----------- |
@@ -168,7 +168,7 @@ Parameters say the same thing the same way: `key` is an issue's key (or an epic'
 
 Arguments are checked once, by the tool (`tool()` in `mcp/tools/shared.ts`): the SDK lists the schema (`listedInput`, `mcp/server.ts`) but lets every call through, so an MCP client and the Assistant get the same sentence for arguments that don't fit.
 
-**Old names** went in Nov 2026, after a release as aliases: a client calls each tool by its name now. A saved `disabledTools` (or `mcpDisabledTools`, its name before) that names an old one moves to the new name as preferences load (`OLD_TOOL_NAMES` in `src/shared/settings.ts`).
+**Old names** went in Nov 2026, after a release as aliases: a client calls each tool by its name now. A saved `disabledTools` (or `mcpDisabledTools`, its name before) that names an old one moves to the new name as preferences load (the table of renamed ids, `src/shared/renamed.ts`).
 
 ## Issue details (data layer)
 

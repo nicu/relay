@@ -4,6 +4,7 @@
 // door lets through whatever that would turn into one.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, noInput, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Page } from '../../data/params';
@@ -41,6 +42,7 @@ export const RULE_COMMANDS = {
    * involved issue). Nothing is stored (MCP `preview_rules`).
    */
   'rules.run': command({
+    effect: 'read',
     host: 'main',
     title: 'Dry run rules',
     input: z
@@ -58,6 +60,7 @@ export const RULE_COMMANDS = {
    * a new rule goes first). Nothing changes.
    */
   'rules.check': command({
+    effect: 'read',
     host: 'main',
     title: 'Check rule',
     input: z.object({ rule, replaces: z.string().optional() }),
@@ -65,6 +68,7 @@ export const RULE_COMMANDS = {
   }),
   /** Main: a rule built from an agent's description. */
   'rules.draft': command({
+    effect: 'read',
     host: 'main',
     title: 'Draft rule',
     // Built by the factory (`ruleFromSpec`), which says why one can't be a rule.
@@ -201,6 +205,9 @@ export const RULE_COMMANDS = {
   }),
   // Rules (window): act on the selected rule.
   'rules.toggle': command({
+    // The list pages' row keys (`ENTITY_LIST_KEYS`): view keys, run by the
+    // page's list on the row under its cursor.
+    keys: 'Space',
     host: 'window',
     title: 'Turn rule on/off',
     palette: { appliesTo: 'rule' },
@@ -217,6 +224,7 @@ export const RULE_MUTATIONS = {
    * stored changes), in the same undo step.
    */
   ruleCreate: mutation({
+    access: 'setup',
     input: z.object({ rule, apply }),
     touches: touched,
   }),
@@ -227,20 +235,24 @@ export const RULE_MUTATIONS = {
    * same undo step.
    */
   ruleSave: mutation({
+    access: 'setup',
     input: z.object({ rule, apply }),
     touches: touched,
   }),
   ruleDelete: mutation({
+    access: 'setup',
     input: z.object({ ids }),
     touches: touched,
   }),
   /** Turns rules on or off (`enabled` absent: flips each). */
   ruleToggle: mutation({
+    access: 'setup',
     input: z.object({ ids, enabled: z.boolean().optional() }),
     touches: touched,
   }),
   /** The whole list's new order, by id. */
   ruleReorder: mutation({
+    access: 'setup',
     input: z.object({ ids }),
     touches: touched,
   }),
@@ -249,6 +261,7 @@ export const RULE_MUTATIONS = {
    * when given. Statuses are resolved against this Jira site.
    */
   rulesImport: mutation({
+    access: 'setup',
     input: z.object({ rules: z.array(rule), ids: ids.optional() }),
     touches: touched,
   }),
@@ -257,21 +270,25 @@ export const RULE_MUTATIONS = {
    * side effects): what no rule sends to Inbox any more leaves it.
    */
   rulesResort: mutation({
+    access: 'setup',
     input: z.object({}),
     touches: touched,
   }),
   /** Copies a rule right below it, under `newId`. */
   ruleDuplicate: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string(), newId: z.string() }),
     touches: touched,
   }),
   /** Puts a built-in rule back as shipped. */
   ruleReset: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string() }),
     touches: touched,
   }),
   /** Replaces a status in every rule but `except` (the editor's "also change it"). */
   ruleReplaceStatus: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({
       from: status,
       to: status,
@@ -284,6 +301,7 @@ export const RULE_MUTATIONS = {
    * written. Local only, undoable (the review opens on it again).
    */
   ruleAskDismiss: mutation({
+    access: windowOnly('local', 'review'),
     input: z.object({ id: z.string() }),
     touches: [topics.inbox()],
   }),
@@ -292,12 +310,16 @@ export const RULE_MUTATIONS = {
 export const RULE_QUERIES = {
   /** Every rule in list order, with match counts (Keep history for), and recent runs. */
   rules: query({
+    worker: true,
+    access: 'read',
     input: z.object({}),
     output: typed<RulesData>(),
     topic: () => topics.rules(),
   }),
   /** The newest applied runs one rule matched in, newest first (a rule chat's context). */
   ruleRuns: query({
+    worker: true,
+    access: 'read',
     input: z.object({
       id: z.string(),
       /** Clamped by the read (default 10, at most 50). */
@@ -313,6 +335,8 @@ export const RULE_QUERIES = {
    * never Inbox.
    */
   ruleAsks: query({
+    worker: true,
+    access: 'review',
     input: z.object({}),
     output: typed<PendingRuleAsk[]>(),
     topic: () => topics.inbox(),

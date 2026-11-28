@@ -7,6 +7,8 @@ import { command, noInput } from '../../operations';
 export const EPIC_COMMANDS = {
   /** Opens the epic page's people list, to filter its issues by assignee. */
   'epics.choosePeople': command({
+    // ⌥⌘F: the page's own search or filter (an epic's people, the chats).
+    keys: 'Mod+Alt+F',
     host: 'window',
     title: 'Filter by person…',
     palette: {
@@ -18,6 +20,7 @@ export const EPIC_COMMANDS = {
   }),
   /** Filters the epic page to your issues, or back to everyone's. */
   'epics.onlyMine': command({
+    keys: 'Alt+M',
     host: 'window',
     title: 'Only mine',
     palette: {
@@ -46,18 +49,22 @@ export const EPIC_COMMANDS = {
   }),
   /** An epic's Timeline: zoom the Gantt in, out, or back to fit the width. */
   'timeline.zoomIn': command({
+    // The Timeline's Gantt: ⌥⌘= / ⌥⌘− / ⌥⌘0 zoom the chart.
+    keys: 'Mod+Alt+=',
     host: 'window',
     title: 'Zoom in on timeline',
     palette: { section: 'view' },
     input: noInput,
   }),
   'timeline.zoomOut': command({
+    keys: 'Mod+Alt+-',
     host: 'window',
     title: 'Zoom out on timeline',
     palette: { section: 'view' },
     input: noInput,
   }),
   'timeline.zoomFit': command({
+    keys: 'Mod+Alt+0',
     host: 'window',
     title: 'Fit timeline to width',
     palette: { section: 'view' },
@@ -65,6 +72,7 @@ export const EPIC_COMMANDS = {
   }),
   /** Scrolls a Timeline's weeks to today, zoomed to weeks when it fits the width. */
   'timeline.today': command({
+    keys: 'Mod+Alt+N',
     host: 'window',
     title: 'Scroll timeline to today',
     palette: { section: 'view' },

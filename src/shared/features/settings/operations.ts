@@ -20,7 +20,7 @@ import {
 
 const open = z
   .object({
-    /** Not checked: an old section's id opens where it went (`MOVED_SECTIONS`). */
+    /** Not checked: an old section's id opens where it went (renamed.ts). */
     section: typed<SettingsSectionId>().optional(),
     row: z.string().optional().catch(undefined),
   })
@@ -42,6 +42,7 @@ const SETTINGS_ENTRIES: PaletteRow<z.input<typeof open>>[] = [
 export const SETTINGS_COMMANDS = {
   /** Opens the Settings modal, on a section and optionally a row. */
   'settings.open': command({
+    keys: 'Mod+,',
     host: 'window',
     title: 'Settings…',
     palette: { section: 'app', title: 'Settings', entries: SETTINGS_ENTRIES },
@@ -106,6 +107,7 @@ export const SETTINGS_COMMANDS = {
 export const SETTINGS_QUERIES = {
   /** Live values for the Settings modal. */
   settingsInfo: query({
+    access: 'window',
     input: z.object({}),
     output: typed<SettingsInfo>(),
     topic: () => topics.settings(),

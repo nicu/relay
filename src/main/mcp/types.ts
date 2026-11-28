@@ -3,7 +3,9 @@
 // shapes; tools never see HTTP, tokens or the SDK.
 
 import type { ZodRawShape } from 'zod';
-import type { AccessLevel, Effect } from '../../shared/access';
+import type { AccessLevel, Effect, LeftOut } from '../../shared/access';
+import type { CommandId } from '../../shared/commands';
+import type { MutationName } from '../../shared/data/mutations';
 import type { McpClient } from '../../shared/mcp';
 import type { McpClients } from './clients';
 import type { ErrorRecorder } from '../errors/log';
@@ -33,15 +35,25 @@ export type McpToolResult =
     }
   | { ok: false; error: string };
 
+/** What a tool may run that has an effect: a mutation, a main command. */
+export type McpToolCall = MutationName | CommandId;
+
 export interface McpToolDef {
   name: string;
   /** For the model: what it returns, and when to prefer it over a neighbour. */
   description: string;
   /**
-   * What it does (`TOOL_EFFECTS` in shared/access.ts): listed and callable
-   * only for a caller whose level allows it, and asking first by it.
+   * What it does, as its definition says (`tool()`: its own effect, else
+   * the strongest of its `calls`): listed and callable only for a caller
+   * whose level allows it, and asking first by it.
    */
   mode: Effect;
+  /** What it runs that has an effect; `writeOrAsk` refuses anything else. */
+  calls?: readonly McpToolCall[];
+  /** Why the Assistant doesn't get it, though its level would allow it. */
+  assistantLeftOut?: LeftOut;
+  /** It also needs "Allow Jira searches" (`allowJiraSearch`). */
+  jiraSearch?: true;
   /** False: switched off in Settings, so not listed (and refused if called). */
   available?: () => boolean;
   /** zod shape of the arguments. */

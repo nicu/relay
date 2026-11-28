@@ -1,5 +1,6 @@
 import type { Person } from './models';
 import type { z } from 'zod';
+import type { Effect, WindowOnly } from '../access';
 import { parseInput, type SpecsOf } from '../operations';
 import { TIMER_MUTATIONS } from '../features/timers/operations';
 import { CONVERSATION_MUTATIONS } from '../features/conversations/operations';
@@ -125,14 +126,14 @@ const CHANGE_SET_APPLY = changeSetApplyMutation((call) =>
 );
 
 /** Every mutation's definition, by name. */
-const DEFINITIONS: Record<
+export const MUTATION_DEFINITIONS: Record<
   MutationName,
-  { input: z.ZodType; touches: unknown }
+  { input: z.ZodType; touches: unknown; access: Effect | WindowOnly }
 > = { ...DEFINED_MUTATIONS, changeSetApply: CHANGE_SET_APPLY };
 
 /** What each mutation touches: fixed, or from its params (one issue's topic). */
 export const MUTATION_TOPICS = Object.fromEntries(
-  Object.entries(DEFINITIONS).map(([name, definition]) => [
+  Object.entries(MUTATION_DEFINITIONS).map(([name, definition]) => [
     name,
     definition.touches,
   ]),
@@ -175,7 +176,7 @@ export function paramsOfMutation<M extends MutationName>(
 ): MutationParams<M> {
   return parseInput(
     mutation,
-    DEFINITIONS[mutation].input,
+    MUTATION_DEFINITIONS[mutation].input,
     params,
   ) as MutationParams<M>;
 }

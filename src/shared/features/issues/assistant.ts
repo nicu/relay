@@ -44,6 +44,7 @@ export const ISSUE_ASSISTANT_COMMANDS = {
    * `target`; with a skill's ask when `skillId` is given.
    */
   'issues.openInAgent': command({
+    keys: 'Mod+Shift+J',
     host: 'window',
     title: 'Open in default app',
     palette: {

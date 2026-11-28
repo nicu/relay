@@ -15,6 +15,8 @@ export const COMMENT_COMMANDS = {
    * else the last one by someone else.
    */
   'comments.reply': command({
+    // The comment under a thread's cursor, or the one an Inbox row is about.
+    keys: 'Alt+R',
     host: 'window',
     title: 'Reply to comment',
     palette: {
@@ -27,6 +29,7 @@ export const COMMENT_COMMANDS = {
   }),
   /** Picks files for the comment being written on the issue, into its text. */
   'comments.attachFile': command({
+    keys: 'Mod+Alt+U',
     host: 'window',
     title: 'Add file to comment…',
     palette: {

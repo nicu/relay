@@ -1,13 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { TOOL_EFFECTS } from '../../../shared/access';
+import type { Effect } from '../../../shared/access';
+import { toolHarness } from '../../mcp/__tests__/harness';
 import {
   builtinInstructions,
   builtinRequest,
   chatInstructions,
   NO_TAGS,
   NO_TOOLS,
+  type OfferedTools,
 } from '../prompts';
+import { assistantRuleTools } from '../rule-tools';
 import type { IssueContext } from '../protocol';
 
 const issue = (key: string, summary: string): IssueContext => ({
@@ -22,21 +25,31 @@ const issue = (key: string, summary: string): IssueContext => ({
   fields: [],
 });
 
-/** Every tool the Assistant may hold: MCP's and its own rule card. */
-const ALL_TOOLS = [...Object.keys(TOOL_EFFECTS), 'propose_rule'];
+/** Every tool the Assistant may hold, by what it does: MCP's and its own rule card. */
+const MODES: OfferedTools = new Map<string, Effect>(
+  [
+    ...toolHarness().tools,
+    ...assistantRuleTools({
+      commands: { run: async () => undefined },
+      queries: { rules: () => ({ rules: [] }) } as never,
+      propose: () => undefined,
+    }),
+  ].map((tool) => [tool.name, tool.mode]),
+);
+const ALL_TOOLS = [...MODES.keys()];
 /** What the Assistant is offered at Read: reads and drafts, its rule card. */
-const READ = new Set([
-  ...Object.entries(TOOL_EFFECTS)
-    .filter(([, effect]) => effect === 'read' || effect === 'draft')
-    .map(([name]) => name),
-  'propose_rule',
-]);
+const READ: OfferedTools = new Map(
+  [...MODES].filter(([, effect]) => effect === 'read' || effect === 'draft'),
+);
 /** And at Read & write: every tool. */
-const READ_WRITE = new Set(ALL_TOOLS);
-const without = (tools: ReadonlySet<string>, ...names: string[]) =>
-  new Set([...tools].filter((name) => !names.includes(name)));
+const READ_WRITE = MODES;
+const without = (tools: OfferedTools, ...names: string[]): OfferedTools =>
+  new Map([...tools].filter(([name]) => !names.includes(name)));
+/** Just these tools, each with what it does. */
+const offer = (...names: string[]): OfferedTools =>
+  new Map(names.map((name) => [name, MODES.get(name) ?? 'read']));
 
-const chat = (tools: ReadonlySet<string>, more = {}) =>
+const chat = (tools: OfferedTools, more = {}) =>
   chatInstructions({ scope: undefined, withCode: false, tools, ...more });
 
 /** Every tool name the text names. */
@@ -137,7 +150,7 @@ describe('instructions name only the tools offered', () => {
     const text = chatInstructions({
       scope: { kind: 'release', name: '4.2' },
       withCode: false,
-      tools: new Set([...READ, 'get_release_readiness']),
+      tools: new Map([...READ, ...offer('get_release_readiness')]),
     });
     expect(text).toContain('The release 4.2');
     expect(text).toContain('get_release_readiness ({"release": "4.2"})');
@@ -214,9 +227,9 @@ describe('instructions name only the tools offered', () => {
   });
 
   it('give a Built-in model only its own tools', () => {
-    const offered = new Set(['get_issue', 'search_issues', 'list_issues']);
+    const offered = offer('get_issue', 'search_issues', 'list_issues');
     const text = builtinInstructions({ scope: undefined, tools: offered });
-    expect(named(text).sort()).toEqual([...offered].sort());
+    expect(named(text).sort()).toEqual([...offered.keys()].sort());
     expect(
       named(builtinInstructions({ scope: undefined, tools: NO_TOOLS })),
     ).toEqual([]);

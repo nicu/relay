@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MCP_TOOL_GROUPS } from '../../../shared/mcp';
-import { TOOL_EFFECTS } from '../../../shared/access';
 import { normalizePreferences } from '../../../shared/settings';
 import { toolHarness } from './harness';
 
@@ -173,17 +172,6 @@ describe('the toolset', () => {
   it('files every grouped tool under a tool that exists', () => {
     const grouped = MCP_TOOL_GROUPS.flatMap((group) => group.tools);
     expect(grouped.filter((name) => !TOOLS.includes(name))).toEqual([]);
-  });
-
-  it('takes every tool’s effect from the capability table', () => {
-    for (const tool of tools)
-      expect(tool.mode, tool.name).toBe(TOOL_EFFECTS[tool.name]);
-    // Every effect the table names is a tool that exists.
-    expect(
-      Object.keys(TOOL_EFFECTS).filter(
-        (name) => name !== 'propose_rule' && !TOOLS.includes(name),
-      ),
-    ).toEqual([]);
   });
 
   it('says what each tool does: reads, drafts, or changes Relay, setup, Jira, a page or the browser', () => {

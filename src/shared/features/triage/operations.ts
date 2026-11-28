@@ -3,6 +3,7 @@
 // dismissing is a local write of its own (undoable).
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { checkedBy, command, mutation, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import { isTriageKind } from '../../triage/suggest';
@@ -36,6 +37,7 @@ export const TRIAGE_COMMANDS = {
    * user's).
    */
   'triage.acceptAll': command({
+    keys: 'Alt+Shift+Y',
     host: 'main',
     title: 'Accept all suggestions',
     palette: {
@@ -57,6 +59,11 @@ export const TRIAGE_COMMANDS = {
    * the selection's (`keys`), one undo step.
    */
   'triage.acceptEpic': command({
+    // The Calendar layout's, while it's offered (CALENDAR_LAYOUT_SHOWN): ⌥⌘C,
+    // and ⌥← ⌥→ on the issue under its cursor.
+    // Triage's view keys (TRIAGE_KEYS): a row's suggestions, or the
+    // selection's; ⇧⌥Y every row's.
+    keys: 'Alt+Shift+E',
     host: 'main',
     title: 'Accept suggested epic',
     palette: {
@@ -72,6 +79,7 @@ export const TRIAGE_COMMANDS = {
    * of the selection's (`keys`), one undo step.
    */
   'triage.acceptAssignee': command({
+    keys: 'Alt+Shift+O',
     host: 'main',
     title: 'Accept suggested assignee',
     palette: {
@@ -87,6 +95,7 @@ export const TRIAGE_COMMANDS = {
    * selection (`keys`), one undo step (⌥Y).
    */
   'triage.acceptSuggestions': command({
+    keys: 'Alt+Y',
     host: 'main',
     title: 'Accept suggestions',
     palette: {
@@ -103,6 +112,7 @@ export const TRIAGE_COMMANDS = {
    * selection's (`keys`), one undo step.
    */
   'triage.dismissSuggestions': command({
+    keys: 'Alt+Shift+D',
     host: 'main',
     title: 'Dismiss suggestions',
     palette: {
@@ -118,6 +128,7 @@ export const TRIAGE_COMMANDS = {
 export const TRIAGE_MUTATIONS = {
   /** Dismisses a suggestion: that value never returns for that issue. */
   triageDismiss: mutation({
+    access: windowOnly('local', 'window'),
     input: z.object({
       key,
       kind,

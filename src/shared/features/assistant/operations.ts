@@ -310,6 +310,9 @@ export const ASSISTANT_COMMANDS = {
    * answer; stops its turn.
    */
   'assistant.applyReplyDraftSelected': command({
+    // The shown conversation (an issue's Assistant tab, the Assistant page):
+    // its newest waiting draft, its newest answer, its turn.
+    keys: 'Mod+Shift+Enter',
     host: 'window',
     title: 'Apply reply draft',
     palette: {
@@ -320,6 +323,7 @@ export const ASSISTANT_COMMANDS = {
     input: noInput,
   }),
   'assistant.editReplyDraftSelected': command({
+    keys: 'Mod+Shift+E',
     host: 'window',
     title: 'Edit reply draft',
     palette: {
@@ -330,6 +334,7 @@ export const ASSISTANT_COMMANDS = {
     input: noInput,
   }),
   'assistant.discardReplyDraftSelected': command({
+    keys: 'Mod+Shift+Backspace',
     host: 'window',
     title: 'Discard reply draft',
     palette: {
@@ -340,6 +345,7 @@ export const ASSISTANT_COMMANDS = {
     input: noInput,
   }),
   'assistant.regenerateSelected': command({
+    keys: 'Mod+Alt+R',
     host: 'window',
     title: 'Regenerate',
     palette: {
@@ -350,6 +356,7 @@ export const ASSISTANT_COMMANDS = {
     input: noInput,
   }),
   'assistant.stopSelected': command({
+    keys: 'Mod+.',
     host: 'window',
     title: 'Stop Assistant',
     palette: {
@@ -375,6 +382,10 @@ export const ASSISTANT_COMMANDS = {
   }),
   /** Assistant page: deletes the selected conversation (`conversationDelete`). */
   'assistant.deleteChat': command({
+    // Assistant › Skills: handled by the Skills page while it is open.
+    // The Assistant page: the open conversation; its list of chats, beside
+    // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
+    keys: 'Mod+Backspace',
     host: 'window',
     title: 'Delete chat',
     palette: {
@@ -385,6 +396,7 @@ export const ASSISTANT_COMMANDS = {
   }),
   /** Assistant page: puts the cursor in the conversations' search. */
   'assistant.find': command({
+    keys: 'Mod+Alt+F',
     host: 'window',
     title: 'Search chats',
     palette: {
@@ -395,6 +407,7 @@ export const ASSISTANT_COMMANDS = {
   }),
   /** Assistant page: shows or hides its list of chats (the history column). */
   'assistant.toggleHistory': command({
+    keys: 'Mod+Shift+\\',
     host: 'window',
     title: 'Show/hide chat list',
     palette: {
@@ -420,6 +433,9 @@ export const ASSISTANT_COMMANDS = {
    * model yet: Settings › Model.
    */
   'assistant.open': command({
+    // The window's floating chat: shown or folded into its tab. ⇧⌘J is Open
+    // in AI app.
+    keys: 'Mod+J',
     host: 'window',
     title: 'Open the Assistant',
     palette: {
@@ -441,6 +457,7 @@ export const ASSISTANT_COMMANDS = {
   }),
   /** A new chat where the chat shows: the Assistant page's, else the floating one. */
   'assistant.new': command({
+    keys: 'Mod+N',
     host: 'window',
     title: 'New chat',
     palette: {
@@ -605,6 +622,7 @@ export const ASSISTANT_QUERIES = {
    * (docs/assistant.md › Field suggestions).
    */
   issueFieldAssistant: query({
+    access: 'window',
     input: z.object({ key: z.string() }),
     output: typed<IssueFieldAssistant>(),
     topic: () => topics.conversations(),

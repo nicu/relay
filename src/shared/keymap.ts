@@ -16,8 +16,7 @@
 // (`GO_KEYS`). The lists' keys (`LIST_KEYS`) are view keys whatever their
 // modifiers: ⌘C copies the selected rows' keys only in a list.
 
-import type { CommandId, CommandParams } from './commands';
-import { CALENDAR_LAYOUT_SHOWN } from './issue-calendar';
+import { COMMANDS, type CommandId, type CommandParams } from './commands';
 import type { Platform } from './window-frame';
 
 /** Switch to account 1…9: `accounts.switchTo { n }`'s keys. */
@@ -95,181 +94,28 @@ export function variantTitle(id: BindingId): string | undefined {
   return `Switch to account ${id.slice(at + 1)}`;
 }
 
-export const KEYMAP: Partial<Record<BindingId, string>> = {
-  // Also undo / redo the text edit while typing (handled in main).
-  'app.undo': 'Mod+Z',
-  'app.redo': 'Mod+Shift+Z',
-  'view.toggleSidebar': 'Mod+\\',
-  'view.toggleSidebarClosed': 'Mod+Alt+Shift+\\',
-  'view.toggleSidePanel': 'Mod+I',
-  'view.focusSearch': 'Mod+K',
-  // The Search page: issues, comments, decisions.
-  'search.open': 'Mod+Shift+K',
-  'settings.open': 'Mod+,',
-  // Back and forward in the shown tab; Recently viewed, any page.
-  'nav.back': 'Mod+[',
-  'nav.forward': 'Mod+]',
-  'nav.recent': 'Mod+Shift+H',
-  // The pages: the sidebar's in its order, then the ones reached elsewhere.
-  // The work pages, in the sidebar's order (shared/pages.ts › WORK_PAGES).
-  'nav.inbox': 'Mod+1',
-  'nav.myWork': 'Mod+2',
-  'nav.triage': 'Mod+3',
-  'nav.timesheet': 'Mod+4',
-  'nav.activity': 'Mod+5',
-  'nav.releases': 'Mod+6',
-  'nav.assistant': 'Mod+7',
-  // Accounts have no keys of their own (Switch to Account 1…9 can be given
-  // one in Settings › Keyboard): ⌘1… may go to tabs.
-  // ⇧⌘G is find's previous match, as everywhere.
-  'timesheet.generate': 'Mod+Alt+G',
-  'standup.copy': 'Mod+Shift+S',
-  // Proposed changes waiting for review (the title bar's `N to review`).
-  'changes.review': 'Mod+Alt+A',
-  'view.quickOpen': 'Mod+P',
-  // ⌘W closes the shown tab, as in a browser; ⇧⌘W the window.
-  'window.close': 'Mod+Shift+W',
-  'tabs.close': 'Mod+W',
-  'tabs.next': 'Mod+Shift+]',
-  'tabs.previous': 'Mod+Shift+[',
-  'tabs.new': 'Mod+T',
-  'tabs.reopen': 'Mod+Shift+T',
-  'issues.openInTab': 'Mod+Alt+Enter',
-  // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
-  // conversation on the Assistant page).
-  'issues.create': 'Mod+N',
-  'automation.new': 'Mod+N',
-  'assistant.new': 'Mod+N',
-  // ⌘R: run again: what's shown, read again from Jira.
-  'view.refresh': 'Mod+R',
-  // ⌘F: find in the page, on every page; ⌘G its next match, ⇧⌘G the
-  // previous (⇧↵ in the bar too).
-  'page.find': 'Mod+F',
-  'page.findNext': 'Mod+G',
-  'page.findPrevious': 'Mod+Shift+G',
-  // ⌥⌘F: the page's own search or filter (an epic's people, the chats).
-  'epics.choosePeople': 'Mod+Alt+F',
-  'assistant.find': 'Mod+Alt+F',
-  'epics.onlyMine': 'Alt+M',
-  'issues.addFilter': 'Mod+Shift+F',
-  // The issue the window shows (its page, or the open panel's).
-  'worklogs.log': 'Mod+Shift+L',
-  'issues.attachFile': 'Mod+Shift+U',
-  'comments.attachFile': 'Mod+Alt+U',
-  'tabs.togglePin': 'Mod+Alt+P',
-  // A page's right panel (an epic's, the Timesheet's), by its panes'
-  // order: the page's own, then the selected issue.
-  // An issue list's layout, by the view's name.
-  'issues.showList': 'Mod+Alt+L',
-  'issues.showBoard': 'Mod+Alt+B',
-  'issues.showTimeline': 'Mod+Alt+T',
-  // The Timeline's Gantt: ⌥⌘= / ⌥⌘− / ⌥⌘0 zoom the chart.
-  'timeline.zoomIn': 'Mod+Alt+=',
-  'timeline.zoomOut': 'Mod+Alt+-',
-  'timeline.zoomFit': 'Mod+Alt+0',
-  'timeline.today': 'Mod+Alt+N',
-  // An issue view's ordering, ascending or descending.
-  'issues.toggleSortDirection': 'Mod+Shift+O',
-  // An issue's Comments and Activity, newest or oldest first.
-  'issues.toggleThreadOrder': 'Mod+Alt+O',
-  'issues.toggleOwnWorklogs': 'Mod+Alt+Y',
-  // View keys of every list (Inbox, issue lists and boards), handled by
-  // the list with focus: the row under the cursor, or the selection. Open
-  // in browser and Copy link also work on the issue the window shows.
-  'list.toggleSelect': 'X',
-  'list.clearSelection': 'Escape',
-  'issues.peek': 'Space',
-  'issues.openInBrowser': 'Mod+Enter',
-  'issues.copyKey': 'Mod+C',
-  'issues.copyLink': 'Mod+Shift+C',
-  // A row's (or the shown issue's) fields, by their letter.
-  'issues.changeStatus': 'S',
-  'issues.changeAssignee': 'A',
-  'issues.changePriority': 'P',
-  'issues.changeLabels': 'L',
-  'issues.changeEpic': 'Alt+E',
-  // Picking work up (a project's Unclaimed): the row, or the selection.
-  'issues.assignToMe': 'I',
-  'issues.addBlocker': 'Alt+B',
-  // Link the issue shown to another, from anywhere.
-  'issues.addRelation': 'Mod+L',
-  // The comment under a thread's cursor, or the one an Inbox row is about.
-  'comments.reply': 'Alt+R',
+/**
+ * A command's default binding is its definition's (`keys`); these are the
+ * variants' (`id#variant`, `bindingCall`), which are no command of their own.
+ */
+const VARIANT_KEYS: Partial<Record<BindingId, string>> = {
   // A board's: the card under the cursor a column on.
   'issues.moveToColumn#next': 'Shift+ArrowRight',
   'issues.moveToColumn#previous': 'Shift+ArrowLeft',
-  // View keys: the inbox list handles them while it has focus. They act on
-  // its ticked rows, else the open item. ⇧ is the same on all of them.
-  'inbox.markAllRead': 'Alt+Shift+U',
-  'inbox.clearRead': 'Mod+Alt+Backspace',
-  'inbox.doneSelected': 'E',
-  'inbox.snoozeSelected': 'H',
-  'inbox.dismissSelected': 'Alt+N',
-  'inbox.comment': 'Alt+C',
-  'inbox.toggleReadSelected': 'U',
-  // View keys of the Timesheet: handled by its calendar while it has focus.
-  'worklogs.delete': 'Backspace',
-  'timesheet.previous': 'Alt+ArrowLeft',
-  'timesheet.next': 'Alt+ArrowRight',
-  'timesheet.today': 'Mod+Alt+N',
-  'timesheet.showDay': 'Mod+Alt+E',
-  'timesheet.showWeek': 'Mod+Alt+W',
-  'timesheet.showMonth': 'Mod+Alt+M',
-  'timesheet.acceptDraftsSelected': 'Alt+A',
-  'timesheet.acceptAllDrafts': 'Alt+Shift+A',
-  'timesheet.discardAllDrafts': 'Mod+Alt+Shift+Backspace',
-  // The Rules page: handled by the rules page while it is open.
-  'automation.save': 'Mod+S',
-  'automation.duplicate': 'Mod+D',
-  'automation.delete': 'Mod+Backspace',
-  'errors.deleteSelected': 'Mod+Backspace',
-  'captures.deleteSelected': 'Mod+Backspace',
-  // The list pages' row keys (`ENTITY_LIST_KEYS`): view keys, run by the
-  // page's list on the row under its cursor.
-  'rules.toggle': 'Space',
-  'errors.copySelected': 'Mod+C',
-  'captures.copySelected': 'Mod+C',
-  // Assistant › Skills: handled by the Skills page while it is open.
-  // The Assistant page: the open conversation; its list of chats, beside
-  // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
-  'assistant.deleteChat': 'Mod+Backspace',
-  'assistant.toggleHistory': 'Mod+Shift+\\',
-  // The shown conversation (an issue's Assistant tab, the Assistant page):
-  // its newest waiting draft, its newest answer, its turn.
-  'assistant.applyReplyDraftSelected': 'Mod+Shift+Enter',
-  'assistant.editReplyDraftSelected': 'Mod+Shift+E',
-  'assistant.discardReplyDraftSelected': 'Mod+Shift+Backspace',
-  'assistant.regenerateSelected': 'Mod+Alt+R',
-  'assistant.stopSelected': 'Mod+.',
-  // The window's floating chat: shown or folded into its tab. ⇧⌘J is Open
-  // in AI app.
-  'assistant.open': 'Mod+J',
-  'issues.openInAgent': 'Mod+Shift+J',
   // The chat between floating and the Assistant page: one key, each side
   // handling its own.
   'assistant.open#swap': 'Mod+Shift+A',
-  // The Calendar layout's, while it's offered (CALENDAR_LAYOUT_SHOWN): ⌥⌘C,
-  // and ⌥← ⌥→ on the issue under its cursor.
-  ...(CALENDAR_LAYOUT_SHOWN
-    ? {
-        'issues.showCalendar': 'Mod+Alt+C',
-        'issues.dueDateEarlier': 'Alt+ArrowLeft',
-        'issues.dueDateLater': 'Alt+ArrowRight',
-      }
-    : {}),
-  // Triage's view keys (TRIAGE_KEYS): a row's suggestions, or the
-  // selection's; ⇧⌥Y every row's.
-  'triage.acceptEpic': 'Alt+Shift+E',
-  'triage.acceptAssignee': 'Alt+Shift+O',
-  'triage.acceptSuggestions': 'Alt+Y',
-  'triage.dismissSuggestions': 'Alt+Shift+D',
-  'triage.acceptAll': 'Alt+Shift+Y',
-  // A project's shown release (release readiness): its selected issues to
-  // the next release or into this one, reopen one, copy its notes.
-  'releases.moveToNextSelected': 'Mod+Alt+V',
-  'releases.addSelected': 'Mod+Alt+Shift+V',
-  'releases.reopenSelected': 'Mod+Alt+Shift+O',
-  'releases.copyNotesSelected': 'Mod+Alt+Shift+L',
+};
+
+/** Every default binding: each command's own (`keys`), then the variants'. */
+export const KEYMAP: Partial<Record<BindingId, string>> = {
+  ...Object.fromEntries(
+    (Object.keys(COMMANDS) as CommandId[]).flatMap((id) => {
+      const keys = COMMANDS[id].keys;
+      return keys ? [[id, keys]] : [];
+    }),
+  ),
+  ...VARIANT_KEYS,
 };
 
 /**

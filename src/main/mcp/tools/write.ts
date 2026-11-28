@@ -89,6 +89,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'mark_read',
+      calls: ['inboxMarkRead'],
       description:
         'Marks Inbox items read up to their newest event. They stay in Inbox.',
       input: fieldsOf(INBOX_MUTATIONS.inboxMarkRead, { ids }),
@@ -102,6 +103,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'mark_unread',
+      calls: ['inboxMarkUnread'],
       description: 'Marks Inbox items unread again, from their first event.',
       input: fieldsOf(INBOX_MUTATIONS.inboxMarkUnread, { ids }),
       run: ({ ids }, caller) =>
@@ -114,6 +116,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'mark_done',
+      calls: ['inbox.done'],
       description:
         "Marks Inbox items done: they leave Inbox until something new happens on them. Use mark_not_mine instead when the item isn't the user's to handle." +
         MANY,
@@ -129,6 +132,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'mark_not_mine',
+      calls: ['inbox.dismiss'],
       description:
         'Marks Inbox items Not mine: they leave Inbox until something new happens on them, logged as not mine rather than done.' +
         MANY,
@@ -144,6 +148,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'snooze',
+      calls: ['inbox.snooze'],
       description:
         'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; bring_back brings them back early.' +
         MANY,
@@ -192,6 +197,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'bring_back',
+      calls: ['inbox.wake'],
       description: 'Brings snoozed Inbox items back now.',
       input: fieldsOf(INBOX_COMMANDS['inbox.wake'], { ids }),
       run: ({ ids }, caller) =>

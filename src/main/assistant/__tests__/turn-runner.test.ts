@@ -269,6 +269,7 @@ describe('the queue', () => {
       tool({
         name: 'get_issue',
         description: 'Reads',
+        effect: 'read',
         input: { limit: z.number().default(3) },
         run,
       }),

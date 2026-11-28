@@ -2,6 +2,7 @@
 // per issue per day; starting again resumes it.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, noInput, oneOf, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import { TIMER_ORIGIN_NAMES, type TimerSource } from '../../timers';
@@ -28,6 +29,7 @@ export const TIMER_COMMANDS = {
    * already timed keeps its running timer: `started` false.
    */
   'timers.start': command({
+    effect: 'local',
     host: 'main',
     title: 'Start timer',
     palette: { appliesTo: 'issue', title: 'Start timer on {key}' },
@@ -42,6 +44,7 @@ export const TIMER_COMMANDS = {
   }),
   /** Stop Other Timers: the issue's timer runs (started if it wasn't), every other one stops. */
   'timers.switch': command({
+    effect: 'local',
     host: 'main',
     title: 'Stop other timers',
     palette: {
@@ -57,6 +60,7 @@ export const TIMER_COMMANDS = {
    * or `keys`; at `at` (epoch ms) or now.
    */
   'timers.stop': command({
+    effect: 'local',
     host: 'main',
     title: 'Stop timer',
     palette: { appliesTo: 'issue', title: 'Stop timer on {key}' },
@@ -70,6 +74,7 @@ export const TIMER_COMMANDS = {
   }),
   /** Stops every running timer. */
   'timers.stopAll': command({
+    effect: 'local',
     host: 'main',
     title: 'Stop all timers',
     palette: { section: 'timers' },
@@ -138,6 +143,7 @@ export const TIMER_MUTATIONS = {
    * so redo puts back the same row). `stopOthers`: the others stop (Switch).
    */
   timerStart: mutation({
+    access: 'local',
     input: z.object({
       id: z.string().optional(),
       key,
@@ -152,6 +158,7 @@ export const TIMER_MUTATIONS = {
   }),
   /** Stops running entries: what ran since they started is added to them. */
   timerStop: mutation({
+    access: 'local',
     input: z.object({ ids: z.array(z.string()), at: at.optional() }),
     touches: touched,
   }),
@@ -160,6 +167,7 @@ export const TIMER_MUTATIONS = {
    * running one keeps running from the time it now holds.
    */
   timerAdjust: mutation({
+    access: 'local',
     input: z.object({
       id: z.string(),
       startedAt: at.optional(),
@@ -169,11 +177,13 @@ export const TIMER_MUTATIONS = {
   }),
   /** Drops entries and the time they hold. */
   timerDiscard: mutation({
+    access: windowOnly('local', 'window'),
     input: z.object({ ids: z.array(z.string()) }),
     touches: touched,
   }),
   /** Takes an issue's entry for today off the sidebar (×), until it runs again. */
   timerHide: mutation({
+    access: windowOnly('local', 'window'),
     input: z.object({ key }),
     touches: [topics.timers()],
   }),
@@ -182,6 +192,7 @@ export const TIMER_MUTATIONS = {
    * (its start the earlier one), or a new entry.
    */
   timerAdd: mutation({
+    access: 'local',
     input: z.object({
       id: z.string().optional(),
       key,

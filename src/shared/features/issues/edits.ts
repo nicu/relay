@@ -82,6 +82,8 @@ export const ISSUE_EDIT_COMMANDS = {
   }),
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
   'issues.changeStatus': command({
+    // A row's (or the shown issue's) fields, by their letter.
+    keys: 'S',
     host: 'window',
     title: 'Change status…',
     palette: {
@@ -130,6 +132,7 @@ export const ISSUE_EDIT_COMMANDS = {
   }),
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issues.changeAssignee': command({
+    keys: 'A',
     host: 'window',
     title: 'Change assignee…',
     palette: {
@@ -281,6 +284,7 @@ export const ISSUE_EDIT_COMMANDS = {
   }),
   /** Opens an issue's labels menu (its labels to take off, one typed to add). */
   'issues.changeLabels': command({
+    keys: 'L',
     host: 'window',
     title: 'Change labels…',
     palette: {
@@ -311,6 +315,8 @@ export const ISSUE_EDIT_COMMANDS = {
    * ⌥→), an undo step; back with the new day. Refused without a due date.
    */
   'issues.dueDateEarlier': command({
+    // Only while the Calendar layout is offered.
+    keys: CALENDAR_LAYOUT_SHOWN ? 'Alt+ArrowLeft' : undefined,
     host: 'main',
     title: 'Due a day earlier',
     // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
@@ -326,6 +332,8 @@ export const ISSUE_EDIT_COMMANDS = {
     output: typed<string>(),
   }),
   'issues.dueDateLater': command({
+    // Only while the Calendar layout is offered.
+    keys: CALENDAR_LAYOUT_SHOWN ? 'Alt+ArrowRight' : undefined,
     host: 'main',
     title: 'Due a day later',
     // Hidden with the layout (CALENDAR_LAYOUT_SHOWN): no ⌘K row.
@@ -375,6 +383,9 @@ export const ISSUE_EDIT_COMMANDS = {
    * its type (`epic`: the project's epic type, New epic).
    */
   'issues.create': command({
+    // ⌘N: the page's New (an issue, a rule on Rules, a skill on Skills, a
+    // conversation on the Assistant page).
+    keys: 'Mod+N',
     host: 'window',
     title: 'New issue…',
     palette: { section: 'app', keywords: 'create add ticket task story bug' },
@@ -418,6 +429,7 @@ export const ISSUE_EDIT_COMMANDS = {
   }),
   /** The site's priorities, as a menu; the pick goes to Jira. */
   'issues.changePriority': command({
+    keys: 'P',
     host: 'window',
     title: 'Change priority…',
     palette: {
@@ -429,6 +441,7 @@ export const ISSUE_EDIT_COMMANDS = {
   }),
   /** The project's known epics (and No epic), as a menu; the pick goes to Jira. */
   'issues.changeEpic': command({
+    keys: 'Alt+E',
     host: 'window',
     title: 'Change epic…',
     palette: {
@@ -444,6 +457,8 @@ export const ISSUE_EDIT_COMMANDS = {
    * Relates to…), each opening the issues to pick; the link goes to Jira.
    */
   'issues.addRelation': command({
+    // Link the issue shown to another, from anywhere.
+    keys: 'Mod+L',
     host: 'window',
     title: 'Link to issue…',
     palette: {
@@ -456,6 +471,7 @@ export const ISSUE_EDIT_COMMANDS = {
   }),
   /** The issues to pick one this issue is blocked by (a Blocks link). */
   'issues.addBlocker': command({
+    keys: 'Alt+B',
     host: 'window',
     title: 'Blocked by…',
     palette: {
@@ -471,6 +487,7 @@ export const ISSUE_EDIT_COMMANDS = {
    * Without a key: the issue the window shows.
    */
   'issues.attachFile': command({
+    keys: 'Mod+Shift+U',
     host: 'window',
     title: 'Attach file…',
     palette: {
@@ -545,6 +562,8 @@ export const ISSUE_EDIT_COMMANDS = {
     output: typed<BatchOutcome>(),
   }),
   'issues.assignToMe': command({
+    // Picking work up (a project's Unclaimed): the row, or the selection.
+    keys: 'I',
     host: 'main',
     title: 'Assign to me',
     palette: { appliesTo: 'issue', title: 'Assign {key} to me' },

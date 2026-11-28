@@ -12,6 +12,7 @@ const key = z.string();
 export const ISSUE_NAVIGATION_COMMANDS = {
   /** The issue's Jira page, or with `commentId` that comment on it. */
   'issues.openInBrowser': command({
+    keys: 'Mod+Enter',
     host: 'main',
     title: 'Open in browser',
     palette: { appliesTo: 'issue', title: 'Open {key} in browser' },
@@ -37,6 +38,7 @@ export const ISSUE_NAVIGATION_COMMANDS = {
    * item, else My work's panel; else its page.
    */
   'issues.peek': command({
+    keys: 'Space',
     host: 'window',
     title: 'Peek',
     palette: { appliesTo: 'issue', single: true, title: 'Peek' },
@@ -47,6 +49,7 @@ export const ISSUE_NAVIGATION_COMMANDS = {
    * in a list's panel: Inbox, My work…).
    */
   'issues.openInTab': command({
+    keys: 'Mod+Alt+Enter',
     host: 'window',
     title: 'Open in new tab',
     palette: { section: 'tabs', title: 'Open issue in new tab' },
@@ -64,6 +67,7 @@ export const ISSUE_NAVIGATION_COMMANDS = {
     input: z.object({ key }),
   }),
   'issues.copyKey': command({
+    keys: 'Mod+C',
     host: 'main',
     title: 'Copy key',
     palette: { appliesTo: 'issue', single: true, title: 'Copy {key}' },
@@ -71,6 +75,7 @@ export const ISSUE_NAVIGATION_COMMANDS = {
   }),
   /** Copies the issue's Jira link, or with `commentId` the comment's. */
   'issues.copyLink': command({
+    keys: 'Mod+Shift+C',
     host: 'main',
     title: 'Copy link',
     palette: { appliesTo: 'issue', single: true, title: 'Copy link to {key}' },
@@ -122,6 +127,7 @@ export const ISSUE_NAVIGATION_COMMANDS = {
   }),
   /** Online only: runs JQL on Jira, stores the results, returns them. */
   'issues.jqlSearch': command({
+    jiraSearch: true,
     host: 'main',
     title: 'Search Jira with JQL',
     input: z.object({ jql: z.string(), limit: z.number().optional() }),

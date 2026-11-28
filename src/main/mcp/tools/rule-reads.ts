@@ -20,6 +20,7 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'list_rules',
+      effect: 'read',
       description: `The user's rules in list order (they run top to bottom), each with id, name, whether it's on, its \`when\` and any problem. ${WHEN_KINDS_TEXT} Use get_rule for one rule's full conditions and actions.`,
       input: {},
       run: () => {
@@ -41,6 +42,7 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_rule',
+      effect: 'read',
       description: `One rule in full (\`when\`, event and issue conditions, actions, options), in the same JSON shape save_rule takes and export_rules writes. ${WHEN_KINDS_TEXT}`,
       input: { id: z.string().min(1).describe('The rule id.') },
       run: ({ id }) => {
@@ -57,6 +59,7 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'export_rules',
+      effect: 'read',
       description:
         "The rules as an export file's JSON (`{ app, kind: 'rules', version, exportedAt, rules }`), the format import_rules reads and the app's Import accepts. All rules, or only `ids`. Returns the content; it doesn't write a file.",
       input: {
@@ -75,6 +78,7 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'get_rule_history',
+      effect: 'read',
       description:
         'Recent rule runs, newest first: when, what triggered them (`change`: new changes; `sync`: state and day rules after a sync; `schedule`: summary rules at their time, `catch-up` for slots missed while the app was closed), whether it was a dry run, and counts of subjects, matches and actions.',
       input: {
@@ -94,6 +98,7 @@ export function ruleReadTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'preview_rules',
+      calls: ['rules.run'],
       description:
         "A dry run of the rules over the stored data: change rules over the stored changes, state and day rules over the issues and workdays as they are now, summary rules as if their time had come. Returns the engine's result per subject: which rules matched, each condition's trace and what each action would do. Nothing changes and nothing notifies. To apply the rules to the stored changes, use apply_rules (Re-check Inbox).",
       input: {

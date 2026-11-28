@@ -3,6 +3,7 @@
 // door lets through whatever that would turn into one.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { command, mutation, noInput, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Skill, SkillsImportPreview } from '../../skills';
@@ -48,40 +49,48 @@ export const SKILL_COMMANDS = {
 export const SKILL_MUTATIONS = {
   /** Adds a skill (its id made by the caller) at the end of the list. */
   skillCreate: mutation({
+    access: 'setup',
     input: z.object({ skill }),
     touches: touched,
   }),
   /** Updates an existing skill; an unknown id is skipped (deleted meanwhile). */
   skillSave: mutation({
+    access: 'setup',
     input: z.object({ skill }),
     touches: touched,
   }),
   skillDelete: mutation({
+    access: 'setup',
     input: z.object({ ids: z.array(z.string()) }),
     touches: touched,
   }),
   /** Copies a skill right below it, under `newId`. */
   skillDuplicate: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ id: z.string(), newId: z.string() }),
     touches: [topics.skills()],
   }),
   /** The whole list's new order, by id. */
   skillReorder: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({ ids: z.array(z.string()) }),
     touches: [topics.skills()],
   }),
   /** Puts back every default as shipped: missing ones return, changed ones reset. */
   skillRestoreDefaults: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({}),
     touches: [topics.skills()],
   }),
   /** Removes every default skill (Start clean); the user's own stay. */
   skillStartClean: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({}),
     touches: [topics.skills()],
   }),
   /** Adds or replaces skills from an imported file, by id; only `ids` of them when given. */
   skillsImport: mutation({
+    access: windowOnly('setup', 'library'),
     input: z.object({
       skills: z.array(skill),
       ids: z.array(z.string()).optional(),
@@ -93,6 +102,8 @@ export const SKILL_MUTATIONS = {
 export const SKILL_QUERIES = {
   /** Every skill, in list order. */
   skills: query({
+    worker: true,
+    access: 'read',
     input: z.object({}),
     output: typed<Skill[]>(),
     topic: () => topics.skills(),

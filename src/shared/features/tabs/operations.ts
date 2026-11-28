@@ -15,6 +15,7 @@ export const TAB_COMMANDS = {
    * starts with. Returns its id.
    */
   'tabs.open': command({
+    effect: 'local',
     host: 'main',
     title: 'Open in tab',
     input: z.object({
@@ -28,6 +29,8 @@ export const TAB_COMMANDS = {
   }),
   /** Closes tabs by id, or the tabs showing these issues; none: the shown one. */
   'tabs.close': command({
+    keys: 'Mod+W',
+    effect: 'local',
     host: 'main',
     title: 'Close tab',
     palette: { section: 'tabs' },
@@ -44,6 +47,7 @@ export const TAB_COMMANDS = {
    * the shown one.
    */
   'tabs.setPinned': command({
+    effect: 'local',
     host: 'main',
     title: 'Pin',
     input: z.object({
@@ -105,6 +109,7 @@ export const TAB_COMMANDS = {
    * null when none is left.
    */
   'tabs.reopen': command({
+    keys: 'Mod+Shift+T',
     host: 'main',
     title: 'Reopen closed tab',
     palette: { section: 'tabs' },
@@ -126,6 +131,7 @@ export const TAB_COMMANDS = {
   // Tabs (window).
   /** A new tab on the "Open to" page (⌘T, the strip's +). */
   'tabs.new': command({
+    keys: 'Mod+T',
     host: 'window',
     title: 'New tab',
     palette: { section: 'tabs' },
@@ -138,12 +144,14 @@ export const TAB_COMMANDS = {
     input: z.object({ id: z.string() }),
   }),
   'tabs.next': command({
+    keys: 'Mod+Shift+]',
     host: 'window',
     title: 'Next tab',
     palette: { section: 'tabs' },
     input: noInput,
   }),
   'tabs.previous': command({
+    keys: 'Mod+Shift+[',
     host: 'window',
     title: 'Previous tab',
     palette: { section: 'tabs' },
@@ -151,6 +159,7 @@ export const TAB_COMMANDS = {
   }),
   /** Pins or unpins the shown tab. */
   'tabs.togglePin': command({
+    keys: 'Mod+Alt+P',
     host: 'window',
     title: 'Pin/unpin tab',
     palette: { section: 'tabs' },

@@ -35,7 +35,7 @@ import {
   DEFAULT_CONTRAST,
 } from './background';
 import type { PlainCommandId } from './commands';
-import { MOVED_COMMANDS } from './command-moves';
+import { renamedId, renamedKeys } from './renamed';
 import type { BindingId } from './keymap';
 import { accessLevelOf, type AccessLevel } from './access';
 import type { QuickActionPref } from './skills';
@@ -501,20 +501,6 @@ function projectRepos(value: unknown): Record<string, string[]> {
   return result;
 }
 
-/**
- * A command's id as it is now, for shortcuts saved before it moved: Go ›
- * Rules was `nav.flow`, skills were recipes (`recipes.new`,
- * `assistant.runRecipe`, ...), and the overhaul's renames (`MOVED_COMMANDS`:
- * `issue.copyKey` is `issues.copyKey`). An old id that names another command
- * now (`inbox.toggleRead` was the selection's) takes params, so no saved
- * shortcut means the new one.
- */
-export function movedCommandId(id: string): string {
-  if (id === 'nav.flow') return 'nav.rules';
-  const skill = id.replace(/Recipe/g, 'Skill').replace(/recipe/g, 'skill');
-  return MOVED_COMMANDS[skill] ?? skill;
-}
-
 /** The quick actions checklist; null (the shipped defaults) when not a list. */
 function quickActions(value: unknown): QuickActionPref[] | null {
   if (!Array.isArray(value)) return null;
@@ -643,61 +629,6 @@ const LEGACY_SCOPE: Record<string, 'app' | 'account'> = {
   assistantAskBeforeWrite: 'account',
 };
 
-/**
- * MCP tools' names before Nov 2026 (their aliases went after a release), so
- * a saved list of tools switched off still names the tools they are now.
- */
-const OLD_TOOL_NAMES: Readonly<Record<string, string>> = {
-  search: 'search_all',
-  jql_search: 'search_jira',
-  release_readiness: 'get_release_readiness',
-  triage_suggestions: 'get_triage_suggestions',
-  add_link: 'add_web_link',
-  remove_link: 'remove_web_link',
-  changes_propose: 'propose_changes',
-  get_comments: 'get_issue_comments',
-  inbox_mark_read: 'mark_read',
-  inbox_mark_unread: 'mark_unread',
-  inbox_done: 'mark_done',
-  inbox_dismiss: 'mark_not_mine',
-  inbox_snooze: 'snooze',
-  inbox_wake: 'bring_back',
-  log_work: 'add_worklog',
-  handover: 'get_handover',
-  rules_list: 'list_rules',
-  rules_get: 'get_rule',
-  rules_export: 'export_rules',
-  rules_history: 'get_rule_history',
-  rules_run: 'preview_rules',
-  rules_find_status: 'find_status',
-  rules_draft: 'draft_rule',
-  rules_check: 'check_rule',
-  rules_save: 'save_rule',
-  rules_delete: 'delete_rules',
-  rules_toggle: 'set_rules_enabled',
-  rules_reorder: 'reorder_rules',
-  rules_import: 'import_rules',
-  rules_resort: 'apply_rules',
-  tabs_list: 'list_tabs',
-  tabs_open: 'open_tabs',
-  tabs_close: 'close_tabs',
-  tabs_pin: 'pin_tabs',
-  skills_list: 'list_skills',
-  skills_save: 'save_skill',
-  skills_delete: 'delete_skills',
-  chats_list: 'list_chats',
-  chats_get: 'get_chat',
-  chats_delete: 'delete_chats',
-  decisions_list: 'list_decisions',
-  decisions_add: 'add_decision',
-  timers_list: 'list_timers',
-  timer_start: 'start_timer',
-  timer_stop: 'stop_timer',
-  playbooks_list: 'list_playbooks',
-  playbook_plan: 'plan_playbook',
-  settings_get: 'get_settings',
-};
-
 /** The preferences kept in one place (`PREFERENCE_SCOPE`), from any set. */
 export function preferencesIn(
   scope: 'app' | 'account',
@@ -767,12 +698,13 @@ const level = (value: unknown, fallback: number) =>
     : fallback;
 
 export function normalizePreferences(value: unknown): Preferences {
-  const v = (value ?? {}) as Partial<Record<PreferenceKey, unknown>>;
-  // What earlier versions saved under other names.
-  const old = (value ?? {}) as {
-    mcpAllowJql?: unknown;
-    mcpDisabledTools?: unknown;
-  };
+  // What earlier versions saved under other names, under its name now.
+  const v = renamedKeys(
+    'preference',
+    value && typeof value === 'object'
+      ? (value as Record<string, unknown>)
+      : {},
+  ) as Partial<Record<PreferenceKey, unknown>>;
   // `surfaces` (neutral, warm or tinted; before backgrounds) reads as the
   // backgrounds that look like it, until they're saved in its place.
   const before = backgroundsFromSurfaces(
@@ -786,7 +718,7 @@ export function normalizePreferences(value: unknown): Preferences {
   if (v.shortcuts && typeof v.shortcuts === 'object') {
     for (const [id, binding] of Object.entries(v.shortcuts)) {
       if (binding === null || typeof binding === 'string') {
-        shortcuts[movedCommandId(id) as BindingId] = binding;
+        shortcuts[renamedId('command', id) as BindingId] = binding;
       }
     }
   }
@@ -797,7 +729,7 @@ export function normalizePreferences(value: unknown): Preferences {
       ['off', 'Alt+Space', 'Control+Space', 'Shift+CommandOrControl+Space'],
       d.spotlightShortcut,
     ),
-    openTo: oneOf(MOVED_PAGES[String(v.openTo)] ?? v.openTo, OPEN_TO, d.openTo),
+    openTo: oneOf(renamedId('page', String(v.openTo)), OPEN_TO, d.openTo),
     dockBadge: oneOf(v.dockBadge, ['needs_me', 'unread', 'off'], d.dockBadge),
     weekStartsOn: oneOf(v.weekStartsOn, [0, 1, 2, 3, 4, 5, 6], d.weekStartsOn),
     timeFormat: oneOf(v.timeFormat, ['24h', '12h'], d.timeFormat),
@@ -919,10 +851,7 @@ export function normalizePreferences(value: unknown): Preferences {
         : d.mcpPort,
     // Named `mcpAllowJql` and `mcpDisabledTools` before they were every
     // actor's (Nov 2026): a saved one still counts.
-    allowJiraSearch: bool(
-      v.allowJiraSearch ?? old.mcpAllowJql,
-      d.allowJiraSearch,
-    ),
+    allowJiraSearch: bool(v.allowJiraSearch, d.allowJiraSearch),
     browserSites: Array.isArray(v.browserSites)
       ? [
           ...new Set(
@@ -932,19 +861,15 @@ export function normalizePreferences(value: unknown): Preferences {
           ),
         ]
       : d.browserSites,
-    disabledTools: Array.isArray(v.disabledTools ?? old.mcpDisabledTools)
+    disabledTools: Array.isArray(v.disabledTools)
       ? [
           ...new Set(
-            ((v.disabledTools ?? old.mcpDisabledTools) as unknown[])
+            (v.disabledTools as unknown[])
               .filter(
                 (name): name is string => typeof name === 'string' && !!name,
               )
-              // The skills_ tools were recipes_, and old names move to
-              // their new ones (`OLD_TOOL_NAMES`).
-              .map((name) => {
-                const named = name.replace(/^recipes_/, 'skills_');
-                return OLD_TOOL_NAMES[named] ?? named;
-              }),
+              // Old names move to their new ones (renamed.ts).
+              .map((name) => renamedId('tool', name)),
           ),
         ]
       : d.disabledTools,
@@ -987,16 +912,6 @@ export function normalizePreferences(value: unknown): Preferences {
     useCode: bool(v.useCode, d.useCode),
   };
 }
-
-/**
- * Open to's pages as saved before they moved: the Rules page was Flow, Inbox
- * and the Timesheet were `needs-me` and `week`.
- */
-const MOVED_PAGES: Record<string, OpenTo> = {
-  flow: 'rules',
-  'needs-me': 'inbox',
-  week: 'timesheet',
-};
 
 /** Where Open to may open (Settings › General): any sidebar page. */
 const OPEN_TO: readonly OpenTo[] = [
@@ -1078,18 +993,6 @@ export type SettingsSectionId =
   | 'about'
   /** Opened from About › Licenses; not in the nav. */
   | 'licenses';
-
-/**
- * Sections that are gone, and where their rows went: `settings.open` with an
- * old id (a link saved before) opens the new one.
- */
-export const MOVED_SECTIONS: Record<string, SettingsSectionId> = {
-  advanced: 'appearance',
-  flow: 'general',
-  assistant: 'access',
-  integrations: 'access',
-  plugins: 'access',
-};
 
 export interface SettingOption<V = unknown> {
   /** `keys`: the value is an accelerator, drawn for the platform (`acceleratorLabel`). */
@@ -2160,54 +2063,23 @@ export const SETTINGS: SettingsSection[] = [
   },
 ];
 
-/**
- * Row ids that moved, by their old id: `settings.open { row }` with an old
- * one (a link saved before) lights the row where it went.
- */
-export const MOVED_ROWS: Record<string, string> = {
-  'general.spotlightShortcut': 'keyboard.spotlightShortcut',
-  'general.weekStartsOn': 'schedule.weekStartsOn',
-  'general.timeFormat': 'schedule.timeFormat',
-  'general.workingHours': 'schedule.workingHours',
-  'general.breakMinutes': 'schedule.breakMinutes',
-  'general.workingDays': 'schedule.workingDays',
-  'general.daysOff': 'schedule.daysOff',
-  'general.calendarFeed': 'schedule.calendarFeed',
-  'general.calendarFeedStatus': 'schedule.calendarFeed',
-  'advanced.windowFrame': 'appearance.windowFrame',
-  'jira.keepDays': 'data.keepDays',
-  'assistant.useCode': 'repositories.useCode',
-  'assistant.access': 'access.list',
-  'assistant.askBeforeWrite': 'access.askBeforeChanges',
-  'integrations.mcpMode': 'access.mcpServer',
-  'integrations.mcpStatus': 'access.mcpServer',
-  'integrations.mcpAskBeforeWrite': 'access.askBeforeChanges',
-  'integrations.mcpAllowJql': 'access.allowJql',
-  'integrations.mcpPort': 'access.mcpPort',
-  'integrations.mcpClients': 'access.list',
-  'integrations.mcpTools': 'access.tools',
-  'integrations.agentDefault': 'access.agentDefault',
-  'integrations.claudeCodeIn': 'access.claudeCodeIn',
-  'plugins.list': 'access.list',
-  'model.status': 'model.provider',
-  'data.cacheAttachments': 'data.attachmentCache',
-  'data.attachmentsMaxMB': 'data.attachmentCache',
-};
-
 export const settingsSection = (id: SettingsSectionId) =>
   SETTINGS.find((section) => section.id === id) as SettingsSection;
 
-/** A row's id now, for one that moved (`MOVED_ROWS`). */
-export const currentRowId = (rowId: string) => MOVED_ROWS[rowId] ?? rowId;
+/** A row's id now, for one that moved (renamed.ts). */
+export const currentRowId = (rowId: string) => renamedId('settingsRow', rowId);
 
-/** A section's id now, for one that went (`MOVED_SECTIONS`); else none. */
+/** A section's id now, for one that went (renamed.ts); else none. */
 export function currentSectionId(
   id: string | undefined,
 ): SettingsSectionId | undefined {
   if (!id) return undefined;
   if (SETTINGS.some((section) => section.id === id))
     return id as SettingsSectionId;
-  return MOVED_SECTIONS[id];
+  const moved = renamedId('settingsSection', id);
+  return SETTINGS.some((section) => section.id === moved)
+    ? (moved as SettingsSectionId)
+    : undefined;
 }
 
 /** The section holding a row (`settings.open`'s target), moved ones too. */

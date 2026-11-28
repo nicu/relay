@@ -40,6 +40,7 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'add_comment',
+      calls: ['issueCommentAdd'],
       // Any caller on a draft; on others it needs write mode (in `write`).
       description:
         'Comments on an issue as the user. Shows in the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it waits with the draft and is posted after it is created.',
@@ -76,6 +77,7 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'edit_comment',
+      calls: ['issueCommentEdit'],
       description:
         "Replaces the text of one of the user's own comments. Changes the app at once and syncs to Jira in the background. May wait for approval.",
       input: fieldsOf(ISSUE_MUTATIONS.issueCommentEdit, {
@@ -110,6 +112,7 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'delete_comment',
+      calls: ['issueCommentDelete'],
       description:
         "Deletes one of the user's own comments. Gone from the app at once; deleted in Jira in the background. May wait for approval.",
       input: fieldsOf(ISSUE_MUTATIONS.issueCommentDelete, {

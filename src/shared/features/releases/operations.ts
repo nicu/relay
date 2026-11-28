@@ -28,6 +28,7 @@ const selection = z.object({ key, keys: keys.optional() });
 export const RELEASE_MUTATIONS = {
   /** Sets one line of a release's notes; null puts the issue's summary back. */
   releaseNoteEdit: mutation({
+    access: 'local',
     input: z.object({
       project,
       release,
@@ -45,6 +46,8 @@ export const RELEASE_QUERIES = {
    * notes draft as edited here (`shared/release-readiness.ts`).
    */
   releaseReadiness: query({
+    worker: true,
+    access: 'read',
     input: z.object({ project, release }),
     output: typed<ReleaseReadinessPage>(),
     topic: ({ project }) => topics.list(projectList(project)),
@@ -56,6 +59,8 @@ export const RELEASE_QUERIES = {
    * `list:release:#4.2`, fetched on first read).
    */
   releasePage: query({
+    worker: true,
+    access: 'read',
     input: z.object({ release }),
     output: typed<ReleasePage>(),
     topic: ({ release }) => topics.list(releaseList(releaseKey(release))),
@@ -67,6 +72,8 @@ export const RELEASE_QUERIES = {
    * has no row; its issues still count in `children`.
    */
   releaseRoadmap: query({
+    worker: true,
+    access: 'read',
     input: z.object({ release }),
     output: typed<ReleaseRoadmap>(),
     topic: ({ release }) => topics.list(releaseList(releaseKey(release))),
@@ -76,6 +83,8 @@ export const RELEASE_QUERIES = {
    * (`upcomingReleases`): what Go to Release offers.
    */
   releases: query({
+    worker: true,
+    access: 'read',
     input: none,
     output: typed<UpcomingRelease[]>(),
     topic: () => topics.releases(),
@@ -85,6 +94,8 @@ export const RELEASE_QUERIES = {
    * merged, in date order (`releaseLanes`).
    */
   releaseLanes: query({
+    worker: true,
+    access: 'read',
     input: none,
     output: typed<ReleaseLane[]>(),
     topic: () => topics.releases(),
@@ -163,6 +174,9 @@ export const RELEASE_COMMANDS = {
   }),
   /** The shown release's selected issues to the next release. */
   'releases.moveToNextSelected': command({
+    // A project's shown release (release readiness): its selected issues to
+    // the next release or into this one, reopen one, copy its notes.
+    keys: 'Mod+Alt+V',
     host: 'window',
     title: 'Move to next release',
     palette: {
@@ -174,6 +188,7 @@ export const RELEASE_COMMANDS = {
   }),
   /** The selected issues into the shown release. */
   'releases.addSelected': command({
+    keys: 'Mod+Alt+Shift+V',
     host: 'window',
     title: 'Add to this release',
     palette: {
@@ -185,6 +200,7 @@ export const RELEASE_COMMANDS = {
   }),
   /** The selected done issue back to work (`releases.reopen`). */
   'releases.reopenSelected': command({
+    keys: 'Mod+Alt+Shift+O',
     host: 'window',
     title: 'Reopen',
     palette: {
@@ -196,6 +212,7 @@ export const RELEASE_COMMANDS = {
   }),
   /** Copies the shown release's notes (`releases.copyNotes`). */
   'releases.copyNotesSelected': command({
+    keys: 'Mod+Alt+Shift+L',
     host: 'window',
     title: 'Copy release notes',
     palette: {

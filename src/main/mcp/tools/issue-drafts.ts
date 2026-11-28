@@ -27,6 +27,9 @@ import {
 const createIssueDraft = (deps: McpToolDeps) =>
   tool({
     name: 'create_issue_draft',
+    calls: ['issueCreate', 'issueAssign'],
+    // Less than what it calls: a new draft issue stays in Relay.
+    effect: 'draft',
     description:
       "Makes a draft issue: shown in the app (My work's Drafts) under a `D-…` (D-1, D-2) key, nothing sent to Jira until the user publishes it, so any agent may make one, read-only too. Give the project's key, the issue type's name (Task, Bug, Story…; the project's own), a title, and optionally a description (Markdown), an epic's key, who it's for, and its other fields at once (`fields`, as set_fields takes them): one call makes a whole draft. Change it later with set_fields, assign_issue and add_comment on the key it returns (no approval on drafts). Suggest several drafts from a conversation by calling it once each.",
     input: {
@@ -127,6 +130,7 @@ export function issueDraftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'list_issue_drafts',
+      effect: 'read',
       description:
         "The draft issues the app holds (made in the app or by agents, not in Jira yet), newest last: each one's `D-…` (D-1, D-2) key, type, title, assignee and epic. get_issue reads one in full.",
       input: {},
@@ -140,6 +144,7 @@ export function issueDraftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'publish_issue_drafts',
+      calls: ['issueDraftPublish'],
       description:
         'Publishes draft issues: each goes to Jira as a new issue with the fields set on it (its comments, files and status after), and gets its Jira key. May wait for approval.',
       input: fieldsOf(ISSUE_MUTATIONS.issueDraftPublish, {
@@ -164,6 +169,7 @@ export function issueDraftTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'discard_issue_drafts',
+      calls: ['issueDraftDiscard'],
       description:
         'Discards draft issues and everything on them (the user can undo it). Only drafts: nothing in Jira changes.',
       input: fieldsOf(ISSUE_MUTATIONS.issueDraftDiscard, {

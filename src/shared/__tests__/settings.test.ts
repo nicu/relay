@@ -1,3 +1,4 @@
+import { RENAMED, renamedId } from '../renamed';
 import { describe, expect, it } from 'vitest';
 import {
   currentSectionId,
@@ -5,8 +6,6 @@ import {
   SETTINGS_NAV,
   DEFAULT_PREFERENCES,
   mergePreferences,
-  movedCommandId,
-  MOVED_ROWS,
   normalizePreferences,
   rowShown,
   searchGroups,
@@ -54,7 +53,9 @@ describe('settings sections', () => {
   });
 
   it('every moved row points at a row that exists', () => {
-    for (const [from, to] of Object.entries(MOVED_ROWS)) {
+    for (const [from, to] of Object.entries(RENAMED.settingsRow).map(
+      ([from, { to }]) => [from, to] as const,
+    )) {
       expect(
         rows.some((each) => each.id === from),
         from,
@@ -288,25 +289,28 @@ describe('Access preferences from before (never widening)', () => {
 describe('settings saved while skills were recipes', () => {
   it('keeps their shortcuts, quick actions and disabled MCP tools', () => {
     const prefs = normalizePreferences({
-      shortcuts: { 'recipes.new': 'Mod+Shift+N', 'nav.flow': 'Mod+9' },
+      shortcuts: { 'recipes.new': 'Mod+Shift+N' },
       quickActions: [{ recipeId: 'summary', enabled: true }],
       disabledTools: ['recipes_delete'],
     });
-    expect(prefs.shortcuts).toEqual({
-      'automation.new': 'Mod+Shift+N',
-      'nav.rules': 'Mod+9',
-    });
+    expect(prefs.shortcuts).toEqual({ 'automation.new': 'Mod+Shift+N' });
     expect(prefs.quickActions).toEqual([{ skillId: 'summary', enabled: true }]);
     expect(prefs.disabledTools).toEqual(['delete_skills']);
   });
 
   it('moves a command id to its new name', () => {
-    expect(movedCommandId('assistant.runRecipe')).toBe('assistant.runSkill');
-    expect(movedCommandId('issues.copyKey')).toBe('issues.copyKey');
-    expect(movedCommandId('issue.copyKey')).toBe('issues.copyKey');
-    expect(movedCommandId('week.showDay')).toBe('timesheet.showDay');
-    expect(movedCommandId('inbox.toggleRead')).toBe('inbox.toggleReadSelected');
-    expect(movedCommandId('assistant.minimise')).toBe('assistant.minimize');
+    expect(renamedId('command', 'assistant.runRecipe')).toBe(
+      'assistant.runSkill',
+    );
+    expect(renamedId('command', 'issues.copyKey')).toBe('issues.copyKey');
+    expect(renamedId('command', 'issue.copyKey')).toBe('issues.copyKey');
+    expect(renamedId('command', 'week.showDay')).toBe('timesheet.showDay');
+    expect(renamedId('command', 'inbox.toggleRead')).toBe(
+      'inbox.toggleReadSelected',
+    );
+    expect(renamedId('command', 'assistant.minimise')).toBe(
+      'assistant.minimize',
+    );
   });
 });
 
@@ -340,6 +344,8 @@ describe('Sync every', () => {
 
 describe('shortcuts saved for a command that became a variant', () => {
   it('binds Switch to account 3 as accounts.switchTo#3', () => {
-    expect(movedCommandId('accounts.switch3')).toBe('accounts.switchTo#3');
+    expect(renamedId('command', 'accounts.switch3')).toBe(
+      'accounts.switchTo#3',
+    );
   });
 });

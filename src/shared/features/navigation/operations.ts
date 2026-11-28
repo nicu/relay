@@ -14,6 +14,8 @@ export const NAVIGATION_COMMANDS = {
    * list, the epic, the open issue, its comments, the inbox, worklogs).
    */
   'view.refresh': command({
+    // ⌘R: run again: what's shown, read again from Jira.
+    keys: 'Mod+R',
     host: 'window',
     title: 'Refresh',
     palette: {
@@ -55,6 +57,7 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** Opens Recently viewed, under the title bar's clock: any page, newest first. */
   'nav.recent': command({
+    keys: 'Mod+Shift+H',
     host: 'window',
     title: 'Recently viewed',
     palette: { section: 'go' },
@@ -62,6 +65,7 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** ⌘P: go to an issue, recent first. */
   'view.quickOpen': command({
+    keys: 'Mod+P',
     host: 'window',
     title: 'Go to issue…',
     palette: { section: 'go' },
@@ -70,6 +74,7 @@ export const NAVIGATION_COMMANDS = {
 
   // Window UI
   'view.toggleSidebar': command({
+    keys: 'Mod+\\',
     host: 'window',
     title: 'Show/hide sidebar',
     palette: { section: 'view' },
@@ -77,6 +82,7 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** Closes the sidebar entirely (no rail), or opens it as it was. */
   'view.toggleSidebarClosed': command({
+    keys: 'Mod+Alt+Shift+\\',
     host: 'window',
     title: 'Close sidebar completely',
     palette: { section: 'view', keywords: 'hide sidebar rail open show' },
@@ -108,6 +114,7 @@ export const NAVIGATION_COMMANDS = {
     input: z.object({ key: z.string().optional() }).optional(),
   }),
   'view.toggleSidePanel': command({
+    keys: 'Mod+I',
     host: 'window',
     title: 'Show/hide side panel',
     palette: { section: 'view' },
@@ -129,6 +136,7 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** Opens ⌘K (closes it if open); with `query`, open with that typed. */
   'view.focusSearch': command({
+    keys: 'Mod+K',
     host: 'window',
     title: 'Search or run command',
     input: z.object({ query: z.string().optional() }).optional(),
@@ -138,6 +146,9 @@ export const NAVIGATION_COMMANDS = {
    * when open. Every page and the side panel; matches are highlighted.
    */
   'page.find': command({
+    // ⌘F: find in the page, on every page; ⌘G its next match, ⇧⌘G the
+    // previous (⇧↵ in the bar too).
+    keys: 'Mod+F',
     host: 'window',
     title: 'Find…',
     palette: {
@@ -149,6 +160,7 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** The find bar's next match (⌘G, ↵ in the bar), wrapping round. */
   'page.findNext': command({
+    keys: 'Mod+G',
     host: 'window',
     title: 'Find next',
     palette: { section: 'view', keywords: 'search text find in page again' },
@@ -156,6 +168,7 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** The find bar's previous match (⇧↵ in the bar), wrapping round. */
   'page.findPrevious': command({
+    keys: 'Mod+Shift+G',
     host: 'window',
     title: 'Find previous',
     palette: { section: 'view', keywords: 'search text find in page back' },
@@ -168,12 +181,15 @@ export const NAVIGATION_COMMANDS = {
     input: noInput,
   }),
   'nav.back': command({
+    // Back and forward in the shown tab; Recently viewed, any page.
+    keys: 'Mod+[',
     host: 'window',
     title: 'Back',
     palette: { section: 'go' },
     input: noInput,
   }),
   'nav.forward': command({
+    keys: 'Mod+]',
     host: 'window',
     title: 'Forward',
     palette: { section: 'go' },
@@ -187,12 +203,16 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** The pages, each its own command so each has a shortcut (⌘1–⌘7). */
   'nav.inbox': command({
+    // The pages: the sidebar's in its order, then the ones reached elsewhere.
+    // The work pages, in the sidebar's order (shared/pages.ts › WORK_PAGES).
+    keys: 'Mod+1',
     host: 'window',
     title: 'Inbox',
     palette: { section: 'go' },
     input: noInput,
   }),
   'nav.myWork': command({
+    keys: 'Mod+2',
     host: 'window',
     title: 'My work',
     palette: { section: 'go' },
@@ -200,6 +220,7 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** Open issues in the site's projects that nobody has (docs/plans/projects.md). */
   'nav.triage': command({
+    keys: 'Mod+3',
     host: 'window',
     title: 'Triage',
     palette: {
@@ -213,6 +234,7 @@ export const NAVIGATION_COMMANDS = {
    * release with their issues (docs/plans/releases-page.md).
    */
   'nav.releases': command({
+    keys: 'Mod+6',
     host: 'window',
     title: 'Releases',
     palette: {
@@ -222,12 +244,14 @@ export const NAVIGATION_COMMANDS = {
     input: noInput,
   }),
   'nav.timesheet': command({
+    keys: 'Mod+4',
     host: 'window',
     title: 'Timesheet',
     palette: { section: 'go' },
     input: noInput,
   }),
   'nav.activity': command({
+    keys: 'Mod+5',
     host: 'window',
     title: 'Activity',
     palette: { section: 'go', keywords: 'heatmap commits git signals' },
@@ -240,6 +264,7 @@ export const NAVIGATION_COMMANDS = {
     input: noInput,
   }),
   'nav.assistant': command({
+    keys: 'Mod+7',
     host: 'window',
     title: 'Assistant',
     palette: { section: 'go', keywords: 'conversations ai chat' },
@@ -319,6 +344,10 @@ export const NAVIGATION_COMMANDS = {
    * From ⌘K, the open item.
    */
   'list.toggleSelect': command({
+    // View keys of every list (Inbox, issue lists and boards), handled by
+    // the list with focus: the row under the cursor, or the selection. Open
+    // in browser and Copy link also work on the issue the window shows.
+    keys: 'X',
     host: 'window',
     title: 'Select/deselect',
     palette: { section: 'view', title: 'Select/deselect item' },
@@ -331,6 +360,7 @@ export const NAVIGATION_COMMANDS = {
    * panel and its Assistant).
    */
   'list.clearSelection': command({
+    keys: 'Escape',
     host: 'window',
     title: 'Deselect all',
     palette: { section: 'view', keywords: 'clear selection none unselect' },
@@ -372,6 +402,8 @@ export const NAVIGATION_COMMANDS = {
   }),
   /** Closes the window it's run from. */
   'window.close': command({
+    // ⌘W closes the shown tab, as in a browser; ⇧⌘W the window.
+    keys: 'Mod+Shift+W',
     host: 'main',
     title: 'Close window',
     input: noInput,

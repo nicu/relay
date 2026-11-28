@@ -10,6 +10,8 @@ import {
 } from '../commands';
 import { MUTATION_TOPICS, paramsOfMutation } from '../data/mutations';
 import { topics } from '../data/topics';
+import { QUERY_DEFINITIONS } from '../data/queries';
+import { WORKER_QUERIES } from '../data/read-worker';
 import { TIMER_COMMANDS, TIMER_MUTATIONS } from '../features/timers/operations';
 
 describe('a defined command', () => {
@@ -88,5 +90,14 @@ describe('the palette', () => {
       const keysOf = spec.palette?.keysOf;
       if (keysOf) expect(isCommandId(keysOf), keysOf).toBe(true);
     }
+  });
+});
+
+describe('the read worker', () => {
+  it('answers exactly the queries whose definitions say so', () => {
+    const marked = Object.entries(QUERY_DEFINITIONS)
+      .filter(([, definition]) => definition.worker)
+      .map(([name]) => name);
+    expect([...WORKER_QUERIES].sort()).toEqual(marked.sort());
   });
 });

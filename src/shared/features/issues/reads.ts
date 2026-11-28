@@ -52,6 +52,8 @@ const none = z.object({});
 export const ISSUE_QUERIES = {
   /** Issues in one of the app's lists, most recently updated first. */
   issueList: query({
+    worker: true,
+    access: 'read',
     input: z.object({ view }),
     output: typed<Issue[]>(),
     topic: ({ view }) => topics.list(view),
@@ -62,6 +64,8 @@ export const ISSUE_QUERIES = {
    * Timeline. From stored events only, so offline too.
    */
   issueTimes: query({
+    worker: true,
+    access: 'read',
     // The read keeps the strings of an array and ignores anything else.
     input: z.object({ keys: typed<string[]>() }),
     output: typed<Record<string, IssueTimes>>(),
@@ -73,6 +77,8 @@ export const ISSUE_QUERIES = {
    * first, with an excerpt when the match is in the description or comments.
    */
   searchIssues: query({
+    worker: true,
+    access: 'read',
     input: z.object({ text, limit }),
     output: typed<Page<IssueSearchResult>>(),
     topic: () => topics.search(),
@@ -82,6 +88,8 @@ export const ISSUE_QUERIES = {
    * typed first, then the newest: a menu's field (`#`), fast as you type.
    */
   findIssues: query({
+    worker: true,
+    access: 'read',
     input: z.object({ text, limit }),
     output: typed<Page<Issue>>(),
     topic: () => topics.search(),
@@ -93,6 +101,8 @@ export const ISSUE_QUERIES = {
    * newest (`shared/search-page.ts`).
    */
   searchComments: query({
+    worker: true,
+    access: 'read',
     input: z.object({ text, limit }),
     output: typed<Page<CommentSearchHit>>(),
     topic: () => topics.search(),
@@ -103,6 +113,8 @@ export const ISSUE_QUERIES = {
    * time.
    */
   comments: query({
+    worker: true,
+    access: 'read',
     input: z.object({
       author: z.string().optional(),
       mentions: z.string().optional(),
@@ -118,12 +130,16 @@ export const ISSUE_QUERIES = {
   }),
   /** Statuses of the projects the user has issues in. */
   projectStatuses: query({
+    worker: true,
+    access: 'read',
     input: none,
     output: typed<ProjectStatuses[]>(),
     topic: () => topics.statuses(),
   }),
   /** Desktop notifications shown, newest first, a page at a time (`before`: an id). */
   notifications: query({
+    worker: true,
+    access: 'read',
     input: z.object({ limit, before: z.number().optional() }),
     output: typed<Page<NotificationEntry>>(),
     topic: () => topics.notifications(),
@@ -133,6 +149,8 @@ export const ISSUE_QUERIES = {
    * and the rules that decided it.
    */
   issueActivity: query({
+    worker: true,
+    access: 'read',
     input: byKey,
     output: typed<InboxEvent[]>(),
     topic: () => topics.inbox(),
@@ -143,6 +161,8 @@ export const ISSUE_QUERIES = {
    * links added in the app, and recent activity.
    */
   issueDetails: query({
+    worker: true,
+    access: 'read',
     input: byKey,
     output: typed<IssueDetails | null>(),
     topic: ({ key }) => topics.issue(key),
@@ -152,6 +172,8 @@ export const ISSUE_QUERIES = {
    * history: for reading a value or building a menu.
    */
   issueFields: query({
+    worker: true,
+    access: 'read',
     input: byKey,
     output: typed<IssueFields | null>(),
     topic: ({ key }) => topics.issue(key),
@@ -161,6 +183,8 @@ export const ISSUE_QUERIES = {
    * read) and what they add up to: progress by status, releases.
    */
   epicPage: query({
+    worker: true,
+    access: 'read',
     input: byKey,
     output: typed<EpicPage>(),
     topic: ({ key }) => topics.list(epicList(key)),
@@ -172,6 +196,8 @@ export const ISSUE_QUERIES = {
    * while the burn-up draws a status line, so only that read fetches them.
    */
   statusHistory: query({
+    worker: true,
+    access: 'read',
     input: z.object({ list: view }),
     output: typed<Record<string, StatusMove[]>>(),
     topic: ({ list }) => topics.statusHistory(list),
@@ -182,6 +208,8 @@ export const ISSUE_QUERIES = {
    * epics' stored lists (`projectSummary`).
    */
   projectPage: query({
+    worker: true,
+    access: 'read',
     input: byKey,
     output: typed<ProjectPage>(),
     topic: ({ key }) => topics.list(projectList(key)),
@@ -191,12 +219,16 @@ export const ISSUE_QUERIES = {
    * in the screen's order (topic `issue:KEY`, read with the issue).
    */
   issueRichFields: query({
+    worker: true,
+    access: 'read',
     input: byKey,
     output: typed<IssueRichField[]>(),
     topic: ({ key }) => topics.issue(key),
   }),
   /** The site's rich-text custom fields (a skill's target picker). */
   richTextFields: query({
+    worker: true,
+    access: 'read',
     input: none,
     output: typed<RichTextField[]>(),
     topic: () => topics.settings(),
@@ -206,12 +238,16 @@ export const ISSUE_QUERIES = {
    * null when it hasn't: what an MCP approval calls them.
    */
   person: query({
+    worker: true,
+    access: 'read',
     input: z.object({ id: z.string() }),
     output: typed<Person | null>(),
     topic: () => topics.search(),
   }),
   /** Everyone the app has seen in Jira, the most often seen first. */
   people: query({
+    worker: true,
+    access: 'read',
     input: none,
     output: typed<Person[]>(),
     topic: () => topics.search(),
@@ -223,6 +259,8 @@ export const ISSUE_QUERIES = {
    * linked to this one. Topic `search`, as any issue's text may name it.
    */
   issueMentions: query({
+    worker: true,
+    access: 'read',
     input: byKey,
     output: typed<IssueMention[]>(),
     topic: () => topics.search(),
@@ -235,6 +273,7 @@ export const ISSUE_READ_COMMANDS = {
    * then Jira's user search when online (at most `limit`, default 8).
    */
   'people.search': command({
+    effect: 'read',
     host: 'main',
     title: 'Find people',
     input: z.object({ query: z.string(), limit: z.number().optional() }),

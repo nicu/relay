@@ -54,6 +54,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'browser_tabs',
+      calls: ['browser.tabs'],
       description:
         "The tabs open in the user's browser on sites Relay's extension is turned on for, the active ones first: each tab's id, URL, title and the WebMCP tools its page exposed when last read (name, description, input schema). Start here to find the page to act on; no tabs means no browser is connected or no site is turned on.",
       input: {},
@@ -62,6 +63,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_page_tools',
+      calls: ['browser.pageTools'],
       description:
         "A tab's WebMCP tools, read from the page now: each tool's name, description, input schema and annotations. The tools change as the page does (each step of a flow can offer different ones).",
       input: fieldsOf(BROWSER_COMMANDS['browser.pageTools'], { tab }),
@@ -70,6 +72,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_open',
+      calls: ['browser.open'],
       description: `Opens a URL in the user's browser: in \`tab\`, or without one in a new tab. Only on sites turned on in Relay's extension (it refuses others). Waits for the page and returns its WebMCP tools, so you can go on from there. Use it to start a flow (the site's home or search page) or reach a page no tool leads to. ${ASKS_PER_SITE}`,
       input: fieldsOf(BROWSER_COMMANDS['browser.open'], {
         url: z.string().url().describe('An http or https URL.'),
@@ -91,6 +94,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_back',
+      calls: ['browser.back'],
       description: `Goes back a page in a tab, as the browser's Back does, and returns that page's WebMCP tools. ${ASKS_PER_SITE}`,
       input: fieldsOf(BROWSER_COMMANDS['browser.back'], { tab }),
       run: async ({ tab }, caller) =>
@@ -104,6 +108,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_wait_for_user',
+      effect: 'read',
       description:
         "Hands a step to the user, in their browser: a payment, a 3-D Secure check, a captcha, a sign-in, anything you mustn't or can't do. The extension's popup and Relay show `message` (say exactly what to do), and this waits until the page moves on (another URL or other tools), the user presses Done, or `timeoutSeconds` pass (600 by default, at most 1800). Returns the page's tools then and what ended the wait; on `timed out`, ask the user before going on.",
       input: fieldsOf(BROWSER_COMMANDS['browser.waitForUser'], {
@@ -133,6 +138,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_page_call',
+      calls: ['browser.pageCall'],
       description:
         "Runs one of a page's WebMCP tools with `input` (an object fitting its input schema), as the site's own code does it. Returns the tool's result (text, or null when it navigated to another page), the tab's URL after, and the page's tools then, so the next step's tools are there without asking. It acts on the site for real, so it may wait for the user's approval (`status: \"pending\"`, see get_request).",
       input: fieldsOf(BROWSER_COMMANDS['browser.pageCall'], {
@@ -153,6 +159,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_snapshot',
+      calls: ['browser.snapshot'],
       description:
         'Reads a tab\'s page as an outline of its accessibility tree: a line per element that means something (`- button "Book" [ref=12]`, its value and states), indented by depth, each with the ref browser_click, browser_type and the rest act on. Read it before acting, and again after (each act returns it too). For a page without WebMCP tools, or one whose tools don\'t do the step.',
       input: fieldsOf(BROWSER_COMMANDS['browser.snapshot'], { tab }),
@@ -162,6 +169,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     ...actTools(deps),
     tool({
       name: 'attach_capture',
+      calls: ['captures.attach'],
       description:
         "Attaches a capture (a screenshot, a recording's HAR and console, a video: the `capture` id browser_screenshot, browser_record_stop and browser_video_stop return) to an issue as files, through Relay's outbox, as evidence for a bug. A recording that kept its secrets (redact: false) is refused. It changes Jira, so it may wait for the user's approval (`status: \"pending\"`, see get_request).",
       input: {
@@ -179,6 +187,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_wait_for_tools',
+      effect: 'read',
       description:
         "Waits until a tab's page exposes WebMCP tools (other than those named in `except`, the ones it had), up to `timeoutSeconds` (10 by default, at most 60): for a page still loading or changing step on its own. Returns its tools then, and whether it timed out.",
       input: {
@@ -224,6 +233,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_screenshot',
+      effect: 'read',
       description:
         "A picture of a tab: what it shows (its viewport) by default, the whole page with `fullPage`, or one element by CSS `selector` or by `text` (the smallest element showing those words). To check what a page looks like after a step, or to show a part of it. Relay keeps it in its captures folder (`path`, on the user's computer). The tab must be the one shown in its window.",
       input: fieldsOf(BROWSER_COMMANDS['browser.screenshot'], {
@@ -304,6 +314,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_record_start',
+      calls: ['browser.recordStart'],
       description: `Starts recording a tab's network (every request and response) and console (messages, uncaught exceptions, Chrome's own errors) until browser_record_stop. Use it to reproduce a bug: start, walk the steps with the page's tools, stop. \`bodies\` keeps text responses' bodies (JSON, HTML), up to 512 KB each. Chrome shows its debugging bar meanwhile. ${ASKS_PER_SITE}`,
       input: fieldsOf(BROWSER_COMMANDS['browser.recordStart'], {
         tab,
@@ -323,6 +334,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_record_stop',
+      effect: 'read',
       description:
         "Stops recording a tab and keeps a HAR of its network and its console in Relay's captures folder (`path`, `consolePath`, on the user's computer). By default the HAR leaves out analytics and trackers, images, fonts, media, CORS preflights, data/blob URLs and extensions' requests, and redacts secrets (auth and cookie headers, token-like query parameters and JSON fields). Returns what went wrong in short: failed requests (errors, 4xx, 5xx), the slowest, console errors, and what was left out.",
       input: {
@@ -386,6 +398,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_video_start',
+      calls: ['browser.videoStart'],
       description: `Starts a video of what a tab shows, until browser_video_stop (or the user stops it in the extension, or 10 minutes pass): to record a walkthrough or a bug as it happens, whoever acts on the page (you through its tools, a script, the user). Up to \`maxWidth\` × \`maxHeight\` (1280 by default) at \`fps\` (30). Chrome shows its debugging bar meanwhile; only a tab on screen paints frames. ${ASKS_PER_SITE}`,
       input: fieldsOf(BROWSER_COMMANDS['browser.videoStart'], {
         tab,
@@ -430,6 +443,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'browser_video_stop',
+      effect: 'read',
       description:
         "Stops a tab's video and keeps it in Relay's captures folder as MP4 (`path`, on the user's computer): its length, size in pixels and in megabytes.",
       input: fieldsOf(BROWSER_COMMANDS['browser.videoStop'], { tab }),
@@ -477,6 +491,7 @@ function actTools(deps: McpToolDeps): McpToolDef[] {
   ) =>
     tool({
       name,
+      calls: ['browser.act'],
       description: `${description} Returns the page's snapshot after. ${ASKS_PER_SITE}`,
       input: {
         ...fieldsOf(BROWSER_COMMANDS['browser.act'], { tab }),

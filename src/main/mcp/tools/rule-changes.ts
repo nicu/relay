@@ -39,6 +39,8 @@ function saveCall(rule: Rule, existing: Rule | undefined, apply?: boolean) {
 const rulesSave = (deps: McpToolDeps) =>
   tool({
     name: 'save_rule',
+    calls: ['ruleCreate', 'ruleSave', 'rulesImport'],
+    assistantLeftOut: 'proposes',
     description: `Adds a rule (at the top of the list) or replaces the one with the same id, from a rule object as draft_rule or get_rule returns it; omit \`id\` to add a new one. ${WHEN_KINDS_TEXT} What its \`when\` doesn't allow is dropped (event rows on other kinds, Hide or Clear off change rules, Jira actions on day rules, ...); get_rule shows what was saved. The last step after draft_rule and check_rule: when the check found a duplicate, save nothing; when it found \`extends\`, save that rule with the new keys added to its Issue is instead. Statuses are matched to this Jira site's by id, then name; a rule naming an unknown status is saved turned off with a problem. \`apply\` answers check_rule's \`impact\`: true also re-decides the stored changes of the last 30 days with it, in the same change; otherwise it applies to new changes only. May wait for approval.`,
     input: {
       rule: z
@@ -74,6 +76,8 @@ const rulesSave = (deps: McpToolDeps) =>
 const rulesImport = (deps: McpToolDeps) =>
   tool({
     name: 'import_rules',
+    calls: ['rulesImport'],
+    assistantLeftOut: 'proposes',
     description:
       "Adds rules from an export file's content (export_rules's `file`, as an object or a JSON string, or just an array of rules), replacing rules with the same id; only `ids` of them when given. Statuses are matched to this site's; unknown ones leave a rule off with a problem. May wait for approval.",
     input: {
@@ -129,6 +133,8 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'delete_rules',
+      calls: ['ruleDelete'],
+      assistantLeftOut: 'proposes',
       description:
         "Deletes rules. Built-in rules can't be deleted, only turned off with set_rules_enabled. May wait for approval.",
       input: fieldsOf(RULE_MUTATIONS.ruleDelete, { ids: ruleIds }),
@@ -152,6 +158,8 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'set_rules_enabled',
+      calls: ['ruleToggle'],
+      assistantLeftOut: 'proposes',
       description: 'Turns rules on or off. May wait for approval.',
       input: fieldsOf(RULE_MUTATIONS.ruleToggle, {
         ids: ruleIds,
@@ -182,6 +190,8 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'reorder_rules',
+      calls: ['ruleReorder'],
+      assistantLeftOut: 'proposes',
       description:
         'Sets the order rules run in (top first), by id. Rules left out keep their order after the ones given. May wait for approval.',
       input: { ids: ruleIds.describe('Rule ids in the new order.') },
@@ -209,6 +219,8 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'apply_rules',
+      calls: ['rulesResort'],
+      assistantLeftOut: 'proposes',
       description:
         'Re-check Inbox: re-decides the stored changes with the current rules (normally rule changes apply to new changes only). Brings in what a rule sends to Inbox and takes out what no rule sends there any more (a rule turned off, edited or deleted, or one that hides or clears it). Done and Not mine stay done. No notifications or Jira changes. May wait for approval.',
       input: {},

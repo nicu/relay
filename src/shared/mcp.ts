@@ -54,7 +54,8 @@ export const mcpToolGroup = (name: string) =>
 
 /**
  * A tool the server can offer, for Settings to tick on or off, with its
- * effect (`TOOL_EFFECTS`): who gets it and whether it asks first.
+ * effect (its `mode`, as its `tool({...})` definition says): who gets it
+ * and whether it asks first.
  */
 export interface McpToolInfo {
   name: string;

@@ -2,6 +2,7 @@
 // Assistant page's list, one chat with its messages, and deleting them.
 
 import { z } from 'zod';
+import { windowOnly } from '../../access';
 import { mutation, oneOf, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import { repoChoice } from '../assistant/operations';
@@ -38,6 +39,7 @@ export const CONVERSATION_MUTATIONS = {
    * page's own delete, so undo puts you back on it).
    */
   conversationDelete: mutation({
+    access: 'setup',
     input: z.object({
       ids: z.array(z.string()),
       reopen: z.string().optional(),
@@ -46,6 +48,7 @@ export const CONVERSATION_MUTATIONS = {
   }),
   /** Renames, picks repositories, or changes the context chips. */
   conversationUpdate: mutation({
+    access: windowOnly('setup', 'records'),
     input: z.object({
       id: z.string(),
       title: z.string().optional(),
@@ -56,21 +59,25 @@ export const CONVERSATION_MUTATIONS = {
   }),
   /** Replaces a draft's text, or a plain answer's (Edit). */
   messageDraftEdit: mutation({
+    access: windowOnly('local', 'records'),
     input: z.object({ id: z.string(), text: z.string() }),
     touches: [topics.conversations()],
   }),
   /** Removes an answer from its conversation (a plain answer's Discard). */
   messageDelete: mutation({
+    access: windowOnly('setup', 'records'),
     input: z.object({ id: z.string() }),
     touches: [topics.conversations()],
   }),
   /** Discards a draft, or brings a discarded one back (`draft`). */
   messageDraftState: mutation({
+    access: windowOnly('local', 'records'),
     input: z.object({ id: z.string(), state: z.enum(['draft', 'discarded']) }),
     touches: [topics.conversations()],
   }),
   /** Dismisses an answer's rule card, or brings a dismissed one back. */
   messageRuleState: mutation({
+    access: windowOnly('local', 'records'),
     input: z.object({
       id: z.string(),
       state: z.enum(['proposed', 'dismissed']),
@@ -82,12 +89,16 @@ export const CONVERSATION_MUTATIONS = {
 export const CONVERSATION_QUERIES = {
   /** Conversations, most recently updated first, filtered for the Assistant page. */
   conversations: query({
+    worker: true,
+    access: 'read',
     input: z.object({ filter: filter.optional() }),
     output: typed<ConversationSummary[]>(),
     topic: () => topics.conversations(),
   }),
   /** One conversation with its messages; null when it's gone. */
   conversation: query({
+    worker: true,
+    access: 'read',
     input: z.object({ id: z.string() }),
     output: typed<ConversationDetail | null>(),
     topic: () => topics.conversations(),

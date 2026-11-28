@@ -30,6 +30,7 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'list_skills',
+      effect: 'read',
       description:
         "Lists the Assistant's skills: what each one asks and reads, where it's offered and where its answer goes.",
       input: {},
@@ -37,6 +38,7 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'save_skill',
+      calls: ['skillCreate', 'skillSave'],
       description:
         'Saves a skill, shaped as list_skills returns one: updates the one with its id, or adds a new one when the id is left out or unknown. May wait for approval.',
       input: {
@@ -65,6 +67,7 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'delete_skills',
+      calls: ['skillDelete'],
       description: 'Deletes skills by id. May wait for approval.',
       input: fieldsOf(SKILL_MUTATIONS.skillDelete, {
         ids: ids('Skill ids, as list_skills returns them'),
@@ -80,6 +83,7 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'list_chats',
+      effect: 'read',
       description:
         "Lists the user's chats with the Assistant, most recently updated first: each one's title, group (chats, or scheduled: started by a rule), the issues it tags (`conversation.tags`; `target`: the one its skills and drafts are for), its scope and its last message. `mentions` lists only the chats that tag an issue. get_chat reads one.",
       input: {
@@ -109,6 +113,7 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'get_chat',
+      effect: 'read',
       description:
         'One chat with the Assistant and its messages, by id from list_chats.',
       input: fieldsOf(CONVERSATION_QUERIES.conversation, {
@@ -122,6 +127,7 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     }),
     tool({
       name: 'delete_chats',
+      calls: ['conversationDelete'],
       description: 'Deletes chats by id. May wait for approval.',
       input: fieldsOf(CONVERSATION_MUTATIONS.conversationDelete, {
         ids: ids('Chat ids, from list_chats'),

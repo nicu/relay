@@ -169,6 +169,52 @@ export function read<Q extends QueryName>(
   return runQuery(deps.queries, query, params);
 }
 
+/** The object an operation takes, its optional wrapper (`{ … } | undefined`) aside. */
+type InputShape<D> = D extends { input: z.ZodOptional<infer O> | (infer O) }
+  ? O extends z.ZodObject<infer S>
+    ? S
+    : never
+  : never;
+
+/**
+ * For each field a tool passes on: a description for the model (the
+ * operation's own schema, described), or a narrower schema (`url()`, `min(1)`,
+ * required where the operation's is optional) whose values the operation's
+ * field still takes.
+ */
+type FieldsFor<S extends ZodRawShape> = {
+  [K in keyof S]?: string | z.ZodType<z.input<S[K]>>;
+};
+
+type PickedFields<S extends ZodRawShape, F> = {
+  [K in keyof F & keyof S]: F[K] extends string ? S[K] : F[K];
+};
+
+/**
+ * A tool's input made of the operation it runs (`src/shared/features/`):
+ * the fields it passes on are the operation's, each described for the model
+ * or narrowed, never restated (docs/plans/foundations.md › Phase 2).
+ */
+export function fieldsOf<
+  D extends { input: z.ZodType },
+  F extends FieldsFor<InputShape<D>>,
+>(definition: D, fields: F): PickedFields<InputShape<D>, F> {
+  const input =
+    definition.input instanceof z.ZodOptional
+      ? definition.input.unwrap()
+      : definition.input;
+  if (!(input instanceof z.ZodObject))
+    throw new Error('fieldsOf: the operation takes no object.');
+  const shape = input.shape as ZodRawShape;
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, field]) => {
+      const own = shape[name] as z.ZodType | undefined;
+      if (!own) throw new Error(`fieldsOf: the operation has no ${name}.`);
+      return [name, typeof field === 'string' ? own.describe(field) : field];
+    }),
+  ) as PickedFields<InputShape<D>, F>;
+}
+
 export const issueKey = z.string().min(1).describe('Issue key, e.g. ONE-12.');
 
 /** Several issues' keys. */

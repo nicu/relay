@@ -22,8 +22,10 @@ import {
   type StandupLine,
 } from '../../../shared/standup';
 import type { McpToolDef } from '../types';
+import { WORKLOG_MUTATIONS } from '../../../shared/features/worklogs/operations';
 import {
   fail,
+  fieldsOf,
   issueKey,
   ok,
   read,
@@ -369,7 +371,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
       name: 'accept_timesheet_drafts',
       description:
         'Logs timesheet drafts as worklogs (they sync to Jira in the background) and drops them. May wait for approval.',
-      input: { ids },
+      input: fieldsOf(WORKLOG_MUTATIONS.worklogDraftsAccept, { ids }),
       run: (args, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'accept_timesheet_drafts',
@@ -383,7 +385,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
       name: 'discard_timesheet_drafts',
       description:
         'Drops timesheet drafts without logging them. Local only; generating again may make them again.',
-      input: { ids },
+      input: fieldsOf(WORKLOG_MUTATIONS.worklogDraftsDiscard, { ids }),
       run: async (args) =>
         ok(
           await runLocal(

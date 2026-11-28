@@ -12,7 +12,12 @@ import type { SnoozeCondition } from '../../../shared/data/inbox';
 import type { McpWriteCall } from '../../db/mcp-requests';
 import type { McpCaller, McpToolDef } from '../types';
 import {
+  INBOX_COMMANDS,
+  INBOX_MUTATIONS,
+} from '../../../shared/features/inbox/operations';
+import {
   dateTime,
+  fieldsOf,
   ok,
   read,
   runNow,
@@ -86,7 +91,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'mark_read',
       description:
         'Marks Inbox items read up to their newest event. They stay in Inbox.',
-      input: { ids },
+      input: fieldsOf(INBOX_MUTATIONS.inboxMarkRead, { ids }),
       run: ({ ids }, caller) =>
         triage(
           caller,
@@ -98,7 +103,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'mark_unread',
       description: 'Marks Inbox items unread again, from their first event.',
-      input: { ids },
+      input: fieldsOf(INBOX_MUTATIONS.inboxMarkUnread, { ids }),
       run: ({ ids }, caller) =>
         triage(
           caller,
@@ -112,7 +117,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Marks Inbox items done: they leave Inbox until something new happens on them. Use mark_not_mine instead when the item isn't the user's to handle." +
         MANY,
-      input: { ids },
+      input: fieldsOf(INBOX_COMMANDS['inbox.done'], { ids }),
       run: ({ ids }, caller) =>
         triage(
           caller,
@@ -127,7 +132,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       description:
         'Marks Inbox items Not mine: they leave Inbox until something new happens on them, logged as not mine rather than done.' +
         MANY,
-      input: { ids },
+      input: fieldsOf(INBOX_COMMANDS['inbox.dismiss'], { ids }),
       run: ({ ids }, caller) =>
         triage(
           caller,
@@ -143,7 +148,8 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; bring_back brings them back early.' +
         MANY,
       input: {
-        ids,
+        ...fieldsOf(INBOX_COMMANDS['inbox.snooze'], { ids }),
+        // An ISO date-time and a kind, made into the command's own.
         until: z
           .string()
           .optional()
@@ -187,7 +193,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'bring_back',
       description: 'Brings snoozed Inbox items back now.',
-      input: { ids },
+      input: fieldsOf(INBOX_COMMANDS['inbox.wake'], { ids }),
       run: ({ ids }, caller) =>
         triage(
           caller,

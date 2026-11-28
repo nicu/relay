@@ -14,7 +14,15 @@ import { runQuery } from '../../data/queries';
 import type { McpToolDef } from '../types';
 import { fieldsInput, setManyFields } from './issue-fields';
 import { DRAFT_NOTE, me } from './issue-helpers';
-import { ok, runLocal, tool, writeOrAsk, type McpToolDeps } from './shared';
+import { ISSUE_MUTATIONS } from '../../../shared/features/issues/operations';
+import {
+  fieldsOf,
+  ok,
+  runLocal,
+  tool,
+  writeOrAsk,
+  type McpToolDeps,
+} from './shared';
 
 const createIssueDraft = (deps: McpToolDeps) =>
   tool({
@@ -134,13 +142,13 @@ export function issueDraftTools(deps: McpToolDeps): McpToolDef[] {
       name: 'publish_issue_drafts',
       description:
         'Publishes draft issues: each goes to Jira as a new issue with the fields set on it (its comments, files and status after), and gets its Jira key. May wait for approval.',
-      input: {
+      input: fieldsOf(ISSUE_MUTATIONS.issueDraftPublish, {
         keys: z
           .array(z.string().min(1))
           .min(1)
           .max(20)
           .describe('Draft keys (D-1, D-2…), as list_issue_drafts gives them.'),
-      },
+      }),
       run: (args, caller) => {
         const keys = args.keys.map((k) => k.trim().toUpperCase());
         const bad = keys.filter((k) => !isDraftIssueKey(k));
@@ -158,13 +166,13 @@ export function issueDraftTools(deps: McpToolDeps): McpToolDef[] {
       name: 'discard_issue_drafts',
       description:
         'Discards draft issues and everything on them (the user can undo it). Only drafts: nothing in Jira changes.',
-      input: {
+      input: fieldsOf(ISSUE_MUTATIONS.issueDraftDiscard, {
         keys: z
           .array(z.string().min(1))
           .min(1)
           .max(20)
           .describe('Draft keys (D-1, D-2…).'),
-      },
+      }),
       run: async (args) => {
         const keys = args.keys
           .map((k) => k.trim().toUpperCase())

@@ -4,7 +4,15 @@
 
 import { z } from 'zod';
 import type { McpToolDef } from '../types';
-import { issueKey, ok, tool, writeOrAsk, type McpToolDeps } from './shared';
+import { PLAYBOOK_COMMANDS } from '../../../shared/features/playbooks/operations';
+import {
+  fieldsOf,
+  issueKey,
+  ok,
+  tool,
+  writeOrAsk,
+  type McpToolDeps,
+} from './shared';
 
 export function playbookTools(deps: McpToolDeps): McpToolDef[] {
   return [
@@ -19,10 +27,10 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
       name: 'plan_playbook',
       description:
         'What running a playbook on an issue would do, without doing it: each step, run or skipped and why, and the statuses its moves would go to (or the ones to pick from, when the project names them otherwise). The user runs it from Relay.',
-      input: {
+      input: fieldsOf(PLAYBOOK_COMMANDS['playbooks.plan'], {
         id: z.string().min(1).describe('The playbook (list_playbooks).'),
         key: issueKey.describe('The issue (PAY-123).'),
-      },
+      }),
       run: async ({ id, key }) =>
         ok(
           await deps.commands.run(
@@ -39,23 +47,16 @@ export function playbookTools(deps: McpToolDeps): McpToolDef[] {
       name: 'run_playbook',
       description:
         "Runs a playbook on issues, as the user's own run from Relay: each step in turn (a move along its route to a status, assigning, a timer, a comment, a skill, another playbook), skipping those whose condition doesn't hold and the optional ones named in `skip`. Plan it first with plan_playbook; a move whose status the project names otherwise takes the one picked in `statuses` (step id → status id). Returns how each step went. May wait for approval.",
-      input: {
+      input: fieldsOf(PLAYBOOK_COMMANDS['playbooks.run'], {
         id: z.string().min(1).describe('The playbook (list_playbooks).'),
         keys: z
           .array(issueKey)
           .min(1)
           .describe('The issues to run it on (PAY-123).'),
-        skip: z
-          .array(z.string())
-          .optional()
-          .describe("Optional steps' ids to leave out."),
-        statuses: z
-          .record(z.string(), z.string())
-          .optional()
-          .describe(
-            'A move step’s status, by step id, when plan_playbook gave choices.',
-          ),
-      },
+        skip: "Optional steps' ids to leave out.",
+        statuses:
+          'A move step’s status, by step id, when plan_playbook gave choices.',
+      }),
       run: ({ id, keys, skip, statuses }, caller) => {
         const issues = keys.map((key) => key.trim().toUpperCase());
         const name =

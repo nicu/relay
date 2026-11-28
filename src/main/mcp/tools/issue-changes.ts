@@ -10,7 +10,9 @@ import type { MoveOutcome } from '../../../shared/data/models';
 import { byIdOrName, sameName } from '../../../shared/issue-choices';
 import type { McpToolDef } from '../types';
 import { details, me, now, unchanged, whoIs, write } from './issue-helpers';
-import { issueKey, ok, tool, type McpToolDeps } from './shared';
+import { ISSUE_MUTATIONS } from '../../../shared/features/issues/operations';
+import { ISSUE_READ_COMMANDS } from '../../../shared/features/issues/reads';
+import { fieldsOf, issueKey, ok, tool, type McpToolDeps } from './shared';
 
 /** Time given with a move, in seconds; throws a sentence when unreadable. */
 function seconds(time: string | undefined) {
@@ -26,7 +28,7 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'find_people',
       description:
         "People whose name contains `query`, with their account ids: those the app knows first (offline too), then Jira's user search when online. Use the id with assign_issue.",
-      input: {
+      input: fieldsOf(ISSUE_READ_COMMANDS['people.search'], {
         query: z.string().min(1).describe('Part of a name.'),
         limit: z
           .number()
@@ -35,7 +37,7 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
           .max(20)
           .optional()
           .describe('At most this many (default 8).'),
-      },
+      }),
       run: async ({ query, limit }) => {
         const people =
           (await deps.commands.run('people.search', { query, limit }, null)) ??
@@ -153,7 +155,8 @@ export function issueChangeTools(deps: McpToolDeps): McpToolDef[] {
       description:
         'Assigns an issue to someone (an account id from find_people, or "me"), or unassigns it (null). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it just changes the draft.',
       input: {
-        key: issueKey,
+        ...fieldsOf(ISSUE_MUTATIONS.issueAssign, { key: issueKey }),
+        // "me" stands for the user's own id.
         accountId: z
           .string()
           .min(1)

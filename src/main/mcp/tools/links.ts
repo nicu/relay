@@ -7,10 +7,13 @@ import { excerptMarkdown } from '../../../shared/excerpt';
 import { sameName } from '../../../shared/issue-choices';
 import { otherSide, relationChoices } from '../../../shared/issue-relations';
 import { isDraftIssueKey } from '../../../shared/new-issue';
+import { ISSUE_MUTATIONS } from '../../../shared/features/issues/operations';
+import { ISSUE_QUERIES } from '../../../shared/features/issues/reads';
 import type { McpToolDef } from '../types';
 import { details, write } from './issue-helpers';
 import {
   fail,
+  fieldsOf,
   issueKey,
   notStored,
   ok,
@@ -26,7 +29,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_mentions',
       description:
         "An issue's backlinks: every stored place whose text names its key (other issues' descriptions, comments and rich-text fields, newest issue first). Each has its issue, what the place is (`source`, `label`), an excerpt with the key in **bold**, and `linked`: whether that issue already has a Jira link to this one (or is its parent, epic or subtask). Link one that isn't with link_issues. Only stored text counts: issues opened in the app or fetched with Fetch Everything.",
-      input: { key: issueKey },
+      input: fieldsOf(ISSUE_QUERIES.issueMentions, { key: issueKey }),
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();
         if (!runQuery(deps.queries, 'issueFields', { key: upper }).data)
@@ -55,7 +58,7 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
       description:
         'Links two issues: `relation` is how `key` relates to `other`, one of the site\'s ("Blocked by", "Blocks", "Relates to", "Duplicates"…; get_issue\'s `related` lists an issue\'s links). Shows in the app (both issues\' Related) at once and syncs to Jira in the background. May wait for approval; with a draft on either side (D-1, D-2…) it waits with the draft and is linked once both are in Jira.',
       input: {
-        key: issueKey,
+        ...fieldsOf(ISSUE_MUTATIONS.issueRelationAdd, { key: issueKey }),
         other: issueKey.describe('The other issue, e.g. ONE-14.'),
         relation: z
           .string()
@@ -101,13 +104,13 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
       name: 'unlink_issues',
       description:
         "Removes an issue link: `id` is the link's `linkId` in get_issue's `related` (the parent and subtasks aren't links). Gone from both issues in the app at once; removed in Jira in the background. May wait for approval; on a draft it runs at once.",
-      input: {
+      input: fieldsOf(ISSUE_MUTATIONS.issueRelationRemove, {
         key: issueKey,
         id: z
           .string()
           .min(1)
           .describe("The link's id: `linkId` in get_issue's `related`."),
-      },
+      }),
       run: ({ key, id }, caller) => {
         const issue = details(deps, key);
         const { key: upper } = issue.issue;
@@ -135,11 +138,11 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
       name: 'add_web_link',
       description:
         "Adds a web link to an issue's Links, in Relay only: it doesn't reach Jira. May wait for approval.",
-      input: {
+      input: fieldsOf(ISSUE_MUTATIONS.issueLinkAdd, {
         key: issueKey,
         url: z.string().url().describe('The address (http or https).'),
-        title: z.string().optional().describe('What to call it.'),
-      },
+        title: 'What to call it.',
+      }),
       run: ({ key, url, title }, caller) => {
         const { key: upper } = details(deps, key).issue;
         if (!/^https?:/i.test(url))
@@ -165,7 +168,10 @@ export function linkTools(deps: McpToolDeps): McpToolDef[] {
       name: 'remove_web_link',
       description:
         "Removes a web link added in Relay, by its `id` in get_issue's `links` (`local:…`). Links from Jira stay. May wait for approval.",
-      input: { key: issueKey, id: z.string().min(1).describe('The link id.') },
+      input: fieldsOf(ISSUE_MUTATIONS.issueLinkRemove, {
+        key: issueKey,
+        id: z.string().min(1).describe('The link id.'),
+      }),
       run: ({ key, id }, caller) => {
         const { key: upper } = details(deps, key).issue;
         if (!id.startsWith('local:')) {

@@ -6,7 +6,14 @@ import type { IssueDetails } from '../../../shared/data/queries';
 import { quote } from '../../../shared/issue-choices';
 import type { McpToolDef } from '../types';
 import { details, me, write } from './issue-helpers';
-import { issueKey, madeByRun, tool, type McpToolDeps } from './shared';
+import { ISSUE_MUTATIONS } from '../../../shared/features/issues/operations';
+import {
+  fieldsOf,
+  issueKey,
+  madeByRun,
+  tool,
+  type McpToolDeps,
+} from './shared';
 
 const markdown = (what: string) =>
   z.string().min(1).describe(`${what}, as Markdown.`);
@@ -36,7 +43,10 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
       // Any caller on a draft; on others it needs write mode (in `write`).
       description:
         'Comments on an issue as the user. Shows in the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it waits with the draft and is posted after it is created.',
-      input: { key: issueKey, body: markdown('The comment') },
+      input: fieldsOf(ISSUE_MUTATIONS.issueCommentAdd, {
+        key: issueKey,
+        body: markdown('The comment'),
+      }),
       run: ({ key, body }, caller) => {
         const issue = details(deps, key);
         const { key: upper } = issue.issue;
@@ -68,11 +78,11 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
       name: 'edit_comment',
       description:
         "Replaces the text of one of the user's own comments. Changes the app at once and syncs to Jira in the background. May wait for approval.",
-      input: {
+      input: fieldsOf(ISSUE_MUTATIONS.issueCommentEdit, {
         key: issueKey,
         id: commentId,
         body: markdown('The new text'),
-      },
+      }),
       run: ({ key, id, body }, caller) => {
         const issue = details(deps, key);
         const { key: upper } = issue.issue;
@@ -102,7 +112,10 @@ export function commentTools(deps: McpToolDeps): McpToolDef[] {
       name: 'delete_comment',
       description:
         "Deletes one of the user's own comments. Gone from the app at once; deleted in Jira in the background. May wait for approval.",
-      input: { key: issueKey, id: commentId },
+      input: fieldsOf(ISSUE_MUTATIONS.issueCommentDelete, {
+        key: issueKey,
+        id: commentId,
+      }),
       run: ({ key, id }, caller) => {
         const issue = details(deps, key);
         const { key: upper } = issue.issue;

@@ -13,8 +13,10 @@ import { KEY_NAMES } from '../../../shared/page-snapshot';
 import { MIME_TYPES, pictureSize } from '../../browser/captures';
 import { DEFAULT_NOISE, NOISE } from '../../../shared/har';
 import type { McpToolDef } from '../types';
+import { BROWSER_COMMANDS } from '../../../shared/features/browser/operations';
 import {
   fail,
+  fieldsOf,
   issueKey,
   ok,
   tool,
@@ -62,19 +64,19 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       name: 'browser_page_tools',
       description:
         "A tab's WebMCP tools, read from the page now: each tool's name, description, input schema and annotations. The tools change as the page does (each step of a flow can offer different ones).",
-      input: { tab },
+      input: fieldsOf(BROWSER_COMMANDS['browser.pageTools'], { tab }),
       run: async ({ tab }) =>
         ok(await deps.commands.run('browser.pageTools', { tab }, null)),
     }),
     tool({
       name: 'browser_open',
       description: `Opens a URL in the user's browser: in \`tab\`, or without one in a new tab. Only on sites turned on in Relay's extension (it refuses others). Waits for the page and returns its WebMCP tools, so you can go on from there. Use it to start a flow (the site's home or search page) or reach a page no tool leads to. ${ASKS_PER_SITE}`,
-      input: {
+      input: fieldsOf(BROWSER_COMMANDS['browser.open'], {
         url: z.string().url().describe('An http or https URL.'),
         tab: tab
           .optional()
           .describe('The tab to open it in (browser_tabs); default a new one.'),
-      },
+      }),
       run: ({ url, tab }, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'browser_open',
@@ -90,7 +92,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'browser_back',
       description: `Goes back a page in a tab, as the browser's Back does, and returns that page's WebMCP tools. ${ASKS_PER_SITE}`,
-      input: { tab },
+      input: fieldsOf(BROWSER_COMMANDS['browser.back'], { tab }),
       run: async ({ tab }, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'browser_back',
@@ -104,7 +106,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       name: 'browser_wait_for_user',
       description:
         "Hands a step to the user, in their browser: a payment, a 3-D Secure check, a captcha, a sign-in, anything you mustn't or can't do. The extension's popup and Relay show `message` (say exactly what to do), and this waits until the page moves on (another URL or other tools), the user presses Done, or `timeoutSeconds` pass (600 by default, at most 1800). Returns the page's tools then and what ended the wait; on `timed out`, ask the user before going on.",
-      input: {
+      input: fieldsOf(BROWSER_COMMANDS['browser.waitForUser'], {
         tab,
         message: z
           .string()
@@ -119,7 +121,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .max(1800)
           .optional()
           .describe('How long to wait, in seconds (600 by default).'),
-      },
+      }),
       run: async ({ tab, message, timeoutSeconds }) =>
         ok(
           await deps.commands.run(
@@ -133,14 +135,11 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       name: 'browser_page_call',
       description:
         "Runs one of a page's WebMCP tools with `input` (an object fitting its input schema), as the site's own code does it. Returns the tool's result (text, or null when it navigated to another page), the tab's URL after, and the page's tools then, so the next step's tools are there without asking. It acts on the site for real, so it may wait for the user's approval (`status: \"pending\"`, see get_request).",
-      input: {
+      input: fieldsOf(BROWSER_COMMANDS['browser.pageCall'], {
         tab,
         tool: z.string().min(1).describe('The tool’s name.'),
-        input: z
-          .record(z.string(), z.unknown())
-          .optional()
-          .describe('The tool’s input, fitting its input schema.'),
-      },
+        input: 'The tool’s input, fitting its input schema.',
+      }),
       run: ({ tab, tool, input }, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'browser_page_call',
@@ -156,7 +155,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       name: 'browser_snapshot',
       description:
         'Reads a tab\'s page as an outline of its accessibility tree: a line per element that means something (`- button "Book" [ref=12]`, its value and states), indented by depth, each with the ref browser_click, browser_type and the rest act on. Read it before acting, and again after (each act returns it too). For a page without WebMCP tools, or one whose tools don\'t do the step.',
-      input: { tab },
+      input: fieldsOf(BROWSER_COMMANDS['browser.snapshot'], { tab }),
       run: async ({ tab }) =>
         ok(await deps.commands.run('browser.snapshot', { tab }, null)),
     }),
@@ -166,8 +165,9 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Attaches a capture (a screenshot, a recording's HAR and console, a video: the `capture` id browser_screenshot, browser_record_stop and browser_video_stop return) to an issue as files, through Relay's outbox, as evidence for a bug. A recording that kept its secrets (redact: false) is refused. It changes Jira, so it may wait for the user's approval (`status: \"pending\"`, see get_request).",
       input: {
+        // Its id, as the command calls it.
         capture: z.string().min(1).describe('The capture’s id.'),
-        key: issueKey,
+        ...fieldsOf(BROWSER_COMMANDS['captures.attach'], { key: issueKey }),
       },
       run: ({ capture, key }, caller) =>
         writeOrAsk(deps, caller, {
@@ -182,24 +182,28 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Waits until a tab's page exposes WebMCP tools (other than those named in `except`, the ones it had), up to `timeoutSeconds` (10 by default, at most 60): for a page still loading or changing step on its own. Returns its tools then, and whether it timed out.",
       input: {
-        tab,
-        except: z
-          .array(z.string())
-          .optional()
-          .describe('Tool names to wait past: the tools before the change.'),
+        ...fieldsOf(BROWSER_COMMANDS['browser.waitForTools'], {
+          tab,
+          except: 'Tool names to wait past: the tools before the change.',
+        }),
+        // In seconds, as milliseconds for the command.
         timeoutSeconds: z
           .number()
           .min(0.1)
           .max(60)
           .optional()
           .describe('How long to wait, in seconds (10 by default).'),
-        timeoutMs: z
-          .number()
-          .int()
-          .min(100)
-          .max(60_000)
-          .optional()
-          .describe('Old name: the wait in milliseconds. Use timeoutSeconds.'),
+        ...fieldsOf(BROWSER_COMMANDS['browser.waitForTools'], {
+          timeoutMs: z
+            .number()
+            .int()
+            .min(100)
+            .max(60_000)
+            .optional()
+            .describe(
+              'Old name: the wait in milliseconds. Use timeoutSeconds.',
+            ),
+        }),
       },
       run: async ({ tab, except, timeoutSeconds, timeoutMs: oldMs }) => {
         const timeoutMs = timeoutSeconds
@@ -222,12 +226,9 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       name: 'browser_screenshot',
       description:
         "A picture of a tab: what it shows (its viewport) by default, the whole page with `fullPage`, or one element by CSS `selector` or by `text` (the smallest element showing those words). To check what a page looks like after a step, or to show a part of it. Relay keeps it in its captures folder (`path`, on the user's computer). The tab must be the one shown in its window.",
-      input: {
+      input: fieldsOf(BROWSER_COMMANDS['browser.screenshot'], {
         tab,
-        fullPage: z
-          .boolean()
-          .optional()
-          .describe('The whole page, top to bottom, not only what shows.'),
+        fullPage: 'The whole page, top to bottom, not only what shows.',
         selector: z
           .string()
           .min(1)
@@ -253,7 +254,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .max(100)
           .optional()
           .describe('For jpeg and webp: 1–100, 85 by default.'),
-      },
+      }),
       run: async (
         { tab, fullPage, selector, text, format, quality },
         caller,
@@ -304,13 +305,10 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'browser_record_start',
       description: `Starts recording a tab's network (every request and response) and console (messages, uncaught exceptions, Chrome's own errors) until browser_record_stop. Use it to reproduce a bug: start, walk the steps with the page's tools, stop. \`bodies\` keeps text responses' bodies (JSON, HTML), up to 512 KB each. Chrome shows its debugging bar meanwhile. ${ASKS_PER_SITE}`,
-      input: {
+      input: fieldsOf(BROWSER_COMMANDS['browser.recordStart'], {
         tab,
-        bodies: z
-          .boolean()
-          .optional()
-          .describe('Keep text responses’ bodies (JSON, HTML, XML).'),
-      },
+        bodies: 'Keep text responses’ bodies (JSON, HTML, XML).',
+      }),
       run: async ({ tab, bodies }, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'browser_record_start',
@@ -328,7 +326,8 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Stops recording a tab and keeps a HAR of its network and its console in Relay's captures folder (`path`, `consolePath`, on the user's computer). By default the HAR leaves out analytics and trackers, images, fonts, media, CORS preflights, data/blob URLs and extensions' requests, and redacts secrets (auth and cookie headers, token-like query parameters and JSON fields). Returns what went wrong in short: failed requests (errors, 4xx, 5xx), the slowest, console errors, and what was left out.",
       input: {
-        tab,
+        ...fieldsOf(BROWSER_COMMANDS['browser.recordStop'], { tab }),
+        // Kinds of noise, made into the command's `drop`.
         keep: z
           .array(z.enum(NOISE))
           .optional()
@@ -337,26 +336,24 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .array(z.enum(NOISE))
           .optional()
           .describe('More kinds to leave out (scripts, stylesheets).'),
-        exclude: z
-          .array(z.string().min(1))
-          .optional()
-          .describe(
-            'URLs to leave out: a part of the URL (/health), or a regular expression between slashes (/\\/v1\\/ping/).',
-          ),
-        only: z
-          .array(z.string().min(1))
-          .optional()
-          .describe('Only these hosts and their subdomains (api.acme.com).'),
-        redact: z
-          .boolean()
-          .optional()
-          .describe(
+        ...fieldsOf(BROWSER_COMMANDS['browser.recordStop'], {
+          exclude: z
+            .array(z.string().min(1))
+            .optional()
+            .describe(
+              'URLs to leave out: a part of the URL (/health), or a regular expression between slashes (/\\/v1\\/ping/).',
+            ),
+          only: z
+            .array(z.string().min(1))
+            .optional()
+            .describe('Only these hosts and their subdomains (api.acme.com).'),
+          redact:
             'false keeps secrets in the HAR file (only for a client that may write). Redacted by default; what this returns is always redacted.',
-          ),
-        redactNames: z
-          .array(z.string().min(1))
-          .optional()
-          .describe('More header, query or field names to redact.'),
+          redactNames: z
+            .array(z.string().min(1))
+            .optional()
+            .describe('More header, query or field names to redact.'),
+        }),
       },
       run: async ({ tab, keep, drop, ...options }, caller) => {
         // Secrets kept on disk are a write (the Assistant at read access
@@ -390,7 +387,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'browser_video_start',
       description: `Starts a video of what a tab shows, until browser_video_stop (or the user stops it in the extension, or 10 minutes pass): to record a walkthrough or a bug as it happens, whoever acts on the page (you through its tools, a script, the user). Up to \`maxWidth\` × \`maxHeight\` (1280 by default) at \`fps\` (30). Chrome shows its debugging bar meanwhile; only a tab on screen paints frames. ${ASKS_PER_SITE}`,
-      input: {
+      input: fieldsOf(BROWSER_COMMANDS['browser.videoStart'], {
         tab,
         maxWidth: z
           .number()
@@ -413,7 +410,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
           .max(60)
           .optional()
           .describe('Frames per second (30 by default).'),
-      },
+      }),
       run: async ({ tab, maxWidth, maxHeight, fps }, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'browser_video_start',
@@ -435,7 +432,7 @@ export function browserTools(deps: McpToolDeps): McpToolDef[] {
       name: 'browser_video_stop',
       description:
         "Stops a tab's video and keeps it in Relay's captures folder as MP4 (`path`, on the user's computer): its length, size in pixels and in megabytes.",
-      input: { tab },
+      input: fieldsOf(BROWSER_COMMANDS['browser.videoStop'], { tab }),
       run: async ({ tab }, caller) => {
         const stopped = await deps.commands.run(
           'browser.videoStop',
@@ -481,7 +478,10 @@ function actTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name,
       description: `${description} Returns the page's snapshot after. ${ASKS_PER_SITE}`,
-      input: { tab, ...input },
+      input: {
+        ...fieldsOf(BROWSER_COMMANDS['browser.act'], { tab }),
+        ...input,
+      },
       run: async (args, caller) =>
         writeOrAsk(deps, caller, {
           tool: name,

@@ -6,8 +6,10 @@ import { parseDuration } from '../../../shared/calendar';
 import type { IssueDetails } from '../../../shared/data/queries';
 import type { McpToolDef } from '../types';
 import { details, me, now, write } from './issue-helpers';
+import { WORKLOG_MUTATIONS } from '../../../shared/features/worklogs/operations';
 import {
   dateTime,
+  fieldsOf,
   issueKey,
   madeByRun,
   tool,
@@ -61,14 +63,17 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Logs time on an issue as the user (1 minute to 24 hours), starting now unless `startedAt` says when. Shows in the app (the Timesheet, the issue's worklogs) at once and syncs to Jira in the background. May wait for approval.",
       input: {
-        key: issueKey,
+        ...fieldsOf(WORKLOG_MUTATIONS.worklogAdd, { key: issueKey }),
+        // Text, as seconds and epoch ms for the mutation.
         duration,
         startedAt: startedAt
           .optional()
           .describe(
             'When the work started, ISO 8601 with offset (2026-10-12T09:00:00+02:00); default now.',
           ),
-        comment: z.string().optional().describe('What the time was spent on.'),
+        ...fieldsOf(WORKLOG_MUTATIONS.worklogAdd, {
+          comment: 'What the time was spent on.',
+        }),
       },
       run: ({ key, duration: spent, startedAt: start, comment }, caller) => {
         const issue = details(deps, key);
@@ -113,17 +118,17 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
         "Changes one of the user's own worklogs: its duration, start or comment (what isn't given stays). Changes the app at once and syncs to Jira in the background. May wait for approval.",
       input: {
         key: issueKey.describe("The worklog's issue key, e.g. ONE-12."),
-        id: worklogId,
+        ...fieldsOf(WORKLOG_MUTATIONS.worklogEdit, { id: worklogId }),
+        // Text, as seconds and epoch ms for the mutation.
         duration: duration
           .optional()
           .describe('The new time spent, Jira-style: "1h 30m"; default kept.'),
         startedAt: startedAt
           .optional()
           .describe('When the work started, ISO 8601; default kept.'),
-        comment: z
-          .string()
-          .optional()
-          .describe('The new comment; an empty string removes it.'),
+        ...fieldsOf(WORKLOG_MUTATIONS.worklogEdit, {
+          comment: 'The new comment; an empty string removes it.',
+        }),
       },
       run: (
         { key, id, duration: spent, startedAt: start, comment },
@@ -177,7 +182,7 @@ export function worklogTools(deps: McpToolDeps): McpToolDef[] {
         "Deletes one of the user's own worklogs. Gone from the app at once; deleted in Jira in the background. May wait for approval.",
       input: {
         key: issueKey.describe("The worklog's issue key, e.g. ONE-12."),
-        id: worklogId,
+        ...fieldsOf(WORKLOG_MUTATIONS.worklogDelete, { id: worklogId }),
       },
       run: ({ key, id }, caller) => {
         const issue = details(deps, key);

@@ -6,7 +6,8 @@
 import { z } from 'zod';
 import { CHANGE_FIELDS } from '../../../shared/change-sets/model';
 import type { McpToolDef } from '../types';
-import { ok, tool, type McpToolDeps } from './shared';
+import { REVIEW_COMMANDS } from '../../../shared/features/review/operations';
+import { fieldsOf, ok, tool, type McpToolDeps } from './shared';
 
 const op = z
   .object({
@@ -84,7 +85,7 @@ export function changeSetTools(deps: McpToolDeps): McpToolDef[] {
       name: 'propose_changes',
       description:
         "Proposes Jira changes for the user to review in Relay instead of making them: new issues (as drafts), comments, field changes (status, fix versions, due date, labels, priority…), links and decisions (kept in an epic's decision record in Relay, never Jira), each with the words of sourceText that justify it. They wait in Relay's review as one change set (the sidebar shows `N to review`; never in Inbox); the user opens it, ticks, edits and applies them (one undo step) or dismisses them, and nothing is written before. Use it for changes drawn from text you were given (an email, a chat, meeting notes). Issues must be stored in Relay; what can't be proposed comes back in `rejected` with why.",
-      input: {
+      input: fieldsOf(REVIEW_COMMANDS['changes.propose'], {
         ops: z.array(op).min(1).max(50).describe('The changes, in order.'),
         sourceText: z
           .string()
@@ -93,7 +94,7 @@ export function changeSetTools(deps: McpToolDeps): McpToolDef[] {
           .describe(
             'The text they come from, so the review can show each quote in it.',
           ),
-      },
+      }),
       run: async (args, caller) => {
         const result = await deps.commands.run(
           'changes.propose',

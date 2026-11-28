@@ -15,8 +15,11 @@ import { jqlAsSearch, searchOperatorsText } from '../../../shared/issue-search';
 import { runQuery } from '../../data/queries';
 import type { McpToolDef } from '../types';
 import { now, online } from './issue-helpers';
+import { ISSUE_NAVIGATION_COMMANDS } from '../../../shared/features/issues/navigation';
+import { ISSUE_QUERIES } from '../../../shared/features/issues/reads';
 import {
   fail,
+  fieldsOf,
   issueKey,
   notStored,
   dateTime,
@@ -145,10 +148,13 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Inbox, which get_inbox lists), optionally only those the user worked on in a window. Works offline. Use search_issues to find an issue by key or words; search_jira (when Jira searches are allowed) for anything else in Jira.",
       input: {
-        view: z
-          .enum(['assigned', 'involved'])
-          .default('assigned')
-          .describe('Which list: assigned (default) or involved.'),
+        ...fieldsOf(ISSUE_QUERIES.issueList, {
+          view: z
+            .enum(['assigned', 'involved'])
+            .default('assigned')
+            .describe('Which list: assigned (default) or involved.'),
+        }),
+        // Filters the list, as the filter bar's Worked on does.
         worked_on: z
           .enum(WORKED_ON_WINDOWS)
           .optional()
@@ -176,7 +182,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'search_issues',
       description: `Full-text search of issues stored locally: every word must appear in the key, summary, description or comments (stemmed, so 'locations' finds 'location'; the last word also matches as a prefix). "Quoted phrases", -negation (before any term) and Gmail-style operators narrow it; values take quotes for spaces, names match from their start, me is the user:\n${searchOperatorsText()}\nBest matches first (key and summary weigh most), newest first when only operators are given. When the match is in the description, comments or a field, \`match\` says which (a field by \`name\`) and gives an excerpt with the matched words in **bold**. Fast and works offline, but only knows issues the app has stored (the user's lists and anything opened or found before), and descriptions, comments and fields only for issues whose details were fetched. For issues the user isn't involved in, search_jira, when Jira searches are allowed.`,
-      input: {
+      input: fieldsOf(ISSUE_QUERIES.searchIssues, {
         text: z
           .string()
           .min(1)
@@ -190,7 +196,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
           .max(50)
           .optional()
           .describe('At most this many (default 8).'),
-      },
+      }),
       run: ({ text, limit }) => {
         // Written as JQL (`parent = PAY-7`): read as its operators, and say
         // so, so the next search is written that way.
@@ -218,7 +224,9 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'list_epic_issues',
       description:
         "Every issue in an epic, in Jira's order, each with its status, type, assignee, priority, story points, fix versions and due date, and the epic's progress (counts by status category). Works offline from what the app stores; the first time, it waits briefly for Jira. Use it for questions about an epic's issues: search_issues returns at most 50.",
-      input: { key: issueKey.describe("The epic's key, e.g. PAY-776.") },
+      input: fieldsOf(ISSUE_QUERIES.epicPage, {
+        key: issueKey.describe("The epic's key, e.g. PAY-776."),
+      }),
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();
         const snapshot = await freshEpic(deps, upper);
@@ -260,7 +268,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       },
       description:
         'Runs a JQL query on Jira and returns the matching issues (they are also stored locally, so get_issue works on them afterwards). Needs a connection; offline it fails, and search_issues is the local alternative.',
-      input: {
+      input: fieldsOf(ISSUE_NAVIGATION_COMMANDS['issues.jqlSearch'], {
         jql: z
           .string()
           .min(1)
@@ -274,7 +282,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
           .max(100)
           .optional()
           .describe('At most this many (default 50).'),
-      },
+      }),
       run: ({ jql, limit }) => jqlSearch(deps, jql, limit),
     }),
 
@@ -282,7 +290,7 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_issue',
       description:
         "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it, and `suggestions`: Triage's suggested epic, assignee and same-words issues with their evidence (get_triage_suggestions). The issue must be stored locally: find keys with search_issues or list_issues first (or search_jira, when Jira searches are allowed).",
-      input: { key: issueKey },
+      input: fieldsOf(ISSUE_QUERIES.issueDetails, { key: issueKey }),
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();
         const snapshot = await freshDetails(deps, upper);
@@ -312,7 +320,8 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "The newest comments on an issue, oldest of them first, with each one's author, date and Markdown body. `total` says how many it has. Prefer it to get_issue when only the conversation matters, such as answering the last comment. The issue must be stored locally: find keys with search_issues or list_issues first (or search_jira, when Jira searches are allowed).",
       input: {
-        key: issueKey,
+        ...fieldsOf(ISSUE_QUERIES.issueDetails, { key: issueKey }),
+        // How many of its comments the tool keeps.
         limit: z
           .number()
           .int()
@@ -349,33 +358,38 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Stored comments across issues, newest first, each whole: the issue, who wrote it (`author`), who it @-mentions (`mentions`, never its writer), when, and its Markdown body. `author` and `mentions` are different questions: comments someone wrote are `author`; comments asking or naming them are `mentions`. Say which in the answer, and start each comment listed with its `byline` (who wrote it → whom it mentions, e.g. `Timotei Hasas → Trudy Turner`) before the issue and the text, so a comment opening with someone's @-mention isn't read as theirs. Narrow by epic (its issues and the epic itself), project and date; give at least one. `more` says when there were more than `limit`. Works offline, over the comments the app has stored (the user's lists and anything opened or fetched).",
       input: {
-        author: z
-          .string()
-          .min(1)
-          .optional()
-          .describe('Who wrote it: a name or any word of it, or me.'),
-        mentions: z
-          .string()
-          .min(1)
-          .optional()
-          .describe('Who it @-mentions: a name or any word of it, or me.'),
-        epic: z
-          .string()
-          .min(1)
-          .optional()
-          .describe("An epic's key: comments on it and on its issues."),
-        project: z.string().min(1).optional().describe('A project key.'),
+        ...fieldsOf(ISSUE_QUERIES.comments, {
+          author: z
+            .string()
+            .min(1)
+            .optional()
+            .describe('Who wrote it: a name or any word of it, or me.'),
+          mentions: z
+            .string()
+            .min(1)
+            .optional()
+            .describe('Who it @-mentions: a name or any word of it, or me.'),
+          epic: z
+            .string()
+            .min(1)
+            .optional()
+            .describe("An epic's key: comments on it and on its issues."),
+          project: z.string().min(1).optional().describe('A project key.'),
+        }),
+        // An ISO date, as epoch ms for the query.
         since: z
           .string()
           .optional()
           .describe('Written at or after this ISO 8601 date or date-time.'),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(LIST_COMMENTS_MAX)
-          .optional()
-          .describe(`At most this many (default ${LIST_COMMENTS_DEFAULT}).`),
+        ...fieldsOf(ISSUE_QUERIES.comments, {
+          limit: z
+            .number()
+            .int()
+            .min(1)
+            .max(LIST_COMMENTS_MAX)
+            .optional()
+            .describe(`At most this many (default ${LIST_COMMENTS_DEFAULT}).`),
+        }),
       },
       run: ({ author, mentions, epic, project, since, limit }) => {
         if (!author && !mentions && !epic && !project && !since) {

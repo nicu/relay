@@ -8,8 +8,10 @@ import { normalizeRule, parseRulesFile } from '../../../shared/rules/normalize';
 import type { Rule } from '../../../shared/rules/model';
 import type { McpToolDef } from '../types';
 import { NOT_A_RULE, ruleIds, WHEN_KINDS_TEXT } from './rule-helpers';
+import { RULE_MUTATIONS } from '../../../shared/features/rules/operations';
 import {
   allRules,
+  fieldsOf,
   ok,
   requireRules,
   rulesPhrase,
@@ -129,7 +131,7 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'delete_rules',
       description:
         "Deletes rules. Built-in rules can't be deleted, only turned off with set_rules_enabled. May wait for approval.",
-      input: { ids: ruleIds },
+      input: fieldsOf(RULE_MUTATIONS.ruleDelete, { ids: ruleIds }),
       run: ({ ids }, caller) => {
         const rules = allRules(deps);
         requireRules(rules, ids);
@@ -151,12 +153,12 @@ export function ruleChangeTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'set_rules_enabled',
       description: 'Turns rules on or off. May wait for approval.',
-      input: {
+      input: fieldsOf(RULE_MUTATIONS.ruleToggle, {
         ids: ruleIds,
         enabled: z
           .boolean()
           .describe('true to turn them on, false to turn them off.'),
-      },
+      }),
       run: ({ ids, enabled }, caller) => {
         const rules = allRules(deps);
         requireRules(rules, ids);

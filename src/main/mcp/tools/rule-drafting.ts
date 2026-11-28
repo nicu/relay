@@ -16,7 +16,8 @@ import type { ChangeKind } from '../../../shared/rules/model';
 import { warningText } from '../../../shared/rules/text';
 import type { McpToolDef } from '../types';
 import { NOT_A_RULE, needsConnection } from './rule-helpers';
-import { ok, tool, type McpToolDeps } from './shared';
+import { RULE_COMMANDS } from '../../../shared/features/rules/operations';
+import { fieldsOf, ok, tool, type McpToolDeps } from './shared';
 
 const CHANGE_KINDS = [
   'status',
@@ -141,14 +142,14 @@ export function ruleDraftingTools(deps: McpToolDeps): McpToolDef[] {
       name: 'find_status',
       description:
         'Matches a spoken status ("ready to test dev") against the statuses stored for the user\'s projects, ignoring case, spaces and punctuation, best first. Each match has the `status` to use (`{ id, name }`; an empty id means the name is several statuses across projects and the rule matches it by name), its `projects`, `category` and a `score` (1 = the same name). Step 1 for any rule that names a status: when there is no single match with score 1 (several unrelated close matches, or none), ask the user which one they mean before drafting; never guess. draft_rule resolves names the same way.',
-      input: {
+      input: fieldsOf(RULE_COMMANDS['rules.findStatus'], {
         query: z.string().min(1).describe('The status as the user said it.'),
         project: z
           .string()
           .min(1)
           .optional()
           .describe("Only this project's statuses (a project key)."),
-      },
+      }),
       run: async ({ query, project }) =>
         ok({
           matches: needsConnection(

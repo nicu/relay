@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { pageTitle } from '../../../shared/pages';
 import { issueOfPage, pageOf, type TabsView } from '../../../shared/tabs';
 import type { McpToolDef } from '../types';
-import { ok, tool, type McpToolDeps } from './shared';
+import { TAB_COMMANDS } from '../../../shared/features/tabs/operations';
+import { fieldsOf, ok, tool, type McpToolDeps } from './shared';
 
 const keys = z
   .array(z.string().min(1))
@@ -70,14 +71,14 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
       name: 'close_tabs',
       description:
         'Closes tabs: those showing these issues (`keys`), or by id (`ids`, as list_tabs returns them). Returns the tabs after.',
-      input: {
+      input: fieldsOf(TAB_COMMANDS['tabs.close'], {
         keys: keys.optional().describe('Close the tabs of these issues.'),
         ids: z
           .array(z.string().min(1))
           .min(1)
           .optional()
           .describe('Tab ids, as list_tabs returns them.'),
-      },
+      }),
       run: async ({ keys, ids }) => {
         if (!keys && !ids) throw new Error('Give `keys` or `ids`.');
         await deps.commands.run('tabs.close', { keys, ids }, null);
@@ -90,7 +91,9 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
         'Pins issues (opening a tab on each if none shows it) or unpins their tabs. Pinned tabs lead the strip and survive "Close all".',
       input: {
         keys,
-        pinned: z.boolean().describe('true to pin, false to unpin.'),
+        ...fieldsOf(TAB_COMMANDS['tabs.setPinned'], {
+          pinned: 'true to pin, false to unpin.',
+        }),
       },
       run: async ({ keys, pinned }) => {
         for (const key of keys) {

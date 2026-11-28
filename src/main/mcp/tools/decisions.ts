@@ -13,8 +13,10 @@ import {
 } from '../../../shared/decisions';
 import type { McpToolDef } from '../types';
 import { me } from './issue-helpers';
+import { DECISION_MUTATIONS } from '../../../shared/features/decisions/operations';
 import {
   dateTime,
+  fieldsOf,
   issueKey,
   notStored,
   ok,
@@ -82,11 +84,14 @@ export function decisionTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Records a decision in an epic's decision record: one sentence of what was decided, with where it was made (an issue, and the comment's id when it was a comment: get_issue_comments lists them), so its date and who decided default to that comment's. Kept in Relay only, never sent to Jira; the user sees it in the epic's rail and can edit or remove it. `key` is the issue it was decided on (its epic keeps it), or the epic's own key when no issue is its source.",
       input: {
-        text: z
-          .string()
-          .min(1)
-          .max(2_000)
-          .describe('What was decided, in a sentence or two.'),
+        ...fieldsOf(DECISION_MUTATIONS.decisionAdd, {
+          text: z
+            .string()
+            .min(1)
+            .max(2_000)
+            .describe('What was decided, in a sentence or two.'),
+        }),
+        // Made into the decision's epic and source, its date and person.
         key: issueKey.describe(
           'The issue it was decided on (PAY-12), or the epic (PAY-760) when no issue is its source.',
         ),

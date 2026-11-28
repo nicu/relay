@@ -7,11 +7,14 @@ import { isoDate, startOfWeek } from '../../../shared/calendar';
 import { MCP_REQUEST_TTL } from '../../../shared/mcp';
 import type { PreferenceKey } from '../../../shared/settings';
 import type { McpToolDef } from '../types';
-import { ERRORS_PAGE, ERROR_SOURCES } from '../../../shared/errors';
+import { ERRORS_PAGE } from '../../../shared/errors';
 import { now, online } from './issue-helpers';
+import { ERROR_QUERIES } from '../../../shared/features/errors/operations';
+import { ISSUE_QUERIES } from '../../../shared/features/issues/reads';
 import {
   dateTime,
   fail,
+  fieldsOf,
   isoDateTime,
   isJiraWrite,
   JIRA_SYNC,
@@ -81,7 +84,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_notifications',
       description:
         'Desktop notifications the app has shown (or held for quiet hours), newest first, each with its title, body, issue and the rule behind it. Pages with `before` (the last id shown) while `more` is true.',
-      input: {
+      input: fieldsOf(ISSUE_QUERIES.notifications, {
         limit: z
           .number()
           .int()
@@ -96,7 +99,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
           .describe(
             'The next page: the `id` of the last notification already read.',
           ),
-      },
+      }),
       run: ({ limit, before }) => {
         const { data, syncedAt } = read(deps, 'notifications', {
           limit,
@@ -130,14 +133,11 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "The app's error log, as its Errors page shows it, newest first: changes Jira refused (`outbox`, with the change, its HTTP status and attempts), sync failures (`sync`, by topic), plugin failures and crashes, Assistant turns that failed, MCP tool calls that failed, and links refused (`outbound`). Each has `message` as Jira or the app said it, the issue `key` or `command` it was about, how many times it happened, and `resolution`: `succeeded` (tried again and it worked), `discarded`, `restarted`, `dismissed`, or null (still failing). Secrets are never stored. Use it to explain what went wrong. Pages with `before` (the last id shown) while `more` is true.",
       input: {
-        source: z
-          .enum(ERROR_SOURCES)
-          .optional()
-          .describe('Only errors from this source.'),
-        key: z
-          .string()
-          .optional()
-          .describe('Only errors about this issue key, e.g. PAY-12.'),
+        ...fieldsOf(ERROR_QUERIES.errors, {
+          source: 'Only errors from this source.',
+          key: 'Only errors about this issue key, e.g. PAY-12.',
+        }),
+        // An ISO date-time, as epoch ms for the query.
         since: z
           // Epoch ms was its old form; still read for a release.
           .union([isoDateTime, z.number()])
@@ -145,18 +145,22 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
           .describe(
             'Only errors that last happened at or after this, an ISO 8601 date-time (2026-10-12T09:00:00Z).',
           ),
-        before: z
-          .number()
-          .int()
-          .optional()
-          .describe('The next page: the `id` of the last error already read.'),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(ERRORS_PAGE)
-          .optional()
-          .describe(`At most this many (default and most: ${ERRORS_PAGE}).`),
+        ...fieldsOf(ERROR_QUERIES.errors, {
+          before: z
+            .number()
+            .int()
+            .optional()
+            .describe(
+              'The next page: the `id` of the last error already read.',
+            ),
+          limit: z
+            .number()
+            .int()
+            .min(1)
+            .max(ERRORS_PAGE)
+            .optional()
+            .describe(`At most this many (default and most: ${ERRORS_PAGE}).`),
+        }),
       },
       run: ({ key, since, ...rest }) => {
         const { data } = read(deps, 'errors', {

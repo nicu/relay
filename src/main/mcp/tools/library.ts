@@ -6,7 +6,19 @@
 import { z } from 'zod';
 import { newSkillId, normalizeSkill } from '../../../shared/skills';
 import type { McpToolDef } from '../types';
-import { ok, read, tool, writeOrAsk, type McpToolDeps } from './shared';
+import {
+  CONVERSATION_MUTATIONS,
+  CONVERSATION_QUERIES,
+} from '../../../shared/features/conversations/operations';
+import { SKILL_MUTATIONS } from '../../../shared/features/skills/operations';
+import {
+  fieldsOf,
+  ok,
+  read,
+  tool,
+  writeOrAsk,
+  type McpToolDeps,
+} from './shared';
 
 /** Most chats a list returns. */
 const MAX_CHATS = 200;
@@ -54,7 +66,9 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'delete_skills',
       description: 'Deletes skills by id. May wait for approval.',
-      input: { ids: ids('Skill ids, as list_skills returns them') },
+      input: fieldsOf(SKILL_MUTATIONS.skillDelete, {
+        ids: ids('Skill ids, as list_skills returns them'),
+      }),
       run: ({ ids }, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'delete_skills',
@@ -97,7 +111,9 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_chat',
       description:
         'One chat with the Assistant and its messages, by id from list_chats.',
-      input: { id: z.string().min(1).describe('The chat id.') },
+      input: fieldsOf(CONVERSATION_QUERIES.conversation, {
+        id: z.string().min(1).describe('The chat id.'),
+      }),
       run: ({ id }) => {
         const { data } = read(deps, 'conversation', { id });
         if (!data) throw new Error(`No chat ${id}. list_chats lists them.`);
@@ -107,7 +123,9 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'delete_chats',
       description: 'Deletes chats by id. May wait for approval.',
-      input: { ids: ids('Chat ids, from list_chats') },
+      input: fieldsOf(CONVERSATION_MUTATIONS.conversationDelete, {
+        ids: ids('Chat ids, from list_chats'),
+      }),
       run: ({ ids }, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'delete_chats',

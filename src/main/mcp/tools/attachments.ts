@@ -4,14 +4,24 @@
 import { z } from 'zod';
 import type { McpToolDef } from '../types';
 import { details, write } from './issue-helpers';
-import { issueKey, JIRA_SYNC, tool, type McpToolDeps } from './shared';
+import { ISSUE_MUTATIONS } from '../../../shared/features/issues/operations';
+import {
+  fieldsOf,
+  issueKey,
+  JIRA_SYNC,
+  tool,
+  type McpToolDeps,
+} from './shared';
 
 export function attachmentTools(deps: McpToolDeps): McpToolDef[] {
   return [
     tool({
       name: 'remove_attachment',
       description: `Removes a file from an issue, by its \`id\` in get_issue's attachments. May wait for approval. ${JIRA_SYNC}`,
-      input: { key: issueKey, id: z.string().min(1).describe('The file id.') },
+      input: fieldsOf(ISSUE_MUTATIONS.issueAttachmentRemove, {
+        key: issueKey,
+        id: z.string().min(1).describe('The file id.'),
+      }),
       run: ({ key, id }, caller) => {
         const issue = details(deps, key);
         const { key: upper } = issue.issue;

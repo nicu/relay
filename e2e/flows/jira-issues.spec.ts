@@ -1,6 +1,8 @@
 // What reaches Jira from an issue: assigning it, moving it (through a screen
 // that wants fields and time), and a new issue created under Jira's key.
-// Against the fake Jira (e2e/fake-jira/, docs/testing.md › End to end).
+// Against the fake Jira (e2e/fake-jira/, docs/testing.md › End to end). A
+// plain move's and its undo's requests are src/main/__tests__/flows/moves.test.ts's,
+// with no window; the Move dialog's one request stays here.
 
 import {
   API,
@@ -79,11 +81,9 @@ test('move an issue, then through a screen that wants a field and time, then und
     method: 'POST',
     path: `${API}/issue/NW-118/transitions`,
   });
-  expect(moved.body).toEqual({ transition: { id: 'to-10001' } });
   await refreshAfter(jira, 'NW-118', moved);
   await allSent(page);
   await expect(issueStatus(page)).toHaveText('In Review');
-  expect(inJira(jira, 'NW-118').fields.status).toMatchObject({ id: '10001' });
 
   // Done's screen asks for a root cause, and time.
   jira.screen('10002', {
@@ -148,11 +148,9 @@ test('move an issue, then through a screen that wants a field and time, then und
     { method: 'POST', path: `${API}/issue/NW-118/transitions` },
     3,
   );
-  expect(back.body).toEqual({ transition: { id: 'to-10001' } });
   await refreshAfter(jira, 'NW-118', back);
   await allSent(page);
   await expect(issueStatus(page)).toHaveText('In Review');
-  expect(inJira(jira, 'NW-118').fields.status).toMatchObject({ id: '10001' });
 });
 
 test('a new issue with a comment: discarded before Jira has it, undone, then created under Jira’s key', async ({

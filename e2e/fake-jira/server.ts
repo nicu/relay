@@ -44,6 +44,21 @@ type Fault =
   /** Does the work, then closes the connection: the answer is lost. */
   | { kind: 'drop' };
 
+/** What the fake answers one request: nothing at all when it's dropped. */
+interface Answer {
+  status: number;
+  headers: Record<string, string>;
+  body?: string | Buffer | Uint8Array;
+  drop?: true;
+}
+
+/**
+ * Where an in-process fake is reached: a loopback port nothing listens on,
+ * so the demo takes it as the machine's own (demo/network.ts) and a request
+ * that slipped past the fake would fail rather than leave.
+ */
+export const IN_PROCESS_ORIGIN = 'http://127.0.0.1:1';
+
 export const matches = (match: Match, request: Received) =>
   (!match.method || match.method === request.method) &&
   (typeof match.path === 'string'
@@ -183,11 +198,68 @@ export class FakeJira {
     });
   }
 
+  /**
+   * Answers the fake's requests in this process, with no socket: what a
+   * test's app sends to `origin` goes here (src/test/app.ts). Not listening,
+   * the origin is a loopback port nothing is on.
+   */
+  inProcess() {
+    this.origin = IN_PROCESS_ORIGIN;
+    return this;
+  }
+
+  /** `fetch`, answered by the fake: a dropped answer fails as a reset would. */
+  async fetch(input: string | URL | Request, init?: RequestInit) {
+    const request = new Request(input, init);
+    const answer = await this.answer({
+      method: request.method,
+      url: request.url,
+      headers: Object.fromEntries(request.headers),
+      raw: Buffer.from(await request.arrayBuffer()),
+    });
+    if (answer.drop)
+      throw new TypeError('fetch failed: the connection was reset');
+    const { body } = answer;
+    return new Response(
+      answer.status === 204 || body === undefined
+        ? null
+        : typeof body === 'string'
+          ? body
+          : new Uint8Array(body),
+      { status: answer.status, headers: answer.headers },
+    );
+  }
+
   private async handle(request: IncomingMessage, response: ServerResponse) {
-    const url = new URL(request.url ?? '/', this.origin);
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
-    const raw = Buffer.concat(chunks);
+    const answer = await this.answer({
+      method: request.method ?? 'GET',
+      url: request.url ?? '/',
+      headers: Object.fromEntries(
+        Object.entries(request.headers).map(([name, value]) => [
+          name,
+          String(value),
+        ]),
+      ),
+      raw: Buffer.concat(chunks),
+    });
+    if (answer.drop) {
+      response.socket?.destroy();
+      return;
+    }
+    response.writeHead(answer.status, answer.headers).end(answer.body);
+  }
+
+  /** One request, whatever brought it: what the fake answers. */
+  private async answer(request: {
+    method: string;
+    url: string;
+    headers: Record<string, string>;
+    raw: Buffer;
+  }): Promise<Answer> {
+    const url = new URL(request.url, this.origin);
+    const { raw } = request;
     const type = request.headers['content-type'] ?? '';
     let body: unknown = null;
     if (raw.length && type.includes('json')) {
@@ -201,29 +273,23 @@ export class FakeJira {
     for (const name of new Set(url.searchParams.keys()))
       query[name] = url.searchParams.getAll(name).join(',');
     const received: Received = {
-      method: request.method ?? 'GET',
+      method: request.method,
       path: url.pathname,
       query,
       body,
-      headers: Object.fromEntries(
-        Object.entries(request.headers).map(([name, value]) => [
-          name,
-          String(value),
-        ]),
-      ),
+      headers: request.headers,
       status: 0,
     };
     this.requests.push(received);
 
-    const send = (status: number, payload: unknown, headers = {}) => {
+    const send = (status: number, payload: unknown, headers = {}): Answer => {
       received.status = status;
-      if (status === 204 || payload === undefined) {
-        response.writeHead(status, headers).end();
-      } else {
-        response
-          .writeHead(status, { 'Content-Type': 'application/json', ...headers })
-          .end(JSON.stringify(payload));
-      }
+      if (status === 204 || payload === undefined) return { status, headers };
+      return {
+        status,
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(payload),
+      };
     };
 
     const faulty = this.faults.findIndex(({ match }) =>
@@ -231,20 +297,17 @@ export class FakeJira {
     );
     const fault = faulty >= 0 ? this.faults.splice(faulty, 1)[0].fault : null;
     try {
-      if (fault?.kind === 'answer') {
-        send(fault.status, fault.body, fault.headers);
-        return;
-      }
+      if (fault?.kind === 'answer')
+        return send(fault.status, fault.body, fault.headers);
       const found = this.route(received);
       if (!found) {
         this.unknown.push(received);
-        send(501, {
+        return send(501, {
           errorMessages: [
             `The fake Jira has no route for ${received.method} ${received.path}.`,
           ],
           errors: {},
         });
-        return;
       }
       const answer = await found.route.handle({
         state: this.state,
@@ -258,29 +321,27 @@ export class FakeJira {
       });
       if (fault?.kind === 'drop') {
         received.status = 0;
-        response.socket?.destroy();
-        return;
+        return { status: 0, headers: {}, drop: true };
       }
       if (answer.file) {
         received.status = 200;
-        response
-          .writeHead(200, { 'Content-Type': answer.file.type })
-          .end(answer.file.content);
-        return;
+        return {
+          status: 200,
+          headers: { 'Content-Type': answer.file.type },
+          body: answer.file.content,
+        };
       }
-      send(
+      return send(
         answer.status ?? (answer.body === undefined ? 204 : 200),
         answer.body,
       );
     } catch (error) {
       if (error instanceof Unsupported) {
         this.unknown.push(received);
-        send(501, { errorMessages: [error.message], errors: {} });
-      } else if (error instanceof HttpError) {
-        send(error.status, error.body);
-      } else {
-        send(500, { errorMessages: [String(error)], errors: {} });
+        return send(501, { errorMessages: [error.message], errors: {} });
       }
+      if (error instanceof HttpError) return send(error.status, error.body);
+      return send(500, { errorMessages: [String(error)], errors: {} });
     } finally {
       // A copy: a waiter that is done leaves the list.
       for (const waiter of this.waiters.slice())

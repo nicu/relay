@@ -6,10 +6,11 @@ import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test as base } from '../app';
 import { palette, waiting } from '../helpers';
 import { API } from './routes';
-import { FakeJira, type Received } from './server';
+import { FakeJira } from './server';
 
 export { API } from './routes';
 export { FakeJira, type Match, type Received } from './server';
+export { inJira, paragraph, refreshAfter, thread, writes } from './jira';
 
 export const test = base.extend<{
   jira: FakeJira;
@@ -70,48 +71,6 @@ export async function failedSync(page: Page, jira: FakeJira) {
     where: (request) => request.status === 400,
   });
 }
-
-/** The issue read again after `write` landed: the refresh after a push. */
-export const refreshAfter = (jira: FakeJira, key: string, write: Received) =>
-  jira.request({
-    method: 'POST',
-    path: `${API}/issue/bulkfetch`,
-    where: (read) =>
-      jira.requests.indexOf(read) > jira.requests.indexOf(write) &&
-      (
-        (read.body as { issueIdsOrKeys?: string[] }).issueIdsOrKeys ?? []
-      ).includes(key),
-  });
-
-/** What Jira holds for an issue now. */
-export const inJira = (jira: FakeJira, key: string) => {
-  const issue = jira.state.issues.get(key);
-  if (!issue) throw new Error(`Jira has no ${key}.`);
-  return issue;
-};
-
-/** What the app asked Jira to change, in order: its writes, not its reads. */
-export const writes = (jira: FakeJira) =>
-  jira.requests.filter(
-    (request) =>
-      request.method !== 'GET' && request.path !== `${API}/issue/bulkfetch`,
-  );
-
-/** Jira's rich text for one plain paragraph, as the editor sends it. */
-export const paragraph = (text: string) => ({
-  type: 'doc',
-  version: 1,
-  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-});
-
-/** The words of each comment Jira has on an issue, oldest first. */
-export const thread = (jira: FakeJira, key: string) =>
-  inJira(jira, key).comments.map((one) =>
-    JSON.stringify(one.body)
-      .match(/"text":"([^"]*)"/g)
-      ?.map((t) => t.slice(8, -1))
-      .join(''),
-  );
 
 /** Nothing waits for Jira any more: the title bar's count is gone. */
 export const allSent = (page: Page) => expect(waiting(page)).toHaveCount(0);

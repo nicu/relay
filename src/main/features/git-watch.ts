@@ -171,6 +171,8 @@ export function registerGitWatch(
     for (const repo of repos) {
       void scan(repo).catch(() => undefined);
       const common = await git(repo.path, ['rev-parse', '--git-common-dir']);
+      // The account closed while git answered: nothing is left to close it.
+      if (context.scope.closed) return;
       if (!common.ok) continue;
       const dir = path.resolve(repo.path, common.stdout.trim());
       const watchFolder = deps.watchFolder ?? watchRefs;
@@ -214,7 +216,11 @@ function watchRefs(dir: string, onChange: () => void): (() => void) | null {
   const watchers: FSWatcher[] = [];
   const add = (target: string, recursive: boolean) => {
     try {
-      watchers.push(watch(target, { recursive }, onChange));
+      const watcher = watch(target, { recursive }, onChange);
+      // The system refusing to watch (too many open files): the two-minute
+      // read covers it, as for a folder that isn't there.
+      watcher.on('error', () => watcher.close());
+      watchers.push(watcher);
     } catch {
       // Not there (no packed refs yet): the two-minute read covers it.
     }

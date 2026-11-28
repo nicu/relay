@@ -1,6 +1,6 @@
 # Foundations
 
-Status: Planned (Nov 28, 2026). Nothing built yet. Follows [product-overhaul.md](product-overhaul.md), which fixed what the app is; this one fixes how a feature is declared, so the next ten don't each touch the same eight central files.
+Status: Building. Phase 1 is built (Nov 28): `createTestApp` (`src/test/app.ts`) on a fake Electron, the fake Jira answering in process, MCP served by level (`servedTools`), and eight flows in `src/main/__tests__/flows/` (the outbox offline and refused, a rule's ask approved and undone, a change set applied and undone, MCP at read and at read & write, a rule turned off and applied, a move through a screen and undone); the e2e specs they cover (`jira-outbox`, `jira-rule-asks`, `jira-issues`) keep only what the window shows, waiting for an e2e run to confirm. The Assistant and plugins wait: their utility processes don't start in it. Phases 2–7 are next.
 
 ## Why
 

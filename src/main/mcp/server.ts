@@ -107,6 +107,27 @@ export function listedInput(shape: ZodRawShape) {
   );
 }
 
+/**
+ * The tools a client at `level` is served: none when off, a read one only
+ * what reads or drafts, never a tool the user turned off or one that isn't
+ * available now.
+ */
+export function servedTools(
+  toolset: McpToolset,
+  level: AccessLevel,
+  disabled: ReadonlySet<string>,
+): McpToolDef[] {
+  if (level === 'off') return [];
+  return (
+    toolset
+      .tools()
+      .filter((tool) => allows(level, tool.mode))
+      // An old name goes with its new one.
+      .filter((tool) => !disabled.has(tool.name))
+      .filter((tool) => tool.available?.() ?? true)
+  );
+}
+
 export function registerTools(
   server: McpServer,
   tools: McpToolDef[],
@@ -282,16 +303,11 @@ export function startMcpHttpServer(
     // request: an off client gets no tools, a read one only what reads or
     // drafts.
     const level = options.level?.(client) ?? client.access;
-    const disabled = options.disabledTools?.() ?? new Set<string>();
-    const tools =
-      level === 'off'
-        ? []
-        : options.toolset
-            .tools()
-            .filter((tool) => allows(level, tool.mode))
-            // An old name goes with its new one.
-            .filter((tool) => !disabled.has(tool.name))
-            .filter((tool) => tool.available?.() ?? true);
+    const tools = servedTools(
+      options.toolset,
+      level,
+      options.disabledTools?.() ?? new Set<string>(),
+    );
     if (level !== 'off') registerTools(server, tools, { client, level }, log);
 
     const transport = new StreamableHTTPServerTransport({

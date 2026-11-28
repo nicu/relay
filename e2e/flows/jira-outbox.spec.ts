@@ -1,6 +1,8 @@
-// The outbox against Jira: a refused change in Jira's words, a move turned down
-// for time, offline changes sent in order, and waiting out a rate limit.
-// Against the fake Jira (e2e/fake-jira/, docs/testing.md › End to end).
+// The outbox against Jira, as the window shows it: a refused change in Jira's
+// words, a move turned down for time, offline changes waiting, and waiting out
+// a rate limit. Against the fake Jira (e2e/fake-jira/, docs/testing.md › End
+// to end). What reaches Jira, in what order and in what words, is
+// src/main/__tests__/flows/outbox.test.ts's, with no window.
 
 import {
   API,
@@ -10,10 +12,7 @@ import {
   test,
   refreshAfter,
   inJira,
-  writes,
   allSent,
-  paragraph,
-  thread,
 } from '../fake-jira';
 import {
   choose,
@@ -40,9 +39,6 @@ test('a change Jira refuses shows Not saved, in Jira’s words', async ({
   });
   await choose(page, issuePriority(page), 'low');
 
-  const refused = await jira.request({ method: 'PUT', path });
-  expect(refused.body).toEqual({ fields: { priority: { id: '4' } } });
-  expect(refused.status).toBe(400);
   const status = sidebarStatus(page).getByTestId('sync-status');
   await expect(status).toHaveAttribute('title', '1 change refused by Jira');
   await status.click();
@@ -57,9 +53,6 @@ test('a change Jira refuses shows Not saved, in Jira’s words', async ({
     'NW-118',
   );
   await expect(toast(page)).toContainText('Jira refused a change on NW-118');
-  expect(inJira(jira, 'NW-118').fields.priority).toMatchObject({
-    name: 'Medium',
-  });
 });
 
 test('a move Jira turns down for time opens Log work at once, its reason on top', async ({
@@ -99,13 +92,11 @@ test('offline, changes wait; back online, they reach Jira in order', async ({
   await ready(page);
   await openIssue(page, 'NW-118');
   await goOffline(app);
-  const writesBefore = writes(jira).length;
 
   await choose(page, issuePriority(page), 'low');
   await writeComment(page, 'Picking this up after the release');
   await choose(page, issueStatus(page), 'in-review');
   await expect(waiting(page)).toHaveText('3');
-  expect(writes(jira)).toHaveLength(writesBefore);
 
   await goOnline(app, page);
   await jira.request({
@@ -113,29 +104,6 @@ test('offline, changes wait; back online, they reach Jira in order', async ({
     path: `${API}/issue/NW-118/transitions`,
   });
   await allSent(page);
-  expect(
-    writes(jira)
-      .slice(writesBefore)
-      .map((write) => [write.method, write.path, write.body]),
-  ).toEqual([
-    ['PUT', `${API}/issue/NW-118`, { fields: { priority: { id: '4' } } }],
-    [
-      'POST',
-      `${API}/issue/NW-118/comment`,
-      { body: paragraph('Picking this up after the release') },
-    ],
-    [
-      'POST',
-      `${API}/issue/NW-118/transitions`,
-      { transition: { id: 'to-10001' } },
-    ],
-  ]);
-  const issue = inJira(jira, 'NW-118');
-  expect(issue.fields.priority).toMatchObject({ name: 'Low' });
-  expect(issue.fields.status).toMatchObject({ name: 'In Review' });
-  expect(thread(jira, 'NW-118').at(-1)).toBe(
-    'Picking this up after the release',
-  );
   await expect(issueStatus(page)).toHaveText('In Review');
   await expect(issuePriority(page)).toHaveText('Low');
 });

@@ -12,6 +12,14 @@ Tests of `src/main` (and of plugins) are marked `// @vitest-environment node` an
 
 Work a step starts in the background (a refresh fired and forgotten) is waited for with `settle()` (`src/test/settle.ts`: turns of the event loop, no fixed time); anything on a timer of its own, or across a socket, with `vi.waitFor`. Never a `setTimeout` of a few milliseconds.
 
+## The app without a window
+
+A flow that needs no window is tested without one (docs/plans/foundations.md, Phase 1): `createTestApp()` (`src/test/app.ts`) opens the demo account with every feature `openAccount` registers, as `RELAY_DEMO` does for e2e, in a folder of the test's own, on a fake Electron (`src/test/electron.ts`). A test acts as a window does, through the same IPC doors: `run(id, params)` (a command, with the window it came from, so its writes are undoable), `read(query, params)`, `mutate(name, params)`. Or it acts as automation does: `runInMain` (no window) and `mcp(tool, args, level)` (a client served the tools its level gets, `servedTools`, as the MCP server serves them). It reads what came of it: `store(id)`, `changed()` (the `data:changed` broadcasts windows got), `outbound()` (what demo mode recorded instead of handing it to the system).
+
+`createTestApp({ jira: true })` puts it online against the e2e's fake Jira (`e2e/fake-jira/`), answering in this process (`inProcess`, no port), started from the seed as written; its pure helpers (`inJira`, `writes`, `thread`, `refreshAfter`) are in `e2e/fake-jira/jira.ts` for both. Anything else the app fetches fails. `setOnline(false)` takes the connection away; `setOnline(true)` gives it back as a window says so (`app.wentOnline`).
+
+The test file is `// @vitest-environment node`, mocks Electron with the fake in its one form, `vi.mock('electron', () => import('…/test/electron'))` (`createTestApp` refuses to start without it), and opens one app per test (main's modules load again for each, about two seconds) and closes it after. A window-hosted command reaches no page: do what the window's handler does (Apply on Rules is `rules.resort`, whose handler writes `rulesResort`). Utility processes never start, so the Assistant and plugins aren't covered here yet. The flows are in `src/main/__tests__/flows/`; each names the e2e spec that keeps what only a window shows.
+
 ## Mock builders (`typemockr`)
 
 `npm run mocks` generates builders from the data models into `src/test/mocks/` (not committed): `MockIssue({ summary: 'Fix it' })` is a complete, valid `Issue` with sensible defaults, so a test names only what it cares about. `typemockr.json` maps names to realistic values (a status name is a status, not a person's name). Optional fields are left out, so add what a test needs. The seed is fixed in `src/test/setup.ts`, so a failure reproduces. The folder is emptied before each generation (`scripts/trim-mocks.mjs --clean`), so a mock whose source is gone goes too, and each file gets its `// @ts-nocheck` once.

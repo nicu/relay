@@ -1,6 +1,7 @@
 // A rule's ask approved from the review reaches Jira: a move, and adding to
 // a release by the version's id. Against the fake Jira (e2e/fake-jira/,
-// docs/testing.md › End to end).
+// docs/testing.md › End to end). The move's requests and its undo in Jira are
+// src/main/__tests__/flows/rule-asks.test.ts's, with no window.
 
 import { API, expect, test, refreshAfter, inJira, allSent } from '../fake-jira';
 import type { Page } from '@playwright/test';
@@ -33,19 +34,15 @@ test('approve a rule’s move, undo, and the ask is back in the review', async (
 
   const path = `${API}/issue/NW-220/transitions`;
   const moved = await jira.request({ method: 'POST', path });
-  expect(moved.body).toEqual({ transition: { id: 'to-10002' } });
   await refreshAfter(jira, 'NW-220', moved);
   await allSent(page);
   await expect(review(page)).toHaveCount(0);
-  expect(inJira(jira, 'NW-220').fields.status).toMatchObject({ id: '10002' });
 
   await undo(page, 'Move NW-220 to Done');
   const back = await jira.request({ method: 'POST', path }, 2);
-  expect(back.body).toEqual({ transition: { id: 'to-3' } });
   await refreshAfter(jira, 'NW-220', back);
   await allSent(page);
   await expect(review(page)).toHaveText(/1 to review/);
-  expect(inJira(jira, 'NW-220').fields.status).toMatchObject({ id: '3' });
 });
 
 test('approve a rule’s “add to release”: Jira gets the version’s id', async ({

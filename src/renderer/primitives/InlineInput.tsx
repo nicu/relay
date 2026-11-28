@@ -81,7 +81,8 @@ export function InlineInput({
 /**
  * A `title` or `pageTitle` edited in place over as many lines as it takes,
  * growing with the text. It stays one paragraph: a newline typed or pasted
- * becomes a space, so the caller's Enter can save.
+ * becomes a space, so the caller's Enter can save. Focused, the caret starts
+ * after the text, to carry on typing.
  */
 export function InlineInputArea({
   testId,
@@ -113,6 +114,10 @@ export function InlineInputArea({
       data-autofocus={autoFocus || undefined}
       spellCheck={false}
       autoComplete="off"
+      onFocus={(event) => {
+        const end = event.currentTarget.value.length;
+        event.currentTarget.setSelectionRange(end, end);
+      }}
       onChange={(event) => onChange(event.target.value.replace(/\r?\n/g, ' '))}
       onKeyDown={onKeyDown}
       onBlur={onBlur}

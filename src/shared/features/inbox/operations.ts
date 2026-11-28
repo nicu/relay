@@ -3,9 +3,9 @@
 // and Snooze resolve the selection, then run these.
 
 import { z } from 'zod';
-import { command, mutation, query, typed } from '../../operations';
+import { command, mutation, noInput, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
-import type { Inbox, SnoozeCondition } from '../../data/inbox';
+import type { Inbox, InboxDisplay, SnoozeCondition } from '../../data/inbox';
 
 const ids = z.array(z.string());
 /** Stored as given and read back by the wake check, as before. */
@@ -39,6 +39,107 @@ export const INBOX_COMMANDS = {
       condition: condition.optional(),
     }),
   }),
+  /** Changes some of the inbox's display options. */
+  'inbox.setDisplay': command({
+    host: 'main',
+    title: 'Inbox view options',
+    // Merged into the stored options and normalised (`normalizeInboxDisplay`),
+    // which drops what isn't one, as before.
+    input: z.object({ change: typed<Partial<InboxDisplay>>() }),
+  }),
+  // Inbox: act on the selected items.
+  'inbox.doneSelected': command({
+    host: 'window',
+    title: 'Done',
+    palette: { appliesTo: 'inboxItem' },
+    input: noInput,
+  }),
+  'inbox.dismissSelected': command({
+    host: 'window',
+    title: 'Not mine',
+    palette: { appliesTo: 'inboxItem' },
+    input: noInput,
+  }),
+  'inbox.snoozeSelected': command({
+    host: 'window',
+    title: 'Snooze…',
+    palette: { appliesTo: 'inboxItem' },
+    input: noInput,
+  }),
+  /** Snoozes the selected items until a time or a condition. */
+  'inbox.snoozeSelectedUntil': command({
+    host: 'window',
+    title: 'Snooze',
+    input: z.object({
+      until: z.number().optional(),
+      condition: condition.optional(),
+    }),
+  }),
+  /** Opens an item again after an undo brought it back. */
+  'inbox.reveal': command({
+    host: 'window',
+    title: 'Show in Inbox',
+    input: z.object({ ids }),
+  }),
+  'inbox.comment': command({
+    host: 'window',
+    title: 'Comment',
+    palette: { appliesTo: 'inboxItem', single: true, title: 'Comment' },
+    input: noInput,
+  }),
+  /** Marks the selected items read, or unread if they all are read. */
+  'inbox.toggleReadSelected': command({
+    host: 'window',
+    title: 'Mark as read/unread',
+    palette: { appliesTo: 'inboxItem' },
+    input: noInput,
+  }),
+  /** These items read if any is unread, else back to unread. */
+  'inbox.toggleRead': command({
+    host: 'main',
+    title: 'Mark as read/unread',
+    input: z.object({ ids }),
+  }),
+  /** An Inbox item unread again from one of its changes (`from`, epoch ms) on. */
+  'inbox.markUnreadFrom': command({
+    host: 'main',
+    title: 'Mark as unread from here',
+    input: z.object({ id: z.string(), from: z.number() }),
+  }),
+  // Inbox: act on every listed item (the ⋯ menu).
+  'inbox.markAllRead': command({
+    host: 'main',
+    title: 'Mark all as read',
+    palette: { section: 'inbox' },
+    input: noInput,
+  }),
+  'inbox.markAllUnread': command({
+    host: 'main',
+    title: 'Mark all as unread',
+    palette: { section: 'inbox' },
+    input: noInput,
+  }),
+  /** Marks every read item done. */
+  'inbox.clearRead': command({
+    host: 'main',
+    title: 'Clear all read',
+    palette: { section: 'inbox' },
+    input: noInput,
+  }),
+  /** Marks every item done. */
+  'inbox.clearAll': command({
+    host: 'main',
+    title: 'Clear all',
+    palette: { section: 'inbox' },
+    input: noInput,
+  }),
+  /** Shows or hides the Snoozed section. */
+  'inbox.toggleSnoozed': command({
+    host: 'window',
+    title: 'Show snoozed',
+    palette: { section: 'inbox', title: 'Show/hide snoozed' },
+    input: noInput,
+  }),
 };
 
 export const INBOX_MUTATIONS = {
@@ -53,6 +154,35 @@ export const INBOX_MUTATIONS = {
    */
   inboxMarkUnread: mutation({
     input: z.object({ ids, from: z.number().optional() }),
+    touches: [topics.inbox()],
+  }),
+  /** Marks every listed (not snoozed) item read, or unread. */
+  inboxMarkAll: mutation({
+    input: z.object({ read: z.boolean() }),
+    touches: [topics.inbox()],
+  }),
+  /** Clears items until something new happens on them. */
+  inboxClear: mutation({
+    input: z.object({ ids, how: z.enum(['done', 'dismissed']) }),
+    touches: [topics.inbox()],
+  }),
+  /** Marks every listed (not snoozed) item done, or only the read ones. */
+  inboxClearAll: mutation({
+    input: z.object({ onlyRead: z.boolean().optional() }),
+    touches: [topics.inbox()],
+  }),
+  /** Hides items until a time or a condition, whichever is given. */
+  inboxSnooze: mutation({
+    input: z.object({
+      ids,
+      until: z.number().optional(),
+      condition: condition.optional(),
+    }),
+    touches: [topics.inbox()],
+  }),
+  /** Brings snoozed items back now. */
+  inboxWake: mutation({
+    input: z.object({ ids }),
     touches: [topics.inbox()],
   }),
 };

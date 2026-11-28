@@ -4,7 +4,9 @@
 import { z } from 'zod';
 import { mutation, oneOf, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
+import { repoChoice } from '../assistant/operations';
 import type {
+  ContextPart,
   ConversationDetail,
   ConversationGroup,
   ConversationSummary,
@@ -39,6 +41,39 @@ export const CONVERSATION_MUTATIONS = {
     input: z.object({
       ids: z.array(z.string()),
       reopen: z.string().optional(),
+    }),
+    touches: [topics.conversations()],
+  }),
+  /** Renames, picks repositories, or changes the context chips. */
+  conversationUpdate: mutation({
+    input: z.object({
+      id: z.string(),
+      title: z.string().optional(),
+      repos: repoChoice.optional(),
+      context: typed<ContextPart[]>().optional(),
+    }),
+    touches: [topics.conversations()],
+  }),
+  /** Replaces a draft's text, or a plain answer's (Edit). */
+  messageDraftEdit: mutation({
+    input: z.object({ id: z.string(), text: z.string() }),
+    touches: [topics.conversations()],
+  }),
+  /** Removes an answer from its conversation (a plain answer's Discard). */
+  messageDelete: mutation({
+    input: z.object({ id: z.string() }),
+    touches: [topics.conversations()],
+  }),
+  /** Discards a draft, or brings a discarded one back (`draft`). */
+  messageDraftState: mutation({
+    input: z.object({ id: z.string(), state: z.enum(['draft', 'discarded']) }),
+    touches: [topics.conversations()],
+  }),
+  /** Dismisses an answer's rule card, or brings a dismissed one back. */
+  messageRuleState: mutation({
+    input: z.object({
+      id: z.string(),
+      state: z.enum(['proposed', 'dismissed']),
     }),
     touches: [topics.conversations()],
   }),

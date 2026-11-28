@@ -2,9 +2,17 @@
 // issue, and running it, each step as the app's own command.
 
 import { z } from 'zod';
-import { command, typed } from '../../operations';
-import type { IssueStatus } from '../../data/models';
-import type { PlannedStep } from '../../playbooks';
+import { command, mutation, noInput, oneOf, typed } from '../../operations';
+import { topics } from '../../data/topics';
+import type { IssueStatus, MoveOutcome } from '../../data/models';
+import type { Action } from '../../actions';
+import type { PlannedStep, Playbook, PlaybookTrigger } from '../../playbooks';
+import type { PlaybooksImportPreview } from '../../playbooks-file';
+
+/** Checked by the handler (`playbookProblem`, a name trimmed), as before. */
+const playbook = typed<Playbook>();
+const ids = z.array(z.string());
+const TRIGGERS: Record<PlaybookTrigger, true> = { branch: true, merge: true };
 
 export const PLAYBOOK_COMMANDS = {
   /**
@@ -49,5 +57,105 @@ export const PLAYBOOK_COMMANDS = {
         }[];
       }[];
     }>(),
+  }),
+  /** Opens a playbook's run dialog on the issue asked for, else the one shown. */
+  'playbooks.open': command({
+    host: 'window',
+    title: 'Run playbook…',
+    input: z.object({ id: z.string(), key: z.string().optional() }),
+  }),
+  /** Main: saves these playbooks (all when no ids) to a file the user picks. */
+  'playbooks.export': command({
+    host: 'main',
+    title: 'Export playbooks…',
+    palette: { section: 'playbooks', keywords: 'save file json' },
+    input: z.object({ ids: ids.optional() }).optional(),
+  }),
+  /** Main: asks for a playbooks file and returns its playbooks, each marked against the current list. */
+  'playbooks.readImport': command({
+    host: 'main',
+    title: 'Read playbooks file',
+    input: noInput,
+    output: typed<PlaybooksImportPreview | null>(),
+  }),
+  /**
+   * Main: the playbook a trigger offers (docs/plans/playbooks.md ›
+   * Triggers): a new branch or a merge, `id` null for none. One playbook
+   * per trigger; it replaces the one before.
+   */
+  'playbooks.setTrigger': command({
+    host: 'main',
+    title: 'Set playbook trigger',
+    input: z.object({ trigger: oneOf(TRIGGERS), id: z.string().nullable() }),
+  }),
+  /** Window: the open playbook offered on a new branch, or not. */
+  'playbooks.toggleBranchTrigger': command({
+    host: 'window',
+    title: 'Offer on a new branch',
+    palette: {
+      appliesTo: 'playbook',
+      single: true,
+      keywords: 'trigger git branch start',
+    },
+    input: noInput,
+  }),
+  /** Window: the open playbook offered on a merge, or not. */
+  'playbooks.toggleMergeTrigger': command({
+    host: 'window',
+    title: 'Offer on a merge',
+    palette: {
+      appliesTo: 'playbook',
+      single: true,
+      keywords: 'trigger git branch merged review',
+    },
+    input: noInput,
+  }),
+  /** A menu of the playbooks, to run one on the issue asked for or shown. */
+  'playbooks.pick': command({
+    host: 'window',
+    title: 'Run a playbook…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Run a playbook on {key}…',
+    },
+    input: z.object({ key: z.string() }).optional(),
+  }),
+  /**
+   * Runs one action (shared/actions: a move, a comment, a field, a timer, a
+   * skill, a playbook…) through the one executor, as the user's own change:
+   * read against the issue first, a value it doesn't allow refused naming
+   * those it allows. A move goes as `issues.move` does (`asks`: its dialog's).
+   */
+  'actions.run': command({
+    host: 'main',
+    title: 'Run an action',
+    // Checked by the handler (`actionProblem`), whose refusal says what's
+    // wrong and what it allows, as before.
+    input: z.object({ action: typed<Action>() }),
+    output: typed<MoveOutcome | { state: 'done' }>(),
+  }),
+};
+
+// Playbooks (local only, undoable; docs/plans/playbooks.md › Playbooks).
+export const PLAYBOOK_MUTATIONS = {
+  /** Adds a playbook, or replaces the one with its id (checked: none may run itself). */
+  playbookSave: mutation({
+    input: z.object({ playbook }),
+    touches: [topics.playbooks()],
+  }),
+  playbookDelete: mutation({
+    input: z.object({ id: z.string() }),
+    touches: [topics.playbooks()],
+  }),
+  /** Puts the playbooks in this order (their ids). */
+  playbookReorder: mutation({
+    input: z.object({ ids }),
+    touches: [topics.playbooks()],
+  }),
+  /** Adds the chosen playbooks of a file (`ids`; none: all), each replacing the one with its id. */
+  playbooksImport: mutation({
+    input: z.object({ playbooks: z.array(playbook), ids: ids.optional() }),
+    touches: [topics.playbooks()],
   }),
 };

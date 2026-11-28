@@ -2,7 +2,12 @@
 // is parsed by the operation's schema before its handler sees it.
 
 import { describe, expect, it } from 'vitest';
-import { COMMANDS, isCommandId, paramsOfCommand } from '../commands';
+import {
+  COMMANDS,
+  isCommandId,
+  paramsOfCommand,
+  type CommandId,
+} from '../commands';
 import { MUTATION_TOPICS, paramsOfMutation } from '../data/mutations';
 import { topics } from '../data/topics';
 import { TIMER_COMMANDS, TIMER_MUTATIONS } from '../features/timers/operations';
@@ -60,13 +65,24 @@ describe('a defined mutation', () => {
     );
   });
 
-  it('one not yet moved is taken as it is', () => {
-    const params = { ids: ['a'], anything: 1 };
-    expect(paramsOfMutation('inboxClear', params)).toBe(params);
+  it('every one is parsed: unknown keys are dropped, not passed on', () => {
+    expect(
+      paramsOfMutation('inboxClear', { ids: ['a'], how: 'done', anything: 1 }),
+    ).toEqual({ ids: ['a'], how: 'done' });
   });
 });
 
 describe('the palette', () => {
+  it('runs each of its rows with params its command takes', () => {
+    for (const [id, spec] of Object.entries(COMMANDS)) {
+      for (const row of spec.palette?.entries ?? [])
+        expect(
+          () => paramsOfCommand(id as CommandId, row.params),
+          `${id} › ${row.title}`,
+        ).not.toThrow();
+    }
+  });
+
   it('names a command by id wherever it points at one', () => {
     for (const spec of Object.values(COMMANDS)) {
       const keysOf = spec.palette?.keysOf;

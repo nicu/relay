@@ -4,19 +4,35 @@
 // door lets through whatever that would turn into one.
 
 import { z } from 'zod';
-import { command, mutation, query, typed } from '../../operations';
+import { command, mutation, noInput, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Page } from '../../data/params';
-import type { RulesData } from '../../data/rules';
+import type { PendingRuleAsk, RulesData } from '../../data/rules';
+import type { InboxEvent } from '../../data/inbox';
+import type { MoveOutcome } from '../../data/models';
+import type { RulesImportPreview } from '../../commands';
 import type { Rule } from '../../rules/model';
 import type { RuleRunEntry, RunResult } from '../../rules/run';
-import type { RuleCheck, RuleDraftResult, RuleSpec } from '../../rules/check';
+import type {
+  RuleCheck,
+  RuleDraftResult,
+  RuleSpec,
+  SaveImpact,
+  StatusMatch,
+} from '../../rules/check';
 
 /** Normalised by the handler or the store (`normalizeRule`), as before. */
 const rule = typed<Rule>();
 const ids = z.array(z.string());
 /** `apply`: also re-decide the stored changes, in the same undo step. */
 const apply = z.boolean().optional();
+/** A status as a rule names it (`StatusRef`). */
+const status = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Where the picker found it; informational. */
+  projectKey: z.string().optional(),
+});
 
 export const RULE_COMMANDS = {
   /**
@@ -54,6 +70,141 @@ export const RULE_COMMANDS = {
     // Built by the factory (`ruleFromSpec`), which says why one can't be a rule.
     input: z.object({ spec: typed<RuleSpec>() }),
     output: typed<RuleDraftResult>(),
+  }),
+  /**
+   * Does what a rule's Jira action waiting in the review asked
+   * (`transition`, `comment`, `set_field`, `add_to_release`), and resolves
+   * it. `asks`: the move wants more; nothing happened.
+   */
+  'rules.approveAsk': command({
+    host: 'main',
+    title: 'Approve the rule’s change',
+    input: z.object({ id: z.string() }),
+    output: typed<MoveOutcome | { state: 'done' }>(),
+  }),
+  /** Dismisses a rule's Jira action waiting in the review: nothing is written. */
+  'rules.dismissAsk': command({
+    host: 'main',
+    title: 'Dismiss the rule’s change',
+    input: z.object({ id: z.string() }),
+  }),
+  /**
+   * "Hide changes like this": a rule pre-filled from one of an item's events
+   * (its latest when `eventId` is absent; the open item when no params), in a
+   * modal (docs/rules.md › Rule from an event). `event` passes one the item
+   * doesn't hold (an older change, from Activity).
+   */
+  'rules.fromEvent': command({
+    host: 'window',
+    title: 'Hide changes like this…',
+    palette: { appliesTo: 'inboxItem', single: true },
+    input: z
+      .object({
+        itemId: z.string(),
+        eventId: z.string().optional(),
+        // Pre-fills the rule as given, as before.
+        event: typed<InboxEvent>().optional(),
+      })
+      .optional(),
+  }),
+  // Rules (main): the engine and files.
+  /** Saves rules to a JSON file the user picks (all rules when `ids` is absent). */
+  'rules.export': command({
+    host: 'main',
+    title: 'Export all rules…',
+    palette: { section: 'rules' },
+    input: z.object({ ids: ids.optional() }).optional(),
+  }),
+  /** Asks for a rules file and returns its rules, each marked against the current list. */
+  'rules.readImport': command({
+    host: 'main',
+    title: 'Read rules file',
+    input: noInput,
+    output: typed<RulesImportPreview | null>(),
+  }),
+  // Rules (window): the Rules page.
+  /**
+   * Re-check Inbox: asks what re-deciding the stored changes of the last 30
+   * days with the saved rules would move, then applies them (undoable).
+   * Rule changes otherwise apply only to events from then on.
+   */
+  'rules.resort': command({
+    host: 'window',
+    title: 'Re-check Inbox',
+    palette: {
+      section: 'rules',
+      keywords: 'apply rules existing events resort',
+    },
+    input: noInput,
+  }),
+  /**
+   * Main: rules run after each sync, or only on schedule and on demand
+   * (preference `rulesRunAfterSync`; the Rules page's menu).
+   */
+  'rules.toggleRunAfterSync': command({
+    host: 'main',
+    title: 'Run rules after sync',
+    palette: {
+      section: 'rules',
+      keywords: 'sync schedule automatic on off',
+    },
+    input: noInput,
+  }),
+  /**
+   * Window: the Testing instructions condition's field and template
+   * (preferences `testField`, `testTemplate`) in a dialog; the condition's
+   * own value in a rule opens the same.
+   */
+  'rules.editTestingInstructions': command({
+    host: 'window',
+    title: 'Testing instructions field…',
+    palette: {
+      section: 'rules',
+      keywords: 'test template custom field condition',
+    },
+    input: noInput,
+  }),
+  /**
+   * Main: what deciding the stored changes of the last 30 days with `rules`
+   * (the whole list as it would be; absent: as saved) would move in Inbox.
+   */
+  'rules.saveImpact': command({
+    host: 'main',
+    title: 'What saving changes',
+    // Each normalised by the handler (`normalizeRule`), one that isn't a
+    // rule dropped; not a list: as saved. As before.
+    input: z.object({ rules: typed<Rule[]>().optional() }).optional(),
+    output: typed<SaveImpact>(),
+  }),
+  /** Main: the stored statuses a spoken name may mean, best first. */
+  'rules.findStatus': command({
+    host: 'main',
+    title: 'Find status',
+    input: z.object({ query: z.string(), project: z.string().optional() }),
+    output: typed<StatusMatch[]>(),
+  }),
+  /** Window: "Notify me when…" for an issue (the shown one when no params). */
+  'rules.forIssue': command({
+    host: 'window',
+    title: 'Notify me when…',
+    palette: { section: 'rules', keywords: 'rule status alert watch issue' },
+    input: z.object({ key: z.string() }).optional(),
+  }),
+  /**
+   * Window: a rule draft in the rule dialog (Rule from an event's), to edit
+   * and create: the Assistant's rule card's Edit….
+   */
+  'rules.openDraft': command({
+    host: 'window',
+    title: 'Edit rule draft',
+    input: z.object({ rule, title: z.string().optional() }),
+  }),
+  // Rules (window): act on the selected rule.
+  'rules.toggle': command({
+    host: 'window',
+    title: 'Turn rule on/off',
+    palette: { appliesTo: 'rule' },
+    input: noInput,
   }),
 };
 
@@ -109,6 +260,33 @@ export const RULE_MUTATIONS = {
     input: z.object({}),
     touches: touched,
   }),
+  /** Copies a rule right below it, under `newId`. */
+  ruleDuplicate: mutation({
+    input: z.object({ id: z.string(), newId: z.string() }),
+    touches: touched,
+  }),
+  /** Puts a built-in rule back as shipped. */
+  ruleReset: mutation({
+    input: z.object({ id: z.string() }),
+    touches: touched,
+  }),
+  /** Replaces a status in every rule but `except` (the editor's "also change it"). */
+  ruleReplaceStatus: mutation({
+    input: z.object({
+      from: status,
+      to: status,
+      except: z.string().optional(),
+    }),
+    touches: touched,
+  }),
+  /**
+   * Dismisses a rule's Jira action waiting in the review: nothing is
+   * written. Local only, undoable (the review opens on it again).
+   */
+  ruleAskDismiss: mutation({
+    input: z.object({ id: z.string() }),
+    touches: [topics.inbox()],
+  }),
 };
 
 export const RULE_QUERIES = {
@@ -128,5 +306,15 @@ export const RULE_QUERIES = {
     }),
     output: typed<Page<RuleRunEntry>>(),
     topic: () => topics.rules(),
+  }),
+  /**
+   * Rules' Jira actions waiting for the user, oldest first: reviewed with
+   * the change sets and MCP requests, in their dialog and `N to review`;
+   * never Inbox.
+   */
+  ruleAsks: query({
+    input: z.object({}),
+    output: typed<PendingRuleAsk[]>(),
+    topic: () => topics.inbox(),
   }),
 };

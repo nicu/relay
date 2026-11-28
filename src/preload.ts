@@ -65,8 +65,9 @@ const bridge: AppBridge = {
       subscribe<[StoreId, unknown]>(BUS_IPC.storeChanged, listener),
   },
   data: {
-    read: (query, params, options) =>
-      read(query, params, options) as ReturnType<AppBridge['data']['read']>,
+    // The worker's answer, as the query's result: what it reads is typed by
+    // name on both sides, not through the port.
+    read: (query, params, options) => read(query, params, options) as never,
     mutate: (mutation, params, options) =>
       ipcRenderer.invoke(DATA_IPC.mutate, mutation, params, options),
     onChanged: (listener) => subscribe<[Topic[]]>(DATA_IPC.changed, listener),

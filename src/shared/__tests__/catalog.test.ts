@@ -48,7 +48,9 @@ const sources = () =>
         !file.endsWith('.d.ts') &&
         !file.includes('__tests__') &&
         !file.startsWith(`test${path.sep}`) &&
-        file !== path.join('shared', 'commands.ts'),
+        // Where commands are defined, not run: the catalog and its features.
+        file !== path.join('shared', 'commands.ts') &&
+        !file.startsWith(path.join('shared', 'features') + path.sep),
     );
 
 /** `commands.handle('id', …)`: where a command is answered, not run. */

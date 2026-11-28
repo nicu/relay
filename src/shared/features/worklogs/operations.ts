@@ -2,9 +2,10 @@
 // the outbox, drafts local only and undoable (docs/plans/activity.md).
 
 import { z } from 'zod';
-import { mutation, query, typed } from '../../operations';
+import { command, mutation, noInput, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Worklog, WorklogDraft } from '../../data/models';
+import type { DayOver } from '../../timesheet';
 
 const key = z.string();
 const id = z.string();
@@ -103,6 +104,26 @@ export const WORKLOG_MUTATIONS = {
     }),
     touches: [topics.drafts()],
   }),
+  /**
+   * Pins drafts (generating again and Auto-fit leave them as they are) or
+   * unpins them (both may change them again). Local only, undoable.
+   */
+  worklogDraftsPin: mutation({
+    input: z.object({ ids, pinned: z.boolean() }),
+    touches: [topics.drafts()],
+  }),
+  /**
+   * Moves a draft to a new start (its day with it), or changes how long it
+   * runs, its length rounded to the worklog step. Local only, undoable.
+   */
+  worklogDraftsMove: mutation({
+    input: z.object({
+      id,
+      startedAt: startedAt.optional(),
+      seconds: seconds.optional(),
+    }),
+    touches: [topics.drafts()],
+  }),
 };
 
 export const WORKLOG_QUERIES = {
@@ -139,5 +160,260 @@ export const WORKLOG_QUERIES = {
     input: range,
     output: typed<{ stale: string | null }>(),
     topic: () => topics.drafts(),
+  }),
+};
+
+export const WORKLOG_COMMANDS = {
+  /**
+   * Log time on an issue: a dialog for how long, when, and a comment.
+   * Without a key: the issue the window shows (its page, or a panel's).
+   */
+  'worklogs.log': command({
+    host: 'window',
+    title: 'Log time…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Log time on {key}…',
+      keywords: 'worklog timesheet hours',
+    },
+    input: z.object({ key }).optional(),
+  }),
+  /** The same dialog over one of the user's worklogs, by id. */
+  'worklogs.edit': command({
+    host: 'window',
+    title: 'Edit worklog…',
+    input: z.object({ id }),
+  }),
+  /** Deletes worklogs (the Timesheet's selection, ⌫). */
+  'worklogs.delete': command({
+    host: 'main',
+    title: 'Delete worklog',
+    input: z.object({ ids }),
+  }),
+  /**
+   * Moves a worklog or a draft to a new start, on any day, its length kept
+   * (a drag on the Timesheet). Undoable; a worklog's goes through the outbox.
+   */
+  'worklogs.move': command({
+    host: 'main',
+    title: 'Move worklog',
+    input: z.object({ id, startedAt }),
+  }),
+  /** Changes how long a worklog or a draft runs (its bottom edge dragged). Undoable. */
+  'worklogs.resize': command({
+    host: 'main',
+    title: 'Resize worklog',
+    input: z.object({ id, seconds }),
+  }),
+  /**
+   * Makes timesheet drafts from the activity signals (docs/plans/activity.md
+   * › Timesheet generation) for a month (any day of it, or `last`; default
+   * this month), shown on the Timesheet's month; or for the days from `from`
+   * up to `to` (YYYY-MM-DD, `to` not included: the Timesheet's day or week),
+   * leaving the Timesheet on them.
+   */
+  /**
+   * Create drafts: the gaps of the working days filled from activity,
+   * around timers' entries (docs/plans/playbooks.md › Timers).
+   */
+  'timesheet.generate': command({
+    host: 'window',
+    title: 'Create timesheet drafts',
+    palette: {
+      section: 'calendar',
+      keywords: 'worklogs fill month activity auto timers generate drafts',
+      entries: [
+        { title: 'Create timesheet drafts › This month', params: undefined },
+        {
+          title: 'Create timesheet drafts › Last month',
+          params: { month: 'last' },
+        },
+      ],
+    },
+    // A range first: the handler takes `from` whenever it's there.
+    input: z
+      .union([range, z.object({ month: z.string().optional() })])
+      .optional(),
+  }),
+  /** The selected draft's signals, in a popover from its card. */
+  'timesheet.draftSignals': command({
+    host: 'window',
+    title: 'Show the timesheet draft’s signals',
+    palette: { section: 'calendar', keywords: 'why reason commits timesheet' },
+    input: noInput,
+  }),
+  /** The Timesheet's Drafts menu: generate, accept or discard what it shows. */
+  'timesheet.draftsMenu': command({
+    host: 'window',
+    title: 'Timesheet drafts…',
+    palette: {
+      section: 'calendar',
+      keywords: 'timesheet generate accept discard',
+    },
+    input: noInput,
+  }),
+  /**
+   * Auto-fit Drafts on or off (preference `autoFitDrafts`): a draft moved or
+   * resized, its day's other unchanged drafts fill what's left of it.
+   */
+  'timesheet.toggleAutoFit': command({
+    host: 'main',
+    title: 'Auto-fit timesheet drafts',
+    palette: {
+      section: 'calendar',
+      title: 'Turn auto-fit timesheet drafts on/off',
+      keywords: 'timesheet resize fill gap day pinned',
+    },
+    input: noInput,
+  }),
+  /**
+   * Opens a draft (or a timer's entry) in the Log time dialog, by id: its
+   * issue, time and start, to accept as changed.
+   */
+  'timesheet.editDraft': command({
+    host: 'window',
+    title: 'Edit timesheet draft…',
+    input: z.object({ id }),
+  }),
+  /** The Timesheet's selected drafts, accepted (⌥A): `timesheet.acceptDrafts`. */
+  'timesheet.acceptDraftsSelected': command({
+    host: 'window',
+    title: 'Accept timesheet drafts',
+    palette: { section: 'calendar', keywords: 'log worklog timesheet' },
+    input: noInput,
+  }),
+  /**
+   * Accepts drafts and timers' entries (docs/plans/playbooks.md › Timers),
+   * in two steps: rounds them (a timer up to the worklog step) and checks
+   * each day against the working hours; a day it would take past them comes
+   * back `over`, nothing logged, unless `overtime` confirms it. `change`
+   * (one): logged as edited.
+   */
+  'timesheet.acceptDrafts': command({
+    host: 'main',
+    title: 'Accept timesheet drafts',
+    input: z.object({
+      ids,
+      change: z.object({ key, ...logged }).optional(),
+      overtime: z.boolean().optional(),
+    }),
+    output: typed<
+      | { state: 'done'; count: number }
+      | { state: 'over'; days: DayOver[] }
+      | { state: 'nothing' }
+    >(),
+  }),
+  /** Drops drafts, undoable. */
+  'timesheet.discardDrafts': command({
+    host: 'main',
+    title: 'Discard timesheet drafts',
+    input: z.object({ ids }),
+  }),
+  /** The Timesheet's selected drafts, dropped (⌫): `timesheet.discardDrafts`. */
+  'timesheet.discardDraftsSelected': command({
+    host: 'window',
+    title: 'Discard timesheet drafts',
+    palette: { section: 'calendar', keysOf: 'worklogs.delete' },
+    input: noInput,
+  }),
+  /**
+   * Pins drafts: generating again and Auto-fit Drafts leave them as they
+   * are (a move or resize pins too). Undoable.
+   */
+  'timesheet.pinDrafts': command({
+    host: 'main',
+    title: 'Pin timesheet drafts',
+    input: z.object({ ids }),
+  }),
+  /** The Timesheet's selected drafts, pinned: `timesheet.pinDrafts`. */
+  'timesheet.pinDraftsSelected': command({
+    host: 'window',
+    title: 'Pin timesheet drafts',
+    palette: {
+      section: 'calendar',
+      keywords: 'timesheet keep lock auto-fit generate',
+    },
+    input: noInput,
+  }),
+  /** Unpins drafts: generating again and Auto-fit may change them again. */
+  'timesheet.unpinDrafts': command({
+    host: 'main',
+    title: 'Unpin timesheet drafts',
+    input: z.object({ ids }),
+  }),
+  /** The Timesheet's selected drafts, unpinned: `timesheet.unpinDrafts`. */
+  'timesheet.unpinDraftsSelected': command({
+    host: 'window',
+    title: 'Unpin timesheet drafts',
+    palette: {
+      section: 'calendar',
+      keywords: 'timesheet release unlock auto-fit generate',
+    },
+    input: noInput,
+  }),
+  /** Every draft the Timesheet shows (the day, week or month), logged (⇧A). */
+  'timesheet.acceptAllDrafts': command({
+    host: 'window',
+    title: 'Accept all timesheet drafts in view',
+    palette: { section: 'calendar', keywords: 'log worklogs timesheet' },
+    input: noInput,
+  }),
+  /** Every draft the Timesheet shows, dropped (⇧⌫). */
+  'timesheet.discardAllDrafts': command({
+    host: 'window',
+    title: 'Discard all timesheet drafts in view',
+    palette: { section: 'calendar' },
+    input: noInput,
+  }),
+  /** Changes some of the Timesheet's display options. */
+  'timesheet.setDisplay': command({
+    host: 'main',
+    title: 'Timesheet view options',
+    input: z.object({
+      // One that isn't a boolean reads as the built-in default, as before
+      // (`normalizeWeekDisplay`).
+      change: z.object({
+        stacked: z.boolean().optional().catch(undefined),
+        proportional: z.boolean().optional().catch(undefined),
+      }),
+    }),
+  }),
+  'timesheet.previous': command({
+    host: 'window',
+    title: 'Previous',
+    palette: { section: 'calendar' },
+    input: noInput,
+  }),
+  'timesheet.next': command({
+    host: 'window',
+    title: 'Next',
+    palette: { section: 'calendar' },
+    input: noInput,
+  }),
+  'timesheet.today': command({
+    host: 'window',
+    title: 'Today',
+    palette: { section: 'calendar' },
+    input: noInput,
+  }),
+  /** Shows one day (the given ISO date, or the current one). */
+  'timesheet.showDay': command({
+    host: 'window',
+    title: 'Day',
+    palette: { section: 'calendar', title: 'Show day' },
+    input: z.object({ date: day.optional() }).optional(),
+  }),
+  'timesheet.showWeek': command({
+    host: 'window',
+    title: 'Week',
+    palette: { section: 'calendar', title: 'Show week' },
+    input: noInput,
+  }),
+  'timesheet.showMonth': command({
+    host: 'window',
+    title: 'Month',
+    palette: { section: 'calendar', title: 'Show month' },
+    input: noInput,
   }),
 };

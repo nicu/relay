@@ -2,7 +2,7 @@
 // and notes (local only, undoable), and every project's releases together.
 
 import { z } from 'zod';
-import { mutation, query, typed } from '../../operations';
+import { command, mutation, noInput, query, typed } from '../../operations';
 import { projectList, releaseList, topics } from '../../data/topics';
 import type {
   ReleasePage,
@@ -10,6 +10,8 @@ import type {
   ReleaseRoadmap,
 } from '../../data/queries';
 import type { ReleaseLane } from '../../release-lanes';
+import type { BatchOutcome } from '../../batch';
+import type { IssueStatus, MoveOutcome } from '../../data/models';
 import { releaseKey, type UpcomingRelease } from '../../release-readiness';
 
 /** Takes nothing (`Record<string, never>`). */
@@ -18,6 +20,10 @@ const none = z.object({});
 const project = z.string();
 /** A release's name (a fix version), or for one across projects its key. */
 const release = z.string();
+const key = z.string();
+const keys = z.array(key);
+/** A field menu's target: one issue, or (`keys`, several) the selection. */
+const selection = z.object({ key, keys: keys.optional() });
 
 export const RELEASE_MUTATIONS = {
   /** Sets one line of a release's notes; null puts the issue's summary back. */
@@ -82,5 +88,120 @@ export const RELEASE_QUERIES = {
     input: none,
     output: typed<ReleaseLane[]>(),
     topic: () => topics.releases(),
+  }),
+};
+
+// Release readiness (shared/release-readiness.ts): a project's release
+// against its git tags. `main` ones take explicit targets; the window's
+// act on the project page's shown release and selection.
+export const RELEASE_COMMANDS = {
+  /**
+   * Moves issues from a release to the one after it (`nextRelease`), as
+   * `issues.editListMany` does; `to`: null when there's none.
+   */
+  'releases.moveToNext': command({
+    host: 'main',
+    title: 'Move to next release',
+    input: z.object({
+      keys,
+      /** The release's project; none: each issue's own (a release across projects). */
+      project: project.optional(),
+      release,
+    }),
+    output: typed<{ to: string | null; outcome: BatchOutcome | null }>(),
+  }),
+  /** Adds a release to issues' fix versions (each keeps what it has). */
+  'releases.add': command({
+    host: 'main',
+    title: 'Add to release',
+    input: z.object({ keys, release }),
+    output: typed<BatchOutcome>(),
+  }),
+  /**
+   * Moves a done issue back to work: the first In progress status its
+   * workflow leads to, else To do (`reopenTarget`), through `issues.move`.
+   * `to`: null with `reason` when there's no way back from here.
+   */
+  'releases.reopen': command({
+    host: 'main',
+    title: 'Reopen',
+    input: z.object({ key }),
+    output: typed<{
+      to: IssueStatus | null;
+      outcome: MoveOutcome | null;
+      reason?: string;
+    }>(),
+  }),
+  /** Copies a release's notes draft as Markdown; returns the text. */
+  /** Without `project`: the release's notes across every project it's in. */
+  'releases.copyNotes': command({
+    host: 'main',
+    title: 'Copy release notes',
+    input: z.object({ project: project.optional(), release }),
+    output: typed<{ text: string }>(),
+  }),
+  /** Sets one line of a release's notes (local only); null or empty: the summary again. */
+  'releases.setNote': command({
+    host: 'main',
+    title: 'Edit release note',
+    input: z.object({
+      project,
+      release,
+      key,
+      text: z.string().nullable(),
+    }),
+  }),
+  /**
+   * Shows a release's page, across every project it's in, by any of its
+   * names (`4.2`, `v4.2.0`): in the window's tab, or a new one with `tab`
+   * (docs/plans/releases.md).
+   */
+  'releases.open': command({
+    host: 'window',
+    title: 'Open release',
+    input: z.object({ name: z.string(), tab: z.boolean().optional() }),
+  }),
+  /** The shown release's selected issues to the next release. */
+  'releases.moveToNextSelected': command({
+    host: 'window',
+    title: 'Move to next release',
+    palette: {
+      appliesTo: 'issue',
+      many: true,
+      keywords: 'release fix version postpone slip next later readiness',
+    },
+    input: selection,
+  }),
+  /** The selected issues into the shown release. */
+  'releases.addSelected': command({
+    host: 'window',
+    title: 'Add to this release',
+    palette: {
+      appliesTo: 'issue',
+      many: true,
+      keywords: 'release fix version tag include readiness',
+    },
+    input: selection,
+  }),
+  /** The selected done issue back to work (`releases.reopen`). */
+  'releases.reopenSelected': command({
+    host: 'window',
+    title: 'Reopen',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      keywords: 'release reopen not merged undone back to work readiness',
+    },
+    input: z.object({ key }),
+  }),
+  /** Copies the shown release's notes (`releases.copyNotes`). */
+  'releases.copyNotesSelected': command({
+    host: 'window',
+    title: 'Copy release notes',
+    palette: {
+      section: 'view',
+      keywords: 'release notes changelog copy markdown clipboard readiness',
+    },
+    input: noInput,
   }),
 };

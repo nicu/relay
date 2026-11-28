@@ -3,10 +3,10 @@
 // Triage's suggestions); refreshing it, and every list, from Git and Jira.
 
 import { z } from 'zod';
-import { command, query, typed } from '../../operations';
+import { command, noInput, oneOf, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Issue } from '../../data/models';
-import type { Activity } from '../../activity';
+import type { Activity, ActivityView } from '../../activity';
 import type { Handover } from '../../handover';
 import type { Standup } from '../../standup';
 import type { TriageSuggestions } from '../../triage/suggest';
@@ -16,6 +16,10 @@ import type { WorkedOn } from '../../worked-on';
 const refresh = z.object({ ifStale: z.boolean().optional() }).optional();
 /** YYYY-MM-DD. */
 const day = z.string();
+/** A day (YYYY-MM-DD): today by default. */
+const onDay = z.object({ date: day.optional() }).optional();
+
+const VIEWS: Record<ActivityView, true> = { activity: true, standup: true };
 
 export const ACTIVITY_COMMANDS = {
   /**
@@ -48,6 +52,66 @@ export const ACTIVITY_COMMANDS = {
       keywords: 'scan commits repositories heatmap',
     },
     input: refresh,
+  }),
+  /** A commit (a linked repository's, by name) on its remote's site; its sha copied without one. */
+  'activity.openCommit': command({
+    host: 'main',
+    title: 'Open commit in browser',
+    input: z.object({ repo: z.string(), sha: z.string() }),
+  }),
+  /** A branch on its remote's site; its name copied without one. */
+  'activity.openBranch': command({
+    host: 'main',
+    title: 'Open branch in browser',
+    input: z.object({ repo: z.string(), branch: z.string() }),
+  }),
+  /**
+   * My work's Standup view at a day (today by default): the day's standup
+   * notes (docs/plans/standup.md).
+   */
+  'standup.show': command({
+    host: 'window',
+    title: 'Show standup',
+    palette: {
+      section: 'calendar',
+      keywords: 'standup daily notes yesterday today blockers activity',
+    },
+    input: onDay,
+  }),
+  /** My work's view: the user's issues, or the day's standup (its header's switch). */
+  'activity.setView': command({
+    host: 'window',
+    title: 'Activity view',
+    palette: {
+      section: 'view',
+      keywords: 'activity standup daily notes yesterday today signals',
+      entries: [
+        { title: 'Activity view › Activity', params: { view: 'activity' } },
+        { title: 'Activity view › Standup', params: { view: 'standup' } },
+      ],
+    },
+    input: z.object({ view: oneOf(VIEWS) }),
+  }),
+  /** The selected standup issue's signals, in a menu from its reason bar. */
+  'standup.signals': command({
+    host: 'window',
+    title: 'Show the issue’s signals',
+    palette: { section: 'calendar', keywords: 'standup why commits activity' },
+    input: noInput,
+  }),
+  /**
+   * Copies a day's standup notes (today by default) as Markdown and says
+   * so; returns the text.
+   */
+  'standup.copy': command({
+    host: 'main',
+    title: 'Copy standup notes',
+    palette: {
+      section: 'calendar',
+      keywords: 'standup daily notes yesterday today blockers clipboard',
+    },
+    input: onDay,
+    output: typed<{ text: string }>(),
   }),
 };
 

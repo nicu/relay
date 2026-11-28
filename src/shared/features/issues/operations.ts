@@ -15,7 +15,7 @@ import type { FieldEdit } from '../../data/mutations';
 import { isRichFieldId } from '../../rich-fields';
 import type { AdfDoc } from '../../rich-text';
 
-const MOVE_FIELD_KINDS: Record<MoveFieldKind, true> = {
+export const MOVE_FIELD_KINDS: Record<MoveFieldKind, true> = {
   text: true,
   paragraph: true,
   number: true,
@@ -32,7 +32,10 @@ const STATUS_CATEGORIES: Record<StatusCategory, true> = {
   done: true,
 };
 
-const LINK_SIDES: Record<LinkSide, true> = { inward: true, outward: true };
+export const LINK_SIDES: Record<LinkSide, true> = {
+  inward: true,
+  outward: true,
+};
 
 const EDITABLE_FIELDS: Record<EditableField, true> = {
   summary: true,
@@ -64,7 +67,7 @@ const isAdfDoc = (value: unknown): value is AdfDoc =>
  * by main, field by field: MCP and IPC callers send it untyped (a sprint's
  * id as text, '' to clear), as it always took them.
  */
-const isFieldEdit = (value: unknown): value is FieldEdit => {
+export const isFieldEdit = (value: unknown): value is FieldEdit => {
   if (!value || typeof value !== 'object') return false;
   const { field } = value as { field?: unknown };
   return (
@@ -77,12 +80,12 @@ const key = z.string();
 const keys = z.array(key);
 /** Rich text: ADF, or Markdown. */
 const richText = z.union([z.string(), checkedBy(isAdfDoc, 'an ADF document')]);
-const status = z.object({
+export const status = z.object({
   id: z.string(),
   name: z.string(),
   category: oneOf(STATUS_CATEGORIES),
 });
-const moveFields = z.array(
+export const moveFields = z.array(
   z.object({
     id: z.string(),
     /** One the app doesn't know is sent as text, as before (`jiraValue`). */
@@ -90,7 +93,7 @@ const moveFields = z.array(
     value: z.union([z.string(), z.array(z.string())]),
   }),
 );
-const worklog = z.object({
+export const worklog = z.object({
   startedAt: z.number(),
   seconds: z.number(),
   comment: z.string().optional(),
@@ -146,7 +149,46 @@ const draftsTopics = ({ keys }: { keys: string[] }) => [
   topics.list('assigned'),
 ];
 
+/** A file's bytes, as a window reads them from disk or the clipboard. */
+const isBytes = (value: unknown): value is Uint8Array =>
+  value instanceof Uint8Array;
+
+const newFile = z.object({
+  key,
+  id: z.string(),
+  name: z.string(),
+  type: z.string(),
+  data: checkedBy(isBytes, 'a file’s bytes'),
+});
+
 export const ISSUE_MUTATIONS = {
+  /**
+   * Records that the user opened an issue now (local only, never undoable);
+   * an issue looked up in Jira stays stored another month from now.
+   */
+  issueMarkSeen: mutation({
+    input: z.object({ key }),
+    touches: [],
+  }),
+  /**
+   * Attaches a file to an issue, through the outbox: shown at once (from
+   * disk), uploaded when online. `id` is the caller's `local:<uuid>`, so
+   * rich text can refer to the file before Jira has it.
+   */
+  issueAttachmentAdd: mutation({
+    input: newFile,
+    touches: issueTopic,
+  }),
+  /**
+   * Keeps a file pasted or dropped into text being written (a comment, the
+   * description), shown in the editor by its id but not attached: it's
+   * attached, through the outbox, when text that shows it is saved, and
+   * forgotten otherwise. Local only, never undoable.
+   */
+  issueAttachmentHold: mutation({
+    input: newFile,
+    touches: [],
+  }),
   /**
    * Adds a web link to an issue (local only, never sent to Jira). `url` must
    * be http(s); `title` defaults to the URL's host and path.

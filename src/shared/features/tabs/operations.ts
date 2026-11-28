@@ -3,7 +3,7 @@
 // tab the main window shows (`nav.shown`).
 
 import { z } from 'zod';
-import { command, typed } from '../../operations';
+import { command, noInput, typed } from '../../operations';
 
 /** Back and forward: the pages, and which one shows. */
 const history = z.object({ stack: z.array(z.string()), index: z.number() });
@@ -51,5 +51,109 @@ export const TAB_COMMANDS = {
       key: z.string().optional(),
       pinned: z.boolean(),
     }),
+  }),
+  /** Shows a page in a tab, after what it showed (not an undo step). */
+  'tabs.navigate': command({
+    host: 'main',
+    title: 'Show page in tab',
+    input: z.object({ id: z.string(), page: z.string() }),
+  }),
+  /** Back (-1) or forward (+1) in a tab's history. */
+  'tabs.step': command({
+    host: 'main',
+    title: 'Step tab history',
+    input: z.object({
+      id: z.string(),
+      by: z.union([z.literal(1), z.literal(-1)]),
+    }),
+  }),
+  /** Records a page (or an issue's) as just viewed, for Recently viewed and ⌘P. */
+  'tabs.visit': command({
+    host: 'main',
+    title: 'Record viewed page',
+    input: z.object({
+      key: z.string().optional(),
+      page: z.string().optional(),
+    }),
+  }),
+  /** Closes every unpinned tab but this one. */
+  'tabs.closeOthers': command({
+    host: 'main',
+    title: 'Close other tabs',
+    palette: { section: 'tabs' },
+    input: z.object({ id: z.string().optional() }).optional(),
+  }),
+  /** Closes every unpinned tab. */
+  'tabs.closeAll': command({
+    host: 'main',
+    title: 'Close all tabs',
+    palette: { section: 'tabs' },
+    input: noInput,
+  }),
+  /** Moves a tab before another, or to the end of its part of the strip (a drag). */
+  'tabs.move': command({
+    host: 'main',
+    title: 'Move tab',
+    input: z.object({
+      id: z.string(),
+      before: z.string().nullable().optional(),
+    }),
+  }),
+  /**
+   * The tab closed last this session back where it was, with its history,
+   * shown in the window that asked (⇧⌘T), as a browser does; its id, or
+   * null when none is left.
+   */
+  'tabs.reopen': command({
+    host: 'main',
+    title: 'Reopen closed tab',
+    palette: { section: 'tabs' },
+    input: noInput,
+    output: typed<{ id: string } | null>(),
+  }),
+  /** An issue created in the app got its Jira key: its tabs follow it. */
+  'tabs.renameIssue': command({
+    host: 'main',
+    title: 'Rename issue tab',
+    input: z.object({ from: z.string(), to: z.string() }),
+  }),
+  /** Issues gone (a draft discarded): their tabs close, not as an undo step. */
+  'tabs.forget': command({
+    host: 'main',
+    title: 'Forget issue tabs',
+    input: z.object({ keys: z.array(z.string()) }),
+  }),
+  // Tabs (window).
+  /** A new tab on the "Open to" page (⌘T, the strip's +). */
+  'tabs.new': command({
+    host: 'window',
+    title: 'New tab',
+    palette: { section: 'tabs' },
+    input: noInput,
+  }),
+  /** Shows a tab in this window. */
+  'tabs.show': command({
+    host: 'window',
+    title: 'Show tab',
+    input: z.object({ id: z.string() }),
+  }),
+  'tabs.next': command({
+    host: 'window',
+    title: 'Next tab',
+    palette: { section: 'tabs' },
+    input: noInput,
+  }),
+  'tabs.previous': command({
+    host: 'window',
+    title: 'Previous tab',
+    palette: { section: 'tabs' },
+    input: noInput,
+  }),
+  /** Pins or unpins the shown tab. */
+  'tabs.togglePin': command({
+    host: 'window',
+    title: 'Pin/unpin tab',
+    palette: { section: 'tabs' },
+    input: noInput,
   }),
 };

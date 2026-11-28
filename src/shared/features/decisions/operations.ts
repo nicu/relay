@@ -2,7 +2,7 @@
 // docs/plans/decision-record.md): what was decided, when, by whom, and where.
 
 import { z } from 'zod';
-import { mutation, query, typed } from '../../operations';
+import { command, mutation, query, typed } from '../../operations';
 import { topics } from '../../data/topics';
 import type { Decision } from '../../decisions';
 import type { DecisionSearchMatch } from '../../search-page';
@@ -60,6 +60,10 @@ export const DECISION_MUTATIONS = {
     }),
     touches: [topics.decisions()],
   }),
+  decisionRemove: mutation({
+    input: z.object({ id: z.string() }),
+    touches: [topics.decisions()],
+  }),
 };
 
 export const DECISION_QUERIES = {
@@ -81,5 +85,69 @@ export const DECISION_QUERIES = {
     }),
     output: typed<DecisionSearchMatch[]>(),
     topic: () => topics.decisions(),
+  }),
+};
+
+export const DECISION_COMMANDS = {
+  /**
+   * Records a decision on an epic: its text, when (epoch ms; default the
+   * source comment's time, else now), who (default the comment's author)
+   * and where it was made. From a window, an undo step. Returns its id.
+   */
+  'decisions.add': command({
+    host: 'main',
+    title: 'Record decision',
+    input: z.object({
+      epicKey: z.string(),
+      text: z.string(),
+      decidedAt: decidedAt.optional(),
+      decidedBy: decidedBy.optional(),
+      source: source.optional(),
+    }),
+    output: typed<{ id: string }>(),
+  }),
+  /** Changes a decision's text, date or who decided (an undo step from a window). */
+  'decisions.change': command({
+    host: 'main',
+    title: 'Edit decision',
+    input: z.object({
+      id: z.string(),
+      text: z.string().optional(),
+      decidedAt: decidedAt.optional(),
+      decidedBy: decidedBy.optional(),
+    }),
+  }),
+  /** Removes a decision (an undo step from a window). */
+  'decisions.delete': command({
+    host: 'main',
+    title: 'Remove decision',
+    input: z.object({ id: z.string() }),
+  }),
+  /**
+   * Opens the decision dialog prefilled from an issue (its epic, or itself
+   * when it's one) and, with `commentId`, that comment: `text` (else the
+   * selection, else the comment's words), its author and time. Saving runs
+   * `decisions.add`.
+   */
+  'decisions.record': command({
+    host: 'window',
+    title: 'Record as decision…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Record a decision from {key}…',
+      keywords: 'decision record why decided agreed log adr',
+    },
+    input: z.object({
+      key: z.string(),
+      commentId: z.string().optional(),
+      text: z.string().optional(),
+    }),
+  }),
+  /** Opens one of an epic's decisions in the decision dialog; saving runs `decisions.change`. */
+  'decisions.edit': command({
+    host: 'window',
+    title: 'Edit decision…',
+    input: z.object({ epicKey: z.string(), id: z.string() }),
   }),
 };
